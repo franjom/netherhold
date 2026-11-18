@@ -40,8 +40,10 @@ public sealed record PlayerSessionLimits
 /// </summary>
 public sealed class PlayerSession
 {
-    private sealed class Entry(PlayerRequest request, PlayerReceipt receipt, IReadOnlyList<PlayerCommand> commands)
+    private sealed class Entry(PlayerRequest request, PlayerReceipt receipt, IReadOnlyList<PlayerCommand> commands, PossessionOrder? order)
     {
+        /// <summary>A possession order for the client driver, taken when the request is drained (schema 13).</summary>
+        public PossessionOrder? Order { get; set; } = order;
         public PlayerRequest Request { get; } = request;
         public PlayerReceipt Receipt { get; set; } = receipt;
         /// <summary>Released once drained or cancelled, so the ledger keeps only what retries need.</summary>
@@ -74,6 +76,9 @@ public sealed class PlayerSession
     public bool IsCancelled { get; private set; }
     public int QueuedCount => _queued.Count;
     public int AdmittedCount => _admitted;
+
+    /// <summary>The player's possessing client: drained possession orders go to it, and the host ticks it each turn.</summary>
+    public PlayerPossessionDriver Possession => _adapter.Possession;
 
     /// <summary>The observation requests are now judged against. Revisions only increase; requests
     /// still queued from the previous observation are cancelled as stale, never carried forward, and
@@ -130,6 +135,7 @@ public sealed class PlayerSession
 
         PlayerRefusalReason refusal;
         IReadOnlyList<PlayerCommand> commands = [];
+        PossessionOrder? order = null;
         if (_current.Observation.Phase == PlayerPhase.Ended) refusal = PlayerRefusalReason.Terminal;
         else if (_admitted >= _limits.MaxAdmittedActions) refusal = PlayerRefusalReason.ActionBudgetExhausted;
         else
@@ -137,6 +143,7 @@ public sealed class PlayerSession
             PlayerActionResolution resolution = _adapter.Resolve(_current, request.Action);
             refusal = resolution.Refusal;
             commands = resolution.Commands;
+            order = resolution.Order;
             // Checked before anything is recorded, so a broken adapter cannot leave a Queued receipt behind.
             foreach (PlayerCommand command in commands)
                 if (!IsHumanCommand(command))
@@ -146,7 +153,7 @@ public sealed class PlayerSession
         PlayerReceipt receipt = refusal == PlayerRefusalReason.None
             ? new PlayerReceipt(request.Id, PlayerReceiptStatus.Queued)
             : new PlayerReceipt(request.Id, PlayerReceiptStatus.Refused, refusal);
-        var entry = new Entry(request, receipt, commands);
+        var entry = new Entry(request, receipt, commands, order);
         _ledger[request.Id] = entry;
         if (refusal == PlayerRefusalReason.None)
         {
@@ -171,6 +178,8 @@ public sealed class PlayerSession
         {
             commands.AddRange(entry.Commands);
             entry.Commands = [];
+            if (entry.Order is PossessionOrder order) _adapter.Possession.Accept(order);
+            entry.Order = null;
             entry.Receipt = new PlayerReceipt(entry.Receipt.Id, PlayerReceiptStatus.Submitted, scheduledTick: appliesAt);
             _changed.Add(entry.Receipt);
         }
@@ -194,6 +203,7 @@ public sealed class PlayerSession
         {
             Entry entry = _queued[i];
             entry.Commands = [];
+            entry.Order = null;
             entry.Receipt = withdrawn[i] = new PlayerReceipt(entry.Receipt.Id, PlayerReceiptStatus.Cancelled, reason);
             _changed.Add(entry.Receipt);
         }

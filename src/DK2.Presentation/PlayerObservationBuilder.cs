@@ -93,6 +93,10 @@ public sealed class PlayerObservationBuilder
     private readonly List<GuiButtonTarget> _panels = [];
     private PlayerTile[] _tiles = [];
 
+    /// <summary>The possessing client whose selected attack and camera landing the observation reports (schema 13);
+    /// null reads as a landed camera on melee.</summary>
+    public PlayerPossessionDriver? PossessionClient { get; set; }
+
     public PlayerObservationBuilder(GameDatabase database, PlayerId player)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
@@ -107,7 +111,10 @@ public sealed class PlayerObservationBuilder
     /// Phase Intro covers any scripted camera path, mid-level introductions included.</summary>
     public static IReadOnlyList<string> CoverageLimits { get; } =
     [
-        "Possession and the Reaper's spells are not offered, nor a spell's object targets",
+        "the Reaper's spells are not offered, nor a spell's object targets",
+        "possession offers steer, stop, attack and leave only; its followers, special abilities (sneak, throw, hypnotise, form) and digging are not offered",
+        "a possession attack aims level (raised only for a step in the floor) at a tile's centre; it does not lead a moving target",
+        "while possessing, the ordinary hand, panel and spell actions are not offered once the camera has landed; the observation still carries the whole fog-gated dungeon view, not only what the first-person camera shows (a human remembers the map; the minimap and creature panel are unread)",
         "a door or trap slot's manufacture progress wedge is not carried (the panel shows no stock count)",
         "a door or trap placement is not pre-tested at the tile as the click is; the simulation refuses what the click would not send",
         "a creature spell may name any visible creature, also one the hover pick passes over (dying, unpickable types)",
@@ -137,7 +144,8 @@ public sealed class PlayerObservationBuilder
         CaptureNotices(world, stamp.Tick);
         _view.PlayerEnemyTraps(world, _enemyTraps);
         _view.PlayerDoors(world, _doors);
-        PlayerOffers offers = CaptureOffers(world, phase, keeper.Hand.Count);
+        PlayerPossession? possession = phase == PlayerPhase.Ended ? null : CapturePossession(world, keeper);
+        PlayerOffers offers = CaptureOffers(world, phase, keeper.Hand.Count, possession);
 
         var observation = new PlayerObservation
         {
@@ -160,6 +168,7 @@ public sealed class PlayerObservationBuilder
             Notices = _notices,
             Briefing = Briefing,
             Speeches = _speeches,
+            Possession = possession,
             Receipts = receipts,
             Offers = offers,
         };
@@ -346,10 +355,39 @@ public sealed class PlayerObservationBuilder
         }
     }
 
-    private PlayerOffers CaptureOffers(WorldState world, PlayerPhase phase, int handCount)
+    /// <summary>The possessed creature as the first-person view and its HUD show it (schema 13), or null. The HUD's health
+    /// bar, melee and spell icons are <see cref="PossessionHudView"/>'s own figures; the selected attack and the camera's
+    /// landing are the client's.</summary>
+    private PlayerPossession? CapturePossession(WorldState world, in PlayerState keeper)
+    {
+        if (keeper.PossessedCreatureId == 0 || world.CreatureById(keeper.PossessedCreatureId) is not { } creature
+            || creature.OwnerPlayerId != _player || creature.Activity == CreatureActivity.Dead) return null;
+        CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
+        PlayerPossessionDriver? client = PossessionClient;
+        bool melee = client?.MeleeSelected ?? true;
+        int selected = client?.SelectedSlot ?? 0;
+        var slots = new List<PlayerPossessionSlot>(3);
+        for (int slot = 0; slot < 3; slot++)
+            if (PossessionHudView.SlotRecharge(_database, world, creature, definition, slot, out byte spell, out int recharge))
+                slots.Add(new PlayerPossessionSlot(slot, spell, recharge, !melee && selected == slot));
+        return new PlayerPossession(creature.Id, creature.CreatureTypeId, CreatureLevelRules.Clamp(creature.Level), creature.Tile,
+            creature.PosX, creature.PosY, creature.Heading & 0x7FF, creature.Health,
+            CreatureHealthRules.MaxHealth(_database, definition, creature), new GoldAmount(creature.GoldHeld),
+            client?.Settled ?? true, melee, PossessionHudView.MeleeRecharge(_database, world, creature, definition)) { Slots = slots };
+    }
+
+    private PlayerOffers CaptureOffers(WorldState world, PlayerPhase phase, int handCount, PlayerPossession? possession)
     {
         if (phase == PlayerPhase.Ended) return PlayerOffers.None;
         if (phase == PlayerPhase.Intro) return new PlayerOffers { Actions = PlayerActionKinds.SkipIntro };
+        // First person: the hand, panel and spells are not on screen; the keys, Fire and the leave key are. During the
+        // camera's fly-in the ordinary HUD still shows and nothing of the possession acts yet.
+        if (possession is { Settled: true })
+            return new PlayerOffers
+            {
+                Actions = PlayerActionKinds.PossessedSteer | PlayerActionKinds.PossessedStop | PlayerActionKinds.PossessedAttack
+                    | PlayerActionKinds.LeavePossession,
+            };
 
         _panel.Capture(world);
         _roomOffers.Clear();
@@ -376,8 +414,7 @@ public sealed class PlayerObservationBuilder
             {
                 _panels.Add(GuiButtonTarget.Spell(choice.Key.Value));
                 if (choice.Key.Value == BottomPanelView.CreateImpSpellId) createImp = new ManaAmount(choice.Cost);
-                // Possession needs an action to end it, which the player does not have (Task 4).
-                if (choice.Key.Value == PossessionRules.SpellId || _database.KeeperSpellById(choice.Key.Value) is not KeeperSpellDef spell) continue;
+                if (_database.KeeperSpellById(choice.Key.Value) is not KeeperSpellDef spell) continue;
                 // The click casts a thing spell on the hovered creature, any other at the ground (PlacementCursor.Spell);
                 // the slot's recharge pie is BottomPanelView's own reading of the spell's row.
                 bool ready = true, upgraded = false;

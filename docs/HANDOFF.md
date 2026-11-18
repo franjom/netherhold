@@ -217,7 +217,7 @@ These are entry points, not a new priority order.
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
   offers with `PlaceDoor` and `PlaceTrap` (Q819, Q820, Q825 and Q826 open, Q821-Q823
-  answered by the owner). Its observation and action rows are all built except Possession; the routines that
+  answered by the owner). Its observation and action rows are all built, Possession included (`PlayerPossessionDriver`); the routines that
   use them: the Combat Pit routine is built (`strategy.pit-fighters`, off by default; on Level 15a it never acts: the peaceful
   routines now stop only for a threat within `strategy.enemy-near-tiles` (8) of home or the room, but the bot's own
   Black Knights are prisoners, a level objective not built, Q843; Q827, Q828, Q831, Q836 and Q844-Q846 open) and so is Imp scouting (`strategy.scouts`, off by default; Level 6a
@@ -252,10 +252,10 @@ These are entry points, not a new priority order.
   Level 4 3 of 3, Levels 1-3 27 of 27. Step 5 (6b) is built from the owner's recorded win: `knowledge/playbooks/level6b.yaml`
   (`plan.then-attack`), R78 (a party dropped beside an enemy door to break it), R75's `Calm`; 6b seeds 1-6 win 0 to 2
   of 6 across runs (0 of 3 before R78), see the plan's Open section. Steps 3-4 are open.
-  The observation (schema 12) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
+  The observation (schema 13) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
   "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). It also lists the doors in view with their lock, and
   `ToggleLock` is the Hand's lock click. Next, per the owner (rebellions mean the bot plays badly): the
-  economy (the gold runs out and wages go unpaid), then R74; after that: A3 possession, D6 attack spells that never hit
+  economy (the gold runs out and wages go unpaid), then R74; after that: a routine that uses possession (A3), D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.

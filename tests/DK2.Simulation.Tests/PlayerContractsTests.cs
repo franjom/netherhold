@@ -188,7 +188,8 @@ public class PlayerContractsTests
     {
         var observation = new PlayerObservation { Stamp = Stamp() };
 
-        Assert.Equal(12, PlayerObservation.SchemaVersion);
+        Assert.Equal(13, PlayerObservation.SchemaVersion);
+        Assert.Null(observation.Possession);
         Assert.Equal(PlayerPhase.Playing, observation.Phase);
         Assert.Equal(PlayerResult.Playing, observation.Result);
         Assert.Empty(observation.Rooms);
@@ -249,7 +250,7 @@ public class PlayerContractsTests
     {
         Type[] actions = ActionTypes();
         Assert.Equal(
-            ["ActivateSpecial", "BuildRoom", "CastSpell", "CreateImpAt", "DropAt", "PickUp", "PlaceDoor", "PlaceTrap", "SelectPanel", "SkipIntro", "Slap", "TagArea", "ToggleLock"],
+            ["ActivateSpecial", "BuildRoom", "CastSpell", "CreateImpAt", "DropAt", "LeavePossession", "PickUp", "PlaceDoor", "PlaceTrap", "PossessedAttack", "PossessedSteer", "PossessedStop", "SelectPanel", "SkipIntro", "Slap", "TagArea", "ToggleLock"],
             actions.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(actions, t => Assert.True(t.IsSealed, t.Name));
         // A record keeps a protected copy constructor, so closure rests on the abstract Family
@@ -260,6 +261,40 @@ public class PlayerContractsTests
         Assert.True(family.IsFamilyAndAssembly);
         Assert.Equal(PlayerActionKinds.SkipIntro, new PlayerAction.SkipIntro().Kind);
         Assert.Equal(PlayerActionKinds.DropAt, new PlayerAction.DropAt(new TilePos(1, 1)).Kind);
+    }
+
+    [Fact]
+    public void ThePossessionActionsHaveTheirOwnFamiliesAndCompareByContent()
+    {
+        var steer = new PlayerAction.PossessedSteer(new TilePos(4, 5), Run: true);
+        Assert.Equal(PlayerActionKinds.PossessedSteer, steer.Kind);
+        Assert.Equal(steer, new PlayerAction.PossessedSteer(new TilePos(4, 5), true));
+        Assert.NotEqual(steer, steer with { Run = false });
+        Assert.Equal(PlayerActionKinds.PossessedStop, new PlayerAction.PossessedStop().Kind);
+        var attack = new PlayerAction.PossessedAttack(new TilePos(1, 2));
+        Assert.Equal(PlayerActionKinds.PossessedAttack, attack.Kind);
+        Assert.True(attack.Melee);
+        Assert.Equal(0, attack.Slot);
+        Assert.NotEqual(attack, attack with { Melee = false, Slot = 1 });
+        Assert.Equal(PlayerActionKinds.LeavePossession, new PlayerAction.LeavePossession().Kind);
+        // Each family is its own bit, and the set no longer fits sixteen.
+        PlayerActionKinds all = Enum.GetValues<PlayerActionKinds>().Aggregate(PlayerActionKinds.None, (a, k) => a | k);
+        Assert.Equal(17, System.Numerics.BitOperations.PopCount((uint)all));
+        Assert.Equal(typeof(uint), Enum.GetUnderlyingType(typeof(PlayerActionKinds)));
+    }
+
+    [Fact]
+    public void ThePossessionViewCopiesItsSlotsAndIsAbsentByDefault()
+    {
+        PlayerPossessionSlot[] slots = [new(0, 7, 100, true), new(1, 9, 40, false)];
+        var possession = new PlayerPossession(5, new CreatureTypeId(7), 3, new TilePos(2, 3), 8192, 12288, 512, 80, 100,
+            new GoldAmount(25), Settled: true, MeleeSelected: false, MeleeRechargePercent: 100) { Slots = slots };
+        slots[0] = default;
+        Assert.Equal(7, possession.Slots[0].SpellId);
+        Assert.True(possession.Slots[0].Ready);
+        Assert.False(possession.Slots[1].Ready);
+        AssertReadOnly(possession.Slots);
+        Assert.Same(possession, new PlayerObservation { Stamp = Stamp(), Possession = possession }.Possession);
     }
 
     [Fact]

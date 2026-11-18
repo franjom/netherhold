@@ -34,6 +34,13 @@ public sealed record PlayerRunOptions
     /// <summary>A decision may advance at most this many ticks.</summary>
     public int MaxAdvanceTicks { get; init; } = 40;
 
+    /// <summary>While the player possesses a creature a decision may advance at most this many ticks (a turn each): the
+    /// first-person view is steered and fired turn by turn, so the controller is asked often. A longer advance is
+    /// shortened to it, not refused; a possession that begins in a long advance cuts it short.</summary>
+    public int PossessedMaxAdvanceTicks { get; init; } = DefaultPossessedMaxAdvanceTicks;
+
+    public const int DefaultPossessedMaxAdvanceTicks = 2;
+
     /// <summary>Ticks simulated after a win, with no decisions, for the Horned Reaper finale to reach
     /// the gem; 0 skips it.</summary>
     public int FinaleTicks { get; init; } = 400;
@@ -56,6 +63,7 @@ public sealed record PlayerRunOptions
         if (MaxTicks <= 0) throw new ArgumentOutOfRangeException(nameof(MaxTicks));
         if (MaxAdvanceTicks <= 0) throw new ArgumentOutOfRangeException(nameof(MaxAdvanceTicks));
         if (FinaleTicks < 0) throw new ArgumentOutOfRangeException(nameof(FinaleTicks));
+        if (PossessedMaxAdvanceTicks <= 0) throw new ArgumentOutOfRangeException(nameof(PossessedMaxAdvanceTicks));
     }
 }
 
@@ -117,6 +125,7 @@ public sealed class PlayerRunCoordinator
     private long _revision, _nextActionId = 1;
     private long _nextDecisionTick;
     private long _finaleEndTick = -1;
+    private readonly List<PlayerCommand> _clientCommands = [];
 
     public PlayerRunCoordinator(GameDatabase database, PlayerRunOptions options)
     {
@@ -126,6 +135,7 @@ public sealed class PlayerRunCoordinator
         _builder = new PlayerObservationBuilder(database, options.Player);
         _diagnostics = new PlayerRunDiagnostics(database, options.Player);
         _session = new PlayerSession(options.RunId, options.Player, new PlayerActionAdapter(database, options.Player), options.Limits);
+        _builder.PossessionClient = _session.Possession;
     }
 
     public PlayerRunOptions Options => _options;
@@ -214,8 +224,27 @@ public sealed class PlayerRunCoordinator
             return FinaleTick(player, completedTick);
         }
 
-        if (!anotherTick || completedTick.Value < _nextDecisionTick) return [];
-        return Decide(world, completedTick);
+        if (!anotherTick) return [];
+        // A possession that began inside a long advance: ask again within the possessed advance.
+        bool possessing = player.PossessedCreatureId != 0;
+        if (possessing && _nextDecisionTick > completedTick.Value + _options.PossessedMaxAdvanceTicks)
+            _nextDecisionTick = completedTick.Value + _options.PossessedMaxAdvanceTicks;
+        IReadOnlyList<PlayerCommand> decided = completedTick.Value < _nextDecisionTick ? [] : Decide(world, completedTick);
+        if (Stopped) return decided;
+
+        // The possessing client runs its turn every tick, decision or not: the once-a-turn pose, then the Fire its frames
+        // made. It follows the decision, so a steer or attack just decided acts this turn; its commands lead the frame,
+        // as the pose does in FrameDriver.TakeTicks.
+        _clientCommands.Clear();
+        _session.Possession.Tick(world, _clientCommands);
+        if (_clientCommands.Count == 0) return decided;
+        foreach (PlayerCommand command in _clientCommands)
+            if (!HumanCommandPolicy.AllowsInPlay(command))
+                throw new InvalidOperationException($"{command.GetType().Name} is not a command a human issues in play.");
+        var frame = new List<PlayerCommand>(_clientCommands.Count + decided.Count);
+        frame.AddRange(_clientCommands);
+        frame.AddRange(decided);
+        return frame;
     }
 
     /// <summary>Ends the run when the loop does: a win whose finale window was still open stands as
@@ -278,9 +307,12 @@ public sealed class PlayerRunCoordinator
         // The log keeps each request's receipt as the session now holds it (Submitted, with its frame).
         for (int i = 0; i < receipts.Length; i++)
             if (_session.TryGetReceipt(requests[i].Id, out PlayerReceipt held)) receipts[i] = held;
-        _decisions.Add(new PlayerDecisionRecord(stamp.Tick, stamp.Revision, decision.AdvanceTicks, decision.Reason,
+        // A possessed view is steered turn by turn: the advance is shortened, and the log keeps what ran.
+        int advance = capture.Observation.Possession is null ? decision.AdvanceTicks
+            : Math.Min(decision.AdvanceTicks, _options.PossessedMaxAdvanceTicks);
+        _decisions.Add(new PlayerDecisionRecord(stamp.Tick, stamp.Revision, advance, decision.Reason,
             requests, receipts, commands.Count) { Thoughts = decision.Thoughts, Beliefs = decision.Beliefs });
-        _nextDecisionTick = completedTick.Value + decision.AdvanceTicks;
+        _nextDecisionTick = completedTick.Value + advance;
         return commands;
     }
 
@@ -342,8 +374,10 @@ public sealed class PlayerRunCoordinator
         ["player.observation.schema"] = PlayerObservation.SchemaVersion.ToString(CultureInfo.InvariantCulture),
         ["player.visibility"] = "human view: WorldView fog gate, input targets, own HUD and messages",
         ["player.limits"] = string.Create(CultureInfo.InvariantCulture,
-            $"max_ticks={_options.MaxTicks};max_advance={_options.MaxAdvanceTicks};finale_ticks={_options.FinaleTicks};" +
+            $"max_ticks={_options.MaxTicks};max_advance={_options.MaxAdvanceTicks};possessed_max_advance={_options.PossessedMaxAdvanceTicks};finale_ticks={_options.FinaleTicks};" +
             $"requests_per_decision={_options.Limits.MaxRequestsPerObservation};max_actions={_options.Limits.MaxAdmittedActions}"),
         ["player.pacing"] = "headless: the simulation waits at completed ticks for each decision",
+        ["player.possession.client"] = string.Create(CultureInfo.InvariantCulture,
+            $"PlayerPossessionDriver: {PlayerPossessionDriver.FramesPerTurn} frames of the real first-person step per turn, one pose per turn"),
     };
 }

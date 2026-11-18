@@ -38,7 +38,7 @@ public static class HumanCommandPolicy
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, so a new input file cannot escape the check. Today the
-    /// builders are PlayerInput, PlacementCursor, KeeperResourceInteraction, PossessionControls and DungeonRunner
+    /// builders are PlayerInput, PlacementCursor, KeeperResourceInteraction, PossessionControls (also through PlayerPossessionDriver's synthetic keys) and DungeonRunner
     /// (.Hud, .Finale, .Possession).</summary>
     public static readonly IReadOnlyList<string> SourceRoots = ["src/DK2.Presentation", "unity/DK2.Unity/Assets/DK2"];
 

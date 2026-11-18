@@ -10,22 +10,27 @@ using DK2.Simulation.Players;
 
 namespace DK2.Presentation;
 
-/// <summary>An admitted action's commands, or the public-safe reason it was not admitted.</summary>
+/// <summary>An admitted action's commands, or the public-safe reason it was not admitted. A possession steer, stop or
+/// attack carries an <see cref="Order"/> for the client driver instead of commands: the driver's frames make the commands.</summary>
 public readonly record struct PlayerActionResolution
 {
     private readonly IReadOnlyList<PlayerCommand>? _commands;
 
-    private PlayerActionResolution(IReadOnlyList<PlayerCommand>? commands, PlayerRefusalReason refusal)
+    private PlayerActionResolution(IReadOnlyList<PlayerCommand>? commands, PlayerRefusalReason refusal, PossessionOrder? order = null)
     {
         _commands = commands;
         Refusal = refusal;
+        Order = order;
     }
 
     public IReadOnlyList<PlayerCommand> Commands => _commands ?? [];
+    public PossessionOrder? Order { get; }
     public PlayerRefusalReason Refusal { get; }
     public bool Admitted => Refusal == PlayerRefusalReason.None;
 
     public static PlayerActionResolution Of(PlayerCommand command) => new([command], PlayerRefusalReason.None);
+
+    public static PlayerActionResolution Of(PossessionOrder order) => new(null, PlayerRefusalReason.None, order);
 
     public static PlayerActionResolution Refused(PlayerRefusalReason reason) =>
         reason == PlayerRefusalReason.None ? throw new ArgumentException("A refusal needs a reason.", nameof(reason)) : new(null, reason);
@@ -49,9 +54,13 @@ public sealed class PlayerActionAdapter
         if (database is null) throw new ArgumentNullException(nameof(database));
         _player = player;
         _rubberBand = PlacementCursor.RubberBandLimit(database);
+        Possession = new PlayerPossessionDriver(database, player);
     }
 
     public PlayerId Player => _player;
+
+    /// <summary>The player's possessing client: it takes the orders this adapter resolves, and the host ticks it every turn.</summary>
+    public PlayerPossessionDriver Possession { get; }
 
     public PlayerActionResolution Resolve(PlayerObservationCapture capture, PlayerAction action)
     {
@@ -116,6 +125,18 @@ public sealed class PlayerActionAdapter
             case PlayerAction.ActivateSpecial special:
                 return OnThing(capture, special.Special, PlayerThingActions.Activate, target =>
                     target.Kind == PlayerInputTargetKind.Special ? new ActivateSpecialCommand(_player, target.Id) : null);
+            case PlayerAction.LeavePossession:
+                return PlayerActionResolution.Of(new LeavePossessionCommand(_player));
+            case PlayerAction.PossessedStop:
+                return PlayerActionResolution.Of(new PossessionOrder(PossessionOrderKind.Stop));
+            case PlayerAction.PossessedSteer steer:
+                return tiles.Contains(steer.Toward)
+                    ? PlayerActionResolution.Of(new PossessionOrder(PossessionOrderKind.Steer, steer.Toward, steer.Run)) : OutOfBounds;
+            case PlayerAction.PossessedAttack attack:
+                if (!tiles.Contains(attack.Target)) return OutOfBounds;
+                // Fire sends the selected spell only for a slot the HUD shows unlocked (PossessionControls.SelectSpell).
+                if (!attack.Melee && !HasSlot(observation.Possession, attack.Slot)) return NotOffered;
+                return PlayerActionResolution.Of(new PossessionOrder(PossessionOrderKind.Attack, attack.Target, Melee: attack.Melee, Slot: attack.Slot));
             default:
                 throw new InvalidOperationException($"No resolution for {action.GetType().Name}.");
         }
@@ -162,6 +183,13 @@ public sealed class PlayerActionAdapter
             return PlayerActionResolution.Refused(PlayerRefusalReason.UnknownHandle);
         if ((capture.Observation.Things[handle.Ordinal].Actions & needed) == 0) return NotOffered;
         return command(target) is PlayerCommand built ? PlayerActionResolution.Of(built) : NotOffered;
+    }
+
+    private static bool HasSlot(PlayerPossession? possession, int slot)
+    {
+        if (possession is null) return false;
+        foreach (PlayerPossessionSlot s in possession.Slots) if (s.Slot == slot) return true;
+        return false;
     }
 
     private static bool Offered(IReadOnlyList<PlayerRoomOffer> rooms, RoomTypeId room)

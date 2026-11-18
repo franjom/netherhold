@@ -101,4 +101,33 @@ public abstract record PlayerAction
     {
         private protected override PlayerActionKinds Family => PlayerActionKinds.SkipIntro;
     }
+
+    /// <summary>While possessing (schema 13): the client holds Forward (and Run) and turns toward a tile's centre as
+    /// mouse look would, every turn, until the view stands on the tile, another steer, stop or attack replaces it, or the
+    /// possession ends. The poses come from the first-person movement step, so collision and speed are the client's.</summary>
+    public sealed record PossessedSteer(TilePos Toward, bool Run = false) : PlayerAction
+    {
+        private protected override PlayerActionKinds Family => PlayerActionKinds.PossessedSteer;
+    }
+
+    /// <summary>While possessing (schema 13): releases the held keys.</summary>
+    public sealed record PossessedStop : PlayerAction
+    {
+        private protected override PlayerActionKinds Family => PlayerActionKinds.PossessedStop;
+    }
+
+    /// <summary>While possessing (schema 13): selects melee (<paramref name="Melee"/>) or spell slot
+    /// <paramref name="Slot"/> (0-2), turns the view to face a tile's centre and presses Fire. It replaces a held steer
+    /// (the creature stands still to strike). The simulation picks the target inside the aim cone (an enemy creature, a
+    /// door, a trap, ...); the aim is the tile's centre, so a target well off it can be missed.</summary>
+    public sealed record PossessedAttack(TilePos Target, bool Melee = true, int Slot = 0) : PlayerAction
+    {
+        private protected override PlayerActionKinds Family => PlayerActionKinds.PossessedAttack;
+    }
+
+    /// <summary>Ends the possession (schema 13), as the owner's key does.</summary>
+    public sealed record LeavePossession : PlayerAction
+    {
+        private protected override PlayerActionKinds Family => PlayerActionKinds.LeavePossession;
+    }
 }

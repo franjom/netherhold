@@ -31,24 +31,15 @@ public sealed class PossessionHudView
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
         CreatureOverviewType type = new(creature.CreatureTypeId);
         var icons = new List<PossessionHudIcon>();
-        int meleeTicks = CombatRules.RechargeTicks(_database, creature, CombatRules.TicksOf(definition.MeleeRecharge));
-        icons.Add(new(_art.Melee(type), Recharge(world.CurrentTick, creature.TimeLastUsedMelee, meleeTicks), controls.Melee));
+        icons.Add(new(_art.Melee(type), MeleeRecharge(_database, world, creature, definition), controls.Melee));
         for (int slot = 0; slot < 3; slot++)
         {
-            if (slot >= definition.Spells.Count)
+            if (!SlotRecharge(_database, world, creature, definition, slot, out byte spellId, out int recharge))
             {
                 icons.Add(new("", 0, false));
                 continue;
             }
-            CreatureSpellSlot available = definition.Spells[slot];
-            if (available.CreatureSpellId == 0 || available.LevelAvailable > creature.Level)
-            {
-                icons.Add(new("", 0, false));
-                continue;
-            }
-            CreatureSpellDef spell = _database.CreatureSpells[available.CreatureSpellId];
-            int interval = CombatRules.RechargeTicks(_database, creature, SpellRules.RechargeTicks(spell));
-            icons.Add(new(spell.GuiIcon.Name, Recharge(world.CurrentTick, creature.SpellStamps[slot], interval),
+            icons.Add(new(_database.CreatureSpells[spellId].GuiIcon.Name, recharge,
                 !controls.Melee && controls.Slot == slot, Spell: true));
         }
         string special = (byte)definition.PrimaryAbility switch
@@ -88,6 +79,27 @@ public sealed class PossessionHudView
         return new(_art.Icon(type), maxHealth <= 0 ? 0 : (int)Math.Min(100L, 100L * Math.Max(0, creature.Health) / maxHealth),
             new(creature.GoldHeld), icons, followers) { Overlays = overlays, CarriedGoldIcon = _art.GoldIcon };
     }
+    /// <summary>The melee icon's recharge pie, 100 when ready.</summary>
+    public static int MeleeRecharge(GameDatabase database, WorldState world, CreatureState creature, CreatureDef definition) =>
+        Recharge(world.CurrentTick, creature.TimeLastUsedMelee,
+            CombatRules.RechargeTicks(database, creature, CombatRules.TicksOf(definition.MeleeRecharge)));
+
+    /// <summary>Spell slot <paramref name="slot"/> (0-2) as the HUD shows it: false when the slot is empty or its level is
+    /// not reached (the icon is blank), else the creature spell's id and its recharge pie.</summary>
+    public static bool SlotRecharge(GameDatabase database, WorldState world, CreatureState creature, CreatureDef definition,
+        int slot, out byte spellId, out int recharge)
+    {
+        spellId = 0; recharge = 0;
+        if (slot < 0 || slot >= definition.Spells.Count) return false;
+        CreatureSpellSlot available = definition.Spells[slot];
+        if (available.CreatureSpellId == 0 || available.LevelAvailable > creature.Level) return false;
+        CreatureSpellDef spell = database.CreatureSpells[available.CreatureSpellId];
+        spellId = available.CreatureSpellId;
+        recharge = Recharge(world.CurrentTick, creature.SpellStamps[slot],
+            CombatRules.RechargeTicks(database, creature, SpellRules.RechargeTicks(spell)));
+        return true;
+    }
+
     /// <summary>Selected is player +0x76 mask 2 (the held-book flag), not the interface action selection.</summary>
     public static PossessionHudIcon ThrowIcon(PossessionCarryState carry, bool selected) =>
         new("GUI\\Icons\\1st-person\\" + (carry == PossessionCarryState.HoldingThing ? "throw_imp-mode"
