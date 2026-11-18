@@ -319,8 +319,9 @@ public sealed class CampaignPlayer : IPlayerController
         }
     }
 
-    /// <summary>A held item goes down (a fighter in its formation place against the attack, else near home), skipping
-    /// tiles a drop already failed on; with an empty hand and an attack, a defender is lifted.</summary>
+    /// <summary>A held item goes down (an Imp lifted to capture or rescue on its body, a fighter in its formation place
+    /// against the attack, else near home), skipping tiles a drop already failed on; with an empty hand, an own creature
+    /// down is rescued, then a hurt fighter taken out of its fight, then with an attack a defender is lifted.</summary>
     private bool Hand(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         if (_lastDrop is (TilePos tile, int hand) && observation.HandCount >= hand)
@@ -351,6 +352,22 @@ public sealed class CampaignPlayer : IPlayerController
             : PlayerActionRoutines.NearestAttacker(observation, home, _strategy.EnemyNearTiles, _covered);
         if (_strategy.Fight == FightMode.HoldHome && enemy is PlayerVisibleThing far
             && PlayerActionRoutines.DistanceSquared(far.Tile, home) > (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles) enemy = null;
+        if (observation.HandCount > 0 && _captureDrop is TilePos body)
+        {
+            // An Imp lifted to capture or rescue goes down on or beside the body (R16, R70): a dropped Imp looks at its
+            // landing ring first, where carrying a collapsed creature outranks reinforcing, gold and objects (0x0046D810 in
+            // the drop scan's chain, imp-task-priority.md 4.1).
+            _captureDrop = null;
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) != 0 && !_failedDrops.Contains(body))
+            {
+                actions.Add(new PlayerAction.DropAt(body));
+                Note($"drop an Imp at {body} for the body there");
+                _lastDrop = (body, observation.HandCount);
+                return true;
+            }
+        }
+        // Creatures are assets (R69): an own creature down is rescued first (R70), a hurt one is taken out of its fight (R67).
+        if (observation.HandCount == 0 && (Rescue(observation, actions) || Retreat(observation, home, actions))) return true;
         if (Rally(observation, home, enemy, actions) is bool rallied) return rallied;
         // An enemy at the objective is the attack's, not an attack on the dungeon (Level 5: once own floor touches the hall,
         // its Knights are within reach of own ground and defence would hold the hand for good).
@@ -362,19 +379,6 @@ public sealed class CampaignPlayer : IPlayerController
         if ((enemy is null || atObjective) && Offence(observation, home, actions) is bool attacked) return attacked;
         // Nor is it answered one fighter at a time while the attack gathers (R19: never feed it one creature at a time).
         if (atObjective) enemy = null;
-        if (observation.HandCount > 0 && _captureDrop is TilePos body)
-        {
-            // An Imp lifted to capture goes down on the body (R16): a dropped Imp looks at its landing ring first, where a
-            // capture outranks reinforcing, gold and objects (0x0046D810 in the drop scan's chain, imp-task-priority.md 4.1).
-            _captureDrop = null;
-            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) != 0 && !_failedDrops.Contains(body))
-            {
-                actions.Add(new PlayerAction.DropAt(body));
-                Note($"drop an Imp on the body at {body}");
-                _lastDrop = (body, observation.HandCount);
-                return true;
-            }
-        }
         if (observation.HandCount > 0 && _assaultDrop is TilePos assaultAt)
         {
             // An assault party goes down together beside its trap, inside its reach (A2): one drop per item held.
@@ -1250,7 +1254,7 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Ticks after a party went in before the next is gathered (100 game seconds): it fights first.</summary>
     private const int RallyCooldownTicks = 400;
 
-    /// <summary>Where the Imp lifted to capture last decision goes down (the body's tile), or null.</summary>
+    /// <summary>Where the Imp lifted to capture or rescue last decision goes down (on or beside the body), or null.</summary>
     private TilePos? _captureDrop;
 
     /// <summary>When an Imp was last sent to each body (by its tile).</summary>
@@ -1281,7 +1285,7 @@ public sealed class CampaignPlayer : IPlayerController
                 // A prisoner dying in an own cell has nowhere to go (0x0046D810 takes no body with a room).
                 || grid[body.Tile].Room is RoomTypeId.Prison or RoomTypeId.TortureChamber
                 // An own Imp on the body's tile carries it or was dropped there: lifting it would drop the body.
-                || ImpOn(body.Tile)
+                || OwnWorkerOn(observation, body.Tile)
                 || _captureSent.TryGetValue(body.Tile, out GameTick sent) && now - sent.Value < CaptureRetryTicks
                 || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2)) continue;
             foreach (PlayerVisibleThing worker in observation.Things)
@@ -1289,7 +1293,7 @@ public sealed class CampaignPlayer : IPlayerController
                 if (worker.Kind != PlayerThingKind.Creature || worker.Owner != self || worker.CreatureType is not CreatureTypeId type
                     || !_options.IsWorker(type) || (worker.Actions & PlayerThingActions.PickUp) == 0
                     // An Imp sharing its tile with a body carries it: lifting it would drop that body (0x004647D0).
-                    || DownEnemyOn(worker.Tile)) continue;
+                    || DownOn(observation, worker.Tile)) continue;
                 long distance = PlayerActionRoutines.DistanceSquared(worker.Tile, body.Tile);
                 if (distance < best) { best = distance; imp = worker; target = body.Tile; }
             }
@@ -1301,22 +1305,107 @@ public sealed class CampaignPlayer : IPlayerController
         _captureSent[target] = observation.Stamp.Tick;
         Note($"lift the Imp at {lifted.Tile} to capture the body at {target}");
         return true;
+    }
 
-        bool DownEnemyOn(TilePos at)
+    /// <summary>The rescue (R70, R69; owner, 2026-11-18: rescue downed creatures first by dropping an Imp on them once it
+    /// is safe): with the hand free and a Lair owned, the own creature collapsed (petals one or fewer) on own ground outside
+    /// the Combat Pit (the Pit routine's), highest level first, with no standing enemy within two tiles and no own worker
+    /// on its tile already, gets the nearest liftable Imp not itself carrying a body, dropped next decision on the own
+    /// floor out of enemy trap reach nearest it within the drop scan. A worker carries an own body only from the keeper's
+    /// own ground, to its bed or a Lair with a place (0x0046D810).</summary>
+    private bool Rescue(PlayerObservation observation, List<PlayerAction> actions)
+    {
+        // The drop is offered only once something is held: the lift alone is checked here.
+        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Owns(observation, RoomTypeId.Lair)) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        long now = observation.Stamp.Tick.Value;
+        PlayerVisibleThing? down = null;
+        TilePos drop = default;
+        foreach (PlayerVisibleThing body in observation.Things)
         {
-            foreach (PlayerVisibleThing other in observation.Things)
-                if (other.Kind == PlayerThingKind.Creature && other.Tile == at && PlayerActionRoutines.IsEnemy(other, self)
-                    && PlayerActionRoutines.IsDown(other)) return true;
-            return false;
+            if (body.Kind != PlayerThingKind.Creature || body.Owner != self || !PlayerActionRoutines.IsDown(body)
+                || !grid.Contains(body.Tile) || grid[body.Tile].Owner != self || grid[body.Tile].Room == RoomTypeId.CombatPit
+                || OwnWorkerOn(observation, body.Tile)
+                || _captureSent.TryGetValue(body.Tile, out GameTick sent) && now - sent.Value < CaptureRetryTicks
+                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2)
+                // Never into an enemy trap's reach, as every other drop (the failed drops are forgotten once the hand is empty).
+                || PlayerActionRoutines.RescueDropTile(observation, body.Tile, _covered) is not TilePos beside) continue;
+            if (down is not PlayerVisibleThing b || body.Level > b.Level) { down = body; drop = beside; }
         }
+        if (down is not PlayerVisibleThing target) return false;
+        PlayerVisibleThing? imp = null;
+        foreach (PlayerVisibleThing worker in observation.Things)
+            if (worker.Kind == PlayerThingKind.Creature && worker.Owner == self && worker.CreatureType is CreatureTypeId type && _options.IsWorker(type)
+                && (worker.Actions & PlayerThingActions.PickUp) != 0 && !DownOn(observation, worker.Tile)
+                && (imp is not PlayerVisibleThing i || PlayerActionRoutines.DistanceSquared(worker.Tile, target.Tile) < PlayerActionRoutines.DistanceSquared(i.Tile, target.Tile)))
+                imp = worker;
+        if (imp is not PlayerVisibleThing lifted) { Note($"own level {target.Level} creature down at {target.Tile}: no Imp to lift"); return false; }
+        actions.Add(new PlayerAction.PickUp(lifted.Handle));
+        _captureDrop = drop;
+        _captureSent[target.Tile] = observation.Stamp.Tick;
+        Note($"rescue: lift the Imp at {lifted.Tile} for the own level {target.Level} creature down at {target.Tile}");
+        return true;
+    }
 
-        bool ImpOn(TilePos at)
+    /// <summary>Whether an own worker stands on <paramref name="at"/> (one there carries a body on it, or was sent to it).</summary>
+    private bool OwnWorkerOn(PlayerObservation observation, TilePos at)
+    {
+        foreach (PlayerVisibleThing other in observation.Things)
+            if (other.Kind == PlayerThingKind.Creature && other.Owner == observation.Stamp.Player && other.Tile == at
+                && other.CreatureType is CreatureTypeId type && _options.IsWorker(type)) return true;
+        return false;
+    }
+
+    /// <summary>Whether a collapsed creature of any owner lies on <paramref name="at"/>: an Imp sharing its tile carries it,
+    /// and lifting that Imp would drop it (0x004647D0).</summary>
+    private static bool DownOn(PlayerObservation observation, TilePos at)
+    {
+        foreach (PlayerVisibleThing other in observation.Things)
+            if (other.Kind == PlayerThingKind.Creature && other.Tile == at && PlayerActionRoutines.IsDown(other)) return true;
+        return false;
+    }
+
+    /// <summary>When each hurt fighter was last taken out of a fight (by handle).</summary>
+    private readonly Dictionary<PlayerThingHandle, GameTick> _retreated = [];
+
+    /// <summary>Ticks before a fighter taken out of a fight may be taken out again (50 game seconds): one dropped where the
+    /// fight follows it is not lifted over and over.</summary>
+    private const int RetreatAgainTicks = 200;
+
+    /// <summary>The retreat (R67, R69; owner, 2026-11-18: never let creatures die in waves; pick them up, save them, heal
+    /// them): with the hand free, the highest-level own fighter at two petals (its last quarter) with a standing enemy
+    /// within reach, anywhere but the Combat Pit (the Pit routine's), is healed when Heal is offered, else lifted to a
+    /// Hatchery (else its Lair, else home) and dropped there whatever the danger.</summary>
+    private bool Retreat(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (!Fits(actions, 1)) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        long now = observation.Stamp.Tick.Value;
+        PlayerVisibleThing? hurt = null;
+        foreach (PlayerVisibleThing thing in observation.Things)
         {
-            foreach (PlayerVisibleThing other in observation.Things)
-                if (other.Kind == PlayerThingKind.Creature && other.Owner == self && other.Tile == at
-                    && other.CreatureType is CreatureTypeId type && _options.IsWorker(type)) return true;
-            return false;
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != observation.Stamp.Player || thing.CreatureType is not CreatureTypeId type
+                || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter || thing.Level <= 0 || thing.Petals != 2
+                || !HealOffered(observation) && (thing.Actions & PlayerThingActions.PickUp) == 0
+                || grid.Contains(thing.Tile) && grid[thing.Tile].Room == RoomTypeId.CombatPit
+                || _retreated.TryGetValue(thing.Handle, out GameTick last) && now - last.Value < RetreatAgainTicks
+                || !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles + 1)) continue;
+            if (hurt is not PlayerVisibleThing h || thing.Level > h.Level) hurt = thing;
         }
+        if (hurt is not PlayerVisibleThing low) return false;
+        if (HealOffered(observation))
+        {
+            actions.Add(new PlayerAction.CastSpell(HealSpell, Target: low.Handle));
+            Note($"heal the hurt level {low.Level} fighter at {low.Tile}");
+            return true;
+        }
+        RoomTypeId to = Owns(observation, RoomTypeId.Hatchery) ? RoomTypeId.Hatchery : RoomTypeId.Lair;
+        if (!Lift(observation, low, to, home, actions)) return false;
+        _carryRetreat = true;
+        _retreated[low.Handle] = observation.Stamp.Tick;
+        Note($"lift the hurt level {low.Level} fighter at {low.Tile} out of its fight");
+        return true;
     }
 
     /// <summary>Where the assault party lifted last decision goes down, or null.</summary>

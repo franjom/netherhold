@@ -151,7 +151,7 @@ public static class PlayerActionRoutines
     /// <summary>Where an Imp is dropped to carry a collapsed creature at <paramref name="body"/> to its bed: the own
     /// floor tile nearest the body, within <see cref="ImpDropScanTiles"/> (Manhattan) of it, that is not the Combat
     /// Pit's interior, where the hand refuses a worker drop; then Y, then X. Null without one.</summary>
-    public static TilePos? RescueDropTile(PlayerObservation observation, TilePos body)
+    public static TilePos? RescueDropTile(PlayerObservation observation, TilePos body, IReadOnlyCollection<TilePos>? avoid = null)
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
@@ -161,7 +161,7 @@ public static class PlayerActionRoutines
             {
                 var at = new TilePos(body.X + dx, body.Y + dy);
                 if (Math.Abs(dx) + Math.Abs(dy) > ImpDropScanTiles || !grid.Contains(at) || !IsOwnFloor(grid[at], self)
-                    || IsInterior(grid, at, RoomTypeId.CombatPit, self)) continue;
+                    || IsInterior(grid, at, RoomTypeId.CombatPit, self) || avoid is not null && avoid.Contains(at)) continue;
                 if (best is not TilePos b || DistanceSquared(at, body) < DistanceSquared(b, body)) best = at;
             }
         return best;

@@ -93,7 +93,7 @@ rules:
     source: "owner, 2026-11-17 (Level 5: the Fear traps before the Lord are meant for Skeletons; creatures attack enemy traps on their own if they can, Q873); the fact is the creature definition's IsFearless flag, which FearRules reads"
     status: proposed
     form: { kind: built-in, path: "CampaignPlayerOptions.Fearless, the attack's first wave" }
-    note: "Built as the vanguard of the attack (Level 5 plan step 6): the fearless go first, then everyone. Level 5 seeds 1-6 won with 1-4 Skeletons; no run isolates the vanguard, so the status stays proposed."
+    note: "Built as the vanguard of the attack (Level 5 plan step 6): the fearless go first, then everyone. Level 5 seeds 1-6 won with 1-4 Skeletons; no run isolates the vanguard, so the status stays proposed. A player is told a Skeleton is fearless: the mentor's line when the first one joins (LEVEL5.str 11: \"The Skeleton - this fearless set of bones needs neither sleep nor nourishment\"; LEVEL5.str 3: \"Only the fearless are equipped to combat fear\"; owner, 2026-11-18). The bot is given the fearless types as knowledge (CreatureFlags.IsFearless)."
     applies: always
 
   - id: R16
@@ -149,6 +149,38 @@ rules:
     status: proposed
     form: { kind: built-in, path: strategy.TakeRooms and a playbook's plan take }
     note: "Digging toward the room is built (Level 5 plan step 1); the Sentry ring and the bridging are not yet."
+    applies: always
+
+  - id: R67
+    rule: "Never let creatures die in waves: lift any creature at two petals or fewer out of the fight, heal it with whatever is at hand (spell, Lair, Hatchery), and send it back; the army fights together or is pulled back together, never fed in one group at a time."
+    source: "owner, 2026-11-18 (\"I never let my creatures die in waves, I pick them up, save them, heal them, whatever is available at the moment\"); R19, R28"
+    status: proposed
+    form: { kind: manual }
+    note: "Partly built (2026-11-18): CampaignPlayer.Retreat, on a free hand before rally, attack and defence, heals (Heal offered) or lifts to a Hatchery (else Lair, else home) the highest-level own fighter at two petals with a standing enemy within reach, anywhere but the Combat Pit, once per 200 ticks each. Level 5 seeds 1-6 (hash 525): own fighters lost 30 (summed levels 67), was 53 (126); all six still won. Not built: the attack still reinforces in groups of four every 400 ticks, and no army is pulled back together when a fight turns."
+    applies: always
+
+  - id: R69
+    rule: "Creatures are expensive assets, not throwaway resources: every one cost gold to attract and pay and time to train, a high-level one most of all; spend them only where the gain is worth what their loss would cost, and count every loss, by level, against the plan."
+    source: "owner, 2026-11-18 (\"loosing creatures, especially a high level creatures, is expensive, it costs gold and time to train them and level them up... so bot should behave towards creatures as (expensive) assets, not throwaway resources\")"
+    status: proposed
+    form: { kind: manual }
+    note: "The principle behind R67 (never die in waves) and R19 (never feed the boss one creature at a time). The harness counts losses (player-losses.tsv, by type and level); no routine yet weighs a creature's worth before risking it."
+    applies: always
+
+  - id: R70
+    rule: "Rescue your own downed creatures first: as soon as it is safe (no standing enemy beside the body), drop an Imp on top of each one so it is carried to its Lair within the rescue window; an own creature comes before an enemy body to capture."
+    source: "owner, 2026-11-18 (\"bot should prioritize rescuing downed creatures by dropping imp on top of them, once it is safe to drop them, giving them best chance of surviving\"); R69 (creatures are expensive assets)"
+    status: proposed
+    form: { kind: manual }
+    note: "The capture routine (Level 5 plan step 2) already drops an Imp on an enemy collapsed on own ground with no threat within two tiles: a hand-dropped Imp scans its landing ring first, where carrying a collapsed creature (0x0046D810, own to a Lair, enemy to a Prison) outranks most work. Built 2026-11-18 (CampaignPlayer.Rescue, on a free hand ahead of rally, attack, defence and capture): with a Lair owned, the highest-level own creature down on own ground outside the Combat Pit, no standing enemy within two tiles and no own worker on it, gets the nearest liftable Imp not carrying a body, dropped on the own floor out of enemy trap reach nearest it within the drop scan. Level 5 seeds 1-6: 1-19 rescues a run. A body with no bed is carried only to a Lair with a place and a route (0x0046D810 result 4); the bot does not yet test the Lair's free beds. A body on ground the keeper does not own is not taken by its Imps (0x0046D810 tests the owner), so creatures down in the Lord's hall are not rescued."
+    applies: always
+
+  - id: R68
+    rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
+    source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
+    status: proposed
+    form: { kind: manual }
+    note: "The trap routine (defence plan D4) places traps on the routes from entries it sees; it does not yet place them on a counter-attack's road before an attack."
     applies: always
 
   # ================================================================================================================

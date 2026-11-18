@@ -93,6 +93,19 @@ a bridge under a hero who falls in water).
    - **Not tested.** Gathering over several decisions, an enemy at the objective, the approach bridging, the playbook
      `attack` parse and the `Fearless` wiring have no unit test; only the Level 5 runs exercise them.
 
+## After the steps: creatures as assets (R69, R70, R67; owner, 2026-11-18)
+
+Built 2026-11-18. On a free hand, ahead of rally, attack and defence, the hand first rescues (`Rescue`): with a Lair
+owned, the highest-level own creature down on own ground (not the Combat Pit), with no standing enemy within two tiles
+and no own worker on its tile, gets the nearest liftable Imp not carrying a body, dropped the next decision on the own
+floor nearest it within the drop scan. Then it retreats (`Retreat`): the highest-level own fighter at two petals with a
+standing enemy within reach is healed when Heal is offered, else lifted to a Hatchery (else Lair, else home), each
+fighter at most once per 200 ticks. The capture routine no longer lifts an Imp sharing a tile with any collapsed
+creature (it carries it). Measured (Level 5 seeds 1-6, hash 525): all won (ticks run 10035-18581, was 10619-19550);
+own fighters lost 30 of summed level 67 (was 53 of 126); Imps lost 49 (was 45); 1-19 rescues and 69-173 retreats a run.
+Level 4 seeds 1-3 won, Levels 1-3 27 of 27. `DK2.AI.Tests` 672 pass. Not built: reinforcing as a whole army rather
+than in fours (R67), traps on the counter-attack's road (R68).
+
 ## Open
 
 - Not built: step 3 (bridge under a hero) and step 5 (live within the income). The Sentry traps (24,34), (25,36) on
