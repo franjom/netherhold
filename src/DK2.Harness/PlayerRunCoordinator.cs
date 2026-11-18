@@ -147,6 +147,36 @@ public sealed class PlayerRunCoordinator
     /// <summary>The last observation the controller was given, for the verdict's development summary.</summary>
     public PlayerObservation? LastObservation { get; private set; }
 
+    private int _eventsRead;
+    private Func<int, string?>? _line;
+
+    /// <summary>Gives the observation the level's briefing and the level string table its Mentor lines are read from
+    /// (schema 11); a scenario map has neither.</summary>
+    public void Brief(PlayerBriefing? briefing, Func<int, string?>? line)
+    {
+        _builder.Briefing = briefing;
+        _line = line;
+    }
+
+    /// <summary>Hears the scripted Mentor lines among the events the simulation emitted since the last call.</summary>
+    public void Hear(IReadOnlyList<SimEvent> events)
+    {
+        foreach (PlayerSpeech speech in SpeechesFor(events, ref _eventsRead, _options.Player, _line)) _builder.Hear(speech);
+    }
+
+    /// <summary>The Mentor lines among <paramref name="events"/> from index <paramref name="read"/> on, which it advances
+    /// past them: a Speech request to <paramref name="player"/> (as the viewer's director takes it; a MentorSpeech is a
+    /// sound with no subtitle), its line the request's value minus one, as the subtitles read it. Lines are heard in full,
+    /// one after another: a later line does not cut an earlier one off (owner, 2026-11-18).</summary>
+    public static List<PlayerSpeech> SpeechesFor(IReadOnlyList<SimEvent> events, ref int read, PlayerId player, Func<int, string?>? line)
+    {
+        var heard = new List<PlayerSpeech>();
+        for (; read < events.Count; read++)
+            if (events[read].ScriptedView is { Kind: ScriptedViewKind.Speech } request && request.Player == player)
+                heard.Add(new PlayerSpeech(events[read].Tick, request.Value - 1, line?.Invoke(request.Value - 1)));
+        return heard;
+    }
+
     /// <summary>Called after input tick <paramref name="completedTick"/> completed. Returns the
     /// commands for the next input frame; with <paramref name="anotherTick"/> false it only records the
     /// result, since no frame follows to carry a decision.</summary>

@@ -139,6 +139,7 @@ public sealed class CampaignPlayer : IPlayerController
         _thoughts.Clear();
         Cover(observation);
         Believe(observation);
+        Listen(observation);
         if (Stalled(observation, home, actions) is PlayerDecision limited) return limited;
         if (actions.Count > 0) { why.Add("recover"); _thoughts.Add(new PlayerThought("recover", true, "stalled: untagged and skipped the marks")); }
         if (_untagAll) Think("untag", why, actions, () => Untag(observation, actions));
@@ -185,6 +186,28 @@ public sealed class CampaignPlayer : IPlayerController
         if (acted) why.Add(routine);
         _thoughts.Add(new PlayerThought(routine, actions.Count > before, _note ?? (acted ? "acted" : "nothing to do")));
         return acted;
+    }
+
+    private bool _briefed;
+    private int _speechesHeard;
+
+    /// <summary>What the player is told (owner, 2026-11-18; schema 11): the level's briefing once, then each Mentor line as
+    /// it is spoken, as a "listen" thought, so the run's thinking shows what the bot knew and when. Nothing acts on it yet:
+    /// rules and playbooks cite the lines they rest on.</summary>
+    private void Listen(PlayerObservation observation)
+    {
+        if (_briefed && _speechesHeard >= observation.Speeches.Count) return;
+        var told = new List<string>();
+        if (!_briefed && observation.Briefing is PlayerBriefing briefing)
+            told.Add($"briefing: {briefing.Title} ({briefing.Land}); objective: {briefing.MainObjective}"
+                + (briefing.SubObjectives.Count > 0 ? "; also: " + string.Join(" | ", briefing.SubObjectives) : ""));
+        _briefed = true;
+        for (; _speechesHeard < observation.Speeches.Count; _speechesHeard++)
+        {
+            PlayerSpeech speech = observation.Speeches[_speechesHeard];
+            told.Add($"mentor line {speech.Line} at tick {speech.Tick.Value}: {speech.Text ?? "(no text)"}");
+        }
+        if (told.Count > 0) _thoughts.Add(new PlayerThought("listen", false, string.Join(" // ", told)));
     }
 
     /// <summary>Leaves the running routine's note for the decision's thoughts; the last note of a routine wins.</summary>

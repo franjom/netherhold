@@ -80,7 +80,8 @@ public partial class CampaignPlayerTests
         IReadOnlyList<PlayerRoomSummary>? owned = null, IReadOnlyList<PlayerReceipt>? receipts = null, long tick = -1,
         IReadOnlyList<PlayerCreatureSummary>? creatures = null, IReadOnlyList<PlayerSpellOffer>? spells = null,
         int mana = 0, int income = 0, int upkeep = 0, int? impCost = null, IReadOnlyList<PlayerWorkshopOffer>? workshop = null,
-        IReadOnlyList<PlayerVisibleTrap>? enemyTraps = null, int wageBill = 0)
+        IReadOnlyList<PlayerVisibleTrap>? enemyTraps = null, int wageBill = 0, PlayerBriefing? briefing = null,
+        IReadOnlyList<PlayerSpeech>? speeches = null)
     {
         rooms ??= [new PlayerRoomOffer(RoomTypeId.Treasury, new GoldAmount(50), true), new PlayerRoomOffer(RoomTypeId.Lair, new GoldAmount(50), true)];
         things ??= [];
@@ -113,6 +114,8 @@ public partial class CampaignPlayerTests
             Rooms = owned ?? [],
             Creatures = creatures ?? [],
             Receipts = receipts ?? [],
+            Briefing = briefing,
+            Speeches = speeches ?? [],
             Offers = new PlayerOffers
             {
                 Actions = actions,

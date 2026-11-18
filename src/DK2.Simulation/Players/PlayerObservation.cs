@@ -154,6 +154,16 @@ public readonly record struct PlayerVisibleThing
 /// its kind, and its resolved text when known. No payload naming another object crosses here.</summary>
 public readonly record struct PlayerNotice(GameTick Tick, int Ordinal, PlayerMessageKind Kind, string? Text = null);
 
+/// <summary>The level's briefing as the start screen shows it before play (schema 11): the level's name, the land's name
+/// (the briefing's tagline), the main objective and up to three more, read from the level's briefing string table
+/// (<c>LEVELnn_BRIEFING.str</c> entries 0-5, <c>CampaignBriefingLoader</c>; blank ones dropped). Empty text where the table
+/// has none.</summary>
+public sealed record PlayerBriefing(string Title, string Land, string MainObjective, IReadOnlyList<string> SubObjectives);
+
+/// <summary>A scripted Mentor line the player heard (schema 11): the tick it was spoken, its line in the level's string
+/// table (a Speech request's value minus one, as the subtitles take it) and its text, null when the table has none.</summary>
+public readonly record struct PlayerSpeech(GameTick Tick, int Line, string? Text);
+
 /// <summary>Action families the player may request now.</summary>
 [Flags]
 public enum PlayerActionKinds : ushort
@@ -229,8 +239,10 @@ public sealed class PlayerObservation
     /// view (economy and assault plan E1, A1); 8 the prisoners in the keeper's own Prisons, every visible creature's flower
     /// level and petals, and the Portal's creature cap (R20 groundwork); 9 drops the Portal's arrivals held, which no
     /// screen shows (owner, 2026-11-17); 10 drops the prisoners, whom the creature panel lists only once converted
-    /// (owner, 2026-11-17): a captive is seen as another player's creature in <see cref="Things"/>.</summary>
-    public const int SchemaVersion = 10;
+    /// (owner, 2026-11-17): a captive is seen as another player's creature in <see cref="Things"/>; 11 adds the level's
+    /// <see cref="Briefing"/> and every Mentor line heard so far, <see cref="Speeches"/> (owner, 2026-11-18: a player is
+    /// told these).</summary>
+    public const int SchemaVersion = 11;
 
     public required PlayerStamp Stamp { get; init; }
     public PlayerPhase Phase { get; init; } = PlayerPhase.Playing;
@@ -257,6 +269,10 @@ public sealed class PlayerObservation
     /// <summary>Other players' traps in view (schema 7).</summary>
     public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleTrap>();
     public IReadOnlyList<PlayerNotice> Notices { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerNotice>();
+    /// <summary>The level's briefing, or null when the level has none (a scenario map; schema 11).</summary>
+    public PlayerBriefing? Briefing { get; init; }
+    /// <summary>Every scripted Mentor line spoken to this player so far, oldest first (schema 11).</summary>
+    public IReadOnlyList<PlayerSpeech> Speeches { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerSpeech>();
     public IReadOnlyList<PlayerReceipt> Receipts { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerReceipt>();
     public PlayerOffers Offers { get; init => field = value ?? throw new ArgumentNullException(nameof(value)); } = PlayerOffers.None;
 }

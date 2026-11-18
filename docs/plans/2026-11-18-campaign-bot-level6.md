@@ -80,6 +80,17 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 5. **6b: torture, find the gate, ambush, kill Ironhelm before he flees.** The third hero tortured starts his 2400 s
    flight timer (6b seeds 1-3: he fled and reached the gate at ticks ~17000-20000 with the bot down to 2 fighters).
    6a: attack Ironhelm in the south hall (R20).
+6. **What the player is told (owner, 2026-11-18).** Built: observation schema 11 adds `Briefing` (`PlayerBriefing`: title, land
+   as the briefing's tagline, main objective, sub-objectives with blank ones dropped; from `LEVELnn_BRIEFING.str` through
+   `CampaignBriefingLoader`) and `Speeches` (each scripted Mentor line spoken to the player: tick, line, text). A line is a
+   Speech request's value minus one, as `ScriptedViewDirector`'s subtitles read it, its text from `LevelSubtitles` of the
+   level's `TextTableId`; `MentorSpeech` sounds and other players' speeches are not heard; lines play in full, one after
+   another (owner, 2026-11-18: a later line does not cut an earlier one off). `ScenarioRunner.Brief` sets them for a campaign level (a scenario map has none) and
+   `PlayerRunCoordinator.Hear` reads the tick's events before each `AfterTick`. `CampaignPlayer.Listen` logs the briefing once
+   and each new line as a "listen" thought in `player-thinking.tsv`; nothing acts on it yet, rules and playbooks will cite
+   the lines they rest on. Level 6a seed 1 logs "Besieged (Sweetwater)", its objectives and lines 13 (tick 0), 22 (270) and
+   9 (384), matching LEVEL6A.str. Observation only, no simulation hash change; `DK2.AI.Tests` 684, `DK2.Simulation.Tests`
+   5680 and `DK2.Behavior.Tests` 688 pass.
 
 ## Open
 
@@ -88,5 +99,4 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - Rebellions (2-8 a run on 6a) mean the bot plays badly: the owner never had one. Seen so far: unpaid wages once the
   gold runs out (mining stops after the near seams; bridges, Hatchery growth and training spend the rest), no Lair bed,
-  hated company (R74) and hunger. Next, in the owner's order: the level's briefing and speech in the observation, then
-  the economy, then R74.
+  hated company (R74) and hunger. Next, in the owner's order: the economy, then R74.

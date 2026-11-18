@@ -188,13 +188,15 @@ public class PlayerContractsTests
     {
         var observation = new PlayerObservation { Stamp = Stamp() };
 
-        Assert.Equal(10, PlayerObservation.SchemaVersion);
+        Assert.Equal(11, PlayerObservation.SchemaVersion);
         Assert.Equal(PlayerPhase.Playing, observation.Phase);
         Assert.Equal(PlayerResult.Playing, observation.Result);
         Assert.Empty(observation.Rooms);
         Assert.Empty(observation.Creatures);
         Assert.Empty(observation.Things);
         Assert.Empty(observation.Notices);
+        Assert.Null(observation.Briefing);
+        Assert.Empty(observation.Speeches);
         Assert.Empty(observation.Receipts);
         Assert.Empty(observation.Offers.Rooms);
         Assert.Equal(PlayerActionKinds.None, observation.Offers.Actions);

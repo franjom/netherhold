@@ -78,6 +78,13 @@ public sealed class PlayerObservationBuilder
     private readonly List<PlayerCreatureSummary> _creatures = [];
     private readonly List<PlayerVisibleThing> _things = [];
     private readonly List<PlayerNotice> _notices = [];
+    private readonly List<PlayerSpeech> _speeches = [];
+
+    /// <summary>The level's briefing, shown on the start screen (schema 11); null for a level with none.</summary>
+    public PlayerBriefing? Briefing { get; set; }
+
+    /// <summary>Records a scripted Mentor line spoken to this player (schema 11), for every later observation.</summary>
+    public void Hear(PlayerSpeech speech) => _speeches.Add(speech);
     private readonly List<PlayerVisibleTrap> _enemyTraps = [];
     private readonly List<PlayerRoomOffer> _roomOffers = [];
     private readonly List<PlayerSpellOffer> _spellOffers = [];
@@ -148,6 +155,8 @@ public sealed class PlayerObservationBuilder
             Things = _things,
             EnemyTraps = _enemyTraps,
             Notices = _notices,
+            Briefing = Briefing,
+            Speeches = _speeches,
             Receipts = receipts,
             Offers = offers,
         };

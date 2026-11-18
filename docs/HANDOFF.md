@@ -214,7 +214,7 @@ These are entry points, not a new priority order.
   Q848-Q850 answered by the owner). It also places traps on the corridors the
   attacks take (`strategy.max-traps`, 8; the trap for a site follows its kind, Q851; Q852 open). The
   [economy and assault plan](plans/2026-11-16-campaign-bot-economy-and-assault.md) is built through E3, A2, A4's push and recruiting
-  (observation schema 10; Q870-Q873 answered by the owner): payday, beds, hunger and enemy traps are observed, the bot
+  (Q870-Q873 answered by the owner): payday, beds, hunger and enemy traps are observed, the bot
   budgets gold, carries Heart gold to a dry Treasury, bridges water and lava when nothing is left to dig, grows the Lair
   by beds and the Hatchery by hunger (capped), builds the rooms that cap Portal creatures when nobody arrives while gold
   idles (`strategy.recruit-gold`), keeps out of enemy traps' reach, sends an assault party at them and, in a
@@ -235,7 +235,8 @@ These are entry points, not a new priority order.
   paydays, and tortures informants for map information (owner R71-R73; R74 recorded, not built).
   Level 6a seeds 1-3 all win (ticks 11580-18467; hash 527, was 1 of 3; 7-8 conversions and 2-8 rebellions a run), 6b 0 of 3
   (Ironhelm flees after the third torture), Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27. Steps 3-5 are open.
-  Next, per the owner (rebellions mean the bot plays badly): the level's briefing and speech in the observation, then the
+  The observation (schema 11) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
+  "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). Next, per the owner (rebellions mean the bot plays badly): the
   economy (the gold runs out and wages go unpaid), then R74; after that: A3 possession, D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
