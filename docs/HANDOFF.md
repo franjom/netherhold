@@ -214,14 +214,14 @@ These are entry points, not a new priority order.
   idles (`strategy.recruit-gold`), keeps out of enemy traps' reach, sends an assault party at them and, in a
   siege far from home, drops the army together instead of one fighter at a time (`strategy.rally-party`). Every run
   writes `player-*.tsv` diagnostics and a `player-map.txt` of its last observation ([harness README](../src/DK2.Harness/README.md)).
-  Levels 1-4 win 12 of 12 (Level 4 before 1 of 3). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1, 2, 4 and 6 built (dig to
+  Levels 1-4 win 12 of 12 (Level 4 before 1 of 3). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1 to 4 and 6 built (dig to
   a room to take, R66, from a playbook's `plan.take`; an Imp dropped on each enemy collapsed on own ground while a
-  Prison is owned, R16; Thunderbolt on the strongest enemy on own ground in a fight; an attack on a playbook's
+  Prison is owned, R16; a Wooden Bridge of at most 3 tiles under a creature collapsed on water so that capture or rescue can take it, R65 (`BodyBridge`); Thunderbolt on the strongest enemy on own ground in a fight; an attack on a playbook's
   `plan.attack` once the fit army's summed levels reach `strategy.attack-levels`, Skeletons first, R20; on a free hand, ahead of
   rally and attack, an Imp dropped on an own creature down, R70, and the hurt fighter healed or lifted out of its fight, R67). With
-  `--playbook knowledge/playbooks/level5.yaml` seeds 1-6 all win (the Lord killed at ticks 10035-18581; hash 525), Level 4
+  `--playbook knowledge/playbooks/level5.yaml` seeds 1-6 all win (the Lord killed at ticks 10024-15038; hash 525), Level 4
   seeds 1-3 still win and Levels 1-3 27 of 27; with no `plan.attack` the bot never attacks (Level 5 was 0 of 3: the wages
-  drain the gold to 0 by about tick 30000). Steps 3 (bridge under a hero, R65) and 5 (live within the income) are open, as is
+  drain the gold to 0 by about tick 30000). Step 5 (live within the income) is open, as is
   the unit coverage of the attack's gathering, approach bridging and playbook parse (plan, step 6). Next: A3 possession, D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 6a, 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.

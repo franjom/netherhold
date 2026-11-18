@@ -844,7 +844,8 @@ public sealed class CampaignPlayer : IPlayerController
     }
 
     /// <summary>The bridge routine (economy and assault plan E2: income comes from new ground; Level 5, 2026-11-16: no tile left
-    /// to mark after tick ~6000, so no gold came in and the army left unpaid). Once nothing is left to dig and no mark stands,
+    /// to mark after tick ~6000, so no gold came in and the army left unpaid). A span to a body in water (<see cref="BodyBridge"/>) comes first and ignores the dig gate. Once
+    /// nothing is left to dig and no mark stands,
     /// the shortest straight span of water (a Wooden Bridge) or lava (a Stone Bridge), at most <see cref="MaxBridgeTiles"/>,
     /// from own floor to new ground (diggable rock, unseen ground or floor not the player's) is built in one drag, nearest
     /// home first, when the panel offers that bridge and the gold budget stands after it. A dragged span spreads across the
@@ -852,8 +853,9 @@ public sealed class CampaignPlayer : IPlayerController
     /// 1-2).</summary>
     private bool Bridge(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_strategy.Dig == DigMode.Off || _pendingRooms.Count > 0 || !Fits(actions, 2)
-            || (observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0) return false;
+        if (_pendingRooms.Count > 0 || !Fits(actions, 2) || (observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0) return false;
+        if (BodyBridge(observation, actions)) return true;
+        if (_strategy.Dig == DigMode.Off) return false;
         // An attack short of floor near its objective (R20) bridges toward it at once; otherwise a bridge waits until
         // nothing is left to dig.
         TilePos? approach = _attackApproach ? _strategy.AttackAt : null;
@@ -924,6 +926,78 @@ public sealed class CampaignPlayer : IPlayerController
         Note(approach is TilePos aim ? $"toward the attack on {aim}: {span.Room} from {span.From} to {span.To}"
             : $"nothing left to dig: {span.Room} from {span.From} to {span.To}");
         return true;
+    }
+
+    /// <summary>The longest span (tiles) laid to reach a body in water.</summary>
+    private const int BodyBridgeTiles = 3;
+
+    /// <summary>When a span was last laid toward each body in water (by the body's tile).</summary>
+    private readonly Dictionary<TilePos, GameTick> _bodyBridged = [];
+
+    /// <summary>The body bridge (R65; owner, 2026-11-17: a Wooden Bridge under a hero who falls in water is a legit
+    /// strategy): a creature collapsed on unbridged water lies on nobody's ground, where no Imp takes it (0x0046D810 tests the
+    /// cell's owner). With somewhere to take it (a Prison for an enemy, a Lair for an own creature), no standing enemy within
+    /// two tiles, Wooden Bridge offered and the gold to pay, the shortest straight span of known water (at most
+    /// <see cref="BodyBridgeTiles"/>) from own floor that ends on the body is laid in one drag, once per
+    /// <see cref="CaptureRetryTicks"/> a body. A collapsed creature does not obstruct a bridge (0x0044F800 skips a dying one,
+    /// bridge-placement.md section 1); a laid bridge is own ground, so the capture or the rescue takes the body next.</summary>
+    private bool BodyBridge(PlayerObservation observation, List<PlayerAction> actions)
+    {
+        if (Price(observation, RoomTypeId.WoodenBridge) is not long price) return false;
+        bool prison = Owns(observation, RoomTypeId.Prison), lair = Owns(observation, RoomTypeId.Lair);
+        if (!prison && !lair) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        long now = observation.Stamp.Tick.Value;
+        (TilePos From, TilePos To, int Tiles)? best = null;
+        ReadOnlySpan<(int X, int Y)> directions = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        foreach (PlayerVisibleThing body in observation.Things)
+        {
+            if (body.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsDown(body) || !grid.Contains(body.Tile)) continue;
+            bool own = body.Owner == self;
+            if (own ? !lair : !prison || !PlayerActionRoutines.IsEnemy(body, self)) continue;
+            PlayerTile lies = grid[body.Tile];
+            if ((lies.Flags & PlayerTileFlags.Water) == 0 || lies.Room != default || lies.Owner == self
+                || _bodyBridged.TryGetValue(body.Tile, out GameTick laid) && now - laid.Value < CaptureRetryTicks
+                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2) || Blocks(body.Tile)) continue;
+            // Walk back from the body over water toward own floor, each way.
+            foreach ((int dx, int dy) in directions)
+            {
+                var at = body.Tile;
+                for (int k = 1; k <= BodyBridgeTiles; k++)
+                {
+                    var back = new TilePos(at.X - dx, at.Y - dy);
+                    if (!grid.Contains(back)) break;
+                    if (PlayerActionRoutines.IsOwnFloor(grid[back], self))
+                    {
+                        if (best is not { } b || k < b.Tiles) best = (at, body.Tile, k);
+                        break;
+                    }
+                    PlayerTile next = grid[back];
+                    if ((next.Flags & PlayerTileFlags.Known) == 0 || (next.Flags & PlayerTileFlags.Water) == 0 || next.Room != default
+                        || Blocks(back)) break;
+                    at = back;
+                }
+            }
+        }
+        if (best is not { } span) return false;
+        long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
+        if (observation.Gold.Value - price * span.Tiles < keep) { Note($"a body in water at {span.To}: no gold for a bridge"); return false; }
+        if (PlayerActionRoutines.SelectRoom(observation, RoomTypeId.WoodenBridge) is PlayerAction press) actions.Add(press);
+        actions.Add(new PlayerAction.BuildRoom(RoomTypeId.WoodenBridge, span.From, span.To));
+        _pendingRooms[RoomTypeId.WoodenBridge] = new PendingRoom(span.From, 1, observation.Stamp.Tick, OwnedTiles(observation, RoomTypeId.WoodenBridge));
+        _bodyBridged[span.To] = observation.Stamp.Tick;
+        Note($"a body in water at {span.To}: Wooden Bridge from {span.From} ({span.Tiles} tiles)");
+        return true;
+
+        // A standing creature of any other owner (not an Imp) refuses a bridge on its tile (0x0044F800); a dying one does not.
+        bool Blocks(TilePos tile)
+        {
+            foreach (PlayerVisibleThing other in observation.Things)
+                if (other.Kind == PlayerThingKind.Creature && other.Tile == tile && other.Owner != self && !PlayerActionRoutines.IsDown(other)
+                    && !(other.CreatureType is CreatureTypeId kind && _options.IsWorker(kind))) return true;
+            return false;
+        }
     }
 
     /// <summary>Ticks after which spans toward an objective that came to nothing are tried again (5 game minutes).</summary>
