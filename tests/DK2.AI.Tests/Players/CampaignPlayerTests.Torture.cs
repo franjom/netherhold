@@ -225,4 +225,31 @@ public partial class CampaignPlayerTests
         Assert.Equal(4, drop.Actions.OfType<PlayerAction.DropAt>().Count());
         Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>().Distinct());
     }
+
+    [Fact]
+    public void AnOwnLockedDoorWallingInTheTortureChamberIsUnlockedOnce()
+    {
+        // R76: the chamber at (6..7,3); own locked doors beside it at (8,3) and (5,3), another far off at (2,7), and a
+        // rival's locked door beside it at (6,4).
+        PlayerVisibleDoor beside = new(new TilePos(8, 3), 1, Me, Locked: true), west = new(new TilePos(5, 3), 1, Me, Locked: true);
+        PlayerVisibleDoor far = new(new TilePos(2, 7), 1, Me, Locked: true);
+        PlayerVisibleDoor rivals = new(new TilePos(6, 4), 1, Heroes, Locked: true);
+        CampaignPlayer player = Torturer();
+        PlayerDecision first = player.Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: Evil, doors: [beside, west, far, rivals], tick: 100));
+        Assert.Equal([new PlayerAction.ToggleLock(new TilePos(8, 3)), new PlayerAction.ToggleLock(new TilePos(5, 3))],
+            first.Actions.OfType<PlayerAction.ToggleLock>());
+        string note = first.Thoughts.Single(t => t.Routine == "door").Note!;
+        Assert.Contains("unlock the door at (8,3)", note);
+        Assert.Contains("unlock the door at (5,3)", note);
+
+        // The next observation, taken before the toggle landed, still shows it locked: it is not toggled back.
+        Assert.Empty(player.Decide(Observe(revision: 2, map: Cells, rooms: [], owned: CellRooms, creatures: Evil, doors: [beside, west, far, rivals], tick: 104))
+            .Actions.OfType<PlayerAction.ToggleLock>());
+        // Still locked once the gap has passed (the toggle was refused or undone): tried again.
+        Assert.Equal(2, player.Decide(Observe(revision: 3, map: Cells, rooms: [], owned: CellRooms, creatures: Evil, doors: [beside, west], tick: 140))
+            .Actions.OfType<PlayerAction.ToggleLock>().Count());
+        // Unlocked, it is left alone.
+        Assert.Empty(Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: Evil, doors: [beside with { Locked = false }], tick: 100))
+            .Actions.OfType<PlayerAction.ToggleLock>());
+    }
 }

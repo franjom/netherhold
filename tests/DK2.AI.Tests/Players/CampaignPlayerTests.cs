@@ -81,7 +81,7 @@ public partial class CampaignPlayerTests
         IReadOnlyList<PlayerCreatureSummary>? creatures = null, IReadOnlyList<PlayerSpellOffer>? spells = null,
         int mana = 0, int income = 0, int upkeep = 0, int? impCost = null, IReadOnlyList<PlayerWorkshopOffer>? workshop = null,
         IReadOnlyList<PlayerVisibleTrap>? enemyTraps = null, int wageBill = 0, PlayerBriefing? briefing = null,
-        IReadOnlyList<PlayerSpeech>? speeches = null)
+        IReadOnlyList<PlayerSpeech>? speeches = null, IReadOnlyList<PlayerVisibleDoor>? doors = null)
     {
         rooms ??= [new PlayerRoomOffer(RoomTypeId.Treasury, new GoldAmount(50), true), new PlayerRoomOffer(RoomTypeId.Lair, new GoldAmount(50), true)];
         things ??= [];
@@ -93,6 +93,7 @@ public partial class CampaignPlayerTests
                  | (hand > 0 ? PlayerActionKinds.DropAt : 0) | (spells is { Count: > 0 } ? PlayerActionKinds.CastSpell : 0)
                  | (impCost is not null ? PlayerActionKinds.CreateImpAt : 0) | (workshop is { Count: > 0 } ? PlayerActionKinds.PlaceTrap : 0),
         };
+        if (phase == PlayerPhase.Playing && doors is not null && doors.Any(d => d.Owner == Me)) actions |= PlayerActionKinds.ToggleLock;
         foreach (PlayerVisibleThing thing in things)
         {
             if ((thing.Actions & PlayerThingActions.PickUp) != 0) actions |= PlayerActionKinds.PickUp;
@@ -111,6 +112,7 @@ public partial class CampaignPlayerTests
             Tiles = Map(map ?? Dungeon),
             Things = things,
             EnemyTraps = enemyTraps ?? [],
+            Doors = doors ?? [],
             Rooms = owned ?? [],
             Creatures = creatures ?? [],
             Receipts = receipts ?? [],

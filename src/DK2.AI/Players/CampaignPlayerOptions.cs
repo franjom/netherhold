@@ -42,6 +42,14 @@ public sealed record CampaignPlayerOptions
     /// <see cref="FightStyle.Blocker"/>, so a host without the data still defends.</summary>
     public IReadOnlyDictionary<CreatureTypeId, FightStyle> FightStyles { get; init; } = new Dictionary<CreatureTypeId, FightStyle>();
 
+    /// <summary>Each creature type's name, as the creature panel shows it, for the player's thoughts; a type not listed
+    /// is written as its id.</summary>
+    public IReadOnlyDictionary<CreatureTypeId, string> CreatureNames { get; init; } = new Dictionary<CreatureTypeId, string>();
+
+    /// <summary>The name of <paramref name="type"/> for a thought: its <see cref="CreatureNames"/> entry, else its id.</summary>
+    public string NameOf(CreatureTypeId? type) =>
+        type is not CreatureTypeId known ? "creature" : CreatureNames.TryGetValue(known, out string? name) ? name : $"type {known.Value}";
+
     /// <summary>Creature types that feel no fear (<c>CreatureFlags.IsFearless</c>): public data a player reads in the
     /// creature's description, supplied by the host; they go first at a Fear trap (R15).</summary>
     public IReadOnlyCollection<CreatureTypeId> Fearless { get; init; } = [];

@@ -100,6 +100,13 @@ public enum PlayerThingKind : byte { Creature, Object, Special, StoreGold, Door 
 /// fires or a revealing creature stands beside it, traps.md section 11).</summary>
 public readonly record struct PlayerVisibleTrap(TilePos Tile, byte Type, PlayerId Owner, int ReachTiles);
 
+/// <summary>A built door as the viewer sees it on screen (schema 12): its tile, door id, owner, and whether it shows the
+/// lock (<c>WorldView.Structures</c> draws it on a standing, shut door in lock mode 3 with no picked lock forcing it,
+/// never on a Barricade or Secret door). A locked door
+/// stops every creature, its owner's too, from walking through it (door-blocking.md); the owner's Hand toggles it
+/// (action 93, <see cref="PlayerAction.ToggleLock"/>).</summary>
+public readonly record struct PlayerVisibleDoor(TilePos Tile, byte Type, PlayerId Owner, bool Locked);
+
 /// <summary>What the hand may currently do to one visible thing.</summary>
 [Flags]
 public enum PlayerThingActions : byte
@@ -181,6 +188,7 @@ public enum PlayerActionKinds : ushort
     CastSpell = 1 << 9,
     PlaceDoor = 1 << 10,
     PlaceTrap = 1 << 11,
+    ToggleLock = 1 << 12,
 }
 
 /// <summary>A Workshop panel item: a door or a trap.</summary>
@@ -241,8 +249,9 @@ public sealed class PlayerObservation
     /// screen shows (owner, 2026-11-17); 10 drops the prisoners, whom the creature panel lists only once converted
     /// (owner, 2026-11-17): a captive is seen as another player's creature in <see cref="Things"/>; 11 adds the level's
     /// <see cref="Briefing"/> and every Mentor line heard so far, <see cref="Speeches"/> (owner, 2026-11-18: a player is
-    /// told these).</summary>
-    public const int SchemaVersion = 11;
+    /// told these); 12 adds every built door in view and whether it is locked, <see cref="Doors"/>, and the Hand's lock
+    /// toggle on an own door (owner, 2026-11-18: Level 6a's Torture Chamber doors start locked and wall its converts in).</summary>
+    public const int SchemaVersion = 12;
 
     public required PlayerStamp Stamp { get; init; }
     public PlayerPhase Phase { get; init; } = PlayerPhase.Playing;
@@ -268,6 +277,8 @@ public sealed class PlayerObservation
     public IReadOnlyList<PlayerVisibleThing> Things { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleThing>();
     /// <summary>Other players' traps in view (schema 7).</summary>
     public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleTrap>();
+    /// <summary>Every built door in view, own and others' (schema 12).</summary>
+    public IReadOnlyList<PlayerVisibleDoor> Doors { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleDoor>();
     public IReadOnlyList<PlayerNotice> Notices { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerNotice>();
     /// <summary>The level's briefing, or null when the level has none (a scenario map; schema 11).</summary>
     public PlayerBriefing? Briefing { get; init; }

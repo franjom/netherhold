@@ -98,6 +98,10 @@ public sealed class PlayerActionAdapter
                 return Place(observation, PlayerWorkshopKind.Door, door.Door, door.Tile, () => new PlaceDoorCommand(_player, door.Tile, door.Door));
             case PlayerAction.PlaceTrap trap:
                 return Place(observation, PlayerWorkshopKind.Trap, trap.Trap, trap.Tile, () => new PlaceTrapCommand(_player, trap.Tile, trap.Trap));
+            case PlayerAction.ToggleLock toggle:
+                foreach (PlayerVisibleDoor door in observation.Doors)
+                    if (door.Tile == toggle.Tile && door.Owner == _player) return PlayerActionResolution.Of(new LockDoorCommand(_player, toggle.Tile));
+                return NotOffered;
             case PlayerAction.PickUp pick:
                 return OnThing(capture, pick.Thing, PlayerThingActions.PickUp, target => target.Kind switch
                 {

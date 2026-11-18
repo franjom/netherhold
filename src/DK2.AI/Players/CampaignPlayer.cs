@@ -146,6 +146,7 @@ public sealed class CampaignPlayer : IPlayerController
         bool hand = Think("hand", why, actions, () => Hand(observation, home, actions));
         Think("room", why, actions, () => Room(observation, home, actions));
         Think("trap", why, actions, () => Trap(observation, actions));
+        Think("door", why, actions, () => Doors(observation, actions));
         Think("imp", why, actions, () => CreateImp(observation, home, actions));
         Think("bridge", why, actions, () => Bridge(observation, home, actions));
         Think("strike", why, actions, () => Strike(observation, home, actions));
@@ -168,6 +169,38 @@ public sealed class CampaignPlayer : IPlayerController
         return actions.Count == 0
             ? new PlayerDecision([], _strategy.AdvanceTicks, "wait: nothing offered to do") { Thoughts = _thoughts, Beliefs = _beliefs }
             : Send(actions, string.Join(", ", why));
+    }
+
+    private readonly Dictionary<TilePos, GameTick> _unlocked = [];
+
+    /// <summary>Ticks before a door this player unlocked may be toggled again: the toggle lands on the next tick, and an
+    /// observation taken before it still shows the lock.</summary>
+    private const int UnlockGapTicks = 40;
+
+    /// <summary>The door routine (R76): unlocks an own locked door beside an own Torture Chamber. A locked door stops its
+    /// owner's creatures too, so a hero converted on a device in a chamber whose doors are locked (Level 6a's are,
+    /// as the level is authored) can reach no Hatchery, Lair or room, starves there and rebels.</summary>
+    private bool Doors(PlayerObservation observation, List<PlayerAction> actions)
+    {
+        if ((observation.Offers.Actions & PlayerActionKinds.ToggleLock) == 0 || !Owns(observation, RoomTypeId.TortureChamber)) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        bool any = false;
+        foreach (PlayerVisibleDoor door in observation.Doors)
+        {
+            if (door.Owner != self || !door.Locked || !Fits(actions, 1)
+                || _unlocked.TryGetValue(door.Tile, out GameTick when) && observation.Stamp.Tick.Value - when.Value < UnlockGapTicks) continue;
+            bool walls = false;
+            foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(door.Tile.X + 1, door.Tile.Y), new(door.Tile.X - 1, door.Tile.Y),
+                         new(door.Tile.X, door.Tile.Y + 1), new(door.Tile.X, door.Tile.Y - 1)])
+                if (grid.Contains(next) && grid[next].Room == RoomTypeId.TortureChamber && grid[next].Owner == self) walls = true;
+            if (!walls) continue;
+            actions.Add(new PlayerAction.ToggleLock(door.Tile));
+            _unlocked[door.Tile] = observation.Stamp.Tick;
+            NoteMore($"unlock the door at {door.Tile}: it walls in the Torture Chamber's converts");
+            any = true;
+        }
+        return any;
     }
 
     private PlayerDecision Send(List<PlayerAction> actions, string reason)
@@ -591,7 +624,7 @@ public sealed class CampaignPlayer : IPlayerController
             Note($"attack at {target.Tile}: {defenders} defenders, {attackers} attackers, no fighter free to lift");
             return false;
         }
-        Note($"lift a {fighter.CreatureType} at {fighter.Tile} against the attack at {target.Tile} ({defenders} defenders, {attackers} attackers)");
+        Note($"lift a {_options.NameOf(fighter.CreatureType)} at {fighter.Tile} against the attack at {target.Tile} ({defenders} defenders, {attackers} attackers)");
         actions.Add(new PlayerAction.PickUp(fighter.Handle));
         _carryStyle = fighter.CreatureType is CreatureTypeId kind ? _options.StyleOf(kind) : FightStyle.Blocker;
         return true;
@@ -1808,7 +1841,7 @@ public sealed class CampaignPlayer : IPlayerController
             if (!onDevice || creature is not PlayerVisibleThing lifted || !Lift(observation, lifted, RoomTypeId.Hatchery, home, actions)) continue;
             _carryRetreat = true;
             _retreated[handle] = observation.Stamp.Tick;
-            Note($"lift the {(own.Hungry ? "hungry" : own.Mood?.ToString().ToLowerInvariant())} {own.Type} at {at} off the rack to eat");
+            Note($"lift the {(own.Hungry ? "hungry" : own.Mood?.ToString().ToLowerInvariant())} {_options.NameOf(own.Type)} at {at} off the rack to eat");
             return true;
         }
         return false;
@@ -1980,7 +2013,7 @@ public sealed class CampaignPlayer : IPlayerController
     }
 
     /// <summary>With the hand free, no enemy within <see cref="PlayerStrategy.EnemyNearTiles"/> of home, gold to spare and the interval passed: lifts an
-    /// idle own non-worker (one standing on floor that is no room, nearest home first) toward the first used
+    /// idle, fed and content own non-worker (one standing on floor that is no room, nearest home first) toward the first used
     /// room with fewer creatures on it than its tiles allow; the drop follows next decision, on the room's
     /// tile nearest home that has not refused one.</summary>
     private bool Work(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
@@ -1995,8 +2028,17 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerId self = observation.Stamp.Player;
         // A creature at the Training Room's cap gains nothing there (owner: "only up to level 4 in the training room").
         var capped = new HashSet<PlayerThingHandle>();
+        // A hungry, unhappy or angry creature is on its way to eat, or to its Lair, where sulking and sleep calm it; lifted
+        // back into a room, mixed company there angers it on until it rebels (owner, 2026-11-18: "creatures did train
+        // together, became unhappy, but never got to rebellion"; Level 6a: converted Guards re-dropped into the Training
+        // Room while unhappy rebelled 2-8 times a run).
+        var unfit = new HashSet<PlayerThingHandle>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown && creature.Level >= _options.TrainingMaxLevel) capped.Add(seen);
+        {
+            if (creature.Handle is not PlayerThingHandle seen || !creature.FlowerKnown) continue;
+            if (creature.Level >= _options.TrainingMaxLevel) capped.Add(seen);
+            if (creature.Hungry || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry) unfit.Add(seen);
+        }
         foreach (RoomTypeId room in use)
         {
             int tiles = OwnedTiles(observation, room);
@@ -2009,7 +2051,7 @@ public sealed class CampaignPlayer : IPlayerController
                     || _options.IsWorker(type) || !grid.Contains(thing.Tile)) continue;
                 PlayerTile on = grid[thing.Tile];
                 if (on.Room == room) working++;
-                else if (on.Room == default && (thing.Actions & PlayerThingActions.PickUp) != 0
+                else if (on.Room == default && (thing.Actions & PlayerThingActions.PickUp) != 0 && !unfit.Contains(thing.Handle)
                     && !(room == RoomTypeId.TrainingRoom && capped.Contains(thing.Handle))
                     && (idle is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(idle.Value.Tile, home)))
                     idle = thing;
@@ -2025,7 +2067,7 @@ public sealed class CampaignPlayer : IPlayerController
             // Never into a room an enemy stands near, however far it is from home.
             if (PlayerActionRoutines.ThreatNear(observation, target, _strategy.EnemyNearTiles)) continue;
             actions.Add(new PlayerAction.PickUp(lifted.Handle));
-            Note($"lift a {lifted.CreatureType} at {lifted.Tile} to the {room} ({working} working on {tiles} tiles)");
+            Note($"lift a {_options.NameOf(lifted.CreatureType)} at {lifted.Tile} to the {room} ({working} working on {tiles} tiles)");
             _carryTo = target;
             _lastWorkTick = observation.Stamp.Tick;
             return true;

@@ -82,6 +82,12 @@ public abstract record PlayerAction
         private protected override PlayerActionKinds Family => PlayerActionKinds.PlaceTrap;
     }
 
+    /// <summary>Locks or unlocks an own door (schema 12), as the Hand's click on it does (action 93, <c>0x00513800</c>).</summary>
+    public sealed record ToggleLock(TilePos Tile) : PlayerAction
+    {
+        private protected override PlayerActionKinds Family => PlayerActionKinds.ToggleLock;
+    }
+
     /// <summary>Casts an offered spell (Task 4): a creature spell on a visible creature
     /// (<paramref name="Target"/>), a place spell at a tile's centre (<paramref name="Tile"/>), as a click
     /// on the hovered creature or ground sends it (<c>PlacementCursor.Spell</c>). Exactly one of the two.</summary>

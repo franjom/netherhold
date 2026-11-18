@@ -86,6 +86,7 @@ public sealed class PlayerObservationBuilder
     /// <summary>Records a scripted Mentor line spoken to this player (schema 11), for every later observation.</summary>
     public void Hear(PlayerSpeech speech) => _speeches.Add(speech);
     private readonly List<PlayerVisibleTrap> _enemyTraps = [];
+    private readonly List<PlayerVisibleDoor> _doors = [];
     private readonly List<PlayerRoomOffer> _roomOffers = [];
     private readonly List<PlayerSpellOffer> _spellOffers = [];
     private readonly List<PlayerWorkshopOffer> _workshopOffers = [];
@@ -135,6 +136,7 @@ public sealed class PlayerObservationBuilder
         CaptureCreatures(world);
         CaptureNotices(world, stamp.Tick);
         _view.PlayerEnemyTraps(world, _enemyTraps);
+        _view.PlayerDoors(world, _doors);
         PlayerOffers offers = CaptureOffers(world, phase, keeper.Hand.Count);
 
         var observation = new PlayerObservation
@@ -154,6 +156,7 @@ public sealed class PlayerObservationBuilder
             Creatures = _creatures,
             Things = _things,
             EnemyTraps = _enemyTraps,
+            Doors = _doors,
             Notices = _notices,
             Briefing = Briefing,
             Speeches = _speeches,
@@ -399,6 +402,8 @@ public sealed class PlayerObservationBuilder
             if (offer.Spell != BottomPanelView.CreateImpSpellId) actions |= PlayerActionKinds.CastSpell;
         foreach (PlayerWorkshopOffer offer in _workshopOffers)
             if (!offer.NeedsWorkshop) actions |= offer.Kind == PlayerWorkshopKind.Door ? PlayerActionKinds.PlaceDoor : PlayerActionKinds.PlaceTrap;
+        foreach (PlayerVisibleDoor door in _doors)
+            if (door.Owner == _player) actions |= PlayerActionKinds.ToggleLock;
         foreach (PlayerVisibleThing thing in _things)
         {
             if ((thing.Actions & PlayerThingActions.PickUp) != 0) actions |= PlayerActionKinds.PickUp;

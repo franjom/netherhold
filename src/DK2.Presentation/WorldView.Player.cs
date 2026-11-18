@@ -67,4 +67,21 @@ public sealed partial class WorldView
             into.Add(new PlayerVisibleTrap(tile, trap.TrapId, new PlayerId(trap.PlayerId), reach));
         }
     }
+
+    /// <summary>The built doors on visible tiles (schema 12), each with the lock the world view draws on it.</summary>
+    internal void PlayerDoors(WorldState world, List<PlayerVisibleDoor> into)
+    {
+        into.Clear();
+        foreach (DoorState door in world.Doors)
+        {
+            var tile = new TilePos(door.X, door.Y);
+            if (door.UnderConstruction || !world.Contains(tile.X, tile.Y) || !IsVisible(world, tile)
+                || !_database.Doors.TryGetValue(door.DoorId, out DoorDef? definition)) continue;
+            // Locked exactly when Structures draws the lock: built, standing, shut, lock mode 3, no picked lock, and
+            // neither a Barricade (which blocks whatever its lock) nor a Secret door.
+            bool locked = door.Health > 0 && !door.Open && door.LockMode == 3 && door.LockPickTicks == 0
+                && (definition.Flags & (DoorFlags.Barricade | DoorFlags.Secret)) == 0;
+            into.Add(new PlayerVisibleDoor(tile, door.DoorId, new PlayerId(door.PlayerId), locked));
+        }
+    }
 }

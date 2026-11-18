@@ -347,6 +347,7 @@ replay tests updated.
 | Door and Trap offers in `PlayerOffers` | the panel shows them | `BottomPanelChoiceKind.Door/Trap`. **Built 2026-11-15** |
 | Every offered spell, not only Create Imp | spells the level gives | the Spell panel. **Built 2026-11-15** |
 | `PlaceDoor`, `PlaceTrap` actions | defend a route | the panel's build intents. **Built 2026-11-15** |
+| Doors in view with their lock, `ToggleLock(tile)` | a locked own door walls in its owner's creatures | the lock drawn on the door; the Hand's click (action 93). **Built 2026-11-18**, schema 12; used by `CampaignPlayer.Doors` (Level 6 plan) |
 | `CastSpell(spell, target)` | offered spells | the existing spell intent path. **Built 2026-11-15** |
 | Each own creature's level (1-10), health in petals and mood (happy, unhappy, angry) | the status flower shows them (`status-flowers.md`: H-00..H-05, SL-01..SL-10, SM-*) | the creature's flower. **Built 2026-11-15** |
 | `CastSpell(Heal, creature)` | heal a creature in the Pit | the spell panel and the existing spell intent path. **Built 2026-11-15**, as a creature spell of `CastSpell`; the Pit routine that casts it is built below |

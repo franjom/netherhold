@@ -207,6 +207,22 @@ rules:
     note: "Not built (Level 6 plan): needs room planning for a second Lair and Hatchery away from the first, and a way to steer converts to them."
     applies: always
 
+  - id: R75
+    rule: "Never lift an unhappy, angry or hungry creature back to work: let it walk to its Lair to sulk or sleep, or to the Hatchery to eat, until its flower shows it content and fed again."
+    source: "owner, 2026-11-18 (\"in my playthrough, creatures did train together, became unhappy, but never got to rebellion\"); Level 6a run logs: unhappy converts walking to their Lair calmed back to content there (Sulk, sleep), and only those the bot lifted back to the Training Room went on to rebel"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 in CampaignPlayer.Work, as FreeFighters and the Pit routine already did. Mixed-alignment company in a Training Room, Library, Guard Room or Workshop angers both sides (HatedCompanySystem), and the Lair calms it (ModifyAngerOfCreatureInLairPerSecond -550/s); the simulation matches the owner's play, the rebellions were the bot's."
+    applies: always
+
+  - id: R76
+    rule: "Unlock your own locked doors around the Torture Chamber, so a hero converted there can walk out to eat, sleep and work."
+    source: "Level 6a run logs, 2026-11-18: the level's two Torture Chamber doors are authored locked (lock mode 3), a locked door stops its owner's creatures too (MeshRouter.DoorPassable, door-blocking.md), and in our simulation converts left on the devices could reach no Hatchery, Lair or room, starved and rebelled (the original's cost function 0x004C8BD0 refuses a locked own door the same way; that a convert in the original stays walled in is plausible, not confirmed)"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 as CampaignPlayer.Doors on schema 12 (the doors in view with their lock, PlayerAction.ToggleLock = the Hand's action 93). Only doors beside an own Torture Chamber; a door elsewhere may be locked on purpose, to keep enemies out."
+    applies: always
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"

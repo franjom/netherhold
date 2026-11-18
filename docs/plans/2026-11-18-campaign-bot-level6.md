@@ -67,12 +67,24 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
      alarm (state 135). DKII.EXE skips need anger for the strapped states 130-133
      ([state-category-hooks.md](../research/state-category-hooks.md)), and since ADR-0814 our simulation does too.
 
-   Measured (hash 527, AI only): 6a seeds 1-3 all won (ticks 11580-18467; baseline 1 of 3), 7-8 hero conversions a run,
-   rebellions 2-8, peak fighters 25-27; 6b seeds 1-3 none (Ironhelm flees after the third torture, step 5); Level 5 6 of
-   6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 683 pass. Two runs shaped the gates: without the cap count
-   and the wage gate one seed converted 60 times, went bankrupt (gold 0 by about tick 16000) and saw 66 rebellions; an
-   earlier nursing draft that healed freely spent the mana of about 345 Thunderbolts and lost 6a 0 of 3. R74 (a
-   separate Lair and Hatchery for converts) is recorded, not built.
+   - `Work` leaves hungry, unhappy and angry creatures alone (R75): a convert walking to its Lair to sulk (Treatment
+     anger falls 550 a second there) was lifted back into the shared Training Room, where hated company
+     (`HatedCompanySystem`) angers mixed alignments on. The simulation matches the owner's play ("creatures did train
+     together, became unhappy, but never got to rebellion"); these rebellions were the bot's.
+   - `Doors` unlocks an own locked door beside an own Torture Chamber (R76; observation schema 12, `Doors` and
+     `PlayerAction.ToggleLock`, the Hand's action 93, offered for own doors in view). Level 6a's two Torture Chamber doors,
+     (37,18) and (35,16), are authored locked (lock mode 3), and a locked own door is impassable to the owner's
+     creatures under `MoveOptions.Loose` (`MeshRouter.DoorPassable`, mirroring `0x004C8BD0`); converts released on the
+     devices reached no Hatchery or Lair, starved and rebelled. Whether the original's converts are equally walled in is
+     plausible, not confirmed. A door is toggled once per 40 ticks at most.
+
+   Measured (AI only, with R75 and R76): 6a seeds 1-3 all won (ticks 16775, 18809, 18116), 6-9 hero conversions a run,
+   0 rebellions (before: 1-12 a run; both doors unlocked at tick 5); 6b seeds 1-3 none (Ironhelm flees after the third
+   torture, step 5), 0 rebellions; Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 685,
+   `DK2.Simulation.Tests` 5680, `DK2.Presentation.Tests` 2977 and `DK2.Behavior.Tests` 693 pass. Two earlier runs shaped
+   the gates: without the cap count and the wage gate one seed converted 60 times, went bankrupt (gold 0 by about tick
+   16000) and saw 66 rebellions; a nursing draft that healed freely spent the mana of about 345 Thunderbolts and lost
+   6a 0 of 3. R74 (a separate Lair and Hatchery for converts) is recorded, not built.
 3. **Traps where the parties come (R66, R68).** The trap routine places traps only on own plain corridor floor on a
    route to the Heart; 6a's pre-built dungeon of rooms and open floor gave it no site all game, with 40-70k gold idle.
 4. **Collapse the Hero Gates (level text, both variants).** Claim the ring around a Hero Gate in reach to stop its
@@ -97,6 +109,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
   Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
-- Rebellions (2-8 a run on 6a) mean the bot plays badly: the owner never had one. Seen so far: unpaid wages once the
-  gold runs out (mining stops after the near seams; bridges, Hatchery growth and training spend the rest), no Lair bed,
-  hated company (R74) and hunger. Next, in the owner's order: the economy, then R74.
+- Rebellions mean the bot plays badly: the owner never had one. 6a now has none (R75, R76). Still seen elsewhere in
+  earlier runs: unpaid wages once the gold runs out (mining stops after the near seams; bridges, Hatchery growth and
+  training spend the rest). Next, in the owner's order: the economy, then R74.
+- `Work` can leave a hungry creature untrained when nothing else lifts it to the Hatchery. The router treats any
+  non-zero lock mode as locked while `PlayerVisibleDoor.Locked` is mode 3 only (only modes 0 and 3 occur today).
