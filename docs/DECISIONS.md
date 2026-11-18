@@ -9215,7 +9215,7 @@ one the Temple surrounds: by the Hand's drop (creature or object) and by 101 (`T
 Deviates: a rebuilt room is seen at the holder's next turn by its size stamp, and a freed room or
 new owner is left to the job's room test or the Prison's release; the neighbour-terrain trigger
 `0x004E44E0` and 76's worker arm are not built; 71 runs in the turn it is entered; the Heart object
-is a living Heart; 126's neutral owner change and the Heart's responder kick to 135 are not built;
+is a living Heart; 126's neutral owner change is not built; the Heart's responder is covered in `combat-alarm.md` §7;
 the Hand offers a creature in the pool at the drop, where DK2 offers it in 101 after the drop's stun.
 
 **Measured** (hash 200) against the branch at `5e504d86` (M-D), both sides run: Level 1 20/20 and
@@ -9421,7 +9421,7 @@ a dropped job, already walking to 254), its Imp route flag and its run, into the
 254 (ADR-0166). A table without the two variables has no dispatch. Deviates: DK2's phase is the
 heart room's id, `(turn + room+4) & 3`; ours has none and gives every heart Morgana's, 1100 (the
 other Level 11A hearts are 1097, 1101, 1105 and 1107); the ruin gate is the player's, not the
-room's; a willing torturee is not kicked to 135 first.
+room's. The willing torturee's kick is built; see `combat-alarm.md` §7.
 
 **Consequences.** A breached wall within four tiles of a heart is defended by everyone near it.
 `level11a_drako_attack.yaml` moves to seed 7, whose wall falls at 369 (DK2's idle capture 387)
@@ -14476,7 +14476,7 @@ responders still omit the solid-point guard; DK2 routes all three through
 and query globals (`0x004D0E60`), and, after a successful preprobe, an attempted
 willing-torturee kick to 135; its three word clears require a successful kick
 (`0x004D99D2-0x004D99F7`).
-None is modelled on our Heart path; see [dispatch record](research/functions/004D9690.md).
+The early rejection still skips these side effects; other destinations now use the voluntary kick (hash/save 526). See [dispatch record](research/functions/004D9690.md).
 
 Consequence: hash/save 362 rejects 361 saves. Four regression cases fail against
 old source; ordinary acquisition and flee controls remain. The target-acquisition
@@ -19415,3 +19415,58 @@ change, the two in-category tests pass either way) and `ObjectCarryingTests` (th
 
 Not verified: the Level 5 controlled replay needs the capture and was not run here; the heading and height of a dropped
 body follow the carrier's last attach, which the binary sets from the carrier's triple (heading kept).
+
+## ADR-0813 - Godot rendering uses modern engine features
+**Date:** 2026-11-18 | **Status:** accepted | **Systems:** presentation-godot
+
+**Context.** Godot's 3a to 3i reproduce Unity's technique byte for byte: gamma-space blending through a lookup table, a
+vertex-lit shader over DK2's tile light tables, a sorting-order scheme for blended objects, per-state materials and
+CPU-lerped creature meshes. Owner, 2026-11-18: "my stance in general, we use all the modern features a new modern engine
+gives us... no gimmicky BS from 20y ago, that enables us a better tuning experience to gain as much of performance as
+possible". The audit that follows from it is [the modern-rendering audit](plans/2026-11-18-godot-modern-rendering-audit.md).
+
+**Decision.**
+1. **Scope.** Godot's rendering and presentation. DK2's game rules, simulation, AI and determinism stay faithful, and
+   DK2's data drives the presentation: the light sources, the effects, what is where. Only how they are drawn changes.
+2. **Unity** stays frozen as the classic reference until step 5 (owner, 2026-11-15: Unity performance work stopped). No
+   modern work is ported to it, and the shared code Unity still calls keeps its behaviour.
+3. **Godot's classic path** (3a to 3i) stays only as a switch until the owner accepts the modern look, then goes.
+4. **Acceptance for a modern item** is the owner's eye, the performance harness's numbers (step 3o) and gameplay
+   correctness: the turn-400 hash, the pick and hover tests, scripted-pointer captures. Byte-identity with Unity no
+   longer applies to it.
+5. **The lighting prototype** (`--light-modern`; built, adopted by the owner 2026-11-18 to tune, classic still the default) is the first application: DK2's sources drive real
+   per-pixel lights and Godot's shadows.
+
+**Relation.** ADR-0805 stands: behaviour moves to `DK2.Presentation` and the adapters draw. A rule is still moved, tested
+and shared; what changes is that a rule's drawing in Godot need not match Unity's, and code that exists only to match
+Unity's technique (a sorting order, a gamma table) is deleted from Godot when its replacement lands. ADR-0522's fill
+(tint, unlit floor, sun) is Unity's tuning, and the modern look is tuned by eye in Godot's own lights; the fill stays
+Unity's and the classic switch's.
+
+**Consequences.** The remaining step 3 is re-ordered (the plan's step 3): the harness first, since "faster" must be
+measured, then the material model, the blended ordering, effects on MultiMesh. Creature shadows (3j) become Godot's
+shadows, keeping DK2's caster rule only. Shared presentation code that only Unity's technique used becomes Unity-only,
+and goes with Unity in step 5. Open: the owner's acceptance of the modern look.
+
+## ADR-0814 - preserve captive custody through healing and mood selection
+**Date:** 2026-11-18 | **Status:** accepted | **Hash/save:** 527
+
+**Context.** Heal released heroes from torture devices in Level 6a, and a
+voluntarily strapped Mistress accrued need anger and rebelled. The binary
+checks a shared keeper-binding word and a state flag that the remake had
+replaced with narrower proxies. Evidence and confidence:
+[torture-captive-health.md](research/torture-captive-health.md).
+
+**Decision.** Heal's positive-health state reset and creature action 15 honor
+`PrisonRules.HasKeeperBinding`. The latter refuses before writing an objective.
+Need anger and the angry/unhappy mood prelude honor
+`CreatureStateFlags.SuppressNeedAnger` through `NeedRules.NeedAngerRuns`.
+Keep the separate prison/torture anger effects and the happy idle handler.
+
+**Consequences.** Captives can be healed without losing their conversion
+progress, and a voluntarily strapped creature takes no need charges or mood
+prelude. Tests cover the shared binding, all 43 flagged states' need charges,
+modeled states' angry selection, and voluntary Mistress sessions at each mood.
+Hash/save 527 adds no state fields and includes the Heart-defense behavior
+from version 526. Campaign measurements and remaining limits stay in the
+evidence note.
