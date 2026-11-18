@@ -193,7 +193,7 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below), Levels 6-10 are not won, Level 5 is won with its playbook (below; [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
+  diagnosis seeds there after the economy and assault work below), Level 6a is won (seeds 1-3, below), Levels 6b-10 are not, Level 5 is won with its playbook (below; [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
   offers with `PlaceDoor` and `PlaceTrap` (Q819, Q820, Q825 and Q826 open, Q821-Q823
@@ -222,8 +222,13 @@ These are entry points, not a new priority order.
   `--playbook knowledge/playbooks/level5.yaml` seeds 1-6 all win (the Lord killed at ticks 10024-15038; hash 525), Level 4
   seeds 1-3 still win and Levels 1-3 27 of 27; with no `plan.attack` the bot never attacks (Level 5 was 0 of 3: the wages
   drain the gold to 0 by about tick 30000). Step 5 (live within the income) is open, as is
-  the unit coverage of the attack's gathering, approach bridging and playbook parse (plan, step 6). Next: A3 possession, D6 attack spells that never hit
-  own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 6a, 7, 11a and 15a. Open owner questions: does DK2
+  the unit coverage of the attack's gathering, approach bridging and playbook parse (plan, step 6). The [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md)
+  has steps 1 and 2 built: against three or more attackers the hand lifts and drops a party that outnumbers them (R19, R67, R69),
+  hurt fighters go to a Hatchery or Lair out of the fight, and a `Torture` routine heals converts on the rack, converts
+  heroes within 75% of the evil creatures and tortures informants for map information (owner R71-R73; R74 recorded, not built).
+  Level 6a seeds 1-3 all win (ticks 21191-21972; hash 525, was 1 of 3), 6b 0 of 3 (Ironhelm flees after the third torture),
+  Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27. Steps 3-5 are open. Next: A3 possession, D6 attack spells that never hit
+  own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.
 - Modern Imp asset proof of concept: [asset pipeline §10](ASSET_PIPELINE.md)

@@ -148,7 +148,8 @@ public sealed class CampaignPlayer : IPlayerController
         Think("imp", why, actions, () => CreateImp(observation, home, actions));
         Think("bridge", why, actions, () => Bridge(observation, home, actions));
         Think("strike", why, actions, () => Strike(observation, home, actions));
-        bool capture = !hand && Think("capture", why, actions, () => Capture(observation, actions));
+        bool capture = !hand && (Think("capture", why, actions, () => Capture(observation, actions))
+            || Think("torture", why, actions, () => Torture(observation, actions)));
         bool bank = !hand && !capture && Think("bank", why, actions, () => Bank(observation, home, actions));
         bool assault = !hand && !capture && !bank && Think("assault", why, actions, () => Assault(observation, home, actions));
         if (!hand && !capture && !bank && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
@@ -341,7 +342,10 @@ public sealed class CampaignPlayer : IPlayerController
             _carryForPit = _carryWorker = _carryScout = _carryRetreat = false;
             _carryStyle = null;
             _assaultDrop = null;
+            _defenceDrop = null;
+            _defenceDropping = false;
             _captureDrop = null;
+            _tortureDrop = null;
             _rallyDrop = null;
             _rallyDropping = false;
         }
@@ -366,8 +370,20 @@ public sealed class CampaignPlayer : IPlayerController
                 return true;
             }
         }
+        if (observation.HandCount > 0 && _tortureDrop is TilePos device)
+        {
+            // A prisoner lifted for the rack goes down on the free device it was lifted for (a drop elsewhere straps nothing).
+            _tortureDrop = null;
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) != 0 && !_failedDrops.Contains(device))
+            {
+                actions.Add(new PlayerAction.DropAt(device));
+                Note($"drop a prisoner on the torture device at {device}");
+                _lastDrop = (device, observation.HandCount);
+                return true;
+            }
+        }
         // Creatures are assets (R69): an own creature down is rescued first (R70), a hurt one is taken out of its fight (R67).
-        if (observation.HandCount == 0 && (Rescue(observation, actions) || Retreat(observation, home, actions))) return true;
+        if (observation.HandCount == 0 && (Rescue(observation, actions) || Retreat(observation, home, actions) || Feed(observation, home, actions))) return true;
         if (Rally(observation, home, enemy, actions) is bool rallied) return rallied;
         // An enemy at the objective is the attack's, not an attack on the dungeon (Level 5: once own floor touches the hall,
         // its Knights are within reach of own ground and defence would hold the hand for good).
@@ -379,6 +395,34 @@ public sealed class CampaignPlayer : IPlayerController
         if ((enemy is null || atObjective) && Offence(observation, home, actions) is bool attacked) return attacked;
         // Nor is it answered one fighter at a time while the attack gathers (R19: never feed it one creature at a time).
         if (atObjective) enemy = null;
+        if (observation.HandCount > 0 && _defenceDrop is TilePos partyAt)
+        {
+            // A defence party goes down together (R19, R67): one drop per creature held, on the formation tile chosen afresh.
+            TilePos at = enemy is PlayerVisibleThing foe && FormationDrop(observation, foe.Tile, home, FightStyle.Blocker) is TilePos now ? now : partyAt;
+            // A party bigger than one decision's actions is gathered over a few, never lifting again once one is down.
+            List<PlayerVisibleThing> more = _defenceDropping || observation.Stamp.Tick.Value - _defenceLift.Value > RallyGatherTicks
+                || observation.HandCount >= _defenceWant ? [] : FreeFighters(observation, home, at);
+            if (more.Count > 0 && (observation.Offers.Actions & PlayerActionKinds.PickUp) != 0)
+            {
+                int lifted = 0;
+                for (int i = 0; i < more.Count && observation.HandCount + lifted < _defenceWant && Fits(actions, 1); i++, lifted++)
+                    actions.Add(new PlayerAction.PickUp(more[i].Handle));
+                Note($"defence party: gathering, {observation.HandCount + lifted} of {_defenceWant} in hand");
+                return true;
+            }
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(at)) _defenceDrop = null;
+            else
+            {
+                int released = 0;
+                while (released < observation.HandCount && Fits(actions, 1)) { actions.Add(new PlayerAction.DropAt(at)); released++; }
+                Note($"drop a defence party of {released} at {at}");
+                _lastDrop = (at, observation.HandCount);
+                _lastDropTick = observation.Stamp.Tick;
+                _defenceDropping = released < observation.HandCount;
+                if (!_defenceDropping) _defenceDrop = null;
+                return true;
+            }
+        }
         if (observation.HandCount > 0 && _assaultDrop is TilePos assaultAt)
         {
             // An assault party goes down together beside its trap, inside its reach (A2): one drop per item held.
@@ -465,7 +509,8 @@ public sealed class CampaignPlayer : IPlayerController
             Note($"heal a defender at {low.Tile} ({defenders} defenders, {attackers} attackers)");
             return true;
         }
-        if (hurt is PlayerVisibleThing tired && Owns(observation, RoomTypeId.Hatchery) && Lift(observation, tired, RoomTypeId.Hatchery, home, actions))
+        if (hurt is PlayerVisibleThing tired && SafeRoom(observation, home) is RoomTypeId refuge && Owns(observation, refuge)
+            && Lift(observation, tired, refuge, home, actions))
         {
             _carryRetreat = true;
             Note($"lift a hurt defender at {tired.Tile} out of the fight");
@@ -474,8 +519,36 @@ public sealed class CampaignPlayer : IPlayerController
         // Enough already: the defenders at the fight outnumber the attackers.
         if (defenders > attackers) { Note($"attack at {target.Tile}: {defenders} defenders outnumber {attackers} attackers"); return false; }
         if (_holdDefenders) { Note($"siege at {target.Tile}: gathering a party, none goes alone"); return false; }
+        // Outnumbered by a party (R19, R67, R69): never one fighter at a time into it. Enough fit fighters to outnumber
+        // it are lifted together and dropped together; far from home, with too few free, none goes and the attack is met
+        // nearer home (Level 6a, 2026-11-18: single Mistresses dropped 0 against 5 died one by one, and with no Portal the
+        // dungeon fell).
+        if (attackers >= PartyAttackers)
+        {
+            int need = attackers + 1 - defenders;
+            TilePos? meet = FormationDrop(observation, target.Tile, home, FightStyle.Blocker);
+            bool nearHome = PlayerActionRoutines.DistanceSquared(target.Tile, home) <= (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
+            // At home everyone fights, hungry or not (as the lone defender's choice does).
+            List<PlayerVisibleThing> free = meet is TilePos m ? FreeFighters(observation, home, m, needy: nearHome) : [];
+            if (meet is not TilePos party || free.Count == 0 || free.Count < need && !nearHome
+                || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+            {
+                Note($"attack at {target.Tile}: {defenders} defenders, {attackers} attackers, {free.Count} fit and free of {need} needed: none goes alone");
+                return false;
+            }
+            int lifted = 0;
+            for (int i = 0; i < free.Count && lifted < need && Fits(actions, 1); i++, lifted++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
+            _defenceDrop = party;
+            _defenceWant = Math.Min(need, free.Count);
+            _defenceLift = observation.Stamp.Tick;
+            _defenceDropping = false;
+            Note($"attack at {target.Tile}: lift a defence party of {lifted} of {_defenceWant} ({defenders} defenders, {attackers} attackers; drop at {party})");
+            return true;
+        }
+        // Away from home a hungry, unhappy or angry creature is left to eat and collect its wages (Level 6a, 2026-11-18).
+        bool homeFight = PlayerActionRoutines.DistanceSquared(target.Tile, home) <= (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
         if (PlayerActionRoutines.Defender(observation, _options, target.Tile, _options.EngagedTiles, home,
-                style => FormationDrop(observation, target.Tile, home, style)) is not PlayerVisibleThing fighter)
+                style => FormationDrop(observation, target.Tile, home, style), needy: homeFight) is not PlayerVisibleThing fighter)
         {
             Note($"attack at {target.Tile}: {defenders} defenders, {attackers} attackers, no fighter free to lift");
             return false;
@@ -499,6 +572,15 @@ public sealed class CampaignPlayer : IPlayerController
             at = PlayerActionRoutines.NearestOwnFloor(observation, PlayerActionRoutines.FormationPoint(enemy, home, FightStyle.Blocker), _noDrop);
         return at;
     }
+
+    /// <summary>Where the defence party lifted last decision goes down, or null.</summary>
+    private TilePos? _defenceDrop;
+    private int _defenceWant;
+    private GameTick _defenceLift;
+    private bool _defenceDropping;
+
+    /// <summary>Attackers at one fight from which defence sends a party, never a lone fighter (R19).</summary>
+    private const int PartyAttackers = 3;
 
     /// <summary>The fighting style of the defender being carried to an attack, for its formation drop.</summary>
     private FightStyle? _carryStyle;
@@ -1173,13 +1255,18 @@ public sealed class CampaignPlayer : IPlayerController
         return true;
     }
 
-    /// <summary>Own fighters a rally may lift: fit (the flower shows five petals or more), liftable, not in a fight (no threat
+    /// <summary>Own fighters a rally may lift: fit (the flower shows five petals or more), fed and happy, liftable, not in a fight (no threat
     /// within the engaged distance) and not already at the drop (within the engaged distance of it), nearest home first.</summary>
-    private List<PlayerVisibleThing> FreeFighters(PlayerObservation observation, TilePos home, TilePos drop)
+    private List<PlayerVisibleThing> FreeFighters(PlayerObservation observation, TilePos home, TilePos drop, bool needy = false)
     {
+        // Hungry, unhappy or angry creatures are left to eat and collect their wages: lifted over and over they never do,
+        // and anger from hunger and owed pay turns them to rebel or leave (a wage is collected at a Treasury or Heart;
+        // Level 6a, 2026-11-18: fighters lifted 2.5 times as often rebelled 5-14 times a run, hunger at its cap and wages
+        // owed; creature-anger.md, payday.md section 4). At home (needy) everyone fights.
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown
+                && (needy || !creature.Hungry && creature.Mood is null or PlayerCreatureMood.Happy)) petals[seen] = creature.Petals;
         long near = (long)_options.EngagedTiles * _options.EngagedTiles;
         var free = new List<PlayerVisibleThing>();
         foreach (PlayerVisibleThing thing in observation.Things)
@@ -1422,6 +1509,138 @@ public sealed class CampaignPlayer : IPlayerController
         return true;
     }
 
+    /// <summary>Where the prisoner lifted last decision goes down (a free torture device's tile), or null.</summary>
+    private TilePos? _tortureDrop;
+
+    /// <summary>Informants on the racks at once while the Prison has room (owner R72: "1-2 at a time").</summary>
+    private const int InformantsOnRack = 2;
+
+    /// <summary>The own Prisons' capacity as a player reads it off their shape: each room's interior tiles (all four
+    /// orthogonal neighbours in the room, as the simulation's room index counts them; whether DK2 counts four or eight is
+    /// open) plus one (PrisonRules.Capacity; the Skeleton cap is their sum, prison.md).</summary>
+    private static int PrisonCapacity(PlayerTileGrid grid, PlayerId self)
+    {
+        int capacity = 0;
+        var seen = new HashSet<TilePos>();
+        var stack = new Stack<TilePos>();
+        for (int y = 0; y < grid.Height; y++)
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var start = new TilePos(x, y);
+                if (!IsCell(start) || !seen.Add(start)) continue;
+                int interior = 0;
+                stack.Push(start);
+                while (stack.Count > 0)
+                {
+                    TilePos at = stack.Pop();
+                    if (IsCell(new TilePos(at.X + 1, at.Y)) && IsCell(new TilePos(at.X - 1, at.Y))
+                        && IsCell(new TilePos(at.X, at.Y + 1)) && IsCell(new TilePos(at.X, at.Y - 1))) interior++;
+                    foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
+                    {
+                        var next = new TilePos(at.X + dx, at.Y + dy);
+                        if (IsCell(next) && seen.Add(next)) stack.Push(next);
+                    }
+                }
+                if (interior > 0) capacity += interior + 1;
+            }
+        return capacity;
+
+        bool IsCell(TilePos at) => grid.Contains(at) && grid[at].Owner == self && grid[at].Room == RoomTypeId.Prison;
+    }
+
+    /// <summary>The Torture Wheel and the Electric Chair, the two devices a captive is strapped to (TortureRules, 0x004F2180).</summary>
+    private static bool IsTortureDevice(ObjectTypeId type) => type.Value is 8 or 61;
+
+    /// <summary>The torture routine (owner R10; R44; Level 6 text: "heal, then torture, and we'd have gained a convert"):
+    /// with a Torture Chamber owned, a captive on its rack at two petals or fewer is healed when Heal is offered; else, with
+    /// the hand free, the highest-level prisoner of a type worth converting (<see cref="CampaignPlayerOptions.Converts"/>)
+    /// that the hand can lift from an own Prison, at three petals or more (it is hurt on the rack), while one more
+    /// converted hero stays within 75% of the keeper's evil creatures (owner R73); else an informant (<see cref="CampaignPlayerOptions.Informants"/>) while
+    /// fewer than two are on the racks, or, with the Prison full, any prisoner (owner R71, R72: tortured to death, it
+    /// reveals map information; it is never healed), is lifted for a free
+    /// device (one with no creature on its tile) and dropped on it next decision: a captive is strapped only on a device
+    /// underfoot (TortureRules.TryStrap). Prisoners left waiting starve into Skeletons (R16).</summary>
+    private bool Torture(PlayerObservation observation, List<PlayerAction> actions)
+    {
+        if (_options.Converts.Count == 0 || !Owns(observation, RoomTypeId.TortureChamber) || !Fits(actions, 1)) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        if (HealOffered(observation))
+            foreach (PlayerVisibleThing captive in observation.Things)
+                if (captive.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(captive, self) && captive.Level > 0 && captive.Petals <= 2
+                    && captive.CreatureType is CreatureTypeId kind && _options.Converts.Contains(kind) && OwnRoom(captive.Tile, RoomTypeId.TortureChamber)
+                    // Only a captive: one strapped stands on its device's tile; Heal refuses a free enemy crossing the room
+                    // (KeeperSpellRules.TargetOne).
+                    && DeviceOn(captive.Tile))
+                {
+                    actions.Add(new PlayerAction.CastSpell(HealSpell, Target: captive.Handle));
+                    Note($"heal the level {captive.Level} captive on the rack at {captive.Tile}");
+                    return true;
+                }
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        // Owner R72 (2026-11-18): fighting force first, so Skeletons. A full Prison makes Skeletons no faster, so then
+        // everyone may go to the rack. Otherwise converts go while one more converted hero stays within the cap below
+        // (R73: more crowd and anger the keeper's own creatures), informants go for map information two at a time, and
+        // the rest are left to starve into Skeletons. A convert first, highest level.
+        int held = 0, onRack = 0, heroes = 0, keepers = 0;
+        foreach (PlayerVisibleThing thing in observation.Things)
+            if (thing.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(thing, self) && thing.CreatureType is CreatureTypeId kind)
+            {
+                if (OwnRoom(thing.Tile, RoomTypeId.Prison)) held++;
+                else if (OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && DeviceOn(thing.Tile) && _options.Informants.Contains(kind)) onRack++;
+            }
+        // Owner R73: converted heroes (an own creature of a hero type; a convert from another evil keeper is evil) never
+        // more than 75% of the evil creatures (own non-workers of the keeper side).
+        foreach (PlayerCreatureSummary own in observation.Creatures)
+            if (_options.Heroes.Contains(own.Type)) heroes++;
+            else if (!_options.IsWorker(own.Type)) keepers++;
+        bool full = held >= PrisonCapacity(grid, self);
+        bool crowded = (heroes + 1) * 4 > keepers * 3;
+        PlayerVisibleThing? prisoner = null;
+        bool convert = false;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsEnemy(thing, self) || thing.CreatureType is not CreatureTypeId type
+                || (thing.Actions & PlayerThingActions.PickUp) == 0 || !OwnRoom(thing.Tile, RoomTypeId.Prison)) continue;
+            bool worth = _options.Converts.Contains(type) && !crowded;
+            if (worth && thing.Petals < 3) continue;   // too weak for the rack until healed
+            if (!worth && !full && !(_options.Informants.Contains(type) && onRack < InformantsOnRack)) continue;
+            if (prisoner is not PlayerVisibleThing p || worth && !convert || worth == convert && thing.Level > p.Level)
+            { prisoner = thing; convert = worth; }
+        }
+        if (prisoner is not PlayerVisibleThing lifted) return false;
+        // A Torture Wheel before an Electric Chair: the chair turns away a creature that cannot be electrocuted
+        // (TortureRules.Holds), the wheel takes anyone, and a player cannot see that flag.
+        TilePos? free = null;
+        bool wheel = false;
+        foreach (PlayerVisibleThing thing in observation.Things)
+            if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)
+                && OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && !_failedDrops.Contains(thing.Tile) && !CreatureOn(thing.Tile)
+                && (free is null || !wheel && device.Value == 8))
+            { free = thing.Tile; wheel = device.Value == 8; }
+        if (free is not TilePos at) { Note($"a level {lifted.Level} prisoner to convert at {lifted.Tile}: no free torture device"); return false; }
+        actions.Add(new PlayerAction.PickUp(lifted.Handle));
+        _tortureDrop = at;
+        Note($"lift the level {lifted.Level} prisoner at {lifted.Tile} for the torture device at {at} ({(convert ? "to convert" : "for map information")})");
+        return true;
+
+        bool OwnRoom(TilePos tile, RoomTypeId room) => grid.Contains(tile) && grid[tile].Owner == self && grid[tile].Room == room;
+
+        bool DeviceOn(TilePos tile)
+        {
+            foreach (PlayerVisibleThing thing in observation.Things)
+                if (thing.Kind == PlayerThingKind.Object && thing.Tile == tile && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)) return true;
+            return false;
+        }
+
+        bool CreatureOn(TilePos tile)
+        {
+            foreach (PlayerVisibleThing other in observation.Things)
+                if (other.Kind == PlayerThingKind.Creature && other.Tile == tile) return true;
+            return false;
+        }
+    }
+
     /// <summary>Whether an own worker stands on <paramref name="at"/> (one there carries a body on it, or was sent to it).</summary>
     private bool OwnWorkerOn(PlayerObservation observation, TilePos at)
     {
@@ -1440,6 +1659,57 @@ public sealed class CampaignPlayer : IPlayerController
         return false;
     }
 
+    /// <summary>The feeding (R69; Level 6a, 2026-11-18): in our simulation an own creature torturing itself on its keeper's
+    /// rack stayed there while hungry (only a call to arms, the Heart's alarm or a conversion kicks it off, state 135), so
+    /// a hungry Mistress starved, angered and rebelled; the owner says in DK2 she gets up once she has had enough (being
+    /// researched in the binary), and lifting her off is harmless either way. With the hand free, an own creature on an own torture device whose
+    /// flower shows it hungry, unhappy or angry is lifted to the Hatchery (else home) to eat, once per
+    /// <see cref="RetreatAgainTicks"/> each.</summary>
+    private bool Feed(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        long now = observation.Stamp.Tick.Value;
+        foreach (PlayerCreatureSummary own in observation.Creatures)
+        {
+            if (own.Handle is not PlayerThingHandle handle || own.Tile is not TilePos at || !grid.Contains(at)
+                || grid[at].Owner != self || grid[at].Room != RoomTypeId.TortureChamber
+                || !own.Hungry && own.Mood is null or PlayerCreatureMood.Happy
+                || _retreated.TryGetValue(handle, out GameTick last) && now - last.Value < RetreatAgainTicks) continue;
+            bool onDevice = false;
+            PlayerVisibleThing? creature = null;
+            foreach (PlayerVisibleThing thing in observation.Things)
+            {
+                if (thing.Tile != at) continue;
+                if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)) onDevice = true;
+                if (thing.Handle == handle) creature = thing;
+            }
+            if (!onDevice || creature is not PlayerVisibleThing lifted || !Lift(observation, lifted, RoomTypeId.Hatchery, home, actions)) continue;
+            _carryRetreat = true;
+            _retreated[handle] = observation.Stamp.Tick;
+            Note($"lift the {(own.Hungry ? "hungry" : own.Mood?.ToString().ToLowerInvariant())} {own.Type} at {at} off the rack to eat");
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Where a hurt fighter is taken out of its fight: a Hatchery, else a Lair, whose tile nearest home has no
+    /// enemy within the engaged distance (Level 6a, 2026-11-18: the Hatchery beside the Heart was the fight, and the lifted were dropped back
+    /// into it); with neither room, home (a Lair lift with no Lair tile goes down near home) unless home is the fight;
+    /// else null.</summary>
+    private RoomTypeId? SafeRoom(PlayerObservation observation, TilePos home)
+    {
+        bool rooms = false;
+        foreach (RoomTypeId room in (ReadOnlySpan<RoomTypeId>)[RoomTypeId.Hatchery, RoomTypeId.Lair])
+            if (PlayerActionRoutines.NearestRoomTile(observation, room, home, _refusedWork) is TilePos safe)
+            {
+                rooms = true;
+                if (!PlayerActionRoutines.ThreatNear(observation, safe, _options.EngagedTiles)) return room;
+            }
+        return !rooms && !PlayerActionRoutines.ThreatNear(observation, home, _options.EngagedTiles) ? RoomTypeId.Lair : null;
+    }
+
     /// <summary>When each hurt fighter was last taken out of a fight (by handle).</summary>
     private readonly Dictionary<PlayerThingHandle, GameTick> _retreated = [];
 
@@ -1450,7 +1720,8 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>The retreat (R67, R69; owner, 2026-11-18: never let creatures die in waves; pick them up, save them, heal
     /// them): with the hand free, the highest-level own fighter at two petals (its last quarter) with a standing enemy
     /// within reach, anywhere but the Combat Pit (the Pit routine's), is healed when Heal is offered, else lifted to a
-    /// Hatchery (else its Lair, else home) and dropped there whatever the danger.</summary>
+    /// Hatchery, else a Lair, whose tile nearest home has no enemy within reach (with neither room, home when home is not
+    /// the fight); with nowhere out of the fight it stays.</summary>
     private bool Retreat(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         if (!Fits(actions, 1)) return false;
@@ -1474,8 +1745,8 @@ public sealed class CampaignPlayer : IPlayerController
             Note($"heal the hurt level {low.Level} fighter at {low.Tile}");
             return true;
         }
-        RoomTypeId to = Owns(observation, RoomTypeId.Hatchery) ? RoomTypeId.Hatchery : RoomTypeId.Lair;
-        if (!Lift(observation, low, to, home, actions)) return false;
+        if (SafeRoom(observation, home) is not RoomTypeId room2) { Note($"a hurt level {low.Level} fighter at {low.Tile}: nowhere out of the fight to take it"); return false; }
+        if (!Lift(observation, low, room2, home, actions)) return false;
         _carryRetreat = true;
         _retreated[low.Handle] = observation.Stamp.Tick;
         Note($"lift the hurt level {low.Level} fighter at {low.Tile} out of its fight");

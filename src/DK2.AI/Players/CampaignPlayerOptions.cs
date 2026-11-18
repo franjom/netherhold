@@ -46,6 +46,19 @@ public sealed record CampaignPlayerOptions
     /// creature's description, supplied by the host; they go first at a Fear trap (R15).</summary>
     public IReadOnlyCollection<CreatureTypeId> Fearless { get; init; } = [];
 
+    /// <summary>Enemy types worth converting in the Torture Chamber rather than leaving to starve into Skeletons (owner
+    /// R10: the melee heroes, Guard and Knight; R72 adds Fairy, R44 Giant, Royal Guard and Monk). Empty: the bot tortures no one.</summary>
+    public IReadOnlyCollection<CreatureTypeId> Converts { get; init; } = [];
+
+    /// <summary>Enemy types tortured for map information while the Prison has room (owner R72: Wizards, Thieves, Elven
+    /// Archers); the rest (Dwarves) are left to starve into Skeletons unless the Prison is full.</summary>
+    public IReadOnlyCollection<CreatureTypeId> Informants { get; init; } = [];
+
+    /// <summary>The hero side's types (<c>CreatureFlags.IsGood</c>, public data): an own creature of one is a converted
+    /// hero, counted against the cap of 75% of the evil creatures (owner R73). Empty: every own creature counts as
+    /// evil.</summary>
+    public IReadOnlyCollection<CreatureTypeId> Heroes { get; init; } = [];
+
     public FightStyle StyleOf(CreatureTypeId type) =>
         FightStyles.Count == 0 ? FightStyle.Blocker : FightStyles.TryGetValue(type, out FightStyle style) ? style : FightStyle.NonFighter;
 

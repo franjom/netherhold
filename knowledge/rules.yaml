@@ -175,6 +175,38 @@ rules:
     note: "The capture routine (Level 5 plan step 2) already drops an Imp on an enemy collapsed on own ground with no threat within two tiles: a hand-dropped Imp scans its landing ring first, where carrying a collapsed creature (0x0046D810, own to a Lair, enemy to a Prison) outranks most work. Built 2026-11-18 (CampaignPlayer.Rescue, on a free hand ahead of rally, attack, defence and capture): with a Lair owned, the highest-level own creature down on own ground outside the Combat Pit, no standing enemy within two tiles and no own worker on it, gets the nearest liftable Imp not carrying a body, dropped on the own floor out of enemy trap reach nearest it within the drop scan. Level 5 seeds 1-6: 1-19 rescues a run. A body with no bed is carried only to a Lair with a place and a route (0x0046D810 result 4); the bot does not yet test the Lair's free beds. A body on ground the keeper does not own is not taken by its Imps (0x0046D810 tests the owner), so creatures down in the Lord's hall are not rescued. Imps never collapse: they die at once (owner, 2026-11-18; our simulation logs no Imp collapse in Level 5 seeds 1-6), so no rescue or body bridge is ever for an Imp."
     applies: always
 
+  - id: R71
+    rule: "Torture enemy creatures not worth converting to death for map information, and never heal them on the rack (which ones, and how many at a time, R72 says)."
+    source: "owner, 2026-11-18 (\"bot can also torture enemy creatures to death to reveal map information\"); R47; LEVEL6B.str 31 (screams of pain, useful information arises)"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 in CampaignPlayer.Torture (Level 6 plan step 2): converts (Guard, Knight, Fairy, Giant, Royal Guard, Monk; R10, R44, R72) first and healed on the rack; any other prisoner next, unhealed. Prisoners left waiting still starve into Skeletons (R16). Our simulation builds the torture sight (TortureInformationRules, torture-information.md)."
+    applies: always
+
+  - id: R72
+    rule: "Fighting force first, so Skeletons: while the Prison has room, leave Dwarves (and others of little worth) to starve into Skeletons, torture Wizards, Thieves and Elven Archers for map information one or two at a time, and convert Guards, Knights and Fairies, but never so many that converted heroes crowd and anger your own creatures; once the Prison is full, everyone goes to the Torture Chamber."
+    source: "owner, 2026-11-18 (\"to me, fighting force is a priority, that means skeletons, also prison has skeleton capacity... if my prison is at capacity, everyone goes to torture chamber. if it is not at capacity then I use wizards, thieves and elfs for map information (1-2 at a time) and leave dwarfs to die for skeletons. higher value targets (guards, knights, fairies) get converted, but not so they overcrowd my dungeon and annoy my creatures\")"
+    status: proposed
+    form: { kind: manual }
+    note: "Refines R71 and R44. Built 2026-11-18 in CampaignPlayer.Torture: the Prison's capacity is read off its shape (each room's interior tiles plus one, PrisonRules.Capacity; the Skeleton cap is their sum); informants at most two on the racks; converts within R73's cap (75% of the evil creatures). Prison interior counted with four orthogonal neighbours, as the simulation's room index."
+    applies: always
+
+  - id: R73
+    rule: "Converted heroes never make up more than 75% of the number of your evil creatures; converted creatures of other evil keepers do not count as heroes."
+    source: "owner, 2026-11-18 (\"converted heroes (this doesn't count converted creatures of other evil keepers) should never take more than 75% of total number of evil creatures\")"
+    status: proposed
+    form: { kind: manual }
+    note: "Replaces R72's 'not so they overcrowd' first guess. Built 2026-11-18 in CampaignPlayer.Torture: a convert goes to the rack only while one more converted hero (an own creature of a CreatureFlags.IsGood type) stays within 75% of the own evil non-workers (Imps not counted)."
+    applies: always
+
+  - id: R74
+    rule: "Where the map allows it, keep converted heroes apart from your own creatures: give them their own Lair with a Hatchery beside it, so the two sides overlap as little as possible."
+    source: "owner, 2026-11-18 (\"Bot should, if the map allows it, use separate lairs and set up hatcheries adjacent to those lairs so converted creatures and keeper's creatures overlap as little as possible. but only if the map allows it\"); creature-anger.md (hated company: mixed rooms anger)"
+    status: proposed
+    form: { kind: manual }
+    note: "Not built (Level 6 plan): needs room planning for a second Lair and Hatchery away from the first, and a way to steer converts to them."
+    applies: always
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
@@ -387,7 +419,7 @@ rules:
     source: "L b-hero-comparison-table (Guards, Giants, Knights bolster the line; others best as Skeletons; Monk is the exception) https://www.ludo.guide/guide/dungeon-keeper-2/b-hero-comparison-table; L a-hero-list https://www.ludo.guide/guide/dungeon-keeper-2/a-hero-list; L h-caverns-emberglow, i-aftermath-snapdragon, f-beseiged-sweetwater-a"
     status: proposed
     form: { kind: manual }
-    note: "Confirms the owner's R10 (melee heroes the army lacks go to the Torture Chamber, Dwarf, Wizard, Thief stay in the Prison and starve). The guides add Giants and Monks to the converts and say Wizards are not worth converting when Warlocks are held. Tied to Levels 6a, 7, 8, 10, 13."
+    note: "Confirms the owner's R10 (melee heroes the army lacks go to the Torture Chamber, Dwarf, Wizard, Thief stay in the Prison and starve). The guides add Giants and Monks to the converts and say Wizards are not worth converting when Warlocks are held. The owner's R72 (2026-11-18) overrides it for Fairies (converted) and Wizards, Thieves and Elven Archers (tortured for map information). Tied to Levels 6a, 7, 8, 10, 13."
     applies: always
 
   - id: R45

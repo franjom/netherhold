@@ -1,0 +1,197 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.AI.Players;
+using DK2.Core;
+using DK2.Data.Model;
+using DK2.Simulation.Players;
+
+namespace DK2.AI.Tests.Players;
+
+/// <summary>Torture (owner R10, R71; Level 6 plan step 2) and defence in parties (R19, R67; step 1).</summary>
+public partial class CampaignPlayerTests
+{
+    private static readonly CreatureTypeId Knight = new(13), Dwarf = new(14);
+
+    /// <summary>A Prison at (2..3,3) and a Torture Chamber at (6..7,3).</summary>
+    private static readonly string[] Cells =
+    [
+        "RRRRRRRRRRR",
+        "R#########R",
+        "R#.......#R",
+        "R#PP..XX.#R",
+        "R#.......#R",
+        "R#...H...#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R####$####R",
+        "RRRRRRRRRRR",
+    ];
+
+    private static readonly IReadOnlyList<PlayerRoomSummary> CellRooms = [new(RoomTypeId.Prison, 2), new(RoomTypeId.TortureChamber, 2)];
+
+    /// <summary>Four own Goblins in the creature panel: room for three converted heroes under R73's 75%.</summary>
+    private static readonly PlayerCreatureSummary[] Evil = [.. Enumerable.Range(0, 4).Select(_ => new PlayerCreatureSummary(Goblin, null, false))];
+
+    private static CampaignPlayer Torturer() =>
+        new CampaignPlayer(new CampaignPlayerOptions(Run, Me, [Imp]) { Converts = [Knight], Heroes = [Knight, Dwarf, new(16)] }).Also(p => p.Apply(p.Strategy with { CreateImps = 0 }));
+
+    private static PlayerVisibleThing Captive(int ordinal, TilePos at, CreatureTypeId type, int level, int petals, bool liftable = true) =>
+        new(Handle(ordinal), PlayerThingKind.Creature, at, Heroes, liftable ? PlayerThingActions.PickUp : PlayerThingActions.None, type)
+            { Level = level, Petals = petals };
+
+    private static PlayerVisibleThing Device(int ordinal, TilePos at, byte type) =>
+        new(Handle(ordinal), PlayerThingKind.Object, at, Me, PlayerThingActions.None, objectType: new ObjectTypeId(type));
+
+    [Fact]
+    public void AConvertBeforeAStrongerOtherIsLiftedOntoTheWheelNotTheChair()
+    {
+        CampaignPlayer player = Torturer();
+        // A level 5 Dwarf and a level 1 Knight in the Prison; a free Electric Chair at (6,3) and a free wheel at (7,3).
+        PlayerDecision lift = player.Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: Evil,
+            things: [Captive(3, new TilePos(3, 3), Dwarf, 5, 6), Captive(4, new TilePos(2, 3), Knight, 1, 4), Device(8, new TilePos(6, 3), 61), Device(9, new TilePos(7, 3), 8)]));
+        Assert.Equal(new PlayerAction.PickUp(Handle(4)), Assert.Single(lift.Actions.OfType<PlayerAction.PickUp>()));
+        Assert.Contains("to convert", lift.Thoughts.Single(t => t.Routine == "torture").Note);
+
+        PlayerDecision drop = player.Decide(Observe(revision: 2, map: Cells, rooms: [], owned: CellRooms, hand: 1, creatures: Evil,
+            things: [Captive(3, new TilePos(3, 3), Dwarf, 5, 6), Device(8, new TilePos(6, 3), 61), Device(9, new TilePos(7, 3), 8)]));
+        Assert.Equal(new PlayerAction.DropAt(new TilePos(7, 3)), drop.Actions.OfType<PlayerAction.DropAt>().First());
+    }
+
+    [Fact]
+    public void AnyOtherPrisonerGoesForMapInformationButNotAWeakConvertNorOntoAnOccupiedDevice()
+    {
+        PlayerAction.PickUp? Lifted(params PlayerVisibleThing[] things) =>
+            Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: Evil, things: things)).Actions.OfType<PlayerAction.PickUp>().FirstOrDefault();
+
+        // A Knight at two petals waits (the rack would kill it); the Dwarf goes instead (R71).
+        Assert.Equal(new PlayerAction.PickUp(Handle(3)), Lifted(Captive(3, new TilePos(3, 3), Dwarf, 2, 6), Captive(4, new TilePos(2, 3), Knight, 3, 2),
+            Device(9, new TilePos(7, 3), 8)));
+        // The only device has a captive on it already.
+        Assert.Null(Lifted(Captive(3, new TilePos(3, 3), Dwarf, 2, 6), Captive(5, new TilePos(7, 3), Dwarf, 1, 4), Device(9, new TilePos(7, 3), 8)));
+    }
+
+    [Fact]
+    public void HealGoesToAConvertStrappedToADeviceNotToAnEnemyCrossingTheRoom()
+    {
+        var heal = new PlayerSpellOffer(10, "Heal", new ManaAmount(500), Affordable: true, OnCreature: true);
+        PlayerDecision Seen(params PlayerVisibleThing[] things) =>
+            Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: Evil, spells: [heal], mana: 5000, things: things));
+
+        // Strapped to the wheel at (7,3): healed, though the hand cannot lift it.
+        Assert.Contains(new PlayerAction.CastSpell(10, Target: Handle(4)), Seen(Captive(4, new TilePos(7, 3), Knight, 2, 2, liftable: false), Device(9, new TilePos(7, 3), 8)).Actions);
+        // A Knight on a chamber tile with no device is no captive.
+        Assert.DoesNotContain(Seen(Captive(4, new TilePos(6, 3), Knight, 2, 2, liftable: false), Device(9, new TilePos(7, 3), 8)).Actions, a => a is PlayerAction.CastSpell);
+    }
+
+    [Fact]
+    public void AHungryCreatureTorturingItselfIsLiftedOffTheRackToEat()
+    {
+        CreatureTypeId mistress = new(4);
+        var self = new PlayerVisibleThing(Handle(4), PlayerThingKind.Creature, new TilePos(7, 3), Me, PlayerThingActions.PickUp, mistress) { Level = 3, Petals = 6 };
+        PlayerDecision Seen(bool hungry, PlayerCreatureMood mood) => Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms,
+            things: [self, Device(9, new TilePos(7, 3), 8)],
+            creatures: [new PlayerCreatureSummary(mistress, new TilePos(7, 3), false, Handle(4), Level: 3, Petals: 6, Mood: mood, Hungry: hungry)]));
+
+        Assert.Equal(new PlayerAction.PickUp(Handle(4)), Assert.Single(Seen(true, PlayerCreatureMood.Happy).Actions.OfType<PlayerAction.PickUp>()));
+        Assert.Single(Seen(false, PlayerCreatureMood.Unhappy).Actions.OfType<PlayerAction.PickUp>());
+        // Fed and happy: left to its pleasure.
+        Assert.Empty(Seen(false, PlayerCreatureMood.Happy).Actions.OfType<PlayerAction.PickUp>());
+    }
+
+    [Fact]
+    public void ConvertedHeroesStayWithinThreeQuartersOfTheEvilCreatures()
+    {
+        PlayerAction.PickUp? Lifted(params PlayerCreatureSummary[] army) =>
+            Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: army,
+                things: [Captive(4, new TilePos(2, 3), Knight, 1, 4), Device(9, new TilePos(7, 3), 8)])).Actions.OfType<PlayerAction.PickUp>().FirstOrDefault();
+        PlayerCreatureSummary goblin = new(Goblin, null, false), knight = new(Knight, null, false);
+
+        // Four evil, two converted Knights: a third makes 3 of 4, 75%, the limit.
+        Assert.NotNull(Lifted(goblin, goblin, goblin, goblin, knight, knight));
+        // Three already: a fourth would be 100%. In a full Prison the Knight still goes, but for map information.
+        Assert.Contains("for map information", Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms,
+            creatures: [goblin, goblin, goblin, goblin, knight, knight, knight],
+            things: [Captive(4, new TilePos(2, 3), Knight, 1, 4), Device(9, new TilePos(7, 3), 8)])).Thoughts.Single(t => t.Routine == "torture").Note);
+    }
+
+    /// <summary>A 3x3 Prison at (2..4,2..4), capacity two (one interior tile plus one), and a Torture Chamber at (6..7,3) and (6,4).</summary>
+    private static readonly string[] BigCells =
+    [
+        "RRRRRRRRRRR",
+        "R#########R",
+        "R#PPP....#R",
+        "R#PPP.XX.#R",
+        "R#PPP.X..#R",
+        "R#...H...#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R####$####R",
+        "RRRRRRRRRRR",
+    ];
+
+    [Fact]
+    public void WithRoomInThePrisonDwarvesAreLeftForSkeletonsAndInformantsGoTwoAtATime()
+    {
+        CreatureTypeId wizard = new(16);
+        PlayerAction.PickUp? Lifted(params PlayerVisibleThing[] things) =>
+            new CampaignPlayer(new CampaignPlayerOptions(Run, Me, [Imp]) { Converts = [Knight], Informants = [wizard], Heroes = [Knight, Dwarf, wizard] })
+                .Also(p => p.Apply(p.Strategy with { CreateImps = 0 }))
+                .Decide(Observe(map: BigCells, rooms: [], owned: [new(RoomTypeId.Prison, 9), new(RoomTypeId.TortureChamber, 3)], creatures: Evil, things: things))
+                .Actions.OfType<PlayerAction.PickUp>().FirstOrDefault();
+
+        PlayerVisibleThing wheel = Device(9, new TilePos(7, 3), 8), chair = Device(8, new TilePos(6, 3), 61);
+        // One Dwarf, room for two: it stays to starve into a Skeleton.
+        Assert.Null(Lifted(Captive(3, new TilePos(3, 3), Dwarf, 3, 6), wheel));
+        // A Wizard alone (the Prison not full) goes for map information.
+        Assert.Equal(new PlayerAction.PickUp(Handle(4)), Lifted(Captive(4, new TilePos(2, 2), wizard, 1, 6), wheel));
+        // Two informants already on the racks: no third, though the wheel at (6,4) is free.
+        Assert.Null(Lifted(Captive(4, new TilePos(2, 2), wizard, 1, 6), Captive(5, new TilePos(7, 3), wizard, 1, 4, liftable: false),
+            Captive(6, new TilePos(6, 3), wizard, 1, 4, liftable: false), wheel, chair, Device(10, new TilePos(6, 4), 8)));
+        // Two Dwarves fill the Prison: one goes.
+        Assert.NotNull(Lifted(Captive(3, new TilePos(3, 3), Dwarf, 3, 6), Captive(7, new TilePos(2, 4), Dwarf, 2, 6), wheel));
+    }
+
+    /// <summary>Own floor x 2..8, y 2..13, the Heart at (5,5).</summary>
+    private static readonly string[] Hall =
+    [
+        "RRRRRRRRRRR",
+        "R#########R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#...H...#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R#.......#R",
+        "R####$####R",
+        "RRRRRRRRRRR",
+    ];
+
+    [Fact]
+    public void AgainstAPartyTheDefenceGathersThenGoesDownTogether()
+    {
+        // Five attackers at (4..8,2); six fit Goblins far off on row 13: six are needed, four lifted in the first decision
+        // (its action budget), two more in the next, then all dropped on one tile.
+        PlayerVisibleThing[] raiders = [.. Enumerable.Range(0, 5).Select(i => Captive(30 + i, new TilePos(4 + i, 2), Goblin, 2, 6, liftable: false))];
+        PlayerVisibleThing[] army = [.. Enumerable.Range(0, 6).Select(i =>
+            new PlayerVisibleThing(Handle(10 + i), PlayerThingKind.Creature, new TilePos(2 + i, 13), Me, PlayerThingActions.PickUp, Goblin))];
+        PlayerCreatureSummary[] flowers = [.. army.Select(a => new PlayerCreatureSummary(Goblin, a.Tile, false, a.Handle, Level: 3, Petals: 6))];
+        CampaignPlayer player = Player();
+        Assert.Equal(4, player.Decide(Observe(map: Hall, rooms: [], things: [.. raiders, .. army], creatures: flowers))
+            .Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.Equal(2, player.Decide(Observe(revision: 2, map: Hall, rooms: [], hand: 4, things: [.. raiders, .. army[4..]], creatures: flowers[4..]))
+            .Actions.OfType<PlayerAction.PickUp>().Count());
+        PlayerDecision drop = player.Decide(Observe(revision: 3, map: Hall, rooms: [], hand: 6, things: raiders));
+        Assert.Equal(4, drop.Actions.OfType<PlayerAction.DropAt>().Count());
+        Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>().Distinct());
+    }
+}

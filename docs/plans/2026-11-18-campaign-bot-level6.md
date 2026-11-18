@@ -1,0 +1,81 @@
+---
+systems: [tooling-process]
+---
+# Campaign bot: winning Level 6 (6a "Besieged", 6b "Rout")
+
+**Goal.** The campaign player wins shipped Levels 6a and 6b (`scenarios/campaign-ladder/level6a.yaml`, `level6b.yaml`,
+seeds 1-3 measured) and still wins Levels 1-5, playing only from what a human sees. Every step adds general behaviour
+backed by a rule in `knowledge/rules.yaml`; nothing keys on the level's name (a playbook may name places and knobs).
+
+## What the levels are (level files, 2026-11-18; `kwd triggers`, `kwd things`, the map and variables files, LEVEL6A.str
+and LEVEL6B.str; a static reading, not yet seen in DK2)
+
+Both: no Portal on 6a and none owned at the start of 6b; the army grows only from converted heroes (Torture Chamber),
+Skeletons (prisoners starving in the Prison) and neutral creatures. Heal comes by research (both runs: tick ~380).
+Traps Sentry and Fear, doors Wooden and Barricade (6b adds Alarm). Spells Possession, Create Imp, Thunderbolt.
+
+**6a.** Win: Lord Ironhelm (creature 29, level 4) killed; he starts at (40,43) and at tick 180 walks to the south hall
+(30..38,59..65). Lose: the Heart (30..34,19..23) destroyed. No time limit. Start: 7500 gold, 12 fighters (4 Mistresses,
+3 Goblins, 2 Trolls, 3 Warlocks, levels 1-3), 6 Imps, every room pre-built (Prison 25 and Torture Chamber 12 tiles among
+them), a Thief and a Guard in the Prison and a dying Guard on the rack (dead at tick 269). Hero parties come on a timer
+only, ticks 480 to 9200, from the west gate (10..11,41..42), the east gate (58..59,41..42), the NE (59,4) and the south
+hall: 57 attackers in all (Dwarves, Thieves, Wizards, Guards, Knights, levels 1-4) plus 9 garrison. Owning 12 of the 16
+tiles around the west or east gate (AP 22 (9..12,40..43), AP 21 (57..60,40..43)) collapses that gate and stops its
+waves (text 21: "A Hero Gate, surrounded by your claimed land, will cease to function"). Hurting Ironhelm below 75%
+sends the south garrison at the Heart. The south castle (y 50..65) has hero Barricades, Sentry and Fear traps; hero
+Prisons (26..28,62..64), (40..42,62..64) hold a neutral Mistress each. 68 gold seams (about 204k).
+
+**6b.** Win: Ironhelm killed. Lose: he reaches the Hero Gate (54..55,10..11), or the Heart (56..60,73..77) is
+destroyed. Start: 10000 gold, 8 fighters, 4 Imps, a pocket of 65 tiles sealed by two tiles of rock; a Wizard prisoner
+at 30% health (the Prison drains 5 health a second here). Torturing heroes counts: each one tortured reveals an area
+(the 1st his castle (16..32,6..14), the 3rd the gate's area (50..57,7..14)), and the 3rd starts a 2400 s timer after
+which he flees to the gate. He also flees at once when any own creature enters his castle, or when he is attacked.
+A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
+
+## What the bot did (baseline, 2026-11-18, hash 525)
+
+- 6a: seed 1 won at tick 46687; seeds 2 and 3 lost the Heart at ticks 6206 and 7948. The timed party of five at tick
+  ~2900 met single fighters dropped one at a time (0-2 defenders against 5) out in the field; fighters 18 to 6 by tick
+  3800. Traps placed: 0-1, with 40-70k gold idle.
+- 6b: no seed won by tick 57600. The bot never tortured (it had no torture routine), so the level's script never moved;
+  its map never reached north of row 47; the gold ran out on rooms and bridges and creatures left over pay.
+
+## Steps (each: tests, Levels 6a and 6b seeds 1-3 and Levels 1-5 measured, reviewer, documenter, commit)
+
+1. **Defence in parties (R19, R67, R69).** Built. Against three or more attackers at one fight the hand lifts enough fit
+   fighters to outnumber them (gathered over a few decisions when more than one decision's four actions) and drops
+   them together; far from home with too few free, none goes. A hurt fighter is lifted out only to a Hatchery or Lair
+   with no enemy within the engaged distance (6a: the Hatchery beside the Heart was the fight), else home when home is
+   not the fight, else it stays. Groups and lone defenders away from home leave
+   hungry, unhappy or angry creatures alone: lifted 2.5 times as often, they never ate or collected their wages
+   (creatures walk to a Treasury to be paid, payday.md section 4) and rebelled 5-14 times a run.
+2. **Torture (owner R10, R44, R71, R72).** Built. Owner policy R72: with room in the Prison, Dwarves and the like starve
+   into Skeletons, Wizards, Thieves and Elven Archers go to the rack for map information two at a time, and Guards,
+   Knights, Fairies (and Giants, Royal Guards, Monks) are converted at three petals or more while one more converted
+   hero stays within 75% of the keeper's own evil creatures (R73; Imps not counted); with the Prison full (capacity read off its shape: interior tiles plus one per room) everyone goes.
+   A prisoner is dropped on a free Torture Wheel (object 8) before an Electric Chair (61); a convert strapped to a
+   device at two petals is healed. Also built: an own creature on an own device whose flower shows it hungry or unhappy
+   (a Mistress torturing herself: no health lost, owner 2026-11-18) is lifted to the Hatchery (`Feed`): our simulation
+   charges a strapped creature need anger and lets it rebel, and it leaves the rack only for a call to arms or the
+   Heart's alarm (state 135), so a hungry Mistress starved and rebelled. DKII.EXE skips need anger for the strapped
+   states 130-133 ([state-category-hooks.md](../research/state-category-hooks.md)); the simulation fix awaits the owner.
+   Measured (hash 525, AI only): 6a seeds 1-3 all won (ticks 21191-21972; baseline 1 of 3), rebellions 0-1 a run (4-8
+   before `Feed`); 6b seeds 1-3 none (Ironhelm flees after the third torture, step 5); Level 5 6 of 6, Level 4 3 of 3,
+   Levels 1-3 27 of 27; `DK2.AI.Tests` 682 pass. R74 (a separate Lair and Hatchery for converts) is recorded, not
+   built. No hero has yet converted: the 25-33 "conversions" of earlier runs were the bot's own rebel Mistresses
+   tortured back.
+3. **Traps where the parties come (R66, R68).** The trap routine places traps only on own plain corridor floor on a
+   route to the Heart; 6a's pre-built dungeon of rooms and open floor gave it no site all game, with 40-70k gold idle.
+4. **Collapse the Hero Gates (level text, both variants).** Claim the ring around a Hero Gate in reach to stop its
+   waves: a general rule, the gate's ring visible on the map.
+5. **6b: torture, find the gate, ambush, kill Ironhelm before he flees.** The third hero tortured starts his 2400 s
+   flight timer (6b seeds 1-3: he fled and reached the gate at ticks ~17000-20000 with the bot down to 2 fighters).
+   6a: attack Ironhelm in the south hall (R20).
+
+## Open
+
+- Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
+  Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
+  call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
+- Why no hero converts: converts arrive in the Prison at the dying window plus a tenth of health and are lifted only
+  at three petals or more; heals reach a strapped convert only at two petals.

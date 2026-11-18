@@ -334,12 +334,14 @@ public static class PlayerActionRoutines
     /// (<paramref name="dropFor"/> its style); Blockers first, then Flankers and Blitzers, then Support, each nearest
     /// <paramref name="home"/> first. Null with none.</summary>
     public static PlayerVisibleThing? Defender(PlayerObservation observation, CampaignPlayerOptions options, TilePos enemy, int near, TilePos home,
-        Func<FightStyle, TilePos?> dropFor)
+        Func<FightStyle, TilePos?> dropFor, bool needy = true)
     {
         PlayerId self = observation.Stamp.Player;
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+                // Without needy, a hungry, unhappy or angry creature is left to eat and collect its wages (counts as unfit).
+                petals[seen] = needy || !creature.Hungry && creature.Mood is null or PlayerCreatureMood.Happy ? creature.Petals : 0;
         PlayerVisibleThing? best = null;
         int bestRank = int.MaxValue;
         var drops = new Dictionary<FightStyle, TilePos?>();
