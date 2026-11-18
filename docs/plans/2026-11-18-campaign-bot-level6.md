@@ -52,18 +52,27 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 2. **Torture (owner R10, R44, R71, R72).** Built. Owner policy R72: with room in the Prison, Dwarves and the like starve
    into Skeletons, Wizards, Thieves and Elven Archers go to the rack for map information two at a time, and Guards,
    Knights, Fairies (and Giants, Royal Guards, Monks) are converted at three petals or more while one more converted
-   hero stays within 75% of the keeper's own evil creatures (R73; Imps not counted); with the Prison full (capacity read off its shape: interior tiles plus one per room) everyone goes.
-   A prisoner is dropped on a free Torture Wheel (object 8) before an Electric Chair (61); a convert strapped to a
-   device at two petals is healed. Also built: an own creature on an own device whose flower shows it hungry or unhappy
-   (a Mistress torturing herself: no health lost, owner 2026-11-18) is lifted to the Hatchery (`Feed`): our simulation
-   charges a strapped creature need anger and lets it rebel, and it leaves the rack only for a call to arms or the
-   Heart's alarm (state 135), so a hungry Mistress starved and rebelled. DKII.EXE skips need anger for the strapped
-   states 130-133 ([state-category-hooks.md](../research/state-category-hooks.md)); the simulation fix awaits the owner.
-   Measured (hash 525, AI only): 6a seeds 1-3 all won (ticks 21191-21972; baseline 1 of 3), rebellions 0-1 a run (4-8
-   before `Feed`); 6b seeds 1-3 none (Ironhelm flees after the third torture, step 5); Level 5 6 of 6, Level 4 3 of 3,
-   Levels 1-3 27 of 27; `DK2.AI.Tests` 682 pass. R74 (a separate Lair and Hatchery for converts) is recorded, not
-   built. No hero has yet converted: the 25-33 "conversions" of earlier runs were the bot's own rebel Mistresses
-   tortured back.
+   hero stays within 75% of the keeper's own evil creatures (R73; Imps not counted); with the Prison full (capacity read
+   off its shape: interior tiles plus one per room) everyone goes but a convert type past that cap, which is never
+   lifted. A prisoner is dropped on a free Torture Wheel (object 8) before an Electric Chair (61); a convert strapped to
+   a device at two petals is healed. Also built:
+   - `Nurse`: a convert type below three petals in an own Prison, too weak for the rack, gets Heal when the mana stays at
+     or above `strategy.ManaReserve` after it, else a chicken (object 9) lifted from an own Hatchery and dropped on it
+     (the hand's drop delivers it to the creature under it, and heals only one that owes food), once per 60 ticks per
+     prisoner tile. It runs only when not crowded, a device is free and no enemy is near home.
+   - The R73 cap counts convert types strapped on devices; conversions also stop while the gold is under the wage bill
+     times six (`RecruitPaydays`).
+   - `Feed`: an own creature on an own device whose flower shows it hungry or unhappy (a Mistress torturing herself: no
+     health lost, owner 2026-11-18) is lifted to the Hatchery. It leaves the rack only for a call to arms or the Heart's
+     alarm (state 135). DKII.EXE skips need anger for the strapped states 130-133
+     ([state-category-hooks.md](../research/state-category-hooks.md)), and since ADR-0814 our simulation does too.
+
+   Measured (hash 527, AI only): 6a seeds 1-3 all won (ticks 11580-18467; baseline 1 of 3), 7-8 hero conversions a run,
+   rebellions 2-8, peak fighters 25-27; 6b seeds 1-3 none (Ironhelm flees after the third torture, step 5); Level 5 6 of
+   6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 683 pass. Two runs shaped the gates: without the cap count
+   and the wage gate one seed converted 60 times, went bankrupt (gold 0 by about tick 16000) and saw 66 rebellions; an
+   earlier nursing draft that healed freely spent the mana of about 345 Thunderbolts and lost 6a 0 of 3. R74 (a
+   separate Lair and Hatchery for converts) is recorded, not built.
 3. **Traps where the parties come (R66, R68).** The trap routine places traps only on own plain corridor floor on a
    route to the Heart; 6a's pre-built dungeon of rooms and open floor gave it no site all game, with 40-70k gold idle.
 4. **Collapse the Hero Gates (level text, both variants).** Claim the ring around a Hero Gate in reach to stop its
@@ -77,5 +86,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
   Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
-- Why no hero converts: converts arrive in the Prison at the dying window plus a tenth of health and are lifted only
-  at three petals or more; heals reach a strapped convert only at two petals.
+- Rebellions (2-8 a run on 6a) mean the bot plays badly: the owner never had one. Seen so far: unpaid wages once the
+  gold runs out (mining stops after the near seams; bridges, Hatchery growth and training spend the rest), no Lair bed,
+  hated company (R74) and hunger. Next, in the owner's order: the level's briefing and speech in the observation, then
+  the economy, then R74.

@@ -111,10 +111,41 @@ public partial class CampaignPlayerTests
 
         // Four evil, two converted Knights: a third makes 3 of 4, 75%, the limit.
         Assert.NotNull(Lifted(goblin, goblin, goblin, goblin, knight, knight));
-        // Three already: a fourth would be 100%. In a full Prison the Knight still goes, but for map information.
-        Assert.Contains("for map information", Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms,
-            creatures: [goblin, goblin, goblin, goblin, knight, knight, knight],
-            things: [Captive(4, new TilePos(2, 3), Knight, 1, 4), Device(9, new TilePos(7, 3), 8)])).Thoughts.Single(t => t.Routine == "torture").Note);
+        // Three already: a fourth would be 100%. It stays in the Prison, full or not (on the rack it would convert anyway).
+        Assert.Null(Lifted(goblin, goblin, goblin, goblin, knight, knight, knight));
+        // A Knight on the rack already counts: two owned and one strapped make three.
+        Assert.Null(Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: [goblin, goblin, goblin, goblin, knight, knight],
+            things: [Captive(4, new TilePos(2, 3), Knight, 1, 4), Captive(5, new TilePos(6, 3), Knight, 1, 4, liftable: false),
+                Device(8, new TilePos(6, 3), 8), Device(9, new TilePos(7, 3), 8)])).Actions.OfType<PlayerAction.PickUp>().FirstOrDefault());
+        // A wage bill the gold cannot pay for six paydays: no conversion.
+        Assert.Null(Torturer().Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: [goblin, goblin, goblin, goblin], gold: 5000, wageBill: 1000,
+            things: [Captive(4, new TilePos(2, 3), Knight, 1, 4), Device(9, new TilePos(7, 3), 8)])).Actions.OfType<PlayerAction.PickUp>().FirstOrDefault());
+    }
+
+    [Fact]
+    public void AConvertTooWeakForTheRackIsHealedInItsCellOrFedAChicken()
+    {
+        // A Hatchery tile at (8,2) with a chicken; a Knight at two petals in the Prison.
+        string[] withHatchery = [.. Cells];
+        withHatchery[2] = "R#......A#R";
+        var chicken = new PlayerVisibleThing(Handle(12), PlayerThingKind.Object, new TilePos(8, 2), Me, PlayerThingActions.PickUp, objectType: new ObjectTypeId(9));
+        PlayerVisibleThing weak = Captive(4, new TilePos(2, 3), Knight, 2, 2);
+        IReadOnlyList<PlayerRoomSummary> rooms = [.. CellRooms, new(RoomTypeId.Hatchery, 1)];
+        var heal = new PlayerSpellOffer(10, "Heal", new ManaAmount(500), Affordable: true, OnCreature: true);
+
+        Assert.Contains(new PlayerAction.CastSpell(10, Target: Handle(4)), Torturer().Decide(Observe(map: withHatchery, rooms: [], owned: rooms,
+            creatures: Evil, spells: [heal], mana: 50_000, things: [weak, chicken, Device(9, new TilePos(7, 3), 8)])).Actions);
+        // Below the mana reserve (15000) a chicken goes instead of a heal.
+        Assert.DoesNotContain(Torturer().Decide(Observe(map: withHatchery, rooms: [], owned: rooms, creatures: Evil, spells: [heal], mana: 5000,
+            things: [weak, chicken, Device(9, new TilePos(7, 3), 8)])).Actions, a => a is PlayerAction.CastSpell);
+
+        // Heal too dear: the chicken is carried to the cell.
+        CampaignPlayer player = Torturer();
+        Assert.Equal(new PlayerAction.PickUp(Handle(12)), Assert.Single(player.Decide(Observe(map: withHatchery, rooms: [], owned: rooms,
+            creatures: Evil, spells: [heal with { Affordable = false }], mana: 100, things: [weak, chicken, Device(9, new TilePos(7, 3), 8)]))
+            .Actions.OfType<PlayerAction.PickUp>()));
+        Assert.Equal(new PlayerAction.DropAt(new TilePos(2, 3)), player.Decide(Observe(revision: 2, map: withHatchery, rooms: [], owned: rooms,
+            hand: 1, creatures: Evil, things: [weak])).Actions.OfType<PlayerAction.DropAt>().First());
     }
 
     /// <summary>A 3x3 Prison at (2..4,2..4), capacity two (one interior tile plus one), and a Torture Chamber at (6..7,3) and (6,4).</summary>

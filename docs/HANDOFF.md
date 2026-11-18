@@ -230,10 +230,13 @@ These are entry points, not a new priority order.
   drain the gold to 0 by about tick 30000). Step 5 (live within the income) is open, as is
   the unit coverage of the attack's gathering, approach bridging and playbook parse (plan, step 6). The [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md)
   has steps 1 and 2 built: against three or more attackers the hand lifts and drops a party that outnumbers them (R19, R67, R69),
-  hurt fighters go to a Hatchery or Lair out of the fight, and a `Torture` routine heals converts on the rack, converts
-  heroes within 75% of the evil creatures and tortures informants for map information (owner R71-R73; R74 recorded, not built).
-  Level 6a seeds 1-3 all win (ticks 21191-21972; hash 525, was 1 of 3), 6b 0 of 3 (Ironhelm flees after the third torture),
-  Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27. Steps 3-5 are open. Next: A3 possession, D6 attack spells that never hit
+  hurt fighters go to a Hatchery or Lair out of the fight, and a `Torture` routine heals converts on the rack (and nurses
+  weak ones in the Prison with Heal or a chicken), converts heroes within 75% of the evil creatures while the gold pays six
+  paydays, and tortures informants for map information (owner R71-R73; R74 recorded, not built).
+  Level 6a seeds 1-3 all win (ticks 11580-18467; hash 527, was 1 of 3; 7-8 conversions and 2-8 rebellions a run), 6b 0 of 3
+  (Ironhelm flees after the third torture), Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27. Steps 3-5 are open.
+  Next, per the owner (rebellions mean the bot plays badly): the level's briefing and speech in the observation, then the
+  economy (the gold runs out and wages go unpaid), then R74; after that: A3 possession, D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.

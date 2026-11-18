@@ -188,7 +188,7 @@ rules:
     source: "owner, 2026-11-18 (\"to me, fighting force is a priority, that means skeletons, also prison has skeleton capacity... if my prison is at capacity, everyone goes to torture chamber. if it is not at capacity then I use wizards, thieves and elfs for map information (1-2 at a time) and leave dwarfs to die for skeletons. higher value targets (guards, knights, fairies) get converted, but not so they overcrowd my dungeon and annoy my creatures\")"
     status: proposed
     form: { kind: manual }
-    note: "Refines R71 and R44. Built 2026-11-18 in CampaignPlayer.Torture: the Prison's capacity is read off its shape (each room's interior tiles plus one, PrisonRules.Capacity; the Skeleton cap is their sum); informants at most two on the racks; converts within R73's cap (75% of the evil creatures). Prison interior counted with four orthogonal neighbours, as the simulation's room index."
+    note: "Refines R71 and R44. Built 2026-11-18 in CampaignPlayer.Torture: the Prison's capacity is read off its shape (each room's interior tiles plus one, PrisonRules.Capacity; the Skeleton cap is their sum); informants at most two on the racks; converts within R73's cap (75% of the evil creatures) and only while the gold pays six paydays of the wage bill (a convert type past the cap is never lifted, even with the Prison full); a convert below three petals is nursed in its cell first (Heal above the mana reserve, else a Hatchery chicken dropped on it), only with a device free and no enemy near home. Prison interior counted with four orthogonal neighbours, as the simulation's room index."
     applies: always
 
   - id: R73
@@ -196,7 +196,7 @@ rules:
     source: "owner, 2026-11-18 (\"converted heroes (this doesn't count converted creatures of other evil keepers) should never take more than 75% of total number of evil creatures\")"
     status: proposed
     form: { kind: manual }
-    note: "Replaces R72's 'not so they overcrowd' first guess. Built 2026-11-18 in CampaignPlayer.Torture: a convert goes to the rack only while one more converted hero (an own creature of a CreatureFlags.IsGood type) stays within 75% of the own evil non-workers (Imps not counted)."
+    note: "Replaces R72's 'not so they overcrowd' first guess. Built 2026-11-18 in CampaignPlayer.Torture: a convert goes to the rack only while one more converted hero (an own creature of a CreatureFlags.IsGood type) stays within 75% of the own evil non-workers (Imps not counted); converts strapped on devices count as heroes."
     applies: always
 
   - id: R74

@@ -149,7 +149,7 @@ public sealed class CampaignPlayer : IPlayerController
         Think("bridge", why, actions, () => Bridge(observation, home, actions));
         Think("strike", why, actions, () => Strike(observation, home, actions));
         bool capture = !hand && (Think("capture", why, actions, () => Capture(observation, actions))
-            || Think("torture", why, actions, () => Torture(observation, actions)));
+            || Think("torture", why, actions, () => Torture(observation, home, actions)));
         bool bank = !hand && !capture && Think("bank", why, actions, () => Bank(observation, home, actions));
         bool assault = !hand && !capture && !bank && Think("assault", why, actions, () => Assault(observation, home, actions));
         if (!hand && !capture && !bank && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
@@ -346,6 +346,7 @@ public sealed class CampaignPlayer : IPlayerController
             _defenceDropping = false;
             _captureDrop = null;
             _tortureDrop = null;
+            _chickenDrop = null;
             _rallyDrop = null;
             _rallyDropping = false;
         }
@@ -367,6 +368,20 @@ public sealed class CampaignPlayer : IPlayerController
                 actions.Add(new PlayerAction.DropAt(body));
                 Note($"drop an Imp at {body} for the body there");
                 _lastDrop = (body, observation.HandCount);
+                return true;
+            }
+        }
+        if (observation.HandCount > 0 && _chickenDrop is TilePos cell)
+        {
+            // A chicken lifted for a weak convert goes down on its tile: the drop feeds the creature under it (the hand's
+            // delivery, which heals only a creature that owes food; else the chicken is spent), and one left in the cell
+            // is the prisoners' own to find when hungry.
+            _chickenDrop = null;
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) != 0 && !_failedDrops.Contains(cell))
+            {
+                actions.Add(new PlayerAction.DropAt(cell));
+                Note($"drop a chicken for the prisoner at {cell}");
+                _lastDrop = (cell, observation.HandCount);
                 return true;
             }
         }
@@ -1512,6 +1527,63 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Where the prisoner lifted last decision goes down (a free torture device's tile), or null.</summary>
     private TilePos? _tortureDrop;
 
+    /// <summary>Where the chicken lifted last decision goes down (a weak convert's cell tile), or null.</summary>
+    private TilePos? _chickenDrop;
+
+    /// <summary>When each prisoner was last nursed (by its tile).</summary>
+    private readonly Dictionary<TilePos, GameTick> _nursed = [];
+
+    /// <summary>Ticks between two nursings of one prisoner (15 game seconds): a chicken is eaten, a heal lands.</summary>
+    private const int NurseGapTicks = 60;
+
+    /// <summary>The weakest convert in an own Prison below three petals (too weak for the rack) gets Heal when it is
+    /// offered and payable, else, with the hand free, a chicken lifted from an own Hatchery and dropped on its tile next
+    /// decision; once per <see cref="NurseGapTicks"/> a prisoner.</summary>
+    private bool Nurse(PlayerObservation observation, List<PlayerAction> actions, Func<TilePos, RoomTypeId, bool> ownRoom)
+    {
+        PlayerId self = observation.Stamp.Player;
+        long now = observation.Stamp.Tick.Value;
+        PlayerVisibleThing? weak = null;
+        foreach (PlayerVisibleThing thing in observation.Things)
+            if (thing.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(thing, self) && thing.CreatureType is CreatureTypeId type
+                && _options.Converts.Contains(type) && thing.Level > 0 && thing.Petals < 3 && ownRoom(thing.Tile, RoomTypeId.Prison)
+                && !(_nursed.TryGetValue(thing.Tile, out GameTick last) && now - last.Value < NurseGapTicks)
+                && (weak is not PlayerVisibleThing w || thing.Petals < w.Petals))
+                weak = thing;
+        if (weak is not PlayerVisibleThing patient) return false;
+        if (HealOffered(observation) && HealPrice(observation) is long price && (long)observation.Mana.Value - price >= _strategy.ManaReserve)
+        {
+            actions.Add(new PlayerAction.CastSpell(HealSpell, Target: patient.Handle));
+            _nursed[patient.Tile] = observation.Stamp.Tick;
+            Note($"heal the level {patient.Level} prisoner at {patient.Tile} for the rack");
+            return true;
+        }
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        PlayerVisibleThing? chicken = null;
+        foreach (PlayerVisibleThing thing in observation.Things)
+            if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId bird && bird.Value == ChickenObject
+                && (thing.Actions & PlayerThingActions.PickUp) != 0 && ownRoom(thing.Tile, RoomTypeId.Hatchery)
+                && (chicken is not PlayerVisibleThing c
+                    || PlayerActionRoutines.DistanceSquared(thing.Tile, patient.Tile) < PlayerActionRoutines.DistanceSquared(c.Tile, patient.Tile)))
+                chicken = thing;
+        if (chicken is not PlayerVisibleThing food) return false;
+        actions.Add(new PlayerAction.PickUp(food.Handle));
+        _chickenDrop = patient.Tile;
+        _nursed[patient.Tile] = observation.Stamp.Tick;
+        Note($"lift a chicken at {food.Tile} for the level {patient.Level} prisoner at {patient.Tile}");
+        return true;
+    }
+
+    /// <summary>Heal's price on the Spell panel, or null when it is not offered.</summary>
+    private static long? HealPrice(PlayerObservation observation)
+    {
+        foreach (PlayerSpellOffer spell in observation.Offers.Spells) if (spell.Spell == HealSpell) return spell.Cost.Value;
+        return null;
+    }
+
+    /// <summary>The Hatchery's chicken, as the world view shows it (object 9).</summary>
+    private const byte ChickenObject = 9;
+
     /// <summary>Informants on the racks at once while the Prison has room (owner R72: "1-2 at a time").</summary>
     private const int InformantsOnRack = 2;
 
@@ -1554,13 +1626,14 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>The torture routine (owner R10; R44; Level 6 text: "heal, then torture, and we'd have gained a convert"):
     /// with a Torture Chamber owned, a captive on its rack at two petals or fewer is healed when Heal is offered; else, with
     /// the hand free, the highest-level prisoner of a type worth converting (<see cref="CampaignPlayerOptions.Converts"/>)
-    /// that the hand can lift from an own Prison, at three petals or more (it is hurt on the rack), while one more
-    /// converted hero stays within 75% of the keeper's evil creatures (owner R73); else an informant (<see cref="CampaignPlayerOptions.Informants"/>) while
-    /// fewer than two are on the racks, or, with the Prison full, any prisoner (owner R71, R72: tortured to death, it
-    /// reveals map information; it is never healed), is lifted for a free
+    /// that the hand can lift from an own Prison, at three petals or more (it is hurt on the rack; a weaker one is nursed
+    /// first, <see cref="Nurse"/>), while one more converted hero, counting converts already strapped, stays within 75%
+    /// of the keeper's evil creatures (owner R73) and the gold pays six paydays of the wage bill; else an informant (<see cref="CampaignPlayerOptions.Informants"/>) while
+    /// fewer than two are on the racks, or, with the Prison full, any prisoner but a convert type past the cap (owner R71,
+    /// R72: tortured to death, it reveals map information; it is never healed), is lifted for a free
     /// device (one with no creature on its tile) and dropped on it next decision: a captive is strapped only on a device
     /// underfoot (TortureRules.TryStrap). Prisoners left waiting starve into Skeletons (R16).</summary>
-    private bool Torture(PlayerObservation observation, List<PlayerAction> actions)
+    private bool Torture(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         if (_options.Converts.Count == 0 || !Owns(observation, RoomTypeId.TortureChamber) || !Fits(actions, 1)) return false;
         PlayerTileGrid grid = observation.Tiles;
@@ -1587,7 +1660,12 @@ public sealed class CampaignPlayer : IPlayerController
             if (thing.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(thing, self) && thing.CreatureType is CreatureTypeId kind)
             {
                 if (OwnRoom(thing.Tile, RoomTypeId.Prison)) held++;
-                else if (OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && DeviceOn(thing.Tile) && _options.Informants.Contains(kind)) onRack++;
+                else if (OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && DeviceOn(thing.Tile))
+                {
+                    if (_options.Informants.Contains(kind)) onRack++;
+                    // A convert on the rack counts against the cap already: several racks fill before one converts.
+                    if (_options.Converts.Contains(kind)) heroes++;
+                }
             }
         // Owner R73: converted heroes (an own creature of a hero type; a convert from another evil keeper is evil) never
         // more than 75% of the evil creatures (own non-workers of the keeper side).
@@ -1595,7 +1673,19 @@ public sealed class CampaignPlayer : IPlayerController
             if (_options.Heroes.Contains(own.Type)) heroes++;
             else if (!_options.IsWorker(own.Type)) keepers++;
         bool full = held >= PrisonCapacity(grid, self);
-        bool crowded = (heroes + 1) * 4 > keepers * 3;
+        // A conversion adds a wage: converts go only while the gold pays the bill for RecruitPaydays paydays (Level 6a,
+        // 2026-11-18: converting to 38 fighters raised the bill to ~20000 a payday, the gold ran out by tick 16000 and the
+        // unpaid converts rebelled 66 times).
+        bool crowded = (heroes + 1) * 4 > keepers * 3
+            || observation.WageBill.Value > 0 && observation.Gold.Value < (long)observation.WageBill.Value * RecruitPaydays;
+        // A convert too weak for the rack is nursed in its cell first (owner, 2026-11-18): healed when Heal is offered and
+        // payable, else fed a chicken from the Hatchery dropped on it (it heals only a prisoner that owes food, which the
+        // player cannot see; the gap per prisoner bounds the chickens spent).
+        // Only when a device is free to take the patient next (heal, then strap: the Prison drains it again), never while
+        // an enemy is near home (defence and Thunderbolt first; Level 6a, 2026-11-18: 42-95 heals a run on prisoners took
+        // the mana of 345 Thunderbolts and lost the Heart).
+        if (!crowded && FreeDevice() is not null && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
+            && Nurse(observation, actions, OwnRoom)) return true;
         PlayerVisibleThing? prisoner = null;
         bool convert = false;
         foreach (PlayerVisibleThing thing in observation.Things)
@@ -1604,6 +1694,8 @@ public sealed class CampaignPlayer : IPlayerController
                 || (thing.Actions & PlayerThingActions.PickUp) == 0 || !OwnRoom(thing.Tile, RoomTypeId.Prison)) continue;
             bool worth = _options.Converts.Contains(type) && !crowded;
             if (worth && thing.Petals < 3) continue;   // too weak for the rack until healed
+            // A convert type past the cap stays in the Prison even when it is full: on the rack it would convert anyway.
+            if (!worth && _options.Converts.Contains(type)) continue;
             if (!worth && !full && !(_options.Informants.Contains(type) && onRack < InformantsOnRack)) continue;
             if (prisoner is not PlayerVisibleThing p || worth && !convert || worth == convert && thing.Level > p.Level)
             { prisoner = thing; convert = worth; }
@@ -1611,20 +1703,25 @@ public sealed class CampaignPlayer : IPlayerController
         if (prisoner is not PlayerVisibleThing lifted) return false;
         // A Torture Wheel before an Electric Chair: the chair turns away a creature that cannot be electrocuted
         // (TortureRules.Holds), the wheel takes anyone, and a player cannot see that flag.
-        TilePos? free = null;
-        bool wheel = false;
-        foreach (PlayerVisibleThing thing in observation.Things)
-            if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)
-                && OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && !_failedDrops.Contains(thing.Tile) && !CreatureOn(thing.Tile)
-                && (free is null || !wheel && device.Value == 8))
-            { free = thing.Tile; wheel = device.Value == 8; }
-        if (free is not TilePos at) { Note($"a level {lifted.Level} prisoner to convert at {lifted.Tile}: no free torture device"); return false; }
+        if (FreeDevice() is not TilePos at) { Note($"a level {lifted.Level} prisoner to convert at {lifted.Tile}: no free torture device"); return false; }
         actions.Add(new PlayerAction.PickUp(lifted.Handle));
         _tortureDrop = at;
         Note($"lift the level {lifted.Level} prisoner at {lifted.Tile} for the torture device at {at} ({(convert ? "to convert" : "for map information")})");
         return true;
 
         bool OwnRoom(TilePos tile, RoomTypeId room) => grid.Contains(tile) && grid[tile].Owner == self && grid[tile].Room == room;
+
+        TilePos? FreeDevice()
+        {
+            TilePos? free = null;
+            bool wheel = false;
+            foreach (PlayerVisibleThing thing in observation.Things)
+                if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)
+                    && OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && !_failedDrops.Contains(thing.Tile) && !CreatureOn(thing.Tile)
+                    && (free is null || !wheel && device.Value == 8))
+                { free = thing.Tile; wheel = device.Value == 8; }
+            return free;
+        }
 
         bool DeviceOn(TilePos tile)
         {
