@@ -10,6 +10,8 @@ agent (Claude's private memory and Codex's are not shared; this file is). Add a 
 that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps live in
 `.agents/skills/ghidra-queries/SKILL.md`, DK2 facts in `docs/research/`.
 
+- Python in Windows `ctx_execute` can print through cp1252; call `sys.stdout.reconfigure(encoding='utf-8')` before printing repository text containing Unicode.
+
 - Godot AI 4.4.1's dock shows Claude Code red ("verification still reads error") for a working `local`-scope entry; check with `claude mcp get godot-ai` from the repo root, and do not run its suggested `remove --scope user`.
 - Godot 4.8 beta 3 on this machine (project `window/size/mode=3`) ignores `--windowed` and `--resolution`; the window takes the desktop size and a Movie Maker PNG is a 1920x1080 cut of it. Use a temporary `godot/DK2.Godot/override.cfg` (`window/size/mode=0`) for captures.
 - Godot 4.8's `Viewport.GetMousePosition` (which the adapter polls, as Unity polls `Input.mousePosition`) reads the OS cursor, so `Input.ParseInputEvent` motion does not move it; a hover probe that must `warp_mouse` moves the owner's real cursor while it runs. Drive a capture's pointer with `--pointer-path` instead (`godot/README.md`).
@@ -90,6 +92,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 
 - Windows PowerShell 5 needs both System.IO.Compression and System.IO.Compression.FileSystem loaded before ZipArchiveMode resolves.
 - New function records require `evidence:` before the first blank line; `kb index` rejects a split header.
+- Read a function record's complete History before relying on its summary: a later correction can be missing from the body, and truncating the record can hide it.
 
 - `Capture.frames(start, stop)` includes the stop header; use `birth + 3` for four snapshots. Its snapshots share live dictionaries: freeze record fields before advancing or previous/current both read the current frame.
 
@@ -403,3 +406,6 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - A tool attached to DK2 can change a replay: a Level 6a `record_native.py` replay went out of sync at GT 76 while a plain `-PLOAD` did not (2026-11-16; the cause is a hypothesis). The `-Replay` of the same recording (nothing stopping the game) logged `Gone Out Of Sync (Checksum) GT 631` and an out-of-sync line every turn after; whether the game diverged is not known. Check `MESSAGE.LOG` for `Gone Out Of Sync` after every replay capture, and do not touch the game during a replay (it takes live input; a focus change or a right click is the suspected cause, a hypothesis); `play-record.ps1 -Verify` is the control with nothing attached. See `tools/oracle/play-record.md`.
 
 - Redirecting the Ghidra runner log/CACHE does not redirect InsGrep's insdb cache; instruction scans still write under the checkout's reverse-engineering/.cache/.
+
+- Pinned Godot Movie Maker can log Vulkan surface-capability error -13 on every frame; `--rendering-driver d3d12` produced clean captures here without changing the project renderer.
+- Painted capture fixtures must refresh navigation before saving: stale solid NAV can permanently reject first-frame gated effects despite visible non-solid terrain.

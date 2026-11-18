@@ -34,6 +34,18 @@ public static partial class KwdCreatures
         U8(0xF4B, (byte)row.CreatureId);
         U8(OffsetBaseCreatureId, (byte)row.UniqueBaseCreatureId);
         U32(0xEFC, (uint)row.Flags);
+        U8(0xF46, (byte)row.PrimaryAbility);
+        U8(0xF47, (byte)row.SecondaryAbility);
+        U32(0x14E9, row.PrimaryAbilityParameter);
+        U32(0x14ED, row.SecondaryAbilityParameter);
+        S32(0x107B, row.SniperZoom.Raw);
+        U8(0xF42, (byte)row.FirstPersonMelee1);
+        U8(0xF43, (byte)row.FirstPersonMelee2);
+        U8(0xF44, (byte)row.FirstPersonMelee3);
+        U8(0xF45, (byte)row.FirstPersonSpell);
+        U8(0x1025, (byte)row.FirstPersonPrimary);
+        U8(0x1026, (byte)row.FirstPersonSecondary);
+        U16(0xCEC, row.FirstPersonFramesPerSecond);
         U32(0x1545, (uint)row.Flags2);
         S32(0xE94, row.EntranceOffsetX);
         S32(0xE98, row.EntranceOffsetY);
@@ -88,6 +100,7 @@ public static partial class KwdCreatures
         S32(0xDBC, row.FirstPersonWaddle);
         S32(0xDC0, row.FirstPersonBob);
         U8(0xD3D, row.FirstPersonWalkCycleScale);
+        U8(0xD3C, (byte)row.PossessionColourKind);
         S32(0xEC8, row.DistanceCanSee.Raw);
         S32(0xECC, row.DistanceCanHear.Raw);
         S32(0xD01, row.PerceptionRange.Raw);

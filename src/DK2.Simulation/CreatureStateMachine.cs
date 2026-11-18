@@ -98,6 +98,7 @@ public static class CreatureStateMachine
     /// copied, which the end clears (<see cref="Combat.FightRules.MeleeActionIsRunning"/>).</summary>
     internal static void EndAction(CreatureState creature)
     {
+        PossessionAbilityRules.CancelPrayer(creature);
         PossessedMeleeRules.Cancel(creature);
         PossessedExcavationRules.Cancel(creature);
         ReinforcementActionRules.Cancel(creature);

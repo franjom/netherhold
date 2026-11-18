@@ -34,7 +34,7 @@ public sealed class PossessionSession : ITurnPoseSource
     private static readonly GameAction[] PressActions =
     [
         GameAction.Melee, GameAction.Spell1, GameAction.Spell2, GameAction.Spell3, GameAction.SelectAlly,
-        GameAction.RemoveAlly, GameAction.Sniper, GameAction.Fire,
+        GameAction.RemoveAlly, GameAction.Sniper, GameAction.Fire, GameAction.PrimaryAbility, GameAction.SecondaryAbility, GameAction.PickLock,
     ];
 
     private readonly GameDatabase _database;
@@ -42,6 +42,7 @@ public sealed class PossessionSession : ITurnPoseSource
     private readonly PossessionView _view = new();
     private readonly PossessionControls _controls = new();
     private readonly PossessionFlight _flight = new();
+    private readonly PossessionSniper _sniper;
     private PossessionWorld? _world;
     private CreatureState? _possessed;
     private WorldState? _boundWorld;
@@ -52,6 +53,8 @@ public sealed class PossessionSession : ITurnPoseSource
     private Ending _ending;
     private int _bodyId;
     private long _deadSince;
+    private CreatureState? _colourSource;
+    private readonly Queue<PossessionColourEvent> _colourEvents = new();
 
     // After a possession: nothing, the death view's move, its hold, or the move back to the ordinary camera.
     private enum Ending { None, Dying, Dead, Out }
@@ -66,12 +69,20 @@ public sealed class PossessionSession : ITurnPoseSource
     {
         _database = database;
         _preset = preset is { Lens: > 0 } ? preset : new CameraThing(new byte[84]) { Lens = 4096, ViewDistance = 49152 };
+        _sniper = new PossessionSniper(_preset);
     }
 
     public bool Possessing => _possessed != null;
 
     /// <summary>The camera is the possession's: in first person, or on the timed move to or from it.</summary>
     public bool CameraHeld => Possessing || _ending != Ending.None;
+    /// <summary>The camera is at rest in first person or the death view; flights to and from the ordinary view
+    /// do not take the possession-only draw rules (possession-warp.md section 8.1).</summary>
+    public bool SettledPossessionCamera => !_flight.Active && (Possessing || _ending == Ending.Dead);
+    /// <summary>The possession camera's capped visibility distance, in tiles, for its fade and tile walk.</summary>
+    public float PossessionViewDistance => Possessing
+        ? PossessionFade.ViewDistance(_preset.Zoom, _sniper.ViewDistance, possessionCamera: true)
+        : PossessionFade.ViewDistance(_flight.Target.Zoom, _flight.Target.ViewDistance, possessionCamera: true);
 
     /// <summary>The id of the creature whose own model is left out of the picture, or 0. DK2 clears
     /// the thing's draw bit (<c>+0xF3</c> bit 0) when the move into first person lands
@@ -86,7 +97,9 @@ public sealed class PossessionSession : ITurnPoseSource
 
     public PossessionView View => _view;
     public PossessionControls Controls => _controls;
+    public PossessionForeground Foreground { get; } = new();
     public PossessionFlight Flight => _flight;
+    public PossessionColours Colours { get; } = new();
 
     /// <summary>One frame. <paramref name="ordinary"/> is the ordinary camera the timed moves start
     /// from and return to, null when the host has none (then the view cuts); <paramref name="ordinaryFocus"/>
@@ -95,6 +108,13 @@ public sealed class PossessionSession : ITurnPoseSource
     public PossessionUpdate Update(WorldState world, PlayerId viewer, in PossessionInput input,
         ClassicCamera? ordinary, Vector3 ordinaryFocus, ICollection<PlayerCommand> commands, ICollection<SoundRequest> sounds)
     {
+        Colours.Step(input.ClockMilliseconds);
+        _sniper.Step(input.ClockMilliseconds);
+        while (_colourEvents.Count > 0)
+        {
+            if (_colourEvents.Dequeue() == PossessionColourEvent.Damaged) Colours.Damage(input.ClockMilliseconds);
+            else Colours.Thaw(input.ClockMilliseconds);
+        }
         int id = world.Player(viewer).PossessedCreatureId;
         CreatureState? creature = id != 0 ? world.CreatureById(id) : null;
         if (creature == null)
@@ -104,13 +124,15 @@ public sealed class PossessionSession : ITurnPoseSource
             if (ended)
             {
                 bool landed = !_flight.Active;
-                CameraFlightState from = landed ? PossessionFlight.FirstPerson(_view, _preset) : _flight.State;
+                CameraFlightState from = landed ? PossessionFlight.FirstPerson(_view,
+                    _preset with { Lens = _sniper.Lens, ViewDistance = _sniper.ViewDistance }) : _flight.State;
                 int endedId = _possessed!.Id;
                 Reset();
                 // The death view is asked for only from mode 2 (0x0044283F), for a death that leaves its body (0x00488095).
                 if (ordinary != null && landed && world.CreatureById(endedId) is { Health: <= 0 } body)
                     BeginDeath(from, body, world, input.ClockMilliseconds);
                 else if (ordinary != null) focus = BeginFlyOut(from, ordinary, ordinaryFocus, world, input.ClockMilliseconds);
+                else Colours.Leave(input.ClockMilliseconds);
             }
             switch (_ending)
             {
@@ -143,9 +165,11 @@ public sealed class PossessionSession : ITurnPoseSource
             _boundWorld = world;
             _boundTick = world.CurrentTick.Value;
         }
+        if (!ReferenceEquals(_colourSource, creature)) ObserveColours(creature);
         _possessed = creature;
         if (entered)
         {
+            _sniper.Reset();
             _view.Enter(creature.PosX, creature.PosY, creature.PosZ + FloorHeightRules.Ordinary, _world!.Body());
             _controls.Reset();
             _creepingSent = null;
@@ -156,6 +180,8 @@ public sealed class PossessionSession : ITurnPoseSource
                 _flight.Start(_ending == Ending.None ? ordinary.State(ordinaryFocus) : _flight.Active ? _flight.State : _flight.Target,
                     PossessionFlight.FirstPerson(_view, _preset), input.ClockMilliseconds);
             else _flight.Cancel();
+            Colours.Enter(_database.CreatureById(creature.CreatureTypeId).PossessionColourKind,
+                input.ClockMilliseconds, input.ClockMilliseconds + (ordinary != null ? PossessionFlight.BetweenClasses : 0));
             _ending = Ending.None;
         }
 
@@ -223,9 +249,32 @@ public sealed class PossessionSession : ITurnPoseSource
         if (Pressed(GameAction.Spell2)) _controls.SelectSpell(1, definition, creature.Level);
         if (Pressed(GameAction.Spell3)) _controls.SelectSpell(2, definition, creature.Level);
         if (Pressed(GameAction.SelectAlly)) _controls.SelectFollowers();
+        if (Pressed(GameAction.PrimaryAbility))
+        {
+            CreatureId target = definition.PrimaryAbility == PossessionAbilityKind.Fear
+                ? PossessionAbilityRules.PickFrightenTarget(_boundWorld!, _database, creature, PossessionControls.Aim(_view))
+                : CreatureId.None;
+            if (_controls.UsePrimary(viewer, _view, definition, target, new CreatureId(creature.Id)) is PlayerCommand primary)
+            {
+                commands.Add(primary);
+                Foreground.Begin(definition.FirstPersonPrimary, definition.FirstPersonFramesPerSecond, input.ClockMilliseconds);
+            }
+        }
+        if (Pressed(GameAction.SecondaryAbility)) _controls.SelectSecondary(definition);
+        if (Pressed(GameAction.PickLock)
+            && PossessionControls.PickLock(_boundWorld!, _database, viewer, _view, creature) is { } open)
+            commands.Add(open);
         if (Pressed(GameAction.RemoveAlly)) commands.Add(new DismissFollowersCommand(viewer));
-        if (Pressed(GameAction.Sniper)) commands.Add(new SetSniperModeCommand(viewer, !creature.SniperMode));
-        if (Pressed(GameAction.Fire) || input.PrimaryPressed) commands.Add(_controls.Fire(viewer, _view));
+        if (Pressed(GameAction.Sniper) && PossessionControls.CanToggleSniper(definition, creature.Level))
+        {
+            _sniper.Toggle(definition.SniperZoom, creature.SniperMode, input.ClockMilliseconds);
+            commands.Add(new SetSniperModeCommand(viewer, !creature.SniperMode));
+        }
+        if (!creature.PossessionFlightForm && (Pressed(GameAction.Fire) || input.PrimaryPressed))
+        {
+            Foreground.Fire(_database, creature, definition, _controls, input.ClockMilliseconds, _boundWorld!.CurrentTick.Value);
+            commands.Add(_controls.SubmitFire(viewer, _view, definition));
+        }
     }
 
     private static void Footstep(PossessionFootstep? step, CreatureDef definition, ICollection<SoundRequest> sounds)
@@ -239,6 +288,7 @@ public sealed class PossessionSession : ITurnPoseSource
     /// picture flies there. The focus is kept inside the map as the ordinary camera's always is.</summary>
     private Vector3 BeginFlyOut(in CameraFlightState from, ClassicCamera ordinary, Vector3 ordinaryFocus, WorldState world, long clock)
     {
+        Colours.Leave(clock);
         CameraFlightState to = ordinary.Return(from, (int)MathF.Round(ordinaryFocus.Y * Fp32.One));
         to = to with
         {
@@ -257,9 +307,10 @@ public sealed class PossessionSession : ITurnPoseSource
     /// a pitch of 0x300 to 0x4FF, while the view distance runs down to nothing. That the point lies
     /// behind the body is a HYPOTHESIS (which of the two tables is the sine is not read). DK2 draws the
     /// three angles from its own generator seeded by the body's place; ours come from that place too,
-    /// by another generator (a remake choice). The colour change that goes with it is not built.</summary>
+    /// by another generator (a remake choice).</summary>
     private void BeginDeath(in CameraFlightState from, CreatureState body, WorldState world, long clock)
     {
+        Colours.Death(clock);
         int eye = _database.CreatureById(body.CreatureTypeId).EyeHeight.Raw;
         double heading = (body.Heading & 0x7FF) * (Math.PI / 1024);
         int x = body.PosX - (int)(Math.Sin(heading) * eye), y = body.PosY + (int)(Math.Cos(heading) * eye);
@@ -270,6 +321,22 @@ public sealed class PossessionSession : ITurnPoseSource
         _flight.Start(from, to, clock, DeathMove);
         _ending = Ending.Dying;
         _bodyId = body.Id;
+    }
+
+    /// <summary>The mode-11 bridge request for an object or no surviving thing. Call after the
+    /// simulation clears possession; object-possession bridge delivery is not yet wired.</summary>
+    public bool RequestObjectDeathView(WorldState world, long clockMilliseconds)
+    {
+        if (!Possessing || _flight.Active) return false;
+        CameraFlightState from = PossessionFlight.FirstPerson(_view,
+            _preset with { Lens = _sniper.Lens, ViewDistance = _sniper.ViewDistance });
+        Fp32 floor = new(FloorHeightRules.At(world, _database, from.X, from.Y));
+        Reset();
+        Colours.Death(clockMilliseconds);
+        _flight.Start(from, PossessionObjectDeathView.Target(from, _preset, floor), clockMilliseconds, DeathMove);
+        _ending = Ending.Dying;
+        _bodyId = 0;
+        return true;
     }
 
     /// <summary>The once-a-turn pose (<c>0x004039A0</c>, sent in camera mode 2 only), or null: the
@@ -295,7 +362,8 @@ public sealed class PossessionSession : ITurnPoseSource
         }
         if (Possessing)
         {
-            pose = PossessionCamera.Picture(_view, _preset, viewport, ordinary?.ReferenceScreenWidth);
+            pose = PossessionCamera.Picture(_view, _preset with { Lens = _sniper.Lens, ViewDistance = _sniper.ViewDistance },
+                viewport, ordinary?.ReferenceScreenWidth);
             return true;
         }
         pose = default;
@@ -305,6 +373,8 @@ public sealed class PossessionSession : ITurnPoseSource
     /// <summary>Drops the possession without a move back: the level is being let go.</summary>
     public void Reset()
     {
+        Foreground.Begin(PossessionForegroundKind.None, 0, 0);
+        ObserveColours(null);
         _possessed = null;
         _world = null;
         _boundWorld = null;
@@ -312,4 +382,12 @@ public sealed class PossessionSession : ITurnPoseSource
         _ending = Ending.None;
         PointerLockWanted = false;
     }
+    private void ObserveColours(CreatureState? creature)
+    {
+        if (_colourSource != null) _colourSource.PossessionColourChanged -= OnColour;
+        _colourEvents.Clear();
+        _colourSource = creature;
+        if (_colourSource != null) _colourSource.PossessionColourChanged += OnColour;
+    }
+    private void OnColour(PossessionColourEvent notification) => _colourEvents.Enqueue(notification);
 }

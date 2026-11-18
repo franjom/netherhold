@@ -29,7 +29,7 @@ public static class CreatureHealthRules
 
     /// <summary>A health change as <c>Thing_ModifyHealth</c> (<c>0x004B2CE0</c>) makes it: the delta is added with
     /// no lower clamp (<c>0x004B2EEC..0x004B2F03</c>), so a blow's overkill stays and a heal lifts it from there.
-    /// The cut at the maximum is ours (DK2's callers cut the heal). Damage that leaves health at or below zero
+    /// A positive delta is capped at the level maximum (<c>0x004B2D79..0x004B2DE1</c>). Damage that leaves health at or below zero
     /// books the collapse (<see cref="CreatureState.CollapseDue"/>; DK2 collapses inside the call, <c>0x004B2FB5</c>,
     /// for a heal too). A dying or dead creature keeps the zero floor and books nothing. Returns what landed, counted from zero. The <paramref name="source"/> is stamped first,
     /// for any delta (ADR-0764, ADR-0765).</summary>
@@ -38,12 +38,20 @@ public static class CreatureHealthRules
     {
         state.HealthSourcePlayerId = source;
         int before = state.Health;
+        if (delta < 0) NotifyPossessionDamage(creature, state);
         int max = MaxHealth(database, creature, state);
         bool floor = CreatureDeathRules.IsDying(state) || CreatureDeathRules.IsCorpse(state);
         state.Health = Math.Min(before + delta, max);
         if (floor && state.Health < 0) state.Health = 0;
         if (!floor && delta < 0 && state.Health <= 0) state.CollapseDue = true;
         return Math.Max(state.Health, 0) - Math.Max(before, 0);
+    }
+
+    internal static void NotifyPossessionDamage(CreatureDef definition, CreatureState state)
+    {
+        if ((definition.Flags & (CreatureFlags.IsHorny | CreatureFlags.OnlyAttackableByHorny)) != 0
+            || CreatureDeathRules.IsDying(state) || state.CarriedByCreatureId >= 0 || state.InHand) return;
+        state.NotifyPossessionColour(PossessionColourEvent.Damaged);
     }
 
     /// <summary>Whether this creature is at or below <c>CreatureCriticalHealthPercentageOfMax</c>

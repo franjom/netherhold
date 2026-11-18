@@ -119,13 +119,15 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
         // 67, 77 and 120, the slap's reaction (0x0046F1F0, ADR-0401), for every creature.
         if (creature.Activity == CreatureActivity.Slapped) SlapRules.React(context, SystemName, creature, definition);
 
+        PossessionAbilityRules.BeginPrayer(context, creature);
         if (((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny)) return;
 
         if (creature.ArmourTicks > 0) creature.ArmourTicks--;
         if (creature.InvulnerableTicks > 0) creature.InvulnerableTicks--;
         if (creature.InvisibleTicks > 0) creature.InvisibleTicks--;
         if (creature.TurncoatTicks > 0) creature.TurncoatTicks--;
-        if (creature.FrozenTicks > 0) creature.FrozenTicks--;
+        if (creature.FrozenTicks > 0 && --creature.FrozenTicks == 0)
+            creature.NotifyPossessionColour(PossessionColourEvent.Thawed);
         if (creature.ChickenTicks > 0 && --creature.ChickenTicks == 0) ChickenRules.TimerEnded(context, creature);
         if (creature.Activity == CreatureActivity.Frozen && creature.FrozenTicks == 0)
         {
@@ -149,6 +151,7 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             }
         }
 
+        PossessionAbilityRules.UpdateFear(context, creature);
         StatusEffectRules.UpdateBurning(context, creature, definition);
         // The low-health branch's stamp half, before the handler reads the recharges (0x004896C8).
         LowHealthSpeedRules.DelayRecharge(database, definition, creature, context.Tick.Value);

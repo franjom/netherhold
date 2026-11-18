@@ -113,8 +113,19 @@ becomes (c * word) >> 16 (32-bit multiply, logical shift), clamped to 255; alpha
 `TriSink_Clipping` drops a triangle whose three vertices all have t < 0 (their shared 0x20 bit). So:
 full brightness out to D = V/2, linear to black at D >= V, in a diamond metric. Because the lateral
 terms carry f/halfW and f/halfH, the fade's shape depends on the resolution and the viewport. The
-ordinary camera skips the block. It shades; it moves no vertex. Built engine-free as `PossessionFade`; no
-adapter applies it yet.
+ordinary camera skips the block. It shades; it moves no vertex.
+
+`PossessionFade` is built engine-free and applied by Godot's `WorldScene.PossessionRendering.cs`
+through the world shaders, including lit, unlit and additive draws. The adapter uses
+`PossessionSession.SettledPossessionCamera` and `PossessionViewDistance`; entering, leaving and
+ordinary views disable it. This settled-only gate is an owner-requested scope deviation from
+the native frame-bit-3 gate above, which also includes camera flights. The adapter replaces
+the ordinary spherical fill fade while this projection-scaled fade is active.
+
+Verification: the implementer reports Release solution and Godot builds with zero warnings
+and errors, and 16 session/fade tests passing with no skips. The final corridor capture
+shows far geometry black; fixture and inspection limits are recorded in section 8.3.
+Owner acceptance remains open.
 
 ## 5. Ruled out
 
@@ -240,7 +251,22 @@ for r = 1, 2, 3, ...:                    the ring around (tx, ty), four sides, a
 
 The output can hold tiles off the map (they block, and are appended like any visible tile in the
 polygon); the per-tile pass draws nothing for them, so a user of the list skips them. Built as
-`PossessionVisibility` (engine-free; no adapter uses it yet).
+`PossessionVisibility`. Godot now uses `PossessionVisibilityField` with reusable polygon buffers
+for the settled possession camera. Its on-map mask clips batched terrain, roofs and liquids in
+shaders; creatures, objects and structures use their current view tile, while torches and flames
+use their floor tile. Leaving possession restores ordinary visibility. Current-tick tile ownership
+while meshes interpolate is a renderer choice; tile-edge crossing remains unverified. Crackle and
+gem sparkle remain undrawn stubs. The 21 new visibility tests pass with no skips, and the Release
+solution and Godot builds report no warnings or errors.
+
+The parent inspected final format-532 `f00000180.png` frames in
+`F:\DK2Evidence\captures\possession-finish-20261118-final-532-001\corridor-prayer-fit`
+and `wall-prayer-fit`. The corridor walls and ceiling fade to black; a staged Knight
+ahead remains dimly visible, then disappears behind the added full wall. The lower
+prayer icon is green and healing is active. Prayer was staged, not entered by key
+automation. Capture/build verification is in [HUD verification](possession-hud.md#verification-boundary).
+This is GPU evidence for those fixtures, not every culled tile, tile-edge crossing,
+native parity or owner acceptance.
 
 Removing an arc (`0x00573470`): the two ends are masked as above and ordered; when they are more
 than 2^23 apart the removed set is [0, lo] and [hi, 2^24] instead. The removed interval [lo, hi] is

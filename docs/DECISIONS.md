@@ -19472,6 +19472,82 @@ Hash/save 527 adds no state fields and includes the Heart-defense behavior
 from version 526. Campaign measurements and remaining limits stay in the
 evidence note.
 
+## ADR-0818 - possession colour changes consume transient creature notifications
+**Date:** 2026-11-18 | **Status:** accepted | **Systems:** camera-lighting, creatures, presentation-godot
+**Context.** Q745 changes whole-screen ramps on damage and thaw. Polling net health once per frame misses damage
+healed before that frame; polling the frozen word misses a thaw followed by another freeze.
+**Decision.** Health and status rules publish transient possessed-creature notifications. The engine-free session
+receives them in order and drives the real-time ramp model; Godot uploads its tables in one final pass over the HUD
+and scene. The previous scene-only gamma is disabled while this pass owns gamma. Application enablement is
+now governed by ADR-0822. Evidence and limits:
+[possession colour rendering](research/possession-colour-rendering.md), with binary rules in [Q745](research/screen-colour-changes.md).
+**Consequences.** Observer subscriptions and pending notifications are excluded from snapshots and hashing. HashVersion
+and FormatVersion advance 530 to 531 conservatively under the project's simulation-change rule; the saved field layout
+is unchanged. Earlier saves are refused. No native visual or last-bit floating-point equivalence is claimed.
+
+## ADR-0819 - complete the readable possession ability inputs and clocks
+**Date:** 2026-11-18 | **Status:** accepted | **Systems:** creatures, camera-lighting, simulation-core, presentation-godot
+**Context.** The first-person client omitted the two special keys, imposed no sniper gate,
+and offered no possession Pick Lock path. The [ability read](research/possession-special-abilities.md)
+closes the definition fields, immediate form/prayer/fear arms, sniper camera move and Prison exception.
+The carry/throw lifecycle remains incomplete. Foreground rendering is now built within
+the [read scope](research/possession-foreground.md).
+**Decision.**
+1. Parse and round-trip the two ability kinds, their parameters and sniper multiplier in `DK2.Data`.
+   Keep the key selection, targeting and real-time sniper lens move engine-free.
+2. Route hypnosis and sneak to their existing commands. Add the native form and prayer toggles,
+   action50's animation and capped prayer heal, action137's twenty-turn fear, and Pick Lock's
+   action136 Prison release through shared simulation rules. Godot forwards the existing bindings.
+3. Save and hash the form/prayer flags, active prayer action and timed fear words/source.
+   Bump hash/save531 to532, refresh the pinned world and remake journal, and regenerate knowledge.
+   New journal command tags38-41 do not change the journal container version.
+4. Preserve action36's inert effect outside a Prison. Keep carrying unbuilt until its physical
+   dependencies are read. Draw the authored foreground through the shared presentation model.
+**Consequences.** Shared signatures already consumed by Unity remain available. The existing
+Crypt fear-discount and Prison-release scope limits remain recorded with their mechanics.
+
+## ADR-0820 - share the possession flight predicate with trap selection
+**Date:** 2026-11-18 | **Status:** accepted | **Systems:** creatures, doors-traps, simulation-core
+**Context.** The possession flight form was added to the shared flight rule, but trap selector2 retained
+a local CanFly-only copy. The [selector record](research/functions/004A92C0.md) establishes that it calls
+the same native creature flight predicate.
+**Decision.** Delegate trap flight checks to `WaterSpeedRules.IsFlying`, including the readable
+primary-kind3 flag arm and its ordering before states217/218. Keep the shared predicate's documented
+worker/animation exclusions unbuilt within the documented subset.
+**Consequences.** HashVersion and FormatVersion advance532 to533 conservatively for the changed
+selector behavior; no saved fields are added. Refresh the deterministic pin, Level1 journal and
+generated room knowledge. Earlier saves are refused.
+
+## ADR-0821 - preserve possession HUD proportions on widescreens
+**Date:** 2026-11-18 | **Status:** accepted | **Systems:** hud-front-end, presentation-godot
+**Context.** The [native HUD](research/possession-hud.md) matches the owner's 4:3 screenshots.
+Applying its width-derived sizes directly to a 1920x1080 viewport overflows health and cuts off
+the lower group button. The native scaler's upstream viewport meaning remains Q876.
+ADR-0497 already chooses a height-scaled HUD with extra width given to the world view.
+**Decision.** Evaluate the possession HUD against a 4:3 content plane fitted by height on
+widescreens, with width capped by the available viewport. Apply the same content scale
+to resource corners, indicators and minimap. Keep backdrop bars and filters full-width.
+Retain the native per-axis scale formula and verified 4:3 geometry; do not claim this policy
+is an observed native widescreen behavior. The player's UI scale and bottom docking remain.
+**Consequences.** This is a remake presentation choice under ADR-0497, not a change to
+simulation. HashVersion and FormatVersion remain 533. Exact native integer-pixel rounding
+and original widescreen appearance remain unverified.
+
+
+## ADR-0822 - gate possession colour output until native enablement is established
+**Date:** 2026-11-18 | **Status:** accepted | **Systems:** camera-lighting, creatures, presentation-godot
+**Context.** The [corrected native observations](research/screen-colour-changes.md#1-verdict)
+contradict ADR-0818's forced-on policy; the earlier tint/flash answer was mistaken.
+The native application guard has no setter found by the bounded search.
+**Decision.** Preserve the researched tables, queue and session events. Default engine-free
+colour output to the normal user-gamma ramp. Only the developer-only
+`ApplyColourChanges` switch can expose the current coloured ramp; no player option does.
+Godot consumes the shared output rather than imposing an enable policy in the adapter.
+**Consequences.** Damage and death ramps share the gate; normal brightness remains available.
+This supersedes only ADR-0818's unconditional enablement. No simulation state changes;
+HashVersion and FormatVersion remain 533. Earlier tinted remake captures are superseded
+implementation evidence, not proof of native visual fidelity.
+
 ## ADR-0815 - the Lair drop remembers no job
 **Date:** 2026-11-18 | **Status:** accepted | partly supersedes ADR-0450 | **Hash/save:** 530
 

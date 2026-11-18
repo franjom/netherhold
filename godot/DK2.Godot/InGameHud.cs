@@ -308,7 +308,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         System.Numerics.Vector3 startFocus = ClassicCamera.LevelStartFocus(level.Players, _viewer,
             _simulation.World.Width, _simulation.World.Height);
         _minimap = new ClassicMinimap { Name = "Minimap" };
-        _minimap.Open(new InstallMinimapAssets(install, _sources.Texture), _simulation.World.Width, _simulation.World.Height);
+        _minimap.Open(new InstallMinimapAssets(install, _sources.Texture), _simulation.World.Width, _simulation.World.Height,
+            _sources.Texture);
         AddChild(_minimap);
         // Added after the panel, so it draws over it and takes the mouse first, as Unity's sorting order 14 over 12.
         _messageView = new MessageTabsView(_viewer, level.Database);
@@ -391,6 +392,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _scriptedView.GuiVisibilityRequested += _hudControls.SetGuiVisible;
         _scriptedView.ZoomRequested += ScriptZoom;
         _simulation.ObserveWith(_scriptedView);
+        _world.OpenEffects(_simulation, _worldView, _viewer, seed);
         _frameDriver = new FrameDriver(_pending, _worldView, _pacer, _journal);
         // A restored checkpoint already includes its starting turn (DungeonRunner.StartGame).
         if (resume == null)
@@ -410,6 +412,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (probeShift) _world.Focus += new System.Numerics.Vector3(1, 0, 1);
         _world.SetBrightness(DisplaySettings.BrightnessExponent(_settings.Gamma));
         OpenPossession(install, level, args);
+        OpenPossessionHud(install, level);
         // --perf-report: the performance harness (PerformanceReport.cs); without it, no node.
         PerformanceReport.Attach(this, args, levelName, seed, _world, _simulation.World.Width, _simulation.World.Height);
         // DungeonRunner's heart health observer: each change queued for the next frame's beat.
@@ -508,27 +511,30 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // The HUD keys, as DungeonRunner.UpdateHudControls reads them. Only the options menu's and the full map's toggles
         // are applied: the other keys' GUI toggle and camera moves are not ported. A camera path holds the options key
         // back that frame. While the keyboard page captures a key, no shortcut fires.
+        UpdatePossession(_scriptedView.PlayedHud(_hudControls, ClassicCameraMode.Dungeon), delta, milliseconds);
         HudVisibility camera = _scriptedView.HudFor(ClassicCameraMode.Dungeon);
         ClassicHudAction shortcut = _keyboard.Read(_settings).HudShortcut(
-            _hudControls.ShortcutContext(camera, script.AllowOptionsKey, capturingKey: _optionsPages.CapturingAction != null),
+            PossessionHud.ShortcutContext(_hudControls.ShortcutContext(camera, script.AllowOptionsKey,
+                capturingKey: _optionsPages.CapturingAction != null), _possession?.CameraHeld == true, _possession?.Possessing == true),
             _keyboard.EscapePressed);
-        if (shortcut is ClassicHudAction.ToggleOptions or ClassicHudAction.ToggleFullMap) ApplyHudAction(shortcut);
+        if (shortcut is ClassicHudAction.ToggleOptions or ClassicHudAction.ToggleFullMap or ClassicHudAction.ToggleGui) ApplyHudAction(shortcut);
         // DungeonRunner.CurrentHud (PlayedHud; the warm frames are not ported): a camera path, the letterbox, the result
         // and the full map hide the normal HUD.
-        HudVisibility visibility = _scriptedView.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
+        HudVisibility menuVisibility = _scriptedView.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
+        HudVisibility visibility = PossessionHud.OrdinaryVisibility(menuVisibility, _possession?.CameraHeld == true,
+            possessing: Possessing, firstPersonCameraSettled: _possession?.SettledPossessionCamera == true);
         bool modal = _hudControls.Modal;
         _panel.SetVisibility(_hudControls.ModalInput(visibility));
-        _options.SetVisible(_hudControls.OptionsMenuShown(visibility));
-        _gameOptionsPanel.Show(_hudControls.GameOptionsShown(visibility));
+        _options.SetVisible(_hudControls.OptionsMenuShown(menuVisibility));
+        _gameOptionsPanel.Show(_hudControls.GameOptionsShown(menuVisibility));
         _fullMap.SetVisible(_hudControls.FullMapShown(camera));
-        _minimap.SetVisibility(visibility);
+        _minimap.SetVisibility(PossessionHud.MinimapVisibility(menuVisibility, _possession?.Possessing == true, _possession?.CameraHeld == true));
         _options.SetPage(_hudControls.OptionsPage, _hudControls.Confirmation);
         // DungeonRunner.DrawSavePanel's in-game branch, with this frame's typing (Unity reads Input.inputString there).
-        (bool saveLoadShown, bool saving) = _hudControls.SaveLoadPage(visibility);
+        (bool saveLoadShown, bool saving) = _hudControls.SaveLoadPage(menuVisibility);
         _saveLoad.Show(_saves, saveLoadShown, saving, _keyboard.Typed);
         // DungeonRunner.Update's camera step, then QueueInput after the shortcuts, as there; its game options branch polls
         // the keys before they end.
-        UpdatePossession(visibility, delta, milliseconds);
         UpdateCamera(visibility, delta);
         // The frame's one pose, which this frame's picks read; the follow below places it again only if it moved the focus.
         _world.PlaceCamera();
@@ -593,7 +599,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // After the overview, as DungeonRunner.DrawHudControls updates it, with the selected corner lit.
         MinimapCameraView? drawn = _world.View;
         _minimap.Draw(_tools.SelectedCorner, _hudControls.OptionsVisible, MinimapHud.FixedFocus(_world.Focus),
-            drawn?.Heading ?? ClassicCamera.LevelStartYaw, drawn);
+            drawn?.Heading ?? ClassicCamera.LevelStartYaw, drawn,
+            _possession is { Possessing: true } && !_possession.Flight.Active);
         // After the minimap, as DungeonRunner.DrawHudControls draws it.
         _options.Draw();
         // DungeonRunner.DrawHudControls captures it after the bottom panel and draws it after the menu.
@@ -603,6 +610,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _gameOptionsPanel.Draw();
         // Last, as DungeonRunner.DrawHudControls captures and draws it; the options menu hides it.
         _queryPanel.Draw(_queryView.Capture(_simulation.World), visibility, modal);
+        DrawPossessionHud(milliseconds);
         // The hover, after the HUD is drawn (DungeonRunner.CaptureWorldHover): over the HUD, the panels' text; over the world
         // the pick and its text, the Hand's light, then the cursor, placement, tint and cage (HoverCursorResolver). The hover
         // sound waits for the sound player (step 4).
@@ -612,10 +620,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (visibility.AllowOrdinaryInput) _handLight = null;
         bool inside = _pointerInWindow && GetViewport().GetVisibleRect().HasPoint(_pointer);
         bool allowed = visibility.AllowOrdinaryInput && Focused && inside && !PossessionPointerHeld;
+        bool entryFeedback = PossessionHighlight.EntryPointerFeedback(Possessing,
+            _possession?.SettledPossessionCamera == true, menuVisibility) && Focused && inside;
+        bool feedbackAllowed = allowed || entryFeedback;
         bool overHud = PointerOverHud(_pointer, visibility);
         WorldHoverHit? pick = null;
         HoverTextSnapshot hover = HoverTextSnapshot.Empty;
-        if (allowed && !overHud && PointerTile(_pointer, visibility) is TilePos tile)
+        if (feedbackAllowed && !overHud && PointerTile(_pointer, visibility) is TilePos tile)
         {
             _pointerWorld = PointerPosition(_pointer, tile)
                 ?? new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)));
@@ -632,9 +643,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
         if (allowed && overHud) hover = _hudHover.Capture(this, _resourceFacts);
         HoverFeedback feedback = _hoverCursor.Resolve(_simulation.World, _simulation.Database, _simulation.Navigation,
-            new HoverCursorInput(pick, allowed, overHud, PrimaryHeld, _resourceFacts.Gold.Value, milliseconds, _pointerWorld));
+            new HoverCursorInput(pick, feedbackAllowed, overHud, PrimaryHeld, _resourceFacts.Gold.Value, milliseconds, _pointerWorld));
         long tintBefore = GC.GetAllocatedBytesForCurrentThread();
         if (feedback.Tinted && pick is WorldHoverHit tinted) _world.DrawHoverOverlay(tinted, feedback.TintBlended);
+        DrawPossessionHighlight(pick, feedback, entryFeedback);
+        DrawPossessionEntryBadge(milliseconds, pick, feedback, entryFeedback);
         _world.CommitHoverOverlay();
         if (_pickFrames > 0 && pick != null) _pickBytes += GC.GetAllocatedBytesForCurrentThread() - tintBefore;
         // No sound player yet (step 4): the hover's (feedback.HoverSound) and the cursor's requests are dropped.

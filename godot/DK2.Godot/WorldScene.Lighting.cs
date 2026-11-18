@@ -123,8 +123,8 @@ public partial class WorldScene
 
     /// <summary>The frame's lights, in Unity's runner's order once the camera is placed: the entrances, the objects at the
     /// drawn fraction, the Hand (the last frame's pick), then the visible tiles' tables published from the placed pose with
-    /// Unity's zero centre shift, pitch and yaw (audit open point 5), and the distance fade's far plane. The construction
-    /// effects' lights wait for step 3k. Allocation-free once warm while the camera holds still.</summary>
+    /// Unity's zero centre shift, pitch and yaw (audit open point 5), and the distance fade's far plane. AdvanceEffects
+    /// has already published effect lights. Allocation-free once warm while the camera holds still.</summary>
     private void PrepareLighting()
     {
         if (_lightPublisher == null || _worldLights == null || _lightTables == null || _lightView == null || _lightWorld == null
@@ -155,11 +155,7 @@ public partial class WorldScene
                 _lightPublishes++;
                 break;
         }
-        if (_fadeFar != placed.FarClipDistance)
-        {
-            _fadeFar = placed.FarClipDistance;
-            RenderingServer.GlobalShaderParameterSet(FadeGlobal, new Vector3(FadeStart, FadeEnd, Math.Max(_fadeFar, 1e-3f)));
-        }
+        UpdatePossessionRendering(placed);
         long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - started, bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         if (_lightFrames++ >= DrawWarmUp && moved) { _lightMovedBytes += bytes; _lightMovedFrames++; }
         else if (_lightFrames > DrawWarmUp)
@@ -498,7 +494,7 @@ public partial class WorldScene
     /// drew whole triangles of moved models in the clear colour, as if they failed the depth test against the prepass
     /// (the cause is not established; docs/TRAPS.md).</summary>
     private const string PlaceOutputs = "NORMAL = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);\n"
-        + "VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;\n";
+        + "VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;\n" + PossessionFadeVertex + PossessionVisibilityVertex;
 
     /// <summary>A gamma table of <paramref name="exponent"/> over the display values (Unity's <c>ClassicExposure</c>,
     /// <c>pow(c, 30 / Gamma)</c>), folded into the camera's colour correction table: the 3D view's brightness, the HUD's

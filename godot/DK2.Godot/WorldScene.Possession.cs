@@ -17,6 +17,10 @@ namespace DK2.GodotAdapter;
 /// <see cref="PossessionScene"/>'s and <see cref="TerrainCeilingScheduler"/>'s (ADR-0805).</summary>
 public partial class WorldScene
 {
+    public void BuildPossessionForeground(PossessionForeground foreground, int width, int height, long milliseconds, HudFrame frame)
+    {
+        if (_art != null) foreground.Build(_art, width, height, milliseconds, frame);
+    }
     private TerrainCeilingScheduler? _roof;
     // The near plane the camera was last placed with: the ordinary one, or the possession cameras' own.
     private float _near = NearPlane;
@@ -52,11 +56,11 @@ public partial class WorldScene
         _frame.HiddenCreature = new CreatureId(creatureId);
     }
 
-    /// <summary>After the present, which the roof reads: the roof shown exactly while a model is hidden
-    /// (<see cref="PossessionScene.RoofShown"/>), its changed chunks built again; the world is read once a turn.</summary>
+    /// <summary>After the present: the roof available throughout camera moves to and from possession
+    /// (<see cref="PossessionScene.RoofShown(PossessionSession)"/>), its changed chunks built again; the world is read once a turn.</summary>
     public void PresentRoof(WorldState world, GameDatabase database)
     {
-        if (!PossessionScene.RoofShown(Possession?.HiddenCreatureId ?? 0))
+        if (!PossessionScene.RoofShown(Possession))
         {
             if (_roofRoot is { Visible: true }) _roofRoot.Visible = false;
             return;

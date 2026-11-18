@@ -189,6 +189,7 @@ public sealed record CreatureDef
     /// <summary>File <c>+0xD3D</c> (<c>def+0x86B</c>): how fast the possessed view's walk cycle
     /// runs, in table steps per 50 ms.</summary>
     public byte FirstPersonWalkCycleScale { get; init; }
+    public ScreenColourKind PossessionColourKind { get; init; }
 
     public required Fp32 DistanceCanSee { get; init; }
     public required Fp32 DistanceCanHear { get; init; }
@@ -244,6 +245,21 @@ public sealed record CreatureDef
     public required FightStyle FightStyle { get; init; }
     public required IReadOnlyList<CreatureResistance> Resistances { get; init; }
     public required IReadOnlyList<CreatureSpellSlot> Spells { get; init; }
+    /// <summary>The possession ability bytes at file F46/F47 (compact definition 673/674).</summary>
+    public PossessionAbilityKind PrimaryAbility { get; init; }
+    public PossessionAbilityKind SecondaryAbility { get; init; }
+    public uint PrimaryAbilityParameter { get; init; }
+    public uint SecondaryAbilityParameter { get; init; }
+    /// <summary>File 107B, compact 79B: sniper's integral multiplier is the value shifted right twelve.</summary>
+    public Fp32 SniperZoom { get; init; }
+    // CREATURES F42..F45,1025..1026 and CEC; compact definition 67F..684 and 791.
+    public PossessionForegroundKind FirstPersonMelee1 { get; init; }
+    public PossessionForegroundKind FirstPersonMelee2 { get; init; }
+    public PossessionForegroundKind FirstPersonMelee3 { get; init; }
+    public PossessionForegroundKind FirstPersonSpell { get; init; }
+    public PossessionForegroundKind FirstPersonPrimary { get; init; }
+    public PossessionForegroundKind FirstPersonSecondary { get; init; }
+    public ushort FirstPersonFramesPerSecond { get; init; }
 
     // Economy / work
     public required ushort Pay { get; init; }
