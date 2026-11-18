@@ -212,7 +212,7 @@ rules:
     source: "owner, 2026-11-18 (\"in my playthrough, creatures did train together, became unhappy, but never got to rebellion\"); Level 6a run logs: unhappy converts walking to their Lair calmed back to content there (Sulk, sleep), and only those the bot lifted back to the Training Room went on to rebel"
     status: proposed
     form: { kind: manual }
-    note: "Built 2026-11-18 in CampaignPlayer.Work, as FreeFighters and the Pit routine already did. Mixed-alignment company in a Training Room, Library, Guard Room or Workshop angers both sides (HatedCompanySystem), and the Lair calms it (ModifyAngerOfCreatureInLairPerSecond -550/s); the simulation matches the owner's play, the rebellions were the bot's."
+    note: "Built 2026-11-18 in CampaignPlayer.Work, as FreeFighters and the Pit routine already did; and CampaignPlayer.Calm lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop to its Lair (Level 6a: a convert trained on 700 ticks while unhappy until it rebelled). Mixed-alignment company in a Training Room, Library, Guard Room or Workshop angers both sides (HatedCompanySystem), and the Lair calms it (ModifyAngerOfCreatureInLairPerSecond -550/s); the simulation matches the owner's play, the rebellions were the bot's."
     applies: always
 
   - id: R76
@@ -221,6 +221,22 @@ rules:
     status: proposed
     form: { kind: manual }
     note: "Built 2026-11-18 as CampaignPlayer.Doors on schema 12 (the doors in view with their lock, PlayerAction.ToggleLock = the Hand's action 93). Only doors beside an own Torture Chamber; a door elsewhere may be locked on purpose, to keep enemies out."
+    applies: always
+
+  - id: R77
+    rule: "Put fighters with no work, Skeletons above all, in a Guard Room to guard an area: they stay there instead of wandering off into enemy traps."
+    source: "owner, 2026-11-18 (\"skeletons can be placed in guard room to guard an area, that should prevent them from wandering off\"); Level 6a run logs, 2026-11-18: Skeletons at the Training Room's cap with no other work died one after another to Hero Sentry traps on the road to the castle (x 27-37, y 40-51)"
+    status: proposed
+    form: { kind: manual }
+    note: "Not built. Needs a Guard Room where an area is to be held (the road enemies come by), and the Work routine to lift idle fighters there."
+    applies: always
+
+  - id: R78
+    rule: "When an enemy door bars the way to where you must go, drop a small party of your least valuable fighters on your own ground right beside it: they break it down and push the heroes out, and your Imps claim on past it."
+    source: "owner, 2026-11-18 (\"I was using those starting 3 goblins to push heroes out and break doors, dropping them next to enemy doors to destroy them\"); Level 6b run logs, 2026-11-18: the bot's ground stopped at y 53 all game, digging into a gold pocket sealed by impenetrable rock, while every way north ran through hero outposts behind locked doors (the nearest, (59,52), at the end of a bridge the bot owned); door-blocking.md section 8: a dropped creature, once up from the landing stun and with no victim to fight, attacks a hostile door beside it (0x00481400, STRONGLY INFERRED)"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 in CampaignPlayer.Assault (BarringDoor): only with a place to go (the playbook's room to take or attack objective), a door nearer that goal than the own floor or own bridge tile beside it; the party is the lowest-level fit fighters; never the attack objective's own door, which is the whole wave's (Level 6b: a party breaking Ironhelm's castle door sent him fleeing at once)."
     applies: always
 
   - id: R68

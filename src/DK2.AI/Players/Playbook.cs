@@ -117,6 +117,9 @@ public sealed record Playbook
     public IReadOnlyList<TilePos>? Take { get; init; }
     /// <summary>The tile the army goes for on this level (R20); null keeps the player's default (none).</summary>
     public TilePos? Attack { get; init; }
+    /// <summary>The objectives the army goes for after <see cref="Attack"/>, in order: each once the player owns the one
+    /// before (Level 6b: the hero Guard Room on the road, then Ironhelm's castle door); null keeps none.</summary>
+    public IReadOnlyList<TilePos>? ThenAttack { get; init; }
     /// <summary>Knowledge rules (<c>applies: playbook</c>) that act on this level.</summary>
     public IReadOnlyList<string> Rules { get; init; } = [];
     public IReadOnlyList<PlaybookTunable> Tunables { get; init; } = [];
@@ -217,6 +220,7 @@ public sealed record Playbook
         if (ExtraRooms is not null) strategy = strategy with { ExtraRooms = ExtraRooms };
         if (Take is not null) strategy = strategy with { TakeAt = Take };
         if (Attack is not null) strategy = strategy with { AttackAt = Attack };
+        if (ThenAttack is not null) strategy = strategy with { AttackThen = ThenAttack };
         foreach (PlaybookTunable t in Tunables) strategy = Knobs[t.Path].Set(strategy, t.Value);
         return strategy;
     }

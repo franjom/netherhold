@@ -99,10 +99,11 @@ public static class PlaybookFile
             MayChange = changes,
             Rooms = Rooms("rooms", d.Plan?.Rooms),
             ExtraRooms = Rooms("extra-rooms", d.Plan?.ExtraRooms),
-            Take = Take(d.Plan?.Take),
+            Take = Tiles("take", d.Plan?.Take),
             Attack = d.Plan?.Attack is not { } attack ? null
                 : attack is [int x, int y] && x >= 0 && y >= 0 ? new TilePos(x, y)
                 : throw new FormatException("plan attack: [x, y] with x and y not negative"),
+            ThenAttack = Tiles("then-attack", d.Plan?.ThenAttack),
             Rules = d.Plan?.Rules ?? [],
             Tunables = tunables,
             Notes = [.. (d.Notes ?? []).Select(Note)],
@@ -111,14 +112,15 @@ public static class PlaybookFile
         };
     }
 
-    /// <summary>The plan's rooms to take, each <c>[x, y]</c> (R66); null when the plan names none.</summary>
-    private static IReadOnlyList<TilePos>? Take(List<List<int>>? at)
+    /// <summary>A plan list of tiles, each <c>[x, y]</c>: the rooms to take (R66) or the later attack objectives; null
+    /// when the plan names none.</summary>
+    private static IReadOnlyList<TilePos>? Tiles(string what, List<List<int>>? at)
     {
         if (at is null) return null;
         var tiles = new List<TilePos>(at.Count);
         foreach (List<int> xy in at)
         {
-            if (xy is not { Count: 2 } || xy[0] < 0 || xy[1] < 0) throw new FormatException("plan take: each entry is [x, y] with x and y not negative");
+            if (xy is not { Count: 2 } || xy[0] < 0 || xy[1] < 0) throw new FormatException($"plan {what}: each entry is [x, y] with x and y not negative");
             tiles.Add(new TilePos(xy[0], xy[1]));
         }
         return tiles;
@@ -170,6 +172,7 @@ public static class PlaybookFile
         public List<string>? ExtraRooms { get; set; }
         public List<List<int>>? Take { get; set; }
         public List<int>? Attack { get; set; }
+        public List<List<int>>? ThenAttack { get; set; }
         public List<string>? Rules { get; set; }
     }
 

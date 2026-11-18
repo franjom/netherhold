@@ -109,6 +109,10 @@ public sealed record PlayerStrategy
     /// nothing.</summary>
     public TilePos? AttackAt { get; init; }
 
+    /// <summary>The objectives after <see cref="AttackAt"/>, in order: the player moves on to the next once it owns the
+    /// current objective's tile (Level 6b: the hero Guard Room that bars the road, then the Lord's castle door).</summary>
+    public IReadOnlyList<TilePos> AttackThen { get; init; } = [];
+
     /// <summary>Fit fighters the first attack waits for (R20); 0 never attacks.</summary>
     public int AttackParty { get; init; } = 10;
 
@@ -291,6 +295,13 @@ public sealed record PlayerStrategy
         if (AttackPaydays < 0) problems.Add($"AttackPaydays {AttackPaydays} is negative");
         if (AttackAt is TilePos attack && mapWidth is int attackWidth && mapHeight is int attackHeight
             && (attack.X < 0 || attack.Y < 0 || attack.X >= attackWidth || attack.Y >= attackHeight)) problems.Add("AttackAt is outside the map");
+        if (AttackThen is null) problems.Add("AttackThen is null");
+        else
+        {
+            if (AttackThen.Count > 0 && AttackAt is null) problems.Add("AttackThen needs an AttackAt to follow");
+            if (mapWidth is int thenWidth && mapHeight is int thenHeight
+                && AttackThen.Any(t => t.X < 0 || t.Y < 0 || t.X >= thenWidth || t.Y >= thenHeight)) problems.Add("AttackThen has a tile outside the map");
+        }
         if (TakeRooms is null) problems.Add("TakeRooms is null");
         if (TakeAt is null) problems.Add("TakeAt is null");
         else if (mapWidth is int takeWidth && mapHeight is int takeHeight

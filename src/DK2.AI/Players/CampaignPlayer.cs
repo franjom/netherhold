@@ -137,6 +137,7 @@ public sealed class CampaignPlayer : IPlayerController
         var actions = new List<PlayerAction>(_options.MaxActionsPerDecision);
         var why = new List<string>(4);
         _thoughts.Clear();
+        NextObjective(observation);
         Cover(observation);
         Believe(observation);
         Listen(observation);
@@ -201,6 +202,23 @@ public sealed class CampaignPlayer : IPlayerController
             any = true;
         }
         return any;
+    }
+
+    /// <summary>Moves the attack on to the plan's next objective (<see cref="PlayerStrategy.AttackThen"/>) once the player
+    /// owns the current one's tile, as a room taken shows it; the new objective starts afresh (no wave launched at it yet).
+    /// One step a decision.</summary>
+    private void NextObjective(PlayerObservation observation)
+    {
+        if (_strategy.AttackThen.Count == 0 || _strategy.AttackAt is not TilePos current) return;
+        PlayerTileGrid grid = observation.Tiles;
+        if (!grid.Contains(current) || !grid[current].IsKnown || grid[current].Owner != observation.Stamp.Player) return;
+        TilePos next = _strategy.AttackThen[0];
+        _strategy = _strategy with { AttackAt = next, AttackThen = [.. _strategy.AttackThen.Skip(1)] };
+        // The new objective starts afresh: no wave launched at it, and a wave being gathered or dropped for the old one is
+        // not carried over (what the hand holds goes down by the usual drop).
+        _attackLaunched = _vanguardSent = _attackApproach = _attackGathering = _attackDropping = _waveIsVanguard = false;
+        _attackDrop = null;
+        _thoughts.Add(new PlayerThought("objective", true, $"took {current}: the attack moves on to {next}"));
     }
 
     private PlayerDecision Send(List<PlayerAction> actions, string reason)
@@ -1498,8 +1516,8 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>The capture routine (R16, Level 5 plan step 2; 2026-11-17): an Imp choosing its own work takes a body only
     /// once no marked rock, claimable floor or loose object is left anywhere (the idle search table at 0x00698658), so the
     /// player drops one on it. With a Prison owned and the hand free, the enemy collapsed on own ground nearest an Imp that
-    /// can be lifted, with no standing enemy within two tiles of it, gets that Imp: lifted now, dropped on the body next
-    /// decision.</summary>
+    /// can be lifted, with no standing enemy within the engaged distance and one tile more of it, gets that Imp: lifted now,
+    /// dropped on the body next decision.</summary>
     private bool Capture(PlayerObservation observation, List<PlayerAction> actions)
     {
         if (!Owns(observation, RoomTypeId.Prison)) return false;
@@ -1519,7 +1537,9 @@ public sealed class CampaignPlayer : IPlayerController
                 // An own Imp on the body's tile carries it or was dropped there: lifting it would drop the body.
                 || OwnWorkerOn(observation, body.Tile)
                 || _captureSent.TryGetValue(body.Tile, out GameTick sent) && now - sent.Value < CaptureRetryTicks
-                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2)) continue;
+                // Not into a fight: an Imp dropped among the attackers dies there (Level 6b, 2026-11-18: five Imps dropped one
+                // after another on bodies beside a raid at the Heart, each killed at once).
+                || PlayerActionRoutines.ThreatNear(observation, body.Tile, _options.EngagedTiles + 1)) continue;
             foreach (PlayerVisibleThing worker in observation.Things)
             {
                 if (worker.Kind != PlayerThingKind.Creature || worker.Owner != self || worker.CreatureType is not CreatureTypeId type
@@ -1922,10 +1942,14 @@ public sealed class CampaignPlayer : IPlayerController
     /// floor or an own dig mark, nearest home, gets <see cref="PlayerStrategy.AssaultParty"/> fighters (never workers, five
     /// petals or more), lifted together in one decision and dropped together the next on the own floor nearest the trap. Own
     /// creatures attack a revealed trap by themselves (traps.md section 11; owner: "yes if they can"). It waits until the
-    /// whole party can go rather than sending fighters one by one, and stops once the party stands beside the trap.</summary>
+    /// whole party can go rather than sending fighters one by one, and stops once the party stands beside the trap. With no
+    /// such trap to fight, an enemy door that bars the way to where the plan goes (R78, <see cref="BarringDoor"/>) gets the
+    /// party instead, dropped on the own tile beside it: a dropped creature, once up from the landing stun and with no
+    /// victim to fight, attacks a hostile door orthogonally beside it (<c>0x00481400</c>, door-blocking.md section 8,
+    /// STRONGLY INFERRED; the simulation's DropCombatRules). An own bridge is ground to land on, as own floor is.</summary>
     private bool Assault(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_strategy.AssaultParty <= 0 || observation.EnemyTraps.Count == 0) return false;
+        if (_strategy.AssaultParty <= 0 || observation.EnemyTraps.Count == 0 && observation.Doors.Count == 0) return false;
         if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
         // Defence first: no party goes while an enemy is near home (as Work waits).
         if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) { Note("enemy near home: defence first"); return false; }
@@ -1940,13 +1964,23 @@ public sealed class CampaignPlayer : IPlayerController
             if (target is not PlayerVisibleTrap best
                 || PlayerActionRoutines.DistanceSquared(trap.Tile, home) < PlayerActionRoutines.DistanceSquared(best.Tile, home)) target = trap;
         }
-        if (target is not PlayerVisibleTrap aim) { Note("no enemy trap covers own ground or a mark"); return false; }
+        TilePos aimAt, drop;
+        string what;
+        bool atDoor = false;
+        string? trapNote = null;
         // The party must land beside the trap to fight it: own floor within AssaultTiles, else the Imps claim nearer first.
-        if (PlayerActionRoutines.NearestOwnFloor(observation, aim.Tile, _failedDrops) is not TilePos drop
-            || Chebyshev(drop, aim.Tile) > AssaultTiles)
+        if (target is PlayerVisibleTrap aim && PlayerActionRoutines.NearestOwnFloor(observation, aim.Tile, _failedDrops, bridges: true) is TilePos nearTrap
+            && Chebyshev(nearTrap, aim.Tile) <= AssaultTiles)
+            (aimAt, drop, what) = (aim.Tile, nearTrap, $"the {aim.Type} trap");
+        else
         {
-            Note($"no own floor within {AssaultTiles} tiles of the trap at {aim.Tile}");
-            return false;
+            if (target is PlayerVisibleTrap far) trapNote = $"no own floor within {AssaultTiles} tiles of the trap at {far.Tile}";
+            if (BarringDoor(observation, home) is not (TilePos door, TilePos beside))
+            {
+                Note(trapNote ?? "no enemy trap covers own ground or a mark, no enemy door bars the way");
+                return false;
+            }
+            (aimAt, drop, what, atDoor) = (door, beside, "the enemy door", true);
         }
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
@@ -1957,24 +1991,28 @@ public sealed class CampaignPlayer : IPlayerController
         {
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
                 || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter) continue;
-            if (Chebyshev(thing.Tile, aim.Tile) <= AssaultTiles) { there++; continue; }
+            if (Chebyshev(thing.Tile, aimAt) <= AssaultTiles) { there++; continue; }
             // Not one in a fight (an enemy within the engaged distance), nor one whose flower does not show it fit.
             if ((thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
                 && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)) free.Add(thing);
         }
-        if (there >= _strategy.AssaultParty) { Note($"{there} fighters at the trap at {aim.Tile}"); return false; }
+        if (there >= _strategy.AssaultParty) { Note($"{there} fighters at {what} at {aimAt}"); return false; }
         // The whole rest of the party goes in this decision or none does: a partial party would walk in alone.
         int want = _strategy.AssaultParty - there;
         if (free.Count < want || _options.MaxActionsPerDecision - actions.Count < want)
         {
-            Note($"trap at {aim.Tile}: {free.Count} fighters free, {want} wanted, {_options.MaxActionsPerDecision - actions.Count} actions left");
+            Note($"{what} at {aimAt}: {free.Count} fighters free, {want} wanted, {_options.MaxActionsPerDecision - actions.Count} actions left");
             return false;
         }
-        free.Sort((a, b) => PlayerActionRoutines.DistanceSquared(a.Tile, drop).CompareTo(PlayerActionRoutines.DistanceSquared(b.Tile, drop)));
+        // A door is broken by the least of the army, the strong kept for the fight (owner, 2026-11-18: "I was using those
+        // starting 3 goblins to push heroes out and break doors, dropping them next to enemy doors to destroy them");
+        // a trap by the nearest.
+        free.Sort((a, b) => atDoor && a.Level != b.Level ? a.Level.CompareTo(b.Level)
+            : PlayerActionRoutines.DistanceSquared(a.Tile, drop).CompareTo(PlayerActionRoutines.DistanceSquared(b.Tile, drop)));
         for (int i = 0; i < want; i++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
         _assaultDrop = drop;
-        _assaulted[aim.Tile] = observation.Stamp.Tick;
-        Note($"lift {want} fighters against the {aim.Type} trap at {aim.Tile} (drop at {drop}, {there} there)");
+        _assaulted[aimAt] = observation.Stamp.Tick;
+        Note($"lift {want} fighters against {what} at {aimAt} (drop at {drop}, {there} there)");
         return true;
 
         // A trap is in the way when its reach covers own floor or an own dig mark.
@@ -1991,6 +2029,44 @@ public sealed class CampaignPlayer : IPlayerController
                 }
             return false;
         }
+    }
+
+    /// <summary>The enemy door that bars the way to where the plan goes (R78), and the own tile beside it a party lands on:
+    /// with a place to go (the room to take, <see cref="TakeTarget"/>, else the playbook's attack objective), a built door in
+    /// view of another player's that has own floor or an own bridge orthogonally beside it, the door nearer the goal than that
+    /// tile (it stands between them); of those, the one nearest the goal. Null without a goal or such a door, for a
+    /// door a party was sent at within <see cref="AssaultRetryTicks"/>, and for the attack objective's own door.</summary>
+    private (TilePos Door, TilePos Beside)? BarringDoor(PlayerObservation observation, TilePos home)
+    {
+        if ((TakeTarget(observation, home) ?? _strategy.AttackAt) is not TilePos goal) return null;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        long now = observation.Stamp.Tick.Value;
+        (TilePos Door, TilePos Beside)? best = null;
+        long bestDistance = long.MaxValue;
+        foreach (PlayerVisibleDoor door in observation.Doors)
+        {
+            if (door.Owner == self || _assaulted.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks) continue;
+            // The attack objective's own door is the whole wave's to break, when the army is ready: a party opening it early
+            // starts the fight there too soon (Level 6b, 2026-11-18: four fighters broke Ironhelm's castle door at (33,10)
+            // and he fled for the Hero Gate at once, thousands of ticks before his flight was due).
+            if (_strategy.AttackAt is TilePos objective && Chebyshev(door.Tile, objective) <= AttackDropTiles) continue;
+            long toGoal = PlayerActionRoutines.DistanceSquared(door.Tile, goal);
+            if (toGoal >= bestDistance) continue;
+            foreach (TilePos beside in (ReadOnlySpan<TilePos>)[new(door.Tile.X + 1, door.Tile.Y), new(door.Tile.X - 1, door.Tile.Y),
+                         new(door.Tile.X, door.Tile.Y + 1), new(door.Tile.X, door.Tile.Y - 1)])
+            {
+                if (!grid.Contains(beside) || _failedDrops.Contains(beside)) continue;
+                PlayerTile tile = grid[beside];
+                bool land = tile.Owner == self && (PlayerActionRoutines.IsOwnFloor(tile, self) && tile.Room == default
+                    || tile.Room is RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge);
+                if (!land || PlayerActionRoutines.DistanceSquared(beside, goal) <= toGoal) continue;
+                best = (door.Tile, beside);
+                bestDistance = toGoal;
+                break;
+            }
+        }
+        return best;
     }
 
     /// <summary>The most Hatchery tiles per non-worker that hunger alone may grow it to.</summary>
@@ -2018,6 +2094,7 @@ public sealed class CampaignPlayer : IPlayerController
     /// tile nearest home that has not refused one.</summary>
     private bool Work(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
+        if (Calm(observation, home, actions)) return true;
         IReadOnlyList<RoomTypeId> use = UsedRooms(observation);
         if (use.Count == 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
@@ -2070,6 +2147,44 @@ public sealed class CampaignPlayer : IPlayerController
             Note($"lift a {_options.NameOf(lifted.CreatureType)} at {lifted.Tile} to the {room} ({working} working on {tiles} tiles)");
             _carryTo = target;
             _lastWorkTick = observation.Stamp.Tick;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Ticks between two lifts of an unhappy creature out of a workroom (10 game seconds).</summary>
+    private const int CalmGapTicks = 40;
+
+    private GameTick? _lastCalm;
+
+    /// <summary>R75's other half: with the hand free and no enemy near home, an own creature whose flower shows it unhappy or
+    /// angry while it stands in an own Training Room, Library, Guard Room or Workshop (never a room it is fighting for) is
+    /// lifted to its Lair, where sulking and
+    /// sleep calm it. Mixed company there angers it on (HatedCompanySystem), and a creature at work does not leave by
+    /// itself (Level 6a, 2026-11-18: a converted Knight dropped into the Training Room turned unhappy and trained on for
+    /// 700 ticks until it rebelled).</summary>
+    private bool Calm(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (observation.HandCount > 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
+            || !Owns(observation, RoomTypeId.Lair)
+            || _lastCalm is GameTick last && observation.Stamp.Tick.Value - last.Value < CalmGapTicks
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+        var upset = new HashSet<PlayerThingHandle>();
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown && creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry)
+                upset.Add(seen);
+        if (upset.Count == 0) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != observation.Stamp.Player || !upset.Contains(thing.Handle)
+                || !grid.Contains(thing.Tile) || grid[thing.Tile].Owner != observation.Stamp.Player
+                || grid[thing.Tile].Room is not (RoomTypeId.TrainingRoom or RoomTypeId.Library or RoomTypeId.GuardRoom or RoomTypeId.Workshop))
+                continue;
+            RoomTypeId room = grid[thing.Tile].Room;
+            if (!Lift(observation, thing, RoomTypeId.Lair, home, actions)) continue;
+            _lastCalm = observation.Stamp.Tick;
+            Note($"lift the unhappy {_options.NameOf(thing.CreatureType)} at {thing.Tile} out of the {room} to its Lair");
             return true;
         }
         return false;

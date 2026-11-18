@@ -91,7 +91,26 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
    waves: a general rule, the gate's ring visible on the map.
 5. **6b: torture, find the gate, ambush, kill Ironhelm before he flees.** The third hero tortured starts his 2400 s
    flight timer (6b seeds 1-3: he fled and reached the gate at ticks ~17000-20000 with the bot down to 2 fighters).
-   6a: attack Ironhelm in the south hall (R20).
+   6a: attack Ironhelm in the south hall (R20). 6b, built, from the owner's recorded win
+   ([owner strategy](2026-11-18-campaign-bot-owner-strategy-6b.md)):
+   - `knowledge/playbooks/level6b.yaml` takes the west neutral rooms, the Portal and the ground before the gate
+     (`plan.take`), attacks the hero Guard Room (41,17), then Ironhelm's castle door (33,10) (`plan.then-attack`:
+     `PlaybookFile`, `Playbook.ThenAttack`, `PlayerStrategy.AttackThen`; `CampaignPlayer.NextObjective` moves on once the
+     player owns the current objective's tile and resets the wave state); Imps 15 to 23, `attack-party` 6,
+     `attack-levels` 20.
+   - R78, door breach (`CampaignPlayer.Assault`, `BarringDoor`): with a goal (the take target, else the attack objective)
+     the party, lowest-level fit fighters first, is dropped on own floor or an own bridge orthogonally beside an enemy
+     door nearer the goal, never one within 2 tiles of the attack objective (breaking Ironhelm's castle door early made
+     him flee at once in our simulation). Mechanism: `0x00481400`, [door-blocking.md](../research/door-blocking.md)
+     section 8, STRONGLY INFERRED. Trap assaults may drop on own bridges too.
+   - R75 extended: `Calm` lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop
+     to its Lair. Capture sends no Imp to a body with a standing enemy within `EngagedTiles` + 1 (was 2).
+   - R77 (Skeletons in a Guard Room) is recorded, not built.
+
+   Measured: 6a seeds 1-3 3 of 3 (rebellions 0-2, all from unpaid wages); 6b seeds 1-6 0 of 6 to 2 of 6 across runs
+   (0 of 3 before R78); Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 688, `DK2.Behavior.Tests` 702
+   (5 skipped), `DK2.Presentation.Tests` 2969 pass; `DK2.Simulation.Tests` 5720 with one failure that comes from master
+   (`SimulationSystemsOrderTests.TheDefaultSystemsRunInTheirDeclaredOrder`).
 6. **What the player is told (owner, 2026-11-18).** Built: observation schema 11 adds `Briefing` (`PlayerBriefing`: title, land
    as the briefing's tagline, main objective, sub-objectives with blank ones dropped; from `LEVELnn_BRIEFING.str` through
    `CampaignBriefingLoader`) and `Speeches` (each scripted Mentor line spoken to the player: tick, line, text). A line is a
@@ -112,5 +131,10 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 - Rebellions mean the bot plays badly: the owner never had one. 6a now has none (R75, R76). Still seen elsewhere in
   earlier runs: unpaid wages once the gold runs out (mining stops after the near seams; bridges, Hatchery growth and
   training spend the rest). Next, in the owner's order: the economy, then R74.
+- Level 6b is not won reliably (0 to 2 of 6). The owner should be asked whether breaking Ironhelm's castle door makes
+  him flee in the original: in the owner's game he fought at the door and died, in our simulation he flees at once.
+  "Flight 9,600 ticks after the third strap" is measured only in our simulation's 6b runs, not in the original.
+- `level6b.yaml`'s `attack-party` 6 and `attack-levels` 20 are fits to our runs although labelled researched.
+  `BarringDoor`'s "door between the party and the goal" is a straight line, not a path.
 - `Work` can leave a hungry creature untrained when nothing else lifts it to the Hatchery. The router treats any
   non-zero lock mode as locked while `PlayerVisibleDoor.Locked` is mode 3 only (only modes 0 and 3 occur today).

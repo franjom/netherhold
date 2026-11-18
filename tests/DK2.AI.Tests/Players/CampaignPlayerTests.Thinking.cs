@@ -56,4 +56,25 @@ public partial class CampaignPlayerTests
         player.Decide(Observe(2, gold: 0));
         Assert.Equal(before, first.Thoughts.Select(t => t.Note));
     }
+
+    [Fact]
+    public void TheAttackMovesToTheNextObjectiveOnceTheCurrentOneIsOwn()
+    {
+        // The objective (1,1) is unclaimed rock: the attack stays on it. Once the player owns it, the next one takes over.
+        CampaignPlayer player = Player();
+        player.Apply(player.Strategy with { AttackAt = new TilePos(1, 1), AttackThen = [new TilePos(5, 2), new TilePos(9, 9)] });
+        PlayerDecision waiting = player.Decide(Observe());
+        Assert.Equal(new TilePos(1, 1), player.Strategy.AttackAt);
+        Assert.DoesNotContain(waiting.Thoughts, t => t.Routine == "objective");
+
+        string[] taken = [.. Dungeon];
+        taken[1] = "R.########R";
+        PlayerDecision moved = player.Decide(Observe(2, map: taken));
+        Assert.Equal(new TilePos(5, 2), player.Strategy.AttackAt);
+        Assert.Equal([new TilePos(9, 9)], player.Strategy.AttackThen);
+        Assert.Equal("took (1,1): the attack moves on to (5,2)", moved.Thoughts.Single(t => t.Routine == "objective").Note);
+        // (5,2) is own floor already: one step a decision, so the next decision moves on to the last.
+        player.Decide(Observe(3, map: taken));
+        Assert.Equal((new TilePos(9, 9), 0), (player.Strategy.AttackAt, player.Strategy.AttackThen.Count));
+    }
 }

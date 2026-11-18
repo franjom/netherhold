@@ -17,6 +17,15 @@ no DK2 process running. Run from a checkout: `powershell -ExecutionPolicy Bypass
 | `-Verify -Study <study> [-Minutes 45]` | The control: `DKII-DX.exe -LEVEL <level> -PLOAD <name> 0` with nothing attached; reads only `MESSAGE.LOG` (shared, every 5 s); closes the game at the first complete `Gone Out Of Sync` line, when the game closes, or after `-Minutes` (set it above the recording's length). It cannot tell how far the replay got: only a run that reaches the time limit with the game still running and no desync line counts as clean; an early close is reported as not evidence. While it runs, any DK2 process is treated as the replay and killed at the end | `<study>--verify-<stamp>\`: `MESSAGE.verify.LOG`, `verify-summary.json` (`stopped`, `gameExitedItself`, `engineTimeBlock`, `desyncTurn`, `desyncKind`, `elapsedSeconds`) |
 | `-Capture -Study <study> [-Turns ...]` | `record_native.py` full-memory captures at chosen record ordinals, one replay per turn, after a 3-turn smoke check | `<study>--capture-t<turn>\` each, `<study>--captures-<stamp>.json`. **Desynced on Level 6a** (Traps) |
 
+`tools/oracle/play-record-live.ps1 -Level <Level> -Map WxH` is a companion to play mode, not a mode of `play-record.ps1`: it starts
+`dk2live.py record` first (a new `<name>-live--<date>--001` folder holding `level.dk2cap`, `recorder.*.txt`, `live-summary.json`),
+then runs `play-record.ps1` for the commands, so the state comes from the game the owner plays and nothing is replayed (no replay
+desync). Same requirements: elevated, no DK2 running; run it from the main checkout, where `dk2live.py` is (the recorder stops itself
+when the game exits, or is stopped after 2 minutes). The live capture is the **legacy** partial format (selected regions, object
+slots 1150-1719; ticks can be torn or missed). The owner's Level 6b study was recorded this way:
+`l6b-owner-20261118-1531--2026-11-18--001` (commands) and `l6b-owner-20261118-1531-live--2026-11-18--001` (state), 11,038 ticks,
+0 torn, 0 missed.
+
 Play options: `-Level` (default `Level6a`), `-Name` (default `l<level>-owner-<yyyyMMdd-HHmm>`, `l6a-...` for Level6a;
 letters, digits, `-`, `_`, at most 40), `-GameDir` (`E:\GogGames\Dungeon Keeper 2`), `-EvidenceRoot` (`F:\DK2Evidence\studies`). Replay and capture
 also take `-Python` (`python`); replay takes `-Recorder` (`D:\DungeonKeeperRemake\reverse-engineering\dk2live.py`, run as `dk2live.py record`) and `-Map WxH` (required: the
