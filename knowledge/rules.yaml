@@ -233,7 +233,7 @@ rules:
 
   - id: R78
     rule: "When an enemy door bars the way to where you must go, drop a small party of your least valuable fighters on your own ground right beside it: they break it down and push the heroes out, and your Imps claim on past it."
-    source: "owner, 2026-11-18 (\"I was using those starting 3 goblins to push heroes out and break doors, dropping them next to enemy doors to destroy them\"); Level 6b run logs, 2026-11-18: the bot's ground stopped at y 53 all game, digging into a gold pocket sealed by impenetrable rock, while every way north ran through hero outposts behind locked doors (the nearest, (59,52), at the end of a bridge the bot owned); door-blocking.md section 8: a dropped creature, once up from the landing stun and with no victim to fight, attacks a hostile door beside it (0x00481400, STRONGLY INFERRED)"
+    source: "owner, 2026-11-18 (\"I was using those starting 3 goblins to push heroes out and break doors, dropping them next to enemy doors to destroy them\"); Level 6b run logs, 2026-11-18: the bot's ground stopped at y 53 all game, digging into a gold pocket sealed by impenetrable rock, while every way north ran through hero outposts behind locked doors (the nearest, (59,52), at the end of a bridge the bot owned); door-blocking.md section 8: a dropped creature, once up from the landing stun and with no victim to fight, attacks a hostile door beside it (0x00481400, STRONGLY INFERRED; owner, 2026-11-18, on his Goblins at doors: \"after getting up\")"
     status: proposed
     form: { kind: manual }
     note: "Built 2026-11-18 in CampaignPlayer.Assault (BarringDoor): only with a place to go (the playbook's room to take or attack objective), a door nearer that goal than the own floor or own bridge tile beside it; the party is the lowest-level fit fighters; never the attack objective's own door, which is the whole wave's (Level 6b: a party breaking Ironhelm's castle door sent him fleeing at once)."
@@ -377,7 +377,7 @@ rules:
     source: "L d-first-person-mode https://www.ludo.guide/guide/dungeon-keeper-2/d-first-person-mode; L d-snipers-shadygrove (hold 7 and click to group); L s-angelic-moonshrine; H level 4, 8, 20"
     status: proposed
     form: { kind: manual }
-    note: "Confirms the owner's R14 (possess one, attack the traps together). Built in the simulation, missing from the bot's interface. Tied to Levels 4, 17, 20; H level 5 says possession also 'enhances attacking ability' (fact to verify)."
+    note: "Confirms the owner's R14 (possess one, attack the traps together). Possession is built in the simulation and in the bot's interface (schema 13); the bot uses it only to break an enemy door a party has not broken (CampaignPlayer.Possess, R78; strategy.possess-doors, off by default, on in level6b.yaml). Leading a strike party and grouping the rest is not built. Tied to Levels 4, 17, 20; H level 5 says possession also 'enhances attacking ability' (fact to verify)."
     applies: always
 
   - id: R36

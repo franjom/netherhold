@@ -141,6 +141,7 @@ public sealed class CampaignPlayer : IPlayerController
         Cover(observation);
         Believe(observation);
         Listen(observation);
+        if (observation.Possession is PlayerPossession possessed) return Possessed(observation, possessed);
         if (Stalled(observation, home, actions) is PlayerDecision limited) return limited;
         if (actions.Count > 0) { why.Add("recover"); _thoughts.Add(new PlayerThought("recover", true, "stalled: untagged and skipped the marks")); }
         if (_untagAll) Think("untag", why, actions, () => Untag(observation, actions));
@@ -154,8 +155,9 @@ public sealed class CampaignPlayer : IPlayerController
         bool capture = !hand && (Think("capture", why, actions, () => Capture(observation, actions))
             || Think("torture", why, actions, () => Torture(observation, home, actions)));
         bool bank = !hand && !capture && Think("bank", why, actions, () => Bank(observation, home, actions));
-        bool assault = !hand && !capture && !bank && Think("assault", why, actions, () => Assault(observation, home, actions));
-        if (!hand && !capture && !bank && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
+        bool possess = !hand && !capture && !bank && Think("possess", why, actions, () => Possess(observation, home, actions));
+        bool assault = !hand && !capture && !bank && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
+        if (!hand && !capture && !bank && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
             && !Think("pit", why, actions, () => Pit(observation, home, actions)))
             Think("scout", why, actions, () => Scout(observation, home, actions));
         if (_strategy.UseSpecials)
@@ -2030,6 +2032,159 @@ public sealed class CampaignPlayer : IPlayerController
             return false;
         }
     }
+
+    /// <summary>Possession's spell id.</summary>
+    private const byte PossessionSpell = 2;
+
+    /// <summary>Ticks a party sent at a barring door is given to break it by itself before one of it is possessed (15 game
+    /// seconds: the drop, the landing stun and the first blows).</summary>
+    private const int PossessDoorAfterTicks = 60;
+
+    /// <summary>The longest a possession at a door is held (60 game seconds): while possessing, the keeper does nothing else.</summary>
+    private const int PossessMaxTicks = 240;
+
+    /// <summary>The door the current possession is for, the own tile beside it, and when the cast went out.</summary>
+    private (TilePos Door, TilePos Beside, GameTick Since)? _possession;
+
+    /// <summary>The last order given the possessed creature and when: a steer is held until it arrives, so it is sent again
+    /// only for a new tile; a strike takes a turn or two to line up and land, so it is sent again only after
+    /// <see cref="PossessedStrikeTicks"/>.</summary>
+    private (PlayerAction Order, GameTick At)? _possessedOrder;
+
+    /// <summary>Ticks between two strike orders (two game seconds): the client lines a strike up within two turns, and a
+    /// melee blow recharges before the next; sending sooner only replaces the order still being lined up.</summary>
+    private const int PossessedStrikeTicks = 8;
+
+    /// <summary>When a fighter was last possessed at each door (by its tile).</summary>
+    private readonly Dictionary<TilePos, GameTick> _possessedAt = [];
+
+    /// <summary>The door breaker (<see cref="PlayerStrategy.PossessDoors"/>; this player's design, built on R78's door
+    /// assault): an enemy door a party was sent at (<see cref="Assault"/>) that still stands <see cref="PossessDoorAfterTicks"/>
+    /// later gets the strongest fit fighter within <see cref="AssaultTiles"/> of it possessed (five petals or more, in no
+    /// fight; the observation names no creature from one decision to the next, so it need not be one the party lifted);
+    /// <see cref="Possessed"/> then walks it to the door and strikes until the door is gone. Not with the hand holding
+    /// anything, an enemy near home, or enemies in view near the door.</summary>
+    private bool Possess(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (_strategy.PossessDoors == 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.CastSpell) == 0
+            || _assaulted.Count == 0 || observation.HandCount > 0) return false;
+        if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+        long now = observation.Stamp.Tick.Value;
+        PlayerId self = observation.Stamp.Player;
+        var petals = new Dictionary<PlayerThingHandle, int>();
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+        foreach (PlayerVisibleDoor door in observation.Doors)
+        {
+            if (door.Owner == self || !_assaulted.TryGetValue(door.Tile, out GameTick sent) || now - sent.Value < PossessDoorAfterTicks
+                || now - sent.Value >= AssaultRetryTicks
+                || _possessedAt.TryGetValue(door.Tile, out GameTick tried) && now - tried.Value < AssaultRetryTicks) continue;
+            // Not with enemies in view near the door: a door broken with them behind it lets them in on the party and the
+            // dungeon (Level 6a seed 2, 2026-11-18: a possessed Troll broke two doors at once and the heroes behind them
+            // killed 18 of the keeper's creatures; left to the party, those doors fell later, to a bigger army).
+            if (PlayerActionRoutines.ThreatNear(observation, door.Tile, _strategy.EnemyNearTiles))
+            {
+                Note($"the enemy door at {door.Tile} stands, but enemies are near it: no possession");
+                continue;
+            }
+            PlayerVisibleThing? best = null;
+            foreach (PlayerVisibleThing thing in observation.Things)
+            {
+                if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
+                    || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter
+                    || Chebyshev(thing.Tile, door.Tile) > AssaultTiles
+                    || PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)
+                    || !petals.TryGetValue(thing.Handle, out int shown) || shown < 5) continue;
+                if (best is not PlayerVisibleThing b || thing.Level > b.Level) best = thing;
+            }
+            if (best is not PlayerVisibleThing chosen || Beside(observation, door.Tile, chosen.Tile) is not TilePos beside) continue;
+            if (!PossessionOffered(observation, out long price)) { Note($"the enemy door at {door.Tile} stands: Possession is not ready or affordable"); return false; }
+            if ((long)observation.Mana.Value - price < _strategy.ManaReserve)
+            {
+                Note($"the enemy door at {door.Tile} stands: Possession ({price}) would take mana below the reserve {_strategy.ManaReserve}");
+                return false;
+            }
+            actions.Add(new PlayerAction.CastSpell(PossessionSpell, Target: chosen.Handle));
+            _possessedAt[door.Tile] = observation.Stamp.Tick;
+            _possession = (door.Tile, beside, observation.Stamp.Tick);
+            _possessedOrder = null;
+            Note($"possess the {CreatureName(chosen.CreatureType)} L{chosen.Level} at {chosen.Tile} to break the enemy door at {door.Tile}");
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>The walkable tile orthogonally beside a door nearest a creature: own floor or bridge, else any tile that is
+    /// not rock or water as the view shows it (a party already stands there).</summary>
+    private static TilePos? Beside(PlayerObservation observation, TilePos door, TilePos from)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        TilePos? best = null;
+        foreach (TilePos at in (ReadOnlySpan<TilePos>)[new(door.X + 1, door.Y), new(door.X - 1, door.Y), new(door.X, door.Y + 1), new(door.X, door.Y - 1)])
+        {
+            if (!grid.Contains(at) || grid[at].Owner != observation.Stamp.Player) continue;
+            if (best is not TilePos b || PlayerActionRoutines.DistanceSquared(at, from) < PlayerActionRoutines.DistanceSquared(b, from)) best = at;
+        }
+        return best;
+    }
+
+    /// <summary>While a creature is possessed the keeper does only this (in first person the hand, rooms and spells are not
+    /// offered): wait out the fly-in, walk to the tile beside the door, strike the door until it is gone, and leave when it
+    /// is, when the creature is below half health, when an enemy comes near home or near the door, or after
+    /// <see cref="PossessMaxTicks"/>.</summary>
+    private PlayerDecision Possessed(PlayerObservation observation, PlayerPossession possessed)
+    {
+        if (!possessed.Settled) return new PlayerDecision([], 1, "possession: the camera is flying in") { Thoughts = _thoughts, Beliefs = _beliefs };
+        string? leave = null;
+        PlayerVisibleDoor? standing = null;
+        long now = observation.Stamp.Tick.Value;
+        if (_possession is not (TilePos door, TilePos beside, GameTick since)) leave = "a possession this keeper did not plan";
+        else
+        {
+            foreach (PlayerVisibleDoor seen in observation.Doors)
+                if (seen.Tile == door && seen.Owner != observation.Stamp.Player) standing = seen;
+            if (standing is null) leave = $"the enemy door at {door} is gone";
+            else if (possessed.Health * 2 < possessed.MaxHealth) leave = $"the possessed creature is hurt ({possessed.Health}/{possessed.MaxHealth})";
+            else if (PlayerActionRoutines.ThreatNear(observation, PlayerActionRoutines.Home(observation), _strategy.EnemyNearTiles))
+                leave = "an enemy is near home";
+            else if (PlayerActionRoutines.ThreatNear(observation, door, _strategy.EnemyNearTiles)) leave = $"enemies are near the door at {door}";
+            else if (now - since.Value >= PossessMaxTicks) leave = $"{PossessMaxTicks} ticks at the door at {door}";
+        }
+        PlayerAction action;
+        string note;
+        if (leave is not null)
+        {
+            if ((observation.Offers.Actions & PlayerActionKinds.LeavePossession) == 0)
+                return new PlayerDecision([], 1, "possession: leaving is not offered yet") { Thoughts = _thoughts, Beliefs = _beliefs };
+            (action, note) = (new PlayerAction.LeavePossession(), $"leave the possession: {leave}");
+            _possession = null;
+            _possessedOrder = null;
+        }
+        else
+        {
+            (TilePos target, TilePos stand, _) = _possession!.Value;
+            bool atDoor = Math.Abs(possessed.Tile.X - target.X) + Math.Abs(possessed.Tile.Y - target.Y) == 1;
+            (action, note) = atDoor
+                ? ((PlayerAction)new PlayerAction.PossessedAttack(target), $"possessed {CreatureName(possessed.Type)} strikes the enemy door at {target}")
+                : (new PlayerAction.PossessedSteer(stand), $"possessed {CreatureName(possessed.Type)} walks from {possessed.Tile} to {stand}, beside the door at {target}");
+            if (_possessedOrder is (PlayerAction last, GameTick at) && (action is PlayerAction.PossessedSteer && last == action
+                    || action is PlayerAction.PossessedAttack && last == action && now - at.Value < PossessedStrikeTicks))
+                return new PlayerDecision([], 1, "possession: the last order still holds") { Thoughts = _thoughts, Beliefs = _beliefs };
+            _possessedOrder = (action, observation.Stamp.Tick);
+        }
+        _thoughts.Add(new PlayerThought("possess", true, note));
+        return Send([action], "possess");
+    }
+
+    private bool PossessionOffered(PlayerObservation observation, out long price)
+    {
+        price = 0;
+        foreach (PlayerSpellOffer spell in observation.Offers.Spells)
+            if (spell.Spell == PossessionSpell && spell.OnCreature && spell.Affordable && spell.Ready) { price = spell.Cost.Value; return true; }
+        return false;
+    }
+
+    private string CreatureName(CreatureTypeId? type) => _options.NameOf(type);
 
     /// <summary>The enemy door that bars the way to where the plan goes (R78), and the own tile beside it a party lands on:
     /// with a place to go (the room to take, <see cref="TakeTarget"/>, else the playbook's attack objective), a built door in

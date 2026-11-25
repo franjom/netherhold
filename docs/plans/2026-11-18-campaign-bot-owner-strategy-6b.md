@@ -51,6 +51,16 @@
 - **Roles (owner, 2026-11-18).** "I made a lot of imps maybe 23 in total" (the capture: 7 at the start, 15 by tick
   6,000, 23 by 9,000). "I was using those starting 3 goblins to push heroes out and break doors, dropping them next to
   enemy doors to destroy them" (R78). "also used warlocks as support".
+- **Into the castle (owner, 2026-11-18; HYPOTHESIS).** Breaking Ironhelm's door did not send him off at once in the
+  owner's memory: "only after my imps got inside did he started attacking outwards". The capture fits that: the first
+  own creature in his castle (16-32,6-14) was an Imp at (32,10), just inside the door (33,10), at tick 10,630; Ironhelm
+  walked from (20,11) to (32,10) within 100 ticks, fought there and died beside it (~10,868). The tick the door fell is
+  not taken from the capture, so whether the breach or the creature inside set him off is not settled, nor whether a
+  level trigger did. Our simulation sent him and five escorts to the Hero Gate 8 ticks after the door fell (Level 6b run,
+  2026-11-18); he fought the party at the door on the way and walked on to the gate. Either way he leaves by the door,
+  fighting what stands in it, so what waits there decides it; whether the simulation's trigger matches DK2's is open.
+- **Dropped creatures and doors (owner, 2026-11-18):** they hit an adjacent enemy door "after getting up" from the drop,
+  as `0x00481400` (door-blocking.md section 8) and the simulation's DropCombatRules have it.
 - **Possession, twice:** a Goblin around the western bridges (34-38,59-60), ticks ~4,544-4,704; a Skeleton by the Hero
   Gate (50,7), ticks ~9,983-10,132.
 

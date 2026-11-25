@@ -194,6 +194,12 @@ public sealed record PlayerStrategy
     /// an optimal number, at least 10"); 0 never casts it.</summary>
     public int CreateImps { get; init; } = 1;
 
+    /// <summary>The door breaker (R35, R78): 1 possesses a party's strongest fighter at an enemy door the party has not
+    /// broken; 0 (the default) leaves the door to the party. Off by default because breaking doors sooner is not always
+    /// better: on Level 6a it changed the order the doors fell, and two seeds of three won near tick 19,000 instead of
+    /// 10,000 (2026-11-18).</summary>
+    public int PossessDoors { get; init; }
+
     /// <summary>R8: never more own Imps than this (owner: 15 to 20, so the bot does not spend everything on Imps).</summary>
     public int MaxImps { get; init; } = 16;
 
@@ -279,6 +285,7 @@ public sealed record PlayerStrategy
         if (PitFighters is < 0 or 1) problems.Add($"PitFighters {PitFighters} is neither 0 nor 2 or more");
         if (Scouts is < 0 or > 1) problems.Add($"Scouts {Scouts} is not 0 or 1");
         if (CreateImps is < 0 or > 1) problems.Add($"CreateImps {CreateImps} is not 0 or 1");
+        if (PossessDoors is < 0 or > 1) problems.Add($"PossessDoors {PossessDoors} is not 0 or 1");
         if (MaxImps <= 0) problems.Add($"MaxImps {MaxImps} is not positive");
         if (MinImps < 0) problems.Add($"MinImps {MinImps} is negative");   // above MaxImps, the cap wins
         if (ManaReserve < 0) problems.Add($"ManaReserve {ManaReserve} is negative");

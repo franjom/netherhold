@@ -91,7 +91,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
    waves: a general rule, the gate's ring visible on the map.
 5. **6b: torture, find the gate, ambush, kill Ironhelm before he flees.** The third hero tortured starts his 2400 s
    flight timer (6b seeds 1-3: he fled and reached the gate at ticks ~17000-20000 with the bot down to 2 fighters).
-   6a: attack Ironhelm in the south hall (R20). 6b, built, from the owner's recorded win
+   6a: attack Ironhelm in the south hall (R20; tried as a playbook and dropped, step 7). 6b, built, from the owner's recorded win
    ([owner strategy](2026-11-18-campaign-bot-owner-strategy-6b.md)):
    - `knowledge/playbooks/level6b.yaml` takes the west neutral rooms, the Portal and the ground before the gate
      (`plan.take`), attacks the hero Guard Room (41,17), then Ironhelm's castle door (33,10) (`plan.then-attack`:
@@ -122,6 +122,28 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
    the lines they rest on. Level 6a seed 1 logs "Besieged (Sweetwater)", its objectives and lines 13 (tick 0), 22 (270) and
    9 (384), matching LEVEL6A.str. Observation only, no simulation hash change; `DK2.AI.Tests` 684, `DK2.Simulation.Tests`
    5680 and `DK2.Behavior.Tests` 688 pass.
+7. **Door breaker by possession (R35, R78; this player's design, not the owner's).** Built: `CampaignPlayer.Possess`, between
+   `bank` and `assault` in the routine order, behind `strategy.possess-doors` (0-1, default 0; `level6b.yaml` sets 1).
+   - Trigger: an enemy door `Assault` sent a party at still stands 60 ticks later. The strongest fit fighter (five petals
+     or more, in no fight) within 2 tiles of the door is possessed with Possession (spell 2); the observation names no
+     creature from one decision to the next, so it need not be one the party lifted. Not cast with the hand holding
+     something, an enemy near home, enemies in view near the door, or mana that would fall below `ManaReserve`.
+   - While possessed, `Possessed` does only this: waits out the fly-in, steers to the own tile orthogonally beside the
+     door, strikes it (`PossessedAttack`, re-sent at most every 8 ticks), and leaves when the door is gone, health is
+     under half, an enemy comes near home or the door, or after 240 ticks.
+   - Why off by default: on Level 6a it changed the order the doors fell, and seeds 1 and 3 won near tick 19,000 instead
+     of 10,000. Without the near-door enemy check, seed 2 lost 18 creatures after a possessed Troll broke two doors with
+     heroes behind them.
+   - Known gaps, left: a failed cast uses up that door's chance for 400 ticks; `Stalled` is skipped while possessed;
+     nothing checks that the possessed creature is the planned one.
+   - Dropped: a Level 6a playbook attacking Ironhelm's south hall (34,62). The bot dug toward the hall instead of mining
+     gold, the treasury ran dry, and the runs had 9-11 rebellions with seed 2 never winning. Not in the tree.
+
+   Measured: 6a seeds 1-3 with the switch off match the runs before it exactly (won at ticks 10037, 10669 and 12144, 0
+   rebellions); Levels 1-5 all 39 runs pass; 6b seeds 1-6 0 of 6 before the review fixes and 1 of 6 after them (seed 4 won
+   at tick 18746; seed 3 held its Heart to the 57,600-tick limit), one possession a seed, each breaking its door, mostly
+   the hero outpost door (57,53); one win in six is too few to credit the routine; `DK2.AI.Tests` 691 pass, `DK2.Behavior.Tests` 712 (5 skipped;
+   run before the last fixes, which touch the AI only).
 
 ## Open
 
@@ -132,7 +154,9 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   earlier runs: unpaid wages once the gold runs out (mining stops after the near seams; bridges, Hatchery growth and
   training spend the rest). Next, in the owner's order: the economy, then R74.
 - Level 6b is not won reliably (0 to 2 of 6). The owner should be asked whether breaking Ironhelm's castle door makes
-  him flee in the original: in the owner's game he fought at the door and died, in our simulation he flees at once.
+  him flee in the original: in the owner's game he fought at the door and died, in our simulation he flees at once. The
+  owner's memory is that he attacked outwards only after Imps got inside (HYPOTHESIS; the owner-strategy note, "Into the
+  castle").
   "Flight 9,600 ticks after the third strap" is measured only in our simulation's 6b runs, not in the original.
 - `level6b.yaml`'s `attack-party` 6 and `attack-levels` 20 are fits to our runs although labelled researched.
   `BarringDoor`'s "door between the party and the goal" is a straight line, not a path.

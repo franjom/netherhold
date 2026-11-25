@@ -266,12 +266,12 @@ These are entry points, not a new priority order.
   Level 6a seeds 1-3 all win (ticks 16775-18809; hash 527, was 1 of 3; 6-9 conversions, no rebellion: converts stay out of
   the shared Training Room while unhappy, R75, and the Torture Chamber's locked doors are unlocked, R76), Level 5 6 of 6,
   Level 4 3 of 3, Levels 1-3 27 of 27. Step 5 (6b) is built from the owner's recorded win: `knowledge/playbooks/level6b.yaml`
-  (`plan.then-attack`), R78 (a party dropped beside an enemy door to break it), R75's `Calm`; 6b seeds 1-6 win 0 to 2
+  (`plan.then-attack`), R78 (a party dropped beside an enemy door to break it, and a fighter possessed to break it if the party has not; `strategy.possess-doors`, off by default, on in 6b), R75's `Calm`; 6b seeds 1-6 win 0 to 2
   of 6 across runs (0 of 3 before R78), see the plan's Open section. Steps 3-4 are open.
   The observation (schema 13) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
   "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). It also lists the doors in view with their lock, and
   `ToggleLock` is the Hand's lock click. Next, per the owner (rebellions mean the bot plays badly): the
-  economy (the gold runs out and wages go unpaid), then R74; after that: a routine that uses possession (A3), D6 attack spells that never hit
+  economy (the gold runs out and wages go unpaid), then R74; after that: a routine that leads a strike party by possession (A3, R35; the bot possesses only to break doors), D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.

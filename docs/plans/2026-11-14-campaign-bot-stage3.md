@@ -536,7 +536,8 @@ Possession is built as its own row (schema 13): `PlayerObservation.Possession`, 
 `PossessedAttack` and `LeavePossession`, and `PlayerPossessionDriver`, which runs the real `PossessionSession` over synthetic input.
 
 Every row above is built; the routines that use them are separate: the Combat Pit, Imp scouting and Imp
-creation (R8) routines are built; defending a route with doors and traps is not, and moved to the
+creation (R8) routines are built, and so is a door breaker that possesses a fighter (`strategy.possess-doors`, off by default;
+[Level 6 plan](2026-11-18-campaign-bot-level6.md) step 7); defending a route with doors and traps is not, and moved to the
 [campaign bot defence plan](2026-11-15-campaign-bot-defence.md) (traps on the attack routes, task D4). Manufacturing doors and traps is a Task 2
 routine.
 
