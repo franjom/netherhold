@@ -83,6 +83,9 @@ public sealed record Playbook
         ["strategy.scouts"] = new(0, 1, (s, v) => s with { Scouts = v }),
         ["strategy.create-imps"] = new(0, 1, (s, v) => s with { CreateImps = v }),
         ["strategy.possess-doors"] = new(0, 1, (s, v) => s with { PossessDoors = v }),
+        ["strategy.door-army"] = new(0, 100, (s, v) => s with { DoorArmy = v }),
+        // 0 Engage, 1 HoldHome, 2 Off (FightMode's order).
+        ["strategy.fight-mode"] = new(0, 2, (s, v) => s with { Fight = (FightMode)v }),
         ["strategy.max-imps"] = new(1, 40, (s, v) => s with { MaxImps = v }),
         ["strategy.max-traps"] = new(0, 64, (s, v) => s with { MaxTraps = v }),
         ["strategy.min-imps"] = new(0, 40, (s, v) => s with { MinImps = v }),

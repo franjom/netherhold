@@ -131,6 +131,7 @@ public class PlaybookTests
             int value = path switch
             {
                 "strategy.scouts" or "strategy.possess-doors" => 1,
+                "strategy.fight-mode" => 2,
                 "strategy.create-imps" or "strategy.avoid-traps" or "strategy.gold-budget" or "strategy.second-rooms" => 0,
                 "strategy.assault-party" => 3,
                 _ => 5,
@@ -139,6 +140,7 @@ public class PlaybookTests
             Assert.Empty(set.Review(Hash).Problems);
             PlayerStrategy changed = set.Apply(new PlayerStrategy());
             Assert.Empty(changed.Validate());
+            if (path == "strategy.fight-mode") { Assert.Equal(FightMode.Off, changed.Fight); continue; }
             Assert.Contains(typeof(PlayerStrategy).GetProperties(), p => p.PropertyType == typeof(int)
                 && (int)p.GetValue(changed)! == value && (int)p.GetValue(new PlayerStrategy())! != value);
         }

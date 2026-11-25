@@ -1,8 +1,8 @@
 # Campaign bot: the owner's strategy from a won Level 6b (draft)
 
 > Draft, not reviewed. What the owner's recorded win of Level 6b ("Rout") shows, read from the commands and the live
-> state capture, to be turned into rules and the 6b playbook. Built so far: R75's Calm, R78 and `knowledge/playbooks/level6b.yaml`
-> (status: [Level 6 plan](2026-11-18-campaign-bot-level6.md), step 5); R77 is not built.
+> state capture, to be turned into rules and the 6b playbook. Built so far: R75's Calm, R78, R79 and `knowledge/playbooks/level6b.yaml`
+> (status: [Level 6 plan](2026-11-18-campaign-bot-level6.md), steps 5 and 8); R77 is not built.
 
 ## Evidence
 
@@ -62,7 +62,9 @@
 - **Dropped creatures and doors (owner, 2026-11-18):** they hit an adjacent enemy door "after getting up" from the drop,
   as `0x00481400` (door-blocking.md section 8) and the simulation's DropCombatRules have it.
 - **Possession, twice:** a Goblin around the western bridges (34-38,59-60), ticks ~4,544-4,704; a Skeleton by the Hero
-  Gate (50,7), ticks ~9,983-10,132.
+  Gate (50,7), ticks ~9,983-10,132. Why (owner, 2026-11-25): "the goblin was to form a party and destroy a sentry
+  trap"; the Skeleton "possibly the same reason". So the owner possessed to lead a party against a trap (R14, R35), not
+  to break doors; the bot's door breaker (Level 6 plan step 7) is this player's design.
 
 ## For the bot (to plan)
 

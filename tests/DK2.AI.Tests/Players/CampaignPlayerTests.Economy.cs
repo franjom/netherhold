@@ -179,6 +179,25 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void NoPartyGoesToBreakADoorUntilTheArmyIsAsBigAsTheStrategyWants()
+    {
+        PlayerVisibleDoor between = new(new TilePos(9, 3), 1, Heroes, Locked: true);   // own floor (8,3) beside it
+        PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 2 + i, 6, Goblin))];
+        PlayerCreatureSummary[] fit = [.. five.Select((t, i) => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 5 - i, Petals: 6,
+            Mood: PlayerCreatureMood.Happy))];
+        CampaignPlayer Waiting(int army)
+        {
+            CampaignPlayer player = Player();
+            player.Apply(player.Strategy with { AttackAt = new TilePos(9, 0), DoorArmy = army });
+            return player;
+        }
+        PlayerDecision held = Waiting(6).Decide(Observe(things: five, creatures: fit, doors: [between], gold: 0));
+        Assert.DoesNotContain(held.Actions, a => a is PlayerAction.PickUp);
+        Assert.Equal("no door assault: 5 non-workers, 6 wanted first", held.Thoughts.Single(t => t.Routine == "assault").Note);
+        Assert.Contains(Waiting(5).Decide(Observe(things: five, creatures: fit, doors: [between], gold: 0)).Actions, a => a is PlayerAction.PickUp);
+    }
+
+    [Fact]
     public void AnUnhappyCreatureInAWorkroomIsLiftedToItsLair()
     {
         // R75: a Goblin training at (3,3), its flower unhappy, goes to the Lair at (6..7,2); content, it trains on.

@@ -229,7 +229,7 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below), Level 6a is won (seeds 1-3, below), Level 6b is not reliably (0 to 2 of 6), Levels 7-10 are not, Level 5 is won with its playbook (below; [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
+  diagnosis seeds there after the economy and assault work below), Level 6a is won (seeds 1-3, below), Level 6b is not reliably (1 to 3 of 10), Levels 7-10 are not, Level 5 is won with its playbook (below; [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
   offers with `PlaceDoor` and `PlaceTrap` (Q819, Q820, Q825 and Q826 open, Q821-Q823
@@ -266,8 +266,9 @@ These are entry points, not a new priority order.
   Level 6a seeds 1-3 all win (ticks 16775-18809; hash 527, was 1 of 3; 6-9 conversions, no rebellion: converts stay out of
   the shared Training Room while unhappy, R75, and the Torture Chamber's locked doors are unlocked, R76), Level 5 6 of 6,
   Level 4 3 of 3, Levels 1-3 27 of 27. Step 5 (6b) is built from the owner's recorded win: `knowledge/playbooks/level6b.yaml`
-  (`plan.then-attack`), R78 (a party dropped beside an enemy door to break it, and a fighter possessed to break it if the party has not; `strategy.possess-doors`, off by default, on in 6b), R75's `Calm`; 6b seeds 1-6 win 0 to 2
-  of 6 across runs (0 of 3 before R78), see the plan's Open section. Steps 3-4 are open.
+  (`plan.then-attack`), R78 (a party dropped beside an enemy door to break it, and a fighter possessed to break it if the party has not; `strategy.possess-doors`, off by default, on in 6b), R75's `Calm`; step 8 adds `strategy.door-army` and `strategy.fight-mode`
+  (the bot's own tuning, set in 6b) and `CampaignPlayer.Reach` (R79: an Imp at the way's end, three fighters at a door on the way to a `plan.take` place); 6b seeds 1-10 win 1 to 3
+  across runs (noise at 10 seeds), the Portal is reached late and losses rise after tick 7,000, see the plan's step 8 and Open section. Steps 3-4 are open.
   The observation (schema 13) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
   "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). It also lists the doors in view with their lock, and
   `ToggleLock` is the Hand's lock click. Next, per the owner (rebellions mean the bot plays badly): the

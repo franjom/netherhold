@@ -200,6 +200,14 @@ public sealed record PlayerStrategy
     /// 10,000 (2026-11-18).</summary>
     public int PossessDoors { get; init; }
 
+    /// <summary>The fewest non-workers this keeper must have before a party goes to break an enemy door (R78); 0 (the
+    /// default) never waits. A door on the way to a place the playbook names is the reach routine's, which does not wait
+    /// (the owner broke both such doors on Level 6b with his three starting Goblins, at armies of 8 and 12). This player's
+    /// tuning, not the owner's: on Level 6b the bot's parties went at the hero outpost doors from tick ~1,500 with 7-8 and
+    /// lost them there, while the owner left that outpost alone until about tick 5,000, his army grown from 8 to 17
+    /// (2026-11-25, bot runs against the owner's capture).</summary>
+    public int DoorArmy { get; init; }
+
     /// <summary>R8: never more own Imps than this (owner: 15 to 20, so the bot does not spend everything on Imps).</summary>
     public int MaxImps { get; init; } = 16;
 
@@ -286,6 +294,7 @@ public sealed record PlayerStrategy
         if (Scouts is < 0 or > 1) problems.Add($"Scouts {Scouts} is not 0 or 1");
         if (CreateImps is < 0 or > 1) problems.Add($"CreateImps {CreateImps} is not 0 or 1");
         if (PossessDoors is < 0 or > 1) problems.Add($"PossessDoors {PossessDoors} is not 0 or 1");
+        if (DoorArmy < 0) problems.Add($"DoorArmy {DoorArmy} is negative");
         if (MaxImps <= 0) problems.Add($"MaxImps {MaxImps} is not positive");
         if (MinImps < 0) problems.Add($"MinImps {MinImps} is negative");   // above MaxImps, the cap wins
         if (ManaReserve < 0) problems.Add($"ManaReserve {ManaReserve} is negative");

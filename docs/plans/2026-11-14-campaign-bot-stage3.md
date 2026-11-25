@@ -114,7 +114,7 @@ the gate.
 **Produces:** `PlayerStrategy` (immutable record, `src/DK2.AI/Players/PlayerStrategy.cs`): `Rooms`
 (build order), `RoomSide`, `Dig` (`Off`, `GoldFirst`, `Frontier`, `Toward` with `DigTarget`),
 `MaxOutstandingTags`, `Fight` (`Engage`; `HoldHome`, which answers only an enemy within
-`HomeGuardTiles` of home; `Off`), `UseSpecials`, `AdvanceTicks` (1-40); defaults equal today's
+`HomeGuardTiles` of home; `Off`; a playbook's `strategy.fight-mode` and `strategy.home-guard-tiles`), `UseSpecials`, `AdvanceTicks` (1-40); defaults equal today's
 `CampaignPlayerOptions` (`CampaignPlayerOptions.Strategy`). `Validate()` returns every problem.
 `CampaignPlayer` gains `Strategy` and `Apply(PlayerStrategy next)`, called between decisions: a
 refused strategy leaves the current one; a pending room no longer listed is given up; turning
@@ -536,8 +536,9 @@ Possession is built as its own row (schema 13): `PlayerObservation.Possession`, 
 `PossessedAttack` and `LeavePossession`, and `PlayerPossessionDriver`, which runs the real `PossessionSession` over synthetic input.
 
 Every row above is built; the routines that use them are separate: the Combat Pit, Imp scouting and Imp
-creation (R8) routines are built, and so is a door breaker that possesses a fighter (`strategy.possess-doors`, off by default;
-[Level 6 plan](2026-11-18-campaign-bot-level6.md) step 7); defending a route with doors and traps is not, and moved to the
+creation (R8) routines are built, and so are a door breaker that possesses a fighter (`strategy.possess-doors`, off by default;
+[Level 6 plan](2026-11-18-campaign-bot-level6.md) step 7) and the reach routine for a playbook's `plan.take` place (R79; step 8),
+and the playbook knobs `strategy.door-army` (0 = no wait) and `strategy.fight-mode` (0 Engage, 1 HoldHome, 2 Off); defending a route with doors and traps is not, and moved to the
 [campaign bot defence plan](2026-11-15-campaign-bot-defence.md) (traps on the attack routes, task D4). Manufacturing doors and traps is a Task 2
 routine.
 

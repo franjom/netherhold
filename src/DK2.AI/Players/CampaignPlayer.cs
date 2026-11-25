@@ -155,9 +155,10 @@ public sealed class CampaignPlayer : IPlayerController
         bool capture = !hand && (Think("capture", why, actions, () => Capture(observation, actions))
             || Think("torture", why, actions, () => Torture(observation, home, actions)));
         bool bank = !hand && !capture && Think("bank", why, actions, () => Bank(observation, home, actions));
-        bool possess = !hand && !capture && !bank && Think("possess", why, actions, () => Possess(observation, home, actions));
-        bool assault = !hand && !capture && !bank && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
-        if (!hand && !capture && !bank && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
+        bool reach = !hand && !capture && !bank && Think("reach", why, actions, () => Reach(observation, home, actions));
+        bool possess = !hand && !capture && !bank && !reach && Think("possess", why, actions, () => Possess(observation, home, actions));
+        bool assault = !hand && !capture && !bank && !reach && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
+        if (!hand && !capture && !bank && !reach && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
             && !Think("pit", why, actions, () => Pit(observation, home, actions)))
             Think("scout", why, actions, () => Scout(observation, home, actions));
         if (_strategy.UseSpecials)
@@ -1977,6 +1978,11 @@ public sealed class CampaignPlayer : IPlayerController
         else
         {
             if (target is PlayerVisibleTrap far) trapNote = $"no own floor within {AssaultTiles} tiles of the trap at {far.Tile}";
+            if (NonWorkers(observation) < _strategy.DoorArmy)
+            {
+                Note(trapNote ?? $"no door assault: {NonWorkers(observation)} non-workers, {_strategy.DoorArmy} wanted first");
+                return false;
+            }
             if (BarringDoor(observation, home) is not (TilePos door, TilePos beside))
             {
                 Note(trapNote ?? "no enemy trap covers own ground or a mark, no enemy door bars the way");
@@ -2031,6 +2037,112 @@ public sealed class CampaignPlayer : IPlayerController
                 }
             return false;
         }
+    }
+
+    /// <summary>The fighters that break a door on the way to the room to take: the owner's three starting Goblins.</summary>
+    private const int ReachParty = 3;
+
+    /// <summary>Ticks before the reach routine sends to the same tile again (100 game seconds).</summary>
+    private const int ReachRetryTicks = 400;
+
+    /// <summary>When the reach routine last sent something to each tile (a door, or the edge an Imp went down on).</summary>
+    private readonly Dictionary<TilePos, GameTick> _reachSent = [];
+
+    /// <summary>The way to the room to take (R66), done by hand as the owner did on Level 6b (his recorded win, 2026-11-18):
+    /// the Imps claim nothing past a bridge end with a hero door on it, and nobody sees that door until a creature stands
+    /// there. From the own tile nearest the room (corridor floor or a bridge, outside enemy trap reach and not a refused
+    /// drop), with the hand free, a place the playbook names (plan.take) and no enemy near home: an enemy
+    /// door beside it on the room's side gets the three least valuable fit fighters dropped on that tile to break it (he
+    /// broke (29,79) with his three starting Goblins at tick ~1,995, before his army had grown), whatever
+    /// <see cref="PlayerStrategy.DoorArmy"/> says; else unseen or claimable ground beside it on the room's side, with no own
+    /// Imp within two tiles, no enemy near and no door party at work there, gets an Imp dropped on the tile, which reveals
+    /// what is past it and claims from there (he dropped one at the bridge end at tick 1,813, and past each broken
+    /// door). Not every rule is his: the edge, the two-tile test and the 400-tick retry are this player's.</summary>
+    private bool Reach(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Fits(actions, 1)) return false;
+        // Only a place the playbook names (plan.take): a room type taken wherever it stands, or the attack's approach, is
+        // the dig planner's (Level 6a, 2026-11-25: Imps dropped toward a hero room chosen by type slowed two seeds of three
+        // and brought 17 rebellions on one).
+        if (TakeTarget(observation, home) is not TilePos goal || !_strategy.TakeAt.Contains(goal)) return false;
+        if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        long now = observation.Stamp.Tick.Value;
+        TilePos? nearest = null;
+        for (int y = 0; y < grid.Height; y++)
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var at = new TilePos(x, y);
+                PlayerTile tile = grid[at];
+                // Corridor floor or a bridge, as the door assault lands (a creature dropped in a room takes the room's job).
+                bool land = PlayerActionRoutines.IsOwnFloor(tile, self) && tile.Room == default
+                    || tile.Owner == self && tile.Room is RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge;
+                if (!land || _noDrop.Contains(at) || _covered.Contains(at)) continue;
+                if (nearest is not TilePos n || PlayerActionRoutines.DistanceSquared(at, goal) < PlayerActionRoutines.DistanceSquared(n, goal)) nearest = at;
+            }
+        if (nearest is not TilePos edge || Chebyshev(edge, goal) <= 1) return false;
+        long edgeToGoal = PlayerActionRoutines.DistanceSquared(edge, goal);
+        bool partyAtEdge = false;
+
+        // A door on the room's side of the edge.
+        foreach (PlayerVisibleDoor door in observation.Doors)
+        {
+            if (door.Owner == self || Math.Abs(door.Tile.X - edge.X) + Math.Abs(door.Tile.Y - edge.Y) != 1
+                || PlayerActionRoutines.DistanceSquared(door.Tile, goal) >= edgeToGoal) continue;
+            // A party sent lately is given its time: and no Imp goes down among it meanwhile.
+            if (_reachSent.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < ReachRetryTicks) { partyAtEdge = true; continue; }
+            if (!Fits(actions, ReachParty)) return false;
+            var petals = new Dictionary<PlayerThingHandle, int>();
+            foreach (PlayerCreatureSummary creature in observation.Creatures)
+                if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+            var free = new List<PlayerVisibleThing>();
+            foreach (PlayerVisibleThing thing in observation.Things)
+                if (thing.Kind == PlayerThingKind.Creature && thing.Owner == self && thing.CreatureType is CreatureTypeId type
+                    && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter
+                    && (thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
+                    && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)) free.Add(thing);
+            if (free.Count < ReachParty)
+            {
+                Note($"the enemy door at {door.Tile} on the way to {goal}: {free.Count} fit fighters free, {ReachParty} wanted");
+                return false;
+            }
+            free.Sort((a, b) => a.Level.CompareTo(b.Level));
+            for (int i = 0; i < ReachParty; i++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
+            _assaultDrop = edge;
+            _reachSent[door.Tile] = observation.Stamp.Tick;
+            _assaulted[door.Tile] = observation.Stamp.Tick;
+            Note($"lift {ReachParty} fighters to break the enemy door at {door.Tile} on the way to {goal} (drop at {edge})");
+            return true;
+        }
+
+        // Unseen or claimable ground on the room's side of the edge: an Imp goes down on the edge, not while a door party
+        // works there, not into a fight (an Imp dropped among attackers dies at once, as Capture found), and not again
+        // within the retry.
+        if (partyAtEdge || _reachSent.TryGetValue(edge, out GameTick sentHere) && now - sentHere.Value < ReachRetryTicks
+            || PlayerActionRoutines.ThreatNear(observation, edge, _options.EngagedTiles + 1)) return false;
+        bool beyond = false;
+        foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(edge.X + 1, edge.Y), new(edge.X - 1, edge.Y), new(edge.X, edge.Y + 1), new(edge.X, edge.Y - 1)])
+        {
+            if (!grid.Contains(next) || PlayerActionRoutines.DistanceSquared(next, goal) >= edgeToGoal) continue;
+            PlayerTile tile = grid[next];
+            if (!tile.IsKnown || tile.Owner != self && (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0) beyond = true;
+        }
+        if (!beyond) return false;
+        PlayerVisibleThing? imp = null;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type || !_options.IsWorker(type)) continue;
+            if (Chebyshev(thing.Tile, edge) <= 2) return false;   // one is there already
+            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || DownOn(observation, thing.Tile)) continue;
+            if (imp is not PlayerVisibleThing i || PlayerActionRoutines.DistanceSquared(thing.Tile, edge) < PlayerActionRoutines.DistanceSquared(i.Tile, edge)) imp = thing;
+        }
+        if (imp is not PlayerVisibleThing lifted) return false;
+        actions.Add(new PlayerAction.PickUp(lifted.Handle));
+        _captureDrop = edge;
+        _reachSent[edge] = observation.Stamp.Tick;
+        Note($"lift the Imp at {lifted.Tile} to the edge at {edge}, toward {goal}: to see and claim what is past it");
+        return true;
     }
 
     /// <summary>Possession's spell id.</summary>

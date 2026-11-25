@@ -144,6 +144,39 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
    at tick 18746; seed 3 held its Heart to the 57,600-tick limit), one possession a seed, each breaking its door, mostly
    the hero outpost door (57,53); one win in six is too few to credit the routine; `DK2.AI.Tests` 691 pass, `DK2.Behavior.Tests` 712 (5 skipped;
    run before the last fixes, which touch the AI only).
+8. **6b: keep up with the owner's economy and reach the west (R79; door-army and hold-home are this player's tuning).**
+   Built. Method: the bot's Level 6b runs against the owner's recorded win
+   ([owner strategy](2026-11-18-campaign-bot-owner-strategy-6b.md)), per tick, Imps, fighters and creatures lost from each
+   run's `player-metrics.tsv` and the capture's timeline. The owner had 15 Imps and 17 fighters by tick 4,000 and 23 and
+   35 by tick 10,000; the bot fell from 8 fighters to 1-6 by tick 4,000, losing 5-12 creatures. Three causes:
+   - Door assaults with a small army: its parties went at the hero outpost doors (around (57,53)) from tick ~1,500 with
+     7-8 fighters and died there; the owner left the outpost until about tick 5,000. `PlayerStrategy.DoorArmy`
+     (`strategy.door-army`, default 0 = no wait): no door assault until that many non-workers; trap assaults are
+     unaffected. `level6b.yaml` sets 15.
+   - Answering every enemy near the claimed land: parties of 4 dropped on the outpost doorstep against level-5 heroes.
+     `FightMode` is now a playbook knob (`strategy.fight-mode`: 0 Engage, 1 HoldHome, 2 Off); `level6b.yaml` sets 1 with
+     `strategy.home-guard-tiles` 14.
+   - Never reaching the neutral Trolls in the west: a hero Wooden Door at (29,79), at the west end of the hero bridge on
+     row 79, is unseen until a creature stands there, and a second is at (24,79); Imps claim no door tile
+     ([0x0046AB50](../research/functions/0046AB50.md); a read-only check found ours matches). The owner did it by hand
+     (R79). `CampaignPlayer.Reach` does the same, only for a place the playbook names (`plan.take`): the three
+     lowest-level fit fighters at an enemy door on the way, whatever `door-army` says, else an Imp dropped on the bridge
+     end or corridor tile nearest the place. Its first version also acted on rooms taken by type (`TakeRooms`) and slowed
+     Level 6a seeds to 13,000-35,000 ticks with 17 rebellions on one seed.
+
+   Also recorded: the owner's answer on his two possessions (the Goblin "to form a party and destroy a sentry trap", the
+   Skeleton "possibly the same"), in the owner-strategy note and `level6b.yaml`'s `possess-doors` source.
+
+   Measured (deterministic): 6b seeds 1-10 won 0-1 of 10 before this step, 1 with door-army and hold-home, 3 with `Reach`
+   before the playbook-only gate, 2 and then 1 of 10 in the final runs after the review fixes: noise at 10 seeds. Against
+   the owner: Imps match (13-15 by tick 4,000); fighters stay at 7-14 instead of falling to 1-6, and peak at about 14 (his
+   35); the door party goes at ticks ~1,950-2,980 (his 1,995). 6a seeds 1-3 unchanged (10037, 10669 and 12144 ticks, 0
+   rebellions), Level 5 6 of 6; Levels 1-4 have no `plan.take`, so `Reach` cannot fire there (30 of 30 with the ungated
+   version); `DK2.AI.Tests` 697 pass. Left from review: the edge scan and `TakeTarget` search cost; the hand's note for a
+   reach Imp reads "for the body there"; no "fighters already at the door" check after the 400-tick retry; the drop skips
+   `BarringDoor`'s objective-door exclusion (no 6b door is affected).
+   Next: the Portal, the next target, is reached late (ticks ~4,000-11,500; the owner ~7,000), and losses rise after tick
+   7,000.
 
 ## Open
 
@@ -153,12 +186,15 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 - Rebellions mean the bot plays badly: the owner never had one. 6a now has none (R75, R76). Still seen elsewhere in
   earlier runs: unpaid wages once the gold runs out (mining stops after the near seams; bridges, Hatchery growth and
   training spend the rest). Next, in the owner's order: the economy, then R74.
-- Level 6b is not won reliably (0 to 2 of 6). The owner should be asked whether breaking Ironhelm's castle door makes
+- Level 6b is not won reliably (1 to 3 of 10 across step 8's runs). The owner should be asked whether breaking Ironhelm's castle door makes
   him flee in the original: in the owner's game he fought at the door and died, in our simulation he flees at once. The
   owner's memory is that he attacked outwards only after Imps got inside (HYPOTHESIS; the owner-strategy note, "Into the
   castle").
   "Flight 9,600 ticks after the third strap" is measured only in our simulation's 6b runs, not in the original.
-- `level6b.yaml`'s `attack-party` 6 and `attack-levels` 20 are fits to our runs although labelled researched.
+- Owner questions from step 8's review: would an Imp left at the bridge end have claimed past the broken door unaided (he
+  dropped one 237 ticks after it fell)? Can the Hand drop onto an own tile holding a trap, or onto a half-built bridge?
+- `level6b.yaml`'s `attack-party` 6, `attack-levels` 20 and `door-army` 15 are fits to our runs although labelled
+  researched.
   `BarringDoor`'s "door between the party and the goal" is a straight line, not a path.
 - `Work` can leave a hungry creature untrained when nothing else lifts it to the Hatchery. The router treats any
   non-zero lock mode as locked while `PlayerVisibleDoor.Locked` is mode 3 only (only modes 0 and 3 occur today).

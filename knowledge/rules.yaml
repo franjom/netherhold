@@ -239,6 +239,14 @@ rules:
     note: "Built 2026-11-18 in CampaignPlayer.Assault (BarringDoor): only with a place to go (the playbook's room to take or attack objective), a door nearer that goal than the own floor or own bridge tile beside it; the party is the lowest-level fit fighters; never the attack objective's own door, which is the whole wave's (Level 6b: a party breaking Ironhelm's castle door sent him fleeing at once)."
     applies: always
 
+  - id: R79
+    rule: "To reach a place a hero door hides the way to, reveal the end of the way with an Imp, break a door on the way with your three least valuable fighters, and drop an Imp past it so the claiming goes on."
+    source: "owner's recorded Level 6b win, 2026-11-18 (F:/DK2Evidence/studies/l6b-owner-20261118-1531-live--2026-11-18--001): an Imp dropped at the west end of the hero bridge on row 79 at tick 1813; his three starting Goblins dropped beside the hero Wooden Door (29,79) at ticks 1988-1995, the door gone by 2036; an Imp dropped past it at 2273 and claiming followed; the same again at (24,79). The way led to the neutral Trolls in the west"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-25 as CampaignPlayer.Reach (between bank and possess), only for a place the playbook names (plan.take): from the own corridor floor or bridge tile nearest it (outside enemy trap reach, not a refused drop) an enemy door beside it on the place's side gets the three lowest-level fit fighters dropped there, whatever strategy.door-army says (R78); else unseen or claimable ground there, with no own Imp within 2 tiles, no enemy near and no door party at work, gets an Imp dropped on the tile; a 400-tick retry each way. The edge, the 2-tile test and the retry are this player's. No simulation difference: an Imp claims no door tile in DK2 or in ours (0x0046AB50), and a door nobody has stood beside is unseen. A version that also acted on rooms taken by type (TakeRooms) slowed Level 6a seeds to 13,000-35,000 ticks with 17 rebellions on one seed, hence the playbook-only gate. Level 6 plan step 8."
+    applies: playbook
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
