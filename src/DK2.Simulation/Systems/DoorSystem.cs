@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
 
 namespace DK2.Simulation.Systems;
@@ -42,9 +43,82 @@ public sealed class DoorSystem : ISimulationSystem
             // 0x004A60B9: the open state changed. A door found dead skips the open decision in DK2, but its owner and support
             // kills run inside the same update, before that test, and ours are DoorHealthSystem's, after this one: a door
             // killed this tick may still sound this tick (a deviation with no practical effect, it goes the same turn).
+            // The change writes the navigation byte afresh (0x004A6081), floor for an open door.
+            if (door.Open != was) door.SeenWhileOpen = false;
             if (door.Open != was && !DoorRules.IsDead(door))
                 ThingSoundRules.Request(context, Name, door, door.Open ? ThingSoundEvent.DoorOpened : ThingSoundEvent.DoorClosed);
+
+            // DK2 leaves the update for a dead door before this arm.
+            if (door.Open && !DoorRules.IsDead(door)
+                && definition is not null && (definition.Flags & DoorFlags.Secret) == DoorFlags.Secret)
+                SeenOpen(context, door);
         }
+    }
+
+    /// <summary>The update's last arm (<c>0x004A64A3</c>–<c>0x004A6661</c>): an open, completed Secret
+    /// Door is seen by every creature of an enemy of its owner (<c>0x004BF390</c>) that stands
+    /// strictly within <see cref="SeeingRangeTiles"/> tiles of it, is outside the combat category, may
+    /// look for a fight unforced (<c>0x0045A6D0(0)</c>, which refuses the possessed creature) and has a
+    /// line no solid tile crosses (<c>0x004512F0</c> with both flags set, so no door stops it). Each
+    /// gets the door as its forced target (<c>0x0048F390</c>) and the tile's marker is cleared
+    /// (<c>0x00450FF0</c>), every tick, marker still set or not.
+    /// DK2 then writes the door's navigation byte as a shut door's (<c>0x004A66F0(1)</c>):
+    /// <see cref="DoorState.SeenWhileOpen"/>.
+    /// <para>Not built: command <c>0x11</c>, whose consumer is unread. DK2 walks the players and
+    /// then each player's creatures; ours walks the world's list, which only changes the creature
+    /// the event names.</para></summary>
+    private void SeenOpen(SimulationContext context, DoorState door)
+    {
+        WorldState world = context.World;
+        int doorX = CreatureState.CentreOf(door.X), doorY = CreatureState.CentreOf(door.Y);
+        ISightBlocker? solidTiles = null;
+        foreach (CreatureState creature in world.Creatures)
+        {
+            // A body stays in the list with no state; in DK2 it is another class of thing.
+            if (!CreatureStateMachine.HasState(creature)) continue;
+            if (world.AreAllied(creature.OwnerPlayerId, door.PlayerId)) continue;
+            if (CombatRules.DistanceSquared(creature.PosX, creature.PosY, doorX, doorY) >= SeeingRangeSquared) continue;
+            if (NeedRules.ResolvedCategory(creature) == CreatureStateCategory.Combat) continue;
+            if (!CombatRules.MayLookForAFight(world, context.Database, creature, force: false)) continue;
+
+            solidTiles ??= SolidTiles(context);
+            if (!LineOfSight.Clear(solidTiles, creature.PosX, creature.PosY, doorX, doorY)) continue;
+
+            CombatPitRules.ForceTarget(world, creature, door.Id, FightTargetKind.Door);
+            Unhide(context, door, seenBy: creature);
+            door.SeenWhileOpen = true;
+        }
+    }
+
+    private const int SeeingRangeTiles = 4;
+
+    /// <summary>In <see cref="CombatRules.DistanceSquared"/>'s unit.</summary>
+    private const int SeeingRangeSquared = SeeingRangeTiles * SeeingRangeTiles * Fp32.One;
+
+    /// <summary><c>0x00450FF0(x, y, 0)</c>: the tile stops being marked as a hidden door, for every
+    /// player at once.</summary>
+    private static void Unhide(SimulationContext context, DoorState door, CreatureState seenBy)
+    {
+        ref TileState tile = ref context.World.Tile(door.X, door.Y);
+        if (!tile.SecretDoor) return;
+        tile.SecretDoor = false;
+        context.Emit(SystemName, "secret_door_seen",
+            $"door={door.Id} player={door.PlayerId} creature={seenBy.Id} by={seenBy.OwnerPlayerId} at=({door.X},{door.Y})");
+    }
+
+    private WorldSight? _sight;
+    private WorldState? _sightWorld;
+
+    /// <summary>The sight rule that only solid tiles stop, over this tick's navigation bytes.</summary>
+    private ISightBlocker SolidTiles(SimulationContext context)
+    {
+        context.Navigation.Refresh();
+        if (!ReferenceEquals(_sightWorld, context.World))
+        {
+            _sight = new WorldSight(context.Navigation, context.World, context.Database);
+            _sightWorld = context.World;
+        }
+        return _sight!.SolidOnly;
     }
 
     /// <summary>The owner's lock command (<c>0x00513800</c>): a door of this player's, toggled

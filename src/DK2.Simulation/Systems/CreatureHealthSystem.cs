@@ -44,18 +44,16 @@ public sealed class CreatureHealthSystem : ISimulationSystem
 
             CreatureDef creature = database.CreatureById(state.CreatureTypeId);
 
-            // Terrain first, and it applies to the dying as well as the
-            // standing: a creature that collapses in lava is still in lava, and
-            // lying in it is no safer than walking through it. A creature that
-            // can cross the hazard pays nothing — which for water is all but
-            // the two vampires (CONFIRMED, Q118).
-            int terrain = CreatureHealthRules.TerrainHealthPerSecond(
-                world, database, creature, state);
+            // Terrain first. A creature that can cross the hazard pays nothing — which for water
+            // is all but the two vampires (CONFIRMED, Q118).
+            int terrain = CreatureHealthRules.TerrainHealthPerSecond(world, database, creature, state);
             if (terrain != 0)
             {
                 // 0x0048A789: the source is the owner of the tile underfoot (+8 & 0xFFF).
-                int landed = CreatureHealthRules.Apply(database, creature, state, terrain,
-                    world.Tile(state.Tile.X, state.Tile.Y).OwnerPlayerId);
+                byte tileOwner = world.Tile(state.Tile.X, state.Tile.Y).OwnerPlayerId;
+                int landed = CreatureDeathRules.IsDown(state)
+                    ? CreatureHealthRules.RefuseForTheDying(state, tileOwner)
+                    : CreatureHealthRules.Apply(database, creature, state, terrain, tileOwner);
                 if (landed != 0)
                 {
                     context.Emit(SystemName, "creature_terrain_health",
