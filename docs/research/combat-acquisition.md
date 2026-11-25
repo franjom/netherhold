@@ -223,7 +223,7 @@ kind); bit 0 → an attack spell, selected by the readiness order in
 `combat-spells.md` §5; bit 1 with target class 4
 (`vtable+0x1B0(def+0x44)[0x6A]`) → a thing-targeting spell. The bits are named
 from the roster in `combat-spells.md` §2. The attack survey is built (ADR-0167); the
-friendly survey is built too (ADR-0170, `spell-friendly-arm.md`); the thing-targeting spell is not.
+friendly survey is built too (ADR-0170, `spell-friendly-arm.md`); the thing-targeting spell (Raise Dead) is §6.3, built (Q886).
 
 **The scans, in order.** Each keeps a running best and a tag; `d` is the
 squared distance of `combat-target-selection.md` §2.
@@ -231,7 +231,7 @@ squared distance of `combat-target-selection.md` §2.
 | | when | over | accepts |
 |---|---|---|---|
 | A | `AttackAbnormalTargets` set and `AttackingId` dead | every player's creatures (`[player+0x10FD]` is the game's player list; `+0x6`/`+0x10` its creatures) | attackable, not me, seen within sight (Imp: one tile) or reached within hearing (Imp: none); **no hostility test** |
-| B | a thing-targeting spell | the neutral player's `+0x12` list | within sight and seen |
+| B | a thing-targeting spell (Raise Dead, §6.3) | the neutral player's `+0x12` list | strict-nearest within sight and seen |
 | C | always, unless a live `AttackingId` short-circuits | **my own `+0x504`/`+0x514` — whoever is already attacking me**, spell then melee per slot | `Creeping` weighting (§6.1), alignment discount, strict `d < best`, attackable, **seen**, not `SneakingAs` my side; sight/hearing distance or **Imp**, and a route request succeeds |
 | — | no result yet | `PossessedCreatureFollowing` `+0x482` → its `+0x4D0` | re-acquisition, no strategy runs |
 | — | no result yet | **the fight-type dispatch** with the running best | `combat-target-selection.md` §5 |
@@ -298,6 +298,32 @@ see [0045CB00](functions/0045CB00.md) for the distance handoff and
    en route to a threat: state 6 resuming 251 or 202 (`0x0045E0C0`-`0x0045E0F4`). The approach,
    state 8 resuming 199, is left walking (ADR-0483).
 
+### 6.3 The body spell (Raise Dead; read 2026-11-20, STRONGLY INFERRED, built, Q886)
+
+The survey's body branch (`0x0045E12E`) is in `combat-spells.md` section 12. With no forced target,
+scan B (`0x0045D095`-`0x0045D164`) walks the **neutral** player's class-6 (body) list (`0x006F2548`,
+player `+0x12`, next `+0x10`) and keeps the strict nearest by 2D distance² >> 12 within sight²
+(`def+0x77B`²) that `0x004512F0` sees. There is no carried, owner or Graveyard test beyond the neutral
+owner, so a body a Graveyard adopted never qualifies. Its distance seeds the bound the enemy scans
+must beat, and the trap scan is skipped when a body is chosen. Commit: `+0x502` the body's tag,
+`+0x4FE` the range² (36864), `+0x529` = slot `<< 4 | 3` (the friendly arm's nibble), then
+`SetState(199)`. `spFighting` keeps nibble 3 while the body lives (`+0x40`, its lifetime,
+[`DeadBody_Update`](functions/004B12D0.md) `0x004B12D0`, above 0) and approaches until
+`Combat_InReach` (`0x0045E8F0`).
+
+**Built** (`CombatTargetRules.ScanBodies`/`EngageBody`, `SpellRules.SurveyBody`, `FightRules.TargetIsValid`
+and `FireSpell`, `FightTargetKind.Body`, nibble 3 as `SpellAtAlly`). The seeded best is the arms' score, so a
+Blocker's enemy (score = distance) must be nearer than the body, while a Blitzer's (distance plus sight squared,
+which includes the shipped Vampire) is not in the arm, except a Support candidate, which the Blitzer arm
+(`0x0045B800`) scores by its distance alone; a registered attacker (scan C, plain distance) nearer than
+the body also displaces it.
+
+The slot, displacement, scan E, aim and carried-body readings (STRONGLY INFERRED, independent re-read
+2026-11-20) are in [combat-spells.md](combat-spells.md) section 12. Scan B has no `+0x16` test, but `spFighting`
+and `Combat_InReach` refuse a body whose `+0x16` is 2, so DK2 can commit to a carried body and drop it next
+tick with no cast; ours does the same. **Ours, stated:** a tie between equally near bodies goes to the first in
+our creature list (DK2 walks the neutral chain from its head); the lifetime is the corpse window not yet elapsed.
+
 ## 7. The engagement record (`+0x4FE`…)
 
 | offset | DK2's name | what |
@@ -343,8 +369,7 @@ in furniture-placement.md §6. Virtual ids stand in for original object handles.
 `LineOfSight` reproduces §5's walk; `CombatTargetRules.CanReach` §5's route sum.
 What a fighting creature then does is combat-fight-state.md.
 
-**Not built:** the thing-targeting survey and scan B;
-scan A; the Turncoat skips. `SneakingAs` is built (ADR-0446), the `Creeping` weighting too (ADR-0802). The flee
+**Not built:** the Turncoat skips. `SneakingAs` is built (ADR-0446), the `Creeping` weighting too (ADR-0802). The flee
 check is built since ADR-0165 (combat-fear.md §3.4).
 
 ## 10. What is left

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Diagnostics;
 using System.Globalization;
 using DK2.Core;
 using DK2.Data;
@@ -30,6 +31,30 @@ namespace DK2.GodotAdapter;
 public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPressHost, IWorldPointerHost
 {
     private readonly List<PlayerCommand> _pending = new();
+    private LightningStaging? _lightningStage;
+    private ColorRect? _topBar, _bottomBar;
+
+    private void DrawLetterbox()
+    {
+        float bar = _world?.LetterboxBar ?? 0;
+        if (bar <= 0)
+        {
+            if (_topBar != null) { _topBar.Visible = false; _bottomBar!.Visible = false; }
+            return;
+        }
+        if (_topBar == null)
+        {
+            var layer = new CanvasLayer { Layer = 100 };
+            AddChild(layer);
+            _topBar = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
+            _bottomBar = new ColorRect { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore };
+            layer.AddChild(_topBar); layer.AddChild(_bottomBar);
+        }
+        Vector2 size = GetViewport().GetVisibleRect().Size;
+        _topBar.Visible = _bottomBar!.Visible = true;
+        _topBar.Size = _bottomBar.Size = new Vector2(size.X, size.Y * bar);
+        _bottomBar.Position = new Vector2(0, size.Y * (1 - bar));
+    }
     private readonly PlayerInputTranslator _input = new();
     /// <summary>The tool, the panel's choice, the query tool and the selected corner, as Unity's runner keeps them.</summary>
     private readonly HudToolState _tools = new();
@@ -41,7 +66,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// held state.</summary>
     private PickupFlow? _pickups;
     /// <summary>The hand cursor's transient states (Unity's runner's <c>_cursorFeedback</c>), shared by the pickups, the world
-    /// pointer and the hover; their sounds are dropped, as no sound plays here.</summary>
+    /// pointer and the hover, whose sounds the mixer plays.</summary>
     private readonly HandCursorFeedback _cursorFeedback = new();
     /// <summary>The cursor, placement and cage the pointer shows (DungeonRunner.CaptureWorldHover after the pick).</summary>
     private HoverCursorResolver? _hoverCursor;
@@ -123,8 +148,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private ClassicCreatureOverview? _overview;
     private CreatureQueryView? _queryView;
     private ClassicCreatureQueryPanel? _queryPanel;
-    /// <summary>The battle records the battle tab reads (Unity's runner keeps it for the music; no music is played here).</summary>
+    /// <summary>The battle records the battle tab reads: the sound driver's music observer, as Unity's runner shares it.</summary>
     private MusicWorldObserver? _battles;
+    /// <summary>The level's sound (plan step 4): Godot's players (<see cref="ClassicSoundOutput"/>) under the shared mixer and
+    /// driver, which decide what plays (Unity's runner's <c>_soundPlayer</c> and <c>DungeonRunner.Sound</c>).</summary>
+    private ClassicSoundOutput? _soundOutput;
+    private ClassicSoundMixer? _mixer;
+    private LevelSoundDriver? _sound;
     private ClassicBattleTab? _battleTab;
     private ClassicOptionsPanel? _options;
     /// <summary>The save and load pages' list, as Unity's runner keeps it.</summary>
@@ -142,8 +172,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private CampaignResultFlow? _resultFlow;
     /// <summary>The level script's view requests (Unity's runner's <c>_scriptedView</c>): the camera path, the letterbox
     /// count and the flash, which hide the HUD, hold the options key and light the panel and the resources; Escape or Space
-    /// skips a path (<see cref="FrameDriver"/>). The path's camera, letterbox, subtitles and speech are not wired (plan steps 3
-    /// and 4).</summary>
+    /// skips a path (<see cref="FrameDriver"/>). Its speech plays through <see cref="_sound"/>, its subtitle in <c>InGameHud.Subtitles.cs</c>.</summary>
     private ScriptedViewDirector? _scriptedView;
     private bool _pathPlaying;
     /// <summary>The viewer's status last printed (<see cref="ReportPath"/>).</summary>
@@ -203,18 +232,28 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>The <c>--light-probe-*</c> checks print the frame each turn is first drawn on, for captures at a turn.</summary>
     private bool _reportTicks;
     private long _reportedTick = -1;
+    /// <summary>The <c>--record-frames</c> telemetry (Unity's runner's <c>_recorder</c>); null without the argument.</summary>
+    private FrameRecorder? _recorder;
+
+    /// <summary>The time <see cref="RunFrameTicks"/> accrues next under Movie Maker: the last frame's step.</summary>
+    private double _lastDelta;
+    private bool _movie;
 
     public override void _Ready()
     {
         if (_simulation != null) return;   // re-entering the tree keeps the running level
         RenderingServer.SetDefaultClearColor(Colors.Black);
-        string? install = Dk2Install.Find();
+        string[] args = OS.GetCmdlineUserArgs();
+        string? install = LauncherSettingsStore.FindInstall(args);
         if (install is null)
         {
-            GD.PushError("DK2.Godot: no Dungeon Keeper 2 install found; set DK2_DIR.");
+            GD.PushError("DK2.Godot: no Dungeon Keeper 2 install found; choose it in the launcher or set DK2_DIR.");
             return;
         }
-        string[] args = OS.GetCmdlineUserArgs();
+        // Level load, not the opening path: the code a first frame runs compiles on another thread while the level loads
+        // (JitWarmUp), and the level's first ticks run on a throwaway simulation below (LevelWarmUp). --no-warm-up skips both.
+        bool warmUp = Array.IndexOf(args, "--no-warm-up") < 0;
+        if (warmUp) StartJitWarmUp();
         LaunchArguments launch = LaunchArguments.Parse(args, "--");
         // A save the previous instance loaded: its level, return page and restored simulation replace the arguments'.
         GameSessionRequest? resume = s_resume;
@@ -229,6 +268,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         CampaignLevelData level = CampaignLevelData.Load(install, levelName);
         _simulation = resume?.Resume?.Simulation ?? level.CreateSimulation(seed, fogOfWarEnabled: true);
         _simulation.World.LocalPlayerId = _viewer;
+        // Level load, not the opening path: the first ticks compile on a throwaway simulation (LevelWarmUp).
+        if (resume == null && warmUp)
+        {
+            long warmStarted = Stopwatch.GetTimestamp();
+            LevelWarmUp.Run(level, seed, fogOfWarEnabled: true);
+            GD.Print("DK2.Godot: level warm-up ", Stopwatch.GetElapsedTime(warmStarted).TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture), " ms.");
+        }
         // DungeonRunner's session: a direct start returns to no page, as Unity's runner started from its scene does;
         // --from-map starts it as the campaign map launches a level (GameSessionRequest.Campaign).
         FrontEndPage returnPage = Array.IndexOf(args, "--from-map") >= 0
@@ -324,8 +370,26 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             messageText.Resolve, messageText.Briefing, message => messageView.LocationOncePerTick(simulation.World, message),
             (x, y) => StartGlide(new TilePos((int)Math.Floor(x), (int)Math.Floor(y))), PlayerNames.From(level.Players));
         AddChild(_messages);
+        // DungeonRunner.StartGame's sound player: the level's likely clips decode on workers while the level loads, read
+        // before the first tick; the rest decode on first use, also off this thread.
+        _soundOutput = new ClassicSoundOutput { Name = "Sound", Spatial = true };
+        AddChild(_soundOutput);
+        _mixer = new ClassicSoundMixer(_soundOutput, new InstallClassicSoundAssets(install), 0);
+        _sound = new LevelSoundDriver(_mixer, level.Database, _viewer);
+        Task soundPrefetch = _mixer.Prefetch(LevelSoundPrefetch.Categories(level.Database, _simulation.World, _sound.LevelSpeech),
+            Math.Max(1, System.Environment.ProcessorCount - 1));
         // Created after the tabs, as DungeonRunner creates it, with their sorting order 14 over the panel's 12.
-        _battles = new MusicWorldObserver(_viewer, new MusicDirector());
+        _battles = _sound.Music;
+        // --sound-log: each request as it starts on a source, with its sample (a check; nothing subscribes otherwise).
+        if (Array.IndexOf(args, "--sound-log") >= 0)
+        {
+            GameSimulation logged = _simulation;
+            _mixer.Started += (request, sample) => GD.Print("DK2.Godot sound: frame ", Engine.GetProcessFrames(), " tick ",
+                logged.World.CurrentTick.Value, " ", request.Category.Name, " 0x", request.Id.Value.ToString("X", CultureInfo.InvariantCulture),
+                request.Voice == SoundVoiceId.None ? "" : " voice 0x" + request.Voice.Value.ToString("X8", CultureInfo.InvariantCulture),
+                request.World is System.Numerics.Vector3 at ? " at " + at.ToString("F2", CultureInfo.InvariantCulture) : "",
+                " -> ", sample.Archive, ":", sample.Entry.Value);
+        }
         _battleTab = new ClassicBattleTab { Name = "BattleTab" };
         _battleTab.Open(_art.Image, _art.Text);
         _battleTab.Clicked += BattleTabClicked;
@@ -391,12 +455,19 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             LevelSubtitles.Open(install, level.Database.Level?.TextTableId ?? 0, warning => GD.PushWarning(warning)).Line);
         _scriptedView.GuiVisibilityRequested += _hudControls.SetGuiVisible;
         _scriptedView.ZoomRequested += ScriptZoom;
-        _simulation.ObserveWith(_scriptedView);
+        // Unity's runner's chain: the thing sounds, the scripted view and Level6a's torture speech (ADR-0809); the effects
+        // observe it next.
+        _sound.WireSpeech(_scriptedView);
+        OpenSubtitles();
+        _simulation.ObserveWith(_sound.Observe(new Level6aTortureSpeech(level.Database, _messageView, _scriptedView)));
         _world.OpenEffects(_simulation, _worldView, _viewer, seed);
+        _world.Sound = _sound;
         _frameDriver = new FrameDriver(_pending, _worldView, _pacer, _journal);
         // A restored checkpoint already includes its starting turn (DungeonRunner.StartGame).
         if (resume == null)
             for (int i = 0; i < CampaignLevelData.TicksBeforeFirstFrame; i++) _simulation.Tick(InputFrame.Empty);
+        // DungeonRunner.StartGame: the effect model runs one update before the first frame.
+        _world.StartEffects();
         // The --light-probe-* checks: Unity's ClassicWorldLightingProbe's frames without torch lights and with the camera
         // moved by (1, 0, 1) (its shifted frames); --light-fill turns on Godot's fill, off as in the owner's Unity scene.
         _world.ProbeWithoutTorches = Array.IndexOf(args, "--light-probe-no-torches") >= 0;
@@ -405,6 +476,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _world.PerPixelLight = Array.IndexOf(args, "--light-perpixel") >= 0;
         // --light-shadows: real torch shadows on that per-pixel light (WorldScene.TorchShadows); nothing without it.
         _world.TorchShadows = Array.IndexOf(args, "--light-shadows") >= 0;
+        // --light-post: ambient occlusion over DK2's light (WorldScene.PostOcclusion).
+        _world.PostOcclusion = Array.IndexOf(args, "--light-post") >= 0;
         bool probeShift = Array.IndexOf(args, "--light-probe-shift") >= 0;
         _reportTicks = _world.ProbeWithoutTorches || probeShift || Array.IndexOf(args, "--light-probe") >= 0;
         // The first frame's terrain, built whole; each frame's Present pushes the changes since.
@@ -415,6 +488,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         OpenPossessionHud(install, level);
         // --perf-report: the performance harness (PerformanceReport.cs); without it, no node.
         PerformanceReport.Attach(this, args, levelName, seed, _world, _simulation.World.Width, _simulation.World.Height);
+        // --record-frames <dir>: Unity's recorder's frames.csv (FrameRecorder.cs); without it, no node.
+        _recorder = FrameRecorder.Attach(this, args, levelName, seed);
+        // The process delta is the frame's real interval, as Unity's runner samples it: Godot otherwise bends it toward its
+        // 60 Hz physics clock (main_timer_sync.cpp), so the draw clock stepped evenly across uneven frames. No physics runs
+        // here. Movie Maker keeps the engine's setting, whose fixed steps its captures were made with.
+        _movie = Engine.GetWriteMoviePath().Length > 0;
+        if (!_movie) Engine.PhysicsJitterFix = 0;
         // DungeonRunner's heart health observer: each change queued for the next frame's beat.
         int maximumHeartHealth = level.Database[VariableTypeId.DungeonHeartObjectHealth];
         WorldScene world = _world;
@@ -438,6 +518,19 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 break;
             }
         if (Array.IndexOf(args, "--stage-battle") >= 0) StageBattle(_simulation);
+        if (LaunchArguments.StageLightning(args, "--"))
+        {
+            _lightningStage = LightningStaging.Prepare(_simulation, _viewer, _pending);
+            if (_lightningStage is LightningStaging stage)
+            {
+                _world.ClassicCamera?.Rotate(stage.CameraTurn);
+                _world.Focus = CameraFocus.Over(new Fp32(CreatureState.CentreOf(stage.Focus.X)),
+                    new Fp32(CreatureState.CentreOf(stage.Focus.Y)), _world.Focus.Y);
+                GD.Print("DK2.Godot: staged lightning caster=" + stage.Caster.Value + " target=" + stage.Target.Value
+                    + " tile=" + stage.Focus + "; specials unlock lightning and fund a paid Thunderbolt after thirty turns.");
+            }
+            else GD.PushWarning("DK2.Godot: --stage-lightning needs Mistress, Monk, heroes and three owned dry floor tiles.");
+        }
         // The check arguments --stage-win and --stage-loss: the viewer's verdict, set after the first turn.
         byte stageVerdict = Array.IndexOf(args, "--stage-win") >= 0 ? PlayerStatus.Won
             : Array.IndexOf(args, "--stage-loss") >= 0 ? PlayerStatus.Lost : (byte)0;
@@ -468,6 +561,37 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         GD.Print("DK2.Godot in-game HUD: ", levelName, " seed ", seed.ToString(CultureInfo.InvariantCulture), ", saves in ", savesDirectory,
             ", settings in ", _settingsPath);
         if (resume != null) PrintHash("resumed " + resume.Resume!.Session.Header.DisplayName + " at");
+        // DungeonRunner.StartGame waits for the sound prefetch before the first frame.
+        try { soundPrefetch.Wait(); }
+        catch (AggregateException e) { GD.PushWarning("DK2.Godot: sound prefetch failed: ", e.InnerException?.Message); }
+        GD.Print("DK2.Godot: sound prefetch decoded ", _mixer.DecodedMegabytes.ToString("F1", CultureInfo.InvariantCulture),
+            " MB of samples");
+        // The first frame is not drawn until the compile is done, so it does not wait on a method the thread has yet to reach.
+        _jitWarmUp?.Join(TimeSpan.FromSeconds(JitWarmUpSeconds));
+        GD.Print("DK2.Godot: level ready ", Time.GetTicksMsec().ToString(CultureInfo.InvariantCulture), " ms after the engine started.");
+    }
+
+    /// <summary>The longest the level load waits for <see cref="JitWarmUp"/>; a thread still running then goes on beside the frames.</summary>
+    private const double JitWarmUpSeconds = 5;
+
+    private Thread? _jitWarmUp;
+
+    private void StartJitWarmUp()
+    {
+        _jitWarmUp = new Thread(() =>
+        {
+            long started = Stopwatch.GetTimestamp();
+            int methods = JitWarmUp.Prepare(
+            [
+                typeof(InGameHud).Assembly, typeof(JitWarmUp).Assembly, typeof(GameSimulation).Assembly, typeof(GameDatabase).Assembly,
+                typeof(GameDatabaseLoader).Assembly, typeof(TilePos).Assembly, typeof(DK2.Pathfinding.ReachableTiles).Assembly,
+                typeof(DK2.Art.Dk2ArtCatalogue).Assembly,
+            ]);
+            GD.Print("DK2.Godot: compiled ", methods.ToString(CultureInfo.InvariantCulture), " methods ahead of use in ",
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture), " ms.");
+        })
+        { Name = "DK2 JIT warm-up", IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal };
+        _jitWarmUp.Start();
     }
 
     public override void _Process(double delta)
@@ -479,30 +603,49 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             || _gameOptionsPanel == null || _fullMap == null || _minimap == null || _worldView == null || _scriptedView == null
             || _resultFlow == null || _frameDriver == null || _world == null || _hoverCursor == null || _handCursor == null
             || _placement == null || _leaving) return;
+        _recorder?.BeginFrame();
         SamplePointer();
         JournalBeginFrame(delta);
+        // The ticks for the time since the last frame, at that frame's engine time.
+        int tickCount = RunFrameTicks(delta, (long)(_elapsed * 1000), out double tickMs);
         // Engine time, so a fixed-fps Movie Maker capture is repeatable.
         _elapsed += delta;
+        long milliseconds = (long)(_elapsed * 1000);
+        // DungeonRunner.Update's first step: the effects whose clips finished decoding, then the speech line.
+        long started = _recorder?.Stamp() ?? 0;
+        _mixer?.PlayDecoded(milliseconds);
+        _mixer?.UpdateSpeech(milliseconds);
+        _recorder?.Spent(FrameTelemetryPart.Sound, started);
         if (_loadName != null || (_saveAs != null && _simulation.World.CurrentTick >= _saveTick)) RunSaveLoadCheck();
-        // Once per settled turn, before the HUD draws, as DungeonRunner.UpdateWorldSound captures it.
-        _battles.Capture(_simulation.World, _simulation.Database, _simulation.World.CurrentTick);
+        // DungeonRunner.UpdateWorldSound after its present, before the HUD draws: the thing sounds, the voices, the ambience
+        // around the tile under the screen's centre (last frame's HUD, as Unity's ScreenToTile reads it), the speech line's
+        // subtitle, and the music once a settled turn, whose battle records the battle tab reads.
+        started = _recorder?.Stamp() ?? 0;
+        if (_sound != null)
+            _sound.Update(_simulation.World, PointerTile(GetViewport().GetVisibleRect().Size * .5f, _pressVisibility), milliseconds);
+        else _battles.Capture(_simulation.World, _simulation.Database, _simulation.World.CurrentTick);
+        _recorder?.Spent(FrameTelemetryPart.Sound, started);
         // Once per settled turn, as DungeonRunner captures it before the HUD draws; the full map reads the same grid.
         bool minimapCaptured = _minimap.Capture(_simulation.World, _worldView, _simulation.Navigation);
-        long milliseconds = (long)(_elapsed * 1000);
         // DungeonRunner.Update's script step (FrameDriver): the scripted view on the drawn turn plus the debt toward the next
         // (this scene ticks inline, so none is pending), then the level end, which may leave for the front end.
+        started = _recorder?.Stamp() ?? 0;
         _frameDriver.UpdateScript(_scriptedView, milliseconds, _simulation.World, _viewer, ticksPending: 0);
         ReportPath();
         bool checkKeys = _resultFlow.ResultRecorded && !_scriptedView.PathPlaying;
         bool escapeCheck = _escapeResult && checkKeys;
-        var result = new CampaignResultFrame(_viewer, _scriptedView.PathPlaying, milliseconds, SpeechPlaying: null,
+        bool? speechPlaying = _mixer != null && _mixer.SpeechEnabled ? _mixer.SpeechBusy : null;
+        var result = new CampaignResultFrame(_viewer, _scriptedView.PathPlaying, milliseconds, speechPlaying,
             _keyboard.SpacePressed || (_leaveResult && checkKeys && !escapeCheck), _keyboard.EscapePressed || escapeCheck);
-        if (_resultFlow.Update(_simulation.World, _simulation.Database, result, _pending))
+        bool leave = _resultFlow.Update(_simulation.World, _simulation.Database, result, _pending);
+        _recorder?.Spent(FrameTelemetryPart.Script, started);
+        if (leave)
         {
             LeaveForFrontEnd();
             return;
         }
         if (escapeCheck) ReportEscape();
+        started = _recorder?.Stamp() ?? 0;
         // DungeonRunner.Update's input step (FrameDriver): the local pickups, then Escape or Space ends a playing camera path
         // and posts SkipCameraPathCommand (0x00405362); the script's glide starts.
         _frameDriver.AdvancePickups(_simulation.World, _viewer, milliseconds);
@@ -515,20 +658,20 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         HudVisibility camera = _scriptedView.HudFor(ClassicCameraMode.Dungeon);
         ClassicHudAction shortcut = _keyboard.Read(_settings).HudShortcut(
             PossessionHud.ShortcutContext(_hudControls.ShortcutContext(camera, script.AllowOptionsKey,
-                capturingKey: _optionsPages.CapturingAction != null), _possession?.CameraHeld == true, _possession?.Possessing == true),
+                capturingKey: _optionsPages.CapturingAction != null), _possession?.CameraHeld == true, _possession?.Possessing == true,
+                firstPersonCameraSettled: _possession?.SettledPossessionCamera == true),
             _keyboard.EscapePressed);
         if (shortcut is ClassicHudAction.ToggleOptions or ClassicHudAction.ToggleFullMap or ClassicHudAction.ToggleGui) ApplyHudAction(shortcut);
         // DungeonRunner.CurrentHud (PlayedHud; the warm frames are not ported): a camera path, the letterbox, the result
         // and the full map hide the normal HUD.
         HudVisibility menuVisibility = _scriptedView.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
-        HudVisibility visibility = PossessionHud.OrdinaryVisibility(menuVisibility, _possession?.CameraHeld == true,
-            possessing: Possessing, firstPersonCameraSettled: _possession?.SettledPossessionCamera == true);
+        HudVisibility visibility = PossessionHud.OrdinaryVisibility(menuVisibility, _possession);
         bool modal = _hudControls.Modal;
         _panel.SetVisibility(_hudControls.ModalInput(visibility));
         _options.SetVisible(_hudControls.OptionsMenuShown(menuVisibility));
         _gameOptionsPanel.Show(_hudControls.GameOptionsShown(menuVisibility));
         _fullMap.SetVisible(_hudControls.FullMapShown(camera));
-        _minimap.SetVisibility(PossessionHud.MinimapVisibility(menuVisibility, _possession?.Possessing == true, _possession?.CameraHeld == true));
+        _minimap.SetVisibility(PossessionHud.MinimapVisibility(menuVisibility, _possession));
         _options.SetPage(_hudControls.OptionsPage, _hudControls.Confirmation);
         // DungeonRunner.DrawSavePanel's in-game branch, with this frame's typing (Unity reads Input.inputString there).
         (bool saveLoadShown, bool saving) = _hudControls.SaveLoadPage(menuVisibility);
@@ -537,7 +680,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // the keys before they end.
         UpdateCamera(visibility, delta);
         // The frame's one pose, which this frame's picks read; the follow below places it again only if it moved the focus.
+        _scriptedView.SeekCamera(_simulation.World.CurrentTick.Value + Math.Min(_pacer.Debt, 1d));
+        _world.ScriptedView = _scriptedView;
         _world.PlaceCamera();
+        DrawLetterbox();
+        DrawSubtitles();
+        _fullMap.PreparePreview(_world, _pointer);
         if (visibility.AllowOrdinaryInput && !_hudControls.Modal) ReadAmbientKeys();
         QueueInput(visibility, milliseconds);
         // DungeonRunner.Update before its present: the Hand's excavation drag previews its tags; off the map the far end keeps
@@ -545,16 +693,22 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         TilePos? dragFrom = _input.DragFrom(PlayerToolMode.Hand);
         _dragTo = dragFrom == null ? null : PointerTile(_pointer, visibility) ?? _dragTo ?? dragFrom;
         _worldView.PreviewTags(dragFrom, _dragTo, _input.ExcavationPreviewTagged ?? true);
+        _recorder?.Spent(FrameTelemetryPart.Input, started);
         // DungeonRunner.Update's present: the settled world's changes, before the frame's ticks; the chunk build it
         // starts runs on the thread pool while they do (ADR-0696).
         // DungeonRunner's frame time before its present, then DrawCreatureFrame's objects after it: the drawn turn and how
         // far toward the next (this scene ticks inline, so the debt left by the last frame).
         float drawFraction = (float)Math.Min(_pacer.Debt, 1d);
+        double renderTick = _simulation.World.CurrentTick.Value + (double)drawFraction;
         _world.SetFrameTime(_simulation.World.CurrentTick, drawFraction, milliseconds);
         _world.LatchPossession(_simulation.World, _viewer);
+        started = _recorder?.Stamp() ?? 0;
         _world.Present(_simulation.World, _elapsed);
         _world.PresentRoof(_simulation.World, _simulation.Database);
+        _recorder?.Spent(FrameTelemetryPart.Present, started);
+        started = _recorder?.Stamp() ?? 0;
         _world.DrawFrame(_simulation.World.CurrentTick, drawFraction);
+        _recorder?.Spent(FrameTelemetryPart.Animation, started);
         // DungeonRunner.FollowQueriedCreature, after DrawCreatureFrame there: the focus keeps the queried creature where it
         // is drawn, so the view and the minimap below draw the same focus; the camera is placed again only if it moved,
         // then the blended draws are sorted for it.
@@ -562,8 +716,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         FollowQueriedCreature();
         if (_world.Focus != focus) _world.PlaceCamera();
         // The pick is last frame's: the hover is resolved after the HUD is drawn, below (DungeonRunner's order).
+        started = _recorder?.Stamp() ?? 0;
         _world.SetHandLight(_handLight);
         _world.FinishFrame();
+        _recorder?.Spent(FrameTelemetryPart.Lights, started);
         if (_reportTicks && _simulation.World.CurrentTick.Value != _reportedTick)
         {
             _reportedTick = _simulation.World.CurrentTick.Value;
@@ -572,6 +728,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _keyboard.EndFrame();
         // The HUD draws the settled world, then the frame's ticks run (DungeonRunner's order).
         // As DungeonRunner.DrawHudControls captures it and CaptureWorldHover shows and draws it.
+        started = _recorder?.Stamp() ?? 0;
         _resourceFacts = _resourceView.Capture(_simulation.World, displayHealth: visibility.ShowNormalHud);
         // FLASH_BUTTON, dropped once its item is in use, as DungeonRunner.DrawHudControls resolves it before the resources
         // draw their flash.
@@ -582,9 +739,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _model.GamePaused = _hudControls.TicksPaused;
         _panel.Draw(milliseconds);
         _messageView.Capture(_simulation.World, milliseconds, visibility);
-        // No sound player yet: drop the requests so they do not pile up.
-        _model.Sounds.Clear(); _view.Sounds.Clear(); _messageView.Sounds.Clear(); _messageView.Speech.Clear();
-        _hudControls.Sounds.Clear(); _optionsPages.Sounds.Clear();
+        // DungeonRunner.DrawHudControls's sounds, in its order (the warm frames are not ported, so none is dropped).
+        PlayHudSounds();
         // As the HUD shows; taking input unless the options menu holds it.
         HudVisibility tabs = _hudControls.ModalInput(visibility);
         _messages.Draw(tabs, _model.Collapsed,
@@ -600,11 +756,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         MinimapCameraView? drawn = _world.View;
         _minimap.Draw(_tools.SelectedCorner, _hudControls.OptionsVisible, MinimapHud.FixedFocus(_world.Focus),
             drawn?.Heading ?? ClassicCamera.LevelStartYaw, drawn,
-            _possession is { Possessing: true } && !_possession.Flight.Active);
+            _possession?.SettledPossessionCamera == true);
         // After the minimap, as DungeonRunner.DrawHudControls draws it.
         _options.Draw();
         // DungeonRunner.DrawHudControls captures it after the bottom panel and draws it after the menu.
-        _fullMap.Capture(_simulation.World, _simulation.Database, _viewer, minimapCaptured);
+        _fullMap.Capture(_simulation.World, _simulation.Database, _viewer, minimapCaptured, _pointer);
         _fullMap.Draw();
         // DungeonRunner.DrawHudControls draws it after the save browser; the two never show together.
         _gameOptionsPanel.Draw();
@@ -612,16 +768,14 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _queryPanel.Draw(_queryView.Capture(_simulation.World), visibility, modal);
         DrawPossessionHud(milliseconds);
         // The hover, after the HUD is drawn (DungeonRunner.CaptureWorldHover): over the HUD, the panels' text; over the world
-        // the pick and its text, the Hand's light, then the cursor, placement, tint and cage (HoverCursorResolver). The hover
-        // sound waits for the sound player (step 4).
+        // the pick and its text, the Hand's light, then the cursor, placement, tint, cage and hover sound (HoverCursorResolver).
         _hover.SetVisibility(visibility, milliseconds);
         // A failed pick with nothing hovered sends DK2's light to an edge tile, which blacks it out (0x0043BCB8); with
         // ordinary input off (a cutscene) it keeps its place.
         if (visibility.AllowOrdinaryInput) _handLight = null;
         bool inside = _pointerInWindow && GetViewport().GetVisibleRect().HasPoint(_pointer);
         bool allowed = visibility.AllowOrdinaryInput && Focused && inside && !PossessionPointerHeld;
-        bool entryFeedback = PossessionHighlight.EntryPointerFeedback(Possessing,
-            _possession?.SettledPossessionCamera == true, menuVisibility) && Focused && inside;
+        bool entryFeedback = PossessionHighlight.TransitionPointerFeedback(_possession, menuVisibility) && Focused && inside;
         bool feedbackAllowed = allowed || entryFeedback;
         bool overHud = PointerOverHud(_pointer, visibility);
         WorldHoverHit? pick = null;
@@ -647,11 +801,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         long tintBefore = GC.GetAllocatedBytesForCurrentThread();
         if (feedback.Tinted && pick is WorldHoverHit tinted) _world.DrawHoverOverlay(tinted, feedback.TintBlended);
         DrawPossessionHighlight(pick, feedback, entryFeedback);
-        DrawPossessionEntryBadge(milliseconds, pick, feedback, entryFeedback);
+        DrawPossessionEntryBadge(milliseconds, pick, feedback, visibility.ShowNormalHud);
         _world.CommitHoverOverlay();
         if (_pickFrames > 0 && pick != null) _pickBytes += GC.GetAllocatedBytesForCurrentThread() - tintBefore;
-        // No sound player yet (step 4): the hover's (feedback.HoverSound) and the cursor's requests are dropped.
-        _cursorFeedback.Sounds.Clear();
+        if (_mixer != null && feedback.HoverSound is SoundRequest hoverSound) _mixer.Play(hoverSound);
+        if (_mixer != null) _mixer.Play(_cursorFeedback.Sounds); else _cursorFeedback.Sounds.Clear();
         _handCursor.Update(feedback.Cursor, allowed, milliseconds);
         _handCursor.Draw(_pointer);
         _hover.Draw(hover, _pointer, feedback.TooltipReach, milliseconds);
@@ -659,35 +813,58 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (allowed && placement.Icon == PlacementIcon.Held) _heldStack.Refresh(_simulation.World, _viewer, _worldView.LocalPickups);
         _placement.Draw(allowed ? placement : PlacementFeedback.None, _pointer, overHud, _heldStack, feedback.Cursor);
         _world.DrawCage(placement.Cage, placement.Valid, milliseconds);
+        // Every blended item is in (the effects and flames since FinishFrame, the flowers above), and every blended thing
+        // Godot sorts on its own is placed and looked (the hover's looks, the cage): ordered among them and drawn.
+        _world.DrawBlendedItems();
+        _recorder?.Spent(FrameTelemetryPart.Hud, started);
 
-        // DungeonRunner.Update's tick step (FrameDriver): ready drops after the input, then the tick gate (no turn runs, and
-        // none accrues, while it holds), the hand-off and the clear. The frame is clamped as Unity's runner clamps it
-        // (Time.maximumDeltaTime, 1/3 s), so a stall is not paid back at the cap. The possession posts its pose once a turn.
-        FrameTicks ticks = _frameDriver.TakeTicks(_simulation.World, _viewer, Math.Min(delta, TickPacer.MaximumFrameSeconds), 1f,
+        // Unity's runner's EndFrame: the draw clock is the drawn turn and fraction, the camera the drawn view's eye.
+        _recorder?.EndFrame(tickCount, tickMs, renderTick, _world.View?.Position ?? default, _scriptedView.PathPlaying,
+            _world.ChunkFlushMilliseconds);
+        // Unity's LateUpdate: the frame's journal record.
+        _journal.EndFrame(_pending, _pacer.Debt);
+    }
+
+    /// <summary>DungeonRunner.Update's tick step (FrameDriver) for the time since the last frame's: ready drops, then the
+    /// tick gate (no turn runs, and none accrues, while it holds), the hand-off, the ticks and the clear. It runs at the top
+    /// of the frame, so the frame draws the time that has passed (Unity's inline order, which the draw clock measures); the
+    /// last frame's input, camera and HUD came before it as they did when it ran last in that frame, so the same ticks get
+    /// the same commands. Returns the ticks run.</summary>
+    private int RunFrameTicks(double delta, long lastMilliseconds, out double tickMs)
+    {
+        GameSimulation simulation = _simulation!;
+        // The interval that just ended (Godot's delta, unbent: _Ready). Under Movie Maker the last frame's step, the time
+        // these ticks took when they ran last in that frame, so its captures keep every frame (its steps are not all equal
+        // in the last bit). Clamped as Unity's runner clamps it (Time.maximumDeltaTime, 1/3 s), so a stall is not paid back.
+        double elapsed = _movie ? _lastDelta : delta;
+        _lastDelta = delta;
+        if (_lightningStage?.QueueThunderboltWhenReady(simulation, _pending) == true)
+            GD.Print("DK2.Godot: staged paid Thunderbolt at turn " + simulation.World.CurrentTick.Value + ".");
+        // The possession posts its pose once a turn.
+        FrameTicks ticks = _frameDriver!.TakeTicks(simulation.World, _viewer, Math.Min(elapsed, TickPacer.MaximumFrameSeconds), 1f,
             _settings.GameSpeed, _hudControls.TicksPaused, TickPacer.DefaultMaxTicksPerFrame, poses: _possession);
-        _journal.Ticks(_simulation.World.CurrentTick, ticks.Count);
+        _journal.Ticks(simulation.World.CurrentTick, ticks.Count);
+        long started = _recorder?.Stamp() ?? 0;
         for (int i = 0; i < ticks.Count; i++)
         {
             InputFrame input = ticks.InputFor(i);
-            long tick = _simulation.World.CurrentTick.Value;
-            _journal.BeforeTick(tick, input, _simulation);
+            long tick = simulation.World.CurrentTick.Value;
+            _journal.BeforeTick(tick, input, simulation);
             try
             {
-                _simulation.Tick(input);
+                simulation.Tick(input);
             }
             catch (Exception ex)
             {
-                _journal.TickFailed(ex, _simulation);
+                _journal.TickFailed(ex, simulation);
                 throw;
             }
-            _journal.AfterTick(tick + 1, _simulation);
-            if (_simulation.World.CurrentTick == _hashTick) PrintHash("hash-at");
+            _journal.AfterTick(tick + 1, simulation);
+            if (simulation.World.CurrentTick == _hashTick) PrintHash("hash-at");
         }
-        _frameDriver.AfterTicks(_simulation.World, milliseconds);
-        // DungeonRunner.Present's seek: the path is placed on the turn now drawn, without taking requests.
-        _scriptedView.SeekCamera(_simulation.World.CurrentTick.Value + Math.Min(_pacer.Debt, 1d));
-        // Unity's LateUpdate: the frame's journal record.
-        _journal.EndFrame(_pending, _pacer.Debt);
+        tickMs = _recorder?.Elapsed(started) ?? 0;
+        _frameDriver.AfterTicks(simulation.World, lastMilliseconds);
+        return ticks.Count;
     }
 
     /// <summary>Unity's runner's JournalBeginFrame: the journal opens on the first frame, and while it records, each frame's
@@ -768,8 +945,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     /// <summary>DungeonRunner.UpdateCampaignResult's Space: the session ends and the front end opens at the session's return
     /// page (<c>Main.tscn</c>, as Unity's runner loads <c>GameSessionRequest.FrontEnd(returnPage)</c>), deferred to the
-    /// frame's end as a load's reload is. The won map's title card and cutscene that Unity plays first need media (plan
-    /// step 4).</summary>
+    /// frame's end as a load's reload is. The front end plays the won map's title card and cutscene first
+    /// (<c>ClassicFrontEndMenu.Movies.cs</c>).</summary>
     private void LeaveForFrontEnd()
     {
         _leaving = true;
@@ -1205,12 +1382,19 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     }
 
     /// <summary>DungeonRunner.ApplyGameSettings for what this scene has: the settings it reads (game speed, key bindings)
-    /// and the HUD scale on the ported panels (ApplyHudScale), the camera's scroll speed and the gamma. The other rendering
-    /// settings (shadows, water, environment mapping) and the sound volumes and switches need systems not ported yet:
-    /// their values change, and nothing acts on them.</summary>
+    /// and the HUD scale on the ported panels (ApplyHudScale), the camera's scroll speed, the gamma and the sound
+    /// (ApplySoundSettings). The other rendering settings (shadows, water, environment mapping) need systems not ported
+    /// yet: their values change, and nothing acts on them.</summary>
     private void ApplySettings(GameSettings settings)
     {
         _settings = settings;
+        if (_mixer != null)
+        {
+            _mixer.SoundQuality = settings.SoundQuality;
+            _mixer.SetVolumes(master: settings.MasterVolume, speech: settings.SpeechVolume, music: settings.MusicVolume,
+                effects: settings.SoundEffectVolume, speechOn: settings.SpeechSwitch, musicOn: settings.MusicSwitch,
+                effectsOn: settings.SfxSwitch);
+        }
         if (_world?.Controls is ClassicCameraControls controls) controls.ScrollSpeed = settings.ScrollSpeed;
         // The twin of DungeonRunner.ApplyHudScale's panel list: the two change together while both adapters exist.
         int scale = settings.UiScale;
@@ -1225,11 +1409,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (_handCursor != null) _handCursor.UiScale = scale;
         // The brightness curve on the 3D view (Unity's ClassicSettingsRendering).
         _world?.SetBrightness(DisplaySettings.BrightnessExponent(settings.Gamma));
+        // Ours, not DK2's: the 3D view's anti-aliasing and render scale (audit item 17), off by default.
+        _world?.SetRenderQuality(settings);
     }
 
     /// <summary>The settings file as <see cref="GameSettingsFile"/> reads it; the defaults, with a warning, when it cannot
     /// be read.</summary>
-    private static GameSettings LoadSettings(string path)
+    internal static GameSettings LoadSettings(string path)
     {
         try { return GameSettingsFile.Load(path); }
         catch (Exception e) when (IsFileError(e))
@@ -1318,6 +1504,25 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>Action 0x72, a GUI button (ADR-0670).</summary>
     private void PostGuiButton(GuiButtonTarget target) => _pending.Add(new GuiButtonCommand(_viewer, target));
 
+    /// <summary>DungeonRunner.DrawHudControls: the controls', the panel's, its view's, the messages' and the settings pages'
+    /// requests, then the messages' speech; without a mixer they are dropped so they do not pile up.</summary>
+    private void PlayHudSounds()
+    {
+        if (_model == null || _view == null || _messageView == null || _optionsPages == null) return;
+        if (_mixer == null)
+        {
+            _hudControls.Sounds.Clear(); _model.Sounds.Clear(); _view.Sounds.Clear(); _messageView.Sounds.Clear();
+            _optionsPages.Sounds.Clear(); _messageView.Speech.Clear();
+            return;
+        }
+        _mixer.Play(_hudControls.Sounds);
+        _mixer.Play(_model.Sounds);
+        _mixer.Play(_view.Sounds);
+        _mixer.Play(_messageView.Sounds);
+        _mixer.Play(_optionsPages.Sounds);
+        _mixer.QueueSpeech(_messageView.Speech);
+    }
+
     /// <summary>The panels this scene has, asked as DungeonRunner.PointerOverHud asks its own (<see cref="HudPointerMap"/>).</summary>
     private bool PointerOverHud(Vector2 position, HudVisibility visibility) =>
         HudPointerMap.Over(new PointerPanels(this, position, visibility), fullMapVisible: _hudControls.FullMapVisible,
@@ -1358,11 +1563,14 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     KeeperResourceKind IHudHoverSources.Resource() => _resources?.ResourceAt(_pointer) ?? KeeperResourceKind.None;
 
     /// <summary>Every key event reaches the keyboard, as Unity's <c>Input.GetKey</c> reads the keys whatever the UI holds.</summary>
-    /// <summary>Unity's runner removes its heart health observer when the level goes; so does this scene.</summary>
+    /// <summary>Unity's runner removes its heart health observer and disposes its sound player when the level goes; so
+    /// does this scene.</summary>
     public override void _ExitTree()
     {
         if (_heartHealthObserver != null && _simulation != null) _simulation.World.HeartHealthChanged -= _heartHealthObserver;
         _heartHealthObserver = null;
+        _mixer?.Dispose();
+        CloseSubtitles();
         ClosePossession();
     }
 

@@ -9,6 +9,7 @@ using DK2.Assets;
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Presentation;
+using DK2.Simulation;
 using Godot;
 using NVector3 = System.Numerics.Vector3;
 
@@ -19,23 +20,21 @@ namespace DK2.GodotAdapter;
 /// <see cref="MeshInstance3D"/> per thing with its surfaces' <see cref="ObjectMaterialLook"/>s, a type-6 clip played by the
 /// shared <see cref="CreatureAnimationPlayer{TResources}"/> (<see cref="AnimatedModel"/>), the Heart's beat through
 /// <see cref="HeartPulse"/>, torches bent by the lattice and their flames (<see cref="TorchFlames"/>). An environment pass
-/// is the next pass of its submesh's material, its coordinates computed in the lit vertex shader (step 3i).</summary>
+/// and the hover's red are folded into the submesh's world material, and an object's tint and fade and a structure's
+/// tint are the instance's uniforms (step 3p, <see cref="ObjectSurfaceKey"/>).</summary>
 public partial class WorldScene
 {
-    /// <summary>The distance in tiles over which <see cref="ZeroOrderOffset"/> spreads its keys; any positive value keeps
-    /// the order, this one keeps the key steps above float precision across a level.</summary>
-    private const float ZeroOrderSpread = 64f;
-
     private readonly Dictionary<int, ModelSlot> _objects = new();
     private readonly Dictionary<int, AssetRef> _artless = new();
     private readonly Dictionary<StructureId, ModelSlot> _structures = new();
     private readonly Dictionary<StructureId, StructureView> _structureViews = new();
     private readonly Dictionary<int, TorchSlot> _torches = new();
+    // The torch holders with a transparent surface: barriers among the blended items.
+    private readonly List<TorchSlot> _transparentTorches = new();
     private readonly Dictionary<(string Entry, bool LastFrame), ModelMesh?> _models = new();
     private readonly Dictionary<string, RenderAnimation> _clips = new();
     private readonly Dictionary<string, ClipSet?> _clipSets = new();
-    private readonly Dictionary<ObjectMaterialLook, ShaderMaterial> _objectMaterials = new(), _redMaterials = new();
-    private readonly Dictionary<(ObjectMaterialLook Own, bool Red, ObjectMaterialLook Environment), ShaderMaterial> _chainedMaterials = new();
+    private readonly Dictionary<ObjectSurfaceKey, ShaderMaterial> _objectMaterials = new();
     // Per submesh, the environment pass a model's ApplyLooks found; reused.
     private ObjectMaterialLook?[] _environmentOf = new ObjectMaterialLook?[8];
     private readonly List<ObjectPass> _passes = new();
@@ -45,10 +44,6 @@ public partial class WorldScene
     private Func<EffectTime>? _effectClock;
     private byte[] _upload = [];
     private long _frameMilliseconds;
-    // The camera as the order-0 keys last read it, in Godot's frame; a new stamp re-keys every blended thing.
-    private NVector3 _eye;
-    private float _originDistance;
-    private int _sortStamp;
     // What the frames' object draws allocated, for the exit report: the first frames (clip installs, first materials), then after.
     private const int DrawWarmUp = 60;
     private long _drawWarmUpBytes, _drawLateBytes, _drawBendingBytes;
@@ -252,14 +247,16 @@ public partial class WorldScene
 
     /// <summary>Unity's <c>DrawCreatureFrame</c> in <see cref="SceneFrame"/>'s order (this scene is its host): the Hearts'
     /// queued health steps, each creature's drawn place, clip and head, each moving object's drawn pose, each clip's frame
-    /// and a Heart's beat, the torches near a changed tile bent again; then the flames advanced. The beat's sound and mana
-    /// effect are not drawn yet (step 3k and step 4). <see cref="FinishFrame"/> sorts once the camera is placed.
+    /// and a Heart's beat (its mana effect and its sound requested), the torches near a changed tile bent
+    /// again; then the flames advanced. <see cref="FinishFrame"/> sorts once the camera is placed.
     /// Allocation-free.</summary>
     public void DrawFrame(GameTick tick, float fraction)
     {
         _frameBending = _latticeDirty is { AnyTouched: true };
         _lightFraction = fraction;
         _phaseStart = GC.GetAllocatedBytesForCurrentThread();
+        PresentEffects();
+        BeginLightning();
         _frame.Draw(tick, fraction);
         _drawn = null;
         _flames?.Draw(_frameMilliseconds);
@@ -267,32 +264,35 @@ public partial class WorldScene
     }
 
     /// <summary>After the frame's camera is placed (the query follow reads the drawn creatures): the frame's lights
-    /// (<see cref="PrepareLighting"/>), the blended stream sorted for it and every blended thing's order-0 key
-    /// (<see cref="ZeroOrderOffset"/>); the cage takes its key when it is drawn (<see cref="DrawCage"/>). Allocation-free.</summary>
+    /// (<see cref="PrepareLighting"/>), the blended stream sorted and keyed for it (<see cref="DrawBlended"/>), then the
+    /// effects and the flames added as blended items (<see cref="DrawEffects"/>), which <see cref="DrawBlendedItems"/> orders
+    /// among the runs once the flowers are in. Blended objects and the cage need no key of their own, as Godot sorts them by
+    /// their AABB centres. Allocation-free.</summary>
     public void FinishFrame()
     {
         PreparePossessionVisibility();
         AdvanceEffects();
         PrepareLighting();
-        DrawEffects();
         PrepareShadows();
         DrawBlended();
+        DrawPreviewTerrain();
         _phaseStart = GC.GetAllocatedBytesForCurrentThread();
-        if (View is MinimapCameraView view)
-        {
-            NVector3 eye = RightHandedFrame.Point(view.Position);
-            if (eye != _eye || _sortStamp == 0)
-            {
-                _eye = eye;
-                _originDistance = eye.Length();
-                _sortStamp++;
-            }
-        }
-        foreach (KeyValuePair<int, CreatureSlot> entry in _creatures) entry.Value.Slot.Sort();
-        foreach (KeyValuePair<int, ModelSlot> entry in _objects) entry.Value.Sort();
-        foreach (KeyValuePair<StructureId, ModelSlot> entry in _structures) entry.Value.Sort();
-        _flames?.Sort();
         Mark(DrawPhase.Sort);
+        BeginItems();
+        long started = System.Diagnostics.Stopwatch.GetTimestamp(), allocated = GC.GetAllocatedBytesForCurrentThread();
+        DrawEffects();
+        DrawLightning();
+        started = ItemTime(ItemStep.Effects, started);
+        _flames?.AddItems();
+        if (PreviewPose.HasValue)
+        {
+            SwapPreviewItems();
+            DrawEffects(); _flames?.AddItems();
+            SwapPreviewItems();
+        }
+        ItemTime(ItemStep.Flames, started);
+        ItemBytes(allocated);
+        Mark(DrawPhase.Effects);
         long bytes = 0;
         for (int i = 0; i < _phaseBytes.Length; i++) bytes += _phaseBytes[i];
         bool steady = _drawFrames++ >= DrawWarmUp && !_frameBending;
@@ -314,7 +314,7 @@ public partial class WorldScene
         _phaseStart = now;
     }
 
-    private enum DrawPhase { Hearts, Creatures, Objects, Bend, Flames, Sort, Count }
+    private enum DrawPhase { Hearts, Creatures, Objects, Bend, Flames, Sort, Effects, Count }
 
     void ISceneFrameHost.AdvanceHeartHealth()
     {
@@ -339,7 +339,11 @@ public partial class WorldScene
             if (!pose.HeartVisual.HasValue || !animated.Player.BeatPending) continue;
             NVector3 at = slot.RenderPosition;
             bool visible = View != null && !PlacedFrustum.Excludes(at, at, at);
-            if (_heartPulse.TryBeat(pose, beatPending: true, visible, _effectClock!, tick).Consumed) animated.Player.ConsumeBeat();
+            HeartBeat beat = _heartPulse.TryBeat(pose, beatPending: true, visible, _effectClock!, tick);
+            if (!beat.Consumed) continue;
+            animated.Player.ConsumeBeat();
+            _sound?.HeartBeat(pose);
+            if (beat.Effect is ViewEffectRequest mana) RequestHeartEffect(mana);
         }
         Mark(DrawPhase.Objects);
     }
@@ -359,18 +363,6 @@ public partial class WorldScene
         Mark(DrawPhase.Bend);
     }
 
-    /// <summary>The sorting offset that puts a blended instance among Unity's sorting order 0, back to front by the distance
-    /// to <paramref name="centre"/> (Unity's bounds centre): Godot keys a transparent by distance(camera, pivot) minus the
-    /// offset, the runs sit at the origin keyed by their order (<see cref="SortFromOrigin"/>), so order 0 is the open
-    /// interval one below the origin's distance, which these keys fill without reaching either end.</summary>
-    private float ZeroOrderOffset(Vector3 pivot, Vector3 centre)
-    {
-        var eye = new Vector3(_eye.X, _eye.Y, _eye.Z);
-        float distance = eye.DistanceTo(centre);
-        float key = _originDistance - 0.99f + (0.98f * distance / (distance + ZeroOrderSpread));
-        return eye.DistanceTo(pivot) - key;
-    }
-
     /// <summary>The model an install entry draws, built once (Unity's <c>ClassicMeshes.TryBuild</c>): its first frame, or
     /// its last for <paramref name="lastFrame"/> (a door); null for an asset the install did not answer or a group.</summary>
     private ModelMesh? Model(in ResolvedAsset asset, bool lastFrame)
@@ -386,61 +378,65 @@ public partial class WorldScene
         return built;
     }
 
-    /// <summary>The material an object draw looks like, one per <see cref="ObjectMaterialLook"/>; the shaders are the
-    /// terrain's (<see cref="ShaderFor"/>).</summary>
-    private ShaderMaterial MaterialFor(in ObjectMaterialLook look)
+    /// <summary>What a model surface's material is made of (<see cref="MaterialFor(in ObjectSurfaceKey)"/>): its look,
+    /// the environment pass folded into it, whether the drawn thing's tint and fade apply (not to a hover twin or a plan),
+    /// whether its KMF material blends (which of the hover's reds it takes), and, for an alpha-blended look, whether its
+    /// environment pass or red pass draws as its next pass (<see cref="Extras"/>). The tint, fade and red themselves are
+    /// the instance's (<see cref="ModelInstanceLook"/>, <see cref="ModelSlot.ApplyLooks"/>), so they make no material.</summary>
+    private readonly record struct ObjectSurfaceKey(ObjectMaterialLook Look, ObjectMaterialLook? Environment, bool InstanceLook,
+        bool KmfBlended, bool Extras, VertexClip? Animation = null);
+
+    private static readonly StringName ModelVertexParameter = "model_vertex", InstanceLookParameter = "instance_look",
+        KmfBlendedParameter = "kmf_blended", EnvironmentPassParameter = "environment_pass",
+        EnvironmentTextureParameter = "environment_texture", EnvironmentColourParameter = "environment_colour",
+        ExtrasOnlyParameter = "extras_only", TintParameter = "dk2_tint", AlphaParameter = "dk2_alpha",
+        EnvironmentDrawnParameter = "dk2_environment", RedParameter = "dk2_red";
+
+    // An alpha-blended surface's additive next pass, one per environment pass and KMF blend (Extras).
+    private readonly Dictionary<(ObjectMaterialLook? Environment, bool KmfBlended, VertexClip? Animation), ShaderMaterial> _extrasMaterials = new();
+
+    /// <summary>The world material of a model surface, one per <see cref="ObjectSurfaceKey"/>; the shader is the terrain's
+    /// (<see cref="ShaderFor"/>), lit through a model's light inputs.</summary>
+    private ShaderMaterial MaterialFor(in ObjectSurfaceKey key)
     {
-        if (_objectMaterials.TryGetValue(look, out ShaderMaterial? material)) return material;
-        material = new ShaderMaterial
+        if (_objectMaterials.TryGetValue(key, out ShaderMaterial? material)) return material;
+        ObjectMaterialLook look = key.Look;
+        material = ModelMaterial(look.Texture, look.Blend, look.WritesDepth, look.FullLight, look.Colour, look.AddedLight,
+            key.KmfBlended, key.Environment);
+        if (key.InstanceLook) material.SetShaderParameter(InstanceLookParameter, true);
+        key.Animation?.Bind(material);
+        if (key.Extras) material.NextPass = Extras(key.Environment, key.KmfBlended, key.Animation);
+        _objectMaterials.Add(key, material);
+        return material;
+    }
+
+    /// <summary>A world material on a model's light inputs, with its KMF blend and environment pass.</summary>
+    private ShaderMaterial ModelMaterial(string texture, KmfBlend blend, bool writesDepth, bool fullLight,
+        System.Numerics.Vector4 colour, System.Numerics.Vector3 addedLight, bool kmfBlended, ObjectMaterialLook? environment)
+    {
+        ShaderMaterial material = WorldMaterial(texture, blend, writesDepth, fullLight, colour, addedLight);
+        material.SetShaderParameter(ModelVertexParameter, true);
+        if (kmfBlended) material.SetShaderParameter(KmfBlendedParameter, true);
+        if (environment is ObjectMaterialLook pass)
         {
-            Shader = ShaderFor(look.Blend, look.FullLight, look.WritesDepth, model: true, environment: look.EnvironmentMapped),
-        };
-        material.SetShaderParameter(AlbedoParameter, TextureFor(look.Texture));
-        material.SetShaderParameter(ColourParameter, new Color(look.Colour.X, look.Colour.Y, look.Colour.Z, look.Colour.W));
-        material.SetShaderParameter(AddedLightParameter, ToGodot(look.AddedLight));
-        _objectMaterials.Add(look, material);
+            material.SetShaderParameter(EnvironmentPassParameter, true);
+            material.SetShaderParameter(EnvironmentTextureParameter, TextureFor(pass.Texture));
+            material.SetShaderParameter(EnvironmentColourParameter,
+                new Color(pass.Colour.X, pass.Colour.Y, pass.Colour.Z, pass.Colour.W));
+        }
         return material;
     }
 
-    /// <summary>The material of <paramref name="look"/>, with the hover's red pass after it when <paramref name="red"/>: a
-    /// twin whose next pass is <see cref="ObjectMaterialLook.HoverOverlay"/> on the same vertices, so it follows a clip as
-    /// Unity's overlay draws the sampled mesh again.</summary>
-    private ShaderMaterial MaterialFor(in ObjectMaterialLook look, bool red)
+    /// <summary>An alpha-blended surface's next pass: its environment pass and the hover's red added over the whole
+    /// triangle, as DK2 and Unity draw them after the material, rather than weighed by the texture's alpha in its own pass.</summary>
+    private ShaderMaterial Extras(ObjectMaterialLook? environment, bool kmfBlended, VertexClip? animation)
     {
-        if (!red) return MaterialFor(look);
-        if (_redMaterials.TryGetValue(look, out ShaderMaterial? material)) return material;
-        ShaderMaterial plain = MaterialFor(look);
-        material = new ShaderMaterial { Shader = plain.Shader, NextPass = MaterialFor(ObjectMaterialLook.HoverOverlay()) };
-        material.SetShaderParameter(AlbedoParameter, plain.GetShaderParameter(AlbedoParameter));
-        material.SetShaderParameter(ColourParameter, plain.GetShaderParameter(ColourParameter));
-        material.SetShaderParameter(AddedLightParameter, plain.GetShaderParameter(AddedLightParameter));
-        _redMaterials.Add(look, material);
+        if (_extrasMaterials.TryGetValue((environment, kmfBlended, animation), out ShaderMaterial? material)) return material;
+        material = ModelMaterial("", KmfBlend.Additive, false, true, System.Numerics.Vector4.One, default, kmfBlended, environment);
+        material.SetShaderParameter(ExtrasOnlyParameter, true);
+        animation?.Bind(material);
+        _extrasMaterials.Add((environment, kmfBlended, animation), material);
         return material;
-    }
-
-    /// <summary>The material of <paramref name="own"/> (with its red pass when <paramref name="red"/>) followed by the
-    /// environment pass <paramref name="environment"/> over the same vertices, as DK2 draws an environment-mapped material
-    /// twice (structure-drawing.md §5): a copy whose next pass is a copy of the environment's, the red pass last.</summary>
-    private ShaderMaterial MaterialFor(in ObjectMaterialLook own, bool red, ObjectMaterialLook? environment)
-    {
-        if (environment is not ObjectMaterialLook pass) return MaterialFor(own, red);
-        if (_chainedMaterials.TryGetValue((own, red, pass), out ShaderMaterial? material)) return material;
-        ShaderMaterial second = Copy(MaterialFor(pass));
-        if (red) second.NextPass = MaterialFor(ObjectMaterialLook.HoverOverlay());
-        material = Copy(MaterialFor(own));
-        material.NextPass = second;
-        _chainedMaterials.Add((own, red, pass), material);
-        return material;
-    }
-
-    /// <summary>A new material with <paramref name="source"/>'s shader and parameters, to chain a pass after.</summary>
-    private static ShaderMaterial Copy(ShaderMaterial source)
-    {
-        var copy = new ShaderMaterial { Shader = source.Shader };
-        copy.SetShaderParameter(AlbedoParameter, source.GetShaderParameter(AlbedoParameter));
-        copy.SetShaderParameter(ColourParameter, source.GetShaderParameter(ColourParameter));
-        copy.SetShaderParameter(AddedLightParameter, source.GetShaderParameter(AddedLightParameter));
-        return copy;
     }
 
     /// <summary>The cleared per-submesh environment passes for a model of <paramref name="submeshes"/> submeshes.</summary>
@@ -463,10 +459,9 @@ public partial class WorldScene
             new(Swap || other.Swap, RedOpaque || other.RedOpaque, RedBlended || other.RedBlended);
     }
 
-    /// <summary>Rewrites each surface's positions in place from <paramref name="vertices"/> (the renderers' frame, by
-    /// source vertex) through one reused buffer: a dynamic surface's vertex stream starts with its positions as one block (the
-    /// normals, kept, follow it; rendering_server.cpp at c51ff06e8), checked when an animated copy is made. <paramref name="box"/> is the box around the vertices the
-    /// surfaces use, in the renderers' frame (the Hand's pick measures it, as Unity's bounds follow each upload).</summary>
+    /// <summary>Rewrites bent torch positions through one reused buffer, by source vertex in the renderers' frame.
+    /// Dynamic surfaces store positions before normals (rendering_server.cpp at c51ff06e8).
+    /// <paramref name="box"/> encloses the surface vertices in the renderers' frame.</summary>
     private void UploadPositions(ArrayMesh mesh, ModelMesh model, ReadOnlySpan<NVector3> vertices, out PickBox box)
     {
         NVector3 low = new(float.MaxValue), high = new(float.MinValue);
@@ -491,25 +486,10 @@ public partial class WorldScene
         box = low.X <= high.X ? new PickBox(low, high) : default;
     }
 
-    // The clip copies alive (each a dynamic ArrayMesh: a 12-byte position, a 4-byte normal, an 8-byte UV and two 16-byte light
-    // inputs per vertex), and their peak.
-    private int _copies, _peakCopies;
-    private long _copyBytes, _peakCopyBytes;
-
-    private void CountCopy(ModelMesh template, int sign)
-    {
-        long vertices = 0;
-        foreach (int[] surface in template.SurfaceVertices) vertices += surface.Length;
-        _copies += sign;
-        _copyBytes += sign * vertices * 56;
-        _peakCopies = Math.Max(_peakCopies, _copies);
-        _peakCopyBytes = Math.Max(_peakCopyBytes, _copyBytes);
-    }
-
     private void FreeObjects()
     {
-        GD.Print("DK2.Godot clip copies: ", _copies, " alive (", _copyBytes, " vertex bytes), at most ", _peakCopies, " (",
-            _peakCopyBytes, " B)");
+        GD.Print("DK2.Godot vertex animation: ", _vertexClips.Count, " shared clips, ", _vertexTextureBytes,
+            " texture bytes, ", _animationPoseUpdates, " pose updates; 0 instance mesh copies, 0 animation vertex uploads");
         int playing = 0;
         foreach (ModelSlot slot in _objects.Values) if (slot.Animation?.Player.Clock != null) playing++;
         GD.Print("DK2.Godot objects: ", _objects.Count, " drawn (", playing, " playing a clip), ", _artless.Count, " without art, ", _structures.Count,
@@ -519,7 +499,7 @@ public partial class WorldScene
             _steadyPhaseBytes[(int)DrawPhase.Hearts], " B, creatures ", _steadyPhaseBytes[(int)DrawPhase.Creatures],
             " B, objects and clips ", _steadyPhaseBytes[(int)DrawPhase.Objects],
             " B, torch bend ", _steadyPhaseBytes[(int)DrawPhase.Bend], " B, flames ", _steadyPhaseBytes[(int)DrawPhase.Flames],
-            " B, sort ", _steadyPhaseBytes[(int)DrawPhase.Sort], " B");
+            " B, sort ", _steadyPhaseBytes[(int)DrawPhase.Sort], " B, effects ", _steadyPhaseBytes[(int)DrawPhase.Effects], " B");
         FreeCreatures();
         foreach (ModelSlot slot in _objects.Values) slot.Free();
         foreach (ModelSlot slot in _structures.Values) slot.Free();
@@ -527,6 +507,10 @@ public partial class WorldScene
         _objects.Clear(); _structures.Clear(); _torches.Clear();
         _flames?.Free();
         _flames = null;
+        _vertexClips.Clear();
+        FreeVertexStaging();
+        _objectMaterials.Clear();
+        _extrasMaterials.Clear();
         ReportLighting();
     }
 
@@ -612,10 +596,12 @@ public partial class WorldScene
             var uvs = new Vector2[used.Count];
             var bounds = new float[used.Count * 4];
             var kinds = new float[used.Count * 4];
+            var sourceIndices = new float[used.Count];
             NVector3 centre = Sphere is PickSphere sphere ? RightHandedFrame.Point(sphere.Centre) : default;
             float radius = Sphere?.Radius ?? 0f, kindX = Sphere != null && instance ? 1f : 0f, kindY = Sphere != null ? 1f : 0f;
             for (int i = 0; i < used.Count; i++)
             {
+                sourceIndices[i] = used[i];
                 points[i] = ToGodot(RightHandedFrame.Point(positions[used[i]]));
                 turned[i] = ToGodot(RightHandedFrame.Normal(normals[used[i]]));
                 System.Numerics.Vector2 uv = Source.Uvs[used[i]];
@@ -630,25 +616,23 @@ public partial class WorldScene
             arrays[(int)Godot.Mesh.ArrayType.TexUV] = uvs;
             arrays[(int)Godot.Mesh.ArrayType.Custom0] = bounds;
             arrays[(int)Godot.Mesh.ArrayType.Custom1] = kinds;
+            arrays[(int)Godot.Mesh.ArrayType.Custom2] = sourceIndices;
             arrays[(int)Godot.Mesh.ArrayType.Index] = indices;
             return arrays;
         }
     }
 
-    /// <summary>What a thing's draw takes its looks from: an object's pose, a structure's view, or a creature's, torch's or
-    /// lock's plain model.</summary>
-    private enum SlotKind { Object, Structure, Creature, Plain }
+    /// <summary>What a thing's draw takes its looks from: an object's pose, a structure's view, a creature's, torch's or
+    /// lock's plain model, or an effect's model under its element's tint (<see cref="ModelSlot.SetEffectTint"/>).</summary>
+    private enum SlotKind { Object, Structure, Creature, Plain, Effect }
 
-    /// <summary>One drawn model: a node showing the shared model or a clip's segment, its surfaces' materials and, when one
-    /// of them blends, its order-0 key.</summary>
+    /// <summary>One drawn model: a node showing the shared model or a clip's segment and its surfaces' materials; a blended
+    /// one sorts by its AABB centre, Godot's default, among the blended runs (<see cref="RunSlot"/>).</summary>
     private sealed class ModelSlot
     {
         private readonly WorldScene _scene;
         private ModelMesh _shown;
         private ModelMesh _static;
-        private int _sortStamp = -1;
-        private bool _blended;
-        private Vector3 _centre;
         private StructureView _structure;
         private ObjectView _pose;
 
@@ -658,7 +642,8 @@ public partial class WorldScene
             _shown = _static = model;
             Kind = kind;
             Node = new MeshInstance3D { Name = name, Mesh = model.Mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-            if (scene.TorchShadowsActive) Node.Layers = ShadowCasterLayers;
+            // An effect's model casts no shadow, as Unity draws it with shadows off.
+            if (scene.TorchShadowsActive && kind != SlotKind.Effect) Node.Layers = ShadowCasterLayers;
             (parent ?? (Node3D)scene).AddChild(Node);
         }
 
@@ -709,7 +694,6 @@ public partial class WorldScene
             System.Numerics.Quaternion q = RightHandedFrame.Rotation(RenderTurn);
             var basis = new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)) * Basis.FromScale(scale);
             Node.Transform = new Transform3D(basis, ToGodot(RightHandedFrame.Point(position)));
-            _sortStamp = -1;
         }
 
         /// <summary>The model at <paramref name="position"/> (the renderers' frame), its turn and scale kept.</summary>
@@ -717,7 +701,6 @@ public partial class WorldScene
         {
             RenderPosition = position;
             Node.Position = ToGodot(RightHandedFrame.Point(position));
-            _sortStamp = -1;
         }
 
         /// <summary>A model-local point (<see cref="RenderMesh"/>'s frame) where it is drawn, in the renderers' frame: Unity's
@@ -730,9 +713,14 @@ public partial class WorldScene
             Show(model, model.Mesh);
         }
 
-        public void Show(ModelMesh model, Mesh mesh)
+        private VertexClip? _vertexClip;
+
+        public void Show(ModelMesh model, Mesh mesh, VertexClip? clip = null)
         {
-            bool changed = !ReferenceEquals(_shown, model) || !ReferenceEquals(Node.Mesh, mesh);
+            bool changed = !ReferenceEquals(_shown, model) || !ReferenceEquals(Node.Mesh, mesh) || !ReferenceEquals(_vertexClip, clip);
+            _vertexClip = clip;
+            Node.CustomAabb = clip?.Box ?? model.Box;
+            if (clip == null) Node.SetInstanceShaderParameter(AnimationPhaseParameter, -1f);
             _shown = model;
             if (!ReferenceEquals(Node.Mesh, mesh)) Node.Mesh = mesh;
             if (changed) ApplyLooks();
@@ -755,42 +743,98 @@ public partial class WorldScene
             ObjectModelPasses.Build(_shown.Model.Materials, _shown.SubmeshCount, phased ? pose.DrawnTexturePhase : null, _scene._passes);
             byte alpha = Kind == SlotKind.Object ? pose.Alpha : byte.MaxValue;
             Node.Visible = ObjectMaterialLook.IsDrawn(alpha);
-            _blended = false;
             bool plan = Kind == SlotKind.Structure && Structure.Plan != BlueprintTint.None;
             ObjectMaterialLook?[] environment = _scene.EnvironmentPasses(_shown.SubmeshCount);
+            // A submesh's environment pass draws after its own, also over a plan (structure-drawing.md section 5, where
+            // Unity draws the plan twice); folded into its material, and not drawn while the object fades.
             foreach (ObjectPass pass in _scene._passes)
-            {
-                // A submesh's environment pass draws after its own, also over a plan (structure-drawing.md §5, where Unity
-                // draws the plan twice); a faded one draws black.
-                if (!pass.Look.EnvironmentMapped) continue;
-                environment[pass.Submesh] = Kind == SlotKind.Object ? pass.Look.Faded(alpha) : pass.Look;
-                _blended = true;
-            }
+                if (pass.Look.EnvironmentMapped) environment[pass.Submesh] = pass.Look;
+            ModelInstanceLook instance = Kind == SlotKind.Object ? ModelInstanceLook.Object(pose.AddedLight, alpha)
+                : Kind == SlotKind.Structure ? ModelInstanceLook.Structure(Structure.InstanceTint, plan)
+                : Kind == SlotKind.Effect ? new ModelInstanceLook(_effectTint, 1f)
+                : ModelInstanceLook.None;
+            _alphaBlended = false;
+            bool transparent = false;
+            TransparentOrdered = false;
             foreach (ObjectPass pass in _scene._passes)
             {
                 if (pass.Look.EnvironmentMapped) continue;
                 int surface = _shown.SurfaceOf[pass.Submesh];
                 if (surface < 0) continue;
-                ObjectMaterialLook look = pass.Look;
                 // The red pass skips a material made from a blended KMF one, whatever a fade or plan made of it (Unity's
                 // IsKmfBlended; a plan's materials are not KMF ones, so it reads opaque).
                 bool kmfBlended = !plan && pass.Look.Blend != KmfBlend.Opaque;
-                if (Kind == SlotKind.Object) look = look.Tinted(pose.AddedLight).Faded(alpha);
-                else if (plan) look = ObjectMaterialLook.Blueprint(Structure.Plan == BlueprintTint.Red);
-                else if (Kind == SlotKind.Structure)
-                    look = look.InstanceTinted(Structure.InstanceTint, Structure.InstanceTint, Structure.InstanceTint);
+                ObjectMaterialLook look = plan ? ObjectMaterialLook.Blueprint(Structure.Plan == BlueprintTint.Red) : instance.Shape(pass.Look);
+                bool own = !plan;
                 // A hovered gold object draws its material's twin (Unity draws the twin over it, one queue later).
                 if (Hover.Swap && pass.Submesh < _shown.Model.Materials.Count
                     && ObjectMaterialLook.HoverTwin(_shown.Model.Materials[pass.Submesh]) is ObjectMaterialLook twin)
+                {
                     look = twin with { QueueOffset = 0 };
-                _blended |= look.Blend != KmfBlend.Opaque;
-                bool red = kmfBlended ? Hover.RedBlended : Hover.RedOpaque;
-                Node.SetSurfaceOverrideMaterial(surface, _scene.MaterialFor(look, red, environment[pass.Submesh]));
+                    own = false;
+                }
+                bool alphaBlended = look.Blend == KmfBlend.AlphaBlend;
+                _alphaBlended |= alphaBlended;
+                transparent |= look.Blend != KmfBlend.Opaque;
+                TransparentOrdered |= look.Blend == KmfBlend.AlphaBlend || (look.Blend == KmfBlend.Additive && look.WritesDepth);
+                ObjectMaterialLook? environmentPass = environment[pass.Submesh];
+                bool extras = alphaBlended && ((environmentPass != null && instance.EnvironmentDrawn)
+                    || (kmfBlended ? Hover.RedBlended : Hover.RedOpaque));
+                Node.SetSurfaceOverrideMaterial(surface,
+                    _scene.MaterialFor(new ObjectSurfaceKey(look, environmentPass, InstanceLook: own, KmfBlended: kmfBlended,
+                        Extras: extras, Animation: _vertexClip)));
             }
-            if (_blended) Node.SortingUseAabbCenter = false;
+            if (transparent != Transparent)
+            {
+                Transparent = transparent;
+                _scene.ListTransparent(this, transparent);
+            }
+            SetInstanceLook(instance);
+            SetRed(Hover);
             _appliedHover = Hover;
-            _sortStamp = -1;
         }
+
+        /// <summary>The drawn thing's instance uniforms (Shaders/World.gdshaderinc) from <paramref name="instance"/>, each
+        /// written only when it changed.</summary>
+        private void SetInstanceLook(in ModelInstanceLook instance)
+        {
+            if (instance.Tint != _instance.Tint) Node.SetInstanceShaderParameter(TintParameter, ToGodot(instance.Tint));
+            if (instance.Alpha != _instance.Alpha) Node.SetInstanceShaderParameter(AlphaParameter, instance.Alpha);
+            if (instance.EnvironmentDrawn != _instance.EnvironmentDrawn)
+                Node.SetInstanceShaderParameter(EnvironmentDrawnParameter, instance.EnvironmentDrawn ? 1f : 0f);
+            _instance = instance;
+        }
+
+        /// <summary>The hover's red on the surfaces made from opaque (x) and blended (y) KMF materials.</summary>
+        private void SetRed(HoverLooks hover)
+        {
+            var red = new Vector2(hover.RedOpaque ? 1f : 0f, hover.RedBlended ? 1f : 0f);
+            if (red != _red) { _red = red; Node.SetInstanceShaderParameter(RedParameter, red); }
+        }
+
+        /// <summary>An effect's model lit by its element's tint more (Unity's <c>ClassicMeshes.ElementTinted</c>): the light
+        /// added to each surface that takes added light, as an instance uniform; an additive surface is at full white.</summary>
+        public void SetEffectTint(NVector3 tint)
+        {
+            if (tint == _effectTint) return;
+            _effectTint = tint;
+            SetInstanceLook(new ModelInstanceLook(tint, 1f));
+        }
+
+        private NVector3 _effectTint;
+        private ModelInstanceLook _instance = ModelInstanceLook.None;
+        private Vector2 _red;
+        // Whether a surface is alpha-blended: its red draws as a next pass, which a material change brings.
+        private bool _alphaBlended;
+
+        /// <summary>Whether a surface draws in the transparent pass (an alpha-blended or additive look), where Godot sorts
+        /// the model by its box among the blended items (<see cref="AddItemBarriers"/>); listed in the scene's
+        /// <c>_transparentSlots</c> while it does.</summary>
+        public bool Transparent { get; private set; }
+
+        /// <summary>Whether a transparent surface's order matters: alpha-blended, or additive writing depth. Else every
+        /// one is ONE, ONE without a depth write, which an additive item passes.</summary>
+        public bool TransparentOrdered { get; private set; }
 
         /// <summary>The hover overlay this frame asks for (<see cref="WorldScene.DrawHoverOverlay"/>); applied by
         /// <see cref="CommitHover"/>.</summary>
@@ -803,7 +847,14 @@ public partial class WorldScene
         /// <summary>The asked-for hover overlay on the surfaces, when it changed; allocation-free once the materials exist.</summary>
         public void CommitHover()
         {
-            if (!Freed && Hover != _appliedHover) ApplyLooks();
+            if (Freed || Hover == _appliedHover) return;
+            // Only the gold swap, or a red on an alpha-blended surface (its next pass), changes a material.
+            if (Hover.Swap != _appliedHover.Swap || _alphaBlended) ApplyLooks();
+            else
+            {
+                SetRed(Hover);
+                _appliedHover = Hover;
+            }
         }
 
         /// <summary>The shown model's posed vertices and their box: the clip's last sample, else the model's own.</summary>
@@ -816,8 +867,11 @@ public partial class WorldScene
             return _shown.Source.Positions;
         }
 
-        /// <summary>The Hand's measures of the model where it is drawn (Unity's renderer bounds and UV2 sphere): its box,
-        /// the box around the clip's last sample when one plays (taken in its upload), and its KMF sphere.</summary>
+        /// <summary>The shown model's KMF sphere placed in the drawn world, available before sampling the pose.</summary>
+        public PickSphere? Sphere => _shown.Sphere is PickSphere own && own.Usable
+            ? own.Placed(RenderPosition, RenderTurn, RenderScale) : null;
+
+        /// <summary>The exact posed box and KMF sphere where drawn; samples the current clip lazily.</summary>
         public void Measure(out PickBox bounds, out PickSphere? sphere)
         {
             Positions(out PickBox local);
@@ -839,44 +893,23 @@ public partial class WorldScene
             return found ? best : null;
         }
 
-        /// <summary>A blended model's order-0 key, again when it or the camera moved (<see cref="ZeroOrderOffset"/>).</summary>
-        public void Sort()
-        {
-            Lock?.Sort();
-            if (!_blended || _sortStamp == _scene._sortStamp) return;
-            _sortStamp = _scene._sortStamp;
-            Transform3D transform = Node.GlobalTransform;
-            // A clip's centre is its first frame's box, which a re-key does not follow while the clip plays.
-            _centre = transform * _shown.Box.GetCenter();
-            Node.SortingOffset = _scene.ZeroOrderOffset(transform.Origin, _centre);
-        }
-
         public void Free()
         {
             Freed = true;
+            if (Transparent) _scene.ListTransparent(this, false);
             Lock = null;
             Animation?.Free();
             Node.QueueFree();
         }
     }
 
-    /// <summary>Godot's side of <see cref="CreatureAnimationPlayer{TResources}"/> for an object (Unity's
-    /// <c>ClassicCreatureAnimation</c>): a copy of each segment's model whose positions are rewritten in place each draw.</summary>
-    private sealed class AnimatedModel : ICreatureAnimationSurface<ModelMesh?[]>
+    /// <summary>Godot's clip surface: shared geometry, an instance phase, and exact lazy CPU samples for picking.</summary>
+    private sealed class AnimatedModel : ICreatureAnimationSurface<ModelMesh?[]>, ICreatureAnimationPoseSurface
     {
         private readonly ModelSlot _slot;
-        private RenderAnimation?[] _clips = [];
         private ModelMesh?[] _templates = [];
-        private readonly ArrayMesh?[] _meshes = new ArrayMesh?[3];
-        // Each template's own copy, kept for the model's life so a clip started again (a creature's walk after its dig)
-        // makes none: bounded by the distinct clip templates the creature's or object's entries name. Unity's
-        // ClassicCreatureAnimation keeps its copies only while the clip set is the same and releases them on another.
-        private readonly Dictionary<ModelMesh, ArrayMesh> _copies = new();
+        private readonly VertexClip?[] _segments = new VertexClip?[3];
         private AnimationSegment _shown = AnimationSegment.Main;
-        // The player's last sample, its box and the segment it was drawn for: what the Hand's pick measures.
-        private NVector3[]? _sample;
-        private PickBox _sampleBox;
-        private AnimationSegment _sampled;
 
         public AnimatedModel(ModelSlot slot)
         {
@@ -885,83 +918,51 @@ public partial class WorldScene
         }
 
         public CreatureAnimationPlayer<ModelMesh?[]> Player { get; }
+        public bool ShowsMain => Player.Clock == null || _shown == AnimationSegment.Main;
 
-        /// <summary>The posed vertices of the shown segment as last drawn (the renderers' frame, by source vertex); false
-        /// while the clip has drawn none of it.</summary>
         public bool TryGetSample(out NVector3[] vertices, out PickBox box)
         {
-            vertices = _sample!;
-            box = _sampleBox;
-            return Player.Clock != null && _sample != null && _sampled == _shown;
+            bool sampled = Player.TryGetSample(out vertices);
+            NVector3 low = new(float.PositiveInfinity), high = new(float.NegativeInfinity);
+            if (sampled && _templates[(int)_shown] is ModelMesh template)
+                foreach (int[] surface in template.SurfaceVertices)
+                    foreach (int vertex in surface)
+                    {
+                        low = NVector3.Min(low, vertices[vertex]);
+                        high = NVector3.Max(high, vertices[vertex]);
+                    }
+            box = sampled && low.X <= high.X ? new PickBox(low, high) : default;
+            return sampled;
         }
-
-        /// <summary>Whether the main segment shows, the one a texture phase dresses.</summary>
-        public bool ShowsMain => Player.Clock == null || _shown == AnimationSegment.Main;
 
         void ICreatureAnimationSurface<ModelMesh?[]>.Install(RenderAnimation?[] clips, ModelMesh?[] templates)
         {
-            if (Same(clips, templates)) return;
-            _sample = null;
-            _clips = clips;
             _templates = templates;
-            for (int segment = 0; segment < _meshes.Length; segment++)
-            {
-                _meshes[segment] = null;
-                if (segment >= clips.Length || clips[segment] is not RenderAnimation clip || templates[segment] is not ModelMesh template)
-                    continue;
-                if (!_copies.TryGetValue(template, out ArrayMesh? mesh))
-                {
-                    mesh = new ArrayMesh();
-                    for (int surface = 0; surface < template.SurfaceVertices.Length; surface++)
-                        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, template.Arrays(clip.Mesh.Positions, surface), null,
-                            null, Mesh.ArrayFormat.FlagUseDynamicUpdate | ModelCustomFormat);
-                    if (mesh.GetSurfaceCount() > 0 && RenderingServer.MeshSurfaceGetFormatVertexStride(
-                            (RenderingServer.ArrayFormat)mesh.SurfaceGetFormat(0), template.SurfaceVertices[0].Length) != 12)
-                        GD.PushError("DK2.Godot: an animated model's positions are not one 12-byte block; it draws wrong.");
-                    _copies.Add(template, mesh);
-                    _slot.Scene.CountCopy(template, +1);
-                }
-                _meshes[segment] = mesh;
-            }
+            for (int i = 0; i < _segments.Length; i++)
+                _segments[i] = i < clips.Length && i < templates.Length && clips[i] is RenderAnimation clip
+                    && templates[i] is ModelMesh template ? _slot.Scene.VertexAnimation(clip, template) : null;
         }
 
         void ICreatureAnimationSurface<ModelMesh?[]>.Show(AnimationSegment segment)
         {
             _shown = segment;
-            if (_templates[(int)segment] is ModelMesh template && _meshes[(int)segment] is ArrayMesh mesh)
-            {
-                _slot.Show(template, mesh);
-                // The clip's vertices leave the first frame's box, which Godot culls by; Unity recomputes its bounds each upload.
-                Aabb box = template.Box;
-                _slot.Node.CustomAabb = box.Grow(Math.Max(box.Size.X, Math.Max(box.Size.Y, box.Size.Z)));
-            }
+            if (_templates[(int)segment] is ModelMesh template && _segments[(int)segment] is VertexClip clip)
+                _slot.Show(template, template.Mesh, clip);
         }
 
-        void ICreatureAnimationSurface<ModelMesh?[]>.Upload(AnimationSegment segment, NVector3[] vertices)
+        public void Pose(AnimationSegment segment, float phase)
         {
-            if (_templates[(int)segment] is ModelMesh template && _meshes[(int)segment] is ArrayMesh mesh)
-            {
-                _slot.Scene.UploadPositions(mesh, template, vertices, out _sampleBox);
-                _sample = vertices;
-                _sampled = segment;
-            }
+            _slot.Node.SetInstanceShaderParameter(AnimationPhaseParameter, phase);
+            _slot.Scene._animationPoseUpdates++;
         }
 
-        private bool Same(RenderAnimation?[] clips, ModelMesh?[] templates)
-        {
-            if (clips.Length != _clips.Length || templates.Length != _templates.Length) return false;
-            for (int i = 0; i < clips.Length; i++)
-                if (!ReferenceEquals(clips[i], _clips[i]) || !ReferenceEquals(templates[i], _templates[i])) return false;
-            return true;
-        }
+        void ICreatureAnimationSurface<ModelMesh?[]>.Upload(AnimationSegment segment, NVector3[] vertices) =>
+            throw new InvalidOperationException("A GPU animation surface receives phases, not CPU uploads.");
 
         public void Free()
         {
-            for (int i = 0; i < _meshes.Length; i++) _meshes[i] = null;
-            _sample = null;
-            foreach (ModelMesh template in _copies.Keys) _slot.Scene.CountCopy(template, -1);
-            _copies.Clear();
-            _clips = [];
+            Player.Stop();
+            Array.Clear(_segments);
             _templates = [];
         }
     }
@@ -990,6 +991,12 @@ public partial class WorldScene
         }
 
         public TorchView Torch { get; private set; }
+
+        /// <summary>Whether a holder surface draws in the transparent pass (a barrier among the blended items), and whether
+        /// its order matters (see <see cref="ModelSlot.TransparentOrdered"/>).</summary>
+        public bool Transparent { get; private set; }
+        public bool TransparentOrdered { get; private set; }
+        public MeshInstance3D? Node => _node;
 
         public void Set(in TorchView torch)
         {
@@ -1022,9 +1029,22 @@ public partial class WorldScene
                 ObjectMaterialLook?[] environment = _scene.EnvironmentPasses(_model.SubmeshCount);
                 foreach (ObjectPass pass in _scene._passes)
                     if (pass.Look.EnvironmentMapped) environment[pass.Submesh] = pass.Look;
+                bool wasTransparent = Transparent;
+                Transparent = TransparentOrdered = false;
                 foreach (ObjectPass pass in _scene._passes)
                     if (!pass.Look.EnvironmentMapped && _model.SurfaceOf[pass.Submesh] >= 0)
-                        mesh.SurfaceSetMaterial(_model.SurfaceOf[pass.Submesh], _scene.MaterialFor(pass.Look, false, environment[pass.Submesh]));
+                    {
+                        Transparent |= pass.Look.Blend != KmfBlend.Opaque;
+                        TransparentOrdered |= pass.Look.Blend == KmfBlend.AlphaBlend
+                            || (pass.Look.Blend == KmfBlend.Additive && pass.Look.WritesDepth);
+                    }
+                if (Transparent && !wasTransparent) _scene._transparentTorches.Add(this);
+                else if (!Transparent && wasTransparent) _scene._transparentTorches.Remove(this);
+                foreach (ObjectPass pass in _scene._passes)
+                    if (!pass.Look.EnvironmentMapped && _model.SurfaceOf[pass.Submesh] >= 0)
+                        mesh.SurfaceSetMaterial(_model.SurfaceOf[pass.Submesh],
+                            _scene.MaterialFor(new ObjectSurfaceKey(pass.Look, environment[pass.Submesh], InstanceLook: true, KmfBlended: false,
+                                Extras: pass.Look.Blend == KmfBlend.AlphaBlend && environment[pass.Submesh] != null)));
                 return;
             }
             // Bent again in place, as Unity's ClassicTorchGeometry.Refresh rewrites its vertices.
@@ -1035,30 +1055,38 @@ public partial class WorldScene
         {
             if (_node != null) _node.Visible = _scene.PossessionFloorVisible(Torch.FloorTileIndex);
         }
-        public void Free() => _node?.QueueFree();
+        public void Free()
+        {
+            if (Transparent) _scene._transparentTorches.Remove(this);
+            _node?.QueueFree();
+        }
     }
 
-    /// <summary>The wall flames (Unity's <c>ClassicTorchFlames</c>): the install's flame sprite as camera-facing quads,
-    /// additive (source alpha, one), unshaded, both faces, no depth write, a quarter tile wide; every flame on one clock
-    /// (<see cref="ClassicTorchFlameAnimation"/>) at its own phase (<see cref="ClassicTorchFlamePhases"/>), at
-    /// <see cref="ClassicTorchFlame.RenderPoint"/>. One <see cref="RenderingServer"/> instance a flame, its frame a material.</summary>
+    /// <summary>The wall flames (Unity's <c>ClassicTorchFlames</c>, audit item 6): the install's flame sprite as camera-facing
+    /// quads, additive (source alpha, one), unshaded, both faces, no depth write, a quarter tile wide; every flame on one
+    /// clock (<see cref="ClassicTorchFlameAnimation"/>) at its own phase (<see cref="ClassicTorchFlamePhases"/>), at
+    /// <see cref="ClassicTorchFlame.RenderPoint"/>. The frames are one texture array and every flame an instance of one
+    /// blended-item batch, its frame the instance's custom data, each placed among the runs by its own distance.</summary>
     private sealed class TorchFlames
     {
         private readonly WorldScene _scene;
         private readonly Rid _quad;
-        private readonly List<ShaderMaterial> _frames = new();
+        private readonly Texture2DArray? _frames;
+        private readonly ShaderMaterial? _material;
+        private readonly ItemBatch? _items;
+        private readonly int _frameCount;
+        // Half the quad's diagonal: the camera-facing quad stays within it of its point.
+        private readonly float _radius;
         private readonly Dictionary<int, Flame> _drawn = new();
         private readonly ClassicTorchFlamePhases _phases = new();
         private readonly ClassicTorchFlameAnimation _animation = new();
-        private readonly Aabb _box;
         private long _started = -1;
 
         private sealed class Flame
         {
-            public Rid Instance;
-            public TorchView Torch;
-            public int PhaseOffsetRaw, Frame = -1, SortStamp = -1;
+            public int PhaseOffsetRaw, Frame;
             public Vector3 Point;
+            public bool Visible = true;
         }
 
         public TorchFlames(WorldScene scene, IEffectSpriteProvider provider)
@@ -1066,33 +1094,32 @@ public partial class WorldScene
             _scene = scene;
             if (!provider.TryResolve(ClassicTorchFlame.Asset, out ResolvedAsset asset)
                 || !provider.TryGetSprite(asset, out EffectSpriteResource sprite)) return;
-            var shader = new Shader
-            {
-                Code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled;\n"
-                    + "uniform sampler2D frame_texture : filter_linear, repeat_disable;\n" + PossessionFadeDeclarations
-                    // Turned as the camera is, as Unity sets the sprite's rotation to the camera's.
-                    + "void vertex() {\nMODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], "
-                    + "INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);\n"
-                    + "dk2_possession_brightness = dk2_possession_fade((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, PROJECTION_MATRIX);\n}\n"
-                    + "void fragment() {\nvec4 c = texture(frame_texture, UV);\n" + PossessionFadeFragment
-                    + "ALBEDO = c.rgb;\nALPHA = c.a;\n}\n",
-            };
+            var images = new Godot.Collections.Array<Image>();
             int width = 0, height = 0;
             for (int frame = 0; frame < sprite.StoredFrameCount; frame++)
             {
                 if (!provider.TryLoadFrame(asset, frame, out DK2.Art.Textures.RgbaImage image)) break;
-                if (frame == 0) (width, height) = (image.Width, image.Height);
-                else if (image.Width * height != image.Height * width)
-                    GD.PushWarning("DK2.Godot: the wall flame's frames differ in shape; every frame is drawn at the first's.");
                 // Rows top first, as the frame stands with its tip up.
-                using Image pixels = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Pixels);
-                var material = new ShaderMaterial { Shader = shader };
-                material.SetShaderParameter("frame_texture", ImageTexture.CreateFromImage(pixels));
-                _frames.Add(material);
+                Image pixels = Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Pixels);
+                if (frame == 0) (width, height) = (image.Width, image.Height);
+                else if (image.Width != width || image.Height != height)
+                {
+                    // A texture array's layers share one size; every frame is drawn at the first's shape anyway.
+                    GD.PushWarning("DK2.Godot: the wall flame's frames differ in size; a frame is scaled to the first's.");
+                    pixels.Resize(width, height, Image.Interpolation.Bilinear);
+                }
+                images.Add(pixels);
             }
-            if (_frames.Count == 0) return;
+            if (images.Count == 0) return;
+            _frameCount = images.Count;
+            _frames = new Texture2DArray();
+            _frames.CreateFromImages(images);
+            foreach (Image image in images) image.Dispose();
+            _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/TorchFlame.gdshader") };
+            _material.SetShaderParameter("frames", _frames);
             // A sprite as wide as the flame's size: SizeRaw / 4096 tiles, its height by the frame's shape.
             float w = ClassicTorchFlame.SizeRaw / 4096f, h = w * height / width;
+            _radius = 0.5f * MathF.Sqrt(w * w + h * h);
             _quad = RenderingServer.MeshCreate();
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
@@ -1101,10 +1128,12 @@ public partial class WorldScene
             arrays[(int)Mesh.ArrayType.TexUV] = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
             arrays[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 2, 0, 2, 3 };
             RenderingServer.MeshAddSurfaceFromArrays(_quad, RenderingServer.PrimitiveType.Triangles, arrays);
-            // The quad turns with the camera in the shader: the box covers every turn.
-            float r = Math.Max(w, h);
-            _box = new Aabb(new Vector3(-r, -r, -r), new Vector3(2 * r, 2 * r, 2 * r));
+            _items = scene.CreateItemBatch(_quad, _material.GetRid(), BlendedItemBlend.Additive);
         }
+
+        /// <summary>The flames placed, and the frames in the array.</summary>
+        public int Count => _drawn.Count;
+        public int FrameCount => _frameCount;
 
         public void Set(in TorchView torch)
         {
@@ -1113,66 +1142,54 @@ public partial class WorldScene
                 Remove(torch.FloorTileIndex);
                 return;
             }
-            if (_frames.Count == 0) return;
+            if (_items == null) return;
             if (!_drawn.TryGetValue(torch.FloorTileIndex, out Flame? flame))
             {
-                flame = new Flame
-                {
-                    Instance = RenderingServer.InstanceCreate2(_quad, _scene.GetWorld3D().Scenario),
-                    PhaseOffsetRaw = _phases.OffsetOf(torch.FloorTileIndex),
-                };
-                RenderingServer.InstanceGeometrySetCastShadowsSetting(flame.Instance, RenderingServer.ShadowCastingSetting.Off);
-                RenderingServer.InstanceSetCustomAabb(flame.Instance, _box);
+                flame = new Flame { PhaseOffsetRaw = _phases.OffsetOf(torch.FloorTileIndex) };
                 _drawn.Add(torch.FloorTileIndex, flame);
             }
-            flame.Torch = torch;
             flame.Point = ToGodot(RightHandedFrame.Point(ClassicTorchFlame.RenderPoint(torch, _scene._lattice)));
-            RenderingServer.InstanceSetTransform(flame.Instance, new Transform3D(Basis.Identity, flame.Point));
-            flame.SortStamp = -1;
         }
 
         public void Remove(int floorTileIndex)
         {
-            if (_drawn.Remove(floorTileIndex, out Flame? flame)) RenderingServer.FreeRid(flame.Instance);
+            _drawn.Remove(floorTileIndex);
             _phases.Remove(floorTileIndex);
         }
 
-        /// <summary>Unity's <c>AdvanceTorchAnimation</c> and <c>Draw</c>: the shared clock to now, each flame's frame.</summary>
+        /// <summary>Unity's <c>AdvanceTorchAnimation</c>: the shared clock to now, each flame's frame.</summary>
         public void Draw(long milliseconds)
         {
-            if (_frames.Count == 0) return;
+            if (_items == null) return;
             if (_started < 0) _started = milliseconds;
             _animation.AdvanceTo(new EffectTime(milliseconds - _started));
             foreach (KeyValuePair<int, Flame> entry in _drawn)
+                entry.Value.Frame = _animation.Frame(_frameCount, entry.Value.PhaseOffsetRaw);
+        }
+
+        /// <summary>Each shown flame as a blended item at its point, its frame the layer.</summary>
+        public void AddItems()
+        {
+            if (_items == null) return;
+            foreach (KeyValuePair<int, Flame> entry in _drawn)
             {
                 Flame flame = entry.Value;
-                int frame = _animation.Frame(_frames.Count, flame.PhaseOffsetRaw);
-                if (frame == flame.Frame) continue;
-                flame.Frame = frame;
-                RenderingServer.InstanceGeometrySetMaterialOverride(flame.Instance, _frames[frame].GetRid());
+                if (!flame.Visible) continue;
+                _scene.AddItem(_items, flame.Point, _radius, new Transform3D(Basis.Identity, flame.Point), Colors.White,
+                    new Color(flame.Frame, 0f, 0f, 0f));
             }
         }
 
         public void SetPossessionVisibility()
         {
-            foreach (KeyValuePair<int, Flame> entry in _drawn)
-                RenderingServer.InstanceSetVisible(entry.Value.Instance, _scene.PossessionFloorVisible(entry.Key));
-        }
-        public void Sort()
-        {
-            foreach (KeyValuePair<int, Flame> entry in _drawn)
-            {
-                Flame flame = entry.Value;
-                if (flame.SortStamp == _scene._sortStamp) continue;
-                flame.SortStamp = _scene._sortStamp;
-                RenderingServer.InstanceSetPivotData(flame.Instance, _scene.ZeroOrderOffset(flame.Point, flame.Point), false);
-            }
+            foreach (KeyValuePair<int, Flame> entry in _drawn) entry.Value.Visible = _scene.PossessionFloorVisible(entry.Key);
         }
 
         public void Free()
         {
-            foreach (Flame flame in _drawn.Values) RenderingServer.FreeRid(flame.Instance);
             _drawn.Clear();
+            _material?.Dispose();
+            _frames?.Dispose();
             if (_quad.IsValid) RenderingServer.FreeRid(_quad);
         }
     }

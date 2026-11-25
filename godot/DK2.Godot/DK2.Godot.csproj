@@ -5,7 +5,8 @@
     plain `dotnet build godot/DK2.Godot/DK2.Godot.csproj` and no editor install, unlike Unity's
     DK2.Unity.Compile. The SDK version above is rewritten by the editor when it opens the project
     on a newer Godot; keep it equal to godotNetSdk in godot/godot-version.json.
-    Not in DK2.slnx yet (ADR-0805).
+    Not in DK2.slnx (ADR-0805): CI builds it in a step of its own, and the architecture gate
+    (ArchitectureTests) holds its references to DK2.Presentation.
   -->
 
   <PropertyGroup>
@@ -13,7 +14,16 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <!-- Not DK2.Godot: inside namespace DK2.Godot, `Godot.GD` would bind to DK2.Godot.GD. -->
     <RootNamespace>DK2.GodotAdapter</RootNamespace>
+    <!-- The exported game's JIT policy (its runtimeconfig.json). A run is minutes and the simulation ticks four times a
+         second, so a method seldom reached the 30 calls that promote it before the 100 ms call-counting delay, which
+         every first-use method jitted anywhere restarts, had passed; and dynamic PGO adds an instrumented tier before the
+         optimised one. Level6a headless from a cold process: tick p50 3.5 ms, 0.8 with both set (2026-11-25). -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/DK2.Presentation/DK2.Presentation.csproj" />

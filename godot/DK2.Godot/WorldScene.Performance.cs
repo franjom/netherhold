@@ -11,7 +11,8 @@ namespace DK2.GodotAdapter;
 public partial class WorldScene
 {
     /// <summary>The step counters the exit lines print (the lighting step, the blended re-sort, Present's allocations and
-    /// the collections since the level opened), as named numbers for <see cref="PerformanceReport"/>'s JSON.</summary>
+    /// the collections since the level opened) and the world materials and shaders made, as named numbers for
+    /// <see cref="PerformanceReport"/>'s JSON.</summary>
     internal void AddPerformanceCounters(List<KeyValuePair<string, double>> into)
     {
         int stillLightFrames = Math.Max(0, _lightFrames - DrawWarmUp - _lightMovedFrames);
@@ -30,6 +31,21 @@ public partial class WorldScene
         Add(into, "blended.lateBytes", _blendedLateBytes);
         Add(into, "blended.maxRuns", _blendedMaxRuns);
         Add(into, "blended.maxTriangles", _blendedMaxTriangles);
+        Add(into, "blended.instances", _runSlots.Count);
+        int grows = 0;
+        foreach (RunSlot slot in _runSlots) grows += slot.Grows;
+        Add(into, "blended.surfaceBuilds", grows);
+        Add(into, "blended.uploadBytes", _blendedUploadBytes);
+        Add(into, "blended.uploadTriangles", _blendedUploadTriangles);
+        Add(into, "world.materials", _worldMaterialsMade);
+        int shaders = 0;
+        for (int state = 0; state < WorldShaderPaths.Length; state++) if (s_worldShaders[WorldLightMode, state] != null) shaders++;
+        Add(into, "world.shaders", shaders);
+        // The blended items (step 3k, AddItemCounters) and the flames' frames (one array).
+        AddItemCounters(into);
+        Add(into, "effects.models", PooledEffectModels());
+        Add(into, "flames.drawn", _flames?.Count ?? 0);
+        Add(into, "flames.frames", _flames?.FrameCount ?? 0);
         Add(into, "present.steadyFrames", _steadyFrames);
         Add(into, "present.steadyBytes", _steadyBytes);
         Add(into, "present.changeFrames", _changeFrames);

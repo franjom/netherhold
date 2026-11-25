@@ -143,8 +143,7 @@ back faces.
   reads it through `Attachment`); `CreatureAnimationPlayer` keeps one sample buffer per clip, not per segment.
 - **Godot, 3g.** `WorldScene.Creatures.cs` (the plan's step 3g has the detail): shared KMF models, a node per creature, clips
   through `CreatureAnimationPlayer` with in-place vertex upload from per-template mesh copies (bounded by the distinct clips
-  per entry; Unity releases its copies on a clip-set change), pose and head point through `RightHandedFrame`. The burning
-  crackle (3l), footsteps and sparkle (3k) are no-op steps of the order; the burning red came in 3h and the possession hide in 3m. The query
+  per entry; Unity releases its copies on a clip-set change), pose and head point through `RightHandedFrame`. Crackle is wired through `LightningDrawList` in 3l and sparkle through the effects in 3k; footsteps wait for sound (step 4). The burning red came in 3h and the possession hide in 3m. The query
   follow runs after `DrawFrame` on the drawn position, as Unity's, so the blended sort moved from `Flush` to `FinishFrame`.
 - **Probe frames.** Unity's probe draws at fraction 1, so Godot's imp at tick 70 is one tick's offset straight after a
   load and on Unity's spot within nine frames; a single-frame comparison needs the fraction near 1.
@@ -242,15 +241,10 @@ back faces.
 
 ## Lightning
 
-- **Unity.** `ClassicLightning.cs` (199), called from `Update` (`DungeonRunner.cs:988`, `:1023-1025`) and per creature
-  (`DungeonScene.cs:578`).
-- **Shared (S).** `LightningBolts`, `LightningCracklePairs`, `LightningLink`, `LightningRibbon`, `LightningControlPoint`.
-- **B left.** Which shots draw lightning (mesh resource type 7) and their interpolation, the caster point (none for a
-  corpse) (`:70-97`); the target per `FightTargetKind`, door, trap, Heart pillar and shot cases included (`:99-133`);
-  procedural effects: lightning kinds, an end one tile up, three bolts for the triple kind (`:135-144`); the crackle on
-  a clip install (`:146-157`). It reads `WorldState` directly. All of it moves as a `LightningDrawList` that takes the
-  view matrix and fills a reused ribbon buffer; bolts are built in camera space (`:165-180`).
-- **Godot.** One dynamic mesh, additive unshaded, no depth write (`ClassicLightning.shader:13`).
+- **Shared, 3l.** `LightningDrawList` owns mesh-type-7 shot selection and interpolation, corpse-aware caster points, every target kind, procedural lightning and clip-install crackle. It builds ribbons in camera space and fills reused render-world buffers.
+- **Unity.** `ClassicLightning` uploads the shared output and supplies native point conversions through `ILightningCameraTransform` to preserve Transform rounding (TRAPS).
+- **Godot.** `WorldScene.Lightning.cs` submits each four-corner ribbon section through the additive blended-item pool, with upload comparisons and geometry bounds. `Lightning.gdshader` uses the original texture, unshaded and additive, without depth writes. Crackle runs in `SceneFrame` order.
+- **Verification.** See the migration plan's step 3l for parity, captures, allocation checks and the open performance acceptance.
 
 ## 3D overlays: tile cage, hover tint, placement cursor
 
@@ -281,7 +275,7 @@ back faces.
 ## Minimap camera footprint and heading
 
 - **Unity.** `DungeonMinimap.Draw` (`:169-187`), `Heading` (`:92-93`), `MinimapFootprintVisual` (`:230-291`; deleted in 3b).
-- **Shared (S).** `MinimapCameraFootprint.TryBuild`, `MinimapHud`, `MinimapDiscImage` (Godot's CPU disc).
+- **Shared (S).** `MinimapCameraFootprint.TryBuild`, `MinimapHud`, `MinimapDiscImage` (retained CPU oracle; Godot's GPU replacement is modern-rendering audit item 10).
 - **B, moved in 3b.** `MinimapCameraView`: the view centre's and the four viewport corners' hits on the floor plane
   (rays through the off-centre frustum, `TileTopPlane.TryHit`), the yaw (Unity's `eulerAngles.y`) and the heading as yaw x
   2048/360, rounded half to even and unmasked. `MinimapCameraFootprint.Triangles` builds the ribbon's index list, UV and
@@ -301,18 +295,16 @@ back faces.
   (done, 3m).
 
 ## Scripted camera paths, letterbox, jitter and the full-map preview
-
-- **Unity.** `ApplyPathCamera` (`DungeonRunner.cs:1326-1340`), `ApplyLetterbox` (`:1304-1310`), `DrawCinematic` bars
-  (`:1344-1361`), the camera jitter (`:995-1000`, removed next frame at `:856-857`), `SeekCamera` (`:981-987`).
-  `ClassicFullMap.PreparePreview` (`ClassicFullMap.cs:106-124`) renders a second camera straight down, north up (`:120`).
-- **Shared (S).** `ScriptedViewDirector` (`Pose`, `LetterboxBar`, `CameraJitter`, `PathPlaying`), `CameraPathPose`
-  (`VerticalFieldOfView`, `ViewDistance`), `EngineCameraPaths`, `FullMapHud.Layout().Preview`.
-- **B, small.** The jitter's mapping to the render frame (`:997-998`) belongs on `ScriptedViewDirector`; the preview's
-  down-and-north orientation belongs on `FullMapPreview`.
-- **Godot.** The letterbox shrinks the drawn area, so the 3D goes in a `SubViewportContainer` sized to the rect, or the
-  frustum is offset to match (prototype in 3n). The preview is a `SubViewport` sharing the main `World3D`. The light
-  publisher already joins the preview camera at view distance 10.
-
+- **Shared (S).** `ScriptedViewDirector` provides the path pose, letterbox and render-frame jitter mapping;
+  `CameraPathPose` provides FOV and view distance. `FullMapPreview.Pose` already held the down-and-north orientation;
+  Unity now reads it instead of hardcoding that rotation. Shared jitter tests cover mapping, removal and path suppression.
+- **Godot.** Paths seek on the drawn-world tick before camera placement. A reduced-height source pose is expanded
+  into the full-window frustum and opaque bars cover the margins, avoiding a second main render target. Picking
+  rejects bars; the inactive view is unchanged. Player camera input is blocked during paths; perf scripts keep priority.
+- **Preview.** A shared-world `SubViewport` uses the shared pose and main environment, and joins the light publisher
+  at view distance 10. Separate blended terrain/item keys, culling and billboards serve its top-down eye; opaque
+  geometry and terrain state texture stay shared. Closing the map disables its viewport and hides pooled draws.
+- **Acceptance.** See migration plan step 3n for capture, performance and gate results. Subtitles stay in step 4.
 ## Move order
 
 Each sub-step is one commit, leaves Unity working (its compile checked, and Unity calling any moved rule), and leaves
@@ -344,19 +336,19 @@ terrain and the camera; then each step adds one kind of thing to the world. From
   the liquids' normals and the exposure in the colour correction. Against Unity's in-game frames: see open points 2 and 3.
 - **3j. Creature shadows.** Move: source selection, fade and the silhouette projection. Godot: the chosen path (open
   point 8); the modern lighting it was folded into was rejected and removed (2026-11-18), so this is open again (ADR-0813). Check: a capture of an imp beside a torch; tests for the selection ties.
-- **3k. Effects and status flowers.** Move: `EffectFilters`, the flower colour reference. Godot: billboards, flat
+- **3k. Effects and status flowers.** Done 2026-11-19 on the modern-rendering policy (migration plan step 3k, which has
+  the numbers); the filters stay in the adapter's `OpenEffects`, as before. Planned: move `EffectFilters`, the flower colour reference. Godot: billboards, flat
   quads, mesh particles, flowers and the dollar in the blended stream, given their order through sorting offsets
   (`PlaceItems`/`RunsBehind`), or Godot sorts them by real distance among the run instances. Check: dig debris and a
   flower over an imp.
-- **3l. Lightning.** Move: `LightningDrawList`. Godot: the ribbon mesh. Check: a capture with a staged lightning shot
-  (Level1 has none; a test level or `--stage-battle` with a caster, open point 11).
+- **3l. Lightning.** Implemented through `LightningDrawList` and the additive blended-item pool; performance acceptance remains open in the migration plan. Content: `--stage-lightning` (open point 11).
 - **3m. Possession.** Done 2026-11-18 (plan step 3m, which has the numbers; ADR-0805). Moved: `TerrainCeilingScheduler`,
   `TerrainCeilingGeometry`, `PossessionScene` (the latch and the roof's shown rule), `PossessionStaging` and the argument
   `--possess-first-creature`. Godot: the possession camera on the same `Camera3D` with a 0.05 near plane, the pointer lock,
   the chunked roof and the hidden model, checked by scripted-pointer captures (real mouse capture, the walking keys and the
-  death view not exercised). The path camera (3n) is not ported, so the opening path shows the possession camera.
-- **3n. Scripted paths and the full-map preview.** Godot: path camera, letterbox, jitter, subtitles stay in step 4, and
-  the full map's preview camera. Check: Level1's opening path played from turn 0 in a capture, letterboxed.
+  death view not exercised). Scripted paths now take priority over possession (3n).
+- **3n. Scripted paths and the full-map preview.** Implemented; strict no-regression performance gate inconclusive.
+  See migration plan step 3n for measured results; subtitles stay in step 4.
 
 ## How a step is checked here
 
@@ -369,8 +361,8 @@ outside the repository (`godot/README.md`, *Verifying*). Level1's opening path h
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Godot\4.8-beta3\Godot_v4.8-beta3_mono_win64\Godot_v4.8-beta3_mono_win64_console.exe" `
-  --path godot/DK2.Godot res://InGameHud.tscn --write-movie <temp>/f.png --fixed-fps 30 --quit-after 120 `
-  -- --settings <temp>/settings.ini
+  --path godot/DK2.Godot res://InGameHud.tscn --log-file <temp>/godot.log --write-movie <temp>/f.png --fixed-fps 30 --quit-after 120 `
+  -- --settings <temp>/settings.ini --profile <temp>/profile.dk2p --saves <temp>/saves --hiscores <temp>/HiScores.dat
 ```
 
 It opens a window and needs the GPU. Every step that changes a Unity file reruns the stand-in compile
@@ -398,8 +390,7 @@ owner's open editor must not be driven.
 9. **The footprint ribbon.** Decided in 3b: a shared triangle-list `HudDrawKind`, which Unity draws too.
 10. **Pointer-driven captures.** Decided in 3e: `--pointer-path "frame:x,y[:LlRr];..."`, a scripted pointer pushed into
     the viewport, so a capture never moves the owner's cursor (TRAPS); not an input-journal replay. 3h and 3m use it.
-11. **Content for 3d and 3l.** (3m's is `--possess-first-creature`.) Level1 has no lightning shot, and nothing stages a Sight of Evil cast, so the sight
-    fog (3d) is uncaptured; a staged test level or launch argument is needed, built with `tools/levelgen` or a new argument.
+11. **Content for 3d and 3l.** Lightning now has [`--stage-lightning`](../../godot/README.md#verifying), using existing spawn hooks and ordinary commands; its capture acceptance is in plan step 3l. Possession uses `--possess-first-creature`. Sight of Evil fog (3d) still needs a staged cast through a test level or launch argument.
 
 Out of scope here: the front end's 3D campaign map and its land picking (`DungeonScene.PickFrontEndMap`, `:245-264`), the
 level sound driver and subtitles (step 4), and the probes (step 4).

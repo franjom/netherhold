@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Globalization;
 using DK2.Data.Campaign;
 using DK2.Data.Model;
 using DK2.Data.Settings;
@@ -15,8 +16,10 @@ namespace DK2.GodotAdapter;
 /// page, and a <see cref="HudCanvas"/> draws its frame. This node runs the session's clock, converts the pointer to
 /// 640 x 480 units and forwards it. The campaign profile and hi-score table load as in Unity
 /// (<see cref="CampaignProfileStore"/>, <see cref="HiScoreStore"/>), so the hi-score and movie gallery pages show the
-/// player's rows and the campaign entries open the map page; with no station scene there is no land to pick, no level
-/// launches, and no movie plays. The saves and settings pages are not wired, so the model leaves their buttons disabled.</summary>
+/// player's rows and the campaign entries open the map page; with no station scene there is no land to pick and no level
+/// launches. The movies (the startup, the gallery, the attract and a won map's cutscene) are in
+/// <c>ClassicFrontEndMenu.Movies.cs</c>. The saves and settings pages are not wired, so the model leaves their buttons disabled.
+/// The pages' sounds play through the shared <see cref="ClassicSoundMixer"/> at the saved settings' volumes.</summary>
 public partial class ClassicFrontEndMenu : Node
 {
     private readonly HudFrame _frame = new();
@@ -26,6 +29,7 @@ public partial class ClassicFrontEndMenu : Node
     private CampaignMapController? _campaign;
     private FrontEndMenuHud? _hud;
     private HudCanvas? _canvas;
+    private ClassicSoundMixer? _mixer;
     private double _elapsed;
     private Vector2 _pointer;
     private int _wheel;
@@ -61,7 +65,8 @@ public partial class ClassicFrontEndMenu : Node
     /// unusable one falls back to memory (<see cref="UserFolders.LoadProfile"/>).</summary>
     /// <param name="returnPage">The page a level that ended returns to, as Unity's runner passes it to the session and the
     /// profile load (<see cref="FrontEndPage.CampaignResults"/> repairs the won map's branch row).</param>
-    public void Open(string install, GameFolders folders, FrontEndPage returnPage = FrontEndPage.None)
+    /// <param name="skipStartup">No title screen and intro movies, as Unity's runner's <c>skipStartup</c>.</param>
+    public void Open(string install, GameFolders folders, FrontEndPage returnPage = FrontEndPage.None, bool skipStartup = false)
     {
         if (_hud != null) throw new InvalidOperationException("The menu is already open.");
         _assets = new ClassicFrontEndMenuAssets(install);
@@ -78,8 +83,31 @@ public partial class ClassicFrontEndMenu : Node
         _session.PageChanged += PageChanged;
         _canvas = new HudCanvas { Name = "HudCanvas", Load = _assets.Load };
         AddChild(_canvas);
+        // DungeonRunner's sound player, which its front end has too, at the saved settings' volumes: the pages' sounds only
+        // (no music, and the throttle never runs there).
+        var output = new ClassicSoundOutput { Name = "Sound" };
+        AddChild(output);
+        _mixer = new ClassicSoundMixer(output, new InstallClassicSoundAssets(install), 0);
+        GameSettings settings = InGameHud.LoadSettings(folders.Settings);
+        _mixer.SoundQuality = settings.SoundQuality;
+        _mixer.SetVolumes(master: settings.MasterVolume, speech: settings.SpeechVolume, music: settings.MusicVolume,
+            effects: settings.SoundEffectVolume, speechOn: settings.SpeechSwitch, musicOn: settings.MusicSwitch,
+            effectsOn: settings.SfxSwitch);
+        // --sound-log, as the in-game scene's: each request as it starts, on the front end's clock.
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--sound-log") >= 0) LogSounds(_mixer);
         UseReplacementFont = true;
-        _session.Update(TimeSpan.Zero);
+        OpenMovies(install, skipStartup, returnPage);
+        if (_startup == null) _session.Update(TimeSpan.Zero);
+    }
+
+    private bool _soundLog;
+
+    private void LogSounds(ClassicSoundMixer mixer)
+    {
+        _soundLog = true;
+        mixer.Started += (request, sample) => GD.Print("DK2.Godot front-end sound: frame ", Engine.GetProcessFrames(), " ms ",
+            mixer.Now, " ", request.Category.Name, " 0x", request.Id.Value.ToString("X", CultureInfo.InvariantCulture), " -> ",
+            sample.Archive, ":", sample.Entry.Value);
     }
 
     /// <summary>The hi-score table; one that cannot be read for an IO reason warns and shows empty rows.</summary>
@@ -95,6 +123,7 @@ public partial class ClassicFrontEndMenu : Node
 
     public override void _Input(InputEvent @event)
     {
+        NoteKeyPress(@event);
         // Only the wheel comes from events; the position is polled each frame, as Unity reads Input.mousePosition.
         if (@event is InputEventMouseButton button)
         {
@@ -109,7 +138,13 @@ public partial class ClassicFrontEndMenu : Node
         if (_hud == null || _session == null || _canvas == null) return;
         // Engine time rather than the wall clock, so a fixed-fps Movie Maker capture is repeatable.
         _elapsed += delta;
-        _session.Update(TimeSpan.FromSeconds(_elapsed));
+        long milliseconds = (long)(_elapsed * 1000);
+        // DungeonRunner.Update's first step, the front end's too.
+        _mixer?.PlayDecoded(milliseconds);
+        _mixer?.UpdateSpeech(milliseconds);
+        // The startup, a won map's cutscene, or a movie holds the screen; the menu runs once they are over.
+        if (UpdateMovies()) { _wheel = 0; return; }
+        _session.Update(FrontEndTime);
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
         bool sized = width > 0 && height > 0;
@@ -123,9 +158,17 @@ public partial class ClassicFrontEndMenu : Node
         }
         _hud.Advance(pointer, sized ? _wheel : 0, _elapsed);
         _wheel = 0;
-        // No sound player yet: drop the requests so they do not pile up.
-        _hud.Model.Sounds.Clear();
-        _campaign?.Sounds.Clear();
+        // DungeonRunner.UpdateFrontEnd: the menu's and the campaign map's sounds.
+        if (_mixer != null)
+        {
+            _mixer.Play(_hud.Model.Sounds);
+            if (_campaign != null) _mixer.Play(_campaign.Sounds);
+        }
+        else
+        {
+            _hud.Model.Sounds.Clear();
+            _campaign?.Sounds.Clear();
+        }
         _hud.Sync();
         if (!sized) return;
         _frame.Clear();
@@ -154,7 +197,9 @@ public partial class ClassicFrontEndMenu : Node
     {
         if (_session != null) _session.PageChanged -= PageChanged;
         if (_profiles != null) _profiles.Changed -= RefreshMovies;
+        CloseMovies();
         _hud?.Dispose(); _hud = null;
+        _mixer?.Dispose(); _mixer = null;
         _campaign?.Dispose(); _campaign = null; _profiles = null;
         _assets?.Dispose(); _assets = null;
         _session = null; _canvas = null;

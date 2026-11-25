@@ -24,7 +24,7 @@ group 2 is a list to audit, not a finding.
 | 1. glue over `DK2.Presentation` | HUD panels whose model is already in `src/` | `ClassicBottomPanel` (+`Assets`), `ClassicResourceHud`, `ClassicMessageTabs`, `ClassicHoverHud`, `ClassicCreatureQueryPanel`, `ClassicCreatureOverview` (+`CreatureOverviewAssets`), `ClassicOptionsPanel`, `ClassicGameOptionsPanel`, `ClassicSaveLoadPanel`, `ClassicBattleTab`, `ClassicFullMap`, `DungeonMinimap`, `ClassicHudScaling`, `ClassicBitmapText`, `ClassicCreatureNames`, `MinimapFrameVisual` |
 | 2. audit: likely DK2 logic | game flow and scene mapping | `DungeonRunner` (13 partial files, ~4,000 lines: startup, settings, saves, input journal, possession, cutscene, finale, level end, preview, sound, HUD, front end), `DungeonScene` (1,320), `ClassicConstructionEffects`, `ClassicCreatureAnimation`, `ClassicStatusFlowers`, `ClassicFlowerDollar`, `ClassicKeyBindings`, `ClassicSettingsRendering` |
 | 3. engine-specific rewrite | ADR-0805's list | terrain and meshes (`ClassicMeshes`, `TerrainChunks`, `TransparentTerrain`, `LiquidSurfaces`); lighting and shadows (tile/torch/fill light buffers, `ClassicCreatureShadows`, `ClassicLightning`, torch flames); 13 shaders; 3D overlays (hover outline, placement, possession, `MinimapGpuMap`); `ClassicSoundPlayer`, `ClassicMoviePlayer`, `ClassicHandCursor`; `FrameRecorder`, `DebugFrameOverlay`, `UnitySimulationProfiler`, `JitWarmup` |
-| 4. tooling | probes and packaging | 14 editor probes; `tools/classic-unity-probe`, `tools/game-unity-probe`, `tools/hud-probe` (delete), `tools/tester-package`; `unity/DK2.Unity.Compile`, `sync-assemblies.ps1`, `copy-runtime-assemblies.ps1` (delete) |
+| 4. tooling | probes and packaging | 15 editor scripts; `tools/classic-unity-probe`, `tools/game-unity-probe`, `tools/hud-probe` (deleted in step 4), `tools/tester-package`; `unity/DK2.Unity.Compile`, `sync-assemblies.ps1`, `copy-runtime-assemblies.ps1` (delete) |
 
 ## Step 1: shared loaders, then the in-game HUD in Godot
 
@@ -179,13 +179,10 @@ group 2 is a list to audit, not a finding.
       north sprite, corners and zoom; the options corner opens the options menu, a right click on a tile
       opens the full map, `PointerOverHud` includes it, the hover text asks `MinimapControl`, and
       `ApplySettings` sets its HUD scale, a line in the twin list of `DungeonRunner.ApplyHudScale`). The
-      disc is `MinimapDiscImage` in `DK2.Presentation`, the tested CPU twin of `DK2Minimap.shader`'s tile
-      and marker passes (`[Dk2Behavior(StronglyInferred)]`, as `MinimapHeartTrail`'s is, while records
-      0x0041A9B0, 0x0041ADA0 and 0x0041C660 are HYPOTHESIS), redrawn only after a capture or a pose change
-      into one reused texture. The twins differ on the rock backdrop: the CPU one reads `Map-BG` top row
-      first, which the 0x0041ADA0 record's "matches the raster indexing" supports, while Unity's shader
-      samples a `LoadImage` texture bottom-up, so Unity's rock is flipped; both files say so
-      ([Q861](research/open-questions.md)). Godot has one `WorldView` and one `MinimapHud`, owned by the
+      disc uses the [GPU minimap pipeline](../../godot/README.md#gpu-minimap); `MinimapDiscImage`
+      remains the independent CPU oracle. The top-row-first rock backdrop is preserved; Unity's shader
+      samples bottom-up ([Q861](../research/open-questions.md)). This changes no confidence level in
+      records 0x0041A9B0, 0x0041ADA0 or 0x0041C660. Godot has one `WorldView` and one `MinimapHud`, owned by the
       minimap, with one full `Capture` per tick; the full map borrows the model (`ClassicMinimap.Model`),
       so the grid-only capture is gone and `ClassicFullMap.Open` takes the minimap. The pose is the
       level start's until step 3b moves the camera (`ClassicCamera.LevelStartFocus` and `LevelStartYaw` 256).
@@ -404,10 +401,8 @@ group 2 is a list to audit, not a finding.
       `--profile` is given. `ClassicFrontEndMenu.Open` passes the return page to the profile load, so the won map's
       branch repair runs as in Unity (it writes the profile when the front end is entered with CampaignResults). New
       check arguments: `--from-map`, `--stage-win`, `--stage-loss`, `--leave-result`, `--escape-result`; Godot also
-      prints the viewer's status changes (`godot/README.md`). Not wired in Godot: the path camera, letterbox, subtitles, the win screen and tablet, and the post-win cutscene (needs media,
-      step 4), so a won map goes straight to the results page. Owner question, product policy and not a DK2 unknown
-      (so no Q row): is it fine that Godot's Space goes straight to the front end, skipping the title card and cutscene,
-      until media lands in step 4. Verification: `dotnet test DK2.slnx` green (Presentation 2276, Simulation 5583,
+      prints the viewer's status changes (`godot/README.md`). Not wired in Godot: subtitles and the win screen and tablet; the post-win title card and cutscene play
+      in the front end since step 4's movies (the card's text waits for the subtitles). Verification: `dotnet test DK2.slnx` green (Presentation 2276, Simulation 5583,
       Behavior 674 with 5 skipped); Godot builds clean and the Unity compile has 0 errors; headless Level3 `--from-map`
       with temp folders: a win then Space leaves, a win then Escape posts Continue then Reveal and the game keeps
       playing, a loss then Escape posts nothing and Space leaves; 17 + 8 mutations across the review all fail a test.
@@ -704,8 +699,8 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       byte of 3c. Cost: a re-sort takes about 0.2 ms on Level1, about 0.5 ms on a Level7 glide (94 runs) and 1.57 ms mean
       on Level7 with 192 runs and 1,916 triangles; the first re-sort after a load takes 5 to 19 ms. Allocation is 0 B after
       warm-up (Level7, 3,000 frames: 1.69 MB in the first 60 re-sorts, then 0 B in the next 141); Godot's interop calls
-      allocate no managed memory (read from the GodotSharp IL). 3k must give flowers and effects their order through
-      sorting offsets (`PlaceItems`/`RunsBehind`), or Godot sorts them by real distance among the run instances. Mutation
+      allocate no managed memory (read from the GodotSharp IL). 3k gave flowers and effects their order through sorting
+      offsets (`BlendedItemOrder`, not `PlaceItems`/`RunsBehind`). Mutation
       checks: the developer's 39 and 20 more, the reviewer's about 98, each now killed, equivalent or failing to compile.
       Verification: `dotnet test DK2.slnx` 10,676 passed, 30 skipped (Presentation 2,692); the Level1 turn-400 hash is
       unchanged (`D7290428D81A902F`); the `DK2.Unity.Compile` stand-in passes; Unity's batch compile, `SmokeTest` and
@@ -749,7 +744,7 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       (it needs the owner's mouse), and hiding the OS pointer. Open: (1) the shared `HoverCursorResolver.Resolve` still
       allocates 128 B a frame with the Hand and 360 B with a room tool, because `PlacementCursor.Room` builds a new List and
       HashSet per call; it is older than 3e and Unity hits it too, so it belongs in a separate `DK2.Presentation` change.
-      (2) 3h took the world hover text and the red tint; the hand light came in 3i; the hover sound is step 4's.
+      (2) 3h took the world hover text and the red tint; the hand light came in 3i; the hover sound came in step 4.
 - [x] 3f. Objects, structures and torch meshes (2026-11-17, ADR-0805). In `DK2.Presentation`: `RenderRotation` (yaw, roll
       about Z, pitch about X as a `System.Numerics` quaternion, plus `Heading`; Unity's `RenderEulerRotation` only converts
       it, and the composition now has tests). `ObjectMaterialLook`, `ObjectPass` and `ObjectModelPasses`, out of
@@ -762,7 +757,7 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       phase offsets in first-seen order. Unity's `ClassicMeshes`, `ClassicTorchFlames` and `RenderEulerRotation` call
       them. Godot, in the new `WorldScene.Objects.cs`: shared model meshes and one node per object with per-surface looks; the
       Heart, animated through `CreatureAnimationPlayer` with `HeartPulse`'s beat (its on-screen test is a point test on the
-      origin, where Unity uses `renderer.isVisible`; the beat sound and the mana effect wait for 3k and step 4); structures
+      origin, where Unity uses `renderer.isVisible`; the mana effect came in 3k, the beat sound in step 4); structures
       (the door tint, the blinking blueprint, the lock mesh); torch meshes bent by `TorchGeometry`, bent again in place on
       tile changes and given a `CustomAabb`; flames as additive billboards. `ZeroOrderOffset` puts blended objects and
       flames in Unity's sorting-order-0 window: after the tag overlays and before runs >= 1, back to front by distance to
@@ -803,8 +798,8 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       vertex upload from per-template mesh copies (bounded by the distinct clips per entry; Unity releases its copies on a clip-set
       change), clip sets cached per entry, pose interpolation and orientation through `RightHandedFrame` with the head point
       converted back, removal on death or exit, and `ZeroOrderOffset` for blended surfaces. On an idle-clip swap Godot keeps the
-      node and restarts the clip, which the reviewer confirmed is equivalent on screen to Unity's rebuild. The crackle (3l),
-      footsteps and sparkle (3k) are no-op steps waiting for their sub-steps (the burning red came in 3h, the possession hide in 3m), so 3g's "footstep requests" are none until 3k. The query follow now runs after `DrawFrame` and reads the drawn position, as
+      node and restarts the clip, which the reviewer confirmed is equivalent on screen to Unity's rebuild. Crackle is wired in 3l;
+      footsteps came with sound (step 4); the sparkle came in 3k, the burning red in 3h, the possession hide in 3m. The query follow now runs after `DrawFrame` and reads the drawn position, as
       Unity's does (this resolves 3b's note); the blended stream's sort moved from `Flush` into `FinishFrame`, after the follow
       places the camera. Mutation checks: the developer's 30 and the reviewer's 27, each killed except the head table's lock,
       which a two-thread test covers. Verification: `dotnet test DK2.slnx` 10,814 passed, 30 skipped (Presentation 2,790,
@@ -837,7 +832,7 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       texture twin. Looks are re-applied only when a model's hover state changes. The world hover text, with a creature's own
       name, goes through the screen-space hover HUD, as in Unity, not through 3D text. Pickup and drop needed no new code (wired
       in 3e). `WorldScene.PlacedFrustum` is the one accessor of the pose's frustum, shared by the blended stream and the pick.
-      Not wired: the hover sound (step 4); the Hand's light came in 3i. Verification: `dotnet test DK2.slnx` 10,833 passed, 30
+      The hover sound came in step 4; the Hand's light in 3i. Verification: `dotnet test DK2.slnx` 10,833 passed, 30
       skipped (Presentation 2,809, the hover tests 67); the Level1 turn-400 hash is unchanged (`D7290428D81A902F`); the
       `DK2.Unity.Compile` stand-in passes; Unity's batch compile, `SmokeTest` and `SaveSmokeTest` passed, and `ClassicWorldLightingProbe`'s
       Level1 frames were byte-identical to 3g's, before and after the review fixes. Mutation checks: 33 run, 29 killed,
@@ -859,7 +854,8 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       effect sprite uploads and lights are now wired; [scope](../../godot/README.md#shot-effects)); the environment pass as the submesh material's `NextPass`, also over plans (a faded
       one draws black); the cage's `ZeroOrderOffset` key, set in the frame; the liquids' normals uploaded; exposure folded
       into the gamma table of the camera's colour correction, with no canvas pass; and `skip_vertex_transform` on every
-      world shader (Godot 4.8 drew moved models black otherwise; the cause is not established, `docs/TRAPS.md`).
+      world shader (Godot 4.8 drew moved models black otherwise; the cause, Godot's shared depth-prepass material, was
+      found and the workaround removed in audit item 16, `docs/TRAPS.md`).
       Look (owner, 2026-11-18): the target is Unity's real in-game look, from the owner's saved scene (native initial
       ambient 1, fog of war on): DK2's own light with ADR-0522's distance fade 0.5 to 1, and no fill or sun. Godot
       defaults to that; `--light-fill` adds ADR-0522's fill (tint 0.55/0.44/0.28, unlit 0.25, floor 0.5, sun 1.1, Godot's
@@ -885,14 +881,10 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
 - [x] Modern lighting prototype (`--light-modern`, real omni lights and Godot's shadows over DK2's sources; built
       2026-11-18 in f8843f83): rejected by the owner for its look and removed (2026-11-18), with `ModernLightSelector`
       and `ClassicWorldLightCache.CopyPreparedSources`. Classic frames stayed byte-identical through the removal.
-- [ ] DK2 light per pixel (owner, 2026-11-18: DK2's light model stays and moves to modern means; step 1). Built behind
-      `--light-perpixel`, classic the default: the classic shaders' fragment step evaluates the same `dk2_light`
-      (tables, `ClassicVertexLight` formulas, clamp, pack) from the interpolated world position and normals, with the
-      tile anchor, bounds and model transform as flat varyings; `ClassicVertexLightShaderTextTests` pins both steps.
-      GPU p50 at Level1 1080p, `perf.ps1 -Repeat 2`, under 40 to 75% other CPU load: classic 2.27, per-pixel 3.49 ms.
-      By eye against Unity's in-game frames it is not yet a match: per pixel, DK2's falloff draws hard-rimmed discs
-      on walls by torches and seams where a wall's tile table changes, which per-vertex interpolation hides. Next
-      step: the owner's verdict.
+- [ ] DK2 light per pixel (`--light-perpixel`, classic the default; ADR-0813). The fragment point-light representation
+      is continuous; the classic per-vertex reference remains unchanged. Modern AO (`--light-post`) uses filtered
+      compute passes before transparency. Historical cause, focused proofs, scoped scene validation and measured costs:
+      [torch-light artifacts](../research/godot-torch-light-artifacts.md). Owner visual acceptance remains separate.
 - [ ] The rest of step 3, in the order of [the modern-rendering audit](2026-11-18-godot-modern-rendering-audit.md)
       (ADR-0813; it supersedes the step-3 audit's move order from 3j; acceptance is the owner's eye, 3o's numbers and
       gameplay correctness, not byte-identity with Unity):
@@ -914,13 +906,136 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
         Forward+, Debug C#, a heavily loaded machine, so rough), GPU p50 at 1080p: classic Level1 1.9 ms, Level7 2.4 ms;
         modern Level1 6.2 ms, Level7 9.3 ms; draw calls classic 143 and 320, modern about 490 and about 995. Open: a quiet
         re-run, from which step 4's targets are set.
-  - [ ] 3p. Material model: one world shader with instance uniforms, the per-tile state texture, few `.gdshader`
-        resources (audit items 7, 15, 3), on the prototype's shader.
-  - [ ] 3q. Blended ordering: real-depth run keys and index-only re-sorts, `ZeroOrderOffset` deleted (item 5), before 3k.
-  - [ ] 3j. Creature shadows, folded into lighting: DK2's caster rule only (three nearest torches within 2.5 tiles) picks
-        the shadow-casting lights; Godot's shadows draw; no silhouette projection.
-  - [ ] 3k. Effects and flowers on MultiMesh over the CPU particle simulation, with the torch flames (item 6).
-  - [ ] 3l. Lightning.
+  - [x] 3p. Material model, audit items 7 and 15 (2026-11-19, ADR-0813): one world shader, `Shaders/World.gdshaderinc`
+        with DK2's light in `WorldLight.gdshaderinc` (pinned by `ClassicVertexLightShaderTextTests`, now expanded as Godot's
+        preprocessor does, with and without the shadows), in four render-state `.gdshader` files; full light, model inputs
+        and the environment pass are material uniforms, an object's tint and fade, a structure's tint and the hover's red
+        are instance uniforms (the shared `ModelInstanceLook`, tested against `Tinted`, `InstanceTinted` and `Faded`);
+        `_redMaterials`, `_chainedMaterials` and `Copy` are gone, and only an alpha-blended surface keeps a next pass, one
+        additive material with its environment pass and red over the whole triangle (DK2's 0x200 overlay, so a Fear
+        Trap's or Hero Portcullis's blended parts redden whole); `--light-perpixel` and `--light-shadows` add their defines
+        once a run, kept for the run; the cage and flame shaders are files too; `ClassicLightTableLayout.Substitute` is
+        deleted. Frames against HEAD at
+        Level1 start and tick 70 (Movie Maker, 1920x1080, scripted pointer): flags off identical but the Heart's
+        environment-mapped surface, about 2,500 to 4,900 pixels off by 1 (the pass is added in the shader, not blended
+        in the half-float buffer); with `--light-perpixel --light-shadows --light-post` 3,800 to 5,100 pixels, all but 3
+        off by 1 to 3 (the environment shine now sits under the occlusion), none visible side by side. A hovered imp is
+        now red all over; HEAD drew its red twin with black triangles (the `docs/TRAPS.md` depth trap). Every shipped
+        Fear Trap and Hero Portcullis is the heroes' and unexplored at its level's start, so the blended red was captured
+        with a capture-only build reddening every object over the Heart's fading arches: whole triangles red, as HEAD,
+        less HEAD's black ones. Harness (Level1 and
+        Level7, 1080p, `-Repeat 2`, 20 to 30% other load, rough): world shaders 4-6 to 2-3, materials 32-37 to 27 and
+        108-113 to 94, draw calls -5 (L1) and -5 (L7) flags off, -11 and -7 flags on; flags-off GPU p50 1.91 to 1.96 ms
+        (L1) and 2.72 to 2.59 (L7), frame p50 4.38 to 4.49 and 5.92 to 6.41 (inside the load noise); flags on, GPU
+        p50 within the noise (interleaved Level1 runs: HEAD 5.28 and 5.93 ms, after 5.75 and 6.12; the same build
+        spans 5.3 to 6.2 ms across runs); per-frame allocation p50 unchanged.
+        Turn-400 hash unchanged (`B5C0CB842094AB59` on HEAD and after). Per-tile state: see 3p-b.
+  - [x] 3p-b. Terrain state texture (2026-11-19, audit item 3):
+        `TerrainTileState` and per-vertex tag/tint sources preserve `TerrainMaterialKey.For`'s colour rules, including
+        neighbour walls, quarter floor tint and additive recipes. Godot opts into state-only updates without chunk or
+        lattice rebuilds; Unity keeps its existing path. Rendering and upload limits: [Godot README](../../godot/README.md).
+        Turn-400 hash unchanged (`B5C0CB842094AB59`); the full solution suite (3,233 Presentation tests), builds,
+        Godot import/build-solutions and Unity sync/compile/smoke/save-smoke gates pass. Final captures, warmed dig-tag
+        timing and alternating repeated performance results: [audit item 3](2026-11-18-godot-modern-rendering-audit.md).
+        This completes source parity for the terrain-state path; it does not establish native visual acceptance
+        in every scene. Native cage expectations and remaining comparison limits: [hand cursor rendering](../research/hand-cursor-rendering.md#native-cage-observations).
+  - [x] 3q. Blended ordering, audit item 5 (2026-11-19, ADR-0813): `ZeroOrderOffset`, `SortFromOrigin` and the
+        unindexed run rewrites are gone. The shared `BlendedRunSlots` (`DK2.Presentation`, tested, including a fake renderer
+        that applies only what each update reports) keys each run of the stream by its distance from the eye to its
+        nearest triangle centroid, falling by at least 1/1024 tile down the stream so the runs keep DK2's back-to-front
+        order (0x0058B9D0, 0x00588D00); tag overlays now use the static shader batches in 3p-b above. Godot 4.8
+        sorts transparents by the straight-line distance to a pivot, not by depth along the view (render_forward_clustered.cpp
+        at c51ff06e8; two quads in a scratch project drew in distance order where the measures disagree), so the runs are
+        keyed in that measure and sort from the origin with the matching offset; blended objects, flames, the cage (its box
+        the ribbon's) and the effect batches (each boxed around its live sprites) are keyed by their box centres in the same
+        measure and now fall between runs instead of all under them. A run takes, in two passes, the slot of its material
+        that last drew its first corner, else a free slot nobody claimed; a slot keeps its vertices, so a re-sort uploads
+        the indices (`MeshSurfaceUpdateIndexRegion`) and only the vertices the slot never held. Found on the way: Godot adds
+        a tangent beside each normal, so the runs had written their normals at the wrong vertices; the slot reads the
+        surface's real layout (`docs/TRAPS.md`). Frames against HEAD (Movie Maker, 1920x1080, scripted pointer, flags off
+        and `--light-perpixel --light-shadows --light-post`): Level1 start (12 frames), tick 70 (40) and a dig-tag drag
+        after the opening path with the cage, tag overlays, the Heart and the flames (90) byte-identical, but for one
+        terrain-edge pixel in the drag with the flags on (by 18 to 25, gone with the effect-batch box backed out); Level7
+        start differs only over the Portal's crystals (about 17,000 to 18,000 pixels): their light is smooth instead of in
+        triangle blocks (the normals, up to 34 a channel), and a flame nearer than the crystals draws over them (about 130);
+        judged more correct. Harness, 1080p, interleaved with HEAD, 2 repeats, 11 to 23% other load: draw calls, objects
+        and run instances (94 on Level7) unchanged; Level7 uploads 1.74 MB for 209,084 drawn triangles over 903 re-sorts
+        (8.3 B a triangle; HEAD rewrote 96 B for each triangle of a changed run); re-sort CPU mean 0.28 ms on HEAD, 0.36 to
+        0.39 ms; Level7 moving frame p50 6.84 to 7.37 ms (mean 7.47 to 7.63), GPU p50 unchanged (2.45 ms); Level1 frame
+        and GPU p50 unchanged within the noise (4.50 to 4.37 ms, 1.86 ms); per-frame allocation p50 unchanged, the re-sort's
+        after warm-up 48 KB against HEAD's 138 KB. A box centred on each run's nearest centroid, which leaves Godot to
+        measure the distance and saves the per-frame pivot calls, measured no better (7.29 ms) and was not kept. Turn-400
+        hash unchanged (`B5C0CB842094AB59`). Open: (1) DK2 orders its one list by depth along the view and Godot by
+        distance, so near the screen's corners a blended object up to about 20% nearer along the view can still draw under a
+        run; (2) a blended object straddling a run sits wholly on one side of it (DK2 interleaves per triangle; splitting
+        runs at blended objects, as at flowers, would close it); (3) done in 3k: each effect sprite is placed on its own; (4) Level7's moving frame costs 0.2 to 0.5 ms more than HEAD's,
+        partly the re-sort; (5) the liquids' normals had the same tangent-layout fault (gone with audit item 9, which waves them in a shader).
+  - [x] 3j. Creature shadows, folded into lighting: done as lighting step 2 (`--light-shadows`, ClassicShadowSourceSelector,
+        the 2 torches nearest the camera focus; real distance-map shadows, no silhouette projection).
+  - [x] 3k. Effects and flowers on MultiMesh over the CPU particle simulation, with the torch flames (2026-11-19, ADR-0813;
+        audit item 6). The shared `BlendedItemOrder` (`DK2.Presentation`, 35 tests) answers 3q's open item (3): each effect
+        sprite, flame and flower layer is placed among the runs by its own distance, never crossing a run, and joins its
+        batch's latest draw when it moves earlier past nothing it overlaps on screen (`BlendedItemRect.OfSphere`; additive
+        items pass each other), so the pixels are DK2's one back-to-front list wherever the boxes are tight; a blended model,
+        torch holder or the cage that Godot sorts by its box is a barrier at its own distance (additive when every such
+        surface is ONE, ONE without a depth write); spread keys keep a few float steps at the sort's magnitude. The shared
+        `EffectFrame` (2 tests) makes a frame's requests in Unity's runner order: the loose gems' idle effects after the
+        present, the scene's mana effect and gem sparkle, then the shots and the advance; Unity is not wired to it yet.
+        Godot (`WorldScene.BlendedItems.cs`): one `RenderingServer` MultiMesh instance per draw, pooled per batch, keyed as a
+        run, boxed around its items (a world-sized box was culled by the possession camera's far plane); items and barriers
+        the frustum culls are dropped; 4.8 sets a MultiMesh buffer only whole, so the capacity follows the count (halved after
+        120 low frames) and an unchanged draw is not uploaded. The flames are one `Texture2DArray` and one material, the frame
+        in the custom data (was one instance and one material per frame per flame); sprites and flower icons are `.gdshader`
+        files; mesh particles (the Heart's plug, group parts, type-6 frames, shot bodies) are pooled models per mesh with the
+        element's tint as an instance uniform. Also wired: the group parts, the local pickup dust, the first model update.
+        Footsteps and the beat sound are sound only (wired in step 4); the dollar mesh is not drawn; lightning is drawn by 3l. Frames
+        against HEAD (Movie Maker, 1920x1080, scripted pointer, flags off and `--light-perpixel --light-shadows
+        --light-post`): flames, flowers and all but the Heart byte-identical in those examples; this does not establish
+        native flower overlap with opaque walls ([comparison limits](../research/hand-cursor-rendering.md#native-cage-observations)). New content judged right against
+        [heart-intro.md](../research/heart-intro.md): the plug lid, beam and burst at each level's start, the mana sparkles on
+        a beat; the possession stars overlap differently (a batch now draws back to front, HEAD in particle order; the mana
+        effect, the first update, the group parts and the culling were each ruled out). Harness (1080p, interleaved, 14 to
+        47% other load): Level7 setup CPU -55%, draw calls 190 to 187.5 moving (46 flames at most 21 draws among 94 runs),
+        frame p50 lower; Level1 (4 rounds) draw calls -3 to -6, frame p50 +0.12 ms moving and +0.25 ms still (the item steps
+        measure about 0.2 ms, 0.13 to 0.16 of it the particle walk HEAD also made), GPU p50 within noise; allocation p50 not
+        grown, the items' steps 300 to 460 B after warm-up beside art loading. Turn-400 hash `B5C0CB842094AB59`. Open: (1) the
+        Heart's intro takes up to 166 draws (alpha dust and additive sparks overlap at interleaved depths; exact, as Unity's
+        per-material runs); (2) effect lights stay DK2's; the flames' HDR glow waits for the post effects; (3) the flowers
+        keep HEAD's `source_color` (linearised), which the gamma-space convention would draw brighter; (4) the run slots also
+        carry a world-sized box and may be culled the same way in possession; (5) wire Unity's runner to `EffectFrame`.
+  - [x] 3l. Lightning (2026-11-19, ADR-0813; no-lightning cost about 6 us a frame, frame p50 within run noise). `LightningDrawList` now owns shot selection,
+        interpolation, all target kinds, procedural lightning and clip-install crackle. It builds ribbons in camera space and fills reused
+        render-world buffers, which both adapters consume; Unity retains native point conversions through `ILightningCameraTransform` (TRAPS).
+        Godot submits each four-corner
+        section through the existing additive `BlendedItemOrder` pool, with exact corner payloads, upload comparisons and
+        geometry bounds. `Lightning.gdshader` uses the original texture, unshaded and additive, without depth writes.
+        `--stage-lightning` supplies a real combat cast and a paid Thunderbolt through existing hooks and commands
+        ([launch recipe](../../godot/README.md#verifying)). No simulation change or hash/save bump.
+        Verified: 65 lightning tests and 3 human-command policy tests pass; the final full suite has 11,506 passed and
+        30 skipped. Warmed ribbon/crackle and Heart-target generation allocate 0 B (the old Heart resolver test fails at
+        55,296 B over 256 frames). Unity's native batch probe matches 122,212 vertices bit for bit across three camera
+        poses, 64 seeds and eight frames; colour remains the same texture-only output. Archived HEAD and new Level1
+        start/turn 70 and Level7 start captures at 1920x1080, 30 fps, with scripted pointer, flags off and all three
+        modern-lighting flags on, match in all 1,056 repeated PNG frames. Turn-400 hash is unchanged at `B5C0CB842094AB59`.
+        Release solution and Godot builds, headless import and `--build-solutions`, and Unity sync/compile/smoke/save-smoke
+        gates pass. Staged captures show the creature's triple bolt, torso crackle, paid keeper cast and a visible ribbon
+        across the possession view. No dedicated glass/lava overlap capture or Unity beauty frame was taken; ordering
+        retains the reviewed blended-item path, and Unity geometry parity is tested by the native probe.
+        The first staged 300-frame performance window has whole-frame p50 9.242 ms, process p50 7.318 ms and whole-app
+        allocation p50 5,152 B/frame; the lightning counter averages 0.156891 ms/frame. Its 51,736 B after the counter's
+        first 60 frames includes first-use/new-kind and pool growth; it is not a steady zero-allocation claim. The warmed
+        unit measurement is separate. Staging triggers non-finite-normal warnings in the existing `ModelMesh` upload path;
+        the lightning shader has no errors and import is clean. No-lightning performance was measured at 1080p with
+        literal `perf.ps1 -Repeat 2` runs and a second, strictly interleaved set of two repeats. In the latter, mean repeat
+        frame p50 is Level1 5.575 → 5.794 ms (+3.9%) and Level7 7.468 → 7.134 ms (−4.5%); process p50 is
+        2.888 → 2.948 and 4.365 → 4.265 ms. Whole-app allocation p50 is unchanged at 7,296 and 10,304 B/frame.
+        The new idle lightning counter is about 5.5/6.6 µs per frame, with 0 late bytes. Repeat frame-p50 ranges overlap:
+        Level1 HEAD 5.496–5.654/new 5.510–6.077 ms; Level7 HEAD 7.060–7.875/new 6.708–7.560 ms. Earlier datasets
+        alternated apparent gains and regressions. There is no consistent timing regression beyond repeat spread,
+        but Level1's latest median is higher, so the strict no-regression acceptance remains unproven. Final exact
+        main-workspace build, test, import/build-solutions and hash gates also pass after the shared camera-refresh fix.
+        Artifacts: `C:\Users\franj\AppData\Local\Temp\dk2-lightning-20261119-886axhag`
+        (`captures/`, `captures/crops/`, `perf-interleaved/` and verification logs).
   - [x] 3m. Possession (2026-11-18, ADR-0805; no simulation change, no hash or save bump). Moved into `DK2.Presentation`
         with tests, which Unity calls now: `TerrainCeilingScheduler` and `TerrainCeilingGeometry` (out of Unity's
         `TerrainCeilingChunks`), `PossessionScene` (`Latched`, `Latch`, `RoofShown`, out of `DungeonRunner.cs`); new, for
@@ -938,38 +1053,129 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
         Captures at 1920x1080 from a save made after Level1's opening path, with `--possess-first-creature` and a scripted
         pointer checked settled first person and fly-out. Entry roof timing and ordinary-versus-possession HUD display
         are corrected by the later [entry review](../research/possession-entry-effect.md#capture-verification);
-        [pointer feedback and its entry badge](../research/possession-target-highlight.md#entry-pointer-feedback) are built. Not
+        [transition pointer feedback and ordinary badges](../research/possession-target-highlight.md#entry-pointer-feedback) are built. Not
         verified: `unity-verify.sh` and `unity-probe.sh` (they cannot target a worktree); in Godot real mouse capture,
         alt-tab re-capture, the walking keys and the death view. Open: the view's sounds are dropped (no sound player, step
-        4); the roof is black away from walls and torches (lighting); during Level1's opening path Godot shows the
-        possession camera, as the path camera (3n) is not ported. Test gaps: `TerrainCeilingScheduler.Refresh` from a
+        4); the roof is black away from walls and torches (lighting). Scripted paths take camera priority over
+        possession (3n). Test gaps: `TerrainCeilingScheduler.Refresh` from a
         `WorldState` (its once-per-turn read) and `PossessionScene.Latch` with a terrain.
-  - [ ] 3n. The scripted paths with the full-map preview.
-  - [ ] Then the remaining replacements in the audit's order: texture arrays (once 3o shows they pay), vertex animation,
-        the minimap shader, AA, the HUD text atlas, liquid waves, the chunk upload tweak.
-- [ ] The remaining 3D overlays (the scripted paths, 3n), then the in-game HUD from step 1.
+  - [x] 3n. Scripted paths, letterbox, jitter and full-map preview (2026-11-20, ADR-0813; closed-map frame p50 within run noise: Level7 classic pairs split two better, two worse).
+        Shared render jitter and preview orientation are consumed by Unity and Godot; see
+        [camera wiring](../../godot/README.md) and the step-3 audit for the viewport and ordering choices.
+        Verification: Release solution build 0 warnings/errors; full suite 11,507 passed, 30 skipped; focused jitter/preview
+        11 passed and path-suppression 1 passed. HEAD/new Godot builds, imports and build-solutions clean. Turn-400 hash
+        B5C0CB842094AB59 unchanged. The exact main-checkout Unity verification script reports sync, compile, smoke
+        and save-smoke all exit 0. Reviewer code approved.
+        Capture root: `C:/Users/franj/AppData/Local/Temp/dk2-step3n-yypra1c1`; opening path frame
+        `captures/path/f00000089.png` has symmetric 135px bars at 1920x1080; the 1,100-frame path returns to the HUD.
+        All 460 ordinary, possession and lightning PNGs are byte-identical to archived HEAD. Populated Level1/Level7
+        preview crops were inspected for orientation, terrain, creatures, flames and ordering.
+        Preview-open Repeat 2 p50 means (frame ms / GPU ms / draws / allocated B): classic Level1
+        4.775 / 1.789 / 153 / 7136, Level7 7.847 / 2.611 / 350.5 / 9440; all lighting flags Level1
+        9.442 / 6.385 / 239 / 7136, Level7 13.026 / 6.947 / 526 / 9440. GPU is main plus preview, excluding shadow
+        viewports. Whole-frame allocation includes simulation and is identical between repeats; no accumulating preview
+        allocation observed. Exact reports and comparisons: `perf-summary/preview-summary.json` under the capture root.
+        Closed-map alternating Repeat 2 frame p50 means HEAD → new (ms): classic Level1 4.759 → 4.680;
+        all lighting flags Level1 9.381 → 9.094 and Level7 11.422 → 11.450. Classic Level7 was noisy, so four pairs
+        were run: median of run p50s 6.805 → 7.066 (+3.8%), with overlapping ranges 6.268–7.208 and 6.541–7.187;
+        two pairs improved and two worsened. GPU medians 2.426 → 2.393 ms; steady-camera allocation and draws
+        match. This does not establish the required absence of a regression; 3n and remaining-overlay acceptance stay
+        unchecked until the Level7 classic frame-time difference is resolved. Raw reports: `perf/`, `perf-modern/`,
+        `perf-preview/`; summaries: `perf-summary/`. No subtitles or function-record edits; subtitles remain step 4.
+  - [x] Then the remaining replacement: the chunk upload tweak (audit item 12, done 2026-11-24: the build task packs
+        the opaque chunk surfaces as Godot's vertex bytes; the liquid waves, item 9, the HUD text atlas, item 11, the
+        `skip_vertex_transform` cause, item 16, and AA/scaling, item 17, are done too). No replacement remains. The minimap shader is complete with audit item 10's limits; vertex animation is complete (item 8) (texture arrays remain measured/no-go, item 4).
+- [x] The remaining 3D overlays (the scripted paths, 3n), then the in-game HUD from step 1.
 
 ## Step 4: media, tools, packaging
 
-- [ ] Sound and movies (decoding stays in `src/`).
-- [ ] The level sound driver (`DungeonRunner.Sound`, deferred from step 2k): move it to `src/` behind the audio
-      abstraction, which Unity and Godot then both call.
-- [ ] Godot's speech subtitles (deferred from step 2k): wrap with `BitmapTextLayout`, pack a `.bf4` atlas, and blit
-      `BitmapTextPlacement.Place` in `SubtitleLayout`'s boxes, timed by the speech playback.
-- [ ] Godot equivalents of the probes that are still needed (headless scenes, Movie Maker
-      captures; keep the Python summarisers). `tools/hud-probe` is deleted here; its
-      `HudPilot.Compile.csproj` already fails to compile (25 errors: `ClassicHudScaling` and
-      `Input` missing from its compile list, stale signatures), so do not repair it.
-- [ ] Performance targets set again in Godot, from 3o's harness numbers (owner, 2026-11-15: Unity FPS work stopped).
-- [ ] Tester package as a Godot export (export templates, committed export preset).
-- [ ] CI builds `godot/DK2.Godot` (no editor needed) and the architecture gate checks Godot.
+- [x] Sound (decoding stays in `src/`), 2026-11-24. Godot plays what Unity's player plays: world and effect sounds
+      (positioned beside the camera at DK2's distance gain), the GUI, hover, Heart beat, footsteps, party pop and possession
+      sounds, the terrain ambience, speech with its queue and duck, and the music and ambience streams; the front end plays
+      its pages' sounds. `godot/README.md` (*Sound*) has the files and the checks.
+- [x] Movies (decoding stays in `src/`), 2026-11-24. `MoviePlayback` (`DK2.Presentation`) holds every decision Unity's
+      `ClassicMoviePlayer` made (start delay, audio-clock pacing, dropping three behind, skip input, end) and decodes ahead on
+      one worker; Godot's `ClassicMoviePlayer` uploads frames into one texture and feeds an `AudioStreamGenerator`. The front
+      end plays the startup, attract, gallery and trailer movies and a won map's title card and cutscene; the card's text is
+      the subtitles item's. `godot/README.md` (*Movies*) has the files and the checks.
+- [x] The level sound driver (`DungeonRunner.Sound`, deferred from step 2k), 2026-11-24: its decisions and the player's are
+      `LevelSoundDriver` and `ClassicSoundMixer` in `DK2.Presentation`, behind `ISoundOutput`; Godot calls them. Owner
+      ruling (2026-11-24): Unity is being phased out, so nothing under `unity/` changed and Unity keeps its own copy
+      (`ClassicSoundPlayer`, `DungeonRunner.Sound`) until step 5 deletes it.
+- [x] Godot's speech subtitles (deferred from step 2k), 2026-11-24: the Mentor's subtitle during a camera path and a won
+      map's title card text, wrapped and placed by the shared `BitmapTextBlock` in `SubtitleLayout`'s boxes and timed by
+      `ScriptedViewDirector.Subtitle` and `CampaignCutsceneRunner.VisibleTitle`; drawn from the HUD's shared BF4 glyph atlas, or
+      in the menu's replacement face when one is found (owner, 2026-11-24). The card's Mentor line is decoded before the front
+      end's first frame. `godot/README.md` (*Subtitles*).
+- [x] Godot equivalents of the probes that are still needed, 2026-11-24. The inventory and each probe's verdict are in
+      `godot/README.md` (*Probes*). Only Unity's release-player recorder and `tools/game-unity-probe`'s `frames.csv` had
+      no Godot equivalent: `--record-frames <dir>` on `InGameHud.tscn` (`FrameTelemetry` in `DK2.Presentation`, Godot's
+      `FrameRecorder`) writes it in Unity's columns, so `draw_clock.py` and `tools/tester-package/summarise_capture.py`
+      read it unchanged.
+      Every other probe is covered by Godot's check arguments, Movie Maker recipes, `perf.ps1` and the probe scenes, or
+      by `DK2.Presentation` tests, or was a Unity-only check or reference frame whose purpose ended. `tools/hud-probe` is
+      deleted (it did not compile); its ignored `bin/` and `obj/` are left for the owner's cleanup. Step 5 may delete the
+      Unity probe tools and the 15 editor scripts, after moving what the tester package reads by path
+      (`game-unity-probe/draw_clock.py` and its test, `frame_budget.py`
+      and `install-presentmon.ps1`) and `capture-native-render-inputs.py`, which reads DK2's process, not Unity.
+- [x] Performance targets set again in Godot, from 3o's harness numbers (owner, 2026-11-15: Unity FPS work stopped),
+      2026-11-25. `tools/tester-package/performance-target.json` holds the tiers (floor 60, desktop 120 FPS, every frame)
+      that `summarise_capture.py` reads, and per-level harness ceilings (quiet 1080p medians plus 20% or 0.25 ms) that
+      `godot/perf_targets.py` checks; a capture whose log has an error (Vulkan -13 from a sleeping display) is invalid.
+      Fixed on the way, frames byte-identical (Level1/Level7 Movie Maker, 200 frames) and turn-400 hash `F5C7BAE552173778`:
+      the frame ticks first, for a real delta (draw clock 19% to 0%), and the tile compare is vectorised (present p50 1.03
+      to 0.68 ms). Level6a still fails both tiers on inline ticks ([PERFORMANCE.md](../PERFORMANCE.md), *Godot adapter*).
+- [x] The Netherhold launcher (owner-approved 2026-11-24), the tester package's first screen: the install folder, an optional
+      menu font and the screen mode, saved to `user://launcher.cfg` (`--launcher-config` for scripted runs); DK2_DIR, then
+      `--dk2Install`, then the saved folder, then the development default find the install. Rules in `DK2.Presentation`
+      (`LauncherTests`); scripted runs skip it (Level1 turn-400 hash and Level1/Level7 captures unchanged). `godot/README.md`
+      (*The launcher*). Owner use with a real mouse, the native file dialog and a resize of the game window are unchecked.
+- [x] Tester package as a Godot export, 2026-11-24. `godot/setup.ps1 -ExportTemplates` installs the pinned .NET templates
+      (SHA-512 in `godot-version.json`, cross-checked against the release's `SHA512-SUMS.txt`); `export_presets.cfg` (*Windows
+      Desktop*, release, PCK beside the exe) and the `DK2.Godot.sln` the .NET export needs are committed. `build.ps1` exports
+      headless, fails on a log error or a missing assembly, refuses a pack that could hold DK2 material (`pck_contents.py`:
+      117 files, none refused) and writes the manifest; `capture.ps1` runs `DK2.exe -- --level ...` (the release template takes
+      no scene, so `Main.tscn` starts a `--level` run in `InGameHud.tscn`, a scripted start in `LauncherStartRule`) with the
+      recorder, the harness and the run's own player files; `summarise_capture.py` and `compare_captures.py` hold Godot's
+      metadata to the same strictness and drop Unity's. Checked: the package (74 MB) unzipped and run outside the repository
+      against the GOG install, windowed 1920x1080, 40 s: a valid release capture (Vulkan, AMD iGPU, no log errors) that fails
+      both tiers (frame p99 22.8 ms; draw clock 20% over limit). Turn-400 hash `F5C7BAE552173778` and Level1/Level7 Movie
+      Maker frames byte-identical to clean HEAD. `tools/tester-package/ReleasePlayerBuild.cs` is now unreferenced: step 5
+      deletes it.
+- [x] CI builds `godot/DK2.Godot` (no editor needed) and the architecture gate checks Godot, 2026-11-24: a `dotnet build` step of
+      the csproj on both runners (it stays outside `DK2.slnx`); `ArchitectureTests` hold the adapter to its one
+      `DK2.Presentation` reference, no packages, no `using DK2.AI`/tools and no GDScript outside `addons/`, and every `src/`
+      assembly to no Godot reference; the Flame identifier gate scans the adapter. CI had no step building the Unity compile stand-in to remove.
 
 ## Step 5: remove Unity (one change, at parity)
 
-- [ ] Delete `unity/`, the Unity-only tools and the CI steps for them.
+- [ ] Delete `unity/`, the Unity-only tools and the CI steps for them (first move the files step 4's probes item lists).
 - [ ] Move every `src/` assembly from netstandard2.1 to net10.0: drop `src/Shared/UnityBound.props`
       and the polyfills.
 - [ ] Supersede ADR-0690 (IL2CPP players); close ADR-0041's licensing question.
 - [ ] Update AGENTS.md, ARCHITECTURE, READMEs and `.gitignore`; remove the `unity-developer`
       agent and the `unity@claude-plugins-official` plugin; drop the Unity font fallback in
       `ClassicFrontEndMenuAssets`.
+
+## Step 6: tidy the C# codebase (owner, 2026-11-20; after step 5, on net10.0)
+
+A pass over every C# file in `src/`, `tests/` and `godot/` once Unity is gone and every assembly targets net10.0.
+Behaviour stays the same: the turn-400 hash, the replays and the frame captures are the checks.
+
+- [ ] Coding style, defined first and enforced by the build. Survey the styles in use, propose one per question
+      (`var`, braces, expression bodies, file-scoped namespaces, `using` placement, naming of private fields, constants
+      and async methods, pattern matching, collection expressions, primary constructors) for the owner to choose, then
+      write them into `.editorconfig` with severities. `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors` make each
+      rule a build error, so each rule lands with `dotnet format` fixing every file it flags (`.editorconfig`'s header).
+      Rules the analysers cannot express (a number cast to an enum instead of a named member, magic numbers for DK2
+      ids) go in a small Roslyn analyzer or an `ArchitectureTests` check.
+- [ ] Modern .NET performance first: spans, `stackalloc`, `ArrayPool`, `FrozenDictionary` and `FrozenSet`,
+      `SearchValues`, `CollectionsMarshal`, generic math, `[SkipLocalsInit]` where measured, source-generated regex and
+      JSON, vectorisation (`TensorPrimitives`, `Vector128/256`) on hot loops; each change measured (BenchmarkDotNet or
+      the 3o harness), kept only when it pays. Use the agents' .NET skills: analyzing-dotnet-performance, vectorization,
+      microbenchmarking, csharp-refactoring.
+- [ ] Sloppy and generated-looking code refactored: casts of numbers to enums (add the member), primitives where a
+      meaningful type belongs (AGENTS.md), duplicated helpers, dead code, over-long methods, comments that narrate
+      instead of explain, defensive clutter, polyfills and `UnityBound` leftovers.
+- [ ] One area per commit (simulation, presentation, data, tools, Godot adapter), each with the hash, tests and
+      captures unchanged; any change to DK2 behaviour is a bug, not a tidy-up.

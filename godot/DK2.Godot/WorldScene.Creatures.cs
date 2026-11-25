@@ -16,8 +16,8 @@ namespace DK2.GodotAdapter;
 /// (<see cref="ModelMesh"/>), a <see cref="ModelSlot"/> per creature, its type-6 clip played by the shared
 /// <see cref="CreatureAnimationPlayer{TResources}"/> with each segment's positions rewritten in place, and each frame drawn
 /// in <see cref="SceneFrame"/>'s order, which this scene hosts; the hover overlay's frame and the burning red are
-/// WorldScene.Hover.cs's, the possessed model's hiding WorldScene.Possession.cs's. The crackle (3l), the footsteps and
-/// the gem sparkle (3k) are not drawn yet.</summary>
+/// WorldScene.Hover.cs's, the possessed model's hiding WorldScene.Possession.cs's and the crackle WorldScene.Lightning.cs's.
+/// Footsteps go to <see cref="Sound"/>.</summary>
 public partial class WorldScene : ISceneFrameHost
 {
     private readonly SceneFrame _frame;
@@ -176,11 +176,16 @@ public partial class WorldScene : ISceneFrameHost
 
     int ISceneFrameHost.FootstepCrossing(CreatureId creature) => _drawn!.Slot.Animation?.Player.FootstepCrossing ?? 0;
 
-    // Footstep sounds wait for the effects and sound steps (step 3k).
-    void ISceneFrameHost.RequestFootstep(CreatureId creature, in CreatureView pose, int crossing) { }
+    // Unity's scene hands its runner the drawn point, and the runner sounds a step only for a creature the camera sees, as
+    // DK2's pass draws only those (CreatureFootsteps).
+    void ISceneFrameHost.RequestFootstep(CreatureId creature, in CreatureView pose, int crossing)
+    {
+        if (_sound == null) return;
+        NVector3 at = _drawn!.Slot.RenderPosition;
+        if (PointInPlacedCamera(at)) _sound.Footstep(creature.Value, pose.SoundCategory, pose.Wading, crossing, at);
+    }
 
-    // The lightning crackle waits for step 3l.
-    void ISceneFrameHost.DrawCrackle(CreatureId creature, GameTick tick) { }
+    void ISceneFrameHost.DrawCrackle(CreatureId creature, GameTick tick) => DrawCreatureLightning(creature, tick);
 
     bool ISceneFrameHost.TryGetControlPoint(CreatureId creature, uint point, out NVector3 render)
     {
@@ -191,12 +196,7 @@ public partial class WorldScene : ISceneFrameHost
         return true;
     }
 
-    // Nothing takes the gem sparkle until the effects are drawn (step 3k), so its gate is not asked.
-    bool ISceneFrameHost.TakesGemSparkles => false;
-
     EffectTime ISceneFrameHost.EffectClock() => new(_frameMilliseconds);
-
-    void ISceneFrameHost.RequestGemSparkle(FpPosition3 point) { }
 
     private void FreeCreatures()
     {

@@ -136,7 +136,7 @@ and every other style, needs the spell ready. This is why a Warlock stands off w
 its Fireball cools. The waiver sits before the slot's flags are read, so it covers a
 thing-targeting (bit 1) slot too; the friendly arm re-tests `0x0048C800` at `0x0045CCEB`
 and is not waived. Built for the attack survey as `SpellRules.SurveyAttack(whileRecharging)`
-(ADR-0325); the thing-targeting survey is not built.
+(ADR-0325); the body slot is `SpellRules.SurveyBody`, with the same waiver (section 12).
 
 ### Q732: current trap comparison, 2026-11-14
 
@@ -267,11 +267,52 @@ anyone else unlinks, is forced again on the old id and kind, and returns
 itself is `shots.md` §10.
 
 **Built since (ADR-0170):** the ally arm §8 and the friendly survey
-(`spell-friendly-arm.md`). **Not built:** the thing-targeting
-survey; the approach's part-way point for a
+(`spell-friendly-arm.md`) and the body spell (section 12). **Not built:** the approach's part-way point for a
 spell nibble (`combat-fight-state.md` §2 step 10).
 Possession modifiers and its wind-up bypass are built under ADR-0350;
 see `keeper-spell-possession.md`.
+
+## 12. Raise Dead and Wind: what casts them (read 2026-11-20, STRONGLY INFERRED, built, Q886)
+
+**Raise Dead** (spell 20, shot 40): spell flags `0x102` (bits 1 and 8), range 12288, recharge 69632
+(17 s), `ShotData1` 9, `ShotData2` 0; carried by the Vampire and Unique Vampire at level 10, slot 3.
+It is chosen in `SelectAVictim` (`0x0045CB00`), not by `spFighting`'s spell arm or the buff table.
+The slot survey (`0x0045CC6E`-`0x0045CE5D`, skipped for definition `+0x686` bit 0, which the Imp
+has) reaches the body branch at `0x0045E12E` for a slot whose flags have bit 1 and not bit 0, that
+is not castable-friendly, and whose shot definition's collide type (`+0x6A`) is 4. The scan, commit
+and reach are in `combat-acquisition.md` section 6.3. In reach, the nibble-3 arm (`0x00460011`)
+starts action 16 (`0x00498870`), one cast per acquisition; the aim (`+0x131`) is the body, at its
+height plus half `vtable+0x40`, led by `vtable+0x2C`. The shot (collide 4, process 18) is
+`shots.md` section 8.
+
+**Wind** (spell 21, shot 41): the Fairy (level 10, after Lightning level 4 and Armour level 8), the
+Firefly and Unique Firefly (level 8); flags `0x109`, range 4096, recharge 10 s. The ordinary attack
+survey chooses it, so ours casts it through the generic arm and process 17 acts
+(`Combat/WindRules.cs`). An AI-cast Wind has no range cutoff: shot `+0x155` is written only by
+the shot's init (`0x004AAD7F`, zero) and free-aim action 15 (`0x00498804`, possessed only), and the
+range test is skipped at zero, so it lives up to 128 ticks or until a solid tile.
+
+**Built** (Q886): the body-spell survey slot (`SpellRules.SurveyBody`), the neutral-corpse scan in
+`CombatTargetRules.Choose`, a body `FightTargetKind` with nibble 3, its approach and validity in
+`FightRules`, a `FireSpell` body arm, and the collide-4 finder walk in `ShotRules` (the first body
+in the walk, not the nearest; a carried or held body is not found, `0x004B59B0`). The aim height is the
+body's own (its vtable `+0x40` returns 0), and the shot raises on the tile of the body it strikes, not the
+one it was aimed at (`0x004AB830` copies the struck thing's position into the aim on every non-forced hit).
+The reads and the one remaining choice: `combat-acquisition.md` section 6.3.
+
+**Read for the body spell** (STRONGLY INFERRED, independent re-read 2026-11-20): the last qualifying body slot wins (`0x0045E152`-`0x0045E16A`
+overwrite the range and the slot each time); an enemy chosen over the body overwrites its id at `[-0x8]`,
+and `0x0045D77D` zeroes it when the route check drops the enemy, so no body remains and the trap scan looks
+on; a chosen body skips the trap scan (`0x0045D782`) and scan E (`0x0045D91B` reads the target's class `+0x12`,
+nonzero for a body); the aim height is the body's own, since the body's vtable `+0x40` (`0x00402AD0`) returns 0
+and action 16 adds half of it (`0x00498AF4`), and a settled body has no lead (`DeadBody_Update` copies `+0x1A` to
+`+0xF6` every turn it is not carried, `0x004B12F7`). Scan B has no `+0x16` test (`0x0045D0CB`-`0x0045D164`),
+but `spFighting` drops a nibble 2 or 3 target whose `+0x16` is 2 and `Combat_InReach` refuses it, so DK2 can
+commit to a carried body and let it go next tick with no cast and no recharge spent; ours does the same
+(`CombatPitRules.IsOnTheMap`, the existing carried or held reading of `+0x16 == 2`; the
+[`DeadBody_Update`](functions/004B12D0.md) record lists `+0x16 == 2` UNREAD). **Ours, stated:** a tie between
+two equally near bodies goes to the first in our creature list (DK2 walks the neutral chain from its head);
+the body's lifetime is the corpse window not yet elapsed (`DyingTicks`).
 
 ## Confidence
 

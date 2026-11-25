@@ -21,8 +21,8 @@ using NVector3 = System.Numerics.Vector3;
 namespace DK2.GodotAdapter;
 
 /// <summary>The 3D world under <see cref="InGameHud"/> (plan steps 3a to 3c): the terrain as <see cref="TerrainTileBuilder"/>
-/// builds it and <see cref="TerrainChunkScheduler"/> schedules it, one <see cref="MeshInstance3D"/> per 16x16-tile chunk
-/// with a surface per <see cref="TerrainMaterialKey"/> drawn as <see cref="TerrainMaterialLook"/> describes it, and the
+/// builds it and <see cref="TerrainChunkScheduler"/> schedules it, one mesh instance per 16x16-tile chunk
+/// (WorldScene.ChunkUpload.cs) with a surface per <see cref="TerrainMaterialKey"/> drawn as <see cref="TerrainMaterialLook"/> describes it, and the
 /// waving water and lava (<see cref="LiquidSurfaceField"/>), lit by DK2's vertex light (WorldScene.Lighting.cs), seen from the classic
 /// camera; blended faces go back to front through <see cref="BlendedTerrainStream{TMaterial}"/> (step 3d, <see cref="RunSlot"/>).
 /// Everything crosses into Godot's right-handed frame through <see cref="RightHandedFrame"/>. Objects, structures and
@@ -31,25 +31,26 @@ namespace DK2.GodotAdapter;
 /// <see cref="Focus"/> and places it (<see cref="PlaceCamera"/>), then finishes it (<see cref="FinishFrame"/>).</summary>
 public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 {
+    /// <summary>A tag overlay's render priority: under every other blended thing's 0, over the occlusion quad's -128.</summary>
+    private const int OverlayPriority = -1;
+
     /// <summary>Unity's camera near plane (Dungeon.unity), which the frustum is sized at.</summary>
     private const float NearPlane = 0.3f;
 
     private static readonly StringName AlbedoParameter = "albedo_texture", ColourParameter = "base_colour",
-        AddedLightParameter = "added_light";
+        AddedLightParameter = "added_light", FullLightParameter = "full_light";
 
     private InstallArtProvider? _art;
     private TerrainLattice? _lattice;
     private CageRibbon? _cage;
     private ScenePresenter? _presenter;
     private TerrainChunkScheduler? _terrain;
-    private MeshInstance3D?[] _chunks = [];
+    private MeshInstance3D?[] _terrainOverlayChunks = [];
+    private readonly SurfaceBuffer _terrainOverlaySurface = new();
     private LiquidSurfaceField? _liquids;
     private LiquidLayer? _water, _lava;
     private float _seconds;
 
-    private readonly Dictionary<TerrainMaterialKey, SurfaceBuffer> _surfaceOf = new();
-    private readonly List<SurfaceBuffer> _surfaces = new();
-    private readonly List<SurfaceBuffer> _spareSurfaces = new();
     private int[] _remap = new int[256], _stamp = new int[256];
     private int _generation;
 
@@ -59,23 +60,28 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private readonly List<BlendedVertex> _blendedVertices = new();
     private readonly Dictionary<ShaderMaterial, List<int>> _blendedByMaterial = new();
     private readonly HashSet<ShaderMaterial> _blendedMaterials = new(), _overlayMaterials = new();
+    private readonly BlendedRunSlots<ShaderMaterial> _runKeys = new();
     private readonly List<RunSlot> _runSlots = new();
     private readonly RunSlot.Scratch _runScratch = new();
     private Aabb _worldBox;
-    // The re-sorting frames after the first (which pays the JIT): time, the most, and what they allocated.
-    // The re-sorting frames, for the exit report: time after the first (which pays the JIT), the most, and what the
-    // frames after the warm-up allocated.
+    // The re-sorting frames, for the exit report: time after the first (which pays the JIT), the most, what the frames
+    // after the warm-up allocated, and the bytes uploaded for the triangles drawn.
     private const int BlendedWarmUp = 60;
     private ViewFrustum _frustum;
     private bool _frustumStale = true;
     private long _blendedTicks, _blendedMaxTicks, _blendedFirstTicks = -1, _blendedWarmUpBytes, _blendedLateBytes;
+    private long _blendedUploadBytes, _blendedUploadTriangles;
     private int _blendedRefreshes, _blendedMaxRuns, _blendedMaxTriangles;
 
     private readonly Dictionary<TerrainMaterialKey, ShaderMaterial> _keyMaterials = new();
-    private readonly Dictionary<TerrainMaterialLook, ShaderMaterial> _lookMaterials = new();
-    private readonly Dictionary<(KmfBlend, bool, bool, bool, bool), Shader> _shaders = new();
+    private readonly Dictionary<(TerrainMaterialLook Look, bool Fog), ShaderMaterial> _lookMaterials = new();
+    // The world shader per light mode (per vertex, per pixel, with shadows) and render state, made on first use and kept
+    // for the run, so a level reload compiles none again.
+    private static readonly Shader?[,] s_worldShaders = new Shader?[3, 5];
     private readonly Dictionary<string, Texture2D> _textures = new();
     private ImageTexture? _white;
+    // The world ShaderMaterials made so far, for the performance report.
+    private int _worldMaterialsMade;
 
     // Allocation on the frame's thread inside Present, split by whether the terrain changed that frame.
     private long _steadyBytes, _changeBytes;
@@ -110,20 +116,24 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         // DungeonRunner's defaults: the lattice bends the terrain, with DK2's high walls.
         var lattice = new TerrainLattice(level.Database, world, viewer) { HighWalls = true };
         _lattice = lattice;
-        _terrain = new TerrainChunkScheduler(new InstallTerrainPieces(_art), world.Width, world.Height, lattice);
-        _chunks = new MeshInstance3D?[_terrain.ChunkCount];
+        _terrain = new TerrainChunkScheduler(new InstallTerrainPieces(_art), world.Width, world.Height, lattice, stateTexture: true);
+        OpenChunkUpload(_terrain);
+        _terrainOverlayChunks = new MeshInstance3D?[_terrain.ChunkCount];
         _liquids = new LiquidSurfaceField(world.Width, world.Height);
         _water = new LiquidLayer(_liquids.Water);
         _lava = new LiquidLayer(_liquids.Lava);
         _blended = new BlendedTerrainStream<ShaderMaterial>(_overlayMaterials.Contains);
-        // Every run instance sorts from the origin; the box only keeps Godot from culling it (the stream culls).
-        _worldBox = new Aabb(new Vector3(-1, -4, -world.Height - 1), new Vector3(world.Width + 2, 16, world.Height + 2));
+        // Every run instance sorts from the origin; the box, in Godot's frame, only keeps Godot from culling it (the
+        // stream culls): one in the renderers' frame lies off the map, and a short far plane culls every run by it.
+        _worldBox = WorldBox(world.Width, world.Height);
         OpenPossessionRendering();
         OpenPossessionVisibility(level.Database, world.Width, world.Height);
         _cage = new CageRibbon(GetWorld3D().Scenario, _worldBox);
+        OpenItems();
         // Before any material: the lit shaders read the lighting's globals.
         OpenLighting(world, view, world.Width, world.Height);
         OpenShadows();
+        OpenTerrainState(world.Width, world.Height);
         using (Image white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8))
         {
             white.Fill(Colors.White);
@@ -160,6 +170,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         _camera.Environment = GammaOutput();
         AddChild(_camera);
         _camera.MakeCurrent();
+        OpenPostEffects();
         GetViewport().SizeChanged += PlaceCamera;
         PlaceCamera();
     }
@@ -176,15 +187,64 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// <summary>The classic camera's pose at <see cref="Focus"/> for the current viewport, through the frame change, with
     /// Unity's off-centre projection (<c>projection[1,2] = -shift</c>) as a frustum offset; the camera is written only
     /// when the pose changed. Allocation-free.</summary>
+    public ScriptedViewDirector? ScriptedView { get; set; }
+    public float LetterboxBar => ScriptedView?.LetterboxBar ?? 0;
+    public ClassicCameraPose? PreviewPose { get; set; }
+    public Godot.Environment? CameraEnvironment => _camera?.Environment;
+    public bool MeasurePreviewRenderTime { get; set; }
+    public CameraViewport PreviewViewport { get; set; }
+    private const uint MainBlendedLayer = 1u << 18, PreviewBlendedLayer = 1u << 19;
+    private readonly BlendedRunSlots<ShaderMaterial> _previewRunKeys = new();
+    private readonly List<RunSlot> _previewRunSlots = new();
+
+    private void DrawPreviewTerrain()
+    {
+        if (_blended == null || PreviewPose is not ClassicCameraPose pose)
+        {
+            foreach (RunSlot slot in _previewRunSlots) slot.Hide();
+            return;
+        }
+        var frustum = ViewFrustum.FromPose(pose, PreviewViewport.Width / (float)PreviewViewport.Height, .05f);
+        _blended.Refresh(NVector3.Normalize(pose.Forward), NMatrix4x4.Identity, frustum);
+        _previewRunKeys.Update(_blended, pose.Position);
+        _previewItems.Order.ClearRuns();
+        foreach (BlendedRunSlot<ShaderMaterial> run in _previewRunKeys.Drawn)
+        {
+            if (!run.TagOverlay) _previewItems.Order.AddRun(run.Distance);
+            while (_previewRunSlots.Count <= run.Id)
+                _previewRunSlots.Add(new RunSlot(GetWorld3D().Scenario, _worldBox, PreviewBlendedLayer));
+            _previewRunSlots[run.Id].Show(run, _previewRunKeys.Vertices, pose.Position.Length(), _runScratch);
+        }
+        for (int i = 0; i < _previewRunSlots.Count; i++)
+            if (!_previewRunKeys.Slots[i].Drawn) _previewRunSlots[i].Hide();
+    }
+
     public void PlaceCamera()
     {
         if (_camera == null || ClassicCamera == null) return;
+        _camera.CullMask = uint.MaxValue & ~PreviewBlendedLayer;
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
         if (width <= 0 || height <= 0) return;
         var viewport = new CameraViewport(width, width, height);
-        ClassicCameraPose? held = PossessionPose(viewport);
-        ClassicCameraPose pose = held ?? ClassicCamera.Pose(Focus, viewport);
+        var drawnViewport = LetterboxBar > 0
+            ? new CameraViewport(width, width, Math.Max(1, (int)(height * (1 - 2 * LetterboxBar)))) : viewport;
+        ClassicCameraPose? held = PossessionPose(drawnViewport);
+        ClassicCameraPose pose = held ?? ClassicCamera.Pose(Focus, drawnViewport);
+        if (ScriptedView?.Pose is CameraPathPose path)
+            pose = new ClassicCameraPose(path.Position, path.Forward, path.Up,
+                path.VerticalFieldOfView(width, Math.Max(1, (int)(height * (1 - 2 * LetterboxBar)))),
+                path.ViewDistance, 0, 0);
+        if (ScriptedView != null) pose = pose with { Position = pose.Position + ScriptedView.RenderCameraJitter };
+        if (LetterboxBar > 0)
+        {
+            float scale = 1 - 2 * LetterboxBar;
+            pose = pose with
+            {
+                VerticalFieldOfView = 2 * MathF.Atan(MathF.Tan(pose.VerticalFieldOfView * MathF.PI / 360) / scale) * 180 / MathF.PI,
+                ProjectionCentreShift = pose.ProjectionCentreShift * scale
+            };
+        }
         if (View != null && pose == _placed && viewport == _placedViewport) return;
         _near = held == null ? NearPlane : PossessionCamera.NearClipDistance;
         _camera.Near = _near;
@@ -199,6 +259,16 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         _camera.Transform = new Transform3D(new Basis(ToGodot(basis.X), ToGodot(basis.Y), ToGodot(basis.Z)), ToGodot(basis.Origin));
     }
 
+    /// <summary>A box over the whole map in Godot's frame, a tile past each edge and from 4 below the floor to 12 above it:
+    /// the renderers' corners (-1, -4, 1) and (width + 1, 12, -height - 1) turned by <see cref="RightHandedFrame.Point"/>.</summary>
+    private static Aabb WorldBox(int width, int height)
+    {
+        Vector3 a = ToGodot(RightHandedFrame.Point(new NVector3(-1, -4, 1)));
+        Vector3 b = ToGodot(RightHandedFrame.Point(new NVector3(width + 1, 12, -height - 1)));
+        Vector3 low = a.Min(b);
+        return new Aabb(low, a.Max(b) - low);
+    }
+
     /// <summary>The ray through a screen pixel (top-left origin), in the renderers' frame, as Unity's <c>ScreenPointToRay</c>
     /// casts it through the off-centre frustum (<see cref="MinimapCameraView.RayDirection"/>), from the camera as last
     /// placed (<see cref="PlaceCamera"/>); false before the first placement. Not <see cref="Camera3D.ProjectRayNormal"/>:
@@ -207,6 +277,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     {
         origin = direction = default;
         if (View is not MinimapCameraView view || _placedViewport.Height <= 0) return false;
+        if (screen.Y < _placedViewport.Height * LetterboxBar || screen.Y >= _placedViewport.Height * (1 - LetterboxBar)) return false;
         origin = view.Position;
         direction = view.RayDirection(screen.X / _placedViewport.Width, 1f - screen.Y / _placedViewport.Height);
         return true;
@@ -219,8 +290,6 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         if (_cage == null) return;
         if (area is not TileRectangle shown || View is not MinimapCameraView view) { _cage.Hide(); return; }
         _cage.Show(shown, blue, view.Position, _lattice, milliseconds);
-        // After FinishFrame placed this frame's eye, so the key is this frame's.
-        _cage.Sort(this);
     }
 
     public void CreateTile(int tileIndex, in TileView tile, in ResolvedAsset ground, in ResolvedAsset furniture) => SetTile(tileIndex, tile);
@@ -230,9 +299,13 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private void SetTile(int tileIndex, in TileView tile)
     {
         SetTileLight(tileIndex, tile);
-        _liquids!.Set(tileIndex, tile);
-        _latticeDirty?.Touch(tileIndex);
-        _roof?.TileChanged(tile.Position.X, tile.Position.Y);
+        bool geometryChanged = SetTerrainState(tileIndex, tile);
+        if (geometryChanged)
+        {
+            _liquids!.Set(tileIndex, tile);
+            _latticeDirty?.Touch(tileIndex);
+            _roof?.TileChanged(tile.Position.X, tile.Position.Y);
+        }
         _terrain!.Set(tileIndex, tile);
     }
 
@@ -243,6 +316,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     {
         if (_presenter == null || _terrain == null) return;
         _seconds = (float)seconds;
+        ChunkFlushMilliseconds = 0;
         _changed = _terrain.PendingChunks > 0;
         long before = GC.GetAllocatedBytesForCurrentThread();
         _presenter.Present(world);
@@ -259,54 +333,48 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
     }
 
+    /// <summary>The chunk upload of this frame's <see cref="Flush"/> in milliseconds (<see cref="FrameRecorder"/>'s
+    /// <c>chunk_rebuild_ms</c>); zero when <see cref="Present"/> flushed nothing.</summary>
+    public double ChunkFlushMilliseconds { get; private set; }
+
     /// <summary>The scheduler's flush (the <see cref="ITerrainChunkSink"/> calls below upload), then the liquids' wave; the
     /// blended stream is sorted by <see cref="FinishFrame"/>, once the frame's camera is placed.</summary>
     public void Flush()
     {
+        FlushTerrainState();
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         _terrain!.Flush(this);
-        _liquids!.Animate(_seconds);
-        _water!.Upload(this);
-        _lava!.Upload(this);
+        ChunkFlushMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _liquids!.Refresh();
+        int frame = LiquidSurfaceWave.Frame(_seconds);
+        _water!.Show(this, frame);
+        _lava!.Show(this, frame);
     }
 
     void ITerrainChunkSink.BeginChunk(int chunk)
     {
         _changed = true;
-        foreach (SurfaceBuffer surface in _surfaces) _spareSurfaces.Add(surface);
-        _surfaces.Clear();
-        _surfaceOf.Clear();
+        _terrainOverlaySurface.Reset(default);
         _blendedVertices.Clear();
         foreach (List<int> list in _blendedByMaterial.Values) list.Clear();
     }
 
     void ITerrainChunkSink.AddTile(int tileIndex, TerrainTileGeometry geometry) => GatherTile(geometry);
 
-    /// <summary>Each opaque key's gathered vertices as one surface of the chunk's mesh; the blended ones join the stream.</summary>
+    /// <summary>The opaque keys' surfaces the build task packed as the chunk's mesh (WorldScene.ChunkUpload.cs); the
+    /// blended ones join the stream.</summary>
     void ITerrainChunkSink.EndChunk(int chunk)
     {
+        UploadTerrainOverlayChunk(chunk);
         _blended!.BeginChunk(chunk, _blendedVertices);
         foreach (KeyValuePair<ShaderMaterial, List<int>> entry in _blendedByMaterial)
             if (entry.Value.Count != 0) _blended.AddChunkTriangles(entry.Key, entry.Value);
         _blended.EndChunk();
-
-        MeshInstance3D? instance = _chunks[chunk];
-        var mesh = instance?.Mesh as ArrayMesh ?? new ArrayMesh();
-        mesh.ClearSurfaces();
-        foreach (SurfaceBuffer surface in _surfaces)
-        {
-            if (surface.IndexCount == 0) continue;
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, surface.ToArrays(), null, null, TerrainCustomFormat);
-            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, MaterialFor(surface.Key));
-        }
-        if (instance == null && mesh.GetSurfaceCount() > 0)
-        {
-            instance = new MeshInstance3D { Name = "Chunk" + chunk, Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-            if (TorchShadowsActive) instance.Layers = ShadowCasterLayers;
-            AddChild(instance);
-            _chunks[chunk] = instance;
-        }
+        UploadChunkSurfaces(chunk);
     }
 
+    /// <summary>A tile's overlay and blended faces; every key's material is looked up in the tile's order, so the
+    /// materials are made in the order they were when this thread gathered the opaque faces too.</summary>
     private void GatherTile(TerrainTileGeometry geometry)
     {
         if (_remap.Length < geometry.VertexCount)
@@ -319,6 +387,11 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         {
             TerrainMaterialKey key = geometry.Keys[s];
             ShaderMaterial material = MaterialFor(key);
+            if (PostOcclusion || key.Recipe.Blend != KmfBlend.Opaque || key.Variant == TerrainMaterialVariant.Fog)
+            {
+                _generation++;
+                _terrainOverlaySurface.Append(geometry, geometry.Triangles[s], _remap, _stamp, _generation);
+            }
             if (_blendedMaterials.Contains(material))
             {
                 // Unity's chunk: the tile's vertices in the renderers' frame once, its blended triangles numbered from them.
@@ -327,104 +400,114 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                     blendedStart = _blendedVertices.Count;
                     for (int i = 0; i < geometry.VertexCount; i++)
                         _blendedVertices.Add(new BlendedVertex(geometry.Positions[i], geometry.Normals[i], geometry.Uvs[i],
-                            geometry.LightAnchor, VertexColour.White));
+                            geometry.LightAnchor, VertexColour.White) { StateSources = geometry.StateSources[i] });
                 }
                 if (!_blendedByMaterial.TryGetValue(material, out List<int>? list)) _blendedByMaterial.Add(material, list = new List<int>());
                 TerrainIndexList triangles = geometry.Triangles[s];
                 for (int i = 0; i < triangles.Count; i++) list.Add(blendedStart + triangles.Items[i]);
-                continue;
             }
-            if (!_surfaceOf.TryGetValue(key, out SurfaceBuffer? surface))
-            {
-                surface = TakeSurface(key);
-                _surfaceOf.Add(key, surface);
-                _surfaces.Add(surface);
-            }
-            _generation++;
-            surface.Append(geometry, geometry.Triangles[s], _remap, _stamp, _generation);
         }
     }
 
-    private SurfaceBuffer TakeSurface(in TerrainMaterialKey key)
-    {
-        SurfaceBuffer surface;
-        if (_spareSurfaces.Count > 0)
-        {
-            surface = _spareSurfaces[^1];
-            _spareSurfaces.RemoveAt(_spareSurfaces.Count - 1);
-        }
-        else surface = new SurfaceBuffer();
-        surface.Reset(key);
-        return surface;
-    }
-
-    /// <summary>The material a key draws with: one per <see cref="TerrainMaterialLook"/>, shared by every key that looks
-    /// the same.</summary>
+    /// <summary>The material a key draws with, shared by keys with the same look and sight-fog semantics.</summary>
     private ShaderMaterial MaterialFor(in TerrainMaterialKey key)
     {
         if (_keyMaterials.TryGetValue(key, out ShaderMaterial? material)) return material;
         TerrainMaterialLook look = TerrainMaterialLook.For(key);
-        if (!_lookMaterials.TryGetValue(look, out material))
+        var shaderKey = (look, key.Variant == TerrainMaterialVariant.Fog);
+        if (!_lookMaterials.TryGetValue(shaderKey, out material))
         {
-            material = new ShaderMaterial { Shader = ShaderFor(look.Blend, look.FullLight, look.WritesDepth, model: false, environment: false) };
-            material.SetShaderParameter(AlbedoParameter, TextureFor(look.Texture));
-            material.SetShaderParameter(ColourParameter, new Color(look.Colour.X, look.Colour.Y, look.Colour.Z, look.Colour.W));
-            material.SetShaderParameter(AddedLightParameter, ToGodot(look.AddedLight));
-            _lookMaterials.Add(look, material);
+            material = WorldMaterial(look.Texture, look.Blend, look.WritesDepth, look.FullLight, look.Colour, look.AddedLight);
+            ConfigureTerrainMaterial(material, key, look);
+            _lookMaterials.Add(shaderKey, material);
             // Unity's split: render queue Transparent, which every non-opaque look takes.
             if (look.Blend != KmfBlend.Opaque) _blendedMaterials.Add(material);
         }
-        // Unity's DK2TagOverlay tag: the dig tag's and the tutorial's additive pass.
+        // Unity's DK2TagOverlay tag: the dig tag's and the tutorial's additive pass, which DK2 draws with its opaque base
+        // before every depth-sorted triangle (tag-highlight.md section 3), so before every other blended thing here.
         if (key.IsOverlay) _overlayMaterials.Add(material);
         _keyMaterials.Add(key, material);
         return material;
     }
 
-    /// <summary>The custom attribute layouts: a terrain vertex's table anchor (CUSTOM0 as two floats), a model's bound sphere
+    /// <summary>The custom attribute layouts: a terrain vertex's table anchor and state sources (CUSTOM0 as four floats), a model's bound sphere
     /// and its anchor and light kind (CUSTOM0 and CUSTOM1 as four), as Unity's TEXCOORD1-3.</summary>
+    private const Mesh.ArrayFormat TerrainStateCustomFormat =
+        (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
     private const Mesh.ArrayFormat TerrainCustomFormat =
         (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
     private const Mesh.ArrayFormat ModelCustomFormat =
         (Mesh.ArrayFormat)(((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)
-            | ((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift));
+            | ((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift)
+            | ((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom2Shift));
 
-    /// <summary>One shader per blend, light, vertex kind and environment pass: the texture times the colour, times the
-    /// vertex's DK2 light (<see cref="LitVertex"/>) unless at full light. The colour buffer holds the stored bytes over 255
-    /// and blends them there, as DK2 and Unity's gamma space do (<see cref="GammaOutput"/>). Opaque writes depth; blended
-    /// draws do not, but for a fading object's (<see cref="ObjectMaterialLook.Faded"/>).</summary>
-    private Shader ShaderFor(KmfBlend blend, bool fullLight, bool writesDepth, bool model, bool environment)
+    /// <summary>The world shader's four render states (Shaders/World*.gdshader): what a uniform cannot switch; then the
+    /// opaque state waving the liquids (<see cref="LiquidShaderState"/>).</summary>
+    private static readonly string[] WorldShaderPaths =
+    [
+        "res://Shaders/WorldOpaque.gdshader", "res://Shaders/WorldBlend.gdshader", "res://Shaders/WorldBlendDepth.gdshader",
+        "res://Shaders/WorldAdd.gdshader", "res://Shaders/WorldLiquid.gdshader",
+    ];
+
+    /// <summary>The index in <see cref="WorldShaderPaths"/> of Shaders/WorldLiquid.gdshader.</summary>
+    private const int LiquidShaderState = 4;
+
+    /// <summary>The line of each World*.gdshader that <see cref="ShaderFor"/> puts the light mode's defines before.</summary>
+    private const string LightModeMarker = "// DK2_LIGHT_MODE";
+
+    /// <summary>The one world shader (Shaders/World.gdshaderinc) in the render state a look draws with: opaque writes depth;
+    /// blended draws do not, but for a fading object's (<see cref="ObjectMaterialLook.Faded"/>); additive is ONE, ONE.
+    /// The default per-vertex light is the resource as it ships; <see cref="PerPixelLight"/> and
+    /// <see cref="TorchShadowsActive"/> add their defines to its text, once a run. Everything else a look varies is a
+    /// uniform (<see cref="WorldMaterial"/>) or, per drawn thing, an instance uniform (<see cref="ModelSlot.ApplyLooks"/>).</summary>
+    private Shader ShaderFor(KmfBlend blend, bool writesDepth) => ShaderFor(blend switch
     {
-        if (_shaders.TryGetValue((blend, fullLight, writesDepth, model, environment), out Shader? shader)) return shader;
-        string mode = blend switch
+        KmfBlend.Opaque => 0,
+        KmfBlend.AlphaBlend when writesDepth => 2,
+        KmfBlend.AlphaBlend => 1,
+        _ => 3,
+    });
+
+    /// <summary>The world shader of <paramref name="state"/>, an index in <see cref="WorldShaderPaths"/>, in the run's
+    /// light mode.</summary>
+    private Shader ShaderFor(int state)
+    {
+        int mode = WorldLightMode;
+        if (s_worldShaders[mode, state] is Shader shader) return shader;
+        if (mode == 0) shader = GD.Load<Shader>(WorldShaderPaths[state]);
+        else
         {
-            KmfBlend.Opaque => "blend_mix, depth_draw_opaque",
-            KmfBlend.AlphaBlend when writesDepth => "blend_mix, depth_draw_always",
-            KmfBlend.AlphaBlend => "blend_mix, depth_draw_never",
-            // ONE/ONE: blend_add weights the source by its alpha, held at 1.
-            _ => "blend_add, depth_draw_never",
-        };
-        string alpha = blend switch { KmfBlend.Opaque => "", KmfBlend.AlphaBlend => "ALPHA = c.a;\n", _ => "ALPHA = 1.0;\n" };
-        shader = new Shader
-        {
-            Code = "shader_type spatial;\nrender_mode unshaded, cull_back, skip_vertex_transform, " + mode + ";\n"
-                + "uniform sampler2D albedo_texture : filter_linear_mipmap, repeat_disable;\n"
-                // A Color set on a plain vec4 is turned linear (material_storage.cpp, _fill_std140_variant_ubo_value).
-                + "uniform vec4 base_colour : source_color, color_conversion_disabled = vec4(1.0);\n"
-                + "uniform vec3 added_light = vec3(0.0);\n" + PossessionFadeDeclarations + PossessionVisibilityDeclarations
-                + (fullLight ? PlacedVertex
-                    : TorchShadowsActive ? ShadowLightFunctions + PerPixelVaryings + ShadowCasterDeclarations(model)
-                        + PerPixelVertex(model, environment)
-                    : PerPixelLight ? LightFunctions + PerPixelVaryings + PerPixelVertex(model, environment)
-                    : LightFunctions + LitVertex(model, environment))
-                + "void fragment() {\n" + (model ? "" : PossessionVisibilityFragment)
-                + (TorchShadowsActive ? ShadowFragment(blend == KmfBlend.Opaque && !fullLight, model) : "")
-                + "vec4 c = texture(albedo_texture, UV) * base_colour;\n"
-                + (fullLight ? "" : PerPixelLight ? (TorchShadowsActive ? ShadowLitFragment : LitFragment) + "c.rgb *= dk2_diffuse_px;\n"
-                    : "c.rgb *= dk2_diffuse;\n")
-                + PossessionFadeFragment + "ALBEDO = c.rgb;\n" + alpha + (TorchShadowsActive ? "}\n" : "") + "}\n",
-        };
-        _shaders.Add((blend, fullLight, writesDepth, model, environment), shader);
+            // The file's text, not its resource, so the per-vertex shader is not compiled as well.
+            string code = Godot.FileAccess.GetFileAsString(WorldShaderPaths[state]);
+            string defines = mode == 2 ? "#define DK2_PER_PIXEL\n#define DK2_TORCH_SHADOWS\n" : "#define DK2_PER_PIXEL\n";
+            if (!code.Contains(LightModeMarker, StringComparison.Ordinal))
+                GD.PushError("DK2.Godot: ", WorldShaderPaths[state], " has no light-mode line; it draws with the per-vertex light.");
+            shader = new Shader { Code = code.Replace(LightModeMarker, defines + LightModeMarker, StringComparison.Ordinal) };
+        }
+        s_worldShaders[mode, state] = shader;
         return shader;
+    }
+
+    /// <summary>The world shader's light mode: 0 per vertex, 1 per pixel, 2 per pixel with the torch shadows.</summary>
+    private int WorldLightMode => TorchShadowsActive ? 2 : PerPixelLight ? 1 : 0;
+
+    /// <summary>A world material: the texture times <paramref name="colour"/>, lit by DK2's light plus
+    /// <paramref name="addedLight"/> unless at <paramref name="fullLight"/>; a terrain vertex's light inputs unless the
+    /// caller sets <c>model_vertex</c>. Uniforms left at the shader's defaults are not set.</summary>
+    private ShaderMaterial WorldMaterial(string texture, KmfBlend blend, bool writesDepth, bool fullLight,
+        System.Numerics.Vector4 colour, NVector3 addedLight) =>
+        WorldMaterial(ShaderFor(blend, writesDepth), texture, fullLight, colour, addedLight);
+
+    private ShaderMaterial WorldMaterial(Shader shader, string texture, bool fullLight, System.Numerics.Vector4 colour,
+        NVector3 addedLight)
+    {
+        var material = new ShaderMaterial { Shader = shader };
+        _worldMaterialsMade++;
+        material.SetShaderParameter(AlbedoParameter, TextureFor(texture));
+        material.SetShaderParameter(ColourParameter, new Color(colour.X, colour.Y, colour.Z, colour.W));
+        material.SetShaderParameter(AddedLightParameter, ToGodot(addedLight));
+        if (fullLight) material.SetShaderParameter(FullLightParameter, true);
+        return material;
     }
 
     /// <summary>How many entries <see cref="GammaOutput"/>'s table has: the half-texel clamp at either end costs at most
@@ -480,28 +563,36 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
     }
 
-    /// <summary>Re-sorts the blended stream for the placed camera when it or the stream changed, and uploads the runs
-    /// (<see cref="RunSlot"/>); times the frames that re-sort.</summary>
+    /// <summary>Re-sorts the blended stream for the placed camera when it or the stream changed, keys each run by its real
+    /// distance (<see cref="BlendedRunSlots{TMaterial}"/>), hands the keys to the blended items (<see cref="SetItemRuns"/>)
+    /// and uploads what changed (<see cref="RunSlot"/>); times the frames that re-sort.</summary>
     private void DrawBlended()
     {
-        if (_blended == null || _camera == null || View == null) return;
+        if (_blended == null || _camera == null || View is not MinimapCameraView view) return;
         ViewFrustum frustum = PlacedFrustum;
         NVector3 forward = NVector3.Normalize(_placed.Forward);
         if (!_blended.NeedsRefresh(forward, NMatrix4x4.Identity, frustum.ViewProjection)) return;
         long start = Stopwatch.GetTimestamp(), allocated = GC.GetAllocatedBytesForCurrentThread();
         _blended.Refresh(forward, NMatrix4x4.Identity, frustum);
-        IReadOnlyList<TriangleDepthOrderBuffer.Run> runs = _blended.Runs;
+        // The stream is in the renderers' frame, the camera's distances the same in Godot's (a reflection keeps them).
+        _runKeys.Update(_blended, view.Position);
+        float eyeDistance = view.Position.Length();
+        IReadOnlyList<BlendedRunSlot<ShaderMaterial>> drawn = _runKeys.Drawn;
+        SetItemRuns(drawn);
         int triangles = 0;
-        for (int i = 0; i < runs.Count; i++)
+        for (int i = 0; i < drawn.Count; i++)
         {
-            if (i == _runSlots.Count) _runSlots.Add(new RunSlot(GetWorld3D().Scenario, _worldBox));
-            _runSlots[i].Show(_blended.Material(runs[i].MaterialIndex), _blended.SortingOrder(i), runs[i].Triangles,
-                _blended.Vertices, _blended.GeometryRevision, _runScratch);
-            triangles += runs[i].Triangles.Count;
+            BlendedRunSlot<ShaderMaterial> run = drawn[i];
+            while (_runSlots.Count <= run.Id) _runSlots.Add(new RunSlot(GetWorld3D().Scenario, _worldBox));
+            _blendedUploadBytes += _runSlots[run.Id].Show(run, _runKeys.Vertices, eyeDistance, _runScratch);
+            triangles += run.IndexCount / 3;
         }
-        for (int i = runs.Count; i < _runSlots.Count; i++) _runSlots[i].Hide();
+        IReadOnlyList<BlendedRunSlot<ShaderMaterial>> slots = _runKeys.Slots;
+        for (int i = 0; i < _runSlots.Count; i++)
+            if (!slots[i].Drawn) _runSlots[i].Hide();
+        _blendedUploadTriangles += triangles;
         long ticks = Stopwatch.GetTimestamp() - start, bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
-        _blendedMaxRuns = Math.Max(_blendedMaxRuns, runs.Count);
+        _blendedMaxRuns = Math.Max(_blendedMaxRuns, drawn.Count);
         _blendedMaxTriangles = Math.Max(_blendedMaxTriangles, triangles);
         if (_blendedFirstTicks < 0) _blendedFirstTicks = ticks;
         else
@@ -552,58 +643,62 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                 _liquids.Lava.TileCount, "; blended stream: ", _blendedRefreshes, " re-sorts, the first ", Milliseconds(_blendedFirstTicks),
                 " ms, the rest ", Milliseconds(_blendedTicks / Math.Max(1, _blendedRefreshes - 1)), " ms mean and ",
                 Milliseconds(_blendedMaxTicks), " ms max; allocated ", _blendedWarmUpBytes, " B in the first ", BlendedWarmUp,
-                " and ", _blendedLateBytes, " B after; up to ", _blendedMaxRuns, " runs and ", _blendedMaxTriangles, " triangles");
+                " and ", _blendedLateBytes, " B after; up to ", _blendedMaxRuns, " runs and ", _blendedMaxTriangles, " triangles, ", _runSlots.Count,
+                " run instances; uploaded ", _blendedUploadBytes, " B for ", _blendedUploadTriangles, " triangles drawn");
+        FreeChunkUpload();
         FreeEffects();
         FreeObjects();
+        foreach (RunSlot slot in _previewRunSlots) slot.Free();
         foreach (RunSlot slot in _runSlots) slot.Free();
         _runSlots.Clear();
         _cage?.Free();
         _cage = null;
+        _terrainStateTexture?.Dispose();
+        _terrainStateImage?.Dispose();
         _art?.Dispose();
         _art = null;
     }
 
-    /// <summary>One liquid's surface: a mesh built when its tiles change, whose positions and normals (the wave's, as Unity's
-    /// <c>LiquidSurfaces</c> uploads them) are rewritten in place every frame from reused buffers: Godot's vertex stream
-    /// holds the positions as one block and the octahedral normals after it (<see cref="RenderingServer.MeshSurfaceGetFormatOffset"/>,
-    /// rendering_server.cpp at c51ff06e8). Each vertex carries its tile's table anchor.</summary>
+    private const Mesh.ArrayFormat LiquidCustomFormat = TerrainCustomFormat
+        | (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift);
+    private static readonly StringName LiquidSinesParameter = "liquid_sines", LiquidPhaseParameter = "liquid_phase",
+        LiquidRestParameter = "liquid_rest", LiquidAmplitudeParameter = "liquid_amplitude", LiquidFrameParameter = "liquid_frame";
+
+    /// <summary>A liquid's material: the plain terrain look of its texture (<see cref="TerrainMaterialLook"/>) on
+    /// Shaders/WorldLiquid.gdshader, with <see cref="LiquidSurfaceWave"/>'s sine table, phase steps, rest height and
+    /// signed amplitude, by which the shader waves each vertex.</summary>
+    private ShaderMaterial LiquidMaterial(LiquidSurfaceWave wave)
+    {
+        TerrainMaterialLook look = TerrainMaterialLook.For(
+            new TerrainMaterialKey(new ClassicMaterialRecipe(wave.Texture, KmfBlend.Opaque, 0f), TerrainMaterialVariant.Plain));
+        ShaderMaterial material = WorldMaterial(ShaderFor(LiquidShaderState), look.Texture, look.FullLight, look.Colour, look.AddedLight);
+        var sines = new float[LiquidSurfaceWave.MaximumSines];
+        LiquidSurfaceWave.Sines(wave.Kind).CopyTo(sines);
+        material.SetShaderParameter(LiquidSinesParameter, sines);
+        material.SetShaderParameter(LiquidPhaseParameter, new Vector3I(LiquidSurfaceWave.PhaseTileStep(wave.Kind),
+            LiquidSurfaceWave.PhaseVertexStep(wave.Kind), LiquidSurfaceWave.PhaseMask(wave.Kind)));
+        material.SetShaderParameter(LiquidRestParameter, LiquidSurfaceWave.Rest(wave.Kind));
+        material.SetShaderParameter(LiquidAmplitudeParameter, LiquidSurfaceWave.SignedAmplitude(wave.Kind));
+        return material;
+    }
+
+    /// <summary>One liquid's surface: a static mesh built when its tiles change, each vertex carrying its tile's table
+    /// anchor (CUSTOM0) and its grid point (CUSTOM1, <see cref="LiquidSurfaceWave.Points"/>), waved on the GPU by
+    /// Shaders/WorldLiquid.gdshader at DK2's frame, the one uniform set when the frame moves. Nothing is uploaded after
+    /// the build, and the mesh carries no normals: the shader computes them.</summary>
     private sealed class LiquidLayer(LiquidSurfaceWave wave)
     {
-        private int _version = -1, _normalOffset;
+        private int _version = -1, _frame = -1;
         private MeshInstance3D? _instance;
         private ArrayMesh? _mesh;
-        private byte[] _stream = [], _normalStream = [];
-        private bool _checked;
+        private ShaderMaterial? _material;
 
-        public void Upload(WorldScene scene)
+        public void Show(WorldScene scene, int frame)
         {
             if (_version != wave.Version) Rebuild(scene);
-            if (_mesh == null || wave.VertexCount == 0) return;
-            int count = wave.VertexCount;
-            Span<float> positions = MemoryMarshal.Cast<byte, float>(_stream.AsSpan(0, count * 12));
-            for (int i = 0; i < count; i++)
-            {
-                NVector3 p = RightHandedFrame.Point(wave.Positions[i]);
-                positions[i * 3] = p.X;
-                positions[(i * 3) + 1] = p.Y;
-                positions[(i * 3) + 2] = p.Z;
-            }
-            _mesh.SurfaceUpdateVertexRegion(0, 0, _stream.AsSpan(0, count * 12));
-            EncodeNormals(count);
-            _mesh.SurfaceUpdateVertexRegion(0, _normalOffset, _normalStream.AsSpan(0, count * 4));
-        }
-
-        /// <summary>The wave's normals as Godot stores them: <see cref="Vector3.OctahedronEncode"/>, each half as an unsigned
-        /// 16-bit fraction, truncated (<c>_surface_set_data</c>).</summary>
-        private void EncodeNormals(int count)
-        {
-            Span<ushort> normals = MemoryMarshal.Cast<byte, ushort>(_normalStream.AsSpan(0, count * 4));
-            for (int i = 0; i < count; i++)
-            {
-                Vector2 o = ToGodot(RightHandedFrame.Normal(wave.Normals[i])).OctahedronEncode();
-                normals[i * 2] = (ushort)Math.Clamp(o.X * 65535f, 0f, 65535f);
-                normals[(i * 2) + 1] = (ushort)Math.Clamp(o.Y * 65535f, 0f, 65535f);
-            }
+            if (_material == null || frame == _frame) return;
+            _frame = frame;
+            _material.SetShaderParameter(LiquidFrameParameter, frame);
         }
 
         private void Rebuild(WorldScene scene)
@@ -612,37 +707,34 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             _mesh?.ClearSurfaces();
             int count = wave.VertexCount;
             if (count == 0) return;
+            // The positions only bound the mesh (the shader places every vertex): the wave at frame 0, from SetTiles.
             var positions = new Vector3[count];
-            var normals = new Vector3[count];
             var uvs = new Vector2[count];
             var anchors = new float[count * 2];
+            var points = new float[count * 4];
             for (int i = 0; i < count; i++)
             {
                 positions[i] = ToGodot(RightHandedFrame.Point(wave.Positions[i]));
-                normals[i] = ToGodot(RightHandedFrame.Normal(wave.Normals[i]));
                 uvs[i] = new Vector2(wave.Uvs[i].X, wave.Uvs[i].Y);
                 anchors[i * 2] = wave.LightAnchors[i].X;
                 anchors[(i * 2) + 1] = wave.LightAnchors[i].Y;
+                LiquidGridPoint point = wave.Points[i];
+                points[i * 4] = point.Tile.X;
+                points[(i * 4) + 1] = point.Tile.Y;
+                points[(i * 4) + 2] = point.Column;
+                points[(i * 4) + 3] = point.Row;
             }
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
             arrays[(int)Mesh.ArrayType.Vertex] = positions;
-            arrays[(int)Mesh.ArrayType.Normal] = normals;
             arrays[(int)Mesh.ArrayType.TexUV] = uvs;
             arrays[(int)Mesh.ArrayType.Custom0] = anchors;
+            arrays[(int)Mesh.ArrayType.Custom1] = points;
             arrays[(int)Mesh.ArrayType.Index] = wave.Triangles.AsSpan(0, wave.IndexCount).ToArray();
             _mesh ??= new ArrayMesh();
-            _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null,
-                Mesh.ArrayFormat.FlagUseDynamicUpdate | TerrainCustomFormat);
-            _mesh.SurfaceSetMaterial(0, scene.MaterialFor(
-                new TerrainMaterialKey(new ClassicMaterialRecipe(wave.Texture, KmfBlend.Opaque, 0f), TerrainMaterialVariant.Plain)));
-            var format = (RenderingServer.ArrayFormat)_mesh.SurfaceGetFormat(0);
-            _normalOffset = (int)RenderingServer.MeshSurfaceGetFormatOffset(format, count, (int)Mesh.ArrayType.Normal);
-            if (RenderingServer.MeshSurfaceGetFormatVertexStride(format, count) != 12 || _normalOffset != count * 12)
-                GD.PushError("DK2.Godot: a liquid's vertex stream is not positions then normals; it draws wrong.");
-            if (_stream.Length < count * 12) _stream = new byte[count * 12];
-            if (_normalStream.Length < count * 4) _normalStream = new byte[count * 4];
-            if (!_checked) CheckNormals(count);
+            _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, LiquidCustomFormat);
+            _material ??= scene.LiquidMaterial(wave);
+            _mesh.SurfaceSetMaterial(0, _material);
             if (_instance == null)
             {
                 _instance = new MeshInstance3D { Name = wave.Kind + "Surface", Mesh = _mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
@@ -653,25 +745,12 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             float reach = 2f * Math.Max(LiquidSurfaceWave.WaterAmplitude, LiquidSurfaceWave.LavaAmplitude);
             _instance.CustomAabb = new Aabb(box.Position - new Vector3(0, reach, 0), box.Size + new Vector3(0, 2 * reach, 0));
         }
-
-        /// <summary>Once: the normals encoded here against the bytes Godot built from the same normals.</summary>
-        private void CheckNormals(int count)
-        {
-            _checked = true;
-            byte[] built = RenderingServer.MeshGetSurface(_mesh!.GetRid(), 0)["vertex_data"].AsByteArray();
-            EncodeNormals(count);
-            bool same = built.Length >= _normalOffset + (count * 4)
-                && built.AsSpan(_normalOffset, count * 4).SequenceEqual(_normalStream.AsSpan(0, count * 4));
-            GD.Print("DK2.Godot: ", wave.Kind, "'s ", count, " normals encoded ", same ? "as Godot encodes them" : "UNLIKE Godot; the wave draws wrong");
-        }
     }
 
     /// <summary>The cage as Unity's <c>ClassicTileHoverOutline</c> draws it (plan step 3e): <see cref="TileHoverRibbon"/>'s
-    /// triangles unindexed in one dynamic surface, zero-area triangles past the ribbon, additive, no depth write, both faces.
-    /// The fragment is Unity's <c>ClassicHoverOutline.shader</c>: the colour times pow(centre, 2.15) x 1.6 across the band,
-    /// owner-matched (2026-10-19). Its key (<see cref="Sort"/>) puts it where Unity's sorting order 0 did: after the tag
-    /// overlay runs (negative orders), under the other blended runs (<see cref="BlendedTerrainStream{TMaterial}.SortingOrder"/>),
-    /// and among the blended objects by the distance to its centre.</summary>
+    /// triangles unindexed in one dynamic surface, zero-area triangles past the ribbon, drawn by Shaders/Cage.gdshader
+    /// (Unity's <c>ClassicHoverOutline.shader</c>). Its box is the ribbon's, so Godot keys it by the distance to the
+    /// ribbon's centre among the blended runs and objects (<see cref="RunSlot"/>).</summary>
     private sealed class CageRibbon
     {
         private const RenderingServer.ArrayFormat Format = RenderingServer.ArrayFormat.FormatVertex
@@ -686,31 +765,16 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         private int _capacity, _written;
         private bool _visible = true;
         private NVector3 _colour = new(-1, -1, -1);
-        private Vector3 _centre;
-        private int _sortStamp = -1;
+        private Aabb _box;
 
         public CageRibbon(Rid scenario, Aabb box)
         {
-            _material = new ShaderMaterial
-            {
-                Shader = new Shader
-                {
-                    Code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled;\n"
-                        + "uniform vec4 colour : source_color, color_conversion_disabled = vec4(0.0, 0.0, 0.0, 1.0);\n"
-                        + PossessionFadeDeclarations
-                        + "void vertex() { dk2_possession_brightness = dk2_possession_fade((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, PROJECTION_MATRIX); }\n"
-                        + "void fragment() {\n"
-                        // Kept non-negative, as Unity's saturate, where MSAA extrapolates the UV past the ribbon.
-                        + "float centre = clamp(1.0 - abs(UV.y * 2.0 - 1.0), 0.0, 1.0);\n"
-                        + "ALBEDO = colour.rgb * pow(centre, 2.15) * 1.6 * dk2_possession_brightness;\nALPHA = 1.0;\n}\n",
-                },
-            };
+            _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/Cage.gdshader") };
             _mesh = RenderingServer.MeshCreate();
             _instance = RenderingServer.InstanceCreate2(_mesh, scenario);
             RenderingServer.InstanceGeometrySetCastShadowsSetting(_instance, RenderingServer.ShadowCastingSetting.Off);
             RenderingServer.InstanceSetCustomAabb(_instance, box);
             RenderingServer.InstanceGeometrySetMaterialOverride(_instance, _material.GetRid());
-            SortFromOrigin(_instance, 0);
             Hide();
         }
 
@@ -735,8 +799,13 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                 positions[i * 3] = at.X; positions[(i * 3) + 1] = at.Y; positions[(i * 3) + 2] = at.Z;
                 uvs[i * 2] = along[indices[i]].X; uvs[(i * 2) + 1] = along[indices[i]].Y;
             }
-            Vector3 centre = ToGodot((low + high) * 0.5f);
-            if (centre != _centre) { _centre = centre; _sortStamp = -1; }
+            // The ribbon's bounds: Godot culls by them and sorts by their centre (use_aabb_center, the default).
+            var box = new Aabb(ToGodot(low), ToGodot(high - low));
+            if (box != _box)
+            {
+                _box = box;
+                RenderingServer.InstanceSetCustomAabb(_instance, box);
+            }
             positions[(count * 3)..].Clear();
             uvs[(count * 2)..].Clear();
             RenderingServer.MeshSurfaceUpdateVertexRegion(_mesh, 0, 0, _positions.AsSpan(0, vertexCount * PositionStride));
@@ -757,15 +826,9 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             _visible = false;
         }
 
-        /// <summary>The cage's order-0 key (<see cref="ZeroOrderOffset"/>) from its bounds centre, as Unity sorts its sorting
-        /// order 0 among the blended objects by distance; again when it or the camera moved. Called after each
-        /// <see cref="Show"/>, which comes after the frame's <see cref="FinishFrame"/>.</summary>
-        public void Sort(WorldScene scene)
-        {
-            if (!_visible || _sortStamp == scene._sortStamp) return;
-            _sortStamp = scene._sortStamp;
-            RenderingServer.InstanceSetPivotData(_instance, scene.ZeroOrderOffset(Vector3.Zero, _centre), false);
-        }
+        /// <summary>Whether the ribbon is drawn, and its box (Godot sorts it by the centre): a blended item's barrier.</summary>
+        public bool Visible => _visible && _written > 0;
+        public Aabb Box => _box;
 
         public void Free()
         {
@@ -796,94 +859,91 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
     }
 
-    /// <summary>Every instance of the blended pass sorts by its origin's distance minus <paramref name="order"/>: a new
-    /// instance's pivot is its AABB centre (<c>use_aabb_center</c> true, renderer_scene_cull.h at c51ff06e8), which would
-    /// sort it by real distance among the runs. The one place the runs set their sort key; the cage takes an order-0 key.</summary>
-    private static void SortFromOrigin(Rid instance, float order) => RenderingServer.InstanceSetPivotData(instance, order, false);
-
-    /// <summary>One run of the blended stream: an instance of its own one-surface mesh (positions, normals, UVs and table
-    /// anchors, as a terrain chunk's), a triangle list in the run's order
-    /// (a surface draws its primitives in order), with zero-area triangles past the run. Godot 4.8 sorts the transparent
-    /// pass by material priority, then by camera distance minus the instance's sorting offset, with an unstable sort
-    /// (<c>SortByReverseDepthAndPriority</c>, <c>SortArray</c> in render_forward_clustered.h at c51ff06e8): every run
-    /// instance sits at the origin, sorted by its origin, with the stream's sorting order as its offset, so runs draw in
-    /// the stream's order and the triangles within one in theirs.</summary>
+    /// <summary>One slot of the blended stream (<see cref="BlendedRunSlot{TMaterial}"/>): an instance of its own indexed
+    /// one-surface mesh (positions, normals, UVs and table anchors, as a terrain chunk's) whose vertices stay put while a
+    /// re-sort rewrites only the indices, in the run's order (a surface draws its primitives in order), with zero-area
+    /// triangles past the run. Godot 4.8 sorts the transparent pass by material priority, then by camera distance minus the
+    /// instance's sorting offset, farthest first, with an unstable sort (<c>SortByReverseDepthAndPriority</c>,
+    /// <c>SortArray</c> in render_forward_clustered.h, <c>_fill_render_list</c> in render_forward_clustered.cpp at
+    /// c51ff06e8): with a perspective camera the depth is the straight-line distance from the camera to the pivot, not the
+    /// depth along the view (docs/TRAPS.md). The instance sorts from the origin (<c>use_aabb_center</c> false) with the
+    /// offset that makes its depth the run's <see cref="BlendedRunSlot{TMaterial}.Distance"/>, so the runs keep the
+    /// stream's order and the blended objects, flames, the cage and the effect batches, keyed by their own AABB centres in
+    /// the same measure, fall between them. A tag overlay's material draws first by its priority
+    /// (<see cref="OverlayPriority"/>).</summary>
     private sealed class RunSlot
     {
-        /// <summary>The upload buffers every slot shares: positions and normals (the vertex stream's two blocks) and each
-        /// vertex's UV and table anchor (the attribute stream).</summary>
+        /// <summary>The upload buffers every slot shares: positions and normals with their tangents (the vertex stream's two
+        /// blocks), each vertex's UV and table anchor (the attribute stream), and the indices.</summary>
         public sealed class Scratch
         {
-            public byte[] Positions = [], Normals = [], Uvs = [];
+            public byte[] Positions = [], Normals = [], Uvs = [], Indices = [];
         }
 
         private const RenderingServer.ArrayFormat Format = RenderingServer.ArrayFormat.FormatVertex
             | RenderingServer.ArrayFormat.FormatNormal | RenderingServer.ArrayFormat.FormatTexUV
-            | RenderingServer.ArrayFormat.FormatCustom0 | RenderingServer.ArrayFormat.FlagUseDynamicUpdate
-            | (RenderingServer.ArrayFormat)((long)RenderingServer.ArrayCustomFormat.RgFloat << (int)RenderingServer.ArrayFormat.FormatCustom0Shift);
-        private const int PositionStride = 12, NormalStride = 4, UvStride = 16;
+            | RenderingServer.ArrayFormat.FormatCustom0 | RenderingServer.ArrayFormat.FormatIndex
+            | RenderingServer.ArrayFormat.FlagUseDynamicUpdate
+            | (RenderingServer.ArrayFormat)((long)RenderingServer.ArrayCustomFormat.RgbaFloat << (int)RenderingServer.ArrayFormat.FormatCustom0Shift);
+        private const int PositionStride = 12, NormalSize = 4, UvStride = 24;
 
         private readonly Rid _instance, _mesh;
-        private readonly List<RenderTriangle> _triangles = new();
         private ShaderMaterial? _material;
-        private int _capacity, _written, _order = int.MinValue;
-        private long _revision = -1;
+        private int _vertexCapacity, _indexCapacity, _indexStride, _written;
+
+        /// <summary>How many surfaces the slot has built, for the exit report.</summary>
+        public int Grows { get; private set; }
+        // The normal-tangent block as the surface holds it: Godot 4.8 adds a tangent to a surface with normals and none of
+        // its own (format bit 2), so a vertex there is 8 bytes, not the 4 of the format asked for; the tangent as built.
+        private int _normalBlock, _normalStride, _normalAt;
+        private static RenderingServer.ArrayFormat s_builtFormat;
+        // The tangent Godot built for an up normal, written unchanged beside every normal: no world shader reads TANGENT.
+        private static uint s_tangent;
+        private float _offset = float.NaN;
         private bool _visible = true;
 
-        public RunSlot(Rid scenario, Aabb box)
+        public RunSlot(Rid scenario, Aabb box, uint layers = MainBlendedLayer)
         {
             _mesh = RenderingServer.MeshCreate();
             _instance = RenderingServer.InstanceCreate2(_mesh, scenario);
+            RenderingServer.InstanceSetLayerMask(_instance, layers);
             RenderingServer.InstanceGeometrySetCastShadowsSetting(_instance, RenderingServer.ShadowCastingSetting.Off);
+            // The world box only keeps Godot from culling the run (the stream culls); the pivot is the origin.
             RenderingServer.InstanceSetCustomAabb(_instance, box);
         }
 
-        public void Show(ShaderMaterial material, int order, IReadOnlyList<RenderTriangle> triangles,
-            IReadOnlyList<BlendedVertex> vertices, long revision, Scratch scratch)
+        /// <summary>Draws <paramref name="run"/> at its key for an eye <paramref name="eyeDistance"/> from the origin, uploading
+        /// the vertices the slot has not held and the indices when they changed; returns the bytes uploaded.</summary>
+        public long Show(BlendedRunSlot<ShaderMaterial> run, ReadOnlySpan<BlendedVertex> vertices, float eyeDistance, Scratch scratch)
         {
             if (!_visible) { RenderingServer.InstanceSetVisible(_instance, true); _visible = true; }
-            if (!ReferenceEquals(material, _material))
+            if (!ReferenceEquals(run.Material, _material))
             {
-                RenderingServer.InstanceGeometrySetMaterialOverride(_instance, material.GetRid());
-                _material = material;
+                RenderingServer.InstanceGeometrySetMaterialOverride(_instance, run.Material.GetRid());
+                _material = run.Material;
             }
-            if (order != _order)
+            // The tag overlay's category, which the shared slot decides, as its material's priority.
+            int priority = run.TagOverlay ? OverlayPriority : 0;
+            if (run.Material.RenderPriority != priority) run.Material.RenderPriority = priority;
+            // Godot's depth is the origin's distance minus the offset: the run's distance. (A box centred on the run's
+            // nearest centroid, which leaves Godot to measure it, measured no better on Level7 and was not kept.)
+            float offset = eyeDistance - run.Distance;
+            if (offset != _offset)
             {
-                SortFromOrigin(_instance, order);
-                _order = order;
+                RenderingServer.InstanceSetPivotData(_instance, offset, false);
+                _offset = offset;
             }
-            if (revision == _revision && Same(triangles)) return;
-            _revision = revision;
-            _triangles.Clear();
-            for (int i = 0; i < triangles.Count; i++) _triangles.Add(triangles[i]);
-            int count = triangles.Count;
-            if (count > _capacity) Grow(count);
-            int vertexCount = Math.Max(count, _written) * 3;
-            if (scratch.Positions.Length < vertexCount * PositionStride)
+            bool all = false;
+            if (run.VertexCount > _vertexCapacity || run.IndexCount > _indexCapacity)
             {
-                scratch.Positions = new byte[_capacity * 3 * PositionStride];
-                scratch.Normals = new byte[_capacity * 3 * NormalStride];
-                scratch.Uvs = new byte[_capacity * 3 * UvStride];
+                Grow(run.VertexCount, run.IndexCount);
+                all = true;
             }
-            Span<float> positions = MemoryMarshal.Cast<byte, float>(scratch.Positions.AsSpan(0, vertexCount * PositionStride));
-            Span<ushort> normals = MemoryMarshal.Cast<byte, ushort>(scratch.Normals.AsSpan(0, vertexCount * NormalStride));
-            Span<float> uvs = MemoryMarshal.Cast<byte, float>(scratch.Uvs.AsSpan(0, vertexCount * UvStride));
-            int p = 0, n = 0, u = 0;
-            for (int t = 0; t < count; t++)
-            {
-                RenderTriangle triangle = triangles[t];
-                Corner(vertices[triangle.A], positions, normals, uvs, ref p, ref n, ref u);
-                Corner(vertices[triangle.B], positions, normals, uvs, ref p, ref n, ref u);
-                Corner(vertices[triangle.C], positions, normals, uvs, ref p, ref n, ref u);
-            }
-            positions[p..].Clear();
-            normals[n..].Clear();
-            uvs[u..].Clear();
-            RenderingServer.MeshSurfaceUpdateVertexRegion(_mesh, 0, 0, scratch.Positions.AsSpan(0, vertexCount * PositionStride));
-            RenderingServer.MeshSurfaceUpdateVertexRegion(_mesh, 0, _capacity * 3 * PositionStride,
-                scratch.Normals.AsSpan(0, vertexCount * NormalStride));
-            RenderingServer.MeshSurfaceUpdateAttributeRegion(_mesh, 0, 0, scratch.Uvs.AsSpan(0, vertexCount * UvStride));
-            _written = count;
+            long bytes = 0;
+            int from = all ? 0 : run.FirstNewVertex;
+            if (run.VertexCount > from) bytes += UploadVertices(run, vertices, from, scratch);
+            if (all || run.IndicesChanged) bytes += UploadIndices(run, scratch);
+            return bytes;
         }
 
         public void Hide()
@@ -899,71 +959,144 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             RenderingServer.FreeRid(_mesh);
         }
 
-        private static void Corner(in BlendedVertex vertex, Span<float> positions, Span<ushort> normals, Span<float> uvs,
-            ref int p, ref int n, ref int u)
+        /// <summary>Slot vertices [<paramref name="from"/>, count) into the vertex and attribute streams.</summary>
+        private long UploadVertices(BlendedRunSlot<ShaderMaterial> run, ReadOnlySpan<BlendedVertex> vertices, int from, Scratch scratch)
         {
-            NVector3 at = RightHandedFrame.Point(vertex.Position);
-            positions[p++] = at.X;
-            positions[p++] = at.Y;
-            positions[p++] = at.Z;
-            // Godot's own normal encoding (LiquidLayer.EncodeNormals).
-            Vector2 o = ToGodot(RightHandedFrame.Normal(vertex.Normal)).OctahedronEncode();
-            normals[n++] = (ushort)Math.Clamp(o.X * 65535f, 0f, 65535f);
-            normals[n++] = (ushort)Math.Clamp(o.Y * 65535f, 0f, 65535f);
-            uvs[u++] = vertex.Uv.X;
-            uvs[u++] = vertex.Uv.Y;
-            uvs[u++] = vertex.LightAnchor.X;
-            uvs[u++] = vertex.LightAnchor.Y;
+            int count = run.VertexCount - from;
+            if (scratch.Positions.Length < count * PositionStride || scratch.Normals.Length < count * _normalStride)
+            {
+                int capacity = Math.Max(count, scratch.Positions.Length / PositionStride * 2);
+                scratch.Positions = new byte[capacity * PositionStride];
+                scratch.Normals = new byte[capacity * _normalStride];
+                scratch.Uvs = new byte[capacity * UvStride];
+            }
+            Span<float> positions = MemoryMarshal.Cast<byte, float>(scratch.Positions.AsSpan(0, count * PositionStride));
+            Span<byte> normals = scratch.Normals.AsSpan(0, count * _normalStride);
+            Span<float> uvs = MemoryMarshal.Cast<byte, float>(scratch.Uvs.AsSpan(0, count * UvStride));
+            IReadOnlyList<int> held = run.Vertices;
+            for (int i = 0; i < count; i++)
+            {
+                BlendedVertex vertex = vertices[held[from + i]];
+                NVector3 at = RightHandedFrame.Point(vertex.Position);
+                positions[i * 3] = at.X;
+                positions[(i * 3) + 1] = at.Y;
+                positions[(i * 3) + 2] = at.Z;
+                // Godot's own normal encoding (_surface_set_data), then the tangent Godot built, when it holds one.
+                Vector2 o = ToGodot(RightHandedFrame.Normal(vertex.Normal)).OctahedronEncode();
+                Span<byte> slot = normals.Slice(i * _normalStride, _normalStride);
+                if (_normalStride > NormalSize) MemoryMarshal.Write(slot[(NormalSize - _normalAt)..], in s_tangent);
+                Span<ushort> normal = MemoryMarshal.Cast<byte, ushort>(slot.Slice(_normalAt, NormalSize));
+                normal[0] = (ushort)Math.Clamp(o.X * 65535f, 0f, 65535f);
+                normal[1] = (ushort)Math.Clamp(o.Y * 65535f, 0f, 65535f);
+                uvs[i * 6] = vertex.Uv.X;
+                uvs[(i * 6) + 1] = vertex.Uv.Y;
+                uvs[(i * 6) + 2] = vertex.LightAnchor.X;
+                uvs[(i * 6) + 3] = vertex.LightAnchor.Y;
+                uvs[(i * 6) + 4] = vertex.StateSources.X;
+                uvs[(i * 6) + 5] = vertex.StateSources.Y;
+            }
+            RenderingServer.MeshSurfaceUpdateVertexRegion(_mesh, 0, from * PositionStride, scratch.Positions.AsSpan(0, count * PositionStride));
+            RenderingServer.MeshSurfaceUpdateVertexRegion(_mesh, 0, _normalBlock + (from * _normalStride), normals);
+            RenderingServer.MeshSurfaceUpdateAttributeRegion(_mesh, 0, from * UvStride, scratch.Uvs.AsSpan(0, count * UvStride));
+            return (long)count * (PositionStride + _normalStride + UvStride);
         }
 
-        private bool Same(IReadOnlyList<RenderTriangle> triangles)
+        /// <summary>The run's indices, and zeros over what the last upload wrote past them.</summary>
+        private long UploadIndices(BlendedRunSlot<ShaderMaterial> run, Scratch scratch)
         {
-            if (triangles.Count != _triangles.Count) return false;
-            for (int i = 0; i < triangles.Count; i++)
-                if (triangles[i] != _triangles[i]) return false;
-            return true;
+            int count = Math.Max(run.IndexCount, _written);
+            if (scratch.Indices.Length < count * _indexStride)
+                scratch.Indices = new byte[Math.Max(count * _indexStride, scratch.Indices.Length * 2)];
+            ReadOnlySpan<int> indices = run.Indices;
+            if (_indexStride == 2)
+            {
+                Span<ushort> into = MemoryMarshal.Cast<byte, ushort>(scratch.Indices.AsSpan(0, count * 2));
+                for (int i = 0; i < indices.Length; i++) into[i] = (ushort)indices[i];
+                into[indices.Length..].Clear();
+            }
+            else
+            {
+                Span<int> into = MemoryMarshal.Cast<byte, int>(scratch.Indices.AsSpan(0, count * 4));
+                indices.CopyTo(into);
+                into[indices.Length..].Clear();
+            }
+            RenderingServer.MeshSurfaceUpdateIndexRegion(_mesh, 0, 0, scratch.Indices.AsSpan(0, count * _indexStride));
+            _written = run.IndexCount;
+            return (long)count * _indexStride;
         }
 
-        /// <summary>A new surface of a power-of-two triangle capacity, zeroed; the only allocation, as a run outgrows it.</summary>
-        private void Grow(int count)
+        /// <summary>A new zeroed surface of power-of-two vertex and triangle capacities; the only allocation, as a run outgrows it.</summary>
+        private void Grow(int vertexCount, int indexCount)
         {
-            int capacity = 64;
-            while (capacity < count) capacity <<= 1;
-            _capacity = capacity;
-            int vertexCount = capacity * 3;
-            if (RenderingServer.MeshSurfaceGetFormatVertexStride(Format, vertexCount) != PositionStride
-                || RenderingServer.MeshSurfaceGetFormatNormalTangentStride(Format, vertexCount) != NormalStride
-                || RenderingServer.MeshSurfaceGetFormatOffset(Format, vertexCount, (int)Mesh.ArrayType.Normal) != vertexCount * PositionStride
-                || RenderingServer.MeshSurfaceGetFormatAttributeStride(Format, vertexCount) != UvStride
-                || RenderingServer.MeshSurfaceGetFormatOffset(Format, vertexCount, (int)Mesh.ArrayType.Custom0) != 8)
-                GD.PushError("DK2.Godot: the blended run's vertex layout is not positions, normals, then UV and anchor; runs draw wrong.");
+            Grows++;
+            // Room for a slot's spare vertices (BlendedRunSlot.SpareVertices) from the start, so few slots grow again.
+            int vertices = Math.Max(256, _vertexCapacity), triangles = Math.Max(128, _indexCapacity / 3);
+            while (vertices < vertexCount) vertices <<= 1;
+            while (triangles * 3 < indexCount) triangles <<= 1;
+            _vertexCapacity = vertices;
+            _indexCapacity = triangles * 3;
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
-            arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[vertexCount];
-            var up = new Vector3[vertexCount];
+            arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[vertices];
+            var up = new Vector3[vertices];
             Array.Fill(up, Vector3.Up);
             arrays[(int)Mesh.ArrayType.Normal] = up;
-            arrays[(int)Mesh.ArrayType.TexUV] = new Vector2[vertexCount];
-            arrays[(int)Mesh.ArrayType.Custom0] = new float[vertexCount * 2];
+            arrays[(int)Mesh.ArrayType.TexUV] = new Vector2[vertices];
+            arrays[(int)Mesh.ArrayType.Custom0] = new float[vertices * 4];
+            arrays[(int)Mesh.ArrayType.Index] = new int[_indexCapacity];
             RenderingServer.MeshClear(_mesh);
             RenderingServer.MeshAddSurfaceFromArrays(_mesh, RenderingServer.PrimitiveType.Triangles, arrays, null, null,
                 Format & ~(RenderingServer.ArrayFormat.FormatVertex | RenderingServer.ArrayFormat.FormatNormal
-                    | RenderingServer.ArrayFormat.FormatTexUV | RenderingServer.ArrayFormat.FormatCustom0));
+                    | RenderingServer.ArrayFormat.FormatTexUV | RenderingServer.ArrayFormat.FormatCustom0
+                    | RenderingServer.ArrayFormat.FormatIndex));
+            // The layout as built: the surface's own format, read back by the first slot of the process, since Godot adds
+            // the tangent; every slot's surface has the same format.
+            if (s_builtFormat == 0)
+            {
+                Godot.Collections.Dictionary built = RenderingServer.MeshGetSurface(_mesh, 0);
+                s_builtFormat = (RenderingServer.ArrayFormat)built["format"].AsInt64();
+                if ((s_builtFormat & RenderingServer.ArrayFormat.FormatTangent) != 0)
+                {
+                    int at = (int)RenderingServer.MeshSurfaceGetFormatOffset(s_builtFormat, vertices, (int)Mesh.ArrayType.Tangent);
+                    s_tangent = MemoryMarshal.Read<uint>(built["vertex_data"].AsByteArray().AsSpan(at, 4));
+                }
+            }
+            RenderingServer.ArrayFormat format = s_builtFormat;
+            _indexStride = (int)RenderingServer.MeshSurfaceGetFormatIndexStride(format, vertices);
+            _normalStride = (int)RenderingServer.MeshSurfaceGetFormatNormalTangentStride(format, vertices);
+            _normalBlock = (int)RenderingServer.MeshSurfaceGetFormatOffset(format, vertices, (int)Mesh.ArrayType.Normal);
+            _normalAt = (format & RenderingServer.ArrayFormat.FormatTangent) != 0
+                && RenderingServer.MeshSurfaceGetFormatOffset(format, vertices, (int)Mesh.ArrayType.Tangent) == _normalBlock ? NormalSize : 0;
+            if (RenderingServer.MeshSurfaceGetFormatVertexStride(format, vertices) != PositionStride
+                || _normalBlock != vertices * PositionStride
+                || (_normalStride != NormalSize && _normalStride != 2 * NormalSize)
+                || RenderingServer.MeshSurfaceGetFormatAttributeStride(format, vertices) != UvStride
+                || RenderingServer.MeshSurfaceGetFormatOffset(format, vertices, (int)Mesh.ArrayType.Custom0) != 8
+                || (_indexStride != 2 && _indexStride != 4))
+                GD.PushError("DK2.Godot: the blended run's buffer layout is not positions, normals (and tangents), then UV and anchor, with 16 or 32-bit indices; runs draw wrong.");
             _written = 0;
         }
     }
 
     /// <summary>One key's surface in the chunk being built: the vertices its triangles use, each copied once, in
-    /// Godot's frame, and its triangles renumbered to them.</summary>
+    /// Godot's frame, and its triangles renumbered to them. The overlay's on the frame's thread, the opaque keys' on the
+    /// build task (<see cref="ChunkPacker"/>).</summary>
     private sealed class SurfaceBuffer
     {
         private NVector3[] _positions = new NVector3[256], _normals = new NVector3[256];
-        private NVector2[] _uvs = new NVector2[256], _anchors = new NVector2[256];
+        private NVector2[] _uvs = new NVector2[256], _anchors = new NVector2[256], _stateSources = new NVector2[256];
         private int[] _indices = new int[512];
         private int _vertexCount;
 
         public TerrainMaterialKey Key { get; private set; }
         public int IndexCount { get; private set; }
+        public int VertexCount => _vertexCount;
+        public ReadOnlySpan<NVector3> Positions => _positions.AsSpan(0, _vertexCount);
+        public ReadOnlySpan<NVector3> Normals => _normals.AsSpan(0, _vertexCount);
+        public ReadOnlySpan<NVector2> Uvs => _uvs.AsSpan(0, _vertexCount);
+        public ReadOnlySpan<NVector2> Anchors => _anchors.AsSpan(0, _vertexCount);
+        public ReadOnlySpan<NVector2> StateSources => _stateSources.AsSpan(0, _vertexCount);
+        public ReadOnlySpan<int> Indices => _indices.AsSpan(0, IndexCount);
 
         public void Reset(in TerrainMaterialKey key)
         {
@@ -989,32 +1122,36 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                         Array.Resize(ref _normals, _vertexCount * 2);
                         Array.Resize(ref _uvs, _vertexCount * 2);
                         Array.Resize(ref _anchors, _vertexCount * 2);
+                        Array.Resize(ref _stateSources, _vertexCount * 2);
                     }
                     _positions[_vertexCount] = RightHandedFrame.Point(tile.Positions[vertex]);
                     _normals[_vertexCount] = RightHandedFrame.Normal(tile.Normals[vertex]);
                     _uvs[_vertexCount] = tile.Uvs[vertex];
                     _anchors[_vertexCount] = tile.LightAnchor;
+                    _stateSources[_vertexCount] = tile.StateSources[vertex];
                     _vertexCount++;
                 }
                 _indices[IndexCount++] = remap[vertex];
             }
         }
 
-        /// <summary>The surface as Godot's exact-length arrays, with each vertex's table anchor (<see cref="TerrainCustomFormat"/>);
+        /// <summary>The surface as Godot's exact-length arrays, with each vertex's table anchor and state sources (<see cref="TerrainStateCustomFormat"/>);
         /// the index order is kept (<see cref="RightHandedFrame"/>).</summary>
         public Godot.Collections.Array ToArrays()
         {
             var positions = new Vector3[_vertexCount];
             var normals = new Vector3[_vertexCount];
             var uvs = new Vector2[_vertexCount];
-            var anchors = new float[_vertexCount * 2];
+            var anchors = new float[_vertexCount * 4];
             for (int i = 0; i < _vertexCount; i++)
             {
                 positions[i] = ToGodot(_positions[i]);
                 normals[i] = ToGodot(_normals[i]);
                 uvs[i] = new Vector2(_uvs[i].X, _uvs[i].Y);
-                anchors[i * 2] = _anchors[i].X;
-                anchors[(i * 2) + 1] = _anchors[i].Y;
+                anchors[i * 4] = _anchors[i].X;
+                anchors[(i * 4) + 1] = _anchors[i].Y;
+                anchors[(i * 4) + 2] = _stateSources[i].X;
+                anchors[(i * 4) + 3] = _stateSources[i].Y;
             }
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
