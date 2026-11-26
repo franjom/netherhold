@@ -191,8 +191,10 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   owner's memory is that he attacked outwards only after Imps got inside (HYPOTHESIS; the owner-strategy note, "Into the
   castle").
   "Flight 9,600 ticks after the third strap" is measured only in our simulation's 6b runs, not in the original.
-- Owner questions from step 8's review: would an Imp left at the bridge end have claimed past the broken door unaided (he
-  dropped one 237 ticks after it fell)? Can the Hand drop onto an own tile holding a trap, or onto a half-built bridge?
+- Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
+  broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
+  enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need
+  not avoid either (it avoids only enemy trap reach and refused drops).
 - `level6b.yaml`'s `attack-party` 6, `attack-levels` 20 and `door-army` 15 are fits to our runs although labelled
   researched.
   `BarringDoor`'s "door between the party and the goal" is a straight line, not a path.
