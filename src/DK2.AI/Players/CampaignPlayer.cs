@@ -1137,7 +1137,7 @@ public sealed class CampaignPlayer : IPlayerController
             // Walk back from the body over water toward own floor, each way.
             foreach ((int dx, int dy) in directions)
             {
-                var at = body.Tile;
+                TilePos at = body.Tile;
                 for (int k = 1; k <= BodyBridgeTiles; k++)
                 {
                     var back = new TilePos(at.X - dx, at.Y - dy);

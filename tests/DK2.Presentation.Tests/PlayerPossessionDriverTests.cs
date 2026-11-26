@@ -52,7 +52,7 @@ public sealed class PlayerPossessionDriverTests
             int x = i % size, y = i / size;
             tiles[i] = x is 0 or size - 1 || y is 0 or size - 1 ? new MapTile(1, 0, 0, 0) : new MapTile(8, Viewer.Value, 0, 0);
         }
-        WorldState world = WorldState.FromMap(db, new LevelMap(size, size, tiles), [1, 2, Viewer.Value, 4], fogOfWarEnabled: false);
+        var world = WorldState.FromMap(db, new LevelMap(size, size, tiles), [1, 2, Viewer.Value, 4], fogOfWarEnabled: false);
         byte type = creature ?? db.Creatures.Values.Single(c => c.Name == "Goblin").CreatureId;
         CreatureState me = world.SpawnCreature(db, type, Viewer, new TilePos(10, 10));
         me.Body.Radius = SteeringMover.CrowdWordOf(db.CreatureById(type).FootprintRadius.Raw);

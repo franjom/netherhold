@@ -112,8 +112,8 @@ public class ConvertedCaptiveRoutesOutOfTortureChamberTests
         string install = Dk2InstallGate.Path;
         GameDatabase db = GameDatabaseLoader.LoadForCampaignLevel(install, "Level6a");
         LevelMap map = GameDatabaseLoader.LoadCampaignMap(install, "Level6a")!;
-        var players = GameDatabaseLoader.LoadCampaignPlayers(install, "Level6a")!;
-        WorldState world = WorldState.FromMap(db, map, players.Select(p => p.PlayerId), fogOfWarEnabled: false);
+        List<PlayerDef> players = GameDatabaseLoader.LoadCampaignPlayers(install, "Level6a")!;
+        var world = WorldState.FromMap(db, map, players.Select(p => p.PlayerId), fogOfWarEnabled: false);
         ThingProjection.Place(world, db, GameDatabaseLoader.LoadCampaignThings(install, "Level6a")!);
         var sim = new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]);
         sim.Tick();

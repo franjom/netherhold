@@ -183,7 +183,7 @@ public sealed class ScenarioRunner
                 [.. loaded.SubObjectives.Where(o => !string.IsNullOrWhiteSpace(o))]);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or ArgumentOutOfRangeException) { }
-        LevelSubtitles lines = LevelSubtitles.Open(_installDir, _database.Level?.TextTableId ?? 0);
+        var lines = LevelSubtitles.Open(_installDir, _database.Level?.TextTableId ?? 0);
         player.Brief(briefing, lines.Line);
     }
 

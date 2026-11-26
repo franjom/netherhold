@@ -51,7 +51,7 @@ public class PlayerPossessionTests
                 bool floor = y == Row && x is >= 2 and <= 22;
                 tiles[y * Width + x] = floor ? new MapTile(ClaimedPath, x < DoorX ? Keeper : Rival, 0, 0) : new MapTile(ImpenetrableRock, 0, 0, 0);
             }
-        WorldState world = WorldState.FromMap(db, new LevelMap(Width, Height, tiles), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival], fogOfWarEnabled: false);
+        var world = WorldState.FromMap(db, new LevelMap(Width, Height, tiles), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival], fogOfWarEnabled: false);
         world.Player(Me).Mana = mana;
         world.SetAvailability(Keeper, AvailabilityKind.Spell, PossessionRules.SpellId, 3);
         CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(3, Row));
