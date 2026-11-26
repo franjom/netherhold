@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
@@ -9,7 +10,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Presentation;
 
-/// <summary>Which simulation a session starts with, as Unity's runner chose it (migration plan step 2i): a restored save's,
+/// <summary>Selects the simulation a session starts with: a restored save's,
 /// the front end's map world, a campaign level's, or an original DK2 save's grid. A restored <c>.dk2g</c> comes from
 /// <see cref="SessionLoader"/>; a campaign level's records from <see cref="CampaignLevelData"/>.</summary>
 public static class GameSessionStarter
@@ -37,13 +38,36 @@ public static class GameSessionStarter
         new(database, WorldState.FromMap(database, map, PlayersOf(map), fogOfWarEnabled: fogOfWarEnabled), seed,
             SimulationSystems.Default());
 
+    /// <summary>The usual local keeper, or an owner present in the imported grid when that keeper has no tiles.</summary>
+    public static PlayerId ImportedSaveViewer(WorldState world, PlayerId preferred)
+    {
+        if (world.HasPlayer(preferred)) return preferred;
+        IReadOnlyList<PlayerId> players = world.PlayerIds;
+        foreach (PlayerId player in players)
+            if (PlayerIds.IsKeeper(player.Value)) return player;
+        return players[0];
+    }
+
+    /// <summary>The terrain a native checkpoint of an imported session can restart from.</summary>
+    internal static LevelMap TerrainOf(WorldState world)
+    {
+        var tiles = new MapTile[world.Width * world.Height];
+        for (int y = 0; y < world.Height; y++)
+        for (int x = 0; x < world.Width; x++)
+        {
+            ref TileState tile = ref world.Tile(x, y);
+            tiles[y * world.Width + x] = new MapTile(tile.TerrainId, tile.OwnerPlayerId, 0, 0);
+        }
+        return new LevelMap(world.Width, world.Height, tiles);
+    }
+
     /// <summary>Whoever the map says owns a tile, ascending: the rule the harness uses when a scenario names no players.</summary>
     public static byte[] PlayersOf(LevelMap map)
     {
         if (map is null) throw new ArgumentNullException(nameof(map));
         var seen = new SortedSet<byte>();
         foreach (MapTile tile in map.Tiles) seen.Add(tile.PlayerId);
-        var players = new byte[seen.Count];
+        byte[] players = new byte[seen.Count];
         seen.CopyTo(players);
         return players;
     }

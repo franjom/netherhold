@@ -11,15 +11,7 @@ using Godot;
 
 namespace DK2.GodotAdapter;
 
-/// <summary>The front-end menu, the Godot counterpart of Unity's <c>ClassicFrontEndMenu</c> plus the menu part of
-/// <c>DungeonRunner.FrontEnd</c>: <see cref="FrontEndMenuHud"/> (ADR-0805) decides every label, colour, hover and
-/// page, and a <see cref="HudCanvas"/> draws its frame. This node runs the session's clock, converts the pointer to
-/// 640 x 480 units and forwards it. The campaign profile and hi-score table load as in Unity
-/// (<see cref="CampaignProfileStore"/>, <see cref="HiScoreStore"/>), so the hi-score and movie gallery pages show the
-/// player's rows and the campaign entries open the map page; with no station scene there is no land to pick and no level
-/// launches. The movies (the startup, the gallery, the attract and a won map's cutscene) are in
-/// <c>ClassicFrontEndMenu.Movies.cs</c>. The saves and settings pages are not wired, so the model leaves their buttons disabled.
-/// The pages' sounds play through the shared <see cref="ClassicSoundMixer"/> at the saved settings' volumes.</summary>
+/// <summary>Draws the frame built by <see cref="FrontEndMenuHud"/> (ADR-0805) and forwards pointer input in 640 by 480 virtual units. The campaign profile and hi-score table are shared with the campaign map.</summary>
 public partial class ClassicFrontEndMenu : Node
 {
     private readonly HudFrame _frame = new();
@@ -38,8 +30,7 @@ public partial class ClassicFrontEndMenu : Node
 
     public FrontEndMenuController? Model => _hud?.Model;
 
-    /// <summary>Draw labels with the replacement TrueType face where it can set them (<see cref="Open"/> turns it on, as
-    /// Unity does); without a face on this machine the labels stay the BF4 bitmap.</summary>
+    /// <summary>Use the replacement TrueType face where it can draw labels. Otherwise use the BF4 bitmap.</summary>
     public bool UseReplacementFont
     {
         get => _useReplacement;
@@ -63,38 +54,43 @@ public partial class ClassicFrontEndMenu : Node
     /// <summary>Opens the menu over an install with the player's files in <paramref name="folders"/>; call before the
     /// node enters the tree. A missing profile is created here (from the original game's registry entry on Windows); an
     /// unusable one falls back to memory (<see cref="UserFolders.LoadProfile"/>).</summary>
-    /// <param name="returnPage">The page a level that ended returns to, as Unity's runner passes it to the session and the
-    /// profile load (<see cref="FrontEndPage.CampaignResults"/> repairs the won map's branch row).</param>
-    /// <param name="skipStartup">No title screen and intro movies, as Unity's runner's <c>skipStartup</c>.</param>
+    /// <param name="returnPage">The page the front end opens after a level ends.
+    /// <see cref="FrontEndPage.CampaignResults"/> repairs the won map's branch row.</param>
+    /// <param name="skipStartup">Skip the title screen and intro movies.</param>
     public void Open(string install, GameFolders folders, FrontEndPage returnPage = FrontEndPage.None, bool skipStartup = false)
     {
         if (_hud != null) throw new InvalidOperationException("The menu is already open.");
         _assets = new ClassicFrontEndMenuAssets(install);
         Func<int, IReadOnlyList<KcsFrame>?> paths = EngineCameraPaths.Loader(install);
         _session = new FrontEndSession(path => paths((int)path), returnPage);
-        // DungeonRunner.StartFrontEnd: the profile, the hi-scores, and the map that writes both back.
+        // Load the campaign profile and hi-scores. The map can write changes back.
         _profiles = new CampaignProfileStore(InstalledCampaignRegistry.ReadCurrentUser, () => DateTime.Now);
         CampaignProfile profile = UserFolders.LoadProfile(_profiles, folders.Profile, GameSessionMode.FrontEnd, returnPage);
         var hiScores = new HiScoreStore(folders.HiScores, install);
         _campaign = FrontEndHost.OpenCampaign(_session, _profiles, hiScores, LoadHiScores(hiScores), _assets.Briefing, RefreshMovies);
-        _hud = new FrontEndMenuHud(_session, _assets, HudFit, ClassicKeyNames.Name, _campaign);
+        GameSettings settings = InGameHud.LoadSettings(folders.Settings);
+        _options = new OptionsPagesController(settings) { CreatureShadowsSupported = true };
+        _options.Applied += ApplyMenuSettings;
+        _options.SaveRequested += value => InGameHud.SaveSettings(folders.Settings, value);
+        _hud = new FrontEndMenuHud(_session, _assets, HudFit, ClassicKeyNames.Name, _campaign, options: _options);
         _hud.Model.SetMovieGallery(FrontEndHost.MovieGallery(profile, install, _assets.Text));
         _hud.Model.QuitRequested += Quit;
         _session.PageChanged += PageChanged;
+        string[] args = OS.GetCmdlineUserArgs();
+        PrepareStation(install, profile, _profiles.SecretFiveAvailable, LaunchArguments.Parse(args, "--").Seed ?? 1,
+            DisplaySettings.BrightnessExponent(settings.Gamma), args);
+        OpenInput(args);
         _canvas = new HudCanvas { Name = "HudCanvas", Load = _assets.Load };
         AddChild(_canvas);
-        // DungeonRunner's sound player, which its front end has too, at the saved settings' volumes: the pages' sounds only
+        OpenSaveBrowser(install, folders, args);
+        // Use the saved settings' volumes. The pages play only their own sounds;
         // (no music, and the throttle never runs there).
         var output = new ClassicSoundOutput { Name = "Sound" };
         AddChild(output);
         _mixer = new ClassicSoundMixer(output, new InstallClassicSoundAssets(install), 0);
-        GameSettings settings = InGameHud.LoadSettings(folders.Settings);
-        _mixer.SoundQuality = settings.SoundQuality;
-        _mixer.SetVolumes(master: settings.MasterVolume, speech: settings.SpeechVolume, music: settings.MusicVolume,
-            effects: settings.SoundEffectVolume, speechOn: settings.SpeechSwitch, musicOn: settings.MusicSwitch,
-            effectsOn: settings.SfxSwitch);
+        ApplyMenuSettings(settings);
         // --sound-log, as the in-game scene's: each request as it starts, on the front end's clock.
-        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--sound-log") >= 0) LogSounds(_mixer);
+        if (Array.IndexOf(args, "--sound-log") >= 0) LogSounds(_mixer);
         UseReplacementFont = true;
         OpenMovies(install, skipStartup, returnPage);
         if (_startup == null) _session.Update(TimeSpan.Zero);
@@ -124,7 +120,8 @@ public partial class ClassicFrontEndMenu : Node
     public override void _Input(InputEvent @event)
     {
         NoteKeyPress(@event);
-        // Only the wheel comes from events; the position is polled each frame, as Unity reads Input.mousePosition.
+        if (@event is InputEventKey key) _keyboard.Feed(key);
+        // Poll the pointer position each frame and accumulate wheel notches from events.
         if (@event is InputEventMouseButton button)
         {
             if (!button.Pressed) return;
@@ -136,38 +133,46 @@ public partial class ClassicFrontEndMenu : Node
     public override void _Process(double delta)
     {
         if (_hud == null || _session == null || _canvas == null) return;
+        InjectKeys();
         // Engine time rather than the wall clock, so a fixed-fps Movie Maker capture is repeatable.
         _elapsed += delta;
         long milliseconds = (long)(_elapsed * 1000);
-        // DungeonRunner.Update's first step, the front end's too.
+        bool primaryHeld;
+        (_pointer, primaryHeld) = SamplePointer();
+        bool pickerOwnsPointer = ImportPickerOwnsPointer(primaryHeld);
+        if (pickerOwnsPointer) { primaryHeld = false; _wheel = 0; }
+        // Advance pending startup sound requests first.
         _mixer?.PlayDecoded(milliseconds);
         _mixer?.UpdateSpeech(milliseconds);
         // The startup, a won map's cutscene, or a movie holds the screen; the menu runs once they are over.
-        if (UpdateMovies()) { _wheel = 0; return; }
+        if (UpdateMovies()) { _wheel = 0; _keyboard.EndFrame(); return; }
         _session.Update(FrontEndTime);
+        PollKeyCapture();
+        TypeHiScoreName();
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
         bool sized = width > 0 && height > 0;
         _hud.Sync();
         FrontEndPointer? pointer = null;
-        if (sized)
+        if (sized && !pickerOwnsPointer)
         {
-            _pointer = GetViewport().GetMousePosition();
             FrontEndPoint at = FrontEndBox.ToUnits(_pointer.X, _pointer.Y, width, height);
-            pointer = new FrontEndPointer(at.X, at.Y, Input.IsMouseButtonPressed(MouseButton.Left));
+            pointer = new FrontEndPointer(at.X, at.Y, primaryHeld);
         }
         _hud.Advance(pointer, sized ? _wheel : 0, _elapsed);
+        UpdateSaveBrowser(width, height, primaryHeld);
         _wheel = 0;
-        // DungeonRunner.UpdateFrontEnd: the menu's and the campaign map's sounds.
-        if (_mixer != null)
+        // Play menu sounds, update the station and any queued launch, then play map sounds.
+        if (_mixer != null) _mixer.Play(_hud.Model.Sounds); else _hud.Model.Sounds.Clear();
+        if (_options != null)
         {
-            _mixer.Play(_hud.Model.Sounds);
-            if (_campaign != null) _mixer.Play(_campaign.Sounds);
+            if (_mixer != null) _mixer.Play(_options.Sounds); else _options.Sounds.Clear();
         }
-        else
+        bool inside = sized && _pointer.X >= 0 && _pointer.Y >= 0 && _pointer.X < width && _pointer.Y < height;
+        if (UpdateStation(_pointer, primaryHeld, inside, milliseconds)) return;
+        if (_campaign != null)
         {
-            _hud.Model.Sounds.Clear();
-            _campaign?.Sounds.Clear();
+            if (_mixer != null) _mixer.Play(_campaign.Sounds); else _campaign.Sounds.Clear();
         }
         _hud.Sync();
         if (!sized) return;
@@ -186,17 +191,26 @@ public partial class ClassicFrontEndMenu : Node
         return new HudScaleLayout((int)size.X, (int)size.Y, percent).EffectivePercent;
     }
 
-    private static void PageChanged(FrontEndPage page) => GD.Print("DK2.Godot front end: page ", page.ToString());
+    /// <summary>The page shown last, for the developer overlay; None until the first page change.</summary>
+    public FrontEndPage Page { get; private set; }
+
+    private void PageChanged(FrontEndPage page)
+    {
+        Page = page;
+        GD.Print("DK2.Godot front end: page ", page.ToString(), " at process frame ", Engine.GetProcessFrames());
+    }
 
     private void Quit() => GetTree().Quit();
 
-    /// <summary>A profile the map changed re-reads the gallery's unlocks, as Unity's <c>ProfileChanged</c> handler does.</summary>
+    /// <summary>Refresh gallery unlocks after the campaign map changes the profile.</summary>
     private void RefreshMovies(CampaignProfile profile) => _hud?.Model.Movies?.Refresh(profile);
 
     public override void _ExitTree()
     {
         if (_session != null) _session.PageChanged -= PageChanged;
         if (_profiles != null) _profiles.Changed -= RefreshMovies;
+        CloseSaveBrowser();
+        CloseStation();
         CloseMovies();
         _hud?.Dispose(); _hud = null;
         _mixer?.Dispose(); _mixer = null;

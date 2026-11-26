@@ -7,8 +7,7 @@ using DK2.Data.Settings;
 namespace DK2.Presentation;
 
 /// <summary>The name the game options key list shows for a DirectInput scan code (<see cref="GameOptionsHud"/>'s key
-/// column). The names are those Unity's adapter showed, its <c>KeyCode</c> names for the keys its
-/// <c>ClassicKeyBindings.Key</c> table maps; a scan code with no key there is "None". Not DK2's own key names.</summary>
+/// column). The labels preserve the key names already used by the project. An unmapped scan code displays "None".</summary>
 public static class ClassicKeyNames
 {
     private static readonly string[] Names = Build();
@@ -18,7 +17,7 @@ public static class ClassicKeyNames
 
     private static string[] Build()
     {
-        var names = new string[256];
+        string[] names = new string[256];
         for (int i = 0; i < names.Length; i++) names[i] = "None";
         void Row(int first, params string[] row) { for (int i = 0; i < row.Length; i++) names[first + i] = row[i]; }
         Row(0x01, "Escape", "Alpha1", "Alpha2", "Alpha3", "Alpha4", "Alpha5", "Alpha6", "Alpha7", "Alpha8", "Alpha9", "Alpha0",

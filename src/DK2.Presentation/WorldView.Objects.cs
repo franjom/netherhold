@@ -61,7 +61,7 @@ public sealed partial class WorldView
     private WorldState? _objectPositionsWorld;
     private GameTick _objectPositionsTick, _capturedPositionsTick;
 
-    /// <summary>Capture before each simulation tick so a batched Unity frame interpolates only its
+    /// <summary>Capture before each simulation tick so a batched rendered frame interpolates only its
     /// last tick; on the presented-world path, from the presented world just before a batch replaces
     /// it (ADR-0694). Main thread only: it reads the view's per-world caches.
     /// <see cref="PresentObjectPositions"/> hands the capture to the frame.</summary>
@@ -356,7 +356,7 @@ public sealed partial class WorldView
         if (thing.ObjectTypeId == CasinoLeverId && thing.ProcessState is not (48 or 49))
             objectAnimationStartedAt = new GameTick(-AnimationTimingRules.FirstCycleHoldTicks(definition?.ArtSlot(slot) ?? default) - 1);
         if (ReferenceEquals(world, _objectPositionsWorld) && world.CurrentTick.Value == _objectPositionsTick.Value + 1
-            && _objectPositions.TryGetValue(thing.Id, out var previous))
+            && _objectPositions.TryGetValue(thing.Id, out (int X, int Y, int Heading, int Z, int Pitch, int Roll) previous))
         {
             (previousX, previousY, previousHeading) = (previous.X, previous.Y, previous.Heading);
             (previousZ, previousPitch, previousRoll) = (previous.Z, previous.Pitch, previous.Roll);

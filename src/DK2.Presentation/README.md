@@ -29,7 +29,7 @@ The frame order and the command stream, shared by both adapters: `FrameDriver` (
 `TakeScriptedInput` with the camera-path skip, `TakeTicks` and `AfterTicks`; `ITurnPoseSource`, which `PossessionSession`
 implements, puts the possession pose first, and `FrameScriptInput` and `FrameTicks` carry the results), `WorldPointerInput` (the world
 pointer's gates from the HUD press to the translated commands, over an `IWorldPointerHost` and a `WorldPointerFrame`) and
-`FrameJournalSession` (the input journal's policy: the opt-in variable, folder name, header with the key table's name, and
+`FrameJournalSession` (the input journal's policy: the output folder, header with the key table's name, and
 the failure and close handling; the format is `FrameInputJournal` and `InputJournalWriter`).
 The ordinary camera's rules, shared by both adapters: `CameraGlide` and `CameraFocus` (the action-26 glide, `TileCentre`
 clamped to the bounds, `Over`, `Bounds`), `ClassicCameraInput` (the 5 px edge scroll, frame time, pointer delta and `Apply`, over a
@@ -54,7 +54,7 @@ second camera at view distance 10; `Publish` writes a diff to an `ITileLightSink
 `Clear`), `ClassicLightFlagsRules` (`Torch`, `IsCheapTorch`), `TileView.LitAsExplored` (the tile fill rule),
 `LatticeDirtyTracker` (`ForgetReach`, `TorchReach`), `WorldHoverPicker` (`TryCastTerrain` through `TileTopPlane.TryHit`, then
 `TryAdmit` (the view cull, the pick circle, the bounds entry, `Admits`), `Offer`, `TryRenderedResult`, the sweep and
-`OnPointerTile`; its vector arithmetic is Unity's term by term, so a pick is bit-identical), `PickBox`, `PickSphere` and
+`OnPointerTile`; its vector arithmetic preserves the pinned ray directions), `PickBox`, `PickSphere` and
 `PickTriangles` (the measures of a drawn thing), `ViewFrustum.Excludes` and `HoverOverlayPlan` (the frame's red creatures and
 each submesh's swap and red decision).
 The classic vertex-lit shaders' DK2 light, tested here and copied by each engine's shader: `ClassicVertexLight` (`TableTile`, the
@@ -63,7 +63,7 @@ table a vertex reads; `TableSum`, the per-flag sum with the bound skip; `PackedD
 constant substitution). `ClassicWorldLightCache` pools its `ClassicLightTable`s (`Reuse`), so a scrolling view allocates
 nothing once warm.
 
-Targets `netstandard2.1`. Depends on `DK2.Core`, `DK2.Data.Model`, `DK2.Simulation`
-and `DK2.Assets`. The Unity adapter (`unity/README.md`) implements `IRenderTarget`.
+Targets `net10.0`. Depends on `DK2.Core`, `DK2.Data.Model`, `DK2.Simulation`
+and `DK2.Assets`. The [Godot adapter](../../godot/README.md) consumes its scene and HUD output.
 
 Test: `dotnet test tests/DK2.Presentation.Tests`.

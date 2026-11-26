@@ -5,6 +5,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace DK2.Simulation.Tests;
 
@@ -23,7 +24,7 @@ public class ArchitectureTests
     // DK2.Assets, DK2.Data, DK2.Presentation and DK2.AI are guarded the same way
     // in their own test projects — the guard lives beside the assembly it guards
     // rather than dragging references into the simulation's own tests. Between
-    // them the five files cover every assembly Unity loads, on both rules.
+    // them the five files cover the engine-neutral assemblies on both rules.
     public void SimulationAssemblies_DoNotReferenceAnEngine(string assemblyName)
     {
         var assembly = Assembly.Load(assemblyName);
@@ -37,41 +38,32 @@ public class ArchitectureTests
         Assert.Empty(offenders);
     }
 
-    /// <summary>Every assembly Unity has to load targets netstandard2.1
-    /// (ADR-0002); Unity cannot load a net10.0 assembly.</summary>
-    /// <remarks>Read from the built artefact, not from the csproj: the constraint
-    /// was expressed only in build configuration for four months and never held —
-    /// <c>Directory.Build.props</c> selected netstandard2.1 behind a condition on
-    /// a marker property the project body set after the props file was evaluated,
-    /// so every assembly built as net10.0 and <c>Polyfills.cs</c>, behind
-    /// <c>#if NETSTANDARD2_1</c>, was never compiled. A test that parsed the
-    /// project files would check the same intent that was already
-    /// wrong.</remarks>
+    /// <summary>Checks the target framework on the compiled simulation assemblies.</summary>
     [Theory]
     [InlineData("DK2.Core")]
     [InlineData("DK2.Data.Model")]
     [InlineData("DK2.Simulation")]
     [InlineData("DK2.Pathfinding")]
-    public void UnityLoadableAssemblies_TargetNetStandard21(string assemblyName)
+    public void SimulationAssemblies_TargetNet10(string assemblyName)
     {
         var assembly = Assembly.Load(assemblyName);
 
-        var target = assembly
+        string? target = assembly
             .GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()
             ?.FrameworkName;
 
-        Assert.Equal(".NETStandard,Version=v2.1", target);
+        Assert.Equal(".NETCoreApp,Version=v10.0", target);
     }
 
     /// <summary>No assembly under <c>src/</c> references Godot (ADR-0805): no Godot SDK or package in a project file and
-    /// no <c>using Godot</c> in its source, so every one stays engine-neutral and loadable by either adapter.</summary>
+    /// no <c>using Godot</c> in its source, so every one stays engine-neutral in every build.</summary>
     [Fact]
     public void NothingUnderSrcReferencesGodot()
     {
         string src = Path.Combine(RepositoryRoot(), "src");
         string[] projects = Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories);
         Assert.NotEmpty(projects);
-        var offenders = projects
+        string[] offenders = projects
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"Godot\.NET\.Sdk|Include=""Godot|GodotSharp", RegexOptions.IgnoreCase))
             .Concat(SourceFiles(src).Where(f => Regex.IsMatch(File.ReadAllText(f), @"^\s*using\s+(static\s+)?Godot\b", RegexOptions.Multiline)))
             .Select(f => Path.GetRelativePath(src, f))
@@ -87,7 +79,7 @@ public class ArchitectureTests
     {
         string root = RepositoryRoot();
         string adapter = Path.Combine(root, "godot", "DK2.Godot");
-        var project = System.Xml.Linq.XDocument.Load(Path.Combine(adapter, "DK2.Godot.csproj")).Root!;
+        XElement project = System.Xml.Linq.XDocument.Load(Path.Combine(adapter, "DK2.Godot.csproj")).Root!;
         Assert.StartsWith("Godot.NET.Sdk/", (string?)project.Attribute("Sdk"));
         string[] references = project.Descendants("ProjectReference")
             .Select(r => Path.GetRelativePath(root, Path.GetFullPath(Path.Combine(adapter, (string)r.Attribute("Include")!)))
@@ -98,7 +90,7 @@ public class ArchitectureTests
 
         string[] sources = AdapterFiles(adapter, "*.cs").ToArray();
         Assert.NotEmpty(sources);
-        var reachesPast = sources
+        IEnumerable<string> reachesPast = sources
             .Where(f => Regex.IsMatch(File.ReadAllText(f), @"^\s*using\s+(static\s+)?DK2\.(AI|Tools|Harness|Convert)\b", RegexOptions.Multiline))
             .Select(f => Path.GetRelativePath(adapter, f));
         Assert.Empty(reachesPast);
@@ -152,7 +144,7 @@ public class ArchitectureTests
         Assert.NotEmpty(files);
 
         const string write = @"[.\s]Dk2StateId\s*(?:=[^=]|\+\+|--)";
-        var offenders = files
+        string[] offenders = files
             .Where(f => Regex.IsMatch(File.ReadAllText(f), write))
             .Select(f => Path.GetFileName(f))
             // The gate itself; the field's own declaration; and the snapshot reader and the
@@ -201,10 +193,10 @@ public class ArchitectureTests
     [Fact]
     public void NoStaticFieldSharesMutableStateBetweenSimulations()
     {
-        // Two worlds tick on different threads (the Unity worker, parallel tests), and a static
+        // Two worlds tick on different threads (worker execution and parallel tests), and a static
         // they both write races: FightRules.RouteScratch did (cbee8a3d). A mutable static, or a
         // static readonly mutable collection, must be [ThreadStatic] or on the allow-list.
-        var offenders = typeof(WorldState).Assembly.GetTypes()
+        string[] offenders = typeof(WorldState).Assembly.GetTypes()
             .Where(t => !t.IsDefined(typeof(CompilerGeneratedAttribute), false))
             .SelectMany(t => t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             .Where(f => !f.IsLiteral

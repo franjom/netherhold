@@ -22,8 +22,7 @@ public static class InterfaceFonts
     /// included, keeps the base size: a DK2 capture at 1600 x 1200 draws Level 1's subtitle
     /// in <c>FONT_INGAME10</c>, unscaled (owner, 2026-10-17). The size then picks
     /// <c>FONT_INGAME&lt;n&gt;</c>: 6 picks 7, and any size without its own case picks 12.
-    /// This is DK2's rule. Our Unity view does not use it: the owner found the result
-    /// unreadable at high resolutions (see <see cref="LegibleFileName"/>).
+    /// For captions at high resolutions, the presentation uses <see cref="LegibleFileName"/>.
     /// </summary>
     public static int IngamePointSize(int baseSize, int screenWidth)
     {
@@ -254,7 +253,7 @@ public readonly struct PlacedBitmapGlyphs(BitmapFont font, HudRect box, IReadOnl
     }
 }
 
-/// <summary>A wrapped, centred text kept between frames, as Unity's <c>ClassicBitmapText.DrawCentred</c> keeps its wrap: the
+/// <summary>A wrapped and centred text kept between frames. The
 /// text is wrapped again only when the font, the text or the wrap width changes, so a subtitle that stays allocates
 /// nothing. <see cref="Update"/> says when the glyphs may have changed, for an adapter that keeps its draw until then.</summary>
 public sealed class BitmapTextBlock
@@ -304,7 +303,8 @@ public sealed class BitmapTextBlock
 }
 
 /// <summary>
-/// Where the remake shows speech subtitles, the win screen's text and the cutscene title card, in screen pixels.
+/// Where the remake shows speech subtitles, the win screen's text, the level end's prompt and the cutscene title card, in
+/// screen pixels.
 /// Our layout, not DK2's: that DK2 shows no win-screen text is carried over uncited from the runner, and its title
 /// card's size is unread. The bitmap face is
 /// <see cref="InterfaceFonts.LegibleFileName"/> at the screen height; the TrueType face (the owner's first choice,
@@ -325,6 +325,10 @@ public static class SubtitleLayout
     /// <summary>The win screen's text with speech off: an eighth of the screen high, from 70% down.</summary>
     public static HudRect WinScreenBox(int screenWidth, int screenHeight) =>
         new(0f, screenHeight * 0.70f, screenWidth, screenHeight / 8f);
+
+    /// <summary>The level end's prompt (<see cref="CampaignResultFlow.Prompt"/>): a 30-pixel band, its top 60 pixels above
+    /// the screen's bottom, across its whole width.</summary>
+    public static HudRect ResultPromptBox(int screenWidth, int screenHeight) => new(0f, screenHeight - 60f, screenWidth, 30f);
 
     /// <summary>The cutscene title card: the whole screen, at <see cref="TitleScale"/>.</summary>
     public static HudRect TitleBox(int screenWidth, int screenHeight) => new(0, 0, screenWidth, screenHeight);

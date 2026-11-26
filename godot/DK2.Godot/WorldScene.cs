@@ -55,7 +55,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private int _generation;
 
     // The blended stream: a chunk's blended faces over its tiles' vertices, per material in first-use order across
-    // rebuilds (as Unity's TerrainChunks keeps one dictionary), and the run slots that draw the stream.
+    // rebuilds, and the run slots that draw the stream.
     private BlendedTerrainStream<ShaderMaterial>? _blended;
     private readonly List<BlendedVertex> _blendedVertices = new();
     private readonly Dictionary<ShaderMaterial, List<int>> _blendedByMaterial = new();
@@ -112,8 +112,29 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     public void Open(string install, CampaignLevelData level, WorldState world, WorldView view, PlayerId viewer,
         NVector3 focus, int scrollSpeed)
     {
-        _art = InstallArtProvider.Open(install, level.Database);
-        // DungeonRunner's defaults: the lattice bends the terrain, with DK2's high walls.
+        OpenWorld(install, level, world, view, viewer, StatusFlowerArt.Entries);
+        CameraThing? profile = ClassicCameraSetup.Preset(
+            GameDatabaseLoader.LoadCameraPresets(install, level.Name), ClassicCameraMode.Dungeon);
+        if (profile == null)
+        {
+            GD.PushError("DK2.Godot: the level has no dungeon camera preset; no 3D camera.");
+            return;
+        }
+        var setup = ClassicCameraSetup.Create(profile, ClassicCameraSetup.DefaultZoomOutLimitScale,
+            GameSessionStarter.CameraTicksPerSecond(level), scrollSpeed, level.Players, viewer, world.Width, world.Height);
+        _controls = setup.Controls;
+        ClassicCamera = setup.Camera;
+        Focus = focus;
+        OpenCamera();
+    }
+
+    /// <summary>The world without its camera: terrain, liquids, objects, lights, shadows and the blended stream, with the
+    /// install's art and <paramref name="additionalArt"/> (the front end's lands and markers).</summary>
+    private void OpenWorld(string install, CampaignLevelData level, WorldState world, WorldView view, PlayerId viewer,
+        IEnumerable<ArtEntry>? additionalArt)
+    {
+        _art = InstallArtProvider.Open(install, level.Database, additionalArt);
+        // Bend the terrain with the lattice and draw DK2's high walls by default.
         var lattice = new TerrainLattice(level.Database, world, viewer) { HighWalls = true };
         _lattice = lattice;
         _terrain = new TerrainChunkScheduler(new InstallTerrainPieces(_art), world.Width, world.Height, lattice, stateTexture: true);
@@ -134,32 +155,24 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         OpenLighting(world, view, world.Width, world.Height);
         OpenShadows();
         OpenTerrainState(world.Width, world.Height);
-        using (Image white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8))
+        using (var white = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8))
         {
             white.Fill(Colors.White);
             _white = ImageTexture.CreateFromImage(white);
         }
 
-        // The install, then the placeholder, as Unity's chain without its optional folders. The first present builds
+        // Look up the install art, then the placeholder. The first present builds
         // every chunk inline, so the level appears whole.
         OpenObjects(_art, level.Database, world.Width, world.Height);
         _presenter = new ScenePresenter(view, AssetProviderChain.Standard(install: _art), this, new TorchLayout(level.Database));
         _presenter.Present(world);
         for (int generation = 0; generation < _collectionsAtOpen.Length; generation++)
             _collectionsAtOpen[generation] = GC.CollectionCount(generation);
+    }
 
-        CameraThing? profile = ClassicCameraSetup.Preset(
-            GameDatabaseLoader.LoadCameraPresets(install, level.Name), ClassicCameraMode.Dungeon);
-        if (profile == null)
-        {
-            GD.PushError("DK2.Godot: the level has no dungeon camera preset; no 3D camera.");
-            return;
-        }
-        ClassicCameraSetup setup = ClassicCameraSetup.Create(profile, ClassicCameraSetup.DefaultZoomOutLimitScale,
-            GameSessionStarter.CameraTicksPerSecond(level), scrollSpeed, level.Players, viewer, world.Width, world.Height);
-        _controls = setup.Controls;
-        ClassicCamera = setup.Camera;
-        Focus = focus;
+    /// <summary>Place the scene's camera with the default near plane, gamma output and post effects.</summary>
+    private void OpenCamera()
+    {
         _camera = new Camera3D
         {
             Name = "Camera",
@@ -175,8 +188,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         PlaceCamera();
     }
 
-    /// <summary>The bottom panel's collapse moves the view axis (Unity's runner's <c>CollapsedChanged</c> handler,
-    /// <see cref="ClassicCamera.ProjectionCentreFromTop"/>); drawn at the next <see cref="PlaceCamera"/>.</summary>
+    /// <summary>The bottom panel's collapse moves the view axis (<see cref="ClassicCamera.ProjectionCentreFromTop"/>).
+    /// Drawn at the next <see cref="PlaceCamera"/>.</summary>
     public void SetPanelCollapsed(bool collapsed)
     {
         if (ClassicCamera == null) return;
@@ -185,7 +198,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     }
 
     /// <summary>The classic camera's pose at <see cref="Focus"/> for the current viewport, through the frame change, with
-    /// Unity's off-centre projection (<c>projection[1,2] = -shift</c>) as a frustum offset; the camera is written only
+    /// the off-centre projection as a frustum offset. Write the camera only
     /// when the pose changed. Allocation-free.</summary>
     public ScriptedViewDirector? ScriptedView { get; set; }
     public float LetterboxBar => ScriptedView?.LetterboxBar ?? 0;
@@ -221,13 +234,18 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
     public void PlaceCamera()
     {
-        if (_camera == null || ClassicCamera == null) return;
+        if (_camera == null || (ClassicCamera == null && FrontEndPose == null)) return;
         _camera.CullMask = uint.MaxValue & ~PreviewBlendedLayer;
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
         if (width <= 0 || height <= 0) return;
         var viewport = new CameraViewport(width, width, height);
-        var drawnViewport = LetterboxBar > 0
+        if (ClassicCamera == null)
+        {
+            PlaceFrontEndCamera(viewport);
+            return;
+        }
+        CameraViewport drawnViewport = LetterboxBar > 0
             ? new CameraViewport(width, width, Math.Max(1, (int)(height * (1 - 2 * LetterboxBar)))) : viewport;
         ClassicCameraPose? held = PossessionPose(drawnViewport);
         ClassicCameraPose pose = held ?? ClassicCamera.Pose(Focus, drawnViewport);
@@ -245,8 +263,15 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                 ProjectionCentreShift = pose.ProjectionCentreShift * scale
             };
         }
-        if (View != null && pose == _placed && viewport == _placedViewport) return;
-        _near = held == null ? NearPlane : PossessionCamera.NearClipDistance;
+        PlacePose(pose, viewport, held == null ? NearPlane : PossessionCamera.NearClipDistance);
+    }
+
+    /// <summary>Writes <paramref name="pose"/> to the camera when it or the viewport changed: the frustum with the pose's
+    /// centre shift as its offset, the far plane, and the view the picks and the minimap read.</summary>
+    private void PlacePose(in ClassicCameraPose pose, CameraViewport viewport, float near)
+    {
+        if (_camera == null || (View != null && pose == _placed && viewport == _placedViewport)) return;
+        _near = near;
         _camera.Near = _near;
         _placed = pose; _placedViewport = viewport;
         _frustumStale = true;
@@ -269,8 +294,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         return new Aabb(low, a.Max(b) - low);
     }
 
-    /// <summary>The ray through a screen pixel (top-left origin), in the renderers' frame, as Unity's <c>ScreenPointToRay</c>
-    /// casts it through the off-centre frustum (<see cref="MinimapCameraView.RayDirection"/>), from the camera as last
+    /// <summary>Cast a ray from a screen pixel with top-left origin through the off-centre frustum
+    /// (<see cref="MinimapCameraView.RayDirection"/>), from the camera as last
     /// placed (<see cref="PlaceCamera"/>); false before the first placement. Not <see cref="Camera3D.ProjectRayNormal"/>:
     /// 4.8's assumes a symmetric frustum and drops the frustum offset (<c>Projection::get_viewport_half_extents</c>, c51ff06e8).</summary>
     public bool TryPickRay(Vector2 screen, out NVector3 origin, out NVector3 direction)
@@ -394,7 +419,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             }
             if (_blendedMaterials.Contains(material))
             {
-                // Unity's chunk: the tile's vertices in the renderers' frame once, its blended triangles numbered from them.
+                // Write each tile's render vertices once and index its blended triangles into them.
                 if (blendedStart < 0)
                 {
                     blendedStart = _blendedVertices.Count;
@@ -413,17 +438,17 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private ShaderMaterial MaterialFor(in TerrainMaterialKey key)
     {
         if (_keyMaterials.TryGetValue(key, out ShaderMaterial? material)) return material;
-        TerrainMaterialLook look = TerrainMaterialLook.For(key);
-        var shaderKey = (look, key.Variant == TerrainMaterialVariant.Fog);
+        var look = TerrainMaterialLook.For(key);
+        (TerrainMaterialLook look, bool) shaderKey = (look, key.Variant == TerrainMaterialVariant.Fog);
         if (!_lookMaterials.TryGetValue(shaderKey, out material))
         {
             material = WorldMaterial(look.Texture, look.Blend, look.WritesDepth, look.FullLight, look.Colour, look.AddedLight);
             ConfigureTerrainMaterial(material, key, look);
             _lookMaterials.Add(shaderKey, material);
-            // Unity's split: render queue Transparent, which every non-opaque look takes.
+            // Every non-opaque look goes to the transparent queue.
             if (look.Blend != KmfBlend.Opaque) _blendedMaterials.Add(material);
         }
-        // Unity's DK2TagOverlay tag: the dig tag's and the tutorial's additive pass, which DK2 draws with its opaque base
+        // The dig tag and tutorial additive pass draw with the opaque base
         // before every depth-sorted triangle (tag-highlight.md section 3), so before every other blended thing here.
         if (key.IsOverlay) _overlayMaterials.Add(material);
         _keyMaterials.Add(key, material);
@@ -536,7 +561,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// brightness curve, <see cref="SetBrightness"/>; 1 leaves it).</summary>
     private static ImageTexture GammaTable(float exponent)
     {
-        using Image table = Image.CreateEmpty(GammaTableWidth, 1, false, Image.Format.Rgbah);
+        using var table = Image.CreateEmpty(GammaTableWidth, 1, false, Image.Format.Rgbah);
         for (int i = 0; i < GammaTableWidth; i++)
         {
             // A linear-filtered texel i is sampled whole at (i + 0.5) / width.
@@ -570,7 +595,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     {
         if (_blended == null || _camera == null || View is not MinimapCameraView view) return;
         ViewFrustum frustum = PlacedFrustum;
-        NVector3 forward = NVector3.Normalize(_placed.Forward);
+        var forward = NVector3.Normalize(_placed.Forward);
         if (!_blended.NeedsRefresh(forward, NMatrix4x4.Identity, frustum.ViewProjection)) return;
         long start = Stopwatch.GetTimestamp(), allocated = GC.GetAllocatedBytesForCurrentThread();
         _blended.Refresh(forward, NMatrix4x4.Identity, frustum);
@@ -612,7 +637,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         {
             RgbaImage source = _art!.LoadTexture(name);
             // Rows top first, as Godot's V counts down from the top, which is the KMF's V (RenderMesh).
-            using Image image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, source.Pixels);
+            using var image = Image.CreateFromData(source.Width, source.Height, false, Image.Format.Rgba8, source.Pixels);
             image.GenerateMipmaps();
             texture = ImageTexture.CreateFromImage(image);
         }
@@ -647,6 +672,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                 " run instances; uploaded ", _blendedUploadBytes, " B for ", _blendedUploadTriangles, " triangles drawn");
         FreeChunkUpload();
         FreeEffects();
+        FreeCreatureShadows();
         FreeObjects();
         foreach (RunSlot slot in _previewRunSlots) slot.Free();
         foreach (RunSlot slot in _runSlots) slot.Free();
@@ -669,10 +695,10 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// signed amplitude, by which the shader waves each vertex.</summary>
     private ShaderMaterial LiquidMaterial(LiquidSurfaceWave wave)
     {
-        TerrainMaterialLook look = TerrainMaterialLook.For(
+        var look = TerrainMaterialLook.For(
             new TerrainMaterialKey(new ClassicMaterialRecipe(wave.Texture, KmfBlend.Opaque, 0f), TerrainMaterialVariant.Plain));
         ShaderMaterial material = WorldMaterial(ShaderFor(LiquidShaderState), look.Texture, look.FullLight, look.Colour, look.AddedLight);
-        var sines = new float[LiquidSurfaceWave.MaximumSines];
+        float[] sines = new float[LiquidSurfaceWave.MaximumSines];
         LiquidSurfaceWave.Sines(wave.Kind).CopyTo(sines);
         material.SetShaderParameter(LiquidSinesParameter, sines);
         material.SetShaderParameter(LiquidPhaseParameter, new Vector3I(LiquidSurfaceWave.PhaseTileStep(wave.Kind),
@@ -710,8 +736,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             // The positions only bound the mesh (the shader places every vertex): the wave at frame 0, from SetTiles.
             var positions = new Vector3[count];
             var uvs = new Vector2[count];
-            var anchors = new float[count * 2];
-            var points = new float[count * 4];
+            float[] anchors = new float[count * 2];
+            float[] points = new float[count * 4];
             for (int i = 0; i < count; i++)
             {
                 positions[i] = ToGodot(RightHandedFrame.Point(wave.Positions[i]));
@@ -747,9 +773,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
     }
 
-    /// <summary>The cage as Unity's <c>ClassicTileHoverOutline</c> draws it (plan step 3e): <see cref="TileHoverRibbon"/>'s
-    /// triangles unindexed in one dynamic surface, zero-area triangles past the ribbon, drawn by Shaders/Cage.gdshader
-    /// (Unity's <c>ClassicHoverOutline.shader</c>). Its box is the ribbon's, so Godot keys it by the distance to the
+    /// <summary>Draw the cage with <see cref="TileHoverRibbon"/>'s triangles unindexed in a dynamic surface.
+    /// Pad with zero-area triangles. Its box is the ribbon's, so Godot keys it by the distance to the
     /// ribbon's centre among the blended runs and objects (<see cref="RunSlot"/>).</summary>
     private sealed class CageRibbon
     {
@@ -1142,7 +1167,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             var positions = new Vector3[_vertexCount];
             var normals = new Vector3[_vertexCount];
             var uvs = new Vector2[_vertexCount];
-            var anchors = new float[_vertexCount * 4];
+            float[] anchors = new float[_vertexCount * 4];
             for (int i = 0; i < _vertexCount; i++)
             {
                 positions[i] = ToGodot(_positions[i]);

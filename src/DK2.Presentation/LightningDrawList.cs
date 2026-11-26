@@ -14,7 +14,7 @@ public interface ILightningCameraTransform
     Vector3 ToCamera(Vector3 renderWorld);
     Vector3 ToWorld(Vector3 cameraPoint);
 }
-/// <summary>Unity's lightning selection and camera-space ribbons, with reused frame storage.</summary>
+/// <summary>Lightning selection and camera-space ribbons, with reused frame storage.</summary>
 public sealed class LightningDrawList
 {
     private readonly ILightningCameraTransform? _nativeCamera;
@@ -60,7 +60,7 @@ public sealed class LightningDrawList
         for (int shotIndex = 0; shotIndex < world.Shots.Count; shotIndex++)
         {
             ShotState shot = world.Shots[shotIndex];
-            if (!database.Shots.TryGetValue(shot.ShotTypeId, out ShotDef definition)
+            if (!database.Shots.TryGetValue(shot.ShotTypeId, out ShotDef? definition)
                 || definition.MeshResource.Type != 7) continue;
             var id = new ShotId(shot.Id); _liveShots.Add(id);
             if (!view.CanShowTile(world, new TilePos(shot.PosX >> 12, shot.PosY >> 12))) continue;
@@ -199,7 +199,7 @@ public sealed class LightningDrawList
         Vector3 renderStart = new(start.X, start.Z, -start.Y), renderEnd = new(end.X, end.Z, -end.Y);
         Vector3 a = _nativeCamera is null ? Transform(renderStart, _view) : _nativeCamera.ToCamera(renderStart);
         Vector3 b = _nativeCamera is null ? Transform(renderEnd, _view) : _nativeCamera.ToCamera(renderEnd);
-        var paths = _bolts.BuildInto(a, b, amplitude);
+        IReadOnlyList<LightningPathBuffer> paths = _bolts.BuildInto(a, b, amplitude);
         for (int p = 0; p < paths.Count; p++)
         {
             int offset = _vertices.Count;

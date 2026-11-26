@@ -53,7 +53,7 @@ public sealed class ClassicCamera
     /// <summary>Startup command7's requested focus, before active-bound clamping (classic-camera.md section4).</summary>
     public static Vector3 LevelStartFocus(TilePos tile) => new(tile.X + .5f, 1f, -tile.Y - .5f);
 
-    /// <summary>The level's starting focus for a viewer (DungeonRunner's startup): the viewer's player record's camera
+    /// <summary>The level's starting focus for a viewer comes from the player record's camera
     /// tile (<see cref="LevelStartFocus(TilePos)"/>), else, with no records or none for the viewer, the map's centre.</summary>
     public static Vector3 LevelStartFocus(IReadOnlyList<PlayerDef>? players, PlayerId viewer, int mapWidth, int mapHeight)
     {
@@ -136,7 +136,7 @@ public sealed class ClassicCamera
         Matrix4x4 nativeView = Matrix4x4.CreateRotationZ(-Radians(yaw))
             * Matrix4x4.CreateRotationX(-Radians(pitch))
             * Matrix4x4.CreateRotationZ(-Radians(new Dk2Angle((ushort)(state.Roll & 2047))));
-        Matrix4x4 inverseView = Matrix4x4.Transpose(nativeView);
+        var inverseView = Matrix4x4.Transpose(nativeView);
         int framedWidth = ReferenceScreenWidth ?? viewport.ScreenWidth;
         float distance = (float)new Fp32(state.Zoom).ToDouble() * 640f / framedWidth;
         Vector3 offset = ToUnity(Vector3.TransformNormal(new Vector3(0, 0, -distance), inverseView));

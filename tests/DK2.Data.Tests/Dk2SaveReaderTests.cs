@@ -41,7 +41,7 @@ public class Dk2SaveReaderTests
     public void GridSearchPreservesBothEndRecordsAndAdjacentRoomIds()
     {
         const int offset = 337;
-        var bytes = new byte[offset + 640 + 20];
+        byte[] bytes = new byte[offset + 640 + 20];
         var tiles = new MapTile[64];
         for (int i = 0; i < tiles.Length; i++)
         {
@@ -65,6 +65,50 @@ public class Dk2SaveReaderTests
         Assert.Equal(tiles, Dk2SaveReader.ReadGrid(bytes, found, 8, 8).Tiles);
     }
 
+    [Fact]
+    public void SyntheticSaveLoadsTerrainAndOwnershipThroughTheMapLookup()
+    {
+        byte[] bytes = SyntheticSave("Level1");
+        var design = new LevelMap(2, 2, new[]
+        {
+            new MapTile(1, 0, 0, 0), new MapTile(2, 0, 0, 0),
+            new MapTile(3, 0, 0, 0), new MapTile(4, 0, 0, 0),
+        });
+
+        SavedGame save = Assert.IsType<SavedGame>(Dk2SaveReader.Read(bytes, name =>
+        {
+            Assert.Equal("Level1", name);
+            return design;
+        }));
+
+        Assert.Equal(new MapTile(2, 3, 0, 0), save.Map.Tiles[1]);
+        Assert.Equal(1.0, save.TerrainAgreement);
+    }
+
+    [Fact]
+    public void SavedMapNameCannotNameAPath()
+    {
+        byte[] bytes = SyntheticSave("../Level1");
+        Assert.Throws<InvalidDataException>(() => Dk2SaveReader.Read(bytes,
+            _ => throw new InvalidOperationException("An unsafe name reached the map lookup.")));
+    }
+
+    private static byte[] SyntheticSave(string name)
+    {
+        const int grid = 0x134;
+        byte[] bytes = new byte[grid + 4 * Dk2SaveReader.TileRecordSize];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(bytes, 220);
+        System.Text.Encoding.ASCII.GetBytes(Dk2SaveReader.SupportedBuildStamp).CopyTo(bytes, 8);
+        System.Text.Encoding.ASCII.GetBytes(name).CopyTo(bytes, 0xC2);
+        for (int i = 0; i < 4; i++)
+        {
+            int at = grid + i * Dk2SaveReader.TileRecordSize;
+            bytes[at + 6] = 3;
+            bytes[at + 8] = (byte)(i + 1);
+        }
+        return bytes;
+    }
+
     private static string FindInstall() => Dk2InstallGate.Path;
 
     private static (string Install, string Save)? FirstSave()
@@ -72,8 +116,20 @@ public class Dk2SaveReaderTests
         string install = FindInstall();
         if (install is null) return null;
 
-        IReadOnlyList<string> saves = Dk2SaveReader.EnumerateSaves(install);
-        return saves.Count == 0 ? null : (install, saves[0]);
+        // The newest save of a level the install holds: a save of a custom level whose map is elsewhere
+        // (a test level made in the editor) cannot be read against a design map, and is not this file's subject.
+        foreach (string save in Dk2SaveReader.EnumerateSaves(install))
+            if (HasInstalledLevel(install, save)) return (install, save);
+        return null;
+    }
+
+    /// <summary>Whether the save names a level whose design map the install holds.</summary>
+    private static bool HasInstalledLevel(string install, string save)
+    {
+        LevelMap? map = null;
+        try { Dk2SaveReader.Read(File.ReadAllBytes(save), name => map = GameDatabaseLoader.LoadCampaignMap(install, name)); }
+        catch (InvalidDataException) { return true; } // unreadable: let the test that loads it say why
+        return map is not null;
     }
 
     [InstallFact("woodsong_ai.SAV")]
@@ -251,6 +307,7 @@ public class Dk2SaveReaderTests
 
         foreach (string save in Dk2SaveReader.EnumerateSaves(install))
         {
+            if (!HasInstalledLevel(install, save)) continue; // a custom level's save: no design map to read it against
             SavedGame? loaded = Dk2SaveReader.Load(install, save);
             Assert.NotNull(loaded);
             Assert.True(

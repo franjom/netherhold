@@ -128,8 +128,8 @@ group 2 is a list to audit, not a finding.
       for repeatable frames. Godot opens the query panel on the viewer's first creature only with the
       test-scene argument `--query-first-creature`, as it has no world picking yet, and
       the battle tab with `--stage-battle`, which spawns a hero Knight on the tile of the viewer's
-      first creature, Level1 having no early fight. Not wired in Godot for the battle tab: the
-      blades' zoom, the glides and the fly-in (need the camera). Godot opens the options menu at
+      first creature, Level1 having no early fight. The battle tab's zoom and glides landed with the camera. See
+      step 4 for the fly-in. Godot opens the options menu at
       start with the test-scene argument `--open-options [Entry]`, which refuses an entry the menu does
       not support (`GameOptions`, `Save` and `Load` open their pages), lists saves from the directory
       `--saves <dir>` names, and reads the settings from the file `--settings <file>` names. Not wired on the save and load pages: the submit, that is writing or
@@ -140,11 +140,11 @@ group 2 is a list to audit, not a finding.
       lists `user://Saves`, `%APPDATA%/Godot/app_userdata/DK2.Godot/Saves`, not created at startup, which
       is not Unity's `persistentDataPath/Saves`, so Unity's saves are not listed); the open and close
       sounds; and `PointerOverHud` leaves the save page out, as in Unity, so tooltips from panels
-      beneath it may show (see [Q855](research/open-questions.md)). Not wired in the options menu: the session action after Yes on
-      Restart, Return to Menu and Quit, taken and dropped with a `GD.Print` because it needs the
-      runner (step 2); the other HUD keys (GUI toggle, heart, portal and fight
-      navigation); `AllowOptionsKey`, passed true, where Unity's scripted camera path holds the key
-      back (step 2); and the open and close sounds 0x139 and 0x13A. Godot also has the
+      beneath it may show (see [Q855](research/open-questions.md)). The session action after Yes on
+      Restart, Return to Menu and Quit and the other HUD keys (GUI toggle, Heart, portal and fight navigation) were
+      wired later (2026-11-25, `InGameHud.SessionActions.cs`, with the level end's prompt, the rubber-band limit and the
+      hand's drop animation). The options shortcut now uses the scripted camera's
+      `AllowOptionsKey`, and `ClassicHudControls` requests the open and close sounds 0x139 and 0x13A. Godot also has the
       full map (`ClassicFullMap.cs` over `FullMapHud`: M, scan 0x32, opens it, and M, Escape or a
       left or right press closes it; it draws the map image, the creature squares, the keepers' legend and the
       hovered room's icon on two `HudCanvas` layers over one reused `Image` and `ImageTexture`, uploaded
@@ -171,8 +171,8 @@ group 2 is a list to audit, not a finding.
       (142,0,0), (126,109,33) and (185,0,34), and in the "Player" legend's place and colour;
       synthesized Escape, M, left and right presses opened and closed it. Real input, the room hover,
       a legend with several keepers, the Unity runtime and the front end's brightness against Unity's are
-      unverified. Not wired on the full map: the camera preview at the top right (needs the 3D world; the move on a left press
-      is wired in 3b); the dig-tag and pickup
+      unverified at this step. The full map now renders its hover camera preview in a `SubViewport`
+      (`ClassicFullMap.PreparePreview`) and moves on a left press. The dig-tag and pickup
       previews are step 2 below, and whether the wheel does anything over it is
       [Q860](research/open-questions.md).
       The twelfth panel is the minimap (`ClassicMinimap.cs` over `MinimapHud`: the disc, frame, markers,
@@ -390,7 +390,7 @@ group 2 is a list to audit, not a finding.
       had them the other way round. `FinaleTests.TheContinueAndTheRevealCommuteWithinTheirTurn` shows the state hash is
       equal in either order, so only that frame's command stream changes, and no journal fixture holds the commands
       ([Q865](../research/open-questions.md)). A null `WinScreen` now counts as done, so Escape continues at once;
-      Godot has no win screen and Space never left before. The minimap heading during the opening path needs no rule:
+      Godot reached this branch until step 4 added its win screen. The minimap heading during the opening path needs no rule:
       the HUD, so the minimap, is hidden for the whole path. Open, not decided: the old runner's comment said Space
       posts action 1, but the code switches the session directly and `CampaignResultFlow` keeps that
       ([0x00510F40](../research/functions/00510F40.md)). Godot: it runs `ScriptedViewDirector`, observing the simulation
@@ -401,8 +401,8 @@ group 2 is a list to audit, not a finding.
       `--profile` is given. `ClassicFrontEndMenu.Open` passes the return page to the profile load, so the won map's
       branch repair runs as in Unity (it writes the profile when the front end is entered with CampaignResults). New
       check arguments: `--from-map`, `--stage-win`, `--stage-loss`, `--leave-result`, `--escape-result`; Godot also
-      prints the viewer's status changes (`godot/README.md`). Not wired in Godot: subtitles and the win screen and tablet; the post-win title card and cutscene play
-      in the front end since step 4's movies (the card's text waits for the subtitles). Verification: `dotnet test DK2.slnx` green (Presentation 2276, Simulation 5583,
+      prints the viewer's status changes (`godot/README.md`). Step 4 draws the subtitles and win screen and plays the
+      post-win title card and cutscene in the front end. Verification: `dotnet test DK2.slnx` green (Presentation 2276, Simulation 5583,
       Behavior 674 with 5 skipped); Godot builds clean and the Unity compile has 0 errors; headless Level3 `--from-map`
       with temp folders: a win then Space leaves, a win then Escape posts Continue then Reveal and the game keeps
       playing, a loss then Escape posts nothing and Space leaves; 17 + 8 mutations across the review all fail a test.
@@ -885,7 +885,7 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       is continuous; the classic per-vertex reference remains unchanged. Modern AO (`--light-post`) uses filtered
       compute passes before transparency. Historical cause, focused proofs, scoped scene validation and measured costs:
       [torch-light artifacts](../research/godot-torch-light-artifacts.md). Owner visual acceptance remains separate.
-- [ ] The rest of step 3, in the order of [the modern-rendering audit](2026-11-18-godot-modern-rendering-audit.md)
+- [x] The rest of step 3, in the order of [the modern-rendering audit](2026-11-18-godot-modern-rendering-audit.md)
       (ADR-0813; it supersedes the step-3 audit's move order from 3j; acceptance is the owner's eye, 3o's numbers and
       gameplay correctness, not byte-identity with Unity):
   - [x] 3o. Performance harness (2026-11-18, ADR-0813; audit item 0). `--perf-report <file>` on `InGameHud.tscn` samples
@@ -970,8 +970,8 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
         run; (2) a blended object straddling a run sits wholly on one side of it (DK2 interleaves per triangle; splitting
         runs at blended objects, as at flowers, would close it); (3) done in 3k: each effect sprite is placed on its own; (4) Level7's moving frame costs 0.2 to 0.5 ms more than HEAD's,
         partly the re-sort; (5) the liquids' normals had the same tangent-layout fault (gone with audit item 9, which waves them in a shader).
-  - [x] 3j. Creature shadows, folded into lighting: done as lighting step 2 (`--light-shadows`, ClassicShadowSourceSelector,
-        the 2 torches nearest the camera focus; real distance-map shadows, no silhouette projection).
+  - [x] 3j. Torch distance-map shadows landed in lighting step 2 (`--light-shadows`). Step 4 adds the independent
+        player setting for projected creature shadows.
   - [x] 3k. Effects and flowers on MultiMesh over the CPU particle simulation, with the torch flames (2026-11-19, ADR-0813;
         audit item 6). The shared `BlendedItemOrder` (`DK2.Presentation`, 35 tests) answers 3q's open item (3): each effect
         sprite, flame and flower layer is placed among the runs by its own distance, never crossing a run, and joins its
@@ -988,7 +988,7 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
         in the custom data (was one instance and one material per frame per flame); sprites and flower icons are `.gdshader`
         files; mesh particles (the Heart's plug, group parts, type-6 frames, shot bodies) are pooled models per mesh with the
         element's tint as an instance uniform. Also wired: the group parts, the local pickup dust, the first model update.
-        Footsteps and the beat sound are sound only (wired in step 4); the dollar mesh is not drawn; lightning is drawn by 3l. Frames
+        Step 4 adds footsteps, the beat sound and the dollar flower mesh. Step 3l draws lightning. Frames
         against HEAD (Movie Maker, 1920x1080, scripted pointer, flags off and `--light-perpixel --light-shadows
         --light-post`): flames, flowers and all but the Heart byte-identical in those examples; this does not establish
         native flower overlap with opaque walls ([comparison limits](../research/hand-cursor-rendering.md#native-cage-observations)). New content judged right against
@@ -1114,10 +1114,11 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       read it unchanged.
       Every other probe is covered by Godot's check arguments, Movie Maker recipes, `perf.ps1` and the probe scenes, or
       by `DK2.Presentation` tests, or was a Unity-only check or reference frame whose purpose ended. `tools/hud-probe` is
-      deleted (it did not compile); its ignored `bin/` and `obj/` are left for the owner's cleanup. Step 5 may delete the
-      Unity probe tools and the 15 editor scripts, after moving what the tester package reads by path
-      (`game-unity-probe/draw_clock.py` and its test, `frame_budget.py`
-      and `install-presentmon.ps1`) and `capture-native-render-inputs.py`, which reads DK2's process, not Unity.
+      deleted (it did not compile); its ignored `bin/` and `obj/` are left for the owner's cleanup.
+      Step 5 moved `draw_clock.py`, `test_draw_clock.py`, `frame_budget.py`, `test_frame_budget.py`,
+      `compare-camera.py` and `capture-native-render-inputs.py` to `tools/perf/`, and
+      `install-presentmon.ps1` to `tools/tester-package/`. `frame_budget.py` now uses the tester package's
+      canonical `performance-target.json`. `compare_captures.py` imports `verify_render_proof` from the new location.
 - [x] Performance targets set again in Godot, from 3o's harness numbers (owner, 2026-11-15: Unity FPS work stopped),
       2026-11-25. `tools/tester-package/performance-target.json` holds the tiers (floor 60, desktop 120 FPS, every frame)
       that `summarise_capture.py` reads, and per-level harness ceilings (quiet 1080p medians plus 20% or 0.25 ms) that
@@ -1146,27 +1147,73 @@ with the sync found 3h and 3i byte-identical, so 3h's claim holds.
       the csproj on both runners (it stays outside `DK2.slnx`); `ArchitectureTests` hold the adapter to its one
       `DK2.Presentation` reference, no packages, no `using DK2.AI`/tools and no GDScript outside `addons/`, and every `src/`
       assembly to no Godot reference; the Flame identifier gate scans the adapter. CI had no step building the Unity compile stand-in to remove.
+- [x] The campaign playable from the menu (parity audit tier 1), 2026-11-25. In `DK2.Presentation`: `FrontEndStation`
+      (Unity's front-end start and `RefreshCampaignMap`: the `FrontEnd3DLevel` world, its scenery and markers, the pick table,
+      the view's projection per map revision) and `SessionContext.Starting` (a resume or restart, else the map's launch, else
+      `--level`/`--from-map`), tested (`FrontEndStationTests`). Godot: `WorldScene.OpenFrontEnd` shares `Open`'s world build
+      and places the camera from `FrontEndSession.Pose`; `PickFrontEndMap` is Unity's; `ClassicFrontEndMenu.Station.cs` runs
+      Unity's `UpdateFrontEnd` order, presenting only when the map's revision moves; Launch queues the request for
+      `InGameHud.tscn` (`InGameHud.Launch.cs`); `--front-end-pointer-path` and `--front-end-keys` script the menu by process
+      frame. Verified with one Movie Maker run at 1920x1080: main menu, Single Player, Continue Campaign, the flight to the
+      map, Level1's land, the briefing, Launch, Level1 with `--stage-win --leave-result`, the title card and cutscene, the
+      debriefing, a hi-score name typed (KEEPER, saved to the run's table), the flight back to the map. Station cost at
+      1920x1080 in real time (1,800 frames after 1,500): main menu frame p50 2.90 ms (p99 4.60), GPU 1.29 ms; campaign map
+      2.82 ms (p99 4.52), GPU 1.21 ms; 0 B allocated a frame in both. Against a clean `git archive HEAD` with only this change
+      added: turn-400 hash `F5C7BAE552173778`, Level1 and Level7 Movie Maker frames (200 each) byte-identical. Not checked:
+      a real mouse and keyboard.
 
-## Step 5: remove Unity (one change, at parity)
+- [x] Campaign win screen and reward tablet. The Godot adapter uses the shared `WinScreen` and `TabletDrawList`.
+      See the [adapter notes](../../godot/README.md#subtitles) for runtime art, reward text and layering.
 
-- [ ] Delete `unity/`, the Unity-only tools and the CI steps for them (first move the files step 4's probes item lists).
-- [ ] Move every `src/` assembly from netstandard2.1 to net10.0: drop `src/Shared/UnityBound.props`
-      and the polyfills.
-- [ ] Supersede ADR-0690 (IL2CPP players); close ADR-0041's licensing question.
-- [ ] Update AGENTS.md, ARCHITECTURE, READMEs and `.gitignore`; remove the `unity-developer`
-      agent and the `unity@claude-plugins-official` plugin; drop the Unity font fallback in
-      `ClassicFrontEndMenuAssets`.
+- [x] Battle fly-in. Godot renders the shared `BattleFlyIn` over the HUD overlays with the reward tablet canvas.
+      See the [scripted Level1 capture recipe](../../godot/README.md#verifying).
+
+- [x] Live creature-shadow setting. See the [projection and benchmark notes](../../godot/README.md#creature-shadows)
+      for the Godot coverage path and the default.
+
+- [x] Original DK2 save import from the command line. See [terrain import](../../godot/README.md#importing-an-original-dk2-save)
+      for the flag, export entry point and checkpoint scope.
+- [x] Dollar flower. Godot uses the existing [world mesh and clock](../../godot/README.md#shot-effects).
+- [x] [Front-end Load Game and settings](../../godot/README.md#front-end-load-game-and-settings). The scripted Main scene
+      resumed a Netherhold checkpoint, imported a synthetic DK2 save through Load Game and saved a key rebind.
+
+## Step 5: remove Unity at parity
+
+2026-11-26. The parity re-audit found no remaining Unity-only player action. The
+preparation and removal commits keep the framework retarget separately verifiable
+(ADR-0824).
+
+- [x] Move the retained tools and font before removal (`909a6c5e2`). Keep the font local.
+- [x] Remove the tracked Unity adapter, its remaining probes, editor tooling and CI step.
+- [x] Supersede ADR-0690 (IL2CPP players) and close ADR-0041's runtime licensing question.
+- [x] Update the repository guides, agent configuration and ignore rules for Godot.
+- [x] Retarget the shared assemblies to net10.0 and remove the old target props and shims.
+- [x] Remove the retired prefetch, warm-up, settings key and journal environment hook.
+  Keep the legacy journal key table for the recorded fixture. Old settings still load.
+
+The retarget removes four compiler shims and one stream shim. `IsExternalInit`
+marks init setters. `RequiredMemberAttribute` marks required members.
+`CompilerFeatureRequiredAttribute` carries the feature used for compiler checks,
+and `SetsRequiredMembersAttribute` marks constructors that satisfy those checks.
+The .NET 10 types supply that metadata without changing simulation data or arithmetic.
+`Stream.ReadExactly` still fills the buffer across short reads and throws
+`EndOfStreamException` on truncation. Its array route uses span reads and its
+exception text and argument validation differ. Only the data and art readers
+use it, with valid buffers. No shim replaced hashing, math, sorting or collections.
+
+`FirstFrameArt` had no Godot callers. Prefetch would need to coordinate decoding
+and resource upload with the scene's loading path, so the retired helper was removed.
 
 ## Step 6: tidy the C# codebase (owner, 2026-11-20; after step 5, on net10.0)
 
 A pass over every C# file in `src/`, `tests/` and `godot/` once Unity is gone and every assembly targets net10.0.
 Behaviour stays the same: the turn-400 hash, the replays and the frame captures are the checks.
 
-- [ ] Coding style, defined first and enforced by the build. Survey the styles in use, propose one per question
-      (`var`, braces, expression bodies, file-scoped namespaces, `using` placement, naming of private fields, constants
-      and async methods, pattern matching, collection expressions, primary constructors) for the owner to choose, then
-      write them into `.editorconfig` with severities. `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors` make each
-      rule a build error, so each rule lands with `dotnet format` fixing every file it flags (`.editorconfig`'s header).
+- [ ] Coding style, defined first and enforced by the build. Read the
+      [survey and owner decisions](2026-11-26-csharp-style-questions.md). The build enforces file-scope `using` placement and the approved `var` policy.
+      Apply the remaining approved rules by area using that plan's Release assembly comparison and verification steps.
+      `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors` make each rule a build error, so each area lands with
+      `dotnet format` fixing every file its scoped rule flags (`.editorconfig`'s header).
       Rules the analysers cannot express (a number cast to an enum instead of a named member, magic numbers for DK2
       ids) go in a small Roslyn analyzer or an `ArchitectureTests` check.
 - [ ] Modern .NET performance first: spans, `stackalloc`, `ArrayPool`, `FrozenDictionary` and `FrozenSet`,
@@ -1176,6 +1223,6 @@ Behaviour stays the same: the turn-400 hash, the replays and the frame captures 
       microbenchmarking, csharp-refactoring.
 - [ ] Sloppy and generated-looking code refactored: casts of numbers to enums (add the member), primitives where a
       meaningful type belongs (AGENTS.md), duplicated helpers, dead code, over-long methods, comments that narrate
-      instead of explain, defensive clutter, polyfills and `UnityBound` leftovers.
+      instead of explain, and defensive clutter.
 - [ ] One area per commit (simulation, presentation, data, tools, Godot adapter), each with the hash, tests and
       captures unchanged; any change to DK2 behaviour is a bug, not a tidy-up.

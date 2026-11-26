@@ -9,7 +9,7 @@ using DK2.Simulation;
 
 namespace DK2.Presentation;
 
-/// <summary>Where a camera path puts the view this frame, in Unity's axes (x east, y up,
+/// <summary>Where a camera path puts the view this frame in rendering coordinates (x east, y up,
 /// z north negated), as <see cref="ClassicCameraPose"/> gives them.</summary>
 /// <param name="FieldOfView">DK2's horizontal field of view, radians: the focal length is
 /// <c>screenWidth / (2 tan(fov / 2))</c> pixels.</param>
@@ -109,7 +109,7 @@ public sealed class CameraPathPlayback
             0, 0, 0, 1);
         // As ClassicCamera.Pose: the native matrix in memory order is the row-major view, and
         // its transpose takes camera axes to the world.
-        Matrix4x4 inverseView = Matrix4x4.Transpose(view);
+        var inverseView = Matrix4x4.Transpose(view);
         Vector3 forward = ToUnity(Vector3.TransformNormal(Vector3.UnitZ, inverseView));
         Vector3 up = ToUnity(Vector3.TransformNormal(-Vector3.UnitY, inverseView));
         return new CameraPathPose(ToUnity(engine), forward, up,

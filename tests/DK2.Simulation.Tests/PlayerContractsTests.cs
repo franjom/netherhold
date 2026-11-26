@@ -302,7 +302,7 @@ public class PlayerContractsTests
     {
         var a = new PlayerRequest(Stamp(), new PlayerActionId(1), new PlayerAction.BuildRoom(RoomTypeId.Treasury, new TilePos(1, 1), new TilePos(3, 3)));
         var same = new PlayerRequest(Stamp(), new PlayerActionId(1), new PlayerAction.BuildRoom(RoomTypeId.Treasury, new TilePos(1, 1), new TilePos(3, 3)));
-        var moved = a with { Action = new PlayerAction.BuildRoom(RoomTypeId.Treasury, new TilePos(2, 1), new TilePos(4, 3)) };
+        PlayerRequest moved = a with { Action = new PlayerAction.BuildRoom(RoomTypeId.Treasury, new TilePos(2, 1), new TilePos(4, 3)) };
         Assert.Equal(a, same);
         Assert.NotEqual(a, moved);
         Assert.NotEqual(a, a with { BasedOn = Stamp(2) });
@@ -343,8 +343,7 @@ public class PlayerContractsTests
             if (property.GetIndexParameters().Length > 0 || property.Name == "EqualityContract") continue;
             MethodInfo? setter = property.SetMethod;
             if (setter is { IsPublic: true }
-                // By name: a netstandard2.1 assembly marks init with its own polyfilled IsExternalInit.
-                && !setter.ReturnParameter.GetRequiredCustomModifiers().Any(m => m.FullName == typeof(IsExternalInit).FullName))
+                && !setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit)))
                 offenders.Add($"{path}.{property.Name}: settable");
             else
                 AuditType(property.PropertyType, seen, offenders, $"{path}.{property.Name}");

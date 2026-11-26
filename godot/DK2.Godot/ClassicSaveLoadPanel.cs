@@ -9,14 +9,10 @@ using Godot;
 
 namespace DK2.GodotAdapter;
 
-/// <summary>The options menu's save and load pages, the Godot counterpart of Unity's <c>ClassicSaveLoadPanel</c>:
-/// <see cref="SaveLoadHud"/> (ADR-0805) decides every draw, hit and typed character, and a <see cref="HudCanvas"/> draws
-/// its frame over the whole screen at the screen's own scale (1920 virtual units high, as the options menu). While it shows
-/// it takes every mouse press from the panels under it, as Unity's runner gives every press to the open menu; a left
-/// press goes to the browser, and the wheel scrolls its list a line a notch.</summary>
+/// <summary>Draws the options menu's save and load pages. While open, it takes pointer presses before other panels. The browser handles primary-button presses.</summary>
 public partial class ClassicSaveLoadPanel : Node
 {
-    /// <summary>The canvas's image source: the browser draws set text only, as Unity's facade loads nothing.</summary>
+    /// <summary>The canvas's image source. The browser draws set text only.</summary>
     private static readonly RgbaImage BlankImage = new(1, 1, new byte[4]);
     private static readonly Func<string, RgbaImage> Blank = _ => BlankImage;
     private readonly HudFrame _frame = new();
@@ -24,8 +20,10 @@ public partial class ClassicSaveLoadPanel : Node
     private HudCanvas? _canvas;
     /// <summary>Local units per virtual unit (the screen height over 1920) at the last draw; 0 before it.</summary>
     private float _scale;
-    /// <summary>Wheel notches since the last <see cref="Show"/>, positive up (Unity's <c>Input.mouseScrollDelta.y</c>).</summary>
+    /// <summary>Wheel notches since the last <see cref="Show"/>, positive up.</summary>
     private int _wheel;
+    private bool _frontEnd;
+    private Vector2 _origin;
 
     /// <summary>Enter in the name, or a press on the name or the Load line.</summary>
     public event Action? Submit;
@@ -52,11 +50,29 @@ public partial class ClassicSaveLoadPanel : Node
     /// <param name="typed">This frame's typed characters (<see cref="ClassicKeyboard.Typed"/>).</param>
     public void Show(SaveSlotsView? view, bool visible, bool save, ReadOnlySpan<char> typed)
     {
-        if (_hud == null || _canvas == null) return;
-        _hud.Show(view, visible, save);
-        _canvas.Visible = _hud.Visible;
         int wheel = _wheel;
         _wheel = 0;
+        Present(view, visible, save, typed, wheel, frontEnd: false);
+    }
+
+    internal void ShowFrontEnd(SaveSlotsView? view, bool visible, int wheel) =>
+        Present(view, visible, save: false, default, wheel, frontEnd: true);
+
+    internal void FrontEndPointerDown(Vector2 point)
+    {
+        if (_frontEnd && _scale > 0 && _hud is { Visible: true })
+        {
+            Vector2 local = (point - _origin) / _scale;
+            _hud.PointerDown(local.X, local.Y, 0);
+        }
+    }
+
+    private void Present(SaveSlotsView? view, bool visible, bool save, ReadOnlySpan<char> typed, int wheel, bool frontEnd)
+    {
+        if (_hud == null || _canvas == null) return;
+        _frontEnd = frontEnd;
+        _hud.Show(view, visible, save, frontEnd);
+        _canvas.Visible = _hud.Visible;
         if (!_hud.Visible) return;
         _hud.Type(typed);
         _hud.Wheel(wheel);
@@ -64,10 +80,19 @@ public partial class ClassicSaveLoadPanel : Node
         int width = (int)size.X, height = (int)size.Y;
         if (width <= 0 || height <= 0) return;
         var screen = new HudScreen(width, height);
+        _origin = Vector2.Zero;
         _scale = screen.Scale;
+        if (frontEnd)
+        {
+            float scale = FrontEndBox.Scale(width, height);
+            (float left, float top) = FrontEndBox.Origin(width, height);
+            _origin = new Vector2(MathF.Floor(left + .5f), MathF.Floor(top + .5f));
+            _scale = scale / FrontEndBox.VirtualPerUnit;
+            screen = new HudScreen((int)(scale * FrontEndBox.Width), (int)(scale * FrontEndBox.Height));
+        }
         _frame.Clear();
         _hud.Build(screen, _frame);
-        _canvas.Present(_frame, Vector2.Zero, _scale, 1);
+        _canvas.Present(_frame, _origin, _scale, 1);
     }
 
     /// <summary>Shows why a save or load failed under the list.</summary>
@@ -75,16 +100,16 @@ public partial class ClassicSaveLoadPanel : Node
 
     public override void _Input(InputEvent @event)
     {
-        if (_hud == null || !_hud.Visible || _scale <= 0) return;
+        if (_frontEnd || _hud == null || !_hud.Visible || _scale <= 0) return;
         if (@event is not InputEventMouseButton { Pressed: true } button) return;
         GetViewport().SetInputAsHandled();
         // Two presses in one frame both see the page as last drawn: a press that changes the page (Back, Continue) is
-        // applied by the host, and this browser hears of it at the next Show. Unity polls the same way, once a frame.
+        // applied by the host, and this browser reads it at the next Show.
         switch (button.ButtonIndex)
         {
             case MouseButton.WheelUp: _wheel++; return;
             case MouseButton.WheelDown: _wheel--; return;
-            // Unity's canvas passes the button and the browser acts on the primary one only.
+            // The browser acts only on a primary-button press.
             case MouseButton.Left: _hud.PointerDown(button.Position.X / _scale, button.Position.Y / _scale, 0); return;
         }
     }

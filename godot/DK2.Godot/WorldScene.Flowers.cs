@@ -10,13 +10,7 @@ using NVector3 = System.Numerics.Vector3;
 
 namespace DK2.GodotAdapter;
 
-/// <summary>The status flowers (Unity's <c>ClassicStatusFlowers</c>, plan step 3k): each layer
-/// <see cref="StatusFlowerLayers.Build"/> gives a camera-facing quad at <see cref="StatusFlowerRules.LayerPlacement"/>, an
-/// instance of its icon's batch among the blended items, so it joins DK2's one back-to-front list (0x0057F7E0 queues the
-/// A_ sprite with batch state 0x200; 0x0058B9D0) as Unity's <c>TransparentTerrain.PlaceItems</c> places it: a blended run
-/// or an effect nearer than the icon draws over it. The tint is the instance colour, the experience wedge and the ring
-/// its custom data (<c>Shaders/StatusFlower.gdshader</c>). The dollar flower's mesh is not drawn (Unity's
-/// <c>ClassicFlowerDollar</c>).</summary>
+/// <summary>Draws status flowers from the scene frame, layering the sprite and mesh parts in their authored order.</summary>
 public partial class WorldScene
 {
     private readonly StatusFlowerLayer[] _flowerLayers = new StatusFlowerLayer[StatusFlowerLayers.MaxLayers];
@@ -30,19 +24,24 @@ public partial class WorldScene
     /// <summary>Adds this frame's flowers over the drawn creatures as blended items; call before
     /// <see cref="DrawBlendedItems"/>. <paramref name="art"/> reads an icon by its name under
     /// <see cref="StatusFlowerLayers.Folder"/>, once per icon.</summary>
-    public void DrawFlowers(IReadOnlyList<StatusFlower> flowers, bool possessing, Func<string, RgbaImage> art)
+    public void DrawFlowers(IReadOnlyList<StatusFlower> flowers, bool possessing, Func<string, RgbaImage> art, double seconds)
     {
         if (!_previewPass && PreviewPose.HasValue)
         {
-            SwapPreviewItems(); DrawFlowers(flowers, possessing, art); SwapPreviewItems();
+            SwapPreviewItems(); DrawFlowers(flowers, possessing, art, seconds); SwapPreviewItems();
         }
         MinimapCameraView? activeView = _previewPass && PreviewPose is ClassicCameraPose preview
             ? MinimapCameraView.Of(preview, PreviewViewport) : View;
-        if (activeView is not MinimapCameraView view || flowers.Count == 0) return;
+        if (activeView is not MinimapCameraView view || flowers.Count == 0)
+        {
+            if (!_previewPass) HideUnusedDollarFlowers(0);
+            return;
+        }
+        int dollars = 0;
         long started = System.Diagnostics.Stopwatch.GetTimestamp(), allocated = GC.GetAllocatedBytesForCurrentThread();
-        NVector3 forward = NVector3.Normalize(view.Forward);
-        NVector3 right = NVector3.Normalize(NVector3.Cross(view.Up, forward));
-        NVector3 up = NVector3.Cross(forward, right);
+        var forward = NVector3.Normalize(view.Forward);
+        var right = NVector3.Normalize(NVector3.Cross(view.Up, forward));
+        var up = NVector3.Cross(forward, right);
         Vector3 x = ToGodot(RightHandedFrame.Direction(right)), y = ToGodot(RightHandedFrame.Direction(up));
         Vector3 z = -ToGodot(RightHandedFrame.Direction(forward));
         for (int f = 0; f < flowers.Count; f++)
@@ -50,6 +49,14 @@ public partial class WorldScene
             StatusFlower flower = flowers[f];
             if (!TryGetCreaturePosition(new(flower.CreatureId), out NVector3 feet)) continue;
             NVector3 anchor = feet + NVector3.UnitY * (flower.Height.Raw / (float)Fp32.One);
+            if (flower.Dollar)
+            {
+                // The same world mesh is visible to both cameras.
+                bool visible = _creatures.TryGetValue(flower.CreatureId, out CreatureSlot? creature) && creature.Slot.Node.Visible;
+                if (!_previewPass && visible && DrawDollarFlower(dollars, anchor, seconds)) dollars++;
+                continue;
+            }
+            if (!_previewPass) _flowerDollarClock.Reset();
             // The owner's colour as a source_color uniform took it: made linear, as the art is sampled.
             Color tint = new Color(flower.Colour.Red / 255f, flower.Colour.Green / 255f, flower.Colour.Blue / 255f).SrgbToLinear();
             int count = StatusFlowerLayers.Build(flower, _flowerLayers);
@@ -66,6 +73,7 @@ public partial class WorldScene
                     new Color(layer.Wedge, layer.Ring ? 1f : 0f, 0f, 0f));
             }
         }
+        if (!_previewPass) HideUnusedDollarFlowers(dollars);
         ItemTime(ItemStep.Flowers, started);
         ItemBytes(allocated);
     }
@@ -87,8 +95,8 @@ public partial class WorldScene
             return batch;
         }
         RgbaImage rgba = art(name);
-        using Image image = Image.CreateFromData(rgba.Width, rgba.Height, false, Image.Format.Rgba8, rgba.Pixels);
-        ImageTexture texture = ImageTexture.CreateFromImage(image);
+        using var image = Image.CreateFromData(rgba.Width, rgba.Height, false, Image.Format.Rgba8, rgba.Pixels);
+        var texture = ImageTexture.CreateFromImage(image);
         _flowerShader ??= GD.Load<Shader>("res://Shaders/StatusFlower.gdshader");
         _flowerQuad ??= new QuadMesh { Size = Vector2.One };
         var material = new ShaderMaterial { Shader = _flowerShader };
@@ -101,6 +109,7 @@ public partial class WorldScene
 
     private void FreeFlowers()
     {
+        FreeDollarFlowers();
         foreach (FlowerBatch batch in _flowerBatches.Values)
         {
             batch.Material.Dispose();

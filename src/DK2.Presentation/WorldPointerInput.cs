@@ -31,7 +31,7 @@ public readonly record struct WorldPointerFrame(
     long Milliseconds);
 
 /// <summary>
-/// Unity's DungeonRunner.QueueInput, moved out of the runner (migration plan step 2h): the gates a frame's pointer passes
+/// The gates a frame's pointer passes
 /// on its way to a world command, in order. Without ordinary input (a camera path, the letterbox, the result) the world
 /// drag is dropped. Possessing, the pointer is the view's: only a modal panel takes its presses, and the drag is dropped.
 /// The HUD's press (<see cref="HudPressRouter"/>) or a held choice's (<see cref="WorldClickCommands"/>) takes the frame.
@@ -109,7 +109,7 @@ public sealed class WorldPointerInput
             PointerOverHud: _host.PointerOverHud(),
             PointerPosition: tile is TilePos pointTile ? _host.PointerPosition(pointTile) : null);
         _journal?.Intent(intent);
-        PlayerInputSnapshot snapshot = PlayerInputSnapshot.Capture(
+        var snapshot = PlayerInputSnapshot.Capture(
             _view, world, frame.Viewer, database, pointerTile: tile, pendingCommands: pending);
         if (tile is TilePos at && (tool == PlayerToolMode.Hand || tool == PlayerToolMode.Slap))
             snapshot = snapshot.ForHover(_host.Hover(at));

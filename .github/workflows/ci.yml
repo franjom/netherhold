@@ -175,7 +175,7 @@ jobs:
 
       - name: Performance capture regression tests (no GPU required)
         if: runner.os == 'Windows'
-        run: python -m unittest discover -s tools/classic-unity-probe -p "test_*.py" -v
+        run: python -m unittest discover -s tools/perf -p "test_*.py" -v
 
       - name: Build
         # Directory.Build.props sets TreatWarningsAsErrors, so this is also the

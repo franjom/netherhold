@@ -8,8 +8,7 @@ namespace DK2.Presentation;
 
 /// <summary>A camera's six frustum planes in the renderers' frame (left, right, bottom, top, near, far; normals point
 /// inward, a plane's value at a point is <c>N·p + D</c>), with the view-projection they came from. Matrices here are
-/// Unity's layout: <c>M11</c> is Unity's <c>m00</c>, <c>M14</c> its <c>m03</c>, and a point is a column vector, so
-/// <c>p' = M p</c>. Unity hands in its own <c>GeometryUtility</c> planes; Godot builds them from the classic pose.</summary>
+/// column-vector transforms (<c>p' = M p</c>). Godot builds the planes from the classic pose.</summary>
 public readonly struct ViewFrustum
 {
     /// <summary>How far outside a plane all three corners of a triangle must lie before it is culled (Unity's
@@ -47,16 +46,16 @@ public readonly struct ViewFrustum
             Normalised(row3 - row1), Normalised(row3 + row2), Normalised(row3 - row2));
     }
 
-    /// <summary>The frustum Unity's camera has at <paramref name="pose"/> (<c>DungeonRunner.ApplyCameraPose</c>): a
+    /// <summary>The frustum of the camera at <paramref name="pose"/>: a
     /// perspective of the pose's vertical field of view over <paramref name="aspect"/> (width over height), from
     /// <paramref name="near"/> to the pose's far distance but at least 0.01 beyond the near, with
     /// <c>projection[1, 2] = -shift</c>, looking along the forward with the pose's up (<c>Quaternion.LookRotation</c>).</summary>
     public static ViewFrustum FromPose(in ClassicCameraPose pose, float aspect, float near)
     {
         float far = Math.Max(near + .01f, pose.FarClipDistance);
-        Vector3 forward = Vector3.Normalize(pose.Forward);
-        Vector3 right = Vector3.Normalize(Vector3.Cross(pose.Up, forward));
-        Vector3 up = Vector3.Cross(forward, right);
+        var forward = Vector3.Normalize(pose.Forward);
+        var right = Vector3.Normalize(Vector3.Cross(pose.Up, forward));
+        var up = Vector3.Cross(forward, right);
         // worldToCameraMatrix: the camera's inverse transform with z negated (camera space looks down -z).
         var view = new Matrix4x4(
             right.X, right.Y, right.Z, -Vector3.Dot(right, pose.Position),
