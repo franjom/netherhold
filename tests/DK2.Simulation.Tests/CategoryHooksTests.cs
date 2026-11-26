@@ -48,9 +48,20 @@ public class CategoryHooksTests
         var expected = new HashSet<(Cat, HookKind, uint)>();
         foreach ((Cat category, uint enter, uint update, uint leave) in Dk2Table)
         {
-            if (enter != 0) expected.Add((category, HookKind.Enter, enter));
-            if (update != 0) expected.Add((category, HookKind.Update, update));
-            if (leave != 0) expected.Add((category, HookKind.Leave, leave));
+            if (enter != 0)
+            {
+                expected.Add((category, HookKind.Enter, enter));
+            }
+
+            if (update != 0)
+            {
+                expected.Add((category, HookKind.Update, update));
+            }
+
+            if (leave != 0)
+            {
+                expected.Add((category, HookKind.Leave, leave));
+            }
         }
 
         var actual = CategoryHooks.Slots.Select(s => (s.Category, s.Kind, s.Address)).ToList();
@@ -64,7 +75,7 @@ public class CategoryHooksTests
     [Fact]
     public void EverySlotIsBuiltPartlyBuiltAStubOrNotBuiltWithAReason()
     {
-        string[] wrong = CategoryHooks.Slots.Where(Wrong).Select(s => $"{s.Category} {s.Kind} 0x{s.Address:X8}").ToArray();
+        string[] wrong = [.. CategoryHooks.Slots.Where(Wrong).Select(s => $"{s.Category} {s.Kind} 0x{s.Address:X8}")];
         Assert.True(wrong.Length == 0, string.Join("\n", wrong));
 
         static bool Wrong(HookSlot s) => string.IsNullOrWhiteSpace(s.Note) || s.Status switch
@@ -82,10 +93,9 @@ public class CategoryHooksTests
     public void EveryUpdateArmNamesAMemberThatExists()
     {
         const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
-        string[] missing = CategoryHooks.Slots
+        string[] missing = [.. CategoryHooks.Slots
             .Where(s => s.UpdateArm is not null && s.UpdateArm.GetMember(s.UpdateArmMember!, any).Length == 0)
-            .Select(s => $"{s.Category}: {s.UpdateArm!.Name}.{s.UpdateArmMember}")
-            .ToArray();
+            .Select(s => $"{s.Category}: {s.UpdateArm!.Name}.{s.UpdateArmMember}")];
 
         Assert.True(missing.Length == 0, string.Join("\n", missing));
     }
@@ -222,10 +232,12 @@ public class CategoryHooksTests
         // DK2 asks the rule for the recursion's move to 1; ours does not, which is safe only
         // because no travel state with any resume is refused it.
         foreach (int travel in new[] { 6, 7, 8, 9 })
-        for (int resume = 0; resume < CreatureStateTable.Count; resume++)
+        {
+            for (int resume = 0; resume < CreatureStateTable.Count; resume++)
         {
             Assert.Equal(StateTransition.Allowed,
                 CreatureStateTransitions.Classify(travel, CreatureStateMachine.Idle, resume));
+        }
         }
     }
 
@@ -250,7 +262,11 @@ public class CategoryHooksTests
         Cycle(hooks, creature);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) Cycle(hooks, creature);
+        for (int i = 0; i < 1000; i++)
+        {
+            Cycle(hooks, creature);
+        }
+
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         Assert.Equal(0, allocated);

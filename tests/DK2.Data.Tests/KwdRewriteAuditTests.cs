@@ -58,7 +58,9 @@ public class KwdRewriteAuditTests
     public void DiagnosticsLocateTheSecondChunkAndTaggedRecordHeader()
     {
         byte[] body=KwdThingsWriterTests.Image(194,new byte[24]).ToBytes();
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
         KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Things,body.Concat(body).ToArray(),2);
+#pragma warning restore IDE0305
         KwdChunk first=DoorChunk(); byte[] source=KwdWriter.ToBytes([first,chunk]),actual=(byte[])source.Clone();
         int offset=KwdWriter.ToBytes([first]).Length+56+32;
         actual[offset]^=1;
@@ -75,7 +77,9 @@ public class KwdRewriteAuditTests
         Assert.Equal(0,diff.RecordIndex); Assert.StartsWith("raw",diff.Field);
         diff=KwdRewriteAudit.DescribeDifference(source,source[..^1],[chunk])!;
         Assert.Equal(source.Length-1,diff.Offset); Assert.Null(diff.Actual);
+#pragma warning disable IDE0300, IDE0305 // Preserve the test's existing collection construction and binding.
         diff=KwdRewriteAudit.DescribeDifference(source,source.Concat(new byte[]{13}).ToArray(),[chunk])!;
+#pragma warning restore IDE0300, IDE0305
         Assert.Equal(source.Length,diff.Offset); Assert.Equal("fileLength",diff.Field); Assert.Null(diff.Expected);
         Assert.Null(KwdRewriteAudit.DescribeDifference(source,source,[chunk]));
     }
@@ -97,7 +101,11 @@ public class KwdRewriteAuditTests
                 Assert.Equal(File.ReadAllBytes(Path.Combine(input,file.RelativePath)),File.ReadAllBytes(Path.Combine(output,file.RelativePath)));
             }
         }
-        finally { if(Directory.Exists(output)) Directory.Delete(output,true); }
+        finally { if(Directory.Exists(output))
+            {
+                Directory.Delete(output,true);
+            }
+        }
     }
 
     [Theory]
@@ -120,7 +128,11 @@ public class KwdRewriteAuditTests
                 Directory.CreateDirectory(output); File.WriteAllBytes(Path.Combine(output,"extra.kwd"),bytes);
                 DirectoryAlias(Path.Combine(input,"linked"),output);
             }
-            else DirectoryAlias(alias,input);
+            else
+            {
+                DirectoryAlias(alias,input);
+            }
+
             string sourceArgument=mode==2 ? alias : mode==4 ? Path.Combine(alias,"doors.kwd") : input;
             string outputArgument=mode==0 ? alias : mode==1 ? Path.Combine(alias,"child") : output;
             Assert.Throws<InvalidDataException>(()=>KwdRewriteAudit.Run(sourceArgument,outputArgument));
@@ -132,7 +144,11 @@ public class KwdRewriteAuditTests
         finally
         {
             string link=mode==3 ? Path.Combine(root,"input","linked") : Path.Combine(root,"alias");
-            if(Directory.Exists(link)) Directory.Delete(link);
+            if(Directory.Exists(link))
+            {
+                Directory.Delete(link);
+            }
+
             Directory.Delete(root,true);
         }
     }

@@ -148,8 +148,10 @@ public partial class CampaignPlayerTests
             new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Angry),
             new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy, Hungry: true),
         })
+        {
             Assert.DoesNotContain(Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [unfit], gold: 40000, tick: 100)).Actions,
                 a => a is PlayerAction.PickUp);
+        }
         // Content and fed, below the cap, it goes.
         PlayerCreatureSummary content = new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy);
         Assert.Contains(new PlayerAction.PickUp(Handle(0)),

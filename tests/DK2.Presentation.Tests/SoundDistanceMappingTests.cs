@@ -79,7 +79,14 @@ public sealed class SoundDistanceMappingTests
             {
                 bool flagged = (BitConverter.ToUInt16(group.Unknown0x08, 8) & 0x200) != 0;
                 Assert.Equal(flagged, resolver.DistanceMappingOf(group.Id) is null);
-                if (flagged) headRelative++; else spatial++;
+                if (flagged)
+                {
+                    headRelative++;
+                }
+                else
+                {
+                    spatial++;
+                }
             }
         }
         Assert.True(headRelative > 0 && spatial > 0, $"head-relative {headRelative}, spatial {spatial}");
@@ -91,7 +98,6 @@ public sealed class SoundDistanceMappingTests
         var resolver = new SoundResolver(BankMap.Read(File.ReadAllBytes(Path.Combine(root, category + "BANK.map"))),
             SfxMap.Read(File.ReadAllBytes(Path.Combine(root, category + "SFX.map"))));
         var map = SfxMap.Read(File.ReadAllBytes(Path.Combine(root, category + "SFX.map")));
-        return map.Groups.Select(g => resolver.DistanceMappingOf(g.Id)).OfType<SoundDistanceMapping>()
-            .Select(m => m.Maximum).ToArray();
+        return [.. map.Groups.Select(g => resolver.DistanceMappingOf(g.Id)).OfType<SoundDistanceMapping>().Select(m => m.Maximum)];
     }
 }

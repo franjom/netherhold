@@ -18,11 +18,10 @@ public class PrisonFlourishOnRealDataTests
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
 
-        int[] flourishing = db.Creatures.Values
+        int[] flourishing = [.. db.Creatures.Values
             .Where(PrisonRules.HasAngryFlourish)
             .Select(c => (int)c.CreatureId)
-            .Order()
-            .ToArray();
+            .Order()];
 
         Assert.Equal(39, flourishing.Length);
         Assert.All(db.Creatures.Values, c => Assert.Equal(c.AngryArtType != 0, PrisonRules.HasAngryFlourish(c)));
@@ -31,7 +30,9 @@ public class PrisonFlourishOnRealDataTests
         Assert.Equal(0u, bile.AngryArtFlags & 1);
         Assert.True(PrisonRules.HasAngryFlourish(bile));
         foreach (string none in new[] { "Imp", "Skeleton", "Jack" })
+        {
             Assert.False(PrisonRules.HasAngryFlourish(db.Creatures.Values.Single(c => c.Name == none)));
+        }
 
         CreatureDef firefly = db.CreatureById(12);
         Assert.Equal((34, 30), (firefly.AngryFrames, firefly.AngryFramesPerSecond));

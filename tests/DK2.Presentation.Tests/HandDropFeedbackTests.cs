@@ -26,8 +26,15 @@ public sealed class HandDropFeedbackTests
     {
         (GameSimulation? sim, HandItem item) = World(gold);
         sim.World.Player(Keeper).Hand.Add(item);
-        if (item.IsObject) sim.World.ObjectById(item.Id)!.InHand = true;
-        else sim.World.CreatureById(item.Id)!.InHand = true;
+        if (item.IsObject)
+        {
+            sim.World.ObjectById(item.Id)!.InHand = true;
+        }
+        else
+        {
+            sim.World.CreatureById(item.Id)!.InHand = true;
+        }
+
         var sink = new ListEventSink();
         var feedback = new HandCursorFeedback();
         var observer = new HandCursorEventSink(feedback, Keeper, sink);
@@ -153,7 +160,7 @@ public sealed class HandDropFeedbackTests
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         byte floor = db.Terrain.Values.Single(t => t.Name == "Claimed Path").TerrainId;
-        var map = new LevelMap(5, 5, Enumerable.Repeat(new MapTile(floor, Keeper.Value, 0, 0), 25).ToArray());
+        var map = new LevelMap(5, 5, [.. Enumerable.Repeat(new MapTile(floor, Keeper.Value, 0, 0), 25)]);
         var world = WorldState.FromMap(db, map, [PlayerIds.Neutral, Keeper.Value]);
         world.Tile(Wall).TerrainId = db.Terrain.Values.First(t => t.IsSolid).TerrainId;
         HandItem item;
@@ -163,7 +170,11 @@ public sealed class HandDropFeedbackTests
             pile.GoldHeld = 300;
             item = HandItem.Of(pile);
         }
-        else item = HandItem.Of(world.SpawnCreature(db, db.CreatureByName("Goblin")!.CreatureId, Keeper, Start));
+        else
+        {
+            item = HandItem.Of(world.SpawnCreature(db, db.CreatureByName("Goblin")!.CreatureId, Keeper, Start));
+        }
+
         return (new GameSimulation(db, world, 42, [new HandSystem()]), item);
     }
 }

@@ -29,15 +29,20 @@ public sealed class CombatSoundTests
             basis.CreatureSpells.Values, basis.Shots.Values, basis.Effects.Values, basis.EffectElements.Values, basis.Level, basis.CameraPathFrames);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         for (int y = 1; y < world.Height - 1; y++)
+        {
             for (int x = 1; x < world.Width - 1; x++)
+            {
                 world.Tile(new TilePos(x, y)).TerrainId = Dk2TerrainFixture.DirtPath;
+            }
+        }
+
         return (db, world);
     }
 
     /// <summary>By event and by the kind of thing: 0xDA and 0xF4 are also the heart's and the terrain's, and 0xDB the shot's.</summary>
     private static ThingSoundRequest[] Heard(ListEventSink events, ThingSoundEvent sound) =>
-        Sounds(events).Where(s => s.Event == sound
-            && s.Source.Kind == (sound == ThingSoundEvent.CorpseDestroyed ? SoundSourceKind.Corpse : SoundSourceKind.Creature)).ToArray();
+        [.. Sounds(events).Where(s => s.Event == sound
+            && s.Source.Kind == (sound == ThingSoundEvent.CorpseDestroyed ? SoundSourceKind.Corpse : SoundSourceKind.Creature))];
 
     private static FpPosition3 Where(CreatureState c) => new(new Fp32(c.PosX), new Fp32(c.PosY), new Fp32(c.PosZ));
 
@@ -55,7 +60,11 @@ public sealed class CombatSoundTests
         public string Name => nameof(Once);
         public void Execute(SimulationContext context)
         {
-            if (_done) return;
+            if (_done)
+            {
+                return;
+            }
+
             _done = true;
             rule(context);
         }
@@ -133,7 +142,7 @@ public sealed class CombatSoundTests
 
 
     private static ThingSoundRequest[] Weapon(ListEventSink events) =>
-        Sounds(events).Where(s => s.Category.StartsWith("WEAPON_", StringComparison.Ordinal)).ToArray();
+        [.. Sounds(events).Where(s => s.Category.StartsWith("WEAPON_", StringComparison.Ordinal))];
 
     [Theory]
     [InlineData(AttackType.MeleeBlade, 1, "WEAPON_METAL", 0x114)]

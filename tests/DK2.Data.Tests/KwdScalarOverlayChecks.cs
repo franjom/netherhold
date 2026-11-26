@@ -17,10 +17,10 @@ internal static class KwdScalarOverlayChecks
     {
         var fields = fieldList.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Split(':'))
             .ToDictionary(f => f[0], f => (Offset: Convert.ToInt32(f[1], 16), Width: int.Parse(f[2])));
-        byte[] source = Enumerable.Repeat((byte)0x5A, stride).ToArray();
+        byte[] source = [.. Enumerable.Repeat((byte)0x5A, stride)];
         source[0] = (byte)'a'; source[1] = 0;
-        PropertyInfo[] properties = read(source).GetType().GetProperties().Where(p => p.SetMethod is not null
-            && !(excludedProperties?.Contains(p.Name) ?? false)).ToArray();
+        PropertyInfo[] properties = [.. read(source).GetType().GetProperties().Where(p => p.SetMethod is not null
+            && !(excludedProperties?.Contains(p.Name) ?? false))];
         Assert.Equal(properties.Length, fields.Count);
         var template = new KwdRecordImage(type, source);
         Assert.Equal(source, write(read(source), template));
@@ -39,7 +39,7 @@ internal static class KwdScalarOverlayChecks
                 : scalar == typeof(Fp32) ? new Fp32(-12345)
                 : scalar == typeof(IReadOnlyList<byte>) ? Enumerable.Range(1, field.Width).Select(i => (byte)i).ToArray()
                 : scalar == typeof(IReadOnlyList<ushort>) ? Enumerable.Range(1, field.Width / 2).Select(i => (ushort)i).ToArray()
-                : scalar == typeof(ReadOnlyMemory<byte>) ? new ReadOnlyMemory<byte>(Enumerable.Range(1, field.Width).Select(i => (byte)i).ToArray())
+                : scalar == typeof(ReadOnlyMemory<byte>) ? new ReadOnlyMemory<byte>([.. Enumerable.Range(1, field.Width).Select(i => (byte)i)])
                 : scalar == typeof(KwdArtResource) ? new KwdArtResource("edited", 0xF1234567,
                     new byte[12], 13, 14, 15, 16)
                 : scalar == typeof(KwdLight) ? new KwdLight(-1, -2, -3, -4, 0xF1234567, 13, 14, 15, 16)
@@ -48,19 +48,37 @@ internal static class KwdScalarOverlayChecks
             property.SetValue(changed, value);
             byte[] written = write(changed, template);
             object? reread = property.GetValue(read(written));
-            if (value is IEnumerable<byte> bytes) Assert.Equal(bytes, Assert.IsAssignableFrom<IEnumerable<byte>>(reread));
-            else if (value is IEnumerable<ushort> words) Assert.Equal(words, Assert.IsAssignableFrom<IEnumerable<ushort>>(reread));
-            else if (value is ReadOnlyMemory<byte> memory) Assert.Equal(memory.ToArray(), Assert.IsType<ReadOnlyMemory<byte>>(reread).ToArray());
+            if (value is IEnumerable<byte> bytes)
+            {
+                Assert.Equal(bytes, Assert.IsAssignableFrom<IEnumerable<byte>>(reread));
+            }
+            else if (value is IEnumerable<ushort> words)
+            {
+                Assert.Equal(words, Assert.IsAssignableFrom<IEnumerable<ushort>>(reread));
+            }
+            else if (value is ReadOnlyMemory<byte> memory)
+            {
+                Assert.Equal(memory.ToArray(), Assert.IsType<ReadOnlyMemory<byte>>(reread).ToArray());
+            }
             else if (value is KwdArtResource art)
             {
                 KwdArtResource actual = Assert.IsType<KwdArtResource>(reread);
                 Assert.Equal(art with { Unknown_0044 = ReadOnlyMemory<byte>.Empty }, actual with { Unknown_0044 = ReadOnlyMemory<byte>.Empty });
                 Assert.Equal(art.Unknown_0044.ToArray(), actual.Unknown_0044.ToArray());
             }
-            else Assert.Equal(value, reread);
+            else
+            {
+                Assert.Equal(value, reread);
+            }
+
             Assert.False(source.SequenceEqual(written));
             for (int i = 0; i < stride; i++)
-                if (i < field.Offset || i >= field.Offset + field.Width) Assert.Equal(source[i], written[i]);
+            {
+                if (i < field.Offset || i >= field.Offset + field.Width)
+                {
+                    Assert.Equal(source[i], written[i]);
+                }
+            }
         }
         Assert.Equal(source, template.ToBytes());
     }

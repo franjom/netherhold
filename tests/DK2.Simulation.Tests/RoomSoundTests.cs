@@ -34,7 +34,7 @@ public sealed class RoomSoundTests
     }
 
     private static ThingSoundRequest[] Sounds(ListEventSink events) =>
-        events.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value).ToArray();
+        [.. events.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)];
 
     private static FpPosition3 At(int x, int y, int height) =>
         new(new Fp32(CreatureState.CentreOf(x)), new Fp32(CreatureState.CentreOf(y)), new Fp32(height));
@@ -53,7 +53,7 @@ public sealed class RoomSoundTests
         Assert.False(accepted.Voiced);
 
         sim.Tick();
-        ThingSoundRequest[] built = Sounds(events).Skip(1).ToArray();
+        ThingSoundRequest[] built = [.. Sounds(events).Skip(1)];
         Assert.Equal(2, built.Length);
         Assert.All(built, s =>
         {
@@ -131,7 +131,11 @@ public sealed class RoomSoundTests
         static GameSimulation Run(ListEventSink? sink)
         {
             (GameSimulation? sim, ListEventSink _) = Start();
-            if (sink is not null) sim.ObserveWith(sink);
+            if (sink is not null)
+            {
+                sim.ObserveWith(sink);
+            }
+
             sim.Tick(InputFrame.Of(BuildRoomCommand.Rect(Keeper, RoomTypeId.Lair, 1, 1, 2, 2)));
             sim.Run(3);
             sim.Tick(InputFrame.Of(SellRoomCommand.At(Keeper, new TilePos(1, 1))));

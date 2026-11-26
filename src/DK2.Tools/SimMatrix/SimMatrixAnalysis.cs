@@ -59,8 +59,7 @@ internal static class SimMatrixAnalysis
         IReadOnlyList<SimRow> rows = SimRows.Read(source);
         var model = new StateModel(index);
 
-        INamedTypeSymbol[] entryFaces = new[] { SimRows.SystemInterface, SimRows.CreatureStepInterface, SimRows.RoomStepInterface }
-            .Select(n => SimRows.Type(compilation, n)).ToArray();
+        INamedTypeSymbol[] entryFaces = [.. new[] { SimRows.SystemInterface, SimRows.CreatureStepInterface, SimRows.RoomStepInterface }.Select(n => SimRows.Type(compilation, n))];
         INamedTypeSymbol sink = SimRows.Type(compilation, EventSinkType);
         IMethodSymbol sinkKey = sink.GetMembers().OfType<IMethodSymbol>().First();
         INamedTypeSymbol triggers = SimRows.Type(compilation, TriggerExecutorType);
@@ -86,12 +85,25 @@ internal static class SimMatrixAnalysis
             var seen = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
             var queue = new Queue<IMethodSymbol>();
             foreach (IMethodSymbol e in entries)
-                if (seen.Add(e)) queue.Enqueue(e);
+            {
+                if (seen.Add(e))
+                {
+                    queue.Enqueue(e);
+                }
+            }
+
             while (queue.TryDequeue(out IMethodSymbol? m))
             {
                 foreach (IMethodSymbol call in Summary(m).Calls)
+                {
                     foreach (IMethodSymbol target in index.Targets(call))
-                        if (!stopAt(target) && seen.Add(target)) queue.Enqueue(target);
+                    {
+                        if (!stopAt(target) && seen.Add(target))
+                        {
+                            queue.Enqueue(target);
+                        }
+                    }
+                }
             }
             return seen;
         }
@@ -114,9 +126,12 @@ internal static class SimMatrixAnalysis
         (FieldPlace Place, int Column) Place(ISymbol key)
         {
             if (!places.TryGetValue(key, out (FieldPlace Place, int Column) place))
+            {
                 places[key] = place = SymbolEqualityComparer.Default.Equals(key, sinkKey)
                     ? (FieldPlace.Column, StateModel.EventsOut)
                     : model.Place(key, writtenStatics);
+            }
+
             return place;
         }
 
@@ -135,15 +150,27 @@ internal static class SimMatrixAnalysis
                 delegates += s.DelegateCalls;
             }
             // Commands are input: what a system "writes" there is the command index's per-tick memo.
-            ISymbol[] memo = writes.Where(k => Place(k) == (FieldPlace.Column, StateModel.CommandsIn)).ToArray();
+            ISymbol[] memo = [.. writes.Where(k => Place(k) == (FieldPlace.Column, StateModel.CommandsIn))];
             writes.ExceptWith(memo);
             reads.UnionWith(memo);
             string[] cells = new string[StateModel.Columns.Length];
             Array.Fill(cells, "");
             foreach (ISymbol key in reads)
-                if (Place(key) is (FieldPlace.Column, var c)) cells[StateModel.ReadColumn(key, c)] = "R";
+            {
+                if (Place(key) is (FieldPlace.Column, var c))
+                {
+                    cells[StateModel.ReadColumn(key, c)] = "R";
+                }
+            }
+
             foreach (ISymbol key in writes)
-                if (Place(key) is (FieldPlace.Column, var c)) cells[c] = "W";
+            {
+                if (Place(key) is (FieldPlace.Column, var c))
+                {
+                    cells[c] = "W";
+                }
+            }
+
             return new RowView(
                 reach.Count,
                 cells,
@@ -159,36 +186,45 @@ internal static class SimMatrixAnalysis
             : $"{SimRows.Display(key.ContainingType)}.{key.Name}";
         IReadOnlyList<string> Names(IEnumerable<ISymbol> keys) => keys.Select(Name).Distinct().Order(StringComparer.Ordinal).ToArray();
 
-        RowResult[] results = rows.Select((row, i) => new RowResult(row, View(core[i]), View(full[i]))).ToArray();
+        RowResult[] results = [.. rows.Select((row, i) => new RowResult(row, View(core[i]), View(full[i])))];
 
-        HubResult[] hubResults = hubs.Select(h =>
+        HubResult[] hubResults = [.. hubs.Select(h =>
         {
-            IMethodSymbol[] reached = allMethods.Where(h.Contains).ToArray();
+            IMethodSymbol[] reached = [.. allMethods.Where(h.Contains)];
             int methods = Reach(reached, _ => false).Count;
             return new HubResult(h.Name, results.Where(r => r.Full.Hubs.Contains(h.Name)).Select(r => r.Row.Number).ToArray(), methods);
-        }).ToArray();
+        })];
 
         var writers = new Dictionary<string, SortedSet<int>>(StringComparer.Ordinal);
         var columnOf = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < rows.Count; i++)
         {
             foreach (IMethodSymbol m in full[i])
-            foreach (ISymbol key in Summary(m).Writes)
+            {
+                foreach (ISymbol key in Summary(m).Writes)
             {
                 (FieldPlace place, int column) = Place(key);
                 bool listed = place == FieldPlace.SystemOwned || (place == FieldPlace.Column && key.IsStatic && key is not IMethodSymbol);
-                if (!listed) continue;
-                string name = Name(key);
-                if (!writers.TryGetValue(name, out SortedSet<int>? set)) writers[name] = set = [];
-                set.Add(rows[i].Number);
+                if (!listed)
+                    {
+                        continue;
+                    }
+
+                    string name = Name(key);
+                if (!writers.TryGetValue(name, out SortedSet<int>? set))
+                    {
+                        writers[name] = set = [];
+                    }
+
+                    set.Add(rows[i].Number);
                 columnOf[name] = place == FieldPlace.SystemOwned ? "" : StateModel.Columns[column];
             }
+            }
         }
-        WrittenField[] Listed(bool systemOwned) => writers
+        WrittenField[] Listed(bool systemOwned) => [.. writers
             .Where(p => (columnOf[p.Key] == "") == systemOwned)
             .OrderBy(p => p.Key, StringComparer.Ordinal)
-            .Select(p => new WrittenField(p.Key, columnOf[p.Key], p.Value.ToArray()))
-            .ToArray();
+            .Select(p => new WrittenField(p.Key, columnOf[p.Key], p.Value.ToArray()))];
 
         return new SimMatrixResult(
             source.Files,
@@ -210,7 +246,13 @@ internal static class SimMatrixAnalysis
     private static bool Within(INamedTypeSymbol? type, INamedTypeSymbol outer)
     {
         for (; type is not null; type = type.ContainingType)
-            if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, outer)) return true;
+        {
+            if (SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, outer))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -220,8 +262,7 @@ internal static class SimMatrixAnalysis
     {
         (HashSet<string> Writes, HashSet<string> Touched) Data(RowResult row, bool core)
         {
-            RowView[] members = rows.Where(r => r.Row.Number == row.Row.Number || r.Row.Parent == row.Row.Number)
-                .Select(r => core ? r.Core : r.Full).ToArray();
+            RowView[] members = [.. rows.Where(r => r.Row.Number == row.Row.Number || r.Row.Parent == row.Row.Number).Select(r => core ? r.Core : r.Full)];
             var writes = members.SelectMany(v => v.Writes).Where(n => n != "events").ToHashSet(StringComparer.Ordinal);
             var touched = members.SelectMany(v => v.Writes.Concat(v.Reads)).Where(n => n != "events").ToHashSet(StringComparer.Ordinal);
             return (writes, touched);
@@ -236,12 +277,15 @@ internal static class SimMatrixAnalysis
         var pairs = new List<FreePair>();
         foreach (IGrouping<int, RowResult> group in rows.GroupBy(r => r.Row.Parent))
         {
-            RowResult[] siblings = group.ToArray();
+            RowResult[] siblings = [.. group];
             for (int i = 1; i < siblings.Length; i++)
             {
                 bool core = Free(siblings[i - 1], siblings[i], core: true);
                 bool full = Free(siblings[i - 1], siblings[i], core: false);
-                if (core || full) pairs.Add(new FreePair(siblings[i - 1].Row.Number, siblings[i].Row.Number, core, full));
+                if (core || full)
+                {
+                    pairs.Add(new FreePair(siblings[i - 1].Row.Number, siblings[i].Row.Number, core, full));
+                }
             }
         }
         return [.. pairs.OrderBy(p => p.First)];

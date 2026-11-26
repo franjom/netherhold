@@ -46,11 +46,14 @@ public class PlayerPossessionTests
         GameDatabase db = ScenarioCorpus.Database;
         var tiles = new MapTile[Width * Height];
         for (int y = 0; y < Height; y++)
+        {
             for (int x = 0; x < Width; x++)
             {
                 bool floor = y == Row && x is >= 2 and <= 22;
                 tiles[y * Width + x] = floor ? new MapTile(ClaimedPath, x < DoorX ? Keeper : Rival, 0, 0) : new MapTile(ImpenetrableRock, 0, 0, 0);
             }
+        }
+
         var world = WorldState.FromMap(db, new LevelMap(Width, Height, tiles), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival], fogOfWarEnabled: false);
         world.Player(Me).Mana = mana;
         world.SetAvailability(Keeper, AvailabilityKind.Spell, PossessionRules.SpellId, 3);
@@ -61,7 +64,11 @@ public class PlayerPossessionTests
             ThingProjection.Place(world, db, [new DoorThing(new byte[20]) { X = DoorX, Y = Row, PlayerId = Rival, DoorId = 1, Unknown_0011 = new byte[3] }]);
             built = Assert.Single(world.Doors);
         }
-        if (rivalGoblin) world.SpawnCreature(db, Goblin, Rival, new TilePos(DoorX - 1, Row));
+        if (rivalGoblin)
+        {
+            world.SpawnCreature(db, Goblin, Rival, new TilePos(DoorX - 1, Row));
+        }
+
         return new Rig { Database = db, World = world, Simulation = new GameSimulation(db, world, 42, SimulationSystems.Default()), Goblin = goblin, Door = built };
     }
 

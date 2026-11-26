@@ -76,8 +76,16 @@ public sealed class PlacementCursorTests
         int placeable = 0;
         TileRectangle area = dragged.Cage!.Value;
         for (int y = area.Y0; y < area.Y1; y++)
+        {
             for (int x = area.X0; x < area.X1; x++)
-                if (RoomRules.CanBuild(db, world, new TilePos(x, y), treasury, keeper) == RoomPlacement.Allowed) placeable++;
+            {
+                if (RoomRules.CanBuild(db, world, new TilePos(x, y), treasury, keeper) == RoomPlacement.Allowed)
+                {
+                    placeable++;
+                }
+            }
+        }
+
         Assert.Equal(-cost * placeable, dragged.Price);
     }
 
@@ -221,8 +229,10 @@ public sealed class PlacementCursorTests
 
     [Fact]
     public void HeldIconsStepThirtyTwoPixelsFourToARowWithTheOverflowIconAfterTheEighth() =>
+#pragma warning disable IDE0300, IDE0305 // Preserve the test's existing collection construction and binding.
         Assert.Equal(new[] { (0, 0), (32, 0), (96, 0), (0, 32), (96, 32), (128, 32) },
             new[] { 0, 1, 3, 4, 7, 8 }.Select(HeldItemStack.Offset).ToArray());
+#pragma warning restore IDE0300, IDE0305
 
     [InstallFact]
     public void TheHeldIconsListTheHandFromTheTopAndOverflowPastEight()
@@ -232,7 +242,11 @@ public sealed class PlacementCursorTests
         var stack = new HeldItemStack();
         stack.Refresh(world, keeper);
         Assert.Empty(stack.Icons);
-        for (int i = 0; i < 8; i++) Hold(world, world.SpawnCreature(db, ImpType, keeper, at));
+        for (int i = 0; i < 8; i++)
+        {
+            Hold(world, world.SpawnCreature(db, ImpType, keeper, at));
+        }
+
         Hold(world, world.SpawnCreature(db, GoblinType, keeper, at));
         stack.Refresh(world, keeper);
         Assert.Equal(HeldItemStack.MaxIcons, stack.Icons.Count);
@@ -246,7 +260,11 @@ public sealed class PlacementCursorTests
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1();
         TilePos at = Claimed(world, db, keeper, 0);
-        for (int i = 0; i < 7; i++) Hold(world, world.SpawnCreature(db, ImpType, keeper, at));
+        for (int i = 0; i < 7; i++)
+        {
+            Hold(world, world.SpawnCreature(db, ImpType, keeper, at));
+        }
+
         HoldObject(world, keeper, world.SpawnObject(db, HatcheryRules.ChickenObjectId, keeper, world.TileIndex(at)));
         var stack = new HeldItemStack();
         stack.Refresh(world, keeper);
@@ -367,8 +385,16 @@ public sealed class PlacementCursorTests
     private static TilePos HeartCentre(WorldState world, GameDatabase db, PlayerId keeper)
     {
         for (int y = 0; y < world.Height; y++)
+        {
             for (int x = 0; x < world.Width; x++)
-                if (DisposalRules.IsHeartCentreTile(world, db, new TilePos(x, y), keeper)) return new TilePos(x, y);
+            {
+                if (DisposalRules.IsHeartCentreTile(world, db, new TilePos(x, y), keeper))
+                {
+                    return new TilePos(x, y);
+                }
+            }
+        }
+
         throw new InvalidOperationException("No Heart.");
     }
 
@@ -378,6 +404,7 @@ public sealed class PlacementCursorTests
         byte claimed = world.Tile(Claimed(world, db, keeper, 0)).TerrainId;
         int x0 = HeartCentre(world, db, keeper).X > world.Width / 2 ? 2 : world.Width - 5;
         for (int y = 2; y < 5; y++)
+        {
             for (int x = x0; x < x0 + 3; x++)
             {
                 ref TileState tile = ref world.Tile(x, y);
@@ -385,6 +412,8 @@ public sealed class PlacementCursorTests
                 tile.OwnerPlayerId = keeper.Value;
                 RoomRules.Place(db, ref tile, db.Room(type), keeper);
             }
+        }
+
         return new TilePos(x0 + 1, 3);
     }
 
@@ -402,9 +431,16 @@ public sealed class PlacementCursorTests
     {
         RoomDef treasury = db.Rooms[RoomTypeId.Treasury];
         for (int y = 0; y < world.Height; y++)
+        {
             for (int x = 0; x < world.Width; x++)
+            {
                 if (RoomRules.CanBuild(db, world, new TilePos(x, y), treasury, keeper) == RoomPlacement.Allowed && skip-- == 0)
+                {
                     return new TilePos(x, y);
+                }
+            }
+        }
+
         throw new InvalidOperationException("No buildable tile.");
     }
 }

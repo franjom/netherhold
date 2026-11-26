@@ -85,7 +85,9 @@ public class LeaveHookBodiesTests
         Assert.Equal(FearlessDelay, creature.CasinoGamblingDuration);
 
         for (int second = 1; second < FearlessDelay; second++)
+        {
             Assert.False(CasinoRules.StepFearlessCountdown(db, creature));
+        }
 
         Assert.True(CasinoRules.StepFearlessCountdown(db, creature));
         Assert.True(creature.CasinoGamblingFearless);
@@ -299,5 +301,5 @@ public class LeaveHookBodiesTests
         db.Variables.Misc[id] = new MiscVariable(id, value, 0, 0);
 
     private static int[] StatesOf(Cat category) =>
-        Enumerable.Range(0, CreatureStateTable.Count).Where(id => CreatureStateTable.Get(id).Category == category).ToArray();
+        [.. Enumerable.Range(0, CreatureStateTable.Count).Where(id => CreatureStateTable.Get(id).Category == category)];
 }

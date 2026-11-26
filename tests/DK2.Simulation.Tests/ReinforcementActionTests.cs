@@ -76,7 +76,10 @@ public sealed class ReinforcementActionTests
         GameSimulation sim = Begin(ActionAnimationFlags.Loop);
         CreatureState imp = sim.World.Creatures[0];
         foreach (TilePos at in new[] { new TilePos(3, 3), new(5, 3), new(4, 2), new(4, 4) })
+        {
             sim.World.Tile(at).OwnerPlayerId = PlayerIds.Neutral;
+        }
+
         int before = sim.World.Tile(Face).Health;
         sim.Tick();
         Assert.Equal(before, sim.World.Tile(Face).Health);
@@ -240,7 +243,7 @@ public sealed class ReinforcementActionTests
         if (defaultCreaturePass)
         {
             CreatureUpdateSystem creaturePass = SimulationSystems.Default().OfType<CreatureUpdateSystem>().Single();
-            systems = [new CreatureUpdateSystem(creaturePass.Steps.Select(s => s is CombatSystem ? new AfterCombatScan(s) : s).ToArray())];
+            systems = [new CreatureUpdateSystem([.. creaturePass.Steps.Select(s => s is CombatSystem ? new AfterCombatScan(s) : s)])];
         }
         return new GameSimulation(database, world, 99, systems);
     }

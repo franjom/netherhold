@@ -193,7 +193,9 @@ public class RoomsOnRealDataTests
         GameDatabase db = RealDatabase();
 
         foreach (RoomDef room in db.Rooms.Values)
+        {
             Assert.True(db.TerrainById(room.TerrainId).IsRoom, $"{room.Name} terrain is not flagged Room");
+        }
     }
 
     [InstallFact]
@@ -205,16 +207,17 @@ public class RoomsOnRealDataTests
         // quietly doing something nobody chose.
         GameDatabase db = RealDatabase();
 
-        string[] overWater = db.Rooms.Values
+        string[] overWater = [.. db.Rooms.Values
             .Where(r => r.PlaceableOnWater || r.PlaceableOnLava)
             .Select(r => r.Name)
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+            .OrderBy(n => n, StringComparer.Ordinal)];
 
         Assert.Equal(["Hero Stone Bridge", "Stone Bridge", "Wooden Bridge"], overWater);
 
         foreach (RoomDef bridge in db.Rooms.Values.Where(r => r.PlaceableOnWater))
+        {
             Assert.False(bridge.PlaceableOnLand, $"{bridge.Name} is placeable on land as well as water");
+        }
     }
 
     [InstallFact]
@@ -241,11 +244,10 @@ public class RoomsOnRealDataTests
         // real table: every other room tile in the game holds nothing.
         GameDatabase db = RealDatabase();
 
-        string[] holders = db.Rooms.Values
+        string[] holders = [.. db.Rooms.Values
             .Where(r => GoldStore.Capacity(db, new TileState { TerrainId = r.TerrainId }) > 0)
             .Select(r => r.Name)
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+            .OrderBy(n => n, StringComparer.Ordinal)];
 
         Assert.Equal(["Dungeon Heart", "Treasury"], holders);
     }
@@ -272,7 +274,7 @@ public class RoomsOnRealDataTests
     public void TheTerrainIdsThePlacementTestRefusesAreTheVaultsAndTheHeroGates()
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
-        byte[] refused = db.Terrain.Keys.Where(RoomRules.RefusesByTerrainId).OrderBy(id => id).ToArray();
+        byte[] refused = [.. db.Terrain.Keys.Where(RoomRules.RefusesByTerrainId).OrderBy(id => id)];
 
         Assert.Equal(new byte[] { 31, 32, 33, 34, 37 }, refused);
         Assert.Equal(["Mana Vault", "Claimed Vault"], refused.Take(2).Select(id => db.TerrainById(id).Name));
@@ -341,7 +343,9 @@ public class RoomsOnRealDataTests
             ref TileState tile = ref world.TileAtIndex(i);
             TerrainDef terrain = db.TerrainById(tile.TerrainId);
             if (terrain.IsOwnable && !terrain.IsSolid && !terrain.IsRoom && tile.OwnerPlayerId != 0)
+            {
                 return (i, tile.OwnerPlayerId);
+            }
         }
         return (-1, 0);
     }

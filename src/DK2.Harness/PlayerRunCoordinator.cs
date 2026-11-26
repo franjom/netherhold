@@ -19,7 +19,11 @@ public sealed record PlayerRunOptions
     public PlayerRunOptions(IPlayerController controller, PlayerId player, PlayerRunId runId)
     {
         Controller = controller ?? throw new ArgumentNullException(nameof(controller));
-        if (!runId.IsValid) throw new ArgumentException("A player run needs a run id.", nameof(runId));
+        if (!runId.IsValid)
+        {
+            throw new ArgumentException("A player run needs a run id.", nameof(runId));
+        }
+
         Player = player;
         RunId = runId;
     }
@@ -60,10 +64,25 @@ public sealed record PlayerRunOptions
 
     internal void Validate()
     {
-        if (MaxTicks <= 0) throw new ArgumentOutOfRangeException(nameof(MaxTicks));
-        if (MaxAdvanceTicks <= 0) throw new ArgumentOutOfRangeException(nameof(MaxAdvanceTicks));
-        if (FinaleTicks < 0) throw new ArgumentOutOfRangeException(nameof(FinaleTicks));
-        if (PossessedMaxAdvanceTicks <= 0) throw new ArgumentOutOfRangeException(nameof(PossessedMaxAdvanceTicks));
+        if (MaxTicks <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(MaxTicks));
+        }
+
+        if (MaxAdvanceTicks <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(MaxAdvanceTicks));
+        }
+
+        if (FinaleTicks < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(FinaleTicks));
+        }
+
+        if (PossessedMaxAdvanceTicks <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(PossessedMaxAdvanceTicks));
+        }
     }
 }
 
@@ -129,7 +148,11 @@ public sealed class PlayerRunCoordinator
 
     public PlayerRunCoordinator(GameDatabase database, PlayerRunOptions options)
     {
-        if (database is null) throw new ArgumentNullException(nameof(database));
+        if (database is null)
+        {
+            throw new ArgumentNullException(nameof(database));
+        }
+
         _options = options ?? throw new ArgumentNullException(nameof(options));
         options.Validate();
         _builder = new PlayerObservationBuilder(database, options.Player);
@@ -171,7 +194,10 @@ public sealed class PlayerRunCoordinator
     /// <summary>Hears the scripted Mentor lines among the events the simulation emitted since the last call.</summary>
     public void Hear(IReadOnlyList<SimEvent> events)
     {
-        foreach (PlayerSpeech speech in SpeechesFor(events, ref _eventsRead, _options.Player, _line)) _builder.Hear(speech);
+        foreach (PlayerSpeech speech in SpeechesFor(events, ref _eventsRead, _options.Player, _line))
+        {
+            _builder.Hear(speech);
+        }
     }
 
     /// <summary>The Mentor lines among <paramref name="events"/> from index <paramref name="read"/> on, which it advances
@@ -182,8 +208,13 @@ public sealed class PlayerRunCoordinator
     {
         var heard = new List<PlayerSpeech>();
         for (; read < events.Count; read++)
+        {
             if (events[read].ScriptedView is { Kind: ScriptedViewKind.Speech } request && request.Player == player)
+            {
                 heard.Add(new PlayerSpeech(events[read].Tick, request.Value - 1, line?.Invoke(request.Value - 1)));
+            }
+        }
+
         return heard;
     }
 
@@ -192,8 +223,16 @@ public sealed class PlayerRunCoordinator
     /// result, since no frame follows to carry a decision.</summary>
     public IReadOnlyList<PlayerCommand> AfterTick(WorldState world, GameTick completedTick, bool anotherTick = true)
     {
-        if (world is null) throw new ArgumentNullException(nameof(world));
-        if (Stopped) return [];
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+
+        if (Stopped)
+        {
+            return [];
+        }
+
         _diagnostics.AfterTick(world, completedTick);
         ref readonly PlayerState player = ref world.Player(_options.Player);
         // A result already in the world comes first: a budget stop on the winning tick keeps the win.
@@ -218,29 +257,55 @@ public sealed class PlayerRunCoordinator
         {
             ResultTick = completedTick;
             _session.Cancel();
-            if (player.Status != PlayerStatus.Won) return Halt(PlayerRunStop.Defeated);
-            if (_options.FinaleTicks == 0) return Halt(PlayerRunStop.Won);
+            if (player.Status != PlayerStatus.Won)
+            {
+                return Halt(PlayerRunStop.Defeated);
+            }
+
+            if (_options.FinaleTicks == 0)
+            {
+                return Halt(PlayerRunStop.Won);
+            }
+
             _finaleEndTick = completedTick.Value + _options.FinaleTicks;
             return FinaleTick(player, completedTick);
         }
 
-        if (!anotherTick) return [];
+        if (!anotherTick)
+        {
+            return [];
+        }
         // A possession that began inside a long advance: ask again within the possessed advance.
         bool possessing = player.PossessedCreatureId != 0;
         if (possessing && _nextDecisionTick > completedTick.Value + _options.PossessedMaxAdvanceTicks)
+        {
             _nextDecisionTick = completedTick.Value + _options.PossessedMaxAdvanceTicks;
+        }
+
         IReadOnlyList<PlayerCommand> decided = completedTick.Value < _nextDecisionTick ? [] : Decide(world, completedTick);
-        if (Stopped) return decided;
+        if (Stopped)
+        {
+            return decided;
+        }
 
         // The possessing client runs its turn every tick, decision or not: the once-a-turn pose, then the Fire its frames
         // made. It follows the decision, so a steer or attack just decided acts this turn; its commands lead the frame,
         // as the pose does in FrameDriver.TakeTicks.
         _clientCommands.Clear();
         _session.Possession.Tick(world, _clientCommands);
-        if (_clientCommands.Count == 0) return decided;
+        if (_clientCommands.Count == 0)
+        {
+            return decided;
+        }
+
         foreach (PlayerCommand command in _clientCommands)
+        {
             if (!HumanCommandPolicy.AllowsInPlay(command))
+            {
                 throw new InvalidOperationException($"{command.GetType().Name} is not a command a human issues in play.");
+            }
+        }
+
         var frame = new List<PlayerCommand>(_clientCommands.Count + decided.Count);
         frame.AddRange(_clientCommands);
         frame.AddRange(decided);
@@ -252,7 +317,11 @@ public sealed class PlayerRunCoordinator
     /// result keeps <see cref="PlayerRunStop.None"/>. Anything queued is withdrawn.</summary>
     public IReadOnlyList<PlayerReceipt> Finish()
     {
-        if (!Stopped && _finaleEndTick >= 0) CutFinaleShort();
+        if (!Stopped && _finaleEndTick >= 0)
+        {
+            CutFinaleShort();
+        }
+
         return _session.Cancel();
     }
 
@@ -262,8 +331,14 @@ public sealed class PlayerRunCoordinator
     {
         if (!Stopped)
         {
-            if (_finaleEndTick >= 0) CutFinaleShort();
-            else Stop = PlayerRunStop.Cancelled;
+            if (_finaleEndTick >= 0)
+            {
+                CutFinaleShort();
+            }
+            else
+            {
+                Stop = PlayerRunStop.Cancelled;
+            }
         }
         return _session.Cancel();
     }
@@ -288,12 +363,25 @@ public sealed class PlayerRunCoordinator
         {
             return Limit($"the controller threw {ex.GetType().Name}: {ex.Message}");
         }
-        if (decision is null) return Limit("the controller returned no decision");
-        if (decision.IsLimitation) return Limit(decision.Reason);
+        if (decision is null)
+        {
+            return Limit("the controller returned no decision");
+        }
+
+        if (decision.IsLimitation)
+        {
+            return Limit(decision.Reason);
+        }
+
         if (decision.AdvanceTicks > _options.MaxAdvanceTicks)
+        {
             return Limit($"advance of {decision.AdvanceTicks} ticks exceeds {_options.MaxAdvanceTicks}");
+        }
+
         if (decision.Actions.Count > _options.Limits.MaxRequestsPerObservation)
+        {
             return Limit($"{decision.Actions.Count} actions in one decision exceed {_options.Limits.MaxRequestsPerObservation}");
+        }
 
         var requests = new PlayerRequest[decision.Actions.Count];
         var receipts = new PlayerReceipt[requests.Length];
@@ -306,7 +394,12 @@ public sealed class PlayerRunCoordinator
         IReadOnlyList<PlayerCommand> commands = _session.Drain(world.CurrentTick);
         // The log keeps each request's receipt as the session now holds it (Submitted, with its frame).
         for (int i = 0; i < receipts.Length; i++)
-            if (_session.TryGetReceipt(requests[i].Id, out PlayerReceipt held)) receipts[i] = held;
+        {
+            if (_session.TryGetReceipt(requests[i].Id, out PlayerReceipt held))
+            {
+                receipts[i] = held;
+            }
+        }
         // A possessed view is steered turn by turn: the advance is shortened, and the log keeps what ran.
         int advance = capture.Observation.Possession is null ? decision.AdvanceTicks
             : Math.Min(decision.AdvanceTicks, _options.PossessedMaxAdvanceTicks);

@@ -285,7 +285,11 @@ public class CameraRulesTests
         Assert.Equal(new Vector3(12.5f, 1, -20.5f), setup.StartFocus);
         Assert.Equal(1600, setup.Camera.ReferenceScreenWidth);
         Assert.Equal(ClassicCamera.LevelStartYaw, setup.Camera.Yaw);
-        for (int i = 0; i < 20; i++) setup.Camera.ZoomOut();
+        for (int i = 0; i < 20; i++)
+        {
+            setup.Camera.ZoomOut();
+        }
+
         Assert.Equal(ClassicCameraSetup.ZoomOutLimit(53248, 1.2f) - 1, setup.Camera.Zoom.Raw);
         Vector3 clamped = setup.Controls.Advance(new Vector3(29.9f, 1, -10), ClassicCameraKeys.Right, TimeSpan.FromSeconds(1));
         Assert.Equal(30 - RawUnit, clamped.X);
@@ -405,7 +409,7 @@ public class CameraRulesTests
     // --- GameSessionStarter ---
 
     private static LevelMap Map(params byte[] owners) =>
-        new(owners.Length, 1, owners.Select(owner => new MapTile(2, owner, 0, 0)).ToArray());
+        new(owners.Length, 1, [.. owners.Select(owner => new MapTile(2, owner, 0, 0))]);
 
     [Fact]
     public void ASavesPlayersAreTheMapsOwnersAscendingAndDistinct() =>
@@ -455,7 +459,7 @@ public class CameraRulesTests
             Depth = new Fp32(0), NameStringId = 0, TooltipStringId = 0,
         };
         var database = new GameDatabase([terrain], [], [], new GlobalVariables());
-        var map = new LevelMap(4, 4, Enumerable.Repeat(new MapTile(2, PlayerIds.Unowned, 0, 0), 16).ToArray());
+        var map = new LevelMap(4, 4, [.. Enumerable.Repeat(new MapTile(2, PlayerIds.Unowned, 0, 0), 16)]);
         var level = new LevelDef([])
         {
             Name = "Level5", Description = "", Author = "", Email = "", Information = "", Unknown_1184 = default, Messages = [],

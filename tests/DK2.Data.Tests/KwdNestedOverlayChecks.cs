@@ -27,7 +27,7 @@ internal static class KwdNestedOverlayChecks
     {
         byte[] Frame(byte[] nested)
         {
-            byte[] parent = Enumerable.Repeat((byte)0x5A, stride).ToArray();
+            byte[] parent = [.. Enumerable.Repeat((byte)0x5A, stride)];
             parent[0] = (byte)'a'; parent[1] = 0; nested.CopyTo(parent, offset); return parent;
         }
         KwdScalarOverlayChecks.Check(type, width, bytes => select(read(Frame(bytes))), (row, image) =>
@@ -35,7 +35,13 @@ internal static class KwdNestedOverlayChecks
             byte[] source = Frame(image.ToBytes());
             byte[] result = write(replace(read(source), row), new KwdRecordImage(type, source));
             for (int i = 0; i < source.Length; i++)
-                if (i < offset || i >= offset + width) Assert.Equal(source[i], result[i]);
+            {
+                if (i < offset || i >= offset + width)
+                {
+                    Assert.Equal(source[i], result[i]);
+                }
+            }
+
             return result[offset..(offset + width)];
         }, fields);
     }

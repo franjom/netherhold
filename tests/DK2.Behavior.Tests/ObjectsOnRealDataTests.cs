@@ -59,8 +59,10 @@ public class ObjectsOnRealDataTests
 
         Assert.Equal(145, db.Objects.Count);
         Assert.Equal(
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
             Enumerable.Range(1, 145).Select(i => (byte)i).ToArray(),
             db.Objects.Keys.OrderBy(k => k).ToArray());
+#pragma warning restore IDE0305
     }
 
     [InstallFact]
@@ -271,7 +273,9 @@ public class ObjectsOnRealDataTests
         foreach (RoomDef room in db.Rooms.Values)
         {
             foreach (byte id in room.ObjectIds.Where(o => o != 0))
+            {
                 Assert.Equal((ObjectFlags)0, db.ObjectById(id)!.Flags & carried);
+            }
         }
     }
 
@@ -301,7 +305,9 @@ public class ObjectsOnRealDataTests
         foreach (RoomDef room in db.Rooms.Values)
         {
             foreach (byte id in room.ObjectIds.Where(o => o != 0))
+            {
                 Assert.NotNull(db.ObjectById(id));
+            }
         }
     }
 
@@ -404,7 +410,9 @@ public class ObjectsOnRealDataTests
         };
 
         foreach ((byte id, string name) in branches)
+        {
             Assert.Equal(name, db.ObjectById(id)?.Name);
+        }
     }
 
     [InstallFact]
@@ -552,10 +560,9 @@ public class ObjectsOnRealDataTests
 
         Assert.NotSame(db, forLevel);
 
-        PropertyInfo[] collections = typeof(GameDatabase).GetProperties()
+        PropertyInfo[] collections = [.. typeof(GameDatabase).GetProperties()
             .Where(p => p.PropertyType.IsGenericType
-                && p.PropertyType.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>))
-            .ToArray();
+                && p.PropertyType.GetGenericTypeDefinition() == typeof(IReadOnlyDictionary<,>))];
 
         Assert.NotEmpty(collections);
 

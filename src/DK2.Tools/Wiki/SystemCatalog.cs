@@ -16,20 +16,20 @@ public sealed partial class SystemCatalog
 {
     public const string RelativePath = "docs/systems.yaml";
 
-    readonly Dictionary<string, int> order;
+    readonly Dictionary<string, int> _order;
 
     SystemCatalog(IReadOnlyList<SystemEntry> systems)
     {
         Systems = systems;
-        order = systems.Select((s, i) => (s.Id, i)).ToDictionary(p => p.Id, p => p.i, StringComparer.Ordinal);
+        _order = systems.Select((s, i) => (s.Id, i)).ToDictionary(p => p.Id, p => p.i, StringComparer.Ordinal);
     }
 
     public IReadOnlyList<SystemEntry> Systems { get; }
 
-    public bool Contains(string id) => order.ContainsKey(id);
+    public bool Contains(string id) => _order.ContainsKey(id);
 
     /// <summary>The catalogue position of <paramref name="id"/>, for sorting system lists; unknown ids sort last.</summary>
-    public int OrderOf(string id) => order.TryGetValue(id, out int i) ? i : int.MaxValue;
+    public int OrderOf(string id) => _order.TryGetValue(id, out int i) ? i : int.MaxValue;
 
     [GeneratedRegex("^[a-z][a-z0-9]*(-[a-z0-9]+)*$")] private static partial Regex IdRx();
 
@@ -50,17 +50,29 @@ public sealed partial class SystemCatalog
         }
 
         if (file?.Systems is not { Count: > 0 } raw)
+        {
             throw new InvalidDataException($"{RelativePath}: no systems");
+        }
+
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var systems = new List<SystemEntry>(raw.Count);
         foreach (Entry e in raw)
         {
             if (string.IsNullOrWhiteSpace(e.Id) || !IdRx().IsMatch(e.Id))
+            {
                 throw new InvalidDataException($"{RelativePath}: id '{e.Id}' is not lower-case words joined by hyphens");
+            }
+
             if (!seen.Add(e.Id))
+            {
                 throw new InvalidDataException($"{RelativePath}: id '{e.Id}' is listed twice");
+            }
+
             if (string.IsNullOrWhiteSpace(e.Title) || string.IsNullOrWhiteSpace(e.Scope))
+            {
                 throw new InvalidDataException($"{RelativePath}: '{e.Id}' needs a title and a scope");
+            }
+
             systems.Add(new SystemEntry(e.Id, e.Title.Trim(), e.Scope.Trim()));
         }
         return new SystemCatalog(systems);

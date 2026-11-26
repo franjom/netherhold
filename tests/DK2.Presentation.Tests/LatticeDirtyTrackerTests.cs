@@ -84,17 +84,25 @@ public sealed class LatticeDirtyTrackerTests
             Depth = new Fp32(0), NameStringId = 0, TooltipStringId = 0,
         };
         var database = new GameDatabase([rock], [], [], new GlobalVariables());
-        var map = new LevelMap(Width, Height, Enumerable.Repeat(new MapTile(2, PlayerIds.Unowned, 0, 0), Width * Height).ToArray());
+        var map = new LevelMap(Width, Height, [.. Enumerable.Repeat(new MapTile(2, PlayerIds.Unowned, 0, 0), Width * Height)]);
         var world = WorldState.FromMap(database, map, []);
         var lattice = new TerrainLattice(database, world, new PlayerId(PlayerIds.FirstKeeper));
         for (int y = 0; y < Height; y++)
+        {
             for (int x = 0; x < Width; x++)
+            {
                 lattice.Prepare(x, y);
+            }
+        }
 
         lattice.Invalidate(5, 5);
 
         for (int y = 2; y <= 8; y++)
+        {
             for (int x = 2; x <= 8; x++)
+            {
                 Assert.Equal(Math.Abs(x - 5) > 1 || Math.Abs(y - 5) > 1, lattice.IsBuilt(x, y));
+            }
+        }
     }
 }

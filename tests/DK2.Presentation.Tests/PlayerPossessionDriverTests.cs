@@ -29,7 +29,10 @@ public sealed class PlayerPossessionDriverTests
 
         public void Turns(int count)
         {
-            for (int i = 0; i < count; i++) Driver.Tick(World, Sent);
+            for (int i = 0; i < count; i++)
+            {
+                Driver.Tick(World, Sent);
+            }
         }
 
         /// <summary>The creature stands where the view last posted it, as the simulation's pose would leave it.</summary>

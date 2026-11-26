@@ -13,7 +13,7 @@ public class KwdDoorWriterTests
     [Fact]
     public void EveryDecodedDoorFieldEditsOnlyItsOwnBytesAndReadsBack()
     {
-        byte[] source = Enumerable.Repeat((byte)0x5A, 616).ToArray();
+        byte[] source = [.. Enumerable.Repeat((byte)0x5A, 616)];
         source[0] = (byte)'a'; source[1] = 0;
         DoorDef original = Read(source);
         var edits = new (Func<DoorDef, DoorDef> Change, int Offset, int Width)[]
@@ -38,14 +38,19 @@ public class KwdDoorWriterTests
             Assert.Equal(changed, Read(written));
             Assert.False(source.SequenceEqual(written));
             for (int i = 0; i < source.Length; i++)
-                if (i < edit.Offset || i >= edit.Offset + edit.Width) Assert.Equal(source[i], written[i]);
+            {
+                if (i < edit.Offset || i >= edit.Offset + edit.Width)
+                {
+                    Assert.Equal(source[i], written[i]);
+                }
+            }
         }
     }
 
     [Fact]
     public void UndecodedArtByteAndNoncanonicalNamePaddingSurvive()
     {
-        byte[] source = Enumerable.Repeat((byte)0xA7, 616).ToArray();
+        byte[] source = [.. Enumerable.Repeat((byte)0xA7, 616)];
         byte[] name = [(byte)' ', (byte)'a', (byte)' ', 0];
         name.CopyTo(source, 0);
         DoorDef original = Read(source);
@@ -81,7 +86,9 @@ public class KwdDoorWriterTests
         List<KwdRecordImage> images = KwdRecordRoundTrip.Split(chunk);
         Assert.Equal(8, records.Count);
         for (int i = 0; i < records.Count; i++)
+        {
             Assert.Equal(images[i].ToBytes(), KwdDoors.WriteRecord(records[i], images[i]));
+        }
     }
 
     private static DoorDef Read(byte[] source) => KwdDoors.Parse([

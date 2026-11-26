@@ -48,8 +48,7 @@ public class KcsCameraPathTests
     public void EveryShippedPathParsesAndEveryFrameIsARotationBelowItsOrigin()
     {
         using var wad = WadArchive.Open(Path.Combine(Dk2InstallGate.Path, "Data", "Paths.WAD"));
-        WadEntry[] paths = wad.Entries
-            .Where(e => e.Name.EndsWith(".KCS", StringComparison.OrdinalIgnoreCase)).ToArray();
+        WadEntry[] paths = [.. wad.Entries.Where(e => e.Name.EndsWith(".KCS", StringComparison.OrdinalIgnoreCase))];
 
         Assert.Equal(80, paths.Length);
         foreach (WadEntry entry in paths)
@@ -76,7 +75,10 @@ public class KcsCameraPathTests
         byte[] data = new byte[16 + 56];
         BinaryPrimitives.WriteUInt32LittleEndian(data, 1);
         for (int i = 0; i < 14; i++)
+        {
             BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(16 + i * 4), frame[i]);
+        }
+
         return data;
     }
 }

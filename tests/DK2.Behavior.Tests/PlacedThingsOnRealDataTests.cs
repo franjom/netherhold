@@ -29,7 +29,9 @@ public class PlacedThingsOnRealDataTests
         Assert.True(Directory.Exists(maps), $"'{maps}' is missing from the installation.");
 
         foreach (string file in Directory.EnumerateFiles(maps, "*Things.kld").OrderBy(f => f))
+        {
             yield return Path.GetFileName(file)[..^"Things.kld".Length];
+        }
     }
 
     private static IEnumerable<(int X, int Y)> Tiles(ThingRecord record)
@@ -75,7 +77,10 @@ public class PlacedThingsOnRealDataTests
         foreach (string level in LevelNames(install))
         {
             LevelMap? map = GameDatabaseLoader.LoadCampaignMap(install, level);
-            if (map is null) continue;
+            if (map is null)
+            {
+                continue;
+            }
 
             List<ThingRecord>? things = GameDatabaseLoader.LoadCampaignThings(install, level);
             Assert.NotNull(things);
@@ -88,7 +93,9 @@ public class PlacedThingsOnRealDataTests
                     maxX = Math.Max(maxX, x);
                     maxY = Math.Max(maxY, y);
                     if (!map.Contains(x, y))
+                    {
                         offenders.Add($"{level} {record.GetType().Name} ({x},{y}) on {map.Width}x{map.Height}");
+                    }
                 }
             }
         }
@@ -146,13 +153,17 @@ public class PlacedThingsOnRealDataTests
             }
         }
 
+#pragma warning disable IDE0300, IDE0305 // Preserve the test's existing collection construction and binding.
         Assert.Equal(new[] { 5, 10, 15, 20, 25, 30, 45, 50, 60, 70, 80, 100 }, creatureValues.ToArray());
+#pragma warning restore IDE0300, IDE0305
 
         // Rooms are all at full health but two, and both of those are dungeon
         // hearts - a heart placed at 1% and one placed at 0%. Pinned because a
         // heart that starts destroyed is a scripted level opening, not a typo,
         // and a projection that ever does place rooms has to survive it.
+#pragma warning disable IDE0300, IDE0305 // Preserve the test's existing collection construction and binding.
         Assert.Equal(new[] { 0, 1, 100 }, roomValues.ToArray());
+#pragma warning restore IDE0300, IDE0305
 
         // Sixteen slots per party, and the overwhelming majority stand empty.
         Assert.Equal(220 * 16, partySlots);
@@ -189,18 +200,30 @@ public class PlacedThingsOnRealDataTests
         foreach (string level in LevelNames(install))
         {
             LevelMap? map = GameDatabaseLoader.LoadCampaignMap(install, level);
-            if (map is null) continue;
+            if (map is null)
+            {
+                continue;
+            }
 
             foreach (ThingRecord record in GameDatabaseLoader.LoadCampaignThings(install, level) ?? [])
             {
-                if (record is not RoomThing room || !map.Contains(room.X, room.Y)) continue;
+                if (record is not RoomThing room || !map.Contains(room.X, room.Y))
+                {
+                    continue;
+                }
 
                 rooms++;
                 roomTypes.Add(room.RoomType);
                 MapTile tile = map[room.X, room.Y];
                 if (tile.TerrainId != room.RoomType)
+                {
                     terrainDisagreements.Add($"{level} ({room.X},{room.Y}) record {room.RoomType} grid {tile.TerrainId}");
-                if (tile.PlayerId != room.PlayerId) ownerDisagreements++;
+                }
+
+                if (tile.PlayerId != room.PlayerId)
+                {
+                    ownerDisagreements++;
+                }
             }
         }
 
@@ -211,9 +234,13 @@ public class PlacedThingsOnRealDataTests
         // And the values are terrain ids, which is what makes the transcribed
         // name wrong. Every one of them resolves to a room through its TERRAIN,
         // and three of the four are not room ids at all.
+#pragma warning disable IDE0300, IDE0305 // Preserve the test's existing collection construction and binding.
         Assert.Equal(new[] { 14, 33, 34, 37 }, roomTypes.ToArray());
+#pragma warning restore IDE0300, IDE0305
         foreach (int terrainId in roomTypes)
+        {
             Assert.NotNull(db.RoomByTerrain((byte)terrainId));
+        }
     }
 
     /// <summary>
@@ -287,8 +314,10 @@ public class PlacedThingsOnRealDataTests
         }
 
         Assert.Equal(
+#pragma warning disable IDE0300, IDE0305 // Preserve the test's existing collection construction and binding.
             new[] { (12, 26), (12, 30), (16, 26), (16, 30) },
             world.Creatures.Select(c => (c.Tile.X, c.Tile.Y)).OrderBy(t => t).ToArray());
+#pragma warning restore IDE0300, IDE0305
     }
 
     /// <summary>
@@ -311,7 +340,10 @@ public class PlacedThingsOnRealDataTests
         foreach (string level in LevelNames(install))
         {
             LevelMap? map = GameDatabaseLoader.LoadCampaignMap(install, level);
-            if (map is null) continue;
+            if (map is null)
+            {
+                continue;
+            }
 
             List<ThingRecord>? things = GameDatabaseLoader.LoadCampaignThings(install, level);
             Assert.NotNull(things);
@@ -331,8 +363,15 @@ public class PlacedThingsOnRealDataTests
             effectGenerators += result.EffectGenerators;
             rooms += result.RoomsAlreadyInTheGrid;
             notYet += result.NotYetProjected;
-            if (result.Doors != 0 || result.Traps != 0) levelsWithDoorsOrTraps++;
-            if (result.HeroParties != 0) levelsWithHeroParties++;
+            if (result.Doors != 0 || result.Traps != 0)
+            {
+                levelsWithDoorsOrTraps++;
+            }
+
+            if (result.HeroParties != 0)
+            {
+                levelsWithHeroParties++;
+            }
 
             Assert.Equal(result.Creatures, world.Creatures.Count);
             Assert.Equal(result.Objects, world.Objects.Count);
@@ -342,7 +381,7 @@ public class PlacedThingsOnRealDataTests
             Assert.Equal(result.HeroParties, world.HeroParties.Count);
             Assert.Equal(result.EffectGenerators, world.EffectGenerators.Count);
 
-            ActionPointThing[] authored = things.OfType<ActionPointThing>().ToArray();
+            ActionPointThing[] authored = [.. things.OfType<ActionPointThing>()];
             for (int i = 0; i < authored.Length; i++)
             {
                 ActionPointThing source = authored[i];
@@ -362,7 +401,7 @@ public class PlacedThingsOnRealDataTests
                              projected.WaitTimerTicks);
             }
 
-            DoorThing[] authoredDoors = things.OfType<DoorThing>().ToArray();
+            DoorThing[] authoredDoors = [.. things.OfType<DoorThing>()];
             for (int i = 0; i < authoredDoors.Length; i++)
             {
                 DoorThing source = authoredDoors[i];
@@ -376,11 +415,15 @@ public class PlacedThingsOnRealDataTests
                 Assert.Equal(source.PlayerId, projected.PlayerId);
                 Assert.Equal(source.Flags, projected.Flags);
                 Assert.Equal((source.Flags & 0x02) != 0, projected.UnderConstruction);
-                if (projected.UnderConstruction) unfinishedDoors++;
+                if (projected.UnderConstruction)
+                {
+                    unfinishedDoors++;
+                }
+
                 Assert.Equal(source.Unknown_0011.ToArray(), projected.Unknown_0011.ToArray());
             }
 
-            TrapThing[] authoredTraps = things.OfType<TrapThing>().ToArray();
+            TrapThing[] authoredTraps = [.. things.OfType<TrapThing>()];
             for (int i = 0; i < authoredTraps.Length; i++)
             {
                 TrapThing source = authoredTraps[i];
@@ -393,10 +436,13 @@ public class PlacedThingsOnRealDataTests
                 Assert.Equal(source.PlayerId, projected.PlayerId);
                 Assert.Equal(source.Unknown_000F, projected.Unknown_000F);
                 Assert.Equal(source.NumberOfShots == 0, projected.UnderConstruction);
-                if (projected.UnderConstruction) unfinishedTraps++;
+                if (projected.UnderConstruction)
+                {
+                    unfinishedTraps++;
+                }
             }
 
-            HeroPartyThing[] authoredParties = things.OfType<HeroPartyThing>().ToArray();
+            HeroPartyThing[] authoredParties = [.. things.OfType<HeroPartyThing>()];
             for (int i = 0; i < authoredParties.Length; i++)
             {
                 HeroPartyThing source = authoredParties[i];
@@ -425,7 +471,7 @@ public class PlacedThingsOnRealDataTests
                 }
             }
 
-            EffectGeneratorThing[] authoredGenerators = things.OfType<EffectGeneratorThing>().ToArray();
+            EffectGeneratorThing[] authoredGenerators = [.. things.OfType<EffectGeneratorThing>()];
             for (int i = 0; i < authoredGenerators.Length; i++)
             {
                 EffectGeneratorThing source = authoredGenerators[i];
@@ -520,7 +566,11 @@ public class PlacedThingsOnRealDataTests
             foreach (ThingRecord record in
                      GameDatabaseLoader.LoadCampaignThings(install, level) ?? [])
             {
-                if (record is not ActionPointThing point) continue;
+                if (record is not ActionPointThing point)
+                {
+                    continue;
+                }
+
                 sourceBits |= point.Flags;
                 points++;
             }
@@ -561,15 +611,25 @@ public class PlacedThingsOnRealDataTests
         {
             foreach (ThingRecord record in GameDatabaseLoader.LoadCampaignThings(install, level) ?? [])
             {
-                if (record is not HeroPartyThing party) continue;
+                if (record is not HeroPartyThing party)
+                {
+                    continue;
+                }
+
                 foreach (GoodCreatureThing m in party.Members)
                 {
-                    if (m.CreatureId == 0) continue;
+                    if (m.CreatureId == 0)
+                    {
+                        continue;
+                    }
+
                     members++;
                     flags.Add(m.Flags); flags2.Add(m.Flags2); objectives.Add(m.Objective);
                     radii.Add(m.WanderRadius);
                     if (m.PartyId != party.PartyId)
+                    {
                         mismatches.Add($"{level} party {party.PartyId} member {m.CreatureId}: tail {m.PartyId}");
+                    }
                 }
             }
         }

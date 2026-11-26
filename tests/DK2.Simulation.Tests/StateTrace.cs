@@ -18,7 +18,11 @@ internal static class StateTrace
             sim.Tick();
             observeTick?.Invoke();
             (int, int, int) now = (creature.Dk2StateId, creature.StateBeforeUtilityState, creature.UtilityNewState);
-            if (now == last) continue;
+            if (now == last)
+            {
+                continue;
+            }
+
             seen.Add(now);
             last = now;
         }
@@ -28,5 +32,5 @@ internal static class StateTrace
 
     /// <summary>Only the state ids of <see cref="Of"/>.</summary>
     public static List<int> States(GameSimulation sim, CreatureState creature, int ticks, Func<bool>? until = null) =>
-        Of(sim, creature, ticks, until).Select(s => s.State).ToList();
+        [.. Of(sim, creature, ticks, until).Select(s => s.State)];
 }

@@ -263,7 +263,7 @@ public sealed record PlayerPossession(
     GoldAmount GoldHeld, bool Settled, bool MeleeSelected, int MeleeRechargePercent)
 {
     /// <summary>The unlocked spell slots, by slot.</summary>
-    public IReadOnlyList<PlayerPossessionSlot> Slots { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerPossessionSlot>();
+    public IReadOnlyList<PlayerPossessionSlot> Slots { get; init => field = ReadOnly.Copy(value); } = [];
 }
 
 /// <summary>What the player may do now, as the HUD offers it.</summary>
@@ -273,6 +273,7 @@ public sealed class PlayerOffers
 
     public PlayerActionKinds Actions { get; init; }
 
+#pragma warning disable IDE0301 // Preserve the cached read-only wrapper used by the init setter.
     public IReadOnlyList<PlayerRoomOffer> Rooms { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerRoomOffer>();
 
     public IReadOnlyList<GuiButtonTarget> Panels { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<GuiButtonTarget>();
@@ -285,6 +286,7 @@ public sealed class PlayerOffers
 
     /// <summary>Every spell the Spell panel offers, by spell id (Task 4).</summary>
     public IReadOnlyList<PlayerSpellOffer> Spells { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerSpellOffer>();
+#pragma warning restore IDE0301
 }
 
 /// <summary>
@@ -326,6 +328,7 @@ public sealed class PlayerObservation
     /// it (<c>CasinoJackpotRules.WageBill</c>, hud-resources.md; schema 7).</summary>
     public GoldAmount WageBill { get; init; }
     public PlayerTileGrid Tiles { get; init => field = value ?? throw new ArgumentNullException(nameof(value)); } = PlayerTileGrid.Empty;
+#pragma warning disable IDE0301 // Preserve the cached read-only wrapper used by the init setter.
     public IReadOnlyList<PlayerRoomSummary> Rooms { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerRoomSummary>();
     public IReadOnlyList<PlayerCreatureSummary> Creatures { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerCreatureSummary>();
     public IReadOnlyList<PlayerVisibleThing> Things { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleThing>();
@@ -341,6 +344,7 @@ public sealed class PlayerObservation
     /// <summary>Every scripted Mentor line spoken to this player so far, oldest first (schema 11).</summary>
     public IReadOnlyList<PlayerSpeech> Speeches { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerSpeech>();
     public IReadOnlyList<PlayerReceipt> Receipts { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerReceipt>();
+#pragma warning restore IDE0301
     public PlayerOffers Offers { get; init => field = value ?? throw new ArgumentNullException(nameof(value)); } = PlayerOffers.None;
 }
 

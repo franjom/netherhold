@@ -122,17 +122,30 @@ public class TriggerExecutorOnRealDataTests
         foreach (string level in TriggerLevels(install))
         {
             LevelMap? map = GameDatabaseLoader.LoadCampaignMap(install, level);
-            if (map is null) continue;
+            if (map is null)
+            {
+                continue;
+            }
 
             foreach (TriggerRecord record in
                 GameDatabaseLoader.LoadCampaignTriggers(install, level) ?? [])
             {
-                if (record.Tag != 214 || record.Type != 1) continue;
+                if (record.Tag != 214 || record.Type != 1)
+                {
+                    continue;
+                }
 
                 int x = (int)record.Parameters["PosX"], y = (int)record.Parameters["PosY"];
                 records++;
-                if (Solid(database, map, x, y)) solidAsWritten++;
-                if (Solid(database, map, x - 1, y - 1)) solidIfDecremented++;
+                if (Solid(database, map, x, y))
+                {
+                    solidAsWritten++;
+                }
+
+                if (Solid(database, map, x - 1, y - 1))
+                {
+                    solidIfDecremented++;
+                }
             }
         }
 
@@ -154,7 +167,9 @@ public class TriggerExecutorOnRealDataTests
     {
         string maps = Path.Combine(install, "Data", "editor", "maps");
         foreach (string file in Directory.EnumerateFiles(maps, "*Triggers.kld").OrderBy(f => f))
+        {
             yield return Path.GetFileName(file)[..^"Triggers.kld".Length];
+        }
     }
 
     /// <summary>The world tree is <b>not</b> where campaign level 1 keeps its script, and a
@@ -174,8 +189,10 @@ public class TriggerExecutorOnRealDataTests
         string install = Dk2InstallGate.Path;
         LevelDef level = GameDatabaseLoader.LoadCampaignLevel(install, "level1")!;
         List<TriggerRecord> records = GameDatabaseLoader.LoadCampaignTriggers(install, "level1")!;
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
         ushort[] playerRoots = GameDatabaseLoader.LoadCampaignPlayers(install, "level1")!
             .Select(p => p.TriggerId).Where(id => id != 0).ToArray();
+#pragma warning restore IDE0305
 
         Assert.Equal(89, level.TriggerId);
         Assert.Equal([(ushort)1], playerRoots);
@@ -191,7 +208,9 @@ public class TriggerExecutorOnRealDataTests
         Assert.Equal(10, player.NextTriggerId);
         Assert.Equal(
             [(byte)14, (byte)14],
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
             Chain(records, world.ChildTriggerId).Select(r => r.Type).ToArray());
+#pragma warning restore IDE0305
         Assert.True(Chain(records, player.NextTriggerId).Count > 10);
     }
 
@@ -204,7 +223,11 @@ public class TriggerExecutorOnRealDataTests
             short signed = unchecked((short)id);
             TriggerRecord? record = records.FirstOrDefault(
                 r => r.TriggerId == id && r.Tag == (signed > 0 ? 213 : 214));
-            if (record is null) break;
+            if (record is null)
+            {
+                break;
+            }
+
             chain.Add(record);
             id = record.NextTriggerId;
         }
@@ -221,10 +244,9 @@ public class TriggerExecutorOnRealDataTests
     public void NoShippedActionRecordHasAChild()
     {
         string maps = Path.Combine(Dk2InstallGate.Path, "Data", "editor", "maps");
-        TriggerRecord[] actions = Directory.GetFiles(maps, "*Triggers.kld")
+        TriggerRecord[] actions = [.. Directory.GetFiles(maps, "*Triggers.kld")
             .SelectMany(f => KwdTriggers.Parse(KwdReader.ReadFile(f)))
-            .Where(r => r.Tag == 214)
-            .ToArray();
+            .Where(r => r.Tag == 214)];
 
         Assert.Equal(5408, actions.Length);
         Assert.All(actions, a => Assert.Equal(0, a.ChildTriggerId));
@@ -240,10 +262,9 @@ public class TriggerExecutorOnRealDataTests
     public void EveryShippedType25RecordUsesTheRoomCountMode()
     {
         string maps = Path.Combine(Dk2InstallGate.Path, "Data", "editor", "maps");
-        TriggerRecord[] records = Directory.GetFiles(maps, "*Triggers.kld")
+        TriggerRecord[] records = [.. Directory.GetFiles(maps, "*Triggers.kld")
             .SelectMany(file => KwdTriggers.Parse(KwdReader.ReadFile(file)))
-            .Where(record => record.Tag == 213 && record.Type == 25)
-            .ToArray();
+            .Where(record => record.Tag == 213 && record.Type == 25)];
 
         Assert.Equal(85, records.Length);
         Assert.Equal(
@@ -279,12 +300,11 @@ public class TriggerExecutorOnRealDataTests
     {
         string install = Dk2InstallGate.Path;
         string maps = Path.Combine(install, "Data", "editor", "maps");
-        TriggerRecord[] indirect = Directory.EnumerateFiles(maps, "*Triggers.kld")
+        TriggerRecord[] indirect = [.. Directory.EnumerateFiles(maps, "*Triggers.kld")
             .Order(StringComparer.OrdinalIgnoreCase)
             .SelectMany(file => GameDatabaseLoader.LoadCampaignTriggers(
                 install, Path.GetFileName(file)[..^"Triggers.kld".Length]) ?? [])
-            .Where(r => r.Tag == 214 && r.Type == 7 && (r.Parameters["Flag"] & 0x02) == 0)
-            .ToArray();
+            .Where(r => r.Tag == 214 && r.Type == 7 && (r.Parameters["Flag"] & 0x02) == 0)];
 
         Assert.Equal(4, indirect.Length);
         foreach (TriggerRecord action in indirect)
@@ -298,7 +318,11 @@ public class TriggerExecutorOnRealDataTests
             byte target = (byte)action.Parameters["FlagId"];
             byte source = unchecked((byte)action.Parameters["Value"]);
             state.Write(target, FlagWriteMode.Assign, 5);
-            if (source != target) state.Write(source, FlagWriteMode.Assign, 23);
+            if (source != target)
+            {
+                state.Write(source, FlagWriteMode.Assign, 23);
+            }
+
             int operand = state.Read(source);
             byte mode = (byte)action.Parameters["Flag"];
 
@@ -342,7 +366,10 @@ public class TriggerExecutorOnRealDataTests
         var executor = new TriggerExecutor(tree, state, world, db);
         ref TileState tile = ref world.Tile(14, 23);
         for (int attempt = 0; attempt < 100 && db.TerrainById(tile.TerrainId).IsSolid; attempt++)
+        {
             TileWorkRules.Apply(db, ref tile, TileWorkKind.Dig, 3);
+        }
+
         Assert.Equal((byte)3, tile.TerrainId);
         Assert.Equal(PlayerIds.Neutral, tile.OwnerPlayerId);
         tile.OwnerPlayerId = PlayerIds.Unowned;
@@ -365,7 +392,10 @@ public class TriggerExecutorOnRealDataTests
         simulation.ObserveWith(events);
         var keeper = new PlayerId(3);
         // Path 1 at turn 0, path 201 from turn 53: wait for a turn after both with none playing.
-        do simulation.Tick();
+        do
+        {
+            simulation.Tick();
+        }
         while ((simulation.CurrentTick.Value < 60
                 || CameraPathRules.Playing(simulation.World.Player(keeper), simulation.CurrentTick))
                && simulation.CurrentTick.Value < 4000);
@@ -390,7 +420,10 @@ public class TriggerExecutorOnRealDataTests
         var events = new ListEventSink();
         simulation.ObserveWith(events);
         var keeper = new PlayerId(3);
-        do simulation.Tick();
+        do
+        {
+            simulation.Tick();
+        }
         while ((simulation.CurrentTick.Value < 60
                 || CameraPathRules.Playing(simulation.World.Player(keeper), simulation.CurrentTick))
                && simulation.CurrentTick.Value < 4000);
@@ -413,11 +446,14 @@ public class TriggerExecutorOnRealDataTests
         LevelMap map = GameDatabaseLoader.LoadCampaignMap(install, "level1")!;
         LevelDef level = GameDatabaseLoader.LoadCampaignLevel(install, "level1")!;
         List<TriggerRecord> records = GameDatabaseLoader.LoadCampaignTriggers(install, "level1")!;
-        byte[] players = GameDatabaseLoader.LoadCampaignPlayers(install, "level1")!
-            .Select(p => p.PlayerId).ToArray();
+        byte[] players = [.. GameDatabaseLoader.LoadCampaignPlayers(install, "level1")!.Select(p => p.PlayerId)];
         List<ThingRecord> things = GameDatabaseLoader.LoadCampaignThings(install, "level1")!;
         var world = WorldState.FromMap(database, map, players);
-        if (withThings) ThingProjection.Place(world, database, things);
+        if (withThings)
+        {
+            ThingProjection.Place(world, database, things);
+        }
+
         var tree = new TriggerTree(
             records, level.TriggerId, things.OfType<HeroPartyThing>(),
             GameDatabaseLoader.LoadCampaignPlayers(install, "level1")!

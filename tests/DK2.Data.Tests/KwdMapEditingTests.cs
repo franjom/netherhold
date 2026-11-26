@@ -16,26 +16,39 @@ public class KwdMapEditingTests
     [Fact]
     public void RepaintChangesOnlyTheSelectedFourBytes()
     {
-        KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Map,Enumerable.Range(1,24).Select(i=>(byte)i).ToArray(),0,3,2);
+        KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Map, [.. Enumerable.Range(1,24).Select(i=>(byte)i)], 0,3,2);
         KwdLevelFileSet editor =Set(chunk); var location=new KwdChunkLocation("map.kld",0);
         editor.RepaintMap(location,new TilePos(1,1),new MapTile(13,14,15,16));
         KwdChunk edited=KwdThingEditingTests.Reload(editor.ToBytes("map.kld"));
         Assert.Equal(chunk.HeaderBlock,edited.HeaderBlock);
-        for(int i=0;i<24;i++) if(i<16 || i>=20) Assert.Equal(chunk.Content[i],edited.Content[i]);
+        for(int i=0;i<24;i++)
+        {
+            if (i<16 || i>=20)
+            {
+                Assert.Equal(chunk.Content[i],edited.Content[i]);
+            }
+        }
+
         Assert.Equal(new MapTile(13,14,15,16),editor.ReadMap(location)[1,1]);
     }
 
     [Fact]
     public void GrowingAndCroppingRetainCoordinatesAndUseExplicitFillImages()
     {
-        KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Map,Enumerable.Range(1,16).Select(i=>(byte)i).ToArray(),0,2,2);
+        KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Map, [.. Enumerable.Range(1,16).Select(i=>(byte)i)], 0,2,2);
         KwdLevelFileSet editor =Set(chunk); var location=new KwdChunkLocation("map.kld",0);
         var fill=new KwdRecordImage(KwdRecordType.Map,[0xFA,0xFB,0xFC,0xFD]);
         LevelMap original=MapGrid.Parse([chunk])!;
         editor.ResizeMap(location,new KwdMapDimensions(3,3),fill);
         LevelMap result=editor.ReadMap(location);
-        for(int y=0;y<3;y++) for(int x=0;x<3;x++)
-            Assert.Equal(x<2 && y<2 ? original[x,y] : new MapTile(0xFA,0xFB,0xFC,0xFD),result[x,y]);
+        for(int y=0;y<3;y++)
+        {
+            for (int x=0;x<3;x++)
+            {
+                Assert.Equal(x<2 && y<2 ? original[x,y] : new MapTile(0xFA,0xFB,0xFC,0xFD),result[x,y]);
+            }
+        }
+
         KwdChunk reread=KwdThingEditingTests.Reload(editor.ToBytes("map.kld"));
         Assert.Equal(0,reread.ItemCount); Assert.Equal(36,reread.Content.Length);
         Assert.Equal(3,BinaryPrimitives.ReadInt32LittleEndian(reread.HeaderBlock));
@@ -49,7 +62,7 @@ public class KwdMapEditingTests
     [Fact]
     public void IdentityResizeAndInvalidEditsLeaveAllBytesUnchanged()
     {
-        KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Map,new byte[]{1,2,3,4},0);
+        KwdChunk chunk=KwdLevelFileSetTests.Fixture(KwdRecordType.Map,[1,2,3,4],0);
         KwdLevelFileSet editor =Set(chunk); var location=new KwdChunkLocation("map.kld",0);
         var fill=new KwdRecordImage(KwdRecordType.Map,[13,14,15,16]);
         byte[] original=editor.ToBytes("map.kld");

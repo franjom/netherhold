@@ -32,9 +32,9 @@ public sealed class HandSoundTests
     /// <summary>The hand's requests; an object's own creation and deletion sounds (<c>0xF1</c>, <c>0xF2</c>, <c>0xF4</c>,
     /// ObjectSoundTests) are not what these tests are about.</summary>
     private static ThingSoundRequest[] Sounds(ListEventSink events) =>
-        events.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)
+        [.. events.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)
             .Where(s => !(s.Source.Kind == SoundSourceKind.Object
-                && s.Event is ThingSoundEvent.ObjectMade or ThingSoundEvent.ObjectMadeSecond or ThingSoundEvent.ObjectRemoved)).ToArray();
+                && s.Event is ThingSoundEvent.ObjectMade or ThingSoundEvent.ObjectMadeSecond or ThingSoundEvent.ObjectRemoved))];
 
     private static FpPosition3 Centre(TilePos tile, int height = 0x1000) =>
         new(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)), new Fp32(height));
@@ -65,7 +65,11 @@ public sealed class HandSoundTests
 
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Floor);
         List<HandItem> hand = world.Player(Keeper).Hand;
-        while (hand.Count < HandRules.Capacity(db)) hand.Add(HandItem.Of(imp));
+        while (hand.Count < HandRules.Capacity(db))
+        {
+            hand.Add(HandItem.Of(imp));
+        }
+
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, imp.Id)));
         Assert.False(imp.InHand);
         Assert.Equal(ThingSoundEvent.PickedUp, Assert.Single(Sounds(events)).Event);
@@ -153,7 +157,11 @@ public sealed class HandSoundTests
             CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Floor);
             ObjectState gold = FloorGold.Drop(world, db, (Floor.Y * world.Width) + Floor.X, 100)!;
             var sim = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
-            if (sink is not null) sim.ObserveWith(sink);
+            if (sink is not null)
+            {
+                sim.ObserveWith(sink);
+            }
+
             sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, imp.Id), new PickUpObjectCommand(Keeper, gold.Id)));
             sim.Tick(InputFrame.Of(new DropCommand(Keeper, Elsewhere), new DropCommand(Keeper, Elsewhere)));
             return sim;

@@ -118,7 +118,7 @@ public class AssetCatalogueTests
 
         Assert.Equal(
             AssetCatalogue.ForDatabase(database).Select(k => k.Key).ToList(),
-            AssetCatalogue.ForDatabase(database).Select(k => k.Key).ToList());
+            [.. AssetCatalogue.ForDatabase(database).Select(k => k.Key)]);
     }
 
     /// <summary>
@@ -143,7 +143,14 @@ public class AssetCatalogueTests
             Assert.Contains(byName, k => k.Key == $"terrain.{subject}.{AssetRef.RoleOf(expected)}");
             Assert.DoesNotContain(byName, k => k.Key == $"terrain.{subject}.{AssetRef.RoleOf(unexpected)}");
 
-            if (terrain.IsSolid) checkedSolid++; else checkedWalkable++;
+            if (terrain.IsSolid)
+            {
+                checkedSolid++;
+            }
+            else
+            {
+                checkedWalkable++;
+            }
         }
 
         // Both branches were actually exercised by the shipped data.
@@ -185,14 +192,11 @@ public class AssetCatalogueTests
     [Fact]
     public void EveryCreatureActivityHasExactlyOneAnimationKey()
     {
-        string[] activities = Enum.GetNames<CreatureActivity>()
+        string[] activities = [.. Enum.GetNames<CreatureActivity>()
             .Select(ToKeySegment)
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+            .OrderBy(n => n, StringComparer.Ordinal)];
 
-        string[] animations = AssetCatalogue.CreatureAnimations
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+        string[] animations = [.. AssetCatalogue.CreatureAnimations.OrderBy(n => n, StringComparer.Ordinal)];
 
         Assert.Equal(activities, animations);
     }
@@ -204,7 +208,11 @@ public class AssetCatalogueTests
         for (int i = 0; i < pascalCase.Length; i++)
         {
             char c = pascalCase[i];
-            if (char.IsUpper(c) && i > 0) sb.Append('_');
+            if (char.IsUpper(c) && i > 0)
+            {
+                sb.Append('_');
+            }
+
             sb.Append(char.ToLowerInvariant(c));
         }
         return sb.ToString();

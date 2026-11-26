@@ -178,7 +178,11 @@ public class CombatCategoryHooksTests
         (WorldState world, StateHookContext hooks) = OpenWorld(out GameDatabase db);
         CreatureState target = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 6, 5);
         CreatureState me = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
-        if (engaged) Engage(hooks, me, target);
+        if (engaged)
+        {
+            Engage(hooks, me, target);
+        }
+
         me.AttackAbnormalTargets = bit;
         me.AttackingId = forced ? target.Id : CombatRules.NoTarget;
 
@@ -247,7 +251,11 @@ public class CombatCategoryHooksTests
     /// <summary>Into 199 with a melee engagement on <paramref name="target"/>, registered there.</summary>
     private static void Engage(in StateHookContext hooks, CreatureState me, CreatureState target)
     {
-        if (me.Dk2StateId != Engaging) Assert.True(CreatureStateMachine.TrySetState(hooks, me, Engaging));
+        if (me.Dk2StateId != Engaging)
+        {
+            Assert.True(CreatureStateMachine.TrySetState(hooks, me, Engaging));
+        }
+
         me.FightTargetId = target.Id;
         me.FightTargetKind = FightTargetKind.Creature;
         me.AttackType = CombatRules.AttackMode.MeleeAtCreature;
@@ -258,7 +266,7 @@ public class CombatCategoryHooksTests
     // The Combat leave delegate, wrapped once for the process with a counter for watched creatures;
     // the wrapper calls the original, so other tests running at the same time see no difference.
     private static readonly ConcurrentDictionary<CreatureState, int> Watched = new();
-    private static Delegate? original;
+    private static Delegate? s_original;
     private static readonly object InstallGate = new();
 
     private static int LeaveRuns(CreatureState creature, Action act)
@@ -274,17 +282,25 @@ public class CombatCategoryHooksTests
     {
         lock (InstallGate)
         {
-            if (original is not null) return;
+            if (s_original is not null)
+            {
+                return;
+            }
+
             var leaves = (Array)typeof(CategoryHooks).GetField("Leaves", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-            original = (Delegate)leaves.GetValue((int)CreatureStateCategory.Combat)!;
+            s_original = (Delegate)leaves.GetValue((int)CreatureStateCategory.Combat)!;
             MethodInfo counting = typeof(CombatCategoryHooksTests).GetMethod(nameof(Counting), BindingFlags.NonPublic | BindingFlags.Static)!;
-            leaves.SetValue(Delegate.CreateDelegate(original.GetType(), counting), (int)CreatureStateCategory.Combat);
+            leaves.SetValue(Delegate.CreateDelegate(s_original.GetType(), counting), (int)CreatureStateCategory.Combat);
         }
     }
 
     private static void Counting(in StateHookContext hooks, CreatureState creature)
     {
-        if (Watched.TryGetValue(creature, out int n)) Watched[creature] = n + 1;
-        original!.DynamicInvoke(hooks, creature);
+        if (Watched.TryGetValue(creature, out int n))
+        {
+            Watched[creature] = n + 1;
+        }
+
+        s_original!.DynamicInvoke(hooks, creature);
     }
 }

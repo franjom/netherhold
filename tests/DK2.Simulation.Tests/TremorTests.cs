@@ -216,20 +216,24 @@ public sealed class TremorTests
         (GameDatabase? db, WorldState? world) = Setup();
         var sim = new GameSimulation(db, world, 1, [new Probe(context =>
         {
-            for (int i = 0; i < 9; i++)
-                TremorRules.Start(context, new ShotState { PosX = i, PosY = i + 1, Data1 = 0x10005, Data2 = 31 });
-        })]);
+            for (int i = 0; i < 9; i++) { TremorRules.Start(context, new ShotState { PosX = i, PosY = i + 1, Data1 = 0x10005, Data2 = 31 }); } })]);
         sim.Tick();
         Assert.Equal(8, world.Tremors.Count);
         Assert.Equal(8, world.Tremors[0].WorldX);
-        for (int i = 1; i < 8; i++) Assert.Equal(i, world.Tremors[i].WorldX);
+        for (int i = 1; i < 8; i++)
+        {
+            Assert.Equal(i, world.Tremors[i].WorldX);
+        }
+
         Assert.All(world.Tremors, t =>
         {
             Assert.Equal((ushort)20, t.DurationTicks);
             Assert.Equal((ushort)0x5000, t.Radius);
         });
         GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, []);
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
         Assert.Equal(world.Tremors.ToArray(), restored.World.Tremors.ToArray());
+#pragma warning restore IDE0305
         Assert.Equal(sim.StateHash(), restored.StateHash());
     }
 
@@ -296,7 +300,9 @@ public sealed class TremorTests
         sim.Run(30);
         copy.Run(30);
         Assert.Equal(sim.StateHash(), copy.StateHash());
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
         Assert.Equal(world.Tremors.ToArray(), copy.World.Tremors.ToArray());
+#pragma warning restore IDE0305
         GameSimulation expired = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, systems);
         Assert.Equal(sim.StateHash(), expired.StateHash());
     }

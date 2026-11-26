@@ -27,7 +27,11 @@ public class CombatAnimationTests
         CreatureDef definition = database.CreatureById(attacker.CreatureTypeId);
         var simulation = new GameSimulation(database, world, 7, [new CombatSystem()]);
         var view = new WorldView(database);
-        for (int i = 0; i < 20 && !attacker.SwingInProgress; i++) simulation.Tick();
+        for (int i = 0; i < 20 && !attacker.SwingInProgress; i++)
+        {
+            simulation.Tick();
+        }
+
         Assert.True(attacker.SwingInProgress);
         long started = attacker.SwingStartTick;
         int hold = AnimationTimingRules.ActionHoldTicks(definition.ArtSlot(5));
@@ -74,8 +78,15 @@ public class CombatAnimationTests
             int left = Bearing.TurnToward(ref expected, 0x200, SimulationTiming.TurnRatePerTick(definition));
             simulation.Tick();
             Assert.Equal(expected, attacker.Heading);
-            if (left != 0) Assert.False(attacker.SwingInProgress);
-            if (attacker.SwingInProgress) break;
+            if (left != 0)
+            {
+                Assert.False(attacker.SwingInProgress);
+            }
+
+            if (attacker.SwingInProgress)
+            {
+                break;
+            }
         }
         Assert.True(attacker.SwingInProgress);
         Assert.Equal(0x200, attacker.Heading);
@@ -121,8 +132,7 @@ public class CombatAnimationTests
         var sink = new ListEventSink();
         simulation.ObserveWith(sink);
         simulation.Run(80);
-        long[] starts = sink.Events.Where(e => e.Kind == "swing" && e.Detail.Contains("creature=" + attacker.Id + " "))
-            .Select(e => e.Tick.Value).ToArray();
+        long[] starts = [.. sink.Events.Where(e => e.Kind == "swing" && e.Detail.Contains("creature=" + attacker.Id + " ")).Select(e => e.Tick.Value)];
         Assert.True(starts.Length >= 3, $"swings {starts.Length}");
         Assert.Equal(interval, starts[1] - starts[0]);
         Assert.Equal(interval, starts[2] - starts[1]);
@@ -132,7 +142,7 @@ public class CombatAnimationTests
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         byte path = database.Terrain.Values.Single(t => t.Name.Trim() == "Dirt Path").TerrainId;
-        var map = new LevelMap(12, 12, Enumerable.Repeat(new MapTile(path, 1, 0, 0), 144).ToArray());
+        var map = new LevelMap(12, 12, [.. Enumerable.Repeat(new MapTile(path, 1, 0, 0), 144)]);
         var world = WorldState.FromMap(database, map, [0, 1]);
         new GameSimulation(database, world, 7, []).Tick();
         CreatureState attacker = world.SpawnCreature(database, database.CreatureByName(name)!.CreatureId,

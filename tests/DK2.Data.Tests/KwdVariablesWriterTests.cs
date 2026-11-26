@@ -27,7 +27,7 @@ public class KwdVariablesWriterTests
         var fields = fieldList.Split(' ').Select(f => f.Split(':')).ToDictionary(f => f[0],
             f => (Offset: Convert.ToInt32(f[1], 16), Width: int.Parse(f[2])));
         KwdVariableEntry original = KwdVariables.ParseRecord(source);
-        PropertyInfo[] properties = original.GetType().GetProperties().Where(p => p.SetMethod is not null).ToArray();
+        PropertyInfo[] properties = [.. original.GetType().GetProperties().Where(p => p.SetMethod is not null)];
         Assert.Equal(properties.Length, fields.Count);
         Assert.Equal(source, KwdVariables.WriteRecord(original, image));
         foreach (PropertyInfo? property in properties)
@@ -45,7 +45,12 @@ public class KwdVariablesWriterTests
             Assert.False(source.SequenceEqual(written));
             (int Offset, int Width) field = fields[property.Name];
             for (int i = 0; i < source.Length; i++)
-                if (i < field.Offset || i >= field.Offset + field.Width) Assert.Equal(source[i], written[i]);
+            {
+                if (i < field.Offset || i >= field.Offset + field.Width)
+                {
+                    Assert.Equal(source[i], written[i]);
+                }
+            }
         }
         Assert.Equal(source, image.ToBytes());
     }
@@ -56,10 +61,12 @@ public class KwdVariablesWriterTests
         byte[] first = Cell(3), second = Cell(3);
         second[4]++;
         var chunk = new KwdChunk { Type = KwdRecordType.Variables, ItemCount = 2,
+#pragma warning disable IDE0305 // Preserve the original collection construction or overload.
             HeaderBlock = [], Content = first.Concat(second).ToArray() };
         List<KwdRecordImage> images = KwdRecordRoundTrip.Split(chunk);
         KwdRecordImage[] rewritten = images.Select(i => new KwdRecordImage(KwdRecordType.Variables,
             KwdVariables.WriteRecord(KwdVariables.ParseRecord(i.ToBytes()), i))).ToArray();
+#pragma warning restore IDE0305
         Assert.Equal(chunk.Content, KwdRecordRoundTrip.Join(chunk, rewritten));
         MiscVariable changed = (MiscVariable)KwdVariables.ParseRecord(first) with { Value = 7 };
         rewritten[0] = new KwdRecordImage(KwdRecordType.Variables, KwdVariables.WriteRecord(changed, images[0]));
@@ -99,19 +106,24 @@ public class KwdVariablesWriterTests
         foreach (string file in Directory.EnumerateFiles(editor, "*", SearchOption.AllDirectories)
             .Where(f => Path.GetExtension(f).Equals(".kwd", StringComparison.OrdinalIgnoreCase)
                 || Path.GetExtension(f).Equals(".kld", StringComparison.OrdinalIgnoreCase)))
-        foreach (KwdChunk chunk in KwdReader.ReadFile(file).Where(c => c.Type == KwdRecordType.Variables))
-        foreach (KwdRecordImage image in KwdRecordRoundTrip.Split(chunk))
+        {
+            foreach (KwdChunk chunk in KwdReader.ReadFile(file).Where(c => c.Type == KwdRecordType.Variables))
+            {
+                foreach (KwdRecordImage image in KwdRecordRoundTrip.Split(chunk))
         {
             byte[] source = image.ToBytes();
             Assert.Equal(source, KwdVariables.WriteRecord(KwdVariables.ParseRecord(source), image));
             count++;
         }
+            }
+        }
+
         Assert.Equal(8246, count);
     }
 
     private static byte[] Cell(int id)
     {
-        byte[] bytes = Enumerable.Repeat((byte)0x5A, 16).ToArray();
+        byte[] bytes = [.. Enumerable.Repeat((byte)0x5A, 16)];
         BinaryPrimitives.WriteInt32LittleEndian(bytes, id);
         return bytes;
     }

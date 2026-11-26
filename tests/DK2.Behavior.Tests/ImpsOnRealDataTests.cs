@@ -113,11 +113,10 @@ public class ImpsOnRealDataTests
         // same reason the tile rules never name terrain id 2. This is what makes
         // that keying meaningful: the flag picks out precisely the two creatures
         // the game treats as workers, and the hero Dwarf is one of them.
-        string[] workers = db.Creatures.Values
+        string[] workers = [.. db.Creatures.Values
             .Where(c => c.Flags.HasFlag(CreatureFlags.IsWorker))
             .Select(c => c.Name)
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+            .OrderBy(n => n, StringComparer.Ordinal)];
 
         Assert.Equal(["Dwarf", "Imp"], workers);
     }
@@ -213,7 +212,11 @@ public class ImpsOnRealDataTests
         // The first keeper's imp: level 1's first such edge is on the heroes' land, and a hero's imp
         // runs its standing job rather than the imp tasks (ADR-0216).
         const byte keeper = PlayerIds.FirstKeeper;
-        if (!world.HasPlayer(keeper)) return;
+        if (!world.HasPlayer(keeper))
+        {
+            return;
+        }
+
         (TilePos stand, TilePos rock) = FindDiggableEdge(db, world, keeper)
             ?? throw new InvalidOperationException("level1 has no floor tile adjacent to diggable rock.");
 
@@ -244,7 +247,10 @@ public class ImpsOnRealDataTests
         {
             for (int x = 1; x < world.Width - 1; x++)
             {
-                if (db.TerrainById(world.Tile(x, y).TerrainId).IsSolid) continue;
+                if (db.TerrainById(world.Tile(x, y).TerrainId).IsSolid)
+                {
+                    continue;
+                }
 
                 foreach ((int dx, int dy) in new[] { (0, -1), (-1, 0), (1, 0), (0, 1) })
                 {

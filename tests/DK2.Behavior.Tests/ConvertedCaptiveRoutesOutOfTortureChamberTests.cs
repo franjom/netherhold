@@ -84,7 +84,10 @@ public class ConvertedCaptiveRoutesOutOfTortureChamberTests
             .Capture(world, PlayerObservationTests.Stamp(world), []);
         PlayerObservation observation = capture.Observation;
         foreach (TilePos at in new TilePos[] { new(37, 18), new(35, 16) })
+        {
             Assert.Contains(new PlayerVisibleDoor(at, world.DoorAt(at.X, at.Y)!.DoorId, player, Locked: true), observation.Doors);
+        }
+
         Assert.NotEqual(PlayerActionKinds.None, observation.Offers.Actions & PlayerActionKinds.ToggleLock);
 
         var adapter = new PlayerActionAdapter(sim.Database, player);
