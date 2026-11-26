@@ -94,7 +94,11 @@ public sealed class CampaignPlayer : IPlayerController
         options.Validate();
         _strategy = options.Strategy;
         IReadOnlyList<string> problems = _strategy.Validate();
-        if (problems.Count > 0) throw new ArgumentException("The options' strategy is refused: " + string.Join("; ", problems), nameof(options));
+        if (problems.Count > 0)
+        {
+            throw new ArgumentException("The options' strategy is refused: " + string.Join("; ", problems), nameof(options));
+        }
+
         _best = new Gains(-1, -1, -1, -1);
     }
 
@@ -110,28 +114,59 @@ public sealed class CampaignPlayer : IPlayerController
     /// decisions, within the action bound. Call it between decisions, never during one.</summary>
     public void Apply(PlayerStrategy next)
     {
-        if (next is null) throw new ArgumentNullException(nameof(next));
+        if (next is null)
+        {
+            throw new ArgumentNullException(nameof(next));
+        }
+
         IReadOnlyList<string> problems = next.Validate(_map?.Width, _map?.Height);
-        if (problems.Count > 0) throw new ArgumentException("The strategy is refused: " + string.Join("; ", problems), nameof(next));
+        if (problems.Count > 0)
+        {
+            throw new ArgumentException("The strategy is refused: " + string.Join("; ", problems), nameof(next));
+        }
+
         foreach (RoomTypeId room in _pendingRooms.Keys.Where(r => !next.Rooms.Contains(r) && !next.ExtraRooms.Contains(r)).ToList())
+        {
             _pendingRooms.Remove(room);
-        if (next.Dig == DigMode.Off && _strategy.Dig != DigMode.Off) _untagAll = true;
-        if (next.Dig != DigMode.Off) _untagAll = false;
+        }
+
+        if (next.Dig == DigMode.Off && _strategy.Dig != DigMode.Off)
+        {
+            _untagAll = true;
+        }
+
+        if (next.Dig != DigMode.Off)
+        {
+            _untagAll = false;
+        }
+
         _strategy = next;
     }
 
     public PlayerDecision Decide(PlayerObservation observation)
     {
-        if (observation is null) throw new ArgumentNullException(nameof(observation));
+        if (observation is null)
+        {
+            throw new ArgumentNullException(nameof(observation));
+        }
+
         if (observation.Stamp.RunId != _options.RunId || observation.Stamp.Player != _options.Player)
+        {
             throw new ArgumentException("The observation belongs to another run or player.", nameof(observation));
+        }
 
         _map = (observation.Tiles.Width, observation.Tiles.Height);
         Learn(observation);
-        if (observation.Phase == PlayerPhase.Ended) return PlayerDecision.Wait(_strategy.AdvanceTicks, "await verdict: the game has ended");
+        if (observation.Phase == PlayerPhase.Ended)
+        {
+            return PlayerDecision.Wait(_strategy.AdvanceTicks, "await verdict: the game has ended");
+        }
+
         if (observation.Phase == PlayerPhase.Intro)
+        {
             return (observation.Offers.Actions & PlayerActionKinds.SkipIntro) != 0
                 ? Send([new PlayerAction.SkipIntro()], "skip the intro") : PlayerDecision.Wait(1, "intro playing");
+        }
 
         TilePos home = PlayerActionRoutines.Home(observation);
         var actions = new List<PlayerAction>(_options.MaxActionsPerDecision);
@@ -141,10 +176,22 @@ public sealed class CampaignPlayer : IPlayerController
         Cover(observation);
         Believe(observation);
         Listen(observation);
-        if (observation.Possession is PlayerPossession possessed) return Possessed(observation, possessed);
-        if (Stalled(observation, home, actions) is PlayerDecision limited) return limited;
+        if (observation.Possession is PlayerPossession possessed)
+        {
+            return Possessed(observation, possessed);
+        }
+
+        if (Stalled(observation, home, actions) is PlayerDecision limited)
+        {
+            return limited;
+        }
+
         if (actions.Count > 0) { why.Add("recover"); _thoughts.Add(new PlayerThought("recover", true, "stalled: untagged and skipped the marks")); }
-        if (_untagAll) Think("untag", why, actions, () => Untag(observation, actions));
+        if (_untagAll)
+        {
+            Think("untag", why, actions, () => Untag(observation, actions));
+        }
+
         bool hand = Think("hand", why, actions, () => Hand(observation, home, actions));
         Think("room", why, actions, () => Room(observation, home, actions));
         Think("trap", why, actions, () => Trap(observation, actions));
@@ -160,15 +207,25 @@ public sealed class CampaignPlayer : IPlayerController
         bool assault = !hand && !capture && !bank && !reach && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
         if (!hand && !capture && !bank && !reach && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
             && !Think("pit", why, actions, () => Pit(observation, home, actions)))
+        {
             Think("scout", why, actions, () => Scout(observation, home, actions));
+        }
+
         if (_strategy.UseSpecials)
+        {
             Think("special", why, actions, () =>
             {
-                if (!Fits(actions, 1) || PlayerActionRoutines.Special(observation, _options) is not PlayerAction special) return false;
+                if (!Fits(actions, 1) || PlayerActionRoutines.Special(observation, _options) is not PlayerAction special)
+                {
+                    return false;
+                }
+
                 actions.Add(special);
                 Note($"activate {special}");
                 return true;
             });
+        }
+
         Think("dig", why, actions, () => Dig(observation, home, actions));
         return actions.Count == 0
             ? new PlayerDecision([], _strategy.AdvanceTicks, "wait: nothing offered to do") { Thoughts = _thoughts, Beliefs = _beliefs }
@@ -186,19 +243,37 @@ public sealed class CampaignPlayer : IPlayerController
     /// as the level is authored) can reach no Hatchery, Lair or room, starves there and rebels.</summary>
     private bool Doors(PlayerObservation observation, List<PlayerAction> actions)
     {
-        if ((observation.Offers.Actions & PlayerActionKinds.ToggleLock) == 0 || !Owns(observation, RoomTypeId.TortureChamber)) return false;
+        if ((observation.Offers.Actions & PlayerActionKinds.ToggleLock) == 0 || !Owns(observation, RoomTypeId.TortureChamber))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         bool any = false;
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
             if (door.Owner != self || !door.Locked || !Fits(actions, 1)
-                || _unlocked.TryGetValue(door.Tile, out GameTick when) && observation.Stamp.Tick.Value - when.Value < UnlockGapTicks) continue;
+                || _unlocked.TryGetValue(door.Tile, out GameTick when) && observation.Stamp.Tick.Value - when.Value < UnlockGapTicks)
+            {
+                continue;
+            }
+
             bool walls = false;
             foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(door.Tile.X + 1, door.Tile.Y), new(door.Tile.X - 1, door.Tile.Y),
                          new(door.Tile.X, door.Tile.Y + 1), new(door.Tile.X, door.Tile.Y - 1)])
-                if (grid.Contains(next) && grid[next].Room == RoomTypeId.TortureChamber && grid[next].Owner == self) walls = true;
-            if (!walls) continue;
+            {
+                if (grid.Contains(next) && grid[next].Room == RoomTypeId.TortureChamber && grid[next].Owner == self)
+                {
+                    walls = true;
+                }
+            }
+
+            if (!walls)
+            {
+                continue;
+            }
+
             actions.Add(new PlayerAction.ToggleLock(door.Tile));
             _unlocked[door.Tile] = observation.Stamp.Tick;
             NoteMore($"unlock the door at {door.Tile}: it walls in the Torture Chamber's converts");
@@ -212,9 +287,17 @@ public sealed class CampaignPlayer : IPlayerController
     /// One step a decision.</summary>
     private void NextObjective(PlayerObservation observation)
     {
-        if (_strategy.AttackThen.Count == 0 || _strategy.AttackAt is not TilePos current) return;
+        if (_strategy.AttackThen.Count == 0 || _strategy.AttackAt is not TilePos current)
+        {
+            return;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
-        if (!grid.Contains(current) || !grid[current].IsKnown || grid[current].Owner != observation.Stamp.Player) return;
+        if (!grid.Contains(current) || !grid[current].IsKnown || grid[current].Owner != observation.Stamp.Player)
+        {
+            return;
+        }
+
         TilePos next = _strategy.AttackThen[0];
         _strategy = _strategy with { AttackAt = next, AttackThen = [.. _strategy.AttackThen.Skip(1)] };
         // The new objective starts afresh: no wave launched at it, and a wave being gathered or dropped for the old one is
@@ -226,7 +309,11 @@ public sealed class CampaignPlayer : IPlayerController
 
     private PlayerDecision Send(List<PlayerAction> actions, string reason)
     {
-        foreach (PlayerAction action in actions) _sent[new PlayerActionId(_nextActionId++)] = action;
+        foreach (PlayerAction action in actions)
+        {
+            _sent[new PlayerActionId(_nextActionId++)] = action;
+        }
+
         return new PlayerDecision(actions, _strategy.AdvanceTicks, reason) { Thoughts = _thoughts, Beliefs = _beliefs };
     }
 
@@ -237,7 +324,11 @@ public sealed class CampaignPlayer : IPlayerController
         _note = null;
         int before = actions.Count;
         bool acted = run();
-        if (acted) why.Add(routine);
+        if (acted)
+        {
+            why.Add(routine);
+        }
+
         _thoughts.Add(new PlayerThought(routine, actions.Count > before, _note ?? (acted ? "acted" : "nothing to do")));
         return acted;
     }
@@ -250,18 +341,28 @@ public sealed class CampaignPlayer : IPlayerController
     /// rules and playbooks cite the lines they rest on.</summary>
     private void Listen(PlayerObservation observation)
     {
-        if (_briefed && _speechesHeard >= observation.Speeches.Count) return;
+        if (_briefed && _speechesHeard >= observation.Speeches.Count)
+        {
+            return;
+        }
+
         var told = new List<string>();
         if (!_briefed && observation.Briefing is PlayerBriefing briefing)
+        {
             told.Add($"briefing: {briefing.Title} ({briefing.Land}); objective: {briefing.MainObjective}"
                 + (briefing.SubObjectives.Count > 0 ? "; also: " + string.Join(" | ", briefing.SubObjectives) : ""));
+        }
+
         _briefed = true;
         for (; _speechesHeard < observation.Speeches.Count; _speechesHeard++)
         {
             PlayerSpeech speech = observation.Speeches[_speechesHeard];
             told.Add($"mentor line {speech.Line} at tick {speech.Tick.Value}: {speech.Text ?? "(no text)"}");
         }
-        if (told.Count > 0) _thoughts.Add(new PlayerThought("listen", false, string.Join(" // ", told)));
+        if (told.Count > 0)
+        {
+            _thoughts.Add(new PlayerThought("listen", false, string.Join(" // ", told)));
+        }
     }
 
     /// <summary>Leaves the running routine's note for the decision's thoughts; the last note of a routine wins.</summary>
@@ -283,11 +384,22 @@ public sealed class CampaignPlayer : IPlayerController
         _covered.Clear();
         foreach (PlayerVisibleTrap trap in observation.EnemyTraps)
         {
-            if (_strategy.AvoidTraps == 0) break;
+            if (_strategy.AvoidTraps == 0)
+            {
+                break;
+            }
+
             int r = trap.ReachTiles;
             for (int dy = -r; dy <= r; dy++)
+            {
                 for (int dx = -r; dx <= r; dx++)
-                    if (InReach(dx, dy, r)) _covered.Add(new TilePos(trap.Tile.X + dx, trap.Tile.Y + dy));
+                {
+                    if (InReach(dx, dy, r))
+                    {
+                        _covered.Add(new TilePos(trap.Tile.X + dx, trap.Tile.Y + dy));
+                    }
+                }
+            }
         }
         RefreshNoDrop();
     }
@@ -310,20 +422,47 @@ public sealed class CampaignPlayer : IPlayerController
         int imps = 0, fighters = 0, hurt = 0, unhappy = 0, angry = 0, held = 0;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
-            if (creature.InHand) held++;
-            if (_options.IsWorker(creature.Type)) imps++;
-            else fighters++;
-            if (creature.FlowerKnown && creature.Petals <= 2) hurt++;
-            if (creature.Mood == PlayerCreatureMood.Unhappy) unhappy++;
-            else if (creature.Mood == PlayerCreatureMood.Angry) angry++;
+            if (creature.InHand)
+            {
+                held++;
+            }
+
+            if (_options.IsWorker(creature.Type))
+            {
+                imps++;
+            }
+            else
+            {
+                fighters++;
+            }
+
+            if (creature.FlowerKnown && creature.Petals <= 2)
+            {
+                hurt++;
+            }
+
+            if (creature.Mood == PlayerCreatureMood.Unhappy)
+            {
+                unhappy++;
+            }
+            else if (creature.Mood == PlayerCreatureMood.Angry)
+            {
+                angry++;
+            }
         }
         int threats = 0, enemies = 0;
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (thing.Kind == PlayerThingKind.Creature && thing.Owner != observation.Stamp.Player)
             {
                 enemies++;
-                if (PlayerActionRoutines.IsThreat(observation, thing)) threats++;
+                if (PlayerActionRoutines.IsThreat(observation, thing))
+                {
+                    threats++;
+                }
             }
+        }
+
         Add("gold", observation.Gold.Value);
         Add("mana", observation.Mana.Value);
         Add("mana_net_per_s", (long)observation.ManaIncome.Value - observation.ManaUpkeep.Value);
@@ -353,15 +492,32 @@ public sealed class CampaignPlayer : IPlayerController
     {
         foreach (PlayerReceipt receipt in observation.Receipts)
         {
-            if (!_sent.TryGetValue(receipt.Id, out PlayerAction? action)) continue;
+            if (!_sent.TryGetValue(receipt.Id, out PlayerAction? action))
+            {
+                continue;
+            }
+
             if (action is PlayerAction.BuildRoom build && receipt.Status is PlayerReceiptStatus.Refused or PlayerReceiptStatus.Cancelled
                 && _pendingRooms.Remove(build.Room) && receipt.Reason is PlayerRefusalReason.NotOffered or PlayerRefusalReason.OutOfBounds)
+            {
                 Tried(build.Room).Add(build.From);
-            if (action is PlayerAction.CreateImpAt imp && receipt.Status is PlayerReceiptStatus.Refused) _refusedImpTiles.Add(imp.Tile);
+            }
+
+            if (action is PlayerAction.CreateImpAt imp && receipt.Status is PlayerReceiptStatus.Refused)
+            {
+                _refusedImpTiles.Add(imp.Tile);
+            }
             // Only a refusal about the place bans the tile; a stale view or a spent budget says nothing about it.
             if (action is PlayerAction.PlaceTrap trap && receipt.Status is PlayerReceiptStatus.Refused
-                && receipt.Reason is PlayerRefusalReason.NotOffered or PlayerRefusalReason.OutOfBounds) _refusedTrapTiles.Add(trap.Tile);
-            if (receipt.Status != PlayerReceiptStatus.Queued) _sent.Remove(receipt.Id);
+                && receipt.Reason is PlayerRefusalReason.NotOffered or PlayerRefusalReason.OutOfBounds)
+            {
+                _refusedTrapTiles.Add(trap.Tile);
+            }
+
+            if (receipt.Status != PlayerReceiptStatus.Queued)
+            {
+                _sent.Remove(receipt.Id);
+            }
         }
         var done = new List<RoomTypeId>();
         var building = new List<KeyValuePair<RoomTypeId, PendingRoom>>();
@@ -372,28 +528,55 @@ public sealed class CampaignPlayer : IPlayerController
             if (_options.Knowledge.Room(room) is not { CapsCreatures: true })
             {
                 // An area room: done when the type owns more tiles than when it was sent (this square or another).
-                if (owned > pending.Tiles) done.Add(room);
+                if (owned > pending.Tiles)
+                {
+                    done.Add(room);
+                }
                 else if (stale) { Tried(room).Add(pending.Corner); done.Add(room); }
             }
             // A room that draws creatures works by its furniture, which needs the whole square (Task 3a):
             // pending while DK2's wave lays it; one that stops short is finished later.
             else if (PlayerActionRoutines.RoomCovers(observation, pending.Corner, pending.Side, room)) { done.Add(room); _repairs.Remove(room); }
-            else if (owned > pending.Tiles) building.Add(new(room, pending with { Tiles = owned, Since = observation.Stamp.Tick, Grew = true }));
+            else if (owned > pending.Tiles)
+            {
+                building.Add(new(room, pending with { Tiles = owned, Since = observation.Stamp.Tick, Grew = true }));
+            }
             else if (stale)
             {
                 done.Add(room);
-                if (!pending.Grew) Tried(room).Add(pending.Corner);
-                else _repairs[room] = new Repair(pending.Corner, pending.Side,
+                if (!pending.Grew)
+                {
+                    Tried(room).Add(pending.Corner);
+                }
+                else
+                {
+                    _repairs[room] = new Repair(pending.Corner, pending.Side,
                     _repairs.TryGetValue(room, out Repair before) && before.Corner == pending.Corner ? before.Tries : RepairTries);
+                }
             }
         }
-        foreach (RoomTypeId room in done) _pendingRooms.Remove(room);
-        foreach ((RoomTypeId room, PendingRoom pending) in building) _pendingRooms[room] = pending;
+        foreach (RoomTypeId room in done)
+        {
+            _pendingRooms.Remove(room);
+        }
+
+        foreach ((RoomTypeId room, PendingRoom pending) in building)
+        {
+            _pendingRooms[room] = pending;
+        }
+
         foreach (PlayerVisibleThing thing in observation.Things)
         {
-            if (!PlayerActionRoutines.IsThreat(observation, thing)) continue;
+            if (!PlayerActionRoutines.IsThreat(observation, thing))
+            {
+                continue;
+            }
+
             _lastThreatAt[thing.Tile] = observation.Stamp.Tick;
-            if (_sightings.Add(thing.Tile) && _dangerRadius >= 0) AddClearance(thing.Tile, _dangerRadius);
+            if (_sightings.Add(thing.Tile) && _dangerRadius >= 0)
+            {
+                AddClearance(thing.Tile, _dangerRadius);
+            }
         }
     }
 
@@ -406,7 +589,10 @@ public sealed class CampaignPlayer : IPlayerController
         {
             _failedDrops.Add(tile);
             _noDrop.Add(tile);
-            if (_workDrop == tile) (_workDropForPit ? _refusedPit : _refusedWork).Add(tile);
+            if (_workDrop == tile)
+            {
+                (_workDropForPit ? _refusedPit : _refusedWork).Add(tile);
+            }
         }
         _lastDrop = null;
         _workDrop = null;
@@ -427,13 +613,20 @@ public sealed class CampaignPlayer : IPlayerController
             _rallyDrop = null;
             _rallyDropping = false;
         }
-        if (!Fits(actions, 1)) return false;
+        if (!Fits(actions, 1))
+        {
+            return false;
+        }
         // Engage answers an attack on any of the dungeon (an enemy within EnemyNearTiles of own ground), the one nearest
         // the Heart first; HoldHome only one near home; Off none. With none, anything held goes down near home.
         PlayerVisibleThing? enemy = _strategy.Fight == FightMode.Off ? null
             : PlayerActionRoutines.NearestAttacker(observation, home, _strategy.EnemyNearTiles, _covered);
         if (_strategy.Fight == FightMode.HoldHome && enemy is PlayerVisibleThing far
-            && PlayerActionRoutines.DistanceSquared(far.Tile, home) > (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles) enemy = null;
+            && PlayerActionRoutines.DistanceSquared(far.Tile, home) > (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles)
+        {
+            enemy = null;
+        }
+
         if (observation.HandCount > 0 && _captureDrop is TilePos body)
         {
             // An Imp lifted to capture or rescue goes down on or beside the body (R16, R70): a dropped Imp looks at its
@@ -475,8 +668,15 @@ public sealed class CampaignPlayer : IPlayerController
             }
         }
         // Creatures are assets (R69): an own creature down is rescued first (R70), a hurt one is taken out of its fight (R67).
-        if (observation.HandCount == 0 && (Rescue(observation, actions) || Retreat(observation, home, actions) || Feed(observation, home, actions))) return true;
-        if (Rally(observation, home, enemy, actions) is bool rallied) return rallied;
+        if (observation.HandCount == 0 && (Rescue(observation, actions) || Retreat(observation, home, actions) || Feed(observation, home, actions)))
+        {
+            return true;
+        }
+
+        if (Rally(observation, home, enemy, actions) is bool rallied)
+        {
+            return rallied;
+        }
         // An enemy at the objective is the attack's, not an attack on the dungeon (Level 5: once own floor touches the hall,
         // its Knights are within reach of own ground and defence would hold the hand for good).
         _attackNote = "";
@@ -484,9 +684,16 @@ public sealed class CampaignPlayer : IPlayerController
         // the Heart's east side out of defence.
         bool atObjective = enemy is PlayerVisibleThing guard && _strategy.AttackParty > 0 && _strategy.AttackAt is TilePos field
             && Chebyshev(guard.Tile, field) <= AttackFieldTiles && Chebyshev(guard.Tile, field) < Chebyshev(guard.Tile, home);
-        if ((enemy is null || atObjective) && Offence(observation, home, actions) is bool attacked) return attacked;
+        if ((enemy is null || atObjective) && Offence(observation, home, actions) is bool attacked)
+        {
+            return attacked;
+        }
         // Nor is it answered one fighter at a time while the attack gathers (R19: never feed it one creature at a time).
-        if (atObjective) enemy = null;
+        if (atObjective)
+        {
+            enemy = null;
+        }
+
         if (observation.HandCount > 0 && _defenceDrop is TilePos partyAt)
         {
             // A defence party goes down together (R19, R67): one drop per creature held, on the formation tile chosen afresh.
@@ -498,11 +705,17 @@ public sealed class CampaignPlayer : IPlayerController
             {
                 int lifted = 0;
                 for (int i = 0; i < more.Count && observation.HandCount + lifted < _defenceWant && Fits(actions, 1); i++, lifted++)
+                {
                     actions.Add(new PlayerAction.PickUp(more[i].Handle));
+                }
+
                 Note($"defence party: gathering, {observation.HandCount + lifted} of {_defenceWant} in hand");
                 return true;
             }
-            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(at)) _defenceDrop = null;
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(at))
+            {
+                _defenceDrop = null;
+            }
             else
             {
                 int released = 0;
@@ -511,14 +724,21 @@ public sealed class CampaignPlayer : IPlayerController
                 _lastDrop = (at, observation.HandCount);
                 _lastDropTick = observation.Stamp.Tick;
                 _defenceDropping = released < observation.HandCount;
-                if (!_defenceDropping) _defenceDrop = null;
+                if (!_defenceDropping)
+                {
+                    _defenceDrop = null;
+                }
+
                 return true;
             }
         }
         if (observation.HandCount > 0 && _assaultDrop is TilePos assaultAt)
         {
             // An assault party goes down together beside its trap, inside its reach (A2): one drop per item held.
-            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(assaultAt)) _assaultDrop = null;
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(assaultAt))
+            {
+                _assaultDrop = null;
+            }
             else
             {
                 int released = 0;
@@ -526,7 +746,11 @@ public sealed class CampaignPlayer : IPlayerController
                 Note($"drop an assault party of {released} at {assaultAt}");
                 _lastDrop = (assaultAt, observation.HandCount);
                 _lastDropTick = observation.Stamp.Tick;
-                if (released >= observation.HandCount) _assaultDrop = null;
+                if (released >= observation.HandCount)
+                {
+                    _assaultDrop = null;
+                }
+
                 return true;
             }
         }
@@ -551,7 +775,10 @@ public sealed class CampaignPlayer : IPlayerController
             bool retreat = _carryRetreat;
             _carryRetreat = false;
             // A hurt defender taken out of a fight goes to its Hatchery (or home) whatever the danger there.
-            if (retreat) work = carriedTo ?? PlayerActionRoutines.NearestOwnFloor(observation, home, _noDrop);
+            if (retreat)
+            {
+                work = carriedTo ?? PlayerActionRoutines.NearestOwnFloor(observation, home, _noDrop);
+            }
             // A held worker goes down near home, never toward an enemy (an Imp is no fighter); a fighter takes its place
             // in the formation against the attack (defence plan D3).
             TilePos? fight = !worker && !retreat && enemy is PlayerVisibleThing foe ? FormationDrop(observation, foe.Tile, home, style) : null;
@@ -580,19 +807,38 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerVisibleThing? hurt = null;
         var flowers = new Dictionary<PlayerThingHandle, PlayerCreatureSummary>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) flowers[seen] = creature;
+        {
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+            {
+                flowers[seen] = creature;
+            }
+        }
+
         long reach = (long)(_options.EngagedTiles + 1) * (_options.EngagedTiles + 1);
         foreach (PlayerVisibleThing thing in observation.Things)
         {
-            if (PlayerActionRoutines.DistanceSquared(thing.Tile, target.Tile) > reach) continue;
-            if (PlayerActionRoutines.IsThreat(observation, thing)) attackers++;
+            if (PlayerActionRoutines.DistanceSquared(thing.Tile, target.Tile) > reach)
+            {
+                continue;
+            }
+
+            if (PlayerActionRoutines.IsThreat(observation, thing))
+            {
+                attackers++;
+            }
             else if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && thing.CreatureType is CreatureTypeId type
                 && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter)
             {
                 // Only a fighter able to fight counts toward outnumbering the attackers.
                 bool known = flowers.TryGetValue(thing.Handle, out PlayerCreatureSummary flower);
-                if (known && flower.Petals == 2) hurt ??= thing;
-                else if (!known || flower.Petals > 2) defenders++;
+                if (known && flower.Petals == 2)
+                {
+                    hurt ??= thing;
+                }
+                else if (!known || flower.Petals > 2)
+                {
+                    defenders++;
+                }
             }
         }
         if (hurt is PlayerVisibleThing low && HealOffered(observation))
@@ -629,7 +875,11 @@ public sealed class CampaignPlayer : IPlayerController
                 return false;
             }
             int lifted = 0;
-            for (int i = 0; i < free.Count && lifted < need && Fits(actions, 1); i++, lifted++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
+            for (int i = 0; i < free.Count && lifted < need && Fits(actions, 1); i++, lifted++)
+            {
+                actions.Add(new PlayerAction.PickUp(free[i].Handle));
+            }
+
             _defenceDrop = party;
             _defenceWant = Math.Min(need, free.Count);
             _defenceLift = observation.Stamp.Tick;
@@ -661,7 +911,10 @@ public sealed class CampaignPlayer : IPlayerController
         TilePos? at = PlayerActionRoutines.NearestOwnFloor(observation, ideal, _noDrop);
         if (style is FightStyle.Flanker or FightStyle.Blitzer && (at is not TilePos behind || Chebyshev(behind, ideal) > 2
             || PlayerActionRoutines.DistanceSquared(behind, home) <= PlayerActionRoutines.DistanceSquared(enemy, home)))
+        {
             at = PlayerActionRoutines.NearestOwnFloor(observation, PlayerActionRoutines.FormationPoint(enemy, home, FightStyle.Blocker), _noDrop);
+        }
+
         return at;
     }
 
@@ -696,8 +949,16 @@ public sealed class CampaignPlayer : IPlayerController
         var saving = new List<RoomTypeId>();
         foreach (RoomTypeId room in _strategy.Rooms)
         {
-            if (Owns(observation, room)) continue;
-            if (Build(observation, home, room, grow: false, actions)) return true;
+            if (Owns(observation, room))
+            {
+                continue;
+            }
+
+            if (Build(observation, home, room, grow: false, actions))
+            {
+                return true;
+            }
+
             if (Unaffordable(observation, room)) { waiting = true; saving.Add(room); }
         }
         // A listed room the panel offers but the player cannot yet pay for keeps the gold for itself.
@@ -712,13 +973,27 @@ public sealed class CampaignPlayer : IPlayerController
                 // A room that cannot grow beside itself gets a second one (E3, owner R12: "expand it, create a second one").
                 || _strategy.SecondRooms == 1 && room != RoomTypeId.Treasury && Build(observation, home, room, grow: false, actions, keep)))
             {
-                if (_hungerAsked) _hungerGrowth = observation.Stamp.Tick;
+                if (_hungerAsked)
+                {
+                    _hungerGrowth = observation.Stamp.Tick;
+                }
+
                 return true;
             }
         }
         foreach (RoomTypeId room in _strategy.ExtraRooms)
-            if (!_strategy.Rooms.Contains(room) && !Owns(observation, room) && Build(observation, home, room, grow: false, actions, keep)) return true;
-        if (Recruit(observation, home, actions, keep)) return true;
+        {
+            if (!_strategy.Rooms.Contains(room) && !Owns(observation, room) && Build(observation, home, room, grow: false, actions, keep))
+            {
+                return true;
+            }
+        }
+
+        if (Recruit(observation, home, actions, keep))
+        {
+            return true;
+        }
+
         _note ??= "every listed room owned and none outgrown";
         return false;
     }
@@ -749,7 +1024,11 @@ public sealed class CampaignPlayer : IPlayerController
     {
         int nonWorkers = NonWorkers(observation);
         _placedNonWorkers = Math.Min(_placedNonWorkers ?? nonWorkers, nonWorkers);
-        if (nonWorkers > _seenNonWorkers) _lastArrival = observation.Stamp.Tick;
+        if (nonWorkers > _seenNonWorkers)
+        {
+            _lastArrival = observation.Stamp.Tick;
+        }
+
         _seenNonWorkers = nonWorkers;
     }
 
@@ -763,7 +1042,10 @@ public sealed class CampaignPlayer : IPlayerController
     /// too (the net count of non-workers), which only delays it.</summary>
     private bool Recruit(PlayerObservation observation, TilePos home, List<PlayerAction> actions, long keep)
     {
-        if (_strategy.RecruitGold <= 0 || Summary(observation, RoomTypeId.Portal) is not PlayerRoomSummary portal) return false;
+        if (_strategy.RecruitGold <= 0 || Summary(observation, RoomTypeId.Portal) is not PlayerRoomSummary portal)
+        {
+            return false;
+        }
         // The portals' cap: at it nobody comes whatever the rooms draw (owner: 15, and 5 for each more portal). Only
         // Portal arrivals count toward it, and no screen shows how many are held (owner, 2026-11-17; schema 9), so the
         // player estimates them: its non-workers less those the level placed. A conversion or a Skeleton counts as an
@@ -776,14 +1058,25 @@ public sealed class CampaignPlayer : IPlayerController
         if (gold - keep < _strategy.RecruitGold || gold < (long)observation.WageBill.Value * RecruitPaydays
             || tick - _lastArrival.Value < RecruitWaitTicks
             || _lastRecruit is GameTick last && tick - last.Value < RecruitWaitTicks
-            || _recruitTried is GameTick tried && tick - tried.Value < RecruitRetryTicks) return false;
+            || _recruitTried is GameTick tried && tick - tried.Value < RecruitRetryTicks)
+        {
+            return false;
+        }
+
         _recruitTried = observation.Stamp.Tick;
         var candidates = new List<(RoomTypeId Room, int Tiles, int Cost)>();
         foreach (PlayerRoomOffer offer in observation.Offers.Rooms)
         {
-            if (_options.Knowledge.Room(offer.Room) is not { CapsCreatures: true }) continue;
+            if (_options.Knowledge.Room(offer.Room) is not { CapsCreatures: true })
+            {
+                continue;
+            }
+
             int tiles = OwnedTiles(observation, offer.Room);
-            if (tiles < RecruitMaxTiles) candidates.Add((offer.Room, tiles, offer.Cost.Value));
+            if (tiles < RecruitMaxTiles)
+            {
+                candidates.Add((offer.Room, tiles, offer.Cost.Value));
+            }
         }
         foreach ((RoomTypeId room, int tiles, _) in candidates.OrderBy(c => c.Tiles).ThenBy(c => c.Cost).ThenBy(c => c.Room))
         {
@@ -791,7 +1084,11 @@ public sealed class CampaignPlayer : IPlayerController
                 ? Build(observation, home, room, grow: false, actions, keep)
                 : Build(observation, home, room, grow: true, actions, keep)
                   || _strategy.SecondRooms == 1 && Build(observation, home, room, grow: false, actions, keep);
-            if (!built) continue;
+            if (!built)
+            {
+                continue;
+            }
+
             _lastRecruit = observation.Stamp.Tick;
             NoteMore($"recruiting: no new creature for {tick - _lastArrival.Value} ticks, {room} had {tiles} tiles");
             return true;
@@ -811,7 +1108,13 @@ public sealed class CampaignPlayer : IPlayerController
             && PlayerActionRoutines.RoomSquares(observation, PlayerActionRoutines.Home(observation), target).Exists(c => !Tried(room).Contains(c))
             ? target : SmallestSide(room);
         foreach (PlayerRoomOffer offer in observation.Offers.Rooms)
-            if (offer.Room == room) return (long)offer.Cost.Value * side * side > observation.Gold.Value;
+        {
+            if (offer.Room == room)
+            {
+                return (long)offer.Cost.Value * side * side > observation.Gold.Value;
+            }
+        }
+
         return false;
     }
 
@@ -821,11 +1124,21 @@ public sealed class CampaignPlayer : IPlayerController
     private int TargetSide(RoomTypeId room)
     {
         int side = SmallestSide(room);
-        if (_options.Knowledge.Room(room) is not RoomFacts facts) return side;
+        if (_options.Knowledge.Room(room) is not RoomFacts facts)
+        {
+            return side;
+        }
+
         if (_strategy.AttractionTargets.TryGetValue(room, out int target))
+        {
             side = Math.Max(side, facts.SideFor(target) ?? facts.Sizes[^1].Side);
+        }
+
         if (_strategy.SlotTargets.TryGetValue(room, out int slots))
+        {
             side = Math.Max(side, facts.SideForSlots(slots) ?? facts.Sizes[^1].Side);
+        }
+
         return side;
     }
 
@@ -844,15 +1157,21 @@ public sealed class CampaignPlayer : IPlayerController
         {
             if (PlayerActionRoutines.BuildRoom(observation, home, room, side, Tried(room), grow) is not PlayerAction.BuildRoom build)
             {
-                if (PlayerActionRoutines.RoomSquares(observation, home, side).Exists(c => !Tried(room).Contains(c))) return false;
+                if (PlayerActionRoutines.RoomSquares(observation, home, side).Exists(c => !Tried(room).Contains(c)))
+                {
+                    return false;
+                }
                 // No free square this big for a room that must be larger than the plain square (a Library for
                 // its Warlocks, a Temple): dig one out at the target side, and wait for it rather than settle.
                 if (!grow && side == largest && (_strategy.Sites == RoomSites.All || _strategy.Sites == RoomSites.Oversized && side > _strategy.RoomSide))
+                {
                     switch (DigSite(observation, home, room, side, actions))
                     {
                         case SiteState.Marked: return true;
                         case SiteState.Waiting: return false;
                     }
+                }
+
                 continue;
             }
             // Growth and extra rooms leave the gold budget standing after they are paid for (E2).
@@ -861,8 +1180,16 @@ public sealed class CampaignPlayer : IPlayerController
                 NoteMore($"{room} {side}x{side} would leave less than {keep} gold");
                 return false;
             }
-            if (_site is Site built && built.Room == room) _site = null;
-            if (PlayerActionRoutines.SelectRoom(observation, room) is PlayerAction press) actions.Add(press);
+            if (_site is Site built && built.Room == room)
+            {
+                _site = null;
+            }
+
+            if (PlayerActionRoutines.SelectRoom(observation, room) is PlayerAction press)
+            {
+                actions.Add(press);
+            }
+
             actions.Add(build);
             NoteMore($"{(grow ? "grow" : "build")} {room} {side}x{side} at {build.From}");
             _pendingRooms[room] = new PendingRoom(build.From, side, observation.Stamp.Tick, OwnedTiles(observation, room));
@@ -876,12 +1203,24 @@ public sealed class CampaignPlayer : IPlayerController
     /// whose room still waits for gold is closed without settling: the free square stays for the build.</summary>
     private void AgeSite(PlayerObservation observation)
     {
-        if (_site is not Site open) return;
+        if (_site is not Site open)
+        {
+            return;
+        }
+
         bool wanted = (_strategy.Rooms.Contains(open.Room) || _strategy.ExtraRooms.Contains(open.Room)) && !Owns(observation, open.Room);
-        if (wanted && observation.Stamp.Tick.Value - open.Since.Value < SiteTicks) return;
+        if (wanted && observation.Stamp.Tick.Value - open.Since.Value < SiteTicks)
+        {
+            return;
+        }
+
         if (wanted && PlayerActionRoutines.SquareFree(observation, open.Corner, open.Side)) { _site = null; return; }
         _failedSites.Add(open.Corner);
-        if (wanted) _settled.Add((open.Room, open.Side));   // not dug out in time: that room settles for less
+        if (wanted)
+        {
+            _settled.Add((open.Room, open.Side));   // not dug out in time: that room settles for less
+        }
+
         _site = null;
     }
 
@@ -896,13 +1235,28 @@ public sealed class CampaignPlayer : IPlayerController
             // for a smaller room for good. AgeSite gives a site up once it has had its time.
             return SiteState.Waiting;
         }
-        if (_settled.Contains((room, side))) return SiteState.None;
-        if (_strategy.Dig == DigMode.Off || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0 || !Fits(actions, 1)
-            || !observation.Offers.Rooms.Any(o => o.Room == room)) return SiteState.None;
-        bool breach = _strategy.Breach == BreachMode.Always;
-        if (!breach) EnsureClearance();
-        if (PlayerActionRoutines.RoomSite(observation, home, side, _failedSites, breach ? null : _danger, breach) is not TilePos corner)
+        if (_settled.Contains((room, side)))
+        {
             return SiteState.None;
+        }
+
+        if (_strategy.Dig == DigMode.Off || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0 || !Fits(actions, 1)
+            || !observation.Offers.Rooms.Any(o => o.Room == room))
+        {
+            return SiteState.None;
+        }
+
+        bool breach = _strategy.Breach == BreachMode.Always;
+        if (!breach)
+        {
+            EnsureClearance();
+        }
+
+        if (PlayerActionRoutines.RoomSite(observation, home, side, _failedSites, breach ? null : _danger, breach) is not TilePos corner)
+        {
+            return SiteState.None;
+        }
+
         actions.Add(new PlayerAction.TagArea(corner, new TilePos(corner.X + side - 1, corner.Y + side - 1)));
         _site = new Site(room, corner, side, observation.Stamp.Tick);
         return SiteState.Marked;
@@ -919,10 +1273,25 @@ public sealed class CampaignPlayer : IPlayerController
             int missing = PlayerActionRoutines.MissingRoomTiles(observation, repair.Corner, repair.Side, room);
             if (missing <= 0 || repair.Tries <= 0) { _repairs.Remove(room); continue; }
             PlayerRoomOffer? offer = null;
-            foreach (PlayerRoomOffer candidate in observation.Offers.Rooms) if (candidate.Room == room) offer = candidate;
+            foreach (PlayerRoomOffer candidate in observation.Offers.Rooms)
+            {
+                if (candidate.Room == room)
+                {
+                    offer = candidate;
+                }
+            }
+
             if ((observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0 || offer is not PlayerRoomOffer priced
-                || (long)priced.Cost.Value * missing > observation.Gold.Value) continue;
-            if (PlayerActionRoutines.SelectRoom(observation, room) is PlayerAction press) actions.Add(press);
+                || (long)priced.Cost.Value * missing > observation.Gold.Value)
+            {
+                continue;
+            }
+
+            if (PlayerActionRoutines.SelectRoom(observation, room) is PlayerAction press)
+            {
+                actions.Add(press);
+            }
+
             actions.Add(new PlayerAction.BuildRoom(room, repair.Corner, new TilePos(repair.Corner.X + repair.Side - 1, repair.Corner.Y + repair.Side - 1)));
             _repairs[room] = repair with { Tries = repair.Tries - 1 };
             _pendingRooms[room] = new PendingRoom(repair.Corner, repair.Side, observation.Stamp.Tick, OwnedTiles(observation, room), Grew: true);
@@ -936,20 +1305,38 @@ public sealed class CampaignPlayer : IPlayerController
     private bool Outgrown(PlayerObservation observation, RoomTypeId room)
     {
         int tiles = OwnedTiles(observation, room);
-        if (tiles == 0) return false;
-        if (_strategy.TileTargets.TryGetValue(room, out int target) && tiles < target) return true;
+        if (tiles == 0)
+        {
+            return false;
+        }
+
+        if (_strategy.TileTargets.TryGetValue(room, out int target) && tiles < target)
+        {
+            return true;
+        }
+
         switch (room)
         {
             case RoomTypeId.Lair:
                 // The beds the Lair's hover shows (E3); without that fill, its tiles per non-worker.
                 if (_strategy.FreeBeds > 0 && Summary(observation, RoomTypeId.Lair) is { Capacity: > 0 } lair)
+                {
                     return Grow(lair.Capacity - NonWorkers(observation) < _strategy.FreeBeds,
                         $"Lair {lair.Capacity} beds for {NonWorkers(observation)} non-workers");
+                }
+
                 return Grow(tiles < (long)NonWorkers(observation) * _strategy.LairTilesPerCreature,
                     $"Lair {tiles} tiles for {NonWorkers(observation)} non-workers");
             case RoomTypeId.Hatchery:
                 int hungry = 0;
-                foreach (PlayerCreatureSummary creature in observation.Creatures) if (creature.Hungry && !_options.IsWorker(creature.Type)) hungry++;
+                foreach (PlayerCreatureSummary creature in observation.Creatures)
+                {
+                    if (creature.Hungry && !_options.IsWorker(creature.Type))
+                    {
+                        hungry++;
+                    }
+                }
+
                 int nonWorkers = NonWorkers(observation);
                 // Hunger grows it only while it is small for the army: a new Hatchery's chickens take time to hatch, and the
                 // chicken stays on the flowers meanwhile (Level 5, 2026-11-16: 86 Hatchery tiles for four fighters, no gold left).
@@ -963,7 +1350,11 @@ public sealed class CampaignPlayer : IPlayerController
                 return Grow((long)tiles * _strategy.CreaturesPerHatcheryTile < nonWorkers,
                     $"Hatchery {tiles} tiles for {nonWorkers} non-workers");
             case RoomTypeId.Treasury:
-                if (_options.GoldPerTreasuryTile is not int perTile) return false;
+                if (_options.GoldPerTreasuryTile is not int perTile)
+                {
+                    return false;
+                }
+
                 long capacity = (long)tiles * perTile + (Owns(observation, RoomTypeId.DungeonHeart) ? _options.HeartGold ?? 0 : 0);
                 return Grow((long)observation.Gold.Value * 100 >= capacity * _strategy.TreasuryFullPercent,
                     $"Treasury holds {observation.Gold.Value} of {capacity}");
@@ -973,7 +1364,11 @@ public sealed class CampaignPlayer : IPlayerController
 
         bool Grow(bool outgrown, string why)
         {
-            if (outgrown) NoteMore("outgrown: " + why);
+            if (outgrown)
+            {
+                NoteMore("outgrown: " + why);
+            }
+
             return outgrown;
         }
     }
@@ -987,20 +1382,36 @@ public sealed class CampaignPlayer : IPlayerController
     {
         if (_strategy.GoldBudget == 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
-            || Summary(observation, RoomTypeId.Treasury) is not PlayerRoomSummary treasury) return false;
+            || Summary(observation, RoomTypeId.Treasury) is not PlayerRoomSummary treasury)
+        {
+            return false;
+        }
         // Only what wages need (the bill itself, not the margin), and only with room for a whole pile (a Heart tile holds
         // up to BankPileGold; what does not fit lands as loose gold beside the store).
         long need = observation.WageBill.Value;
-        if (treasury.Used >= need || observation.Gold.Value <= treasury.Used || treasury.Capacity - treasury.Used < BankPileGold) return false;
-        if (_lastBank is GameTick banked && observation.Stamp.Tick.Value - banked.Value < BankGapTicks) return false;
+        if (treasury.Used >= need || observation.Gold.Value <= treasury.Used || treasury.Capacity - treasury.Used < BankPileGold)
+        {
+            return false;
+        }
+
+        if (_lastBank is GameTick banked && observation.Stamp.Tick.Value - banked.Value < BankGapTicks)
+        {
+            return false;
+        }
+
         if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) { Note("Treasury short, but an enemy is near home"); return false; }
         PlayerTileGrid grid = observation.Tiles;
         PlayerVisibleThing? pile = null;
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (thing.Kind == PlayerThingKind.StoreGold && (thing.Actions & PlayerThingActions.PickUp) != 0 && grid.Contains(thing.Tile)
                 && grid[thing.Tile].Room != RoomTypeId.Treasury
                 && (pile is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(pile.Value.Tile, home)))
+            {
                 pile = thing;
+            }
+        }
+
         if (pile is not PlayerVisibleThing gold
             || PlayerActionRoutines.NearestRoomTile(observation, RoomTypeId.Treasury, home, _refusedWork) is not TilePos to)
         {
@@ -1027,13 +1438,28 @@ public sealed class CampaignPlayer : IPlayerController
     /// 1-2).</summary>
     private bool Bridge(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_pendingRooms.Count > 0 || !Fits(actions, 2) || (observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0) return false;
-        if (BodyBridge(observation, actions)) return true;
-        if (_strategy.Dig == DigMode.Off) return false;
+        if (_pendingRooms.Count > 0 || !Fits(actions, 2) || (observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0)
+        {
+            return false;
+        }
+
+        if (BodyBridge(observation, actions))
+        {
+            return true;
+        }
+
+        if (_strategy.Dig == DigMode.Off)
+        {
+            return false;
+        }
         // An attack short of floor near its objective (R20) bridges toward it at once; otherwise a bridge waits until
         // nothing is left to dig.
         TilePos? approach = _attackApproach ? _strategy.AttackAt : null;
-        if (approach is null && (Outstanding(observation) > 0 || Frontier(observation, home, preferGold: false).Count > 0)) return false;
+        if (approach is null && (Outstanding(observation) > 0 || Frontier(observation, home, preferGold: false).Count > 0))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
@@ -1050,23 +1476,42 @@ public sealed class CampaignPlayer : IPlayerController
                 _approachTriedReset = observation.Stamp.Tick;
             }
             for (int y = 0; y < grid.Height; y++)
+            {
                 for (int x = 0; x < grid.Width; x++)
+                {
                     if (PlayerActionRoutines.IsOwnFloor(grid[new TilePos(x, y)], self))
+                    {
                         nearest = Math.Min(nearest, PlayerActionRoutines.DistanceSquared(new TilePos(x, y), aimAt));
+                    }
+                }
+            }
         }
         (TilePos From, TilePos To, RoomTypeId Room, long Score)? best = null;
         ReadOnlySpan<(int X, int Y)> directions = [(1, 0), (-1, 0), (0, 1), (0, -1)];
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var floor = new TilePos(x, y);
-                if (!PlayerActionRoutines.IsOwnFloor(grid[floor], self)) continue;
+                if (!PlayerActionRoutines.IsOwnFloor(grid[floor], self))
+                {
+                    continue;
+                }
+
                 foreach ((int dx, int dy) in directions)
                 {
                     var first = new TilePos(x + dx, y + dy);
-                    if (!grid.Contains(first)) continue;
+                    if (!grid.Contains(first))
+                    {
+                        continue;
+                    }
+
                     PlayerTileFlags hazard = grid[first].Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava);
-                    if (hazard is not (PlayerTileFlags.Water or PlayerTileFlags.Lava) || grid[first].Room != default) continue;
+                    if (hazard is not (PlayerTileFlags.Water or PlayerTileFlags.Lava) || grid[first].Room != default)
+                    {
+                        continue;
+                    }
+
                     int k = 0;
                     TilePos at = first;
                     while (grid.Contains(at) && (grid[at].Flags & PlayerTileFlags.Known) != 0 && (grid[at].Flags & hazard) != 0
@@ -1075,25 +1520,50 @@ public sealed class CampaignPlayer : IPlayerController
                         k++;
                         at = new TilePos(at.X + dx, at.Y + dy);
                     }
-                    if (k == 0 || k > MaxBridgeTiles || !grid.Contains(at)) continue;
+                    if (k == 0 || k > MaxBridgeTiles || !grid.Contains(at))
+                    {
+                        continue;
+                    }
+
                     PlayerTile end = grid[at];
                     bool fresh = (end.Flags & PlayerTileFlags.Known) == 0
                         || (end.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0
                            && ((end.Flags & PlayerTileFlags.Diggable) != 0 || (end.Flags & PlayerTileFlags.Solid) == 0 && end.Owner != self);
                     // Toward an objective a span must end nearer it, and may end in a trap's reach: the attack is for that.
-                    if (!fresh || approach is null && _covered.Contains(at)) continue;
-                    if (approach is TilePos goal && PlayerActionRoutines.DistanceSquared(at, goal) >= nearest) continue;
+                    if (!fresh || approach is null && _covered.Contains(at))
+                    {
+                        continue;
+                    }
+
+                    if (approach is TilePos goal && PlayerActionRoutines.DistanceSquared(at, goal) >= nearest)
+                    {
+                        continue;
+                    }
+
                     RoomTypeId bridge = hazard == PlayerTileFlags.Water ? RoomTypeId.WoodenBridge : RoomTypeId.StoneBridge;
                     if (Tried(bridge).Contains(first) || Price(observation, bridge) is not long price
-                        || observation.Gold.Value - price * k < keep) continue;
+                        || observation.Gold.Value - price * k < keep)
+                    {
+                        continue;
+                    }
+
                     var last = new TilePos(first.X + dx * (k - 1), first.Y + dy * (k - 1));
                     long score = approach is TilePos target ? (long)k * 100 + PlayerActionRoutines.DistanceSquared(at, target)
                         : (long)k * 1000 + PlayerActionRoutines.DistanceSquared(floor, home);
-                    if (best is not { } b || score < b.Score) best = (first, last, bridge, score);
+                    if (best is not { } b || score < b.Score)
+                    {
+                        best = (first, last, bridge, score);
+                    }
                 }
             }
+        }
+
         if (best is not { } span) { Note("nothing left to dig and no span to bridge"); return false; }
-        if (PlayerActionRoutines.SelectRoom(observation, span.Room) is PlayerAction press) actions.Add(press);
+        if (PlayerActionRoutines.SelectRoom(observation, span.Room) is PlayerAction press)
+        {
+            actions.Add(press);
+        }
+
         actions.Add(new PlayerAction.BuildRoom(span.Room, span.From, span.To));
         _pendingRooms[span.Room] = new PendingRoom(span.From, 1, observation.Stamp.Tick, OwnedTiles(observation, span.Room));
         Tried(span.Room).Add(span.From);
@@ -1117,9 +1587,17 @@ public sealed class CampaignPlayer : IPlayerController
     /// bridge-placement.md section 1); a laid bridge is own ground, so the capture or the rescue takes the body next.</summary>
     private bool BodyBridge(PlayerObservation observation, List<PlayerAction> actions)
     {
-        if (Price(observation, RoomTypeId.WoodenBridge) is not long price) return false;
+        if (Price(observation, RoomTypeId.WoodenBridge) is not long price)
+        {
+            return false;
+        }
+
         bool prison = Owns(observation, RoomTypeId.Prison), lair = Owns(observation, RoomTypeId.Lair);
-        if (!prison && !lair) return false;
+        if (!prison && !lair)
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long now = observation.Stamp.Tick.Value;
@@ -1127,13 +1605,24 @@ public sealed class CampaignPlayer : IPlayerController
         ReadOnlySpan<(int X, int Y)> directions = [(1, 0), (-1, 0), (0, 1), (0, -1)];
         foreach (PlayerVisibleThing body in observation.Things)
         {
-            if (body.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsDown(body) || !grid.Contains(body.Tile)) continue;
+            if (body.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsDown(body) || !grid.Contains(body.Tile))
+            {
+                continue;
+            }
+
             bool own = body.Owner == self;
-            if (own ? !lair : !prison || !PlayerActionRoutines.IsEnemy(body, self)) continue;
+            if (own ? !lair : !prison || !PlayerActionRoutines.IsEnemy(body, self))
+            {
+                continue;
+            }
+
             PlayerTile lies = grid[body.Tile];
             if ((lies.Flags & PlayerTileFlags.Water) == 0 || lies.Room != default || lies.Owner == self
                 || _bodyBridged.TryGetValue(body.Tile, out GameTick laid) && now - laid.Value < CaptureRetryTicks
-                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2) || Blocks(body.Tile)) continue;
+                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2) || Blocks(body.Tile))
+            {
+                continue;
+            }
             // Walk back from the body over water toward own floor, each way.
             foreach ((int dx, int dy) in directions)
             {
@@ -1141,23 +1630,43 @@ public sealed class CampaignPlayer : IPlayerController
                 for (int k = 1; k <= BodyBridgeTiles; k++)
                 {
                     var back = new TilePos(at.X - dx, at.Y - dy);
-                    if (!grid.Contains(back)) break;
+                    if (!grid.Contains(back))
+                    {
+                        break;
+                    }
+
                     if (PlayerActionRoutines.IsOwnFloor(grid[back], self))
                     {
-                        if (best is not { } b || k < b.Tiles) best = (at, body.Tile, k);
+                        if (best is not { } b || k < b.Tiles)
+                        {
+                            best = (at, body.Tile, k);
+                        }
+
                         break;
                     }
                     PlayerTile next = grid[back];
                     if ((next.Flags & PlayerTileFlags.Known) == 0 || (next.Flags & PlayerTileFlags.Water) == 0 || next.Room != default
-                        || Blocks(back)) break;
+                        || Blocks(back))
+                    {
+                        break;
+                    }
+
                     at = back;
                 }
             }
         }
-        if (best is not { } span) return false;
+        if (best is not { } span)
+        {
+            return false;
+        }
+
         long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
         if (observation.Gold.Value - price * span.Tiles < keep) { Note($"a body in water at {span.To}: no gold for a bridge"); return false; }
-        if (PlayerActionRoutines.SelectRoom(observation, RoomTypeId.WoodenBridge) is PlayerAction press) actions.Add(press);
+        if (PlayerActionRoutines.SelectRoom(observation, RoomTypeId.WoodenBridge) is PlayerAction press)
+        {
+            actions.Add(press);
+        }
+
         actions.Add(new PlayerAction.BuildRoom(RoomTypeId.WoodenBridge, span.From, span.To));
         _pendingRooms[RoomTypeId.WoodenBridge] = new PendingRoom(span.From, 1, observation.Stamp.Tick, OwnedTiles(observation, RoomTypeId.WoodenBridge));
         _bodyBridged[span.To] = observation.Stamp.Tick;
@@ -1168,8 +1677,14 @@ public sealed class CampaignPlayer : IPlayerController
         bool Blocks(TilePos tile)
         {
             foreach (PlayerVisibleThing other in observation.Things)
+            {
                 if (other.Kind == PlayerThingKind.Creature && other.Tile == tile && other.Owner != self && !PlayerActionRoutines.IsDown(other)
-                    && !(other.CreatureType is CreatureTypeId kind && _options.IsWorker(kind))) return true;
+                    && !(other.CreatureType is CreatureTypeId kind && _options.IsWorker(kind)))
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
     }
@@ -1201,7 +1716,11 @@ public sealed class CampaignPlayer : IPlayerController
     /// least <see cref="PlayerStrategy.TrainGold"/> and three wage bills (E2).</summary>
     private IReadOnlyList<RoomTypeId> UsedRooms(PlayerObservation observation)
     {
-        if (_strategy.UseRooms.Count > 0) return _strategy.UseRooms;
+        if (_strategy.UseRooms.Count > 0)
+        {
+            return _strategy.UseRooms;
+        }
+
         return _strategy.TrainGold > 0 && Owns(observation, RoomTypeId.TrainingRoom)
             && observation.Gold.Value >= Math.Max(_strategy.TrainGold, 3L * observation.WageBill.Value) ? [RoomTypeId.TrainingRoom] : [];
     }
@@ -1209,13 +1728,27 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>The panel's per-tile price of <paramref name="room"/>, or null when it is not offered.</summary>
     private static long? Price(PlayerObservation observation, RoomTypeId room)
     {
-        foreach (PlayerRoomOffer offer in observation.Offers.Rooms) if (offer.Room == room) return offer.Cost.Value;
+        foreach (PlayerRoomOffer offer in observation.Offers.Rooms)
+        {
+            if (offer.Room == room)
+            {
+                return offer.Cost.Value;
+            }
+        }
+
         return null;
     }
 
     private static PlayerRoomSummary? Summary(PlayerObservation observation, RoomTypeId room)
     {
-        foreach (PlayerRoomSummary summary in observation.Rooms) if (summary.Type == room) return summary;
+        foreach (PlayerRoomSummary summary in observation.Rooms)
+        {
+            if (summary.Type == room)
+            {
+                return summary;
+            }
+        }
+
         return null;
     }
 
@@ -1257,14 +1790,27 @@ public sealed class CampaignPlayer : IPlayerController
     private bool? Rally(PlayerObservation observation, TilePos home, PlayerVisibleThing? enemy, List<PlayerAction> actions)
     {
         _holdDefenders = false;
-        if (_strategy.RallyParty <= 0) return null;
+        if (_strategy.RallyParty <= 0)
+        {
+            return null;
+        }
+
         GameTick now = observation.Stamp.Tick;
         int fighters = 0;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (!_options.IsWorker(creature.Type) && _options.StyleOf(creature.Type) != FightStyle.NonFighter) fighters++;
+        {
+            if (!_options.IsWorker(creature.Type) && _options.StyleOf(creature.Type) != FightStyle.NonFighter)
+            {
+                fighters++;
+            }
+        }
+
         if (enemy is PlayerVisibleThing foe)
         {
-            if (_stand is not Stand stand || Chebyshev(stand.At, foe.Tile) > StandTiles) _stand = new Stand(foe.Tile, now, fighters);
+            if (_stand is not Stand stand || Chebyshev(stand.At, foe.Tile) > StandTiles)
+            {
+                _stand = new Stand(foe.Tile, now, fighters);
+            }
             else
             {
                 // The stand follows its attack as it paces (Level 4 seed 3: the Lord walks x 21-27 on row 4); only a jump of
@@ -1272,14 +1818,25 @@ public sealed class CampaignPlayer : IPlayerController
                 stand.At = foe.Tile;
                 stand.Seen = now;
                 // A steady advance is no stand: once it is more than three times StandTiles from where it began, start again.
-                if (Chebyshev(stand.Origin, foe.Tile) > 3 * StandTiles) _stand = new Stand(foe.Tile, now, fighters);
+                if (Chebyshev(stand.Origin, foe.Tile) > 3 * StandTiles)
+                {
+                    _stand = new Stand(foe.Tile, now, fighters);
+                }
+
                 stand.Peak = Math.Max(stand.Peak, fighters);
                 // Never at home: a raid on the dungeon is always answered (defence plan D2); a siege is a stand far out.
                 if (!stand.Siege && now.Value - stand.Since.Value >= SiegeTicks && fighters <= stand.Peak - SiegeLosses
-                    && PlayerActionRoutines.DistanceSquared(foe.Tile, home) > 4L * _strategy.HomeGuardTiles * _strategy.HomeGuardTiles) stand.Siege = true;
+                    && PlayerActionRoutines.DistanceSquared(foe.Tile, home) > 4L * _strategy.HomeGuardTiles * _strategy.HomeGuardTiles)
+                {
+                    stand.Siege = true;
+                }
             }
         }
-        else if (_stand is Stand old && now.Value - old.Seen.Value > StandForgetTicks) _stand = null;
+        else if (_stand is Stand old && now.Value - old.Seen.Value > StandForgetTicks)
+        {
+            _stand = null;
+        }
+
         if (_stand is not { Siege: true } siege || enemy is not PlayerVisibleThing target)
         {
             _rallyDrop = null;
@@ -1304,7 +1861,10 @@ public sealed class CampaignPlayer : IPlayerController
             {
                 int lifted = 0;
                 for (int i = 0; i < more.Count && observation.HandCount + lifted < _rallyWant && Fits(actions, 1); i++, lifted++)
+                {
                     actions.Add(new PlayerAction.PickUp(more[i].Handle));
+                }
+
                 Note($"siege at {siege.At}: gathering, {observation.HandCount + lifted} of {_rallyWant} in hand");
                 _rallyDrop = drop;
                 return true;
@@ -1320,7 +1880,10 @@ public sealed class CampaignPlayer : IPlayerController
             siege.Peak = fighters;   // a new reckoning from the push on
             return true;
         }
-        if (observation.HandCount > 0) return null;   // something else is held: the usual drop takes it
+        if (observation.HandCount > 0)
+        {
+            return null;   // something else is held: the usual drop takes it
+        }
 
         // The hand is free. No fighter goes to the siege alone, but the usual path still heals a hurt defender and takes
         // one out of the fight (it only stops short of lifting one to send in).
@@ -1338,7 +1901,11 @@ public sealed class CampaignPlayer : IPlayerController
             return null;
         }
         int taken = 0;
-        for (int i = 0; i < want && Fits(actions, 1); i++, taken++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
+        for (int i = 0; i < want && Fits(actions, 1); i++, taken++)
+        {
+            actions.Add(new PlayerAction.PickUp(free[i].Handle));
+        }
+
         _rallyDrop = drop;
         _rallyWant = want;
         _rallyDropping = false;
@@ -1357,16 +1924,28 @@ public sealed class CampaignPlayer : IPlayerController
         // owed; creature-anger.md, payday.md section 4). At home (needy) everyone fights.
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
             if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown
-                && (needy || !creature.Hungry && creature.Mood is null or PlayerCreatureMood.Happy)) petals[seen] = creature.Petals;
+                && (needy || !creature.Hungry && creature.Mood is null or PlayerCreatureMood.Happy))
+            {
+                petals[seen] = creature.Petals;
+            }
+        }
+
         long near = (long)_options.EngagedTiles * _options.EngagedTiles;
         var free = new List<PlayerVisibleThing>();
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && thing.CreatureType is CreatureTypeId type
                 && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter && (thing.Actions & PlayerThingActions.PickUp) != 0
                 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
                 && PlayerActionRoutines.DistanceSquared(thing.Tile, drop) > near
-                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)) free.Add(thing);
+                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
+            {
+                free.Add(thing);
+            }
+        }
+
         free.Sort((a, b) => PlayerActionRoutines.DistanceSquared(a.Tile, home).CompareTo(PlayerActionRoutines.DistanceSquared(b.Tile, home)));
         return free;
     }
@@ -1402,9 +1981,17 @@ public sealed class CampaignPlayer : IPlayerController
     /// floor near enough the dig heads for the objective too. Null leaves the hand to the usual answer.</summary>
     private bool? Offence(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_strategy.AttackParty <= 0 || _strategy.AttackAt is not TilePos objective) return null;
+        if (_strategy.AttackParty <= 0 || _strategy.AttackAt is not TilePos objective)
+        {
+            return null;
+        }
+
         const PlayerActionKinds hand = PlayerActionKinds.PickUp | PlayerActionKinds.DropAt;
-        if ((observation.Offers.Actions & hand) == 0 && observation.HandCount == 0) return null;
+        if ((observation.Offers.Actions & hand) == 0 && observation.HandCount == 0)
+        {
+            return null;
+        }
+
         GameTick now = observation.Stamp.Tick;
         if (observation.HandCount > 0 && _attackGathering && _attackDrop is TilePos held)
         {
@@ -1413,7 +2000,10 @@ public sealed class CampaignPlayer : IPlayerController
             if (_failedDrops.Contains(held))
             {
                 if (PlayerActionRoutines.NearestOwnFloor(observation, objective, _failedDrops, bridges: true) is TilePos other
-                    && Chebyshev(other, objective) <= AttackDropTiles) _attackDrop = at = other;
+                    && Chebyshev(other, objective) <= AttackDropTiles)
+                {
+                    _attackDrop = at = other;
+                }
                 else { _attackGathering = _attackDropping = false; return null; }
             }
             // Never lift again once part of the wave is down (a dropped fighter that walked off would be lifted again).
@@ -1422,7 +2012,10 @@ public sealed class CampaignPlayer : IPlayerController
             {
                 int lifted = 0;
                 for (int i = 0; i < more.Count && observation.HandCount + lifted < _attackWant && Fits(actions, 1); i++, lifted++)
+                {
                     actions.Add(new PlayerAction.PickUp(more[i].Handle));
+                }
+
                 Note($"attack on {objective}: gathering, {observation.HandCount + lifted} of {_attackWant} in hand");
                 return true;
             }
@@ -1437,17 +2030,27 @@ public sealed class CampaignPlayer : IPlayerController
                 _attackGathering = false;
                 _attackDone = now;
                 _attackLaunched = true;
-                if (_waveIsVanguard) _vanguardSent = true;
+                if (_waveIsVanguard)
+                {
+                    _vanguardSent = true;
+                }
             }
             return true;
         }
-        if (observation.HandCount > 0) return null;
+        if (observation.HandCount > 0)
+        {
+            return null;
+        }
+
         _attackGathering = _attackDropping = false;
 
         int fit = 0, levels = 0;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
             if (!_options.IsWorker(creature.Type) && _options.StyleOf(creature.Type) != FightStyle.NonFighter && creature.FlowerKnown && creature.Petals >= 5)
             { fit++; levels += creature.Level; }
+        }
+
         if (PlayerActionRoutines.NearestOwnFloor(observation, objective, _failedDrops, bridges: true) is not TilePos drop
             || Chebyshev(drop, objective) > AttackDropTiles)
         {
@@ -1456,11 +2059,21 @@ public sealed class CampaignPlayer : IPlayerController
             return null;
         }
         _attackApproach = false;
-        if (_attackDone is GameTick done && now.Value - done.Value < AttackCooldownTicks) return null;
+        if (_attackDone is GameTick done && now.Value - done.Value < AttackCooldownTicks)
+        {
+            return null;
+        }
+
         List<PlayerVisibleThing> free = FreeFighters(observation, home, drop);
         int enemyLevels = 0;
         foreach (PlayerVisibleThing thing in observation.Things)
-            if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, objective) <= AttackFieldTiles) enemyLevels += Math.Max(1, thing.Level);
+        {
+            if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, objective) <= AttackFieldTiles)
+            {
+                enemyLevels += Math.Max(1, thing.Level);
+            }
+        }
+
         bool poor = observation.WageBill.Value > 0 && observation.Gold.Value < (long)observation.WageBill.Value * _strategy.AttackPaydays;
         bool strong = levels * 2 >= enemyLevels * 3;
         bool trained = levels >= _strategy.AttackLevels;
@@ -1472,12 +2085,20 @@ public sealed class CampaignPlayer : IPlayerController
             return null;
         }
         List<PlayerVisibleThing> wave = Wave(free);
-        if (wave.Count == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return null;
+        if (wave.Count == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return null;
+        }
+
         string why = _attackLaunched ? "reinforcing" : poor && (fit < _strategy.AttackParty || !trained) ? "the gold is short" : "the army is ready";
         _attackWant = wave.Count;
         _waveIsVanguard = !_vanguardSent && wave.TrueForAll(c => c.CreatureType is CreatureTypeId t && _options.Fearless.Contains(t));
         int taken = 0;
-        for (int i = 0; i < wave.Count && Fits(actions, 1); i++, taken++) actions.Add(new PlayerAction.PickUp(wave[i].Handle));
+        for (int i = 0; i < wave.Count && Fits(actions, 1); i++, taken++)
+        {
+            actions.Add(new PlayerAction.PickUp(wave[i].Handle));
+        }
+
         _attackDrop = drop;
         _attackLift = now;
         _attackGathering = true;
@@ -1488,9 +2109,17 @@ public sealed class CampaignPlayer : IPlayerController
         // once it is down. Every later wave takes all who are free.
         List<PlayerVisibleThing> Wave(List<PlayerVisibleThing> candidates)
         {
-            if (_vanguardSent) return candidates;
+            if (_vanguardSent)
+            {
+                return candidates;
+            }
+
             List<PlayerVisibleThing> fearless = candidates.FindAll(c => c.CreatureType is CreatureTypeId type && _options.Fearless.Contains(type));
-            if (fearless.Count > 0 || _attackGathering && _waveIsVanguard) return fearless;
+            if (fearless.Count > 0 || _attackGathering && _waveIsVanguard)
+            {
+                return fearless;
+            }
+
             _vanguardSent = true;
             return candidates;
         }
@@ -1523,8 +2152,16 @@ public sealed class CampaignPlayer : IPlayerController
     /// dropped on the body next decision.</summary>
     private bool Capture(PlayerObservation observation, List<PlayerAction> actions)
     {
-        if (!Owns(observation, RoomTypeId.Prison)) return false;
-        if (observation.HandCount > 0 || (observation.Offers.Actions & (PlayerActionKinds.PickUp | PlayerActionKinds.DropAt)) == 0) return false;
+        if (!Owns(observation, RoomTypeId.Prison))
+        {
+            return false;
+        }
+
+        if (observation.HandCount > 0 || (observation.Offers.Actions & (PlayerActionKinds.PickUp | PlayerActionKinds.DropAt)) == 0)
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long now = observation.Stamp.Tick.Value;
@@ -1542,19 +2179,31 @@ public sealed class CampaignPlayer : IPlayerController
                 || _captureSent.TryGetValue(body.Tile, out GameTick sent) && now - sent.Value < CaptureRetryTicks
                 // Not into a fight: an Imp dropped among the attackers dies there (Level 6b, 2026-11-18: five Imps dropped one
                 // after another on bodies beside a raid at the Heart, each killed at once).
-                || PlayerActionRoutines.ThreatNear(observation, body.Tile, _options.EngagedTiles + 1)) continue;
+                || PlayerActionRoutines.ThreatNear(observation, body.Tile, _options.EngagedTiles + 1))
+            {
+                continue;
+            }
+
             foreach (PlayerVisibleThing worker in observation.Things)
             {
                 if (worker.Kind != PlayerThingKind.Creature || worker.Owner != self || worker.CreatureType is not CreatureTypeId type
                     || !_options.IsWorker(type) || (worker.Actions & PlayerThingActions.PickUp) == 0
                     // An Imp sharing its tile with a body carries it: lifting it would drop that body (0x004647D0).
-                    || DownOn(observation, worker.Tile)) continue;
+                    || DownOn(observation, worker.Tile))
+                {
+                    continue;
+                }
+
                 long distance = PlayerActionRoutines.DistanceSquared(worker.Tile, body.Tile);
                 if (distance < best) { best = distance; imp = worker; target = body.Tile; }
             }
         }
         if (imp is not PlayerVisibleThing lifted) { Note("no body to capture"); return false; }
-        if (!Fits(actions, 1)) return false;
+        if (!Fits(actions, 1))
+        {
+            return false;
+        }
+
         actions.Add(new PlayerAction.PickUp(lifted.Handle));
         _captureDrop = target;
         _captureSent[target] = observation.Stamp.Tick;
@@ -1571,7 +2220,11 @@ public sealed class CampaignPlayer : IPlayerController
     private bool Rescue(PlayerObservation observation, List<PlayerAction> actions)
     {
         // The drop is offered only once something is held: the lift alone is checked here.
-        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Owns(observation, RoomTypeId.Lair)) return false;
+        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Owns(observation, RoomTypeId.Lair))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long now = observation.Stamp.Tick.Value;
@@ -1585,16 +2238,29 @@ public sealed class CampaignPlayer : IPlayerController
                 || _captureSent.TryGetValue(body.Tile, out GameTick sent) && now - sent.Value < CaptureRetryTicks
                 || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2)
                 // Never into an enemy trap's reach, as every other drop (the failed drops are forgotten once the hand is empty).
-                || PlayerActionRoutines.RescueDropTile(observation, body.Tile, _covered) is not TilePos beside) continue;
+                || PlayerActionRoutines.RescueDropTile(observation, body.Tile, _covered) is not TilePos beside)
+            {
+                continue;
+            }
+
             if (down is not PlayerVisibleThing b || body.Level > b.Level) { down = body; drop = beside; }
         }
-        if (down is not PlayerVisibleThing target) return false;
+        if (down is not PlayerVisibleThing target)
+        {
+            return false;
+        }
+
         PlayerVisibleThing? imp = null;
         foreach (PlayerVisibleThing worker in observation.Things)
+        {
             if (worker.Kind == PlayerThingKind.Creature && worker.Owner == self && worker.CreatureType is CreatureTypeId type && _options.IsWorker(type)
                 && (worker.Actions & PlayerThingActions.PickUp) != 0 && !DownOn(observation, worker.Tile)
                 && (imp is not PlayerVisibleThing i || PlayerActionRoutines.DistanceSquared(worker.Tile, target.Tile) < PlayerActionRoutines.DistanceSquared(i.Tile, target.Tile)))
+            {
                 imp = worker;
+            }
+        }
+
         if (imp is not PlayerVisibleThing lifted) { Note($"own level {target.Level} creature down at {target.Tile}: no Imp to lift"); return false; }
         actions.Add(new PlayerAction.PickUp(lifted.Handle));
         _captureDrop = drop;
@@ -1624,12 +2290,21 @@ public sealed class CampaignPlayer : IPlayerController
         long now = observation.Stamp.Tick.Value;
         PlayerVisibleThing? weak = null;
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (thing.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(thing, self) && thing.CreatureType is CreatureTypeId type
                 && _options.Converts.Contains(type) && thing.Level > 0 && thing.Petals < 3 && ownRoom(thing.Tile, RoomTypeId.Prison)
                 && !(_nursed.TryGetValue(thing.Tile, out GameTick last) && now - last.Value < NurseGapTicks)
                 && (weak is not PlayerVisibleThing w || thing.Petals < w.Petals))
+            {
                 weak = thing;
-        if (weak is not PlayerVisibleThing patient) return false;
+            }
+        }
+
+        if (weak is not PlayerVisibleThing patient)
+        {
+            return false;
+        }
+
         if (HealOffered(observation) && HealPrice(observation) is long price && (long)observation.Mana.Value - price >= _strategy.ManaReserve)
         {
             actions.Add(new PlayerAction.CastSpell(HealSpell, Target: patient.Handle));
@@ -1637,15 +2312,28 @@ public sealed class CampaignPlayer : IPlayerController
             Note($"heal the level {patient.Level} prisoner at {patient.Tile} for the rack");
             return true;
         }
-        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
+
         PlayerVisibleThing? chicken = null;
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId bird && bird.Value == ChickenObject
                 && (thing.Actions & PlayerThingActions.PickUp) != 0 && ownRoom(thing.Tile, RoomTypeId.Hatchery)
                 && (chicken is not PlayerVisibleThing c
                     || PlayerActionRoutines.DistanceSquared(thing.Tile, patient.Tile) < PlayerActionRoutines.DistanceSquared(c.Tile, patient.Tile)))
+            {
                 chicken = thing;
-        if (chicken is not PlayerVisibleThing food) return false;
+            }
+        }
+
+        if (chicken is not PlayerVisibleThing food)
+        {
+            return false;
+        }
+
         actions.Add(new PlayerAction.PickUp(food.Handle));
         _chickenDrop = patient.Tile;
         _nursed[patient.Tile] = observation.Stamp.Tick;
@@ -1656,7 +2344,14 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Heal's price on the Spell panel, or null when it is not offered.</summary>
     private static long? HealPrice(PlayerObservation observation)
     {
-        foreach (PlayerSpellOffer spell in observation.Offers.Spells) if (spell.Spell == HealSpell) return spell.Cost.Value;
+        foreach (PlayerSpellOffer spell in observation.Offers.Spells)
+        {
+            if (spell.Spell == HealSpell)
+            {
+                return spell.Cost.Value;
+            }
+        }
+
         return null;
     }
 
@@ -1675,25 +2370,42 @@ public sealed class CampaignPlayer : IPlayerController
         var seen = new HashSet<TilePos>();
         var stack = new Stack<TilePos>();
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var start = new TilePos(x, y);
-                if (!IsCell(start) || !seen.Add(start)) continue;
+                if (!IsCell(start) || !seen.Add(start))
+                {
+                    continue;
+                }
+
                 int interior = 0;
                 stack.Push(start);
                 while (stack.Count > 0)
                 {
                     TilePos at = stack.Pop();
                     if (IsCell(new TilePos(at.X + 1, at.Y)) && IsCell(new TilePos(at.X - 1, at.Y))
-                        && IsCell(new TilePos(at.X, at.Y + 1)) && IsCell(new TilePos(at.X, at.Y - 1))) interior++;
+                        && IsCell(new TilePos(at.X, at.Y + 1)) && IsCell(new TilePos(at.X, at.Y - 1)))
+                    {
+                        interior++;
+                    }
+
                     foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
                     {
                         var next = new TilePos(at.X + dx, at.Y + dy);
-                        if (IsCell(next) && seen.Add(next)) stack.Push(next);
+                        if (IsCell(next) && seen.Add(next))
+                        {
+                            stack.Push(next);
+                        }
                     }
                 }
-                if (interior > 0) capacity += interior + 1;
+                if (interior > 0)
+                {
+                    capacity += interior + 1;
+                }
             }
+        }
+
         return capacity;
 
         bool IsCell(TilePos at) => grid.Contains(at) && grid[at].Owner == self && grid[at].Room == RoomTypeId.Prison;
@@ -1714,11 +2426,17 @@ public sealed class CampaignPlayer : IPlayerController
     /// underfoot (TortureRules.TryStrap). Prisoners left waiting starve into Skeletons (R16).</summary>
     private bool Torture(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_options.Converts.Count == 0 || !Owns(observation, RoomTypeId.TortureChamber) || !Fits(actions, 1)) return false;
+        if (_options.Converts.Count == 0 || !Owns(observation, RoomTypeId.TortureChamber) || !Fits(actions, 1))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         if (HealOffered(observation))
+        {
             foreach (PlayerVisibleThing captive in observation.Things)
+            {
                 if (captive.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(captive, self) && captive.Level > 0 && captive.Petals <= 2
                     && captive.CreatureType is CreatureTypeId kind && _options.Converts.Contains(kind) && OwnRoom(captive.Tile, RoomTypeId.TortureChamber)
                     // Only a captive: one strapped stands on its device's tile; Heal refuses a free enemy crossing the room
@@ -1729,28 +2447,54 @@ public sealed class CampaignPlayer : IPlayerController
                     Note($"heal the level {captive.Level} captive on the rack at {captive.Tile}");
                     return true;
                 }
-        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+            }
+        }
+
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
         // Owner R72 (2026-11-18): fighting force first, so Skeletons. A full Prison makes Skeletons no faster, so then
         // everyone may go to the rack. Otherwise converts go while one more converted hero stays within the cap below
         // (R73: more crowd and anger the keeper's own creatures), informants go for map information two at a time, and
         // the rest are left to starve into Skeletons. A convert first, highest level.
         int held = 0, onRack = 0, heroes = 0, keepers = 0;
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (thing.Kind == PlayerThingKind.Creature && PlayerActionRoutines.IsEnemy(thing, self) && thing.CreatureType is CreatureTypeId kind)
             {
-                if (OwnRoom(thing.Tile, RoomTypeId.Prison)) held++;
+                if (OwnRoom(thing.Tile, RoomTypeId.Prison))
+                {
+                    held++;
+                }
                 else if (OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && DeviceOn(thing.Tile))
                 {
-                    if (_options.Informants.Contains(kind)) onRack++;
+                    if (_options.Informants.Contains(kind))
+                    {
+                        onRack++;
+                    }
                     // A convert on the rack counts against the cap already: several racks fill before one converts.
-                    if (_options.Converts.Contains(kind)) heroes++;
+                    if (_options.Converts.Contains(kind))
+                    {
+                        heroes++;
+                    }
                 }
             }
+        }
         // Owner R73: converted heroes (an own creature of a hero type; a convert from another evil keeper is evil) never
         // more than 75% of the evil creatures (own non-workers of the keeper side).
         foreach (PlayerCreatureSummary own in observation.Creatures)
-            if (_options.Heroes.Contains(own.Type)) heroes++;
-            else if (!_options.IsWorker(own.Type)) keepers++;
+        {
+            if (_options.Heroes.Contains(own.Type))
+            {
+                heroes++;
+            }
+            else if (!_options.IsWorker(own.Type))
+            {
+                keepers++;
+            }
+        }
+
         bool full = held >= PrisonCapacity(grid, self);
         // A conversion adds a wage: converts go only while the gold pays the bill for RecruitPaydays paydays (Level 6a,
         // 2026-11-18: converting to 38 fighters raised the bill to ~20000 a payday, the gold ran out by tick 16000 and the
@@ -1764,22 +2508,44 @@ public sealed class CampaignPlayer : IPlayerController
         // an enemy is near home (defence and Thunderbolt first; Level 6a, 2026-11-18: 42-95 heals a run on prisoners took
         // the mana of 345 Thunderbolts and lost the Heart).
         if (!crowded && FreeDevice() is not null && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
-            && Nurse(observation, actions, OwnRoom)) return true;
+            && Nurse(observation, actions, OwnRoom))
+        {
+            return true;
+        }
+
         PlayerVisibleThing? prisoner = null;
         bool convert = false;
         foreach (PlayerVisibleThing thing in observation.Things)
         {
             if (thing.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsEnemy(thing, self) || thing.CreatureType is not CreatureTypeId type
-                || (thing.Actions & PlayerThingActions.PickUp) == 0 || !OwnRoom(thing.Tile, RoomTypeId.Prison)) continue;
+                || (thing.Actions & PlayerThingActions.PickUp) == 0 || !OwnRoom(thing.Tile, RoomTypeId.Prison))
+            {
+                continue;
+            }
+
             bool worth = _options.Converts.Contains(type) && !crowded;
-            if (worth && thing.Petals < 3) continue;   // too weak for the rack until healed
+            if (worth && thing.Petals < 3)
+            {
+                continue;   // too weak for the rack until healed
+            }
             // A convert type past the cap stays in the Prison even when it is full: on the rack it would convert anyway.
-            if (!worth && _options.Converts.Contains(type)) continue;
-            if (!worth && !full && !(_options.Informants.Contains(type) && onRack < InformantsOnRack)) continue;
+            if (!worth && _options.Converts.Contains(type))
+            {
+                continue;
+            }
+
+            if (!worth && !full && !(_options.Informants.Contains(type) && onRack < InformantsOnRack))
+            {
+                continue;
+            }
+
             if (prisoner is not PlayerVisibleThing p || worth && !convert || worth == convert && thing.Level > p.Level)
             { prisoner = thing; convert = worth; }
         }
-        if (prisoner is not PlayerVisibleThing lifted) return false;
+        if (prisoner is not PlayerVisibleThing lifted)
+        {
+            return false;
+        }
         // A Torture Wheel before an Electric Chair: the chair turns away a creature that cannot be electrocuted
         // (TortureRules.Holds), the wheel takes anyone, and a player cannot see that flag.
         if (FreeDevice() is not TilePos at) { Note($"a level {lifted.Level} prisoner to convert at {lifted.Tile}: no free torture device"); return false; }
@@ -1795,24 +2561,39 @@ public sealed class CampaignPlayer : IPlayerController
             TilePos? free = null;
             bool wheel = false;
             foreach (PlayerVisibleThing thing in observation.Things)
+            {
                 if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)
                     && OwnRoom(thing.Tile, RoomTypeId.TortureChamber) && !_failedDrops.Contains(thing.Tile) && !CreatureOn(thing.Tile)
                     && (free is null || !wheel && device.Value == 8))
                 { free = thing.Tile; wheel = device.Value == 8; }
+            }
+
             return free;
         }
 
         bool DeviceOn(TilePos tile)
         {
             foreach (PlayerVisibleThing thing in observation.Things)
-                if (thing.Kind == PlayerThingKind.Object && thing.Tile == tile && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)) return true;
+            {
+                if (thing.Kind == PlayerThingKind.Object && thing.Tile == tile && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device))
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
 
         bool CreatureOn(TilePos tile)
         {
             foreach (PlayerVisibleThing other in observation.Things)
-                if (other.Kind == PlayerThingKind.Creature && other.Tile == tile) return true;
+            {
+                if (other.Kind == PlayerThingKind.Creature && other.Tile == tile)
+                {
+                    return true;
+                }
+            }
+
             return false;
         }
     }
@@ -1821,8 +2602,14 @@ public sealed class CampaignPlayer : IPlayerController
     private bool OwnWorkerOn(PlayerObservation observation, TilePos at)
     {
         foreach (PlayerVisibleThing other in observation.Things)
+        {
             if (other.Kind == PlayerThingKind.Creature && other.Owner == observation.Stamp.Player && other.Tile == at
-                && other.CreatureType is CreatureTypeId type && _options.IsWorker(type)) return true;
+                && other.CreatureType is CreatureTypeId type && _options.IsWorker(type))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -1831,7 +2618,13 @@ public sealed class CampaignPlayer : IPlayerController
     private static bool DownOn(PlayerObservation observation, TilePos at)
     {
         foreach (PlayerVisibleThing other in observation.Things)
-            if (other.Kind == PlayerThingKind.Creature && other.Tile == at && PlayerActionRoutines.IsDown(other)) return true;
+        {
+            if (other.Kind == PlayerThingKind.Creature && other.Tile == at && PlayerActionRoutines.IsDown(other))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -1843,7 +2636,11 @@ public sealed class CampaignPlayer : IPlayerController
     /// <see cref="RetreatAgainTicks"/> each.</summary>
     private bool Feed(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long now = observation.Stamp.Tick.Value;
@@ -1852,16 +2649,35 @@ public sealed class CampaignPlayer : IPlayerController
             if (own.Handle is not PlayerThingHandle handle || own.Tile is not TilePos at || !grid.Contains(at)
                 || grid[at].Owner != self || grid[at].Room != RoomTypeId.TortureChamber
                 || !own.Hungry && own.Mood is null or PlayerCreatureMood.Happy
-                || _retreated.TryGetValue(handle, out GameTick last) && now - last.Value < RetreatAgainTicks) continue;
+                || _retreated.TryGetValue(handle, out GameTick last) && now - last.Value < RetreatAgainTicks)
+            {
+                continue;
+            }
+
             bool onDevice = false;
             PlayerVisibleThing? creature = null;
             foreach (PlayerVisibleThing thing in observation.Things)
             {
-                if (thing.Tile != at) continue;
-                if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device)) onDevice = true;
-                if (thing.Handle == handle) creature = thing;
+                if (thing.Tile != at)
+                {
+                    continue;
+                }
+
+                if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId device && IsTortureDevice(device))
+                {
+                    onDevice = true;
+                }
+
+                if (thing.Handle == handle)
+                {
+                    creature = thing;
+                }
             }
-            if (!onDevice || creature is not PlayerVisibleThing lifted || !Lift(observation, lifted, RoomTypeId.Hatchery, home, actions)) continue;
+            if (!onDevice || creature is not PlayerVisibleThing lifted || !Lift(observation, lifted, RoomTypeId.Hatchery, home, actions))
+            {
+                continue;
+            }
+
             _carryRetreat = true;
             _retreated[handle] = observation.Stamp.Tick;
             Note($"lift the {(own.Hungry ? "hungry" : own.Mood?.ToString().ToLowerInvariant())} {_options.NameOf(own.Type)} at {at} off the rack to eat");
@@ -1878,11 +2694,17 @@ public sealed class CampaignPlayer : IPlayerController
     {
         bool rooms = false;
         foreach (RoomTypeId room in (ReadOnlySpan<RoomTypeId>)[RoomTypeId.Hatchery, RoomTypeId.Lair])
+        {
             if (PlayerActionRoutines.NearestRoomTile(observation, room, home, _refusedWork) is TilePos safe)
             {
                 rooms = true;
-                if (!PlayerActionRoutines.ThreatNear(observation, safe, _options.EngagedTiles)) return room;
+                if (!PlayerActionRoutines.ThreatNear(observation, safe, _options.EngagedTiles))
+                {
+                    return room;
+                }
             }
+        }
+
         return !rooms && !PlayerActionRoutines.ThreatNear(observation, home, _options.EngagedTiles) ? RoomTypeId.Lair : null;
     }
 
@@ -1900,7 +2722,11 @@ public sealed class CampaignPlayer : IPlayerController
     /// the fight); with nowhere out of the fight it stays.</summary>
     private bool Retreat(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (!Fits(actions, 1)) return false;
+        if (!Fits(actions, 1))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         long now = observation.Stamp.Tick.Value;
         PlayerVisibleThing? hurt = null;
@@ -1911,10 +2737,21 @@ public sealed class CampaignPlayer : IPlayerController
                 || !HealOffered(observation) && (thing.Actions & PlayerThingActions.PickUp) == 0
                 || grid.Contains(thing.Tile) && grid[thing.Tile].Room == RoomTypeId.CombatPit
                 || _retreated.TryGetValue(thing.Handle, out GameTick last) && now - last.Value < RetreatAgainTicks
-                || !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles + 1)) continue;
-            if (hurt is not PlayerVisibleThing h || thing.Level > h.Level) hurt = thing;
+                || !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles + 1))
+            {
+                continue;
+            }
+
+            if (hurt is not PlayerVisibleThing h || thing.Level > h.Level)
+            {
+                hurt = thing;
+            }
         }
-        if (hurt is not PlayerVisibleThing low) return false;
+        if (hurt is not PlayerVisibleThing low)
+        {
+            return false;
+        }
+
         if (HealOffered(observation))
         {
             actions.Add(new PlayerAction.CastSpell(HealSpell, Target: low.Handle));
@@ -1922,7 +2759,11 @@ public sealed class CampaignPlayer : IPlayerController
             return true;
         }
         if (SafeRoom(observation, home) is not RoomTypeId room2) { Note($"a hurt level {low.Level} fighter at {low.Tile}: nowhere out of the fight to take it"); return false; }
-        if (!Lift(observation, low, room2, home, actions)) return false;
+        if (!Lift(observation, low, room2, home, actions))
+        {
+            return false;
+        }
+
         _carryRetreat = true;
         _retreated[low.Handle] = observation.Stamp.Tick;
         Note($"lift the hurt level {low.Level} fighter at {low.Tile} out of its fight");
@@ -1952,8 +2793,15 @@ public sealed class CampaignPlayer : IPlayerController
     /// STRONGLY INFERRED; the simulation's DropCombatRules). An own bridge is ground to land on, as own floor is.</summary>
     private bool Assault(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_strategy.AssaultParty <= 0 || observation.EnemyTraps.Count == 0 && observation.Doors.Count == 0) return false;
-        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        if (_strategy.AssaultParty <= 0 || observation.EnemyTraps.Count == 0 && observation.Doors.Count == 0)
+        {
+            return false;
+        }
+
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
         // Defence first: no party goes while an enemy is near home (as Work waits).
         if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) { Note("enemy near home: defence first"); return false; }
         PlayerTileGrid grid = observation.Tiles;
@@ -1963,9 +2811,16 @@ public sealed class CampaignPlayer : IPlayerController
         foreach (PlayerVisibleTrap trap in observation.EnemyTraps)
         {
             // A party sent lately is given its time before another goes to the same trap.
-            if (_assaulted.TryGetValue(trap.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks || !Blocks(trap)) continue;
+            if (_assaulted.TryGetValue(trap.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks || !Blocks(trap))
+            {
+                continue;
+            }
+
             if (target is not PlayerVisibleTrap best
-                || PlayerActionRoutines.DistanceSquared(trap.Tile, home) < PlayerActionRoutines.DistanceSquared(best.Tile, home)) target = trap;
+                || PlayerActionRoutines.DistanceSquared(trap.Tile, home) < PlayerActionRoutines.DistanceSquared(best.Tile, home))
+            {
+                target = trap;
+            }
         }
         TilePos aimAt, drop;
         string what;
@@ -1974,10 +2829,16 @@ public sealed class CampaignPlayer : IPlayerController
         // The party must land beside the trap to fight it: own floor within AssaultTiles, else the Imps claim nearer first.
         if (target is PlayerVisibleTrap aim && PlayerActionRoutines.NearestOwnFloor(observation, aim.Tile, _failedDrops, bridges: true) is TilePos nearTrap
             && Chebyshev(nearTrap, aim.Tile) <= AssaultTiles)
+        {
             (aimAt, drop, what) = (aim.Tile, nearTrap, $"the {aim.Type} trap");
+        }
         else
         {
-            if (target is PlayerVisibleTrap far) trapNote = $"no own floor within {AssaultTiles} tiles of the trap at {far.Tile}";
+            if (target is PlayerVisibleTrap far)
+            {
+                trapNote = $"no own floor within {AssaultTiles} tiles of the trap at {far.Tile}";
+            }
+
             if (NonWorkers(observation) < _strategy.DoorArmy)
             {
                 Note(trapNote ?? $"no door assault: {NonWorkers(observation)} non-workers, {_strategy.DoorArmy} wanted first");
@@ -1992,17 +2853,30 @@ public sealed class CampaignPlayer : IPlayerController
         }
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+        {
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+            {
+                petals[seen] = creature.Petals;
+            }
+        }
+
         int there = 0;
         var free = new List<PlayerVisibleThing>();
         foreach (PlayerVisibleThing thing in observation.Things)
         {
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
-                || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter) continue;
+                || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter)
+            {
+                continue;
+            }
+
             if (Chebyshev(thing.Tile, aimAt) <= AssaultTiles) { there++; continue; }
             // Not one in a fight (an enemy within the engaged distance), nor one whose flower does not show it fit.
             if ((thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
-                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)) free.Add(thing);
+                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
+            {
+                free.Add(thing);
+            }
         }
         if (there >= _strategy.AssaultParty) { Note($"{there} fighters at {what} at {aimAt}"); return false; }
         // The whole rest of the party goes in this decision or none does: a partial party would walk in alone.
@@ -2017,7 +2891,11 @@ public sealed class CampaignPlayer : IPlayerController
         // a trap by the nearest.
         free.Sort((a, b) => atDoor && a.Level != b.Level ? a.Level.CompareTo(b.Level)
             : PlayerActionRoutines.DistanceSquared(a.Tile, drop).CompareTo(PlayerActionRoutines.DistanceSquared(b.Tile, drop)));
-        for (int i = 0; i < want; i++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
+        for (int i = 0; i < want; i++)
+        {
+            actions.Add(new PlayerAction.PickUp(free[i].Handle));
+        }
+
         _assaultDrop = drop;
         _assaulted[aimAt] = observation.Stamp.Tick;
         Note($"lift {want} fighters against {what} at {aimAt} (drop at {drop}, {there} there)");
@@ -2028,13 +2906,23 @@ public sealed class CampaignPlayer : IPlayerController
         {
             int r = trap.ReachTiles;
             for (int dy = -r; dy <= r; dy++)
+            {
                 for (int dx = -r; dx <= r; dx++)
                 {
                     var at = new TilePos(trap.Tile.X + dx, trap.Tile.Y + dy);
-                    if (!InReach(dx, dy, r) || !grid.Contains(at)) continue;
+                    if (!InReach(dx, dy, r) || !grid.Contains(at))
+                    {
+                        continue;
+                    }
+
                     PlayerTile tile = grid[at];
-                    if ((tile.Flags & PlayerTileFlags.Tagged) != 0 || PlayerActionRoutines.IsOwnFloor(tile, self)) return true;
+                    if ((tile.Flags & PlayerTileFlags.Tagged) != 0 || PlayerActionRoutines.IsOwnFloor(tile, self))
+                    {
+                        return true;
+                    }
                 }
+            }
+
             return false;
         }
     }
@@ -2060,17 +2948,29 @@ public sealed class CampaignPlayer : IPlayerController
     /// door). Not every rule is his: the edge, the two-tile test and the 400-tick retry are this player's.</summary>
     private bool Reach(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Fits(actions, 1)) return false;
+        if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Fits(actions, 1))
+        {
+            return false;
+        }
         // Only a place the playbook names (plan.take): a room type taken wherever it stands, or the attack's approach, is
         // the dig planner's (Level 6a, 2026-11-25: Imps dropped toward a hero room chosen by type slowed two seeds of three
         // and brought 17 rebellions on one).
-        if (TakeTarget(observation, home) is not TilePos goal || !_strategy.TakeAt.Contains(goal)) return false;
-        if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+        if (TakeTarget(observation, home) is not TilePos goal || !_strategy.TakeAt.Contains(goal))
+        {
+            return false;
+        }
+
+        if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long now = observation.Stamp.Tick.Value;
         TilePos? nearest = null;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
@@ -2078,10 +2978,23 @@ public sealed class CampaignPlayer : IPlayerController
                 // Corridor floor or a bridge, as the door assault lands (a creature dropped in a room takes the room's job).
                 bool land = PlayerActionRoutines.IsOwnFloor(tile, self) && tile.Room == default
                     || tile.Owner == self && tile.Room is RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge;
-                if (!land || _noDrop.Contains(at) || _covered.Contains(at)) continue;
-                if (nearest is not TilePos n || PlayerActionRoutines.DistanceSquared(at, goal) < PlayerActionRoutines.DistanceSquared(n, goal)) nearest = at;
+                if (!land || _noDrop.Contains(at) || _covered.Contains(at))
+                {
+                    continue;
+                }
+
+                if (nearest is not TilePos n || PlayerActionRoutines.DistanceSquared(at, goal) < PlayerActionRoutines.DistanceSquared(n, goal))
+                {
+                    nearest = at;
+                }
             }
-        if (nearest is not TilePos edge || Chebyshev(edge, goal) <= 1) return false;
+        }
+
+        if (nearest is not TilePos edge || Chebyshev(edge, goal) <= 1)
+        {
+            return false;
+        }
+
         long edgeToGoal = PlayerActionRoutines.DistanceSquared(edge, goal);
         bool partyAtEdge = false;
 
@@ -2089,26 +3002,49 @@ public sealed class CampaignPlayer : IPlayerController
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
             if (door.Owner == self || Math.Abs(door.Tile.X - edge.X) + Math.Abs(door.Tile.Y - edge.Y) != 1
-                || PlayerActionRoutines.DistanceSquared(door.Tile, goal) >= edgeToGoal) continue;
+                || PlayerActionRoutines.DistanceSquared(door.Tile, goal) >= edgeToGoal)
+            {
+                continue;
+            }
             // A party sent lately is given its time: and no Imp goes down among it meanwhile.
             if (_reachSent.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < ReachRetryTicks) { partyAtEdge = true; continue; }
-            if (!Fits(actions, ReachParty)) return false;
+            if (!Fits(actions, ReachParty))
+            {
+                return false;
+            }
+
             var petals = new Dictionary<PlayerThingHandle, int>();
             foreach (PlayerCreatureSummary creature in observation.Creatures)
-                if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+            {
+                if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+                {
+                    petals[seen] = creature.Petals;
+                }
+            }
+
             var free = new List<PlayerVisibleThing>();
             foreach (PlayerVisibleThing thing in observation.Things)
+            {
                 if (thing.Kind == PlayerThingKind.Creature && thing.Owner == self && thing.CreatureType is CreatureTypeId type
                     && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter
                     && (thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
-                    && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)) free.Add(thing);
+                    && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
+                {
+                    free.Add(thing);
+                }
+            }
+
             if (free.Count < ReachParty)
             {
                 Note($"the enemy door at {door.Tile} on the way to {goal}: {free.Count} fit fighters free, {ReachParty} wanted");
                 return false;
             }
             free.Sort((a, b) => a.Level.CompareTo(b.Level));
-            for (int i = 0; i < ReachParty; i++) actions.Add(new PlayerAction.PickUp(free[i].Handle));
+            for (int i = 0; i < ReachParty; i++)
+            {
+                actions.Add(new PlayerAction.PickUp(free[i].Handle));
+            }
+
             _assaultDrop = edge;
             _reachSent[door.Tile] = observation.Stamp.Tick;
             _assaulted[door.Tile] = observation.Stamp.Tick;
@@ -2120,24 +3056,58 @@ public sealed class CampaignPlayer : IPlayerController
         // works there, not into a fight (an Imp dropped among attackers dies at once, as Capture found), and not again
         // within the retry.
         if (partyAtEdge || _reachSent.TryGetValue(edge, out GameTick sentHere) && now - sentHere.Value < ReachRetryTicks
-            || PlayerActionRoutines.ThreatNear(observation, edge, _options.EngagedTiles + 1)) return false;
+            || PlayerActionRoutines.ThreatNear(observation, edge, _options.EngagedTiles + 1))
+        {
+            return false;
+        }
+
         bool beyond = false;
         foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(edge.X + 1, edge.Y), new(edge.X - 1, edge.Y), new(edge.X, edge.Y + 1), new(edge.X, edge.Y - 1)])
         {
-            if (!grid.Contains(next) || PlayerActionRoutines.DistanceSquared(next, goal) >= edgeToGoal) continue;
+            if (!grid.Contains(next) || PlayerActionRoutines.DistanceSquared(next, goal) >= edgeToGoal)
+            {
+                continue;
+            }
+
             PlayerTile tile = grid[next];
-            if (!tile.IsKnown || tile.Owner != self && (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0) beyond = true;
+            if (!tile.IsKnown || tile.Owner != self && (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0)
+            {
+                beyond = true;
+            }
         }
-        if (!beyond) return false;
+        if (!beyond)
+        {
+            return false;
+        }
+
         PlayerVisibleThing? imp = null;
         foreach (PlayerVisibleThing thing in observation.Things)
         {
-            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type || !_options.IsWorker(type)) continue;
-            if (Chebyshev(thing.Tile, edge) <= 2) return false;   // one is there already
-            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || DownOn(observation, thing.Tile)) continue;
-            if (imp is not PlayerVisibleThing i || PlayerActionRoutines.DistanceSquared(thing.Tile, edge) < PlayerActionRoutines.DistanceSquared(i.Tile, edge)) imp = thing;
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type || !_options.IsWorker(type))
+            {
+                continue;
+            }
+
+            if (Chebyshev(thing.Tile, edge) <= 2)
+            {
+                return false;   // one is there already
+            }
+
+            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || DownOn(observation, thing.Tile))
+            {
+                continue;
+            }
+
+            if (imp is not PlayerVisibleThing i || PlayerActionRoutines.DistanceSquared(thing.Tile, edge) < PlayerActionRoutines.DistanceSquared(i.Tile, edge))
+            {
+                imp = thing;
+            }
         }
-        if (imp is not PlayerVisibleThing lifted) return false;
+        if (imp is not PlayerVisibleThing lifted)
+        {
+            return false;
+        }
+
         actions.Add(new PlayerAction.PickUp(lifted.Handle));
         _captureDrop = edge;
         _reachSent[edge] = observation.Stamp.Tick;
@@ -2179,18 +3149,35 @@ public sealed class CampaignPlayer : IPlayerController
     private bool Possess(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         if (_strategy.PossessDoors == 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.CastSpell) == 0
-            || _assaulted.Count == 0 || observation.HandCount > 0) return false;
-        if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+            || _assaulted.Count == 0 || observation.HandCount > 0)
+        {
+            return false;
+        }
+
+        if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
         long now = observation.Stamp.Tick.Value;
         PlayerId self = observation.Stamp.Player;
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+        {
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+            {
+                petals[seen] = creature.Petals;
+            }
+        }
+
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
             if (door.Owner == self || !_assaulted.TryGetValue(door.Tile, out GameTick sent) || now - sent.Value < PossessDoorAfterTicks
                 || now - sent.Value >= AssaultRetryTicks
-                || _possessedAt.TryGetValue(door.Tile, out GameTick tried) && now - tried.Value < AssaultRetryTicks) continue;
+                || _possessedAt.TryGetValue(door.Tile, out GameTick tried) && now - tried.Value < AssaultRetryTicks)
+            {
+                continue;
+            }
             // Not with enemies in view near the door: a door broken with them behind it lets them in on the party and the
             // dungeon (Level 6a seed 2, 2026-11-18: a possessed Troll broke two doors at once and the heroes behind them
             // killed 18 of the keeper's creatures; left to the party, those doors fell later, to a bigger army).
@@ -2206,10 +3193,21 @@ public sealed class CampaignPlayer : IPlayerController
                     || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter
                     || Chebyshev(thing.Tile, door.Tile) > AssaultTiles
                     || PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)
-                    || !petals.TryGetValue(thing.Handle, out int shown) || shown < 5) continue;
-                if (best is not PlayerVisibleThing b || thing.Level > b.Level) best = thing;
+                    || !petals.TryGetValue(thing.Handle, out int shown) || shown < 5)
+                {
+                    continue;
+                }
+
+                if (best is not PlayerVisibleThing b || thing.Level > b.Level)
+                {
+                    best = thing;
+                }
             }
-            if (best is not PlayerVisibleThing chosen || Beside(observation, door.Tile, chosen.Tile) is not TilePos beside) continue;
+            if (best is not PlayerVisibleThing chosen || Beside(observation, door.Tile, chosen.Tile) is not TilePos beside)
+            {
+                continue;
+            }
+
             if (!PossessionOffered(observation, out long price)) { Note($"the enemy door at {door.Tile} stands: Possession is not ready or affordable"); return false; }
             if ((long)observation.Mana.Value - price < _strategy.ManaReserve)
             {
@@ -2234,8 +3232,15 @@ public sealed class CampaignPlayer : IPlayerController
         TilePos? best = null;
         foreach (TilePos at in (ReadOnlySpan<TilePos>)[new(door.X + 1, door.Y), new(door.X - 1, door.Y), new(door.X, door.Y + 1), new(door.X, door.Y - 1)])
         {
-            if (!grid.Contains(at) || grid[at].Owner != observation.Stamp.Player) continue;
-            if (best is not TilePos b || PlayerActionRoutines.DistanceSquared(at, from) < PlayerActionRoutines.DistanceSquared(b, from)) best = at;
+            if (!grid.Contains(at) || grid[at].Owner != observation.Stamp.Player)
+            {
+                continue;
+            }
+
+            if (best is not TilePos b || PlayerActionRoutines.DistanceSquared(at, from) < PlayerActionRoutines.DistanceSquared(b, from))
+            {
+                best = at;
+            }
         }
         return best;
     }
@@ -2246,28 +3251,58 @@ public sealed class CampaignPlayer : IPlayerController
     /// <see cref="PossessMaxTicks"/>.</summary>
     private PlayerDecision Possessed(PlayerObservation observation, PlayerPossession possessed)
     {
-        if (!possessed.Settled) return new PlayerDecision([], 1, "possession: the camera is flying in") { Thoughts = _thoughts, Beliefs = _beliefs };
+        if (!possessed.Settled)
+        {
+            return new PlayerDecision([], 1, "possession: the camera is flying in") { Thoughts = _thoughts, Beliefs = _beliefs };
+        }
+
         string? leave = null;
         PlayerVisibleDoor? standing = null;
         long now = observation.Stamp.Tick.Value;
-        if (_possession is not (TilePos door, TilePos beside, GameTick since)) leave = "a possession this keeper did not plan";
+        if (_possession is not (TilePos door, TilePos beside, GameTick since))
+        {
+            leave = "a possession this keeper did not plan";
+        }
         else
         {
             foreach (PlayerVisibleDoor seen in observation.Doors)
-                if (seen.Tile == door && seen.Owner != observation.Stamp.Player) standing = seen;
-            if (standing is null) leave = $"the enemy door at {door} is gone";
-            else if (possessed.Health * 2 < possessed.MaxHealth) leave = $"the possessed creature is hurt ({possessed.Health}/{possessed.MaxHealth})";
+            {
+                if (seen.Tile == door && seen.Owner != observation.Stamp.Player)
+                {
+                    standing = seen;
+                }
+            }
+
+            if (standing is null)
+            {
+                leave = $"the enemy door at {door} is gone";
+            }
+            else if (possessed.Health * 2 < possessed.MaxHealth)
+            {
+                leave = $"the possessed creature is hurt ({possessed.Health}/{possessed.MaxHealth})";
+            }
             else if (PlayerActionRoutines.ThreatNear(observation, PlayerActionRoutines.Home(observation), _strategy.EnemyNearTiles))
+            {
                 leave = "an enemy is near home";
-            else if (PlayerActionRoutines.ThreatNear(observation, door, _strategy.EnemyNearTiles)) leave = $"enemies are near the door at {door}";
-            else if (now - since.Value >= PossessMaxTicks) leave = $"{PossessMaxTicks} ticks at the door at {door}";
+            }
+            else if (PlayerActionRoutines.ThreatNear(observation, door, _strategy.EnemyNearTiles))
+            {
+                leave = $"enemies are near the door at {door}";
+            }
+            else if (now - since.Value >= PossessMaxTicks)
+            {
+                leave = $"{PossessMaxTicks} ticks at the door at {door}";
+            }
         }
         PlayerAction action;
         string note;
         if (leave is not null)
         {
             if ((observation.Offers.Actions & PlayerActionKinds.LeavePossession) == 0)
+            {
                 return new PlayerDecision([], 1, "possession: leaving is not offered yet") { Thoughts = _thoughts, Beliefs = _beliefs };
+            }
+
             (action, note) = (new PlayerAction.LeavePossession(), $"leave the possession: {leave}");
             _possession = null;
             _possessedOrder = null;
@@ -2281,7 +3316,10 @@ public sealed class CampaignPlayer : IPlayerController
                 : (new PlayerAction.PossessedSteer(stand), $"possessed {CreatureName(possessed.Type)} walks from {possessed.Tile} to {stand}, beside the door at {target}");
             if (_possessedOrder is (PlayerAction last, GameTick at) && (action is PlayerAction.PossessedSteer && last == action
                     || action is PlayerAction.PossessedAttack && last == action && now - at.Value < PossessedStrikeTicks))
+            {
                 return new PlayerDecision([], 1, "possession: the last order still holds") { Thoughts = _thoughts, Beliefs = _beliefs };
+            }
+
             _possessedOrder = (action, observation.Stamp.Tick);
         }
         _thoughts.Add(new PlayerThought("possess", true, note));
@@ -2292,7 +3330,10 @@ public sealed class CampaignPlayer : IPlayerController
     {
         price = 0;
         foreach (PlayerSpellOffer spell in observation.Offers.Spells)
+        {
             if (spell.Spell == PossessionSpell && spell.OnCreature && spell.Affordable && spell.Ready) { price = spell.Cost.Value; return true; }
+        }
+
         return false;
     }
 
@@ -2305,7 +3346,11 @@ public sealed class CampaignPlayer : IPlayerController
     /// door a party was sent at within <see cref="AssaultRetryTicks"/>, and for the attack objective's own door.</summary>
     private (TilePos Door, TilePos Beside)? BarringDoor(PlayerObservation observation, TilePos home)
     {
-        if ((TakeTarget(observation, home) ?? _strategy.AttackAt) is not TilePos goal) return null;
+        if ((TakeTarget(observation, home) ?? _strategy.AttackAt) is not TilePos goal)
+        {
+            return null;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         long now = observation.Stamp.Tick.Value;
@@ -2313,21 +3358,40 @@ public sealed class CampaignPlayer : IPlayerController
         long bestDistance = long.MaxValue;
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
-            if (door.Owner == self || _assaulted.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks) continue;
+            if (door.Owner == self || _assaulted.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks)
+            {
+                continue;
+            }
             // The attack objective's own door is the whole wave's to break, when the army is ready: a party opening it early
             // starts the fight there too soon (Level 6b, 2026-11-18: four fighters broke Ironhelm's castle door at (33,10)
             // and he fled for the Hero Gate at once, thousands of ticks before his flight was due).
-            if (_strategy.AttackAt is TilePos objective && Chebyshev(door.Tile, objective) <= AttackDropTiles) continue;
+            if (_strategy.AttackAt is TilePos objective && Chebyshev(door.Tile, objective) <= AttackDropTiles)
+            {
+                continue;
+            }
+
             long toGoal = PlayerActionRoutines.DistanceSquared(door.Tile, goal);
-            if (toGoal >= bestDistance) continue;
+            if (toGoal >= bestDistance)
+            {
+                continue;
+            }
+
             foreach (TilePos beside in (ReadOnlySpan<TilePos>)[new(door.Tile.X + 1, door.Tile.Y), new(door.Tile.X - 1, door.Tile.Y),
                          new(door.Tile.X, door.Tile.Y + 1), new(door.Tile.X, door.Tile.Y - 1)])
             {
-                if (!grid.Contains(beside) || _failedDrops.Contains(beside)) continue;
+                if (!grid.Contains(beside) || _failedDrops.Contains(beside))
+                {
+                    continue;
+                }
+
                 PlayerTile tile = grid[beside];
                 bool land = tile.Owner == self && (PlayerActionRoutines.IsOwnFloor(tile, self) && tile.Room == default
                     || tile.Room is RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge);
-                if (!land || PlayerActionRoutines.DistanceSquared(beside, goal) <= toGoal) continue;
+                if (!land || PlayerActionRoutines.DistanceSquared(beside, goal) <= toGoal)
+                {
+                    continue;
+                }
+
                 best = (door.Tile, beside);
                 bestDistance = toGoal;
                 break;
@@ -2351,7 +3415,14 @@ public sealed class CampaignPlayer : IPlayerController
     private int NonWorkers(PlayerObservation observation)
     {
         int count = 0;
-        foreach (PlayerCreatureSummary creature in observation.Creatures) if (!_options.IsWorker(creature.Type)) count++;
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
+            if (!_options.IsWorker(creature.Type))
+            {
+                count++;
+            }
+        }
+
         return count;
     }
 
@@ -2361,13 +3432,21 @@ public sealed class CampaignPlayer : IPlayerController
     /// tile nearest home that has not refused one.</summary>
     private bool Work(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (Calm(observation, home, actions)) return true;
+        if (Calm(observation, home, actions))
+        {
+            return true;
+        }
+
         IReadOnlyList<RoomTypeId> use = UsedRooms(observation);
         if (use.Count == 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
             || observation.Gold.Value < _strategy.UseRoomMinGold || Short(observation)
             || _lastWorkTick is GameTick last && observation.Stamp.Tick.Value - last.Value < _strategy.UseRoomEveryTicks
-            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         // A creature at the Training Room's cap gains nothing there (owner: "only up to level 4 in the training room").
@@ -2379,37 +3458,77 @@ public sealed class CampaignPlayer : IPlayerController
         var unfit = new HashSet<PlayerThingHandle>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
-            if (creature.Handle is not PlayerThingHandle seen || !creature.FlowerKnown) continue;
-            if (creature.Level >= _options.TrainingMaxLevel) capped.Add(seen);
-            if (creature.Hungry || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry) unfit.Add(seen);
+            if (creature.Handle is not PlayerThingHandle seen || !creature.FlowerKnown)
+            {
+                continue;
+            }
+
+            if (creature.Level >= _options.TrainingMaxLevel)
+            {
+                capped.Add(seen);
+            }
+
+            if (creature.Hungry || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry)
+            {
+                unfit.Add(seen);
+            }
         }
         foreach (RoomTypeId room in use)
         {
             int tiles = OwnedTiles(observation, room);
-            if (tiles == 0) continue;
+            if (tiles == 0)
+            {
+                continue;
+            }
+
             int working = 0;
             PlayerVisibleThing? idle = null;
             foreach (PlayerVisibleThing thing in observation.Things)
             {
                 if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
-                    || _options.IsWorker(type) || !grid.Contains(thing.Tile)) continue;
+                    || _options.IsWorker(type) || !grid.Contains(thing.Tile))
+                {
+                    continue;
+                }
+
                 PlayerTile on = grid[thing.Tile];
-                if (on.Room == room) working++;
+                if (on.Room == room)
+                {
+                    working++;
+                }
                 else if (on.Room == default && (thing.Actions & PlayerThingActions.PickUp) != 0 && !unfit.Contains(thing.Handle)
                     && !(room == RoomTypeId.TrainingRoom && capped.Contains(thing.Handle))
                     && (idle is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(idle.Value.Tile, home)))
+                {
                     idle = thing;
+                }
             }
-            if ((long)working * _strategy.TilesPerWorkingCreature >= tiles) continue;
-            if (idle is not PlayerVisibleThing lifted) return false;
+            if ((long)working * _strategy.TilesPerWorkingCreature >= tiles)
+            {
+                continue;
+            }
+
+            if (idle is not PlayerVisibleThing lifted)
+            {
+                return false;
+            }
+
             if (PlayerActionRoutines.NearestRoomTile(observation, room, home, _refusedWork) is not TilePos target)
             {
                 // Every tile has refused a drop once; refusals may pass, so they are forgotten and tried again later.
-                if (PlayerActionRoutines.NearestRoomTile(observation, room, home) is not null) _refusedWork.Clear();
+                if (PlayerActionRoutines.NearestRoomTile(observation, room, home) is not null)
+                {
+                    _refusedWork.Clear();
+                }
+
                 continue;
             }
             // Never into a room an enemy stands near, however far it is from home.
-            if (PlayerActionRoutines.ThreatNear(observation, target, _strategy.EnemyNearTiles)) continue;
+            if (PlayerActionRoutines.ThreatNear(observation, target, _strategy.EnemyNearTiles))
+            {
+                continue;
+            }
+
             actions.Add(new PlayerAction.PickUp(lifted.Handle));
             Note($"lift a {_options.NameOf(lifted.CreatureType)} at {lifted.Tile} to the {room} ({working} working on {tiles} tiles)");
             _carryTo = target;
@@ -2435,21 +3554,41 @@ public sealed class CampaignPlayer : IPlayerController
         if (observation.HandCount > 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
             || !Owns(observation, RoomTypeId.Lair)
             || _lastCalm is GameTick last && observation.Stamp.Tick.Value - last.Value < CalmGapTicks
-            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
         var upset = new HashSet<PlayerThingHandle>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
             if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown && creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry)
+            {
                 upset.Add(seen);
-        if (upset.Count == 0) return false;
+            }
+        }
+
+        if (upset.Count == 0)
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         foreach (PlayerVisibleThing thing in observation.Things)
         {
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != observation.Stamp.Player || !upset.Contains(thing.Handle)
                 || !grid.Contains(thing.Tile) || grid[thing.Tile].Owner != observation.Stamp.Player
                 || grid[thing.Tile].Room is not (RoomTypeId.TrainingRoom or RoomTypeId.Library or RoomTypeId.GuardRoom or RoomTypeId.Workshop))
+            {
                 continue;
+            }
+
             RoomTypeId room = grid[thing.Tile].Room;
-            if (!Lift(observation, thing, RoomTypeId.Lair, home, actions)) continue;
+            if (!Lift(observation, thing, RoomTypeId.Lair, home, actions))
+            {
+                continue;
+            }
+
             _lastCalm = observation.Stamp.Tick;
             Note($"lift the unhappy {_options.NameOf(thing.CreatureType)} at {thing.Tile} out of the {room} to its Lair");
             return true;
@@ -2475,7 +3614,11 @@ public sealed class CampaignPlayer : IPlayerController
             || OwnedTiles(observation, RoomTypeId.CombatPit) == 0
             || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
             || PlayerActionRoutines.NearestRoomTile(observation, RoomTypeId.CombatPit, home) is TilePos pitTile
-               && PlayerActionRoutines.ThreatNear(observation, pitTile, _strategy.EnemyNearTiles)) return false;
+               && PlayerActionRoutines.ThreatNear(observation, pitTile, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
         long now = observation.Stamp.Tick.Value;
         // A rescue does not wait for the interval: a collapsed creature dies within 60 s (CreatureDyingStateDurationSeconds).
         bool paced = _lastPitTick is GameTick last && now - last.Value < _strategy.UseRoomEveryTicks;
@@ -2483,7 +3626,13 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerId self = observation.Stamp.Player;
         var flowers = new Dictionary<PlayerThingHandle, PlayerCreatureSummary>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) flowers[seen] = creature;
+        {
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+            {
+                flowers[seen] = creature;
+            }
+        }
+
         int fighting = 0;
         PlayerVisibleThing? downed = null, hurt = null, done = null, recruit = null, alone = null;
         PlayerCreatureSummary doneFlower = default, recruitFlower = default;
@@ -2493,14 +3642,26 @@ public sealed class CampaignPlayer : IPlayerController
         var bodies = new List<(PlayerVisibleThing Thing, bool Floor)>();
         foreach (PlayerVisibleThing thing in observation.Things)
         {
-            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type || !grid.Contains(thing.Tile)) continue;
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type || !grid.Contains(thing.Tile))
+            {
+                continue;
+            }
+
             if (_options.IsWorker(type))
             {
-                if ((thing.Actions & PlayerThingActions.PickUp) != 0) workers.Add(thing);
+                if ((thing.Actions & PlayerThingActions.PickUp) != 0)
+                {
+                    workers.Add(thing);
+                }
+
                 workerTiles.Add(thing.Tile);
                 continue;
             }
-            if (!flowers.TryGetValue(thing.Handle, out PlayerCreatureSummary flower)) continue;
+            if (!flowers.TryGetValue(thing.Handle, out PlayerCreatureSummary flower))
+            {
+                continue;
+            }
+
             PlayerTile on = grid[thing.Tile];
             bool floor = on.Room == RoomTypeId.CombatPit && PlayerActionRoutines.IsInterior(grid, thing.Tile, RoomTypeId.CombatPit, self);
             if (on.Room == RoomTypeId.CombatPit && flower.Petals <= 1)
@@ -2512,7 +3673,10 @@ public sealed class CampaignPlayer : IPlayerController
             {
                 fighting++;
                 alone = thing;
-                if (flower.Petals == 2) hurt ??= thing;
+                if (flower.Petals == 2)
+                {
+                    hurt ??= thing;
+                }
                 else if (flower.Level >= _options.CombatPitMaxLevel && done is null) { done = thing; doneFlower = flower; }
                 continue;
             }
@@ -2533,7 +3697,11 @@ public sealed class CampaignPlayer : IPlayerController
         var stillSinking = new Dictionary<TilePos, GameTick>();
         foreach ((PlayerVisibleThing body, bool floor) in bodies)
         {
-            if (workerTiles.Contains(body.Tile)) continue;
+            if (workerTiles.Contains(body.Tile))
+            {
+                continue;
+            }
+
             if (!floor) { downed ??= body; continue; }
             GameTick first = _sinking.TryGetValue(body.Tile, out (GameTick First, GameTick Seen) seen) && now - seen.Seen.Value <= SinkSeenTicks
                 ? seen.First : observation.Stamp.Tick;
@@ -2544,18 +3712,33 @@ public sealed class CampaignPlayer : IPlayerController
         {
             _sinking[body.Key] = (body.Value, observation.Stamp.Tick);
             if (downed is null && now - body.Value.Value >= RiseTicks)
+            {
                 foreach ((PlayerVisibleThing thing, bool floor) in bodies)
+                {
                     if (floor && thing.Tile == body.Key) { downed = thing; break; }
+                }
+            }
         }
         // A pair seen fighting on any decision is remembered until the routine next runs: a fight may begin and end
         // inside its interval.
-        if (fighting >= 2) _pitPaired = true;
+        if (fighting >= 2)
+        {
+            _pitPaired = true;
+        }
         // The liftable own Imp nearest the body carries it.
         PlayerVisibleThing? carrier = null;
         if (downed is PlayerVisibleThing target)
+        {
             foreach (PlayerVisibleThing worker in workers)
+            {
                 if (carrier is not PlayerVisibleThing b || PlayerActionRoutines.DistanceSquared(worker.Tile, target.Tile)
-                    < PlayerActionRoutines.DistanceSquared(b.Tile, target.Tile)) carrier = worker;
+                    < PlayerActionRoutines.DistanceSquared(b.Tile, target.Tile))
+                {
+                    carrier = worker;
+                }
+            }
+        }
+
         if (downed is PlayerVisibleThing body2 && carrier is PlayerVisibleThing imp && picks && Owns(observation, RoomTypeId.Lair)
             && !(_lastRescueTick is GameTick rescued && now - rescued.Value < RescueGapTicks)
             && !(_rescues.TryGetValue(body2.Tile, out GameTick sent) && now - sent.Value < RescueTicks)
@@ -2569,16 +3752,26 @@ public sealed class CampaignPlayer : IPlayerController
             _lastRescueTick = observation.Stamp.Tick;
             return true;
         }
-        if (paced) return false;
+        if (paced)
+        {
+            return false;
+        }
+
         bool paired = _pitPaired;
         _pitPaired = fighting >= 2;
         bool lone = fighting == 1 && (paired || recruits == 0 || fighting >= _strategy.PitFighters);
-        if (hurt is PlayerVisibleThing low && HealOffered(observation)) actions.Add(new PlayerAction.CastSpell(HealSpell, Target: low.Handle));
+        if (hurt is PlayerVisibleThing low && HealOffered(observation))
+        {
+            actions.Add(new PlayerAction.CastSpell(HealSpell, Target: low.Handle));
+        }
         else if (hurt is PlayerVisibleThing tired && Lift(observation, tired, RoomTypeId.Hatchery, home, actions)) { }
         else if (done is PlayerVisibleThing capped && Lift(observation, capped,
                      doneFlower.Mood != PlayerCreatureMood.Happy ? RoomTypeId.Lair : doneFlower.Petals <= 4 ? RoomTypeId.Hatchery : RoomTypeId.Lair,
                      home, actions)) { }
-        else if (lone && alone is PlayerVisibleThing victor && Lift(observation, victor, RoomTypeId.Lair, home, actions)) _pitPaired = false;
+        else if (lone && alone is PlayerVisibleThing victor && Lift(observation, victor, RoomTypeId.Lair, home, actions))
+        {
+            _pitPaired = false;
+        }
         else if (recruit is PlayerVisibleThing fighter && fighting < _strategy.PitFighters && fighting + recruits >= 2 && picks
             && PlayerActionRoutines.InteriorRoomTile(observation, RoomTypeId.CombatPit, home, _refusedPit) is TilePos pit)
         {
@@ -2586,7 +3779,11 @@ public sealed class CampaignPlayer : IPlayerController
             _carryTo = pit;
             _carryForPit = true;
         }
-        else return false;
+        else
+        {
+            return false;
+        }
+
         _lastPitTick = observation.Stamp.Tick;
         return true;
     }
@@ -2603,7 +3800,11 @@ public sealed class CampaignPlayer : IPlayerController
     private bool Scout(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         if (_strategy.Scouts <= 0 || observation.HandCount > 0 || !Fits(actions, 1)
-            || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+            || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
+
         long now = observation.Stamp.Tick.Value;
         if (_scout is (TilePos at, GameTick since))
         {
@@ -2611,9 +3812,15 @@ public sealed class CampaignPlayer : IPlayerController
             // may take a job beside it (ImpTaskSystem's drop scan), and it is followed there.
             PlayerVisibleThing? imp = null;
             foreach (PlayerVisibleThing thing in observation.Things)
+            {
                 if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && thing.CreatureType is CreatureTypeId type
                     && _options.IsWorker(type) && Chebyshev(thing.Tile, at) <= ScoutFollowTiles
-                    && (imp is null || Chebyshev(thing.Tile, at) < Chebyshev(imp.Value.Tile, at))) imp = thing;
+                    && (imp is null || Chebyshev(thing.Tile, at) < Chebyshev(imp.Value.Tile, at)))
+                {
+                    imp = thing;
+                }
+            }
+
             if (imp is not PlayerVisibleThing scout)
             {
                 // Lost (lifted, or out of sight): stop watching for it.
@@ -2623,10 +3830,24 @@ public sealed class CampaignPlayer : IPlayerController
             _scout = (scout.Tile, since);
             bool hurt = false;
             foreach (PlayerCreatureSummary creature in observation.Creatures)
-                if (creature.Handle == scout.Handle && creature.FlowerKnown && creature.Petals < 6) hurt = true;
+            {
+                if (creature.Handle == scout.Handle && creature.FlowerKnown && creature.Petals < 6)
+                {
+                    hurt = true;
+                }
+            }
+
             bool danger = hurt || EnemyWithin(observation, scout.Tile, ScoutDangerTiles);
-            if (!danger && now - since.Value < ScoutDwellTicks) return false;
-            if ((scout.Actions & PlayerThingActions.PickUp) == 0) return false;
+            if (!danger && now - since.Value < ScoutDwellTicks)
+            {
+                return false;
+            }
+
+            if ((scout.Actions & PlayerThingActions.PickUp) == 0)
+            {
+                return false;
+            }
+
             actions.Add(new PlayerAction.PickUp(scout.Handle));
             _scout = null;
             _carryWorker = true;
@@ -2635,7 +3856,11 @@ public sealed class CampaignPlayer : IPlayerController
             return true;
         }
         if (_lastScoutTick is GameTick last && now - last.Value < _strategy.UseRoomEveryTicks
-            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)) return false;
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
         if (ScoutTarget(observation, home) is not TilePos target)
         {
             _lastScoutTick = observation.Stamp.Tick;          // none now: look again after the interval, not every decision
@@ -2643,18 +3868,34 @@ public sealed class CampaignPlayer : IPlayerController
         }
         var petals = new Dictionary<PlayerThingHandle, int>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
-            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown) petals[seen] = creature.Petals;
+        {
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+            {
+                petals[seen] = creature.Petals;
+            }
+        }
+
         PlayerVisibleThing? sent = null;
         int workers = 0;
         foreach (PlayerVisibleThing thing in observation.Things)
         {
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != observation.Stamp.Player || thing.CreatureType is not CreatureTypeId worker
-                || !_options.IsWorker(worker)) continue;
+                || !_options.IsWorker(worker))
+            {
+                continue;
+            }
+
             workers++;
             // Only an unhurt Imp goes: one already scratched would be lifted home again at once.
-            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || petals.GetValueOrDefault(thing.Handle, 6) < 6) continue;
+            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || petals.GetValueOrDefault(thing.Handle, 6) < 6)
+            {
+                continue;
+            }
+
             if (sent is null || PlayerActionRoutines.DistanceSquared(thing.Tile, target) < PlayerActionRoutines.DistanceSquared(sent.Value.Tile, target))
+            {
                 sent = thing;
+            }
         }
         if (workers < MinImpsToScout || sent is not PlayerVisibleThing chosen)
         {
@@ -2680,22 +3921,39 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerTileGrid grid = observation.Tiles;
         TilePos? best = null;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
                 PlayerTile tile = grid[at];
                 if (!tile.IsKnown || (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) != 0
-                    || tile.Room != default || tile.Owner.Value is not (0 or PlayerIds.Neutral) || _scouted.Contains(at)) continue;
+                    || tile.Room != default || tile.Owner.Value is not (0 or PlayerIds.Neutral) || _scouted.Contains(at))
+                {
+                    continue;
+                }
+
                 bool edge = false;
                 for (int dy = -1; dy <= 1 && !edge; dy++)
+                {
                     for (int dx = -1; dx <= 1 && !edge; dx++)
                     {
                         var near = new TilePos(x + dx, y + dy);
                         edge = grid.Contains(near) && !grid[near].IsKnown;
                     }
-                if (!edge || EnemyWithin(observation, at, ScoutDangerTiles) || NearOthersGround(grid, at, observation.Stamp.Player)) continue;
-                if (best is not TilePos b || PlayerActionRoutines.DistanceSquared(at, home) < PlayerActionRoutines.DistanceSquared(b, home)) best = at;
+                }
+
+                if (!edge || EnemyWithin(observation, at, ScoutDangerTiles) || NearOthersGround(grid, at, observation.Stamp.Player))
+                {
+                    continue;
+                }
+
+                if (best is not TilePos b || PlayerActionRoutines.DistanceSquared(at, home) < PlayerActionRoutines.DistanceSquared(b, home))
+                {
+                    best = at;
+                }
             }
+        }
+
         return best;
     }
 
@@ -2704,10 +3962,22 @@ public sealed class CampaignPlayer : IPlayerController
     private bool EnemyWithin(PlayerObservation observation, TilePos at, int tiles)
     {
         foreach (PlayerVisibleThing thing in observation.Things)
-            if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, at) <= tiles) return true;
+        {
+            if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, at) <= tiles)
+            {
+                return true;
+            }
+        }
+
         long now = observation.Stamp.Tick.Value;
         foreach ((TilePos seen, GameTick when) in _lastThreatAt)
-            if (now - when.Value < ThreatMemoryTicks && Chebyshev(seen, at) <= tiles) return true;
+        {
+            if (now - when.Value < ThreatMemoryTicks && Chebyshev(seen, at) <= tiles)
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -2715,13 +3985,23 @@ public sealed class CampaignPlayer : IPlayerController
     private static bool NearOthersGround(PlayerTileGrid grid, TilePos at, PlayerId self)
     {
         for (int dy = -ScoutDangerTiles; dy <= ScoutDangerTiles; dy++)
+        {
             for (int dx = -ScoutDangerTiles; dx <= ScoutDangerTiles; dx++)
             {
                 var near = new TilePos(at.X + dx, at.Y + dy);
-                if (!grid.Contains(near)) continue;
+                if (!grid.Contains(near))
+                {
+                    continue;
+                }
+
                 PlayerTile tile = grid[near];
-                if (tile.IsKnown && tile.Owner != self && tile.Owner.Value is not (0 or PlayerIds.Neutral)) return true;
+                if (tile.IsKnown && tile.Owner != self && tile.Owner.Value is not (0 or PlayerIds.Neutral))
+                {
+                    return true;
+                }
             }
+        }
+
         return false;
     }
 
@@ -2747,22 +4027,42 @@ public sealed class CampaignPlayer : IPlayerController
     /// no enemy in sight within <see cref="ImpSafeTiles"/>. On by default; off when <see cref="PlayerStrategy.CreateImps"/> is 0.</summary>
     private bool CreateImp(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_strategy.CreateImps <= 0) return false;
+        if (_strategy.CreateImps <= 0)
+        {
+            return false;
+        }
+
         long now = observation.Stamp.Tick.Value;
         NoteResearch(observation);
         if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.CreateImpAt) == 0
             || observation.Offers.CreateImpCost is not ManaAmount price
-            || _lastImpTick is GameTick last && now - last.Value < ImpCastGapTicks) return false;
+            || _lastImpTick is GameTick last && now - last.Value < ImpCastGapTicks)
+        {
+            return false;
+        }
+
         bool upgraded = false;
         foreach (PlayerSpellOffer spell in observation.Offers.Spells)
+        {
             if (spell.Spell == CreateImpSpell)
             {
-                if (!spell.Ready || !spell.Affordable) return false;
+                if (!spell.Ready || !spell.Affordable)
+                {
+                    return false;
+                }
+
                 upgraded = spell.Upgraded;
             }
+        }
 
         int imps = 0;
-        foreach (PlayerCreatureSummary creature in observation.Creatures) if (_options.IsWorker(creature.Type)) imps++;
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
+            if (_options.IsWorker(creature.Type))
+            {
+                imps++;
+            }
+        }
         // Below the free minimum a free Imp is on its way: wait for it (owner, 2026-11-15).
         if (imps < _options.FreeImps) { Note($"{imps} Imps: a free one is coming"); return false; }
         if (imps >= _strategy.MaxImps) { Note($"{imps} Imps: at the limit"); return false; }
@@ -2773,31 +4073,53 @@ public sealed class CampaignPlayer : IPlayerController
         int marked = 0;
         TilePos? nearestMark = null;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
-                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0) continue;
+                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0)
+                {
+                    continue;
+                }
+
                 marked++;
                 if (nearestMark is not TilePos m || PlayerActionRoutines.DistanceSquared(at, home) < PlayerActionRoutines.DistanceSquared(m, home))
+                {
                     nearestMark = at;
+                }
             }
+        }
+
         int need = (marked + MarkedTilesPerImp - 1) / MarkedTilesPerImp;
         bool waiting = !upgraded && _lastResearchAt is GameTick seen && now - seen.Value < ResearchMemoryTicks;
         // The Library upgrades only once nothing is left to research (0x004C3000): the wait is bounded, never endless.
-        if (!waiting) _upgradeWaitSince = null;
-        else if ((_upgradeWaitSince ??= observation.Stamp.Tick) is GameTick began && now - began.Value >= UpgradeWaitTicks) waiting = false;
+        if (!waiting)
+        {
+            _upgradeWaitSince = null;
+        }
+        else if ((_upgradeWaitSince ??= observation.Stamp.Tick) is GameTick began && now - began.Value >= UpgradeWaitTicks)
+        {
+            waiting = false;
+        }
+
         int target = waiting && need < 2 * Math.Max(imps, 1) ? _strategy.MinImps : Math.Max(_strategy.MinImps, need);
         if (imps >= Math.Min(target, _strategy.MaxImps)) { Note($"{imps} Imps meet the target {target} ({marked} marks)"); return false; }
 
-        if (PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles) is not TilePos tile) return false;
+        if (PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles) is not TilePos tile)
+        {
+            return false;
+        }
         // Under attack the mana is for spells: an Imp born beside an enemy dies, its price falls back, and the next is
         // bought into the same fight (Level 6a, 2026-11-15: 50 casts in the last 900 ticks of a lost keeper).
         foreach (PlayerVisibleThing thing in observation.Things)
+        {
             if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, tile) <= ImpSafeTiles)
             {
                 Note($"enemy near the birth tile {tile}");
                 return false;
             }
+        }
+
         Note($"create an Imp at {tile} ({imps} of target {target})");
         actions.Add(new PlayerAction.CreateImpAt(tile));
         _lastImpTick = observation.Stamp.Tick;
@@ -2811,22 +4133,46 @@ public sealed class CampaignPlayer : IPlayerController
     /// without a Workshop (<see cref="PlayerWorkshopOffer.NeedsWorkshop"/>), so with none it waits.</summary>
     private bool Trap(PlayerObservation observation, List<PlayerAction> actions)
     {
-        if (_strategy.MaxTraps <= 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PlaceTrap) == 0) return false;
+        if (_strategy.MaxTraps <= 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PlaceTrap) == 0)
+        {
+            return false;
+        }
+
         long now = observation.Stamp.Tick.Value;
-        if (_lastTrapTick is GameTick last && now - last.Value < TrapGapTicks) return false;
+        if (_lastTrapTick is GameTick last && now - last.Value < TrapGapTicks)
+        {
+            return false;
+        }
         // A placement accepted but never shown on its tile was refused by the world (blueprint-placement.md): drop the site.
         if (_placedTrap is (TilePos sent, GameTick when) && now - when.Value >= TrapGapTicks)
         {
-            if (observation.Tiles.Contains(sent) && (observation.Tiles[sent].Flags & PlayerTileFlags.OwnTrap) == 0) _refusedTrapTiles.Add(sent);
+            if (observation.Tiles.Contains(sent) && (observation.Tiles[sent].Flags & PlayerTileFlags.OwnTrap) == 0)
+            {
+                _refusedTrapTiles.Add(sent);
+            }
+
             _placedTrap = null;
         }
         // A room bought in this decision spends the same gold the trap would be weighed against.
-        foreach (PlayerAction queued in actions) if (queued is PlayerAction.BuildRoom) return false;
+        foreach (PlayerAction queued in actions)
+        {
+            if (queued is PlayerAction.BuildRoom)
+            {
+                return false;
+            }
+        }
+
         if (Short(observation)) { Note($"keeping {GoldNeed(observation)} gold for payday"); return false; }
         bool buyable = false;
         foreach (PlayerWorkshopOffer offer in observation.Offers.Workshop)
+        {
             if (offer.Kind == PlayerWorkshopKind.Trap && !offer.NeedsWorkshop && offer.Affordable
-                && (long)observation.Gold.Value - offer.Cost.Value >= _strategy.UseRoomMinGold) buyable = true;
+                && (long)observation.Gold.Value - offer.Cost.Value >= _strategy.UseRoomMinGold)
+            {
+                buyable = true;
+            }
+        }
+
         if (!buyable) { Note($"no trap affordable while keeping {_strategy.UseRoomMinGold} gold (or no Workshop)"); return false; }
         _lastTrapTick = observation.Stamp.Tick;   // weighed now: look again after the gap, placed or not
         PlayerTileGrid grid = observation.Tiles;
@@ -2834,19 +4180,33 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerId self = observation.Stamp.Player;
         var entries = new List<TilePos>(_sightings);
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
                 PlayerTile tile = grid[at];
-                if (PlayerTrapRoutines.IsEntryRoom(tile, self) || PlayerTrapRoutines.IsEnemyGround(tile, self)) entries.Add(at);
+                if (PlayerTrapRoutines.IsEntryRoom(tile, self) || PlayerTrapRoutines.IsEnemyGround(tile, self))
+                {
+                    entries.Add(at);
+                }
             }
+        }
+
         if (entries.Count == 0) { Note("no entry seen to guard"); return false; }
         entries.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));   // _sightings is a set: fix the order
         foreach (TilePos site in PlayerTrapRoutines.Sites(observation, entries, TrapSpacingTiles, _refusedTrapTiles))
         {
             // A blueprint under an enemy's feet is only carried into the fight.
-            if (PlayerActionRoutines.ThreatNear(observation, site, 1)) continue;
-            if (PlayerTrapRoutines.Choose(observation, site, _strategy.UseRoomMinGold) is not PlayerWorkshopOffer trap) continue;
+            if (PlayerActionRoutines.ThreatNear(observation, site, 1))
+            {
+                continue;
+            }
+
+            if (PlayerTrapRoutines.Choose(observation, site, _strategy.UseRoomMinGold) is not PlayerWorkshopOffer trap)
+            {
+                continue;
+            }
+
             actions.Add(new PlayerAction.PlaceTrap(trap.Id, site));
             _placedTrap = (site, observation.Stamp.Tick);
             Note($"place {trap.Name} at {site} ({PlayerTrapRoutines.SiteKind(observation.Tiles, site)})");
@@ -2873,12 +4233,14 @@ public sealed class CampaignPlayer : IPlayerController
     {
         PlayerTileGrid grid = observation.Tiles;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
             if (creature.Tile is TilePos at && !_options.IsWorker(creature.Type) && grid.Contains(at)
                 && grid[at].Room == RoomTypeId.Library && grid[at].Owner == observation.Stamp.Player)
             {
                 _lastResearchAt = observation.Stamp.Tick;
                 return;
             }
+        }
     }
 
     private GameTick? _lastImpTick, _lastResearchAt, _upgradeWaitSince;
@@ -2941,29 +4303,67 @@ public sealed class CampaignPlayer : IPlayerController
     /// of home, the nearest home among equals.</summary>
     private bool Strike(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.CastSpell) == 0) return false;
+        if (!Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.CastSpell) == 0)
+        {
+            return false;
+        }
+
         PlayerSpellOffer? bolt = null;
-        foreach (PlayerSpellOffer spell in observation.Offers.Spells) if (spell.Spell == ThunderboltSpell) bolt = spell;
-        if (bolt is not PlayerSpellOffer offer || !offer.Ready || !offer.Affordable || !offer.OnCreature) return false;
-        if ((long)observation.Mana.Value - offer.Cost.Value < _strategy.ManaReserve) return false;
+        foreach (PlayerSpellOffer spell in observation.Offers.Spells)
+        {
+            if (spell.Spell == ThunderboltSpell)
+            {
+                bolt = spell;
+            }
+        }
+
+        if (bolt is not PlayerSpellOffer offer || !offer.Ready || !offer.Affordable || !offer.OnCreature)
+        {
+            return false;
+        }
+
+        if ((long)observation.Mana.Value - offer.Cost.Value < _strategy.ManaReserve)
+        {
+            return false;
+        }
+
         PlayerId self = observation.Stamp.Player;
         PlayerVisibleThing? best = null;
         foreach (PlayerVisibleThing enemy in observation.Things)
         {
             // Thunderbolt lands only on ground the caster owns (location selector 1, keeper-spell-casting.md section 1).
             if (enemy.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsThreat(observation, enemy)
-                || !observation.Tiles.Contains(enemy.Tile) || observation.Tiles[enemy.Tile].Owner != self) continue;
+                || !observation.Tiles.Contains(enemy.Tile) || observation.Tiles[enemy.Tile].Owner != self)
+            {
+                continue;
+            }
+
             bool fight = PlayerActionRoutines.DistanceSquared(enemy.Tile, home) <= (long)_strategy.EnemyNearTiles * _strategy.EnemyNearTiles;
             if (!fight)
+            {
                 foreach (PlayerVisibleThing own in observation.Things)
+                {
                     if (own.Kind == PlayerThingKind.Creature && own.Owner == self && own.CreatureType is CreatureTypeId type
                         && !_options.IsWorker(type) && Chebyshev(own.Tile, enemy.Tile) <= _options.EngagedTiles) { fight = true; break; }
-            if (!fight) continue;
+                }
+            }
+
+            if (!fight)
+            {
+                continue;
+            }
+
             if (best is not PlayerVisibleThing b || enemy.Level > b.Level
                 || enemy.Level == b.Level && PlayerActionRoutines.DistanceSquared(enemy.Tile, home) < PlayerActionRoutines.DistanceSquared(b.Tile, home))
+            {
                 best = enemy;
+            }
         }
-        if (best is not PlayerVisibleThing target) return false;
+        if (best is not PlayerVisibleThing target)
+        {
+            return false;
+        }
+
         actions.Add(new PlayerAction.CastSpell(ThunderboltSpell, Target: target.Handle));
         Note($"Thunderbolt on the level {target.Level} enemy at {target.Tile}");
         return true;
@@ -2972,9 +4372,19 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Heal on the Spell panel, payable and recharged (Task 4's offers).</summary>
     private static bool HealOffered(PlayerObservation observation)
     {
-        if ((observation.Offers.Actions & PlayerActionKinds.CastSpell) == 0) return false;
+        if ((observation.Offers.Actions & PlayerActionKinds.CastSpell) == 0)
+        {
+            return false;
+        }
+
         foreach (PlayerSpellOffer spell in observation.Offers.Spells)
-            if (spell.Spell == HealSpell) return spell.OnCreature && spell.Affordable && spell.Ready;
+        {
+            if (spell.Spell == HealSpell)
+            {
+                return spell.OnCreature && spell.Affordable && spell.Ready;
+            }
+        }
+
         return false;
     }
 
@@ -2982,7 +4392,11 @@ public sealed class CampaignPlayer : IPlayerController
     /// home's floor without one; false when the hand cannot lift it.</summary>
     private bool Lift(PlayerObservation observation, PlayerVisibleThing creature, RoomTypeId room, TilePos home, List<PlayerAction> actions)
     {
-        if ((creature.Actions & PlayerThingActions.PickUp) == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0) return false;
+        if ((creature.Actions & PlayerThingActions.PickUp) == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
+
         actions.Add(new PlayerAction.PickUp(creature.Handle));
         _carryTo = PlayerActionRoutines.NearestRoomTile(observation, room, home, _refusedWork);
         return true;
@@ -2991,7 +4405,10 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Dig marks up to the outstanding bound, skipping abandoned tiles.</summary>
     private bool Dig(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (_strategy.Dig == DigMode.Off || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0) return false;
+        if (_strategy.Dig == DigMode.Off || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0)
+        {
+            return false;
+        }
         // A room site's marks are its own (Task 3a): they do not hold the frontier back.
         int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation);
         int added = 0, gold = 0, free = room;
@@ -3002,22 +4419,43 @@ public sealed class CampaignPlayer : IPlayerController
         int took = 0;
         TilePos? take = TakeTarget(observation, home);
         if (take is TilePos toward)
+        {
             foreach (TilePos tile in PlayerActionRoutines.Frontier(observation, toward, preferGold: false, _abandoned, breach: true, avoid: _covered))
             {
-                if (took >= TakeMarks || room-- <= 0 || !Fits(actions, 1)) break;
+                if (took >= TakeMarks || room-- <= 0 || !Fits(actions, 1))
+                {
+                    break;
+                }
+
                 actions.Add(new PlayerAction.TagArea(tile, tile));
                 added++;
                 took++;
-                if ((grid[tile].Flags & PlayerTileFlags.GoldSeam) != 0) gold++;
+                if ((grid[tile].Flags & PlayerTileFlags.GoldSeam) != 0)
+                {
+                    gold++;
+                }
             }
+        }
+
         foreach (TilePos tile in Frontier(observation, from, preferGold: _strategy.Dig == DigMode.GoldFirst))
         {
-            if (room <= 0 || !Fits(actions, 1)) break;
-            if (actions.Contains(new PlayerAction.TagArea(tile, tile))) continue;
+            if (room <= 0 || !Fits(actions, 1))
+            {
+                break;
+            }
+
+            if (actions.Contains(new PlayerAction.TagArea(tile, tile)))
+            {
+                continue;
+            }
+
             room--;
             actions.Add(new PlayerAction.TagArea(tile, tile));
             added++;
-            if ((grid[tile].Flags & PlayerTileFlags.GoldSeam) != 0) gold++;
+            if ((grid[tile].Flags & PlayerTileFlags.GoldSeam) != 0)
+            {
+                gold++;
+            }
         }
         string takeNote = took > 0 ? $", {took} toward the room to take at {take}" : "";
         Note(added > 0 ? $"mark {added} tiles ({gold} gold{takeNote}), {_strategy.Dig}"
@@ -3035,27 +4473,55 @@ public sealed class CampaignPlayer : IPlayerController
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
-        if (_strategy.TakeAt.Count == 0 && _strategy.TakeRooms.Count == 0 && !_attackApproach) return null;
+        if (_strategy.TakeAt.Count == 0 && _strategy.TakeRooms.Count == 0 && !_attackApproach)
+        {
+            return null;
+        }
+
         HashSet<TilePos> reached = WalkableFromOwnFloor(grid, self);
         TilePos? best = null;
         long bestDistance = long.MaxValue;
-        foreach (TilePos at in _strategy.TakeAt) Consider(at);
-        if (_attackApproach && _strategy.AttackAt is TilePos objective) Consider(objective);
+        foreach (TilePos at in _strategy.TakeAt)
+        {
+            Consider(at);
+        }
+
+        if (_attackApproach && _strategy.AttackAt is TilePos objective)
+        {
+            Consider(objective);
+        }
+
         if (_strategy.TakeRooms.Count > 0)
+        {
             for (int y = 0; y < grid.Height; y++)
+            {
                 for (int x = 0; x < grid.Width; x++)
                 {
                     var at = new TilePos(x, y);
                     PlayerTile tile = grid[at];
-                    if (tile.Room != default && tile.Owner != self && _strategy.TakeRooms.Contains(tile.Room)) Consider(at);
+                    if (tile.Room != default && tile.Owner != self && _strategy.TakeRooms.Contains(tile.Room))
+                    {
+                        Consider(at);
+                    }
                 }
+            }
+        }
+
         return best;
 
         void Consider(TilePos at)
         {
-            if (!grid.Contains(at)) return;
+            if (!grid.Contains(at))
+            {
+                return;
+            }
+
             PlayerTile tile = grid[at];
-            if (tile.IsKnown && tile.Owner == self || reached.Contains(at) || PlayerActionRoutines.BesideOwnFloor(grid, at, self)) return;
+            if (tile.IsKnown && tile.Owner == self || reached.Contains(at) || PlayerActionRoutines.BesideOwnFloor(grid, at, self))
+            {
+                return;
+            }
+
             long distance = PlayerActionRoutines.DistanceSquared(at, home);
             if (distance < bestDistance) { best = at; bestDistance = distance; }
         }
@@ -3067,16 +4533,27 @@ public sealed class CampaignPlayer : IPlayerController
         var reached = new HashSet<TilePos>();
         var queue = new Queue<TilePos>();
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
-                if (Open(grid[at]) && grid[at].Owner == self && reached.Add(at)) queue.Enqueue(at);
+                if (Open(grid[at]) && grid[at].Owner == self && reached.Add(at))
+                {
+                    queue.Enqueue(at);
+                }
             }
+        }
+
         while (queue.Count > 0)
         {
             TilePos at = queue.Dequeue();
             foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(at.X + 1, at.Y), new(at.X - 1, at.Y), new(at.X, at.Y + 1), new(at.X, at.Y - 1)])
-                if (grid.Contains(next) && Open(grid[next]) && reached.Add(next)) queue.Enqueue(next);
+            {
+                if (grid.Contains(next) && Open(grid[next]) && reached.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
+            }
         }
         return reached;
 
@@ -3100,28 +4577,55 @@ public sealed class CampaignPlayer : IPlayerController
             RefreshNoDrop();
             return null;
         }
-        if (observation.Stamp.Tick.Value - _gainTick.Value < _options.StallWindowTicks) return null;
+        if (observation.Stamp.Tick.Value - _gainTick.Value < _options.StallWindowTicks)
+        {
+            return null;
+        }
         // With digging off the frontier is no pending work: an idle, non-digging player is not stalled.
         List<TilePos> frontier = _strategy.Dig == DigMode.Off ? [] : Frontier(observation, home, preferGold: false);
         int marks = Outstanding(observation);
-        if (_pendingRooms.Count == 0 && marks == 0 && frontier.Count == 0) return null;
+        if (_pendingRooms.Count == 0 && marks == 0 && frontier.Count == 0)
+        {
+            return null;
+        }
 
         if (_recoveries >= _options.RecoveryAttempts)
+        {
             return PlayerDecision.Limited($"no gain for {_options.StallWindowTicks} ticks after {_recoveries} recoveries: " +
                 $"pending rooms {_pendingRooms.Count}, marks {marks}, frontier {frontier.Count}, hand {observation.HandCount}, gold {observation.Gold.Value}");
+        }
+
         _recoveries++;
-        foreach (KeyValuePair<RoomTypeId, PendingRoom> pending in _pendingRooms) Tried(pending.Key).Add(pending.Value.Corner);
+        foreach (KeyValuePair<RoomTypeId, PendingRoom> pending in _pendingRooms)
+        {
+            Tried(pending.Key).Add(pending.Value.Corner);
+        }
+
         _pendingRooms.Clear();
         PlayerTileGrid grid = observation.Tiles;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
-                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0) continue;
+                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0)
+                {
+                    continue;
+                }
+
                 _abandoned.Add(at);
-                if (Fits(actions, 1)) actions.Add(new PlayerAction.TagArea(at, at, Untag: true));
+                if (Fits(actions, 1))
+                {
+                    actions.Add(new PlayerAction.TagArea(at, at, Untag: true));
+                }
             }
-        for (int i = 0; i < frontier.Count && i < _strategy.MaxOutstandingTags; i++) _abandoned.Add(frontier[i]);
+        }
+
+        for (int i = 0; i < frontier.Count && i < _strategy.MaxOutstandingTags; i++)
+        {
+            _abandoned.Add(frontier[i]);
+        }
+
         _gainTick = observation.Stamp.Tick;
         return null;
     }
@@ -3130,22 +4634,41 @@ public sealed class CampaignPlayer : IPlayerController
     /// decision already untags; done only when the observation shows none.</summary>
     private bool Untag(PlayerObservation observation, List<PlayerAction> actions)
     {
-        if ((observation.Offers.Actions & PlayerActionKinds.TagArea) == 0) return false;
+        if ((observation.Offers.Actions & PlayerActionKinds.TagArea) == 0)
+        {
+            return false;
+        }
+
         PlayerTileGrid grid = observation.Tiles;
         bool standing = false;
         int added = 0;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
-                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0) continue;
+                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0)
+                {
+                    continue;
+                }
+
                 standing = true;
                 var untag = new PlayerAction.TagArea(at, at, Untag: true);
-                if (!Fits(actions, 1) || actions.Contains(untag)) continue;
+                if (!Fits(actions, 1) || actions.Contains(untag))
+                {
+                    continue;
+                }
+
                 actions.Add(untag);
                 added++;
             }
-        if (!standing) _untagAll = false;
+        }
+
+        if (!standing)
+        {
+            _untagAll = false;
+        }
+
         return added > 0;
     }
 
@@ -3172,7 +4695,11 @@ public sealed class CampaignPlayer : IPlayerController
         EnsureClearance();
         List<TilePos> safe = PlayerActionRoutines.Frontier(observation, from, preferGold, skip, breach: false, avoid: _danger, tagged: true);
         // Develop first: the breach waits until no safe tile is left, marked or not.
-        if (safe.Count == 0 && _strategy.Breach == BreachMode.WhenDeveloped) return PlayerActionRoutines.Frontier(observation, from, preferGold, _abandoned);
+        if (safe.Count == 0 && _strategy.Breach == BreachMode.WhenDeveloped)
+        {
+            return PlayerActionRoutines.Frontier(observation, from, preferGold, _abandoned);
+        }
+
         safe.RemoveAll(t => (observation.Tiles[t].Flags & PlayerTileFlags.Tagged) != 0);
         return safe;
     }
@@ -3180,17 +4707,31 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Rebuilds the tiles near enemy sightings when the strategy's clearance changed.</summary>
     private void EnsureClearance()
     {
-        if (_dangerRadius == _strategy.EnemyClearanceTiles) return;
+        if (_dangerRadius == _strategy.EnemyClearanceTiles)
+        {
+            return;
+        }
+
         _danger.Clear();
         _dangerRadius = _strategy.EnemyClearanceTiles;
-        foreach (TilePos seen in _sightings) AddClearance(seen, _dangerRadius);
+        foreach (TilePos seen in _sightings)
+        {
+            AddClearance(seen, _dangerRadius);
+        }
     }
 
     private void AddClearance(TilePos seen, int r)
     {
         for (int dy = -r; dy <= r; dy++)
+        {
             for (int dx = -r; dx <= r; dx++)
-                if (dx * dx + dy * dy <= r * r) _danger.Add(new TilePos(seen.X + dx, seen.Y + dy));
+            {
+                if (dx * dx + dy * dy <= r * r)
+                {
+                    _danger.Add(new TilePos(seen.X + dx, seen.Y + dy));
+                }
+            }
+        }
     }
 
     private static Gains Measure(PlayerObservation observation)
@@ -3199,24 +4740,46 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerId self = observation.Stamp.Player;
         int floor = 0;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
-                if (grid[new TilePos(x, y)] is { IsKnown: true } tile && tile.Owner == self) floor++;
+            {
+                if (grid[new TilePos(x, y)] is { IsKnown: true } tile && tile.Owner == self)
+                {
+                    floor++;
+                }
+            }
+        }
+
         int rooms = 0;
-        foreach (PlayerRoomSummary room in observation.Rooms) rooms += room.TileCount;
+        foreach (PlayerRoomSummary room in observation.Rooms)
+        {
+            rooms += room.TileCount;
+        }
+
         return new Gains(floor, rooms, observation.Creatures.Count, observation.Gold.Value);
     }
 
     /// <summary>The open room site's tiles that still carry a dig mark.</summary>
     private int SiteMarks(PlayerObservation observation)
     {
-        if (_site is not Site site) return 0;
+        if (_site is not Site site)
+        {
+            return 0;
+        }
+
         int marks = 0;
         for (int dy = 0; dy < site.Side; dy++)
+        {
             for (int dx = 0; dx < site.Side; dx++)
             {
                 var at = new TilePos(site.Corner.X + dx, site.Corner.Y + dy);
-                if (observation.Tiles.Contains(at) && (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0) marks++;
+                if (observation.Tiles.Contains(at) && (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0)
+                {
+                    marks++;
+                }
             }
+        }
+
         return marks;
     }
 
@@ -3225,8 +4788,16 @@ public sealed class CampaignPlayer : IPlayerController
         PlayerTileGrid grid = observation.Tiles;
         int marks = 0;
         for (int y = 0; y < grid.Height; y++)
+        {
             for (int x = 0; x < grid.Width; x++)
-                if ((grid[new TilePos(x, y)].Flags & PlayerTileFlags.Tagged) != 0) marks++;
+            {
+                if ((grid[new TilePos(x, y)].Flags & PlayerTileFlags.Tagged) != 0)
+                {
+                    marks++;
+                }
+            }
+        }
+
         return marks;
     }
 
@@ -3235,13 +4806,24 @@ public sealed class CampaignPlayer : IPlayerController
     private static int OwnedTiles(PlayerObservation observation, RoomTypeId room)
     {
         int tiles = 0;
-        foreach (PlayerRoomSummary owned in observation.Rooms) if (owned.Type == room) tiles += owned.TileCount;
+        foreach (PlayerRoomSummary owned in observation.Rooms)
+        {
+            if (owned.Type == room)
+            {
+                tiles += owned.TileCount;
+            }
+        }
+
         return tiles;
     }
 
     private HashSet<TilePos> Tried(RoomTypeId room)
     {
-        if (!_triedSquares.TryGetValue(room, out HashSet<TilePos>? tried)) _triedSquares[room] = tried = [];
+        if (!_triedSquares.TryGetValue(room, out HashSet<TilePos>? tried))
+        {
+            _triedSquares[room] = tried = [];
+        }
+
         return tried;
     }
 

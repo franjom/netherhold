@@ -132,14 +132,26 @@ public sealed class PlayerPossessionDriver
     /// or when not possessing), then the commands the frames made (Fire).</summary>
     public void Tick(WorldState world, ICollection<PlayerCommand> into)
     {
-        if (world is null) throw new ArgumentNullException(nameof(world));
-        if (into is null) throw new ArgumentNullException(nameof(into));
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+
+        if (into is null)
+        {
+            throw new ArgumentNullException(nameof(into));
+        }
+
         _clock += TurnMilliseconds;
         int id = world.Player(_player).PossessedCreatureId;
         CreatureState? creature = id != 0 ? world.CreatureById(id) : null;
         if (creature is null || creature.OwnerPlayerId != _player)
         {
-            if (_session.Possessing || _enteredId != 0) End(world);
+            if (_session.Possessing || _enteredId != 0)
+            {
+                End(world);
+            }
+
             return;
         }
 
@@ -163,15 +175,30 @@ public sealed class PlayerPossessionDriver
             bool primary = false;
             _forward = _running = false;
             _selectScan = 0;
-            if (!_session.Flight.Active && _session.Possessing) Decide(world, ref pointer, ref primary);
+            if (!_session.Flight.Active && _session.Possessing)
+            {
+                Decide(world, ref pointer, ref primary);
+            }
+
             _session.Update(world, _player,
                 Frame(allowed: true, clock, pointer, primary), null, default, _commands, _sounds);
-            if (!_session.Possessing) break;
+            if (!_session.Possessing)
+            {
+                break;
+            }
         }
 
         // The pose goes first among the commands handed to a turn (FrameDriver.TakeTicks).
-        if (_session.TurnPose(_player) is PlayerCommand pose) into.Add(pose);
-        foreach (PlayerCommand command in _commands) into.Add(command);
+        if (_session.TurnPose(_player) is PlayerCommand pose)
+        {
+            into.Add(pose);
+        }
+
+        foreach (PlayerCommand command in _commands)
+        {
+            into.Add(command);
+        }
+
         _commands.Clear();
         _sounds.Clear();
     }
@@ -230,7 +257,11 @@ public sealed class PlayerPossessionDriver
             return;
         }
 
-        if (_steer is not TilePos steer) return;
+        if (_steer is not TilePos steer)
+        {
+            return;
+        }
+
         if (view.X >> 12 == steer.X && view.Y >> 12 == steer.Y)
         {
             _steer = null;
