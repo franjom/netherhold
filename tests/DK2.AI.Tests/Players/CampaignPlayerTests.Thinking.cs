@@ -18,7 +18,7 @@ public partial class CampaignPlayerTests
     {
         PlayerDecision decision = Player().Decide(Observe());
         List<string> expected = ["hand", "room", "trap", "door", "imp", "bridge", "strike", "capture", "torture", "bank", "reach", "possess", "assault", "work", "pit", "scout", "special", "dig"];
-        PlayerStrategy strategy = new();
+        var strategy = new PlayerStrategy();
         if (strategy.ReadMapHints || strategy.FrontierScouting)
         {
             expected.Insert(expected.IndexOf("reach"), "scout");
