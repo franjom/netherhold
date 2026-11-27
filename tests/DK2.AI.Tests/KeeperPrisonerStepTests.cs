@@ -20,8 +20,8 @@ public class KeeperPrisonerStepTests
     private const byte Keeper = KeeperWorld.Keeper;
     private const byte Enemy = 4;
 
-    private static readonly TilePos PrisonCell = new(20, 20);
-    private static readonly TilePos TortureSlot = new(25, 15);
+    private static readonly TilePos PrisonCell = new TilePos(20, 20);
+    private static readonly TilePos TortureSlot = new TilePos(25, 15);
 
     private static WorldState World(bool prison = true, bool lair = true, bool temple = true, bool pit = true, bool torture = true)
     {
@@ -142,11 +142,15 @@ public class KeeperPrisonerStepTests
         }
     }
 
-    private static int[] Lifted(IEnumerable<PlayerCommand> commands) =>
-        [.. commands.OfType<TakeCreatureCommand>().Select(c => c.CreatureId)];
+    private static int[] Lifted(IEnumerable<PlayerCommand> commands)
+    {
+        return [.. commands.OfType<TakeCreatureCommand>().Select(c => c.CreatureId)];
+    }
 
-    private static TilePos[] Drops(IEnumerable<PlayerCommand> commands) =>
-        [.. commands.OfType<DropCommand>().Select(c => c.Tile)];
+    private static TilePos[] Drops(IEnumerable<PlayerCommand> commands)
+    {
+        return [.. commands.OfType<DropCommand>().Select(c => c.Tile)];
+    }
 
     [Fact]
     public void WithoutAPrisonOrAnOccupantNothingIsSpent()
@@ -339,7 +343,13 @@ public class KeeperPrisonerStepTests
         Assert.Equal(3, left);
     }
 
-    public static TheoryData<string> Guards => ["landing", "stunned", "unpermitted", "held"];
+    public static TheoryData<string> Guards
+    {
+        get
+        {
+            return ["landing", "stunned", "unpermitted", "held"];
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Guards))]

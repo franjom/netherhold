@@ -15,7 +15,10 @@ public static class ClassicFullMapMarkers
         "graveyard", "casino", "pit", "Bridge_Stone", null, null, null, "guard_room", "Bridge_Wooden" ];
     /// <summary>The room icons' paths, built once: the full map asks each frame while a room is hovered.</summary>
     private static readonly string?[] RoomArts = Array.ConvertAll(RoomNames, name => name == null ? null : "gui\\rooms\\" + name);
-    public static string? RoomArt(RoomTypeId roomType) => (byte)roomType < RoomArts.Length ? RoomArts[(byte)roomType] : null;
+    public static string? RoomArt(RoomTypeId roomType)
+    {
+        return (byte)roomType < RoomArts.Length ? RoomArts[(byte)roomType] : null;
+    }
 
     public static bool TryRoom(RoomTypeId roomType, TilePos centre, bool explored, out MinimapMarker marker)
     {
@@ -25,7 +28,7 @@ public static class ClassicFullMapMarkers
             return false;
         }
 
-        marker = new(MinimapMarkerKind.FullMapRoom,
+        marker = new MinimapMarker(MinimapMarkerKind.FullMapRoom,
             new FpPosition3(new Fp32(centre.X * Fp32.One), new Fp32(centre.Y * Fp32.One), default),
             0xffffffff, RoomType: roomType);
         return true;
@@ -40,7 +43,7 @@ public static class ClassicFullMapMarkers
             return false;
         }
 
-        marker = new(MinimapMarkerKind.FullMapCreature, position, palette.Colours[17 + owner.Value]);
+        marker = new MinimapMarker(MinimapMarkerKind.FullMapCreature, position, palette.Colours[17 + owner.Value]);
         return true;
     }
 }

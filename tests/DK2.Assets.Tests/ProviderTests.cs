@@ -13,14 +13,24 @@ namespace DK2.Assets.Tests;
 public class ProviderTests
 {
     /// <summary>A probe that says yes to a fixed set of paths. No files touched.</summary>
-    private sealed class FakeFiles(params string[] present) : FileAssetProvider.IFileProbe
+    private sealed class FakeFiles : FileAssetProvider.IFileProbe
     {
-        private readonly HashSet<string> _present = new(present, StringComparer.OrdinalIgnoreCase);
-        public bool Exists(string path) => _present.Contains(path);
+        public FakeFiles(params string[] present)
+        {
+            _present = new HashSet<string>(present, StringComparer.OrdinalIgnoreCase);
+        }
+
+        private readonly HashSet<string> _present;
+        public bool Exists(string path)
+        {
+            return _present.Contains(path);
+        }
     }
 
-    private static string PathFor(string root, AssetRef reference, string extension) =>
-        Path.Combine(root, FileAssetProvider.RelativePathWithoutExtension(reference) + extension);
+    private static string PathFor(string root, AssetRef reference, string extension)
+    {
+        return Path.Combine(root, FileAssetProvider.RelativePathWithoutExtension(reference) + extension);
+    }
 
     // ---- The placeholder, which must never fail ----
 
@@ -172,9 +182,14 @@ public class ProviderTests
         Assert.Equal(1 + perMiss, files.Checks);
     }
 
-    private sealed class CountingFiles(params string[] present) : FileAssetProvider.IFileProbe
+    private sealed class CountingFiles : FileAssetProvider.IFileProbe
     {
-        private readonly FakeFiles _files = new(present);
+        public CountingFiles(params string[] present)
+        {
+            _files = new FakeFiles(present);
+        }
+
+        private readonly FakeFiles _files;
         public int Checks { get; private set; }
 
         public bool Exists(string path)

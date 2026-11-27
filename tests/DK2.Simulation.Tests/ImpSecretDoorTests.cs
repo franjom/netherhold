@@ -12,15 +12,32 @@ namespace DK2.Simulation.Tests;
 
 public sealed class ImpSecretDoorTests
 {
-    private sealed class ChooseOnly(CreatureState asker) : ISimulationSystem
+    private sealed class ChooseOnly : ISimulationSystem
     {
-        public string Name => "choose-only";
-        public void Execute(SimulationContext context) => new ImpTaskSystem().ChooseJob(context, asker);
+        private readonly CreatureState _asker;
+
+        public ChooseOnly(CreatureState asker)
+        {
+            _asker = asker;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "choose-only";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            new ImpTaskSystem().ChooseJob(context, _asker);
+        }
     }
 
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = Keeper + 1;
-    private static readonly TilePos DoorTile = new(4, 2);
+    private static readonly TilePos DoorTile = new TilePos(4, 2);
 
     private static (GameSimulation Sim, CreatureState Imp, DoorState Door, ListEventSink Events) Start(bool timed = false)
     {

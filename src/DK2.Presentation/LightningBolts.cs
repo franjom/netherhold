@@ -7,15 +7,23 @@ using System.Numerics;
 namespace DK2.Presentation;
 
 /// <summary>The private presentation CRT stream; never a simulation random source.</summary>
-public sealed class LightningRandom(uint seed)
+public sealed class LightningRandom
 {
-    private uint _seed = seed;
+    public LightningRandom(uint seed)
+    {
+        _seed = seed;
+    }
+
+    private uint _seed;
     public int Next15()
     {
         _seed = unchecked(_seed * 0x343FD + 0x269EC3);
         return (int)((_seed >> 16) & 0x7FFF);
     }
-    internal float Symmetric() => (Next15() - 16384) / 16384f;
+    internal float Symmetric()
+    {
+        return (Next15() - 16384) / 16384f;
+    }
 }
 
 /// <summary>One thinned ribbon path in view-space tiles, with subdivision diagnostics.</summary>
@@ -27,17 +35,31 @@ public enum LightningAmplitude { Shot = 192, Creature = 256 }
 /// <summary>A reused bolt path, valid until the next BuildInto call.</summary>
 public sealed class LightningPathBuffer
 {
-    internal List<Vector3> Points { get; } = new();
-    public IReadOnlyList<Vector3> Nodes => Points;
+    internal List<Vector3> Points { get; } = new List<Vector3>();
+    public IReadOnlyList<Vector3> Nodes
+    {
+        get
+        {
+            return Points;
+        }
+    }
+
     public int SubdivisionNodeCount { get; internal set; }
     public float SubdivisionMaximumSegmentLength { get; internal set; }
 }
 
-public sealed class LightningBolts(uint seed)
+public sealed class LightningBolts
 {
-    private readonly LightningRandom _random = new(seed);
-    private readonly List<LightningPathBuffer> _pool = new();
-    private readonly List<LightningPathBuffer> _paths = new();
+    public LightningBolts(uint seed)
+    {
+        _random = new LightningRandom(seed);
+        _pool = new List<LightningPathBuffer>();
+        _paths = new List<LightningPathBuffer>();
+    }
+
+    private readonly LightningRandom _random;
+    private readonly List<LightningPathBuffer> _pool;
+    private readonly List<LightningPathBuffer> _paths;
     private int _usedPaths;
     public const float SegmentLimit = .06f;
     public const float RibbonHalfWidth = .03f;
@@ -144,7 +166,7 @@ public sealed class LightningBolts(uint seed)
                 thinned.Add(nodes[^1]);
                 nodes = thinned;
             }
-            paths.Add(new(nodes, count, longest));
+            paths.Add(new LightningPath(nodes, count, longest));
 
             void Subdivide(Vector3 left, Vector3 right)
             {
@@ -166,8 +188,19 @@ public sealed class LightningBolts(uint seed)
         }
     }
 
-    private Vector3 Jitter(float scale) => new(_random.Symmetric() * scale,
+    private Vector3 Jitter(float scale)
+    {
+        return new Vector3(_random.Symmetric() * scale,
         _random.Symmetric() * scale, _random.Symmetric() * scale);
-    private static bool Finite(Vector3 point) => Finite(point.X) && Finite(point.Y) && Finite(point.Z);
-    private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+
+    private static bool Finite(Vector3 point)
+    {
+        return Finite(point.X) && Finite(point.Y) && Finite(point.Z);
+    }
+
+    private static bool Finite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
+    }
 }

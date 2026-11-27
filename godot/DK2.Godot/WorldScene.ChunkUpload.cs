@@ -21,7 +21,7 @@ public partial class WorldScene
 {
     private ChunkPacker? _chunkPacker;
     private Rid[] _chunkMeshes = [], _chunkInstances = [];
-    private readonly Godot.Collections.Dictionary _chunkSurface = new();
+    private readonly Godot.Collections.Dictionary _chunkSurface = new Godot.Collections.Dictionary();
     private static readonly Variant FormatKey = "format", PrimitiveKey = "primitive", VertexDataKey = "vertex_data",
         AttributeDataKey = "attribute_data", VertexCountKey = "vertex_count", IndexDataKey = "index_data",
         IndexCountKey = "index_count", AabbKey = "aabb";
@@ -55,16 +55,16 @@ public partial class WorldScene
         RenderingServer.FreeRid(mesh);
 
         var layout = (RenderingServer.ArrayFormat)format;
-        const int Vertices = 4;
+        const int vertices = 4;
         if ((layout & RenderingServer.ArrayFormat.FlagCompressAttributes) != 0
             || (layout & RenderingServer.ArrayFormat.FormatTangent) == 0
-            || RenderingServer.MeshSurfaceGetFormatVertexStride(layout, Vertices) != PackedSurface.PositionStride
-            || RenderingServer.MeshSurfaceGetFormatNormalTangentStride(layout, Vertices) != PackedSurface.NormalStride
-            || RenderingServer.MeshSurfaceGetFormatAttributeStride(layout, Vertices) != PackedSurface.AttributeStride
-            || RenderingServer.MeshSurfaceGetFormatOffset(layout, Vertices, (int)Mesh.ArrayType.Normal) != Vertices * PackedSurface.PositionStride
-            || RenderingServer.MeshSurfaceGetFormatOffset(layout, Vertices, (int)Mesh.ArrayType.Tangent) != (Vertices * PackedSurface.PositionStride) + 4
-            || RenderingServer.MeshSurfaceGetFormatOffset(layout, Vertices, (int)Mesh.ArrayType.TexUV) != 0
-            || RenderingServer.MeshSurfaceGetFormatOffset(layout, Vertices, (int)Mesh.ArrayType.Custom0) != 8)
+            || RenderingServer.MeshSurfaceGetFormatVertexStride(layout, vertices) != PackedSurface.PositionStride
+            || RenderingServer.MeshSurfaceGetFormatNormalTangentStride(layout, vertices) != PackedSurface.NormalStride
+            || RenderingServer.MeshSurfaceGetFormatAttributeStride(layout, vertices) != PackedSurface.AttributeStride
+            || RenderingServer.MeshSurfaceGetFormatOffset(layout, vertices, (int)Mesh.ArrayType.Normal) != vertices * PackedSurface.PositionStride
+            || RenderingServer.MeshSurfaceGetFormatOffset(layout, vertices, (int)Mesh.ArrayType.Tangent) != (vertices * PackedSurface.PositionStride) + 4
+            || RenderingServer.MeshSurfaceGetFormatOffset(layout, vertices, (int)Mesh.ArrayType.TexUV) != 0
+            || RenderingServer.MeshSurfaceGetFormatOffset(layout, vertices, (int)Mesh.ArrayType.Custom0) != 8)
         {
             GD.PushError("DK2.Godot: the terrain chunk layout is not positions, then normal and tangent, then UV and four-float CUSTOM0; chunks draw wrong.");
         }
@@ -151,14 +151,26 @@ public partial class WorldScene
     /// bytes into the chunk's own <see cref="PackedSurface"/>s, which the frame's thread reads once the build is taken
     /// over. A key is opaque when its look is (the blended ones, with their shared materials, stay on the frame's
     /// thread, <see cref="MaterialFor"/>).</summary>
-    private sealed class ChunkPacker(int chunkCount) : ITerrainChunkPacker
+    private sealed class ChunkPacker : ITerrainChunkPacker
     {
-        private readonly List<PackedSurface>?[] _chunks = new List<PackedSurface>?[chunkCount];
-        private readonly int[] _counts = new int[chunkCount];
-        private readonly Dictionary<TerrainMaterialKey, SurfaceBuffer> _surfaceOf = new();
-        private readonly List<SurfaceBuffer> _surfaces = new(), _spare = new();
-        private readonly Dictionary<TerrainMaterialKey, bool> _opaque = new();
-        private int[] _remap = new int[256], _stamp = new int[256];
+        public ChunkPacker(int chunkCount)
+        {
+            _chunks = new List<PackedSurface>?[chunkCount];
+            _counts = new int[chunkCount];
+            _surfaceOf = new Dictionary<TerrainMaterialKey, SurfaceBuffer>();
+            _surfaces = new List<SurfaceBuffer>();
+            _spare = new List<SurfaceBuffer>();
+            _opaque = new Dictionary<TerrainMaterialKey, bool>();
+            _remap = new int[256];
+            _stamp = new int[256];
+        }
+
+        private readonly List<PackedSurface>?[] _chunks;
+        private readonly int[] _counts;
+        private readonly Dictionary<TerrainMaterialKey, SurfaceBuffer> _surfaceOf;
+        private readonly List<SurfaceBuffer> _surfaces, _spare;
+        private readonly Dictionary<TerrainMaterialKey, bool> _opaque;
+        private int[] _remap, _stamp;
         private int _generation;
 
         public List<PackedSurface> Surfaces(int chunk, out int count)
@@ -263,9 +275,29 @@ public partial class WorldScene
         public int VertexCount { get; private set; }
         public int IndexCount { get; private set; }
         public Aabb Bounds { get; private set; }
-        public Span<byte> VertexData => _vertices.AsSpan(0, _vertexBytes);
-        public Span<byte> AttributeData => _attributes.AsSpan(0, _attributeBytes);
-        public Span<byte> IndexData => _indices.AsSpan(0, _indexBytes);
+        public Span<byte> VertexData
+        {
+            get
+            {
+                return _vertices.AsSpan(0, _vertexBytes);
+            }
+        }
+
+        public Span<byte> AttributeData
+        {
+            get
+            {
+                return _attributes.AsSpan(0, _attributeBytes);
+            }
+        }
+
+        public Span<byte> IndexData
+        {
+            get
+            {
+                return _indices.AsSpan(0, _indexBytes);
+            }
+        }
 
         public void Write(SurfaceBuffer source)
         {
@@ -300,6 +332,8 @@ public partial class WorldScene
             Span<uint> normalWords = MemoryMarshal.Cast<byte, uint>(_vertices.AsSpan(normalBlock, count * NormalStride));
             Span<float> attributes = MemoryMarshal.Cast<byte, float>(_attributes.AsSpan(0, _attributeBytes));
             NVector3 min = count > 0 ? positions[0] : default, max = min;
+            NVector3 previousNormal = default;
+            uint encodedNormal = 0, encodedTangent = 0;
             for (int i = 0; i < count; i++)
             {
                 // _compute_aabb_from_points: Vector3::min and max, a < b ? a : b per component.
@@ -308,8 +342,18 @@ public partial class WorldScene
                 max = new NVector3(p.X > max.X ? p.X : max.X, p.Y > max.Y ? p.Y : max.Y, p.Z > max.Z ? p.Z : max.Z);
 
                 NVector3 n = normals[i];
-                normalWords[2 * i] = OctahedralNormal(n);
-                normalWords[(2 * i) + 1] = OctahedralTangent(n);
+                // Identical input bits preserve the encoder's result, including signed zero.
+                if (i == 0 || BitConverter.SingleToInt32Bits(n.X) != BitConverter.SingleToInt32Bits(previousNormal.X)
+                    || BitConverter.SingleToInt32Bits(n.Y) != BitConverter.SingleToInt32Bits(previousNormal.Y)
+                    || BitConverter.SingleToInt32Bits(n.Z) != BitConverter.SingleToInt32Bits(previousNormal.Z))
+                {
+                    previousNormal = n;
+                    encodedNormal = OctahedralNormal(n);
+                    encodedTangent = OctahedralTangent(n);
+                }
+
+                normalWords[2 * i] = encodedNormal;
+                normalWords[(2 * i) + 1] = encodedTangent;
 
                 int a = i * (AttributeStride / sizeof(float));
                 attributes[a] = uvs[i].X;
@@ -354,8 +398,8 @@ public partial class WorldScene
             float ax = n.Z, ay = -n.X, az = n.Y;
             Normalise((ay * nz) - (az * ny), (az * nx) - (ax * nz), (ax * ny) - (ay * nx), out float tx, out float ty, out float tz);
             Octahedron(tx, ty, tz, out float u, out float v);
-            const float Bias = 1.0f / 32767.0f;
-            v = v > Bias ? v : Bias;
+            const float bias = 1.0f / 32767.0f;
+            v = v > bias ? v : bias;
             v = (v * 0.5f) + 0.5f;
             ushort first = Unorm16(u), second = Unorm16(v);
             if (first == 0 && second == 65535)

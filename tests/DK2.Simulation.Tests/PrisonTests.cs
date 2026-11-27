@@ -31,15 +31,24 @@ public class PrisonTests
     // cells are three of its nine tiles; the floor around it is paved so there is
     // somewhere to stand imps and lay bodies down. A 1x3 column is not a prison at
     // all under the capacity rule: no inner tile, no capacity, no room.
-    private static readonly TilePos CellA = new(4, 3);
-    private static readonly TilePos CellB = new(5, 4);
-    private static readonly TilePos CellC = new(6, 5);
-    private static readonly TilePos Floor = new(2, 3);
+    private static readonly TilePos CellA = new TilePos(4, 3);
+    private static readonly TilePos CellB = new TilePos(5, 4);
+    private static readonly TilePos CellC = new TilePos(6, 5);
+    private static readonly TilePos Floor = new TilePos(2, 3);
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
-    private static WorldState World(GameDatabase db) => Dk2TerrainFixture.Sellable(WorldState.FromMap(
+    private static WorldState World(GameDatabase db)
+    {
+        return Dk2TerrainFixture.Sellable(WorldState.FromMap(
         db, Dk2TerrainFixture.Map(), [(byte)0, Rival, PlayerIds.Neutral, Keeper]));
+    }
 
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null, ISimulationSystem? last = null)
@@ -143,27 +152,44 @@ public class PrisonTests
 
     /// <summary>Imprisons a second captive in <see cref="CellB"/> the first tick the imp is
     /// carrying, so the 3x3 prison fills during the walk.</summary>
-    private sealed class FillWhenCarrying(GameDatabase db, CreatureState imp, bool atTheDoor = false) : ISimulationSystem
+    private sealed class FillWhenCarrying : ISimulationSystem
     {
+        private readonly GameDatabase _db;
+        private readonly CreatureState _imp;
+        private readonly bool _atTheDoor;
+
+        public FillWhenCarrying(GameDatabase db, CreatureState imp, bool atTheDoor = false)
+        {
+            _db = db;
+            _imp = imp;
+            _atTheDoor = atTheDoor;
+        }
+
         private bool _filled;
-        public string Name => "FillWhenCarrying";
+        public string Name
+        {
+            get
+            {
+                return "FillWhenCarrying";
+            }
+        }
 
         /// <summary>With <paramref name="atTheDoor"/>, waits until the imp has set off from the door into the
         /// cell (state 44's walk), so the Prison fills after state 43's own check.</summary>
         public void Execute(SimulationContext context)
         {
-            if (_filled || imp.Activity != CreatureActivity.CarryingBody)
+            if (_filled || _imp.Activity != CreatureActivity.CarryingBody)
             {
                 return;
             }
 
-            if (atTheDoor && imp.UtilityNewState != ImpStates.AtThePrisonDoor)
+            if (_atTheDoor && _imp.UtilityNewState != ImpStates.AtThePrisonDoor)
             {
                 return;
             }
 
             _filled = true;
-            Prisoner(db, context.World, CellB);
+            Prisoner(_db, context.World, CellB);
         }
     }
 
@@ -359,14 +385,27 @@ public class PrisonTests
     }
 
     /// <summary>Takes the Prison away while the imp carries, so it arrives at no Prison.</summary>
-    private sealed class UnpaintWhenCarrying(CreatureState imp) : ISimulationSystem
+    private sealed class UnpaintWhenCarrying : ISimulationSystem
     {
+        private readonly CreatureState _imp;
+
+        public UnpaintWhenCarrying(CreatureState imp)
+        {
+            _imp = imp;
+        }
+
         private bool _done;
-        public string Name => "UnpaintWhenCarrying";
+        public string Name
+        {
+            get
+            {
+                return "UnpaintWhenCarrying";
+            }
+        }
 
         public void Execute(SimulationContext context)
         {
-            if (_done || imp.Activity != CreatureActivity.CarryingBody)
+            if (_done || _imp.Activity != CreatureActivity.CarryingBody)
             {
                 return;
             }
@@ -1532,9 +1571,11 @@ public class PrisonTests
         return captive.Hungry(EatingRules.HungerFill(db, db.CreatureById(GoblinId), captive.Level));
     }
 
-    private static ObjectState Chicken(GameDatabase db, WorldState world, TilePos at) =>
-        world.SpawnObject(
+    private static ObjectState Chicken(GameDatabase db, WorldState world, TilePos at)
+    {
+        return world.SpawnObject(
             db, HatcheryRules.ChickenObjectId, Keeper, (at.Y * world.Width) + at.X);
+    }
 
     [Fact]
     public void AHungryPrisonerWalksToAChickenAndEatsIt()
@@ -2050,12 +2091,18 @@ public class PrisonTests
     private const byte FlourishingId = 12;
 
     /// <summary>A Goblin with a Firefly's Angry animation: type 6, file flag bit 0 clear, 34 frames at 30.</summary>
-    private static GameDatabase FlourishDb() => Dk2TerrainFixture.Database(
+    private static GameDatabase FlourishDb()
+    {
+        return Dk2TerrainFixture.Database(
         Dk2TerrainFixture.Database().CreatureById(GoblinId) with
         {
-            CreatureId = FlourishingId, Name = "Flourisher",
-            AngryArtType = 6, AngryFrames = 34, AngryFramesPerSecond = 30,
+            CreatureId = FlourishingId,
+            Name = "Flourisher",
+            AngryArtType = 6,
+            AngryFrames = 34,
+            AngryFramesPerSecond = 30,
         });
+    }
 
     /// <summary>State 116 sees an Angry type of 1..8 and nothing else: the file's bit 0 does not decide it,
     /// since <c>0x00504D80</c> sets the runtime bit from the type (Q188).</summary>

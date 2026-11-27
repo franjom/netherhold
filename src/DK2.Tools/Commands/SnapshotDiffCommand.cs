@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
-using DK2.Data.Model;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DK2.Core;
 using DK2.Data;
+using DK2.Data.Model;
 using DK2.Data.Save;
 using DK2.Simulation;
 
@@ -15,7 +15,7 @@ namespace DK2.Tools.Commands;
 
 internal static class SnapshotDiffCommand
 {
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions Json = new JsonSerializerOptions() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     internal static int Run(string[] args, Func<string, GameDatabase>? loadDatabase = null)
     {
@@ -117,7 +117,7 @@ internal static class SnapshotDiffCommand
         string magic = Encoding.ASCII.GetString(bytes, 0, 4);
         if (magic == "DK2S")
         {
-            return new(Path.GetFullPath(path), "DK2S", null, bytes, bytes);
+            return new SnapshotInput(Path.GetFullPath(path), "DK2S", null, bytes, bytes);
         }
 
         if (magic != "DK2G")
@@ -131,16 +131,19 @@ internal static class SnapshotDiffCommand
             throw new IOException("Saved session changed while it was being read.");
         }
 
-        return new(Path.GetFullPath(path), "DK2G", session.Header.LevelName, bytes, session.Snapshot);
+        return new SnapshotInput(Path.GetFullPath(path), "DK2G", session.Header.LevelName, bytes, session.Snapshot);
     }
 
-    private static object Source(SnapshotInput input, GameSimulation simulation) => new
+    private static object Source(SnapshotInput input, GameSimulation simulation)
     {
-        input.Path,
-        input.Format,
-        Sha256 = System.Convert.ToHexString(SHA256.HashData(input.FileBytes)).ToLowerInvariant(),
-        SnapshotSha256 = System.Convert.ToHexString(SHA256.HashData(input.Snapshot)).ToLowerInvariant(),
-        Tick = simulation.CurrentTick.Value,
-        FormatVersion = GameSimulation.CurrentHashVersion,
-    };
+        return new
+        {
+            input.Path,
+            input.Format,
+            Sha256 = System.Convert.ToHexString(SHA256.HashData(input.FileBytes)).ToLowerInvariant(),
+            SnapshotSha256 = System.Convert.ToHexString(SHA256.HashData(input.Snapshot)).ToLowerInvariant(),
+            Tick = simulation.CurrentTick.Value,
+            FormatVersion = GameSimulation.CurrentHashVersion,
+        };
+    }
 }

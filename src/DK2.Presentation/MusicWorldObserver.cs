@@ -11,26 +11,47 @@ namespace DK2.Presentation;
 
 public readonly record struct BattleViewSlot(int Value)
 {
-    public static BattleViewSlot None => new(-1);
+    public static BattleViewSlot None
+    {
+        get
+        {
+            return new BattleViewSlot(-1);
+        }
+    }
 }
 public readonly record struct BattleViewSnapshot(BattleViewSlot Slot, TilePos Centre, PlayerMask Owners, int MemberCount);
 
 /// <summary>View-owned battle membership and music raises captured from each settled turn; never writes the world.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/music.md#8-pseudocode-ours")]
-public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
+public sealed class MusicWorldObserver
 {
+    private readonly PlayerId _viewer;
+    private readonly MusicDirector _music;
+
+    public MusicWorldObserver(PlayerId viewer, MusicDirector music)
+    {
+        _viewer = viewer;
+        _music = music;
+    }
+
     private sealed class Battle
     {
-        public readonly Dictionary<int, long> Members = new();
-        public readonly List<int> Scratch = new();
+        public readonly Dictionary<int, long> Members = new Dictionary<int, long>();
+        public readonly List<int> Scratch = new List<int>();
         public int X, Y;
     }
     private readonly Battle[] _battles = [.. Enumerable.Range(0, 8).Select(_ => new Battle())];
-    private readonly Dictionary<int, (int State, int Resume)> _previous = new();
+    private readonly Dictionary<int, (int State, int Resume)> _previous = new Dictionary<int, (int State, int Resume)>();
     private long _lastTick = -1;
     private readonly BattleViewSnapshot[] _snapshots = new BattleViewSnapshot[8];
     private IReadOnlyList<BattleViewSnapshot>? _snapshotView;
-    public IReadOnlyList<BattleViewSnapshot> Battles => _snapshotView ??= Array.AsReadOnly(_snapshots);
+    public IReadOnlyList<BattleViewSnapshot> Battles
+    {
+        get
+        {
+            return _snapshotView ??= Array.AsReadOnly(_snapshots);
+        }
+    }
 
     /// <summary>How many times one of the viewer's creatures has joined a battle that held none of the
     /// viewer's: each is a call of the fly-in (<c>0x00504FB0</c> → interface slot <c>+0x4C</c>,
@@ -60,7 +81,7 @@ public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
             {
                 if (moving && resume is 164 or 180 or 184 || state == 186)
                 {
-                    music.Raise(MusicLevel.Raid);
+                    _music.Raise(MusicLevel.Raid);
                 }
             }
 
@@ -70,17 +91,17 @@ public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
             {
                 if ((world.Player(creature.OwnerPlayerId).Finale.Flags & FinaleRules.SequenceStarted) != 0)
                 {
-                    music.Set(MusicLevel.Silent);
+                    _music.Set(MusicLevel.Silent);
                 }
                 else
                 {
-                    music.Raise(MusicLevel.Reaper);
+                    _music.Raise(MusicLevel.Reaper);
                 }
             }
         }
         if (tick.Value + 1 == HeartIntroRules.StartTurn(database) + HeartIntroRules.SequenceSeconds * SimulationTiming.TicksPerSecond)
         {
-            music.Set(MusicLevel.Silent);
+            _music.Set(MusicLevel.Silent);
         }
 
         foreach (Battle battle in _battles)
@@ -103,7 +124,7 @@ public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
                 if (creature is null || !CreatureStateMachine.HasState(creature) || creature.Health <= 0
                     || !fighting && tick.Value >= battle.Members[id])
                 { battle.Members.Remove(id); continue; }
-                if (fighting && creature.OwnerPlayerId != viewer
+                if (fighting && creature.OwnerPlayerId != _viewer
                     && database.Creatures.TryGetValue(creature.CreatureTypeId, out CreatureDef? definition))
                 {
                     threat += FearRules.ThreatAtLevel(database, definition, creature.Level);
@@ -112,15 +133,15 @@ public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
             Recenter(battle, world);
             if (threat >= database[VariableTypeId.MusicLevelFourThreatThreshold])
             {
-                music.Raise(MusicLevel.Reaper);
+                _music.Raise(MusicLevel.Reaper);
             }
             else if (threat >= database[VariableTypeId.MusicLevelThreeThreatThreshold])
             {
-                music.Raise(MusicLevel.LargeBattle);
+                _music.Raise(MusicLevel.LargeBattle);
             }
             else if (threat >= database[VariableTypeId.MusicLevelTwoThreatThreshold])
             {
-                music.Raise(MusicLevel.Battle);
+                _music.Raise(MusicLevel.Battle);
             }
         }
         for (byte owner = 0; owner < 8; owner++)
@@ -154,7 +175,7 @@ public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
 
                 Battle chosen = nearest is not null && distance <= 0x1900 ? nearest
                     : FirstEmptyBattle() ?? nearest!;
-                if (creature.OwnerPlayerId == viewer && !HoldsCreatureOf(chosen, world, viewer))
+                if (creature.OwnerPlayerId == _viewer && !HoldsCreatureOf(chosen, world, _viewer))
                 {
                     ViewerBattleEntries++;
                 }
@@ -217,9 +238,11 @@ public sealed class MusicWorldObserver(PlayerId viewer, MusicDirector music)
         return false;
     }
 
-    private static bool Fighting(CreatureState creature) =>
-        CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Combat
+    private static bool Fighting(CreatureState creature)
+    {
+        return CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Combat
         && creature.Dk2StateId != 202 && creature.UtilityNewState != 202 && !creature.CombatPitFighter;
+    }
 
     private static void Recenter(Battle battle, WorldState world)
     {

@@ -26,7 +26,7 @@ public sealed class RoomPositionTests
     [Fact]
     public void AnOwnedSlabCentroidWinsOverTheBoundingBoxMidpoint()
     {
-        (GameDatabase _, WorldState _, RoomInstance? room) = Setup([new(5, 5), new(6, 5), new(7, 5), new(5, 6), new(5, 7)]);
+        (GameDatabase _, WorldState _, RoomInstance? room) = Setup([new TilePos(5, 5), new TilePos(6, 5), new TilePos(7, 5), new TilePos(5, 6), new TilePos(5, 7)]);
         Assert.Equal(new TilePos(5, 5), Position(room));
     }
 
@@ -48,7 +48,7 @@ public sealed class RoomPositionTests
     {
         (GameDatabase? db, WorldState? world, RoomInstance _) = Setup(Ring(5));
         Place(world, db.Room(RoomTypeId.TrainingRoom),
-            otherOwner ? new PlayerId(4) : new PlayerId(3), [new(12, 12)]);
+            otherOwner ? new PlayerId(4) : new PlayerId(3), [new TilePos(12, 12)]);
         RoomInstance room = RoomIndex.Build(world, db).Single(r => r.TileCount == 16);
         Assert.Equal(new TilePos(14, 11), Position(room));
     }
@@ -82,17 +82,24 @@ public sealed class RoomPositionTests
         Assert.Equal(new TilePos(x, y), Position(room));
     }
 
-    private static TilePos Position(RoomInstance room) => new(room.CentreFieldX, room.CentreFieldY);
+    private static TilePos Position(RoomInstance room)
+    {
+        return new TilePos(room.CentreFieldX, room.CentreFieldY);
+    }
 
-    private static TilePos[] Rectangle(TilePos first, int width, int height) =>
-        [.. (from y in Enumerable.Range(first.Y, height)
+    private static TilePos[] Rectangle(TilePos first, int width, int height)
+    {
+        return [.. (from y in Enumerable.Range(first.Y, height)
          from x in Enumerable.Range(first.X, width) select new TilePos(x, y))];
+    }
 
-    private static TilePos[] Ring(int side) =>
-        [.. (from y in Enumerable.Range(10, side)
+    private static TilePos[] Ring(int side)
+    {
+        return [.. (from y in Enumerable.Range(10, side)
          from x in Enumerable.Range(10, side)
          where x == 10 || y == 10 || x == 9 + side || y == 9 + side
          select new TilePos(x, y))];
+    }
 
     private static void Place(WorldState world, RoomDef definition, PlayerId owner, IEnumerable<TilePos> points)
     {

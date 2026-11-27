@@ -49,7 +49,7 @@ public partial class CampaignPlayerTests
         "RRRRRRRRRRRR",
     ];
 
-    private static readonly PlayerRoomOffer[] BridgeOffer = [new(RoomTypeId.WoodenBridge, new GoldAmount(100), true)];
+    private static readonly PlayerRoomOffer[] BridgeOffer = [new PlayerRoomOffer(RoomTypeId.WoodenBridge, new GoldAmount(100), true)];
 
     [Fact]
     public void WithNothingLeftToDigTheShortestSpanToNewGroundIsBridged()
@@ -72,8 +72,8 @@ public partial class CampaignPlayerTests
         // 600 gold in the Treasury against a 1000 wage bill, 5000 in all: the pile beside the heart goes to the Treasury.
         PlayerRoomSummary[] owned = CoreOwned();
         owned[1] = new PlayerRoomSummary(RoomTypeId.Treasury, 9, Capacity: 9000, Used: 600);
-        PlayerVisibleThing pile = new(Handle(0), PlayerThingKind.StoreGold, new TilePos(6, 5), Me, PlayerThingActions.PickUp);
-        PlayerVisibleThing kept = new(Handle(1), PlayerThingKind.StoreGold, new TilePos(10, 2), Me, PlayerThingActions.PickUp);   // in the Treasury
+        var pile = new PlayerVisibleThing(Handle(0), PlayerThingKind.StoreGold, new TilePos(6, 5), Me, PlayerThingActions.PickUp);
+        var kept = new PlayerVisibleThing(Handle(1), PlayerThingKind.StoreGold, new TilePos(10, 2), Me, PlayerThingActions.PickUp);   // in the Treasury
         CampaignPlayer player = Player();
         PlayerDecision lift = player.Decide(Observe(map: Developed, rooms: CoreOffers, owned: owned, things: [kept, pile], gold: 5000, wageBill: 1000, tick: 100));
         Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
@@ -138,22 +138,22 @@ public partial class CampaignPlayerTests
         Assert.Contains(new PlayerAction.PickUp(Handle(0)),
             Player().Decide(Observe(map: WithTraining, owned: owned, things: things, gold: 40000, tick: 100)).Actions);
         // At the room's cap it stays.
-        PlayerCreatureSummary capped = new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 4, Petals: 6, Mood: PlayerCreatureMood.Happy);
+        var capped = new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 4, Petals: 6, Mood: PlayerCreatureMood.Happy);
         Assert.DoesNotContain(Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [capped], gold: 40000, tick: 100)).Actions,
             a => a is PlayerAction.PickUp);
         // Unhappy, angry or hungry, it is left to sulk in its Lair or eat: never lifted back to train.
         foreach (PlayerCreatureSummary unfit in new PlayerCreatureSummary[]
         {
-            new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Unhappy),
-            new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Angry),
-            new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy, Hungry: true),
+            new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Unhappy),
+            new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Angry),
+            new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy, Hungry: true),
         })
         {
             Assert.DoesNotContain(Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [unfit], gold: 40000, tick: 100)).Actions,
                 a => a is PlayerAction.PickUp);
         }
         // Content and fed, below the cap, it goes.
-        PlayerCreatureSummary content = new(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy);
+        var content = new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy);
         Assert.Contains(new PlayerAction.PickUp(Handle(0)),
             Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [content], gold: 40000, tick: 100)).Actions);
     }
@@ -162,7 +162,7 @@ public partial class CampaignPlayerTests
     public void ADoorBarringTheWayToTheObjectiveGetsTheLeastOfTheArmyButTheObjectivesOwnDoorDoesNot()
     {
         // R78: a hero door at (5,1), in the wall between own floor (5,2) and the objective (5,0) beyond it.
-        PlayerVisibleDoor door = new(new TilePos(5, 1), 1, Heroes, Locked: true);
+        var door = new PlayerVisibleDoor(new TilePos(5, 1), 1, Heroes, Locked: true);
         PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 2 + i, 6, Goblin))];
         PlayerCreatureSummary[] fit = [.. five.Select((t, i) => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 5 - i, Petals: 6,
             Mood: PlayerCreatureMood.Happy))];
@@ -173,7 +173,7 @@ public partial class CampaignPlayerTests
 
         CampaignPlayer breacher = Player();
         breacher.Apply(breacher.Strategy with { AttackAt = new TilePos(9, 0) });
-        PlayerVisibleDoor between = new(new TilePos(9, 3), 1, Heroes, Locked: true);   // in the east wall, own floor (8,3) beside it
+        var between = new PlayerVisibleDoor(new TilePos(9, 3), 1, Heroes, Locked: true);   // in the east wall, own floor (8,3) beside it
         PlayerDecision lift = breacher.Decide(Observe(things: five, creatures: fit, doors: [between], gold: 0));
         // The four lowest of the five (levels 1-4, ordinals 1-4) go; the level 5 Goblin stays.
         Assert.Equal([Handle(4), Handle(3), Handle(2), Handle(1)], lift.Actions.OfType<PlayerAction.PickUp>().Select(p => p.Thing));
@@ -183,7 +183,7 @@ public partial class CampaignPlayerTests
     [Fact]
     public void NoPartyGoesToBreakADoorUntilTheArmyIsAsBigAsTheStrategyWants()
     {
-        PlayerVisibleDoor between = new(new TilePos(9, 3), 1, Heroes, Locked: true);   // own floor (8,3) beside it
+        var between = new PlayerVisibleDoor(new TilePos(9, 3), 1, Heroes, Locked: true);   // own floor (8,3) beside it
         PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 2 + i, 6, Goblin))];
         PlayerCreatureSummary[] fit = [.. five.Select((t, i) => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 5 - i, Petals: 6,
             Mood: PlayerCreatureMood.Happy))];
@@ -207,7 +207,11 @@ public partial class CampaignPlayerTests
         map[2] = "R#GGG.LL.#R";
         PlayerRoomSummary[] owned = CoreOwned(more: new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9));
         PlayerVisibleThing[] things = [Creature(0, 3, 3, Goblin)];
-        PlayerCreatureSummary Flower(PlayerCreatureMood mood) => new(Goblin, new TilePos(3, 3), false, Handle(0), Level: 2, Petals: 6, Mood: mood);
+        PlayerCreatureSummary Flower(PlayerCreatureMood mood)
+        {
+            return new PlayerCreatureSummary(Goblin, new TilePos(3, 3), false, Handle(0), Level: 2, Petals: 6, Mood: mood);
+        }
+
         CampaignPlayer player = Player();
         PlayerDecision lift = player.Decide(Observe(map: map, owned: owned, things: things, creatures: [Flower(PlayerCreatureMood.Unhappy)], gold: 0, tick: 100));
         Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
@@ -223,7 +227,7 @@ public partial class CampaignPlayerTests
     public void ATrapCoveringOwnGroundGetsAPartyLiftedAndDroppedTogether()
     {
         // A Sentry at (5,9), in the seam, reaches the own floor at (5,8).
-        PlayerVisibleTrap trap = new(new TilePos(5, 9), 14, Heroes, ReachTiles: 3);
+        var trap = new PlayerVisibleTrap(new TilePos(5, 9), 14, Heroes, ReachTiles: 3);
         PlayerVisibleThing[] four = [Creature(0, 2, 2, Goblin), Creature(1, 3, 2, Goblin), Creature(2, 4, 2, Goblin), Creature(3, 6, 2, Goblin)];
         PlayerCreatureSummary[] fit = [.. four.Select(t => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 2, Petals: 6,
             Mood: PlayerCreatureMood.Happy))];
@@ -253,9 +257,9 @@ public partial class CampaignPlayerTests
     [Fact]
     public void NoPartyGoesWhileAnEnemyIsNearHome()
     {
-        PlayerVisibleTrap trap = new(new TilePos(5, 9), 14, Heroes, ReachTiles: 3);
+        var trap = new PlayerVisibleTrap(new TilePos(5, 9), 14, Heroes, ReachTiles: 3);
         // The enemy stands inside the trap's reach, so the hand does not answer it, yet it is near home.
-        PlayerVisibleThing hero = new(Handle(4), PlayerThingKind.Creature, new TilePos(5, 8), Heroes, PlayerThingActions.None, creatureType: new CreatureTypeId(20));
+        var hero = new PlayerVisibleThing(Handle(4), PlayerThingKind.Creature, new TilePos(5, 8), Heroes, PlayerThingActions.None, creatureType: new CreatureTypeId(20));
         PlayerVisibleThing[] four = [Creature(0, 2, 2, Goblin), Creature(1, 3, 2, Goblin), Creature(2, 4, 2, Goblin), Creature(3, 6, 2, Goblin), hero];
         PlayerCreatureSummary[] fit = [.. four[..4].Select(t => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 2, Petals: 6,
             Mood: PlayerCreatureMood.Happy))];

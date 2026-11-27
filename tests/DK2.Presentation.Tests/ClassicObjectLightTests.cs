@@ -11,22 +11,26 @@ namespace DK2.Presentation.Tests;
 
 public class ClassicObjectLightTests
 {
-    private static readonly KwdLight Arches = new(0, 0, 15360, 10240, 0x3800, 244, 244, 204, 0);
-    private static ObjectView Object(int id, int x = 5, KwdLight? descriptor = null) => new(
-        id, 86, new PlayerId(3), new TilePos(x, 5), default(AssetRef), 0,
+    private static readonly KwdLight Arches = new KwdLight(0, 0, 15360, 10240, 0x3800, 244, 244, 204, 0);
+    private static ObjectView Object(int id, int x = 5, KwdLight? descriptor = null)
+    {
+        return new ObjectView(
+        id, 86, new PlayerId(3), new TilePos(x, 5), default, 0,
         x * Fp32.One + 2048, 5 * Fp32.One + 2048, Fp32.One, 1024, Fp32.One,
         light: descriptor ?? Arches);
+    }
 
     [Fact]
     public void ArchesAutoEnableHighColourBitsAndUseNativeRadiusIntensityAndMode()
     {
+        const int objectFlags = 0x191, cheapObjectFlags = 0x95;
         ClassicPointLight light = ClassicPointLight.FromObject(Object(1))!.Value;
         Assert.Equal(new Vector3(5.5f, 4.75f, -5.5f), light.Position);
         Assert.Equal(new Vector3(500f / 255, 500f / 255, 460f / 255), light.Colour);
         Assert.Equal(6826f / Fp32.One, light.Radius);
         Assert.Equal(180f / 128, light.Intensity);
-        Assert.Equal((ClassicLightFlags)0x191, light.Flags);
-        Assert.Equal((ClassicLightFlags)0x95, ClassicPointLight.FromObject(Object(1), cheapLighting: true)!.Value.Flags);
+        Assert.Equal((ClassicLightFlags)objectFlags, light.Flags);
+        Assert.Equal((ClassicLightFlags)cheapObjectFlags, ClassicPointLight.FromObject(Object(1), cheapLighting: true)!.Value.Flags);
     }
 
     [Fact]
@@ -168,7 +172,7 @@ public class ClassicObjectLightTests
     {
         var cache = new ClassicWorldLightCache(16, 16);
         ObjectView[] objects = [Object(1), Object(2)];
-        TilePos[] visible = [new(5, 5), new(6, 5)];
+        TilePos[] visible = [new TilePos(5, 5), new TilePos(6, 5)];
         for (int i = 0; i < 100; i++) { cache.UpdateObjects(objects, .5f); cache.PrepareFrame(visible); }
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 100; i++) { cache.UpdateObjects(objects, .5f); cache.PrepareFrame(visible); }

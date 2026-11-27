@@ -13,7 +13,9 @@ public enum GameSessionMode : byte { Campaign = 1, FrontEnd = 5, ImportedTerrain
 public sealed record GameSessionRequest
 {
     private GameSessionRequest(GameSessionMode mode, string levelName, FrontEndPage returnPage)
-        => (Mode, LevelName, ReturnPage) = (mode, levelName, returnPage);
+    {
+        (Mode, LevelName, ReturnPage) = (mode, levelName, returnPage);
+    }
 
     public GameSessionMode Mode { get; }
     public string LevelName { get; }
@@ -26,7 +28,9 @@ public sealed record GameSessionRequest
     public LevelMap? ImportedTerrain { get; private init; }
 
     public static GameSessionRequest FrontEnd(FrontEndPage returnPage = FrontEndPage.None)
-        => new(GameSessionMode.FrontEnd, "FrontEnd3DLevel", returnPage);
+    {
+        return new GameSessionRequest(GameSessionMode.FrontEnd, "FrontEnd3DLevel", returnPage);
+    }
 
     public static GameSessionRequest Restart(GameSessionRequest current)
     {
@@ -51,7 +55,7 @@ public sealed record GameSessionRequest
             throw new ArgumentException("A level needs a plain map name, without a path or extension.", nameof(levelName));
         }
 
-        return new(GameSessionMode.Campaign, levelName, returnPage);
+        return new GameSessionRequest(GameSessionMode.Campaign, levelName, returnPage);
     }
 
     /// <summary>Loads the terrain from a save path, with the install's save directory as a fallback for relative paths.</summary>
@@ -82,8 +86,10 @@ public sealed record GameSessionRequest
         return ForTerrain(save.Header.LevelName, save.Map);
     }
 
-    private static GameSessionRequest ForTerrain(string levelName, LevelMap terrain) =>
-        new(GameSessionMode.ImportedTerrain, levelName, FrontEndPage.None) { ImportedTerrain = terrain };
+    private static GameSessionRequest ForTerrain(string levelName, LevelMap terrain)
+    {
+        return new GameSessionRequest(GameSessionMode.ImportedTerrain, levelName, FrontEndPage.None) { ImportedTerrain = terrain };
+    }
 
     /// <summary>The session the options menu's confirmed entry requests
     /// (<c>IHudPressHost.StartSession</c>): Restart starts the running level afresh with its return page, Return to Menu

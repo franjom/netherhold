@@ -102,7 +102,7 @@ public class CombatNonFighterTests
         PlaceRoom(world, Keeper, Dk2TerrainFixture.GuardRoomTerrain, 10, 10);
         CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Keeper, impX, 12);
         CreatureState attacker = Spawn(db, world, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, attackerX, 12);
-        world.Player(Keeper).CallToArms = new(callToArms, 0, 0, 0, 0);
+        world.Player(Keeper).CallToArms = new CallToArmsState(callToArms, 0, 0, 0, 0);
         if (alliedThreat == 120)
         {
             Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, impX, 13);
@@ -252,10 +252,27 @@ public class CombatNonFighterTests
         Assert.Equal(0, impFromApproach);
     }
 
-    private sealed class Probe(Action<SimulationContext> body) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "probe";
-        public void Execute(SimulationContext context) => body(context);
+        private readonly Action<SimulationContext> _body;
+
+        public Probe(Action<SimulationContext> body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body(context);
+        }
     }
 
     [Fact]
@@ -349,7 +366,7 @@ public class CombatNonFighterTests
         CreatureState knight = Spawn(db, world, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, 12, 12);
         knight.PosX = imp.PosX + 3700;
         knight.PosY = imp.PosY;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -396,7 +413,7 @@ public class CombatNonFighterTests
         knight.PosX = imp.PosX + 3700;
         knight.PosY = imp.PosY;
         DelayAcquisition(world, knight);
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -440,7 +457,7 @@ public class CombatNonFighterTests
         CreatureState knight = Spawn(db, world, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, 12, 12);
         knight.PosX = imp.PosX + 3700;
         knight.PosY = imp.PosY;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -492,8 +509,10 @@ public class CombatNonFighterTests
         Assert.Equal((5000, 6000, 54, 7, 3), (copy.AlarmX, copy.AlarmY, copy.AlarmDeficit, copy.AlarmRoomTile, copy.ReportTicks));
     }
 
-    private static ThingSoundRequest[] Sounds(ListEventSink sink) =>
-        [.. sink.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)];
+    private static ThingSoundRequest[] Sounds(ListEventSink sink)
+    {
+        return [.. sink.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)];
+    }
 
     /// <summary>The Scout's alarm (<c>0x004752B0</c>) requests <c>0xDC</c> with its own handle after its route is
     /// found, at its position; state 251 (<c>0x00475660</c>), when it dispatches the room's creatures, requests
@@ -516,7 +535,7 @@ public class CombatNonFighterTests
         knight.PosX = imp.PosX + 3700;
         knight.PosY = imp.PosY;
         var start = new FpPosition3(new Fp32(imp.PosX), new Fp32(imp.PosY), new Fp32(imp.PosZ));
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -583,8 +602,10 @@ public class CombatNonFighterTests
         }
     }
 
-    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y) =>
-        world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y)
+    {
+        return world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    }
 
     private static CreatureState Touching(GameDatabase db, WorldState world, byte type, byte owner, CreatureState other)
     {
@@ -594,8 +615,10 @@ public class CombatNonFighterTests
         return c;
     }
 
-    private static GameSimulation Combat(GameDatabase db, WorldState world) =>
-        new(db, world, 1, [new CombatSystem()]);
+    private static GameSimulation Combat(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, 1, [new CombatSystem()]);
+    }
 
     // Keep the candidate unregistered while testing the ordinary NonFighter arm.
     private static void DelayAcquisition(WorldState world, CreatureState candidate)

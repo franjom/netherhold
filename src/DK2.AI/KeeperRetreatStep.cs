@@ -47,7 +47,7 @@ public sealed class KeeperRetreatStep
     /// <summary>The creatures this tick's pick-up commands are predicted to prepare: in DK2 they sit
     /// in state 75 or 78 for the rest of the tick, outside every category the later steps walk,
     /// whether or not the hand then takes them.</summary>
-    public HashSet<int> Prepared { get; } = new();
+    public HashSet<int> Prepared { get; } = new HashSet<int>();
 
     /// <summary>Walks the owned list while allowance remains. A selected creature costs one allowance
     /// once an own Heart room exists, whether or not the hand predicate admits it; without a Heart
@@ -126,7 +126,10 @@ public sealed class KeeperRetreatStep
     }
 
     /// <summary>The Pit fighter's level is at least <c>IACreatureSkillLevel</c>, the four-bit field.</summary>
-    private bool SkilledEnough(KeeperCreatureView creature) => creature.Level >= (_p.IACreatureSkillLevel & 0xF);
+    private bool SkilledEnough(KeeperCreatureView creature)
+    {
+        return creature.Level >= (_p.IACreatureSkillLevel & 0xF);
+    }
 
     /// <summary><c>0x004C6460(2)</c>: a random own Lair's stored position (<c>+0x27</c>, read at
     /// <c>0x004FF260</c>); none, and the heart position.</summary>
@@ -138,7 +141,9 @@ public sealed class KeeperRetreatStep
     }
 
     /// <summary>An owner's creature list in DK2's order, held ones included; a corpse is a different thing there.</summary>
-    private IEnumerable<KeeperCreatureView> Owned(PlayerId player) =>
-        _view.Creatures.Where(c => c.OwnerPlayerId == player && c.OwnershipRank >= 0 && c.Activity != CreatureActivity.Dead)
+    private IEnumerable<KeeperCreatureView> Owned(PlayerId player)
+    {
+        return _view.Creatures.Where(c => c.OwnerPlayerId == player && c.OwnershipRank >= 0 && c.Activity != CreatureActivity.Dead)
             .OrderBy(c => c.OwnershipRank);
+    }
 }

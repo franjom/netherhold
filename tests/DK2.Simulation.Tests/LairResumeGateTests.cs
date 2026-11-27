@@ -68,15 +68,29 @@ public sealed class LairResumeGateTests
         return (new GameSimulation(db, world, new SimRandom(new Dk2Lcg(42)), [attempt]), creature, attempt);
     }
 
-    private sealed class Attempt(CreatureState creature) : ISimulationSystem
+    private sealed class Attempt : ISimulationSystem
     {
-        public string Name => "lair_resume_gate_test";
+        private readonly CreatureState _creature;
+
+        public Attempt(CreatureState creature)
+        {
+            _creature = creature;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "lair_resume_gate_test";
+            }
+        }
+
         public bool Succeeded { get; private set; }
         public void Execute(SimulationContext context)
         {
             context.Navigation.Refresh();
             Succeeded = new LairSeeker(new GridPathfinder()).TryGoForALair(context, Name,
-                creature, context.Database.CreatureById(creature.CreatureTypeId));
+                _creature, context.Database.CreatureById(_creature.CreatureTypeId));
         }
     }
 }

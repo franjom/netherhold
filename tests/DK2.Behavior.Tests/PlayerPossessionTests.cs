@@ -22,8 +22,8 @@ public class PlayerPossessionTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper, Rival = Keeper + 1, ClaimedPath = 8, ImpenetrableRock = 1, Goblin = 7;
     private const int Width = 24, Height = 12, Row = 6, DoorX = 18;
-    private static readonly PlayerId Me = new(Keeper);
-    private static readonly PlayerRunId Run = new("possession-test");
+    private static readonly PlayerId Me = new PlayerId(Keeper);
+    private static readonly PlayerRunId Run = new PlayerRunId("possession-test");
 
     /// <summary>A corridor along row 6, x 2 to 17, the Keeper's, closed at x 18 by the Rival's door, with floor behind it.</summary>
     private sealed class Rig
@@ -72,9 +72,21 @@ public class PlayerPossessionTests
         return new Rig { Database = db, World = world, Simulation = new GameSimulation(db, world, 42, SimulationSystems.Default()), Goblin = goblin, Door = built };
     }
 
-    private sealed class Script(Func<PlayerObservation, PlayerAction[]> act, int advance = 1) : IPlayerController
+    private sealed class Script : IPlayerController
     {
-        public PlayerDecision Decide(PlayerObservation observation) => new(act(observation), advance, "possession test");
+        private readonly Func<PlayerObservation, PlayerAction[]> _act;
+        private readonly int _advance;
+
+        public Script(Func<PlayerObservation, PlayerAction[]> act, int advance = 1)
+        {
+            _act = act;
+            _advance = advance;
+        }
+
+        public PlayerDecision Decide(PlayerObservation observation)
+        {
+            return new PlayerDecision(_act(observation), _advance, "possession test");
+        }
     }
 
     /// <summary>Runs <paramref name="ticks"/> ticks, the controller asked after each, until <paramref name="until"/> holds.</summary>
@@ -94,9 +106,11 @@ public class PlayerPossessionTests
         }
     }
 
-    private static PlayerAction[] CastPossession(PlayerObservation o) =>
-        o.Possession is null && o.Creatures.Count > 0 && o.Creatures[0].Handle is { } handle
+    private static PlayerAction[] CastPossession(PlayerObservation o)
+    {
+        return o.Possession is null && o.Creatures.Count > 0 && o.Creatures[0].Handle is { } handle
             ? [new PlayerAction.CastSpell(PossessionRules.SpellId, Target: handle)] : [];
+    }
 
     /// <summary>Casts Possession and waits for the camera to land.</summary>
     private static PlayerObservation Possess(Rig rig, Func<PlayerObservation, PlayerAction[]>? then = null)

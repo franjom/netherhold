@@ -14,20 +14,29 @@ namespace DK2.GodotAdapter;
 /// pixels are <see cref="HudTextPixels.Render"/>'s. A text stretched over a rect of another size keeps its own texture.</summary>
 public partial class HudCanvas
 {
-    private readonly Dictionary<HudText, TextLayout> _layouts = new();
-    private readonly HashSet<HudText> _layoutsInUse = new();
-    private readonly List<HudText> _staleLayouts = new();
-    private readonly List<HudTextPiece> _pieceScratch = new();
-    private readonly HashSet<BitmapFont> _atlasesHeld = new();
+    private readonly Dictionary<HudText, TextLayout> _layouts = new Dictionary<HudText, TextLayout>();
+    private readonly HashSet<HudText> _layoutsInUse = new HashSet<HudText>();
+    private readonly List<HudText> _staleLayouts = new List<HudText>();
+    private readonly List<HudTextPiece> _pieceScratch = new List<HudTextPiece>();
+    private readonly HashSet<BitmapFont> _atlasesHeld = new HashSet<BitmapFont>();
     private TextLayout?[] _text = new TextLayout?[256];
 
     /// <summary>A text's size in font pixels and its pieces as atlas regions and offsets from the text's corner.</summary>
-    private sealed class TextLayout(int width, int height, BitmapGlyphAtlas atlas, Rect2[] sources, Vector2[] offsets)
+    private sealed class TextLayout
     {
-        public readonly int Width = width, Height = height;
-        public readonly BitmapGlyphAtlas Atlas = atlas;
-        public readonly Rect2[] Sources = sources;
-        public readonly Vector2[] Offsets = offsets;
+        public TextLayout(int width, int height, BitmapGlyphAtlas atlas, Rect2[] sources, Vector2[] offsets)
+        {
+            Width = width;
+            Height = height;
+            Atlas = atlas;
+            Sources = sources;
+            Offsets = offsets;
+        }
+
+        public readonly int Width, Height;
+        public readonly BitmapGlyphAtlas Atlas;
+        public readonly Rect2[] Sources;
+        public readonly Vector2[] Offsets;
     }
 
     /// <summary>The layout when the draw shows the whole text one texel per pixel; null when it must be stretched.</summary>

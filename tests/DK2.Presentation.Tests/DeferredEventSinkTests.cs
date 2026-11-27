@@ -36,15 +36,25 @@ public sealed class DeferredEventSinkTests
 
         Assert.Equal(events, received.Select(item => item.Event));
         Assert.All(received, item => Assert.Equal(frameThread, item.Thread));
-        SimEvent next = new(new GameTick(1000), "test", "next-batch", "");
+        var next = new SimEvent(new GameTick(1000), "test", "next-batch", "");
         sink.Emit(next);
         Assert.Equal(1000, received.Count);
         sink.Replay();
         Assert.Equal(next, received[^1].Event);
     }
 
-    private sealed class RecordingSink(List<(SimEvent Event, int Thread)> received) : ISimulationEventSink
+    private sealed class RecordingSink : ISimulationEventSink
     {
-        public void Emit(in SimEvent simEvent) => received.Add((simEvent, Environment.CurrentManagedThreadId));
+        private readonly List<(SimEvent Event, int Thread)> _received;
+
+        public RecordingSink(List<(SimEvent Event, int Thread)> received)
+        {
+            _received = received;
+        }
+
+        public void Emit(in SimEvent simEvent)
+        {
+            _received.Add((simEvent, Environment.CurrentManagedThreadId));
+        }
     }
 }

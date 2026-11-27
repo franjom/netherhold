@@ -22,7 +22,7 @@ public class TerrainLightingViewTests
             flags |= TerrainFlags.AmbientLight;
         }
 
-        TerrainDef terrain = Definition(1, "Path", flags) with { Lighting = new(1, 2, 3, 10, 20, 30) };
+        TerrainDef terrain = Definition(1, "Path", flags) with { Lighting = new TerrainLighting(1, 2, 3, 10, 20, 30) };
         var database = new GameDatabase([terrain, Definition(27, "Fog Of War", TerrainFlags.Solid)],
             [], [], new GlobalVariables());
         var world = WorldState.FromMap(database, new LevelMap(1, 1, [new MapTile(1, 1, 0, 0)]),
@@ -36,11 +36,24 @@ public class TerrainLightingViewTests
         Assert.Equal(new TerrainLightColour(red, red == 0 ? 0 : 20, red == 0 ? 0 : 30), tile.AmbientTint);
     }
 
-    private static TerrainDef Definition(byte id, string name, TerrainFlags flags) => new()
+    private static TerrainDef Definition(byte id, string name, TerrainFlags flags)
     {
-        Name = name, TerrainId = id, Flags = flags, StartingHealth = 1, MaxHealth = 1,
-        GoldValue = 0, ManaGain = 0, MaxManaGain = 0, Damage = 0,
-        MaxHealthTypeTerrainId = id, DestroyedTypeTerrainId = id, Depth = new Fp32(0),
-        NameStringId = 0, TooltipStringId = 0,
-    };
+        return new TerrainDef()
+        {
+            Name = name,
+            TerrainId = id,
+            Flags = flags,
+            StartingHealth = 1,
+            MaxHealth = 1,
+            GoldValue = 0,
+            ManaGain = 0,
+            MaxManaGain = 0,
+            Damage = 0,
+            MaxHealthTypeTerrainId = id,
+            DestroyedTypeTerrainId = id,
+            Depth = new Fp32(0),
+            NameStringId = 0,
+            TooltipStringId = 0,
+        };
+    }
 }

@@ -14,8 +14,22 @@ public readonly record struct SoundRequest(SoundCategory Category, SoundId Id, V
 /// <summary>Retained requests; the host consumes and clears them after the frame's input/capture.</summary>
 public sealed class SoundRequests
 {
-    private readonly List<SoundRequest> _pending = new();
-    public IReadOnlyList<SoundRequest> Pending => _pending;
-    public void Add(SoundRequest request) => _pending.Add(request);
-    public void Clear() => _pending.Clear();
+    private readonly List<SoundRequest> _pending = new List<SoundRequest>();
+    public IReadOnlyList<SoundRequest> Pending
+    {
+        get
+        {
+            return _pending;
+        }
+    }
+
+    public void Add(SoundRequest request)
+    {
+        _pending.Add(request);
+    }
+
+    public void Clear()
+    {
+        _pending.Clear();
+    }
 }

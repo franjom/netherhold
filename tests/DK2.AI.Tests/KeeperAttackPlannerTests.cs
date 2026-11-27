@@ -19,11 +19,11 @@ public class KeeperAttackPlannerTests
     private static readonly GameDatabase Db = KeeperWorld.Database();
     private const byte Keeper = KeeperWorld.Keeper;
     private const byte Enemy = 4, Other = 5;
-    private static readonly TilePos EnemyHeart = new(15, 5);
-    private static readonly TilePos OtherHeart = new(26, 15);
+    private static readonly TilePos EnemyHeart = new TilePos(15, 5);
+    private static readonly TilePos OtherHeart = new TilePos(26, 15);
 
     /// <summary>DK2's room CentrePos for a five-by-five heart: its first slab plus three.</summary>
-    private static readonly TilePos EnemyHeartPosition = new(16, 6), OwnHeartPosition = new(16, 16);
+    private static readonly TilePos EnemyHeartPosition = new TilePos(16, 6), OwnHeartPosition = new TilePos(16, 16);
 
     /// <summary>The fixture with five-by-five hearts on claimed patches: the keeper's at (15,15),
     /// the enemy's ten tiles north with one tile of rock between the patches; a third keeper's to
@@ -70,17 +70,28 @@ public class KeeperAttackPlannerTests
         }
     }
 
-    private static KeeperAIParameters Attacker(byte firstEnd = 0, byte firstStart = 2, byte usage = 1, byte wait = 0) =>
-        KeeperWorld.Parameters() with
+    private static KeeperAIParameters Attacker(byte firstEnd = 0, byte firstStart = 2, byte usage = 1, byte wait = 0)
+    {
+        return KeeperWorld.Parameters() with
         {
-            NeverAttack = false, IAMinimumCreatures = 0, IACreatureSkillLevel = 1, IAThreatSuperiority = 100,
-            IAFirstEnd = firstEnd, IAFirstStart = firstStart, CallToArmsUsage = usage, WaitBeforeAttackingAgain = wait,
-            BreachAtXPoints = 1, UseKeeperSpells = 4,
+            NeverAttack = false,
+            IAMinimumCreatures = 0,
+            IACreatureSkillLevel = 1,
+            IAThreatSuperiority = 100,
+            IAFirstEnd = firstEnd,
+            IAFirstStart = firstStart,
+            CallToArmsUsage = usage,
+            WaitBeforeAttackingAgain = wait,
+            BreachAtXPoints = 1,
+            UseKeeperSpells = 4,
         };
+    }
 
     /// <summary>The systems a cast at a place needs to raise the call and the tags need to land.</summary>
-    private static ISimulationSystem[] CallSystems() =>
-        [new TileTagSystem(), new KeeperSpellSystem(), new CreatureMovementSystem(), new ShotSystem(), new CallToArmsSystem()];
+    private static ISimulationSystem[] CallSystems()
+    {
+        return [new TileTagSystem(), new KeeperSpellSystem(), new CreatureMovementSystem(), new ShotSystem(), new CallToArmsSystem()];
+    }
 
     private static CreatureState Fighter(WorldState world, byte owner, int x, int y, int level = 1)
     {

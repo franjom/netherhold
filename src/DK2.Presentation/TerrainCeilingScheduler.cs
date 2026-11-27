@@ -12,13 +12,13 @@ namespace DK2.Presentation;
 /// rebuilds. Points are the renderers' frame (<see cref="RenderWorld"/>): X east, Y up, Z north.</summary>
 public sealed class TerrainCeilingGeometry
 {
-    public List<Vector3> Positions { get; } = new();
-    public List<Vector3> Normals { get; } = new();
-    public List<Vector2> Uvs { get; } = new();
+    public List<Vector3> Positions { get; } = new List<Vector3>();
+    public List<Vector3> Normals { get; } = new List<Vector3>();
+    public List<Vector2> Uvs { get; } = new List<Vector2>();
     /// <summary>Each vertex's tile index and <see cref="TerrainCeilingScheduler.RoofAnchor"/>.</summary>
-    public List<Vector2> LightAnchors { get; } = new();
+    public List<Vector2> LightAnchors { get; } = new List<Vector2>();
     /// <summary>DK2's triangle order: clockwise seen from below in the renderers' frame.</summary>
-    public List<int> Triangles { get; } = new();
+    public List<int> Triangles { get; } = new List<int>();
 
     public void Clear()
     {
@@ -46,7 +46,7 @@ public sealed class TerrainCeilingScheduler
     private readonly TerrainCeilingField _field;
     private readonly int _width, _height, _chunksX;
     private readonly bool[] _dirty;
-    private readonly List<int> _changed = new();
+    private readonly List<int> _changed = new List<int>();
     private readonly Vector3[] _piecePositions = new Vector3[TerrainCeiling.Vertices];
     private readonly Vector3[] _pieceNormals = new Vector3[TerrainCeiling.Vertices];
     private long _readTick = long.MinValue;
@@ -63,13 +63,28 @@ public sealed class TerrainCeilingScheduler
         Clear();
     }
 
-    public int ChunkCount => _dirty.Length;
+    public int ChunkCount
+    {
+        get
+        {
+            return _dirty.Length;
+        }
+    }
 
     /// <summary>True while a chunk waits for <see cref="TryBuild"/>.</summary>
-    public bool AnyDirty => _dirtyCount > 0;
+    public bool AnyDirty
+    {
+        get
+        {
+            return _dirtyCount > 0;
+        }
+    }
 
     /// <summary>A presented tile changed, which may have changed the lattice around it.</summary>
-    public void TileChanged(int x, int y) => MarkDirty(x, y, TerrainCeiling.BendReach);
+    public void TileChanged(int x, int y)
+    {
+        MarkDirty(x, y, TerrainCeiling.BendReach);
+    }
 
     /// <summary>Reads the world's closed tiles once a turn and marks the chunks a tile that opened or
     /// closed reaches. Call where the world may be read; true when a chunk is to be built.</summary>

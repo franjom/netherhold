@@ -27,7 +27,7 @@ public class KillCountConditionTests
         Die(world, hero, PlayerIds.Good, credited: Keeper);
         Die(world, goblin, Keeper, credited: Keeper);
         Die(world, goblin, Rival, credited: 0); // uncredited: only the owner's own count moves
-        CreatureState uncounted = new() { OwnerPlayerId = Rival, Health = 0, DeathUncounted = true };
+        var uncounted = new CreatureState() { OwnerPlayerId = Rival, Health = 0, DeathUncounted = true };
         LevelStatisticsRules.CreditDeath(world, goblin, uncounted, Keeper);
 
         ref PlayerLevelStatistics mine = ref world.Player(Keeper).Statistics;
@@ -76,20 +76,36 @@ public class KillCountConditionTests
         return world;
     }
 
-    private static void Die(WorldState world, CreatureDef definition, byte owner, byte credited) =>
+    private static void Die(WorldState world, CreatureDef definition, byte owner, byte credited)
+    {
         LevelStatisticsRules.CreditDeath(world, definition, new CreatureState { OwnerPlayerId = owner, Health = 0 }, credited);
+    }
 
-    private static TriggerRecord Condition(ushort id, byte type, ushort child, Dictionary<string, long> parameters) =>
-        new GenericTriggerRecord(new byte[16])
+    private static TriggerRecord Condition(ushort id, byte type, ushort child, Dictionary<string, long> parameters)
+    {
+        return new GenericTriggerRecord(new byte[16])
         {
-            Body = new byte[8], TriggerId = id, Type = type, RepeatCount = 255,
-            ChildTriggerId = child, NextTriggerId = 0, Parameters = parameters,
+            Body = new byte[8],
+            TriggerId = id,
+            Type = type,
+            RepeatCount = 255,
+            ChildTriggerId = child,
+            NextTriggerId = 0,
+            Parameters = parameters,
         };
+    }
 
-    private static TriggerRecord SetFlag(ushort id, byte flag) =>
-        new ActionTriggerRecord(new byte[16])
+    private static TriggerRecord SetFlag(ushort id, byte flag)
+    {
+        return new ActionTriggerRecord(new byte[16])
         {
-            Body = new byte[8], TriggerId = id, Type = 7, RepeatCount = 0, ChildTriggerId = 0, NextTriggerId = 0,
+            Body = new byte[8],
+            TriggerId = id,
+            Type = 7,
+            RepeatCount = 0,
+            ChildTriggerId = 0,
+            NextTriggerId = 0,
             Parameters = new Dictionary<string, long> { ["FlagId"] = flag, ["Flag"] = 0x0A, ["Value"] = 1 },
         };
+    }
 }

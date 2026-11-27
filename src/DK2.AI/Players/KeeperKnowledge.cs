@@ -81,7 +81,7 @@ public sealed record RoomFacts
 /// before tick 0, like <see cref="CampaignPlayerOptions.WorkerTypes"/>. Read-only during play.</summary>
 public sealed class KeeperKnowledge
 {
-    public static readonly KeeperKnowledge None = new([]);
+    public static readonly KeeperKnowledge None = new KeeperKnowledge([]);
 
     private readonly Dictionary<RoomTypeId, RoomFacts> _rooms;
 
@@ -97,7 +97,16 @@ public sealed class KeeperKnowledge
         }
     }
 
-    public RoomFacts? Room(RoomTypeId room) => _rooms.TryGetValue(room, out RoomFacts? facts) ? facts : null;
+    public RoomFacts? Room(RoomTypeId room)
+    {
+        return _rooms.TryGetValue(room, out RoomFacts? facts) ? facts : null;
+    }
 
-    public int Count => _rooms.Count;
+    public int Count
+    {
+        get
+        {
+            return _rooms.Count;
+        }
+    }
 }

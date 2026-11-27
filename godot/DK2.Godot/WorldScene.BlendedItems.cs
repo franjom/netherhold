@@ -24,9 +24,9 @@ public partial class WorldScene
     private const int FirstItemCapacity = 16, ItemEntries = 1024, ItemDrawsAtOpen = 512, ItemRunsAtOpen = 256;
     // Frames a draw's count must stay at a quarter of its capacity or less before the capacity halves.
     private const int ShrinkFrames = 120;
-    private BlendedItemOrder _itemOrder = new();
-    private List<ItemBatch> _itemBatches = new(64);
-    private readonly List<ModelSlot> _transparentSlots = new(256);
+    private BlendedItemOrder _itemOrder = new BlendedItemOrder();
+    private List<ItemBatch> _itemBatches = new List<ItemBatch>(64);
+    private readonly List<ModelSlot> _transparentSlots = new List<ModelSlot>(256);
     private float[] _itemData = new float[ItemEntries * ItemStride], _itemUpload = new float[ItemEntries * ItemStride];
     // Per item, its centre (Godot's frame) and radius: the draw's box, by which Godot culls it.
     private float[] _itemBounds = new float[ItemEntries * 4];
@@ -49,8 +49,8 @@ public partial class WorldScene
 
     private sealed class PreviewItems
     {
-        public BlendedItemOrder Order = new();
-        public List<ItemBatch> Batches = new(64);
+        public BlendedItemOrder Order = new BlendedItemOrder();
+        public List<ItemBatch> Batches = new List<ItemBatch>(64);
         public float[] Data = new float[ItemEntries * ItemStride], Upload = new float[ItemEntries * ItemStride];
         public float[] Bounds = new float[ItemEntries * 4];
         public Vector3 Eye;
@@ -59,7 +59,7 @@ public partial class WorldScene
         public System.Numerics.Matrix4x4 ViewProjection;
         public bool Open;
     }
-    private readonly PreviewItems _previewItems = new();
+    private readonly PreviewItems _previewItems = new PreviewItems();
     private bool _previewPass, _previewItemsDrawn;
 
     private void SwapPreviewItems()
@@ -94,12 +94,21 @@ public partial class WorldScene
     }
 
     /// <summary>A mesh drawn with a material: the instances of one sprite sheet, the flames, one flower icon.</summary>
-    private sealed class ItemBatch(int id, Rid mesh, Rid material, BlendedItemBlend blend)
+    private sealed class ItemBatch
     {
-        public readonly int Id = id;
-        public readonly Rid Mesh = mesh, Material = material;
-        public readonly BlendedItemBlend Blend = blend;
-        public ItemDraw[] Draws = new ItemDraw[16];
+        public ItemBatch(int id, Rid mesh, Rid material, BlendedItemBlend blend)
+        {
+            Id = id;
+            Mesh = mesh;
+            Material = material;
+            Blend = blend;
+            Draws = new ItemDraw[16];
+        }
+
+        public readonly int Id;
+        public readonly Rid Mesh, Material;
+        public readonly BlendedItemBlend Blend;
+        public ItemDraw[] Draws;
         public int Made, Used;
     }
 
@@ -228,7 +237,10 @@ public partial class WorldScene
     }
 
     /// <summary>Charges what the thread allocated since <paramref name="start"/> to the frame's item steps.</summary>
-    private void ItemBytes(long start) => _itemFrameBytes += GC.GetAllocatedBytesForCurrentThread() - start;
+    private void ItemBytes(long start)
+    {
+        _itemFrameBytes += GC.GetAllocatedBytesForCurrentThread() - start;
+    }
 
     /// <summary>Charges the time since <paramref name="start"/> to <paramref name="step"/>; returns now.</summary>
     private long ItemTime(ItemStep step, long start)
@@ -274,7 +286,7 @@ public partial class WorldScene
                 }
 
                 ref ItemDraw draw = ref batch.Draws[batch.Used++];
-                Vector3 low = new(float.MaxValue, float.MaxValue, float.MaxValue), high = -low;
+                Vector3 low = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue), high = -low;
                 // The upload buffer holds the segment before ShowItemDraw sizes the draw: a segment past every draw's
                 // capacity so far (an uncapped additive burst) grows it here.
                 if (_itemUpload.Length < segment.Count * ItemStride)

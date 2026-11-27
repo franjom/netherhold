@@ -8,12 +8,22 @@ using DK2.Art;
 namespace DK2.Presentation.Tests;
 
 /// <summary>A material for the stream tests: Unity's transparent render queue and DK2TagOverlay tag as two flags.</summary>
-internal sealed class TestMaterial(string name, bool transparent = true, bool tagOverlay = false)
+internal sealed class TestMaterial
 {
-    public string Name { get; } = name;
-    public bool Transparent { get; } = transparent;
-    public bool TagOverlay { get; } = tagOverlay;
-    public override string ToString() => Name;
+    public TestMaterial(string name, bool transparent = true, bool tagOverlay = false)
+    {
+        Name = name;
+        Transparent = transparent;
+        TagOverlay = tagOverlay;
+    }
+
+    public string Name { get; }
+    public bool Transparent { get; }
+    public bool TagOverlay { get; }
+    public override string ToString()
+    {
+        return Name;
+    }
 }
 
 /// <summary>The Unity adapter's <c>TransparentTerrain</c> as it stood at 58bc1806 (SetChunk, Clear, Collect,
@@ -41,15 +51,15 @@ internal sealed class LegacyTransparentTerrain
     public sealed record Upload(bool GeometryChanged, IReadOnlyList<(TestMaterial Material, int SortingOrder, RenderTriangle[] Triangles)> Runs,
         Vector3[] Positions);
 
-    private readonly List<EffectMesh> _effects = new();
+    private readonly List<EffectMesh> _effects = new List<EffectMesh>();
     private int _effectCount;
-    private readonly SortedDictionary<int, Source> _sources = new();
-    private readonly List<Vector3> _positions = new();
-    private readonly List<TestMaterial> _materials = new();
-    private readonly List<RenderTriangle> _triangles = new();
-    private readonly List<RenderTriangle> _visibleTriangles = new();
-    private readonly List<Vector3> _worldPositions = new();
-    private readonly TriangleDepthOrderBuffer _sort = new();
+    private readonly SortedDictionary<int, Source> _sources = new SortedDictionary<int, Source>();
+    private readonly List<Vector3> _positions = new List<Vector3>();
+    private readonly List<TestMaterial> _materials = new List<TestMaterial>();
+    private readonly List<RenderTriangle> _triangles = new List<RenderTriangle>();
+    private readonly List<RenderTriangle> _visibleTriangles = new List<RenderTriangle>();
+    private readonly List<Vector3> _worldPositions = new List<Vector3>();
+    private readonly TriangleDepthOrderBuffer _sort = new TriangleDepthOrderBuffer();
     private bool _dirty = true;
     private Vector3 _lastForward;
     private Matrix4x4 _lastMatrix;
@@ -62,7 +72,10 @@ internal sealed class LegacyTransparentTerrain
 
     public Upload? Uploaded { get; private set; }
 
-    public void BeginEffectFrame() => _effectCount = 0;
+    public void BeginEffectFrame()
+    {
+        _effectCount = 0;
+    }
 
     public void AddEffectMesh(Vector3[] positions, int[] indices, TestMaterial material, Matrix4x4 worldTransform)
     {
@@ -305,10 +318,16 @@ internal sealed class LegacyTransparentTerrain
         return x * x + y * y + z * z < 9.99999944E-11f;
     }
 
-    private static float Dot(Vector3 a, Vector3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+    private static float Dot(Vector3 a, Vector3 b)
+    {
+        return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+    }
 
-    public static Vector3 MultiplyPoint3x4(in Matrix4x4 m, Vector3 p) => new(m.M11 * p.X + m.M12 * p.Y + m.M13 * p.Z + m.M14,
+    public static Vector3 MultiplyPoint3x4(in Matrix4x4 m, Vector3 p)
+    {
+        return new Vector3(m.M11 * p.X + m.M12 * p.Y + m.M13 * p.Z + m.M14,
         m.M21 * p.X + m.M22 * p.Y + m.M23 * p.Z + m.M24, m.M31 * p.X + m.M32 * p.Y + m.M33 * p.Z + m.M34);
+    }
 
     // Unity's Matrix4x4 * Matrix4x4, each element a sum of four products in index order.
     public static Matrix4x4 UnityMultiply(in Matrix4x4 a, in Matrix4x4 b)

@@ -12,12 +12,28 @@ namespace DK2.Presentation;
 public readonly record struct ClassicTileLightSource(Vector4 PositionRadiusSquared, Vector3 Colour, uint IntensityFlags)
 {
     /// <summary>Packed intensity and flags: <c>round(I x 128) | flags &lt;&lt; 8</c>.</summary>
-    public static ClassicTileLightSource Of(in ClassicPointLight light) => new(
+    public static ClassicTileLightSource Of(in ClassicPointLight light)
+    {
+        return new ClassicTileLightSource(
         new Vector4(light.Position.X, light.Position.Y, light.Position.Z, light.Radius * light.Radius), light.Colour,
         (uint)Math.Round(light.Intensity * 128f) | ((uint)light.Flags << 8));
+    }
 
-    public uint Flags => IntensityFlags >> 8;
-    public float Intensity => (IntensityFlags & 255u) / 128f;
+    public uint Flags
+    {
+        get
+        {
+            return IntensityFlags >> 8;
+        }
+    }
+
+    public float Intensity
+    {
+        get
+        {
+            return (IntensityFlags & 255u) / 128f;
+        }
+    }
 }
 
 /// <summary>What one vertex brings to <see cref="ClassicVertexLight.TableSum"/>: its object-space position and normal, the
@@ -28,11 +44,18 @@ public readonly record struct ClassicLitVertex(Vector3 Position, Vector3 Normal,
 
 /// <summary>The light tables of a grid of tiles, <see cref="ClassicLightTable.MaximumSources"/> sources a tile, and how many
 /// each tile holds.</summary>
-public readonly ref struct ClassicTileLightGrid(ReadOnlySpan<ClassicTileLightSource> sources, ReadOnlySpan<uint> counts, int width)
+public readonly ref struct ClassicTileLightGrid
 {
-    public ReadOnlySpan<ClassicTileLightSource> Sources { get; } = sources;
-    public ReadOnlySpan<uint> Counts { get; } = counts;
-    public int Width { get; } = width;
+    public ClassicTileLightGrid(ReadOnlySpan<ClassicTileLightSource> sources, ReadOnlySpan<uint> counts, int width)
+    {
+        Sources = sources;
+        Counts = counts;
+        Width = width;
+    }
+
+    public ReadOnlySpan<ClassicTileLightSource> Sources { get; }
+    public ReadOnlySpan<uint> Counts { get; }
+    public int Width { get; }
 }
 
 /// <summary>The tested reference for the world shader's DK2 lighting: the table a vertex reads,
@@ -136,23 +159,37 @@ public static class ClassicVertexLight
 
     /// <summary>The light as the vertex passes it on: each channel floored to 1/255 (with Unity's 0.00001 nudge) and
     /// clamped to 0..1.</summary>
-    public static Vector3 PackedDiffuse(Vector3 sum) => new(Pack(sum.X), Pack(sum.Y), Pack(sum.Z));
+    public static Vector3 PackedDiffuse(Vector3 sum)
+    {
+        return new Vector3(Pack(sum.X), Pack(sum.Y), Pack(sum.Z));
+    }
 
-    private static float Pack(float channel) => Math.Min((float)Math.Floor((channel > 0f ? channel : 0f) * 255f + 0.00001f), 255f) / 255f;
+    private static float Pack(float channel)
+    {
+        return Math.Min((float)Math.Floor((channel > 0f ? channel : 0f) * 255f + 0.00001f), 255f) / 255f;
+    }
 
     /// <summary>A dot product summed left to right, as the shaders write it (no SIMD reordering).</summary>
-    private static float Dot(Vector3 a, Vector3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+    private static float Dot(Vector3 a, Vector3 b)
+    {
+        return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+    }
 
     /// <summary>The object's basis applied to a direction: <c>mul((float3x3)ObjectToWorld, v)</c>, each row of the
     /// column-vector basis (a column of the row-vector <paramref name="m"/>) dotted with it.</summary>
-    private static Vector3 Basis(in Matrix4x4 m, Vector3 v) => new(
+    private static Vector3 Basis(in Matrix4x4 m, Vector3 v)
+    {
+        return new Vector3(
         m.M11 * v.X + m.M21 * v.Y + m.M31 * v.Z,
         m.M12 * v.X + m.M22 * v.Y + m.M32 * v.Z,
         m.M13 * v.X + m.M23 * v.Y + m.M33 * v.Z);
+    }
 
     /// <summary>The distance bin, <c>round(d² x 16 - 0.49999)</c> to even in float.</summary>
-    private static int Bin(float distanceSquared) =>
-        (int)Math.Round((double)(distanceSquared * 16f - 0.49999f), MidpointRounding.ToEven);
+    private static int Bin(float distanceSquared)
+    {
+        return (int)Math.Round((double)(distanceSquared * 16f - 0.49999f), MidpointRounding.ToEven);
+    }
 
     private static bool Point(Vector3 vertex, Vector3 normal, Vector4 light, Vector3 colour, float intensity, out Vector3 contribution)
     {
@@ -208,7 +245,7 @@ public static class ClassicVertexLight
             return false;
         }
         // The basis transposed: each basis column dotted with the delta.
-        Vector3 direction = new(
+        var direction = new Vector3(
             m.M11 * delta.X + m.M12 * delta.Y + m.M13 * delta.Z,
             m.M21 * delta.X + m.M22 * delta.Y + m.M23 * delta.Z,
             m.M31 * delta.X + m.M32 * delta.Y + m.M33 * delta.Z);

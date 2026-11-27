@@ -23,17 +23,38 @@ public readonly record struct PlayerActionResolution
         Order = order;
     }
 
-    public IReadOnlyList<PlayerCommand> Commands => _commands ?? [];
+    public IReadOnlyList<PlayerCommand> Commands
+    {
+        get
+        {
+            return _commands ?? [];
+        }
+    }
+
     public PossessionOrder? Order { get; }
     public PlayerRefusalReason Refusal { get; }
-    public bool Admitted => Refusal == PlayerRefusalReason.None;
+    public bool Admitted
+    {
+        get
+        {
+            return Refusal == PlayerRefusalReason.None;
+        }
+    }
 
-    public static PlayerActionResolution Of(PlayerCommand command) => new([command], PlayerRefusalReason.None);
+    public static PlayerActionResolution Of(PlayerCommand command)
+    {
+        return new PlayerActionResolution([command], PlayerRefusalReason.None);
+    }
 
-    public static PlayerActionResolution Of(PossessionOrder order) => new(null, PlayerRefusalReason.None, order);
+    public static PlayerActionResolution Of(PossessionOrder order)
+    {
+        return new PlayerActionResolution(null, PlayerRefusalReason.None, order);
+    }
 
-    public static PlayerActionResolution Refused(PlayerRefusalReason reason) =>
-        reason == PlayerRefusalReason.None ? throw new ArgumentException("A refusal needs a reason.", nameof(reason)) : new(null, reason);
+    public static PlayerActionResolution Refused(PlayerRefusalReason reason)
+    {
+        return reason == PlayerRefusalReason.None ? throw new ArgumentException("A refusal needs a reason.", nameof(reason)) : new PlayerActionResolution(null, reason);
+    }
 }
 
 /// <summary>
@@ -61,7 +82,13 @@ public sealed class PlayerActionAdapter
         Possession = new PlayerPossessionDriver(database, player);
     }
 
-    public PlayerId Player => _player;
+    public PlayerId Player
+    {
+        get
+        {
+            return _player;
+        }
+    }
 
     /// <summary>The player's possessing client: it takes the orders this adapter resolves, and the host ticks it every turn.</summary>
     public PlayerPossessionDriver Possession { get; }

@@ -16,7 +16,7 @@ public class DeathFallTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte GoblinId = Dk2TerrainFixture.GoblinCreatureId;
-    private static readonly TilePos At = new(5, 5);
+    private static readonly TilePos At = new TilePos(5, 5);
 
     // Level 5 seed 1, turn 1720: DK2 logs 29 draws at Creature.cpp line 6461 from this seed when the
     // Wizard collapses. The layout (only the south open) is fitted to the sixteenths the log rejects;
@@ -134,13 +134,32 @@ public class DeathFallTests
         Assert.NotEqual(marked, sim.StateHash());
     }
 
-    private static void InTick(GameSimulation sim, Action<SimulationContext> body) =>
-        new GameSimulation(sim.Database, sim.World, sim.Rng, [new Picker(body)]).Tick();
-
-    private sealed class Picker(Action<SimulationContext> body) : ISimulationSystem
+    private static void InTick(GameSimulation sim, Action<SimulationContext> body)
     {
-        public string Name => "death fall picker";
-        public void Execute(SimulationContext context) => body(context);
+        new GameSimulation(sim.Database, sim.World, sim.Rng, [new Picker(body)]).Tick();
+    }
+
+    private sealed class Picker : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _body;
+
+        public Picker(Action<SimulationContext> body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "death fall picker";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body(context);
+        }
     }
 
     private static (GameSimulation, CreatureState, Dk2Lcg) Setup(uint seed, (int Dx, int Dy)[] open)
@@ -168,15 +187,19 @@ public class DeathFallTests
     [InlineData(5, 1019)]
     [InlineData(29, 995)]
     [InlineData(131, 893)]
-    public void AHitHeadsTheCreatureByTheShotsAngleDistanceFromHalfATurn_ConfirmedInCapture(int shotHeading, int creatureHeading) =>
+    public void AHitHeadsTheCreatureByTheShotsAngleDistanceFromHalfATurn_ConfirmedInCapture(int shotHeading, int creatureHeading)
+    {
         Assert.Equal(creatureHeading, DK2.Simulation.Steering.Bearing.Distance(shotHeading, 0x400));
+    }
 
     // The same arithmetic past half a turn and on it; no capture has these.
     [Theory]
     [InlineData(2035, 1011)]
     [InlineData(1024, 0)]
-    public void TheAngleDistanceFromHalfATurnNeverPassesHalfATurn(int shotHeading, int creatureHeading) =>
+    public void TheAngleDistanceFromHalfATurnNeverPassesHalfATurn(int shotHeading, int creatureHeading)
+    {
         Assert.Equal(creatureHeading, DK2.Simulation.Steering.Bearing.Distance(shotHeading, 0x400));
+    }
 
     // 0x00459850: the Wizard's vector 3 y, 3223 in the shipped record, gives its captured step of 1261
     // and 2966 at heading 893. The two refusals are read from the handler; the captured Thief stays
@@ -264,9 +287,26 @@ public class DeathFallTests
         Assert.Equal(fell, goblin.Body.Pos);
     }
 
-    private sealed class Run(Action<SimulationContext> body) : ISimulationSystem
+    private sealed class Run : ISimulationSystem
     {
-        public string Name => "test step";
-        public void Execute(SimulationContext context) => body(context);
+        private readonly Action<SimulationContext> _body;
+
+        public Run(Action<SimulationContext> body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "test step";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body(context);
+        }
     }
 }

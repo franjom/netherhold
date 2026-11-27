@@ -20,8 +20,10 @@ public sealed class PossessionHudView
     public PossessionHudView(GameDatabase database, InstallPossessionHudArt art) { _database = database; _art = art; }
 
     public PossessionHudSnapshot? Capture(WorldState world, PlayerId viewer, PossessionControls controls,
-        PossessionCarryState carry = PossessionCarryState.Empty) =>
-        Capture(world, viewer, controls, firstPersonCameraSettled: true, carry);
+        PossessionCarryState carry = PossessionCarryState.Empty)
+    {
+        return Capture(world, viewer, controls, firstPersonCameraSettled: true, carry);
+    }
 
     public PossessionHudSnapshot? Capture(WorldState world, PlayerId viewer, PossessionControls controls,
         bool firstPersonCameraSettled, PossessionCarryState carry = PossessionCarryState.Empty)
@@ -33,17 +35,17 @@ public sealed class PossessionHudView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-        CreatureOverviewType type = new(creature.CreatureTypeId);
+        var type = new CreatureOverviewType(creature.CreatureTypeId);
         var icons = new List<PossessionHudIcon>();
-        icons.Add(new(_art.Melee(type), MeleeRecharge(_database, world, creature, definition), controls.Melee));
+        icons.Add(new PossessionHudIcon(_art.Melee(type), MeleeRecharge(_database, world, creature, definition), controls.Melee));
         for (int slot = 0; slot < 3; slot++)
         {
             if (!SlotRecharge(_database, world, creature, definition, slot, out byte spellId, out int recharge))
             {
-                icons.Add(new("", 0, false));
+                icons.Add(new PossessionHudIcon("", 0, false));
                 continue;
             }
-            icons.Add(new(_database.CreatureSpells[spellId].GuiIcon.Name, recharge,
+            icons.Add(new PossessionHudIcon(_database.CreatureSpells[spellId].GuiIcon.Name, recharge,
                 !controls.Melee && controls.Slot == slot, Spell: true));
         }
         string special = (byte)definition.PrimaryAbility switch
@@ -56,7 +58,7 @@ public sealed class PossessionHudView
         }
         else if (special.Length != 0)
         {
-            icons.Add(new("GUI\\Icons\\1st-person\\" + special, 100, (byte)definition.PrimaryAbility switch
+            icons.Add(new PossessionHudIcon("GUI\\Icons\\1st-person\\" + special, 100, (byte)definition.PrimaryAbility switch
             {
                 2 => creature.SniperMode, 3 => creature.PossessionFlightForm,
                 6 => creature.SneakingAs != 0, 7 => creature.PossessionPraying, _ => false,
@@ -65,18 +67,18 @@ public sealed class PossessionHudView
 
         if ((byte)definition.SecondaryAbility == 5)
         {
-            icons.Add(new("GUI\\Icons\\1st-person\\hypnotise-mode", 100,
+            icons.Add(new PossessionHudIcon("GUI\\Icons\\1st-person\\hypnotise-mode", 100,
                 creature.HypnotisedCreatureId != 0) { Role = PossessionHudIconRole.SecondaryAbility });
         }
 
-        icons.Add(new("GUI\\Icons\\1st-person\\group-mode", 100, !controls.Melee && controls.Slot == 3)
+        icons.Add(new PossessionHudIcon("GUI\\Icons\\1st-person\\group-mode", 100, !controls.Melee && controls.Slot == 3)
             { Role = PossessionHudIconRole.Group });
         var followers = new List<string>();
         foreach (CreatureState other in world.OwnedCreatures(viewer))
         {
             if (other.FollowLeaderId != 0)
             {
-                followers.Add(_art.Portrait(new(other.CreatureTypeId)));
+                followers.Add(_art.Portrait(new CreatureOverviewType(other.CreatureTypeId)));
             }
         }
 
@@ -109,13 +111,15 @@ public sealed class PossessionHudView
         }
 
         int maxHealth = CreatureHealthRules.MaxHealth(_database, definition, creature);
-        return new(_art.Icon(type), maxHealth <= 0 ? 0 : (int)Math.Min(100L, 100L * Math.Max(0, creature.Health) / maxHealth),
-            new(creature.GoldHeld), icons, followers) { Overlays = overlays, CarriedGoldIcon = _art.GoldIcon };
+        return new PossessionHudSnapshot(_art.Icon(type), maxHealth <= 0 ? 0 : (int)Math.Min(100L, 100L * Math.Max(0, creature.Health) / maxHealth),
+            new GoldAmount(creature.GoldHeld), icons, followers) { Overlays = overlays, CarriedGoldIcon = _art.GoldIcon };
     }
     /// <summary>The melee icon's recharge pie, 100 when ready.</summary>
-    public static int MeleeRecharge(GameDatabase database, WorldState world, CreatureState creature, CreatureDef definition) =>
-        Recharge(world.CurrentTick, creature.TimeLastUsedMelee,
+    public static int MeleeRecharge(GameDatabase database, WorldState world, CreatureState creature, CreatureDef definition)
+    {
+        return Recharge(world.CurrentTick, creature.TimeLastUsedMelee,
             CombatRules.RechargeTicks(database, creature, CombatRules.TicksOf(definition.MeleeRecharge)));
+    }
 
     /// <summary>Spell slot <paramref name="slot"/> (0-2) as the HUD shows it: false when the slot is empty or its level is
     /// not reached (the icon is blank), else the creature spell's id and its recharge pie.</summary>
@@ -142,9 +146,11 @@ public sealed class PossessionHudView
     }
 
     /// <summary>Selected is player +0x76 mask 2 (the held-book flag), not the interface action selection.</summary>
-    public static PossessionHudIcon ThrowIcon(PossessionCarryState carry, bool selected) =>
-        new("GUI\\Icons\\1st-person\\" + (carry == PossessionCarryState.HoldingThing ? "throw_imp-mode"
+    public static PossessionHudIcon ThrowIcon(PossessionCarryState carry, bool selected)
+    {
+        return new PossessionHudIcon("GUI\\Icons\\1st-person\\" + (carry == PossessionCarryState.HoldingThing ? "throw_imp-mode"
             : selected ? "throw_book-mode" : "throw-mode"), 100, selected || carry == PossessionCarryState.HoldingThing);
+    }
 
     /// <summary>The HUD recharge getters omit the combat work-rate divisor (0x0048CA10, 0x0048C8B0).</summary>
     public static int Recharge(GameTick now, long stamp, int intervalTicks)

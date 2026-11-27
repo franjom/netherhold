@@ -139,7 +139,11 @@ public sealed class TremorCreatureTests
 
     private sealed class NoDraws : IRandomAlgorithm
     {
-        public int NextInt(int exclusiveMax) => throw new InvalidOperationException("Unexpected RNG draw.");
+        public int NextInt(int exclusiveMax)
+        {
+            throw new InvalidOperationException("Unexpected RNG draw.");
+        }
+
         public void HashInto(ref Hash64 hash) { }
     }
 
@@ -207,18 +211,35 @@ public sealed class TremorCreatureTests
         Assert.NotEqual((xBefore, yBefore), (creature.PosX, creature.PosY));
     }
 
-    private sealed class Draws(params (int Bound, int Value)[] draws) : IRandomAlgorithm
+    private sealed class Draws : IRandomAlgorithm
     {
+        private readonly (int Bound, int Value)[] _draws;
+
+        public Draws(params (int Bound, int Value)[] draws)
+        {
+            _draws = draws;
+        }
+
         private int _next;
-        public int Remaining => draws.Length - _next;
+        public int Remaining
+        {
+            get
+            {
+                return _draws.Length - _next;
+            }
+        }
+
         public int NextInt(int exclusiveMax)
         {
-            Assert.True(_next < draws.Length, "Unexpected RNG draw.");
-            (int Bound, int Value) draw = draws[_next++];
+            Assert.True(_next < _draws.Length, "Unexpected RNG draw.");
+            (int Bound, int Value) draw = _draws[_next++];
             Assert.Equal(draw.Bound, exclusiveMax);
             return draw.Value;
         }
-        public void HashInto(ref Hash64 hash) => hash.Add(_next);
+        public void HashInto(ref Hash64 hash)
+        {
+            hash.Add(_next);
+        }
     }
 
     [Fact]
@@ -262,10 +283,27 @@ public sealed class TremorCreatureTests
         Assert.Equal(0, draws.Remaining);
     }
 
-    private sealed class Probe(Action<SimulationContext> action) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "tremor-test-probe";
-        public void Execute(SimulationContext context) => action(context);
+        private readonly Action<SimulationContext> _action;
+
+        public Probe(Action<SimulationContext> action)
+        {
+            _action = action;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "tremor-test-probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _action(context);
+        }
     }
 
     [Fact]
@@ -394,8 +432,8 @@ public sealed class TremorCreatureTests
             basis.Creatures.Values.Select(c => c.CreatureId == type
                 ? c with
                 {
-                    AngryJobs = angry == JobType.None ? [] : [new(angry, 0, 0, 100)],
-                    UnhappyJobs = unhappy == JobType.None ? [] : [new(unhappy, 0, 0, 100)]
+                    AngryJobs = angry == JobType.None ? [] : [new CreatureJobPreference(angry, 0, 0, 100)],
+                    UnhappyJobs = unhappy == JobType.None ? [] : [new CreatureJobPreference(unhappy, 0, 0, 100)]
                 } : c), basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [PlayerIds.Good, PlayerIds.Neutral, Keeper]);

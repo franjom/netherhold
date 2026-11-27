@@ -157,7 +157,13 @@ public sealed class WorldSight : ISightBlocker
     }
 
     /// <summary>The same walk with the door test switched off: only a solid tile stops it.</summary>
-    public ISightBlocker SolidOnly => _solid;
+    public ISightBlocker SolidOnly
+    {
+        get
+        {
+            return _solid;
+        }
+    }
 
     /// <summary>Whether any door, barricades included, stands on the tile.</summary>
     public bool DoorOn(int x, int y)
@@ -218,8 +224,18 @@ public sealed class WorldSight : ISightBlocker
         _doorsVersion = _world.DoorsVersion;
     }
 
-    private sealed class SolidSight(WorldSteering navigation) : ISightBlocker
+    private sealed class SolidSight : ISightBlocker
     {
-        public bool Blocks(int x, int y) => NavBytes.IsSolid(navigation.NavByte(x, y));
+        private readonly WorldSteering _steering;
+
+        public SolidSight(WorldSteering navigation)
+        {
+            _steering = navigation;
+        }
+
+        public bool Blocks(int x, int y)
+        {
+            return NavBytes.IsSolid(_steering.NavByte(x, y));
+        }
     }
 }

@@ -16,17 +16,20 @@ namespace DK2.Presentation.Tests;
 /// command, loops that end with their thing, the speech duck (<c>0x00568490</c>), the source pool and the streams.</summary>
 public sealed class ClassicSoundMixerTests
 {
-    private static readonly SoundCategory Effects = new("effects");
-    private static readonly SoundCategory Speech = new("speech_test");
+    private static readonly SoundCategory Effects = new SoundCategory("effects");
+    private static readonly SoundCategory Speech = new SoundCategory("speech_test");
     private const uint Placed = 0x100, HeadRelative = 0x101, Looping = 0x102, Low = 0x103;
 
-    private static FakeAssets Assets() => new FakeAssets()
+    private static FakeAssets Assets()
+    {
+        return new FakeAssets()
         .With(Effects, SoundMapBytes.Maps("Global\\Effects",
             new SoundMapBytes.Group(Placed, 5, 0, new SoundMapBytes.Item(20f, [(1, 1, 0)])),
             new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(2, 1, 0)])),
             new SoundMapBytes.Group(Looping, 5, 0x08, new SoundMapBytes.Item(20f, [(3, 1, 0)])),
             new SoundMapBytes.Group(Low, 1, 0, new SoundMapBytes.Item(20f, [(4, 1, 0)]))))
         .With(Speech, SoundMapBytes.Maps("Speech\\Test", new SoundMapBytes.Group(1, 1, 0, new SoundMapBytes.Item(2f, [(1, 1, 0)]))));
+    }
 
     private static async Task<(ClassicSoundMixer Mixer, FakeOutput Output)> Mixer()
     {
@@ -140,15 +143,25 @@ public sealed class ClassicSoundMixerTests
     }
 
     /// <summary>Clips whose decode waits for <see cref="Release"/>, so a test sees the frame before a decode lands.</summary>
-    private sealed class HeldAssets(FakeAssets inner) : IClassicSoundAssets
+    private sealed class HeldAssets : IClassicSoundAssets
     {
-        public ManualResetEventSlim Release { get; } = new();
-        public SoundMaps Maps(SoundCategory category) => inner.Maps(category);
+        private readonly FakeAssets _inner;
+
+        public HeldAssets(FakeAssets inner)
+        {
+            _inner = inner;
+        }
+
+        public ManualResetEventSlim Release { get; } = new ManualResetEventSlim();
+        public SoundMaps Maps(SoundCategory category)
+        {
+            return _inner.Maps(category);
+        }
 
         public PcmClip? Clip(ResolvedSound reference)
         {
             Release.Wait();
-            return inner.Clip(reference);
+            return _inner.Clip(reference);
         }
     }
 
@@ -250,7 +263,7 @@ public sealed class ClassicSoundMixerTests
 
     private static WorldState EmptyWorld()
     {
-        TerrainDef terrain = new()
+        var terrain = new TerrainDef()
         {
             Name = "test", TerrainId = 2, Flags = TerrainFlags.Solid, StartingHealth = 1, MaxHealth = 1, GoldValue = 0,
             ManaGain = 0, MaxManaGain = 0, Damage = 0, MaxHealthTypeTerrainId = 2, DestroyedTypeTerrainId = 2,
@@ -270,7 +283,7 @@ public sealed class ClassicSoundMixerTests
     internal sealed class FakeAssets : IClassicSoundAssets
     {
         public const int ClipFrames = 64;
-        private readonly Dictionary<SoundCategory, SoundMaps> _maps = new();
+        private readonly Dictionary<SoundCategory, SoundMaps> _maps = new Dictionary<SoundCategory, SoundMaps>();
 
         public FakeAssets With(SoundCategory category, SoundMaps maps)
         {
@@ -278,17 +291,22 @@ public sealed class ClassicSoundMixerTests
             return this;
         }
 
-        public SoundMaps Maps(SoundCategory category) =>
-            _maps.TryGetValue(category, out SoundMaps? maps) ? maps : new SoundMaps(BankMap.Empty, SfxMap.Empty);
+        public SoundMaps Maps(SoundCategory category)
+        {
+            return _maps.TryGetValue(category, out SoundMaps? maps) ? maps : new SoundMaps(BankMap.Empty, SfxMap.Empty);
+        }
 
-        public PcmClip? Clip(ResolvedSound reference) => new(22050, 2, new short[ClipFrames * 2]);
+        public PcmClip? Clip(ResolvedSound reference)
+        {
+            return new PcmClip(22050, 2, new short[ClipFrames * 2]);
+        }
     }
 
     internal sealed class FakeOutput : ISoundOutput
     {
-        public List<FakeSource> Effects { get; } = new();
+        public List<FakeSource> Effects { get; } = new List<FakeSource>();
         public FakeSource? Speech { get; private set; }
-        public List<FakeStream> Streams { get; } = new();
+        public List<FakeStream> Streams { get; } = new List<FakeStream>();
 
         public ISoundSource CreateSource(SoundSourceRole role)
         {
@@ -312,7 +330,10 @@ public sealed class ClassicSoundMixerTests
             return stream;
         }
 
-        public void Warn(string message) => throw new InvalidOperationException(message);
+        public void Warn(string message)
+        {
+            throw new InvalidOperationException(message);
+        }
     }
 
     internal sealed class FakeSource : ISoundSource
@@ -330,18 +351,44 @@ public sealed class ClassicSoundMixerTests
             Plays++;
         }
 
-        public void End() => IsPlaying = false;
-        public void Stop() => IsPlaying = false;
-        public void SetVolume(float volume) => Volume = volume;
-        public void Place(Vector2? offset) => Offset = offset;
+        public void End()
+        {
+            IsPlaying = false;
+        }
+
+        public void Stop()
+        {
+            IsPlaying = false;
+        }
+
+        public void SetVolume(float volume)
+        {
+            Volume = volume;
+        }
+
+        public void Place(Vector2? offset)
+        {
+            Offset = offset;
+        }
     }
 
-    internal sealed class FakeStream(SoundStreamRole role, PcmAudioQueue samples) : ISoundStream
+    internal sealed class FakeStream : ISoundStream
     {
-        public SoundStreamRole Role { get; } = role;
-        public PcmAudioQueue Samples { get; } = samples;
-        public float Volume { get; private set; } = float.NaN;
-        public void SetVolume(float volume) => Volume = volume;
+        public FakeStream(SoundStreamRole role, PcmAudioQueue samples)
+        {
+            Role = role;
+            Samples = samples;
+            Volume = float.NaN;
+        }
+
+        public SoundStreamRole Role { get; }
+        public PcmAudioQueue Samples { get; }
+        public float Volume { get; private set; }
+        public void SetVolume(float volume)
+        {
+            Volume = volume;
+        }
+
         public void Dispose() { }
     }
 }

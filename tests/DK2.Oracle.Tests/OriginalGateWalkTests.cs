@@ -15,20 +15,30 @@ namespace DK2.Oracle.Tests;
 /// of up to 256 tiles, caps from a fraction of a tile to 32 tiles; a divide fault in the
 /// original is outside its domain (DK2 would crash), so it is counted, not compared.
 /// </summary>
-public class OriginalGateWalkTests(ITestOutputHelper log)
+public class OriginalGateWalkTests
 {
+    private readonly ITestOutputHelper _log;
+
+    public OriginalGateWalkTests(ITestOutputHelper log)
+    {
+        _log = log;
+    }
+
     private const uint Record = Scratch;
 
     /// <summary><c>0x004CFC50</c>, <see cref="GateWalk.Collapse"/>.</summary>
     [OracleFact]
-    public void Collapse_MatchesTheOriginal() =>
+    public void Collapse_MatchesTheOriginal()
+    {
         Compare("collapse", 0x004CFC50, (ref GateRecord r, int cap) => GateWalk.Collapse(ref r, cap),
             (r, cap, after) => GateWalk.Octile(r.A, r.B) < cap ? "short" : r.Selector == 1 ? "keep B" : "keep A",
             ["short", "keep A", "keep B"]);
+    }
 
     /// <summary><c>0x004CFDA0</c>, <see cref="GateWalk.AdjustAroundCrossing"/>.</summary>
     [OracleFact]
-    public void AdjustAroundCrossing_MatchesTheOriginal() =>
+    public void AdjustAroundCrossing_MatchesTheOriginal()
+    {
         Compare("adjust", 0x004CFDA0, (ref GateRecord r, int cap) => GateWalk.AdjustAroundCrossing(ref r, cap),
             (r, cap, after) =>
             {
@@ -52,6 +62,7 @@ public class OriginalGateWalkTests(ITestOutputHelper log)
                 return movedA ? movedB ? "move both" : "move A only" : movedB ? "move B only" : "move neither";
             },
             ["both near", "A near", "B near", "move both", "move A only", "move B only", "move neither"]);
+    }
 
     /// <summary><c>0x004CFFD0</c>, <see cref="GateWalk.Intersect"/>: cdecl (record*, p.x, p.y, q.x,
     /// q.y), the answer in EAX and the crossing written at +0x10. The crossing starts as a sentinel,
@@ -62,31 +73,31 @@ public class OriginalGateWalkTests(ITestOutputHelper log)
     [OracleFact]
     public void Intersect_MatchesTheOriginal()
     {
-        const int Map = 256 * NavMesh.UnitsPerTile, Sentinel = 0x7FFFFFF1;
+        const int map = 256 * NavMesh.UnitsPerTile, sentinel = 0x7FFFFFF1;
         var spread = new Random(20261024);
         var inputs = new List<(GateRecord R, NavPoint P, NavPoint Q)>();
         for (int i = 0; i < 20000; i++)
         {
             int reach = 1 << spread.Next(4, 17);
-            var a = new NavPoint(spread.Next(0, Map), spread.Next(0, Map));
-            var b = new NavPoint(Math.Clamp(a.X + spread.Next(-reach, reach + 1), 0, Map), Math.Clamp(a.Y + spread.Next(-reach, reach + 1), 0, Map));
-            var p = new NavPoint(Math.Clamp(a.X + spread.Next(-reach, reach + 1), 0, Map), Math.Clamp(a.Y + spread.Next(-reach, reach + 1), 0, Map));
+            var a = new NavPoint(spread.Next(0, map), spread.Next(0, map));
+            var b = new NavPoint(Math.Clamp(a.X + spread.Next(-reach, reach + 1), 0, map), Math.Clamp(a.Y + spread.Next(-reach, reach + 1), 0, map));
+            var p = new NavPoint(Math.Clamp(a.X + spread.Next(-reach, reach + 1), 0, map), Math.Clamp(a.Y + spread.Next(-reach, reach + 1), 0, map));
             NavPoint q = spread.Next(5) switch
             {
                 0 => new NavPoint(p.X + (b.X - a.X) * spread.Next(-2, 3), p.Y + (b.Y - a.Y) * spread.Next(-2, 3)), // parallel
                 1 => new NavPoint(p.X + spread.Next(-4, 5), p.Y + spread.Next(-4, 5)),                              // a short step
-                _ => new NavPoint(Math.Clamp(p.X + spread.Next(-reach, reach + 1), 0, Map), Math.Clamp(p.Y + spread.Next(-reach, reach + 1), 0, Map)),
+                _ => new NavPoint(Math.Clamp(p.X + spread.Next(-reach, reach + 1), 0, map), Math.Clamp(p.Y + spread.Next(-reach, reach + 1), 0, map)),
             };
-            inputs.Add((new GateRecord(a, b, spread.Next(0, 3)) { Crossing = new NavPoint(Sentinel, Sentinel) }, p, q));
+            inputs.Add((new GateRecord(a, b, spread.Next(0, 3)) { Crossing = new NavPoint(sentinel, sentinel) }, p, q));
         }
         for (int i = 0; i < 200; i++)
         {
             // A one-unit gate, a four-unit step across it and a point a million units off: the
             // denominator is +-1 and the numerator past 2^17, so the quotient overflows.
-            var a = new NavPoint(spread.Next(0, Map), spread.Next(0, Map));
+            var a = new NavPoint(spread.Next(0, map), spread.Next(0, map));
             var b = new NavPoint(a.X + 1, a.Y);
             var p = new NavPoint(a.X - spread.Next(1_000_000, 4_000_000), a.Y + spread.Next(-4, 5));
-            inputs.Add((new GateRecord(a, b, 0) { Crossing = new NavPoint(Sentinel, Sentinel) }, p, new NavPoint(p.X, p.Y + 4)));
+            inputs.Add((new GateRecord(a, b, 0) { Crossing = new NavPoint(sentinel, sentinel) }, p, new NavPoint(p.X, p.Y + 4)));
         }
 
         IReadOnlyList<Outcome> original = Run([.. inputs.Select(x => new Request(0x004CFFD0,
@@ -123,7 +134,7 @@ public class OriginalGateWalkTests(ITestOutputHelper log)
             }
 
             int[] after = [.. original[i].Reads.Select(w => (int)w)];
-            bool written = after[4] != Sentinel || after[5] != Sentinel;
+            bool written = after[4] != sentinel || after[5] != sentinel;
             int gx = (r.B.X - r.A.X) << 6, gy = (r.B.Y - r.A.Y) << 6, sx = (p.X - q.X) << 6, sy = (p.Y - q.Y) << 6;
             bool zero = (int)((long)gy * sx >> 14) - (int)((long)gx * sy >> 14) == 0;
             reached[original[i].Eax != 0 ? "hit" : written ? "written, outside the box"
@@ -134,7 +145,7 @@ public class OriginalGateWalkTests(ITestOutputHelper log)
                 mismatches.Add($"{at}: original {theirs}, ours {ours}");
             }
         }
-        log.WriteLine($"intersect: {inputs.Count} inputs, {faults} divide faults in the original, no crossing in ours; arms: " +
+        _log.WriteLine($"intersect: {inputs.Count} inputs, {faults} divide faults in the original, no crossing in ours; arms: " +
                       string.Join(", ", reached.Select(kv => $"{kv.Key} {kv.Value}")));
         Assert.True(mismatches.Count == 0, $"{mismatches.Count} of {inputs.Count} differ; first:\n" + string.Join("\n", mismatches.Take(15)));
         Assert.True(reached.All(kv => kv.Value > 0), "an arm no swept input reaches: " +
@@ -189,37 +200,42 @@ public class OriginalGateWalkTests(ITestOutputHelper log)
                 mismatches.Add($"{at}: original {theirs}, ours {mine}");
             }
         }
-        log.WriteLine($"{name}: {inputs.Length} inputs, {faults} outside the original's domain (divide fault); arms: " +
+        _log.WriteLine($"{name}: {inputs.Length} inputs, {faults} outside the original's domain (divide fault); arms: " +
                       string.Join(", ", reached.Select(kv => $"{kv.Key} {kv.Value}")));
         Assert.True(mismatches.Count == 0, $"{mismatches.Count} of {inputs.Length} differ; first:\n" + string.Join("\n", mismatches.Take(15)));
         Assert.True(reached.All(kv => kv.Value > 0), "an arm no swept gate reaches: " +
             string.Join(", ", reached.Where(kv => kv.Value == 0).Select(kv => kv.Key)));
     }
 
-    private static int[] Words(GateRecord r) =>
-        [r.A.X, r.A.Y, r.B.X, r.B.Y, r.Crossing.X, r.Crossing.Y, r.Selector];
+    private static int[] Words(GateRecord r)
+    {
+        return [r.A.X, r.A.Y, r.B.X, r.B.Y, r.Crossing.X, r.Crossing.Y, r.Selector];
+    }
 
-    private static string Show(int[] words) => "[" + string.Join(", ", words) + "]";
+    private static string Show(int[] words)
+    {
+        return "[" + string.Join(", ", words) + "]";
+    }
 
     /// <summary>Gates of every length from a point to the map's diagonal, both selectors, the
     /// crossing on the gate, at an endpoint or off it, and caps on and between tile multiples.</summary>
     private static IEnumerable<(GateRecord, int)> Cases()
     {
-        const int Map = 256 * NavMesh.UnitsPerTile;
+        const int map = 256 * NavMesh.UnitsPerTile;
         var spread = new Random(20261015);
         int[] caps = [0, 1, 255, 256, 257, 511, 512, 768, 1024, 1536, 2048, 4096, 8192];
         for (int i = 0; i < 12000; i++)
         {
             int reach = 1 << spread.Next(0, 17);
-            var a = new NavPoint(spread.Next(0, Map), spread.Next(0, Map));
-            var b = new NavPoint(Math.Clamp(a.X + spread.Next(-reach, reach + 1), 0, Map),
-                Math.Clamp(a.Y + spread.Next(-reach, reach + 1), 0, Map));
+            var a = new NavPoint(spread.Next(0, map), spread.Next(0, map));
+            var b = new NavPoint(Math.Clamp(a.X + spread.Next(-reach, reach + 1), 0, map),
+                Math.Clamp(a.Y + spread.Next(-reach, reach + 1), 0, map));
             int t = spread.Next(-2, 0x4003);
             NavPoint crossing = spread.Next(4) switch
             {
                 0 => a,
                 1 => b,
-                2 => new NavPoint(spread.Next(0, Map), spread.Next(0, Map)),
+                2 => new NavPoint(spread.Next(0, map), spread.Next(0, map)),
                 _ => new NavPoint(a.X + (int)((long)(b.X - a.X) * t >> 14), a.Y + (int)((long)(b.Y - a.Y) * t >> 14)),
             };
             int cap = spread.Next(3) == 0 ? spread.Next(0, 8193) : caps[spread.Next(caps.Length)];

@@ -7,8 +7,21 @@ namespace DK2.Data.Model;
 /// <summary>The category/button pair in a FLASH_BUTTON trigger, packed in file byte order.</summary>
 public readonly record struct HudFlashTarget(ushort Value)
 {
-    public static readonly HudFlashTarget Mana = new(0xF200);
-    public static readonly HudFlashTarget Gold = new(0xF300);
-    public byte Category => (byte)Value;
-    public byte Button => (byte)(Value >> 8);
+    public static readonly HudFlashTarget Mana = new HudFlashTarget(0xF200);
+    public static readonly HudFlashTarget Gold = new HudFlashTarget(0xF300);
+    public byte Category
+    {
+        get
+        {
+            return (byte)Value;
+        }
+    }
+
+    public byte Button
+    {
+        get
+        {
+            return (byte)(Value >> 8);
+        }
+    }
 }

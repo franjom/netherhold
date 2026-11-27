@@ -10,15 +10,43 @@ namespace DK2.Simulation;
 /// list's own struct enumerator: through <see cref="IReadOnlyList{T}"/> every loop boxed one, and
 /// the simulation loops over the creatures and the objects hundreds of times a tick (ADR-0696).
 /// Assignable to <see cref="IReadOnlyList{T}"/> where a caller wants the interface.</summary>
-public readonly struct EntityList<T>(List<T> items) : IReadOnlyList<T>
+public readonly struct EntityList<T> : IReadOnlyList<T>
 {
-    public int Count => items.Count;
+    private readonly List<T> _items;
 
-    public T this[int index] => items[index];
+    public EntityList(List<T> items)
+    {
+        _items = items;
+    }
 
-    public List<T>.Enumerator GetEnumerator() => items.GetEnumerator();
+    public int Count
+    {
+        get
+        {
+            return _items.Count;
+        }
+    }
 
-    IEnumerator<T> IEnumerable<T>.GetEnumerator() => items.GetEnumerator();
+    public T this[int index]
+    {
+        get
+        {
+            return _items[index];
+        }
+    }
 
-    IEnumerator IEnumerable.GetEnumerator() => items.GetEnumerator();
+    public List<T>.Enumerator GetEnumerator()
+    {
+        return _items.GetEnumerator();
+    }
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator()
+    {
+        return _items.GetEnumerator();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator()
+    {
+        return _items.GetEnumerator();
+    }
 }

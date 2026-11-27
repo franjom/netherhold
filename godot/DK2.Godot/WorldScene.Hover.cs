@@ -3,8 +3,8 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
-using DK2.Simulation;
 using DK2.Presentation;
+using DK2.Simulation;
 using NVector3 = System.Numerics.Vector3;
 
 namespace DK2.GodotAdapter;
@@ -12,12 +12,18 @@ namespace DK2.GodotAdapter;
 /// <summary>Picks drawn creatures, objects, doors and traps for hover. Draws the tint and burning overlays selected by the shared presentation logic.</summary>
 public partial class WorldScene
 {
-    private readonly HoverOverlayPlan _hoverOverlay = new();
+    private readonly HoverOverlayPlan _hoverOverlay = new HoverOverlayPlan();
     // The models whose hover looks were asked for or applied: tried each commit, dropped once they show none.
-    private readonly List<ModelSlot> _hoverSlots = new();
+    private readonly List<ModelSlot> _hoverSlots = new List<ModelSlot>();
 
     /// <summary>The view the pick culls by (the classic pose's frustum); null before the camera is placed.</summary>
-    public ViewFrustum? PickFrustum => View == null ? null : PlacedFrustum;
+    public ViewFrustum? PickFrustum
+    {
+        get
+        {
+            return View == null ? null : PlacedFrustum;
+        }
+    }
 
     /// <summary>After <see cref="WorldHoverPicker.Begin"/>, offer every drawn creature, object
     /// that is a hover target, door and trap offered with its measures; the rendered result, else the 3x3 sweep over where
@@ -147,6 +153,8 @@ public partial class WorldScene
     }
 
     // Apply the hover overlay's red pass to burning creatures.
-    void ISceneFrameHost.DrawBurningRed(CreatureId creature, in CreatureView pose) =>
+    void ISceneFrameHost.DrawBurningRed(CreatureId creature, in CreatureView pose)
+    {
         DrawHoverOverlay(new WorldHoverHit(WorldHoverKind.Creature, pose.Tile, creature.Value));
+    }
 }

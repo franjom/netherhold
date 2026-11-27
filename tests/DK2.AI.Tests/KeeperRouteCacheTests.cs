@@ -12,16 +12,44 @@ public class KeeperRouteCacheTests
 {
     private const int U = NavMesh.UnitsPerTile;
 
-    private sealed class Grid(string[] rows) : INavByteGrid
+    private sealed class Grid : INavByteGrid
     {
-        private readonly char[][] _rows = [.. rows.Select(r => r.ToCharArray())];
-        public int Width => _rows[0].Length;
-        public int Height => _rows.Length;
-        public byte NavByte(int x, int y) => _rows[y][x] == '#' ? NavBytes.Solid : NavBytes.Floor;
-        public void Set(int x, int y, char c) => _rows[y][x] = c;
+        public Grid(string[] rows)
+        {
+            _rows = [.. rows.Select(r => r.ToCharArray())];
+        }
+
+        private readonly char[][] _rows;
+        public int Width
+        {
+            get
+            {
+                return _rows[0].Length;
+            }
+        }
+
+        public int Height
+        {
+            get
+            {
+                return _rows.Length;
+            }
+        }
+
+        public byte NavByte(int x, int y)
+        {
+            return _rows[y][x] == '#' ? NavBytes.Solid : NavBytes.Floor;
+        }
+
+        public void Set(int x, int y, char c)
+        {
+            _rows[y][x] = c;
+        }
     }
 
-    private static Grid Walled() => new([
+    private static Grid Walled()
+    {
+        return new Grid([
         "..........",
         "..........",
         "....#.....",
@@ -29,6 +57,7 @@ public class KeeperRouteCacheTests
         "....#.....",
         "..........",
     ]);
+    }
 
     [Fact]
     public void TheSameBytesReuseTheRouterAndBuildOnce()
@@ -79,8 +108,8 @@ public class KeeperRouteCacheTests
                 {
                     var cached = new List<NavPoint>();
                     var fresh = new List<NavPoint>();
-                    NavPoint a = new((from.X * U) + (U / 2), (from.Y * U) + (U / 2));
-                    NavPoint b = new((to.X * U) + (U / 2), (to.Y * U) + (U / 2));
+                    var a = new NavPoint((from.X * U) + (U / 2), (from.Y * U) + (U / 2));
+                    var b = new NavPoint((to.X * U) + (U / 2), (to.Y * U) + (U / 2));
                     bool cachedRoutes = cache.RouterFor(grid).TryRoute(a, b, mover, cached);
                     bool freshRoutes = new MeshRouter(NavMesh.Build(grid)).TryRoute(a, b, mover, fresh);
                     Assert.Equal(freshRoutes, cachedRoutes);

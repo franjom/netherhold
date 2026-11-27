@@ -8,16 +8,46 @@ using DK2.Simulation.Systems;
 namespace DK2.Simulation.Tests;
 public sealed class CombatPitSpectatorCompletionTests
 {
-    private sealed class JobProbe(CreatureState watcher, Action<bool> result) : ISimulationSystem
+    private sealed class JobProbe : ISimulationSystem
     {
-        public string Name => "SpectatorJobProbe";
-        public void Execute(SimulationContext context) => result(CombatPitSpectatorRules.TakeTheJob(context, Name, watcher));
+        private readonly CreatureState _watcher;
+        private readonly Action<bool> _result;
+
+        public JobProbe(CreatureState watcher, Action<bool> result)
+        {
+            _watcher = watcher;
+            _result = result;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "SpectatorJobProbe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _result(CombatPitSpectatorRules.TakeTheJob(context, Name, _watcher));
+        }
     }
 
     private sealed class SpectatorStep : ICreatureUpdateStep
     {
-        public string Name => "SpectatorProbe";
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
+        public string Name
+        {
+            get
+            {
+                return "SpectatorProbe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
         public void Update(SimulationContext context, CreatureState creature)
         {
             if (CombatPitSpectatorRules.IsSpectatorState(creature.Dk2StateId)
@@ -52,7 +82,7 @@ public sealed class CombatPitSpectatorCompletionTests
         }
 
         RoomInstance room = RoomIndex.RoomAt(world, db, (4 * world.Width) + 4)!;
-        TilePos at = new(4, irregular ? 3 : 4);
+        var at = new TilePos(4, irregular ? 3 : 4);
         CreatureState c = world.SpawnCreature(db, watcher.CreatureId, PlayerIds.FirstKeeper, at);
         StatePlacement.Place(c, CombatPitSpectatorRules.FacingState);
         c.HeldPlace = new RoomPlace((at.Y * world.Width) + at.X, 1);
@@ -160,8 +190,8 @@ public sealed class CombatPitSpectatorCompletionTests
             }
         }
 
-        TilePos[] order = [new(4, 6), new(5, 6), new(6, 6), new(4, 5), new(5, 5), new(6, 5),
-            new(4, 4), new(5, 4), new(6, 4), new(4, 3), new(4, 2)];
+        TilePos[] order = [new TilePos(4, 6), new TilePos(5, 6), new TilePos(6, 6), new TilePos(4, 5), new TilePos(5, 5), new TilePos(6, 5),
+            new TilePos(4, 4), new TilePos(5, 4), new TilePos(6, 4), new TilePos(4, 3), new TilePos(4, 2)];
         foreach (TilePos tile in order)
         {
             byte terrain = world.Tile(tile).TerrainId;

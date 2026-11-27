@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
-using DK2.Data;
 using DK2.Core;
+using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.TestSupport;
@@ -14,7 +14,10 @@ namespace DK2.Behavior.Tests;
 /// Gated with [InstallFact], so it reports SKIPPED without an installation.</summary>
 public class RoomHealthOnRealDataTests
 {
-    private static GameDatabase RealDatabase() => GameDatabaseLoader.Load(Dk2InstallGate.Path);
+    private static GameDatabase RealDatabase()
+    {
+        return GameDatabaseLoader.Load(Dk2InstallGate.Path);
+    }
 
     [InstallFact]
     public void Level8NeutralStoneBridgeBesideTheHeartTakesTwoApplications()
@@ -24,7 +27,7 @@ public class RoomHealthOnRealDataTests
         Assert.NotNull(map);
         var world = WorldState.FromMap(db, map,
             [PlayerIds.Unowned, PlayerIds.Good, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
-        TilePos at = new(35, 38);
+        var at = new TilePos(35, 38);
         RoomInstance room = RoomIndex.RoomAt(world, db, world.TileIndex(at))!;
         Assert.NotNull(room);
         Assert.Equal(RoomTypeId.StoneBridge, room.Definition.TypeId);

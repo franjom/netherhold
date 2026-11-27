@@ -13,10 +13,16 @@ namespace DK2.Tools.Tests;
 /// column tables against the world's members, its write rules, and its bytes.</summary>
 public class SimMatrixTests
 {
-    static string Root => Repo.FindRepoRoot() ?? throw new InvalidOperationException("no repository above the test");
+    static string Root
+    {
+        get
+        {
+            return Repo.FindRepoRoot() ?? throw new InvalidOperationException("no repository above the test");
+        }
+    }
 
     // One analysis of the repository for the tests that read it (about five seconds).
-    static readonly Lazy<SimMatrixResult> Repository = new(() => SimMatrixAnalysis.Run(Root));
+    static readonly Lazy<SimMatrixResult> Repository = new Lazy<SimMatrixResult>(() => SimMatrixAnalysis.Run(Root));
 
     [Fact]
     public void RowsAreTheSystemsAndStepsDefaultRuns()
@@ -42,7 +48,10 @@ public class SimMatrixTests
         Assert.All(Repository.Value.Rows.Where(r => r.Row.Parent > 0),
             r => Assert.Contains(Repository.Value.Rows[r.Row.Parent - 1].Row.Name, new[] { "CreatureUpdateSystem", "RoomTickSystem" }));
 
-        static string Name(object o) => o.GetType().FullName!.Replace('+', '.');
+        static string Name(object o)
+        {
+            return o.GetType().FullName!.Replace('+', '.');
+        }
     }
 
     [Fact]
@@ -89,6 +98,7 @@ public class SimMatrixTests
             public int[] Dst = new int[4];
             public int Index;
             public List<int> Raw => Items;
+            public List<int> RawBlock { get { return Items; } }
             public Holder() { Count = 1; Spot.X = 2; Spots[1].X = 3; }
             public Holder(Holder other) { other.Count = 2; other.Items.Add(1); }
             public void Plain() => Count = 3;
@@ -104,6 +114,7 @@ public class SimMatrixTests
             public void Chain() => Next?.Next?.Items.Clear();
             public void Predicate() { bool b = Flags.HasFlag(Kind.A); string t = Flags.ToString(); }
             public void ThroughAccessor() => Raw.Add(1);
+            public void ThroughBlockAccessor() => RawBlock.Add(1);
             public void CopyFive(int[] src) => System.Array.Copy(src, Index, Dst, 0, 2);
             public void Reassigned() { var h = new Holder(); h = Next!; h.Count = 1; }
         }
@@ -114,7 +125,10 @@ public class SimMatrixTests
         public static class Caller { public static void Call(IStep step, Holder h) => step.Run(h); }
         """;
 
-    static SourceIndex Compile() => new(SimCompilation.FromText(Sample));
+    static SourceIndex Compile()
+    {
+        return new SourceIndex(SimCompilation.FromText(Sample));
+    }
 
     static MethodSummary Summary(SourceIndex index, string type, string method)
     {
@@ -122,8 +136,10 @@ public class SimMatrixTests
         return MethodWalker.Summarise(symbol, index, _ => false, _ => null);
     }
 
-    static string[] Names(IEnumerable<ISymbol> keys) =>
-        [.. keys.Select(k => $"{k.ContainingType.Name}.{k.Name}").Order(StringComparer.Ordinal)];
+    static string[] Names(IEnumerable<ISymbol> keys)
+    {
+        return [.. keys.Select(k => $"{k.ContainingType.Name}.{k.Name}").Order(StringComparer.Ordinal)];
+    }
 
     [Theory]
     [InlineData("Plain", "Holder.Count")]
@@ -139,6 +155,7 @@ public class SimMatrixTests
     [InlineData("Chain", "Holder.Items")]
     [InlineData("Predicate", "")]
     [InlineData("ThroughAccessor", "Holder.Items")]
+    [InlineData("ThroughBlockAccessor", "Holder.Items")]
     [InlineData("CopyFive", "Holder.Dst")]
     [InlineData("Reassigned", "Holder.Count")]
     public void WritesFollowTheRules(string method, string written)

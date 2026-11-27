@@ -13,16 +13,20 @@ namespace DK2.AI.Tests.Players;
 /// broken is possessed, walked up to it, strikes it, and leaves.</summary>
 public partial class CampaignPlayerTests
 {
-    private static readonly PlayerSpellOffer PossessionOffer = new(2, "Possession", new ManaAmount(500), Affordable: true, OnCreature: true);
+    private static readonly PlayerSpellOffer PossessionOffer = new PlayerSpellOffer(2, "Possession", new ManaAmount(500), Affordable: true, OnCreature: true);
 
     /// <summary>The door at (9,3) in the east wall, own floor (8,3) beside it, and the objective (9,0) beyond.</summary>
-    private static readonly PlayerVisibleDoor EastDoor = new(new TilePos(9, 3), 1, Heroes, Locked: true);
+    private static readonly PlayerVisibleDoor EastDoor = new PlayerVisibleDoor(new TilePos(9, 3), 1, Heroes, Locked: true);
 
-    private static PlayerPossession Possessing(TilePos at, bool settled = true, int health = 800) =>
-        new(1, Goblin, 3, at, at.X * 4096 + 2048, at.Y * 4096 + 2048, 0, health, 1000, new GoldAmount(0), settled, true, 100);
+    private static PlayerPossession Possessing(TilePos at, bool settled = true, int health = 800)
+    {
+        return new PlayerPossession(1, Goblin, 3, at, at.X * 4096 + 2048, at.Y * 4096 + 2048, 0, health, 1000, new GoldAmount(0), settled, true, 100);
+    }
 
-    private static PlayerCreatureSummary[] Fit(IEnumerable<PlayerVisibleThing> things) =>
-        [.. things.Select(t => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: t.Level, Petals: 6, Mood: PlayerCreatureMood.Happy))];
+    private static PlayerCreatureSummary[] Fit(IEnumerable<PlayerVisibleThing> things)
+    {
+        return [.. things.Select(t => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: t.Level, Petals: 6, Mood: PlayerCreatureMood.Happy))];
+    }
 
     /// <summary>A player that has sent a party at <see cref="EastDoor"/> at tick 100, with the door breaker on or off.</summary>
     private static CampaignPlayer SentAtTheDoor(int possessDoors = 1, int manaReserve = 0)
@@ -40,9 +44,11 @@ public partial class CampaignPlayerTests
         Creature(3, 8, 4, Goblin) with { Level = 2 }];
 
     private static PlayerObservation AtTheDoorAt(long revision, long tick, int mana = 5000, IReadOnlyList<PlayerVisibleThing>? more = null,
-        IReadOnlyList<PlayerCreatureSummary>? flowers = null) =>
-        Observe(revision, things: [.. AtTheDoor, .. more ?? []], creatures: flowers ?? Fit(AtTheDoor), doors: [EastDoor], gold: 0, tick: tick,
+        IReadOnlyList<PlayerCreatureSummary>? flowers = null)
+    {
+        return Observe(revision, things: [.. AtTheDoor, .. more ?? []], creatures: flowers ?? Fit(AtTheDoor), doors: [EastDoor], gold: 0, tick: tick,
             spells: [PossessionOffer], mana: mana);
+    }
 
     [Fact]
     public void ADoorAPartyHasNotBrokenGetsTheStrongestFitFighterPossessedWhoWalksUpStrikesAndLeaves()
@@ -85,7 +91,7 @@ public partial class CampaignPlayerTests
         // dungeon is widened east so the hero is near the door at (19,3) but more than the near distance (8) from home (5,5).
         // Row 3 runs on east as own floor to (18,3); the door stands in the rock at (19,3).
         string[] wide = [.. Dungeon.Select((row, y) => y == 3 ? row[..9] + "." + "........." + "#R" : row[..^1] + "RRRRRRRRRRR")];
-        PlayerVisibleDoor far = new(new TilePos(19, 3), 1, Heroes, Locked: true);
+        var far = new PlayerVisibleDoor(new TilePos(19, 3), 1, Heroes, Locked: true);
         PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 12 + i, 3, Goblin) with { Level = 5 - i })];
         CampaignPlayer wary = Player();
         wary.Apply(wary.Strategy with { AttackAt = new TilePos(20, 9), ManaReserve = 0, PossessDoors = 1 });

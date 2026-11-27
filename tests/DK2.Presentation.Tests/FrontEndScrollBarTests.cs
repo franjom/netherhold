@@ -6,7 +6,7 @@ namespace DK2.Presentation.Tests;
 
 public sealed class FrontEndScrollBarTests
 {
-    private static readonly FrontEndRect StatisticsList = new(760, 968, 1500, 512);   // widget 180
+    private static readonly FrontEndRect StatisticsList = new FrontEndRect(760, 968, 1500, 512);   // widget 180
 
     private static FrontEndScrollBar Armed()
     {
@@ -34,8 +34,10 @@ public sealed class FrontEndScrollBarTests
     [InlineData(590, 300, ScrollBarPart.Track)]
     [InlineData(580, 300, ScrollBarPart.None)]
     [InlineData(590, 356, ScrollBarPart.None)]
-    public void TheHoverTestSplitsTheBarIntoArrowSquaresThumbAndTrack(float x, float y, ScrollBarPart part) =>
+    public void TheHoverTestSplitsTheBarIntoArrowSquaresThumbAndTrack(float x, float y, ScrollBarPart part)
+    {
         Assert.Equal(part, Armed().HitTest(new FrontEndPoint(x, y)));
+    }
 
     /// <summary>One step on the press, then one per <see cref="FrontEndScrollBar.HeldStepSeconds"/> held
     /// (the remake's rate; DK2's front-end update rate is unread). A track press steps once.</summary>

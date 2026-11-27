@@ -143,9 +143,26 @@ public class StepBackTests
         return taken;
     }
 
-    private sealed class Probe(Action<SimulationContext> run) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "probe";
-        public void Execute(SimulationContext context) => run(context);
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
     }
 }

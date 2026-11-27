@@ -10,8 +10,8 @@ public sealed class HudTrianglesTests
 {
     private static readonly HudVertex[] Square =
     [
-        new(-10, -10, 0, 0), new(10, -10, 1, 0), new(10, 10, 1, 1),
-        new(-10, -10, 0, 0), new(10, 10, 1, 1), new(-10, 10, 0, 1),
+        new HudVertex(-10, -10, 0, 0), new HudVertex(10, -10, 1, 0), new HudVertex(10, 10, 1, 1),
+        new HudVertex(-10, -10, 0, 0), new HudVertex(10, 10, 1, 1), new HudVertex(-10, 10, 0, 1),
     ];
 
     private static float Area(ReadOnlySpan<HudVertex> triangles)
@@ -33,12 +33,16 @@ public sealed class HudTrianglesTests
     }
 
     [Fact]
-    public void ATriangleWithEveryCornerInTheCircleIsCopiedUnchanged() =>
+    public void ATriangleWithEveryCornerInTheCircleIsCopiedUnchanged()
+    {
         Assert.Equal(Square, Clip(Square, 0, 0, 15));
+    }
 
     [Fact]
-    public void ATriangleFarOutsideTheCircleIsDropped() =>
+    public void ATriangleFarOutsideTheCircleIsDropped()
+    {
         Assert.Empty(Clip(Square, 100, 100, 5));
+    }
 
     [Fact]
     public void ACoveringSquareLeavesTheCirclesTangentPolygon()
@@ -142,13 +146,15 @@ public sealed class HudTrianglesTests
         small.CopyFrom(big);
         Assert.True(small.SameAs(big));
     }
-    private static float SignedArea(in HudVertex a, in HudVertex b, in HudVertex c) =>
-        ((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y)) / 2;
+    private static float SignedArea(in HudVertex a, in HudVertex b, in HudVertex c)
+    {
+        return ((b.X - a.X) * (c.Y - a.Y) - (c.X - a.X) * (b.Y - a.Y)) / 2;
+    }
 
     [Fact]
     public void ATriangleWithOnlyItsThirdCornerOutsideIsCut()
     {
-        HudVertex[] triangle = [new(0, 0, 0, 0), new(4, 0, 1, 0), new(0, 9, 0, 1)];
+        HudVertex[] triangle = [new HudVertex(0, 0, 0, 0), new HudVertex(4, 0, 1, 0), new HudVertex(0, 9, 0, 1)];
         HudVertex[] cut = Clip(triangle, 0, 0, 5);
         Assert.NotEqual(triangle, cut);
         foreach (HudVertex v in cut)

@@ -13,15 +13,22 @@ namespace DK2.AI.Tests.Players;
 /// stands by it (R70), before any capture; a hurt fighter is healed or lifted out of its fight (R67).</summary>
 public partial class CampaignPlayerTests
 {
-    private static readonly PlayerRoomSummary OwnLair = new(RoomTypeId.Lair, 9);
+    private static readonly PlayerRoomSummary OwnLair = new PlayerRoomSummary(RoomTypeId.Lair, 9);
 
-    private static PlayerVisibleThing OwnDown(TilePos at, int level = 3) =>
-        new(Handle(5), PlayerThingKind.Creature, at, Me, PlayerThingActions.None, Goblin) { Level = level, Petals = 1 };
+    private static PlayerVisibleThing OwnDown(TilePos at, int level = 3)
+    {
+        return new PlayerVisibleThing(Handle(5), PlayerThingKind.Creature, at, Me, PlayerThingActions.None, Goblin) { Level = level, Petals = 1 };
+    }
 
-    private static PlayerVisibleThing Raider(TilePos at, int ordinal = 6) =>
-        new(Handle(ordinal), PlayerThingKind.Creature, at, Heroes, PlayerThingActions.None, Goblin) { Level = 2, Petals = 6 };
+    private static PlayerVisibleThing Raider(TilePos at, int ordinal = 6)
+    {
+        return new PlayerVisibleThing(Handle(ordinal), PlayerThingKind.Creature, at, Heroes, PlayerThingActions.None, Goblin) { Level = 2, Petals = 6 };
+    }
 
-    private static string HandNote(PlayerDecision decision) => decision.Thoughts.Single(t => t.Routine == "hand").Note;
+    private static string HandNote(PlayerDecision decision)
+    {
+        return decision.Thoughts.Single(t => t.Routine == "hand").Note;
+    }
 
     [Fact]
     public void AnOwnCreatureDownGetsAnImpDroppedOnItBeforeAnyCapture()
@@ -42,9 +49,11 @@ public partial class CampaignPlayerTests
     [Fact]
     public void NoRescueWhileAnEnemyStandsByTheBodyOrWithoutALairOrWithAnImpThere()
     {
-        PlayerAction.PickUp? Lifted(IReadOnlyList<PlayerRoomSummary> owned, params PlayerVisibleThing[] things) =>
-            Player().Decide(Observe(map: Dungeon, rooms: [], owned: owned, things: things))
+        PlayerAction.PickUp? Lifted(IReadOnlyList<PlayerRoomSummary> owned, params PlayerVisibleThing[] things)
+        {
+            return Player().Decide(Observe(map: Dungeon, rooms: [], owned: owned, things: things))
                 .Actions.OfType<PlayerAction.PickUp>().FirstOrDefault();
+        }
 
         Assert.NotNull(Lifted([OwnLair], OwnDown(new TilePos(3, 3)), OwnImp(new TilePos(7, 7))));
         Assert.Null(Lifted([], OwnDown(new TilePos(3, 3)), OwnImp(new TilePos(7, 7))));                    // no Lair
@@ -67,7 +76,7 @@ public partial class CampaignPlayerTests
             { Level = 4, Petals = 2 };
         string[] withHatchery = [.. Dungeon];
         withHatchery[8] = "R#......A#R";
-        IReadOnlyList<PlayerRoomSummary> rooms = [OwnLair, new(RoomTypeId.Hatchery, 1)];
+        IReadOnlyList<PlayerRoomSummary> rooms = [OwnLair, new PlayerRoomSummary(RoomTypeId.Hatchery, 1)];
         var heal = new PlayerSpellOffer(10, "Heal", new ManaAmount(500), Affordable: true, OnCreature: true);
 
         PlayerDecision lifted = Player().Decide(Observe(map: withHatchery, rooms: [], owned: rooms, things: [hurt, Raider(new TilePos(3, 2))]));

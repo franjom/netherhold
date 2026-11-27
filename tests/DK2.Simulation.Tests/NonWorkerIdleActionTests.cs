@@ -4,8 +4,8 @@
 
 using DK2.Core;
 using DK2.Data.Model;
-using DK2.Simulation.Systems;
 using DK2.Simulation.Combat;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -270,18 +270,57 @@ public class NonWorkerIdleActionTests
         Assert.Equal(204, c.ActionAnimationPhase);
     }
 
-    private sealed class ObservedParameters(Action observe) : IReadOnlyDictionary<string, long>
+    private sealed class ObservedParameters : IReadOnlyDictionary<string, long>
     {
-        private readonly Dictionary<string, long> _values = new()
+        private readonly Action _observe;
+
+        public ObservedParameters(Action observe)
+        {
+            _observe = observe;
+        }
+
+        private readonly Dictionary<string, long> _values = new Dictionary<string, long>()
         { ["FlagId"] = 0, ["Flag"] = 10, ["Value"] = 1 };
-        public long this[string key] { get { observe(); return _values[key]; } }
-        public int Count => _values.Count;
-        public IEnumerable<string> Keys => _values.Keys;
-        public IEnumerable<long> Values => _values.Values;
-        public bool ContainsKey(string key) => _values.ContainsKey(key);
-        public bool TryGetValue(string key, out long value) { observe(); return _values.TryGetValue(key, out value); }
-        public IEnumerator<KeyValuePair<string, long>> GetEnumerator() => _values.GetEnumerator();
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        public long this[string key] { get { _observe(); return _values[key]; } }
+        public int Count
+        {
+            get
+            {
+                return _values.Count;
+            }
+        }
+
+        public IEnumerable<string> Keys
+        {
+            get
+            {
+                return _values.Keys;
+            }
+        }
+
+        public IEnumerable<long> Values
+        {
+            get
+            {
+                return _values.Values;
+            }
+        }
+
+        public bool ContainsKey(string key)
+        {
+            return _values.ContainsKey(key);
+        }
+
+        public bool TryGetValue(string key, out long value) { _observe(); return _values.TryGetValue(key, out value); }
+        public IEnumerator<KeyValuePair<string, long>> GetEnumerator()
+        {
+            return _values.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
     }
 
     [Fact]
@@ -308,10 +347,21 @@ public class NonWorkerIdleActionTests
 
     private sealed class ActionObserver : ICreatureUpdateStep
     {
-        public string Name => "IdleActionObserver";
+        public string Name
+        {
+            get
+            {
+                return "IdleActionObserver";
+            }
+        }
+
         public bool? Busy { get; set; }
         public Action<SimulationContext, CreatureState>? BeforeObserve { get; init; }
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
         public void Update(SimulationContext context, CreatureState creature)
         {
             BeforeObserve?.Invoke(context, creature);

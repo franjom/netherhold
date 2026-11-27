@@ -14,10 +14,10 @@ namespace DK2.GodotAdapter;
 public partial class WorldScene
 {
     private readonly StatusFlowerLayer[] _flowerLayers = new StatusFlowerLayer[StatusFlowerLayers.MaxLayers];
-    private readonly Dictionary<string, FlowerBatch> _flowerBatches = new();
+    private readonly Dictionary<string, FlowerBatch> _flowerBatches = new Dictionary<string, FlowerBatch>();
     // The same batches by the icon name's reference: the shared layers hand out the same strings each frame, so this skips
     // hashing the name; a new reference falls back to the name and is remembered.
-    private readonly Dictionary<string, FlowerBatch> _flowerByReference = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, FlowerBatch> _flowerByReference = new Dictionary<string, FlowerBatch>(ReferenceEqualityComparer.Instance);
     private Shader? _flowerShader;
     private QuadMesh? _flowerQuad;
 
@@ -51,7 +51,7 @@ public partial class WorldScene
         for (int f = 0; f < flowers.Count; f++)
         {
             StatusFlower flower = flowers[f];
-            if (!TryGetCreaturePosition(new(flower.CreatureId), out NVector3 feet))
+            if (!TryGetCreaturePosition(new CreatureQueryTarget(flower.CreatureId), out NVector3 feet))
             {
                 continue;
             }
@@ -98,11 +98,18 @@ public partial class WorldScene
     }
 
     /// <summary>One icon's batch: its texture and material, loaded on first use.</summary>
-    private sealed class FlowerBatch(ImageTexture texture, ShaderMaterial material, ItemBatch items)
+    private sealed class FlowerBatch
     {
-        public readonly ImageTexture Texture = texture;
-        public readonly ShaderMaterial Material = material;
-        public readonly ItemBatch Items = items;
+        public FlowerBatch(ImageTexture texture, ShaderMaterial material, ItemBatch items)
+        {
+            Texture = texture;
+            Material = material;
+            Items = items;
+        }
+
+        public readonly ImageTexture Texture;
+        public readonly ShaderMaterial Material;
+        public readonly ItemBatch Items;
     }
 
     private FlowerBatch FlowerBatchFor(string name, Func<string, RgbaImage> art)

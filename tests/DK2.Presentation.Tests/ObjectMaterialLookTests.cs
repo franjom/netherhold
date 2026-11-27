@@ -15,7 +15,10 @@ namespace DK2.Presentation.Tests;
 public sealed class ObjectMaterialLookTests
 {
     private static KmfMaterial Material(uint flags, float brightness, float shininess, string environment,
-        params string[] textures) => new("m", textures, flags, brightness, shininess, environment);
+        params string[] textures)
+    {
+        return new KmfMaterial("m", textures, flags, brightness, shininess, environment);
+    }
 
     private static readonly ObjectMaterialLook Opaque = ObjectMaterialLook.Own(new ClassicMaterialRecipe("A", KmfBlend.Opaque, 0.25f));
     private static readonly ObjectMaterialLook Alpha = ObjectMaterialLook.Own(new ClassicMaterialRecipe("B", KmfBlend.AlphaBlend, 0.5f));
@@ -176,7 +179,7 @@ public sealed class ObjectMaterialLookTests
             Material(0, 0.2f, 0, "", "B"),
             Material(KmfMaterial.EnvironmentMapFlag, 0.3f, 0.8f, "EnvC", "C"),
         ];
-        var passes = new List<ObjectPass> { new(9, Opaque) };
+        var passes = new List<ObjectPass> { new ObjectPass(9, Opaque) };
         ObjectModelPasses.Build(materials, 4, null, passes);
         Assert.Equal(
         [
@@ -213,5 +216,8 @@ public sealed class ObjectMaterialLookTests
 
 internal static class KmfMaterialTestExtensions
 {
-    public static string Texture(this KmfMaterial material, int index) => material.TextureNames[index];
+    public static string Texture(this KmfMaterial material, int index)
+    {
+        return material.TextureNames[index];
+    }
 }

@@ -48,7 +48,10 @@ public static partial class PossessionRules
 
     internal readonly record struct Vec3(int X, int Y, int Z)
     {
-        public static Vec3 operator -(Vec3 a, Vec3 b) => new(unchecked(a.X - b.X), unchecked(a.Y - b.Y), unchecked(a.Z - b.Z));
+        public static Vec3 operator -(Vec3 a, Vec3 b)
+        {
+            return new Vec3(unchecked(a.X - b.X), unchecked(a.Y - b.Y), unchecked(a.Z - b.Z));
+        }
     }
 
     internal enum ChainClass : byte { Creature, Object, Trap, Door, Shot, Body }
@@ -72,8 +75,10 @@ public static partial class PossessionRules
 
     /// <summary>The unnormalised aim: sin yaw, −cos yaw, −cos pitch, each the 16.16 table times 4096
     /// shifted 16 (an arithmetic shift), negated after the shift. The horizontal is not scaled by pitch.</summary>
-    internal static Vec3 RawAim(Dk2Angle yaw, Dk2Angle pitch) =>
-        new(TrapRules.Sine(yaw.Value) >> 4, -(TrapRules.Cosine(yaw.Value) >> 4), -(TrapRules.Cosine(pitch.Value) >> 4));
+    internal static Vec3 RawAim(Dk2Angle yaw, Dk2Angle pitch)
+    {
+        return new Vec3(TrapRules.Sine(yaw.Value) >> 4, -(TrapRules.Cosine(yaw.Value) >> 4), -(TrapRules.Cosine(pitch.Value) >> 4));
+    }
 
     /// <summary>The 4096-length direction <c>0x00516670</c>/<c>0x00515520</c> compute: squares in
     /// 32 bits shifted 12, the root of 16 times their sum (<c>0x0065FAE0</c>) shifted 4, and each
@@ -87,10 +92,13 @@ public static partial class PossessionRules
             return v;
         }
 
-        return new(unchecked(v.X * 16) / length, unchecked(v.Y * 16) / length, unchecked(v.Z * 16) / length);
+        return new Vec3(unchecked(v.X * 16) / length, unchecked(v.Y * 16) / length, unchecked(v.Z * 16) / length);
     }
 
-    internal static int Dot(Vec3 a, Vec3 b) => unchecked((a.X * b.X >> 12) + (a.Y * b.Y >> 12) + (a.Z * b.Z >> 12));
+    internal static int Dot(Vec3 a, Vec3 b)
+    {
+        return unchecked((a.X * b.X >> 12) + (a.Y * b.Y >> 12) + (a.Z * b.Z >> 12));
+    }
 
     /// <summary><c>0x00516950</c>: the bearing from the pose to the point, moved by a turn when it is
     /// more than half a turn from the yaw, strictly inside yaw ± 0x155.</summary>
@@ -326,8 +334,8 @@ public static partial class PossessionRules
                 into.Add(CreatureDeathRules.IsCorpse(c)
                     // 0x004B0F20 constructs a body owned by the neutral player (0x004B0FAA); a Graveyard
                     // that takes it makes it its owner's (0x004B1700).
-                    ? new(ChainClass.Body, c, new(c.PosX, c.PosY, FloorHeight + c.PosZ), (byte)c.BodyOwnerPlayerId, c.TileLink.Order)
-                    : new(ChainClass.Creature, c, new(c.PosX, c.PosY, FloorHeight + c.PosZ), c.OwnerPlayerId, c.TileLink.Order));
+                    ? new ChainThing(ChainClass.Body, c, new Vec3(c.PosX, c.PosY, FloorHeight + c.PosZ), (byte)c.BodyOwnerPlayerId, c.TileLink.Order)
+                    : new ChainThing(ChainClass.Creature, c, new Vec3(c.PosX, c.PosY, FloorHeight + c.PosZ), c.OwnerPlayerId, c.TileLink.Order));
             }
         }
 
@@ -335,7 +343,7 @@ public static partial class PossessionRules
         {
             if (o.TileLink.TileIndex == tile)
             {
-                into.Add(new(ChainClass.Object, o, ObjectPosition(world, o), o.OwnerPlayerId, o.TileLink.Order));
+                into.Add(new ChainThing(ChainClass.Object, o, ObjectPosition(world, o), o.OwnerPlayerId, o.TileLink.Order));
             }
         }
 
@@ -343,7 +351,7 @@ public static partial class PossessionRules
         {
             if (t.TileLink.TileIndex == tile)
             {
-                into.Add(new(ChainClass.Trap, t, new(t.PosX, t.PosY, FloorHeight), t.PlayerId, t.TileLink.Order));
+                into.Add(new ChainThing(ChainClass.Trap, t, new Vec3(t.PosX, t.PosY, FloorHeight), t.PlayerId, t.TileLink.Order));
             }
         }
 
@@ -351,7 +359,7 @@ public static partial class PossessionRules
         {
             if (d.TileLink.TileIndex == tile)
             {
-                into.Add(new(ChainClass.Door, d, new(CreatureState.CentreOf(d.X), CreatureState.CentreOf(d.Y), FloorHeight), d.PlayerId, d.TileLink.Order));
+                into.Add(new ChainThing(ChainClass.Door, d, new Vec3(CreatureState.CentreOf(d.X), CreatureState.CentreOf(d.Y), FloorHeight), d.PlayerId, d.TileLink.Order));
             }
         }
 
@@ -359,7 +367,7 @@ public static partial class PossessionRules
         {
             if (s.TileLink.TileIndex == tile)
             {
-                into.Add(new(ChainClass.Shot, s, new(s.PosX, s.PosY, FloorHeight + s.PosZ), s.OwnerPlayerId, s.TileLink.Order));
+                into.Add(new ChainThing(ChainClass.Shot, s, new Vec3(s.PosX, s.PosY, FloorHeight + s.PosZ), s.OwnerPlayerId, s.TileLink.Order));
             }
         }
 
@@ -367,7 +375,7 @@ public static partial class PossessionRules
         {
             if (p.Target.Tile.Y * world.Width + p.Target.Tile.X == tile)
             {
-                into.Add(new(ChainClass.Object, p, new(p.Target.X.Raw, p.Target.Y.Raw, FloorHeight), p.Owner, int.MinValue));
+                into.Add(new ChainThing(ChainClass.Object, p, new Vec3(p.Target.X.Raw, p.Target.Y.Raw, FloorHeight), p.Owner, int.MinValue));
             }
         }
 
@@ -376,10 +384,12 @@ public static partial class PossessionRules
 
     /// <summary>An object's position: its own when it keeps one (a boulder, spell gold), else its tile's
     /// centre, as the boulder's sweep takes it. Height is the floor's (Q398).</summary>
-    internal static Vec3 ObjectPosition(WorldState world, ObjectState o) =>
-        o.PosX != 0 || o.PosY != 0
-            ? new(o.PosX, o.PosY, FloorHeight)
-            : new(CreatureState.CentreOf(o.TileIndex % world.Width), CreatureState.CentreOf(o.TileIndex / world.Width), FloorHeight);
+    internal static Vec3 ObjectPosition(WorldState world, ObjectState o)
+    {
+        return o.PosX != 0 || o.PosY != 0
+            ? new Vec3(o.PosX, o.PosY, FloorHeight)
+            : new Vec3(CreatureState.CentreOf(o.TileIndex % world.Width), CreatureState.CentreOf(o.TileIndex / world.Width), FloorHeight);
+    }
 
     /// <summary><c>0x00516050</c>. Same owner: objects only, in reach, of a listed type. Another owner:
     /// objects without definition flag bit 20, in reach, of a listed type or 94; traps not hidden;
@@ -480,7 +490,7 @@ public static partial class PossessionRules
         SpellTarget target = PickSpellTarget(context.World, database, sight, me, aim, SpellRules.IsFriendly(spell), combat.Hearts);
         if (SpellRules.IsSelfOnly(spell))
         {
-            target = new(FightTargetKind.Creature, me.Id, 0);
+            target = new SpellTarget(FightTargetKind.Creature, me.Id, 0);
         }
 
         if (TargetOwner(context.World, target) is { } owner)
@@ -526,15 +536,17 @@ public static partial class PossessionRules
         }
 
         int anchor = heart.TileIndices[0], width = context.World.Width;
-        var centre = new FpPosition3(new(CreatureState.CentreOf(anchor % width)), new(CreatureState.CentreOf(anchor / width)), new(0));
-        Move(context, me, new PossessionPose(centre, new(0)));
+        var centre = new FpPosition3(new Fp32(CreatureState.CentreOf(anchor % width)), new Fp32(CreatureState.CentreOf(anchor / width)), new Fp32(0));
+        Move(context, me, new PossessionPose(centre, new Dk2Angle(0)));
         context.Emit(ActSystem, "possessed_teleport", $"creature={me.Id} heart_tile={anchor}");
     }
 
     /// <summary><c>0x00515364</c>: 0x3000 when the spell's <c>Range</c> plus SniperMode's bit is
     /// nonzero, else 0, which the shot reads as no limit. So sniper mode caps a Range-0 spell.</summary>
-    public static int FreeAimRangeOf(CreatureSpellDef spell, CreatureState me) =>
-        unchecked((int)spell.Range + (me.SniperMode ? 1 : 0)) != 0 ? FreeAimRange : 0;
+    public static int FreeAimRangeOf(CreatureSpellDef spell, CreatureState me)
+    {
+        return unchecked((int)spell.Range + (me.SniperMode ? 1 : 0)) != 0 ? FreeAimRange : 0;
+    }
 
     /// <summary>The scan's pick; <see cref="Player"/> is a pillar's heart owner.</summary>
     internal readonly record struct SpellTarget(FightTargetKind Kind, int Id, byte Player);
@@ -542,8 +554,9 @@ public static partial class PossessionRules
     /// <summary>The spell's target's owner for the unmask test (a self spell's target is the caster).
     /// With no target DK2 reads the owner of thing slot 0 unchecked (<c>0x0051513B</c>), UNKNOWN: ours
     /// does not unmask then.</summary>
-    private static byte? TargetOwner(WorldState world, SpellTarget target) =>
-        target.Kind switch
+    private static byte? TargetOwner(WorldState world, SpellTarget target)
+    {
+        return target.Kind switch
         {
             FightTargetKind.Heart => target.Player,
             FightTargetKind.Creature => world.CreatureById(target.Id)?.OwnerPlayerId,
@@ -551,6 +564,7 @@ public static partial class PossessionRules
             FightTargetKind.Door => world.DoorById(target.Id)?.PlayerId,
             _ => null,
         };
+    }
 
     /// <summary><c>0x00515520</c>: players in list order, those hostile to the creature's owner (the
     /// friendly ones for a friendly spell); per player its creatures, traps, doors and type-94 objects,
@@ -619,7 +633,7 @@ public static partial class PossessionRules
                 }
 
                 best = score;
-                chosen = new(FightTargetKind.Creature, c.Id, 0);
+                chosen = new SpellTarget(FightTargetKind.Creature, c.Id, 0);
             }
             for (int t = world.Traps.Count - 1; t >= 0; t--)
             {
@@ -636,7 +650,7 @@ public static partial class PossessionRules
                 }
 
                 best = score;
-                chosen = new(FightTargetKind.Trap, trap.Id, 0);
+                chosen = new SpellTarget(FightTargetKind.Trap, trap.Id, 0);
             }
             for (int d = world.Doors.Count - 1; d >= 0; d--)
             {
@@ -660,7 +674,7 @@ public static partial class PossessionRules
                 }
 
                 best = score;
-                chosen = new(FightTargetKind.Door, door.Id, 0);
+                chosen = new SpellTarget(FightTargetKind.Door, door.Id, 0);
             }
             // The player's type-94 objects newest first: its heart's pillars, the last built first.
             if (hearts?.SiteOf(player) is { Standing: true } site)
@@ -675,7 +689,7 @@ public static partial class PossessionRules
                     }
 
                     best = score;
-                    chosen = new(FightTargetKind.Heart, HeartPillarId.For(world, pillar).Value, site.Owner);
+                    chosen = new SpellTarget(FightTargetKind.Heart, HeartPillarId.For(world, pillar).Value, site.Owner);
                 }
             }
         }

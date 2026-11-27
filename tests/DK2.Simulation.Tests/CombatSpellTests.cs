@@ -57,8 +57,8 @@ public class CombatSpellTests
         }
 
         variables.Misc[VariableTypeId.FirstPersonRechargeModifyPercentage] =
-            new(VariableTypeId.FirstPersonRechargeModifyPercentage, 50, 0, 0);
-        variables.CreatureStats.Add(new((int)CreatureStatId.MeleeRecharge, 25, 9, true));
+            new MiscVariable(VariableTypeId.FirstPersonRechargeModifyPercentage, 50, 0, 0);
+        variables.CreatureStats.Add(new CreatureStatEntry((int)CreatureStatId.MeleeRecharge, 25, 9, true));
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values, basis.Creatures.Values, variables,
             creatureSpells: basis.CreatureSpells.Values);
         var warlock = new CreatureState { CreatureTypeId = Dk2TerrainFixture.WarlockCreatureId, Level = 8, Possessed = true };
@@ -453,9 +453,13 @@ public class CombatSpellTests
         return (db, world);
     }
 
-    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y) =>
-        world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y)
+    {
+        return world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    }
 
-    private static GameSimulation Combat(GameDatabase db, WorldState world) =>
-        new(db, world, 1, [new CombatSystem(), new PreviousPositionStep(), new CreatureMovementSystem(), new ShotSystem()]);
+    private static GameSimulation Combat(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, 1, [new CombatSystem(), new PreviousPositionStep(), new CreatureMovementSystem(), new ShotSystem()]);
+    }
 }

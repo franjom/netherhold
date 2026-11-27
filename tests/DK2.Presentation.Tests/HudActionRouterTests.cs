@@ -18,21 +18,44 @@ public sealed class HudActionRouterTests
     private sealed class Host : IHudActionHost, IPointerGestureHolder
     {
         public readonly List<string> Calls = [];
-        public void NavigatePortal() => Calls.Add("portal");
-        public void NavigateHeart() => Calls.Add("heart");
-        public void NavigateFight() => Calls.Add("fight");
-        public void ZoomMinimap(bool zoomIn, bool zoomOut) => Calls.Add($"zoom {zoomIn} {zoomOut}");
-        public void PostGuiButton(GuiButtonTarget target) => Calls.Add($"post {target}");
-        public void CancelPointerGesture() => Calls.Add("panel cancel");
+        public void NavigatePortal()
+        {
+            Calls.Add("portal");
+        }
+
+        public void NavigateHeart()
+        {
+            Calls.Add("heart");
+        }
+
+        public void NavigateFight()
+        {
+            Calls.Add("fight");
+        }
+
+        public void ZoomMinimap(bool zoomIn, bool zoomOut)
+        {
+            Calls.Add($"zoom {zoomIn} {zoomOut}");
+        }
+
+        public void PostGuiButton(GuiButtonTarget target)
+        {
+            Calls.Add($"post {target}");
+        }
+
+        public void CancelPointerGesture()
+        {
+            Calls.Add("panel cancel");
+        }
     }
 
     private sealed class Rig
     {
-        public readonly ClassicHudControls Controls = new();
-        public readonly HudToolState Tools = new();
-        public readonly PlayerInputTranslator Input = new();
-        public readonly Host Host = new();
-        public readonly BottomPanelView Panel = new(new GameDatabase([], [], [], new GlobalVariables()), Keeper, (_, name) => name);
+        public readonly ClassicHudControls Controls = new ClassicHudControls();
+        public readonly HudToolState Tools = new HudToolState();
+        public readonly PlayerInputTranslator Input = new PlayerInputTranslator();
+        public readonly Host Host = new Host();
+        public readonly BottomPanelView Panel = new BottomPanelView(new GameDatabase([], [], [], new GlobalVariables()), Keeper, (_, name) => name);
         public readonly HudActionRouter Router;
 
         public Rig()
@@ -41,12 +64,24 @@ public sealed class HudActionRouterTests
             Drag();
         }
 
-        public void Drag() => Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.BuildRoom, new TilePos(1, 1),
+        public void Drag()
+        {
+            Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.BuildRoom, new TilePos(1, 1),
             PointerButtonTransition.Pressed, RoomTypeId.Treasury), new PlayerInputSnapshot(false));
+        }
 
-        public bool Dragging => Input.DragFrom(PlayerToolMode.BuildRoom) != null;
+        public bool Dragging
+        {
+            get
+            {
+                return Input.DragFrom(PlayerToolMode.BuildRoom) != null;
+            }
+        }
 
-        public void Apply(ClassicHudAction action) => Router.Apply(action, Host, Panel);
+        public void Apply(ClassicHudAction action)
+        {
+            Router.Apply(action, Host, Panel);
+        }
     }
 
     [Theory]

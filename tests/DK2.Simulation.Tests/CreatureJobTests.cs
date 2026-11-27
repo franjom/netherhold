@@ -18,14 +18,29 @@ public sealed class CreatureJobTests
     private const byte Keeper = 4;
     private const byte GoblinId = 7;
     private const byte VampireId = Dk2TerrainFixture.VampireCreatureId;
-    private static readonly TilePos Floor = new(2, 2);
+    private static readonly TilePos Floor = new TilePos(2, 2);
 
-    private static int Second => SimulationTiming.TicksPerSecond;
+    private static int Second
+    {
+        get
+        {
+            return SimulationTiming.TicksPerSecond;
+        }
+    }
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
-    private static WorldState World(GameDatabase db) => WorldState.FromMap(
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(
         db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+    }
 
     /// <summary>
     /// The chooser plus the mover, because a job is a walk to a room. The anger
@@ -289,13 +304,13 @@ public sealed class CreatureJobTests
     [Fact]
     public void AnAngryCreatureChoosesOnceInATurn_AndTakesNoJobInTheTurnItsAngryChooserChose()
     {
-        const byte SulkerId = 60;
+        const byte sulkerId = 60;
         GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
         {
-            CreatureId = SulkerId, Name = "Sulker",
-            AngryJobs = [new(JobType.Sulk, 0, 0, 100)],
-            UnhappyJobs = [new(JobType.Train, 0, 0, 100)],
-            HappyJobs = [new(JobType.Train, 0, 0, 100)],
+            CreatureId = sulkerId, Name = "Sulker",
+            AngryJobs = [new CreatureJobPreference(JobType.Sulk, 0, 0, 100)],
+            UnhappyJobs = [new CreatureJobPreference(JobType.Train, 0, 0, 100)],
+            HappyJobs = [new CreatureJobPreference(JobType.Train, 0, 0, 100)],
         });
         WorldState world = World(db);
         Paint(db, world, RoomTypeId.TrainingRoom, new TilePos(3, 3));
@@ -308,7 +323,7 @@ public sealed class CreatureJobTests
 
         // Arrives idle on the anger system's tick, the last of a game second.
         sim.Run(SimulationTiming.TicksPerSecond - 1);
-        CreatureState sulker = world.SpawnCreature(db, SulkerId, Keeper, Floor);
+        CreatureState sulker = world.SpawnCreature(db, sulkerId, Keeper, Floor);
         sulker.Anger.Lair = CreatureAngerRules.Ceiling + 1;
         sim.Tick();
 

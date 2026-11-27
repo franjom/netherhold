@@ -366,7 +366,7 @@ public class CombatApproachTests
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon);
         goblin.DieInstantly = true; // only an outright death gives the victory (Q511)
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -416,7 +416,7 @@ public class CombatApproachTests
         CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon);
         goblin.DieInstantly = true;
         CreatureState next = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 5, 8);
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -454,7 +454,7 @@ public class CombatApproachTests
         CreatureState corpse = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 6, 5);
         StatePlacement.As(corpse, CreatureActivity.Dead);
         corpse.Health = 0;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -504,7 +504,7 @@ public class CombatApproachTests
         CreatureState corpse = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 6, 5);
         StatePlacement.As(corpse, CreatureActivity.Dead);
         corpse.Health = 0;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -534,7 +534,7 @@ public class CombatApproachTests
         CreatureState far = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 7, 5);
         StatePlacement.As(far, CreatureActivity.Dead);
         far.Health = 0;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
 
         for (int i = 0; i < 40 && !CreatureDeathRules.IsDown(victim); i++)
         {
@@ -615,10 +615,27 @@ public class CombatApproachTests
             .Select(e => int.Parse(e.Detail.Split(' ')[0]["shot=".Length..], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    private sealed class Probe(Action<SimulationContext> run) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "probe";
-        public void Execute(SimulationContext context) => run(context);
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
     }
 
     [Fact]
@@ -669,8 +686,10 @@ public class CombatApproachTests
         return world;
     }
 
-    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y) =>
-        world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y)
+    {
+        return world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    }
 
     /// <summary>A creature placed within melee reach of another, a third of a tile to its east.</summary>
     private static CreatureState Touching(GameDatabase db, WorldState world, byte type, byte owner, CreatureState other, int dy = 0)
@@ -689,6 +708,8 @@ public class CombatApproachTests
         return c;
     }
 
-    private static GameSimulation Sim(GameDatabase db, WorldState world) =>
-        new(db, world, 1, [new CreatureStatusSystem(), new CombatSystem(), new CreatureMovementSystem(), new ShotSystem()]);
+    private static GameSimulation Sim(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, 1, [new CreatureStatusSystem(), new CombatSystem(), new CreatureMovementSystem(), new ShotSystem()]);
+    }
 }

@@ -4,8 +4,8 @@
 
 using DK2.Core;
 using DK2.Data.Model;
-using DK2.Simulation.Systems;
 using DK2.Simulation.Combat;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -230,19 +230,19 @@ public class DungeonHeartTests
     [Fact]
     public void TwoHeartsFallingOnOneTurnAreJudgedInActiveListOrder()
     {
-        const byte A = 3, B = 4, C = 5;
+        const byte a = 3, b = 4, c = 5;
         GameDatabase database = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(),
-            [(byte)0, PlayerIds.Good, PlayerIds.Neutral, A, B, C], gameMode: GameMode.Skirmish);
-        world.SetAllied(A, B, allied: true);
-        world.DamageHeart(A, world.Player(A).HeartHealth, PlayerIds.Good);
-        world.DamageHeart(C, world.Player(C).HeartHealth, PlayerIds.Good);
+            [(byte)0, PlayerIds.Good, PlayerIds.Neutral, a, b, c], gameMode: GameMode.Skirmish);
+        world.SetAllied(a, b, allied: true);
+        world.DamageHeart(a, world.Player(a).HeartHealth, PlayerIds.Good);
+        world.DamageHeart(c, world.Player(c).HeartHealth, PlayerIds.Good);
         GameSimulation sim = Simulation(database, world);
 
         sim.Run(1);
 
         Assert.Equal((PlayerStatus.Won, PlayerStatus.Won, PlayerStatus.Lost),
-            (world.Player(A).Status, world.Player(B).Status, world.Player(C).Status));
+            (world.Player(a).Status, world.Player(b).Status, world.Player(c).Status));
     }
 
     /// <summary>My Pet Dungeon (mode 4) carries no verdict through alliances (<c>0x004BE630</c> returns
@@ -410,32 +410,65 @@ public class DungeonHeartTests
         Assert.Equal(1u, second.Age);
     }
 
-    private sealed class HeartMelee(CreatureState attacker) : ISimulationSystem
+    private sealed class HeartMelee : ISimulationSystem
     {
-        public string Name => "test heart melee";
-        public void Execute(SimulationContext context) => Combat.FightRules.LandBlow(
-            context, attacker, context.Database.CreatureById(attacker.CreatureTypeId));
+        private readonly CreatureState _attacker;
+
+        public HeartMelee(CreatureState attacker)
+        {
+            _attacker = attacker;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "test heart melee";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            Combat.FightRules.LandBlow(
+            context, _attacker, context.Database.CreatureById(_attacker.CreatureTypeId));
+        }
     }
 
     private sealed class HeartShot : ISimulationSystem
     {
-        public string Name => "test heart shot";
-        public void Execute(SimulationContext context) => Combat.ShotRules.ContactDamageHeart(context,
+        public string Name
+        {
+            get
+            {
+                return "test heart shot";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            Combat.ShotRules.ContactDamageHeart(context,
             new ShotState { TargetPlayerId = Keeper, OwnerPlayerId = Rival, Data1 = 300 },
             context.Database.Shots[Dk2TerrainFixture.FireballShotId]);
+        }
     }
 
-    private static WorldState NewWorld(GameDatabase database, GameMode mode = GameMode.Campaign) =>
-        WorldState.FromMap(
+    private static WorldState NewWorld(GameDatabase database, GameMode mode = GameMode.Campaign)
+    {
+        return WorldState.FromMap(
             database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival], gameMode: mode);
+    }
 
-    private static GameSimulation Simulation(GameDatabase database, WorldState world) =>
-        new(database, world, 1, [new DungeonHeartSystem()]);
+    private static GameSimulation Simulation(GameDatabase database, WorldState world)
+    {
+        return new GameSimulation(database, world, 1, [new DungeonHeartSystem()]);
+    }
 
     /// <summary>Runs past the Heart's opening sequence, before which the room's ordinary frame
     /// (regeneration, ruin) does not run (<see cref="HeartIntroRules.SequenceOver"/>).</summary>
-    private static void SkipOpening(GameSimulation sim) =>
+    private static void SkipOpening(GameSimulation sim)
+    {
         sim.Run(HeartIntroRules.SequenceSeconds * SimulationTiming.TicksPerSecond + 3);
+    }
 
     private static void GiveHeart(WorldState world, GameDatabase database, byte player, params TilePos[] tiles)
     {

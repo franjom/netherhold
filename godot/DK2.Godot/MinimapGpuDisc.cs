@@ -19,13 +19,13 @@ public partial class MinimapGpuDisc : Node
         PaletteName = "palette", BackdropName = "backdrop", MarkerDataName = "marker_data";
     private readonly ShaderMaterial _base = Material("MinimapBase"), _markers = Material("MinimapMarkers");
     private readonly SubViewport _disc = Viewport(true);
-    private readonly ColorRect _baseQuad = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-    private readonly MultiMesh _mesh = new()
+    private readonly ColorRect _baseQuad = new ColorRect() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly MultiMesh _mesh = new MultiMesh()
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform2D, UseCustomData = true,
         Mesh = new QuadMesh { Size = Vector2.One },
     };
-    private readonly MinimapDiscGeometry _geometry = new();
+    private readonly MinimapDiscGeometry _geometry = new MinimapDiscGeometry();
     private Image? _classesImage, _paletteImage, _markerImage;
     private ImageTexture? _classesTexture, _paletteTexture, _rockTexture, _markerTexture;
     private byte[] _classes = [], _palette = [], _markerBytes = [];
@@ -35,7 +35,13 @@ public partial class MinimapGpuDisc : Node
     private int _capacity;
     private long _renders, _classUploads, _paletteUploads, _classBytes, _markerUploads;
     public int Diameter { get; private set; }
-    public Texture2D Texture => _disc.GetTexture();
+    public Texture2D Texture
+    {
+        get
+        {
+            return _disc.GetTexture();
+        }
+    }
 
     public MinimapGpuDisc()
     {
@@ -190,14 +196,24 @@ public partial class MinimapGpuDisc : Node
         else { image.SetData(width, height, false, format, bytes); texture!.Update(image); }
     }
 
-    private static SubViewport Viewport(bool transparent) => new()
+    private static SubViewport Viewport(bool transparent)
     {
-        Size = new Vector2I(2, 2), Disable3D = true, TransparentBg = transparent, World2D = new World2D(),
-        RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, UseHdr2D = false,
-        CanvasItemDefaultTextureFilter = Godot.Viewport.DefaultCanvasItemTextureFilter.Nearest,
-    };
+        return new SubViewport()
+        {
+            Size = new Vector2I(2, 2),
+            Disable3D = true,
+            TransparentBg = transparent,
+            World2D = new World2D(),
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
+            UseHdr2D = false,
+            CanvasItemDefaultTextureFilter = Godot.Viewport.DefaultCanvasItemTextureFilter.Nearest,
+        };
+    }
 
-    private static ShaderMaterial Material(string name) => new() { Shader = GD.Load<Shader>("res://Shaders/" + name + ".gdshader") };
+    private static ShaderMaterial Material(string name)
+    {
+        return new ShaderMaterial() { Shader = GD.Load<Shader>("res://Shaders/" + name + ".gdshader") };
+    }
 
     private void SetMapParameter(StringName name, Variant value)
     {

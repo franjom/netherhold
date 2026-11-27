@@ -29,11 +29,13 @@ public partial class CampaignPlayerTests
         "RRRRRRRRRRR",
     ];
 
-    private static readonly PlayerRoomOffer WaterBridgeOffer = new(RoomTypeId.WoodenBridge, new GoldAmount(50), true);
+    private static readonly PlayerRoomOffer WaterBridgeOffer = new PlayerRoomOffer(RoomTypeId.WoodenBridge, new GoldAmount(50), true);
 
-    private static PlayerAction.BuildRoom? Bridged(IReadOnlyList<PlayerRoomSummary> owned, params PlayerVisibleThing[] things) =>
-        Player().Decide(Observe(map: Pool, rooms: [WaterBridgeOffer], owned: owned, things: things))
+    private static PlayerAction.BuildRoom? Bridged(IReadOnlyList<PlayerRoomSummary> owned, params PlayerVisibleThing[] things)
+    {
+        return Player().Decide(Observe(map: Pool, rooms: [WaterBridgeOffer], owned: owned, things: things))
             .Actions.OfType<PlayerAction.BuildRoom>().FirstOrDefault(b => b.Room == RoomTypeId.WoodenBridge);
+    }
 
     [Fact]
     public void AnEnemyCollapsedInWaterGetsTheShortestBridgeUnderIt()
@@ -51,9 +53,11 @@ public partial class CampaignPlayerTests
         // Water at x 2..4 on rows 2 and 3: from (2,2) the span is two tiles down from own floor at (2,4) (three east).
         string[] deep = [.. Pool];
         deep[3] = "R#www....#R";
-        PlayerAction.BuildRoom? Laid(int gold, params PlayerVisibleThing[] things) =>
-            Player().Decide(Observe(map: deep, gold: gold, rooms: [WaterBridgeOffer], owned: [OwnPrison], things: things))
+        PlayerAction.BuildRoom? Laid(int gold, params PlayerVisibleThing[] things)
+        {
+            return Player().Decide(Observe(map: deep, gold: gold, rooms: [WaterBridgeOffer], owned: [OwnPrison], things: things))
                 .Actions.OfType<PlayerAction.BuildRoom>().FirstOrDefault(b => b.Room == RoomTypeId.WoodenBridge);
+        }
 
         Assert.Equal(new PlayerAction.BuildRoom(RoomTypeId.WoodenBridge, new TilePos(2, 3), new TilePos(2, 2)), Laid(5000, Body(new TilePos(2, 2))));
         // Two tiles at 50 each: 60 gold cannot pay.

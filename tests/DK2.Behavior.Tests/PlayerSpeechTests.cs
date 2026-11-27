@@ -14,18 +14,24 @@ namespace DK2.Behavior.Tests;
 /// Speech request's value minus one as the subtitles read it.</summary>
 public sealed class PlayerSpeechTests
 {
-    private static readonly PlayerId Me = new(3), Other = new(4);
+    private static readonly PlayerId Me = new PlayerId(3), Other = new PlayerId(4);
 
-    private static SimEvent Request(long tick, ScriptedViewKind kind, PlayerId player, int value) =>
-        new(new GameTick(tick), "TriggerExecutor", "scripted_view", "")
+    private static SimEvent Request(long tick, ScriptedViewKind kind, PlayerId player, int value)
+    {
+        return new SimEvent(new GameTick(tick), "TriggerExecutor", "scripted_view", "")
         {
             ScriptedView = new ScriptedViewRequest(kind, player, value, default, false),
         };
+    }
 
     [Fact]
     public void OnlyThePlayersOwnSpeechesAreHeardEachOnceAsTheirSubtitleLine()
     {
-        string? Line(int line) => line == 13 ? "Lord Ironhelm's Castle is under attack" : null;
+        string? Line(int line)
+        {
+            return line == 13 ? "Lord Ironhelm's Castle is under attack" : null;
+        }
+
         var events = new List<SimEvent>
         {
             Request(0, ScriptedViewKind.Speech, Me, 14),

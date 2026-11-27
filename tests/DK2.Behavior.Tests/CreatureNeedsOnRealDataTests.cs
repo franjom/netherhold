@@ -31,11 +31,17 @@ namespace DK2.Behavior.Tests;
 /// </summary>
 public class CreatureNeedsOnRealDataTests
 {
-    private static string Install() => Dk2InstallGate.Path;
+    private static string Install()
+    {
+        return Dk2InstallGate.Path;
+    }
 
     private const int Never = CreatureHealthRules.Never;
 
-    private static int Seconds(Fp32 value) => value.Raw / Fp32.One;
+    private static int Seconds(Fp32 value)
+    {
+        return value.Raw / Fp32.One;
+    }
 
     // ---- the drift guard --------------------------------------------------
 
@@ -1151,8 +1157,10 @@ public class CreatureNeedsOnRealDataTests
     }
 
     /// <summary>One stat's percentages for levels 2 to 10, in order.</summary>
-    private static int[] Levels(GameDatabase db, CreatureStatId stat) =>
-        [.. Enumerable.Range(2, 9).Select(l => db.StatPercent(stat, l))];
+    private static int[] Levels(GameDatabase db, CreatureStatId stat)
+    {
+        return [.. Enumerable.Range(2, 9).Select(l => db.StatPercent(stat, l))];
+    }
 
     // ---- anger, against the owner's two measurements ----------------------
 
@@ -1375,10 +1383,10 @@ public class CreatureNeedsOnRealDataTests
         Assert.Equal((2000, (short)0, (short)0, 280 * 4096),
             (mistress.Hp, mistress.TortureHpChange, mistress.TortureMoodChange, mistress.TortureTimeToConvert.Raw));
         Assert.Equal(
-            new CreatureJobPreference[] { new(JobType.Train, 10, 0, 50), new(JobType.Torture, 0, 0, 50) },
+            new CreatureJobPreference[] { new CreatureJobPreference(JobType.Train, 10, 0, 50), new CreatureJobPreference(JobType.Torture, 0, 0, 50) },
             mistress.HappyJobs);
         Assert.Equal(
-            new CreatureJobPreference[] { new(JobType.Sulk, 0, 0, 10), new(JobType.Drink, 0, 0, 90) },
+            new CreatureJobPreference[] { new CreatureJobPreference(JobType.Sulk, 0, 0, 10), new CreatureJobPreference(JobType.Drink, 0, 0, 90) },
             mistress.UnhappyJobs);
         Assert.True(mistress.Flags.HasFlag(CreatureFlags.CanBeElectrocuted));
         Assert.False(db.CreatureByName("Firefly")!.Flags.HasFlag(CreatureFlags.CanBeElectrocuted));

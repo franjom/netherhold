@@ -28,8 +28,8 @@ public class TerrainTileBuilderTests
         var geometry = new TerrainTileGeometry();
         builder.Prepare(1, 1, tiles, geometry);
         builder.Build(geometry);
-        Vector2[] expected = [new(-1, -7), new(-1, -7), new(-1, 5), new(-1, 5),
-            new(1, 1), new(6, -1), new(9, 9), new(4, 4), new(4, 4)];
+        Vector2[] expected = [new Vector2(-1, -7), new Vector2(-1, -7), new Vector2(-1, 5), new Vector2(-1, 5),
+            new Vector2(1, 1), new Vector2(6, -1), new Vector2(9, 9), new Vector2(4, 4), new Vector2(4, 4)];
         Assert.Equal(expected.Length, geometry.Pieces.Count);
         for (int p = 0; p < geometry.Pieces.Count; p++)
         {
@@ -90,33 +90,51 @@ public class TerrainTileBuilderTests
     private const int Width = 4, Height = 3;
     private const float Tolerance = 1e-6f;
 
-    private static readonly TerrainLightColour WallTint = new(300, 20, 40), RoomTint = new(12, 34, 56),
-        QuarterTint = new(70, 0, 0), NeighbourTint = new(5, 6, 7);
+    private static readonly TerrainLightColour WallTint = new TerrainLightColour(300, 20, 40), RoomTint = new TerrainLightColour(12, 34, 56),
+        QuarterTint = new TerrainLightColour(70, 0, 0), NeighbourTint = new TerrainLightColour(5, 6, 7);
 
     /// <summary>A wall: two faces at its decay stage's texture, a top with inverted normals, top quarters, tagged
     /// and tinted, so each group draws its tagged twin and the additive overlay.</summary>
     [Fact]
-    public void AWallMatchesTheOldBuild() => AssertSameAsLegacy(Grid(), 1, 0);
+    public void AWallMatchesTheOldBuild()
+    {
+        AssertSameAsLegacy(Grid(), 1, 0);
+    }
 
     /// <summary>A room tile: floor quarters and whole piece with their own tints, the extra piece, whole walls 7 and 8
     /// taking the neighbour's tint, a custom whole gate piece under 7 (no tint), and halves facing a tagged neighbour.</summary>
     [Fact]
-    public void ARoomTileMatchesTheOldBuild() => AssertSameAsLegacy(Grid(), 1, 1);
+    public void ARoomTileMatchesTheOldBuild()
+    {
+        AssertSameAsLegacy(Grid(), 1, 1);
+    }
 
     /// <summary>A hero wall: a whole face and halves 4 and 5 swapped (0x0043E860).</summary>
     [Fact]
-    public void AHeroFaceMatchesTheOldBuild() => AssertSameAsLegacy(Grid(), 2, 1);
+    public void AHeroFaceMatchesTheOldBuild()
+    {
+        AssertSameAsLegacy(Grid(), 2, 1);
+    }
 
     [Fact]
-    public void ALiquidBedMatchesTheOldBuild() => AssertSameAsLegacy(Grid(), 0, 2);
+    public void ALiquidBedMatchesTheOldBuild()
+    {
+        AssertSameAsLegacy(Grid(), 0, 2);
+    }
 
     /// <summary>A bridge: the bed under it, then the room pieces.</summary>
     [Fact]
-    public void ABridgeMatchesTheOldBuild() => AssertSameAsLegacy(Grid(), 1, 2);
+    public void ABridgeMatchesTheOldBuild()
+    {
+        AssertSameAsLegacy(Grid(), 1, 2);
+    }
 
     /// <summary>The sight fog's faded piece on a red tile: the faded twin, and still the red overlay.</summary>
     [Fact]
-    public void TheSightFogOnARedTileMatchesTheOldBuild() => AssertSameAsLegacy(Grid(), 2, 2);
+    public void TheSightFogOnARedTileMatchesTheOldBuild()
+    {
+        AssertSameAsLegacy(Grid(), 2, 2);
+    }
 
     [Fact]
     public void EveryTileOfTheGridMatchesTheOldBuild()
@@ -153,9 +171,11 @@ public class TerrainTileBuilderTests
     {
         var keys = new TerrainPieceKeys("Rock");
         TileView Tile(TerrainPieces pieces = default, TerrainPieceKeys? pieceKeys = null, RoomPieceKeys? roomKeys = null,
-            TerrainPieceKeys? bedKeys = null, AssetRef fog = default) =>
-            new(new TilePos(0, 0), default, default, default, false, false, 0, 1000, pieces: pieces, pieceKeys: pieceKeys,
+            TerrainPieceKeys? bedKeys = null, AssetRef fog = default)
+        {
+            return new TileView(new TilePos(0, 0), default, default, default, false, false, 0, 1000, pieces: pieces, pieceKeys: pieceKeys,
                 roomKeys: roomKeys, bedKeys: bedKeys, sightFogOverlay: fog);
+        }
 
         Assert.False(TerrainTileBuilder.Draws(Tile()));
         Assert.True(TerrainTileBuilder.Draws(Tile(default(TerrainPieces).WithFloor(), keys)));
@@ -211,7 +231,7 @@ public class TerrainTileBuilderTests
     {
         var piece = new TerrainPiece([new Vector3(0.5f, 1.5f, 0.25f)], [Vector3.UnitZ], [new Vector2(0.25f, 0.75f)],
             [[]], [new ClassicMaterialRecipe("t", KmfBlend.Opaque, 0f)]);
-        TerrainPieceKeys keys = new("Rock");
+        var keys = new TerrainPieceKeys("Rock");
         var tiles = new TileView[Width * Height];
         tiles[(1 * Width) + 2] = new TileView(new TilePos(2, 1), default, default, default, false, true, 0, 1000,
             pieces: default(TerrainPieces).WithFace(1), pieceKeys: keys);
@@ -232,8 +252,10 @@ public class TerrainTileBuilderTests
     [InlineData(1, 3f, 2f, -1f)]
     [InlineData(2, -1f, 2f, -3f)]
     [InlineData(3, -3f, 2f, 1f)]
-    public void TheTurnsAreExactQuarters(int rotation, float x, float y, float z) =>
+    public void TheTurnsAreExactQuarters(int rotation, float x, float y, float z)
+    {
         Assert.Equal(new Vector3(x, y, z), TerrainTileBuilder.Turn(new Vector3(1, 2, 3), rotation));
+    }
 
     /// <summary>A rebuild of a tile whose buffers have grown allocates nothing (ADR-0695).</summary>
     [Fact]
@@ -326,23 +348,40 @@ public class TerrainTileBuilderTests
         return actual.VertexCount;
     }
 
-    private static void AssertNear(Vector3 expected, Vector3 actual, string what) =>
+    private static void AssertNear(Vector3 expected, Vector3 actual, string what)
+    {
         Assert.True(Vector3.Distance(expected, actual) <= Tolerance * (1f + expected.Length()),
             $"{what}: expected {expected}, got {actual}");
+    }
 
     private static Vector3 Quadrant(int x, int y, int quadrant)
     {
-        Vector2[] centres = [new(-0.25f, 0.25f), new(0.25f, 0.25f), new(0.25f, -0.25f), new(-0.25f, -0.25f)];
+        Vector2[] centres = [new Vector2(-0.25f, 0.25f), new Vector2(0.25f, 0.25f), new Vector2(0.25f, -0.25f), new Vector2(-0.25f, -0.25f)];
         return RenderWorld.Ground(x + .5f, y + .5f) + new Vector3(centres[quadrant].X, 0, centres[quadrant].Y);
     }
 
-    private static RoomDef Room() => new()
+    private static RoomDef Room()
     {
-        Name = "Lair", RoomId = (byte)RoomTypeId.Lair, TerrainId = 12, Flags = RoomFlags.PlaceableOnLand,
-        Construction = TileConstruction.Normal, Cost = 0, ReturnPercentage = 0,
-        CreatedCreatureId = 0, ObjectIds = [], HealthGain = 0, CeilingHeight = new Fp32(0),
-        RecommendedSizeX = 3, RecommendedSizeY = 3, OrderInEditor = 0, NameStringId = 0, TooltipStringId = 0,
-    };
+        return new RoomDef()
+        {
+            Name = "Lair",
+            RoomId = (byte)RoomTypeId.Lair,
+            TerrainId = 12,
+            Flags = RoomFlags.PlaceableOnLand,
+            Construction = TileConstruction.Normal,
+            Cost = 0,
+            ReturnPercentage = 0,
+            CreatedCreatureId = 0,
+            ObjectIds = [],
+            HealthGain = 0,
+            CeilingHeight = new Fp32(0),
+            RecommendedSizeX = 3,
+            RecommendedSizeY = 3,
+            OrderInEditor = 0,
+            NameStringId = 0,
+            TooltipStringId = 0,
+        };
+    }
 
     /// <summary>Four by three tiles: row 0 a tagged plain floor, a wall and a tinted neighbour; row 1 a tagged
     /// neighbour, a room tile, a hero wall; row 2 a water bed, a bridge over lava and a fogged red tile.</summary>
@@ -358,11 +397,13 @@ public class TerrainTileBuilderTests
             RoomWalls walls = default, PieceSet roomFloor = default, RoomPieceKeys? roomKeys = null, PieceSet bed = default,
             TerrainPieceKeys? bedKeys = null, TerrainLightColour ambientTint = default, TerrainLightColour quarterAmbientTint = default,
             AssetRef sightFogOverlay = default, byte sightFogOpacity = 0, int faceTexture = -1, bool red = false,
-            AssetRef extraRoomPiece = default) =>
-            new(new TilePos(x, y), default, default, default, tagged, false, 0, 1000, walls, pieces, pieceKeys,
+            AssetRef extraRoomPiece = default)
+        {
+            return new TileView(new TilePos(x, y), default, default, default, tagged, false, 0, 1000, walls, pieces, pieceKeys,
                 roomFloor: roomFloor, roomKeys: roomKeys, bed: bed, bedKeys: bedKeys, ambientTint: ambientTint,
                 quarterAmbientTint: quarterAmbientTint, sightFogOverlay: sightFogOverlay, sightFogOpacity: sightFogOpacity,
                 faceTexture: faceTexture, redHighlighted: red, extraRoomPiece: extraRoomPiece);
+        }
 
         tiles[0] = At(0, 0, tagged: true, pieces: default(TerrainPieces).WithFloor(), pieceKeys: rock);
         tiles[1] = At(1, 0, tagged: true, ambientTint: WallTint, faceTexture: 2, pieceKeys: claimed,
@@ -396,10 +437,13 @@ public class TerrainTileBuilderTests
         var rock = new TerrainPieceKeys("Rock");
         var room = new RoomPieceKeys(Room());
         var tiles = new TileView[Width * Height];
-        TileView At(int x, int y, RoomWalls walls = default, TerrainPieces pieces = default, bool tagged = true) =>
-            new(new TilePos(x, y), default, default, default, tagged, false, 0, 1000, walls, pieces,
+        TileView At(int x, int y, RoomWalls walls = default, TerrainPieces pieces = default, bool tagged = true)
+        {
+            return new TileView(new TilePos(x, y), default, default, default, tagged, false, 0, 1000, walls, pieces,
                 walls.IsEmpty ? rock : null, roomKeys: walls.IsEmpty ? null : room,
                 roomFloor: walls.IsEmpty ? default : default(PieceSet).WithWhole(1, 0), ambientTint: NeighbourTint);
+        }
+
         for (int y = 0; y < Height; y++)
         {
             for (int x = 0; x < Width; x++)
@@ -421,10 +465,16 @@ public class TerrainTileBuilderTests
     /// axes, two triangle lists, and recipes that cover opaque, alpha-blended and additive.</summary>
     internal sealed class FakePieces : ITerrainPieceSource
     {
-        private readonly Dictionary<(AssetRef, int), TerrainPiece> _made = new();
-        private readonly Dictionary<AssetRef, TerrainPiece> _fixed = new();
+        private readonly Dictionary<(AssetRef, int), TerrainPiece> _made = new Dictionary<(AssetRef, int), TerrainPiece>();
+        private readonly Dictionary<AssetRef, TerrainPiece> _fixed = new Dictionary<AssetRef, TerrainPiece>();
 
-        public TerrainPiece this[AssetRef key] { set => _fixed[key] = value; }
+        public TerrainPiece this[AssetRef key]
+        {
+            set
+            {
+                _fixed[key] = value;
+            }
+        }
 
         public TerrainPiece? Piece(AssetRef key, int textureIndex = -1)
         {
@@ -462,11 +512,15 @@ public class TerrainTileBuilderTests
             }
 
             h ^= (uint)textureIndex * 2654435761;
-            float F(int shift) => ((h >> shift) & 0xFF) / 255f - 0.5f;
+            float F(int shift)
+            {
+                return ((h >> shift) & 0xFF) / 255f - 0.5f;
+            }
+
             Vector3[] positions =
             [
-                new(F(0), 1f + F(8), F(16)), new(F(4) + 0.3f, 1.2f, F(12)), new(-0.37f, 2f + F(20), 0.41f),
-                new(0.5f, 1f, -0.5f), new(F(24), 1.5f, F(2) - 0.1f),
+                new Vector3(F(0), 1f + F(8), F(16)), new Vector3(F(4) + 0.3f, 1.2f, F(12)), new Vector3(-0.37f, 2f + F(20), 0.41f),
+                new Vector3(0.5f, 1f, -0.5f), new Vector3(F(24), 1.5f, F(2) - 0.1f),
             ];
             Vector3[] normals = [.. positions.Select((p, i) => Vector3.Normalize(new Vector3(0.3f + i, 1f, F(i) - 0.2f)))];
             Vector2[] uvs = [.. positions.Select((p, i) => new Vector2(i * 0.125f, 1f - (i * 0.25f)))];

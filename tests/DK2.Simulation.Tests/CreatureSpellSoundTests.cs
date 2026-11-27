@@ -40,8 +40,10 @@ public sealed class CreatureSpellSoundTests
         return (db, world);
     }
 
-    private static ThingSoundRequest[] Heard(ListEventSink events) =>
-        [.. Sounds(events).Where(s => (ushort)s.Event == Word)];
+    private static ThingSoundRequest[] Heard(ListEventSink events)
+    {
+        return [.. Sounds(events).Where(s => (ushort)s.Event == Word)];
+    }
 
     [Fact]
     public void ACastersShotLeavingAsksTheSpellsSoundWordInTheShotsCategoryWithTheCastersHandleAtItsPosition()
@@ -105,9 +107,26 @@ public sealed class CreatureSpellSoundTests
         Assert.Empty(Heard(events));
     }
 
-    private sealed class Once(Action<SimulationContext> rule) : ISimulationSystem
+    private sealed class Once : ISimulationSystem
     {
-        public string Name => nameof(Once);
-        public void Execute(SimulationContext context) => rule(context);
+        private readonly Action<SimulationContext> _rule;
+
+        public Once(Action<SimulationContext> rule)
+        {
+            _rule = rule;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return nameof(Once);
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _rule(context);
+        }
     }
 }

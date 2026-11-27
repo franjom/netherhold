@@ -67,7 +67,7 @@ public sealed class PlacementCursorTests
         PlacementFeedback poor = PlacementCursor.Room(world, db, keeper, treasury, own, null, 0);
         Assert.Equal((false, -cost, false, true), (poor.Valid, poor.Price, poor.Affordable, poor.NoGo));
 
-        TilePos rock = new(0, 0);
+        var rock = new TilePos(0, 0);
         PlacementFeedback refused = PlacementCursor.Room(world, db, keeper, treasury, rock, null, 100000);
         Assert.Equal((false, 0, true), (refused.Valid, refused.Price, refused.NoGo));
 
@@ -112,8 +112,10 @@ public sealed class PlacementCursorTests
     [InlineData(HoverCageTool.Hand, false, true, true)]
     [InlineData(HoverCageTool.SpellOrQuery, false, true, false)]
     [InlineData(HoverCageTool.SpellOrQuery, true, false, true)]
-    public void TheHoverCageShowsPerToolAs0x004096B0Decides(HoverCageTool tool, bool digTaggable, bool handHolds, bool shows) =>
+    public void TheHoverCageShowsPerToolAs0x004096B0Decides(HoverCageTool tool, bool digTaggable, bool handHolds, bool shows)
+    {
         Assert.Equal(shows, PlacementCursor.HoverCageShows(tool, digTaggable, handHolds));
+    }
 
     [Theory]
     [InlineData(HoverCageTool.Hand, true, false, true)]
@@ -122,8 +124,10 @@ public sealed class PlacementCursorTests
     [InlineData(HoverCageTool.Sell, true, false, false)]
     [InlineData(HoverCageTool.Door, false, false, false)]
     [InlineData(HoverCageTool.Room, false, true, true)]
-    public void ADigTileLeavesTheResetsBlueExceptWhereTheArmRewritesIt(HoverCageTool tool, bool dig, bool armValid, bool blue) =>
+    public void ADigTileLeavesTheResetsBlueExceptWhereTheArmRewritesIt(HoverCageTool tool, bool dig, bool armValid, bool blue)
+    {
         Assert.Equal(blue, PlacementCursor.HoverCageBlue(tool, dig, armValid));
+    }
 
     [Fact]
     public void TheHoverCageIsHiddenOnAMapBorderTile()
@@ -157,7 +161,7 @@ public sealed class PlacementCursorTests
             (ok.Valid, ok.NoGo, ok.Price, ok.Icon, ok.SpellId, ok.Cage));
 
         // Rock is solid to location selector 4, as the cast's own permission finds.
-        TilePos rock = new(0, 0);
+        var rock = new TilePos(0, 0);
         Assert.Equal(KeeperSpellRefusal.Location, KeeperSpellRules.CanCastAtPlace(world, db, simulation.Navigation,
             world.CurrentTick, new CastSpellAtPlaceCommand(keeper, spell, CreatureState.CentreOf(0), CreatureState.CentreOf(0))));
         PlacementFeedback refused = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, spell, rock,
@@ -217,7 +221,10 @@ public sealed class PlacementCursorTests
         world.Player(keeper).Mana = cost - 1;
         Assert.True(PlacementCursor.CreateImp(world, db, simulation.Navigation, keeper, 4, own).NoGo);
 
-        static (bool, bool, PlacementIcon, byte) Shape(PlacementFeedback f) => (f.Valid, f.NoGo, f.Icon, f.SpellId);
+        static (bool, bool, PlacementIcon, byte) Shape(PlacementFeedback f)
+        {
+            return (f.Valid, f.NoGo, f.Icon, f.SpellId);
+        }
     }
 
     [Fact]
@@ -367,8 +374,10 @@ public sealed class PlacementCursorTests
 
     private const byte ImpType = 1, GoblinType = 7;
 
-    private static void Hold(WorldState world, CreatureState creature) =>
+    private static void Hold(WorldState world, CreatureState creature)
+    {
         HoldBy(world, new PlayerId(creature.OwnerPlayerId), creature);
+    }
 
     private static void HoldBy(WorldState world, PlayerId player, CreatureState creature)
     {

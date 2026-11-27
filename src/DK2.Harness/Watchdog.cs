@@ -14,10 +14,24 @@ namespace DK2.Harness;
 public sealed record WatchLimits(TimeSpan PerRun, TimeSpan Total, int MaxRuns, int Jobs = 1)
 {
     private int _jobs = Positive(Jobs);
-    public int Jobs { get => _jobs; init => _jobs = Positive(value); }
-    private static int Positive(int value) => value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(Jobs));
+    public int Jobs
+    {
+        get
+        {
+            return _jobs;
+        }
 
-    public static readonly WatchLimits Default = new(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), 20);
+        init
+        {
+            _jobs = Positive(value);
+        }
+    }
+    private static int Positive(int value)
+    {
+        return value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(Jobs));
+    }
+
+    public static readonly WatchLimits Default = new WatchLimits(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), 20);
 }
 
 /// <summary>One watched run: a scenario file, the extra <c>run</c> options, and a label for the summary.</summary>
@@ -33,12 +47,23 @@ public sealed record WatchSummary(string Root, int Ran, int NotPassed, int Unrun
 /// deleted or mistaken for an earlier run's. The child writes its report and journal; for a run
 /// that did not pass, the watchdog adds <c>failure.md</c> and keeps the child's output.
 /// </summary>
-/// <param name="launch">Starts one job into an output folder. Defaults to this harness's <c>run</c>
-/// verb; tests substitute another process.</param>
-public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, string, ProcessStartInfo>? launch = null)
+public sealed class Watchdog
 {
+    private readonly string _outRoot;
+    private readonly WatchLimits _limits;
+    private readonly Func<WatchJob, string, ProcessStartInfo>? _launch;
+
+    /// <param name="launch">Starts one job into an output folder. Defaults to this harness's <c>run</c>
+    /// verb; tests substitute another process.</param>
+    public Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, string, ProcessStartInfo>? launch = null)
+    {
+        _outRoot = outRoot;
+        _limits = limits;
+        _launch = launch;
+    }
+
     private volatile bool _cancelled;
-    private readonly object _childrenGate = new();
+    private readonly object _childrenGate = new object();
     private readonly HashSet<Process> _children = [];
 
     /// <summary>Stops launching runs and kills every active child (Ctrl+C).</summary>
@@ -57,12 +82,14 @@ public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, 
         }
     }
 
-    public WatchSummary Watch(IReadOnlyList<string> scenarioFiles, TextWriter log) =>
-        Watch(scenarioFiles.Select(f => new WatchJob(f, [], "")).ToList(), log);
+    public WatchSummary Watch(IReadOnlyList<string> scenarioFiles, TextWriter log)
+    {
+        return Watch(scenarioFiles.Select(f => new WatchJob(f, [], "")).ToList(), log);
+    }
 
     public WatchSummary Watch(IReadOnlyList<WatchJob> jobs, TextWriter log)
     {
-        string root = Path.Combine(outRoot, "watch-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
+        string root = Path.Combine(_outRoot, "watch-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(root);
         log.WriteLine($"watch output: {root}");
         string summaryPath = Path.Combine(root, "watch-summary.tsv");
@@ -74,7 +101,7 @@ public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, 
         string? stopped = null;
         var outcomes = new Outcome?[jobs.Count];
         object outputGate = new object();
-        using var slots = new SemaphoreSlim(limits.Jobs, limits.Jobs);
+        using var slots = new SemaphoreSlim(_limits.Jobs, _limits.Jobs);
         var workers = new List<Task>();
         try
         {
@@ -84,14 +111,14 @@ public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, 
                 bool launched = false;
                 try
                 {
-                    TimeSpan left = limits.Total - total.Elapsed;
-                    if (_cancelled || run >= limits.MaxRuns || left <= TimeSpan.Zero)
+                    TimeSpan left = _limits.Total - total.Elapsed;
+                    if (_cancelled || run >= _limits.MaxRuns || left <= TimeSpan.Zero)
                     {
-                        stopped = $"stopping before {job.File}: {(_cancelled ? "cancelled" : run >= limits.MaxRuns ? "run limit" : "time budget")} reached";
+                        stopped = $"stopping before {job.File}: {(_cancelled ? "cancelled" : run >= _limits.MaxRuns ? "run limit" : "time budget")} reached";
                         break;
                     }
                     int index = run++;
-                    TimeSpan limit = left < limits.PerRun ? left : limits.PerRun;
+                    TimeSpan limit = left < _limits.PerRun ? left : _limits.PerRun;
                     workers.Add(Task.Run(() =>
                     {
                         try
@@ -165,7 +192,7 @@ public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
         var clock = Stopwatch.StartNew();
-        ProcessStartInfo start = (launch ?? SelfRun)(job, runOut);
+        ProcessStartInfo start = (_launch ?? SelfRun)(job, runOut);
         start.RedirectStandardOutput = start.RedirectStandardError = true;
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
@@ -232,10 +259,12 @@ public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, 
     /// <summary>A run's verdict from how its process ended. Exit 1 is the harness's own failure (an
     /// unmet expectation or a refused scenario); 2 and 3 are usage and a missing installation. A
     /// Ctrl+C reaches the child too, so a cancelled watch names its last run cancelled however it ended.</summary>
-    public static string Classify(bool exited, int exitCode, bool cancelled) =>
-        cancelled ? "cancelled"
+    public static string Classify(bool exited, int exitCode, bool cancelled)
+    {
+        return cancelled ? "cancelled"
         : !exited ? "timeout"
         : exitCode switch { 0 => "passed", 1 => "failed", 2 or 3 => "setup", _ => "crashed" };
+    }
 
     private static void Kill(Process? process)
     {
@@ -300,11 +329,15 @@ public sealed class Watchdog(string outRoot, WatchLimits limits, Func<WatchJob, 
         return text.ToString();
     }
 
-    private static string Header(InputJournal journal, string key) =>
-        journal.Header.TryGetValue(key, out string? value) ? value : "unknown";
+    private static string Header(InputJournal journal, string key)
+    {
+        return journal.Header.TryGetValue(key, out string? value) ? value : "unknown";
+    }
 
-    private static ProcessStartInfo SelfRun(WatchJob job, string runOut) =>
-        SelfStart(["run", job.File, "--out", runOut, .. job.Args]);
+    private static ProcessStartInfo SelfRun(WatchJob job, string runOut)
+    {
+        return SelfStart(["run", job.File, "--out", runOut, .. job.Args]);
+    }
 
     /// <summary>This harness again, whether it was started as an apphost or through <c>dotnet</c>.</summary>
     private static ProcessStartInfo SelfStart(params string[] args)

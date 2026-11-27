@@ -10,18 +10,27 @@ namespace DK2.Simulation;
 /// <summary>A room-list lifetime, with a tile fallback for untracked fixture rooms.</summary>
 public readonly record struct RoomReference(RoomListPosition Position, TilePos Tile)
 {
-    public static readonly RoomReference None = new(default, new TilePos(-1, -1));
-    public bool IsNone => Tile.X < 0;
+    public static readonly RoomReference None = new RoomReference(default, new TilePos(-1, -1));
+    public bool IsNone
+    {
+        get
+        {
+            return Tile.X < 0;
+        }
+    }
 
     public static RoomReference Capture(WorldState world, RoomInstance room)
     {
         int first = room.TileIndices[0];
-        return new(world.TileAtIndex(first).RoomListPosition, new TilePos(first % world.Width, first / world.Width));
+        return new RoomReference(world.TileAtIndex(first).RoomListPosition, new TilePos(first % world.Width, first / world.Width));
     }
 
-    public bool RefersTo(WorldState world, RoomInstance room) => !IsNone &&
+    public bool RefersTo(WorldState world, RoomInstance room)
+    {
+        return !IsNone &&
         (Position.Value != 0 ? world.TileAtIndex(room.TileIndices[0]).RoomListPosition == Position
             : world.Contains(Tile) && room.Contains(world.TileIndex(Tile)));
+    }
 
     public RoomInstance? Resolve(WorldState world, GameDatabase database, PlayerId owner, RoomTypeId type)
     {

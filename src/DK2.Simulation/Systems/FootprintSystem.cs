@@ -13,7 +13,13 @@ namespace DK2.Simulation.Systems;
 public sealed class FootprintSystem : ISimulationSystem
 {
     private readonly HashSet<TilePos> _corpseTiles = [];
-    public string Name => "footprints";
+    public string Name
+    {
+        get
+        {
+            return "footprints";
+        }
+    }
 
     public void Execute(SimulationContext context)
     {
@@ -74,7 +80,7 @@ public sealed class FootprintSystem : ISimulationSystem
 
             context.RequestEffect(Name, new ViewEffectRequest(new EffectId(effect),
                 new PlayerId(creature.OwnerPlayerId),
-                new FpPosition3(new(creature.PosX), new(creature.PosY), new(creature.PosZ)),
+                new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ)),
                 new Dk2Angle((ushort)creature.Heading)));
         }
     }

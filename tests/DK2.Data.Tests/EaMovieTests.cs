@@ -203,9 +203,19 @@ public class EaMovieTests
     /// <summary>Bits most significant first, packed into little-endian 32-bit words as DK2 reads them.</summary>
     private sealed class BitWriter
     {
-        private readonly StringBuilder _bits = new();
-        public int Count => _bits.Length;
-        public void Put(string bits) => _bits.Append(bits);
+        private readonly StringBuilder _bits = new StringBuilder();
+        public int Count
+        {
+            get
+            {
+                return _bits.Length;
+            }
+        }
+
+        public void Put(string bits)
+        {
+            _bits.Append(bits);
+        }
 
         public byte[] ToWords()
         {

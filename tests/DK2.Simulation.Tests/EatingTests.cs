@@ -22,10 +22,19 @@ public class EatingTests
     private const int Second = SimulationTiming.TicksPerSecond;
     private const byte GoblinId = 7;
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
-    private static WorldState World(GameDatabase db) => WorldState.FromMap(
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(
         db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Rival]);
+    }
 
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null)
@@ -82,12 +91,17 @@ public class EatingTests
     }
 
     private static ObjectState Chicken(
-        GameDatabase db, WorldState world, int x, int y, byte owner = Keeper) =>
-        world.SpawnObject(
+        GameDatabase db, WorldState world, int x, int y, byte owner = Keeper)
+    {
+        return world.SpawnObject(
             db, HatcheryRules.ChickenObjectId, owner, (y * world.Width) + x);
+    }
 
     /// <summary>Makes this creature owe exactly one chicken, without waiting three minutes.</summary>
-    private static void MakeHungry(CreatureState creature, int need = 1) => creature.Hungry(need);
+    private static void MakeHungry(CreatureState creature, int need = 1)
+    {
+        creature.Hungry(need);
+    }
 
     // ---- the clock ----------------------------------------------------------
 
@@ -296,7 +310,7 @@ public class EatingTests
     public void AnEatenBirdStaysUntilItsOwnUpdateRemovesItWithoutADeathEffect()
     {
         // A chicken definition with a death effect, so that leaving it out can be seen.
-        GameDatabase db = new(Db.Terrain.Values, Db.Rooms.Values, Db.Creatures.Values, Db.Variables,
+        var db = new GameDatabase(Db.Terrain.Values, Db.Rooms.Values, Db.Creatures.Values, Db.Variables,
             objects: Db.Objects.Values.Select(o => o.ObjectId == HatcheryRules.ChickenObjectId ? o with { DeathEffectId = 99 } : o));
         WorldState world = World(db);
         Floor(world, 1, 1, 10, 10);
@@ -713,7 +727,7 @@ public class EatingTests
         {
             ObjectId = HatcheryRules.PillarObjectId, Flags = ObjectFlags.Obstacle | ObjectFlags.Pillar,
         };
-        GameDatabase db = new(basis.Terrain.Values, basis.Rooms.Values, basis.Creatures.Values, basis.Variables,
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values, basis.Creatures.Values, basis.Variables,
             objects: basis.Objects.Values.Where(o => o.ObjectId != HatcheryRules.PillarObjectId).Append(pillar));
         WorldState world = World(db);
         Floor(world, 1, 1, 10, 10);
@@ -734,10 +748,27 @@ public class EatingTests
         Assert.DoesNotContain(points, corners.Contains);
     }
 
-    private sealed class Probe(Action<SimulationContext> body) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "Probe";
-        public void Execute(SimulationContext context) => body(context);
+        private readonly Action<SimulationContext> _body;
+
+        public Probe(Action<SimulationContext> body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body(context);
+        }
     }
 
     // 92 finds no bird it may take (the only one is on a coop, 0x00453600) and sets 91 (0x004636F8);

@@ -22,11 +22,11 @@ public class TriggerSchedulingTests
         {
             ActionPointId = 1, TriggerId = 1, StartX = 5, EndX = 5, StartY = 5, EndY = 5, Name = "fixture",
         }]);
-        TriggerRecord area = Condition(1, 42, 65535, new()
+        TriggerRecord area = Condition(1, 42, 65535, new Dictionary<string, long>()
         {
             ["Comparison"] = 5, ["PlayerId"] = 1, ["TerrainId"] = 0, ["Value"] = 1,
         }) with { RepeatCount = 255 };
-        TriggerRecord player = Condition(2, 1, 65533, new()
+        TriggerRecord player = Condition(2, 1, 65533, new Dictionary<string, long>()
         {
             ["Comparison"] = 3, ["FlagId"] = 8, ["Flag"] = 1, ["Value"] = 1,
         }) with { RepeatCount = 255 };
@@ -68,9 +68,9 @@ public class TriggerSchedulingTests
         }]);
         var tree = new TriggerTree(
         [
-            Condition(1, 34, 65535, new() { ["Comparison"] = 5, ["Value"] = 0 }) with { RepeatCount = 255 },
-            Condition(2, 42, 65534, new() { ["Comparison"] = 5, ["PlayerId"] = 1, ["TerrainId"] = 0, ["Value"] = 1 }),
-            Condition(3, 1, 65533, new() { ["Comparison"] = 3, ["FlagId"] = 9, ["Flag"] = 1, ["Value"] = 0 }),
+            Condition(1, 34, 65535, new Dictionary<string, long>() { ["Comparison"] = 5, ["Value"] = 0 }) with { RepeatCount = 255 },
+            Condition(2, 42, 65534, new Dictionary<string, long>() { ["Comparison"] = 5, ["PlayerId"] = 1, ["TerrainId"] = 0, ["Value"] = 1 }),
+            Condition(3, 1, 65533, new Dictionary<string, long>() { ["Comparison"] = 3, ["FlagId"] = 9, ["Flag"] = 1, ["Value"] = 0 }),
             SetFlag(65535, 1), SetFlag(65534, 2), SetFlag(65533, 3),
         ], 0, playerRoots: [new TriggerPlayerRoot(1, 3)]);
         var log = new List<string>();
@@ -144,7 +144,7 @@ public class TriggerSchedulingTests
         CreatureState older = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, 1, new TilePos(5, 5));
         CreatureState newer = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, 1, new TilePos(5, 5));
         newer.TriggerId = 1;
-        TriggerRecord condition = Condition(1, 36, 65535, new() { ["Comparison"] = 3, ["Value"] = 0 });
+        TriggerRecord condition = Condition(1, 36, 65535, new Dictionary<string, long>() { ["Comparison"] = 3, ["Value"] = 0 });
         var step = new HealthStep(newer.Id, older.Id);
         var tree = new TriggerTree([condition, Timer(65535, 3)], 0);
         var sim = new GameSimulation(db, world, 1, Scheduled(step), tree);
@@ -155,10 +155,12 @@ public class TriggerSchedulingTests
         Assert.Equal(1, world.Triggers.ReadTimer(3));
     }
 
-    private static IEnumerable<ISimulationSystem> Scheduled(ICreatureUpdateStep step) =>
-        SimulationSystems.Default()
+    private static IEnumerable<ISimulationSystem> Scheduled(ICreatureUpdateStep step)
+    {
+        return SimulationSystems.Default()
             .Where(s => s is CreatureUpdateSystem || s.GetType().Name.EndsWith("TriggerSystem", StringComparison.Ordinal))
             .Select(s => s is CreatureUpdateSystem ? new CreatureUpdateSystem(step) : s);
+    }
 
     [Fact]
     public void AnAdditionalStandaloneStepDoesNotWalkTheCreatureRootAgain()
@@ -167,7 +169,7 @@ public class TriggerSchedulingTests
         WorldState world = TestWorld.World(db);
         CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, 1, new TilePos(5, 5));
         creature.TriggerId = 1;
-        TriggerRecord condition = Condition(1, 34, 65535, new() { ["Comparison"] = 5, ["Value"] = 0 })
+        TriggerRecord condition = Condition(1, 34, 65535, new Dictionary<string, long>() { ["Comparison"] = 5, ["Value"] = 0 })
             with { RepeatCount = 255 };
         var increment = new ActionTriggerRecord(new byte[16])
         {
@@ -185,57 +187,131 @@ public class TriggerSchedulingTests
 
     private sealed class ClaimStep : ICreatureUpdateStep
     {
-        public string Name => "complete claim";
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
-        public void Update(SimulationContext context, CreatureState creature) =>
-            context.World.Tile(5, 5).OwnerPlayerId = 1;
-    }
+        public string Name
+        {
+            get
+            {
+                return "complete claim";
+            }
+        }
 
-    private sealed class HealthStep(int newer, int older) : ICreatureUpdateStep
-    {
-        public string Name => "change health";
-        public int StampSeenByOlder { get; private set; }
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
         public void Update(SimulationContext context, CreatureState creature)
         {
-            if (creature.Id == newer)
+            context.World.Tile(5, 5).OwnerPlayerId = 1;
+        }
+    }
+
+    private sealed class HealthStep : ICreatureUpdateStep
+    {
+        private readonly int _newer;
+        private readonly int _older;
+
+        public HealthStep(int newer, int older)
+        {
+            _newer = newer;
+            _older = older;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "change health";
+            }
+        }
+
+        public int StampSeenByOlder { get; private set; }
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            if (creature.Id == _newer)
             {
                 creature.Health = 0;
             }
 
-            if (creature.Id == older)
+            if (creature.Id == _older)
             {
                 StampSeenByOlder = context.World.Triggers.ReadTimer(3);
             }
         }
     }
 
-    private static TriggerRecord Condition(ushort id, byte type, ushort child, Dictionary<string, long> parameters) =>
-        new GenericTriggerRecord(new byte[16])
-        {
-            Body = new byte[8], TriggerId = id, Type = type, RepeatCount = 1,
-            ChildTriggerId = child, Parameters = parameters,
-        };
-
-    private sealed class FlagProbe(string label, List<string> log) : ICreatureUpdateStep
+    private static TriggerRecord Condition(ushort id, byte type, ushort child, Dictionary<string, long> parameters)
     {
-        public string Name => "flag probe";
-        public void Execute(SimulationContext context) => log.Add($"{label}: {Flags(context)}");
-        public void Update(SimulationContext context, CreatureState creature) =>
-            log.Add($"{label} {creature.Id}: {Flags(context)}");
-        private static string Flags(SimulationContext context) =>
-            $"{context.World.Triggers.Read(1)}{context.World.Triggers.Read(2)}{context.World.Triggers.Read(3)}";
+        return new GenericTriggerRecord(new byte[16])
+        {
+            Body = new byte[8],
+            TriggerId = id,
+            Type = type,
+            RepeatCount = 1,
+            ChildTriggerId = child,
+            Parameters = parameters,
+        };
     }
 
-    private static TriggerRecord SetFlag(ushort id, byte flag) => new ActionTriggerRecord(new byte[16])
+    private sealed class FlagProbe : ICreatureUpdateStep
     {
-        Body = new byte[8], TriggerId = id, Type = 7,
-        Parameters = new Dictionary<string, long> { ["FlagId"] = flag, ["Flag"] = 10, ["Value"] = 1 },
-    };
+        private readonly string _label;
+        private readonly List<string> _log;
 
-    private static TriggerRecord Timer(ushort id, byte timer) => new ActionTriggerRecord(new byte[16])
+        public FlagProbe(string label, List<string> log)
+        {
+            _label = label;
+            _log = log;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "flag probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _log.Add($"{_label}: {Flags(context)}");
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            _log.Add($"{_label} {creature.Id}: {Flags(context)}");
+        }
+
+        private static string Flags(SimulationContext context)
+        {
+            return $"{context.World.Triggers.Read(1)}{context.World.Triggers.Read(2)}{context.World.Triggers.Read(3)}";
+        }
+    }
+
+    private static TriggerRecord SetFlag(ushort id, byte flag)
     {
-        Body = new byte[8], TriggerId = id, Type = 8,
-        Parameters = new Dictionary<string, long> { ["TimerId"] = timer },
-    };
+        return new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8],
+            TriggerId = id,
+            Type = 7,
+            Parameters = new Dictionary<string, long> { ["FlagId"] = flag, ["Flag"] = 10, ["Value"] = 1 },
+        };
+    }
+
+    private static TriggerRecord Timer(ushort id, byte timer)
+    {
+        return new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8],
+            TriggerId = id,
+            Type = 8,
+            Parameters = new Dictionary<string, long> { ["TimerId"] = timer },
+        };
+    }
 }

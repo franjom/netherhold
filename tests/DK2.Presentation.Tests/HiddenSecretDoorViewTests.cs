@@ -17,8 +17,8 @@ namespace DK2.Presentation.Tests;
 /// at <c>0x0043E8FC</c>).</summary>
 public sealed class HiddenSecretDoorViewTests
 {
-    private static readonly PlayerId DoorOwner = new(4);
-    private static readonly PlayerId Stranger = new(3);
+    private static readonly PlayerId DoorOwner = new PlayerId(4);
+    private static readonly PlayerId Stranger = new PlayerId(3);
 
     /// <summary>Level 8 with the first of its doors made a Secret Door of <see cref="DoorOwner"/>'s.</summary>
     private static (GameDatabase Database, WorldState World, DoorState Door) Level8WithASecretDoor()
@@ -36,8 +36,10 @@ public sealed class HiddenSecretDoorViewTests
         return (database, world, world.Doors.Single());
     }
 
-    private static bool DrawsTheDoor(WorldView view, WorldState world, DoorState door) =>
-        view.Structures(world).Any(structure => structure.Id == new StructureId(StructureKind.Door, door.Id));
+    private static bool DrawsTheDoor(WorldView view, WorldState world, DoorState door)
+    {
+        return view.Structures(world).Any(structure => structure.Id == new StructureId(StructureKind.Door, door.Id));
+    }
 
     [InstallFact]
     public void TheOwnerSeesItsHiddenDoorAsADoor()

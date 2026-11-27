@@ -48,14 +48,22 @@ public sealed record PlayerSessionLimits
 /// </summary>
 public sealed class PlayerSession
 {
-    private sealed class Entry(PlayerRequest request, PlayerReceipt receipt, IReadOnlyList<PlayerCommand> commands, PossessionOrder? order)
+    private sealed class Entry
     {
+        public Entry(PlayerRequest request, PlayerReceipt receipt, IReadOnlyList<PlayerCommand> commands, PossessionOrder? order)
+        {
+            Request = request;
+            Receipt = receipt;
+            Commands = commands;
+            Order = order;
+        }
+
         /// <summary>A possession order for the client driver, taken when the request is drained (schema 13).</summary>
-        public PossessionOrder? Order { get; set; } = order;
-        public PlayerRequest Request { get; } = request;
-        public PlayerReceipt Receipt { get; set; } = receipt;
+        public PossessionOrder? Order { get; set; }
+        public PlayerRequest Request { get; }
+        public PlayerReceipt Receipt { get; set; }
         /// <summary>Released once drained or cancelled, so the ledger keeps only what retries need.</summary>
-        public IReadOnlyList<PlayerCommand> Commands { get; set; } = commands;
+        public IReadOnlyList<PlayerCommand> Commands { get; set; }
     }
 
     private readonly PlayerRunId _run;
@@ -87,14 +95,47 @@ public sealed class PlayerSession
         _limits = limits ?? new PlayerSessionLimits();
     }
 
-    public PlayerRunId RunId => _run;
-    public PlayerId Player => _player;
+    public PlayerRunId RunId
+    {
+        get
+        {
+            return _run;
+        }
+    }
+
+    public PlayerId Player
+    {
+        get
+        {
+            return _player;
+        }
+    }
+
     public bool IsCancelled { get; private set; }
-    public int QueuedCount => _queued.Count;
-    public int AdmittedCount => _admitted;
+    public int QueuedCount
+    {
+        get
+        {
+            return _queued.Count;
+        }
+    }
+
+    public int AdmittedCount
+    {
+        get
+        {
+            return _admitted;
+        }
+    }
 
     /// <summary>The player's possessing client: drained possession orders go to it, and the host ticks it each turn.</summary>
-    public PlayerPossessionDriver Possession => _adapter.Possession;
+    public PlayerPossessionDriver Possession
+    {
+        get
+        {
+            return _adapter.Possession;
+        }
+    }
 
     /// <summary>The observation requests are now judged against. Revisions only increase; requests
     /// still queued from the previous observation are cancelled as stale, never carried forward, and
@@ -308,6 +349,8 @@ public sealed class PlayerSession
     }
 
     /// <summary>Ordinary play, or the intro skip: nothing else may enter a controlled player's frame.</summary>
-    private static bool IsHumanCommand(PlayerCommand command) =>
-        HumanCommandPolicy.AllowsInPlay(command) || command is SkipCameraPathCommand;
+    private static bool IsHumanCommand(PlayerCommand command)
+    {
+        return HumanCommandPolicy.AllowsInPlay(command) || command is SkipCameraPathCommand;
+    }
 }

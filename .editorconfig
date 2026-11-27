@@ -103,3 +103,45 @@ dotnet_diagnostic.IDE0303.severity = warning
 dotnet_diagnostic.IDE0304.severity = warning
 dotnet_diagnostic.IDE0305.severity = warning
 dotnet_diagnostic.IDE0306.severity = warning
+
+csharp_style_namespace_declarations = file_scoped
+dotnet_diagnostic.IDE0161.severity = warning
+
+dotnet_sort_system_directives_first = true
+
+dotnet_naming_style.step6_local_camel_case.capitalization = camel_case
+dotnet_naming_symbols.step6_local_variables.applicable_kinds = local
+dotnet_naming_symbols.step6_local_variables.applicable_accessibilities = *
+dotnet_naming_rule.step6_local_variables.symbols = step6_local_variables
+dotnet_naming_rule.step6_local_variables.style = step6_local_camel_case
+dotnet_naming_rule.step6_local_variables.severity = warning
+
+dotnet_style_qualification_for_field = false
+dotnet_style_qualification_for_property = false
+dotnet_style_qualification_for_method = false
+dotnet_style_qualification_for_event = false
+dotnet_diagnostic.IDE0003.severity = warning
+
+csharp_prefer_simple_default_expression = true
+dotnet_diagnostic.IDE0034.severity = warning
+
+csharp_style_expression_bodied_constructors = false
+csharp_style_expression_bodied_methods = false
+csharp_style_expression_bodied_conversion_operators = false
+csharp_style_expression_bodied_operators = false
+csharp_style_expression_bodied_properties = false
+csharp_style_expression_bodied_indexers = false
+csharp_style_expression_bodied_accessors = false
+csharp_style_expression_bodied_local_functions = false
+dotnet_diagnostic.IDE0021.severity = warning
+dotnet_diagnostic.IDE0022.severity = warning
+dotnet_diagnostic.IDE0023.severity = warning
+dotnet_diagnostic.IDE0024.severity = warning
+dotnet_diagnostic.IDE0025.severity = warning
+dotnet_diagnostic.IDE0026.severity = warning
+dotnet_diagnostic.IDE0027.severity = warning
+dotnet_diagnostic.IDE0061.severity = warning
+
+csharp_style_implicit_object_creation_when_type_is_apparent = false
+
+csharp_style_prefer_primary_constructors = false

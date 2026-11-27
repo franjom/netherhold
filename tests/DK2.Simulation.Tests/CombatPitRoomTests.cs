@@ -4,43 +4,108 @@
 
 using DK2.Core;
 using DK2.Data.Model;
-using DK2.Simulation.Systems;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Navigation;
+using DK2.Simulation.Systems;
 namespace DK2.Simulation.Tests;
 
 public sealed class CombatPitRoomTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
-    private sealed class DestructionProbe(CreatureState creature) : ISimulationSystem
+    private sealed class DestructionProbe : ISimulationSystem
     {
-        public string Name => "pit destruction probe";
-        public void Execute(SimulationContext context) => CombatPitRoomStep.CreatureDestroyed(context, creature);
+        private readonly CreatureState _creature;
+
+        public DestructionProbe(CreatureState creature)
+        {
+            _creature = creature;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "pit destruction probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CombatPitRoomStep.CreatureDestroyed(context, _creature);
+        }
     }
-    private sealed class NeighbourProbe(CreatureState creature) : ISimulationSystem
+    private sealed class NeighbourProbe : ISimulationSystem
     {
-        public string Name => "pit neighbour probe";
+        private readonly CreatureState _creature;
+
+        public NeighbourProbe(CreatureState creature)
+        {
+            _creature = creature;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "pit neighbour probe";
+            }
+        }
+
         public int Chosen { get; private set; } = -2;
         public void Execute(SimulationContext context)
         {
-            RoomInstance pit = CombatPitRules.PitAt(context.World, context.Database, context.World.TileIndex(creature.Tile))!;
-            Chosen = CombatPitRules.NeighbourStep(context, pit, creature, empty: true);
+            RoomInstance pit = CombatPitRules.PitAt(context.World, context.Database, context.World.TileIndex(_creature.Tile))!;
+            Chosen = CombatPitRules.NeighbourStep(context, pit, _creature, empty: true);
         }
     }
-    private sealed class ResetProbe(RoomInstance pit) : ISimulationSystem
+    private sealed class ResetProbe : ISimulationSystem
     {
-        public string Name => "pit reset probe";
-        public void Execute(SimulationContext context) => CombatPitSystem.Reset(context, pit);
+        private readonly RoomInstance _pit;
+
+        public ResetProbe(RoomInstance pit)
+        {
+            _pit = pit;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "pit reset probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CombatPitSystem.Reset(context, _pit);
+        }
     }
-    private sealed class MutationProbe(Action<SimulationContext> mutate) : ISimulationSystem
+    private sealed class MutationProbe : ISimulationSystem
     {
-        public string Name => "pit mutation probe";
-        public void Execute(SimulationContext context) => mutate(context);
+        private readonly Action<SimulationContext> _mutate;
+
+        public MutationProbe(Action<SimulationContext> mutate)
+        {
+            _mutate = mutate;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "pit mutation probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _mutate(context);
+        }
     }
     private static (GameSimulation Sim, CreatureState First, CreatureState Second) Setup(bool effects = false, bool convertible = false, ushort? tickRate = null)
     {
         GameDatabase basis = Dk2TerrainFixture.Database();
-        GameDatabase db = new(basis.Terrain.Values.Select(t => convertible && t.TerrainId == Dk2TerrainFixture.CombatPitTerrain
+        var db = new GameDatabase(basis.Terrain.Values.Select(t => convertible && t.TerrainId == Dk2TerrainFixture.CombatPitTerrain
                 ? t with { Flags = t.Flags | TerrainFlags.Room | TerrainFlags.Attackable } : t),
             basis.Rooms.Values.Select(r => r.TypeId == RoomTypeId.CombatPit
                 ? r with { RoomEffect421Id = effects ? (ushort)90 : (ushort)0, CreatedObjectEffectId = effects ? (ushort)52 : (ushort)0 } : r),
@@ -60,25 +125,41 @@ public sealed class CombatPitRoomTests
         return (new GameSimulation(db, world, 42, [new CombatPitRoomStep()]), first, second);
     }
 
-    private static LevelDef Level(ushort rate) => new([])
+    private static LevelDef Level(ushort rate)
     {
-        Name = "", Description = "", Author = "", Email = "", Information = "",
-        Unknown_1184 = default, Messages = [], SoundCategory = "", TicksPerSecond = rate,
-        PreviousRewards = default, NextRewards = default, IntroductionOverrideObjects = default,
-        IntroductionOverrideTextIds = [], TerrainPath = "", Unknown_6403 = default,
-        Paths = [], UnknownPathTail = [],
-    };
+        return new LevelDef([])
+        {
+            Name = "",
+            Description = "",
+            Author = "",
+            Email = "",
+            Information = "",
+            Unknown_1184 = default,
+            Messages = [],
+            SoundCategory = "",
+            TicksPerSecond = rate,
+            PreviousRewards = default,
+            NextRewards = default,
+            IntroductionOverrideObjects = default,
+            IntroductionOverrideTextIds = [],
+            TerrainPath = "",
+            Unknown_6403 = default,
+            Paths = [],
+            UnknownPathTail = [],
+        };
+    }
 
     [Fact]
     public void OnlyTheTransitionFromSeveralStandingToOneWithADownCreaturePostsMessageNine()
     {
+        const int expectedMessageKind = 9;
         (GameSimulation sim, _, CreatureState second) = Setup();
         sim.Tick();
         Assert.Empty(sim.World.Messages.Entries);
         StatePlacement.Place(second, CreatureDeathRules.DyingState);
         sim.Tick();
         PlayerMessage message = Assert.Single(sim.World.Messages.Entries);
-        Assert.Equal((PlayerMessageKind)9, message.Kind);
+        Assert.Equal((PlayerMessageKind)expectedMessageKind, message.Kind);
         sim.Tick();
         Assert.Single(sim.World.Messages.Entries);
     }
@@ -154,7 +235,7 @@ public sealed class CombatPitRoomTests
         destruction.Tick();
         ViewEffectRequest effect = Assert.Single(events.Events, e => e.EffectRequest.HasValue).EffectRequest!.Value;
         Assert.Equal(new EffectId(52), effect.EffectId);
-        Assert.Equal(new FpPosition3(new(first.PosX), new(first.PosY), new(first.PosZ + FloorHeightRules.Ordinary)), effect.Position);
+        Assert.Equal(new FpPosition3(new Fp32(first.PosX), new Fp32(first.PosY), new Fp32(first.PosZ + FloorHeightRules.Ordinary)), effect.Position);
         Assert.Equal(new Dk2Angle(0x345), effect.Heading);
     }
 
@@ -182,9 +263,11 @@ public sealed class CombatPitRoomTests
         tile.PitFightSeenTick = stamp;
     }
 
-    private static void AssertRuntime(TileState tile, byte shortTicks, byte longTicks, byte previous, long stamp) =>
+    private static void AssertRuntime(TileState tile, byte shortTicks, byte longTicks, byte previous, long stamp)
+    {
         Assert.Equal((shortTicks, longTicks, previous, stamp),
             (tile.PitAmbientShortTicks, tile.PitAmbientLongTicks, tile.PitPreviousStandingCount, tile.PitFightSeenTick));
+    }
 
     [Fact]
     public void AJoinedRoomKeepsItsRuntimeWhenItsLowestTileMovesAndAnotherPitIsAbsorbed()
@@ -283,7 +366,7 @@ public sealed class CombatPitRoomTests
         StatePlacement.Place(fighter, CombatPitRules.WaitingState);
         var sim = new GameSimulation(source.Database, source.World, 42, [new MutationProbe(context =>
         {
-            TilePos at = new(3, 4);
+            var at = new TilePos(3, 4);
             byte terrain = context.World.Tile(at).TerrainId;
             PlayerId owner = context.World.Tile(at).OwnerPlayerId;
             RoomRules.Place(context.Database, ref context.World.Tile(at), context.Database.Room(RoomTypeId.CombatPit), Keeper);
@@ -399,7 +482,7 @@ public sealed class CombatPitRoomTests
         (GameSimulation sim, _, _) = Setup(tickRate: 3);
         if (overrides)
         {
-            sim.Database.Variables.Misc[VariableTypeId.TicksPerSecond] = new(VariableTypeId.TicksPerSecond, 7, 0, 0);
+            sim.Database.Variables.Misc[VariableTypeId.TicksPerSecond] = new MiscVariable(VariableTypeId.TicksPerSecond, 7, 0, 0);
         }
 
         var oracle = SimRandom.Restore(sim.Rng.SaveState());

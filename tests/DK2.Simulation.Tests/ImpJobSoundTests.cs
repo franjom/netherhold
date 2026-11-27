@@ -25,7 +25,7 @@ public sealed class ImpJobSoundTests
     private sealed class Run
     {
         public readonly GameSimulation Sim;
-        public readonly ListEventSink Events = new();
+        public readonly ListEventSink Events = new ListEventSink();
         public readonly List<Heard> Sounds = [];
 
         public Run(GameDatabase db, WorldState world, params ISimulationSystem[] systems)
@@ -34,7 +34,13 @@ public sealed class ImpJobSoundTests
             Sim.ObserveWith(Events);
         }
 
-        public WorldState World => Sim.World;
+        public WorldState World
+        {
+            get
+            {
+                return Sim.World;
+            }
+        }
 
         public void Until(Func<bool> done, int limit)
         {
@@ -48,16 +54,22 @@ public sealed class ImpJobSoundTests
                     if (Events.Events[e].ThingSound is { } sound)
                     {
                         Sounds.Add(new Heard(Events.Events[e].Tick.Value, sound, imp!.Id,
-                            new(new Fp32(imp.PosX), new Fp32(imp.PosY), new Fp32(imp.PosZ)),
+                            new FpPosition3(new Fp32(imp.PosX), new Fp32(imp.PosY), new Fp32(imp.PosZ)),
                             imp.CarriedObjectId >= 0 || imp.CarriedCreatureId >= 0));
                     }
                 }
             }
         }
 
-        public bool Saw(string kind) => Events.Events.Any(e => e.Kind == kind);
+        public bool Saw(string kind)
+        {
+            return Events.Events.Any(e => e.Kind == kind);
+        }
 
-        public Heard[] Of(ThingSoundEvent sound) => [.. Sounds.Where(s => s.Sound.Event == sound)];
+        public Heard[] Of(ThingSoundEvent sound)
+        {
+            return [.. Sounds.Where(s => s.Sound.Event == sound)];
+        }
     }
 
     /// <summary>A sound with the imp as the tick ended: its id, where it stood and whether it held a thing.</summary>
@@ -222,8 +234,11 @@ public sealed class ImpJobSoundTests
         return (db, world);
     }
 
-    private static Run CrateRun(GameDatabase db, WorldState world) => new(db, world, new HandSystem(),
+    private static Run CrateRun(GameDatabase db, WorldState world)
+    {
+        return new Run(db, world, new HandSystem(),
         new CreatureMovementSystem(), new ImpTaskSystem(), new CreatureJobSystem(), new CarriedThingSoundSystem());
+    }
 
     [Fact]
     public void StoringALooseCrateInTheWorkshopRequests326AtTheImpWithItsVoice()

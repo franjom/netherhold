@@ -11,20 +11,39 @@ namespace DK2.Presentation;
 /// <summary>Local pickup feedback, separate from authoritative hand insertion; see 0040DD20 and 0040E0D0.</summary>
 public sealed class LocalPickupFeedback
 {
-    private sealed class Pending(PlayerId player, int id, byte type, long milliseconds)
+    private sealed class Pending
     {
-        public readonly PlayerId Player = player;
-        public readonly int Id = id;
-        public readonly byte Type = type;
-        public readonly long Milliseconds = milliseconds;
+        public Pending(PlayerId player, int id, byte type, long milliseconds)
+        {
+            Player = player;
+            Id = id;
+            Type = type;
+            Milliseconds = milliseconds;
+        }
+
+        public readonly PlayerId Player;
+        public readonly int Id;
+        public readonly byte Type;
+        public readonly long Milliseconds;
         public DropCommand? Drop;
         public bool DropDispatched;
     }
     private readonly List<Pending> _pending = [];
     private readonly List<(PlayerId Player, CreatureId Creature, long Milliseconds)> _dust = [];
     public event Action<ViewEffectRequest>? DustRequested;
-    public int Count => _pending.Count;
-    public bool Contains(CreatureId creatureId) => _pending.Exists(p => p.Id == creatureId.Value);
+    public int Count
+    {
+        get
+        {
+            return _pending.Count;
+        }
+    }
+
+    public bool Contains(CreatureId creatureId)
+    {
+        return _pending.Exists(p => p.Id == creatureId.Value);
+    }
+
     public bool TryQueue(WorldState world, GameDatabase database, PlayerId player, CreatureId creatureId, long milliseconds)
     {
         Advance(world, milliseconds);
@@ -54,7 +73,7 @@ public sealed class LocalPickupFeedback
         {
             _dust.Add((player, creatureId, milliseconds));
             requestDust(new ViewEffectRequest(new EffectId(MovementDustSystem.FootDustEffectId), player,
-                new FpPosition3(new(creature.PosX), new(creature.PosY), new(0x1000)),
+                new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(0x1000)),
                 new Dk2Angle(unchecked((ushort)creature.Heading))) { SourceCreatureId = creatureId });
         }
         return true;
@@ -109,8 +128,12 @@ public sealed class LocalPickupFeedback
             }
         }
     }
-    public bool HidesHeld(PlayerId player, HandItem item) => !item.IsObject
+    public bool HidesHeld(PlayerId player, HandItem item)
+    {
+        return !item.IsObject
         && _pending.Exists(p => p.Player == player && p.Id == item.Id && p.Drop is not null);
+    }
+
     public bool HasVisiblePendingItems(WorldState world, PlayerId player)
     {
         foreach (HeldIcon icon in Icons(world, player))
@@ -157,8 +180,12 @@ public sealed class LocalPickupFeedback
         return item.IsObject && world.ObjectById(item.Id) is ObjectState thing
             && thing.ObjectTypeId is 1 or 2 or 3;
     }
-    private static bool IsHeld(WorldState world, Pending pending) => world.HasPlayer(pending.Player)
+    private static bool IsHeld(WorldState world, Pending pending)
+    {
+        return world.HasPlayer(pending.Player)
         && world.Player(pending.Player).Hand.Exists(item => !item.IsObject && item.Id == pending.Id);
+    }
+
     internal bool ConsumeDust(ViewEffectRequest request)
     {
         if (request.EffectId.Value != MovementDustSystem.FootDustEffectId || request.SourceCreatureId == CreatureId.None)

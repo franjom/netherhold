@@ -9,7 +9,7 @@ namespace DK2.Simulation.Tests;
 
 public class TrapActivationTests
 {
-    private static readonly TrapDef Definition = new()
+    private static readonly TrapDef Definition = new TrapDef()
     {
         Name = "activation fixture", TrapId = 3, Health = 1500, GoldCost = 1000,
         ManufactureRequired = 1500, ShotTypeId = 44, ManaUpkeepPerSecond = 0,
@@ -68,6 +68,8 @@ public class TrapActivationTests
     [InlineData(1023, 0u)]
     [InlineData(-1, 1048575u)]
     [InlineData(0x40000000, 0u)]
-    public void BinaryInferredTimingUsesLowDwordAndLogicalShift(int raw, uint ticks) =>
+    public void BinaryInferredTimingUsesLowDwordAndLogicalShift(int raw, uint ticks)
+    {
         Assert.Equal(ticks, SimulationTiming.LoaderFixedSecondsToTicks(raw));
+    }
 }

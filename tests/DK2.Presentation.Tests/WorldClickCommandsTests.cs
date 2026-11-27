@@ -15,29 +15,32 @@ namespace DK2.Presentation.Tests;
 public sealed class WorldClickCommandsTests
 {
     private static readonly PlayerId Keeper = PressFixture.Keeper;
-    private static readonly TilePos At = new(3, 4);
+    private static readonly TilePos At = new TilePos(3, 4);
 
     private sealed class Host : IWorldClickHost
     {
         public readonly List<string> Calls = [];
         public bool OverHud;
         public TilePos? Tile = At;
-        public WorldHoverHit Hit = new(WorldHoverKind.Tile, At);
+        public WorldHoverHit Hit = new WorldHoverHit(WorldHoverKind.Tile, At);
 
         public bool PointerOverHud() { Calls.Add("over hud"); return OverHud; }
         public TilePos? PointerTile() { Calls.Add("tile"); return Tile; }
         public WorldHoverHit Hover(TilePos tile) { Calls.Add("hover"); return Hit; }
-        public void FollowQueriedCreature() => Calls.Add("follow");
+        public void FollowQueriedCreature()
+        {
+            Calls.Add("follow");
+        }
     }
 
     private sealed class Rig
     {
         public readonly GameDatabase Database;
-        public readonly HudToolState Tools = new();
-        public readonly PlayerInputTranslator Input = new();
+        public readonly HudToolState Tools = new HudToolState();
+        public readonly PlayerInputTranslator Input = new PlayerInputTranslator();
         public readonly CreatureQueryView Query;
         public readonly BottomPanelView Panel;
-        public readonly Host Host = new();
+        public readonly Host Host = new Host();
         public readonly WorldClickCommands Commands;
         public readonly List<PlayerCommand> Output = [];
 
@@ -51,13 +54,22 @@ public sealed class WorldClickCommandsTests
             Commands = new WorldClickCommands(Tools, Input, Query, Panel, Keeper, Host);
         }
 
-        public void Choose(BottomPanelChoiceKind kind, byte value) => Tools.SelectPanelChoice(
+        public void Choose(BottomPanelChoiceKind kind, byte value)
+        {
+            Tools.SelectPanelChoice(
             new BottomPanelSelection(new BottomPanelChoiceKey(kind, value), PlayerToolMode.Hand, RoomTypeId.Portal), Input, Query);
+        }
 
-        public void Drag() => Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.BuildRoom, new TilePos(1, 1),
+        public void Drag()
+        {
+            Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.BuildRoom, new TilePos(1, 1),
             PointerButtonTransition.Pressed, RoomTypeId.Treasury), new PlayerInputSnapshot(false));
+        }
 
-        public bool Queue(bool primary, bool secondary) => Commands.Queue(new HudPress(primary, secondary), Database, Output);
+        public bool Queue(bool primary, bool secondary)
+        {
+            return Commands.Queue(new HudPress(primary, secondary), Database, Output);
+        }
     }
 
     [Fact]

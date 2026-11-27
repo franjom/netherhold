@@ -15,9 +15,12 @@ public partial class CampaignPlayerTests
     public void TheBriefingAndEachMentorLineAreHeardOnce()
     {
         var briefing = new PlayerBriefing("Besieged", "Sweetwater", "Assault the Castle", ["Capture and convert"]);
-        PlayerSpeech first = new(new GameTick(0), 13, "Lord Ironhelm's Castle is under attack"), second = new(new GameTick(270), 22, null);
+        PlayerSpeech first = new PlayerSpeech(new GameTick(0), 13, "Lord Ironhelm's Castle is under attack"), second = new PlayerSpeech(new GameTick(270), 22, null);
         CampaignPlayer player = Player();
-        string? Heard(PlayerDecision decision) => decision.Thoughts.SingleOrDefault(t => t.Routine == "listen").Note;
+        string? Heard(PlayerDecision decision)
+        {
+            return decision.Thoughts.SingleOrDefault(t => t.Routine == "listen").Note;
+        }
 
         string? opening = Heard(player.Decide(Observe(1, briefing: briefing, speeches: [first])));
         Assert.Contains("briefing: Besieged (Sweetwater); objective: Assault the Castle; also: Capture and convert", opening);

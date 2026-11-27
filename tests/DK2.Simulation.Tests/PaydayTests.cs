@@ -26,12 +26,21 @@ public class PaydayTests
     private const byte GoblinId = 7;
 
     /// <summary>The claimed 3x3 room the fixture map puts in the corner.</summary>
-    private static readonly TilePos Floor = new(2, 2);
+    private static readonly TilePos Floor = new TilePos(2, 2);
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
-    private static WorldState World(GameDatabase db) => WorldState.FromMap(
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(
         db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+    }
 
     /// <summary>
     /// Payday and movement only. Everything else is left out so a test that
@@ -352,7 +361,7 @@ public class PaydayTests
         // Drink there (King Reginald and Lord of the Land at 100%); this is a Goblin with one.
         CreatureDef drinker = Dk2TerrainFixture.Goblin() with
         {
-            CreatureId = 40, Name = "Drinker", HappyJobs = [new(JobType.Drink, 0, 0, 100)],
+            CreatureId = 40, Name = "Drinker", HappyJobs = [new CreatureJobPreference(JobType.Drink, 0, 0, 100)],
         };
         GameDatabase db = Dk2TerrainFixture.Database(drinker);
         WorldState world = World(db);

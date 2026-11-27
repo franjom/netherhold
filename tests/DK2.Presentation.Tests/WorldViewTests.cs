@@ -30,9 +30,9 @@ public class WorldViewTests
         byte guard = database.Rooms.Values.First(r => r.TypeId == RoomTypeId.GuardRoom).TerrainId;
         byte floor = database.Terrain.Values.First(t => !t.IsSolid && !t.IsWater && !t.IsLava).TerrainId;
         MapTile[] tiles = [.. Enumerable.Repeat(new MapTile(floor, PlayerIds.FirstKeeper, 0, 0), 64)];
-        tiles[3 + 3 * 8] = new(guard, PlayerIds.FirstKeeper, 0, 0);
-        tiles[4 + 3 * 8] = new(guard, PlayerIds.FirstKeeper, 0, 0);
-        tiles[5 + 5 * 8] = new(guard, PlayerIds.Good, 0, 0);
+        tiles[3 + 3 * 8] = new MapTile(guard, PlayerIds.FirstKeeper, 0, 0);
+        tiles[4 + 3 * 8] = new MapTile(guard, PlayerIds.FirstKeeper, 0, 0);
+        tiles[5 + 5 * 8] = new MapTile(guard, PlayerIds.Good, 0, 0);
         var world = WorldState.FromMap(database, new LevelMap(8, 8, tiles),
             [PlayerIds.FirstKeeper, PlayerIds.Good], fogOfWarEnabled: true);
         var view = new WorldView(database, PlayerIds.FirstKeeper);
@@ -49,23 +49,23 @@ public class WorldViewTests
         view.CaptureMinimapMarkers(world, palette, markers);
         MinimapMarker outline = Assert.Single(markers, m => m.Kind == MinimapMarkerKind.Rectangle);
         Assert.True(database[VariableTypeId.GuardRoomReportingDistanceTiles] >= 4);
-        Assert.Equal(new FpPosition3(new(0x1800), new(0x1800), new(0)), outline.Position);
-        Assert.Equal(new FpPosition3(new(0x7800), new(0x7800), new(0)), outline.EndPosition);
+        Assert.Equal(new FpPosition3(new Fp32(0x1800), new Fp32(0x1800), new Fp32(0)), outline.Position);
+        Assert.Equal(new FpPosition3(new Fp32(0x7800), new Fp32(0x7800), new Fp32(0)), outline.EndPosition);
         Assert.Equal(0xFF9696FFu, outline.ColourArgb);
 
         int distance = unchecked((byte)database[VariableTypeId.GuardRoomReportingDistanceTiles]);
         int size = 2 * distance + 12;
         int roomX = distance + 3;
         MapTile[] unclampedTiles = [.. Enumerable.Repeat(new MapTile(floor, PlayerIds.FirstKeeper, 0, 0), size * size)];
-        unclampedTiles[roomX + roomX * size] = new(guard, PlayerIds.FirstKeeper, 0, 0);
-        unclampedTiles[roomX + 1 + roomX * size] = new(guard, PlayerIds.FirstKeeper, 0, 0);
+        unclampedTiles[roomX + roomX * size] = new MapTile(guard, PlayerIds.FirstKeeper, 0, 0);
+        unclampedTiles[roomX + 1 + roomX * size] = new MapTile(guard, PlayerIds.FirstKeeper, 0, 0);
         var unclampedWorld = WorldState.FromMap(database, new LevelMap(size, size, unclampedTiles),
             [PlayerIds.FirstKeeper], fogOfWarEnabled: true);
         view.CaptureMinimapMarkers(unclampedWorld, palette, markers);
         outline = Assert.Single(markers, m => m.Kind == MinimapMarkerKind.Rectangle);
-        Assert.Equal(new FpPosition3(new(0x3800), new(0x3800), new(0)), outline.Position);
-        Assert.Equal(new FpPosition3(new(((roomX + 1 + distance) << 12) + 0x800),
-            new(((roomX + distance) << 12) + 0x800), new(0)), outline.EndPosition);
+        Assert.Equal(new FpPosition3(new Fp32(0x3800), new Fp32(0x3800), new Fp32(0)), outline.Position);
+        Assert.Equal(new FpPosition3(new Fp32(((roomX + 1 + distance) << 12) + 0x800),
+            new Fp32(((roomX + distance) << 12) + 0x800), new Fp32(0)), outline.EndPosition);
     }
 
     [InstallFact]
@@ -98,8 +98,12 @@ public class WorldViewTests
         var view = new WorldView(database, PlayerIds.FirstKeeper);
         var palette = new MinimapPalette(new uint[37]);
         var markers = new List<MinimapMarker>();
-        bool HasRing(int x, int y, uint colour) => markers.Any(m => m.Kind == MinimapMarkerKind.Ring
+        bool HasRing(int x, int y, uint colour)
+        {
+            return markers.Any(m => m.Kind == MinimapMarkerKind.Ring
             && m.Position.X.Raw == (x << 12) + 0x800 && m.Position.Y.Raw == (y << 12) + 0x800 && m.ColourArgb == colour);
+        }
+
         view.CaptureMinimapMarkers(world, palette, markers);
         Assert.True(HasRing(2, 2, 0xFFDC32FF));
         Assert.False(HasRing(2, 3, 0xFFDC32FF));
@@ -131,7 +135,7 @@ public class WorldViewTests
         {
             for (int x = 3; x <= 4; x++)
             {
-                tiles[x + y * 8] = new(heart, PlayerIds.FirstKeeper, 0, 0);
+                tiles[x + y * 8] = new MapTile(heart, PlayerIds.FirstKeeper, 0, 0);
             }
         }
 
@@ -149,7 +153,7 @@ public class WorldViewTests
 
         view.CaptureMinimapMarkers(world, palette, markers);
         MinimapMarker ring = Assert.Single(markers);
-        Assert.Equal(new FpPosition3(new(0x3800), new(0x3800), new(0)), ring.Position);
+        Assert.Equal(new FpPosition3(new Fp32(0x3800), new Fp32(0x3800), new Fp32(0)), ring.Position);
         Assert.Equal(0xFF9696FFu, ring.ColourArgb);
         Assert.Equal(new TilePos(3, 3), view.MinimapHeartTile);
         for (int y = 3; y <= 4; y++)
@@ -184,8 +188,12 @@ public class WorldViewTests
         var markers = new List<MinimapMarker>();
         world.Tile(at).ClearExploredBy(PlayerIds.FirstKeeper);
         view.CaptureMinimapMarkers(world, palette, markers);
-        var location = new FpPosition3(new(own.PosX), new(own.PosY), new(own.PosZ));
-        int CountAtLocation() => markers.Count(m => m.Kind == MinimapMarkerKind.Creature && m.Position == location);
+        var location = new FpPosition3(new Fp32(own.PosX), new Fp32(own.PosY), new Fp32(own.PosZ));
+        int CountAtLocation()
+        {
+            return markers.Count(m => m.Kind == MinimapMarkerKind.Creature && m.Position == location);
+        }
+
         Assert.Equal(1, CountAtLocation());
         Assert.Equal(0xFFFFFFFFu, Assert.Single(markers, m => m.Kind == MinimapMarkerKind.Ring && m.Position == location).ColourArgb);
         world.Tile(at).SetExploredBy(PlayerIds.FirstKeeper);
@@ -197,10 +205,10 @@ public class WorldViewTests
         view.CaptureMinimapMarkers(world, palette, markers);
         Assert.Equal(1, CountAtLocation());
         Assert.DoesNotContain(markers, m => m.Kind == MinimapMarkerKind.Ring && m.Position == location);
-        view.QueueMinimapPickupPreview(new(PlayerIds.FirstKeeper, enemy.Id), world.CurrentTick.Next);
+        view.QueueMinimapPickupPreview(new Simulation.Commands.PickUpCreatureCommand(PlayerIds.FirstKeeper, enemy.Id), world.CurrentTick.Next);
         view.CaptureMinimapMarkers(world, palette, markers);
         Assert.Equal(0, CountAtLocation());
-        view.QueueMinimapPickupPreview(new(PlayerIds.FirstKeeper, enemy.Id), world.CurrentTick);
+        view.QueueMinimapPickupPreview(new Simulation.Commands.PickUpCreatureCommand(PlayerIds.FirstKeeper, enemy.Id), world.CurrentTick);
         view.CaptureMinimapMarkers(world, palette, markers);
         Assert.Equal(1, CountAtLocation());
         long allocated = GC.GetAllocatedBytesForCurrentThread();
@@ -512,9 +520,25 @@ public class WorldViewTests
         Assert.Null(rendered.AnimationMovementSpeed);
     }
 
-    private sealed class StartAndFinishCast(CreatureState caster, CreatureDef definition) : ISimulationSystem
+    private sealed class StartAndFinishCast : ISimulationSystem
     {
-        public string Name => "start_and_finish_cast";
+        private readonly CreatureState _caster;
+        private readonly CreatureDef _definition;
+
+        public StartAndFinishCast(CreatureState caster, CreatureDef definition)
+        {
+            _caster = caster;
+            _definition = definition;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "start_and_finish_cast";
+            }
+        }
+
         private bool _started;
         public void Execute(SimulationContext context)
         {
@@ -524,8 +548,8 @@ public class WorldViewTests
             }
 
             _started = true;
-            DK2.Simulation.Combat.FightRules.StartCast(context, caster, definition, 1, tell: false);
-            DK2.Simulation.Combat.FightRules.FireSpell(context, caster, definition);
+            DK2.Simulation.Combat.FightRules.StartCast(context, _caster, _definition, 1, tell: false);
+            DK2.Simulation.Combat.FightRules.FireSpell(context, _caster, _definition);
         }
     }
 
@@ -576,9 +600,25 @@ public class WorldViewTests
         Assert.NotEqual(casting, view.Creatures(world).Single(c => c.Id == caster.Id).Animation);
     }
 
-    private sealed class StartImmediateSwing(CreatureState attacker, CreatureDef definition) : ISimulationSystem
+    private sealed class StartImmediateSwing : ISimulationSystem
     {
-        public string Name => "start_immediate_swing";
+        private readonly CreatureState _attacker;
+        private readonly CreatureDef _definition;
+
+        public StartImmediateSwing(CreatureState attacker, CreatureDef definition)
+        {
+            _attacker = attacker;
+            _definition = definition;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "start_immediate_swing";
+            }
+        }
+
         private bool _started;
         public void Execute(SimulationContext context)
         {
@@ -588,24 +628,43 @@ public class WorldViewTests
             }
 
             _started = true;
-            DK2.Simulation.Combat.FightRules.StartSwing(context, new ClearSight(), attacker,
-                definition with { MeleeHitDelay = new Fp32(0) }, []);
+            DK2.Simulation.Combat.FightRules.StartSwing(context, new ClearSight(), _attacker,
+                _definition with { MeleeHitDelay = new Fp32(0) }, []);
         }
     }
 
     private sealed class ClearSight : DK2.Simulation.Combat.ISightBlocker
     {
-        public bool Blocks(int x, int y) => false;
+        public bool Blocks(int x, int y)
+        {
+            return false;
+        }
     }
 
-    private sealed class FinishRangedCast(CreatureState caster, CreatureDef definition) : ISimulationSystem
+    private sealed class FinishRangedCast : ISimulationSystem
     {
-        public string Name => "finish_ranged_cast";
+        private readonly CreatureState _caster;
+        private readonly CreatureDef _definition;
+
+        public FinishRangedCast(CreatureState caster, CreatureDef definition)
+        {
+            _caster = caster;
+            _definition = definition;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "finish_ranged_cast";
+            }
+        }
+
         public void Execute(SimulationContext context)
         {
-            caster.FightTargetKind = DK2.Simulation.Combat.FightTargetKind.Door;
-            DK2.Simulation.Combat.FightRules.StartCast(context, caster, definition, 1, tell: false);
-            DK2.Simulation.Combat.FightRules.FireSpell(context, caster, definition);
+            _caster.FightTargetKind = DK2.Simulation.Combat.FightTargetKind.Door;
+            DK2.Simulation.Combat.FightRules.StartCast(context, _caster, _definition, 1, tell: false);
+            DK2.Simulation.Combat.FightRules.FireSpell(context, _caster, _definition);
         }
     }
 
@@ -913,10 +972,12 @@ public class WorldViewTests
     /// be a rule about the reference install, exactly what the simulation's own
     /// rules refuse to be.
     /// </summary>
-    private static byte TerrainIdOf(GameDatabase database, TileView tile) =>
-        database.Terrain.Values
+    private static byte TerrainIdOf(GameDatabase database, TileView tile)
+    {
+        return database.Terrain.Values
             .First(t => AssetRef.ForTerrain(t.Name, t.IsSolid ? AssetKind.Mesh : AssetKind.Texture) == tile.Ground)
             .TerrainId;
+    }
 
     [InstallFact]
     public void HealthIsReportedAsAFractionSoARendererNeedsNoTerrainTable()

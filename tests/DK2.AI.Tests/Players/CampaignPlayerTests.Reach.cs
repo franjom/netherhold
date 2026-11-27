@@ -15,10 +15,12 @@ public partial class CampaignPlayerTests
 {
     /// <summary>The dungeon with row 3 running east as own floor to (17,3); past it, (18,3) as <paramref name="past"/> and
     /// the room to take beyond at (20,3).</summary>
-    private static string[] EastCorridor(char past) =>
-        [.. Dungeon.Select((row, y) => y == 3 ? row[..9] + "." + "........" + past + "#R" : row[..^1] + "RRRRRRRRRRR")];
+    private static string[] EastCorridor(char past)
+    {
+        return [.. Dungeon.Select((row, y) => y == 3 ? row[..9] + "." + "........" + past + "#R" : row[..^1] + "RRRRRRRRRRR")];
+    }
 
-    private static readonly TilePos RoomToTake = new(20, 3);
+    private static readonly TilePos RoomToTake = new TilePos(20, 3);
 
     private static CampaignPlayer Reaching()
     {
@@ -31,7 +33,7 @@ public partial class CampaignPlayerTests
     public void ADoorAtTheEndOfTheWayGetsTheThreeLeastFightersDroppedBesideItWhateverTheArmy()
     {
         string[] map = EastCorridor('#');
-        PlayerVisibleDoor door = new(new TilePos(18, 3), 1, Heroes, Locked: true);
+        var door = new PlayerVisibleDoor(new TilePos(18, 3), 1, Heroes, Locked: true);
         PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 3 + i, 5, Goblin) with { Level = 5 - i })];
         CampaignPlayer player = Reaching();
         PlayerDecision lift = player.Decide(Observe(map: map, things: five, creatures: Fit(five), doors: [door], gold: 0, tick: 100));
@@ -93,7 +95,7 @@ public partial class CampaignPlayerTests
     public void WhileADoorPartyHasItsTimeNoImpGoesDownAmongItAndNoSecondPartyIsSent()
     {
         string[] map = EastCorridor('#');
-        PlayerVisibleDoor door = new(new TilePos(18, 3), 1, Heroes, Locked: true);
+        var door = new PlayerVisibleDoor(new TilePos(18, 3), 1, Heroes, Locked: true);
         PlayerVisibleThing[] three = [.. Enumerable.Range(0, 3).Select(i => Creature(i, 3 + i, 5, Goblin) with { Level = 1 })];
         CampaignPlayer player = Reaching();
         Assert.Equal(3, player.Decide(Observe(map: map, things: three, creatures: Fit(three), doors: [door], gold: 0, tick: 100))
@@ -109,7 +111,7 @@ public partial class CampaignPlayerTests
     public void TheDoorArmyWaitLeavesTheTrapAssaultAlone()
     {
         // A Sentry at (5,9), in the seam, reaches the own floor at (5,8): four fighters go, far short of an army of 15.
-        PlayerVisibleTrap trap = new(new TilePos(5, 9), 14, Heroes, ReachTiles: 3);
+        var trap = new PlayerVisibleTrap(new TilePos(5, 9), 14, Heroes, ReachTiles: 3);
         PlayerVisibleThing[] four = [.. new[] { 2, 3, 4, 6 }.Select((x, i) => Creature(i, x, 2, Goblin) with { Level = 2 })];
         CampaignPlayer player = Player();
         player.Apply(player.Strategy with { DoorArmy = 15 });

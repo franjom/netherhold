@@ -10,7 +10,7 @@ public sealed class PossessionColours
 {
     private ScreenColourKind _own;
     private long? _entryEnd;
-    public ScreenColourChange Change { get; } = new();
+    public ScreenColourChange Change { get; } = new ScreenColourChange();
     private readonly ushort[] _normal = new ushort[ScreenColourTables.Length];
     private double _normalGamma = double.NaN;
     // Native ramp application has a separate enable flag whose nonzero writer is UNREAD.
@@ -53,7 +53,11 @@ public sealed class PossessionColours
         Change.Start(ScreenColourKind.Damage, clockMilliseconds, 125);
         Change.Queue(_own, 250);
     }
-    public void Thaw(long clockMilliseconds) => Change.Start(_own, clockMilliseconds, 500);
+    public void Thaw(long clockMilliseconds)
+    {
+        Change.Start(_own, clockMilliseconds, 500);
+    }
+
     public void Death(long clockMilliseconds)
     {
         _entryEnd = null;

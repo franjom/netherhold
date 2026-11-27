@@ -27,13 +27,24 @@ public class CreatureNeedsTests
     private const byte GoblinId = 7;
     private const byte VampireId = Dk2TerrainFixture.VampireCreatureId;
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
-    private static WorldState World(GameDatabase db) => WorldState.FromMap(
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(
         db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Rival]);
+    }
 
-    private static GameSimulation Simulation(GameDatabase db, WorldState world) =>
-        new(db, world, seed: 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new CreatureEatSystem()), new CreatureHealthSystem()]);
+    private static GameSimulation Simulation(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, seed: 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new CreatureEatSystem()), new CreatureHealthSystem()]);
+    }
 
     private static void Paint(
         GameDatabase db, WorldState world, RoomTypeId type, TilePos at, byte owner)
@@ -447,12 +458,12 @@ public class CreatureNeedsTests
             fixture.Terrain.Values.Select(t => t.TerrainId == Dk2TerrainFixture.Water ? t with { Damage = -67 } : t),
             fixture.Rooms.Values, fixture.Creatures.Values, fixture.Variables, objects: fixture.Objects.Values);
         WorldState world = World(db);
-        TilePos pond = new(3, 6), otherPond = new(4, 6);
-        const byte TileOwner = 5;
+        TilePos pond = new TilePos(3, 6), otherPond = new TilePos(4, 6);
+        const byte tileOwner = 5;
         foreach (TilePos at in new[] { pond, otherPond })
         {
             world.Tile(at.X, at.Y).TerrainId = Dk2TerrainFixture.Water;
-            world.Tile(at.X, at.Y).OwnerPlayerId = TileOwner;
+            world.Tile(at.X, at.Y).OwnerPlayerId = tileOwner;
         }
 
         CreatureState standing = world.SpawnCreature(db, VampireId, Keeper, pond);
@@ -465,7 +476,7 @@ public class CreatureNeedsTests
 
         Assert.Equal(1067, standing.Health);
         Assert.Equal(0, down.Health);
-        Assert.Equal(TileOwner, down.HealthSourcePlayerId);
+        Assert.Equal(tileOwner, down.HealthSourcePlayerId);
     }
 
     [Fact]

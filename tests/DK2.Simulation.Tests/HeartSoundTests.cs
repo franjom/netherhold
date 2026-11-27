@@ -46,16 +46,37 @@ public sealed class HeartSoundTests
         return (db, world);
     }
 
-    private static ThingSoundRequest[] Sounds(ListEventSink events) =>
-        [.. events.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)];
-
-    private static FpPosition3 At(int x, int y, int height) =>
-        new(new Fp32(CreatureState.CentreOf(x)), new Fp32(CreatureState.CentreOf(y)), new Fp32(height));
-
-    private sealed class Act(Action<SimulationContext> action) : ISimulationSystem
+    private static ThingSoundRequest[] Sounds(ListEventSink events)
     {
-        public string Name => "Act";
-        public void Execute(SimulationContext context) => action(context);
+        return [.. events.Events.Where(e => e.ThingSound.HasValue).Select(e => e.ThingSound!.Value)];
+    }
+
+    private static FpPosition3 At(int x, int y, int height)
+    {
+        return new FpPosition3(new Fp32(CreatureState.CentreOf(x)), new Fp32(CreatureState.CentreOf(y)), new Fp32(height));
+    }
+
+    private sealed class Act : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _action;
+
+        public Act(Action<SimulationContext> action)
+        {
+            _action = action;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Act";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _action(context);
+        }
     }
 
     [Fact]

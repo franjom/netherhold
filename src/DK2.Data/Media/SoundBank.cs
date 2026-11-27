@@ -13,9 +13,12 @@ public readonly record struct SoundEntryId(int Value);
 public sealed class SoundBank
 {
     private readonly SdtArchive _archive;
-    private readonly Dictionary<SoundEntryId, PcmClip?> _clips = new();
+    private readonly Dictionary<SoundEntryId, PcmClip?> _clips = new Dictionary<SoundEntryId, PcmClip?>();
 
-    public SoundBank(SdtArchive archive) => _archive = archive ?? throw new ArgumentNullException(nameof(archive));
+    public SoundBank(SdtArchive archive)
+    {
+        _archive = archive ?? throw new ArgumentNullException(nameof(archive));
+    }
 
     public PcmClip? GetClip(SoundEntryId entryId)
     {

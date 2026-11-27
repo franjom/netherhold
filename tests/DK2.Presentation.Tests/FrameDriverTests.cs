@@ -20,10 +20,17 @@ public sealed class FrameDriverTests
     private static readonly PlayerId Keeper = PressFixture.Keeper;
     private static readonly double OneTick = 1.0 / SimulationTiming.TicksPerSecond;
 
-    private sealed class Poses(PlayerCommand? pose) : ITurnPoseSource
+    private sealed class Poses : ITurnPoseSource
     {
+        private readonly PlayerCommand? _pose;
+
+        public Poses(PlayerCommand? pose)
+        {
+            _pose = pose;
+        }
+
         public int Asked;
-        public PlayerCommand? TurnPose(PlayerId viewer) { Asked++; return pose; }
+        public PlayerCommand? TurnPose(PlayerId viewer) { Asked++; return _pose; }
     }
 
     private sealed class Rig
@@ -32,9 +39,9 @@ public sealed class FrameDriverTests
         public readonly WorldState World;
         public readonly WorldView View;
         public readonly ScriptedViewDirector Script;
-        public readonly TickPacer Pacer = new();
+        public readonly TickPacer Pacer = new TickPacer();
         public readonly List<PlayerCommand> Pending = [];
-        public readonly FrameInputRecorder Recorder = new();
+        public readonly FrameInputRecorder Recorder = new FrameInputRecorder();
         public readonly FrameDriver Driver;
         public FrameJournalSession? Journal;
 
@@ -53,8 +60,10 @@ public sealed class FrameDriverTests
             Driver = new FrameDriver(Pending, View, Pacer, Journal);
         }
 
-        public FrameTicks Take(double elapsed, ITurnPoseSource? poses = null, float speed = 1f, bool paused = false) =>
-            Driver.TakeTicks(World, Keeper, elapsed, speed, 4, paused, TickPacer.DefaultMaxTicksPerFrame, poses);
+        public FrameTicks Take(double elapsed, ITurnPoseSource? poses = null, float speed = 1f, bool paused = false)
+        {
+            return Driver.TakeTicks(World, Keeper, elapsed, speed, 4, paused, TickPacer.DefaultMaxTicksPerFrame, poses);
+        }
     }
 
     private static readonly PlayerCommand Pose = new SlapCreatureCommand(Keeper, 9);
@@ -333,8 +342,10 @@ public sealed class FrameDriverTests
         Assert.False(rig.Script.TryTakeCameraMove(out _));
     }
 
-    private static KcsFrame[] IndexedFrames() =>
-        [.. Enumerable.Range(0, 399).Select(i => new KcsFrame(i, 0, -3f, Identity, 1f, 12000f))];
+    private static KcsFrame[] IndexedFrames()
+    {
+        return [.. Enumerable.Range(0, 399).Select(i => new KcsFrame(i, 0, -3f, Identity, 1f, 12000f))];
+    }
 
     private static Rig PathRig()
     {
@@ -345,8 +356,10 @@ public sealed class FrameDriverTests
         return rig;
     }
 
-    private static readonly KcsRotation Identity = new(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    private static readonly KcsRotation Identity = new KcsRotation(1, 0, 0, 0, 1, 0, 0, 0, 1);
 
-    private static SimEvent View(ScriptedViewKind kind, int value, TilePos tile) =>
-        new(default, "t", "scripted_view", "") { ScriptedView = new ScriptedViewRequest(kind, Keeper, value, tile, false) };
+    private static SimEvent View(ScriptedViewKind kind, int value, TilePos tile)
+    {
+        return new SimEvent(default, "t", "scripted_view", "") { ScriptedView = new ScriptedViewRequest(kind, Keeper, value, tile, false) };
+    }
 }

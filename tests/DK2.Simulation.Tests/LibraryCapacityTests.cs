@@ -20,10 +20,26 @@ public sealed class LibraryCapacityTests
         public void HashInto(ref Hash64 hash) { }
     }
 
-    private sealed class Probe(Draws draws, Action<SimulationContext> run) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "Probe";
-        public void Execute(SimulationContext context) { draws.Bounds.Clear(); run(context); }
+        private readonly Draws _draws;
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Draws draws, Action<SimulationContext> run)
+        {
+            _draws = draws;
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Probe";
+            }
+        }
+
+        public void Execute(SimulationContext context) { _draws.Bounds.Clear(); _run(context); }
     }
 
     private static (WorldState World, RoomInstance Room, CreatureState Seeker) Setup(RoomTypeId type)

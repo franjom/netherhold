@@ -176,10 +176,31 @@ public sealed class CombatExperienceOrderTests
         return new GameSimulation(db, world, 42, systems);
     }
 
-    private sealed class Handler(Action<SimulationContext, CreatureState> run) : ICreatureUpdateStep
+    private sealed class Handler : ICreatureUpdateStep
     {
-        public string Name => "controlled state handler";
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
-        public void Update(SimulationContext context, CreatureState creature) => run(context, creature);
+        private readonly Action<SimulationContext, CreatureState> _run;
+
+        public Handler(Action<SimulationContext, CreatureState> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "controlled state handler";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            _run(context, creature);
+        }
     }
 }

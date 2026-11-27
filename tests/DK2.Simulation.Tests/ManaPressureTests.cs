@@ -7,8 +7,10 @@ namespace DK2.Simulation.Tests;
 public class ManaPressureTests
 {
     private static ManaPressureResult Step(ManaPressureState state, uint now,
-        int mana = 0, int net = -7, uint count = 5) =>
-        ManaPressureRules.Advance(state, now, mana, net, count, 4, 100, 10, 4);
+        int mana = 0, int net = -7, uint count = 5)
+    {
+        return ManaPressureRules.Advance(state, now, mana, net, count, 4, 100, 10, 4);
+    }
 
     [Fact]
     public void FourthWarningEnablesRemovalOnTheSamePayment()
@@ -43,7 +45,7 @@ public class ManaPressureTests
     [Fact]
     public void LateWarningsAdvanceOldDeadlineOnlyOnce()
     {
-        ManaPressureResult result = Step(new(40, 1), 200);
+        ManaPressureResult result = Step(new ManaPressureState(40, 1), 200);
         Assert.Equal(1, result.Warning);
         Assert.Equal(80u, result.State.WarningDeadline);
         Assert.False(result.ScanForRemoval);
@@ -61,7 +63,7 @@ public class ManaPressureTests
     [Fact]
     public void RecoveryKeepsStageAndScanDeadlineButResetsWarningCycle()
     {
-        ManaPressureResult result = Step(new(164, 5, true, true, 204), 180, mana: 100);
+        ManaPressureResult result = Step(new ManaPressureState(164, 5, true, true, 204), 180, mana: 100);
         Assert.False(result.State.RemovalEnabled);
         Assert.False(result.State.WarningsSuppressed);
         Assert.Equal(5, result.State.WarningStage);
@@ -74,20 +76,22 @@ public class ManaPressureTests
     [Fact]
     public void PositiveNetDoesNotStopAnAlreadyEnabledScanBelowThreshold()
     {
-        ManaPressureResult result = Step(new(44, 5, true, true, 100), 104, mana: 7, net: 1);
+        ManaPressureResult result = Step(new ManaPressureState(44, 5, true, true, 100), 104, mana: 7, net: 1);
         Assert.True(result.ScanForRemoval);
         Assert.Equal(0, result.Warning);
         Assert.Equal(144u, result.State.ScanDeadline);
     }
 
     private static ManaRemovalCandidate Imp(int id, byte level = 1, bool held = false,
-        bool idle = false, int x = 2048, int y = 2048) =>
-        new(id, 1, level, true, held, idle, x, y);
+        bool idle = false, int x = 2048, int y = 2048)
+    {
+        return new ManaRemovalCandidate(id, 1, level, true, held, idle, x, y);
+    }
 
     [Fact]
     public void UniqueLowestLevelCanSelectANonImp()
     {
-        ManaRemovalCandidate[] creatures = [Imp(1, 2), Imp(2, 3), new(3, 5, 1, false, false, false, 0, 0)];
+        ManaRemovalCandidate[] creatures = [Imp(1, 2), Imp(2, 3), new ManaRemovalCandidate(3, 5, 1, false, false, false, 0, 0)];
         Assert.Equal(3, ManaPressureRules.SelectForRemoval(creatures, 1, 0, 0));
         Assert.Equal(ManaRemovalAction.None, ManaPressureRules.Countdown(5, false, 4, 100, 0, 7, 4));
     }

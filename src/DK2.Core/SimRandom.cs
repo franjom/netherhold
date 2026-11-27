@@ -22,7 +22,13 @@ public sealed class SimRandom
         _algorithm = algorithm ?? throw new ArgumentNullException(nameof(algorithm));
     }
 
-    public IRandomAlgorithm Algorithm => _algorithm;
+    public IRandomAlgorithm Algorithm
+    {
+        get
+        {
+            return _algorithm;
+        }
+    }
 
     public ulong NextUInt64()
     {
@@ -63,7 +69,7 @@ public sealed class SimRandom
 
     public static SimRandom Restore((ulong S0, ulong S1, ulong S2, ulong S3) state)
     {
-        return new(Xoshiro256StarStar.Restore(state));
+        return new SimRandom(Xoshiro256StarStar.Restore(state));
     }
 
     private Xoshiro256StarStar Xoshiro()

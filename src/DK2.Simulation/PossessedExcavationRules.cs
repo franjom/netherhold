@@ -26,7 +26,7 @@ public struct PossessedExcavationState
 internal static class PossessedExcavationRules
 {
     private const byte ArtSlot = 5;
-    private static readonly TileWorkSystem Work = new();
+    private static readonly TileWorkSystem Work = new TileWorkSystem();
 
     internal static bool TryBegin(SimulationContext context, CreatureState creature, CreatureDef definition,
         PossessedExcavationKind kind, TilePos target)
@@ -96,10 +96,12 @@ internal static class PossessedExcavationRules
         }
     }
 
-    private static bool Workable(SimulationContext context, PossessedExcavationState action) =>
-        context.World.Contains(action.Target) && (action.Kind == PossessedExcavationKind.Mine
+    private static bool Workable(SimulationContext context, PossessedExcavationState action)
+    {
+        return context.World.Contains(action.Target) && (action.Kind == PossessedExcavationKind.Mine
             ? TileWorkRules.IsMinableGold(context.Database, context.World.Tile(action.Target))
             : TileWorkRules.IsDiggableWall(context.Database.TerrainById(context.World.Tile(action.Target).TerrainId)));
+    }
 
     internal static void Advance(SimulationContext context, CreatureState creature)
     {

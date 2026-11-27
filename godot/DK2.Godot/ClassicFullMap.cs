@@ -14,7 +14,7 @@ namespace DK2.GodotAdapter;
 /// <summary>Draws the full map from <see cref="FullMapHud"/> (ADR-0805) over the minimap's class grid. While open, it takes mouse presses before other panels.</summary>
 public partial class ClassicFullMap : Node
 {
-    private readonly HudFrame _backFrame = new(), _frontFrame = new();
+    private readonly HudFrame _backFrame = new HudFrame(), _frontFrame = new HudFrame();
     private FullMapHud? _hud;
     private MinimapHud? _minimap;
     private FullMapImage? _pixels;
@@ -80,9 +80,18 @@ public partial class ClassicFullMap : Node
         world.PreviewPose = preview.Pose;
         world.PreviewViewport = new CameraViewport((int)preview.Size.X, (int)preview.Size.X, (int)preview.Size.Y);
     }
-    private static Vector3 ToGodot(System.Numerics.Vector3 value) => new(value.X, value.Y, value.Z);
+    private static Vector3 ToGodot(System.Numerics.Vector3 value)
+    {
+        return new Vector3(value.X, value.Y, value.Z);
+    }
 
-    public bool Visible => _hud != null && _hud.Visible;
+    public bool Visible
+    {
+        get
+        {
+            return _hud != null && _hud.Visible;
+        }
+    }
 
     /// <summary>Opens the map, hidden; call before it enters the tree.</summary>
     /// <param name="minimap">The class grid's source, which the minimap captures.</param>

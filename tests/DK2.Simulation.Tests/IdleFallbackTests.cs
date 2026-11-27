@@ -26,7 +26,7 @@ public sealed class IdleFallbackTests
         var art = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
         art[20] = art[31] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 100, FramesPerSecond = 20 };
         CreatureDef idler = Dk2TerrainFixture.Goblin() with
-        { CreatureId = Idler, Name = "Idle Goblin", HappyJobs = [new(JobType.Research, 0, 0, 100)], ArtSlots = art };
+        { CreatureId = Idler, Name = "Idle Goblin", HappyJobs = [new CreatureJobPreference(JobType.Research, 0, 0, 100)], ArtSlots = art };
         return Dk2TerrainFixture.Database(idler,
             idler with { CreatureId = NoTrainer, Name = "Lazy Goblin", Flags = idler.Flags | CreatureFlags.NotTrainWhenIdle });
     }
@@ -47,8 +47,10 @@ public sealed class IdleFallbackTests
         return world;
     }
 
-    private static void Allow(WorldState world, RoomTypeId type) =>
+    private static void Allow(WorldState world, RoomTypeId type)
+    {
         world.Player(Keeper).Availabilities.Add(new AvailabilityState(RoomKind, (int)type, Available));
+    }
 
     private static (GameSimulation, ListEventSink) Simulation(GameDatabase db, WorldState world)
     {

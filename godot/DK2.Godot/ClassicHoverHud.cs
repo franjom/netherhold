@@ -11,7 +11,7 @@ namespace DK2.GodotAdapter;
 /// <summary>Draws the frame built by <see cref="HoverHud"/> (ADR-0805). The bar lies beneath other panels and the status line and tooltip lie above them. The host checks whether the pointer is over the bar.</summary>
 public partial class ClassicHoverHud : Node
 {
-    private readonly HudFrame _frame = new(), _barFrame = new();
+    private readonly HudFrame _frame = new HudFrame(), _barFrame = new HudFrame();
     private HoverHud? _hud;
     private HudCanvas? _canvas, _barCanvas;
     private HudScaleLayout _layout;
@@ -22,8 +22,14 @@ public partial class ClassicHoverHud : Node
     /// <summary>Whether a creature's name pops up (the options' creature tooltip setting).</summary>
     public bool ShowCreatureTooltip
     {
-        get => _hud?.ShowCreatureTooltip ?? true;
-        set { if (_hud != null)
+        get
+        {
+            return _hud?.ShowCreatureTooltip ?? true;
+        }
+
+        set
+        {
+            if (_hud != null)
             {
                 _hud.ShowCreatureTooltip = value;
             }

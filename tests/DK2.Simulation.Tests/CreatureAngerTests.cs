@@ -24,7 +24,13 @@ public class CreatureAngerTests
     private const byte GoblinId = 7;
     private const int Second = SimulationTiming.TicksPerSecond;
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
     private const byte DeserterId = Dk2TerrainFixture.DeserterCreatureId;
     private const byte VampireId = Dk2TerrainFixture.VampireCreatureId;
@@ -35,11 +41,19 @@ public class CreatureAngerTests
     /// written on a creature with nothing to roll — otherwise it is a test
     /// about seed 42.
     /// </summary>
-    private static GameDatabase DeserterDb =>
-        Dk2TerrainFixture.Database(Dk2TerrainFixture.Deserter());
+    private static GameDatabase DeserterDb
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database(Dk2TerrainFixture.Deserter());
+        }
+    }
 
-    private static WorldState World(GameDatabase db) => WorldState.FromMap(
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(
         db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+    }
 
     private static GameSimulation Simulation(
         GameDatabase db, WorldState world, ListEventSink? sink = null)
@@ -564,7 +578,7 @@ public class CreatureAngerTests
         {
             Name = "Longshot",
             CreatureId = 45,
-            AngryJobs = [new(JobType.Leave, 0, 0, 1)],
+            AngryJobs = [new CreatureJobPreference(JobType.Leave, 0, 0, 1)],
         };
 
         GameDatabase db = Dk2TerrainFixture.Database(longshot);
@@ -734,13 +748,17 @@ public class CreatureAngerTests
 
     // ---- going hungry (0x00478D00's food arm, ADR-0651) -----------------------
 
-    private static int HungerChargeOf(GameDatabase db, WorldState world, CreatureState goblin) =>
-        CreatureAngerRules.PerSecond(world, db, db.CreatureById(GoblinId), goblin).Hunger;
+    private static int HungerChargeOf(GameDatabase db, WorldState world, CreatureState goblin)
+    {
+        return CreatureAngerRules.PerSecond(world, db, db.CreatureById(GoblinId), goblin).Hunger;
+    }
 
-    public static IEnumerable<object[]> NeedAngerSuppressedStates() =>
-        Enumerable.Range(0, CreatureStateTable.Count)
+    public static IEnumerable<object[]> NeedAngerSuppressedStates()
+    {
+        return Enumerable.Range(0, CreatureStateTable.Count)
             .Where(id => (CreatureStateTable.Get(id).Flags & CreatureStateFlags.SuppressNeedAnger) != 0)
             .Select(id => new object[] { id });
+    }
 
     [Theory]
     [MemberData(nameof(NeedAngerSuppressedStates))]
@@ -748,8 +766,8 @@ public class CreatureAngerTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        world.Player(Keeper).Availabilities.Add(new(AvailabilityKind.Room, (int)RoomTypeId.Hatchery, RoomNeedRules.Available));
-        world.Player(Keeper).Availabilities.Add(new(AvailabilityKind.Room, (int)RoomTypeId.Lair, RoomNeedRules.Available));
+        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Room, (int)RoomTypeId.Hatchery, RoomNeedRules.Available));
+        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Room, (int)RoomTypeId.Lair, RoomNeedRules.Available));
         CreatureState goblin = HungryGoblin(db, world);
         goblin.WageOwed = 100;
         CreatureDef definition = db.CreatureById(GoblinId);
@@ -760,9 +778,11 @@ public class CreatureAngerTests
         Assert.Equal(default, CreatureAngerRules.PerSecond(world, db, definition, goblin));
     }
 
-    public static IEnumerable<object[]> ModeledNeedAngerSuppressedStates() =>
-        NeedAngerSuppressedStates().Where(row =>
+    public static IEnumerable<object[]> ModeledNeedAngerSuppressedStates()
+    {
+        return NeedAngerSuppressedStates().Where(row =>
             ActivityRules.Of(new CreatureState { Dk2StateId = (int)row[0] }) is not null);
+    }
 
     [Theory]
     [MemberData(nameof(ModeledNeedAngerSuppressedStates))]
@@ -849,8 +869,10 @@ public class CreatureAngerTests
         Assert.Equal(0, HungerChargeOf(db, world, goblin));
     }
 
-    private static int LairChargeOf(GameDatabase db, WorldState world, CreatureState goblin) =>
-        CreatureAngerRules.PerSecond(world, db, db.CreatureById(GoblinId), goblin).Lair;
+    private static int LairChargeOf(GameDatabase db, WorldState world, CreatureState goblin)
+    {
+        return CreatureAngerRules.PerSecond(world, db, db.CreatureById(GoblinId), goblin).Lair;
+    }
 
     [Fact]
     public void ABedlessGoblinIsChargedAngerNoLairOnlyWhileItsKeeperMayBuildALair()
@@ -898,16 +920,16 @@ public class CreatureAngerTests
     {
         // ADR-0667: the dispatcher jumps a worker (def+0x686 bit 0) past 0x00478D00 (0x00477130), so a
         // keeper's Dwarf, converted or from a mercenary portal, is charged for no bed, food or pay.
-        const byte DwarfId = 14;
+        const byte dwarfId = 14;
         CreatureDef dwarf = Dk2TerrainFixture.Goblin() with
         {
-            Name = "Dwarf", CreatureId = DwarfId, LairObjectId = 6, TimeSleep = 0, AngerNoLair = 1,
+            Name = "Dwarf", CreatureId = dwarfId, LairObjectId = 6, TimeSleep = 0, AngerNoLair = 1,
             Flags = Dk2TerrainFixture.Goblin().Flags | CreatureFlags.IsWorker,
         };
         GameDatabase db = Dk2TerrainFixture.Database(dwarf);
         WorldState world = World(db);
         LairOffer.Offer(world, Keeper);
-        CreatureState state = world.SpawnCreature(db, DwarfId, Keeper, new TilePos(2, 2));
+        CreatureState state = world.SpawnCreature(db, dwarfId, Keeper, new TilePos(2, 2));
 
         Assert.Equal(default, CreatureAngerRules.PerSecond(world, db, dwarf, state));
         // Without the worker flag the lair arm would charge it 4 (def+0x771 alone, the loader's 1 a tick).

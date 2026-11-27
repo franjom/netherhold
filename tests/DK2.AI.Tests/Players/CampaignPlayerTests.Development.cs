@@ -31,19 +31,23 @@ public partial class CampaignPlayerTests
 
     private static readonly PlayerRoomOffer[] CoreOffers =
     [
-        new(RoomTypeId.Treasury, new GoldAmount(50), true),
-        new(RoomTypeId.Lair, new GoldAmount(50), true),
-        new(RoomTypeId.Hatchery, new GoldAmount(50), true),
+        new PlayerRoomOffer(RoomTypeId.Treasury, new GoldAmount(50), true),
+        new PlayerRoomOffer(RoomTypeId.Lair, new GoldAmount(50), true),
+        new PlayerRoomOffer(RoomTypeId.Hatchery, new GoldAmount(50), true),
     ];
 
-    private static PlayerRoomSummary[] CoreOwned(int lair = 9, int treasury = 9, params PlayerRoomSummary[] more) =>
-    [
-        new(RoomTypeId.DungeonHeart, 1), new(RoomTypeId.Treasury, treasury), new(RoomTypeId.Lair, lair),
-        new(RoomTypeId.Hatchery, 9), .. more,
+    private static PlayerRoomSummary[] CoreOwned(int lair = 9, int treasury = 9, params PlayerRoomSummary[] more)
+    {
+        return [
+        new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Treasury, treasury), new PlayerRoomSummary(RoomTypeId.Lair, lair),
+        new PlayerRoomSummary(RoomTypeId.Hatchery, 9), .. more,
     ];
+    }
 
-    private static PlayerCreatureSummary[] Goblins(int count) =>
-        [.. Enumerable.Range(0, count).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(5, 5), false))];
+    private static PlayerCreatureSummary[] Goblins(int count)
+    {
+        return [.. Enumerable.Range(0, count).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(5, 5), false))];
+    }
 
     /// <summary>A player whose strategy works the Training Room.</summary>
     private static CampaignPlayer Trainer()
@@ -53,8 +57,10 @@ public partial class CampaignPlayerTests
         return player;
     }
 
-    private static PlayerVisibleThing Creature(int ordinal, int x, int y, CreatureTypeId type, PlayerId? owner = null) =>
-        new(Handle(ordinal), PlayerThingKind.Creature, new TilePos(x, y), owner ?? Me, PlayerThingActions.PickUp, type);
+    private static PlayerVisibleThing Creature(int ordinal, int x, int y, CreatureTypeId type, PlayerId? owner = null)
+    {
+        return new PlayerVisibleThing(Handle(ordinal), PlayerThingKind.Creature, new TilePos(x, y), owner ?? Me, PlayerThingActions.PickUp, type);
+    }
 
     [Fact]
     public void AnOutgrownLairGrowsBesideItselfAndIsNotRepeatedWhilePending()
@@ -78,7 +84,10 @@ public partial class CampaignPlayerTests
     [Fact]
     public void ATreasuryGrowsBesideItselfOnceGoldNearsWhatTheHeartAndTreasuriesHold()
     {
-        static CampaignPlayer Banker() => Player(o => o with { GoldPerTreasuryTile = 3000, HeartGold = 16000 });
+        static CampaignPlayer Banker()
+        {
+            return Player(o => o with { GoldPerTreasuryTile = 3000, HeartGold = 16000 });
+        }
         // Heart 16000 + nine tiles x 3000 = 43000; 80% is 34400.
         PlayerDecision full = Banker().Decide(Observe(map: Developed, rooms: CoreOffers, owned: CoreOwned(), gold: 34400));
         PlayerAction.BuildRoom build = Assert.IsType<PlayerAction.BuildRoom>(full.Actions[1]);
@@ -96,7 +105,7 @@ public partial class CampaignPlayerTests
     {
         PlayerRoomOffer[] offers =
         [
-            .. CoreOffers, new(RoomTypeId.Workshop, new GoldAmount(50), true), new(RoomTypeId.TrainingRoom, new GoldAmount(50), true),
+            .. CoreOffers, new PlayerRoomOffer(RoomTypeId.Workshop, new GoldAmount(50), true), new PlayerRoomOffer(RoomTypeId.TrainingRoom, new GoldAmount(50), true),
         ];
         CampaignPlayer player = Player();
 
@@ -159,7 +168,7 @@ public partial class CampaignPlayerTests
         Assert.DoesNotContain(player.Decide(Observe(3, map: WithTraining, owned: owned, things: again, tick: 200)).Actions,
             a => a is PlayerAction.PickUp);
         Assert.Contains(new PlayerAction.PickUp(Handle(0, 4)),
-            player.Decide(Observe(4, map: WithTraining, owned: owned, things: [new(Handle(0, 4), PlayerThingKind.Creature,
+            player.Decide(Observe(4, map: WithTraining, owned: owned, things: [new PlayerVisibleThing(Handle(0, 4), PlayerThingKind.Creature,
                 new TilePos(7, 7), Me, PlayerThingActions.PickUp, Goblin)], tick: 300)).Actions);
     }
 
@@ -201,7 +210,7 @@ public partial class CampaignPlayerTests
         // Still held: the drop failed, and the creature goes down near home instead.
         Assert.DoesNotContain(new PlayerAction.DropAt(new TilePos(4, 4)), player.Decide(Observe(3, map: WithTraining, owned: owned, hand: 1, tick: 108)).Actions);
 
-        player.Decide(Observe(4, map: WithTraining, owned: owned, things: [new(Handle(0, 4), PlayerThingKind.Creature, new TilePos(7, 7), Me,
+        player.Decide(Observe(4, map: WithTraining, owned: owned, things: [new PlayerVisibleThing(Handle(0, 4), PlayerThingKind.Creature, new TilePos(7, 7), Me,
             PlayerThingActions.PickUp, Goblin)], tick: 400));
         // (4,3) and (3,4) are the next nearest the heart; Y then X.
         Assert.Contains(new PlayerAction.DropAt(new TilePos(4, 3)), player.Decide(Observe(5, map: WithTraining, owned: owned, hand: 1, tick: 404)).Actions);
@@ -222,8 +231,8 @@ public partial class CampaignPlayerTests
     [Fact]
     public void AnUnaffordableMissingListedRoomKeepsTheGoldFromGrowthAndExtras()
     {
-        PlayerRoomOffer[] offers = [new(RoomTypeId.Lair, new GoldAmount(500), false), new(RoomTypeId.TrainingRoom, new GoldAmount(50), true)];
-        PlayerRoomSummary[] noLair = [new(RoomTypeId.DungeonHeart, 1), new(RoomTypeId.Treasury, 9), new(RoomTypeId.Hatchery, 9)];
+        PlayerRoomOffer[] offers = [new PlayerRoomOffer(RoomTypeId.Lair, new GoldAmount(500), false), new PlayerRoomOffer(RoomTypeId.TrainingRoom, new GoldAmount(50), true)];
+        PlayerRoomSummary[] noLair = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Treasury, 9), new PlayerRoomSummary(RoomTypeId.Hatchery, 9)];
         Assert.DoesNotContain(Player().Decide(Observe(rooms: offers, owned: noLair, gold: 3000)).Actions, a => a is PlayerAction.BuildRoom);
         // A listed room the panel does not offer yet holds nothing back.
         Assert.Equal(RoomTypeId.TrainingRoom, Assert.IsType<PlayerAction.BuildRoom>(
@@ -239,7 +248,7 @@ public partial class CampaignPlayerTests
         Assert.Equal((RoomTypeId.Hatchery, new TilePos(6, 5)), (build.Room, build.From));     // 9 tiles feed 18 of 20
 
         // Two of the nine tiles stand (gold ran short): the build is done, and 11 tiles still feed only 22 of 24.
-        PlayerRoomSummary[] part = [new(RoomTypeId.DungeonHeart, 1), new(RoomTypeId.Treasury, 9), new(RoomTypeId.Lair, 24), new(RoomTypeId.Hatchery, 11)];
+        PlayerRoomSummary[] part = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Treasury, 9), new PlayerRoomSummary(RoomTypeId.Lair, 24), new PlayerRoomSummary(RoomTypeId.Hatchery, 11)];
         Assert.Contains(player.Decide(Observe(2, map: Developed, rooms: CoreOffers, owned: part, creatures: Goblins(24))).Actions,
             a => a is PlayerAction.BuildRoom { Room: RoomTypeId.Hatchery });
     }
@@ -262,7 +271,7 @@ public partial class CampaignPlayerTests
 
         player.Apply(player.Strategy with { UseRooms = [RoomTypeId.Workshop] });
         Assert.Contains(new PlayerAction.PickUp(Handle(0, 2)), player.Decide(Observe(2, map: map, owned: owned,
-            things: [new(Handle(0, 2), PlayerThingKind.Creature, new TilePos(7, 7), Me, PlayerThingActions.PickUp, Goblin)], tick: 400)).Actions);
+            things: [new PlayerVisibleThing(Handle(0, 2), PlayerThingKind.Creature, new TilePos(7, 7), Me, PlayerThingActions.PickUp, Goblin)], tick: 400)).Actions);
         Assert.Contains(new PlayerAction.DropAt(new TilePos(4, 4)), player.Decide(Observe(3, map: map, owned: owned, hand: 1, tick: 404)).Actions);
     }
 
@@ -277,8 +286,10 @@ public partial class CampaignPlayerTests
         "RRRRRRR",
     ];
 
-    private static TilePos[] Marks(PlayerDecision decision) =>
-        [.. decision.Actions.OfType<PlayerAction.TagArea>().Select(t => t.From).OrderBy(t => t.Y).ThenBy(t => t.X)];
+    private static TilePos[] Marks(PlayerDecision decision)
+    {
+        return [.. decision.Actions.OfType<PlayerAction.TagArea>().Select(t => t.From).OrderBy(t => t.Y).ThenBy(t => t.X)];
+    }
 
     private static CampaignPlayer Breaching(BreachMode mode)
     {
@@ -325,7 +336,10 @@ public partial class CampaignPlayerTests
         CampaignPlayer player = Player(o => o with { MaxActionsPerDecision = 8 });
         player.Apply(player.Strategy with { Fight = FightMode.Off });
         var seen = new TilePos(9, 5);
-        IEnumerable<TilePos> Marks(PlayerDecision d) => d.Actions.OfType<PlayerAction.TagArea>().Select(t => t.From);
+        IEnumerable<TilePos> Marks(PlayerDecision d)
+        {
+            return d.Actions.OfType<PlayerAction.TagArea>().Select(t => t.From);
+        }
 
         TilePos[] first = [.. Marks(player.Decide(Observe(things: [Creature(0, seen.X, seen.Y, Goblin, Heroes)])))];
         TilePos[] after = [.. Marks(player.Decide(Observe(2)))];

@@ -26,13 +26,19 @@ public interface ICampaignCutsceneHost
 
 /// <summary>The won-level title card and cutscene before the front end (0x0053B980). The title follows a pause,
 /// then its voiced line and another pause, then each movie in turn. The clock is unscaled seconds.</summary>
-public sealed class CampaignCutsceneRunner(ICampaignCutsceneHost host)
+public sealed class CampaignCutsceneRunner
 {
-    private readonly ICampaignCutsceneHost _host = host ?? throw new ArgumentNullException(nameof(host));
+    public CampaignCutsceneRunner(ICampaignCutsceneHost host)
+    {
+        _host = host ?? throw new ArgumentNullException(nameof(host));
+        _movie = -1;
+    }
+
+    private readonly ICampaignCutsceneHost _host;
     private int _titlePhase;
     private string? _install;
     private float _titleEnds;
-    private int _movie = -1;
+    private int _movie;
 
     /// <summary>The cutscene playing, or null.</summary>
     public CampaignCutscene? Cutscene { get; private set; }
@@ -40,18 +46,39 @@ public sealed class CampaignCutsceneRunner(ICampaignCutsceneHost host)
     /// <summary>The title card's text, or null when it has none.</summary>
     public string? Title { get; private set; }
 
-    public bool Playing => Cutscene != null;
+    public bool Playing
+    {
+        get
+        {
+            return Cutscene != null;
+        }
+    }
 
     /// <summary>The title card's voiced line, the Mentor-bank id after the title's text, or null when the card has no title;
     /// a host may decode it ahead (<see cref="ClassicSoundMixer.PrefetchSpeech"/>) so it starts when it is queued.</summary>
-    public SoundId? TitleSpeech => Cutscene != null && Title != null ? new SoundId(Cutscene.TitleTextId + 1) : null;
+    public SoundId? TitleSpeech
+    {
+        get
+        {
+            return Cutscene != null && Title != null ? new SoundId(Cutscene.TitleTextId + 1) : null;
+        }
+    }
 
     /// <summary>The title to draw this frame, or null once the card is over.</summary>
-    public string? VisibleTitle => Cutscene != null && _titlePhase < 3 ? Title : null;
+    public string? VisibleTitle
+    {
+        get
+        {
+            return Cutscene != null && _titlePhase < 3 ? Title : null;
+        }
+    }
 
     /// <summary>The screen is black: from the card until a movie's first picture is up, and between movies, since
     /// nothing else hides the front end beneath.</summary>
-    public bool Blackout(bool movieHasFrame) => Cutscene != null && !movieHasFrame;
+    public bool Blackout(bool movieHasFrame)
+    {
+        return Cutscene != null && !movieHasFrame;
+    }
 
     /// <summary>The cutscene after the profile's won map, if any (<see cref="CampaignCutscene.AfterLevel"/>).</summary>
     /// <param name="install">The install the movies are played from.</param>

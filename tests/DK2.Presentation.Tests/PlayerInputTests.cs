@@ -13,7 +13,7 @@ namespace DK2.Presentation.Tests;
 public class PlayerInputTests
 {
     private const byte Keeper = 3;
-    private readonly PlayerInputTranslator _translator = new();
+    private readonly PlayerInputTranslator _translator = new PlayerInputTranslator();
 
     [Theory]
     [InlineData(PlayerToolMode.TagTiles, true)]
@@ -42,13 +42,13 @@ public class PlayerInputTests
     public void BuildGestureKeepsTheRoomSelectedWhenTheDragStarted()
     {
         Translate(PlayerToolMode.BuildRoom, new TilePos(1, 2),
-            PointerButtonTransition.Pressed, roomId: (RoomTypeId)7);
+            PointerButtonTransition.Pressed, roomId: RoomTypeId.TrainingRoom);
 
         BuildRoomCommand command = Assert.IsType<BuildRoomCommand>(Assert.Single(
             Translate(PlayerToolMode.BuildRoom, new TilePos(2, 3),
-                PointerButtonTransition.Released, roomId: (RoomTypeId)12).All));
+                PointerButtonTransition.Released, roomId: RoomTypeId.TortureChamber).All));
 
-        Assert.Equal((RoomTypeId)7, command.RoomId);
+        Assert.Equal(RoomTypeId.TrainingRoom, command.RoomId);
         // DK2's build wave: from the corner released, a diagonal at a time (room-slab-chain.md §2).
         Assert.Equal(
             [new TilePos(2, 3), new TilePos(2, 2), new TilePos(1, 3), new TilePos(1, 2)],
@@ -80,7 +80,7 @@ public class PlayerInputTests
     [Fact]
     public void HandPressOnAHoveredDoorTogglesItsLock()
     {
-        TilePos tile = new(6, 2);
+        var tile = new TilePos(6, 2);
         PlayerInputSnapshot snapshot = new PlayerInputSnapshot(false, []).ForHover(new WorldHoverHit(WorldHoverKind.Door, tile, 12));
         LockDoorCommand command = Assert.IsType<LockDoorCommand>(Assert.Single(
             Translate(PlayerToolMode.Hand, tile, PointerButtonTransition.Pressed, snapshot).All));
@@ -91,7 +91,7 @@ public class PlayerInputTests
     [Fact]
     public void HandClickPrefersCreatureToObjectOnTheSameTile()
     {
-        TilePos tile = new(4, 5);
+        var tile = new TilePos(4, 5);
         var snapshot = new PlayerInputSnapshot(false,
         [
             new PlayerInputTarget(PlayerInputTargetKind.Object, 70, tile),
@@ -107,7 +107,7 @@ public class PlayerInputTests
     [Fact]
     public void HandClickPicksUpAnObjectWhenNoCreatureIsThere()
     {
-        TilePos tile = new(4, 5);
+        var tile = new TilePos(4, 5);
         var snapshot = new PlayerInputSnapshot(false,
         [
             new PlayerInputTarget(PlayerInputTargetKind.Object, 70, tile),
@@ -122,7 +122,7 @@ public class PlayerInputTests
     [Fact]
     public void LeftHandClickWhileHoldingStillPicksUpAnotherCreature()
     {
-        TilePos tile = new(4, 5);
+        var tile = new TilePos(4, 5);
         var snapshot = new PlayerInputSnapshot(true,
         [new PlayerInputTarget(PlayerInputTargetKind.Creature, 40, tile)]);
         PickUpCreatureCommand command = Assert.IsType<PickUpCreatureCommand>(Assert.Single(
@@ -133,7 +133,7 @@ public class PlayerInputTests
     [Fact]
     public void RightHandClickDropsBeforeConsideringTargetsWhenHoldingSomething()
     {
-        TilePos tile = new(4, 5);
+        var tile = new TilePos(4, 5);
         var snapshot = new PlayerInputSnapshot(true,
         [
             new PlayerInputTarget(PlayerInputTargetKind.Creature, 40, tile),
@@ -150,7 +150,7 @@ public class PlayerInputTests
     [Fact]
     public void RightHandClickRetainsThePointerPointForAnOffCentreGoldDrop()
     {
-        TilePos tile = new(4, 5);
+        var tile = new TilePos(4, 5);
         var point = new FpPosition2(new Fp32(tile.X * Fp32.One + 3412),
             new Fp32(tile.Y * Fp32.One + 682));
         var intent = new PlayerIntent(Keeper, PlayerToolMode.Hand, tile, PointerButtonTransition.None,
@@ -163,7 +163,7 @@ public class PlayerInputTests
     [Fact]
     public void SlapClickTargetsTheFirstCreatureOnTheTile()
     {
-        TilePos tile = new(4, 5);
+        var tile = new TilePos(4, 5);
         var snapshot = new PlayerInputSnapshot(false,
         [
             new PlayerInputTarget(PlayerInputTargetKind.Creature, 40, tile),
@@ -199,10 +199,13 @@ public class PlayerInputTests
         TilePos? tile,
         PointerButtonTransition transition,
         PlayerInputSnapshot? snapshot = null,
-        RoomTypeId roomId = default) =>
-        _translator.Translate(
+        RoomTypeId roomId = default)
+    {
+        return _translator.Translate(
             new PlayerIntent(Keeper, tool, tile, transition, roomId),
             snapshot ?? new PlayerInputSnapshot(false));
+    }
+
     /// <summary>Tool mode 5 (0x00407BAE, 0x00408D07, 0x00408EE0): Kill Creatures and Transfer Creature wait
     /// for a creature; Transfer takes only the keeper's own, Kill only another's; the right button cancels.</summary>
     [Theory]
@@ -219,8 +222,11 @@ public class PlayerInputTests
             new PlayerInputTarget(PlayerInputTargetKind.Creature, 40, mine, Own: true),
             new PlayerInputTarget(PlayerInputTargetKind.Creature, 41, theirs, Own: false),
         ]);
-        InputFrame Click(TilePos tile) => _translator.Translate(
+        InputFrame Click(TilePos tile)
+        {
+            return _translator.Translate(
             new PlayerIntent(new PlayerId(Keeper), PlayerToolMode.Hand, tile, PointerButtonTransition.Pressed), snapshot);
+        }
 
         Assert.Empty(Click(box).All);
         Assert.Equal(new SpecialTargeting(9, typeId), _translator.Targeting);

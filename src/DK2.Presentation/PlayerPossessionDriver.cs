@@ -53,7 +53,7 @@ public sealed class PlayerPossessionDriver
     private readonly GameDatabase _database;
     private readonly PlayerId _player;
     private readonly PossessionSession _session;
-    private readonly GameSettings _settings = new();
+    private readonly GameSettings _settings = new GameSettings();
     private readonly List<PlayerCommand> _commands = [];
     private readonly List<SoundRequest> _sounds = [];
     private readonly Func<KeyScanCode, bool> _held;
@@ -83,22 +83,58 @@ public sealed class PlayerPossessionDriver
         _spellScans[2] = DefaultKeyBindings.Get(GameAction.Spell3).ScanCode;
     }
 
-    public PlayerId Player => _player;
+    public PlayerId Player
+    {
+        get
+        {
+            return _player;
+        }
+    }
 
     /// <summary>The possession session the frames run through (its view is the creature's eye).</summary>
-    public PossessionSession Session => _session;
+    public PossessionSession Session
+    {
+        get
+        {
+            return _session;
+        }
+    }
 
     /// <summary>The client is possessing and its camera has landed: the keys, the pose and Fire act.</summary>
-    public bool Settled => _session.Possessing && !_session.Flight.Active;
+    public bool Settled
+    {
+        get
+        {
+            return _session.Possessing && !_session.Flight.Active;
+        }
+    }
 
     /// <summary>Melee is the selected attack (a possession starts on it).</summary>
-    public bool MeleeSelected => _session.Controls.Melee;
+    public bool MeleeSelected
+    {
+        get
+        {
+            return _session.Controls.Melee;
+        }
+    }
 
     /// <summary>The selected spell slot, meaningful when <see cref="MeleeSelected"/> is false.</summary>
-    public int SelectedSlot => _session.Controls.Slot;
+    public int SelectedSlot
+    {
+        get
+        {
+            return _session.Controls.Slot;
+        }
+    }
 
     /// <summary>The tile a held steer heads for, or null.</summary>
-    public TilePos? Steering => _steer;
+    public TilePos? Steering
+    {
+        get
+        {
+            return _steer;
+        }
+    }
 
     /// <summary>Takes an order: a steer or a stop replaces the held keys, an attack replaces a pending attack.
     /// The adapter only builds orders the observation offered.</summary>
@@ -214,13 +250,17 @@ public sealed class PlayerPossessionDriver
         _run = false;
     }
 
-    private PossessionInput Frame(bool allowed, long clock, Vector2 pointer, bool primary) =>
-        new(allowed, clock, allowed ? (double)TurnMilliseconds / FramesPerTurn : 0, pointer, primary, false,
+    private PossessionInput Frame(bool allowed, long clock, Vector2 pointer, bool primary)
+    {
+        return new PossessionInput(allowed, clock, allowed ? (double)TurnMilliseconds / FramesPerTurn : 0, pointer, primary, false,
             new GameBindingInput(_settings, KeyModifiers.None, _held, _ => false), 10, false);
+    }
 
-    private bool IsHeld(KeyScanCode code) =>
-        code.Value != 0 && ((_forward && code.Value == _forwardScan) || (_running && code.Value == _runScan)
+    private bool IsHeld(KeyScanCode code)
+    {
+        return code.Value != 0 && ((_forward && code.Value == _forwardScan) || (_running && code.Value == _runScan)
             || (_selectScan != 0 && code.Value == _selectScan));
+    }
 
     /// <summary>One frame's keys and mouse from the held order, read off the view as a person reads the screen.</summary>
     private void Decide(WorldState world, ref Vector2 pointer, ref bool primary)

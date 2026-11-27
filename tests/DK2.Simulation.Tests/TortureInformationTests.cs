@@ -14,8 +14,10 @@ public sealed class TortureInformationTests
     private const byte Keeper = 4;
     private const byte Rival = 5;
 
-    private static WorldState World(GameDatabase db) =>
-        WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+    }
 
     [Theory]
     [InlineData(JobClass.Artisan, new[] { 3, 7, 10, 11 })]
@@ -93,8 +95,8 @@ public sealed class TortureRevealTests
     private const byte Rival = 5;
 
     // Two of the rival's rooms, A made before B: DK2's list holds B first.
-    private static readonly TilePos[] RoomA = [new(2, 2), new(3, 2), new(2, 3), new(3, 3)];
-    private static readonly TilePos[] RoomB = [new(8, 2), new(9, 2), new(8, 3), new(9, 3)];
+    private static readonly TilePos[] RoomA = [new TilePos(2, 2), new TilePos(3, 2), new TilePos(2, 3), new TilePos(3, 3)];
+    private static readonly TilePos[] RoomB = [new TilePos(8, 2), new TilePos(9, 2), new TilePos(8, 3), new TilePos(9, 3)];
 
     private static (GameDatabase Db, WorldState World) Setup(bool fog = true)
     {
@@ -116,8 +118,10 @@ public sealed class TortureRevealTests
         }
     }
 
-    private static bool Explored(WorldState world, TilePos[] tiles) =>
-        tiles.All(t => world.Tile(t.X, t.Y).IsExploredBy(Keeper));
+    private static bool Explored(WorldState world, TilePos[] tiles)
+    {
+        return tiles.All(t => world.Tile(t.X, t.Y).IsExploredBy(Keeper));
+    }
 
     [Fact]
     public void TheNewestUnexploredRoomIsExploredWhole()

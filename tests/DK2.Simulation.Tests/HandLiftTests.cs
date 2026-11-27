@@ -16,7 +16,7 @@ public class HandLiftTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte GoblinId = Dk2TerrainFixture.GoblinCreatureId;
-    private static readonly TilePos Floor = new(2, 2);
+    private static readonly TilePos Floor = new TilePos(2, 2);
 
     [Fact]
     public void APickUpPreparesTheCreatureAndTheHandTakesItAtTheStartOfTheSecondTickAfter()
@@ -153,9 +153,26 @@ public class HandLiftTests
     }
 
     /// <summary>Stands in for the creature update that follows the hand in a tick.</summary>
-    private sealed class Observer(Action body) : ISimulationSystem
+    private sealed class Observer : ISimulationSystem
     {
-        public string Name => "hand lift observer";
-        public void Execute(SimulationContext context) => body();
+        private readonly Action _body;
+
+        public Observer(Action body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "hand lift observer";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body();
+        }
     }
 }

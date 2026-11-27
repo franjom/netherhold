@@ -22,9 +22,9 @@ public class PrisonImprisonedEventTests
     private const int TravelToPoint = 6;
 
     // A 5x5 prison at (3..7, 2..6): the interior (4..6, 3..5) is the cells, the ring the rim.
-    private static readonly TilePos Cell = new(5, 4);
-    private static readonly TilePos Rim = new(3, 4);
-    private static readonly TilePos Floor = new(2, 3);
+    private static readonly TilePos Cell = new TilePos(5, 4);
+    private static readonly TilePos Rim = new TilePos(3, 4);
+    private static readonly TilePos Floor = new TilePos(2, 3);
 
     [Fact]
     public void AnImpsCaptiveFiresImprisonedOnce_AndItsWalksBetweenPrisonStatesFireNoMore()
@@ -190,8 +190,9 @@ public class PrisonImprisonedEventTests
         return captive;
     }
 
-    private static GameSimulation Simulation(GameDatabase db, WorldState world) =>
-        new(db, world, seed: 42,
+    private static GameSimulation Simulation(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, seed: 42,
         [
             new HandSystem(),
             new CreatureMovementSystem(),
@@ -201,6 +202,7 @@ public class PrisonImprisonedEventTests
             new PrisonerEatSystem(),
             new PrisonerWanderSystem(),
         ], Tree());
+    }
 
     private static void PickUpAndDrop(GameSimulation sim, CreatureState creature, TilePos onto)
     {
@@ -210,7 +212,9 @@ public class PrisonImprisonedEventTests
     }
 
     /// <summary>Root 5: an event-7 record whose child adds 1 to flag 1.</summary>
-    private static TriggerTree Tree() => new(
+    private static TriggerTree Tree()
+    {
+        return new TriggerTree(
     [
         new GenericTriggerRecord(new byte[16])
         {
@@ -223,10 +227,28 @@ public class PrisonImprisonedEventTests
             Parameters = new Dictionary<string, long> { ["FlagId"] = 1, ["Flag"] = 0x12, ["Value"] = 1 },
         },
     ], 0);
+    }
 
-    private sealed class Act(Action<SimulationContext> body) : ISimulationSystem
+    private sealed class Act : ISimulationSystem
     {
-        public string Name => "imprisoned event test";
-        public void Execute(SimulationContext context) => body(context);
+        private readonly Action<SimulationContext> _body;
+
+        public Act(Action<SimulationContext> body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "imprisoned event test";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body(context);
+        }
     }
 }

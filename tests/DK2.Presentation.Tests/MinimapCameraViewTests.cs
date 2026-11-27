@@ -12,17 +12,30 @@ namespace DK2.Presentation.Tests;
 /// moved out of Unity's <c>DungeonMinimap</c>, and the footprint's triangle list.</summary>
 public sealed class MinimapCameraViewTests
 {
-    private static readonly CameraViewport FullHd = new(1920, 1920, 1080);
+    private static readonly CameraViewport FullHd = new CameraViewport(1920, 1920, 1080);
 
-    private static ClassicCamera Camera(ushort yaw = 256, ushort pitch = 220) => new(new CameraThing(new byte[84])
+    private static ClassicCamera Camera(ushort yaw = 256, ushort pitch = 220)
     {
-        CameraId = 3, Z = 4096, Zoom = 40960, MinZoom = 16384, MaxZoom = 53248, Lens = 8192, AnglePitch = pitch, Flags = 0x26,
-    }, new Dk2Angle(yaw)) { ReferenceScreenWidth = ClassicCameraSetup.ReferenceScreenWidth };
+        return new ClassicCamera(new CameraThing(new byte[84])
+        {
+            CameraId = 3,
+            Z = 4096,
+            Zoom = 40960,
+            MinZoom = 16384,
+            MaxZoom = 53248,
+            Lens = 8192,
+            AnglePitch = pitch,
+            Flags = 0x26,
+        }, new Dk2Angle(yaw))
+        { ReferenceScreenWidth = ClassicCameraSetup.ReferenceScreenWidth };
+    }
 
-    private static readonly Vector3 Focus = new(40.5f, TileHeights.Floor, -30.5f);
+    private static readonly Vector3 Focus = new Vector3(40.5f, TileHeights.Floor, -30.5f);
 
-    private static MinimapCameraView View(ClassicCamera camera, Vector3 focus) =>
-        MinimapCameraView.Of(camera.Pose(focus, FullHd), FullHd);
+    private static MinimapCameraView View(ClassicCamera camera, Vector3 focus)
+    {
+        return MinimapCameraView.Of(camera.Pose(focus, FullHd), FullHd);
+    }
 
     /// <summary>Where a world point lands in the viewport (0 to 1 from the bottom left), by the off-centre perspective
     /// Unity's runner gives the camera (<c>projection[1, 2] = -shift</c>), worked out independently of the ray.</summary>
@@ -49,7 +62,7 @@ public sealed class MinimapCameraViewTests
         Assert.NotEqual(0, view.ProjectionCentreShift);
         Span<Vector2> corners = stackalloc Vector2[4];
         Assert.True(view.TryFloorCorners(corners));
-        Vector2[] expected = [new(0, 1), new(1, 1), new(1, 0), new(0, 0)];
+        Vector2[] expected = [new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0)];
         for (int i = 0; i < 4; i++)
         {
             Vector2 at = Project(view, new Vector3(corners[i].X, TileHeights.Floor, -corners[i].Y));
@@ -101,8 +114,10 @@ public sealed class MinimapCameraViewTests
     [InlineData(.087890625f, 0)]
     [InlineData(.263671875f, 2)]
     [InlineData(.439453125f, 2)]
-    public void TheHeadingRoundsToTheNearestUnitAndIsNotMasked(float degrees, int expected) =>
+    public void TheHeadingRoundsToTheNearestUnitAndIsNotMasked(float degrees, int expected)
+    {
         Assert.Equal(expected, MinimapCameraView.HeadingOf(degrees).Raw);
+    }
 
     [Fact]
     public void TheYawIsTheTurnFromNorthClockwiseSeenFromAbove()
@@ -171,7 +186,7 @@ public sealed class MinimapCameraViewTests
         var right = Vector3.Normalize(Vector3.Cross(pose.Up, forward));
         var up = Vector3.Cross(forward, right);
         float tangent = MathF.Tan(pose.VerticalFieldOfView * MathF.PI / 360);
-        Vector2[] expected = [new(0, 1), new(1, 1), new(1, 0), new(0, 0)];
+        Vector2[] expected = [new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0)];
         for (int i = 0; i < 4; i++)
         {
             Vector3 d = new Vector3(corners[i].X, TileHeights.Floor, -corners[i].Y) - pose.Position;

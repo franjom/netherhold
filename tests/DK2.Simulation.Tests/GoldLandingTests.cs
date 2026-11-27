@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Text.Json;
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
-using System.Text.Json;
 
 namespace DK2.Simulation.Tests;
 
 public class GoldLandingTests
 {
     private static readonly PlayerId Keeper = PlayerIds.FirstKeeper;
-    private static readonly TilePos Destination = new(2, 2);
+    private static readonly TilePos Destination = new TilePos(2, 2);
 
     [Theory]
     [InlineData(false)]
@@ -90,10 +90,27 @@ public class GoldLandingTests
         }
     }
 
-    private sealed class LandPile(ObjectState pile) : ISimulationSystem
+    private sealed class LandPile : ISimulationSystem
     {
-        public string Name => "gold landing probe";
-        public void Execute(SimulationContext context) => FloorGoldLandingRules.Land(context, pile);
+        private readonly ObjectState _pile;
+
+        public LandPile(ObjectState pile)
+        {
+            _pile = pile;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "gold landing probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            FloorGoldLandingRules.Land(context, _pile);
+        }
     }
 
     [Fact]

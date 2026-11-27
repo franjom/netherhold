@@ -13,7 +13,7 @@ namespace DK2.Presentation;
 /// audit, open points); this keeps that as it was drawn.</summary>
 public sealed class FlowerDollarClock
 {
-    public static readonly CreatureAnimationTiming Timing = new() { ResourceType = 6, FrameCount = 30, FramesPerSecond = 30 };
+    public static readonly CreatureAnimationTiming Timing = new CreatureAnimationTiming() { ResourceType = 6, FrameCount = 30, FramesPerSecond = 30 };
 
     /// <summary>The mesh's turn about the vertical, in degrees.</summary>
     public const float YawDegrees = 180f;
@@ -22,7 +22,10 @@ public sealed class FlowerDollarClock
     private bool _running;
 
     /// <summary>A non-dollar flower was drawn: the next dollar starts the clip again.</summary>
-    public void Reset() => _running = false;
+    public void Reset()
+    {
+        _running = false;
+    }
 
     /// <summary>The clip phase (0..1) to draw this dollar at, between the last advance and the next.</summary>
     public float Phase(float fraction)
@@ -54,5 +57,8 @@ public sealed class FlowerDollarClock
     }
 
     /// <summary>The fraction a dollar is drawn at: the wall clock's quarter seconds, <c>(seconds·4) mod 1</c>.</summary>
-    public static float Fraction(double unscaledSeconds) => (float)(unscaledSeconds * 4 % 1);
+    public static float Fraction(double unscaledSeconds)
+    {
+        return (float)(unscaledSeconds * 4 % 1);
+    }
 }

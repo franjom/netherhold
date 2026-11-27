@@ -17,22 +17,50 @@ namespace DK2.Presentation.Tests;
 public sealed class HoverCursorResolverTests
 {
     private static readonly PlayerId Keeper = PressFixture.Keeper;
-    private static readonly BottomPanelChoiceKey Fireball = new(BottomPanelChoiceKind.Spell, 3);
+    private static readonly BottomPanelChoiceKey Fireball = new BottomPanelChoiceKey(BottomPanelChoiceKind.Spell, 3);
 
-    private sealed class Floor(int width, int height) : INavByteGrid
+    private sealed class Floor : INavByteGrid
     {
-        public int Width => width;
-        public int Height => height;
-        public byte NavByte(int x, int y) => NavBytes.Floor;
+        private readonly int _width;
+        private readonly int _height;
+
+        public Floor(int width, int height)
+        {
+            _width = width;
+            _height = height;
+        }
+
+        public int Width
+        {
+            get
+            {
+                return _width;
+            }
+        }
+
+        public int Height
+        {
+            get
+            {
+                return _height;
+            }
+        }
+
+        public byte NavByte(int x, int y)
+        {
+            return NavBytes.Floor;
+        }
     }
 
     private sealed record Rig(GameDatabase Database, WorldState World, HudToolState Tools, PlayerInputTranslator Input,
         ClassicHudControls Controls, WorldView View, HandCursorFeedback Cursor, HoverCursorResolver Resolver)
     {
-        public HoverFeedback Resolve(WorldHoverHit? hit = null, bool allowed = true, bool overHud = false, long milliseconds = 0) =>
-            Resolver.Resolve(World, Database, new Floor(World.Width, World.Height),
+        public HoverFeedback Resolve(WorldHoverHit? hit = null, bool allowed = true, bool overHud = false, long milliseconds = 0)
+        {
+            return Resolver.Resolve(World, Database, new Floor(World.Width, World.Height),
                 new HoverCursorInput(hit, Allowed: allowed, OverHud: overHud, PrimaryHeld: false, Gold: 0,
                     Milliseconds: milliseconds, PointerWorld: null));
+        }
     }
 
     private static Rig Build(GameDatabase db, WorldState world)
@@ -186,7 +214,7 @@ public sealed class HoverCursorResolverTests
 
     // The install's Goblin on a claimed 5 x 5 floor (PressFixture.Goblin), with (4, 4) turned to neutral water, where no
     // creature may be dropped, and (1, 3) to a dig-taggable terrain.
-    private static readonly TilePos Water = new(4, 4), Dig = new(1, 3), Floor22 = new(2, 2);
+    private static readonly TilePos Water = new TilePos(4, 4), Dig = new TilePos(1, 3), Floor22 = new TilePos(2, 2);
 
     private static (Rig Rig, CreatureState Goblin) Goblin()
     {
@@ -203,7 +231,10 @@ public sealed class HoverCursorResolverTests
         world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
     }
 
-    private static WorldHoverHit TileHit(TilePos tile) => new(WorldHoverKind.Tile, tile);
+    private static WorldHoverHit TileHit(TilePos tile)
+    {
+        return new WorldHoverHit(WorldHoverKind.Tile, tile);
+    }
 
     [InstallFact]
     public void TheSpellRefusalIsTakenBeforeTheHeldIconGate()

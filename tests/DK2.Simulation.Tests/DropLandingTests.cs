@@ -15,7 +15,7 @@ public class DropLandingTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte GoblinId = Dk2TerrainFixture.GoblinCreatureId;
-    private static readonly TilePos Floor = new(2, 2);
+    private static readonly TilePos Floor = new TilePos(2, 2);
 
     /// <summary>Off a room: stunned for the definition's <c>StunDuration</c> (Q201: drops flat,
     /// cannot fight, 2–3 s in the shipped data), up in 257 for the Goblin's eleven ticks (every
@@ -357,12 +357,30 @@ public class DropLandingTests
         Assert.True(DK2.Simulation.Combat.CombatRules.IsAttackable(dropped));
     }
 
-    private sealed class Watch(CreatureState watched, List<(int, bool, int)> seen) : ICreatureUpdateStep
+    private sealed class Watch : ICreatureUpdateStep
     {
-        public string Name => "watch";
+        private readonly CreatureState _watched;
+        private readonly List<(int, bool, int)> _seen;
+
+        public Watch(CreatureState watched, List<(int, bool, int)> seen)
+        {
+            _watched = watched;
+            _seen = seen;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "watch";
+            }
+        }
+
         public void Execute(SimulationContext context) { }
-        public void Update(SimulationContext context, CreatureState creature) =>
-            seen.Add((creature.Id, Combat.CombatRules.IsAttackable(watched), watched.Dk2StateId));
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            _seen.Add((creature.Id, Combat.CombatRules.IsAttackable(_watched), _watched.Dk2StateId));
+        }
     }
 
     private static (GameDatabase, WorldState) World()

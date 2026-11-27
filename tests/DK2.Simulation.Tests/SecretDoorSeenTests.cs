@@ -18,9 +18,9 @@ public sealed class SecretDoorSeenTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = Keeper + 1;
-    private static readonly TilePos DoorTile = new(4, 2);
-    private static readonly TilePos Beside = new(3, 2);
-    private static readonly TilePos CorridorEnd = new(9, 2);
+    private static readonly TilePos DoorTile = new TilePos(4, 2);
+    private static readonly TilePos Beside = new TilePos(3, 2);
+    private static readonly TilePos CorridorEnd = new TilePos(9, 2);
     private const byte SecretDoorId = 5;
     private const byte PlainDoorId = 6;
     private const int SeeingRangeTiles = 4;
@@ -52,14 +52,18 @@ public sealed class SecretDoorSeenTests
         return (sim, world, world.Doors[0], events);
     }
 
-    private static void PlaceDoor(WorldState world, GameDatabase db, TilePos at, byte doorId) =>
+    private static void PlaceDoor(WorldState world, GameDatabase db, TilePos at, byte doorId)
+    {
         ThingProjection.Place(world, db, [new DoorThing(new byte[20])
         {
             X = at.X, Y = at.Y, PlayerId = Rival, DoorId = doorId, Unknown_0011 = new byte[3],
         }]);
+    }
 
-    private static CreatureState Goblin(GameSimulation sim, byte owner, TilePos at) =>
-        sim.World.SpawnCreature(sim.Database, Dk2TerrainFixture.GoblinCreatureId, owner, at).Unstaggered();
+    private static CreatureState Goblin(GameSimulation sim, byte owner, TilePos at)
+    {
+        return sim.World.SpawnCreature(sim.Database, Dk2TerrainFixture.GoblinCreatureId, owner, at).Unstaggered();
+    }
 
     [Fact]
     public void AnEnemyBesideAnOpenSecretDoorSeesItAndIsForcedOntoIt()

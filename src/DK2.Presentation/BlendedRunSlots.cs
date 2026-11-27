@@ -24,7 +24,7 @@ public sealed class BlendedRunSlots<TMaterial> where TMaterial : class
     /// (a 128-tile level stays under 2^8, whose step is 2^-15), and small against a tile.</summary>
     public const float KeyStep = 1f / 1024f;
 
-    private readonly Dictionary<TMaterial, List<BlendedRunSlot<TMaterial>>> _pools = new();
+    private readonly Dictionary<TMaterial, List<BlendedRunSlot<TMaterial>>> _pools = new Dictionary<TMaterial, List<BlendedRunSlot<TMaterial>>>();
     // By stream vertex, the slot that last drew it as a triangle's first corner, or -1.
     private int[] _owner = [];
     // The collected vertices, copied once a collection so the updates read an array.
@@ -32,21 +32,39 @@ public sealed class BlendedRunSlots<TMaterial> where TMaterial : class
     private int _vertexCount;
     // This update's slot for each run, filled in two passes.
     private BlendedRunSlot<TMaterial>?[] _assigned = [];
-    private readonly List<BlendedRunSlot<TMaterial>> _slots = new();
-    private readonly List<BlendedRunSlot<TMaterial>> _drawn = new();
+    private readonly List<BlendedRunSlot<TMaterial>> _slots = new List<BlendedRunSlot<TMaterial>>();
+    private readonly List<BlendedRunSlot<TMaterial>> _drawn = new List<BlendedRunSlot<TMaterial>>();
     private BlendedTerrainStream<TMaterial>? _stream;
     private long _revision = -1;
 
     /// <summary>Every slot made so far, by <see cref="BlendedRunSlot{TMaterial}.Id"/>; those not in <see cref="Drawn"/>
     /// are hidden.</summary>
-    public IReadOnlyList<BlendedRunSlot<TMaterial>> Slots => _slots;
+    public IReadOnlyList<BlendedRunSlot<TMaterial>> Slots
+    {
+        get
+        {
+            return _slots;
+        }
+    }
 
     /// <summary>The last <see cref="Update"/>'s slots, one per run of the stream, back to front.</summary>
-    public IReadOnlyList<BlendedRunSlot<TMaterial>> Drawn => _drawn;
+    public IReadOnlyList<BlendedRunSlot<TMaterial>> Drawn
+    {
+        get
+        {
+            return _drawn;
+        }
+    }
 
     /// <summary>The stream's vertices as of the last <see cref="Update"/>, which <see cref="BlendedRunSlot{TMaterial}.Vertices"/>
     /// number.</summary>
-    public ReadOnlySpan<BlendedVertex> Vertices => new(_vertices, 0, _vertexCount);
+    public ReadOnlySpan<BlendedVertex> Vertices
+    {
+        get
+        {
+            return new ReadOnlySpan<BlendedVertex>(_vertices, 0, _vertexCount);
+        }
+    }
 
     /// <summary>Fills a slot for each of <paramref name="stream"/>'s runs and keys it for <paramref name="eye"/>, in the
     /// stream's local space (the world, when its matrix is the identity). Call after each refresh that rebuilt the runs.
@@ -171,8 +189,8 @@ public sealed class BlendedRunSlot<TMaterial> where TMaterial : class
     public const int SpareVertices = 64;
 
     // Sized for a run of a few dozen triangles and its spare vertices, so a slot seldom grows once it exists.
-    private readonly Dictionary<int, int> _slotVertexOf = new(256);
-    private readonly List<int> _vertices = new(256);
+    private readonly Dictionary<int, int> _slotVertexOf = new Dictionary<int, int>(256);
+    private readonly List<int> _vertices = new List<int>(256);
     private int[] _indices = new int[384];
     private int[] _touched = new int[256];
     private int _epoch;
@@ -203,16 +221,34 @@ public sealed class BlendedRunSlot<TMaterial> where TMaterial : class
     public bool Drawn { get; internal set; }
 
     /// <summary>The stream vertex each slot vertex holds.</summary>
-    public IReadOnlyList<int> Vertices => _vertices;
+    public IReadOnlyList<int> Vertices
+    {
+        get
+        {
+            return _vertices;
+        }
+    }
 
-    public int VertexCount => _vertices.Count;
+    public int VertexCount
+    {
+        get
+        {
+            return _vertices.Count;
+        }
+    }
 
     /// <summary>The first slot vertex the last update added: the renderer uploads from here to <see cref="VertexCount"/>
     /// (0 when the slot started again).</summary>
     public int FirstNewVertex { get; private set; }
 
     /// <summary>The run's triangles as slot vertex indices, three a triangle, in the run's order.</summary>
-    public ReadOnlySpan<int> Indices => new(_indices, 0, IndexCount);
+    public ReadOnlySpan<int> Indices
+    {
+        get
+        {
+            return new ReadOnlySpan<int>(_indices, 0, IndexCount);
+        }
+    }
 
     public int IndexCount { get; private set; }
 

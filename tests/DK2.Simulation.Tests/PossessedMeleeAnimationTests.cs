@@ -12,10 +12,27 @@ namespace DK2.Simulation.Tests;
 
 public sealed class PossessedMeleeAnimationTests
 {
-    private sealed class Commands(Action<SimulationContext> run) : ISimulationSystem
+    private sealed class Commands : ISimulationSystem
     {
-        public string Name => "test commands";
-        public void Execute(SimulationContext context) => run(context);
+        private readonly Action<SimulationContext> _run;
+
+        public Commands(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "test commands";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
     }
 
     private static (GameSimulation Sim, CreatureState Imp) Setup(Action<SimulationContext, CreatureState> run, uint flags = 0x8000, int hitDelayRaw = 0,
@@ -49,8 +66,10 @@ public sealed class PossessedMeleeAnimationTests
         return (sim, imp);
     }
 
-    private static void Begin(SimulationContext c, CreatureState imp) =>
+    private static void Begin(SimulationContext c, CreatureState imp)
+    {
         FightRules.BeginPossessedAction(c, imp, SpellRules.MeleeSwing, 0, FightTargetKind.None, CombatRules.NoTarget);
+    }
 
     [Fact]
     public void PossessedMeleeInstallsTheClipAndConsumesTheFc00CoinWithoutAnAlternateFlag()
@@ -240,7 +259,7 @@ public sealed class PossessedMeleeAnimationTests
         imp.TimeLastUsedMelee = -100;
 
         sim.Tick(InputFrame.Of(new ActPossessedCreatureCommand(PlayerIds.FirstKeeper,
-            new(new(new(imp.PosX), new(imp.PosY), new(imp.PosZ)), new(0x200), new(0x200)), true, new(0))));
+            new PossessionAim(new FpPosition3(new Fp32(imp.PosX), new Fp32(imp.PosY), new Fp32(imp.PosZ)), new Dk2Angle(0x200), new Dk2Angle(0x200)), true, new PossessedSlot(0))));
 
         Assert.NotEqual(-1, imp.ClaimActionTile);
         Assert.False(imp.PossessedMelee.Active);

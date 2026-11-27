@@ -64,12 +64,31 @@ public class PreviousPositionStepTests
         return (db, world, goblin);
     }
 
-    private sealed class Probe(Action<CreatureState> act) : ICreatureUpdateStep
+    private sealed class Probe : ICreatureUpdateStep
     {
-        public string Name => "probe";
+        private readonly Action<CreatureState> _act;
 
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
+        public Probe(Action<CreatureState> act)
+        {
+            _act = act;
+        }
 
-        public void Update(SimulationContext context, CreatureState creature) => act(creature);
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            _act(creature);
+        }
     }
 }

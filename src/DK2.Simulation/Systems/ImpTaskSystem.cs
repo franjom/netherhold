@@ -143,14 +143,14 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
     private static readonly int[] NeighbourDy = [-1, 0, 0, 1];
 
     private readonly ProfiledPathfinder _pathfinder;
-    private readonly TileWorkSystem _tileWork = new();
+    private readonly TileWorkSystem _tileWork = new TileWorkSystem();
     private readonly List<TilePos> _route = [];
 
     /// <summary>Every tile the worker being updated can reach, flooded once per grid and start
     /// (<see cref="Reaches"/>). A grid is built per worker update, so a flood never outlives one; the
     /// grid reads terrain live, and nothing in a worker update writes terrain, since dig, claim and
     /// reinforce are queued for <see cref="TileWorkSystem"/> to apply after this worker's update.</summary>
-    private readonly ReachableTiles _reach = new();
+    private readonly ReachableTiles _reach = new ReachableTiles();
 
     private delegate void ActivityStep(SimulationContext context, CreatureState creature, CreatureDef definition, WorldPathGrid grid);
 
@@ -221,11 +221,23 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
         return activity >= 0 && activity < table.Length ? table[activity] : null;
     }
 
-    public string Name => SystemName;
+    public string Name
+    {
+        get
+        {
+            return SystemName;
+        }
+    }
 
-    public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, Prelude, this);
+    public void Execute(SimulationContext context)
+    {
+        CreatureUpdateSystem.RunAlone(context, Prelude, this);
+    }
 
-    public void BeginTurn(SimulationContext context) => _pathfinder.Profiler = context.Profiler;
+    public void BeginTurn(SimulationContext context)
+    {
+        _pathfinder.Profiler = context.Profiler;
+    }
 
     /// <summary>A worker's state handler in its update, after its move: DK2 steps an imp inside the
     /// walk state's handler (<c>0x00470C80</c>) before that handler tests the arrival, so an imp lands

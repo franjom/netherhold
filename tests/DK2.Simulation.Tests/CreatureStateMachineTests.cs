@@ -27,12 +27,17 @@ public class CreatureStateMachineTests
     private const int Approaching = 8;           // group 9, Movement - combat's own walk
     private const int Engaging = 199;            // its resume
 
-    private static CreatureState Fresh() => new() { Id = 1 };
+    private static CreatureState Fresh()
+    {
+        return new CreatureState() { Id = 1 };
+    }
 
     /// <summary>The one refusal that is not the rule's: a claiming category's enter hook finds no
     /// room under (0, 0), where <see cref="Fresh"/> stands, and leaves the creature in 1 (ADR-0309).</summary>
-    private static bool RefusedByTheClaim(CreatureState creature, int target) =>
-        RoomCapacityRules.Claims(CreatureStateTable.Get(target).Category) && creature.Dk2StateId == Idle;
+    private static bool RefusedByTheClaim(CreatureState creature, int target)
+    {
+        return RoomCapacityRules.Claims(CreatureStateTable.Get(target).Category) && creature.Dk2StateId == Idle;
+    }
 
     /// <summary>A context whose (0, 0) is a one-place room of <paramref name="type"/>, so a claim
     /// made there succeeds.</summary>
@@ -486,17 +491,17 @@ public class CreatureStateMachineTests
         // refuses a category-0 target in the same group, so 128 and 129 hop through idle,
         // SetState(1) then the other, as their handlers do. With category 0's bit at 1
         // (ADR-0195) each drops to idle, so a torturer can stop, eat and die.
-        const int Torturing = 127, Facing = 128, Whipping = 129;
-        foreach (int state in new[] { Torturing, Facing, Whipping })
+        const int torturing = 127, facing = 128, whipping = 129;
+        foreach (int state in new[] { torturing, facing, whipping })
         {
             Assert.Equal(CreatureStateCategory.Refused, CreatureStateTable.Get(state).Category);
             Assert.Equal(StateTransition.Allowed, CreatureStateTransitions.Classify(state, Idle, Idle));
         }
 
-        Assert.Equal(StateTransition.Refused, CreatureStateTransitions.Classify(Facing, Whipping, Idle));
-        Assert.Equal(StateTransition.Refused, CreatureStateTransitions.Classify(Whipping, Facing, Idle));
-        Assert.Equal(StateTransition.Allowed, CreatureStateTransitions.Classify(Idle, Whipping, Idle));
-        Assert.Equal(StateTransition.Allowed, CreatureStateTransitions.Classify(Idle, Facing, Idle));
+        Assert.Equal(StateTransition.Refused, CreatureStateTransitions.Classify(facing, whipping, Idle));
+        Assert.Equal(StateTransition.Refused, CreatureStateTransitions.Classify(whipping, facing, Idle));
+        Assert.Equal(StateTransition.Allowed, CreatureStateTransitions.Classify(Idle, whipping, Idle));
+        Assert.Equal(StateTransition.Allowed, CreatureStateTransitions.Classify(Idle, facing, Idle));
     }
 
     [Fact]

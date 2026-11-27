@@ -26,7 +26,7 @@ public sealed class ShotBodyParticles
     public ShotBodyParticles(GameDatabase database, uint seed, Func<ShotState, bool>? visible = null)
     {
         _database = database;
-        _random = new(seed);
+        _random = new Dk2Lcg(seed);
         _visible = visible;
         foreach (ShotDef shot in database.Shots.Values)
         {
@@ -40,8 +40,21 @@ public sealed class ShotBodyParticles
         }
     }
 
-    public IReadOnlyList<ConstructionParticle> Particles => _particles;
-    public IReadOnlyList<EffectLightView> Lights => _lights;
+    public IReadOnlyList<ConstructionParticle> Particles
+    {
+        get
+        {
+            return _particles;
+        }
+    }
+
+    public IReadOnlyList<EffectLightView> Lights
+    {
+        get
+        {
+            return _lights;
+        }
+    }
 
     public void Capture(IReadOnlyList<ShotState> shots, float fraction)
     {
@@ -58,7 +71,7 @@ public sealed class ShotBodyParticles
             KwdLight light = definition.Light;
             if ((light.Flags & 1) != 0)
             {
-                _lights.Add(new(-shot.Id, light, new PlayerId(shot.OwnerPlayerId), point.X.Raw, point.Y.Raw, point.Z.Raw, 1, 1));
+                _lights.Add(new EffectLightView(-shot.Id, light, new PlayerId(shot.OwnerPlayerId), point.X.Raw, point.Y.Raw, point.Z.Raw, 1, 1));
             }
 
             if (!_definitions.TryGetValue(shot.ShotTypeId, out EffectElementDef? element))
@@ -101,13 +114,16 @@ public sealed class ShotBodyParticles
     public static FpPosition3 Interpolate(FpPosition3 previous, FpPosition3 current, float fraction)
     {
         float t = Math.Clamp(fraction, 0, 1);
-        return new(new(previous.X.Raw + (int)((current.X.Raw - previous.X.Raw) * t)),
-            new(previous.Y.Raw + (int)((current.Y.Raw - previous.Y.Raw) * t)),
-            new(previous.Z.Raw + (int)((current.Z.Raw - previous.Z.Raw) * t)));
+        return new FpPosition3(new Fp32(previous.X.Raw + (int)((current.X.Raw - previous.X.Raw) * t)),
+            new Fp32(previous.Y.Raw + (int)((current.Y.Raw - previous.Y.Raw) * t)),
+            new Fp32(previous.Z.Raw + (int)((current.Z.Raw - previous.Z.Raw) * t)));
     }
 
-    public static int FrameIndex(Fp32 phase, int frameCount) => frameCount <= 1 ? 0
+    public static int FrameIndex(Fp32 phase, int frameCount)
+    {
+        return frameCount <= 1 ? 0
         : (int)((long)Math.Clamp(phase.Raw, 0, 4096) * (frameCount - 1) / 4096);
+    }
 
     private ConstructionParticle Create(EffectElementDef element, ShotDef shot)
     {
@@ -154,6 +170,9 @@ public sealed class ShotBodyParticles
         body.MeshPhaseRaw = (art.Flags & 0x80) != 0 ? Math.Min(4096, meshPhase) : meshPhase & 4095;
     }
 
-    private static int Word(KwdArtResource art, int offset) => art.Unknown_0044.Length >= offset + 2
+    private static int Word(KwdArtResource art, int offset)
+    {
+        return art.Unknown_0044.Length >= offset + 2
         ? BinaryPrimitives.ReadUInt16LittleEndian(art.Unknown_0044.Span.Slice(offset, 2)) : 0;
+    }
 }

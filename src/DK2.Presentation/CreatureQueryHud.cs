@@ -11,9 +11,9 @@ namespace DK2.Presentation;
 public sealed class CreatureQueryHud
 {
     /// <summary>The text widget: 1040,1000, 1096 x 288 virtual.</summary>
-    private static readonly HudRect Text = new(1040, 1000, 1096, 288);
+    private static readonly HudRect Text = new HudRect(1040, 1000, 1096, 288);
     /// <summary>The area that keeps the pointer from the world while the details show.</summary>
-    private static readonly HudRect Hit = new(1020, 980, 1200, 440);
+    private static readonly HudRect Hit = new HudRect(1020, 980, 1200, 440);
 
     // Menu40's text widget owns a bar (0x0052A0D0) at menu-local (1116,20) 64x288: up arrow, track, thumb,
     // down arrow (0x00414400).
@@ -28,9 +28,15 @@ public sealed class CreatureQueryHud
     private bool _overflow, _visible;
 
     /// <param name="font">The legible font for a screen height.</param>
-    public CreatureQueryHud(Func<int, BitmapFont> font) => _font = font ?? throw new ArgumentNullException(nameof(font));
+    public CreatureQueryHud(Func<int, BitmapFont> font)
+    {
+        _font = font ?? throw new ArgumentNullException(nameof(font));
+    }
 
-    public static IEnumerable<HudImage> Images() => [Up, Track, Thumb, Down];
+    public static IEnumerable<HudImage> Images()
+    {
+        return [Up, Track, Thumb, Down];
+    }
 
     /// <param name="otherPanelOpen">A modal panel is open: the details hide.</param>
     public void Build(HudScreen screen, CreatureQuerySnapshot snapshot, HudVisibility visibility, bool otherPanelOpen, HudFrame frame)
@@ -46,7 +52,7 @@ public sealed class CreatureQueryHud
             Set(screen, snapshot.Text);
         }
 
-        HudRect text = new(Text.X, Text.Y, screen.Virtual(_size.Width), screen.Virtual(_size.Height));
+        var text = new HudRect(Text.X, Text.Y, screen.Virtual(_size.Width), screen.Virtual(_size.Height));
         HudQuads.Clipped(frame, HudImage.Of(_text!), text, Text, HudColor.White);
         if (!_overflow)
         {
@@ -80,10 +86,14 @@ public sealed class CreatureQueryHud
         _size = HudTextPixels.Measure(_text);
     }
 
-    private static void Quad(HudFrame frame, HudImage image, HudRect rect) =>
+    private static void Quad(HudFrame frame, HudImage image, HudRect rect)
+    {
         frame.Add(new HudDraw(HudDrawKind.Quad, image, rect, HudColor.White));
+    }
 
     /// <summary>Whether the last built frame showed the details and the pointer is over them.</summary>
-    public bool ContainsPointer(float x, float y, HudVisibility visibility) =>
-        _visible && visibility.ShowNormalHud && visibility.AllowOrdinaryInput && Hit.Contains(x, y);
+    public bool ContainsPointer(float x, float y, HudVisibility visibility)
+    {
+        return _visible && visibility.ShowNormalHud && visibility.AllowOrdinaryInput && Hit.Contains(x, y);
+    }
 }

@@ -24,10 +24,12 @@ public sealed class PossessionVisibilityTests
     }
 
     /// <summary>Every tile within <paramref name="reach"/> of the camera's: a polygon all round.</summary>
-    private static TilePos[] Around(int reach) =>
-        [.. from y in Enumerable.Range(EyeY - reach, (2 * reach) + 1)
+    private static TilePos[] Around(int reach)
+    {
+        return [.. from y in Enumerable.Range(EyeY - reach, (2 * reach) + 1)
             from x in Enumerable.Range(EyeX - reach, (2 * reach) + 1)
             select new TilePos(x, y)];
+    }
 
     private static List<TilePos> Walk(bool[] map, TilePos[] polygon, double eyeX = EyeX + 0.5, double eyeY = EyeY + 0.5)
     {
@@ -47,11 +49,11 @@ public sealed class PossessionVisibilityTests
         Assert.Equal(
             new TilePos[]
             {
-                new(20, 20),
-                new(20, 19), new(19, 19), new(21, 19),
-                new(20, 21), new(19, 21), new(21, 21),
-                new(19, 20), new(21, 20),
-                new(20, 18),
+                new TilePos(20, 20),
+                new TilePos(20, 19), new TilePos(19, 19), new TilePos(21, 19),
+                new TilePos(20, 21), new TilePos(19, 21), new TilePos(21, 21),
+                new TilePos(19, 20), new TilePos(21, 20),
+                new TilePos(20, 18),
             },
             tiles.Take(10));
     }

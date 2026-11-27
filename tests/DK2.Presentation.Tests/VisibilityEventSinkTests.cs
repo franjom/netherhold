@@ -72,18 +72,40 @@ public sealed class VisibilityEventSinkTests
         Assert.Equal(new[] { false, true, true }, received);
     }
 
-    private sealed class VisibilityRecorder(WorldView view, WorldState world, TilePos tile,
-        List<bool> received) : ISimulationEventSink
+    private sealed class VisibilityRecorder : ISimulationEventSink
     {
-        public void Emit(in SimEvent simEvent) => received.Add(view.CanShowTile(world, tile));
+        private readonly WorldView _view;
+        private readonly WorldState _world;
+        private readonly TilePos _tile;
+        private readonly List<bool> _received;
+
+        public VisibilityRecorder(WorldView view, WorldState world, TilePos tile,
+                List<bool> received)
+        {
+            _view = view;
+            _world = world;
+            _tile = tile;
+            _received = received;
+        }
+
+        public void Emit(in SimEvent simEvent)
+        {
+            _received.Add(_view.CanShowTile(_world, _tile));
+        }
     }
 
-    private static SimEvent Sight(GameTick tick, TilePos tile, byte viewer) => new(tick, "test", "sight", "")
+    private static SimEvent Sight(GameTick tick, TilePos tile, byte viewer)
     {
-        SightRegion = new SightRegionRequest(new PlayerId(viewer), tile, 64, 5),
-    };
+        return new SimEvent(tick, "test", "sight", "")
+        {
+            SightRegion = new SightRegionRequest(new PlayerId(viewer), tile, 64, 5),
+        };
+    }
 
-    private static SimEvent Effect(GameTick tick) => new(tick, "test", "effect", "");
+    private static SimEvent Effect(GameTick tick)
+    {
+        return new SimEvent(tick, "test", "effect", "");
+    }
 
     private static (GameSimulation Simulation, WorldView View) Fixture()
     {

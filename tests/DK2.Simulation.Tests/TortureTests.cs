@@ -18,11 +18,17 @@ public class TortureTests
     private const byte Rival = 1;
     private const byte GoblinId = 7;
 
-    private static readonly TilePos Cell = new(3, 3);
-    private static readonly TilePos Wheel = new(8, 3);
-    private static readonly TilePos ChamberFloor = new(7, 2);
+    private static readonly TilePos Cell = new TilePos(3, 3);
+    private static readonly TilePos Wheel = new TilePos(8, 3);
+    private static readonly TilePos ChamberFloor = new TilePos(7, 2);
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
     /// <summary>A 3x3 prison at (2..4, 2..4) and a 3x3 Torture Chamber at (7..9, 2..4) with a
     /// wheel in its middle, on paved ground the keeper owns.</summary>
@@ -75,7 +81,10 @@ public class TortureTests
         return sim;
     }
 
-    private static int Index(WorldState world, TilePos at) => (at.Y * world.Width) + at.X;
+    private static int Index(WorldState world, TilePos at)
+    {
+        return (at.Y * world.Width) + at.X;
+    }
 
     private static CreatureState Captive(GameDatabase db, WorldState world)
     {
@@ -167,8 +176,8 @@ public class TortureTests
             _ => 0,
         };
         CreatureAnger before = mistress.Anger;
-        world.Player(Keeper).Availabilities.Add(new(AvailabilityKind.Room, (int)RoomTypeId.Hatchery, RoomNeedRules.Available));
-        world.Player(Keeper).Availabilities.Add(new(AvailabilityKind.Room, (int)RoomTypeId.Lair, RoomNeedRules.Available));
+        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Room, (int)RoomTypeId.Hatchery, RoomNeedRules.Available));
+        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Room, (int)RoomTypeId.Lair, RoomNeedRules.Available));
         var sink = new ListEventSink();
         var sim = new GameSimulation(db, world, 42,
             [new CreatureAngerSystem(), new CreatureJobSystem(), new TortureSystem()]);
@@ -320,10 +329,12 @@ public class TortureTests
 
     // A wheel over a coals trough on the chamber's rim: (7, 3) is not a floor slot, so a wall wheel.
     // x + y = 10 is even, so the victim turns back 6 a turn.
-    private static readonly TilePos RimWheel = new(7, 3);
+    private static readonly TilePos RimWheel = new TilePos(7, 3);
 
-    private static ViewEffectRequest[] TroughEffects(ListEventSink sink) =>
-        [.. sink.Events.Where(e => e.EffectRequest is { } r && r.EffectId.Value is TortureRules.CoalsEffectId or TortureRules.WaterEffectId).Select(e => e.EffectRequest!.Value)];
+    private static ViewEffectRequest[] TroughEffects(ListEventSink sink)
+    {
+        return [.. sink.Events.Where(e => e.EffectRequest is { } r && r.EffectId.Value is TortureRules.CoalsEffectId or TortureRules.WaterEffectId).Select(e => e.EffectRequest!.Value)];
+    }
 
     private static (GameDatabase Db, WorldState World, CreatureState Captive) OnTheRimWheel(byte trough)
     {

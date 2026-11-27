@@ -58,7 +58,7 @@ public class RewardTabletTests
         var tablet = new RewardTablet();
         tablet.Restart();
         var random = new Random(7);
-        Vector3[] points = [new(0.05f, 0.05f, 0), new(-0.05f, 0.05f, 0), new(0, 0, 0.0097f)];
+        Vector3[] points = [new Vector3(0.05f, 0.05f, 0), new Vector3(-0.05f, 0.05f, 0), new Vector3(0, 0, 0.0097f)];
         tablet.DrawFrame(0, points, random);
         Assert.Equal(6, tablet.Sparkles.Length);                    // born then aged once
         foreach (RewardTablet.Sparkle s in tablet.Sparkles)
@@ -100,9 +100,14 @@ public class RewardTabletTests
     [InlineData(42, 41)]    // Training
     [InlineData(43, 42)]    // Treasury
     [InlineData(51, 50)]    // reaper_talisman-01d
-    public void TheFrontsFiftyOneFramesShowItemNAtFrameNMinusOne(byte item, int frame) =>
+    public void TheFrontsFiftyOneFramesShowItemNAtFrameNMinusOne(byte item, int frame)
+    {
         Assert.Equal(frame, RewardTablet.TextureFrame(51, item));
+    }
 
     [Fact]
-    public void AOneTextureMaterialAlwaysShowsItsOnlyFrame() => Assert.Equal(0, RewardTablet.TextureFrame(1, 43));
+    public void AOneTextureMaterialAlwaysShowsItsOnlyFrame()
+    {
+        Assert.Equal(0, RewardTablet.TextureFrame(1, 43));
+    }
 }

@@ -114,10 +114,27 @@ public class ReinforcementCornerTests
         Assert.Equal(health, run.Sim.World.Tile(run.Fill).Health);
     }
 
-    private sealed class FillSystem(TilePos at) : ISimulationSystem
+    private sealed class FillSystem : ISimulationSystem
     {
-        public string Name => "Corner test";
-        public void Execute(SimulationContext context) => ReinforcementRules.FillCorners(context, at, 3);
+        private readonly TilePos _at;
+
+        public FillSystem(TilePos at)
+        {
+            _at = at;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Corner test";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            ReinforcementRules.FillCorners(context, _at, 3);
+        }
     }
 
     private static (GameSimulation Sim, TilePos Fill) Setup(int dx, int dy, bool swap)

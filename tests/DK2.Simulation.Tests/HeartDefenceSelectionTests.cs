@@ -50,15 +50,29 @@ public class HeartDefenceSelectionTests
         Assert.Equal(0, imp.OverThreatCounter);
     }
 
-    private sealed class ScanReportingImp(CreatureState imp) : ISimulationSystem
+    private sealed class ScanReportingImp : ISimulationSystem
     {
-        public string Name => "reporting control";
+        private readonly CreatureState _imp;
+
+        public ScanReportingImp(CreatureState imp)
+        {
+            _imp = imp;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "reporting control";
+            }
+        }
+
         public void Execute(SimulationContext context)
         {
             var combat = new CombatSystem();
             combat.BeginTurn(context);
-            combat.Update(context, imp);
-            combat.States.Update(context, imp);
+            combat.Update(context, _imp);
+            combat.States.Update(context, _imp);
         }
     }
 
@@ -99,20 +113,36 @@ public class HeartDefenceSelectionTests
         Assert.Equal(FightTargetKind.Heart, hero.FightTargetKind);
     }
 
-    private static void Select(GameDatabase db, WorldState world, CreatureState hero) =>
-        new GameSimulation(db, world, 1, [new SelectOnce(hero)]).Tick();
-
-    private sealed class SelectOnce(CreatureState hero) : ISimulationSystem
+    private static void Select(GameDatabase db, WorldState world, CreatureState hero)
     {
-        public string Name => "select at Heart";
+        new GameSimulation(db, world, 1, [new SelectOnce(hero)]).Tick();
+    }
+
+    private sealed class SelectOnce : ISimulationSystem
+    {
+        private readonly CreatureState _hero;
+
+        public SelectOnce(CreatureState hero)
+        {
+            _hero = hero;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "select at Heart";
+            }
+        }
+
         public void Execute(SimulationContext context)
         {
             context.Navigation.Refresh();
             var hearts = new HeartSites();
             hearts.Refresh(context.World, context.Database);
             var sight = new WorldSight(context.Navigation, context.World, context.Database);
-            Assert.True(CombatTargetRules.SelectAVictim(context, sight, hearts, new RoomCache(), hero,
-                context.Database.CreatureById(hero.CreatureTypeId), []));
+            Assert.True(CombatTargetRules.SelectAVictim(context, sight, hearts, new RoomCache(), _hero,
+                context.Database.CreatureById(_hero.CreatureTypeId), []));
         }
     }
 

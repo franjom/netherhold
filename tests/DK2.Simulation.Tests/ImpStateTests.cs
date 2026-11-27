@@ -89,9 +89,11 @@ public class ImpStateTests
         Assert.Equal(21, imp.Dk2StateId);
     }
 
-    private static int WorkHeading(GameSimulation sim, CreatureState imp) =>
-        DK2.Simulation.Steering.Bearing.Of(CreatureState.CentreOf(imp.TargetTileIndex % sim.World.Width) - imp.PosX,
+    private static int WorkHeading(GameSimulation sim, CreatureState imp)
+    {
+        return DK2.Simulation.Steering.Bearing.Of(CreatureState.CentreOf(imp.TargetTileIndex % sim.World.Width) - imp.PosX,
             CreatureState.CentreOf(imp.TargetTileIndex / sim.World.Width) - imp.PosY);
+    }
 
     private static List<(int State, int Saved, int Resume)> StatesSeen(
         GameSimulation sim, int ticks, params PlayerCommand[] first)
@@ -198,7 +200,7 @@ public class ImpStateTests
     private static void OpenTheSeam(GameSimulation sim)
     {
         GameDatabase db = Dk2TerrainFixture.Database();
-        foreach (TilePos p in new TilePos[] { new(4, 3), new(4, 4), new(4, 5) })
+        foreach (TilePos p in new TilePos[] { new TilePos(4, 3), new TilePos(4, 4), new TilePos(4, 5) })
         {
             ref TileState tile = ref sim.World.Tile(p);
             tile.TerrainId = Dk2TerrainFixture.DirtPath;
@@ -318,9 +320,11 @@ public class ImpStateTests
         Assert.DoesNotContain(events.Events, e => e.Kind == "gold_delivered");
     }
 
-    private static int WorkStoreHeading(CreatureState imp) =>
-        DK2.Simulation.Steering.Bearing.Of(CreatureState.CentreOf(imp.Tile.X) - imp.PosX,
+    private static int WorkStoreHeading(CreatureState imp)
+    {
+        return DK2.Simulation.Steering.Bearing.Of(CreatureState.CentreOf(imp.Tile.X) - imp.PosX,
             CreatureState.CentreOf(imp.Tile.Y) - imp.PosY);
+    }
 
     private static (GameSimulation Sim, CreatureState Imp, ListEventSink Events) ReachStoreArrival(
         ushort turnRate = 4096)
@@ -396,7 +400,7 @@ public class ImpStateTests
         // for a spell book, 33 for a Special; the carry state stores it and sets 10.
         GameDatabase db = Dk2TerrainFixture.Database();
         (GameSimulation sim, ListEventSink events) = Start(new TilePos(2, 2));
-        foreach (TilePos p in new TilePos[] { new(3, 3), new(3, 2) })
+        foreach (TilePos p in new TilePos[] { new TilePos(3, 3), new TilePos(3, 2) })
         {
             ref TileState tile = ref sim.World.Tile(p);
             RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Library), Keeper);

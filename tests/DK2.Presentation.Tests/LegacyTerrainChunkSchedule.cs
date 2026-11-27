@@ -19,12 +19,12 @@ internal sealed class LegacyTerrainChunkSchedule
     private readonly int _chunksX;
     private readonly TileView[] _tiles;
     private readonly bool[] _drawn;
-    private readonly HashSet<int> _dirty = new();
-    private readonly List<int> _dirtyOrder = new();
-    private readonly HashSet<int> _chunks = new();
+    private readonly HashSet<int> _dirty = new HashSet<int>();
+    private readonly List<int> _dirtyOrder = new List<int>();
+    private readonly HashSet<int> _chunks = new HashSet<int>();
     private readonly TerrainTileGeometry?[] _geometry;
     private readonly bool[] _stale;
-    private readonly List<int> _building = new();
+    private readonly List<int> _building = new List<int>();
     private Task? _buildTask;
     private double _restartedAt;
 
@@ -48,9 +48,15 @@ internal sealed class LegacyTerrainChunkSchedule
 
     public double FlushBudgetMilliseconds { get; set; } = 4.0;
 
-    public int PendingChunks => _dirty.Count;
+    public int PendingChunks
+    {
+        get
+        {
+            return _dirty.Count;
+        }
+    }
 
-    public List<SchedulerLog.Upload> Uploads { get; } = new();
+    public List<SchedulerLog.Upload> Uploads { get; } = new List<SchedulerLog.Upload>();
 
     public bool TrySet(int tileIndex, in TileView tile)
     {
@@ -143,7 +149,10 @@ internal sealed class LegacyTerrainChunkSchedule
         Array.Clear(_stale, 0, _stale.Length);
     }
 
-    public void WaitForBuild() => _buildTask?.Wait();
+    public void WaitForBuild()
+    {
+        _buildTask?.Wait();
+    }
 
     private void DirtyNeighbours(int tileIndex)
     {
@@ -175,8 +184,10 @@ internal sealed class LegacyTerrainChunkSchedule
         _dirty.Add(ChunkOf(tileIndex));
     }
 
-    private int ChunkOf(int tileIndex) =>
-        (tileIndex / _width / ChunkSize * _chunksX) + (tileIndex % _width / ChunkSize);
+    private int ChunkOf(int tileIndex)
+    {
+        return (tileIndex / _width / ChunkSize * _chunksX) + (tileIndex % _width / ChunkSize);
+    }
 
     private bool AnyStale(int chunk)
     {
@@ -317,13 +328,19 @@ internal sealed class SchedulerLog : ITerrainChunkSink
 {
     private Upload? _open;
 
-    public List<Upload> Uploads { get; } = new();
+    public List<Upload> Uploads { get; } = new List<Upload>();
 
     public Action? Uploaded { get; set; }
 
-    public void BeginChunk(int chunk) => _open = new Upload(chunk);
+    public void BeginChunk(int chunk)
+    {
+        _open = new Upload(chunk);
+    }
 
-    public void AddTile(int tileIndex, TerrainTileGeometry geometry) => _open!.Add(tileIndex, geometry);
+    public void AddTile(int tileIndex, TerrainTileGeometry geometry)
+    {
+        _open!.Add(tileIndex, geometry);
+    }
 
     public void EndChunk(int chunk)
     {
@@ -333,11 +350,18 @@ internal sealed class SchedulerLog : ITerrainChunkSink
         Uploaded?.Invoke();
     }
 
-    internal sealed class Upload(int chunk)
+    internal sealed class Upload
     {
-        public int Chunk { get; } = chunk;
-        public List<int> Tiles { get; } = new();
-        public List<float> Numbers { get; } = new();
+        public Upload(int chunk)
+        {
+            Chunk = chunk;
+            Tiles = new List<int>();
+            Numbers = new List<float>();
+        }
+
+        public int Chunk { get; }
+        public List<int> Tiles { get; }
+        public List<float> Numbers { get; }
         public int Vertices { get; private set; }
 
         public void Add(int tileIndex, TerrainTileGeometry geometry)
@@ -359,6 +383,9 @@ internal sealed class SchedulerLog : ITerrainChunkSink
             }
         }
 
-        public override string ToString() => $"chunk {Chunk}: {Tiles.Count} tiles, {Vertices} vertices";
+        public override string ToString()
+        {
+            return $"chunk {Chunk}: {Tiles.Count} tiles, {Vertices} vertices";
+        }
     }
 }

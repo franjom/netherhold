@@ -102,16 +102,32 @@ public class CombatAttackerVisibilityTests
         return (db, world);
     }
 
-    private static void Run(GameDatabase db, WorldState world, Action<SimulationContext> assertion) =>
-        new GameSimulation(db, world, 1, [new CheckAcquisition(assertion)]).Tick();
-
-    private sealed class CheckAcquisition(Action<SimulationContext> assertion) : ISimulationSystem
+    private static void Run(GameDatabase db, WorldState world, Action<SimulationContext> assertion)
     {
-        public string Name => "registered attacker visibility";
+        new GameSimulation(db, world, 1, [new CheckAcquisition(assertion)]).Tick();
+    }
+
+    private sealed class CheckAcquisition : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _assertion;
+
+        public CheckAcquisition(Action<SimulationContext> assertion)
+        {
+            _assertion = assertion;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "registered attacker visibility";
+            }
+        }
+
         public void Execute(SimulationContext context)
         {
             context.Navigation.Refresh();
-            assertion(context);
+            _assertion(context);
         }
     }
 }

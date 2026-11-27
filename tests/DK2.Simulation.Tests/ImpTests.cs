@@ -3,8 +3,8 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
-using DK2.Pathfinding;
 using DK2.Data.Model;
+using DK2.Pathfinding;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
@@ -26,12 +26,26 @@ public class ImpTests
 
     private sealed record Run(GameSimulation Sim, ListEventSink Events)
     {
-        public WorldState World => Sim.World;
+        public WorldState World
+        {
+            get
+            {
+                return Sim.World;
+            }
+        }
 
-        public CreatureState Imp => Sim.World.Creatures[0];
+        public CreatureState Imp
+        {
+            get
+            {
+                return Sim.World.Creatures[0];
+            }
+        }
 
-        public void Tick(params PlayerCommand[] commands) =>
+        public void Tick(params PlayerCommand[] commands)
+        {
             Sim.Tick(commands.Length == 0 ? InputFrame.Empty : InputFrame.Of(commands));
+        }
 
         public void Ticks(int count)
         {
@@ -41,7 +55,10 @@ public class ImpTests
             }
         }
 
-        public IEnumerable<SimEvent> Of(string kind) => Events.Events.Where(e => e.Kind == kind);
+        public IEnumerable<SimEvent> Of(string kind)
+        {
+            return Events.Events.Where(e => e.Kind == kind);
+        }
     }
 
     private static Run Start(TilePos impAt, ulong seed = 99, int imps = 1)
@@ -86,7 +103,7 @@ public class ImpTests
         Run run = Start(new TilePos(5, 2));
         GameDatabase database = Dk2TerrainFixture.Database();
 
-        var pocket = new List<TilePos> { new(5, 2) };
+        var pocket = new List<TilePos> { new TilePos(5, 2) };
         for (int i = 0; i < extraTiles; i++)
         {
             pocket.Add(new TilePos(5, 3 + i));
@@ -102,8 +119,10 @@ public class ImpTests
     [InlineData(TileWorkKind.Reinforce, 1)]
     [InlineData(TileWorkKind.RepairWall, 1)]
     [InlineData(TileWorkKind.Dig, 3)]
-    public void WallRepairSharesTheReinforcementFaceLimit(TileWorkKind kind, int limit) =>
+    public void WallRepairSharesTheReinforcementFaceLimit(TileWorkKind kind, int limit)
+    {
         Assert.Equal(limit, ImpCrowding.MaxWorkers(false, kind));
+    }
 
     [Fact]
     public void AnImpWithNothingToDo_StaysWhereItIs()
@@ -167,7 +186,7 @@ public class ImpTests
         Run run = StartOnOwnedFloor();
         GameDatabase database = Dk2TerrainFixture.Database();
         ushort full = database.TerrainById(Dk2TerrainFixture.ReinforcedWall).MaxHealth;
-        foreach (TilePos side in new TilePos[] { new(9, 5), new(7, 5), new(8, 6), new(8, 4) })
+        foreach (TilePos side in new TilePos[] { new TilePos(9, 5), new TilePos(7, 5), new TilePos(8, 6), new TilePos(8, 4) })
         {
             ref TileState wall = ref run.World.Tile(side);
             wall.TerrainId = Dk2TerrainFixture.ReinforcedWall;
@@ -659,8 +678,8 @@ public class ImpTests
         GameDatabase database = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(
             database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
-        TilePos face = new(8, 5);
-        TilePos wall = new(8, 4);
+        var face = new TilePos(8, 5);
+        var wall = new TilePos(8, 4);
         ref TileState floor = ref world.Tile(face);
         floor.TerrainId = Dk2TerrainFixture.ClaimedPath;
         floor.OwnerPlayerId = Keeper;
@@ -689,7 +708,7 @@ public class ImpTests
         GameDatabase database = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(
             database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
-        TilePos wall = new(8, 4);
+        var wall = new TilePos(8, 4);
         for (int y = 2; y <= 6; y++)
         {
             for (int x = 6; x <= 10; x++)
@@ -703,7 +722,7 @@ public class ImpTests
         target.Health = database.TerrainById(target.TerrainId).StartingHealth;
         TilePos[] faces =
         [
-            new(7, 4), new(9, 4), new(8, 3), new(8, 5),
+            new TilePos(7, 4), new TilePos(9, 4), new TilePos(8, 3), new TilePos(8, 5),
         ];
         foreach (TilePos face in faces)
         {
@@ -1134,16 +1153,16 @@ public class ImpTests
     [InlineData(true)]
     public void AnAllysFloorIsNeverAttacked(bool allied)
     {
-        const byte Ally = Keeper + 1;
+        const byte ally = Keeper + 1;
         GameDatabase database = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(
-            database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Ally]);
+            database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, ally]);
         world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(2, 2));
         ref TileState theirs = ref world.Tile(4, 2);
         theirs.TerrainId = Dk2TerrainFixture.ClaimedPath;
-        theirs.OwnerPlayerId = Ally;
+        theirs.OwnerPlayerId = ally;
         theirs.Health = database.TerrainById(Dk2TerrainFixture.ClaimedPath).StartingHealth;
-        world.SetAllied(Keeper, Ally, allied);
+        world.SetAllied(Keeper, ally, allied);
         var run = new Run(new GameSimulation(database, world, 99, Dk2TerrainFixture.DefaultSystems()), new ListEventSink());
         run.Sim.ObserveWith(run.Events);
 

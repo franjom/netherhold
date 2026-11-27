@@ -28,10 +28,26 @@ public sealed class CombatPitShotTests
         Assert.Equal(expectedOwner, Assert.Single(world.Shots).OwnerPlayerId);
     }
 
-    private sealed class Cast(CreatureState caster) : ISimulationSystem
+    private sealed class Cast : ISimulationSystem
     {
-        public string Name => nameof(Cast);
-        public void Execute(SimulationContext context) =>
-            FightRules.FireSpell(context, caster, context.Database.CreatureById(caster.CreatureTypeId));
+        private readonly CreatureState _caster;
+
+        public Cast(CreatureState caster)
+        {
+            _caster = caster;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return nameof(Cast);
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            FightRules.FireSpell(context, _caster, context.Database.CreatureById(_caster.CreatureTypeId));
+        }
     }
 }

@@ -17,7 +17,7 @@ namespace DK2.Presentation.Tests;
 /// the real <see cref="PossessionSession"/>, on the shipped data.</summary>
 public sealed class PlayerPossessionDriverTests
 {
-    private static readonly PlayerId Viewer = new(3);
+    private static readonly PlayerId Viewer = new PlayerId(3);
 
     private sealed class Rig
     {

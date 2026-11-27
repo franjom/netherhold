@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Diagnostics;
 using DK2.Data.Kwd;
 using DK2.Data.Model;
 using DK2.TestSupport;
-using System.Diagnostics;
 
 namespace DK2.Data.Tests;
 
@@ -196,5 +196,8 @@ public class KwdRewriteAuditTests
         process.WaitForExit(); Assert.True(process.ExitCode==0,error);
     }
 
-    private static KwdChunk DoorChunk()=>KwdLevelFileSetTests.Fixture(KwdRecordType.Doors,new byte[616*2],2);
+    private static KwdChunk DoorChunk()
+    {
+        return KwdLevelFileSetTests.Fixture(KwdRecordType.Doors, new byte[616 * 2], 2);
+    }
 }

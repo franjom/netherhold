@@ -18,7 +18,7 @@ namespace DK2.Behavior.Tests;
 /// to the command the click sends.</summary>
 public class PlayerWorkshopTests
 {
-    private static readonly PlayerId Keeper = new(3);
+    private static readonly PlayerId Keeper = new PlayerId(3);
 
     private sealed record Setup(GameDatabase Database, WorldState World, TilePos Floor, byte Door, byte Trap);
 
@@ -44,9 +44,11 @@ public class PlayerWorkshopTests
         return new Setup(database, world, floors[0], door, trap);
     }
 
-    private static PlayerObservationCapture Capture(Setup s) =>
-        new PlayerObservationBuilder(s.Database, Keeper).Capture(s.World,
+    private static PlayerObservationCapture Capture(Setup s)
+    {
+        return new PlayerObservationBuilder(s.Database, Keeper).Capture(s.World,
             new PlayerStamp(new PlayerRunId("workshop-test"), Keeper, s.World.CurrentTick, new PlayerRevision(1)), []);
+    }
 
     [InstallFact]
     public void TheWorkshopPanelOffersDoorsAndTrapsGreyedWithoutAWorkshop()

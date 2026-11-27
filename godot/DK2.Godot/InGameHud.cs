@@ -22,7 +22,7 @@ namespace DK2.GodotAdapter;
 /// the minimap grid and hides the normal HUD. Launch arguments are documented in godot/README.md.</summary>
 public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPressHost, IWorldPointerHost
 {
-    private readonly List<PlayerCommand> _pending = new();
+    private readonly List<PlayerCommand> _pending = new List<PlayerCommand>();
     private LightningStaging? _lightningStage;
     private ColorRect? _topBar, _bottomBar;
 
@@ -47,9 +47,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _topBar.Size = _bottomBar.Size = new Vector2(size.X, size.Y * bar);
         _bottomBar.Position = new Vector2(0, size.Y * (1 - bar));
     }
-    private readonly PlayerInputTranslator _input = new();
+    private readonly PlayerInputTranslator _input = new PlayerInputTranslator();
     /// <summary>The tool, the panel's choice, the query tool and the selected corner.</summary>
-    private readonly HudToolState _tools = new();
+    private readonly HudToolState _tools = new HudToolState();
     /// <summary>Routes HUD actions to this scene.</summary>
     private HudActionRouter? _router;
     /// <summary>Where the press that raised the action being applied was, for the magnifier's zoom.</summary>
@@ -58,16 +58,16 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private PickupFlow? _pickups;
     /// <summary>The hand cursor's transient states, shared by the pickups, the world
     /// pointer and the hover, whose sounds the mixer plays.</summary>
-    private readonly HandCursorFeedback _cursorFeedback = new();
+    private readonly HandCursorFeedback _cursorFeedback = new HandCursorFeedback();
     /// <summary>The cursor, placement and cage to draw after the world hover pick.</summary>
     private HoverCursorResolver? _hoverCursor;
     /// <summary>The hand's icons the placement cursor draws while it holds things.</summary>
-    private readonly HeldItemStack _heldStack = new();
+    private readonly HeldItemStack _heldStack = new HeldItemStack();
     private ClassicHandCursor? _handCursor;
     private ClassicPlacementOverlay? _placement;
     private InstallHandCursorSheets? _cursorSheets;
     /// <summary>The world pick for the hover: the drawn entities (<see cref="WorldScene.PickHoverEntity"/>), else the tile under the pointer.</summary>
-    private readonly WorldHoverPicker _picker = new();
+    private readonly WorldHoverPicker _picker = new WorldHoverPicker();
     /// <summary>The last world point under the hand, used to position its sounds.</summary>
     private FpPosition2? _pointerWorld;
     /// <summary>The Hand's excavation drag's far end; off the map it keeps the last tile the pointer was on.</summary>
@@ -77,7 +77,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private PointerScript? _pointerScript;
     private int _scriptFrame = -1;
     private PointerScriptSample _scripted;
-    private Vector2 _scriptPushed = new(float.NaN, float.NaN);
+    private Vector2 _scriptPushed = new Vector2(float.NaN, float.NaN);
     /// <summary>Routes presses to the eligible HUD panels in priority order.</summary>
     private HudPressRouter? _presses;
     /// <summary>The query tool's and a held choice's world presses, on the tile
@@ -93,34 +93,34 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private HudVisibility _pressVisibility;
     private RoomNavigation? _roomNavigation;
     private ThingNavigation? _doorNavigation, _trapNavigation;
-    private readonly List<RoomNavigationEntry> _roomEntries = new();
-    private readonly List<ThingNavigationEntry> _thingEntries = new();
-    private readonly TickPacer _pacer = new();
+    private readonly List<RoomNavigationEntry> _roomEntries = new List<RoomNavigationEntry>();
+    private readonly List<ThingNavigationEntry> _thingEntries = new List<ThingNavigationEntry>();
+    private readonly TickPacer _pacer = new TickPacer();
     /// <summary>The frame order around this scene's HUD and input.</summary>
     private FrameDriver? _frameDriver;
     /// <summary>The world pointer rules, applied to the tile <see cref="PointerTile"/> picks.</summary>
     private WorldPointerInput? _worldPointer;
     /// <summary>The input journal, enabled by <c>--input-journal &lt;dir&gt;</c>. Its
     /// keys are Godot physical keycodes (<see cref="FrameJournalSession.GodotKeyTable"/>).</summary>
-    private readonly FrameJournalSession _journal = new(message => GD.Print(message), message => GD.PushWarning(message));
+    private readonly FrameJournalSession _journal = new FrameJournalSession(message => GD.Print(message), message => GD.PushWarning(message));
     private string? _journalRoot;
     private string _levelName = "";
     private ulong _seed;
     /// <summary>The journal's device sample since the last frame, kept only while it records.</summary>
-    private readonly List<HostKey> _journalDown = new(), _journalUp = new(), _journalHeld = new();
+    private readonly List<HostKey> _journalDown = new List<HostKey>(), _journalUp = new List<HostKey>(), _journalHeld = new List<HostKey>();
     private FrameMouseButtons _journalButtonsDown, _journalButtonsUp;
     private float _journalWheelX, _journalWheelY;
     /// <summary>The applied settings, including the game speed, the key bindings and the
     /// HUD scale. Loaded from, and saved to, <see cref="_settingsPath"/>.</summary>
-    private GameSettings _settings = new();
+    private GameSettings _settings = new GameSettings();
     private string _settingsPath = "";
     /// <summary>The settings pages' transactions.</summary>
     private OptionsPagesController? _optionsPages;
     private InGameOptionsController? _gameOptions;
     private ClassicGameOptionsPanel? _gameOptionsPanel;
-    private readonly ClassicKeyboard _keyboard = new();
+    private readonly ClassicKeyboard _keyboard = new ClassicKeyboard();
     /// <summary>The options menu's pages and the GUI state.</summary>
-    private readonly ClassicHudControls _hudControls = new();
+    private readonly ClassicHudControls _hudControls = new ClassicHudControls();
     private PlayerId _viewer = PlayerIds.FirstKeeper;
     private GameSimulation? _simulation;
     private InstallHudSources? _sources;
@@ -192,7 +192,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private HandCursorEventSink? _handCursorEvents;
     private Action<HeartHealthChange>? _heartHealthObserver;
     /// <summary>Action 26's focus glide, on this scene's engine-time clock.</summary>
-    private readonly CameraGlide _glide = new();
+    private readonly CameraGlide _glide = new CameraGlide();
     /// <summary>The camera pointer last frame, y up, and the wheel since then.</summary>
     private System.Numerics.Vector2 _cameraPointer;
     private float _cameraWheel;
@@ -217,7 +217,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private bool _pointerInWindow = true;
     private double _elapsed;
     /// <summary>DK2's ambient level, which the ambient keys step.</summary>
-    private readonly ClassicAmbientLight _ambientLight = new();
+    private readonly ClassicAmbientLight _ambientLight = new ClassicAmbientLight();
     /// <summary>The Hand's light from the last frame's pick, drawn by the next frame.</summary>
     private ClassicPointLight? _handLight;
     /// <summary>The <c>--light-probe-*</c> checks print the frame each turn is first drawn on, for captures at a turn.</summary>
@@ -1371,7 +1371,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         int width = (int)size.X, height = (int)size.Y;
         Vector2 top = _pointer;
         // The camera uses a y-up pointer. A pointer outside the window does not edge-scroll.
-        System.Numerics.Vector2 pointer = _pointerInWindow ? new(top.X, height - top.Y) : new(-1, -1);
+        System.Numerics.Vector2 pointer = _pointerInWindow ? new System.Numerics.Vector2(top.X, height - top.Y) : new System.Numerics.Vector2(-1, -1);
         float wheel = _cameraWheel;
         _cameraWheel = 0;
         if (controls == null || _world == null || _scriptedView == null || _simulation == null) { _cameraPointer = pointer; return; }
@@ -1472,10 +1472,16 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     }
 
     /// <summary>The bottom panel's collapse moves the view axis.</summary>
-    private void PanelCollapsed(bool collapsed) => _world?.SetPanelCollapsed(collapsed);
+    private void PanelCollapsed(bool collapsed)
+    {
+        _world?.SetPanelCollapsed(collapsed);
+    }
 
     /// <summary>Apply the script's camera zoom.</summary>
-    private void ScriptZoom(int zoom, int unused) => _world?.ClassicCamera?.SetZoom(new Fp32(zoom));
+    private void ScriptZoom(int zoom, int unused)
+    {
+        _world?.ClassicCamera?.SetZoom(new Fp32(zoom));
+    }
 
     /// <summary>A mouse press reaching the window before any panel can mark it handled.
     /// <see cref="QueueInput"/> routes it in the next frame.</summary>
@@ -1593,7 +1599,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
     }
 
-    FpPosition2? IWorldPointerHost.PointerPosition(TilePos tile) => PointerPosition(_pressPointer, tile);
+    FpPosition2? IWorldPointerHost.PointerPosition(TilePos tile)
+    {
+        return PointerPosition(_pressPointer, tile);
+    }
 
     /// <summary>The tile under a screen pixel (top-left origin) by <see cref="TilePicker"/>, which
     /// meets the columns at the heights the scene draws; null over the HUD, off the map or before the camera is placed.</summary>
@@ -1672,10 +1681,22 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     /// <summary>Whether the window counts as focused: always under a scripted pointer, which a capture must not lose to
     /// the owner's other windows.</summary>
-    private bool Focused => _pointerScript != null || GetWindow().HasFocus();
+    private bool Focused
+    {
+        get
+        {
+            return _pointerScript != null || GetWindow().HasFocus();
+        }
+    }
 
     /// <summary>The primary button held, the scripted pointer's or the OS's.</summary>
-    private bool PrimaryHeld => _pointerScript != null ? _scripted.PrimaryHeld : Input.IsMouseButtonPressed(MouseButton.Left);
+    private bool PrimaryHeld
+    {
+        get
+        {
+            return _pointerScript != null ? _scripted.PrimaryHeld : Input.IsMouseButtonPressed(MouseButton.Left);
+        }
+    }
 
     /// <summary>The frame's pointer: the OS pointer, or the script's sample, whose motion and presses are pushed into the
     /// viewport for the panels and whose presses and releases are this frame's (<see cref="QueueInput"/>), as
@@ -1750,7 +1771,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>Apply the options key and panel actions through <see cref="HudActionRouter"/>: the options
     /// menu's entries, the save browser's Back and Continue lines and the minimap's corners (zoom, and query and sell, which
     /// post their GUI button and set the tool) and right click, and the portal, Heart and fight navigation's glides.</summary>
-    private void ApplyHudAction(ClassicHudAction action) => ApplyHudAction(action, _pointer);
+    private void ApplyHudAction(ClassicHudAction action)
+    {
+        ApplyHudAction(action, _pointer);
+    }
 
     /// <param name="pointer">Where the press was, in screen pixels: the magnifier zooms only under it.</param>
     private void ApplyHudAction(ClassicHudAction action, Vector2 pointer)
@@ -1759,7 +1783,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _router?.Apply(action, _panel, _view);
     }
 
-    void IHudActionHost.NavigatePortal() => NavigateRoom(RoomTypeId.Portal);
+    void IHudActionHost.NavigatePortal()
+    {
+        NavigateRoom(RoomTypeId.Portal);
+    }
 
     void IHudActionHost.NavigateHeart()
     {
@@ -1777,12 +1804,22 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
     }
 
-    void IHudActionHost.ZoomMinimap(bool zoomIn, bool zoomOut) => _minimap?.HandleZoomPress(_actionPointer, zoomIn, zoomOut);
-    void IHudActionHost.PostGuiButton(GuiButtonTarget target) => PostGuiButton(target);
+    void IHudActionHost.ZoomMinimap(bool zoomIn, bool zoomOut)
+    {
+        _minimap?.HandleZoomPress(_actionPointer, zoomIn, zoomOut);
+    }
+
+    void IHudActionHost.PostGuiButton(GuiButtonTarget target)
+    {
+        PostGuiButton(target);
+    }
 
     // What HudPressRouter asks of this scene, at this frame's pointer: the panels' hit tests and the camera; the session is
     // InGameHud.SessionActions.cs's.
-    void IHudPressHost.ApplyHudAction(ClassicHudAction action) => ApplyHudAction(action, _pressPointer);
+    void IHudPressHost.ApplyHudAction(ClassicHudAction action)
+    {
+        ApplyHudAction(action, _pressPointer);
+    }
 
     void IHudPressHost.GoToFullMapTile()
     {
@@ -1801,11 +1838,20 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _glide.Stop();
     }
 
-    void IHudPressHost.PollGameOptionsKeyboard() => _gameOptionsPanel?.CaptureKey(_keyboard.Read(_settings));
+    void IHudPressHost.PollGameOptionsKeyboard()
+    {
+        _gameOptionsPanel?.CaptureKey(_keyboard.Read(_settings));
+    }
 
-    ClassicOptionsAction IHudPressHost.OptionsActionAtPointer() => _options?.ActionAt(_pressPointer) ?? ClassicOptionsAction.None;
+    ClassicOptionsAction IHudPressHost.OptionsActionAtPointer()
+    {
+        return _options?.ActionAt(_pressPointer) ?? ClassicOptionsAction.None;
+    }
 
-    void IHudPressHost.RefreshSaves() => _saves?.Refresh();
+    void IHudPressHost.RefreshSaves()
+    {
+        _saves?.Refresh();
+    }
 
     bool IHudPressHost.TryPressOverview(in HudPress press, out CreatureOverviewRequest request)
     {
@@ -1824,15 +1870,32 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _glide.Stop();
     }
 
-    ClassicHudAction IHudPressHost.PressMinimap(in HudPress press) =>
-        _minimap?.HandlePress(_pressPointer, press.Primary, press.Secondary) ?? ClassicHudAction.None;
+    ClassicHudAction IHudPressHost.PressMinimap(in HudPress press)
+    {
+        return _minimap?.HandlePress(_pressPointer, press.Primary, press.Secondary) ?? ClassicHudAction.None;
+    }
 
-    KeeperResourceKind IHudPressHost.ResourceAtPointer() => _resources?.ResourceAt(_pressPointer) ?? KeeperResourceKind.None;
+    KeeperResourceKind IHudPressHost.ResourceAtPointer()
+    {
+        return _resources?.ResourceAt(_pressPointer) ?? KeeperResourceKind.None;
+    }
 
     // What WorldClickCommands and WorldPointerInput ask of this scene, at this frame's press pointer.
-    bool IWorldClickHost.PointerOverHud() => PointerOverHud(_pressPointer, _pressVisibility);
-    TilePos? IWorldClickHost.PointerTile() => PointerTile(_pressPointer, _pressVisibility);
-    WorldHoverHit IWorldClickHost.Hover(TilePos tile) => ResolveWorldHover(_pressPointer, tile, _pressVisibility);
+    bool IWorldClickHost.PointerOverHud()
+    {
+        return PointerOverHud(_pressPointer, _pressVisibility);
+    }
+
+    TilePos? IWorldClickHost.PointerTile()
+    {
+        return PointerTile(_pressPointer, _pressVisibility);
+    }
+
+    WorldHoverHit IWorldClickHost.Hover(TilePos tile)
+    {
+        return ResolveWorldHover(_pressPointer, tile, _pressVisibility);
+    }
+
     void IWorldClickHost.FollowQueriedCreature()
     {
         _glide.Stop();
@@ -1927,7 +1990,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     /// <summary>Write the settings pages' save request through <see cref="GameSettingsFile"/>. A
     /// failed write is a warning, and the settings stay applied.</summary>
-    private void SaveSettings(GameSettings settings) => SaveSettings(_settingsPath, settings);
+    private void SaveSettings(GameSettings settings)
+    {
+        SaveSettings(_settingsPath, settings);
+    }
 
     internal static void SaveSettings(string path, GameSettings settings)
     {
@@ -1938,8 +2004,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
     }
 
-    private static bool IsFileError(Exception e) =>
-        e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
+    private static bool IsFileError(Exception e)
+    {
+        return e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
+    }
 
     /// <summary>Handle the save browser's Enter key and row or Load presses.
     /// <see cref="SessionSaver"/> writes the typed name, world checkpoint and campaign profile.
@@ -2004,7 +2072,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     }
 
     /// <summary>Forward the panel selection to <see cref="HudToolState.SelectPanelChoice"/>.</summary>
-    private void SelectPanelChoice(BottomPanelSelection selection) => _tools.SelectPanelChoice(selection, _input, _queryView);
+    private void SelectPanelChoice(BottomPanelSelection selection)
+    {
+        _tools.SelectPanelChoice(selection, _input, _queryView);
+    }
 
     /// <summary>A stored special's slot: action 88, or targeting with the panel and the tool back on the hand
     /// (<see cref="HudToolState.ActivateStoredSpecial(PlayerId, BottomPanelChoice, PlayerInputTranslator, BottomPanelView)"/>).</summary>
@@ -2023,7 +2094,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     }
 
     /// <summary>Action 0x72, a GUI button (ADR-0670).</summary>
-    private void PostGuiButton(GuiButtonTarget target) => _pending.Add(new GuiButtonCommand(_viewer, target));
+    private void PostGuiButton(GuiButtonTarget target)
+    {
+        _pending.Add(new GuiButtonCommand(_viewer, target));
+    }
 
     /// <summary>Refresh the controls', panel's, view's, messages' and settings pages'
     /// requests, then the messages' speech; without a mixer they are dropped so they do not pile up.</summary>
@@ -2049,42 +2123,100 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     }
 
     /// <summary>Collect the panels this scene has through <see cref="HudPointerMap"/>.</summary>
-    private bool PointerOverHud(Vector2 position, HudVisibility visibility) =>
-        HudPointerMap.Over(new PointerPanels(this, position, visibility), fullMapVisible: _hudControls.FullMapVisible,
+    private bool PointerOverHud(Vector2 position, HudVisibility visibility)
+    {
+        return HudPointerMap.Over(new PointerPanels(this, position, visibility), fullMapVisible: _hudControls.FullMapVisible,
             queryHasTarget: _queryView != null && _queryView.Target != CreatureQueryTarget.None, modal: _hudControls.Modal);
+    }
 
     /// <summary>This scene's panels at one pointer, for <see cref="HudPointerMap"/>; a struct, so a query allocates nothing.</summary>
-    private readonly struct PointerPanels(InGameHud hud, Vector2 position, HudVisibility visibility) : IHudPointerPanels
+    private readonly struct PointerPanels : IHudPointerPanels
     {
-        public bool Contains(HudPointerPanel panel) => panel switch
+        private readonly InGameHud _hud;
+        private readonly Vector2 _position;
+        private readonly HudVisibility _visibility;
+
+        public PointerPanels(InGameHud hud, Vector2 position, HudVisibility visibility)
         {
-            HudPointerPanel.Minimap => hud._minimap != null && hud._minimap.ContainsPointer(position),
-            HudPointerPanel.HoverHud => hud._hover != null && hud._hover.ContainsPointer(position),
-            HudPointerPanel.ResourceStrip => hud._resources != null && hud._resources.ContainsPointer(position),
-            HudPointerPanel.GameOptions => hud._gameOptionsPanel != null && hud._gameOptionsPanel.ContainsPointer(position),
-            HudPointerPanel.BottomPanel => hud._panel != null && hud._panel.ContainsPointer(position),
-            HudPointerPanel.MessageTabs => hud._messages != null && hud._messages.ContainsPointer(position),
-            HudPointerPanel.BattleTab => hud._battleTab != null && hud._battleTab.ContainsPointer(position),
-            HudPointerPanel.CreatureOverview => hud._overview != null && hud._overview.ContainsPointer(position),
-            HudPointerPanel.OptionsMenu => hud._options != null && hud._options.ContainsPointer(position),
-            HudPointerPanel.CreatureQuery => hud._queryPanel != null && hud._queryPanel.ContainsPointer(position, visibility),
-            _ => false,
-        };
+            _hud = hud;
+            _position = position;
+            _visibility = visibility;
+        }
+
+        public bool Contains(HudPointerPanel panel)
+        {
+            return panel switch
+            {
+                HudPointerPanel.Minimap => _hud._minimap != null && _hud._minimap.ContainsPointer(_position),
+                HudPointerPanel.HoverHud => _hud._hover != null && _hud._hover.ContainsPointer(_position),
+                HudPointerPanel.ResourceStrip => _hud._resources != null && _hud._resources.ContainsPointer(_position),
+                HudPointerPanel.GameOptions => _hud._gameOptionsPanel != null && _hud._gameOptionsPanel.ContainsPointer(_position),
+                HudPointerPanel.BottomPanel => _hud._panel != null && _hud._panel.ContainsPointer(_position),
+                HudPointerPanel.MessageTabs => _hud._messages != null && _hud._messages.ContainsPointer(_position),
+                HudPointerPanel.BattleTab => _hud._battleTab != null && _hud._battleTab.ContainsPointer(_position),
+                HudPointerPanel.CreatureOverview => _hud._overview != null && _hud._overview.ContainsPointer(_position),
+                HudPointerPanel.OptionsMenu => _hud._options != null && _hud._options.ContainsPointer(_position),
+                HudPointerPanel.CreatureQuery => _hud._queryPanel != null && _hud._queryPanel.ContainsPointer(_position, _visibility),
+                _ => false,
+            };
+        }
     }
 
     // Report the panels under the pointer to HudHoverText.
-    int IHudHoverSources.OverviewTextId() => _overview?.HoveredTextId(_pointer) ?? 0;
-    CreatureOverviewType? IHudHoverSources.OverviewColumn() => _overview?.HoveredColumnType(_pointer);
-    HoverTextSnapshot IHudHoverSources.CreatureTypeText(CreatureOverviewType column) =>
-        _typeText != null && _simulation != null ? _typeText.CreatureType(_simulation.Database.CreatureById(column.Value)) : HoverTextSnapshot.Empty;
-    bool IHudHoverSources.OverMessageTabs() => _messages != null && _messages.ContainsPointer(_pointer);
-    HoverTextSnapshot IHudHoverSources.MessageTabsText() => _messages?.HoverText ?? HoverTextSnapshot.Empty;
-    bool IHudHoverSources.OverBattleTab() => _battleTab != null && _battleTab.ContainsPointer(_pointer);
-    HoverTextSnapshot IHudHoverSources.BattleTabText() => _battleTab?.HoverText(_pointer) ?? HoverTextSnapshot.Empty;
-    bool IHudHoverSources.OverBottomPanel() => _panel != null && _panel.ContainsPointer(_pointer);
-    HoverTextSnapshot IHudHoverSources.BottomPanelText() => _panel?.HoverText ?? HoverTextSnapshot.Empty;
-    ClassicHudAction IHudHoverSources.MinimapControl() => _minimap?.HoveredControl(_pointer) ?? ClassicHudAction.None;
-    KeeperResourceKind IHudHoverSources.Resource() => _resources?.ResourceAt(_pointer) ?? KeeperResourceKind.None;
+    int IHudHoverSources.OverviewTextId()
+    {
+        return _overview?.HoveredTextId(_pointer) ?? 0;
+    }
+
+    CreatureOverviewType? IHudHoverSources.OverviewColumn()
+    {
+        return _overview?.HoveredColumnType(_pointer);
+    }
+
+    HoverTextSnapshot IHudHoverSources.CreatureTypeText(CreatureOverviewType column)
+    {
+        return _typeText != null && _simulation != null ? _typeText.CreatureType(_simulation.Database.CreatureById(column.Value)) : HoverTextSnapshot.Empty;
+    }
+
+    bool IHudHoverSources.OverMessageTabs()
+    {
+        return _messages != null && _messages.ContainsPointer(_pointer);
+    }
+
+    HoverTextSnapshot IHudHoverSources.MessageTabsText()
+    {
+        return _messages?.HoverText ?? HoverTextSnapshot.Empty;
+    }
+
+    bool IHudHoverSources.OverBattleTab()
+    {
+        return _battleTab != null && _battleTab.ContainsPointer(_pointer);
+    }
+
+    HoverTextSnapshot IHudHoverSources.BattleTabText()
+    {
+        return _battleTab?.HoverText(_pointer) ?? HoverTextSnapshot.Empty;
+    }
+
+    bool IHudHoverSources.OverBottomPanel()
+    {
+        return _panel != null && _panel.ContainsPointer(_pointer);
+    }
+
+    HoverTextSnapshot IHudHoverSources.BottomPanelText()
+    {
+        return _panel?.HoverText ?? HoverTextSnapshot.Empty;
+    }
+
+    ClassicHudAction IHudHoverSources.MinimapControl()
+    {
+        return _minimap?.HoveredControl(_pointer) ?? ClassicHudAction.None;
+    }
+
+    KeeperResourceKind IHudHoverSources.Resource()
+    {
+        return _resources?.ResourceAt(_pointer) ?? KeeperResourceKind.None;
+    }
 
     /// <summary>Release the heart observer and sound player when the level closes.</summary>
     public override void _ExitTree()

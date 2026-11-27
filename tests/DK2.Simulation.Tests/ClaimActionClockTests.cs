@@ -11,7 +11,7 @@ namespace DK2.Simulation.Tests;
 
 public sealed class ClaimActionClockTests
 {
-    private static readonly TilePos Target = new(4, 3);
+    private static readonly TilePos Target = new TilePos(4, 3);
 
     // Original-function controls in imp-claim-action-clock.md; tick 0 begins the action.
     [Theory]
@@ -227,9 +227,23 @@ public sealed class ClaimActionClockTests
     private sealed class ObserveExperience : ICreatureUpdateStep
     {
         public int Experience;
-        public string Name => "ObserveClaimExperience";
-        public void Execute(SimulationContext context) => CreatureUpdateSystem.RunAlone(context, this);
-        public void Update(SimulationContext context, CreatureState creature) => Experience = creature.ExperiencePoints;
+        public string Name
+        {
+            get
+            {
+                return "ObserveClaimExperience";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            Experience = creature.ExperiencePoints;
+        }
     }
 
     [Theory]

@@ -41,7 +41,7 @@ public class RetreatTrackingTests
         }
 
         world.RefreshAttackability();   // as after each creature's last update
-        GameSimulation sim = new(db, world, 1, [new CombatSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem()]);
 
         sim.Tick();
 
@@ -59,7 +59,7 @@ public class RetreatTrackingTests
         goblin.PosY = imp.PosY;
         goblin.RetreatingCreature = 999;
         world.RefreshAttackability();
-        GameSimulation sim = new(db, world, 1, [new CombatSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem()]);
 
         sim.Tick();
 
@@ -73,7 +73,7 @@ public class RetreatTrackingTests
         CreatureState knight = world.SpawnCreature(db, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, new TilePos(10, 10));
         knight.RetreatingCreature = 999;
         knight.ChaseTicks = 3;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem()]);
 
         sim.Run(CombatSystem.RetreatTrackingTicks - 1);
         Assert.Equal((999, 3, CombatSystem.RetreatTrackingTicks - 1), (knight.RetreatingCreature, knight.ChaseTicks, knight.AvoidRetreatersCounter));
@@ -174,10 +174,27 @@ public class RetreatTrackingTests
         Assert.Equal(outOfReach ? 8 : 199, knight.Dk2StateId);
     }
 
-    private sealed class Probe(Action<SimulationContext> run) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "probe";
-        public void Execute(SimulationContext context) => run(context);
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
     }
 
     // ------------------------------------------------------------------ helpers

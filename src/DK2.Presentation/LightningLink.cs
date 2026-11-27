@@ -12,10 +12,16 @@ public readonly record struct LightningCaster(bool HasLink, FpPosition3? Point);
 public readonly record struct LightningEndpoints(FpPosition3 Start, FpPosition3 End, int BoltCount);
 
 /// <summary>The procedural art's render link, independent of the simulation's target word.</summary>
-public sealed class LightningLink(ProceduralArtKind kind)
+public sealed class LightningLink
 {
-    private ProceduralArtKind _kind = kind;
-    private bool _linked = true;
+    public LightningLink(ProceduralArtKind kind)
+    {
+        _kind = kind;
+        _linked = true;
+    }
+
+    private ProceduralArtKind _kind;
+    private bool _linked;
     private bool _casterLinkCleared;
     internal void Reset(ProceduralArtKind kind)
     {
@@ -27,7 +33,7 @@ public sealed class LightningLink(ProceduralArtKind kind)
     {
         if (_kind == ProceduralArtKind.FixedLightning)
         {
-            return new(shotPoint, shotPoint with { Z = new(Fp32.One) }, 1);
+            return new LightningEndpoints(shotPoint, shotPoint with { Z = new Fp32(Fp32.One) }, 1);
         }
 
         if (_kind is not (ProceduralArtKind.Lightning or ProceduralArtKind.TripleLightning) || !_linked)
@@ -47,7 +53,7 @@ public sealed class LightningLink(ProceduralArtKind kind)
                 _casterLinkCleared = true;
             }
         }
-        return new(shotPoint, target.BasePoint, _kind == ProceduralArtKind.TripleLightning ? 3 : 1);
+        return new LightningEndpoints(shotPoint, target.BasePoint, _kind == ProceduralArtKind.TripleLightning ? 3 : 1);
     }
 }
 
@@ -56,7 +62,11 @@ public sealed class CreatureLightningVisual
     private GameTick? _lastChooserTick;
     private GameTick _expiresAt;
     private bool _crackle;
-    public void Ignite(GameTick tick) => _expiresAt = new(tick.Value + 20);
+    public void Ignite(GameTick tick)
+    {
+        _expiresAt = new GameTick(tick.Value + 20);
+    }
+
     public bool Choose(GameTick tick, bool animationInstalled)
     {
         if (_lastChooserTick != tick)

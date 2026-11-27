@@ -7,19 +7,31 @@ namespace DK2.Presentation.Tests;
 public sealed class HudPointerMapTests
 {
     /// <summary>The panels under the pointer, and a record of what was asked, in order.</summary>
-    private readonly struct Panels(HudPointerPanel? under, List<HudPointerPanel> asked) : IHudPointerPanels
+    private readonly struct Panels : IHudPointerPanels
     {
+        private readonly HudPointerPanel? _under;
+        private readonly List<HudPointerPanel> _asked;
+
+        public Panels(HudPointerPanel? under, List<HudPointerPanel> asked)
+        {
+            _under = under;
+            _asked = asked;
+        }
+
         public bool Contains(HudPointerPanel panel)
         {
-            asked.Add(panel);
-            return panel == under;
+            _asked.Add(panel);
+            return panel == _under;
         }
     }
 
     /// <summary>The pointer over no panel, recording nothing, so a call allocates only what the map does.</summary>
     private readonly struct NoPanels : IHudPointerPanels
     {
-        public bool Contains(HudPointerPanel panel) => false;
+        public bool Contains(HudPointerPanel panel)
+        {
+            return false;
+        }
     }
 
     [Fact]
@@ -34,8 +46,10 @@ public sealed class HudPointerMapTests
     }
 
     [Fact]
-    public void TheOpenFullMapHoldsTheWholeScreen() =>
+    public void TheOpenFullMapHoldsTheWholeScreen()
+    {
         Assert.True(HudPointerMap.Over(new Panels(null, []), fullMapVisible: true, queryHasTarget: false, modal: true));
+    }
 
     [Theory]
     [InlineData(true, false, true)]

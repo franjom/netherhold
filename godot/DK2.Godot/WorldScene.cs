@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using DK2.Art;
 using DK2.Art.Kmf;
 using DK2.Art.Textures;
@@ -13,7 +14,6 @@ using DK2.Data.Model;
 using DK2.Presentation;
 using DK2.Simulation;
 using Godot;
-using System.Runtime.InteropServices;
 using NMatrix4x4 = System.Numerics.Matrix4x4;
 using NVector2 = System.Numerics.Vector2;
 using NVector3 = System.Numerics.Vector3;
@@ -46,7 +46,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private ScenePresenter? _presenter;
     private TerrainChunkScheduler? _terrain;
     private MeshInstance3D?[] _terrainOverlayChunks = [];
-    private readonly SurfaceBuffer _terrainOverlaySurface = new();
+    private readonly SurfaceBuffer _terrainOverlaySurface = new SurfaceBuffer();
     private LiquidSurfaceField? _liquids;
     private LiquidLayer? _water, _lava;
     private float _seconds;
@@ -57,12 +57,12 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     // The blended stream: a chunk's blended faces over its tiles' vertices, per material in first-use order across
     // rebuilds, and the run slots that draw the stream.
     private BlendedTerrainStream<ShaderMaterial>? _blended;
-    private readonly List<BlendedVertex> _blendedVertices = new();
-    private readonly Dictionary<ShaderMaterial, List<int>> _blendedByMaterial = new();
-    private readonly HashSet<ShaderMaterial> _blendedMaterials = new(), _overlayMaterials = new();
-    private readonly BlendedRunSlots<ShaderMaterial> _runKeys = new();
-    private readonly List<RunSlot> _runSlots = new();
-    private readonly RunSlot.Scratch _runScratch = new();
+    private readonly List<BlendedVertex> _blendedVertices = new List<BlendedVertex>();
+    private readonly Dictionary<ShaderMaterial, List<int>> _blendedByMaterial = new Dictionary<ShaderMaterial, List<int>>();
+    private readonly HashSet<ShaderMaterial> _blendedMaterials = new HashSet<ShaderMaterial>(), _overlayMaterials = new HashSet<ShaderMaterial>();
+    private readonly BlendedRunSlots<ShaderMaterial> _runKeys = new BlendedRunSlots<ShaderMaterial>();
+    private readonly List<RunSlot> _runSlots = new List<RunSlot>();
+    private readonly RunSlot.Scratch _runScratch = new RunSlot.Scratch();
     private Aabb _worldBox;
     // The re-sorting frames, for the exit report: time after the first (which pays the JIT), the most, what the frames
     // after the warm-up allocated, and the bytes uploaded for the triangles drawn.
@@ -73,12 +73,12 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private long _blendedUploadBytes, _blendedUploadTriangles;
     private int _blendedRefreshes, _blendedMaxRuns, _blendedMaxTriangles;
 
-    private readonly Dictionary<TerrainMaterialKey, ShaderMaterial> _keyMaterials = new();
-    private readonly Dictionary<(TerrainMaterialLook Look, bool Fog), ShaderMaterial> _lookMaterials = new();
+    private readonly Dictionary<TerrainMaterialKey, ShaderMaterial> _keyMaterials = new Dictionary<TerrainMaterialKey, ShaderMaterial>();
+    private readonly Dictionary<(TerrainMaterialLook Look, bool Fog), ShaderMaterial> _lookMaterials = new Dictionary<(TerrainMaterialLook Look, bool Fog), ShaderMaterial>();
     // The world shader per light mode (per vertex, per pixel, with shadows) and render state, made on first use and kept
     // for the run, so a level reload compiles none again.
     private static readonly Shader?[,] WorldShaders = new Shader?[3, 5];
-    private readonly Dictionary<string, Texture2D> _textures = new();
+    private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
     private ImageTexture? _white;
     // The world ShaderMaterials made so far, for the performance report.
     private int _worldMaterialsMade;
@@ -96,7 +96,13 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
     /// <summary>The ordinary camera's controls over the map's focus bounds (<see cref="ClassicCameraSetup.Create"/>); null
     /// when the level has no dungeon camera preset.</summary>
-    public ClassicCameraControls? Controls => _controls;
+    public ClassicCameraControls? Controls
+    {
+        get
+        {
+            return _controls;
+        }
+    }
 
     /// <summary>The ordinary camera the controls move; null with them.</summary>
     public ClassicCamera? ClassicCamera { get; private set; }
@@ -207,14 +213,28 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// the off-centre projection as a frustum offset. Write the camera only
     /// when the pose changed. Allocation-free.</summary>
     public ScriptedViewDirector? ScriptedView { get; set; }
-    public float LetterboxBar => ScriptedView?.LetterboxBar ?? 0;
+    public float LetterboxBar
+    {
+        get
+        {
+            return ScriptedView?.LetterboxBar ?? 0;
+        }
+    }
+
     public ClassicCameraPose? PreviewPose { get; set; }
-    public Godot.Environment? CameraEnvironment => _camera?.Environment;
+    public Godot.Environment? CameraEnvironment
+    {
+        get
+        {
+            return _camera?.Environment;
+        }
+    }
+
     public bool MeasurePreviewRenderTime { get; set; }
     public CameraViewport PreviewViewport { get; set; }
     private const uint MainBlendedLayer = 1u << 18, PreviewBlendedLayer = 1u << 19;
-    private readonly BlendedRunSlots<ShaderMaterial> _previewRunKeys = new();
-    private readonly List<RunSlot> _previewRunSlots = new();
+    private readonly BlendedRunSlots<ShaderMaterial> _previewRunKeys = new BlendedRunSlots<ShaderMaterial>();
+    private readonly List<RunSlot> _previewRunSlots = new List<RunSlot>();
 
     private void DrawPreviewTerrain()
     {
@@ -370,9 +390,15 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         _cage.Show(shown, blue, view.Position, _lattice, milliseconds);
     }
 
-    public void CreateTile(int tileIndex, in TileView tile, in ResolvedAsset ground, in ResolvedAsset furniture) => SetTile(tileIndex, tile);
+    public void CreateTile(int tileIndex, in TileView tile, in ResolvedAsset ground, in ResolvedAsset furniture)
+    {
+        SetTile(tileIndex, tile);
+    }
 
-    public void UpdateTile(int tileIndex, in TileView tile, in ResolvedAsset ground, in ResolvedAsset furniture) => SetTile(tileIndex, tile);
+    public void UpdateTile(int tileIndex, in TileView tile, in ResolvedAsset ground, in ResolvedAsset furniture)
+    {
+        SetTile(tileIndex, tile);
+    }
 
     private void SetTile(int tileIndex, in TileView tile)
     {
@@ -444,7 +470,10 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
     }
 
-    void ITerrainChunkSink.AddTile(int tileIndex, TerrainTileGeometry geometry) => GatherTile(geometry);
+    void ITerrainChunkSink.AddTile(int tileIndex, TerrainTileGeometry geometry)
+    {
+        GatherTile(geometry);
+    }
 
     /// <summary>The opaque keys' surfaces the build task packed as the chunk's mesh (WorldScene.ChunkUpload.cs); the
     /// blended ones join the stream.</summary>
@@ -571,13 +600,16 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// The default per-vertex light is the resource as it ships; <see cref="PerPixelLight"/> and
     /// <see cref="TorchShadowsActive"/> add their defines to its text, once a run. Everything else a look varies is a
     /// uniform (<see cref="WorldMaterial"/>) or, per drawn thing, an instance uniform (<see cref="ModelSlot.ApplyLooks"/>).</summary>
-    private Shader ShaderFor(KmfBlend blend, bool writesDepth) => ShaderFor(blend switch
+    private Shader ShaderFor(KmfBlend blend, bool writesDepth)
     {
-        KmfBlend.Opaque => 0,
-        KmfBlend.AlphaBlend when writesDepth => 2,
-        KmfBlend.AlphaBlend => 1,
-        _ => 3,
-    });
+        return ShaderFor(blend switch
+        {
+            KmfBlend.Opaque => 0,
+            KmfBlend.AlphaBlend when writesDepth => 2,
+            KmfBlend.AlphaBlend => 1,
+            _ => 3,
+        });
+    }
 
     /// <summary>The world shader of <paramref name="state"/>, an index in <see cref="WorldShaderPaths"/>, in the run's
     /// light mode.</summary>
@@ -610,14 +642,22 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     }
 
     /// <summary>The world shader's light mode: 0 per vertex, 1 per pixel, 2 per pixel with the torch shadows.</summary>
-    private int WorldLightMode => TorchShadowsActive ? 2 : PerPixelLight ? 1 : 0;
+    private int WorldLightMode
+    {
+        get
+        {
+            return TorchShadowsActive ? 2 : PerPixelLight ? 1 : 0;
+        }
+    }
 
     /// <summary>A world material: the texture times <paramref name="colour"/>, lit by DK2's light plus
     /// <paramref name="addedLight"/> unless at <paramref name="fullLight"/>; a terrain vertex's light inputs unless the
     /// caller sets <c>model_vertex</c>. Uniforms left at the shader's defaults are not set.</summary>
     private ShaderMaterial WorldMaterial(string texture, KmfBlend blend, bool writesDepth, bool fullLight,
-        System.Numerics.Vector4 colour, NVector3 addedLight) =>
-        WorldMaterial(ShaderFor(blend, writesDepth), texture, fullLight, colour, addedLight);
+        System.Numerics.Vector4 colour, NVector3 addedLight)
+    {
+        return WorldMaterial(ShaderFor(blend, writesDepth), texture, fullLight, colour, addedLight);
+    }
 
     private ShaderMaterial WorldMaterial(Shader shader, string texture, bool fullLight, System.Numerics.Vector4 colour,
         NVector3 addedLight)
@@ -644,18 +684,21 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// tonemap still encodes as if linear (<c>linear_to_srgb</c> in tonemap.glsl at 4.8 beta 3, c51ff06e8). A 1D colour
     /// correction table of <c>srgb_to_linear</c>, applied after that encoding, undoes it, so the window shows the buffer's
     /// values and every blend happened in gamma space, as in Unity's gamma colour space. Linear tonemap, exposure 1.</summary>
-    private static Godot.Environment GammaOutput() => new()
+    private static Godot.Environment GammaOutput()
     {
-        BackgroundMode = Godot.Environment.BGMode.ClearColor,
-        TonemapMode = Godot.Environment.ToneMapper.Linear,
-        TonemapExposure = 1f,
-        TonemapWhite = 1f,
-        AdjustmentEnabled = true,
-        AdjustmentBrightness = 1f,
-        AdjustmentContrast = 1f,
-        AdjustmentSaturation = 1f,
-        AdjustmentColorCorrection = GammaTable(1f),
-    };
+        return new Godot.Environment()
+        {
+            BackgroundMode = Godot.Environment.BGMode.ClearColor,
+            TonemapMode = Godot.Environment.ToneMapper.Linear,
+            TonemapExposure = 1f,
+            TonemapWhite = 1f,
+            AdjustmentEnabled = true,
+            AdjustmentBrightness = 1f,
+            AdjustmentContrast = 1f,
+            AdjustmentSaturation = 1f,
+            AdjustmentColorCorrection = GammaTable(1f),
+        };
+    }
 
     /// <summary><see cref="GammaOutput"/>'s table, each display value then raised to <paramref name="exponent"/> (the
     /// brightness curve, <see cref="SetBrightness"/>; 1 leaves it).</summary>
@@ -785,10 +828,15 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         return texture;
     }
 
-    private static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
+    private static Vector3 ToGodot(NVector3 v)
+    {
+        return new Vector3(v.X, v.Y, v.Z);
+    }
 
-    private static string Milliseconds(long ticks) =>
-        (Math.Max(0, ticks) * 1000.0 / Stopwatch.Frequency).ToString("0.000", CultureInfo.InvariantCulture);
+    private static string Milliseconds(long ticks)
+    {
+        return (Math.Max(0, ticks) * 1000.0 / Stopwatch.Frequency).ToString("0.000", CultureInfo.InvariantCulture);
+    }
 
     public override void _ExitTree()
     {
@@ -862,8 +910,15 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// anchor (CUSTOM0) and its grid point (CUSTOM1, <see cref="LiquidSurfaceWave.Points"/>), waved on the GPU by
     /// Shaders/WorldLiquid.gdshader at DK2's frame, the one uniform set when the frame moves. Nothing is uploaded after
     /// the build, and the mesh carries no normals: the shader computes them.</summary>
-    private sealed class LiquidLayer(LiquidSurfaceWave wave)
+    private sealed class LiquidLayer
     {
+        private readonly LiquidSurfaceWave _wave;
+
+        public LiquidLayer(LiquidSurfaceWave wave)
+        {
+            _wave = wave;
+        }
+
         private int _version = -1, _frame = -1;
         private MeshInstance3D? _instance;
         private ArrayMesh? _mesh;
@@ -871,7 +926,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
         public void Show(WorldScene scene, int frame)
         {
-            if (_version != wave.Version)
+            if (_version != _wave.Version)
             {
                 Rebuild(scene);
             }
@@ -887,9 +942,9 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
         private void Rebuild(WorldScene scene)
         {
-            _version = wave.Version;
+            _version = _wave.Version;
             _mesh?.ClearSurfaces();
-            int count = wave.VertexCount;
+            int count = _wave.VertexCount;
             if (count == 0)
             {
                 return;
@@ -901,11 +956,11 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             float[] points = new float[count * 4];
             for (int i = 0; i < count; i++)
             {
-                positions[i] = ToGodot(RightHandedFrame.Point(wave.Positions[i]));
-                uvs[i] = new Vector2(wave.Uvs[i].X, wave.Uvs[i].Y);
-                anchors[i * 2] = wave.LightAnchors[i].X;
-                anchors[(i * 2) + 1] = wave.LightAnchors[i].Y;
-                LiquidGridPoint point = wave.Points[i];
+                positions[i] = ToGodot(RightHandedFrame.Point(_wave.Positions[i]));
+                uvs[i] = new Vector2(_wave.Uvs[i].X, _wave.Uvs[i].Y);
+                anchors[i * 2] = _wave.LightAnchors[i].X;
+                anchors[(i * 2) + 1] = _wave.LightAnchors[i].Y;
+                LiquidGridPoint point = _wave.Points[i];
                 points[i * 4] = point.Tile.X;
                 points[(i * 4) + 1] = point.Tile.Y;
                 points[(i * 4) + 2] = point.Column;
@@ -917,14 +972,14 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             arrays[(int)Mesh.ArrayType.TexUV] = uvs;
             arrays[(int)Mesh.ArrayType.Custom0] = anchors;
             arrays[(int)Mesh.ArrayType.Custom1] = points;
-            arrays[(int)Mesh.ArrayType.Index] = wave.Triangles.AsSpan(0, wave.IndexCount).ToArray();
+            arrays[(int)Mesh.ArrayType.Index] = _wave.Triangles.AsSpan(0, _wave.IndexCount).ToArray();
             _mesh ??= new ArrayMesh();
             _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, LiquidCustomFormat);
-            _material ??= scene.LiquidMaterial(wave);
+            _material ??= scene.LiquidMaterial(_wave);
             _mesh.SurfaceSetMaterial(0, _material);
             if (_instance == null)
             {
-                _instance = new MeshInstance3D { Name = wave.Kind + "Surface", Mesh = _mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                _instance = new MeshInstance3D { Name = _wave.Kind + "Surface", Mesh = _mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
                 scene.AddChild(_instance);
             }
             // The wave moves each vertex within twice its amplitude of the rest height; the box covers every frame.
@@ -946,11 +1001,11 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
         private readonly Rid _instance, _mesh;
         private readonly ShaderMaterial _material;
-        private readonly TileHoverRibbon _ribbon = new();
+        private readonly TileHoverRibbon _ribbon = new TileHoverRibbon();
         private byte[] _positions = [], _uvs = [];
         private int _capacity, _written;
         private bool _visible = true;
-        private NVector3 _colour = new(-1, -1, -1);
+        private NVector3 _colour = new NVector3(-1, -1, -1);
         private Aabb _box;
 
         public CageRibbon(Rid scenario, Aabb box)
@@ -980,7 +1035,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             ReadOnlySpan<int> indices = _ribbon.Indices;
             ReadOnlySpan<NVector3> from = _ribbon.Positions;
             ReadOnlySpan<NVector2> along = _ribbon.Uvs;
-            NVector3 low = new(float.MaxValue), high = new(float.MinValue);
+            NVector3 low = new NVector3(float.MaxValue), high = new NVector3(float.MinValue);
             for (int i = 0; i < count; i++)
             {
                 NVector3 at = RightHandedFrame.Point(from[indices[i]]);
@@ -1021,8 +1076,21 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
 
         /// <summary>Whether the ribbon is drawn, and its box (Godot sorts it by the centre): a blended item's barrier.</summary>
-        public bool Visible => _visible && _written > 0;
-        public Aabb Box => _box;
+        public bool Visible
+        {
+            get
+            {
+                return _visible && _written > 0;
+            }
+        }
+
+        public Aabb Box
+        {
+            get
+            {
+                return _box;
+            }
+        }
 
         public void Free()
         {
@@ -1328,13 +1396,61 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
         public TerrainMaterialKey Key { get; private set; }
         public int IndexCount { get; private set; }
-        public int VertexCount => _vertexCount;
-        public ReadOnlySpan<NVector3> Positions => _positions.AsSpan(0, _vertexCount);
-        public ReadOnlySpan<NVector3> Normals => _normals.AsSpan(0, _vertexCount);
-        public ReadOnlySpan<NVector2> Uvs => _uvs.AsSpan(0, _vertexCount);
-        public ReadOnlySpan<NVector2> Anchors => _anchors.AsSpan(0, _vertexCount);
-        public ReadOnlySpan<NVector2> StateSources => _stateSources.AsSpan(0, _vertexCount);
-        public ReadOnlySpan<int> Indices => _indices.AsSpan(0, IndexCount);
+        public int VertexCount
+        {
+            get
+            {
+                return _vertexCount;
+            }
+        }
+
+        public ReadOnlySpan<NVector3> Positions
+        {
+            get
+            {
+                return _positions.AsSpan(0, _vertexCount);
+            }
+        }
+
+        public ReadOnlySpan<NVector3> Normals
+        {
+            get
+            {
+                return _normals.AsSpan(0, _vertexCount);
+            }
+        }
+
+        public ReadOnlySpan<NVector2> Uvs
+        {
+            get
+            {
+                return _uvs.AsSpan(0, _vertexCount);
+            }
+        }
+
+        public ReadOnlySpan<NVector2> Anchors
+        {
+            get
+            {
+                return _anchors.AsSpan(0, _vertexCount);
+            }
+        }
+
+        public ReadOnlySpan<NVector2> StateSources
+        {
+            get
+            {
+                return _stateSources.AsSpan(0, _vertexCount);
+            }
+        }
+
+        public ReadOnlySpan<int> Indices
+        {
+            get
+            {
+                return _indices.AsSpan(0, IndexCount);
+            }
+        }
 
         public void Reset(in TerrainMaterialKey key)
         {

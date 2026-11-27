@@ -16,29 +16,36 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
     private readonly ClassicPointLight?[] _terrain, _torches;
     private readonly ClassicPointLight[]?[] _sourceBuffers, _dynamicBuffers;
     private readonly List<ObjectSource>?[] _objectsByTile;
-    private readonly Dictionary<long, ObjectSource> _objects = new();
+    private readonly Dictionary<long, ObjectSource> _objects = new Dictionary<long, ObjectSource>();
     /// <summary>The sources of each kind (objects, effects, the Hand, entrances), so a kind's update scans only its own.</summary>
-    private readonly List<ObjectSource>[] _entries = [new(), new(), new(), new()];
+    private readonly List<ObjectSource>[] _entries = [new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>(), new List<ObjectSource>()];
 
     /// <summary>A dynamic source: an object's light or an effect instance's. Both are engine lights
     /// in one list (<c>+0x33A</c>), so they share each tile's insertion order.</summary>
-    private sealed class ObjectSource(long key, int tile, ClassicPointLight light)
+    private sealed class ObjectSource
     {
-        public readonly long Key = key;
-        public int Tile = tile;
-        public ClassicPointLight Light = light;
+        public ObjectSource(long key, int tile, ClassicPointLight light)
+        {
+            Key = key;
+            Tile = tile;
+            Light = light;
+        }
+
+        public readonly long Key;
+        public int Tile;
+        public ClassicPointLight Light;
         public bool Seen;
     }
 
     private const int ObjectKind = 0, EffectKind = 1, HandKind = 2, PortalKind = 3;
     private readonly ClassicLightCacheCell[] _cells;
     private readonly bool[] _dirty, _prepared;
-    private List<int> _preparedIndices = new(), _previousIndices = new();
-    private readonly HashSet<TilePos> _visible = new();
-    private readonly Dictionary<TilePos, ClassicLightTable> _tables = new();
+    private List<int> _preparedIndices = new List<int>(), _previousIndices = new List<int>();
+    private readonly HashSet<TilePos> _visible = new HashSet<TilePos>();
+    private readonly Dictionary<TilePos, ClassicLightTable> _tables = new Dictionary<TilePos, ClassicLightTable>();
     /// <summary>Freed tables, taken again for tiles coming into view, so a scrolling view allocates none.</summary>
-    private readonly Stack<ClassicLightTable> _freeTables = new();
-    private readonly ClassicLightWindow _window = new();
+    private readonly Stack<ClassicLightTable> _freeTables = new Stack<ClassicLightTable>();
+    private readonly ClassicLightWindow _window = new ClassicLightWindow();
     private ClassicLightTable[] _visibleTables = [],
         _previousTables = [];
     private int _visibleCount, _previousCount;
@@ -75,9 +82,23 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
     public ClassicLightFrame Frame { get; private set; }
     /// <summary>Whether the last preparation reused the same ordered visible light tables.</summary>
     public bool TablesUnchanged { get; private set; }
-    public ReadOnlySpan<ClassicLightTable> VisibleTables => _visibleTables.AsSpan(0, _visibleCount);
-    public void SetTerrain(TilePos tile, ClassicPointLight? light) => SetSource(_terrain, tile, light);
-    public void SetTorch(TilePos tile, ClassicPointLight? light) => SetSource(_torches, tile, light);
+    public ReadOnlySpan<ClassicLightTable> VisibleTables
+    {
+        get
+        {
+            return _visibleTables.AsSpan(0, _visibleCount);
+        }
+    }
+
+    public void SetTerrain(TilePos tile, ClassicPointLight? light)
+    {
+        SetSource(_terrain, tile, light);
+    }
+
+    public void SetTorch(TilePos tile, ClassicPointLight? light)
+    {
+        SetSource(_torches, tile, light);
+    }
 
     public void UpdatePortalLights(IReadOnlyList<PortalLightView> lights)
     {
@@ -375,8 +396,15 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         }
     }
 
-    public ClassicLightCacheCell GetCell(TilePos tile) => Contains(tile) ? _cells[tile.Y * _width + tile.X] : default;
-    public bool IsVisible(TilePos tile) => _visible.Contains(tile);
+    public ClassicLightCacheCell GetCell(TilePos tile)
+    {
+        return Contains(tile) ? _cells[tile.Y * _width + tile.X] : default;
+    }
+
+    public bool IsVisible(TilePos tile)
+    {
+        return _visible.Contains(tile);
+    }
 
     /// <summary>The light table a visible tile was given by the last <see cref="PrepareFrame"/>; false
     /// for a tile not drawn this frame, whose table may be stale.</summary>
@@ -409,7 +437,10 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         _dirty[index] = true;
     }
 
-    private bool Contains(TilePos tile) => (uint)tile.X < (uint)_width && (uint)tile.Y < (uint)_height;
+    private bool Contains(TilePos tile)
+    {
+        return (uint)tile.X < (uint)_width && (uint)tile.Y < (uint)_height;
+    }
 
     private void PrepareCell(TilePos tile)
     {
@@ -445,7 +476,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
                     buffer[slot] = torch;
                 }
             }
-            cell = new(buffer is null ? default : buffer.AsMemory(0, count), default, Frame);
+            cell = new ClassicLightCacheCell(buffer is null ? default : buffer.AsMemory(0, count), default, Frame);
             _dirty[index] = false;
         }
         int dynamicCount = _objectsByTile[index]?.Count ?? 0;

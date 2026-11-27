@@ -28,13 +28,19 @@ public enum PlayerTileFlags : byte
 /// <summary>One tile as its player sees it: flags, owner and room type (default when not a room).</summary>
 public readonly record struct PlayerTile(PlayerTileFlags Flags, PlayerId Owner, RoomTypeId Room)
 {
-    public bool IsKnown => (Flags & PlayerTileFlags.Known) != 0;
+    public bool IsKnown
+    {
+        get
+        {
+            return (Flags & PlayerTileFlags.Known) != 0;
+        }
+    }
 }
 
 /// <summary>An immutable copy of the player's tile view, row-major.</summary>
 public sealed class PlayerTileGrid
 {
-    public static readonly PlayerTileGrid Empty = new(0, 0, []);
+    public static readonly PlayerTileGrid Empty = new PlayerTileGrid(0, 0, []);
 
     private readonly PlayerTile[] _tiles;
 
@@ -65,11 +71,20 @@ public sealed class PlayerTileGrid
     public int Width { get; }
     public int Height { get; }
 
-    public bool Contains(TilePos tile) => (uint)tile.X < (uint)Width && (uint)tile.Y < (uint)Height;
+    public bool Contains(TilePos tile)
+    {
+        return (uint)tile.X < (uint)Width && (uint)tile.Y < (uint)Height;
+    }
 
-    public PlayerTile this[TilePos tile] => Contains(tile)
+    public PlayerTile this[TilePos tile]
+    {
+        get
+        {
+            return Contains(tile)
         ? _tiles[tile.Y * Width + tile.X]
         : throw new ArgumentOutOfRangeException(nameof(tile), tile, "Outside the grid.");
+        }
+    }
 }
 
 /// <summary>An owned room type as the HUD shows it: its tiles, and for the rooms whose hover text gives a fill (schema 7)
@@ -99,7 +114,13 @@ public readonly record struct PlayerCreatureSummary(
     int Level = 0, int Petals = 0, PlayerCreatureMood? Mood = null, bool Hungry = false)
 {
     /// <summary>Whether the flower's level, petals and mood are known.</summary>
-    public bool FlowerKnown => Level > 0;
+    public bool FlowerKnown
+    {
+        get
+        {
+            return Level > 0;
+        }
+    }
 }
 
 public enum PlayerThingKind : byte { Creature, Object, Special, StoreGold, Door }
@@ -247,7 +268,13 @@ public readonly record struct PlayerSpellOffer(byte Spell, string Name, ManaAmou
 /// its recharge pie (100 when ready) and whether it is the selected attack. Only unlocked slots are listed.</summary>
 public readonly record struct PlayerPossessionSlot(int Slot, int SpellId, int RechargePercent, bool Selected)
 {
-    public bool Ready => RechargePercent >= 100;
+    public bool Ready
+    {
+        get
+        {
+            return RechargePercent >= 100;
+        }
+    }
 }
 
 /// <summary>The creature the player possesses, as the first-person view and its HUD show it (schema 13).
@@ -263,29 +290,29 @@ public sealed record PlayerPossession(
     GoldAmount GoldHeld, bool Settled, bool MeleeSelected, int MeleeRechargePercent)
 {
     /// <summary>The unlocked spell slots, by slot.</summary>
-    public IReadOnlyList<PlayerPossessionSlot> Slots { get; init => field = ReadOnly.Copy(value); } = [];
+    public IReadOnlyList<PlayerPossessionSlot> Slots { get; init { field = ReadOnly.Copy(value); } } = [];
 }
 
 /// <summary>What the player may do now, as the HUD offers it.</summary>
 public sealed class PlayerOffers
 {
-    public static readonly PlayerOffers None = new();
+    public static readonly PlayerOffers None = new PlayerOffers();
 
     public PlayerActionKinds Actions { get; init; }
 
 #pragma warning disable IDE0301 // Preserve the cached read-only wrapper used by the init setter.
-    public IReadOnlyList<PlayerRoomOffer> Rooms { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerRoomOffer>();
+    public IReadOnlyList<PlayerRoomOffer> Rooms { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerRoomOffer>();
 
-    public IReadOnlyList<GuiButtonTarget> Panels { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<GuiButtonTarget>();
+    public IReadOnlyList<GuiButtonTarget> Panels { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<GuiButtonTarget>();
 
     /// <summary>Create Imp's displayed price, when offered.</summary>
     public ManaAmount? CreateImpCost { get; init; }
 
     /// <summary>Every door, then every trap, the Workshop panel offers, by id (Task 4).</summary>
-    public IReadOnlyList<PlayerWorkshopOffer> Workshop { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerWorkshopOffer>();
+    public IReadOnlyList<PlayerWorkshopOffer> Workshop { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerWorkshopOffer>();
 
     /// <summary>Every spell the Spell panel offers, by spell id (Task 4).</summary>
-    public IReadOnlyList<PlayerSpellOffer> Spells { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerSpellOffer>();
+    public IReadOnlyList<PlayerSpellOffer> Spells { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerSpellOffer>();
 #pragma warning restore IDE0301
 }
 
@@ -327,31 +354,34 @@ public sealed class PlayerObservation
     /// <summary>The coming payday's total wages, as the payday gauge's hover text and the gold counter's warning show
     /// it (<c>CasinoJackpotRules.WageBill</c>, hud-resources.md; schema 7).</summary>
     public GoldAmount WageBill { get; init; }
-    public PlayerTileGrid Tiles { get; init => field = value ?? throw new ArgumentNullException(nameof(value)); } = PlayerTileGrid.Empty;
+    public PlayerTileGrid Tiles { get; init { field = value ?? throw new ArgumentNullException(nameof(value)); } } = PlayerTileGrid.Empty;
 #pragma warning disable IDE0301 // Preserve the cached read-only wrapper used by the init setter.
-    public IReadOnlyList<PlayerRoomSummary> Rooms { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerRoomSummary>();
-    public IReadOnlyList<PlayerCreatureSummary> Creatures { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerCreatureSummary>();
-    public IReadOnlyList<PlayerVisibleThing> Things { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleThing>();
+    public IReadOnlyList<PlayerRoomSummary> Rooms { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerRoomSummary>();
+    public IReadOnlyList<PlayerCreatureSummary> Creatures { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerCreatureSummary>();
+    public IReadOnlyList<PlayerVisibleThing> Things { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleThing>();
     /// <summary>Other players' traps in view (schema 7).</summary>
-    public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleTrap>();
+    public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
     /// <summary>Every built door in view, own and others' (schema 12).</summary>
-    public IReadOnlyList<PlayerVisibleDoor> Doors { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerVisibleDoor>();
+    public IReadOnlyList<PlayerVisibleDoor> Doors { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleDoor>();
     /// <summary>The possessed creature's view, or null when the player is not possessing (schema 13).</summary>
     public PlayerPossession? Possession { get; init; }
-    public IReadOnlyList<PlayerNotice> Notices { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerNotice>();
+    public IReadOnlyList<PlayerNotice> Notices { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerNotice>();
     /// <summary>The level's briefing, or null when the level has none (a scenario map; schema 11).</summary>
     public PlayerBriefing? Briefing { get; init; }
     /// <summary>Every scripted Mentor line spoken to this player so far, oldest first (schema 11).</summary>
-    public IReadOnlyList<PlayerSpeech> Speeches { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerSpeech>();
-    public IReadOnlyList<PlayerReceipt> Receipts { get; init => field = ReadOnly.Copy(value); } = ReadOnly.Empty<PlayerReceipt>();
+    public IReadOnlyList<PlayerSpeech> Speeches { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerSpeech>();
+    public IReadOnlyList<PlayerReceipt> Receipts { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerReceipt>();
 #pragma warning restore IDE0301
-    public PlayerOffers Offers { get; init => field = value ?? throw new ArgumentNullException(nameof(value)); } = PlayerOffers.None;
+    public PlayerOffers Offers { get; init { field = value ?? throw new ArgumentNullException(nameof(value)); } } = PlayerOffers.None;
 }
 
 /// <summary>Copies into read-only storage that a consumer cannot cast back to a writable list.</summary>
 internal static class ReadOnly
 {
-    public static IReadOnlyList<T> Empty<T>() => EmptyOf<T>.Value;
+    public static IReadOnlyList<T> Empty<T>()
+    {
+        return EmptyOf<T>.Value;
+    }
 
     public static IReadOnlyList<T> Copy<T>(IReadOnlyList<T> source)
     {
@@ -376,6 +406,6 @@ internal static class ReadOnly
 
     private static class EmptyOf<T>
     {
-        public static readonly ReadOnlyCollection<T> Value = new([]);
+        public static readonly ReadOnlyCollection<T> Value = new ReadOnlyCollection<T>([]);
     }
 }

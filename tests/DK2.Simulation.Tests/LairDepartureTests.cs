@@ -51,7 +51,7 @@ public sealed class LairDepartureTests
         (GameSimulation? sim, CreatureState? creature, Attempt? attempt) = Setup(new TilePos(6, 1), 1);
         uint seed = ((Dk2Lcg)sim.Rng.Algorithm).Seed;
         creature.UtilityNewState = 123;
-        creature.Body.PathTargetPos = new(12345, 67890);
+        creature.Body.PathTargetPos = new Fixed16Vector(12345, 67890);
         creature.Body.PathFlags = 2;
         creature.ActionUntilTick = 100;
         sim.Tick();
@@ -87,15 +87,29 @@ public sealed class LairDepartureTests
         return (sim, creature, attempt);
     }
 
-    private sealed class Attempt(CreatureState creature) : ISimulationSystem
+    private sealed class Attempt : ISimulationSystem
     {
-        public string Name => "lair_departure_test";
+        private readonly CreatureState _creature;
+
+        public Attempt(CreatureState creature)
+        {
+            _creature = creature;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "lair_departure_test";
+            }
+        }
+
         public bool Succeeded { get; private set; }
         public void Execute(SimulationContext context)
         {
             context.Navigation.Refresh();
             Succeeded = new LairSeeker(new GridPathfinder()).TrySetOutForALair(
-                context, Name, creature, context.Database.CreatureById(creature.CreatureTypeId));
+                context, Name, _creature, context.Database.CreatureById(_creature.CreatureTypeId));
         }
     }
 }

@@ -24,7 +24,13 @@ public sealed class TortureSystem : ISimulationSystem
 {
     private const string SystemName = "Torture";
 
-    public string Name => SystemName;
+    public string Name
+    {
+        get
+        {
+            return SystemName;
+        }
+    }
 
     public void Execute(SimulationContext context)
     {
@@ -197,7 +203,7 @@ public sealed class TortureSystem : ISimulationSystem
                     message => context.Events.Emit(new SimEvent(context.Tick, SystemName, "death_message",
                         $"creature={creature.Id} message={message.Id} kind={message.Kind}")
                     {
-                        TortureMessage = new(message, new(creature.Id), new(creature.CreatureTypeId), new(creature.TriggerId)),
+                        TortureMessage = new TortureDeathMessage(message, new CreatureId(creature.Id), new CreatureTypeId(creature.CreatureTypeId), new KwdTriggerId(creature.TriggerId)),
                     }));
                 information = reward.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 context.Emit(SystemName, "information",

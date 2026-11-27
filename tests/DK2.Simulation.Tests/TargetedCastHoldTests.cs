@@ -5,8 +5,8 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Combat;
-using DK2.Simulation.Systems;
 using DK2.Simulation.Steering;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -121,16 +121,47 @@ public sealed class TargetedCastHoldTests
         Assert.Equal(0, caster.ActionUntilTick);
     }
 
-    private sealed class RunRule(Action<SimulationContext> rule) : ISimulationSystem
+    private sealed class RunRule : ISimulationSystem
     {
-        public string Name => nameof(RunRule);
-        public void Execute(SimulationContext context) => rule(context);
+        private readonly Action<SimulationContext> _rule;
+
+        public RunRule(Action<SimulationContext> rule)
+        {
+            _rule = rule;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return nameof(RunRule);
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _rule(context);
+        }
     }
 
-    private sealed class StartOnce(CreatureState caster) : ISimulationSystem
+    private sealed class StartOnce : ISimulationSystem
     {
+        private readonly CreatureState _caster;
+
+        public StartOnce(CreatureState caster)
+        {
+            _caster = caster;
+        }
+
         private bool _started;
-        public string Name => nameof(StartOnce);
+        public string Name
+        {
+            get
+            {
+                return nameof(StartOnce);
+            }
+        }
+
         public void Execute(SimulationContext context)
         {
             if (_started)
@@ -139,7 +170,7 @@ public sealed class TargetedCastHoldTests
             }
 
             _started = true;
-            FightRules.StartCast(context, caster, context.Database.CreatureById(caster.CreatureTypeId), 0);
+            FightRules.StartCast(context, _caster, context.Database.CreatureById(_caster.CreatureTypeId), 0);
         }
     }
 

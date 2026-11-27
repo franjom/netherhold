@@ -35,7 +35,7 @@ public sealed class WorldSoundTests
         director.Emit(Sound(new SoundSourceId(SoundSourceKind.Creature, 7), "CREATURE_IMP", ThingSoundEvent.BattleCall));
         director.Emit(Sound(new SoundSourceId(SoundSourceKind.Object, 7), "OBJECT_GOLD", (ThingSoundEvent)0xC4));
         director.Emit(Sound(new SoundSourceId(SoundSourceKind.Door, 7), "DOOR_WOOD", (ThingSoundEvent)0xC4));
-        director.Emit(Sound(new SoundSourceId(SoundSourceKind.Room, 7), "ROOM_DUNGEON_HEART", (ThingSoundEvent)0x329));
+        director.Emit(Sound(new SoundSourceId(SoundSourceKind.Room, 7), "ROOM_DUNGEON_HEART", ThingSoundEvent.HeartDamaged));
         director.Emit(Sound(new SoundSourceId(SoundSourceKind.Player, 7), "ROOM_DUNGEON_HEART", (ThingSoundEvent)0xF4));
         director.Emit(Sound(new SoundSourceId(SoundSourceKind.Shot, 7), "SPELL_FIREBALL", ThingSoundEvent.SpellCast));
         director.Emit(Sound(new SoundSourceId(SoundSourceKind.ShotSecond, 7), "SPELL_FIREBALL", ThingSoundEvent.ShotMadeSecond));   // a shot's second handle
@@ -61,7 +61,7 @@ public sealed class WorldSoundTests
     {
         var director = new WorldSoundDirector();
         var request = new ThingSoundRequest(SoundSourceId.Of(new CreatureId(5)), "CREATURE_IMP", (ThingSoundEvent)0xC3,
-            new(new Fp32(4096), new Fp32(8192), new Fp32(4096)), Voiced: false);
+            new FpPosition3(new Fp32(4096), new Fp32(8192), new Fp32(4096)), Voiced: false);
         director.Emit(new SimEvent(default, "test", "thing_sound", "") { ThingSound = request });
         Assert.True(director.TryTake(out SoundRequest sound));
         Assert.Equal(SoundVoiceId.None, sound.Voice);
@@ -74,8 +74,8 @@ public sealed class WorldSoundTests
         var director = new WorldSoundDirector();
         director.Emit(new SimEvent(default, "test", "thing_sound", "")
         {
-            ThingSound = new(new SoundSourceId(SoundSourceKind.Terrain, 91), "TERRAIN_ROCK", ThingSoundEvent.TileBroken,
-                new(new Fp32(0x1800), new Fp32(0x2800), new Fp32(0)), Voiced: false),
+            ThingSound = new ThingSoundRequest(new SoundSourceId(SoundSourceKind.Terrain, 91), "TERRAIN_ROCK", ThingSoundEvent.TileBroken,
+                new FpPosition3(new Fp32(0x1800), new Fp32(0x2800), new Fp32(0)), Voiced: false),
         });
         Assert.True(director.TryTake(out SoundRequest sound));
         Assert.Equal("terrain_rock", sound.Category.Name);
@@ -93,8 +93,8 @@ public sealed class WorldSoundTests
         var director = new WorldSoundDirector(null, viewer is int v ? new PlayerId((byte)v) : null);
         director.Emit(new SimEvent(default, "test", "thing_sound", "")
         {
-            ThingSound = new(new SoundSourceId(SoundSourceKind.Room, 7), "ROOM_DUNGEON_HEART", ThingSoundEvent.HeartOpened,
-                new(new Fp32(0x1800), new Fp32(0x1800), new Fp32(0x1000)), Voiced: false, ViewerOnlyFor: new PlayerId(owner)),
+            ThingSound = new ThingSoundRequest(new SoundSourceId(SoundSourceKind.Room, 7), "ROOM_DUNGEON_HEART", ThingSoundEvent.HeartOpened,
+                new FpPosition3(new Fp32(0x1800), new Fp32(0x1800), new Fp32(0x1000)), Voiced: false, ViewerOnlyFor: new PlayerId(owner)),
         });
         Assert.Equal(plays, director.TryTake(out _));
     }
@@ -114,10 +114,14 @@ public sealed class WorldSoundTests
     {
         var director = new WorldSoundDirector();
         var chicken = new SoundSourceId(SoundSourceKind.Object, 5);
-        SimEvent Step() => new(default, "test", "thing_sound", "")
+        SimEvent Step()
         {
-            ThingSound = new(chicken, "OBJECT_CHICKEN", ThingSoundEvent.ChickenStep, new(new Fp32(0), new Fp32(0), new Fp32(0)), Alternating: true),
-        };
+            return new SimEvent(default, "test", "thing_sound", "")
+            {
+                ThingSound = new ThingSoundRequest(chicken, "OBJECT_CHICKEN", ThingSoundEvent.ChickenStep, new FpPosition3(new Fp32(0), new Fp32(0), new Fp32(0)), Alternating: true),
+            };
+        }
+
         var played = new List<bool>();
         for (int i = 0; i < 4; i++)
         {
@@ -129,9 +133,11 @@ public sealed class WorldSoundTests
         Assert.Equal([false, true, false, true], played);
     }
 
-    private static SimEvent Sound(SoundSourceId source, string category, ThingSoundEvent sound) =>
-        new(default, "test", "thing_sound", "")
+    private static SimEvent Sound(SoundSourceId source, string category, ThingSoundEvent sound)
+    {
+        return new SimEvent(default, "test", "thing_sound", "")
         {
-            ThingSound = new(source, category, sound, new(new Fp32(8192), new Fp32(12288), new Fp32(4096))),
+            ThingSound = new ThingSoundRequest(source, category, sound, new FpPosition3(new Fp32(8192), new Fp32(12288), new Fp32(4096))),
         };
+    }
 }

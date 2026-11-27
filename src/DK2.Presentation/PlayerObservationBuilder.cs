@@ -87,7 +87,11 @@ public sealed class PlayerObservationBuilder
     public PlayerBriefing? Briefing { get; set; }
 
     /// <summary>Records a scripted Mentor line spoken to this player (schema 11), for every later observation.</summary>
-    public void Hear(PlayerSpeech speech) => _speeches.Add(speech);
+    public void Hear(PlayerSpeech speech)
+    {
+        _speeches.Add(speech);
+    }
+
     private readonly List<PlayerVisibleTrap> _enemyTraps = [];
     private readonly List<PlayerVisibleDoor> _doors = [];
     private readonly List<PlayerRoomOffer> _roomOffers = [];
@@ -108,7 +112,13 @@ public sealed class PlayerObservationBuilder
         _panel = new BottomPanelView(database, player, (_, name) => name);
     }
 
-    public PlayerId Player => _player;
+    public PlayerId Player
+    {
+        get
+        {
+            return _player;
+        }
+    }
 
     /// <summary>What the observation does not yet carry; a run reports these as unchecked coverage.
     /// Phase Intro covers any scripted camera path, mid-level introductions included.</summary>

@@ -61,8 +61,10 @@ public sealed class HandCursorTests
     [InlineData(false, true, false, HandCursorKind.Point)]
     [InlineData(false, false, true, HandCursorKind.Pickup)]
     [InlineData(true, false, false, HandCursorKind.Point)]
-    public void ContextUsesTheTileDigFlagAndPickupPermission(bool tile, bool dig, bool pickup, HandCursorKind expected) =>
+    public void ContextUsesTheTileDigFlagAndPickupPermission(bool tile, bool dig, bool pickup, HandCursorKind expected)
+    {
         Assert.Equal(expected, HandCursor.ForHover(tile, dig, pickup));
+    }
 
     [Fact]
     public void DigSpriteUsesNativeSheetDimensionsAndHotspot()
@@ -73,7 +75,7 @@ public sealed class HandCursorTests
         Assert.Equal(new Vector2(4, 51), sprite.Hotspot);
         Assert.Equal(1, sprite.FrameCount);
         Assert.Equal(1, sprite.FramesPerSecond);
-        HandCursorPlacement placement = HandCursor.Place(HandCursorKind.Dig, 0, new(640, 400), 1440);
+        HandCursorPlacement placement = HandCursor.Place(HandCursorKind.Dig, 0, new Vector2(640, 400), 1440);
         Assert.Equal(new Vector2(628, 247), placement.Origin);
         Assert.Equal(new Vector2(252, 258), placement.Size);
     }
@@ -90,9 +92,9 @@ public sealed class HandCursorTests
         HandCursorSprite sprite = HandCursor.Sprite(HandCursorKind.Point);
         Assert.Equal(new Vector2(2, 17), sprite.Hotspot);
         Vector2 tip = HandCursor.Anchor(HandCursorKind.Point, frame);
-        HandCursorPlacement placement = HandCursor.Place(HandCursorKind.Point, frame, new(x, y), screenHeight);
+        HandCursorPlacement placement = HandCursor.Place(HandCursorKind.Point, frame, new Vector2(x, y), screenHeight);
         Vector2 tipOnScreen = placement.Origin + tip * (placement.Size.Y / sprite.FrameSize.Y);
-        Assert.True(Vector2.Distance(new(x, y), tipOnScreen) < 1e-3f);
+        Assert.True(Vector2.Distance(new Vector2(x, y), tipOnScreen) < 1e-3f);
     }
 
     /// <summary>One anchor for the whole loop, frame 0's resting claw tip, so the hand stays still
@@ -112,7 +114,7 @@ public sealed class HandCursorTests
     [Fact]
     public void PointFrameZeroDrawsUpAndLeftOfDk2sPlacementByTheTipOffset()
     {
-        HandCursorPlacement placement = HandCursor.Place(HandCursorKind.Point, 0, new(1280, 720), 1440);
+        HandCursorPlacement placement = HandCursor.Place(HandCursorKind.Point, 0, new Vector2(1280, 720), 1440);
         Assert.Equal(new Vector2(1280 - 18, 720 - 99), placement.Origin);
         Assert.Equal(new Vector2(246, 159), placement.Size);
     }
@@ -125,8 +127,10 @@ public sealed class HandCursorTests
     [InlineData(HandCursorKind.Tagging, 7f, 30f)]
     [InlineData(HandCursorKind.HoldThing, 8f, 42f)]
     [InlineData(HandCursorKind.HoldGold, -18f, 7f)]
-    public void SingleFrameStatesUseTheirTipOrKeepDk2sHotspot(HandCursorKind kind, float x, float y) =>
+    public void SingleFrameStatesUseTheirTipOrKeepDk2sHotspot(HandCursorKind kind, float x, float y)
+    {
         Assert.Equal(new Vector2(x, y), HandCursor.Anchor(kind, 0));
+    }
 
     // A keeper spell's cursor, state 12, has the same 0x0068F638 record as state 3: Idle.png's finger.
     [Fact]
@@ -179,8 +183,10 @@ public sealed class HandCursorTests
     [InlineData(HandCursorKind.SmallPoint, 42f)]
     [InlineData(HandCursorKind.Pickup, 83f)]
     [InlineData(HandCursorKind.Dig, 80f)]
-    public void ReachIsTheFrameWidthRightOfTheLeastAnchor(HandCursorKind kind, float reach) =>
+    public void ReachIsTheFrameWidthRightOfTheLeastAnchor(HandCursorKind kind, float reach)
+    {
         Assert.Equal(reach, HandCursor.Reach(kind));
+    }
 
     [Fact]
     public void CompletingAnAnimationDiscardsOvershootAndChangingStateRestarts()
@@ -208,8 +214,8 @@ public sealed class HandCursorTests
     public void ClickingUsesTheHoveredEntityRatherThanAnotherCreatureOnTheCursorTile()
     {
         var snapshot = new PlayerInputSnapshot(false,
-            [new(PlayerInputTargetKind.Creature, 1, new TilePos(5, 5)),
-             new(PlayerInputTargetKind.Creature, 2, new TilePos(6, 5))]);
+            [new PlayerInputTarget(PlayerInputTargetKind.Creature, 1, new TilePos(5, 5)),
+             new PlayerInputTarget(PlayerInputTargetKind.Creature, 2, new TilePos(6, 5))]);
         var hover = new WorldHoverHit(WorldHoverKind.Creature, new TilePos(5, 5), 2);
         var translator = new PlayerInputTranslator();
         InputFrame frame = translator.Translate(new PlayerIntent(PlayerIds.FirstKeeper, PlayerToolMode.Hand,
@@ -222,7 +228,7 @@ public sealed class HandCursorTests
     [Fact]
     public void ExploredFloorTakesThePointingHandAndUnexploredFogTakesTheDigCursor_FogClauseLikely()
     {
-        GameDatabase database = new(
+        var database = new GameDatabase(
             [Terrain(1, "Floor", TerrainFlags.Ownable), Terrain(3, "Gold", TerrainFlags.Solid | TerrainFlags.Taggable)],
             rooms: [], creatures: [], variables: new GlobalVariables());
         var map = new LevelMap(5, 1,
@@ -246,10 +252,24 @@ public sealed class HandCursorTests
         Assert.True(HandCursor.ShowsDig(world, database, new TilePos(4, 0), viewer));
     }
 
-    private static TerrainDef Terrain(byte id, string name, TerrainFlags flags) => new()
+    private static TerrainDef Terrain(byte id, string name, TerrainFlags flags)
     {
-        Name = name, TerrainId = id, Flags = flags, StartingHealth = 1, MaxHealth = 1,
-        GoldValue = 0, ManaGain = 0, MaxManaGain = 0, Damage = 0, NameStringId = 0, TooltipStringId = 0,
-        MaxHealthTypeTerrainId = id, DestroyedTypeTerrainId = id, Depth = new Fp32(0),
-    };
+        return new TerrainDef()
+        {
+            Name = name,
+            TerrainId = id,
+            Flags = flags,
+            StartingHealth = 1,
+            MaxHealth = 1,
+            GoldValue = 0,
+            ManaGain = 0,
+            MaxManaGain = 0,
+            Damage = 0,
+            NameStringId = 0,
+            TooltipStringId = 0,
+            MaxHealthTypeTerrainId = id,
+            DestroyedTypeTerrainId = id,
+            Depth = new Fp32(0),
+        };
+    }
 }

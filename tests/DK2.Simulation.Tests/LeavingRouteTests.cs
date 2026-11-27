@@ -18,7 +18,7 @@ public class LeavingRouteTests
         GameDatabase database = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(),
             [PlayerIds.Unowned, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
-        TilePos portal = new(3, 3);
+        var portal = new TilePos(3, 3);
         if (hasPortal)
         {
             RoomRules.Place(database, ref world.Tile(portal), database.Room(RoomTypeId.Portal), PlayerIds.Neutral);
@@ -49,9 +49,26 @@ public class LeavingRouteTests
         }
     }
 
-    private sealed class Probe(Action<SimulationContext> run) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "leaving route probe";
-        public void Execute(SimulationContext context) => run(context);
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "leaving route probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
     }
 }

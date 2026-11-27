@@ -30,19 +30,19 @@ public sealed class ClassicSoundMixer : IDisposable
     private readonly ISoundOutput _output;
     private readonly IClassicSoundAssets _assets;
     private readonly SoundClipDecoder _decoder;
-    private readonly List<ResolvedSound> _warm = new();
-    private readonly SoundRand _random = new(1);
-    private readonly Dictionary<SoundCategory, SoundResolver> _resolvers = new();
-    private readonly SoundCategoryNames _categories = new();
-    private readonly List<Source> _effects = new();
-    private readonly SoundVoiceBindings<Source> _voices = new();
+    private readonly List<ResolvedSound> _warm = new List<ResolvedSound>();
+    private readonly SoundRand _random = new SoundRand(1);
+    private readonly Dictionary<SoundCategory, SoundResolver> _resolvers = new Dictionary<SoundCategory, SoundResolver>();
+    private readonly SoundCategoryNames _categories = new SoundCategoryNames();
+    private readonly List<Source> _effects = new List<Source>();
+    private readonly SoundVoiceBindings<Source> _voices = new SoundVoiceBindings<Source>();
     private readonly SoundThrottle _throttle;
-    private readonly List<DecodingSound> _decoding = new();
-    private readonly List<SoundVoiceId> _live = new();
-    private readonly Dictionary<string, SoundVoiceId> _terrainBeds = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _terrainBedsWanted = new(StringComparer.Ordinal);
+    private readonly List<DecodingSound> _decoding = new List<DecodingSound>();
+    private readonly List<SoundVoiceId> _live = new List<SoundVoiceId>();
+    private readonly Dictionary<string, SoundVoiceId> _terrainBeds = new Dictionary<string, SoundVoiceId>(StringComparer.Ordinal);
+    private readonly HashSet<string> _terrainBedsWanted = new HashSet<string>(StringComparer.Ordinal);
     private readonly Source _speech;
-    private readonly SpeechQueue _speechQueue = new();
+    private readonly SpeechQueue _speechQueue = new SpeechQueue();
     private LinkedChannel? _music, _ambience;
     private float _master = 1, _speechVolume = 1;
     private int _musicPercent = 100, _effectPercent = 100;
@@ -70,22 +70,60 @@ public sealed class ClassicSoundMixer : IDisposable
     /// <summary>Raised when a request starts on a source, with the sample it plays (the speech line's too): the adapters' sound
     /// log (Godot's <c>--sound-log</c>). Nothing subscribes in play.</summary>
     public event Action<SoundRequest, ResolvedSound>? Started;
-    public bool MusicEnabled => _musicOn;
-    public bool SpeechEnabled => _speechOn;
+    public bool MusicEnabled
+    {
+        get
+        {
+            return _musicOn;
+        }
+    }
+
+    public bool SpeechEnabled
+    {
+        get
+        {
+            return _speechOn;
+        }
+    }
 
     /// <summary>The line playing now, or null; subtitles are timed by it (<see cref="ScriptedViewDirector.SetSpeechPlayback"/>).</summary>
-    public SoundRequest? CurrentSpeech => _speech.Engine.IsPlaying ? _speechQueue.Current : null;
+    public SoundRequest? CurrentSpeech
+    {
+        get
+        {
+            return _speech.Engine.IsPlaying ? _speechQueue.Current : null;
+        }
+    }
 
     /// <summary>Whether a line plays, decodes or waits its turn.</summary>
-    public bool SpeechBusy => _speechQueue.Current.HasValue || _speechQueue.WaitingCount > 0;
+    public bool SpeechBusy
+    {
+        get
+        {
+            return _speechQueue.Current.HasValue || _speechQueue.WaitingCount > 0;
+        }
+    }
 
     /// <summary>The camera's point in the view's space, which a placed source and a distance-volume request measure from;
     /// none plays a placed source at the listener at full volume.</summary>
     public Vector3? ListenerFocus { get; set; }
 
     /// <summary>While a speech line plays DK2 runs music and effects at two thirds of their settings, set when the line is asked and restored when it ends (<c>0x00568490</c>, <c>0x005681D0</c>).</summary>
-    private float MusicVolume => (_ducked ? SpeechDuck.Percent(_musicPercent) : _musicPercent) / 100f;
-    private float EffectVolume => (_ducked ? SpeechDuck.Percent(_effectPercent) : _effectPercent) / 100f;
+    private float MusicVolume
+    {
+        get
+        {
+            return (_ducked ? SpeechDuck.Percent(_musicPercent) : _musicPercent) / 100f;
+        }
+    }
+
+    private float EffectVolume
+    {
+        get
+        {
+            return (_ducked ? SpeechDuck.Percent(_effectPercent) : _effectPercent) / 100f;
+        }
+    }
 
     /// <summary>The level's music (group 343, 344 or 345 by its track) and ambience bed (group 341), each a linked group
     /// streamed segment by segment (docs/research/music.md).</summary>
@@ -274,7 +312,10 @@ public sealed class ClassicSoundMixer : IDisposable
         ApplyVolumes();
     }
 
-    private static float Clamp01(float value) => value < 0 ? 0 : value > 1 ? 1 : value;
+    private static float Clamp01(float value)
+    {
+        return value < 0 ? 0 : value > 1 ? 1 : value;
+    }
 
     private void ApplyVolumes()
     {
@@ -288,7 +329,10 @@ public sealed class ClassicSoundMixer : IDisposable
         _ambience?.Stream.SetVolume(_effectsOn ? _master * EffectVolume : 0);
     }
 
-    private float EffectGain(Source source) => _effectsOn ? _master * EffectVolume * source.AnchorGain * source.DistanceGain : 0;
+    private float EffectGain(Source source)
+    {
+        return _effectsOn ? _master * EffectVolume * source.AnchorGain * source.DistanceGain : 0;
+    }
 
     /// <summary>Plays and clears <paramref name="requests"/>.</summary>
     public void Play(SoundRequests requests)
@@ -363,12 +407,20 @@ public sealed class ClassicSoundMixer : IDisposable
     /// <summary>A sound whose clip was not decoded when it was asked for: it plays when the decode is done
     /// (<see cref="PlayDecoded"/>), unless its voice is stopped or asked again first, or it waited longer than
     /// <see cref="MaxDecodeWaitMs"/>.</summary>
-    private readonly struct DecodingSound(SoundRequest request, ResolvedSound reference, SoundPriority priority, uint since)
+    private readonly struct DecodingSound
     {
-        public SoundRequest Request { get; } = request;
-        public ResolvedSound Reference { get; } = reference;
-        public SoundPriority Priority { get; } = priority;
-        public uint Since { get; } = since;
+        public DecodingSound(SoundRequest request, ResolvedSound reference, SoundPriority priority, uint since)
+        {
+            Request = request;
+            Reference = reference;
+            Priority = priority;
+            Since = since;
+        }
+
+        public SoundRequest Request { get; }
+        public ResolvedSound Reference { get; }
+        public SoundPriority Priority { get; }
+        public uint Since { get; }
     }
 
     private bool IsDecoding(SoundVoiceId voice, SoundId id)
@@ -466,10 +518,19 @@ public sealed class ClassicSoundMixer : IDisposable
     }
 
     /// <summary>Decodes the level's likely clips on workers while it loads (<see cref="LevelSoundPrefetch"/>).</summary>
-    public Task Prefetch(IReadOnlyCollection<SoundCategory> categories, int workers) => _decoder.Prefetch(categories, workers);
+    public Task Prefetch(IReadOnlyCollection<SoundCategory> categories, int workers)
+    {
+        return _decoder.Prefetch(categories, workers);
+    }
 
     /// <summary>Megabytes of 16-bit samples decoded so far, for the startup log.</summary>
-    public double DecodedMegabytes => _decoder.DecodedSamples * 2 / (1024d * 1024d);
+    public double DecodedMegabytes
+    {
+        get
+        {
+            return _decoder.DecodedSamples * 2 / (1024d * 1024d);
+        }
+    }
 
     private void Start(in SoundRequest request, ResolvedSound reference, PcmClip clip, SoundResolver resolver, SoundPriority priority)
     {
@@ -532,11 +593,16 @@ public sealed class ClassicSoundMixer : IDisposable
         source.PlaceEngine(offset);
     }
 
-    private SoundCategory Category(string name) => _categories.Of(name);
+    private SoundCategory Category(string name)
+    {
+        return _categories.Of(name);
+    }
 
     /// <summary>Whether a category has an ambient group (<c>0x2EA</c>) this player can play: one item with samples.</summary>
-    public bool HasAmbience(string category) =>
-        !string.IsNullOrEmpty(category) && Resolver(Category(category)).IsSingleItem(new SoundId(0x2EA));
+    public bool HasAmbience(string category)
+    {
+        return !string.IsNullOrEmpty(category) && Resolver(Category(category)).IsSingleItem(new SoundId(0x2EA));
+    }
 
     /// <summary>The service's ambient pass (<c>0x00609A30</c>): each emitter's category plays group <c>0x2EA</c> with its own voice,
     /// moved to the emitter's point while it plays and asked again once the sample ends (DK2's dead handle is dropped and the next
@@ -650,19 +716,26 @@ public sealed class ClassicSoundMixer : IDisposable
 
     /// <summary>A pooled engine source and what the mixer knows of its sound: its place, mapping and gains, and the last
     /// volume and offset handed to the engine, so a frame that changes nothing calls the engine for nothing.</summary>
-    private sealed class Source(ISoundSource engine)
+    private sealed class Source
     {
+        public Source(ISoundSource engine)
+        {
+            Engine = engine;
+            AnchorGain = 1f;
+            DistanceGain = 1f;
+        }
+
         private float _volume = float.NaN;
         private Vector2? _offset;
         private bool _placed;
 
-        public ISoundSource Engine { get; } = engine;
+        public ISoundSource Engine { get; }
         public bool Loop { get; set; }
         public SoundDistanceMapping? Mapping { get; set; }
         public Vector2? Flat { get; set; }
-        public float AnchorGain { get; set; } = 1f;
+        public float AnchorGain { get; set; }
         public Vector3? FollowAnchor { get; set; }
-        public float DistanceGain { get; set; } = 1f;
+        public float DistanceGain { get; set; }
 
         public void SetVolume(float volume)
         {
@@ -688,12 +761,20 @@ public sealed class ClassicSoundMixer : IDisposable
         }
     }
 
-    private sealed class LinkedChannel(ISoundStream stream, PcmAudioQueue samples, MusicSegmentPicker picker, SoundResolver resolver)
+    private sealed class LinkedChannel
     {
-        public ISoundStream Stream { get; } = stream;
-        public PcmAudioQueue Samples { get; } = samples;
-        public MusicSegmentPicker Picker { get; } = picker;
-        public SoundResolver Resolver { get; } = resolver;
+        public LinkedChannel(ISoundStream stream, PcmAudioQueue samples, MusicSegmentPicker picker, SoundResolver resolver)
+        {
+            Stream = stream;
+            Samples = samples;
+            Picker = picker;
+            Resolver = resolver;
+        }
+
+        public ISoundStream Stream { get; }
+        public PcmAudioQueue Samples { get; }
+        public MusicSegmentPicker Picker { get; }
+        public SoundResolver Resolver { get; }
         /// <summary>The segment picked and waiting for its decode, and its gain.</summary>
         public ResolvedSound? Decoding { get; set; }
         public float DecodingGain { get; set; }

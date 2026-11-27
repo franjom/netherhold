@@ -21,7 +21,11 @@ public sealed partial class WorldView
 
     public IReadOnlyList<FrontEndProp> FrontEndScenery
     {
-        get => _frontEndScenery;
+        get
+        {
+            return _frontEndScenery;
+        }
+
         set
         {
             _frontEndScenery = value ?? throw new ArgumentNullException(nameof(value));
@@ -100,14 +104,23 @@ public sealed partial class WorldView
     private GameTick _decorationsTick;
 
     /// <summary>Whether an object id is a decoration of <see cref="Decorations"/>, not the simulation's.</summary>
-    public static bool IsDecoration(int objectId) => objectId < 0;
+    public static bool IsDecoration(int objectId)
+    {
+        return objectId < 0;
+    }
 
     /// <summary>The tile index a decoration id was made from (<see cref="Decoration"/>); −1 for a
     /// simulation object.</summary>
-    public static int DecorationTileIndex(int objectId) => objectId < 0 ? (-objectId - 1) / DecorSlots : -1;
+    public static int DecorationTileIndex(int objectId)
+    {
+        return objectId < 0 ? (-objectId - 1) / DecorSlots : -1;
+    }
 
     /// <summary>Whether a decoration id is a treasury or heart tile's store pile (<see cref="StorePiles"/>).</summary>
-    public static bool IsStorePile(int objectId) => objectId < 0 && (-objectId - 1) % DecorSlots == PileSlot;
+    public static bool IsStorePile(int objectId)
+    {
+        return objectId < 0 && (-objectId - 1) % DecorSlots == PileSlot;
+    }
 
     // Per object type: 0 unknown, 1 no, 2 yes (ObjectHoverHighlight.UsesHoverTexture).
     private readonly byte[] _hoverTexture = new byte[256];
@@ -198,8 +211,11 @@ public sealed partial class WorldView
         return _lightObjects;
     }
 
-    private static bool HasLight(KwdLight? light) => light is { Radius: not 0 }
+    private static bool HasLight(KwdLight? light)
+    {
+        return light is { Radius: not 0 }
         && ((light.Flags & 1) != 0 || (light.Red | light.Green | light.Blue) != 0);
+    }
 
     private void EnsureDecorations(WorldState world)
     {
@@ -259,10 +275,12 @@ public sealed partial class WorldView
 
     private const byte HeroBedId = 6;
 
-    private bool IsMistressBedExit(WorldState world, CreatureState creature) =>
-        creature.Dk2StateId == LairRules.MistressBedExitState
+    private bool IsMistressBedExit(WorldState world, CreatureState creature)
+    {
+        return creature.Dk2StateId == LairRules.MistressBedExitState
         && world.CurrentTick.Value - creature.StateEnteredTick > 1
         && LairRules.BedOf(world, _database, creature) is { ObjectTypeId: LairRules.MistressBedObjectId };
+    }
 
     private bool IsMistressBedEntrance(WorldState world, CreatureState creature)
     {
@@ -278,7 +296,10 @@ public sealed partial class WorldView
 
     /// <summary>Held in a creature's arms by a take-hold (<c>0x0048B4A0</c>): follows its carrier's point.
     /// The Portal Gem, held through <c>0x0048B350</c>, is not drawn at all.</summary>
-    private static bool IsAttached(ObjectState thing) => ObjectCarryRules.IsAttached(thing);
+    private static bool IsAttached(ObjectState thing)
+    {
+        return ObjectCarryRules.IsAttached(thing);
+    }
 
     /// <summary>An object of the simulation, placed.</summary>
     private ObjectView Placed(WorldState world, ObjectState thing, TilePos at)
@@ -404,7 +425,7 @@ public sealed partial class WorldView
         if (IsAttached(thing))
         {
             (posX, posY, heading) = (thing.PosX, thing.PosY, thing.Heading);
-            z = CreatureGroundHeight(world, new(new(posX), new(posY), default)).Raw;
+            z = CreatureGroundHeight(world, new FpPosition3(new Fp32(posX), new Fp32(posY), default)).Raw;
         }
         else if (ObjectCarryRules.StandsAtOwnPoint(_database, world.Width, thing))
         {
@@ -489,8 +510,10 @@ public sealed partial class WorldView
 
     /// <summary>A wheel off the floor: drawn <c>0x800</c> up (its <c>+0x99</c> draw offset) and spun
     /// about its own axle, state <c>0x1E</c> writing the floor wheel's turn into <c>+0x68</c>.</summary>
-    private static (int Height, int Roll) WallWheel(WorldState world, int x, int y, int floor) =>
-        (floor + 0x800, TortureWheelHeading(world, x, y));
+    private static (int Height, int Roll) WallWheel(WorldState world, int x, int y, int floor)
+    {
+        return (floor + 0x800, TortureWheelHeading(world, x, y));
+    }
 
     /// <summary><c>0x004F2950</c>: a floor Torture Wheel turns ((x + y) &amp; 3) + 4 a turn, one way
     /// on odd tiles and the other on even ones.</summary>
@@ -535,12 +558,15 @@ public sealed partial class WorldView
         return _wallSides.TryGetValue(tileIndex, out side) ? side : -1;
     }
 
-    private static int Spread(int id, int range) => (int)((unchecked((uint)id * 0x9E3779B1u) >> 8) % (uint)range);
+    private static int Spread(int id, int range)
+    {
+        return (int)((unchecked((uint)id * 0x9E3779B1u) >> 8) % (uint)range);
+    }
 
     private void Decorate(WorldState world, RoomInstance room, in RoomFacts facts, List<ObjectView> into)
     {
         RoomTypeId? type = room.Definition.TypeId;
-        PlayerId owner = new(room.OwnerPlayerId);
+        var owner = new PlayerId(room.OwnerPlayerId);
         switch (type)
         {
             case RoomTypeId.DungeonHeart:
@@ -757,7 +783,7 @@ public sealed partial class WorldView
         }
 
         int tile = thing.TileIndex;
-        PlayerId owner = new(thing.OwnerPlayerId);
+        var owner = new PlayerId(thing.OwnerPlayerId);
         if (thing.ObjectTypeId == RouletteTableId)
         {
             into.Add(Decoration(world, tile, RouletteSlot, RouletteWheelId, owner, 0, 0x7D0, -1, 0));
@@ -813,12 +839,16 @@ public sealed partial class WorldView
             ? ClassicTerrainTint.PieceColour(lighting.AmbientColour(terrain.Flags)) : default;
     }
 
-    private DungeonHeartVisual? HeartVisual(WorldState world, byte objectTypeId, PlayerId owner, TilePos tile) =>
-        objectTypeId == DungeonHeartId && world.HasPlayer(owner)
+    private DungeonHeartVisual? HeartVisual(WorldState world, byte objectTypeId, PlayerId owner, TilePos tile)
+    {
+        return objectTypeId == DungeonHeartId && world.HasPlayer(owner)
             ? DungeonHeartVisual.FromHealth(currentHealth: world.Player(owner).HeartHealth,
                 maximumHealth: _database[VariableTypeId.DungeonHeartObjectHealth]) with
-                { ManaEffect = RoomAt(world, world.TileIndex(tile)) is { Definition.TypeId: RoomTypeId.DungeonHeart } room
-                    ? room.Definition.CreatedObjectEffectId : EffectId.None } : null;
+            {
+                ManaEffect = RoomAt(world, world.TileIndex(tile)) is { Definition.TypeId: RoomTypeId.DungeonHeart } room
+                    ? room.Definition.CreatedObjectEffectId : EffectId.None
+            } : null;
+    }
 
     private RoomInstance? RoomAt(WorldState world, int tileIndex)
     {
@@ -847,9 +877,11 @@ public sealed partial class WorldView
     }
 
     /// <summary>The creature body's base plane, before relative falling height; not the Portal hole.</summary>
-    public Fp32 CreatureEffectGround(WorldState world, CreatureState creature) =>
-        WaterSpeedRules.IsFlying(_database.CreatureById(creature.CreatureTypeId), creature) ? new(FloorZ)
-            : CreatureGroundHeight(world, new(new(creature.PosX), new(creature.PosY), default));
+    public Fp32 CreatureEffectGround(WorldState world, CreatureState creature)
+    {
+        return WaterSpeedRules.IsFlying(_database.CreatureById(creature.CreatureTypeId), creature) ? new Fp32(FloorZ)
+            : CreatureGroundHeight(world, new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), default));
+    }
 
     /// <summary>Ground for effects and shadows, including Portal holes and the central Heart pit.</summary>
     public Fp32 GroundHeightAt(WorldState world, FpPosition3 point)
@@ -862,20 +894,23 @@ public sealed partial class WorldView
             {
                 if (room.TypeId == RoomTypeId.DungeonHeart)
                 {
-                    return new(FloorHeight(world, at.X, at.Y));
+                    return new Fp32(FloorHeight(world, at.X, at.Y));
                 }
 
                 if (room.TypeId == RoomTypeId.Portal
-                    && SameRoom(new(at.X - 1, at.Y)) && SameRoom(new(at.X + 1, at.Y))
-                    && SameRoom(new(at.X, at.Y - 1)) && SameRoom(new(at.X, at.Y + 1)))
+                    && SameRoom(new TilePos(at.X - 1, at.Y)) && SameRoom(new TilePos(at.X + 1, at.Y))
+                    && SameRoom(new TilePos(at.X, at.Y - 1)) && SameRoom(new TilePos(at.X, at.Y + 1)))
                 {
                     return new Fp32(0);
                 }
             }
 
-            bool SameRoom(TilePos neighbour) => world.Contains(neighbour)
+            bool SameRoom(TilePos neighbour)
+            {
+                return world.Contains(neighbour)
                 && world.Tile(neighbour).TerrainId == tile.TerrainId
                 && world.Tile(neighbour).OwnerPlayerId == tile.OwnerPlayerId;
+            }
         }
         return CreatureGroundHeight(world, point);
     }
@@ -883,28 +918,28 @@ public sealed partial class WorldView
     /// <summary>The liquid bank arm of Tile_FloorHeight; ordinary creature floor projection stays unchanged.</summary>
     private Fp32 CreatureGroundHeight(WorldState world, FpPosition3 point)
     {
-        TilePos position = new(point.X.Raw >> 12, point.Y.Raw >> 12);
+        var position = new TilePos(point.X.Raw >> 12, point.Y.Raw >> 12);
         if (!world.Contains(position))
         {
-            return new(FloorZ);
+            return new Fp32(FloorZ);
         }
 
         TileState tile = world.Tile(position);
         if (_database.RoomsByTerrain.TryGetValue(tile.TerrainId, out RoomDef? room))
         {
-            return new(BridgeRules.IsBridge(room) ? 0x1199 : FloorZ);
+            return new Fp32(BridgeRules.IsBridge(room) ? 0x1199 : FloorZ);
         }
 
         TerrainDef terrain = _database.TerrainById(tile.TerrainId);
         if (!terrain.IsWater && !terrain.IsLava)
         {
-            return new(FloorZ);
+            return new Fp32(FloorZ);
         }
 
         int neighbours = 0;
         for (int direction = 0; direction < 8; direction++)
         {
-            TilePos next = new(position.X + Dx8[direction], position.Y + Dy8[direction]);
+            var next = new TilePos(position.X + Dx8[direction], position.Y + Dy8[direction]);
             if (!world.Contains(next) || world.Tile(next).TerrainId == tile.TerrainId
                 || (BridgeRules.SpannedTerrain(_database, world.Tile(next)) is { } under
                     && under.TerrainId == tile.TerrainId))
@@ -914,7 +949,7 @@ public sealed partial class WorldView
         }
         if (neighbours == 0xFF)
         {
-            return new(0xA66);
+            return new Fp32(0xA66);
         }
 
         int dx = point.X.Raw - CreatureState.CentreOf(position.X);
@@ -924,14 +959,14 @@ public sealed partial class WorldView
         int near = ((7 << cardinal) | (7 >> (8 - cardinal))) & 0xFF;
         if ((bank & near) == 0)
         {
-            return new(0xA66);
+            return new Fp32(0xA66);
         }
 
         int x = Math.Abs(dx), y = Math.Abs(dy);
         bool useLarger = (octant & 1) == 0 ? (bank & (1 << cardinal)) != 0
             : (bank & (((4 << cardinal) | (4 >> (8 - cardinal))) & 0xFF)) != 0;
         int distance = useLarger ? Math.Max(x, y) : Math.Min(x, y);
-        return new(0xA66 + distance * 0x59A / 0x800);
+        return new Fp32(0xA66 + distance * 0x59A / 0x800);
     }
 
     /// <summary>

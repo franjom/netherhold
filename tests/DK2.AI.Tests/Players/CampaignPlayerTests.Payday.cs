@@ -70,8 +70,8 @@ public partial class CampaignPlayerTests
     [Fact]
     public void ATrainerIsMovedToOwnFloorWhenItsSpendingReachesTheWageReserve()
     {
-        TilePos training = new(3, 3);
-        PlayerCreatureSummary trainee = new(Goblin, training, false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy);
+        var training = new TilePos(3, 3);
+        var trainee = new PlayerCreatureSummary(Goblin, training, false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy);
         PlayerRoomSummary[] rooms = CoreOwned(more: new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9));
         CampaignPlayer player = Player();
         PlayerDecision lift = player.Decide(Observe(map: WithTraining, owned: rooms, creatures: [trainee],

@@ -10,16 +10,27 @@ namespace DK2.Presentation.Tests;
 /// and a clip that fails to decode becomes silence and one reported failure, not an exception on the frame's thread.</summary>
 public sealed class SoundClipDecoderTests
 {
-    private static readonly ResolvedSound Reference = new("Global/Test", new SoundEntryId(3));
+    private static readonly ResolvedSound Reference = new ResolvedSound("Global/Test", new SoundEntryId(3));
 
-    private sealed class Assets(Func<ResolvedSound, PcmClip?> clip) : IClassicSoundAssets
+    private sealed class Assets : IClassicSoundAssets
     {
+        private readonly Func<ResolvedSound, PcmClip?> _clip;
+
+        public Assets(Func<ResolvedSound, PcmClip?> clip)
+        {
+            _clip = clip;
+        }
+
         public int Calls;
-        public SoundMaps Maps(SoundCategory category) => new(BankMap.Empty, SfxMap.Empty);
+        public SoundMaps Maps(SoundCategory category)
+        {
+            return new SoundMaps(BankMap.Empty, SfxMap.Empty);
+        }
+
         public PcmClip? Clip(ResolvedSound reference)
         {
             Interlocked.Increment(ref Calls);
-            return clip(reference);
+            return _clip(reference);
         }
     }
 

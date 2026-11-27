@@ -49,7 +49,7 @@ public sealed record PlayerRunOptions
     /// the gem; 0 skips it.</summary>
     public int FinaleTicks { get; init; } = 400;
 
-    public PlayerSessionLimits Limits { get; init; } = new();
+    public PlayerSessionLimits Limits { get; init; } = new PlayerSessionLimits();
 
     /// <summary>Asked after every tick; a reason stops the run as cancelled (the host's wall-time or
     /// output budget). Null never stops it.</summary>
@@ -60,7 +60,13 @@ public sealed record PlayerRunOptions
     public Action<WorldState, PlayerObservation>? Observed { get; init; }
 
     /// <summary>A controller's name for the journal; the controller's type name by default.</summary>
-    public string ControllerName => Controller.GetType().FullName ?? Controller.GetType().Name;
+    public string ControllerName
+    {
+        get
+        {
+            return Controller.GetType().FullName ?? Controller.GetType().Name;
+        }
+    }
 
     internal void Validate()
     {
@@ -161,15 +167,48 @@ public sealed class PlayerRunCoordinator
         _builder.PossessionClient = _session.Possession;
     }
 
-    public PlayerRunOptions Options => _options;
-    public PlayerSession Session => _session;
-    public IReadOnlyList<PlayerDecisionRecord> Decisions => _decisions;
+    public PlayerRunOptions Options
+    {
+        get
+        {
+            return _options;
+        }
+    }
+
+    public PlayerSession Session
+    {
+        get
+        {
+            return _session;
+        }
+    }
+
+    public IReadOnlyList<PlayerDecisionRecord> Decisions
+    {
+        get
+        {
+            return _decisions;
+        }
+    }
 
     /// <summary>The host's privileged view of the run (ground truth beside what the controller saw).</summary>
-    public PlayerRunDiagnostics Diagnostics => _diagnostics;
+    public PlayerRunDiagnostics Diagnostics
+    {
+        get
+        {
+            return _diagnostics;
+        }
+    }
 
     public PlayerRunStop Stop { get; private set; }
-    public bool Stopped => Stop != PlayerRunStop.None;
+    public bool Stopped
+    {
+        get
+        {
+            return Stop != PlayerRunStop.None;
+        }
+    }
+
     /// <summary>The controller limitation that stopped the run, if one did.</summary>
     public string? Limitation { get; private set; }
     /// <summary>The input tick whose completion showed the player's result, if it ended.</summary>
@@ -210,7 +249,7 @@ public sealed class PlayerRunCoordinator
         for (; read < events.Count; read++)
         {
             if (events[read].ScriptedView is { Kind: ScriptedViewKind.Speech } request && request.Player == player)
-            {
+        {
                 heard.Add(new PlayerSpeech(events[read].Tick, request.Value - 1, line?.Invoke(request.Value - 1)));
             }
         }
@@ -246,7 +285,7 @@ public sealed class PlayerRunCoordinator
         if (_finaleEndTick >= 0)
         {
             if (_options.StopRequested?.Invoke() is string late)
-            {
+        {
                 Limitation = late;
                 Cancel();
                 return [];
@@ -258,12 +297,12 @@ public sealed class PlayerRunCoordinator
             ResultTick = completedTick;
             _session.Cancel();
             if (player.Status != PlayerStatus.Won)
-            {
+        {
                 return Halt(PlayerRunStop.Defeated);
             }
 
             if (_options.FinaleTicks == 0)
-            {
+        {
                 return Halt(PlayerRunStop.Won);
             }
 
@@ -301,7 +340,7 @@ public sealed class PlayerRunCoordinator
         foreach (PlayerCommand command in _clientCommands)
         {
             if (!HumanCommandPolicy.AllowsInPlay(command))
-            {
+        {
                 throw new InvalidOperationException($"{command.GetType().Name} is not a command a human issues in play.");
             }
         }
@@ -332,11 +371,11 @@ public sealed class PlayerRunCoordinator
         if (!Stopped)
         {
             if (_finaleEndTick >= 0)
-            {
+        {
                 CutFinaleShort();
             }
             else
-            {
+        {
                 Stop = PlayerRunStop.Cancelled;
             }
         }
@@ -396,7 +435,7 @@ public sealed class PlayerRunCoordinator
         for (int i = 0; i < receipts.Length; i++)
         {
             if (_session.TryGetReceipt(requests[i].Id, out PlayerReceipt held))
-            {
+        {
                 receipts[i] = held;
             }
         }
@@ -448,29 +487,35 @@ public sealed class PlayerRunCoordinator
 
     /// <summary>The journal's end reason: "completed" only for a win (task 4), so a replay or a
     /// listing can never take another outcome for a pass.</summary>
-    public string EndReason(int ticksRun) => Stop switch
+    public string EndReason(int ticksRun)
     {
-        PlayerRunStop.Won => "completed",
-        PlayerRunStop.Defeated => "player:defeated",
-        PlayerRunStop.ControllerLimited => $"player:controller-limited: {Limitation}",
-        PlayerRunStop.Cancelled => Limitation is null ? "player:cancelled" : $"player:cancelled: {Limitation}",
-        _ => string.Create(CultureInfo.InvariantCulture, $"player:no-result after {ticksRun} ticks"),
-    };
+        return Stop switch
+        {
+            PlayerRunStop.Won => "completed",
+            PlayerRunStop.Defeated => "player:defeated",
+            PlayerRunStop.ControllerLimited => $"player:controller-limited: {Limitation}",
+            PlayerRunStop.Cancelled => Limitation is null ? "player:cancelled" : $"player:cancelled: {Limitation}",
+            _ => string.Create(CultureInfo.InvariantCulture, $"player:no-result after {ticksRun} ticks"),
+        };
+    }
 
     /// <summary>Additive journal header keys describing this run (the scenario's keys stay as they are).</summary>
-    public IReadOnlyDictionary<string, string> JournalKeys() => new Dictionary<string, string>(StringComparer.Ordinal)
+    public IReadOnlyDictionary<string, string> JournalKeys()
     {
-        [JournalHeader.PlayerRunSchema] = "1",
-        ["player.run.id"] = _options.RunId.Value,
-        ["player.id"] = _options.Player.ToString(),
-        ["player.controller"] = _options.ControllerName,
-        ["player.observation.schema"] = PlayerObservation.SchemaVersion.ToString(CultureInfo.InvariantCulture),
-        ["player.visibility"] = "human view: WorldView fog gate, input targets, own HUD and messages",
-        ["player.limits"] = string.Create(CultureInfo.InvariantCulture,
-            $"max_ticks={_options.MaxTicks};max_advance={_options.MaxAdvanceTicks};possessed_max_advance={_options.PossessedMaxAdvanceTicks};finale_ticks={_options.FinaleTicks};" +
-            $"requests_per_decision={_options.Limits.MaxRequestsPerObservation};max_actions={_options.Limits.MaxAdmittedActions}"),
-        ["player.pacing"] = "headless: the simulation waits at completed ticks for each decision",
-        ["player.possession.client"] = string.Create(CultureInfo.InvariantCulture,
-            $"PlayerPossessionDriver: {PlayerPossessionDriver.FramesPerTurn} frames of the real first-person step per turn, one pose per turn"),
-    };
+        return new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [JournalHeader.PlayerRunSchema] = "1",
+            ["player.run.id"] = _options.RunId.Value,
+            ["player.id"] = _options.Player.ToString(),
+            ["player.controller"] = _options.ControllerName,
+            ["player.observation.schema"] = PlayerObservation.SchemaVersion.ToString(CultureInfo.InvariantCulture),
+            ["player.visibility"] = "human view: WorldView fog gate, input targets, own HUD and messages",
+            ["player.limits"] = string.Create(CultureInfo.InvariantCulture,
+                $"max_ticks={_options.MaxTicks};max_advance={_options.MaxAdvanceTicks};possessed_max_advance={_options.PossessedMaxAdvanceTicks};finale_ticks={_options.FinaleTicks};" +
+                $"requests_per_decision={_options.Limits.MaxRequestsPerObservation};max_actions={_options.Limits.MaxAdmittedActions}"),
+            ["player.pacing"] = "headless: the simulation waits at completed ticks for each decision",
+            ["player.possession.client"] = string.Create(CultureInfo.InvariantCulture,
+                $"PlayerPossessionDriver: {PlayerPossessionDriver.FramesPerTurn} frames of the real first-person step per turn, one pose per turn"),
+        };
+    }
 }

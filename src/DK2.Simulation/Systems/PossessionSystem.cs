@@ -3,17 +3,23 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
-using DK2.Simulation.Commands;
 using DK2.Simulation.Combat;
+using DK2.Simulation.Commands;
 
 namespace DK2.Simulation.Systems;
 
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-possession.md")]
 public sealed class PossessionSystem : ISimulationSystem
 {
-    public string Name => "possession";
+    public string Name
+    {
+        get
+        {
+            return "possession";
+        }
+    }
 
-    private readonly PossessionCombat _combat = new();
+    private readonly PossessionCombat _combat = new PossessionCombat();
 
     public void Execute(SimulationContext context)
     {

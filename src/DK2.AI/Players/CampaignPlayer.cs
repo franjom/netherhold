@@ -83,9 +83,16 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>What counts as progress: each only when it rises.</summary>
     private readonly record struct Gains(int Floor, int RoomTiles, int Creatures, int Gold)
     {
-        public bool Beats(in Gains best) => Floor > best.Floor || RoomTiles > best.RoomTiles || Creatures > best.Creatures || Gold > best.Gold;
-        public Gains Max(in Gains other) => new(Math.Max(Floor, other.Floor), Math.Max(RoomTiles, other.RoomTiles),
-            Math.Max(Creatures, other.Creatures), Math.Max(Gold, other.Gold));
+        public bool Beats(in Gains best)
+        {
+            return Floor > best.Floor || RoomTiles > best.RoomTiles || Creatures > best.Creatures || Gold > best.Gold;
+        }
+
+        public Gains Max(in Gains other)
+        {
+            return new Gains(Math.Max(Floor, other.Floor), Math.Max(RoomTiles, other.RoomTiles),
+                    Math.Max(Creatures, other.Creatures), Math.Max(Gold, other.Gold));
+        }
     }
 
     public CampaignPlayer(CampaignPlayerOptions options)
@@ -102,10 +109,22 @@ public sealed class CampaignPlayer : IPlayerController
         _best = new Gains(-1, -1, -1, -1);
     }
 
-    public CampaignPlayerOptions Options => _options;
+    public CampaignPlayerOptions Options
+    {
+        get
+        {
+            return _options;
+        }
+    }
 
     /// <summary>The strategy the routines read now.</summary>
-    public PlayerStrategy Strategy => _strategy;
+    public PlayerStrategy Strategy
+    {
+        get
+        {
+            return _strategy;
+        }
+    }
 
     /// <summary>Makes <paramref name="next"/> the strategy from the next decision on (campaign bot stage 3
     /// plan, Task 1). Refused, leaving the current one, with every problem named, when it does not
@@ -264,8 +283,8 @@ public sealed class CampaignPlayer : IPlayerController
             }
 
             bool walls = false;
-            foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(door.Tile.X + 1, door.Tile.Y), new(door.Tile.X - 1, door.Tile.Y),
-                         new(door.Tile.X, door.Tile.Y + 1), new(door.Tile.X, door.Tile.Y - 1)])
+            foreach (TilePos next in (ReadOnlySpan<TilePos>)[new TilePos(door.Tile.X + 1, door.Tile.Y), new TilePos(door.Tile.X - 1, door.Tile.Y),
+                         new TilePos(door.Tile.X, door.Tile.Y + 1), new TilePos(door.Tile.X, door.Tile.Y - 1)])
             {
                 if (grid.Contains(next) && grid[next].Room == RoomTypeId.TortureChamber && grid[next].Owner == self)
                 {
@@ -373,7 +392,10 @@ public sealed class CampaignPlayer : IPlayerController
     }
 
     /// <summary>Leaves the running routine's note for the decision's thoughts; the last note of a routine wins.</summary>
-    private void Note(string note) => _note = note;
+    private void Note(string note)
+    {
+        _note = note;
+    }
 
     private string? _note;
     private readonly List<PlayerThought> _thoughts = [];
@@ -413,7 +435,10 @@ public sealed class CampaignPlayer : IPlayerController
 
     /// <summary>Whether a tile <paramref name="dx"/>, <paramref name="dy"/> from a trap may lie within its reach
     /// <paramref name="r"/>: centre distance at most r plus half a tile (4·(dx²+dy²) ≤ (2r+1)²).</summary>
-    private static bool InReach(int dx, int dy, int r) => 4L * (dx * dx + dy * dy) <= (2L * r + 1) * (2L * r + 1);
+    private static bool InReach(int dx, int dy, int r)
+    {
+        return 4L * (dx * dx + dy * dy) <= (2L * r + 1) * (2L * r + 1);
+    }
 
     private void RefreshNoDrop()
     {
@@ -490,7 +515,10 @@ public sealed class CampaignPlayer : IPlayerController
         Add("treasury_tiles", OwnedTiles(observation, RoomTypeId.Treasury));
         Add("pending_rooms", _pendingRooms.Count);
 
-        void Add(string name, long value) => _beliefs.Add(new PlayerBelief(name, value));
+        void Add(string name, long value)
+        {
+            _beliefs.Add(new PlayerBelief(name, value));
+        }
     }
 
     /// <summary>Reads receipts for builds refused because of their square, and releases rooms the
@@ -546,7 +574,7 @@ public sealed class CampaignPlayer : IPlayerController
             else if (PlayerActionRoutines.RoomCovers(observation, pending.Corner, pending.Side, room)) { done.Add(room); _repairs.Remove(room); }
             else if (owned > pending.Tiles)
             {
-                building.Add(new(room, pending with { Tiles = owned, Since = observation.Stamp.Tick, Grew = true }));
+                building.Add(new KeyValuePair<RoomTypeId, PendingRoom>(room, pending with { Tiles = owned, Since = observation.Stamp.Tick, Grew = true }));
             }
             else if (stale)
             {
@@ -1114,7 +1142,10 @@ public sealed class CampaignPlayer : IPlayerController
     }
 
     /// <summary>Adds to the running routine's note.</summary>
-    private void NoteMore(string more) => _note = _note is null ? more : _note + "; " + more;
+    private void NoteMore(string more)
+    {
+        _note = _note is null ? more : _note + "; " + more;
+    }
 
     /// <summary>Whether a missing listed room is offered but costs more than the gold: priced at the side
     /// <see cref="Build"/> waits for (its target, while a free square of it exists), else its smallest.</summary>
@@ -1161,8 +1192,10 @@ public sealed class CampaignPlayer : IPlayerController
 
     /// <summary>The smallest side a room of this type is built at: the strategy's square, or the smallest at
     /// which the room does anything when that is larger.</summary>
-    private int SmallestSide(RoomTypeId room) =>
-        Math.Max(_strategy.RoomSide, _options.Knowledge.Room(room)?.SmallestUsefulSide ?? 0);
+    private int SmallestSide(RoomTypeId room)
+    {
+        return Math.Max(_strategy.RoomSide, _options.Knowledge.Room(room)?.SmallestUsefulSide ?? 0);
+    }
 
     /// <summary>Builds <paramref name="room"/> at its target side, or, only with no free square that big, the
     /// largest smaller side down to its smallest useful one; a free square it cannot yet pay for is waited
@@ -1737,16 +1770,23 @@ public sealed class CampaignPlayer : IPlayerController
     private const int BankGapTicks = 40;
 
     /// <summary>The gold the budget keeps (E2): the coming payday's wage bill plus the strategy's margin.</summary>
-    private long GoldNeed(PlayerObservation observation) => (long)observation.WageBill.Value * (100 + _strategy.GoldMarginPercent) / 100;
+    private long GoldNeed(PlayerObservation observation)
+    {
+        return (long)observation.WageBill.Value * (100 + _strategy.GoldMarginPercent) / 100;
+    }
 
     /// <summary>The first Treasury, Hatchery and Lair enable payment and basic care even when funds are short.</summary>
-    private long InitialRoomReserve(PlayerObservation observation, RoomTypeId room) =>
-        _strategy.GoldBudget == 1 && room is not (RoomTypeId.Treasury or RoomTypeId.Hatchery or RoomTypeId.Lair)
+    private long InitialRoomReserve(PlayerObservation observation, RoomTypeId room)
+    {
+        return _strategy.GoldBudget == 1 && room is not (RoomTypeId.Treasury or RoomTypeId.Hatchery or RoomTypeId.Lair)
             ? observation.WageBill.Value : 0;
+    }
 
     /// <summary>Whether gold is below the budget (never while no wages are due).</summary>
-    private bool Short(PlayerObservation observation) =>
-        _strategy.GoldBudget == 1 && observation.WageBill.Value > 0 && observation.Gold.Value < GoldNeed(observation);
+    private bool Short(PlayerObservation observation)
+    {
+        return _strategy.GoldBudget == 1 && observation.WageBill.Value > 0 && observation.Gold.Value < GoldNeed(observation);
+    }
 
     /// <summary>The rooms the Work routine fills: the strategy's, or, with none named, an owned Training Room once gold is at
     /// least <see cref="PlayerStrategy.TrainGold"/> and three wage bills (E2).</summary>
@@ -1790,13 +1830,22 @@ public sealed class CampaignPlayer : IPlayerController
 
     /// <summary>An attack holding its ground (A4): where it was last answered, since when, when last seen, the most own
     /// fighters seen meanwhile, and whether it became a siege (latched until the attack is gone).</summary>
-    private sealed class Stand(TilePos at, GameTick since, int fighters)
+    private sealed class Stand
     {
-        public TilePos Origin { get; } = at;
-        public TilePos At { get; set; } = at;
-        public GameTick Since { get; } = since;
-        public GameTick Seen { get; set; } = since;
-        public int Peak { get; set; } = fighters;
+        public Stand(TilePos at, GameTick since, int fighters)
+        {
+            Origin = at;
+            At = at;
+            Since = since;
+            Seen = since;
+            Peak = fighters;
+        }
+
+        public TilePos Origin { get; }
+        public TilePos At { get; set; }
+        public GameTick Since { get; }
+        public GameTick Seen { get; set; }
+        public int Peak { get; set; }
         public bool Siege { get; set; }
     }
 
@@ -2167,12 +2216,21 @@ public sealed class CampaignPlayer : IPlayerController
         Note($"attack on {objective} ({why}; levels {waveLevels} against {enemyLevels} seen): lift {taken} of {wave.Count}{(vanguard ? " fearless first" : "")} (drop at {drop})");
         return true;
 
-        int WaveLevels(List<PlayerVisibleThing> fighters) => fighters.Sum(fighter => fitLevels.GetValueOrDefault(fighter.Handle));
-        bool Ready(int count, int strength) => count >= minimum && strength >= requiredLevels && strength * 2 >= enemyLevels * 3;
+        int WaveLevels(List<PlayerVisibleThing> fighters)
+        {
+            return fighters.Sum(fighter => fitLevels.GetValueOrDefault(fighter.Handle));
+        }
+
+        bool Ready(int count, int strength)
+        {
+            return count >= minimum && strength >= requiredLevels && strength * 2 >= enemyLevels * 3;
+        }
     }
 
-    private bool Fearless(PlayerVisibleThing fighter) =>
-        fighter.CreatureType is CreatureTypeId type && _options.Fearless.Contains(type);
+    private bool Fearless(PlayerVisibleThing fighter)
+    {
+        return fighter.CreatureType is CreatureTypeId type && _options.Fearless.Contains(type);
+    }
 
     /// <summary>Whether a siege holds the usual one-at-a-time lift back this decision.</summary>
     private bool _holdDefenders;
@@ -2457,11 +2515,17 @@ public sealed class CampaignPlayer : IPlayerController
 
         return capacity;
 
-        bool IsCell(TilePos at) => grid.Contains(at) && grid[at].Owner == self && grid[at].Room == RoomTypeId.Prison;
+        bool IsCell(TilePos at)
+        {
+            return grid.Contains(at) && grid[at].Owner == self && grid[at].Room == RoomTypeId.Prison;
+        }
     }
 
     /// <summary>The Torture Wheel and the Electric Chair, the two devices a captive is strapped to (TortureRules, 0x004F2180).</summary>
-    private static bool IsTortureDevice(ObjectTypeId type) => type.Value is 8 or 61;
+    private static bool IsTortureDevice(ObjectTypeId type)
+    {
+        return type.Value is 8 or 61;
+    }
 
     /// <summary>The torture routine (owner R10; R44; Level 6 text: "heal, then torture, and we'd have gained a convert"):
     /// with a Torture Chamber owned, a captive on its rack at two petals or fewer is healed when Heal is offered; else, with
@@ -2603,7 +2667,10 @@ public sealed class CampaignPlayer : IPlayerController
         Note($"lift the level {lifted.Level} prisoner at {lifted.Tile} for the torture device at {at} ({(convert ? "to convert" : "for map information")})");
         return true;
 
-        bool OwnRoom(TilePos tile, RoomTypeId room) => grid.Contains(tile) && grid[tile].Owner == self && grid[tile].Room == room;
+        bool OwnRoom(TilePos tile, RoomTypeId room)
+        {
+            return grid.Contains(tile) && grid[tile].Owner == self && grid[tile].Room == room;
+        }
 
         TilePos? FreeDevice()
         {
@@ -3111,7 +3178,7 @@ public sealed class CampaignPlayer : IPlayerController
         }
 
         bool beyond = false;
-        foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(edge.X + 1, edge.Y), new(edge.X - 1, edge.Y), new(edge.X, edge.Y + 1), new(edge.X, edge.Y - 1)])
+        foreach (TilePos next in (ReadOnlySpan<TilePos>)[new TilePos(edge.X + 1, edge.Y), new TilePos(edge.X - 1, edge.Y), new TilePos(edge.X, edge.Y + 1), new TilePos(edge.X, edge.Y - 1)])
         {
             if (!grid.Contains(next) || PlayerActionRoutines.DistanceSquared(next, goal) >= edgeToGoal)
             {
@@ -3279,7 +3346,7 @@ public sealed class CampaignPlayer : IPlayerController
     {
         PlayerTileGrid grid = observation.Tiles;
         TilePos? best = null;
-        foreach (TilePos at in (ReadOnlySpan<TilePos>)[new(door.X + 1, door.Y), new(door.X - 1, door.Y), new(door.X, door.Y + 1), new(door.X, door.Y - 1)])
+        foreach (TilePos at in (ReadOnlySpan<TilePos>)[new TilePos(door.X + 1, door.Y), new TilePos(door.X - 1, door.Y), new TilePos(door.X, door.Y + 1), new TilePos(door.X, door.Y - 1)])
         {
             if (!grid.Contains(at) || grid[at].Owner != observation.Stamp.Player)
             {
@@ -3386,7 +3453,10 @@ public sealed class CampaignPlayer : IPlayerController
         return false;
     }
 
-    private string CreatureName(CreatureTypeId? type) => _options.NameOf(type);
+    private string CreatureName(CreatureTypeId? type)
+    {
+        return _options.NameOf(type);
+    }
 
     /// <summary>The enemy door that bars the way to where the plan goes (R78), and the own tile beside it a party lands on:
     /// with a place to go (the room to take, <see cref="TakeTarget"/>, else the playbook's attack objective), a built door in
@@ -3425,8 +3495,8 @@ public sealed class CampaignPlayer : IPlayerController
                 continue;
             }
 
-            foreach (TilePos beside in (ReadOnlySpan<TilePos>)[new(door.Tile.X + 1, door.Tile.Y), new(door.Tile.X - 1, door.Tile.Y),
-                         new(door.Tile.X, door.Tile.Y + 1), new(door.Tile.X, door.Tile.Y - 1)])
+            foreach (TilePos beside in (ReadOnlySpan<TilePos>)[new TilePos(door.Tile.X + 1, door.Tile.Y), new TilePos(door.Tile.X - 1, door.Tile.Y),
+                         new TilePos(door.Tile.X, door.Tile.Y + 1), new TilePos(door.Tile.X, door.Tile.Y - 1)])
             {
                 if (!grid.Contains(beside) || _failedDrops.Contains(beside))
                 {
@@ -4112,7 +4182,10 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>The fewest own Imps the keeper must have before one is taken from work to scout.</summary>
     private const int MinImpsToScout = 3;
 
-    private static int Chebyshev(TilePos a, TilePos b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+    private static int Chebyshev(TilePos a, TilePos b)
+    {
+        return Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+    }
 
     /// <summary>The Imp creation routine, rule R8 (owner direction, 2026-11-15; the plan has the reasons). One Create Imp
     /// per cast gap, on own floor nearest the dig mark nearest home, while: no fewer own Imps than the free ones
@@ -4669,7 +4742,7 @@ public sealed class CampaignPlayer : IPlayerController
         while (queue.Count > 0)
         {
             TilePos at = queue.Dequeue();
-            foreach (TilePos next in (ReadOnlySpan<TilePos>)[new(at.X + 1, at.Y), new(at.X - 1, at.Y), new(at.X, at.Y + 1), new(at.X, at.Y - 1)])
+            foreach (TilePos next in (ReadOnlySpan<TilePos>)[new TilePos(at.X + 1, at.Y), new TilePos(at.X - 1, at.Y), new TilePos(at.X, at.Y + 1), new TilePos(at.X, at.Y - 1)])
             {
                 if (grid.Contains(next) && Open(grid[next]) && reached.Add(next))
                 {
@@ -4679,8 +4752,11 @@ public sealed class CampaignPlayer : IPlayerController
         }
         return reached;
 
-        static bool Open(PlayerTile tile) => tile.IsKnown
+        static bool Open(PlayerTile tile)
+        {
+            return tile.IsKnown
             && (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0;
+        }
     }
 
     /// <summary>Without a gain for the stall window while work is pending: give up pending squares,
@@ -4923,7 +4999,10 @@ public sealed class CampaignPlayer : IPlayerController
         return marks;
     }
 
-    private static bool Owns(PlayerObservation observation, RoomTypeId room) => OwnedTiles(observation, room) > 0;
+    private static bool Owns(PlayerObservation observation, RoomTypeId room)
+    {
+        return OwnedTiles(observation, room) > 0;
+    }
 
     private static int OwnedTiles(PlayerObservation observation, RoomTypeId room)
     {
@@ -4949,5 +5028,8 @@ public sealed class CampaignPlayer : IPlayerController
         return tried;
     }
 
-    private bool Fits(List<PlayerAction> actions, int more) => actions.Count + more <= _options.MaxActionsPerDecision;
+    private bool Fits(List<PlayerAction> actions, int more)
+    {
+        return actions.Count + more <= _options.MaxActionsPerDecision;
+    }
 }

@@ -22,20 +22,25 @@ public readonly record struct FrontEndPlacedImage(FrontEndBriefingImage Image, i
 public static class FrontEndBriefingImages
 {
     /// <summary>A level's objective shot's front-end image name (<c>Obj_Shots\Level1-0</c>).</summary>
-    public static string ShotArtName(CampaignSlot slot, CampaignObjectiveShot shot) =>
-        "Obj_Shots/" + slot.LevelName + "-" + (int)shot;
+    public static string ShotArtName(CampaignSlot slot, CampaignObjectiveShot shot)
+    {
+        return "Obj_Shots/" + slot.LevelName + "-" + (int)shot;
+    }
 
     /// <summary>The panel strip's front-end image name; null for the shots, which are per level.</summary>
-    public static string? ArtName(FrontEndBriefingImage image) => image switch
+    public static string? ArtName(FrontEndBriefingImage image)
     {
-        FrontEndBriefingImage.Objective00 => "BG_Tiles/BG-Objective-00",
-        FrontEndBriefingImage.Objective01 => "BG_Tiles/BG-Objective-01",
-        FrontEndBriefingImage.Objective02 => "BG_Tiles/BG-Objective-02",
-        FrontEndBriefingImage.Objective03 => "BG_Tiles/BG-Objective-03",
-        FrontEndBriefingImage.Objective04 => "BG_Tiles/BG-Objective-04",
-        FrontEndBriefingImage.Load01 => "BG_Tiles/BG-Load-01",
-        _ => null,
-    };
+        return image switch
+        {
+            FrontEndBriefingImage.Objective00 => "BG_Tiles/BG-Objective-00",
+            FrontEndBriefingImage.Objective01 => "BG_Tiles/BG-Objective-01",
+            FrontEndBriefingImage.Objective02 => "BG_Tiles/BG-Objective-02",
+            FrontEndBriefingImage.Objective03 => "BG_Tiles/BG-Objective-03",
+            FrontEndBriefingImage.Objective04 => "BG_Tiles/BG-Objective-04",
+            FrontEndBriefingImage.Load01 => "BG_Tiles/BG-Load-01",
+            _ => null,
+        };
+    }
 
     /// <summary>Section 2 draws the first shot at (20, 110), then two strips at x 184 (mode 3 instead tiles
     /// BG-Load-01 down x 61). Section 3 draws nothing of its own on a secret or special level (level flags
@@ -45,18 +50,18 @@ public static class FrontEndBriefingImages
     {
         if (section == 2)
         {
-            yield return new(FrontEndBriefingImage.FirstShot, 20, 110);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.FirstShot, 20, 110);
             if (mode == 3)
             {
                 for (int y = 148; y < 328; y += 30)
                 {
-                    yield return new(FrontEndBriefingImage.Load01, 61, y);
+                    yield return new FrontEndPlacedImage(FrontEndBriefingImage.Load01, 61, y);
                 }
 
                 yield break;
             }
-            yield return new(FrontEndBriefingImage.Objective00, 184, 110);
-            yield return new(FrontEndBriefingImage.Objective01, 184, 147);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective00, 184, 110);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective01, 184, 147);
             yield break;
         }
         if (section != 3)
@@ -68,24 +73,24 @@ public static class FrontEndBriefingImages
         {
             if (mode == 1)
             {
-                yield return new(FrontEndBriefingImage.Objective03, 184, 242);
+                yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective03, 184, 242);
             }
 
             yield break;
         }
-        yield return new(FrontEndBriefingImage.SecondShot, 20, 242);
+        yield return new FrontEndPlacedImage(FrontEndBriefingImage.SecondShot, 20, 242);
         if (mode == 0)
         {
-            yield return new(FrontEndBriefingImage.Objective00, 184, 242);
-            yield return new(FrontEndBriefingImage.Objective02, 184, 279);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective00, 184, 242);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective02, 184, 279);
         }
         else if (mode == 1)
         {
-            yield return new(FrontEndBriefingImage.Objective03, 184, 242);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective03, 184, 242);
         }
         else if (mode is 2 or 4)
         {
-            yield return new(FrontEndBriefingImage.Objective04, 0, 242);
+            yield return new FrontEndPlacedImage(FrontEndBriefingImage.Objective04, 0, 242);
         }
     }
 }

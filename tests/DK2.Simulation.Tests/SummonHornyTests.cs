@@ -4,9 +4,9 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
-using DK2.Simulation.Combat;
 
 namespace DK2.Simulation.Tests;
 
@@ -33,7 +33,7 @@ public sealed class SummonHornyTests
             ManaUpkeepPerSecond = 2000, ShotTypeId = 46, ShotData1 = 0,
             LocationSelector = 1, TargetSelector = 4,
         };
-        ShotDef shot = new(new byte[239])
+        var shot = new ShotDef(new byte[239])
         {
             Name = "Create Reaper Shot", ShotId = 46,
             MeshResource = basis.Shots[4].MeshResource, Light = basis.Shots[4].Light,
@@ -344,9 +344,26 @@ public sealed class SummonHornyTests
         Assert.Equal(500, reaper.Health);
     }
 
-    private sealed class CallbackSystem(Action<SimulationContext> execute) : ISimulationSystem
+    private sealed class CallbackSystem : ISimulationSystem
     {
-        public string Name => "reaper-test";
-        public void Execute(SimulationContext context) => execute(context);
+        private readonly Action<SimulationContext> _execute;
+
+        public CallbackSystem(Action<SimulationContext> execute)
+        {
+            _execute = execute;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "reaper-test";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _execute(context);
+        }
     }
 }

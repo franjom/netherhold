@@ -155,7 +155,7 @@ public class HeroesDestroyedTests
         knight.DeathUncounted = true;
         world.Player(Keeper).HeroesDestroyed = 7;
 
-        GameSimulation original = new(db, world, 1, []);
+        var original = new GameSimulation(db, world, 1, []);
         GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(original), db, []);
 
         CreatureState again = restored.World.CreatureById(knight.Id)!;
@@ -173,6 +173,8 @@ public class HeroesDestroyedTests
         return (db, world);
     }
 
-    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner) =>
-        world.SpawnCreature(db, type, owner, new TilePos(5, 5));
+    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner)
+    {
+        return world.SpawnCreature(db, type, owner, new TilePos(5, 5));
+    }
 }

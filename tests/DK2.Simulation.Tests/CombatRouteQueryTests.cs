@@ -52,9 +52,26 @@ public sealed class CombatRouteQueryTests
         })]).Tick();
     }
 
-    private sealed class Check(Action<SimulationContext> assertion) : ISimulationSystem
+    private sealed class Check : ISimulationSystem
     {
-        public string Name => "combat route query";
-        public void Execute(SimulationContext context) => assertion(context);
+        private readonly Action<SimulationContext> _assertion;
+
+        public Check(Action<SimulationContext> assertion)
+        {
+            _assertion = assertion;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "combat route query";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _assertion(context);
+        }
     }
 }

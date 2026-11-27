@@ -24,12 +24,23 @@ public class RoomTests
 
     private sealed record Run(GameSimulation Sim, ListEventSink Events)
     {
-        public WorldState World => Sim.World;
+        public WorldState World
+        {
+            get
+            {
+                return Sim.World;
+            }
+        }
 
-        public void Tick(params PlayerCommand[] commands) =>
+        public void Tick(params PlayerCommand[] commands)
+        {
             Sim.Tick(commands.Length == 0 ? InputFrame.Empty : InputFrame.Of(commands));
+        }
 
-        public IEnumerable<SimEvent> Of(string kind) => Events.Events.Where(e => e.Kind == kind);
+        public IEnumerable<SimEvent> Of(string kind)
+        {
+            return Events.Events.Where(e => e.Kind == kind);
+        }
     }
 
     private static Run Start(ulong seed = 7)
@@ -44,8 +55,21 @@ public class RoomTests
         return new Run(sim, sink);
     }
 
-    private static RoomTypeId TreasuryId => RoomTypeId.Treasury;
-    private static RoomTypeId LairId => RoomTypeId.Lair;
+    private static RoomTypeId TreasuryId
+    {
+        get
+        {
+            return RoomTypeId.Treasury;
+        }
+    }
+
+    private static RoomTypeId LairId
+    {
+        get
+        {
+            return RoomTypeId.Lair;
+        }
+    }
 
     /// <summary>Gives the keeper somewhere to keep money, without going through the build rules.</summary>
     private static void GiveTreasury(Run run, byte player, params TilePos[] tiles)
@@ -146,7 +170,7 @@ public class RoomTests
         GameDatabase database = Dk2TerrainFixture.Database();
         Run run = Start();
         GiveHeart(run, Keeper, new TilePos(1, 1), 500);
-        TilePos[] drag = [new(2, 2), new(3, 2), new(2, 3), new(3, 3)];
+        TilePos[] drag = [new TilePos(2, 2), new TilePos(3, 2), new TilePos(2, 3), new TilePos(3, 3)];
         foreach (TilePos p in drag)
         {
             ref TileState tile = ref run.World.Tile(p);
@@ -169,7 +193,7 @@ public class RoomTests
         // affords, so both are laid and the third is refused on its own account.
         Run run = Start();
         GiveHeart(run, Keeper, new TilePos(1, 1), 400);
-        foreach (TilePos p in new TilePos[] { new(2, 2), new(3, 2) })
+        foreach (TilePos p in new TilePos[] { new TilePos(2, 2), new TilePos(3, 2) })
         {
             ref TileState tile = ref run.World.Tile(p);
             tile.TerrainId = Dk2TerrainFixture.ClaimedPath;

@@ -18,10 +18,12 @@ public sealed class ActionBeginSoundTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = PlayerIds.FirstKeeper + 1;
-    private static readonly TilePos Face = new(4, 2);
+    private static readonly TilePos Face = new TilePos(4, 2);
 
-    private static ThingSoundRequest[] Heard(ListEventSink events, int word) =>
-        [.. Sounds(events).Where(s => (ushort)s.Event == word && s.Source.Kind == SoundSourceKind.Creature)];
+    private static ThingSoundRequest[] Heard(ListEventSink events, int word)
+    {
+        return [.. Sounds(events).Where(s => (ushort)s.Event == word && s.Source.Kind == SoundSourceKind.Creature)];
+    }
 
     // ---- The imp's dig and mine ----
 
@@ -116,7 +118,7 @@ public sealed class ActionBeginSoundTests
         floor.Health = database.TerrainById(Dk2TerrainFixture.ClaimedPath).StartingHealth;
         floor.OwnerPlayerId = Keeper;
         ushort full = database.TerrainById(Dk2TerrainFixture.ReinforcedWall).MaxHealth;
-        foreach (TilePos side in new TilePos[] { new(9, 5), new(7, 5), new(8, 6), new(8, 4) })
+        foreach (TilePos side in new TilePos[] { new TilePos(9, 5), new TilePos(7, 5), new TilePos(8, 6), new TilePos(8, 4) })
         {
             ref TileState wall = ref world.Tile(side);
             wall.TerrainId = Dk2TerrainFixture.ReinforcedWall;
@@ -163,10 +165,24 @@ public sealed class ActionBeginSoundTests
         return (db, world);
     }
 
-    private sealed class Once(Action<SimulationContext> rule) : ISimulationSystem
+    private sealed class Once : ISimulationSystem
     {
+        private readonly Action<SimulationContext> _rule;
+
+        public Once(Action<SimulationContext> rule)
+        {
+            _rule = rule;
+        }
+
         private bool _done;
-        public string Name => nameof(Once);
+        public string Name
+        {
+            get
+            {
+                return nameof(Once);
+            }
+        }
+
         public void Execute(SimulationContext context)
         {
             if (_done)
@@ -175,7 +191,7 @@ public sealed class ActionBeginSoundTests
             }
 
             _done = true;
-            rule(context);
+            _rule(context);
         }
     }
 
@@ -188,7 +204,10 @@ public sealed class ActionBeginSoundTests
         return events;
     }
 
-    private static FpPosition3 Where(CreatureState c) => new(new Fp32(c.PosX), new Fp32(c.PosY), new Fp32(c.PosZ));
+    private static FpPosition3 Where(CreatureState c)
+    {
+        return new FpPosition3(new Fp32(c.PosX), new Fp32(c.PosY), new Fp32(c.PosZ));
+    }
 
     [Fact]
     public void AMeleeSwingBeginningAsksD7InTheAttackersCategoryWithItsHandleAtItsPosition()

@@ -15,20 +15,35 @@ namespace DK2.Presentation.Tests;
 /// <c>0x8000</c>, and on an unexplored tile; the view's gates stand for those.</summary>
 public sealed class PartyPopSoundTests
 {
-    private static readonly KwdArtResource EmptyArt = new("", 0, new byte[12], 0, 0, 0, 0);
+    private static readonly KwdArtResource EmptyArt = new KwdArtResource("", 0, new byte[12], 0, 0, 0, 0);
 
-    private static EffectDef Effect(uint flags) => new([])
+    private static EffectDef Effect(uint flags)
     {
-        Name = "Fireworks", EffectId = 320, ArtResource = EmptyArt, Light = new(0, 0, 0, 0, 0, 0, 0, 0, 0),
-        GenerateIds = [], GenerationType = 4, ElementsPerTurn = 1, MinHp = 1, MaxHp = 1, Flags = flags,
-    };
+        return new EffectDef([])
+        {
+            Name = "Fireworks",
+            EffectId = 320,
+            ArtResource = EmptyArt,
+            Light = new KwdLight(0, 0, 0, 0, 0, 0, 0, 0, 0),
+            GenerateIds = [],
+            GenerationType = 4,
+            ElementsPerTurn = 1,
+            MinHp = 1,
+            MaxHp = 1,
+            Flags = flags,
+        };
+    }
 
-    private static ViewEffectRequest Request() =>
-        new(new(320), PlayerIds.FirstKeeper, new FpPosition3(new(0x3000), new(0x5000), new(0x1000)));
+    private static ViewEffectRequest Request()
+    {
+        return new ViewEffectRequest(new EffectId(320), PlayerIds.FirstKeeper, new FpPosition3(new Fp32(0x3000), new Fp32(0x5000), new Fp32(0x1000)));
+    }
 
-    private static RoomConstructionParticles Model(uint flags, Func<bool> explored, Func<bool> inCamera) =>
-        new(new GameDatabase([], [], [], new GlobalVariables(), effects: [Effect(flags)]), 7, () => default,
+    private static RoomConstructionParticles Model(uint flags, Func<bool> explored, Func<bool> inCamera)
+    {
+        return new RoomConstructionParticles(new GameDatabase([], [], [], new GlobalVariables(), effects: [Effect(flags)]), 7, () => default,
             effectVisible: _ => explored(), cameraVisible: _ => inCamera(), floorHeight: _ => default);
+    }
 
     [Fact]
     public void TheEffectIsReportedCreatedOnlyWhereDk2sCreationGatesPassAndTheCameraGateIsBypassedByFlag8000()
@@ -66,6 +81,6 @@ public sealed class PartyPopSoundTests
         Assert.Equal(0x344u, pop.Id.Value);
         Assert.Equal(new Vector3(3f, 1f, -5f), pop.World);   // (x, height, -y) in tiles
         Assert.Equal(SoundVoiceId.None, pop.Voice);
-        Assert.Null(PartyPopSound.For(Request() with { EffectId = new(321) }));
+        Assert.Null(PartyPopSound.For(Request() with { EffectId = new EffectId(321) }));
     }
 }

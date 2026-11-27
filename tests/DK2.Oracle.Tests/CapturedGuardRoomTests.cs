@@ -15,8 +15,15 @@ namespace DK2.Oracle.Tests;
 /// Our C# on DK2's own game states: ticks of Level 4 seed 1's full-state capture, rebuilt as our
 /// world (<see cref="CapturedState"/>) and run through DKII.EXE on the emulator beside it.
 /// </summary>
-public class CapturedGuardRoomTests(ITestOutputHelper log)
+public class CapturedGuardRoomTests
 {
+    private readonly ITestOutputHelper _log;
+
+    public CapturedGuardRoomTests(ITestOutputHelper log)
+    {
+        _log = log;
+    }
+
     private const string Capture = "reverse-engineering/dk2runs/level4-live1/seed01/level4.dk2cap";
 
     /// <summary>The reader itself: at the first stored tick the capture's terrain and owners
@@ -60,12 +67,14 @@ public class CapturedGuardRoomTests(ITestOutputHelper log)
         int g = unchecked((byte)database.Variables[VariableTypeId.GuardRoomReportingDistanceTiles]);
         // The globals it reads outside the world object, which no capture stores: the neutral
         // and hero players' tags (words, 0x00513C09 and 0x00513C1C) and variable 190 (a byte).
-        static (uint, uint)[] Globals(CapturedState state, int g) =>
-        [
+        static (uint, uint)[] Globals(CapturedState state, int g)
+        {
+            return [
             (0x006F2548, (uint)state.Players.Single(p => p.Id == PlayerIds.Neutral).Tag),
             (0x006F254C, (uint)state.Players.Single(p => p.Id == PlayerIds.Good).Tag),
             (0x006F2974, (uint)g),
         ];
+        }
 
         var mismatches = new List<string>();
         var reached = new Dictionary<string, int> { ["inside"] = 0, ["outside"] = 0 };
@@ -113,12 +122,14 @@ public class CapturedGuardRoomTests(ITestOutputHelper log)
                 }
             }
         }
-        log.WriteLine($"{states.Count} ticks, {guardRooms} guard-room samples, {compared} compared; " +
+        _log.WriteLine($"{states.Count} ticks, {guardRooms} guard-room samples, {compared} compared; " +
                       string.Join(", ", reached.Select(kv => $"{kv.Key} {kv.Value}")));
         Assert.True(mismatches.Count == 0, $"{mismatches.Count} differ; first:\n" + string.Join("\n", mismatches.Take(15)));
         Assert.True(reached.Values.All(n => n > 0), "an answer no captured creature reaches");
     }
 
-    private static void Count(Dictionary<string, int> counts, string key) =>
+    private static void Count(Dictionary<string, int> counts, string key)
+    {
         counts[key] = counts.TryGetValue(key, out int n) ? n + 1 : 1;
+    }
 }

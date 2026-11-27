@@ -12,7 +12,7 @@ namespace DK2.Simulation.Tests;
 public sealed class TremorTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
-    private static readonly TilePos At = new(10, 10);
+    private static readonly TilePos At = new TilePos(10, 10);
 
     private static (GameDatabase Db, WorldState World) Setup()
     {
@@ -44,8 +44,10 @@ public sealed class TremorTests
         return (db, world);
     }
 
-    private static CastSpellAtPlaceCommand Cast() =>
-        new(Keeper, 8, CreatureState.CentreOf(At.X), CreatureState.CentreOf(At.Y));
+    private static CastSpellAtPlaceCommand Cast()
+    {
+        return new CastSpellAtPlaceCommand(Keeper, 8, CreatureState.CentreOf(At.X), CreatureState.CentreOf(At.Y));
+    }
 
     [Theory]
     [InlineData(false)]
@@ -95,7 +97,7 @@ public sealed class TremorTests
     public void FloorFallbackDamagesOwnedReinforcementWithoutAnOwnerFilter_StronglyInferredFromBinary(byte owner)
     {
         (GameDatabase? db, WorldState? world) = Setup();
-        TilePos wall = new(At.X, At.Y - 1);
+        var wall = new TilePos(At.X, At.Y - 1);
         world.Tile(wall).TerrainId = Dk2TerrainFixture.ReinforcedWall;
         world.Tile(wall).OwnerPlayerId = owner;
         world.Tile(wall).Health = db.TerrainById(Dk2TerrainFixture.ReinforcedWall).StartingHealth;
@@ -113,7 +115,7 @@ public sealed class TremorTests
     public void WallDamageUsesTheTerrainConversionAtZeroHealth_StronglyInferredFromBinary()
     {
         (GameDatabase? db, WorldState? world) = Setup();
-        TilePos wall = new(At.X, At.Y - 1);
+        var wall = new TilePos(At.X, At.Y - 1);
         world.Tile(wall).TerrainId = Dk2TerrainFixture.ReinforcedWall;
         world.Tile(wall).OwnerPlayerId = Keeper;
         int halfDamage = db[VariableTypeId.TremorDamagePerTerrainTilePerSecond] / 2;
@@ -132,7 +134,7 @@ public sealed class TremorTests
     public void AWallBrokenByATremorRequestsF4InTerrainWallAtItsCentreLikeTheApplierItCalls()
     {
         (GameDatabase? db, WorldState? world) = Setup();
-        TilePos wall = new(At.X, At.Y - 1);
+        var wall = new TilePos(At.X, At.Y - 1);
         world.Tile(wall).TerrainId = Dk2TerrainFixture.ReinforcedWall;
         world.Tile(wall).OwnerPlayerId = Keeper;
         int halfDamage = db[VariableTypeId.TremorDamagePerTerrainTilePerSecond] / 2;
@@ -153,18 +155,35 @@ public sealed class TremorTests
         Assert.False(sound.Voiced);
     }
 
-    private sealed class Draws(params (int Bound, int Value)[] draws) : IRandomAlgorithm
+    private sealed class Draws : IRandomAlgorithm
     {
+        private readonly (int Bound, int Value)[] _draws;
+
+        public Draws(params (int Bound, int Value)[] draws)
+        {
+            _draws = draws;
+        }
+
         private int _next;
-        public int Remaining => draws.Length - _next;
+        public int Remaining
+        {
+            get
+            {
+                return _draws.Length - _next;
+            }
+        }
+
         public int NextInt(int exclusiveMax)
         {
-            Assert.True(_next < draws.Length, "Unexpected RNG draw.");
-            (int Bound, int Value) draw = draws[_next++];
+            Assert.True(_next < _draws.Length, "Unexpected RNG draw.");
+            (int Bound, int Value) draw = _draws[_next++];
             Assert.Equal(draw.Bound, exclusiveMax);
             return draw.Value;
         }
-        public void HashInto(ref Hash64 hash) => hash.Add(_next);
+        public void HashInto(ref Hash64 hash)
+        {
+            hash.Add(_next);
+        }
     }
 
     [Fact]
@@ -255,10 +274,27 @@ public sealed class TremorTests
         Assert.Equal(90000, world.Player(Keeper).Mana);
     }
 
-    private sealed class Probe(Action<SimulationContext> action) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "tremor-world-test-probe";
-        public void Execute(SimulationContext context) => action(context);
+        private readonly Action<SimulationContext> _action;
+
+        public Probe(Action<SimulationContext> action)
+        {
+            _action = action;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "tremor-world-test-probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _action(context);
+        }
     }
 
     [Theory]

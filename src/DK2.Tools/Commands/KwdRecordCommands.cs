@@ -72,9 +72,11 @@ internal static partial class KwdCommands
         // inlined here: integer divide by variable 19's four, floored at one
         // for any non-zero file value. It mirrors
         // SimulationTiming.LoaderRatePerTick, which is the authority.
-        const int TicksPerGameSecond = 4;
-        static int PerTick(int tabled) =>
-            tabled == 0 ? 0 : Math.Max(tabled / TicksPerGameSecond, 1);
+        const int ticksPerGameSecond = 4;
+        static int PerTick(int tabled)
+        {
+            return tabled == 0 ? 0 : Math.Max(tabled / ticksPerGameSecond, 1);
+        }
 
         Console.WriteLine(" id name                 tabled  perTick  perSecond  lost  lvl10");
         int researchers = 0;
@@ -87,10 +89,10 @@ internal static partial class KwdCommands
 
             researchers++;
             int perTick = PerTick(c.ResearchPerSecond);
-            int perSecond = perTick * TicksPerGameSecond;
+            int perSecond = perTick * ticksPerGameSecond;
             int atTen = perTick
                 * db.StatPercent(CreatureStatId.ResearchPerSecond, 10) / 100
-                * TicksPerGameSecond;
+                * ticksPerGameSecond;
             Console.WriteLine(
                 $"{c.CreatureId,3} {c.Name,-20} {c.ResearchPerSecond,6} {perTick,8} "
                 + $"{perSecond,10} {c.ResearchPerSecond - perSecond,5} {atTen,6}");
@@ -406,12 +408,15 @@ internal static partial class KwdCommands
                     continue;
                 }
 
-                int Read(byte[] r) => width switch
+                int Read(byte[] r)
                 {
-                    "u8" => r[off],
-                    "u16" => r[off] | (r[off + 1] << 8),
-                    _ => (short)(r[off] | (r[off + 1] << 8)),
-                };
+                    return width switch
+                    {
+                        "u8" => r[off],
+                        "u16" => r[off] | (r[off + 1] << 8),
+                        _ => (short)(r[off] | (r[off + 1] << 8)),
+                    };
+                }
 
                 if (Read(records[anchor].Bytes) != target)
                 {
@@ -919,9 +924,12 @@ internal static partial class KwdCommands
         {
             List<CreatureDef> sacCreatures = KwdCreatures.Parse(KwdReader.ReadFile(
                 Path.Combine(Dk2Install.Require(), "Data", "editor", "Creatures.kwd")));
-            string Name(byte type, byte id) => type == 0 && id == 0
+            string Name(byte type, byte id)
+            {
+                return type == 0 && id == 0
                 ? "-"
                 : $"t{type}:" + (sacCreatures.FirstOrDefault(c => c.CreatureId == id)?.Name ?? $"#{id}");
+            }
 
             Console.WriteLine();
             Console.WriteLine($"Sacrifice recipes ({vars.Sacrifices.Count}):");

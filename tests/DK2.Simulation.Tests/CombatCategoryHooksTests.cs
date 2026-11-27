@@ -245,8 +245,10 @@ public class CombatCategoryHooksTests
         return (world, new StateHookContext(world, db));
     }
 
-    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y) =>
-        world.SpawnCreature(db, type, owner, new TilePos(x, y));
+    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y)
+    {
+        return world.SpawnCreature(db, type, owner, new TilePos(x, y));
+    }
 
     /// <summary>Into 199 with a melee engagement on <paramref name="target"/>, registered there.</summary>
     private static void Engage(in StateHookContext hooks, CreatureState me, CreatureState target)
@@ -265,9 +267,9 @@ public class CombatCategoryHooksTests
 
     // The Combat leave delegate, wrapped once for the process with a counter for watched creatures;
     // the wrapper calls the original, so other tests running at the same time see no difference.
-    private static readonly ConcurrentDictionary<CreatureState, int> Watched = new();
+    private static readonly ConcurrentDictionary<CreatureState, int> Watched = new ConcurrentDictionary<CreatureState, int>();
     private static Delegate? s_original;
-    private static readonly object InstallGate = new();
+    private static readonly object InstallGate = new object();
 
     private static int LeaveRuns(CreatureState creature, Action act)
     {

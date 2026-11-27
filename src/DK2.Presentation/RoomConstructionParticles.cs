@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
-using DK2.Core;
 using DK2.Assets;
+using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Systems;
@@ -115,7 +115,13 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         _lastUpdateMilliseconds = _clock().Milliseconds;
     }
 
-    public IReadOnlyList<ConstructionParticle> Particles => _particles;
+    public IReadOnlyList<ConstructionParticle> Particles
+    {
+        get
+        {
+            return _particles;
+        }
+    }
 
     // The styles this model was built with, for the tests of the adapters' choice (EffectDrawList).
     internal TerrainDebrisStyle TerrainDebris { get; }
@@ -153,16 +159,16 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             }
 
             AdvanceTo(_clock());
-            var point = new FpPosition3(new(CreatureState.CentreOf(construction.Tile.X)),
-                new(CreatureState.CentreOf(construction.Tile.Y) - 128), construction.Height);
-            EmitWave(definition, new(new(RoomConstructionEffect.DefinitionId), construction.Owner, point));
+            var point = new FpPosition3(new Fp32(CreatureState.CentreOf(construction.Tile.X)),
+                new Fp32(CreatureState.CentreOf(construction.Tile.Y) - 128), construction.Height);
+            EmitWave(definition, new ViewEffectRequest(new EffectId(RoomConstructionEffect.DefinitionId), construction.Owner, point));
         }
     }
 
     public void Request(in ViewEffectRequest incoming)
     {
         ViewEffectRequest request = incoming.HeightSpace == EffectHeightSpace.AboveGround
-            ? incoming with { Position = incoming.Position with { Z = new(incoming.Position.Z.Raw
+            ? incoming with { Position = incoming.Position with { Z = new Fp32(incoming.Position.Z.Raw
                 + (_creatureGroundHeight?.Invoke(incoming.GroundCreatureId) ?? _floorHeight(incoming.GroundAnchor ?? incoming.Position)).Raw) },
                 HeightSpace = EffectHeightSpace.Absolute } : incoming;
         // 0x00441060 floats an amount for the local viewer only; a null viewer shows every player's.
@@ -216,10 +222,12 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         }
     }
 
-    private bool AllowsEffect(ViewEffectRequest request, EffectDef definition) =>
-        request.Visibility == EffectVisibility.Ungated
+    private bool AllowsEffect(ViewEffectRequest request, EffectDef definition)
+    {
+        return request.Visibility == EffectVisibility.Ungated
         || ((_effectVisible == null || _effectVisible(request))
             && ((definition.Flags & 0x8000) != 0 || _cameraVisible == null || _cameraVisible(request)));
+    }
 
     private bool HeartPlugBlocksMana(ViewEffectRequest request)
     {
@@ -303,8 +311,8 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             FpPosition3 at = emitter.Request.Position;
             ViewEffectRequest request = emitter.Request with
             {
-                Position = new FpPosition3(new(at.X.Raw + part.OffsetXRaw), new(at.Y.Raw + part.OffsetYRaw),
-                    new(at.Z.Raw + part.OffsetHeightRaw)),
+                Position = new FpPosition3(new Fp32(at.X.Raw + part.OffsetXRaw), new Fp32(at.Y.Raw + part.OffsetYRaw),
+                    new Fp32(at.Z.Raw + part.OffsetHeightRaw)),
             };
             ConstructionParticle? particle = EmitElement(element, effect, request, null, emitter, atExactPoint: true);
             if (particle == null)
@@ -323,7 +331,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         int floor = _floorHeight(point).Raw;
         if (point.Z.Raw < floor)
         {
-            point = point with { Z = new(floor) };
+            point = point with { Z = new Fp32(floor) };
         }
 
         double direction = request.Heading.Raw * Math.PI / 1024;
@@ -404,7 +412,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
                     AddEmitterChain(generated, request with
                     {
                         Position = DrawOrigin(effect, request.Position),
-                        Heading = new((ushort)((DrawAngularOffset(effect.DirectionalSpread * 8).Value
+                        Heading = new Dk2Angle((ushort)((DrawAngularOffset(effect.DirectionalSpread * 8).Value
                             + ((effect.Flags & 0x400) != 0 ? request.Heading.Value : 0)) & 2047)),
                         AttachedCreatureId = 0,
                         AttachPoint = 0,
@@ -440,7 +448,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         }
     }
 
-    private static int OriginHeight(ushort raw) => unchecked((short)raw) * 16;
+    private static int OriginHeight(ushort raw)
+    {
+        return unchecked((short)raw) * 16;
+    }
 
     /// <summary>The type-4 origin draw (<c>0x00435660</c>): a point within the effect's origin ring,
     /// raised by its height range, about <paramref name="around"/>.</summary>
@@ -448,9 +459,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     {
         int radius = DrawExclusive(effect.InnerOriginRange * 23, effect.OuterOriginRange * 23);
         double angle = _random.NextInt(2048) * Math.PI / 1024;
-        return new FpPosition3(new(around.X.Raw + (int)(Math.Sin(angle) * radius)),
-            new(around.Y.Raw - (int)(Math.Cos(angle) * radius)),
-            new(around.Z.Raw + DrawExclusive(OriginHeight(effect.LowerHeightLimit), OriginHeight(effect.UpperHeightLimit))));
+        return new FpPosition3(new Fp32(around.X.Raw + (int)(Math.Sin(angle) * radius)),
+            new Fp32(around.Y.Raw - (int)(Math.Cos(angle) * radius)),
+            new Fp32(around.Z.Raw + DrawExclusive(OriginHeight(effect.LowerHeightLimit), OriginHeight(effect.UpperHeightLimit))));
     }
 
     /// <param name="atExactPoint">A group part (0x004352E0 given a ready position): no origin ring,
@@ -600,7 +611,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         return particle;
     }
 
-    public float Advance() => AdvanceTo(_clock());
+    public float Advance()
+    {
+        return AdvanceTo(_clock());
+    }
 
     /// <summary>Runs one 50 ms update now, as if the last ran 50 ms earlier: a request that must
     /// show in the next frame (the Heart's plug lid before the first) gets its first wave at once.
@@ -673,8 +687,8 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             emitter.VelocityY = (int)((long)emitter.VelocityY * drag / 4096);
             emitter.VelocityZ = (int)((long)emitter.VelocityZ * drag / 4096);
             FpPosition3 old = emitter.Request.Position;
-            var point = new FpPosition3(new(old.X.Raw + (emitter.VelocityX >> 4)),
-                new(old.Y.Raw + (emitter.VelocityY >> 4)), new(old.Z.Raw + (emitter.VelocityZ >> 4)));
+            var point = new FpPosition3(new Fp32(old.X.Raw + (emitter.VelocityX >> 4)),
+                new Fp32(old.Y.Raw + (emitter.VelocityY >> 4)), new Fp32(old.Z.Raw + (emitter.VelocityZ >> 4)));
             point = ApplyEmitterContact(emitter, old, point);
             emitter.Request = emitter.Request with { Position = point };
             if (emitter.Health > 0)
@@ -802,7 +816,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
 
     private bool ApplyFloorContact(ConstructionParticle particle, bool initializing = false)
     {
-        int floor = _floorHeight(new(new(particle.XRaw), new(particle.YRaw), new(particle.HeightRaw))).Raw;
+        int floor = _floorHeight(new FpPosition3(new Fp32(particle.XRaw), new Fp32(particle.YRaw), new Fp32(particle.HeightRaw))).Raw;
         if (particle.HeightRaw >= floor)
         {
             return true;
@@ -837,9 +851,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         if (parent != null
             && _database.EffectElements.TryGetValue(particle.Definition.DeathElementId, out EffectElementDef? death))
         {
-            var point = new FpPosition3(new(particle.XRaw), new(particle.YRaw), new(particle.HeightRaw));
+            var point = new FpPosition3(new Fp32(particle.XRaw), new Fp32(particle.YRaw), new Fp32(particle.HeightRaw));
             EmitElement(death, parent.Definition,
-                parent.Request with { Position = point, Heading = new((ushort)particle.HeadingRaw) },
+                parent.Request with { Position = point, Heading = new Dk2Angle((ushort)particle.HeadingRaw) },
                 null, parent, particle);
         }
         _particles.RemoveAt(index);
@@ -878,9 +892,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         int angle = whirlpool == 0 ? 0
             : (whirlpool * 16 << 7) / ((dx >> 5) * (dx >> 5) + 128 + (dy >> 5) * (dy >> 5));
         (int x, int y) first = RotateRelative((dx, dy),
-            new((ushort)(Math.Max(-1024, Math.Min(1023, angle)) & 2047)));
+            new Dk2Angle((ushort)(Math.Max(-1024, Math.Min(1023, angle)) & 2047)));
         (int x, int y) second = RotateRelative((dx, dy),
-            new((ushort)(Math.Max(-1024, Math.Min(1023, circular)) & 2047)));
+            new Dk2Angle((ushort)(Math.Max(-1024, Math.Min(1023, circular)) & 2047)));
         particle.XRaw += first.x - dx + second.x - dx;
         particle.YRaw += first.y - dy + second.y - dy;
     }
@@ -899,8 +913,8 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             return;
         }
 
-        int floor = _floorHeight(new(new(particle.PreviousXRaw), new(particle.PreviousYRaw),
-            new(particle.PreviousHeightRaw))).Raw;
+        int floor = _floorHeight(new FpPosition3(new Fp32(particle.PreviousXRaw), new Fp32(particle.PreviousYRaw),
+            new Fp32(particle.PreviousHeightRaw))).Raw;
         if (particle.PreviousHeightRaw > floor)
         {
             particle.XRaw += (Trig(particle.SwayPhaseRaw) >> 6) >> 4;
@@ -914,7 +928,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         particle.FallPhaseRaw = (particle.FallPhaseRaw + 64) & 2047;
     }
 
-    private static int Trig(int heading) => (int)(Math.Sin((heading & 2047) * Math.PI / 1024) * 65536);
+    private static int Trig(int heading)
+    {
+        return (int)(Math.Sin((heading & 2047) * Math.PI / 1024) * 65536);
+    }
 
     private static (byte Red, byte Green, byte Blue) KeeperColour(PlayerId owner)
     {
@@ -924,23 +941,36 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             (byte)Math.Max(48, (int)colour.Blue));
     }
 
-    private sealed class Emitter(int id, EffectDef definition, ViewEffectRequest request, int health,
-        int velocityX, int velocityY, int velocityZ)
+    private sealed class Emitter
     {
-        public readonly int Id = id;
-        public readonly EffectDef Definition = definition;
-        public ViewEffectRequest Request = request;
+        public Emitter(int id, EffectDef definition, ViewEffectRequest request, int health,
+                int velocityX, int velocityY, int velocityZ)
+        {
+            Id = id;
+            Definition = definition;
+            Request = request;
+            Health = health;
+            VelocityX = velocityX;
+            VelocityY = velocityY;
+            VelocityZ = velocityZ;
+            RampSteps = 1;
+            RampShown = 1;
+        }
+
+        public readonly int Id;
+        public readonly EffectDef Definition;
+        public ViewEffectRequest Request;
         public CaptureEdges? CaptureBoundary;
-        public int Health = health;
+        public int Health;
         public int ChildCount;
         public int Age;
-        public int VelocityX = velocityX, VelocityY = velocityY, VelocityZ = velocityZ;
+        public int VelocityX, VelocityY, VelocityZ;
         /// <summary>The instance's light (<c>+0x12B</c>) and its fade ramp: the mode (light
         /// <c>+0x134</c> bits 0x100 in, 0x200 out, 0x400 in then out), the steps (<c>+0x138</c>), the
         /// counter (<c>+0x13A</c>) and the step its colour was last scaled by (<c>+0x111</c>).</summary>
         public bool HasLight;
         public LightRamp Ramp;
-        public int RampSteps = 1, RampCounter, RampShown = 1;
+        public int RampSteps, RampCounter, RampShown;
     }
 
     private enum LightRamp { Steady, In, Out, InThenOut }
@@ -1002,29 +1032,58 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         }
     }
 
-    private int DrawExclusive(int minimum, int maximum) => maximum <= minimum
+    private int DrawExclusive(int minimum, int maximum)
+    {
+        return maximum <= minimum
         ? minimum : minimum + _random.NextInt(maximum - minimum);
+    }
 
-    private Dk2Angle DrawAngularOffset(int count) => count <= 0
-        ? default : new((ushort)((_random.NextInt(count) - count / 2) & 2047));
+    private Dk2Angle DrawAngularOffset(int count)
+    {
+        return count <= 0
+        ? default : new Dk2Angle((ushort)((_random.NextInt(count) - count / 2) & 2047));
+    }
 
-    private int DrawInclusive(int minimum, int maximum) => maximum <= minimum
+    private int DrawInclusive(int minimum, int maximum)
+    {
+        return maximum <= minimum
         ? minimum : _random.NextInt(minimum, maximum);
+    }
 }
 
 /// <summary>What the view knows of an effect's tied creature this update: whether it still exists,
 /// and its tagged point in native position units when found.</summary>
 public readonly record struct EffectAttachment(bool CreatureExists, FpPosition3? Point)
 {
-    public static EffectAttachment Gone => default;
-    public static EffectAttachment At(FpPosition3 point) => new(true, point);
-    public static EffectAttachment NotFound => new(true, null);
-    public static EffectAttachment AtPreviousBody(CreatureState? creature, Fp32 groundHeight) =>
-        creature == null || CreatureDeathRules.IsCorpse(creature) ? Gone
+    public static EffectAttachment Gone
+    {
+        get
+        {
+            return default;
+        }
+    }
+
+    public static EffectAttachment At(FpPosition3 point)
+    {
+        return new EffectAttachment(true, point);
+    }
+
+    public static EffectAttachment NotFound
+    {
+        get
+        {
+            return new EffectAttachment(true, null);
+        }
+    }
+
+    public static EffectAttachment AtPreviousBody(CreatureState? creature, Fp32 groundHeight)
+    {
+        return creature == null || CreatureDeathRules.IsCorpse(creature) ? Gone
             : At(new FpPosition3(new Fp32(creature.LastPosX), new Fp32(creature.LastPosY),
                 // A height the simulation owns is already on its floor (Q795): ordinary floor plus it.
                 new Fp32((CreaturePhysicsRules.OwnsHeight(creature) ? FloorHeightRules.Ordinary : groundHeight.Raw)
                     + creature.LastPosZ)));
+    }
 }
 
 /// <summary>An effect instance's light this update: its descriptor, the instance's owner and point
@@ -1107,17 +1166,32 @@ public sealed class ConstructionParticle
     }
     internal int? TexturePhaseRawOverride;
     public int? MeshPhaseRaw { get; internal set; }
-    public float RemainingSpriteLifetimeFraction => 1f - Math.Min(PhaseRaw, 4095) / 4096f;
-    public int ScaleRaw => _parentScaleStep != 0 ? ParentScale()
-        : (Definition.Flags & 6) == 0 ? InitialScale
-        : ScaleIncrement >= 0 ? Math.Min(ScaleTarget, InitialScale + ScaleIncrement * VisualUpdates)
-        : Math.Max(ScaleTarget, InitialScale + ScaleIncrement * VisualUpdates);
+    public float RemainingSpriteLifetimeFraction
+    {
+        get
+        {
+            return 1f - Math.Min(PhaseRaw, 4095) / 4096f;
+        }
+    }
+
+    public int ScaleRaw
+    {
+        get
+        {
+            return _parentScaleStep != 0 ? ParentScale()
+                : (Definition.Flags & 6) == 0 ? InitialScale
+                : ScaleIncrement >= 0 ? Math.Min(ScaleTarget, InitialScale + ScaleIncrement * VisualUpdates)
+                : Math.Max(ScaleTarget, InitialScale + ScaleIncrement * VisualUpdates);
+        }
+    }
 
     private int _parentScaleStep, _parentScaleSteps;
     private bool _parentScaleReturns;
 
-    internal void SetParentScaleRamp(int step, int steps, bool returns) =>
+    internal void SetParentScaleRamp(int step, int steps, bool returns)
+    {
         (_parentScaleStep, _parentScaleSteps, _parentScaleReturns) = (step, steps, returns);
+    }
 
     /// <summary>A parent sprite's size after <see cref="VisualUpdates"/> steps of <c>0x004B3B40</c>:
     /// it moves by the step and stops on the target; a rise with the return bit (render info

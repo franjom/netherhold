@@ -17,9 +17,14 @@ public sealed class RoomTickOrderTests
     private const int Ticks = SimulationTiming.OriginalTicksPerGameSecond;
 
     /// <summary>The generator as dk2-random.md section 1 states it.</summary>
-    private sealed class Oracle(uint seed)
+    private sealed class Oracle
     {
-        public uint Seed { get; private set; } = seed;
+        public Oracle(uint seed)
+        {
+            Seed = seed;
+        }
+
+        public uint Seed { get; private set; }
 
         public int Next(int n)
         {
@@ -28,8 +33,10 @@ public sealed class RoomTickOrderTests
         }
     }
 
-    private static WorldState World(GameDatabase db) =>
-        WorldState.FromMap(db, Dk2TerrainFixture.Map(30, 30), [(byte)0, PlayerIds.Neutral, Keeper]);
+    private static WorldState World(GameDatabase db)
+    {
+        return WorldState.FromMap(db, Dk2TerrainFixture.Map(30, 30), [(byte)0, PlayerIds.Neutral, Keeper]);
+    }
 
     private static void Build(GameDatabase db, WorldState world, RoomTypeId type, TilePos at, int size = 1)
     {
@@ -45,10 +52,15 @@ public sealed class RoomTickOrderTests
         }
     }
 
-    private static GameSimulation Sim(GameDatabase db, WorldState world, params IRoomTickStep[] steps) =>
-        new(db, world, new SimRandom(new Dk2Lcg(1)), [new RoomTickSystem(steps)]);
+    private static GameSimulation Sim(GameDatabase db, WorldState world, params IRoomTickStep[] steps)
+    {
+        return new GameSimulation(db, world, new SimRandom(new Dk2Lcg(1)), [new RoomTickSystem(steps)]);
+    }
 
-    private static uint SeedOf(GameSimulation sim) => ((Dk2Lcg)sim.Rng.Algorithm).Seed;
+    private static uint SeedOf(GameSimulation sim)
+    {
+        return ((Dk2Lcg)sim.Rng.Algorithm).Seed;
+    }
 
     private static void ZeroTimers(WorldState world, TilePos at)
     {
@@ -56,7 +68,10 @@ public sealed class RoomTickOrderTests
         (t.WorkshopSteamTimer, t.WorkshopLavaSpillTimer, t.WorkshopSmokeTimer, t.WorkshopLavaBubblingTimer) = (0, 0, 0, 0);
     }
 
-    private static int Reload(Oracle oracle) => oracle.Next(16 * Ticks) + (8 * Ticks);
+    private static int Reload(Oracle oracle)
+    {
+        return oracle.Next(16 * Ticks) + (8 * Ticks);
+    }
 
     [Theory]
     [InlineData(false)]
@@ -108,7 +123,7 @@ public sealed class RoomTickOrderTests
     {
         GameDatabase db = Dk2TerrainFixture.Database();
         WorldState world = World(db);
-        TilePos oldWorkshop = new(8, 8), treasury = new(12, 8), newWorkshop = new(16, 8), lair = new(20, 8);
+        TilePos oldWorkshop = new TilePos(8, 8), treasury = new TilePos(12, 8), newWorkshop = new TilePos(16, 8), lair = new TilePos(20, 8);
         GameSimulation sim = Sim(db, world, new StoreSweepSystem(), new HatedCompanySystem(), new WorkshopTimerSystem(),
             new RoomBorderFlameSystem(), new RoomHealthSystem());
         Build(db, world, RoomTypeId.Workshop, oldWorkshop);
@@ -244,7 +259,7 @@ public sealed class RoomTickOrderTests
     {
         GameDatabase db = Dk2TerrainFixture.Database();
         WorldState world = World(db);
-        TilePos heart = new(8, 8), workshop = new(16, 8);
+        TilePos heart = new TilePos(8, 8), workshop = new TilePos(16, 8);
         GameSimulation sim = Sim(db, world, new StoreSweepSystem(), new HeartDefenceSystem(), new HeartFrameStep(), new WorkshopTimerSystem());
         Build(db, world, RoomTypeId.DungeonHeart, heart);
         Build(db, world, RoomTypeId.Workshop, workshop);
@@ -269,7 +284,7 @@ public sealed class RoomTickOrderTests
     {
         GameDatabase db = Dk2TerrainFixture.Database();
         WorldState world = World(db);
-        TilePos casino = new(8, 8), workshop = new(16, 8);
+        TilePos casino = new TilePos(8, 8), workshop = new TilePos(16, 8);
         GameSimulation sim = Sim(db, world, new CasinoSystem(), new WorkshopTimerSystem());
         Build(db, world, RoomTypeId.Casino, casino);
         Build(db, world, RoomTypeId.Workshop, workshop);

@@ -5,12 +5,12 @@
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
-using DK2.Simulation;
-using DK2.Simulation.Navigation;
-using DK2.Simulation.Systems;
-using DK2.Simulation.Commands;
-using DK2.Simulation.Players;
 using DK2.Presentation;
+using DK2.Simulation;
+using DK2.Simulation.Commands;
+using DK2.Simulation.Navigation;
+using DK2.Simulation.Players;
+using DK2.Simulation.Systems;
 using DK2.TestSupport;
 
 namespace DK2.Behavior.Tests;
@@ -26,8 +26,8 @@ namespace DK2.Behavior.Tests;
 public class ConvertedCaptiveRoutesOutOfTortureChamberTests
 {
     private const byte Keeper = 3;
-    private static readonly TilePos Hatchery = new(37, 19);
-    private static readonly TilePos[] DeviceTiles = [new(37, 14), new(37, 15), new(37, 16), new(38, 15)];
+    private static readonly TilePos Hatchery = new TilePos(37, 19);
+    private static readonly TilePos[] DeviceTiles = [new TilePos(37, 14), new TilePos(37, 15), new TilePos(37, 16), new TilePos(38, 15)];
 
     [InstallFact]
     public void BothChamberDoorsAreAuthoredLockedAndTheKeepers()
@@ -83,7 +83,7 @@ public class ConvertedCaptiveRoutesOutOfTortureChamberTests
         PlayerObservationCapture capture = new PlayerObservationBuilder(sim.Database, player)
             .Capture(world, PlayerObservationTests.Stamp(world), []);
         PlayerObservation observation = capture.Observation;
-        foreach (TilePos at in new TilePos[] { new(37, 18), new(35, 16) })
+        foreach (TilePos at in new TilePos[] { new TilePos(37, 18), new TilePos(35, 16) })
         {
             Assert.Contains(new PlayerVisibleDoor(at, world.DoorAt(at.X, at.Y)!.DoorId, player, Locked: true), observation.Doors);
         }

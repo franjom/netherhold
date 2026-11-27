@@ -402,15 +402,34 @@ public static class DecisionCheck
     /// <summary>Prints a traced choice's events (<c>DK2_DECIDE_TRACE=&lt;tick&gt;</c>).</summary>
     private sealed class TraceSink : ISimulationEventSink
     {
-        public void Emit(in SimEvent simEvent) =>
+        public void Emit(in SimEvent simEvent)
+        {
             Console.WriteLine($"  {simEvent.System} {simEvent.Kind} {simEvent.Detail}");
+        }
     }
 
     /// <summary>The one system the check runs: the decider's choice, and nothing else moving.</summary>
-    private sealed class Probe(
-        ImpTaskSystem imps, CreatureState decider, List<(CreatureState Holder, TilePos Face)> faces) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "DecisionProbe";
+        private readonly ImpTaskSystem _imps;
+        private readonly CreatureState _decider;
+        private readonly List<(CreatureState Holder, TilePos Face)> _faces;
+
+        public Probe(
+                ImpTaskSystem imps, CreatureState decider, List<(CreatureState Holder, TilePos Face)> faces)
+        {
+            _imps = imps;
+            _decider = decider;
+            _faces = faces;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "DecisionProbe";
+            }
+        }
 
         public bool Took { get; private set; }
 
@@ -418,7 +437,7 @@ public static class DecisionCheck
         {
             // A holder keeps where DK2 had it, for the stealing distance, and walks to its face,
             // which is what our crowding counts; one with no route is put there.
-            foreach ((CreatureState holder, TilePos face) in faces)
+            foreach ((CreatureState holder, TilePos face) in _faces)
             {
                 if (holder.Tile == face || context.Navigation.TryRoute(holder, face, Simulation.Navigation.MoveOptions.Plain))
                 {
@@ -429,7 +448,7 @@ public static class DecisionCheck
                 holder.PosY = holder.LastPosY = CreatureState.CentreOf(face.Y);
             }
 
-            Took = imps.ChooseJob(context, decider);
+            Took = _imps.ChooseJob(context, _decider);
         }
     }
 }

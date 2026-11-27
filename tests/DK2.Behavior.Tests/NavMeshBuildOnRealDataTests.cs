@@ -22,8 +22,15 @@ namespace DK2.Behavior.Tests;
 /// <para>Each level is pinned as shipped and with seeded rewrites of 1, 25 and 400 tiles to
 /// floor, water, lava or solid, which exercises far more rectangle shapes than the levels alone.</para>
 /// </summary>
-public class NavMeshBuildOnRealDataTests(ITestOutputHelper output)
+public class NavMeshBuildOnRealDataTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public NavMeshBuildOnRealDataTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
     private static readonly byte[] Bytes = [NavBytes.Floor, NavBytes.Water, NavBytes.Lava, NavBytes.Solid];
     private static readonly int[] Rewrites = [0, 1, 25, 400];
 
@@ -31,7 +38,7 @@ public class NavMeshBuildOnRealDataTests(ITestOutputHelper output)
     // corner order, split slots, constraint insertion and cell-cache locate; on the Level 10
     // capture it matches DK2's own mesh at level start in 2,826 of 2,828 triangles and 2,823 slots
     // (navigation-partial-rebuild.md).
-    private static readonly Dictionary<string, ulong> Pinned = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, ulong> Pinned = new Dictionary<string, ulong>(StringComparer.Ordinal)
     {
          ["Alcatraz"] = 0x8D435A47C2153380UL,
          ["Bottleneck"] = 0xAA2E0EAA7FD05689UL,
@@ -101,11 +108,39 @@ public class NavMeshBuildOnRealDataTests(ITestOutputHelper output)
          ["mpd7"] = 0xB8222438E201605BUL,
     };
 
-    private sealed class Grid(int width, int height, byte[] bytes) : INavByteGrid
+    private sealed class Grid : INavByteGrid
     {
-        public int Width => width;
-        public int Height => height;
-        public byte NavByte(int x, int y) => bytes[(y * width) + x];
+        private readonly int _width;
+        private readonly int _height;
+        private readonly byte[] _bytes;
+
+        public Grid(int width, int height, byte[] bytes)
+        {
+            _width = width;
+            _height = height;
+            _bytes = bytes;
+        }
+
+        public int Width
+        {
+            get
+            {
+                return _width;
+            }
+        }
+
+        public int Height
+        {
+            get
+            {
+                return _height;
+            }
+        }
+
+        public byte NavByte(int x, int y)
+        {
+            return _bytes[(y * _width) + x];
+        }
     }
 
     [InstallFact]
@@ -137,7 +172,7 @@ public class NavMeshBuildOnRealDataTests(ITestOutputHelper output)
 
         foreach ((string level, ulong value) in actual)
         {
-            output.WriteLine($"        [\"{level}\"] = 0x{value:X16}UL,");
+            _output.WriteLine($"        [\"{level}\"] = 0x{value:X16}UL,");
         }
 
         Assert.NotEmpty(actual);
@@ -194,7 +229,7 @@ public class NavMeshBuildOnRealDataTests(ITestOutputHelper output)
             }
             levels++;
         }
-        output.WriteLine($"{edits} edits over {levels} levels");
+        _output.WriteLine($"{edits} edits over {levels} levels");
         Assert.True(levels > 0);
     }
 

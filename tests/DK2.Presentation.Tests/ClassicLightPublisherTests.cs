@@ -12,16 +12,28 @@ namespace DK2.Presentation.Tests;
 public sealed class ClassicLightPublisherTests
 {
     private const int Size = 64;
-    private static readonly CameraViewport Viewport = new(640, 640, 640);
-    private static readonly ClassicCameraPose TopDown = new(new(20, 15, -30), -Vector3.UnitY, Vector3.UnitZ, 90, 40, 90, 0);
+    private static readonly CameraViewport Viewport = new CameraViewport(640, 640, 640);
+    private static readonly ClassicCameraPose TopDown = new ClassicCameraPose(new Vector3(20, 15, -30), -Vector3.UnitY, Vector3.UnitZ, 90, 40, 90, 0);
 
     private sealed class RecordingSink : ITileLightSink
     {
         public readonly List<TilePos> Sets = [], Removes = [];
         public int Flushes;
-        public void Set(ClassicLightTable table) => Sets.Add(table.Tile);
-        public void Remove(TilePos tile) => Removes.Add(tile);
-        public void Flush() => Flushes++;
+        public void Set(ClassicLightTable table)
+        {
+            Sets.Add(table.Tile);
+        }
+
+        public void Remove(TilePos tile)
+        {
+            Removes.Add(tile);
+        }
+
+        public void Flush()
+        {
+            Flushes++;
+        }
+
         public void Reset() { Sets.Clear(); Removes.Clear(); Flushes = 0; }
     }
 
@@ -38,14 +50,19 @@ public sealed class ClassicLightPublisherTests
         tiles.Where(t => (uint)t.X < Size && (uint)t.Y < Size).ToHashSet();
 #pragma warning restore IDE0305
 
-    private static TilePos[] Tiles(ClassicCameraPose pose, float distance, CameraViewport? viewport = null) =>
-        ClassicLightVisibility.EnumerateTiles(ClassicLightVisibility.BuildPolygon(pose, viewport ?? Viewport, distance));
+    private static TilePos[] Tiles(ClassicCameraPose pose, float distance, CameraViewport? viewport = null)
+    {
+        return ClassicLightVisibility.EnumerateTiles(ClassicLightVisibility.BuildPolygon(pose, viewport ?? Viewport, distance));
+    }
 
-    private static ClassicCameraPose Shifted(float x) => TopDown with { Position = TopDown.Position + new Vector3(x, 0, 0) };
+    private static ClassicCameraPose Shifted(float x)
+    {
+        return TopDown with { Position = TopDown.Position + new Vector3(x, 0, 0) };
+    }
 
     // Looking down and north at 45 degrees from 5 above the floor, so its view distance moves its far edge.
-    private static readonly ClassicCameraPose Tilted = new(new(40, 5, -20), Vector3.Normalize(new(0, -1, 1)),
-        Vector3.Normalize(new(0, 1, 1)), 60, 40, 45, 0);
+    private static readonly ClassicCameraPose Tilted = new ClassicCameraPose(new Vector3(40, 5, -20), Vector3.Normalize(new Vector3(0, -1, 1)),
+        Vector3.Normalize(new Vector3(0, 1, 1)), 60, 40, 45, 0);
 
     [Fact]
     public void TheFirstFrameSetsEveryVisibleOnMapTableThenFlushes()

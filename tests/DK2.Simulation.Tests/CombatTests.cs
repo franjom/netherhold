@@ -94,7 +94,7 @@ public class CombatTests
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon).DieInstantly = true;
         // With the systems that hand back a state id their creature has left beside it.
-        GameSimulation sim = new(db, world, 1,
+        var sim = new GameSimulation(db, world, 1,
             [new CreatureJobSystem(), new CreatureSleepSystem(), new CombatSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
@@ -111,7 +111,7 @@ public class CombatTests
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon);
         goblin.DieInstantly = true; // only an outright death gives the victory (Q511)
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
 
         for (int i = 0; i < 60 && !CreatureDeathRules.IsDown(goblin); i++)
         {
@@ -138,7 +138,7 @@ public class CombatTests
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon);
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureHealthSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
@@ -165,7 +165,7 @@ public class CombatTests
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon);
         // The victim lies stunned (the Wizard was getting up): out of Combat, so its collapse releases nobody.
-        GameSimulation sim = new(db, world, 1, [new CombatSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem()]);
         new GameSimulation(db, world, sim.Rng, [new Lambda(context =>
             CreatureStateMachine.TrySetState(context.Hooks, goblin, DropLandingRules.StunnedState, context.Tick.Value))]).Tick();
         for (int i = 0; i < 20 && demon.FightTargetId != goblin.Id; i++)
@@ -200,7 +200,7 @@ public class CombatTests
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         CreatureState goblin = Touching(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, demon);
-        GameSimulation sim = new(db, world, 1, [new CombatSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem()]);
         // Both enemies lie stunned: out of Combat, so neither starts a fight nor releases its attacker.
         new GameSimulation(db, world, sim.Rng, [new Lambda(context =>
             CreatureStateMachine.TrySetState(context.Hooks, goblin, DropLandingRules.StunnedState, context.Tick.Value))]).Tick();
@@ -232,10 +232,27 @@ public class CombatTests
         Assert.Equal(other.Id, demon.FightTargetId);
     }
 
-    private sealed class Lambda(Action<SimulationContext> body) : ISimulationSystem
+    private sealed class Lambda : ISimulationSystem
     {
-        public string Name => "test step";
-        public void Execute(SimulationContext context) => body(context);
+        private readonly Action<SimulationContext> _body;
+
+        public Lambda(Action<SimulationContext> body)
+        {
+            _body = body;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "test step";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _body(context);
+        }
     }
 
     [Fact]
@@ -244,7 +261,7 @@ public class CombatTests
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 5, 5);
         CreatureState knight = Spawn(db, world, Dk2TerrainFixture.KnightCreatureId, Rival, 8, 5);
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
 
         sim.Run(2);
         Assert.Equal(CreatureActivity.Fighting, demon.Activity);
@@ -361,7 +378,7 @@ public class CombatTests
 
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 9, 5);
         int before = world.Player(Rival).HeartHealth;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
 
         sim.Run(1);
         Assert.Equal(FightTargetKind.Heart, demon.FightTargetKind);
@@ -499,7 +516,7 @@ public class CombatTests
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 10, 4);
         demon.PosX = (12 << 12) + 0x800 - 300;
         demon.PosY = (4 << 12) + 0x4CD;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new DungeonHeartSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new DungeonHeartSystem()]);
 
         sim.Run(14 + 5 + 2);
 
@@ -528,7 +545,7 @@ public class CombatTests
         CreatureState demon = Spawn(db, world, Dk2TerrainFixture.BileDemonCreatureId, Keeper, 10, 4);
         demon.PosX = (12 << 12) + 0x800 - 300;
         demon.PosY = (4 << 12) + 0x4CD;
-        GameSimulation sim = new(db, world, 1, [new CombatSystem(), new DungeonHeartSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new DungeonHeartSystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
 
@@ -592,8 +609,10 @@ public class CombatTests
         return (db, world);
     }
 
-    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y) =>
-        world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    private static CreatureState Spawn(GameDatabase db, WorldState world, byte type, byte owner, int x, int y)
+    {
+        return world.SpawnArrived(db, type, owner, new TilePos(x, y));
+    }
 
     /// <summary>A creature a third of a tile from <paramref name="other"/>: inside every melee reach.</summary>
     private static CreatureState Touching(GameDatabase db, WorldState world, byte type, byte owner, CreatureState other, int dy = 0)
@@ -604,6 +623,8 @@ public class CombatTests
         return c;
     }
 
-    private static GameSimulation Combat(GameDatabase db, WorldState world) =>
-        new(db, world, 1, [new CombatSystem()]);
+    private static GameSimulation Combat(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, 1, [new CombatSystem()]);
+    }
 }

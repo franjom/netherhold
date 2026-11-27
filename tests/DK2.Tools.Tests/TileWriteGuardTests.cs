@@ -22,14 +22,20 @@ namespace DK2.Tools.Tests;
 /// </summary>
 public class TileWriteGuardTests
 {
-    private static string Root => Repo.FindRepoRoot() ?? throw new InvalidOperationException("no repository above the test");
+    private static string Root
+    {
+        get
+        {
+            return Repo.FindRepoRoot() ?? throw new InvalidOperationException("no repository above the test");
+        }
+    }
 
     // A whole-tile write the guard lets through: where it is (file under the repository root, enclosing member) and why.
     private sealed record Allowed(string File, string Member, string Reason);
 
     private static readonly Allowed[] AllowList =
     [
-        new("src/DK2.Presentation/ScenePresenter.cs", "SnapshotTiles",
+        new Allowed("src/DK2.Presentation/ScenePresenter.cs", "SnapshotTiles",
             "copies the world's tiles into the presenter's own array to see which changed; that array is not a world's"),
     ];
 
@@ -68,7 +74,7 @@ public class TileWriteGuardTests
     [Fact]
     public void TheGuardSeesEachWayOfWritingAWholeTileIntoAWorld()
     {
-        const string Model = """
+        const string model = """
             namespace DK2.Simulation;
             public struct TileState
             {
@@ -101,7 +107,7 @@ public class TileWriteGuardTests
         ];
         foreach (string line in violations)
         {
-            List<Violation> found = Scan([("Case.cs", Wrap(Model, line))]);
+            List<Violation> found = Scan([("Case.cs", Wrap(model, line))]);
             Assert.True(found.Count > 0, $"not caught: {line}");
             Assert.All(found, v => Assert.Equal("Case.cs", v.File));
         }
@@ -116,7 +122,7 @@ public class TileWriteGuardTests
         ];
         foreach (string line in allowed)
         {
-            Assert.Empty(Scan([("Case.cs", Wrap(Model, line))]));
+            Assert.Empty(Scan([("Case.cs", Wrap(model, line))]));
         }
     }
 
@@ -124,26 +130,29 @@ public class TileWriteGuardTests
     public void TheGuardFiresOnTheRealWorldStateSourceWhenItIsBrokenInMemory()
     {
         // The real files, edited in memory only: the guard has to pass on them as they are and fail on each break.
-        const string State = "src/DK2.Simulation/WorldState.cs", Copy = "src/DK2.Simulation/WorldState.Copy.cs";
-        const string Count = "TileState.NoteBulkKeyWrite();";
-        string state = File.ReadAllText(Path.Combine(Root, State)), copy = File.ReadAllText(Path.Combine(Root, Copy));
-        Assert.Contains(Count, copy);
-        Assert.Empty(Scan([(State, state), (Copy, copy)]));
+        const string statePath = "src/DK2.Simulation/WorldState.cs", copyPath = "src/DK2.Simulation/WorldState.Copy.cs";
+        const string count = "TileState.NoteBulkKeyWrite();";
+        string state = File.ReadAllText(Path.Combine(Root, statePath)), copy = File.ReadAllText(Path.Combine(Root, copyPath));
+        Assert.Contains(count, copy);
+        Assert.Empty(Scan([(statePath, state), (copyPath, copy)]));
 
-        List<Violation> uncounted = Scan([(State, state), (Copy, copy.Replace(Count, ""))]);
-        Assert.Contains(uncounted, v => v.File == Copy && v.Member == "CopyFrom");
+        List<Violation> uncounted = Scan([(statePath, state), (copyPath, copy.Replace(count, ""))]);
+        Assert.Contains(uncounted, v => v.File == copyPath && v.Member == "CopyFrom");
 
-        const string Anchor = "    public ref TileState TileAtIndex(int index) => ref _tiles[index];";
-        Assert.Contains(Anchor, state);
+        ClassDeclarationSyntax worldState = CSharpSyntaxTree.ParseText(state).GetCompilationUnitRoot()
+            .DescendantNodes().OfType<ClassDeclarationSyntax>()
+            .Single(type => type.Identifier.ValueText == "WorldState");
         foreach (string body in new[] { "_tiles[0] = other;", "TileAtIndex(0) = other;", "Tile(0, 0) = default;" })
         {
-            string broken = state.Replace(Anchor, Anchor + $"\n    internal void Oops(TileState other) {{ {body} }}");
-            List<Violation> found = Scan([(State, broken), (Copy, copy)]);
-            Assert.Contains(found, v => v.File == State && v.Member == "Oops");
+            string broken = state.Insert(worldState.CloseBraceToken.SpanStart, $"    internal void Oops(TileState other) {{ {body} }}\n");
+            List<Violation> found = Scan([(statePath, broken), (copyPath, copy)]);
+            Assert.Contains(found, v => v.File == statePath && v.Member == "Oops");
         }
     }
 
-    private static string Wrap(string model, string statements) => "using DK2.Simulation;\n" + model + $$"""
+    private static string Wrap(string model, string statements)
+    {
+        return "using DK2.Simulation;\n" + model + $$"""
 
         public static class Case
         {
@@ -153,13 +162,20 @@ public class TileWriteGuardTests
             }
         }
         """;
+    }
 
     private sealed record Violation(string File, int Line, string Member, string Code)
     {
-        public override string ToString() => $"{File}:{Line} in {Member}: {Code}";
+        public override string ToString()
+        {
+            return $"{File}:{Line} in {Member}: {Code}";
+        }
     }
 
-    private static bool Matches(Allowed allowed, Violation v) => allowed.File == v.File && allowed.Member == v.Member;
+    private static bool Matches(Allowed allowed, Violation v)
+    {
+        return allowed.File == v.File && allowed.Member == v.Member;
+    }
 
     private static List<Violation> Scan(IEnumerable<(string Path, string Text)> sources)
     {
@@ -260,13 +276,15 @@ public class TileWriteGuardTests
     }
 
     // `var tiles = new TileState[n]; tiles[i] = ...`: no world holds that array yet.
-    private static bool IsFreshLocalArray(SemanticModel model, ElementAccessExpressionSyntax element) =>
-        model.GetSymbolInfo(element.Expression).Symbol is ILocalSymbol { RefKind: RefKind.None } local
+    private static bool IsFreshLocalArray(SemanticModel model, ElementAccessExpressionSyntax element)
+    {
+        return model.GetSymbolInfo(element.Expression).Symbol is ILocalSymbol { RefKind: RefKind.None } local
         && local.DeclaringSyntaxReferences.Length == 1
         && local.DeclaringSyntaxReferences[0].GetSyntax() is VariableDeclaratorSyntax
         {
             Initializer.Value: ArrayCreationExpressionSyntax or ImplicitArrayCreationExpressionSyntax or CollectionExpressionSyntax,
         };
+    }
 
     private static bool IsBulkWrite(SemanticModel model, InvocationExpressionSyntax call, INamedTypeSymbol tile)
     {
@@ -291,17 +309,22 @@ public class TileWriteGuardTests
     }
 
     // TileState[], Span<TileState>, ReadOnlySpan<TileState>, List<TileState> and the like.
-    private static bool HoldsTiles(ITypeSymbol? type, INamedTypeSymbol tile) => type switch
+    private static bool HoldsTiles(ITypeSymbol? type, INamedTypeSymbol tile)
     {
-        IArrayTypeSymbol array => SymbolEqualityComparer.Default.Equals(array.ElementType, tile),
-        INamedTypeSymbol named => named.TypeArguments.Any(a => SymbolEqualityComparer.Default.Equals(a, tile)),
-        _ => false,
-    };
+        return type switch
+        {
+            IArrayTypeSymbol array => SymbolEqualityComparer.Default.Equals(array.ElementType, tile),
+            INamedTypeSymbol named => named.TypeArguments.Any(a => SymbolEqualityComparer.Default.Equals(a, tile)),
+            _ => false,
+        };
+    }
 
     // WorldState.CopyFrom copies the whole array and then counts it as one change.
-    private static bool CountsTheBulkWrite(InvocationExpressionSyntax call) =>
-        call.FirstAncestorOrSelf<BaseMethodDeclarationSyntax>() is { } method
+    private static bool CountsTheBulkWrite(InvocationExpressionSyntax call)
+    {
+        return call.FirstAncestorOrSelf<BaseMethodDeclarationSyntax>() is { } method
         && method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(i => i.Expression.ToString().EndsWith("NoteBulkKeyWrite", StringComparison.Ordinal));
+    }
 
     private static Violation At(SyntaxTree tree, SyntaxNode node, string code)
     {
@@ -317,16 +340,23 @@ public class TileWriteGuardTests
         return new Violation(tree.FilePath, tree.GetLineSpan(node.Span).StartLinePosition.Line + 1, member, code);
     }
 
-    private static IEnumerable<MetadataReference> References() =>
-        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+    private static IEnumerable<MetadataReference> References()
+    {
+        return ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
             .Where(path => Path.GetFileName(path) is var name && (name.StartsWith("System.", StringComparison.Ordinal)
                 || name is "mscorlib.dll" or "netstandard.dll"))
             .Order(StringComparer.Ordinal)
             .Select(path => MetadataReference.CreateFromFile(path));
+    }
 
-    private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+    private static string Relative(string root, string path)
+    {
+        return Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+    }
 
-    private static bool IsBuildOutput(string relative) =>
-        relative.Split(['/', '\\']).Any(part => part is "obj" or "bin");
+    private static bool IsBuildOutput(string relative)
+    {
+        return relative.Split(['/', '\\']).Any(part => part is "obj" or "bin");
+    }
 }

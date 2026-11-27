@@ -57,10 +57,27 @@ public class JobRoomFinderMessageTests
         }
     }
 
-    private sealed class Probe(Action<SimulationContext> act) : ISimulationSystem
+    private sealed class Probe : ISimulationSystem
     {
-        public string Name => "Probe";
-        public void Execute(SimulationContext context) => act(context);
+        private readonly Action<SimulationContext> _act;
+
+        public Probe(Action<SimulationContext> act)
+        {
+            _act = act;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _act(context);
+        }
     }
 
     /// <summary>Lets <paramref name="ticks"/> pass, then asks the finder for a goblin at (2, 2).</summary>

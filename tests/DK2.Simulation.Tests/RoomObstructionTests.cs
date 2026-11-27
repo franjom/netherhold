@@ -17,9 +17,15 @@ public class RoomObstructionTests
     private const byte Rival = 4;
     private const byte GoblinId = 7;
 
-    private static readonly TilePos Floor = new(3, 3);
+    private static readonly TilePos Floor = new TilePos(3, 3);
 
-    private static GameDatabase Db => Dk2TerrainFixture.Database();
+    private static GameDatabase Db
+    {
+        get
+        {
+            return Dk2TerrainFixture.Database();
+        }
+    }
 
     private static WorldState World(GameDatabase db)
     {
@@ -36,8 +42,10 @@ public class RoomObstructionTests
         tile.Health = db.TerrainById(Dk2TerrainFixture.ClaimedPath).StartingHealth;
     }
 
-    private static RoomPlacement Treasury(GameDatabase db, WorldState world) =>
-        RoomRules.CanBuild(db, world, Floor, db.Room(RoomTypeId.Treasury), Keeper);
+    private static RoomPlacement Treasury(GameDatabase db, WorldState world)
+    {
+        return RoomRules.CanBuild(db, world, Floor, db.Room(RoomTypeId.Treasury), Keeper);
+    }
 
     [Fact]
     public void ARivalsCreatureObstructsAndTheKeepersOwnDoesNot()
@@ -159,7 +167,7 @@ public class RoomObstructionTests
     public void ABridgeTileARivalStandsOnIsRefusedAlone()
     {
         GameDatabase db = Db;
-        TilePos near = new(6, 6), far = new(7, 6);
+        TilePos near = new TilePos(6, 6), far = new TilePos(7, 6);
         (GameSimulation? sim, ListEventSink? events) = Shore(db, near, far);
         sim.World.SpawnCreature(db, GoblinId, Rival, near);
 
@@ -175,7 +183,7 @@ public class RoomObstructionTests
     public void ADraggedSpanBridgesOverARivalOnATileItSpreadsTo()
     {
         GameDatabase db = Db;
-        TilePos near = new(6, 6), far = new(7, 6);
+        TilePos near = new TilePos(6, 6), far = new TilePos(7, 6);
         (GameSimulation? sim, ListEventSink _) = Shore(db, near, far);
         sim.World.SpawnCreature(db, GoblinId, Rival, far);
 
@@ -191,7 +199,7 @@ public class RoomObstructionTests
     public void ADraggedSpanWhoseOnlySeedIsObstructedLaysNothing()
     {
         GameDatabase db = Db;
-        TilePos near = new(6, 6), far = new(7, 6);
+        TilePos near = new TilePos(6, 6), far = new TilePos(7, 6);
         (GameSimulation? sim, ListEventSink _) = Shore(db, near, far);
         sim.World.SpawnCreature(db, GoblinId, Rival, near);
 

@@ -41,13 +41,18 @@ public static class RoomBorderRules
     /// <summary><c>0x006A22F8</c>: per orientation, three neighbour probes and the fallthrough
     /// taken when all three are the room's. Each entry is the probe's offset, the move and the
     /// next orientation.</summary>
-    private static ReadOnlySpan<sbyte> Walk =>
-    [
+    private static ReadOnlySpan<sbyte> Walk
+    {
+        get
+        {
+            return [
         1, 0, 0, 0, 1,    1, -1, 1, 0, 0,    0, -1, 1, -1, 3,    0, 0, 1, 0, 0,
         0, 1, 0, 0, 2,    1, 1, 0, 1, 1,     1, 0, 1, 1, 0,      0, 0, 0, 1, 1,
         -1, 0, 0, 0, 3,   -1, 1, -1, 0, 2,   0, 1, -1, 1, 1,     0, 0, -1, 0, 2,
         0, -1, 0, 0, 0,   -1, -1, 0, -1, 3,  -1, 0, -1, -1, 2,   0, 0, 0, -1, 3,
     ];
+        }
+    }
 
     /// <summary>A new room's cursor (<c>0x004E7CA0</c>): its first slab, orientation 3, phase 0.
     /// DK2's first slab is the tile the room was started with; ours is the room's lowest tile
@@ -107,6 +112,6 @@ public static class RoomBorderRules
             2 => (back, 0xE00),
             _ => (0x200, back),
         };
-        return new FpPosition3(new((cursor.X << 12) | x), new((cursor.Y << 12) | y), new(Fp32.One));
+        return new FpPosition3(new Fp32((cursor.X << 12) | x), new Fp32((cursor.Y << 12) | y), new Fp32(Fp32.One));
     }
 }

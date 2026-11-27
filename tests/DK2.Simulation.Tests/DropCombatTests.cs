@@ -14,8 +14,8 @@ public class DropCombatTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = Keeper + 1;
-    private static readonly TilePos Landing = new(9, 10);
-    private static readonly TilePos DoorTile = new(10, 10);
+    private static readonly TilePos Landing = new TilePos(9, 10);
+    private static readonly TilePos DoorTile = new TilePos(10, 10);
 
     [Theory]
     [InlineData(Dk2TerrainFixture.GoblinCreatureId, false)]
@@ -252,8 +252,12 @@ public class DropCombatTests
         DoorState door = world.Doors[0];
         CreatureState creature = GettingUp(db, world);
         creature.ActionUntilTick = 3;
-        static ISimulationSystem[] Systems() => [new CreatureStatusSystem(), new CombatSystem(),
+        static ISimulationSystem[] Systems()
+        {
+            return [new CreatureStatusSystem(), new CombatSystem(),
             new CreatureMovementSystem(), new DoorRemovalSystem()];
+        }
+
         var sim = new GameSimulation(db, world, 7, Systems());
         sim.Tick();
         GameSimulation loaded = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, Systems());

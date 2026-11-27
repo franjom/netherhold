@@ -174,9 +174,26 @@ public sealed class CombatStoppedRouteTests
         return (db, world, caster, target);
     }
 
-    private sealed class RunRule(Action<SimulationContext> rule) : ISimulationSystem
+    private sealed class RunRule : ISimulationSystem
     {
-        public string Name => nameof(RunRule);
-        public void Execute(SimulationContext context) => rule(context);
+        private readonly Action<SimulationContext> _rule;
+
+        public RunRule(Action<SimulationContext> rule)
+        {
+            _rule = rule;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return nameof(RunRule);
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _rule(context);
+        }
     }
 }

@@ -27,16 +27,18 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>A worker in state 12 playing its counted idle clip (installed, loop bit clear); a
     /// looping work clip carried into 12 is not one, and the step clears it.</summary>
-    private static bool PlaysIdleAction(CreatureState creature) =>
-        creature.Dk2StateId == ImpStates.Resting && creature.ActionArtSlot != 0
+    private static bool PlaysIdleAction(CreatureState creature)
+    {
+        return creature.Dk2StateId == ImpStates.Resting && creature.ActionArtSlot != 0
         && (creature.ActionAnimationFlags & ActionAnimationFlags.Loop) == 0;
+    }
 
     /// <summary><c>0x00480A00</c>'s room branch: the room types a wander may go to.</summary>
     private static readonly RoomTypeId[] WanderRooms =
     [
         RoomTypeId.Treasury, RoomTypeId.Lair, RoomTypeId.Hatchery, RoomTypeId.Library, RoomTypeId.TrainingRoom,
-        (RoomTypeId)9, (RoomTypeId)10, (RoomTypeId)11, (RoomTypeId)12, (RoomTypeId)13, (RoomTypeId)14,
-        (RoomTypeId)15, (RoomTypeId)16, (RoomTypeId)26,
+        RoomTypeId.GuardRoom, RoomTypeId.Workshop, RoomTypeId.Prison, RoomTypeId.TortureChamber, RoomTypeId.Temple, RoomTypeId.Graveyard,
+        RoomTypeId.Casino, RoomTypeId.CombatPit, RoomTypeId.Crypt,
     ];
 
     /// <summary>The wander's states, ahead of the activity switch. True when this tick was theirs.</summary>
@@ -305,7 +307,10 @@ public sealed partial class ImpTaskSystem
         return null;
     }
 
-    private static bool IsWanderRoom(RoomDef room) => room.TypeId is RoomTypeId t && Array.IndexOf(WanderRooms, t) >= 0;
+    private static bool IsWanderRoom(RoomDef room)
+    {
+        return room.TypeId is RoomTypeId t && Array.IndexOf(WanderRooms, t) >= 0;
+    }
 
     private static bool Wanderable(SimulationContext context, CreatureState creature, int x, int y, bool heartTest)
     {
@@ -336,7 +341,9 @@ public sealed partial class ImpTaskSystem
 
     /// <summary><c>0x00453600</c>: an object on the tile whose definition is an obstacle.</summary>
     private static bool HasObstacle(SimulationContext context, int tileIndex)
-        => HasObstacle(context.World, context.Database, tileIndex);
+    {
+        return HasObstacle(context.World, context.Database, tileIndex);
+    }
 
     private static bool HasObstacle(WorldState world, GameDatabase database, int tileIndex)
     {

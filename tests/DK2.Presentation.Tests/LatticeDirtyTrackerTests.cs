@@ -14,7 +14,10 @@ public sealed class LatticeDirtyTrackerTests
 {
     private const int Width = 12, Height = 10;
 
-    private static int Index(int x, int y) => (y * Width) + x;
+    private static int Index(int x, int y)
+    {
+        return (y * Width) + x;
+    }
 
     [Fact]
     public void NothingIsTouchedAtFirst()
@@ -77,7 +80,7 @@ public sealed class LatticeDirtyTrackerTests
     [Fact]
     public void TheLatticeForgetsTheCellsWithinOneOfAChange()
     {
-        TerrainDef rock = new()
+        var rock = new TerrainDef()
         {
             Name = "rock", TerrainId = 2, Flags = TerrainFlags.Solid, StartingHealth = 1, MaxHealth = 1, GoldValue = 0,
             ManaGain = 0, MaxManaGain = 0, Damage = 0, MaxHealthTypeTerrainId = 2, DestroyedTypeTerrainId = 2,

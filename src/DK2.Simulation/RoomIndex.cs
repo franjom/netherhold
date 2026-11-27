@@ -25,7 +25,7 @@ public static class RoomIndex
     /// <summary>Orthogonal only — two tiles joined at a corner are two rooms.</summary>
     private static readonly int[] NeighbourDx = [0, -1, 1, 0];
     private static readonly int[] NeighbourDy = [-1, 0, 0, 1];
-    private static readonly TilePos[] CentreSpiralSteps = [new(1, 0), new(0, 1), new(-1, 0), new(0, -1)];
+    private static readonly TilePos[] CentreSpiralSteps = [new TilePos(1, 0), new TilePos(0, 1), new TilePos(-1, 0), new TilePos(0, -1)];
 
     [ThreadStatic] private static bool[]? s_visited;
     [ThreadStatic] private static RoomDef?[]? s_wanted;
@@ -188,7 +188,10 @@ public static class RoomIndex
         public IReadOnlyList<RoomInstance>? Rooms { get; private set; }
 
         /// <summary>The sweep's room holding the tile, or null for one outside every room.</summary>
-        public RoomInstance? RoomOf(int tileIndex) => _byTile[tileIndex];
+        public RoomInstance? RoomOf(int tileIndex)
+        {
+            return _byTile[tileIndex];
+        }
 
         /// <summary>Whether <see cref="Rooms"/> is what a sweep of the world would give now: the
         /// same database, and each tile's terrain and owner as the sweep saw them. No terrain or owner
@@ -252,7 +255,10 @@ public static class RoomIndex
             Rooms = rooms;
         }
 
-        private static ushort Key(in TileState tile) => (ushort)((tile.TerrainId << 8) | tile.OwnerPlayerId);
+        private static ushort Key(in TileState tile)
+        {
+            return (ushort)((tile.TerrainId << 8) | tile.OwnerPlayerId);
+        }
     }
 
     /// <summary>
@@ -362,8 +368,12 @@ public static class RoomIndex
             sumY += index / world.Width;
         }
         var point = new TilePos(sumX / indices.Length, sumY / indices.Length);
-        bool Belongs(TilePos at) => world.Contains(at.X, at.Y)
+        bool Belongs(TilePos at)
+        {
+            return world.Contains(at.X, at.Y)
             && Array.BinarySearch(indices, at.Y * world.Width + at.X) >= 0;
+        }
+
         if (Belongs(point))
         {
             return point;
