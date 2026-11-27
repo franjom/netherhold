@@ -17,7 +17,13 @@ public partial class CampaignPlayerTests
     public void EveryRoutineThatRanLeavesAVerdictInOrder()
     {
         PlayerDecision decision = Player().Decide(Observe());
-        Assert.Equal(["hand", "room", "trap", "door", "imp", "bridge", "strike", "capture", "torture", "bank", "reach", "possess", "assault", "work", "pit", "scout", "special", "dig"], decision.Thoughts.Select(t => t.Routine));
+        List<string> expected = ["hand", "room", "trap", "door", "imp", "bridge", "strike", "capture", "torture", "bank", "reach", "possess", "assault", "work", "pit", "scout", "special", "dig"];
+        PlayerStrategy strategy = new();
+        if (strategy.ReadMapHints || strategy.FrontierScouting)
+        {
+            expected.Insert(expected.IndexOf("reach"), "scout");
+        }
+        Assert.Equal(expected, decision.Thoughts.Select(t => t.Routine));
         PlayerThought room = decision.Thoughts.Single(t => t.Routine == "room");
         Assert.True(room.Acted);
         Assert.Contains("build Treasury 3x3 at", room.Note);

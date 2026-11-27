@@ -94,6 +94,8 @@ public sealed record Playbook
         ["strategy.enemy-near-tiles"] = new Knob(0, 255, (s, v) => s with { EnemyNearTiles = v }),
         ["strategy.pit-fighters"] = new Knob(0, 16, (s, v) => s with { PitFighters = v }),
         ["strategy.scouts"] = new Knob(0, 1, (s, v) => s with { Scouts = v }),
+        ["strategy.read-map-hints"] = new Knob(0, 1, (s, v) => s with { ReadMapHints = v != 0 }),
+        ["strategy.frontier-scouting"] = new Knob(0, 1, (s, v) => s with { FrontierScouting = v != 0 }),
         ["strategy.create-imps"] = new Knob(0, 1, (s, v) => s with { CreateImps = v }),
         ["strategy.possess-doors"] = new Knob(0, 1, (s, v) => s with { PossessDoors = v }),
         ["strategy.door-army"] = new Knob(0, 100, (s, v) => s with { DoorArmy = v }),

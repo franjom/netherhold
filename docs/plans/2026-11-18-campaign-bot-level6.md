@@ -400,6 +400,81 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     three wins at t18497, t16754 and t17317 with zero rebellions. Level 5 retained 6/6,
     Level 4 retained 3/3, and Levels 1-3 retained 27/27.
 
+13. **Read visible passage hints and scout with Imps (Level 6 follow-up, step 2b).** On
+    2026-11-27 the owner described looking for a single diggable tile between impenetrable
+    walls, and dropping Imps on dirt to see farther. **CONFIRMED in the native capture.**
+    The seam at (9,64) first became explored at t3112. The owner dropped an Imp on his
+    ground at (9,65) beside it at t4471, and owned the two opened tiles by t4682. The
+    Portal centre and southwest tile first became explored at t5806. He took all nine
+    tiles at t6881 and recruited the first creature at t6981, with ten by t10000.
+    [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    Matching pickups and drops to each captured creature accounted for eight Imp drops
+    on neutral, roomless Dirt Path through t7000. The last column counts newly explored
+    tiles within eight tiles by 200 ticks after the drop. Other simultaneous exploration
+    can contribute to that count.
+
+    | Tick | Landing | Adjacent impenetrable rock | Newly explored |
+    |---|---|---|---|
+    | 995 | (46,75) | None | 124 |
+    | 1140 | (52,82) | None | 2 |
+    | 2273 | (28,79) | None | 23 |
+    | 2555 | (16,74) | None | 73 |
+    | 2562 | (20,75) | West and north | 52 |
+    | 4927 | (29,59) | West and south | 47 |
+    | 4937 | (26,58) | None | 41 |
+    | 4951 | (33,60) | South | 11 |
+
+    **STRONGLY INFERRED from DKII.EXE and shipped terrain.** In the overview, the explored
+    bit admits terrain, and a scan alone does so for reveal-through-fog terrain. Impenetrable
+    rock has that flag and ordinary diggable Rock and Dirt Path lack it. The Hand rejects
+    solid terrain and doors, and a worker can land on eligible own or neutral dry floor.
+    The owner's outside drops used the open Dirt Path. [Overview classifier](../research/functions/00451C90.md),
+    [Hand landing check](../research/functions/00450910.md), [Fog sources](../research/fog-reveal-sources.md)
+
+    **CONFIRMED in the remake.** The player's view distinguishes known diggable and known
+    impenetrable terrain. R6b uses those observed flags to prefer a visible non-gold opening
+    between two impenetrable walls when ground beyond can open farther. The scout marks the
+    seam within the dig cap and wage reserve, then lands beside it. R6's frontier drop uses
+    a safe known landing that can expose ground ahead of a named objective. The scout keeps
+    two workers at home and requires at least three overall. The bot checks threats, trap
+    reach, and landing eligibility again before release, recalls a threatened Imp when
+    pickup is offered, and otherwise recalls it after 32 ticks. It returns the Imp to safe
+    owned ground. Both `strategy.read-map-hints` and `strategy.frontier-scouting` default to on.
+
+    The fresh `b4f463dfb` baseline repeated step 12. The accepted revision won six seeds
+    (1, 2, 4, 5, 6 and 10), up from five (1, 2, 3, 5 and 10), and seed 7 went from the
+    tick limit to a defeat at t10815. The Portal was visible but unclaimed in seed 3 at
+    t12989. The table gives all claimed instances. There were zero recruits by t10000 and
+    before first road readiness in either revision.
+
+    | Revision and seed | First sight | Claim | First recruit | Total recruits |
+    |---|---|---|---|---|
+    | Baseline 6 | 10941 | 11005 | 11104 | 11 |
+    | Baseline 10 | 13337 | 13412 | 13511 | 9 |
+    | Accepted 4 | 11409 | 11482 | 11581 | 12 |
+    | Accepted 5 | 12237 | 12516 | 12615 | 6 |
+
+    The log records 28 seam landings, 13 new frontier landings, and 113 route surveys.
+    No identified scout died in the first 32 ticks or before an earlier pickup.
+    The baseline had 94 route surveys and zero deaths in the same window. A stricter seam
+    test with Imps left at the frontier claimed the Portal in seed 10 at t8893 and recruited
+    seven by t10000. It won four seeds against the baseline's five. The accepted scouting
+    policy improved overall wins, and the owner's Portal timing still stands as the target.
+
+    Three guards won seeds 1, 2, 5, 6 and 9. Compared with two guards, it lost 4 and 10
+    and gained 9. It recruited only in seed 4 (claim t10831, first arrival t10930, seven
+    total). No recruits arrived before first road readiness at either party size, and
+    the playbook keeps two guards.
+
+    The Release build finished with zero warnings and errors. Two scouting regressions
+    failed against baseline and three tightening cases failed before their corrections.
+    All 13 focused tests passed in the accepted revision. AI passed 743, Behavior passed
+    712 (five skipped), Simulation passed 5,822, and Presentation passed 3,392. Level 6a
+    won all three at t18497, t21885 and t17317 with zero rebellions or defections.
+    Seed 2 took 5,131 ticks longer than baseline.
+    Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -407,7 +482,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b wins five of ten seeds after step 12. Two seeds recruit from the western Portal, both after
+- Level 6b wins six of ten seeds after step 13. Two seeds recruit from the western Portal, both after
   t10000 and after the castle road hold. Matching the owner's Portal timing remains open.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is

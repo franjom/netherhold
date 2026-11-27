@@ -13,6 +13,91 @@ namespace DK2.AI.Tests.Players;
 /// floor at the edge of the known ground, lifted again after a look, and never left where it can die.</summary>
 public partial class CampaignPlayerTests
 {
+    [Fact]
+    public void VisibleSingleTileSeamIsMarkedAndWorkedBeforeAnOrdinaryFrontier()
+    {
+        string[] map =
+        [
+            "RRRRRRRRRR",
+            "R..#.dd??R",
+            "R.H..R?RRR",
+            "R....#???R",
+            "R....R?RRR",
+            "RRRRRRRRRR",
+        ];
+        CampaignPlayer player = Scouter();
+        player.Apply(player.Strategy with { Dig = new PlayerStrategy().Dig, MaxOutstandingTags = 1 });
+        var seam = new TilePos(5, 3);
+        PlayerDecision sent = player.Decide(Observe(1, map, rooms: [], tick: 1000, things: [HomeImp, .. Crew]));
+
+        Assert.Equal(new PlayerAction.TagArea(seam, seam), Assert.Single(sent.Actions.OfType<PlayerAction.TagArea>()));
+        Assert.Single(sent.Actions.OfType<PlayerAction.PickUp>());
+        PlayerDecision drop = player.Decide(Observe(2, map, hand: 1, rooms: [], tick: 1004));
+        Assert.Contains(new PlayerAction.DropAt(new TilePos(4, 3)), drop.Actions);
+    }
+
+    [Fact]
+    public void FrontierScoutGoesFartherTowardTheTakeAndTurnsBackIfATrapAppearsBeforeTheDrop()
+    {
+        string[] map =
+        [
+            "RRRRRRRRRRRRRRRRRR",
+            "R..........d?????R",
+            "R.H........RRRRRRR",
+            "R..........ddd???R",
+            "RRRRRRRRRRRRRRRRRR",
+        ];
+        CampaignPlayer Start()
+        {
+            CampaignPlayer player = Scouter();
+            player.Apply(player.Strategy with { TakeAt = [new TilePos(16, 3)], TakeRooms = [] });
+            Assert.Single(player.Decide(Observe(1, map, rooms: [], tick: 1000, things: [HomeImp, .. Crew]))
+                .Actions.OfType<PlayerAction.PickUp>());
+            return player;
+        }
+
+        var landing = new TilePos(13, 3);
+        var trap = new PlayerVisibleTrap(new TilePos(14, 3), 1, Heroes, 2);
+        TilePos actual = Assert.Single(Start().Decide(Observe(2, map, hand: 1, rooms: [], tick: 1004))
+            .Actions.OfType<PlayerAction.DropAt>()).Tile;
+        TilePos returned = Assert.Single(Start().Decide(Observe(2, map, hand: 1, rooms: [], tick: 1004, enemyTraps: [trap]))
+            .Actions.OfType<PlayerAction.DropAt>()).Tile;
+        Assert.Equal(landing, actual);
+        Assert.NotEqual(landing, returned);
+        Assert.True(returned.X < 6);
+    }
+
+    [Fact]
+    public void ARefusedFrontierDropLeavesTheImpInTheHandUntilSafeOwnedFloorIsAvailable()
+    {
+        CampaignPlayer player = Scouter();
+        player.Apply(player.Strategy with { TakeAt = [new TilePos(10, 3)], TakeRooms = [] });
+        Assert.Single(player.Decide(ScoutView(1, 1000, things: [HomeImp, .. Crew])).Actions.OfType<PlayerAction.PickUp>());
+        PlayerAction.DropAt refused = Assert.Single(player.Decide(ScoutView(2, 1004, hand: 1)).Actions.OfType<PlayerAction.DropAt>());
+        var trap = new PlayerVisibleTrap(new TilePos(6, 2), 1, Heroes, 16);
+        PlayerDecision wait = player.Decide(Observe(3, ScoutMap, hand: 1, rooms: [], tick: 1008, enemyTraps: [trap]));
+        Assert.Empty(wait.Actions.OfType<PlayerAction.DropAt>());
+        PlayerDecision back = player.Decide(ScoutView(4, 1012, hand: 1));
+        TilePos safe = Assert.Single(back.Actions.OfType<PlayerAction.DropAt>()).Tile;
+        Assert.NotEqual(refused.Tile, safe);
+        Assert.InRange(safe.X, 1, 4);
+    }
+
+    [Fact]
+    public void AFrontierScoutStillInDangerIsLiftedAgainIfTheFirstRecallWasRefused()
+    {
+        CampaignPlayer player = Scouter();
+        player.Apply(player.Strategy with { TakeAt = [new TilePos(10, 3)], TakeRooms = [] });
+        player.Decide(ScoutView(1, 1000, things: [HomeImp, .. Crew]));
+        TilePos landing = Assert.Single(player.Decide(ScoutView(2, 1004, hand: 1)).Actions.OfType<PlayerAction.DropAt>()).Tile;
+        PlayerVisibleThing scout = ImpAt(landing);
+        var trap = new PlayerVisibleTrap(new TilePos(7, 3), 1, Heroes, 2);
+        PlayerDecision recall = player.Decide(Observe(3, ScoutMap, rooms: [], tick: 1008, things: [scout], enemyTraps: [trap]));
+        Assert.Contains(new PlayerAction.PickUp(scout.Handle), recall.Actions);
+        PlayerDecision retry = player.Decide(Observe(4, ScoutMap, rooms: [], tick: 1012, things: [scout], enemyTraps: [trap]));
+        Assert.Contains(new PlayerAction.PickUp(scout.Handle), retry.Actions);
+    }
+
     /// <summary>Own floor x 1..4 with the heart at (2,2); neutral floor x 5, dirt path (no owner shows) x 6; unknown ground from x 7.</summary>
     private static readonly string[] ScoutMap =
     [

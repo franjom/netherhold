@@ -145,6 +145,8 @@ public class PlaybookTests
                 "strategy.scouts" or "strategy.possess-doors" => 1,
                 "strategy.fight-mode" => 2,
                 "strategy.create-imps" or "strategy.avoid-traps" or "strategy.gold-budget" or "strategy.second-rooms" => 0,
+                "strategy.read-map-hints" => new PlayerStrategy().ReadMapHints ? 0 : 1,
+                "strategy.frontier-scouting" => new PlayerStrategy().FrontierScouting ? 0 : 1,
                 "strategy.assault-party" => 3,
                 _ => 5,
             };
@@ -153,6 +155,8 @@ public class PlaybookTests
             PlayerStrategy changed = set.Apply(new PlayerStrategy());
             Assert.Empty(changed.Validate());
             if (path == "strategy.fight-mode") { Assert.Equal(FightMode.Off, changed.Fight); continue; }
+            if (path == "strategy.read-map-hints") { Assert.Equal(value != 0, changed.ReadMapHints); continue; }
+            if (path == "strategy.frontier-scouting") { Assert.Equal(value != 0, changed.FrontierScouting); continue; }
             if (path == "strategy.follow-up-pursuit")
             {
                 Assert.Equal(new CreatureTypeId((byte)value), changed.FollowUpPursuit);

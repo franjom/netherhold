@@ -231,13 +231,15 @@ public sealed partial class CampaignPlayer : IPlayerController
         bool capture = !hand && (Think("capture", why, actions, () => Capture(observation, actions))
             || Think("torture", why, actions, () => Torture(observation, home, actions)));
         bool bank = !hand && !capture && Think("bank", why, actions, () => Bank(observation, home, actions));
-        bool reach = !hand && !capture && !bank && Think("reach", why, actions, () => Reach(observation, home, actions));
-        bool possess = !hand && !capture && !bank && !reach && Think("possess", why, actions, () => Possess(observation, home, actions));
-        bool assault = !hand && !capture && !bank && !reach && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
-        if (!hand && !capture && !bank && !reach && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
+        bool scout = !hand && !capture && !bank && (_strategy.ReadMapHints || _strategy.FrontierScouting)
+            && Think("scout", why, actions, () => Scout(observation, home, actions, frontier: true));
+        bool reach = !hand && !capture && !bank && !scout && Think("reach", why, actions, () => Reach(observation, home, actions));
+        bool possess = !hand && !capture && !bank && !scout && !reach && Think("possess", why, actions, () => Possess(observation, home, actions));
+        bool assault = !hand && !capture && !bank && !scout && !reach && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
+        if (!hand && !capture && !bank && !scout && !reach && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
             && !Think("pit", why, actions, () => Pit(observation, home, actions)))
         {
-            Think("scout", why, actions, () => Scout(observation, home, actions));
+            Think("scout", why, actions, () => Scout(observation, home, actions, frontier: false));
         }
 
         if (_strategy.UseSpecials)
@@ -694,7 +696,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             enemy = null;
         }
 
-        if (DropRouteImp(observation, home, actions))
+        if (DropFrontierScout(observation, home, actions) || DropRouteImp(observation, home, actions))
         {
             return true;
         }
@@ -4125,9 +4127,9 @@ public sealed partial class CampaignPlayer : IPlayerController
     /// it or it loses a petal. It reuses <see cref="PlayerStrategy.UseRoomEveryTicks"/> as the pause between scouting
     /// trips. What it reveals feeds the existing plans (gold
     /// to dig, rooms to site). Off unless <see cref="PlayerStrategy.Scouts"/> is 1.</summary>
-    private bool Scout(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    private bool Scout(PlayerObservation observation, TilePos home, List<PlayerAction> actions, bool frontier)
     {
-        if (_strategy.Scouts <= 0 || observation.HandCount > 0 || !Fits(actions, 1)
+        if ((!frontier && _strategy.Scouts <= 0) || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
         {
             return false;
@@ -4136,6 +4138,10 @@ public sealed partial class CampaignPlayer : IPlayerController
         long now = observation.Stamp.Tick.Value;
         if (_scout is (TilePos at, GameTick since))
         {
+            if (frontier != _watchingFrontierScout)
+            {
+                return false;
+            }
             // The scout is the own worker nearest where it was last seen, within a decision's walk of it: a dropped Imp
             // may take a job beside it (ImpTaskSystem's drop scan), and it is followed there.
             PlayerVisibleThing? imp = null;
@@ -4153,6 +4159,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             {
                 // Lost (lifted, or out of sight): stop watching for it.
                 _scout = null;
+                _watchingFrontierScout = false;
                 return false;
             }
             _scout = (scout.Tile, since);
@@ -4165,8 +4172,9 @@ public sealed partial class CampaignPlayer : IPlayerController
                 }
             }
 
-            bool danger = hurt || EnemyWithin(observation, scout.Tile, ScoutDangerTiles);
-            if (!danger && now - since.Value < ScoutDwellTicks)
+            bool danger = hurt || EnemyWithin(observation, scout.Tile, ScoutDangerTiles)
+                || frontier && ScoutTrapNear(observation, scout.Tile);
+            if (!danger && now - since.Value < (frontier ? FrontierScoutDwellTicks : ScoutDwellTicks))
             {
                 return false;
             }
@@ -4177,21 +4185,39 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
 
             actions.Add(new PlayerAction.PickUp(scout.Handle));
-            _scout = null;
-            _carryWorker = true;
-            if (!danger && ScoutTarget(observation, home) is TilePos next) { _carryTo = next; _carryForPit = true; _carryScout = true; }
+            if (frontier)
+            {
+                _returningFrontierScout = true;
+                Note(danger ? $"lift threatened scout at {scout.Tile}" : $"lift scout at {scout.Tile} after a look");
+            }
+            else
+            {
+                _scout = null;
+                _carryWorker = true;
+                if (!danger && ScoutTarget(observation, home) is TilePos next) { _carryTo = next; _carryForPit = true; _carryScout = true; }
+            }
             _lastScoutTick = observation.Stamp.Tick;
             return true;
         }
         if (_lastScoutTick is GameTick last && now - last.Value < _strategy.UseRoomEveryTicks
+            || frontier && _lastFrontierCheck is GameTick checkedAt && now - checkedAt.Value < TakeRouteRefreshTicks
+            || frontier && ScoutTrapNear(observation, home)
             || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
         {
             return false;
         }
 
-        if (ScoutTarget(observation, home) is not TilePos target)
+        FrontierScout? order = frontier ? FindFrontierScout(observation, home) : null;
+        if ((frontier ? order?.Landing : ScoutTarget(observation, home)) is not TilePos target)
         {
-            _lastScoutTick = observation.Stamp.Tick;          // none now: look again after the interval, not every decision
+            if (frontier)
+            {
+                _lastFrontierCheck = observation.Stamp.Tick;
+            }
+            else
+            {
+                _lastScoutTick = observation.Stamp.Tick;
+            }
             return false;
         }
         var petals = new Dictionary<PlayerThingHandle, int>();
@@ -4205,17 +4231,18 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         PlayerVisibleThing? sent = null;
         int workers = 0;
+        int homeWorkers = frontier ? observation.Things.Count(thing => IsOwnScoutWorker(observation, thing) && AtHome(thing)) : 0;
         foreach (PlayerVisibleThing thing in observation.Things)
         {
-            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != observation.Stamp.Player || thing.CreatureType is not CreatureTypeId worker
-                || !_options.IsWorker(worker))
+            if (!IsOwnScoutWorker(observation, thing))
             {
                 continue;
             }
 
             workers++;
             // Only an unhurt Imp goes: one already scratched would be lifted home again at once.
-            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || petals.GetValueOrDefault(thing.Handle, 6) < 6)
+            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || petals.GetValueOrDefault(thing.Handle, 6) < 6
+                || frontier && (Chebyshev(thing.Tile, target) <= 1 || homeWorkers == MinImpsToScout - 1 && AtHome(thing)))
             {
                 continue;
             }
@@ -4225,18 +4252,40 @@ public sealed partial class CampaignPlayer : IPlayerController
                 sent = thing;
             }
         }
-        if (workers < MinImpsToScout || sent is not PlayerVisibleThing chosen)
+        if (workers < MinImpsToScout || sent is not PlayerVisibleThing chosen
+            || frontier && homeWorkers < MinImpsToScout - 1)
         {
             _lastScoutTick = observation.Stamp.Tick;          // no Imp to spare now: look again after the interval
             return false;
         }
+        if (order is FrontierScout plan)
+        {
+            if (plan.Seam is TilePos seam && (observation.Tiles[seam].Flags & PlayerTileFlags.Tagged) == 0)
+            {
+                if (!Fits(actions, 2))
+                {
+                    return false;
+                }
+                actions.Add(new PlayerAction.TagArea(seam, seam));
+            }
+            _frontierScoutOrder = plan;
+            Note(plan.Seam is TilePos hint ? $"lift an Imp beside the one-tile seam at {hint}" : $"lift an Imp for the frontier at {target}");
+        }
         actions.Add(new PlayerAction.PickUp(chosen.Handle));
-        _carryTo = target;
-        _carryForPit = true;
-        _carryWorker = true;
-        _carryScout = true;
+        if (!frontier)
+        {
+            _carryTo = target;
+            _carryForPit = true;
+            _carryWorker = true;
+            _carryScout = true;
+        }
         _lastScoutTick = observation.Stamp.Tick;
         return true;
+
+        bool AtHome(PlayerVisibleThing thing)
+        {
+            return Chebyshev(thing.Tile, home) <= _strategy.EnemyNearTiles;
+        }
     }
 
     /// <summary>The next scouting tile: known, dry, not solid, in no room, and nobody's (unclaimed ground such as the dirt
@@ -4758,7 +4807,8 @@ public sealed partial class CampaignPlayer : IPlayerController
             return false;
         }
         // A room site's marks are its own (Task 3a): they do not hold the frontier back.
-        int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation);
+        int pendingHint = _frontierScoutOrder?.Seam is TilePos hint && actions.Contains(new PlayerAction.TagArea(hint, hint)) ? 1 : 0;
+        int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation) - pendingHint;
         int added = 0, gold = 0, free = room;
         TilePos from = _strategy.Dig == DigMode.Toward && _strategy.DigTarget is TilePos target ? target : home;
         PlayerTileGrid grid = observation.Tiles;

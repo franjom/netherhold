@@ -190,7 +190,7 @@ These are entry points, not a new priority order.
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
   diagnosis seeds there after the economy and assault work below). Level 6a wins all three diagnosis seeds.
-  Level 6b wins five of ten diagnosis seeds (Level 6 plan, step 12). Levels 7-10 remain open.
+  Level 6b wins six of ten diagnosis seeds (Level 6 plan, step 13). Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
@@ -231,8 +231,9 @@ These are entry points, not a new priority order.
   home defence and R79 reach routine. Step 9 reserves wages and checks the first attack against the actual
   wave. A follow-up objective gathers the full available fit group. Step 10 lets the 6b playbook pursue visible
   Ironhelm from owned ground. Step 11 posts a road guard before opening the castle attack. Step 12 follows
-  the observed route to the western Portal. Recruiting on the owner's schedule and plan steps 3-4 remain open.
-  See the [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
+  the observed route to the western Portal. Step 13 adds visible seam hints and safe frontier scouting.
+  Recruiting on the owner's schedule and plan steps 3-4 remain open. See the
+  [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
   The observation (schema 13) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
   "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). It also lists the doors in view with their lock, and
   `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes

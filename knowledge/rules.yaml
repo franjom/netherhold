@@ -57,12 +57,20 @@ rules:
     applies: playbook
 
   - id: R6
-    rule: "Scout unknown ground with an Imp: drop it on unowned or neutral roomless floor at the edge of what you know, away from enemies and their ground, let it look for a moment, lift it again; never let it die."
-    source: "owner, 2026-11-14 (first aimed at Level 6a); the drop is legal on neutral roomless dry floor (0x00450910, HandRules); owner, 2026-11-15: an Imp left on dirt path stands 1-2 s, then returns to own ground"
+    rule: "Scout unknown ground with an Imp. Use known, roomless dry floor at the edge of what you know, away from visible traps and enemies. For a named destination prefer a landing that exposes the way ahead. Keep spare Imps at home and retrieve the scout after a look or at the first sign of danger."
+    source: "owner, 2026-11-14 and 2026-11-15 (Imp scouting on dirt path); owner, 2026-11-27 (dirt drops to find the Portal); Level 6b capture, eight neutral Dirt Path landings through t7000 (Level 6 plan, step 13); Map_CreatureDropAllowed (0x00450910)"
     status: proposed
     form: { kind: manual }
-    note: "built as CampaignPlayer's scouting routine, switched on by a playbook's strategy.scouts (Task 4)"
-    applies: playbook
+    note: "The general survey is enabled by strategy.scouts (Task 4). The destination-directed survey defaults on via strategy.frontier-scouting and requires a named take destination (Level 6 plan, step 13)."
+    applies: always
+
+  - id: R6b
+    rule: "Treat an observed diggable tile with impenetrable rock on both sides as a possible passage when ground beyond can open farther. With an Imp to spare and a safe landing, mark it and scout from beside it."
+    source: "owner, 2026-11-27 (single dirt tile between solid rock often leads to a hallway); Level 6b capture, Imp landing at (9,65) beside the seam at (9,64) at t4471 (Level 6 plan, step 13)"
+    status: proposed
+    form: { kind: manual }
+    note: "CampaignPlayer checks observed terrain and uses ordinary dig, wage and scouting safeguards. strategy.read-map-hints defaults on."
+    applies: always
 
   - id: R7
     rule: "Train in the Combat Pit to its level cap: send in happy, healthy creatures in pairs (content counts as happy); heal a fighter at two petals or feed it; send an Imp to a beaten one; take the capped and a lone victor to their Lair (a hurt happy one to a Hatchery)."

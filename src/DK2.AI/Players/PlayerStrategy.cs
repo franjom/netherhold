@@ -198,6 +198,12 @@ public sealed record PlayerStrategy
     /// look at unknown ground from unowned or neutral floor at the edge of what the player knows; 0 (the default) does not.</summary>
     public int Scouts { get; init; }
 
+    /// <summary>Prioritize a visible narrow passage between solid rock.</summary>
+    public bool ReadMapHints { get; init; } = true;
+
+    /// <summary>Survey safe frontier tiles that advance toward a named place to take.</summary>
+    public bool FrontierScouting { get; init; } = true;
+
     /// <summary>The Imp creation routine (rule R8; owner direction, 2026-11-15): 1 casts Create Imp when the Imps are
     /// fewer than the work wants and the mana income pays the price back (the default; owner, 2026-11-17: "4 imps are never
     /// an optimal number, at least 10"); 0 never casts it.</summary>
