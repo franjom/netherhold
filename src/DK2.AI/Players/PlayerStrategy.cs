@@ -113,6 +113,9 @@ public sealed record PlayerStrategy
     /// current objective's tile (Level 6b: the hero Guard Room that bars the road, then the Lord's castle door).</summary>
     public IReadOnlyList<TilePos> AttackThen { get; init; } = [];
 
+    /// <summary>An enemy creature type to pursue when visible during a follow-up attack.</summary>
+    public CreatureTypeId? FollowUpPursuit { get; init; }
+
     /// <summary>Fit fighters the first attack waits for (R20); 0 never attacks.</summary>
     public int AttackParty { get; init; } = 10;
 

@@ -722,9 +722,16 @@ public sealed class CampaignPlayer : IPlayerController
         _attackNote = "";
         // Only nearer the objective than home: Level 5's objective is 13 tiles from the Heart, so a field alone would take
         // the Heart's east side out of defence.
-        bool atObjective = enemy is PlayerVisibleThing guard && _strategy.AttackParty > 0 && _strategy.AttackAt is TilePos field
-            && Chebyshev(guard.Tile, field) <= AttackFieldTiles && Chebyshev(guard.Tile, field) < Chebyshev(guard.Tile, home);
-        if ((enemy is null || atObjective || _followUpAttack && _attackDropping) && Offence(observation, home, actions) is bool attacked)
+        (TilePos Target, TilePos Landing)? pursuit = FollowUpLanding(observation);
+        TilePos? field = _strategy.AttackAt;
+        if (pursuit is { } chase && enemy is PlayerVisibleThing nearPursuit
+            && PlayerActionRoutines.DistanceSquared(nearPursuit.Tile, home) > (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles)
+        {
+            field = chase.Target;
+        }
+        bool atObjective = enemy is PlayerVisibleThing guard && _strategy.AttackParty > 0 && field is TilePos rallyAt
+            && Chebyshev(guard.Tile, rallyAt) <= AttackFieldTiles && Chebyshev(guard.Tile, rallyAt) < Chebyshev(guard.Tile, home);
+        if ((enemy is null || atObjective || _followUpAttack && _attackDropping) && Offence(observation, home, pursuit, actions) is bool attacked)
         {
             return attacked;
         }
@@ -2051,8 +2058,12 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Ticks after a wave went in before the next is gathered (100 game seconds).</summary>
     private const int AttackCooldownTicks = 400;
 
+    /// <summary>Ticks between waves while a follow-up target is in reach of a drop on own land.</summary>
+    private const int PursuitCooldownTicks = 24;
+
     private bool _attackLaunched, _attackGathering, _attackApproach, _attackDropping, _waveIsVanguard, _followUpAttack;
     private int _attackWant;
+    private int _attackWaveLevels;
     private TilePos? _attackDrop;
     private GameTick _attackLift;
     private GameTick? _attackDone;
@@ -2063,7 +2074,7 @@ public sealed class CampaignPlayer : IPlayerController
     /// prefers a fearless group that meets the same bar. A follow-up gathers the whole fit group before releasing
     /// it at one tile. Short gold can waive training for an ordinary objective once the minimum party is ready. Without own
     /// floor near enough the dig heads for the objective too. Null leaves the hand to the usual answer.</summary>
-    private bool? Offence(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    private bool? Offence(PlayerObservation observation, TilePos home, (TilePos Target, TilePos Landing)? pursuit, List<PlayerAction> actions)
     {
         if (_strategy.AttackParty <= 0 || _strategy.AttackAt is not TilePos objective)
         {
@@ -2076,9 +2087,25 @@ public sealed class CampaignPlayer : IPlayerController
             return null;
         }
 
+        if (pursuit is { } chase)
+        {
+            objective = chase.Target;
+        }
+
         GameTick now = observation.Stamp.Tick;
         if (observation.HandCount > 0 && _attackGathering && _attackDrop is TilePos held)
         {
+            if (!_attackDropping && pursuit is { } moving)
+            {
+                // The current escort must still be within the strength the wave was gathered for.
+                if (!Outweighs(_attackWaveLevels, VisibleEnemyLevels(observation, moving.Target)))
+                {
+                    _attackNote = $"; attack on {moving.Target}: the visible escort is too strong for the held wave";
+                    _attackGathering = false;
+                    return null;
+                }
+                _attackDrop = held = moving.Landing;
+            }
             // A refused drop tile is chosen afresh near the objective; with none, the usual drop takes what is held.
             TilePos at = held;
             if (_failedDrops.Contains(held))
@@ -2089,8 +2116,7 @@ public sealed class CampaignPlayer : IPlayerController
                     _attackGathering = _attackDropping = false;
                     return null;
                 }
-                if (PlayerActionRoutines.NearestOwnFloor(observation, objective, _failedDrops, bridges: true) is TilePos other
-                    && Chebyshev(other, objective) <= AttackDropTiles)
+                if (AttackLanding(observation, objective) is TilePos other)
                 {
                     _attackDrop = at = other;
                 }
@@ -2152,28 +2178,21 @@ public sealed class CampaignPlayer : IPlayerController
             }
         }
 
-        if (PlayerActionRoutines.NearestOwnFloor(observation, objective, _failedDrops, bridges: true) is not TilePos drop
-            || Chebyshev(drop, objective) > AttackDropTiles)
+        if ((pursuit?.Landing ?? AttackLanding(observation, objective)) is not TilePos drop)
         {
             _attackApproach = fit * 2 >= _strategy.AttackParty && levels * 2 >= _strategy.AttackLevels;
             _attackNote = $"; attack on {objective}: no own floor within {AttackDropTiles} tiles{(_attackApproach ? ", heading for it" : "")}";
             return null;
         }
         _attackApproach = false;
-        if (_attackDone is GameTick done && now.Value - done.Value < AttackCooldownTicks)
+        int cooldown = pursuit.HasValue ? PursuitCooldownTicks : AttackCooldownTicks;
+        if (_attackDone is GameTick done && now.Value - done.Value < cooldown)
         {
             return null;
         }
 
         List<PlayerVisibleThing> free = FreeFighters(observation, home, drop);
-        int enemyLevels = 0;
-        foreach (PlayerVisibleThing thing in observation.Things)
-        {
-            if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, objective) <= AttackFieldTiles)
-            {
-                enemyLevels += Math.Max(1, thing.Level);
-            }
-        }
+        int enemyLevels = VisibleEnemyLevels(observation, objective);
 
         int minimum = _attackLaunched ? 4 : _strategy.AttackParty;
         bool poor = observation.WageBill.Value > 0 && observation.Gold.Value < (long)observation.WageBill.Value * _strategy.AttackPaydays;
@@ -2201,8 +2220,10 @@ public sealed class CampaignPlayer : IPlayerController
             return null;
         }
 
-        string why = _attackLaunched ? "reinforcing" : waveLevels < _strategy.AttackLevels ? "the gold is short" : "the army is ready";
+        string why = pursuit.HasValue ? "pursuing the visible target"
+            : _attackLaunched ? "reinforcing" : waveLevels < _strategy.AttackLevels ? "the gold is short" : "the army is ready";
         _attackWant = wave.Count;
+        _attackWaveLevels = waveLevels;
         _waveIsVanguard = vanguard;
         int taken = 0;
         for (int i = 0; i < wave.Count && Fits(actions, 1); i++, taken++)
@@ -2223,8 +2244,50 @@ public sealed class CampaignPlayer : IPlayerController
 
         bool Ready(int count, int strength)
         {
-            return count >= minimum && strength >= requiredLevels && strength * 2 >= enemyLevels * 3;
+            return count >= minimum && strength >= requiredLevels && Outweighs(strength, enemyLevels);
         }
+    }
+
+    private static int VisibleEnemyLevels(PlayerObservation observation, TilePos target)
+    {
+        int levels = 0;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (PlayerActionRoutines.IsThreat(observation, thing) && Chebyshev(thing.Tile, target) <= AttackFieldTiles)
+            {
+                levels += Math.Max(1, thing.Level);
+            }
+        }
+        return levels;
+    }
+
+    private static bool Outweighs(int strength, int defenders)
+    {
+        return strength * 2 >= defenders * 3;
+    }
+
+    private TilePos? AttackLanding(PlayerObservation observation, TilePos at)
+    {
+        return PlayerActionRoutines.NearestOwnFloor(observation, at, _failedDrops, bridges: true) is TilePos landing
+            && Chebyshev(landing, at) <= AttackDropTiles ? landing : null;
+    }
+
+    private (TilePos Target, TilePos Landing)? FollowUpLanding(PlayerObservation observation)
+    {
+        if (!_followUpAttack || _strategy.FollowUpPursuit is not CreatureTypeId type)
+        {
+            return null;
+        }
+
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind == PlayerThingKind.Creature && thing.CreatureType == type && PlayerActionRoutines.IsThreat(observation, thing)
+                && AttackLanding(observation, thing.Tile) is TilePos landing)
+            {
+                return (thing.Tile, landing);
+            }
+        }
+        return null;
     }
 
     private bool Fearless(PlayerVisibleThing fighter)

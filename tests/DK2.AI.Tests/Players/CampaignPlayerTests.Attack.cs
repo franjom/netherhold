@@ -14,6 +14,7 @@ public partial class CampaignPlayerTests
 {
     private static readonly CreatureTypeId Skeleton = new CreatureTypeId(9);
     private static readonly TilePos Objective = new TilePos(9, 1);
+    private static readonly CreatureTypeId Lord = new CreatureTypeId(29);
 
     /// <summary>Fit fighters of <paramref name="types"/> along rows 7 and 8, each seen and in the creature panel at level 3.</summary>
     private static (PlayerVisibleThing[] Things, PlayerCreatureSummary[] Creatures) Army(params CreatureTypeId[] types)
@@ -102,6 +103,104 @@ public partial class CampaignPlayerTests
         PlayerDecision finish = player.Decide(Observe(4, map: Dungeon, rooms: [], hand: 1, tick: 110));
         Assert.Equal(new PlayerAction.DropAt(target), Assert.Single(finish.Actions.OfType<PlayerAction.DropAt>()));
     }
+
+    [Fact]
+    public void AFollowUpWaveFollowsTheSeenTargetUntilTheFirstDrop()
+    {
+        CampaignPlayer player = Pursuer();
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin, Goblin);
+        var firstTile = new TilePos(2, 2);
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: [.. things, EnemyLord(1, firstTile)], creatures: creatures, tick: 101));
+        Assert.Equal(4, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+
+        var last = new PlayerVisibleThing(Handle(14, 2), PlayerThingKind.Creature, things[4].Tile, Me, PlayerThingActions.PickUp, Goblin);
+        var nextTile = new TilePos(4, 2);
+        PlayerDecision gather = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, things: [last, EnemyLord(2, nextTile)],
+            creatures: [creatures[4] with { Handle = Handle(14, 2) }], tick: 105));
+        Assert.Contains(new PlayerAction.PickUp(last.Handle), gather.Actions);
+        PlayerDecision release = player.Decide(Observe(3, map: Dungeon, rooms: [], hand: 5, things: [EnemyLord(3, nextTile)], tick: 109));
+        PlayerAction.DropAt[] drops = [.. release.Actions.OfType<PlayerAction.DropAt>()];
+        Assert.Equal(4, drops.Length);
+        Assert.All(drops, action => Assert.Equal(nextTile, action.Tile));
+
+        PlayerDecision finish = player.Decide(Observe(4, map: Dungeon, rooms: [], hand: 1, things: [EnemyLord(4, new TilePos(5, 2))], tick: 110));
+        Assert.Equal(new PlayerAction.DropAt(nextTile), Assert.Single(finish.Actions.OfType<PlayerAction.DropAt>()));
+    }
+
+    [Fact]
+    public void ASeenFollowUpTargetGetsReinforcementsBeforeTheNormalCooldown()
+    {
+        CampaignPlayer player = Pursuer();
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        Assert.Equal(4, player.Decide(Observe(map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 101))
+            .Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.Equal(4, player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, tick: 105))
+            .Actions.OfType<PlayerAction.DropAt>().Count());
+        (things, creatures) = ArmyAt(3, Goblin, Goblin, Goblin, Goblin);
+        Assert.Empty(player.Decide(Observe(3, map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 153))
+            .Actions.OfType<PlayerAction.PickUp>());
+        (things, creatures) = ArmyAt(4, Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision pursue = player.Decide(Observe(4, map: Dungeon, rooms: [], things: [.. things, EnemyLord(4, new TilePos(2, 2))],
+            creatures: creatures, tick: 157));
+        Assert.Equal(4, pursue.Actions.OfType<PlayerAction.PickUp>().Count());
+    }
+
+    [Fact]
+    public void AnUnreachableFollowUpTargetDoesNotDisplaceHomeDefence()
+    {
+        CampaignPlayer player = Pursuer();
+        player.Apply(player.Strategy with { HomeGuardTiles = 8 });
+        string[] map = [.. Dungeon, "R#########R", "RheeeeeeeeR", "RRRRRRRRRRR"];
+        map[9] = "R#e##$####R";
+        var guard = new PlayerVisibleThing(Handle(91), PlayerThingKind.Creature, new TilePos(2, 9), Heroes, PlayerThingActions.None, Goblin)
+        {
+            Level = 3,
+            Petals = 6,
+        };
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], hand: 1,
+            things: [guard, EnemyLord(1, new TilePos(2, 12))], tick: 101));
+        Assert.Contains("against the enemy at (2,9)", AttackNote(decision));
+    }
+
+    [Fact]
+    public void AnAssembledFollowUpWaveDoesNotChaseIntoAStrongerEscort()
+    {
+        CampaignPlayer player = Pursuer();
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: [.. things, EnemyLord(1, new TilePos(2, 2))],
+            creatures: creatures, tick: 101));
+        Assert.Equal(4, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+
+        var nextTile = new TilePos(4, 2);
+        var escort = new PlayerVisibleThing(Handle(91, 2), PlayerThingKind.Creature, new TilePos(4, 1), Heroes, PlayerThingActions.None, Goblin)
+        {
+            Level = 10,
+            Petals = 6,
+        };
+        PlayerDecision release = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, things: [EnemyLord(2, nextTile), escort], tick: 105));
+        Assert.DoesNotContain(new PlayerAction.DropAt(nextTile), release.Actions);
+        Assert.Contains("near home", AttackNote(release));
+    }
+
+    private static CampaignPlayer Pursuer()
+    {
+        CampaignPlayer player = Attacker();
+        player.Apply(player.Strategy with
+        {
+            AttackAt = new TilePos(5, 5),
+            AttackThen = [Objective],
+            FollowUpPursuit = Lord,
+            Fight = FightMode.HoldHome,
+            HomeGuardTiles = 1,
+        });
+        return player;
+    }
+
+    private static PlayerVisibleThing EnemyLord(long revision, TilePos tile)
+    {
+        return new PlayerVisibleThing(Handle(90, revision), PlayerThingKind.Creature, tile, Heroes, PlayerThingActions.None, Lord) { Level = 4, Petals = 6 };
+    }
+
     [Fact]
     public void AnIncompleteFirstPartyDoesNotDropAtTheObjective()
     {

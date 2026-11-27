@@ -238,6 +238,40 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
    The Release build has zero warnings and errors. The AI suite passes 710 tests, Behavior passes 712
    (five skipped), Simulation passes 5,822, and Presentation passes 3,392.
 
+
+10. **Pursue Ironhelm after the castle push (Level 6 follow-up, step 3).** **CONFIRMED in the native capture.** The
+    [owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md) show the third torture
+    at t1872 and timer 4 stamped t1871. At t10621 an Imp crossed into AP21 at (32,10) as flag 1 rose.
+    Ironhelm received the AP29 order at t10622, crossed the castle doorway at t10769, and died on the bridge
+    at (35,10) at t10868. A Reaper, a converted Knight, and two Dark Elves were nearby on the last live tick.
+    The owner held the road to the Hero Gate with ten Skeletons in the Guard Room and six traps at x40.
+    **STRONGLY INFERRED** from that capture and the shipped triggers in step 9. AP21 entry caused the
+    flight, with the fallback timer due at about t11471. The capture records the flag and job change.
+
+    The 24130d7b8 baseline already owned (44,11) when Ironhelm received the order on each seed that reached
+    the castle. AP21 entry on six seeds and combat acquisition on three are inferred from the paired traces. Seed 7
+    never reached the fight, and none of the nine orders matched the torture timer. The first castle wave
+    dropped at (34,10) or (35,10) with the ordinary 400-tick reinforcement cooldown. The owner had fighters
+    on the road before the pursuit.
+
+    The playbook opts in with `strategy.follow-up-pursuit: 29`. During a follow-up attack the bot uses the
+    visible hostile creature of that type when a legal landing on owned ground is within two tiles. Pursuit has a
+    24-tick cooldown and preserves the response to a home threat. Before releasing a held wave the bot
+    rechecks the visible escort against the strength gathered for the drop. It lands the assembled wave at
+    one tile across consecutive ticks. With no eligible pursuit target, it follows the ordinary objective.
+
+    **CONFIRMED in the remake.** Level 6b seeds 1-10 improved from two wins (6 and 9) to three (3, 6 and 9).
+    AP29 assignment ticks and inferred causes, and the first castle waves, match the baseline on all seeds.
+    Seed 3 went from escape at t10225 to a kill at (35,10) at t10107. The bot began lifting seven reserves
+    at t9994 and landed them at (34,9) from t10002. Seed 9 killed at (38,10) at t5733, down from t6295.
+    Seed 2 escaped later (t9113 to t9524), and castle fighter deaths rose from three to seven. The other
+    outcomes and ticks match the baseline, including the 57,600-tick cutoff on seed 7.
+
+    The Release build was clean. Four attack regressions failed before their respective fixes and passed with
+    them. AI passed 714 tests, Behavior passed 712 (five skipped), Simulation passed 5,822, and Presentation
+    passed 3,392. Level 6a retained three wins at t18497, t16754 and t17317 with zero rebellions.
+    Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -245,10 +279,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b still has escape losses after step 9. The shipped castle presence, attacked-event and timer paths
-  explain the fast flight. The Portal follow-up remains pending. The owner's original-game memory of Ironhelm
-  attacking outwards after Imps got inside remains a HYPOTHESIS (owner-strategy note, "Into the castle").
-  The timing evidence here comes from the remake.
+- Level 6b still has six escapes in ten seeds after step 10. The Portal route is deferred.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

@@ -153,6 +153,11 @@ public class PlaybookTests
             PlayerStrategy changed = set.Apply(new PlayerStrategy());
             Assert.Empty(changed.Validate());
             if (path == "strategy.fight-mode") { Assert.Equal(FightMode.Off, changed.Fight); continue; }
+            if (path == "strategy.follow-up-pursuit")
+            {
+                Assert.Equal(new CreatureTypeId((byte)value), changed.FollowUpPursuit);
+                continue;
+            }
             Assert.Contains(typeof(PlayerStrategy).GetProperties(), p => p.PropertyType == typeof(int)
                 && (int)p.GetValue(changed)! == value && (int)p.GetValue(new PlayerStrategy())! != value);
         }
