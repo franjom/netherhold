@@ -233,8 +233,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 
    The Level 6a gate uses the current branch baseline. Seeds 1 and 3 win at t10833 and t15740.
    Seed 2 hits the cutoff with ten defections (eight Pay, two Hunger). The candidate wins at t18497,
-   t16754 and t17317 with zero rebellions. The owner accepts the longer wins on seeds 1 and 3 and the
-   win on seed 2. Levels 1-3 win 27 of 27, Level 4 wins 3 of 3, and Level 5 wins 6 of 6.
+   t16754 and t17317 with zero rebellions. The gate was taken as no worse: one more win and no rebellions,
+   against slower wins on seeds 1 and 3 (the reviewing agent's judgement, not the owner's). Levels 1-3 win 27 of 27, Level 4 wins 3 of 3, and Level 5 wins 6 of 6.
    The Release build has zero warnings and errors. The AI suite passes 710 tests, Behavior passes 712
    (five skipped), Simulation passes 5,822, and Presentation passes 3,392.
 
