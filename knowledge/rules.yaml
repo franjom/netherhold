@@ -228,7 +228,7 @@ rules:
     source: "owner, 2026-11-18 (\"skeletons can be placed in guard room to guard an area, that should prevent them from wandering off\"); Level 6a run logs, 2026-11-18: Skeletons at the Training Room's cap with no other work died one after another to Hero Sentry traps on the road to the castle (x 27-37, y 40-51)"
     status: proposed
     form: { kind: manual }
-    note: "Not built. Needs a Guard Room where an area is to be held (the road enemies come by), and the Work routine to lift idle fighters there."
+    note: "CampaignPlayer applies this to the Level 6b road hold before the castle attack (Level 6 plan, step 11). General placement of idle fighters in Guard Rooms remains proposed."
     applies: always
 
   - id: R78

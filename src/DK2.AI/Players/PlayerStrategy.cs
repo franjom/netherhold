@@ -116,6 +116,9 @@ public sealed record PlayerStrategy
     /// <summary>An enemy creature type to pursue when visible during a follow-up attack.</summary>
     public CreatureTypeId? FollowUpPursuit { get; init; }
 
+    /// <summary>Fit fighters to post at the last take tile before opening a follow-up attack. Zero leaves the road unguarded.</summary>
+    public int RoadHoldParty { get; init; }
+
     /// <summary>Fit fighters the first attack waits for (R20); 0 never attacks.</summary>
     public int AttackParty { get; init; } = 10;
 
@@ -375,6 +378,10 @@ public sealed record PlayerStrategy
         if (AttackParty < 0)
         {
             problems.Add($"AttackParty {AttackParty} is negative");
+        }
+        if (RoadHoldParty < 0)
+        {
+            problems.Add($"RoadHoldParty {RoadHoldParty} is negative");
         }
 
         if (AttackLevels < 0)

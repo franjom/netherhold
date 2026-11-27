@@ -499,7 +499,7 @@ public static class PlayerActionRoutines
     /// (<paramref name="dropFor"/> its style); Blockers first, then Flankers and Blitzers, then Support, each nearest
     /// <paramref name="home"/> first. Null with none.</summary>
     public static PlayerVisibleThing? Defender(PlayerObservation observation, CampaignPlayerOptions options, TilePos enemy, int near, TilePos home,
-        Func<FightStyle, TilePos?> dropFor, bool needy = true)
+        Func<FightStyle, TilePos?> dropFor, bool needy = true, Func<TilePos, bool>? reserved = null)
     {
         PlayerId self = observation.Stamp.Player;
         var petals = new Dictionary<PlayerThingHandle, int>();
@@ -520,7 +520,7 @@ public static class PlayerActionRoutines
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || (thing.Actions & PlayerThingActions.PickUp) == 0
                 || thing.CreatureType is not CreatureTypeId type || options.IsWorker(type)
                 || petals.GetValueOrDefault(thing.Handle, 6) < 5
-                || DistanceSquared(thing.Tile, enemy) <= (long)near * near)
+                || DistanceSquared(thing.Tile, enemy) <= (long)near * near || reserved?.Invoke(thing.Tile) == true)
             {
                 continue;
             }

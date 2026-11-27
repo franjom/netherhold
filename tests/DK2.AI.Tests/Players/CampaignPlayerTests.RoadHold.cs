@@ -1,0 +1,152 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.AI.Players;
+using DK2.Core;
+using DK2.Data.Model;
+using DK2.Simulation.Players;
+
+namespace DK2.AI.Tests.Players;
+
+public partial class CampaignPlayerTests
+{
+    private static readonly TilePos RoadPost = new TilePos(2, 2);
+
+    private static CampaignPlayer RoadKeeper(TilePos? castle = null)
+    {
+        CampaignPlayer player = Attacker();
+        player.Apply(player.Strategy with
+        {
+            AttackAt = new TilePos(5, 5),
+            AttackThen = [castle ?? Objective],
+            RoadHoldParty = 1,
+            TakeAt = [RoadPost],
+            FollowUpPursuit = Lord,
+        });
+        return player;
+    }
+
+    [Fact]
+    public void BuildsTheGuardRoomAtTheRoadPostFromGoldBeyondPayday()
+    {
+        PlayerRoomOffer[] rooms = [new PlayerRoomOffer(RoomTypeId.GuardRoom, new GoldAmount(100), true)];
+        PlayerDecision shortGold = RoadKeeper().Decide(Observe(map: Dungeon, rooms: rooms, wageBill: 1_000, gold: 1_000));
+        Assert.DoesNotContain(shortGold.Actions.OfType<PlayerAction.BuildRoom>(), a => a.Room == RoomTypeId.GuardRoom);
+
+        PlayerDecision funded = RoadKeeper().Decide(Observe(map: Dungeon, rooms: rooms, wageBill: 1_000, gold: 5_000));
+        PlayerAction.BuildRoom room = Assert.Single(funded.Actions.OfType<PlayerAction.BuildRoom>(), a => a.Room == RoomTypeId.GuardRoom);
+        Assert.Equal(RoadPost, room.From);
+    }
+
+    [Fact]
+    public void PostsAFighterBeforeTheCastleWaveAndLeavesTheGarrisonInPlace()
+    {
+        CampaignPlayer player = RoadKeeper();
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 101));
+        Assert.Single(lift.Actions.OfType<PlayerAction.PickUp>());
+
+        PlayerDecision drop = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 1, tick: 105));
+        Assert.Equal(new PlayerAction.DropAt(RoadPost), Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>()));
+
+        (things, creatures) = ArmyAt(3, Goblin, Goblin, Goblin, Goblin);
+        var guard = new PlayerVisibleThing(Handle(90, 3), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
+        var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: 6, Petals: 6);
+        PlayerDecision wave = player.Decide(Observe(3, map: Dungeon, rooms: [], things: [guard, .. things], creatures: [flower, .. creatures], tick: 109));
+        Assert.Equal(4, wave.Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.DoesNotContain(new PlayerAction.PickUp(guard.Handle), wave.Actions);
+        Assert.Contains("attack on", AttackNote(wave));
+    }
+
+    [Fact]
+    public void DoesNotMarkTheCastleDoorWhileTheRoadPostIsUnclaimed()
+    {
+        var castle = new TilePos(9, 5);
+        string[] map = [.. Dungeon.Select(row => row.Replace('#', 'R').Replace('$', 'R'))];
+        map[2] = "RRe......RR";
+        map[5] = "RR...H...#R";
+        PlayerDecision decision = RoadKeeper(castle).Decide(Observe(map: map, rooms: []));
+        Assert.DoesNotContain(decision.Actions.OfType<PlayerAction.TagArea>(), mark => mark.From == castle);
+    }
+
+    [Fact]
+    public void ClearsAnExistingCastleMarkBeforeTheRoadIsHeld()
+    {
+        var castle = new TilePos(9, 5);
+        string[] map = [.. Dungeon];
+        map[2] = "R#e......#R";
+        map[5] = "R#...H...xR";
+        PlayerDecision decision = RoadKeeper(castle).Decide(Observe(map: map, rooms: []));
+        Assert.Contains(new PlayerAction.TagArea(castle, castle, Untag: true), decision.Actions);
+    }
+
+    [Fact]
+    public void ReplacesAMissingGuardBeforeTheCastleWave()
+    {
+        CampaignPlayer player = RoadKeeper();
+        var guard = new PlayerVisibleThing(Handle(90), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
+        var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: 6, Petals: 6);
+        player.Decide(Observe(map: Dungeon, rooms: [], things: [guard], creatures: [flower], tick: 101));
+
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = ArmyAt(2, Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision decision = player.Decide(Observe(2, map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 105));
+        Assert.Single(decision.Actions.OfType<PlayerAction.PickUp>());
+        Assert.Contains("for the road", AttackNote(decision));
+    }
+
+    [Fact]
+    public void PostsOnOwnedFloorIfRoomFundsNeverBecomeAvailable()
+    {
+        CampaignPlayer player = RoadKeeper();
+        PlayerRoomOffer[] rooms = [new PlayerRoomOffer(RoomTypeId.GuardRoom, new GoldAmount(100), true)];
+        player.Decide(Observe(map: Dungeon, rooms: rooms, wageBill: 1_000, gold: 1_000, tick: 101));
+
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = ArmyAt(2, Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision decision = player.Decide(Observe(2, map: Dungeon, rooms: rooms, wageBill: 1_000, gold: 1_000,
+            things: things, creatures: creatures, tick: 505));
+        Assert.Single(decision.Actions.OfType<PlayerAction.PickUp>());
+        Assert.DoesNotContain(decision.Actions.OfType<PlayerAction.BuildRoom>(), a => a.Room == RoomTypeId.GuardRoom);
+        Assert.Contains("for the road", AttackNote(decision));
+    }
+
+    [Fact]
+    public void ARefusedCastleWaveDoesNotOpenTheRoadIfTheGuardLeaves()
+    {
+        CampaignPlayer player = RoadKeeper();
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        var guard = new PlayerVisibleThing(Handle(90), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
+        var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: 6, Petals: 6);
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: [guard, .. things], creatures: [flower, .. creatures], tick: 101));
+        Assert.Equal(4, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+        guard = new PlayerVisibleThing(Handle(90, 2), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
+        PlayerDecision release = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, things: [guard],
+            creatures: [flower with { Handle = guard.Handle }], tick: 105));
+        Assert.Equal(4, release.Actions.OfType<PlayerAction.DropAt>().Count());
+
+        PlayerDecision refused = player.Decide(Observe(3, map: Dungeon, rooms: [], hand: 4, tick: 109));
+        Assert.Single(refused.Actions.OfType<PlayerAction.DropAt>());
+        Assert.Contains("near home", AttackNote(refused));
+    }
+
+    [Fact]
+    public void AVisibleEnemyCannotDrawTheAttackBeforeTheRoadIsHeld()
+    {
+        string[] map = [.. Dungeon];
+        map[2] = "R#e......#R";
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision decision = RoadKeeper().Decide(Observe(map: map, rooms: [],
+            things: [.. things, EnemyLord(1, new TilePos(8, 2))], creatures: creatures));
+        Assert.Empty(decision.Actions.OfType<PlayerAction.PickUp>());
+    }
+
+    [Fact]
+    public void ReservesAndPlacesATrapOnTheCastleSideOfTheRoadPost()
+    {
+        PlayerDecision decision = RoadKeeper().Decide(Observe(map: Dungeon, rooms: [],
+            workshop: [TrapOffer(3, 100, name: "Sentry Trap")], gold: 5_000));
+        PlayerAction.PlaceTrap trap = Assert.Single(decision.Actions.OfType<PlayerAction.PlaceTrap>());
+        Assert.True(trap.Tile.X > RoadPost.X);
+        Assert.Equal(RoadPost.Y, trap.Tile.Y);
+    }
+}

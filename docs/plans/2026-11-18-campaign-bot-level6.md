@@ -104,7 +104,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
      section 8, STRONGLY INFERRED. Trap assaults may drop on own bridges too.
    - R75 extended: `Calm` lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop
      to its Lair. Capture sends no Imp to a body with a standing enemy within `EngagedTiles` + 1 (was 2).
-   - R77 (Skeletons in a Guard Room) is recorded, not built.
+   - The opt-in road hold in step 11 applies R77 to the castle approach.
 
    Measured: 6a seeds 1-3 3 of 3 (rebellions 0-2, all from unpaid wages); 6b seeds 1-6 0 of 6 to 2 of 6 across runs
    (0 of 3 before R78); Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 688, `DK2.Behavior.Tests` 702
@@ -272,6 +272,56 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     passed 3,392. Level 6a retained three wins at t18497, t16754 and t17317 with zero rebellions.
     Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
 
+11. **Hold the road to the Hero Gate before attacking the castle (Level 6 follow-up, step 3b).**
+    **CONFIRMED in the native capture and command journal.** The owner built the Guard Room at
+    (44..47,9..12) at t9862 and dropped 11 Skeletons there at t9886-9893. The six traps at x40,
+    y8..13 covered the road. This was in place before the Imp entered the castle and Ironhelm fled
+    (step 10).
+
+    The 6b playbook uses its last `take` tile (44,11) as the post. The bot keeps fit fighters on
+    that ground, waits up to 400 ticks for funds after the wage reserve, and can post on owned
+    floor if the Guard Room cannot be built. It clears and blocks castle-side marks and holds
+    castle-side drops, bridge commands and pursuit until the post is ready. It checks staffing
+    until it observes the first castle drop take a creature out of the Hand. The attack then stays
+    open while creatures at the post can still move on their own. The first-wave and pursuit policy follows
+    step 10. `strategy.road-hold-party: 2` and `strategy.max-traps: 10` are this player's tuning
+    on seeds 1-10. The latter preserves the eight ordinary trap slots and reserves two for the road.
+
+    **CONFIRMED in the remake.** The fresh `f64c55350` baseline reproduced step 10. Every seed
+    with an AP29 order first reported a ready post with a Guard Room, two fit fighters, and
+    trap blueprints. At the order, six seeds had at least one built road trap, five had two or
+    more guards, three had one, and seed 4 had none. The command journal contained no castle-side
+    marks, drops or bridge commands before first readiness. Five orders match entry from
+    (33,10) to (32,10) in the paired traces, and four match combat acquisition (inferred
+    from the traces and the script in step 9). One entering creature was an Imp, in seed 10
+    after readiness. No order matched the fallback timer.
+
+
+    | Seed | First ready tick (guard levels) | AP29 tick | Baseline ? candidate | Castle fighter deaths |
+    |---|---|---|---|---|
+    | 1 | 7233 (3, 2) | 10095 | Escape 8312 ? 10497 | 0 ? 4 |
+    | 2 | 7797 (5, 2) | 8914 | Escape 9524 ? win 9569 | 7 ? 3 |
+    | 3 | 9225 (4, 4) | 9965 | Win 10107 ? 10034 | 0 ? 0 |
+    | 4 | 6197 (6, 2) | 12225 | Escape 7569 ? win 12266 | 0 ? 0 |
+    | 5 | 5581 (4, 1) | 7869 | Escape 7160 ? 8229 | 0 ? 4 |
+    | 6 | 8289 (1, 3) | 9466 | Win 8680 ? escape 9854 | 0 ? 1 |
+    | 7 | ? | ? | Limit 57600, identical hashes | 0 ? 0 |
+    | 8 | 7249 (4, 1) | 8036 | Escape 8188 ? 8669 | 3 ? 2 |
+    | 9 | 5313 (5, 5) | 6403 | Win 5733 ? 6515 | 1 ? 1 |
+    | 10 | 10093 (5, 5) | 10671 | Escape 12026 ? 11132 | 2 ? 3 |
+
+    Wins rose from three to four. Seed 6's first castle wave fell from nine fighters and 30
+    levels to seven fighters and 25 levels. One guard was at the post at AP29. The weaker
+    wave and depleted post coincided with the escape. Their individual contributions are
+    unknown. In seed 10 the Imp crossed after readiness and the AP29 order came 1,059 ticks
+    earlier than baseline, with three guards present and two traps still blueprints.
+
+    The Release build had zero warnings or errors. Nine focused tests failed before their
+    respective fixes and passed afterward. AI passed 723 tests, Behavior passed 712 (five
+    skipped), Simulation passed 5,822, and Presentation passed 3,392. Level 6a retained
+    three wins at t18497, t16754 and t17317 with zero rebellions. Level 5 retained 6/6,
+    Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -279,7 +329,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b still has six escapes in ten seeds after step 10. The Portal route is deferred.
+- Level 6b has five escapes and one timeout in ten seeds after step 11. The Portal route is deferred.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

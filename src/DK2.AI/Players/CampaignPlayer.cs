@@ -20,7 +20,7 @@ namespace DK2.AI.Players;
 /// recovery attempts reports a limitation. It reads nothing but the observation: no Lord position,
 /// trigger id, hidden map data or recorded timeline. Not thread-safe.
 /// </summary>
-public sealed class CampaignPlayer : IPlayerController
+public sealed partial class CampaignPlayer : IPlayerController
 {
     private readonly CampaignPlayerOptions _options;
     private PlayerStrategy _strategy;
@@ -196,6 +196,7 @@ public sealed class CampaignPlayer : IPlayerController
         var why = new List<string>(4);
         _thoughts.Clear();
         NextObjective(observation);
+        CheckRoadHold(observation);
         Cover(observation);
         Believe(observation);
         Listen(observation);
@@ -213,6 +214,10 @@ public sealed class CampaignPlayer : IPlayerController
         if (_untagAll)
         {
             Think("untag", why, actions, () => Untag(observation, actions));
+        }
+        if (ClosedRoadCastle is not null)
+        {
+            Think("hold", why, actions, () => ClearCastleMarks(observation, actions));
         }
 
         bool hand = Think("hand", why, actions, () => Hand(observation, home, actions));
@@ -327,6 +332,9 @@ public sealed class CampaignPlayer : IPlayerController
         // not carried over (what the hand holds goes down by the usual drop).
         _attackLaunched = _attackApproach = _attackGathering = _attackDropping = _waveIsVanguard = false;
         _followUpAttack = true;
+        _roadReady = _roadOpened = false;
+        _roadGuardDrop = null;
+        _lastRoadRoom = _roadOwnedSince = null;
         _attackDrop = null;
         _thoughts.Add(new PlayerThought("objective", true, $"took {current}: the attack moves on to {next}"));
     }
@@ -445,6 +453,20 @@ public sealed class CampaignPlayer : IPlayerController
         _noDrop.Clear();
         _noDrop.UnionWith(_failedDrops);
         _noDrop.UnionWith(_covered);
+        if (ClosedRoadCastle is TilePos castle)
+        {
+            for (int y = castle.Y - AttackFieldTiles; y <= castle.Y + AttackFieldTiles; y++)
+            {
+                for (int x = castle.X - AttackFieldTiles; x <= castle.X + AttackFieldTiles; x++)
+                {
+                    var at = new TilePos(x, y);
+                    if (RoadCastleClosed(at))
+                    {
+                        _noDrop.Add(at);
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>The numbers this decision rests on, as the observation shows them (diagnostics).</summary>
@@ -667,13 +689,20 @@ public sealed class CampaignPlayer : IPlayerController
             enemy = null;
         }
 
+        if (RoadPost is not null && Fits(actions, 1)
+            && PostRoadGuard(observation, actions, enemy is PlayerVisibleThing attacker
+                    && Chebyshev(attacker.Tile, home) <= _strategy.HomeGuardTiles) is bool posted)
+        {
+            return posted;
+        }
+
         if (observation.HandCount > 0 && _captureDrop is TilePos body)
         {
             // An Imp lifted to capture or rescue goes down on or beside the body (R16, R70): a dropped Imp looks at its
             // landing ring first, where carrying a collapsed creature outranks reinforcing, gold and objects (0x0046D810 in
             // the drop scan's chain, imp-task-priority.md 4.1).
             _captureDrop = null;
-            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) != 0 && !_failedDrops.Contains(body))
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) != 0 && !_failedDrops.Contains(body) && !RoadCastleClosed(body))
             {
                 actions.Add(new PlayerAction.DropAt(body));
                 Note($"drop an Imp at {body} for the body there");
@@ -761,7 +790,7 @@ public sealed class CampaignPlayer : IPlayerController
                 Note($"defence party: gathering, {observation.HandCount + lifted} of {_defenceWant} in hand");
                 return true;
             }
-            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(at))
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(at) || RoadCastleClosed(at))
             {
                 _defenceDrop = null;
             }
@@ -784,7 +813,7 @@ public sealed class CampaignPlayer : IPlayerController
         if (observation.HandCount > 0 && _assaultDrop is TilePos assaultAt)
         {
             // An assault party goes down together beside its trap, inside its reach (A2): one drop per item held.
-            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(assaultAt))
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0 || _failedDrops.Contains(assaultAt) || RoadCastleClosed(assaultAt))
             {
                 _assaultDrop = null;
             }
@@ -813,6 +842,7 @@ public sealed class CampaignPlayer : IPlayerController
             // drop there failed. An enemy merely in sight further off does not turn it back (Q843).
             TilePos? work = _carryTo is TilePos room && !(_carryForPit ? _refusedPit : _refusedWork).Contains(room)
                 && observation.Tiles.Contains(room)
+                && !RoadCastleClosed(room)
                 && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
                 && !PlayerActionRoutines.ThreatNear(observation, room, _strategy.EnemyNearTiles)
                 && (observation.Tiles[room].Room != RoomTypeId.TrainingRoom || !Short(observation)) ? room : null;
@@ -828,7 +858,7 @@ public sealed class CampaignPlayer : IPlayerController
             // A hurt defender taken out of a fight goes to its Hatchery (or home) whatever the danger there.
             if (retreat)
             {
-                work = carriedTo ?? PlayerActionRoutines.NearestOwnFloor(observation, home, _noDrop);
+                work = carriedTo is TilePos nearby && !RoadCastleClosed(nearby) ? nearby : PlayerActionRoutines.NearestOwnFloor(observation, home, _noDrop);
             }
             // A held worker goes down near home, never toward an enemy (an Imp is no fighter); a fighter takes its place
             // in the formation against the attack (defence plan D3).
@@ -941,7 +971,8 @@ public sealed class CampaignPlayer : IPlayerController
         // Away from home a hungry, unhappy or angry creature is left to eat and collect its wages (Level 6a, 2026-11-18).
         bool homeFight = PlayerActionRoutines.DistanceSquared(target.Tile, home) <= (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
         if (PlayerActionRoutines.Defender(observation, _options, target.Tile, _options.EngagedTiles, home,
-                style => FormationDrop(observation, target.Tile, home, style), needy: homeFight) is not PlayerVisibleThing fighter)
+                style => FormationDrop(observation, target.Tile, home, style), needy: homeFight,
+                reserved: RoadPost is null ? null : AtRoadPost) is not PlayerVisibleThing fighter)
         {
             Note($"attack at {target.Tile}: {defenders} defenders, {attackers} attackers, no fighter free to lift");
             return false;
@@ -991,6 +1022,10 @@ public sealed class CampaignPlayer : IPlayerController
     /// affordable waits and the next may go.</summary>
     private bool Room(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
+        if (BuildRoadRoom(observation, actions))
+        {
+            return true;
+        }
         AgeSite(observation);
         CountArrivals(observation);
         if (_pendingRooms.Count > 0) { Note("waiting for " + string.Join(", ", _pendingRooms.Keys) + " to be laid"); return false; }
@@ -1313,6 +1348,11 @@ public sealed class CampaignPlayer : IPlayerController
         {
             return SiteState.None;
         }
+        if (ClosedRoadCastle is not null && Enumerable.Range(corner.Y, side).Any(
+            y => Enumerable.Range(corner.X, side).Any(x => RoadCastleClosed(new TilePos(x, y)))))
+        {
+            return SiteState.None;
+        }
 
         actions.Add(new PlayerAction.TagArea(corner, new TilePos(corner.X + side - 1, corner.Y + side - 1)));
         _site = new Site(room, corner, side, observation.Stamp.Tick);
@@ -1503,6 +1543,10 @@ public sealed class CampaignPlayer : IPlayerController
         long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
         foreach (PlayerAction action in actions)
         {
+            if (RoadPost is not null && action is PlayerAction.BuildRoom { Room: RoomTypeId.GuardRoom })
+            {
+                return false;
+            }
             if (action is PlayerAction.PlaceTrap trap)
             {
                 foreach (PlayerWorkshopOffer offer in observation.Offers.Workshop)
@@ -1602,7 +1646,7 @@ public sealed class CampaignPlayer : IPlayerController
                         || (end.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0
                            && ((end.Flags & PlayerTileFlags.Diggable) != 0 || (end.Flags & PlayerTileFlags.Solid) == 0 && end.Owner != self);
                     // Toward an objective a span must end nearer it, and may end in a trap's reach: the attack is for that.
-                    if (!fresh || approach is null && _covered.Contains(at))
+                    if (!fresh || approach is null && _covered.Contains(at) || RoadCastleClosed(first) || RoadCastleClosed(at))
                     {
                         continue;
                     }
@@ -1691,7 +1735,7 @@ public sealed class CampaignPlayer : IPlayerController
             PlayerTile lies = grid[body.Tile];
             if ((lies.Flags & PlayerTileFlags.Water) == 0 || lies.Room != default || lies.Owner == self
                 || _bodyBridged.TryGetValue(body.Tile, out GameTick laid) && now - laid.Value < CaptureRetryTicks
-                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2) || Blocks(body.Tile))
+                || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2) || Blocks(body.Tile) || RoadCastleClosed(body.Tile))
             {
                 continue;
             }
@@ -1718,7 +1762,7 @@ public sealed class CampaignPlayer : IPlayerController
                     }
                     PlayerTile next = grid[back];
                     if ((next.Flags & PlayerTileFlags.Known) == 0 || (next.Flags & PlayerTileFlags.Water) == 0 || next.Room != default
-                        || Blocks(back))
+                        || Blocks(back) || RoadCastleClosed(back))
                     {
                         break;
                     }
@@ -2031,6 +2075,7 @@ public sealed class CampaignPlayer : IPlayerController
             if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && thing.CreatureType is CreatureTypeId type
                 && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter && (thing.Actions & PlayerThingActions.PickUp) != 0
                 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
+                && !AtRoadPost(thing.Tile)
                 && PlayerActionRoutines.DistanceSquared(thing.Tile, drop) > near
                 && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
             {
@@ -2078,6 +2123,12 @@ public sealed class CampaignPlayer : IPlayerController
     {
         if (_strategy.AttackParty <= 0 || _strategy.AttackAt is not TilePos objective)
         {
+            return null;
+        }
+        if (!_roadReady && RoadPost is TilePos post)
+        {
+            _attackApproach = false;
+            _attackNote = $"; attack on {objective}: waiting for the road guard at {post}";
             return null;
         }
 
@@ -2274,7 +2325,7 @@ public sealed class CampaignPlayer : IPlayerController
 
     private (TilePos Target, TilePos Landing)? FollowUpLanding(PlayerObservation observation)
     {
-        if (!_followUpAttack || _strategy.FollowUpPursuit is not CreatureTypeId type)
+        if (!_followUpAttack || !_roadReady && RoadPost is not null || _strategy.FollowUpPursuit is not CreatureTypeId type)
         {
             return null;
         }
@@ -2341,7 +2392,7 @@ public sealed class CampaignPlayer : IPlayerController
         foreach (PlayerVisibleThing body in observation.Things)
         {
             if (body.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsEnemy(body, self) || !PlayerActionRoutines.IsDown(body)
-                || !grid.Contains(body.Tile) || grid[body.Tile].Owner != self || _failedDrops.Contains(body.Tile)
+                || !grid.Contains(body.Tile) || grid[body.Tile].Owner != self || _failedDrops.Contains(body.Tile) || RoadCastleClosed(body.Tile)
                 // A prisoner dying in an own cell has nowhere to go (0x0046D810 takes no body with a room).
                 || grid[body.Tile].Room is RoomTypeId.Prison or RoomTypeId.TortureChamber
                 // An own Imp on the body's tile carries it or was dropped there: lifting it would drop the body.
@@ -2408,7 +2459,7 @@ public sealed class CampaignPlayer : IPlayerController
                 || _captureSent.TryGetValue(body.Tile, out GameTick sent) && now - sent.Value < CaptureRetryTicks
                 || PlayerActionRoutines.ThreatNear(observation, body.Tile, 2)
                 // Never into an enemy trap's reach, as every other drop (the failed drops are forgotten once the hand is empty).
-                || PlayerActionRoutines.RescueDropTile(observation, body.Tile, _covered) is not TilePos beside)
+                || PlayerActionRoutines.RescueDropTile(observation, body.Tile, _covered) is not TilePos beside || RoadCastleClosed(beside))
             {
                 continue;
             }
@@ -3044,7 +3095,7 @@ public sealed class CampaignPlayer : IPlayerController
         foreach (PlayerVisibleThing thing in observation.Things)
         {
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
-                || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter)
+                || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter || AtRoadPost(thing.Tile))
             {
                 continue;
             }
@@ -3180,7 +3231,7 @@ public sealed class CampaignPlayer : IPlayerController
         // A door on the room's side of the edge.
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
-            if (door.Owner == self || Math.Abs(door.Tile.X - edge.X) + Math.Abs(door.Tile.Y - edge.Y) != 1
+            if (door.Owner == self || RoadCastleClosed(door.Tile) || Math.Abs(door.Tile.X - edge.X) + Math.Abs(door.Tile.Y - edge.Y) != 1
                 || PlayerActionRoutines.DistanceSquared(door.Tile, goal) >= edgeToGoal)
             {
                 continue;
@@ -3205,7 +3256,7 @@ public sealed class CampaignPlayer : IPlayerController
             foreach (PlayerVisibleThing thing in observation.Things)
             {
                 if (thing.Kind == PlayerThingKind.Creature && thing.Owner == self && thing.CreatureType is CreatureTypeId type
-                    && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter
+                    && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter && !AtRoadPost(thing.Tile)
                     && (thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
                     && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
                 {
@@ -3351,7 +3402,7 @@ public sealed class CampaignPlayer : IPlayerController
 
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
-            if (door.Owner == self || !_assaulted.TryGetValue(door.Tile, out GameTick sent) || now - sent.Value < PossessDoorAfterTicks
+            if (door.Owner == self || RoadCastleClosed(door.Tile) || !_assaulted.TryGetValue(door.Tile, out GameTick sent) || now - sent.Value < PossessDoorAfterTicks
                 || now - sent.Value >= AssaultRetryTicks
                 || _possessedAt.TryGetValue(door.Tile, out GameTick tried) && now - tried.Value < AssaultRetryTicks)
             {
@@ -3370,7 +3421,7 @@ public sealed class CampaignPlayer : IPlayerController
             {
                 if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
                     || _options.IsWorker(type) || _options.StyleOf(type) == FightStyle.NonFighter
-                    || Chebyshev(thing.Tile, door.Tile) > AssaultTiles
+                    || AtRoadPost(thing.Tile) || Chebyshev(thing.Tile, door.Tile) > AssaultTiles
                     || PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)
                     || !petals.TryGetValue(thing.Handle, out int shown) || shown < 5)
                 {
@@ -3452,7 +3503,7 @@ public sealed class CampaignPlayer : IPlayerController
                 }
             }
 
-            if (standing is null)
+        if (standing is null || RoadCastleClosed(door))
             {
                 leave = $"the enemy door at {door} is gone";
             }
@@ -3540,7 +3591,8 @@ public sealed class CampaignPlayer : IPlayerController
         long bestDistance = long.MaxValue;
         foreach (PlayerVisibleDoor door in observation.Doors)
         {
-            if (door.Owner == self || _assaulted.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks)
+            if (door.Owner == self || RoadCastleClosed(door.Tile)
+                || _assaulted.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < AssaultRetryTicks)
             {
                 continue;
             }
@@ -3561,7 +3613,7 @@ public sealed class CampaignPlayer : IPlayerController
             foreach (TilePos beside in (ReadOnlySpan<TilePos>)[new TilePos(door.Tile.X + 1, door.Tile.Y), new TilePos(door.Tile.X - 1, door.Tile.Y),
                          new TilePos(door.Tile.X, door.Tile.Y + 1), new TilePos(door.Tile.X, door.Tile.Y - 1)])
             {
-                if (!grid.Contains(beside) || _failedDrops.Contains(beside))
+                if (!grid.Contains(beside) || _failedDrops.Contains(beside) || RoadCastleClosed(beside))
                 {
                     continue;
                 }
@@ -3684,6 +3736,7 @@ public sealed class CampaignPlayer : IPlayerController
                     working++;
                 }
                 else if (on.Room == default && (thing.Actions & PlayerThingActions.PickUp) != 0 && !unfit.Contains(thing.Handle)
+                    && !AtRoadPost(thing.Tile)
                     && !(room == RoomTypeId.TrainingRoom && capped.Contains(thing.Handle))
                     && (idle is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(idle.Value.Tile, home)))
                 {
@@ -3912,7 +3965,7 @@ public sealed class CampaignPlayer : IPlayerController
                 continue;
             }
             // Idle on plain floor, or watching from the rim (job 26, combat-pit-spectators.md).
-            if ((on.Room == default || on.Room == RoomTypeId.CombatPit) && (thing.Actions & PlayerThingActions.PickUp) != 0
+            if ((on.Room == default || on.Room == RoomTypeId.CombatPit) && (thing.Actions & PlayerThingActions.PickUp) != 0 && !AtRoadPost(thing.Tile)
                 && flower.Level < _options.CombatPitMaxLevel && flower.Petals >= 5 && flower.Mood == PlayerCreatureMood.Happy)
             {
                 recruits++;
@@ -4339,7 +4392,7 @@ public sealed class CampaignPlayer : IPlayerController
         int target = waiting && need < 2 * Math.Max(imps, 1) ? _strategy.MinImps : Math.Max(_strategy.MinImps, need);
         if (imps >= Math.Min(target, _strategy.MaxImps)) { Note($"{imps} Imps meet the target {target} ({marked} marks)"); return false; }
 
-        if (PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles) is not TilePos tile)
+        if (PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles) is not TilePos tile || RoadCastleClosed(tile))
         {
             return false;
         }
@@ -4398,6 +4451,14 @@ public sealed class CampaignPlayer : IPlayerController
 
         if (Short(observation)) { Note($"keeping {GoldNeed(observation)} gold for payday"); return false; }
         long keep = Math.Max(_strategy.UseRoomMinGold, _strategy.GoldBudget == 1 ? observation.WageBill.Value : 0);
+        if (RoadTrap(observation, RoadTrapReserve(observation)) is PlayerAction.PlaceTrap road)
+        {
+            actions.Add(road);
+            _lastTrapTick = observation.Stamp.Tick;
+            _placedTrap = (road.Tile, observation.Stamp.Tick);
+            Note($"place trap {road.Trap} on the road at {road.Tile}");
+            return true;
+        }
         bool buyable = false;
         foreach (PlayerWorkshopOffer offer in observation.Offers.Workshop)
         {
@@ -4412,6 +4473,11 @@ public sealed class CampaignPlayer : IPlayerController
         _lastTrapTick = observation.Stamp.Tick;   // weighed now: look again after the gap, placed or not
         PlayerTileGrid grid = observation.Tiles;
         if (PlayerTrapRoutines.OwnTraps(grid) >= _strategy.MaxTraps) { Note($"at the trap limit {_strategy.MaxTraps}"); return false; }
+        if (_strategy.RoadHoldParty > 0 && PlayerTrapRoutines.OwnTraps(grid) >= _strategy.MaxTraps - Math.Max(0, RoadTrapLimit - RoadTraps(observation)))
+        {
+            Note("reserve traps for the road to hold");
+            return false;
+        }
         PlayerId self = observation.Stamp.Player;
         var entries = new List<TilePos>(_sightings);
         for (int y = 0; y < grid.Height; y++)
@@ -4568,7 +4634,8 @@ public sealed class CampaignPlayer : IPlayerController
         {
             // Thunderbolt lands only on ground the caster owns (location selector 1, keeper-spell-casting.md section 1).
             if (enemy.Kind != PlayerThingKind.Creature || !PlayerActionRoutines.IsThreat(observation, enemy)
-                || !observation.Tiles.Contains(enemy.Tile) || observation.Tiles[enemy.Tile].Owner != self)
+                || !observation.Tiles.Contains(enemy.Tile) || observation.Tiles[enemy.Tile].Owner != self || RoadCastleClosed(enemy.Tile)
+                || ClosedRoadCastle is not null && _strategy.FollowUpPursuit is CreatureTypeId typeToHold && enemy.CreatureType == typeToHold)
             {
                 continue;
             }
@@ -4627,7 +4694,8 @@ public sealed class CampaignPlayer : IPlayerController
     /// home's floor without one; false when the hand cannot lift it.</summary>
     private bool Lift(PlayerObservation observation, PlayerVisibleThing creature, RoomTypeId room, TilePos home, List<PlayerAction> actions)
     {
-        if ((creature.Actions & PlayerThingActions.PickUp) == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        if ((creature.Actions & PlayerThingActions.PickUp) == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
+            || AtRoadPost(creature.Tile))
         {
             return false;
         }
@@ -4659,6 +4727,10 @@ public sealed class CampaignPlayer : IPlayerController
                 {
                     break;
                 }
+                if (RoadCastleClosed(seam))
+                {
+                    continue;
+                }
 
                 actions.Add(new PlayerAction.TagArea(seam, seam));
                 room--;
@@ -4679,7 +4751,7 @@ public sealed class CampaignPlayer : IPlayerController
                     break;
                 }
 
-                if (actions.Contains(new PlayerAction.TagArea(tile, tile)))
+                if (RoadCastleClosed(tile) || actions.Contains(new PlayerAction.TagArea(tile, tile)))
                 {
                     continue;
                 }
@@ -4702,7 +4774,7 @@ public sealed class CampaignPlayer : IPlayerController
                 break;
             }
 
-            if (actions.Contains(new PlayerAction.TagArea(tile, tile)))
+            if (RoadCastleClosed(tile) || actions.Contains(new PlayerAction.TagArea(tile, tile)))
             {
                 continue;
             }
