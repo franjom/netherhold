@@ -9,8 +9,7 @@ using DK2.Simulation.Players;
 
 namespace DK2.AI.Tests.Players;
 
-/// <summary>The attack (R20, R19, R15; Level 5 plan step 6, 2026-11-17): with an objective, the army goes once enough
-/// fit fighters are free, or with any four once the gold is short of a few paydays; fearless creatures first.</summary>
+/// <summary>The first attack uses a party that meets the minimum, with a qualified fearless group preferred.</summary>
 public partial class CampaignPlayerTests
 {
     private static readonly CreatureTypeId Skeleton = new(9);
@@ -18,14 +17,17 @@ public partial class CampaignPlayerTests
 
     /// <summary>Fit fighters of <paramref name="types"/> along rows 7 and 8, each seen and in the creature panel at level 3.</summary>
     private static (PlayerVisibleThing[] Things, PlayerCreatureSummary[] Creatures) Army(params CreatureTypeId[] types)
+        => ArmyAt(1, types);
+
+    private static (PlayerVisibleThing[] Things, PlayerCreatureSummary[] Creatures) ArmyAt(long revision, params CreatureTypeId[] types)
     {
         var things = new PlayerVisibleThing[types.Length];
         var creatures = new PlayerCreatureSummary[types.Length];
         for (int i = 0; i < types.Length; i++)
         {
             var at = new TilePos(2 + i % 4, 7 + i / 4);
-            things[i] = new PlayerVisibleThing(Handle(10 + i), PlayerThingKind.Creature, at, Me, PlayerThingActions.PickUp, types[i]);
-            creatures[i] = new PlayerCreatureSummary(types[i], at, false, Handle(10 + i), Level: 3, Petals: 6);
+            things[i] = new PlayerVisibleThing(Handle(10 + i, revision), PlayerThingKind.Creature, at, Me, PlayerThingActions.PickUp, types[i]);
+            creatures[i] = new PlayerCreatureSummary(types[i], at, false, Handle(10 + i, revision), Level: 3, Petals: 6);
         }
         return (things, creatures);
     }
@@ -43,26 +45,109 @@ public partial class CampaignPlayerTests
     private static string AttackNote(PlayerDecision decision) => decision.Thoughts.Single(t => t.Routine == "hand").Note;
 
     [Fact]
-    public void TheArmyWaitsForItsPartyThenTheFearlessGoFirst()
+    public void ASmallFearlessGroupFightsWithTheRestOfTheParty()
     {
         PlayerDecision waiting = Attack(Attacker(party: 4), types: [Goblin, Goblin, Skeleton]);
         Assert.Empty(waiting.Actions.OfType<PlayerAction.PickUp>());
 
         PlayerDecision ready = Attack(Attacker(party: 4), types: [Goblin, Goblin, Skeleton, Goblin]);
-        // The Skeleton alone: a Fear trap does not turn it (R15).
-        Assert.Equal(new PlayerAction.PickUp(Handle(12)), Assert.Single(ready.Actions.OfType<PlayerAction.PickUp>()));
+        Assert.Equal(4, ready.Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.Contains(new PlayerAction.PickUp(Handle(12)), ready.Actions);
         Assert.Contains("the army is ready", AttackNote(ready));
     }
 
     [Fact]
-    public void ShortGoldSendsAnyFourBeforeThePartyIsWhole()
+    public void ShortGoldCannotWaiveTheFirstPartySize()
     {
         // A bill of 5000: 12000 covers fewer than three paydays.
         PlayerDecision poor = Attack(Attacker(party: 10), gold: 12_000, wageBill: 5_000, types: [Goblin, Goblin, Goblin, Goblin]);
-        Assert.Equal(4, poor.Actions.OfType<PlayerAction.PickUp>().Count());
-        Assert.Contains("the gold is short", AttackNote(poor));
+        Assert.Empty(poor.Actions.OfType<PlayerAction.PickUp>());
         Assert.Empty(Attack(Attacker(party: 10), gold: 16_000, wageBill: 5_000, types: [Goblin, Goblin, Goblin, Goblin])
             .Actions.OfType<PlayerAction.PickUp>());
+    }
+    [Fact]
+    public void TheFirstPartyCannotBorrowLevelsFromFightersItCannotLift()
+    {
+        CampaignPlayer player = Attacker();
+        player.Apply(player.Strategy with { AttackLevels = 15 });
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin, Goblin);
+        things[4] = new PlayerVisibleThing(Handle(14), PlayerThingKind.Creature, things[4].Tile, Me, PlayerThingActions.None, Goblin);
+        Assert.Empty(player.Decide(Observe(map: Dungeon, rooms: [], things: things, creatures: creatures)).Actions.OfType<PlayerAction.PickUp>());
+    }
+
+    [Fact]
+    public void AFollowUpAttackGathersTheWholeFitGroupBeforeDropping()
+    {
+        CampaignPlayer player = Attacker();
+        player.Apply(player.Strategy with { AttackAt = new TilePos(5, 5), AttackThen = [Objective] });
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Skeleton, Skeleton, Skeleton, Skeleton, Goblin);
+        PlayerDecision first = player.Decide(Observe(map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 101));
+        Assert.Equal(4, first.Actions.OfType<PlayerAction.PickUp>().Count());
+        var last = new PlayerVisibleThing(Handle(14, 2), PlayerThingKind.Creature, things[4].Tile, Me, PlayerThingActions.PickUp, Goblin);
+        PlayerCreatureSummary available = creatures[4] with { Handle = Handle(14, 2) };
+        PlayerDecision gather = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, things: [last], creatures: [available], tick: 105));
+        Assert.Contains(new PlayerAction.PickUp(Handle(14, 2)), gather.Actions);
+        Assert.Empty(gather.Actions.OfType<PlayerAction.DropAt>());
+        PlayerDecision release = player.Decide(Observe(3, map: Dungeon, rooms: [], hand: 5, tick: 109));
+        Assert.Equal(4, release.Actions.OfType<PlayerAction.DropAt>().Count());
+        Assert.Equal(1, release.AdvanceTicks);
+        TilePos target = release.Actions.OfType<PlayerAction.DropAt>().First().Tile;
+        PlayerDecision finish = player.Decide(Observe(4, map: Dungeon, rooms: [], hand: 1, tick: 110));
+        Assert.Equal(new PlayerAction.DropAt(target), Assert.Single(finish.Actions.OfType<PlayerAction.DropAt>()));
+    }
+    [Fact]
+    public void AnIncompleteFirstPartyDoesNotDropAtTheObjective()
+    {
+        CampaignPlayer player = Attacker(party: 5);
+        Assert.Equal(4, Attack(player, types: [Goblin, Goblin, Goblin, Goblin, Goblin]).Actions.OfType<PlayerAction.PickUp>().Count());
+        PlayerDecision decision = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, tick: 110));
+        Assert.DoesNotContain(decision.Actions.OfType<PlayerAction.DropAt>(),
+            action => Math.Max(Math.Abs(action.Tile.X - Objective.X), Math.Abs(action.Tile.Y - Objective.Y)) <= 2);
+    }
+    [Fact]
+    public void TheAttackRetriesARefusedFinalDropWithTheAssembledParty()
+    {
+        CampaignPlayer player = Attacker();
+        Assert.Equal(4, Attack(player, types: [Goblin, Goblin, Goblin, Goblin]).Actions.OfType<PlayerAction.PickUp>().Count());
+        PlayerDecision refused = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, tick: 105));
+        TilePos blocked = refused.Actions.OfType<PlayerAction.DropAt>().First().Tile;
+        PlayerDecision retry = player.Decide(Observe(3, map: Dungeon, rooms: [], hand: 4, tick: 109));
+        PlayerAction.DropAt[] drops = [.. retry.Actions.OfType<PlayerAction.DropAt>()];
+        Assert.Equal(4, drops.Length);
+        Assert.All(drops, action =>
+        {
+            Assert.NotEqual(blocked, action.Tile);
+            Assert.True(Math.Max(Math.Abs(action.Tile.X - Objective.X), Math.Abs(action.Tile.Y - Objective.Y)) <= 2);
+        });
+    }
+    [Fact]
+    public void AnIncompleteReinforcementDoesNotSendOneFighter()
+    {
+        CampaignPlayer player = Attacker();
+        Attack(player, types: [Goblin, Goblin, Goblin, Goblin]);
+        Assert.Equal(4, player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, tick: 105)).Actions.OfType<PlayerAction.DropAt>().Count());
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = ArmyAt(3, Goblin, Goblin, Goblin, Goblin);
+        Assert.Equal(4, player.Decide(Observe(3, map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 505))
+            .Actions.OfType<PlayerAction.PickUp>().Count());
+        PlayerDecision retry = player.Decide(Observe(4, map: Dungeon, rooms: [], hand: 1, tick: 509));
+        Assert.DoesNotContain(retry.Actions.OfType<PlayerAction.DropAt>(),
+            action => Math.Max(Math.Abs(action.Tile.X - Objective.X), Math.Abs(action.Tile.Y - Objective.Y)) <= 2);
+    }
+    [Fact]
+    public void ARefusedAttackDivertedToDefenceStillNeedsATrainedFirstWave()
+    {
+        CampaignPlayer player = Attacker();
+        player.Apply(player.Strategy with { AttackLevels = 12 });
+        Assert.Equal(4, Attack(player, types: [Goblin, Goblin, Goblin, Goblin]).Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.Equal(4, player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, tick: 105)).Actions.OfType<PlayerAction.DropAt>().Count());
+        var invader = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, new TilePos(5, 6), Heroes,
+            PlayerThingActions.None, Goblin) { Level = 3, Petals = 6 };
+        PlayerDecision defence = player.Decide(Observe(3, map: Dungeon, rooms: [], things: [invader], hand: 4, tick: 109));
+        Assert.Single(defence.Actions.OfType<PlayerAction.DropAt>());
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = ArmyAt(4, Goblin, Goblin, Goblin, Goblin);
+        PlayerCreatureSummary[] recruits = [.. creatures.Select(creature => creature with { Level = 1 })];
+        PlayerDecision regroup = player.Decide(Observe(4, map: Dungeon, rooms: [], things: things, creatures: recruits, tick: 509));
+        Assert.Empty(regroup.Actions.OfType<PlayerAction.PickUp>());
     }
 
     [Fact]

@@ -140,6 +140,10 @@ public sealed class CampaignPlayer : IPlayerController
             _untagAll = false;
         }
 
+        if (next.AttackAt != _strategy.AttackAt)
+        {
+            _followUpAttack = false;
+        }
         _strategy = next;
     }
 
@@ -302,7 +306,8 @@ public sealed class CampaignPlayer : IPlayerController
         _strategy = _strategy with { AttackAt = next, AttackThen = [.. _strategy.AttackThen.Skip(1)] };
         // The new objective starts afresh: no wave launched at it, and a wave being gathered or dropped for the old one is
         // not carried over (what the hand holds goes down by the usual drop).
-        _attackLaunched = _vanguardSent = _attackApproach = _attackGathering = _attackDropping = _waveIsVanguard = false;
+        _attackLaunched = _attackApproach = _attackGathering = _attackDropping = _waveIsVanguard = false;
+        _followUpAttack = true;
         _attackDrop = null;
         _thoughts.Add(new PlayerThought("objective", true, $"took {current}: the attack moves on to {next}"));
     }
@@ -314,7 +319,9 @@ public sealed class CampaignPlayer : IPlayerController
             _sent[new PlayerActionId(_nextActionId++)] = action;
         }
 
-        return new PlayerDecision(actions, _strategy.AdvanceTicks, reason) { Thoughts = _thoughts, Beliefs = _beliefs };
+        int advance = _followUpAttack && _attackDropping && _lastDrop is { Hand: int held }
+            && actions.Count(action => action is PlayerAction.DropAt) < held ? 1 : _strategy.AdvanceTicks;
+        return new PlayerDecision(actions, advance, reason) { Thoughts = _thoughts, Beliefs = _beliefs };
     }
 
     /// <summary>Runs one routine and records its verdict: whether it added actions, and the note it left (diagnostics:
@@ -598,6 +605,11 @@ public sealed class CampaignPlayer : IPlayerController
         _workDrop = null;
         if (observation.HandCount == 0)
         {
+            if (_attackDropping)
+            {
+                _attackGathering = _attackDropping = false;
+                _attackLaunched = true;
+            }
             _failedDrops.Clear();
             RefreshNoDrop();
             // A lift that never landed leaves nothing held: its carry plan must not steer the next one.
@@ -684,10 +696,12 @@ public sealed class CampaignPlayer : IPlayerController
         // the Heart's east side out of defence.
         bool atObjective = enemy is PlayerVisibleThing guard && _strategy.AttackParty > 0 && _strategy.AttackAt is TilePos field
             && Chebyshev(guard.Tile, field) <= AttackFieldTiles && Chebyshev(guard.Tile, field) < Chebyshev(guard.Tile, home);
-        if ((enemy is null || atObjective) && Offence(observation, home, actions) is bool attacked)
+        if ((enemy is null || atObjective || _followUpAttack && _attackDropping) && Offence(observation, home, actions) is bool attacked)
         {
             return attacked;
         }
+        // A held wave diverted to defence must not later be counted as an attack that landed.
+        _attackGathering = _attackDropping = false;
         // Nor is it answered one fighter at a time while the attack gathers (R19: never feed it one creature at a time).
         if (atObjective)
         {
@@ -763,8 +777,10 @@ public sealed class CampaignPlayer : IPlayerController
             // A creature lifted to work goes to its room unless an enemy near home, or near that room, needs it, or a
             // drop there failed. An enemy merely in sight further off does not turn it back (Q843).
             TilePos? work = _carryTo is TilePos room && !(_carryForPit ? _refusedPit : _refusedWork).Contains(room)
+                && observation.Tiles.Contains(room)
                 && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
-                && !PlayerActionRoutines.ThreatNear(observation, room, _strategy.EnemyNearTiles) ? room : null;
+                && !PlayerActionRoutines.ThreatNear(observation, room, _strategy.EnemyNearTiles)
+                && (observation.Tiles[room].Room != RoomTypeId.TrainingRoom || !Short(observation)) ? room : null;
             TilePos? carriedTo = _carryTo;
             _carryTo = null;
             _workDrop = work;
@@ -954,12 +970,13 @@ public sealed class CampaignPlayer : IPlayerController
                 continue;
             }
 
-            if (Build(observation, home, room, grow: false, actions))
+            long reserve = InitialRoomReserve(observation, room);
+            if (Build(observation, home, room, grow: false, actions, reserve))
             {
                 return true;
             }
 
-            if (Unaffordable(observation, room)) { waiting = true; saving.Add(room); }
+            if (Unaffordable(observation, room, reserve)) { waiting = true; saving.Add(room); }
         }
         // A listed room the panel offers but the player cannot yet pay for keeps the gold for itself.
         if (waiting) { Note($"saving gold for {string.Join(", ", saving)} (gold {observation.Gold.Value})"); return false; }
@@ -1101,7 +1118,7 @@ public sealed class CampaignPlayer : IPlayerController
 
     /// <summary>Whether a missing listed room is offered but costs more than the gold: priced at the side
     /// <see cref="Build"/> waits for (its target, while a free square of it exists), else its smallest.</summary>
-    private bool Unaffordable(PlayerObservation observation, RoomTypeId room)
+    private bool Unaffordable(PlayerObservation observation, RoomTypeId room, long keep)
     {
         int target = TargetSide(room);
         int side = target > SmallestSide(room)
@@ -1111,7 +1128,7 @@ public sealed class CampaignPlayer : IPlayerController
         {
             if (offer.Room == room)
             {
-                return (long)offer.Cost.Value * side * side > observation.Gold.Value;
+                return (long)offer.Cost.Value * side * side > observation.Gold.Value - keep;
             }
         }
 
@@ -1282,7 +1299,7 @@ public sealed class CampaignPlayer : IPlayerController
             }
 
             if ((observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0 || offer is not PlayerRoomOffer priced
-                || (long)priced.Cost.Value * missing > observation.Gold.Value)
+                || (long)priced.Cost.Value * missing > observation.Gold.Value - InitialRoomReserve(observation, room))
             {
                 continue;
             }
@@ -1443,7 +1460,23 @@ public sealed class CampaignPlayer : IPlayerController
             return false;
         }
 
-        if (BodyBridge(observation, actions))
+        long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
+        foreach (PlayerAction action in actions)
+        {
+            if (action is PlayerAction.PlaceTrap trap)
+            {
+                foreach (PlayerWorkshopOffer offer in observation.Offers.Workshop)
+                {
+                    if (offer.Kind == PlayerWorkshopKind.Trap && offer.Id == trap.Trap)
+                    {
+                        keep += offer.Cost.Value;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (BodyBridge(observation, actions, keep))
         {
             return true;
         }
@@ -1462,7 +1495,6 @@ public sealed class CampaignPlayer : IPlayerController
 
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
-        long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
         // Toward an objective a span must end nearer it than any own floor (progress, not a sideways step), and a span that
         // came to nothing is tried again after a while (Level 5 seed 1: the one span into the hall failed once and the
         // routine then bridged everywhere else).
@@ -1585,7 +1617,7 @@ public sealed class CampaignPlayer : IPlayerController
     /// <see cref="BodyBridgeTiles"/>) from own floor that ends on the body is laid in one drag, once per
     /// <see cref="CaptureRetryTicks"/> a body. A collapsed creature does not obstruct a bridge (0x0044F800 skips a dying one,
     /// bridge-placement.md section 1); a laid bridge is own ground, so the capture or the rescue takes the body next.</summary>
-    private bool BodyBridge(PlayerObservation observation, List<PlayerAction> actions)
+    private bool BodyBridge(PlayerObservation observation, List<PlayerAction> actions, long keep)
     {
         if (Price(observation, RoomTypeId.WoodenBridge) is not long price)
         {
@@ -1660,7 +1692,6 @@ public sealed class CampaignPlayer : IPlayerController
             return false;
         }
 
-        long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
         if (observation.Gold.Value - price * span.Tiles < keep) { Note($"a body in water at {span.To}: no gold for a bridge"); return false; }
         if (PlayerActionRoutines.SelectRoom(observation, RoomTypeId.WoodenBridge) is PlayerAction press)
         {
@@ -1707,6 +1738,11 @@ public sealed class CampaignPlayer : IPlayerController
 
     /// <summary>The gold the budget keeps (E2): the coming payday's wage bill plus the strategy's margin.</summary>
     private long GoldNeed(PlayerObservation observation) => (long)observation.WageBill.Value * (100 + _strategy.GoldMarginPercent) / 100;
+
+    /// <summary>The first Treasury, Hatchery and Lair enable payment and basic care even when funds are short.</summary>
+    private long InitialRoomReserve(PlayerObservation observation, RoomTypeId room) =>
+        _strategy.GoldBudget == 1 && room is not (RoomTypeId.Treasury or RoomTypeId.Hatchery or RoomTypeId.Lair)
+            ? observation.WageBill.Value : 0;
 
     /// <summary>Whether gold is below the budget (never while no wages are due).</summary>
     private bool Short(PlayerObservation observation) =>
@@ -1966,7 +2002,7 @@ public sealed class CampaignPlayer : IPlayerController
     /// <summary>Ticks after a wave went in before the next is gathered (100 game seconds).</summary>
     private const int AttackCooldownTicks = 400;
 
-    private bool _attackLaunched, _vanguardSent, _attackGathering, _attackApproach, _attackDropping, _waveIsVanguard;
+    private bool _attackLaunched, _attackGathering, _attackApproach, _attackDropping, _waveIsVanguard, _followUpAttack;
     private int _attackWant;
     private TilePos? _attackDrop;
     private GameTick _attackLift;
@@ -1974,10 +2010,9 @@ public sealed class CampaignPlayer : IPlayerController
 
     /// <summary>The attack (R20, R19, R15; Level 5 plan step 6): with no attack on the dungeon to answer and an objective
     /// (<see cref="PlayerStrategy.AttackAt"/>), the army goes for it once ready: <see cref="PlayerStrategy.AttackParty"/>
-    /// fit fighters free whose levels outweigh half again the enemies seen near the objective, or, with the gold short of
-    /// <see cref="PlayerStrategy.AttackPaydays"/> paydays, any four. Fearless creatures go first (R15: a Fear trap does not
-    /// turn them), then every fit fighter, gathered in the hand over a few decisions and dropped together on the own
-    /// floor nearest the objective; after the first wave, every fit fighter at home follows each cooldown. Without own
+    /// fit fighters free whose levels outweigh half again the enemies seen near the objective. An ordinary objective
+    /// prefers a fearless group that meets the same bar. A follow-up gathers the whole fit group before releasing
+    /// it at one tile. Short gold can waive training for an ordinary objective once the minimum party is ready. Without own
     /// floor near enough the dig heads for the objective too. Null leaves the hand to the usual answer.</summary>
     private bool? Offence(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
@@ -1999,6 +2034,12 @@ public sealed class CampaignPlayer : IPlayerController
             TilePos at = held;
             if (_failedDrops.Contains(held))
             {
+                if (_followUpAttack && _attackDropping && observation.HandCount < _attackWant)
+                {
+                    // The lead batch is already down. Do not send the rest into a separate fight.
+                    _attackGathering = _attackDropping = false;
+                    return null;
+                }
                 if (PlayerActionRoutines.NearestOwnFloor(observation, objective, _failedDrops, bridges: true) is TilePos other
                     && Chebyshev(other, objective) <= AttackDropTiles)
                 {
@@ -2007,7 +2048,11 @@ public sealed class CampaignPlayer : IPlayerController
                 else { _attackGathering = _attackDropping = false; return null; }
             }
             // Never lift again once part of the wave is down (a dropped fighter that walked off would be lifted again).
-            List<PlayerVisibleThing> more = _attackDropping || now.Value - _attackLift.Value > AttackGatherTicks ? [] : Wave(FreeFighters(observation, home, at));
+            List<PlayerVisibleThing> more = _attackDropping || now.Value - _attackLift.Value > AttackGatherTicks ? [] : FreeFighters(observation, home, at);
+            if (_waveIsVanguard)
+            {
+                more.RemoveAll(fighter => !Fearless(fighter));
+            }
             if (more.Count > 0 && observation.HandCount < _attackWant && (observation.Offers.Actions & PlayerActionKinds.PickUp) != 0)
             {
                 int lifted = 0;
@@ -2019,21 +2064,20 @@ public sealed class CampaignPlayer : IPlayerController
                 Note($"attack on {objective}: gathering, {observation.HandCount + lifted} of {_attackWant} in hand");
                 return true;
             }
+            if (!_attackDropping && observation.HandCount < _attackWant)
+            {
+                _attackGathering = false;
+                return null;
+            }
             if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0) { Note("attack: no drop offered"); return false; }
             int released = 0;
             while (released < observation.HandCount && Fits(actions, 1)) { actions.Add(new PlayerAction.DropAt(at)); released++; }
             Note($"attack on {objective}: drop {released} at {at}");
             _lastDrop = (at, observation.HandCount);
-            _attackDropping = released < observation.HandCount;
-            if (!_attackDropping)
+            _attackDropping = true;
+            if (released == observation.HandCount)
             {
-                _attackGathering = false;
                 _attackDone = now;
-                _attackLaunched = true;
-                if (_waveIsVanguard)
-                {
-                    _vanguardSent = true;
-                }
             }
             return true;
         }
@@ -2044,11 +2088,19 @@ public sealed class CampaignPlayer : IPlayerController
 
         _attackGathering = _attackDropping = false;
 
+        var fitLevels = new Dictionary<PlayerThingHandle, int>();
         int fit = 0, levels = 0;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
             if (!_options.IsWorker(creature.Type) && _options.StyleOf(creature.Type) != FightStyle.NonFighter && creature.FlowerKnown && creature.Petals >= 5)
-            { fit++; levels += creature.Level; }
+            {
+                fit++;
+                levels += creature.Level;
+                if (creature.Handle is PlayerThingHandle handle)
+                {
+                    fitLevels[handle] = creature.Level;
+                }
+            }
         }
 
         if (PlayerActionRoutines.NearestOwnFloor(observation, objective, _failedDrops, bridges: true) is not TilePos drop
@@ -2074,25 +2126,35 @@ public sealed class CampaignPlayer : IPlayerController
             }
         }
 
+        int minimum = _attackLaunched ? 4 : _strategy.AttackParty;
         bool poor = observation.WageBill.Value > 0 && observation.Gold.Value < (long)observation.WageBill.Value * _strategy.AttackPaydays;
-        bool strong = levels * 2 >= enemyLevels * 3;
-        bool trained = levels >= _strategy.AttackLevels;
-        // After the first wave, reinforcements go in fours or more while they still outweigh what is seen (R19).
-        bool ready = _attackLaunched ? free.Count >= 4 && strong : (fit >= _strategy.AttackParty && trained && strong) || (poor && free.Count >= 4);
-        if (!ready)
+        int requiredLevels = _attackLaunched || poor && !_followUpAttack ? 0 : _strategy.AttackLevels;
+        List<PlayerVisibleThing> wave = free;
+        bool vanguard = false;
+        // A follow-up such as Ironhelm's castle needs the whole fit, free group together.
+        if (!_attackLaunched && !_followUpAttack)
         {
-            _attackNote = $"; attack on {objective}: waiting, {fit} fit of {_strategy.AttackParty}, levels {levels} of {_strategy.AttackLevels} (against {enemyLevels} seen), {free.Count} free";
+            List<PlayerVisibleThing> fearless = free.FindAll(Fearless);
+            if (Ready(fearless.Count, WaveLevels(fearless)))
+            {
+                wave = fearless;
+                vanguard = true;
+            }
+        }
+        int waveLevels = WaveLevels(wave);
+        if (!Ready(wave.Count, waveLevels))
+        {
+            _attackNote = $"; attack on {objective}: waiting, {wave.Count} fit and free of {minimum}, levels {waveLevels} of {requiredLevels} (against {enemyLevels} seen)";
             return null;
         }
-        List<PlayerVisibleThing> wave = Wave(free);
-        if (wave.Count == 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        if ((observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Fits(actions, 1))
         {
             return null;
         }
 
-        string why = _attackLaunched ? "reinforcing" : poor && (fit < _strategy.AttackParty || !trained) ? "the gold is short" : "the army is ready";
+        string why = _attackLaunched ? "reinforcing" : waveLevels < _strategy.AttackLevels ? "the gold is short" : "the army is ready";
         _attackWant = wave.Count;
-        _waveIsVanguard = !_vanguardSent && wave.TrueForAll(c => c.CreatureType is CreatureTypeId t && _options.Fearless.Contains(t));
+        _waveIsVanguard = vanguard;
         int taken = 0;
         for (int i = 0; i < wave.Count && Fits(actions, 1); i++, taken++)
         {
@@ -2102,28 +2164,15 @@ public sealed class CampaignPlayer : IPlayerController
         _attackDrop = drop;
         _attackLift = now;
         _attackGathering = true;
-        Note($"attack on {objective} ({why}; levels {levels} against {enemyLevels} seen): lift {taken} of {wave.Count}{(_vanguardSent ? "" : " fearless first")} (drop at {drop})");
+        Note($"attack on {objective} ({why}; levels {waveLevels} against {enemyLevels} seen): lift {taken} of {wave.Count}{(vanguard ? " fearless first" : "")} (drop at {drop})");
         return true;
 
-        // The first wave is the fearless alone when there are any (R15), topped up only with fearless; it counts as sent
-        // once it is down. Every later wave takes all who are free.
-        List<PlayerVisibleThing> Wave(List<PlayerVisibleThing> candidates)
-        {
-            if (_vanguardSent)
-            {
-                return candidates;
-            }
-
-            List<PlayerVisibleThing> fearless = candidates.FindAll(c => c.CreatureType is CreatureTypeId type && _options.Fearless.Contains(type));
-            if (fearless.Count > 0 || _attackGathering && _waveIsVanguard)
-            {
-                return fearless;
-            }
-
-            _vanguardSent = true;
-            return candidates;
-        }
+        int WaveLevels(List<PlayerVisibleThing> fighters) => fighters.Sum(fighter => fitLevels.GetValueOrDefault(fighter.Handle));
+        bool Ready(int count, int strength) => count >= minimum && strength >= requiredLevels && strength * 2 >= enemyLevels * 3;
     }
+
+    private bool Fearless(PlayerVisibleThing fighter) =>
+        fighter.CreatureType is CreatureTypeId type && _options.Fearless.Contains(type);
 
     /// <summary>Whether a siege holds the usual one-at-a-time lift back this decision.</summary>
     private bool _holdDefenders;
@@ -3437,6 +3486,11 @@ public sealed class CampaignPlayer : IPlayerController
             return true;
         }
 
+        if (PauseTraining(observation, home, actions))
+        {
+            return true;
+        }
+
         IReadOnlyList<RoomTypeId> use = UsedRooms(observation);
         if (use.Count == 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
@@ -3595,6 +3649,50 @@ public sealed class CampaignPlayer : IPlayerController
         }
         return false;
     }
+
+    /// <summary>Training keeps charging after the last hand order. When it reaches the wage reserve,
+    /// move a visible trainee onto ordinary floor while there is still gold to save.</summary>
+    private bool PauseTraining(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (!Short(observation) || observation.Gold.Value <= 0 || !Owns(observation, RoomTypeId.TrainingRoom)
+            || observation.HandCount > 0 || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
+            || _lastTrainingPause is GameTick last && observation.Stamp.Tick.Value - last.Value < TrainingPauseGapTicks
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || thing.CreatureType is not CreatureTypeId type
+                || _options.IsWorker(type) || (thing.Actions & PlayerThingActions.PickUp) == 0
+                || !grid.Contains(thing.Tile) || grid[thing.Tile].Owner != self || grid[thing.Tile].Room != RoomTypeId.TrainingRoom
+                || !observation.Creatures.Any(creature => creature.Handle == thing.Handle && creature.FlowerKnown
+                    && creature.Level < _options.TrainingMaxLevel && creature.Petals > 1))
+            {
+                continue;
+            }
+
+            if (PlayerActionRoutines.NearestOwnFloor(observation, home, _noDrop) is not TilePos floor)
+            {
+                return false;
+            }
+
+            actions.Add(new PlayerAction.PickUp(thing.Handle));
+            _carryTo = PlayerActionRoutines.NearestRoomTile(observation, RoomTypeId.Lair, home, _refusedWork) ?? floor;
+            _lastTrainingPause = observation.Stamp.Tick;
+            Note($"pause training at {thing.Tile} to keep {GoldNeed(observation)} gold for payday");
+            return true;
+        }
+
+        return false;
+    }
+
+    // Leave the hand free between interventions, and give the dropped creature time to settle away from training.
+    private const int TrainingPauseGapTicks = 80;
+    private GameTick? _lastTrainingPause;
 
     /// <summary>The Combat Pit routine (stage 3 plan, Task 4; owner direction, 2026-11-14 and 2026-11-15): with the
     /// hand free, no enemy within <see cref="PlayerStrategy.EnemyNearTiles"/> of home or the Pit and the interval passed, the first that can act of: a creature collapsed on the
@@ -4163,17 +4261,18 @@ public sealed class CampaignPlayer : IPlayerController
         }
 
         if (Short(observation)) { Note($"keeping {GoldNeed(observation)} gold for payday"); return false; }
+        long keep = Math.Max(_strategy.UseRoomMinGold, _strategy.GoldBudget == 1 ? observation.WageBill.Value : 0);
         bool buyable = false;
         foreach (PlayerWorkshopOffer offer in observation.Offers.Workshop)
         {
             if (offer.Kind == PlayerWorkshopKind.Trap && !offer.NeedsWorkshop && offer.Affordable
-                && (long)observation.Gold.Value - offer.Cost.Value >= _strategy.UseRoomMinGold)
+                && (long)observation.Gold.Value - offer.Cost.Value >= keep)
             {
                 buyable = true;
             }
         }
 
-        if (!buyable) { Note($"no trap affordable while keeping {_strategy.UseRoomMinGold} gold (or no Workshop)"); return false; }
+        if (!buyable) { Note($"no trap affordable while keeping {keep} gold (or no Workshop)"); return false; }
         _lastTrapTick = observation.Stamp.Tick;   // weighed now: look again after the gap, placed or not
         PlayerTileGrid grid = observation.Tiles;
         if (PlayerTrapRoutines.OwnTraps(grid) >= _strategy.MaxTraps) { Note($"at the trap limit {_strategy.MaxTraps}"); return false; }
@@ -4202,7 +4301,7 @@ public sealed class CampaignPlayer : IPlayerController
                 continue;
             }
 
-            if (PlayerTrapRoutines.Choose(observation, site, _strategy.UseRoomMinGold) is not PlayerWorkshopOffer trap)
+            if (PlayerTrapRoutines.Choose(observation, site, keep) is not PlayerWorkshopOffer trap)
             {
                 continue;
             }
@@ -4414,20 +4513,43 @@ public sealed class CampaignPlayer : IPlayerController
         int added = 0, gold = 0, free = room;
         TilePos from = _strategy.Dig == DigMode.Toward && _strategy.DigTarget is TilePos target ? target : home;
         PlayerTileGrid grid = observation.Tiles;
-        // A room to take (R66) comes first: the frontier nearest it, held-back ground included, since a room another
-        // player owns stands on its ground (Level 5's hero Prison was owned only at tick 4044, after the raids).
-        int took = 0;
         TilePos? take = TakeTarget(observation, home);
-        if (take is TilePos toward)
+        // GoldFirst already puts a seam first when no room is competing for the marks.
+        if (room > 0 && Short(observation) && (take.HasValue || _strategy.Dig != DigMode.GoldFirst))
         {
-            foreach (TilePos tile in PlayerActionRoutines.Frontier(observation, toward, preferGold: false, _abandoned, breach: true, avoid: _covered))
+            foreach (TilePos seam in Frontier(observation, home, preferGold: true))
             {
-                if (took >= TakeMarks || room-- <= 0 || !Fits(actions, 1))
+                if (room <= 0 || !Fits(actions, 1) || (grid[seam].Flags & PlayerTileFlags.GoldSeam) == 0)
                 {
                     break;
                 }
 
+                actions.Add(new PlayerAction.TagArea(seam, seam));
+                room--;
+                added++;
+                gold++;
+            }
+        }
+
+        // A room to take (R66) comes first: the frontier nearest it, held-back ground included, since a room another
+        // player owns stands on its ground (Level 5's hero Prison was owned only at tick 4044, after the raids).
+        int took = 0;
+        if (take is TilePos toward)
+        {
+            foreach (TilePos tile in PlayerActionRoutines.Frontier(observation, toward, preferGold: false, _abandoned, breach: true, avoid: _covered))
+            {
+                if (took >= TakeMarks || room <= 0 || !Fits(actions, 1))
+                {
+                    break;
+                }
+
+                if (actions.Contains(new PlayerAction.TagArea(tile, tile)))
+                {
+                    continue;
+                }
+
                 actions.Add(new PlayerAction.TagArea(tile, tile));
+                room--;
                 added++;
                 took++;
                 if ((grid[tile].Flags & PlayerTileFlags.GoldSeam) != 0)

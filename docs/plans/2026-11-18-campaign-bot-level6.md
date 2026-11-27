@@ -90,7 +90,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 4. **Collapse the Hero Gates (level text, both variants).** Claim the ring around a Hero Gate in reach to stop its
    waves: a general rule, the gate's ring visible on the map.
 5. **6b: torture, find the gate, ambush, kill Ironhelm before he flees.** The third hero tortured starts his 2400 s
-   flight timer (6b seeds 1-3: he fled and reached the gate at ticks ~17000-20000 with the bot down to 2 fighters).
+   flight timer. Step 9 traces the two conditions that can start his flight sooner.
    6a: attack Ironhelm in the south hall (R20; tried as a playbook and dropped, step 7). 6b, built, from the owner's recorded win
    ([owner strategy](2026-11-18-campaign-bot-owner-strategy-6b.md)):
    - `knowledge/playbooks/level6b.yaml` takes the west neutral rooms, the Portal and the ground before the gate
@@ -100,8 +100,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
      `attack-levels` 20.
    - R78, door breach (`CampaignPlayer.Assault`, `BarringDoor`): with a goal (the take target, else the attack objective)
      the party, lowest-level fit fighters first, is dropped on own floor or an own bridge orthogonally beside an enemy
-     door nearer the goal, never one within 2 tiles of the attack objective (breaking Ironhelm's castle door early made
-     him flee at once in our simulation). Mechanism: `0x00481400`, [door-blocking.md](../research/door-blocking.md)
+     door nearer the goal, never one within 2 tiles of the attack objective (see step 9 for the flight conditions after a castle approach). Mechanism: `0x00481400`, [door-blocking.md](../research/door-blocking.md)
      section 8, STRONGLY INFERRED. Trap assaults may drop on own bridges too.
    - R75 extended: `Calm` lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop
      to its Lair. Capture sends no Imp to a body with a standing enemy within `EngagedTiles` + 1 (was 2).
@@ -175,22 +174,81 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
    version); `DK2.AI.Tests` 697 pass. Left from review: the edge scan and `TakeTarget` search cost; the hand's note for a
    reach Imp reads "for the body there"; no "fighters already at the door" check after the 400-tick retry; the drop skips
    `BarringDoor`'s objective-door exclusion (no 6b door is affected).
-   Next: the Portal, the next target, is reached late (ticks ~4,000-11,500; the owner ~7,000), and losses rise after tick
-   7,000.
+   The Portal was reached late (ticks ~4,000-11,500, the owner ~7,000), and losses rose after tick 7,000.
+
+
+9. **Reserve wages and assemble the attack party (Level 6 follow-up, step 1).** In the 6b baseline
+   (76cbd817e), seed 10 spent 4,015 gold on wages and at least 2,100 on training between t2400 and t4800,
+   with no mining or delivery. At t4800 it had 1 stored gold against 4,145 billed. Seed 5 had 2,262 against
+   4,645 billed at t4800 and subsequently lost four fighters to Pay defections. The bot protects the next
+   wage bill when purchasing traps and optional rooms, shares discretionary spending across a decision,
+   pauses training while reserves are short, and gives visible reachable gold priority when the budget is short.
+   Reachable Treasury stock remains a separate problem from total stored gold. Across seeds 1-10 through
+   t10000 or an earlier finish, missed wage events fell from 18 to 5, empty-Treasury attempts from 53 to 2,
+   and Pay mood events from 68 to 10. Pay defections fell from 18 to 2 and fighter levels lost to them
+   from 65 to 8. Fighter levels lost in combat rose from 88 to 142.
+
+   The wage-only candidate exposed a launch error. In seed 5 the bot judged the fit army ready at t5529
+   and sent one Skeleton at t5533. Ironhelm escaped at t5785. Disabling either the pause on training or the
+   extra gold-seam priority removed that early escape in seed 5. Both experiments still lost seeds 1 and 6
+   sooner than baseline and each won only one seed overall.
+
+   Readiness now uses the count and levels of the free fighters the bot plans to lift. A fearless vanguard
+   must qualify on its own or the bot selects a mixed group. The first wave always needs the configured
+   party size, including when gold is short. A follow-up objective gathers the full fit, free group and
+   releases it onto one tile in consecutive ticks within the action limit. It confirms launch after the
+   hand drains and clears the attack state if defence takes over.
+
+   **STRONGLY INFERRED for the original from shipped level data. CONFIRMED in the remake.** In `Level6bThings.kld`, Ironhelm (creature type 29)
+   has root 88. Tag 214 labels action records in the trigger file. In `Level6bTriggers.kld`, condition 114
+   handles the Attacked event and action 65366
+   sets the destination to AP29. `CombatTargetRules` dispatches that event when a fight first acquires him
+   as a target. Condition 91 also sends him to AP29 when flag 1 is set. AP21, the castle rectangle
+   (16,6)-(32,14), sets that flag when a keeper creature is present. The fallback sets the same flag
+   2,400 game seconds (9,600 simulation ticks) after the third torture event starts timer 4. At AP29
+   (54,10)-(55,11), condition 92 sets flag 3 when Ironhelm arrives. Action 65353 then removes him as the
+   escape resolves.
+
+   Paired Level 6b runs use seeds 1-10, the unchanged playbook and the 57,600-tick cutoff. The candidate
+   wins seed 6 at t8680 and seed 9 at t6295. The baseline won seeds 8 and 9. Seed 7 hits the same cutoff
+   in both runs. The table records the earlier defeats. Release ticks are the first castle wave,
+   and engagement is the first recorded
+   hostile acquisition of Ironhelm by a keeper creature.
+
+   | Seed | First castle wave | First AP29 order | First engagement | Candidate escape | Baseline escape or win |
+   | --- | --- | ---: | ---: | ---: | --- |
+   | 1 | 8 at t7389-7390 | 8141 | 8151 | 8312 | escape t13332 |
+   | 2 | 12 at t7789-7791 | 8824 | 8840 | 9113 | escape t12784 |
+   | 3 | 7 at t9825-9826 | 10021 | 9990 | 10225 | escape t17903 |
+   | 4 | 8 at t6445-6446 | 7359 | 7496 | 7569 | escape t16697 |
+   | 5 | 7 at t5617-5618 | 6971 | 7016 | 7160 | escape t13551 |
+   | 8 | 7 at t7473-7474 | 7928 | 7959 | 8188 | win t13314 |
+   | 10 | 7 at t10437-10438 | 11732 | 11795 | 12026 | escape t16007 |
+
+   Seeds 1-5 had earlier flight after the castle advance. Their baseline AP29 orders were each 9,603
+   ticks after the third strap. Seed 8 had no baseline AP29 order. Seed 10 already had an early flight
+   path and its AP29 order moved from t15748 to t11732. **HYPOTHESIS.** Orders before first engagement
+   are consistent with AP21. Seed 3's order is consistent with either fast path. The logs do not isolate
+   the condition that first fired.
+
+   The Level 6a gate uses the current branch baseline. Seeds 1 and 3 win at t10833 and t15740.
+   Seed 2 hits the cutoff with ten defections (eight Pay, two Hunger). The candidate wins at t18497,
+   t16754 and t17317 with zero rebellions. The owner accepts the longer wins on seeds 1 and 3 and the
+   win on seed 2. Levels 1-3 win 27 of 27, Level 4 wins 3 of 3, and Level 5 wins 6 of 6.
+   The Release build has zero warnings and errors. The AI suite passes 710 tests, Behavior passes 712
+   (five skipped), Simulation passes 5,822, and Presentation passes 3,392.
 
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
   Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
-- Rebellions mean the bot plays badly: the owner never had one. 6a now has none (R75, R76). Still seen elsewhere in
-  earlier runs: unpaid wages once the gold runs out (mining stops after the near seams; bridges, Hatchery growth and
-  training spend the rest). Next, in the owner's order: the economy, then R74.
-- Level 6b is not won reliably (1 to 3 of 10 across step 8's runs). The owner should be asked whether breaking Ironhelm's castle door makes
-  him flee in the original: in the owner's game he fought at the door and died, in our simulation he flees at once. The
-  owner's memory is that he attacked outwards only after Imps got inside (HYPOTHESIS; the owner-strategy note, "Into the
-  castle").
-  "Flight 9,600 ticks after the third strap" is measured only in our simulation's 6b runs, not in the original.
+- The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
+  heroes (R74) remain open.
+- Level 6b still has escape losses after step 9. The shipped castle presence, attacked-event and timer paths
+  explain the fast flight. The Portal follow-up remains pending. The owner's original-game memory of Ironhelm
+  attacking outwards after Imps got inside remains a HYPOTHESIS (owner-strategy note, "Into the castle").
+  The timing evidence here comes from the remake.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

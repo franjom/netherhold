@@ -189,7 +189,9 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below), Level 6a is won (seeds 1-3, below), Level 6b is not reliably (1 to 3 of 10), Levels 7-10 are not, Level 5 is won with its playbook (below; [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
+  diagnosis seeds there after the economy and assault work below). Level 6a wins all three diagnosis seeds.
+  Level 6b and its escape losses are measured in the Level 6 plan, step 9. Levels 7-10 remain open.
+  Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
   offers with `PlaceDoor` and `PlaceTrap` (Q819, Q820, Q825 and Q826 open, Q821-Q823
@@ -213,26 +215,26 @@ These are entry points, not a new priority order.
   Levels 1-4 win 12 of 12 (Level 4 before 1 of 3). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1 to 4 and 6 built (dig to
   a room to take, R66, from a playbook's `plan.take`; an Imp dropped on each enemy collapsed on own ground while a
   Prison is owned, R16; a Wooden Bridge of at most 3 tiles under a creature collapsed on water so that capture or rescue can take it, R65 (`BodyBridge`); Thunderbolt on the strongest enemy on own ground in a fight; an attack on a playbook's
-  `plan.attack` once the fit army's summed levels reach `strategy.attack-levels`, Skeletons first, R20; on a free hand, ahead of
-  rally and attack, an Imp dropped on an own creature down, R70, and the hurt fighter healed or lifted out of its fight, R67). With
+  `plan.attack` with a fit, free wave that meets `strategy.attack-party` and the readiness checks (Level 6 plan, step 9).
+  On a free hand, ahead of rally and attack, an Imp is dropped on an own creature down (R70). Hurt fighters are healed
+  or lifted out of the fight (R67). With
   `--playbook knowledge/playbooks/level5.yaml` seeds 1-6 all win (the Lord killed at ticks 10024-15038; hash 525), Level 4
   seeds 1-3 still win and Levels 1-3 27 of 27; with no `plan.attack` the bot never attacks (Level 5 was 0 of 3: the wages
   drain the gold to 0 by about tick 30000). Step 5 (live within the income) is open, as is
-  the unit coverage of the attack's gathering, approach bridging and playbook parse (plan, step 6). The [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md)
+  the unit coverage of attack approach bridging and playbook parse (plan, step 6). The [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md)
   has steps 1 and 2 built: against three or more attackers the hand lifts and drops a party that outnumbers them (R19, R67, R69),
   hurt fighters go to a Hatchery or Lair out of the fight, and a `Torture` routine heals converts on the rack (and nurses
   weak ones in the Prison with Heal or a chicken), converts heroes within 75% of the evil creatures while the gold pays six
   paydays, and tortures informants for map information (owner R71-R73; R74 recorded, not built).
-  Level 6a seeds 1-3 all win (ticks 16775-18809; hash 527, was 1 of 3; 6-9 conversions, no rebellion: converts stay out of
-  the shared Training Room while unhappy, R75, and the Torture Chamber's locked doors are unlocked, R76), Level 5 6 of 6,
-  Level 4 3 of 3, Levels 1-3 27 of 27. Step 5 (6b) is built from the owner's recorded win: `knowledge/playbooks/level6b.yaml`
-  (`plan.then-attack`), R78 (a party dropped beside an enemy door to break it, and a fighter possessed to break it if the party has not; `strategy.possess-doors`, off by default, on in 6b), R75's `Calm`; step 8 adds `strategy.door-army` and `strategy.fight-mode`
-  (the bot's own tuning, set in 6b) and `CampaignPlayer.Reach` (R79: an Imp at the way's end, three fighters at a door on the way to a `plan.take` place); 6b seeds 1-10 win 1 to 3
-  across runs (noise at 10 seeds), the Portal is reached late and losses rise after tick 7,000, see the plan's step 8 and Open section. Steps 3-4 are open.
+  R75 keeps unhappy converts out of the shared Training Room, and R76 unlocks the Torture Chamber's locked doors.
+  Step 5 adds the Level 6b playbook with `plan.then-attack` and R78 door assaults. Step 8 adds the playbook's
+  home defence and R79 reach routine. Step 9 reserves wages and checks the first attack against the actual
+  wave. A follow-up objective gathers the full available fit group. See the [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md)
+  for the no-rebellion 6a result and the 6b escape traces. The Portal follow-up and plan steps 3-4 remain open.
   The observation (schema 13) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
   "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). It also lists the doors in view with their lock, and
-  `ToggleLock` is the Hand's lock click. Next, per the owner (rebellions mean the bot plays badly): the
-  economy (the gold runs out and wages go unpaid), then R74; after that: a routine that leads a strike party by possession (A3, R35; the bot possesses only to break doors), D6 attack spells that never hit
+  `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
+  a routine that leads a strike party by possession (A3, R35), D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.

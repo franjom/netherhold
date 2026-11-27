@@ -121,8 +121,8 @@ public sealed record PlayerStrategy
     /// The approach to the objective waits for half of it, since taking ground beside it can wake its defenders.</summary>
     public int AttackLevels { get; init; }
 
-    /// <summary>Paydays of gold below which the army attacks with whatever is fit (at least four): it is paid for, and
-    /// would leave unpaid (R20: never wait while the gold wastes away).</summary>
+    /// <summary>Paydays of gold below which an ordinary first attack can waive the training target.
+    /// The selected wave still needs enough fighters and strength against the visible defenders.</summary>
     public int AttackPaydays { get; init; } = 3;
 
     /// <summary>Tiles of rooms to take that a player who knows the level knows of before seeing them (a level's
