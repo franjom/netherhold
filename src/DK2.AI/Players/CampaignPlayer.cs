@@ -198,6 +198,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         NextObjective(observation);
         CheckRoadHold(observation);
         Cover(observation);
+        PlanTakeRoute(observation);
         Believe(observation);
         Listen(observation);
         if (observation.Possession is PlayerPossession possessed)
@@ -651,6 +652,10 @@ public sealed partial class CampaignPlayer : IPlayerController
                 (_workDropForPit ? _refusedPit : _refusedWork).Add(tile);
             }
         }
+        else if (_lastDrop.HasValue)
+        {
+            _routeImpDrop = null;
+        }
         _lastDrop = null;
         _workDrop = null;
         if (observation.HandCount == 0)
@@ -689,6 +694,10 @@ public sealed partial class CampaignPlayer : IPlayerController
             enemy = null;
         }
 
+        if (DropRouteImp(observation, home, actions))
+        {
+            return true;
+        }
         if (RoadPost is not null && Fits(actions, 1)
             && PostRoadGuard(observation, actions, enemy is PlayerVisibleThing attacker
                     && Chebyshev(attacker.Tile, home) <= _strategy.HomeGuardTiles) is bool posted)
@@ -1537,6 +1546,7 @@ public sealed partial class CampaignPlayer : IPlayerController
     {
         if (_pendingRooms.Count > 0 || !Fits(actions, 2) || (observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0)
         {
+            Note(_pendingRooms.Count > 0 ? "waiting for a room build" : !Fits(actions, 2) ? "two action slots needed for a bridge" : "room build not offered");
             return false;
         }
 
@@ -1567,13 +1577,21 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         if (_strategy.Dig == DigMode.Off)
         {
+            Note("digging off");
             return false;
+        }
+        if (BridgeTakeRoute(observation, keep) is PlayerAction.BuildRoom routeSpan)
+        {
+            LayBridge(observation, actions, routeSpan);
+            Note($"route to {_routedTake}: {routeSpan.Room} from {routeSpan.From} to {routeSpan.To}");
+            return true;
         }
         // An attack short of floor near its objective (R20) bridges toward it at once; otherwise a bridge waits until
         // nothing is left to dig.
         TilePos? approach = _attackApproach ? _strategy.AttackAt : null;
         if (approach is null && (Outstanding(observation) > 0 || Frontier(observation, home, preferGold: false).Count > 0))
         {
+            Note(Outstanding(observation) > 0 ? "ordinary bridge waits for outstanding dig marks" : "ordinary bridge waits for diggable frontier");
             return false;
         }
 
@@ -1675,17 +1693,21 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         if (best is not { } span) { Note("nothing left to dig and no span to bridge"); return false; }
+        LayBridge(observation, actions, new PlayerAction.BuildRoom(span.Room, span.From, span.To));
+        Note(approach is TilePos aim ? $"toward the attack on {aim}: {span.Room} from {span.From} to {span.To}"
+            : $"nothing left to dig: {span.Room} from {span.From} to {span.To}");
+        return true;
+    }
+
+    private void LayBridge(PlayerObservation observation, List<PlayerAction> actions, PlayerAction.BuildRoom span)
+    {
         if (PlayerActionRoutines.SelectRoom(observation, span.Room) is PlayerAction press)
         {
             actions.Add(press);
         }
-
-        actions.Add(new PlayerAction.BuildRoom(span.Room, span.From, span.To));
+        actions.Add(span);
         _pendingRooms[span.Room] = new PendingRoom(span.From, 1, observation.Stamp.Tick, OwnedTiles(observation, span.Room));
         Tried(span.Room).Add(span.From);
-        Note(approach is TilePos aim ? $"toward the attack on {aim}: {span.Room} from {span.From} to {span.To}"
-            : $"nothing left to dig: {span.Room} from {span.From} to {span.To}");
-        return true;
     }
 
     /// <summary>The longest span (tiles) laid to reach a body in water.</summary>
@@ -3180,18 +3202,26 @@ public sealed partial class CampaignPlayer : IPlayerController
     {
         if (observation.HandCount > 0 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || !Fits(actions, 1))
         {
+            Note(observation.HandCount > 0 ? "hand occupied" : !Fits(actions, 1) ? "no action slot" : "pick-up not offered");
             return false;
+        }
+        if (_routedTake is not null && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
+            && ReachTakeRoute(observation, actions) is bool advanced)
+        {
+            return advanced;
         }
         // Only a place the playbook names (plan.take): a room type taken wherever it stands, or the attack's approach, is
         // the dig planner's (Level 6a, 2026-11-25: Imps dropped toward a hero room chosen by type slowed two seeds of three
         // and brought 17 rebellions on one).
         if (TakeTarget(observation, home) is not TilePos goal || !_strategy.TakeAt.Contains(goal))
         {
+            Note(_routedTake is TilePos routeGoal ? $"route to {routeGoal}: no hand step ready" : "no active named take target");
             return false;
         }
 
         if (PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles))
         {
+            Note($"toward {goal}: threat near home");
             return false;
         }
 
@@ -3222,6 +3252,7 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         if (nearest is not TilePos edge || Chebyshev(edge, goal) <= 1)
         {
+            Note(nearest is TilePos close ? $"toward {goal}: own edge {close} already beside it" : $"toward {goal}: no own landing");
             return false;
         }
 
@@ -3238,48 +3269,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
             // A party sent lately is given its time: and no Imp goes down among it meanwhile.
             if (_reachSent.TryGetValue(door.Tile, out GameTick sent) && now - sent.Value < ReachRetryTicks) { partyAtEdge = true; continue; }
-            if (!Fits(actions, ReachParty))
-            {
-                return false;
-            }
-
-            var petals = new Dictionary<PlayerThingHandle, int>();
-            foreach (PlayerCreatureSummary creature in observation.Creatures)
-            {
-                if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
-                {
-                    petals[seen] = creature.Petals;
-                }
-            }
-
-            var free = new List<PlayerVisibleThing>();
-            foreach (PlayerVisibleThing thing in observation.Things)
-            {
-                if (thing.Kind == PlayerThingKind.Creature && thing.Owner == self && thing.CreatureType is CreatureTypeId type
-                    && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter && !AtRoadPost(thing.Tile)
-                    && (thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
-                    && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
-                {
-                    free.Add(thing);
-                }
-            }
-
-            if (free.Count < ReachParty)
-            {
-                Note($"the enemy door at {door.Tile} on the way to {goal}: {free.Count} fit fighters free, {ReachParty} wanted");
-                return false;
-            }
-            free.Sort((a, b) => a.Level.CompareTo(b.Level));
-            for (int i = 0; i < ReachParty; i++)
-            {
-                actions.Add(new PlayerAction.PickUp(free[i].Handle));
-            }
-
-            _assaultDrop = edge;
-            _reachSent[door.Tile] = observation.Stamp.Tick;
-            _assaulted[door.Tile] = observation.Stamp.Tick;
-            Note($"lift {ReachParty} fighters to break the enemy door at {door.Tile} on the way to {goal} (drop at {edge})");
-            return true;
+            return SendReachParty(observation, actions, goal, edge, door.Tile);
         }
 
         // Unseen or claimable ground on the room's side of the edge: an Imp goes down on the edge, not while a door party
@@ -3288,10 +3278,13 @@ public sealed partial class CampaignPlayer : IPlayerController
         if (partyAtEdge || _reachSent.TryGetValue(edge, out GameTick sentHere) && now - sentHere.Value < ReachRetryTicks
             || PlayerActionRoutines.ThreatNear(observation, edge, _options.EngagedTiles + 1))
         {
+            Note($"toward {goal} from {edge}: " + (partyAtEdge ? "door party retry" :
+                PlayerActionRoutines.ThreatNear(observation, edge, _options.EngagedTiles + 1) ? "threat at edge" : "Imp retry"));
             return false;
         }
 
         bool beyond = false;
+        int rock = 0, liquid = 0, owned = 0;
         foreach (TilePos next in (ReadOnlySpan<TilePos>)[new TilePos(edge.X + 1, edge.Y), new TilePos(edge.X - 1, edge.Y), new TilePos(edge.X, edge.Y + 1), new TilePos(edge.X, edge.Y - 1)])
         {
             if (!grid.Contains(next) || PlayerActionRoutines.DistanceSquared(next, goal) >= edgeToGoal)
@@ -3300,6 +3293,9 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
 
             PlayerTile tile = grid[next];
+            if ((tile.Flags & PlayerTileFlags.Solid) != 0) { rock++; }
+            else if ((tile.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) != 0) { liquid++; }
+            else if (tile.Owner == self) { owned++; }
             if (!tile.IsKnown || tile.Owner != self && (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0)
             {
                 beyond = true;
@@ -3307,6 +3303,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         if (!beyond)
         {
+            Note($"toward {goal} from {edge}: no unseen or claimable forward tile ({rock} solid, {liquid} liquid, {owned} owned)");
             return false;
         }
 
@@ -3320,6 +3317,7 @@ public sealed partial class CampaignPlayer : IPlayerController
 
             if (Chebyshev(thing.Tile, edge) <= 2)
             {
+                Note($"toward {goal} from {edge}: an Imp already within two tiles");
                 return false;   // one is there already
             }
 
@@ -3335,6 +3333,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         if (imp is not PlayerVisibleThing lifted)
         {
+            Note($"toward {goal} from {edge}: no liftable Imp");
             return false;
         }
 
@@ -3342,6 +3341,51 @@ public sealed partial class CampaignPlayer : IPlayerController
         _captureDrop = edge;
         _reachSent[edge] = observation.Stamp.Tick;
         Note($"lift the Imp at {lifted.Tile} to the edge at {edge}, toward {goal}: to see and claim what is past it");
+        return true;
+    }
+
+    private bool SendReachParty(PlayerObservation observation, List<PlayerAction> actions, TilePos goal, TilePos edge, TilePos door)
+    {
+        if (!Fits(actions, ReachParty))
+        {
+            Note($"toward {goal}: no action slots for a party at {door}");
+            return false;
+        }
+
+        var petals = new Dictionary<PlayerThingHandle, int>();
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
+            if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
+            {
+                petals[seen] = creature.Petals;
+            }
+        }
+
+        var free = new List<PlayerVisibleThing>();
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && thing.CreatureType is CreatureTypeId type
+                && !_options.IsWorker(type) && _options.StyleOf(type) != FightStyle.NonFighter && !AtRoadPost(thing.Tile)
+                && (thing.Actions & PlayerThingActions.PickUp) != 0 && petals.TryGetValue(thing.Handle, out int shown) && shown >= 5
+                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
+            {
+                free.Add(thing);
+            }
+        }
+        if (free.Count < ReachParty)
+        {
+            Note($"the enemy door at {door} on the way to {goal}: {free.Count} fit fighters free, {ReachParty} wanted");
+            return false;
+        }
+        free.Sort((a, b) => a.Level.CompareTo(b.Level));
+        for (int i = 0; i < ReachParty; i++)
+        {
+            actions.Add(new PlayerAction.PickUp(free[i].Handle));
+        }
+        _assaultDrop = edge;
+        _reachSent[door] = observation.Stamp.Tick;
+        _assaulted[door] = observation.Stamp.Tick;
+        Note($"lift {ReachParty} fighters to break the enemy door at {door} on the way to {goal} (drop at {edge})");
         return true;
     }
 
@@ -4710,6 +4754,7 @@ public sealed partial class CampaignPlayer : IPlayerController
     {
         if (_strategy.Dig == DigMode.Off || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0)
         {
+            Note(_strategy.Dig == DigMode.Off ? "digging off" : "tagging not offered");
             return false;
         }
         // A room site's marks are its own (Task 3a): they do not hold the frontier back.
@@ -4742,6 +4787,8 @@ public sealed partial class CampaignPlayer : IPlayerController
         // A room to take (R66) comes first: the frontier nearest it, held-back ground included, since a room another
         // player owns stands on its ground (Level 5's hero Prison was owned only at tick 4044, after the raids).
         int took = 0;
+        int routeMarks = MarkTakeRoute(observation, actions, ref room);
+        added += routeMarks;
         if (take is TilePos toward)
         {
             foreach (TilePos tile in PlayerActionRoutines.Frontier(observation, toward, preferGold: false, _abandoned, breach: true, avoid: _covered))
@@ -4787,9 +4834,10 @@ public sealed partial class CampaignPlayer : IPlayerController
                 gold++;
             }
         }
-        string takeNote = took > 0 ? $", {took} toward the room to take at {take}" : "";
+        string routeNote = routeMarks == 0 ? "" : $", {routeMarks} on the route to {_routedTake}";
+        string takeNote = take is null ? routeNote : $", {took} toward the room to take at {take}{routeNote}";
         Note(added > 0 ? $"mark {added} tiles ({gold} gold{takeNote}), {_strategy.Dig}"
-            : free <= 0 ? $"{Outstanding(observation)} marks outstanding, at the limit" : "no frontier tile to mark");
+            : free <= 0 ? $"{Outstanding(observation)} marks outstanding, at the limit{takeNote}" : $"no frontier tile to mark{takeNote}");
         return added > 0;
     }
 
@@ -4813,7 +4861,10 @@ public sealed partial class CampaignPlayer : IPlayerController
         long bestDistance = long.MaxValue;
         foreach (TilePos at in _strategy.TakeAt)
         {
-            Consider(at);
+            if (at != _routedTake)
+            {
+                Consider(at);
+            }
         }
 
         if (_attackApproach && _strategy.AttackAt is TilePos objective)

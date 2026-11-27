@@ -322,6 +322,84 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     three wins at t18497, t16754 and t17317 with zero rebellions. Level 5 retained 6/6,
     Level 4 retained 3/3, and Levels 1-3 retained 27/27.
 
+12. **Follow the visible route to the western Portal (Level 6 follow-up, step 2).**
+    **CONFIRMED in the native capture and command journal.** The owner held the Troll-room
+    waypoint by t3180, cleared doors at (7,51) and (5,46) around t6118-6361, and tagged across
+    the last bend at t6639-6650. All nine Portal tiles became his at t6881, the first recruit
+    arrived at t6981, and ten had arrived by t10000.
+    [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    **CONFIRMED in the remake.** A fresh baseline at `64fea4307` matched the step 11 game hashes
+    for all ten seeds. A second pass recorded where `Reach`, `Dig` and `Bridge` declined and
+    produced the same hashes. The Portal centre was still under fog at every stop. The leading
+    stalls in the decision journal were:
+
+    | Seed | First Portal evaluation | Observed western stalls |
+    |---|---|---|
+    | 1 | 5189 | No forward step at (10,60) and later (13,38), home threat, full dig budget |
+    | 2 | 6041 | Solid ahead at (9,63), Imp already near, Imp retry, full dig budget |
+    | 3 | 3485 | Solid ahead at (9,64) and (9,63), home threat, full dig budget |
+    | 4 | 3057 | Solid ahead or threat near the edge at (7,42) |
+    | 5 | 4529 | Solid ahead or threat near the edge around (9,62), ordinary marking continued |
+    | 6 | 6173 | Solid ahead or threat near the edge at (7,42), full dig budget |
+    | 7 | 4105 | No forward step at (7,59) and (2,58), home threat, no frontier to tag at t10453 |
+    | 8 | 5593 | Solid ahead, local threat or Imp already near (10,60), full dig budget |
+    | 9 | 4313 | Solid ahead or threat near the edge at (9,62), won at t6515 |
+    | 10 | 8705 | Solid ahead at (8,59) and (9,63), Imp already near (21,40) in the last Reach note |
+
+    The ordinary bridge gate delayed bridging while dig marks or diggable frontier remained.
+    Only the attack objective had a priority override. **STRONGLY INFERRED for the bot.**
+    Together with nearest-edge selection and the mark limit, that explains the repeated
+    stalls. The journal establishes individual refusals. The effect of altering each
+    limit on its own was unmeasured.
+
+    `strategy.route-take: 2` selects the second `plan.take` entry (7,36). The bot plans over its
+    observed map and surveys from owned ground that can reveal more of the way when no
+    usable route is visible. It revalidates the next action and assigns three fit fighters
+    to a visible blocking door. An Imp can work already-tagged rock or be dropped on
+    connected, visible, neutral dry ground without a room to extend the claim. A bridge on
+    the route can proceed while unrelated dig marks remain. If the tag budget is full
+    and two actions fit, the bot can exchange one distant ordinary tag for a route tag.
+    It preserves gold, planned room and route work.
+
+    **CONFIRMED in the remake.** The new route revealed, claimed and recruited from the
+    western Portal in two seeds. Both used three-fighter parties at the observed (7,51)
+    door. The sight tick comes from the bot's decision journal. The claim and recruit
+    ticks come from simulation events.
+
+    | Seed | First sight | Claim | First recruit | Recruits by t10000 | Recruits at stop | First ready road hold |
+    |---|---|---|---|---|---|---|
+    | 6 | 10941 | 11005 | 11104 | 0 | 11 | 7437 |
+    | 10 | 13337 | 13412 | 13511 | 0 | 9 | 10497 |
+
+    Across seeds 1-10 the baseline won 2, 3, 4 and 9. The new route won 1, 2, 3, 5 and 10
+    at t11308, t11766, t8774, t8016 and t15369. Seeds 4, 6, 8 and 9 lost at t15313,
+    t13806, t9053 and t11344.
+    Seed 7 reached t57600 in both sets. Four of the five candidate wins had no Portal
+    recruits. Seeds 6 and 10 had 10 and 7 fighters at the last metric sample before
+    their first road holds and 17 and 18 at their last samples, respectively. Both holds
+    preceded the first Portal recruit. The western timing remains open against the
+    owner's t6881 claim and ten recruits by t10000.
+
+    The three-guard experiment kept the same route and changed only the required road party
+    from two to three. It won seeds 2, 3, 8 and 9 at t12696, t13127, t12284 and t10681.
+    Compared with the two-guard route, seeds 8 and 9 became wins and seeds 1, 5 and 10
+    became losses. Seed 7 reached t57600 with the same game hashes as the two-guard
+    route. All Portal recruits came after t10000 and first road readiness.
+    The Level 6b playbook keeps two guards.
+
+    | Seed | First sight with three guards | Claim | First recruit | Recruits at stop |
+    |---|---|---|---|---|
+    | 6 | 10165 | 12300 | 12399 | 7 |
+    | 8 | 10157 | 10226 | 10325 | 10 |
+    | 10 | 17861 | 18035 | 18134 | 5 |
+
+    The Release build had zero warnings or errors. Sixteen focused tests failed before the
+    respective fixes and passed afterward. AI passed 739 tests, Behavior passed 712 (five
+    skipped), Simulation passed 5,822 and Presentation passed 3,392. Level 6a retained
+    three wins at t18497, t16754 and t17317 with zero rebellions. Level 5 retained 6/6,
+    Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -329,7 +407,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b has five escapes and one timeout in ten seeds after step 11. The Portal route is deferred.
+- Level 6b wins five of ten seeds after step 12. Two seeds recruit from the western Portal, both after
+  t10000 and after the castle road hold. Matching the owner's Portal timing remains open.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

@@ -120,6 +120,7 @@ public sealed record Playbook
         ["strategy.follow-up-pursuit"] = new Knob(0, byte.MaxValue, (s, v) => s with { FollowUpPursuit = v == 0 ? null : new CreatureTypeId((byte)v) }),
         ["strategy.road-hold-party"] = new Knob(0, 40, (s, v) => s with { RoadHoldParty = v }),
         ["strategy.max-traps"] = new Knob(0, 100, (s, v) => s with { MaxTraps = v }),
+        ["strategy.route-take"] = new Knob(0, 32, (s, v) => s with { RouteTake = v }),
     };
 
     /// <summary>The paths a tunable may name, in order.</summary>

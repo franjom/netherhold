@@ -135,6 +135,9 @@ public sealed record PlayerStrategy
     /// playbook, R66), dug toward the same way until own floor touches them.</summary>
     public IReadOnlyList<TilePos> TakeAt { get; init; } = [];
 
+    /// <summary>The one-based index of a named take objective to approach step by step. Zero uses the ordinary frontier.</summary>
+    public int RouteTake { get; init; }
+
     /// <summary>Rooms the panel offers that are not in <see cref="Rooms"/>, built once each in this
     /// order after every listed room stands and none has outgrown itself (stage 3 plan, Task 2).</summary>
     public IReadOnlyList<RoomTypeId> ExtraRooms { get; init; } =
@@ -382,6 +385,10 @@ public sealed record PlayerStrategy
         if (RoadHoldParty < 0)
         {
             problems.Add($"RoadHoldParty {RoadHoldParty} is negative");
+        }
+        if (RouteTake < 0)
+        {
+            problems.Add($"RouteTake {RouteTake} is negative");
         }
 
         if (AttackLevels < 0)

@@ -1,0 +1,232 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.AI.Players;
+using DK2.Core;
+using DK2.Data.Model;
+using DK2.Simulation.Players;
+
+namespace DK2.AI.Tests.Players;
+
+public partial class CampaignPlayerTests
+{
+    private static readonly TilePos TakeRouteGoal = new TilePos(10, 3);
+    private static readonly TilePos TakeRouteBend = new TilePos(5, 2);
+    private static readonly string[] SideRoute =
+    [
+        "RRRRRRRRRRRRR",
+        "RRRRR??????RR",
+        "RRRRR.RRRR?RR",
+        "R..H...RRRpRR",
+        "R.....RRRRRRR",
+        "RRRRRRRRRRRRR",
+    ];
+
+    private static CampaignPlayer RoutePlayer(TilePos goal)
+    {
+        CampaignPlayer player = Player();
+        player.Apply(player.Strategy with { TakeAt = [goal], TakeRooms = [], RouteTake = 1 });
+        return player;
+    }
+
+    [Fact]
+    public void ABlockedStraightApproachScoutsFromTheOwnedSideBend()
+    {
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        PlayerDecision lift = player.Decide(Observe(map: SideRoute, rooms: [], things: [imp], tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
+        PlayerDecision drop = player.Decide(Observe(2, map: SideRoute, rooms: [], hand: 1, tick: 104));
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend), drop.Actions);
+    }
+
+    [Fact]
+    public void AScoutingImpIsNotDroppedWhenAnEnemyAppearsAtTheBend()
+    {
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        PlayerDecision lift = player.Decide(Observe(map: SideRoute, rooms: [], things: [imp], tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRRe?????RR";
+        var enemy = new PlayerVisibleThing(Handle(8, 2), PlayerThingKind.Creature, new TilePos(5, 1), Heroes, PlayerThingActions.None, Goblin);
+        PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], hand: 1, things: [enemy], tick: 104));
+        Assert.DoesNotContain(new PlayerAction.DropAt(TakeRouteBend), drop.Actions);
+        Assert.Empty(drop.Actions.OfType<PlayerAction.DropAt>());
+    }
+
+    [Fact]
+    public void ARouteWithNoMappedPassageSurveysAnOwnedFrontierInstead()
+    {
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRR?RRRRRRR";
+        map[2] = "RRRRR.RRRRRRR";
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100)).Actions);
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend), player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104)).Actions);
+    }
+
+    [Fact]
+    public void AClaimingImpUsesTheLastVisibleNeutralTileBeforeFog()
+    {
+        string[] map = ["RRRRRRRRRRRRRR", "R..H....nnn??R", "RRRRRRRRRRRRRR"];
+        CampaignPlayer player = RoutePlayer(new TilePos(12, 1));
+        PlayerVisibleThing imp = Creature(0, 2, 1, Imp);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100)).Actions);
+        Assert.Contains(new PlayerAction.DropAt(new TilePos(10, 1)), player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104)).Actions);
+    }
+
+    [Fact]
+    public void AClaimingImpDoesNotTreatGroundWithNoVisibleOwnerAsNeutral()
+    {
+        string[] map = ["RRRRRRRRRRRRRR", "R..H....ddd??R", "RRRRRRRRRRRRRR"];
+        CampaignPlayer player = RoutePlayer(new TilePos(12, 1));
+        PlayerVisibleThing imp = Creature(0, 2, 1, Imp);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100)).Actions);
+        PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104));
+        Assert.Contains(new PlayerAction.DropAt(new TilePos(7, 1)), drop.Actions);
+    }
+
+    [Fact]
+    public void AClaimingImpReturnsToOwnedFloorWhenADoorCutsTheRoute()
+    {
+        string[] map = ["RRRRRRRRRRRRRR", "R..H....nnn??R", "RRRRRRRRRRRRRR"];
+        CampaignPlayer player = RoutePlayer(new TilePos(12, 1));
+        PlayerVisibleThing imp = Creature(0, 2, 1, Imp);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100)).Actions);
+        var door = new PlayerVisibleDoor(new TilePos(9, 1), 1, Heroes, Locked: true);
+        PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], hand: 1, doors: [door], tick: 104));
+        Assert.DoesNotContain(new PlayerAction.DropAt(new TilePos(10, 1)), drop.Actions);
+        Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>());
+    }
+
+    [Fact]
+    public void ASurveyIsNotRepeatedWhileTheVisibleEdgeIsUnchanged()
+    {
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: SideRoute, rooms: [], things: [imp], tick: 100)).Actions);
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend), player.Decide(Observe(2, map: SideRoute, rooms: [], hand: 1, tick: 104)).Actions);
+        imp = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        PlayerDecision repeat = player.Decide(Observe(3, map: SideRoute, rooms: [], things: [imp], tick: 245));
+        Assert.DoesNotContain(new PlayerAction.PickUp(imp.Handle), repeat.Actions);
+    }
+
+    [Fact]
+    public void ARouteImpDoesNotPickAnOwnedDoorAsItsLanding()
+    {
+        var door = new PlayerVisibleDoor(TakeRouteBend, 1, Me, Locked: false);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        PlayerDecision decision = RoutePlayer(TakeRouteGoal).Decide(Observe(map: SideRoute, rooms: [], things: [imp], doors: [door], tick: 100));
+        Assert.DoesNotContain(new PlayerAction.PickUp(Handle(0)), decision.Actions);
+    }
+
+    [Fact]
+    public void ARefusedRouteDropKeepsTheWorkerSafetyCheck()
+    {
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        PlayerDecision lift = player.Decide(Observe(map: SideRoute, rooms: [], things: [imp], tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend),
+            player.Decide(Observe(2, map: SideRoute, rooms: [], hand: 1, tick: 104)).Actions);
+        var enemy = new PlayerVisibleThing(Handle(8, 3), PlayerThingKind.Creature, new TilePos(5, 1), Heroes, PlayerThingActions.None, Goblin);
+        PlayerDecision refused = player.Decide(Observe(3, map: SideRoute, rooms: [], hand: 1, things: [enemy], tick: 108));
+        Assert.Empty(refused.Actions.OfType<PlayerAction.DropAt>());
+    }
+
+    [Fact]
+    public void MarksTheRockOnTheRouteBeforeAnUnconnectedNearerRock()
+    {
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRR#eeeeeRR";
+        map[2] = "RRRRR.RRRReRR";
+        map[3] = "R..H...#RRpRR";
+        PlayerDecision dig = RoutePlayer(TakeRouteGoal).Decide(Observe(map: map, rooms: [], tick: 100));
+        Assert.Equal(new TilePos(5, 1), dig.Actions.OfType<PlayerAction.TagArea>().First().From);
+    }
+
+    [Fact]
+    public void MarksTheRockOnTheRouteWhenAllDigSlotsAreUsed()
+    {
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRR#eeeeeRR";
+        map[2] = "RRRRR.RRRReRR";
+        map[4] = "R.x...RRRRRRR";
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        player.Apply(player.Strategy with { MaxOutstandingTags = 1 });
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], tick: 100));
+        var oldMark = new TilePos(2, 4);
+        var next = new TilePos(5, 1);
+        Assert.Contains(new PlayerAction.TagArea(oldMark, oldMark, Untag: true), decision.Actions);
+        Assert.Contains(new PlayerAction.TagArea(next, next), decision.Actions);
+    }
+
+    [Fact]
+    public void MarksTheRockOnTheRouteBeyondVisibleOpenGroundBeforeItIsClaimed()
+    {
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRRe#eeeeRR";
+        map[2] = "RRRRR.RRRReRR";
+        PlayerDecision dig = RoutePlayer(TakeRouteGoal).Decide(Observe(map: map, rooms: [], tick: 100));
+        var next = new TilePos(6, 1);
+        Assert.Contains(new PlayerAction.TagArea(next, next), dig.Actions);
+    }
+
+    [Fact]
+    public void AMarkedRouteExcavationGetsAnImpFromOutsideTheFrontier()
+    {
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRRxeeeeeRR";
+        map[2] = "RRRRR.RRRReRR";
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
+        PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104));
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend), drop.Actions);
+    }
+
+    [Fact]
+    public void BridgesTheNamedRouteEvenWithAnOutstandingMarkElsewhere()
+    {
+        string[] map = ["RRRRRRRRRRRRR", "RRxRRRRRRRRRR", "R..H..wwwwpRR", "RRRRRRRRRRRRR"];
+        PlayerRoomOffer[] rooms = [new PlayerRoomOffer(RoomTypeId.WoodenBridge, new GoldAmount(100), true)];
+        PlayerDecision decision = RoutePlayer(new TilePos(10, 2)).Decide(Observe(map: map, rooms: rooms, tick: 100));
+        PlayerAction.BuildRoom span = Assert.Single(decision.Actions.OfType<PlayerAction.BuildRoom>());
+        Assert.Equal(new PlayerAction.BuildRoom(RoomTypeId.WoodenBridge, new TilePos(6, 2), new TilePos(9, 2)), span);
+    }
+
+    [Fact]
+    public void AnUnbuiltRouteBridgeIsRetriedAfterTheAttemptExpires()
+    {
+        string[] map = ["RRRRRRRRRRRRR", "RRxRRRRRRRRRR", "R..H..wwwwpRR", "RRRRRRRRRRRRR"];
+        PlayerRoomOffer[] rooms = [new PlayerRoomOffer(RoomTypeId.WoodenBridge, new GoldAmount(100), true)];
+        CampaignPlayer player = RoutePlayer(new TilePos(10, 2));
+        Assert.Single(player.Decide(Observe(map: map, rooms: rooms, tick: 100)).Actions.OfType<PlayerAction.BuildRoom>());
+        Assert.Empty(player.Decide(Observe(2, map: map, rooms: rooms, tick: 200)).Actions.OfType<PlayerAction.BuildRoom>());
+        Assert.Single(player.Decide(Observe(3, map: map, rooms: rooms, tick: 505)).Actions.OfType<PlayerAction.BuildRoom>());
+    }
+
+    [Fact]
+    public void AVisibleDoorOnTheSideRouteGetsAFitPartyAtTheBend()
+    {
+        string[] map = [.. SideRoute];
+        map[1] = "RRRRReeeeeeRR";
+        map[2] = "RRRRR.RRRReRR";
+        var door = new PlayerVisibleDoor(new TilePos(5, 1), 1, Heroes, Locked: true);
+        PlayerVisibleThing[] fighters =
+        [
+            Creature(0, 1, 3, Goblin) with { Level = 3 },
+            Creature(1, 2, 3, Goblin) with { Level = 3 },
+            Creature(2, 3, 4, Goblin) with { Level = 3 },
+        ];
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: fighters, creatures: Fit(fighters), doors: [door], tick: 100));
+        Assert.Equal(3, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+        PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], doors: [door], hand: 3, tick: 104));
+        Assert.Equal(3, drop.Actions.OfType<PlayerAction.DropAt>().Count(a => a.Tile == TakeRouteBend));
+    }
+}
