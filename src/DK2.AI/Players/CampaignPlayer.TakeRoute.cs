@@ -12,14 +12,13 @@ public sealed partial class CampaignPlayer
 {
     private const int TakeRouteRefreshTicks = 16;
     private const int TakeRouteScoutRetryTicks = 120;
-    private const int TakeRouteUnchangedSurveyTicks = 1200;
     private const int TakeRouteBridgeRetryTicks = 400;
     private const int TakeRouteDetourTiles = 12;
     private const int TakeRouteDigAheadTiles = 8;
     private static readonly (int X, int Y)[] RouteDirections = [(0, -1), (-1, 0), (1, 0), (0, 1)];
 
     private sealed record TakeRoute(TilePos Goal, TilePos Landing, IReadOnlyList<TilePos> Steps, bool SurveyOnly = false);
-    private sealed record RouteImpOrder(TilePos Tile, IReadOnlyList<TilePos>? ClaimPath);
+    private sealed record RouteImpOrder(TilePos Tile, IReadOnlyList<TilePos>? ClaimPath, (GameTick Sent, int Fog)? Survey);
 
     private TilePos? _routedTake, _seenTakeRouteGoal;
     private TakeRoute? _takeRoute;
@@ -32,6 +31,12 @@ public sealed partial class CampaignPlayer
     /// step. Unknown ground can guide exploration but only gets an Imp on visible owned ground.</summary>
     private void PlanTakeRoute(PlayerObservation observation)
     {
+        if (_lastDrop is { Tile: TilePos landed, Hand: int held } && observation.HandCount < held
+            && _routeImpDrop is { Survey: { } survey } order && order.Tile == landed)
+        {
+            _routeScouted[landed] = survey;
+        }
+
         int index = _strategy.RouteTake - 1;
         if (index < 0 || index >= _strategy.TakeAt.Count)
         {
@@ -101,7 +106,8 @@ public sealed partial class CampaignPlayer
                 continue;
             }
             if (next.TryGetValue(at, out TilePos step) && grid[step].Owner != self && CanLandOnRoute(observation, at)
-                && (doors.ContainsKey(step) || !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1)))
+                && (doors.ContainsKey(step) || !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1))
+                && (grid[step].IsKnown || RouteScoutLanding(observation, step, goal) is not null))
             {
                 var steps = new List<TilePos> { step };
                 while (next.TryGetValue(step, out step))
@@ -212,8 +218,8 @@ public sealed partial class CampaignPlayer
         if (_routeScouted.TryGetValue(at, out (GameTick Sent, int Fog) previous))
         {
             long elapsed = observation.Stamp.Tick.Value - previous.Sent.Value;
-            if (elapsed < TakeRouteScoutRetryTicks || elapsed < TakeRouteUnchangedSurveyTicks
-                && previous.Fog == TakeExposure(observation.Tiles, at, goal).Fog)
+            // Repeating the same landing only helps once there is new ground to look from or into.
+            if (elapsed < TakeRouteScoutRetryTicks || previous.Fog == TakeExposure(observation.Tiles, at, goal).Fog)
             {
                 return false;
             }
@@ -357,12 +363,9 @@ public sealed partial class CampaignPlayer
             return false;
         }
         actions.Add(new PlayerAction.PickUp(picked.Handle));
-        _routeImpDrop = new RouteImpOrder(at, claimPath);
+        _routeImpDrop = new RouteImpOrder(at, claimPath, scouting
+            ? (observation.Stamp.Tick, TakeExposure(observation.Tiles, at, route.Goal).Fog) : null);
         _reachSent[step] = observation.Stamp.Tick;
-        if (scouting)
-        {
-            _routeScouted[at] = (observation.Stamp.Tick, TakeExposure(observation.Tiles, at, route.Goal).Fog);
-        }
         string work = scouting ? "survey" : digging ? "excavate" : "claim";
         Note($"route to {route.Goal}: lift an Imp for {at} to {work} toward {step}");
         return true;

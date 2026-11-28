@@ -475,6 +475,114 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     Seed 2 took 5,131 ticks longer than baseline.
     Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
 
+14. **Stop repeating western surveys until the observed fog changes (Level 6 follow-up, step 2c).**
+    **CONFIRMED in the native capture and command journal.** A t2500 owned path along row 80
+    already went around the still-intact (24,79) door. The first neutral Trolls joined after
+    the (16,74) Imp drop at t2555, and (15,73) became the owner's at t3180. He tagged the seam
+    at t3926 and dropped an Imp beside it at t4471. He also used the eastern approach, through
+    the (35,60) door at t4623 and the Wooden Bridge at (36,60) at t4735. He dropped Imps
+    on neutral (29,59), (26,58) and (33,60) at t4927-4951. The (36,49) door fell at t5044.
+    He owned (25,50) at t5602 and dropped an Imp there at t5630. Later the (7,51) and (5,46)
+    doors fell at t6172 and t6361. He tagged around the last bend at t6639-6650 and created
+    five Imps nearby at t6761-6769. [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    The native timeline samples the westernmost and nearest-to-Portal owned tiles, healthy Imp
+    positions, gold and explored landmarks every 250 ticks at t1500-7000. At t6000 the owner held
+    (1,79) furthest west and (13,38) closest to the Portal, with 14 of 15 Imps in the west and
+    61,239 in the native displayed gold field. The remake journals give dated Imp job
+    targets, claim event anchors and sampled totals. Exact tile ownership, live Imp positions and
+    fog are **UNKNOWN** from those journals. At t6000 the latest closest western claim was
+    (7,59) or (2,58) in all ten baseline and retry seeds. The preceding 250 ticks gave zero
+    or one western last-job target in each case. Baseline totals were 10-15 Imps. Eight
+    baseline seeds had 4,646-11,134 gold and two were at zero.
+
+    **CONFIRMED in the remake journals.** The fresh baseline at `4ece0a8d6` reproduced step 13.
+    Each cell shows baseline → retry, or one value for a match. A dash means no matching event
+    by stop. The two door ticks are disappearance at (29,79) and (24,79). They are landmarks
+    because worker drops and owned paths can bypass a door that is still present.
+
+    | Run | Bridge (30,79) owned | Row 79 doors | Troll tile (15,73) | Seam (9,64) | Spur (10,59) | North (13,38) |
+    |---|---|---|---|---|---|---|
+    | Owner | 1597 | 2036/2798 | 3180 | 4549 | 4622 | 5833 |
+    | 1 | 1225 | 1563/1749 | 3124 | 2669 | 3342 | — |
+    | 2 | 1680 | 1967/2155 | 4098 | 3953 | 4189 | — |
+    | 3 | 1691 | 2040/— → 2040/13443 | 4330 | 3794 | 4436 | 12329 → 10805 |
+    | 4 | 1375 | 1767/12663 → 1767/— | 3339 | 2897 | 3428 | 8709 → 11465 |
+    | 5 | 2188 | 2476/2701 | 3719 | 3512 | 3797 | 10961 → 11326 |
+    | 6 | 1530 | 1944/2205 | 3632 | 3632 | 3725 | — |
+    | 7 | 1384 | 1701/— | 3712 | 3259 | 3780 | — |
+    | 8 | 1611 | 1879/2076 | 3237 | 3188 | 3415 | — |
+    | 9 | 1326 | 1656/1871 | 3349 | 3244 | 3532 | — → 11377 |
+    | 10 | 1417 | 1683/6528 → 1683/— | 4137 | 3989 | 4283 | — → 10535 |
+
+    Seed 2 also built a separate western bridge at t7569 in the retry. The Troll, seam and spur
+    ticks were the same in every pair. The north tile appeared in three baseline claim records
+    and five retry records.
+
+    | Run | Portal sight/claim/first recruit | Recruits by t10000 | Outcome |
+    |---|---|---|---|
+    | Owner | 5806/6881/6981 | 10 | Win |
+    | 1 | —/—/— | 0 | Win 11412 → Loss 11751 |
+    | 2 | —/—/— | 0 | Win 8629 → Win 8823 |
+    | 3 | 12989/—/— → 11593/11666/11765 | 0 | Loss 13915 → Loss 13655 |
+    | 4 | 11409/11482/11581 → —/—/— | 0 | Win 14995 → Win 17648 |
+    | 5 | 12237/12516/12615 → 11721/—/— | 0 | Win 13258 → Loss 13822 |
+    | 6 | —/—/— | 0 | Win 8861 → Win 9350 |
+    | 7 | —/—/— | 0 | Loss 10815 → Win 14713 |
+    | 8 | —/—/— | 0 | Loss 8812 → Win 8988 |
+    | 9 | —/—/— → 14133/14204/14303 | 0 | Loss 9919 → Win 16903 |
+    | 10 | —/—/— | 0 | Win 9204 → Win 14232 |
+
+    The Troll tile was the first target more than 500 ticks late in seeds 2, 3, 7 and 10,
+    by 918, 1,150, 532 and 957 ticks. The journal reported solid forward ground against
+    (19,70) at t3229, (18,77) at t3425, (17,70) at t3181 and (18,69) at t3725, respectively.
+    Seed 5 first trailed at the owned bridge landmark, by 591 ticks, and later at the Troll
+    tile, by 539. Its `Bridge` routine waited for outstanding dig marks at t2061 and t2165
+    (lines 549 and 596), then sent a bridge toward the attack at (58,53) at t2181 (line 603).
+    Those competing bridge decisions are **CONFIRMED**. Their contribution to the western
+    delay is a **HYPOTHESIS**. All ten claimed the spur before the owner. The persistent north gap
+    affected all ten. Baseline seeds 3, 4 and 5 claimed (13,38) 6,496, 2,876 and 5,128
+    ticks after the owner. Seven seeds have no matching claim event.
+
+    In the northern window, seed 1 surveyed (5,76) at t5705 and waited at t5713. Seed 4
+    surveyed (3,74) at t5845 and waited at t5853. Seed 6 checked a liquid edge toward (44,11)
+    at t6165, then surveyed (6,75) at t6337 and waited at t6345. Seed 8 surveyed (5,76) at
+    t5833 and waited at t5841. Seed 9 surveyed (2,58) at t6269 and waited at t6277.
+    Those five seeds already met the Troll benchmark within 500 ticks. Combat, home
+    defence, the bank and mining sometimes overlapped with survey decisions. Their separate
+    tick costs are **UNKNOWN**.
+
+    **STRONGLY INFERRED from the bot code and journals.** Unchanged southern survey landings
+    became eligible again after 1,200 ticks. Seed 1 ordered the same landing and target
+    ((6,77) toward (5,76)) at t4505, t5705, t6905 and t8105. The journals record the repeated
+    order and do not record the private fog count. The temporary Troll gap affected five
+    seeds, and seed 5 first fell behind at the bridge. All recovered by the spur, so the
+    repeated surveys were the change tested.
+
+    **CONFIRMED in the remake.** The first alternative-planning-only variant reproduced
+    SHA-256 hashes for all 30 baseline journals. The accepted retry also registers a survey
+    only after the Hand count confirms release at its intended landing. An unchanged local
+    fog count no longer makes a previously surveyed landing eligible again when time passes.
+    Planning checks placement eligibility before choosing a route with a fogged next step.
+    Between t4500 and t9000, orders fell from 57 to 20, repeated landing-target pairs from
+    29 to one, and repetitions appeared in one seed instead of all ten.
+
+    The retry won seven seeds against six. Seeds 7, 8 and 9 became wins and seeds 1 and 5
+    became losses. All ten reached two-person road readiness in both runs. Portal sights
+    remained three and claims remained two. Relative to their own baseline, seeds 3 and 5
+    saw the Portal 1,396 and 516 ticks earlier. The earliest sight across all seeds was
+    184 ticks later. Retry seed 3 recruited nine and seed 9 recruited 11, all after
+    t10000. Seed 3's first recruit came 308 ticks after the first road hold. Seed 9's
+    came 1,875 ticks before it. The owner's Portal timing remains open.
+
+    The Release build had zero warnings and errors. Two focused regressions failed before
+    the retry change. Restoring lift-time survey bookkeeping reproduced the failure with
+    the final t125 fallback fixture. All seven focused cases passed with the accepted retry.
+    AI passed 745 tests, Behavior passed 712 (five skipped), Simulation passed 5,822,
+    Presentation passed 3,392, and Tools passed 241. Level 6a won all three without rebellions
+    or defections.
+    Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -482,8 +590,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b wins six of ten seeds after step 13. Two seeds recruit from the western Portal, both after
-  t10000 and after the castle road hold. Matching the owner's Portal timing remains open.
+- Level 6b wins seven of ten seeds after step 14. Two seeds recruit from the western Portal, both after
+  t10000. Matching the owner's Portal timing remains open.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

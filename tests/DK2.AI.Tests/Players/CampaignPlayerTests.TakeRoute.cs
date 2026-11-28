@@ -42,6 +42,28 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void ARouteSurveysAnotherFrontierWhileTheCheapestFogApproachIsOnCooldown()
+    {
+        string[] map =
+        [
+            "RRRRRRRRRRRRR",
+            "RRRRR.?????RR",
+            "RRRRR.RRRR?RR",
+            "R..H...???pRR",
+            "R.....RRRRRRR",
+            "RRRRRRRRRRRRR",
+        ];
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100)).Actions);
+        Assert.Contains(new PlayerAction.DropAt(new TilePos(6, 3)), player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104)).Actions);
+
+        PlayerDecision alternate = player.Decide(Observe(3, map: map, rooms: [], things: [Creature(0, 2, 3, Imp)], tick: 120));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), alternate.Actions);
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend), player.Decide(Observe(4, map: map, rooms: [], hand: 1, tick: 124)).Actions);
+    }
+
+    [Fact]
     public void AScoutingImpIsNotDroppedWhenAnEnemyAppearsAtTheBend()
     {
         CampaignPlayer player = RoutePlayer(TakeRouteGoal);
@@ -112,6 +134,33 @@ public partial class CampaignPlayerTests
         imp = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
         PlayerDecision repeat = player.Decide(Observe(3, map: SideRoute, rooms: [], things: [imp], tick: 245));
         Assert.DoesNotContain(new PlayerAction.PickUp(imp.Handle), repeat.Actions);
+
+        imp = new PlayerVisibleThing(Handle(0, 4), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        PlayerDecision later = player.Decide(Observe(4, map: SideRoute, rooms: [], things: [imp], tick: 1305));
+        Assert.DoesNotContain(new PlayerAction.PickUp(imp.Handle), later.Actions);
+
+        string[] revealed = [.. SideRoute];
+        revealed[1] = "RRRRR?R????RR";
+        imp = new PlayerVisibleThing(Handle(0, 5), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        PlayerDecision changed = player.Decide(Observe(5, map: revealed, rooms: [], things: [imp], tick: 1450));
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle), changed.Actions);
+    }
+
+    [Fact]
+    public void AnImpReturnedHomeDoesNotSpendTheSurveysRetry()
+    {
+        CampaignPlayer player = RoutePlayer(TakeRouteGoal);
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle),
+            player.Decide(Observe(map: SideRoute, rooms: [], things: [imp], tick: 100)).Actions);
+        var door = new PlayerVisibleDoor(TakeRouteBend, 1, Me, Locked: false);
+        PlayerAction.DropAt returned = Assert.Single(player.Decide(Observe(2, map: SideRoute, rooms: [], hand: 1, doors: [door], tick: 104))
+            .Actions.OfType<PlayerAction.DropAt>());
+        Assert.NotEqual(TakeRouteBend, returned.Tile);
+
+        imp = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle),
+            player.Decide(Observe(3, map: SideRoute, rooms: [], things: [imp], tick: 125)).Actions);
     }
 
     [Fact]
