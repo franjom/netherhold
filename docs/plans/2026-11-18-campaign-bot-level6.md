@@ -752,13 +752,67 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     had none. Upstream `a600d472a` reproduced all 32 event lines, the win at
     36,471 journal ticks and the final state hash `d97a50fc34c3346e`.
 
+17. **Budget reachable Treasury stock and back pay (tried and rejected).**
+    The hash-539 trial started at `c7e440360`. It reserved the next wage bill and
+    estimated back pay before training, traps, optional rooms or bridges. When
+    funding ran short, it prioritised visible safe gold seams, suspended training
+    and banked gold near the main army. Reach used visible walkable routes, with
+    locked and hostile doors treated as barriers. The observation exposes total
+    Treasury stock but gives no amounts per visible store. The trial subtracted
+    the maximum capacity outside the known reachable area to bound Treasury
+    funding from below. Actual wage debt and payments are unavailable to the
+    bot. The estimate can retain a Treasury shortfall when some creatures
+    collect from an eligible Heart.
+
+    **Level 6a, hash 539.** Each entry gives the result and journal ticks,
+    followed by missed collections / empty-Treasury attempts / pay defections.
+    The counts come from player-3 `wages_missed`, `wages_unreachable` with
+    `treasury_empty`, and converted losses with grievance `Pay`.
+
+    | Trial | Seed 1 | Seed 2 | Seed 3 |
+    |---|---|---|---|
+    | `c7e440360` | Win 36471, 18/13/15 | Win 13593, 11/0/0 | Win 19119, 7/0/0 |
+    | Strict reserve | Tick limit 57600, 37/28/15 | Win 19201, 7/0/0 | Win 11525, 0/0/0 |
+    | Original purchase margins and all reached groups | Win 33739, 19/8/12 | Win 17908, 4/0/0 | Win 11525, 0/0/0 |
+    | Faster transfers everywhere | Win 29532, 0/0/0 | Win 33065, 11/28/14 | Win 40864, 14/8/9 |
+    | Faster transfers with estimated back pay | Win 32859, 21/11/2 | Win 21553, 6/11/2 | Win 15022, 17/0/0 |
+    | Separate reserve for the main army (final) | Tick limit 57600, 31/20/10 | Win 28000, 11/26/13 | Win 15022, 17/0/0 |
+
+    **Level 6b, hash 539, seeds 1–10.** Recruitment counts are seeds with at
+    least one recruit from the western Portal at (7,36).
+
+    | Trial | Wins | Recruited by t10000 | Recruited by game end |
+    |---|---:|---:|---:|
+    | `c7e440360` | 8/10 | 5/10 | 7/10 |
+    | Strict reserve | 5/10 | 4/10 | 6/10 |
+    | Retain original purchase margins | 5/10 | 2/10 | 6/10 |
+    | Count every known reachable group | 5/10 | 2/10 | 5/10 |
+    | Faster transfers everywhere | 6/10 | 2/10 | 4/10 |
+    | Reserve principal without additional purchase margin | 3/10 | 1/10 | 4/10 |
+    | Prioritise the active Portal route over faster banking | 4/10 | 1/10 | 3/10 |
+    | Faster transfers with estimated back pay | 6/10 | 1/10 | — |
+    | Separate reserve for the main army (final) | 5/10 | 3/10 | 5/10 |
+
+    The final candidate won seeds 1, 4, 8, 9 and 10. Seeds 7, 8 and 10 recruited
+    by t10000, and seeds 5 and 9 recruited later. It passed 36/36 Level 1–5 runs
+    and five suites (AI 761, Behavior 712 with five skipped, Simulation 5852,
+    Presentation 3392, Tools 241). A separate Core license-header check reported
+    four inherited Imp-teleport files. The final trial's eight new behavioural
+    cases had red–green evidence.
+
+    No trial met the campaign gates of zero Level 6a pay defections with an
+    earlier seed 1 win, and at least eight Level 6b wins with five early Portal
+    seeds. Step 17 is closed. The bot files were restored to `c7e440360`.
+    Trial results and the rejected patch are in
+    `reverse-engineering/codex-briefs/l6b-midgame/out/next-pay/`.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
   Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
-  heroes (R74) remain open.
+  heroes (R74) remain open. Step 17 records the rejected reachable payroll trial.
 - Western Portal recruitment by t10000 still needs to reach a majority of the Level 6b seeds.
   Seed 7 still has no castle win (step 16).
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
