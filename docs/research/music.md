@@ -317,8 +317,8 @@ Read 2026-10-28 (literal-push scans of `SetState` `0x00476D30` and its wrappers 
 - **Which jobs ship.** Party, placed and action-15 objectives are only 13, 18, 19, 22 and 23.
   Job 11 is in two mood tables (Prince Tristran unhappy 10 %, Stone Knight angry 100 %), which
   heroes never run (ADR-0485), so 179 needs a keeper's converted hero; job 12 is in no table and
-  is handed on only by a leader already in 184 (`0x00458CD3`), so **183 never runs on shipped
-  data**. StealGold: placed heroes in Levels 3 (9), 5 (2), 6a (1), 14 (7), 20 (7) (26, Q275's
+  is handed on only by a leader already in 184 (`0x00458CD3`), so no shipped job assignment
+  starts 183; alternate resume roots remain unaudited. StealGold: placed heroes in Levels 3 (9), 5 (2), 6a (1), 14 (7), 20 (7) (26, Q275's
   placed count; party members' objectives not counted), and action 15 in Levels 3 and 8
   (Level 3's Thieves on arrival, Q530). **STRONGLY INFERRED** (data).
 - **No proximity or fog gate.** The arms and handlers 163/179 hold no distance or visibility
