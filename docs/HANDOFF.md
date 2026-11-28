@@ -31,7 +31,7 @@ questions live in their canonical documents; this file links to them.
   Lighting acceptance and remaining comparison/performance limits live in
   [classic lighting verification](research/classic-lighting-verification.md).
 - Godot is the presentation adapter (ADR-0824). The
-  [migration plan](plans/2026-11-15-godot-migration.md#step-5-remove-unity-at-parity)
+  [migration plan](plans/2026-11-15-godot-migration.md)
   records the completed move to Godot and .NET 10. The [Godot guide](../godot/README.md)
   covers the pinned toolchain, gameplay, capture and export.
 - OpenKeeper clean-up (owner, 2026-11-14): [ADR-0003](DECISIONS.md) makes OpenKeeper facts only and has code taken
@@ -151,8 +151,8 @@ These are entry points, not a new priority order.
   gameplay frame budgets.
 - World-sound coverage and pending hearing checks: [world-sounds plan](plans/2026-10-31-world-sounds.md).
   Check the current code and Git history before relying on its branch-status prose.
-- Autonomous playtesting: [Stages A–C](plans/2026-10-27-autonomous-playtesting.md)
-  and [Stage D](plans/2026-10-27-stage-d-unity-input.md). Input replay/extraction
+- Autonomous playtesting: [Stages A–C](plans/2026-10-27-autonomous-playtesting.md).
+  Input replay/extraction
   and rendered-HUD automation remain follow-up work; use the completion acceptance
   record above for the integrated walkthrough and its journals.
   Approved design: [agentic campaign playtesting](plans/2026-11-07-agentic-campaign-playtesting-design.md).
