@@ -806,6 +806,64 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     Trial results and the rejected patch are in
     `reverse-engineering/codex-briefs/l6b-midgame/out/next-pay/`.
 
+18. **Plan gold routes by default (R81).** `CampaignPlayer`'s `GoldFirst`
+    mode uses the same terrain costs as the take planner to reach visible seams.
+    The search favours routes that help the current take, then ranks seams by
+    visible gold slabs per route cost as a proxy for yield. It keeps one safe
+    approach mark, preserves the last slot for immediately useful playbook
+    work, and leaves adjacent seams to the existing dig priority. If no safe
+    gold approach is available, a fallback frontier scout can act after Reach,
+    Assault, Work and Pit. The default applies across levels. Simulation hash
+    remains 539.
+
+    **Level 6b, hash 539.** Eight of ten seeds won, matching the baseline count.
+    Journal ticks include post-win processing. Gold is cumulative mined gold.
+
+    | Seed | Result | Journal ticks | Gold at t5000 | Gold at t10000 | North-west gold by end |
+    |---|---|---:|---:|---:|---:|
+    | 1 | Win | 30,262 | 33,000 | 36,000 | 57,000 |
+    | 2 | Win | 14,025 | 66,000 | 97,363 | 0 |
+    | 3 | Win | 19,261 | 73,545 | 93,000 | 0 |
+    | 4 | Escape | 11,188 | 48,000 | 84,000 | 0 |
+    | 5 | Win | 12,079 | 61,236 | 134,636 | 0 |
+    | 6 | Win | 27,719 | 33,000 | 42,000 | 63,000 |
+    | 7 | Win | 13,843 | 45,309 | 78,927 | 0 |
+    | 8 | Win | 14,259 | 33,000 | 88,363 | 0 |
+    | 9 | Escape | 13,963 | 92,327 | 135,000 | 0 |
+    | 10 | Win | 21,492 | 41,909 | 66,000 | 0 |
+
+    Median gold rose from 43,500 to 46,654.5 at t5000 and from 78,663 to
+    86,181.5 at t10000. The baseline uses totals at the earlier win for games
+    that ended before the sample. The owner's native run mined 135,000 and
+    207,000 at the two ticks. All ten seeds placed their first gold approach
+    marks between t401 and t1685. The t2501–3000 mining gap persisted in every
+    seed. The bot mined zero in the north-west field by t10000, compared with
+    the owner's 72,000. Seeds 1 and 6 later mined 57,000 and 63,000 there.
+    Seeds 4 and 9 lost to escapes recorded by tag 214 at t11187 and t13962.
+
+    **Level 6a, hash 539.** All three seeds won. None of the three defections
+    was attributed to pay.
+
+    | Seed | Win tick | Journal ticks | Defections | Gold at t5000 | Gold at t10000 |
+    |---|---:|---:|---:|---:|---:|
+    | 1 | 15,480 | 15,622 | 1 | 108,000 | 166,635 |
+    | 2 | 19,196 | 19,315 | 0 | 108,000 | 129,000 |
+    | 3 | 18,521 | 18,648 | 2 | 108,000 | 111,000 |
+
+    **Levels 1–5, hash 539.** The bot won all 36 runs with zero defections.
+    Gold totals sum the runs at each level through game end.
+
+    | Level | Wins | Baseline gold | Gold with R81 |
+    |---|---:|---:|---:|
+    | 1 | 9/9 | 243,000 | 243,000 |
+    | 2 | 9/9 | 600,651 | 621,000 |
+    | 3 | 9/9 | 540,000 | 567,000 |
+    | 4 | 3/3 | 825,000 | 831,000 |
+    | 5 | 6/6 | 990,000 | 990,000 |
+
+    All five suites passed (AI 762, Behavior 712 with five skipped, Simulation
+    5852, Presentation 3392, Tools 241).
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -813,8 +871,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open. Step 17 records the rejected reachable payroll trial.
-- Western Portal recruitment by t10000 still needs to reach a majority of the Level 6b seeds.
-  Seed 7 still has no castle win (step 16).
+- The western Portal recruitment target is a recruit by t10000 in a majority of Level 6b seeds.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

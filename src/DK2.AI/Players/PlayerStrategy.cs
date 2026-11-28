@@ -90,6 +90,8 @@ public sealed record PlayerStrategy
     /// <summary>At most this many of the player's own dig marks stand at once.</summary>
     public int MaxOutstandingTags { get; init; } = 8;
 
+    public bool PlanGoldRoutes { get; init; } = true;
+
     public FightMode Fight { get; init; } = FightMode.Engage;
 
     /// <summary>Under <see cref="FightMode.HoldHome"/>, how near home (tiles) an enemy must be to be answered.</summary>

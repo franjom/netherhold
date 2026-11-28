@@ -173,12 +173,14 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
-    public void NoScoutGoesNearAnEnemyAndTheRoutineIsOffByDefault()
+    public void NoOrdinaryScoutGoesNearAnEnemyAndTheOrdinaryRoutineIsOffByDefault()
     {
         var hero = new PlayerVisibleThing(Handle(1), PlayerThingKind.Creature, new TilePos(9, 2), Heroes, PlayerThingActions.None, creatureType: new CreatureTypeId(20));
         Assert.Empty(Scouter().Decide(ScoutView(1, 1000, things: [HomeImp, .. Crew, hero])).Actions.OfType<PlayerAction.PickUp>());
         Assert.Equal(0, new PlayerStrategy().Scouts);
-        Assert.Empty(Player().Decide(ScoutView(1, 1000, things: [HomeImp, .. Crew])).Actions.OfType<PlayerAction.PickUp>());
+        CampaignPlayer ordinary = Player();
+        ordinary.Apply(ordinary.Strategy with { PlanGoldRoutes = false });
+        Assert.Empty(ordinary.Decide(ScoutView(1, 1000, things: [HomeImp, .. Crew])).Actions.OfType<PlayerAction.PickUp>());
         // Fewer than three Imps: none is taken from work.
         Assert.Empty(Scouter().Decide(ScoutView(1, 1000, things: [HomeImp, Crew[0]])).Actions.OfType<PlayerAction.PickUp>());
         Assert.Contains("Scouts 2 is not 0 or 1", new PlayerStrategy { Scouts = 2 }.Validate());

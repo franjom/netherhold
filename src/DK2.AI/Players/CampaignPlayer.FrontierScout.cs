@@ -16,7 +16,7 @@ public sealed partial class CampaignPlayer
     private GameTick? _frontierScoutSentAt;
     private bool _returningFrontierScout;
     private bool _watchingFrontierScout;
-    private GameTick? _lastFrontierCheck;
+    private GameTick? _lastFrontierCheck, _lastGoldSurveyCheck;
 
     private bool DropFrontierScout(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
@@ -160,6 +160,42 @@ public sealed partial class CampaignPlayer
             }
         }
         return hint ?? frontier;
+    }
+
+    private FrontierScout? FindGoldSurvey(PlayerObservation observation, TilePos home, TilePos? goal, TilePos? corridorStart)
+    {
+        if (!_strategy.PlanGoldRoutes || !_strategy.FrontierScouting || _strategy.Dig != DigMode.GoldFirst
+            || TakeTarget(observation, home) is not null
+                && !WorkersForParallelDigging(observation)
+            || GoldApproachFor(observation, TakeTarget(observation, home)) is not null)
+        {
+            return null;
+        }
+
+        PlayerTileGrid grid = observation.Tiles;
+        TilePos? best = null;
+        long nearest = long.MaxValue;
+        for (int y = 1; y < grid.Height - 1; y++)
+        {
+            for (int x = 1; x < grid.Width - 1; x++)
+            {
+                var at = new TilePos(x, y);
+                long distance = PlayerActionRoutines.DistanceSquared(at, goal ?? home);
+                if (distance >= nearest || _scouted.Contains(at) || goal is TilePos toward && !InTakeCorridor(at, toward, corridorStart)
+                    || PlayerActionRoutines.IsOwnFloor(grid[at], observation.Stamp.Player) || !SafeScoutLanding(observation, at))
+                {
+                    continue;
+                }
+
+                if (RouteDirections.Any(d => !grid[new TilePos(x + d.X, y + d.Y)].IsKnown))
+                {
+                    best = at;
+                    nearest = distance;
+                }
+            }
+        }
+
+        return best is TilePos landing ? new FrontierScout(landing) : null;
     }
 
     private TilePos? ScoutSeam(PlayerObservation observation, TilePos landing)

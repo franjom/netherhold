@@ -175,15 +175,20 @@ public sealed partial class CampaignPlayer
             }
             if ((tile.Flags & PlayerTileFlags.Solid) != 0)
             {
-                return (tile.Flags & PlayerTileFlags.Diggable) != 0 && !_abandoned.Contains(at) ? 5 : int.MaxValue;
+                return (tile.Flags & PlayerTileFlags.Diggable) != 0 && !_abandoned.Contains(at) ? TakeTerrainTravelCost(tile, self) : int.MaxValue;
             }
             if ((tile.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) != 0)
             {
                 RoomTypeId room = (tile.Flags & PlayerTileFlags.Water) != 0 ? RoomTypeId.WoodenBridge : RoomTypeId.StoneBridge;
                 return Price(observation, room) is null ? int.MaxValue : 10;
             }
-            return tile.Owner == self ? 1 : 2;
+            return TakeTerrainTravelCost(tile, self);
         }
+    }
+
+    private static int TakeTerrainTravelCost(PlayerTile tile, PlayerId self)
+    {
+        return (tile.Flags & PlayerTileFlags.Solid) != 0 ? 5 : tile.Owner == self ? 1 : 2;
     }
 
     private bool CanLandOnRoute(PlayerObservation observation, TilePos at)
@@ -619,7 +624,8 @@ public sealed partial class CampaignPlayer
             }
             if ((ground.Flags & PlayerTileFlags.Tagged) == 0 && !actions.Contains(new PlayerAction.TagArea(tile, tile)))
             {
-                if (remainingMarks <= 0 && marked == 0 && Fits(actions, 2) && ReleaseDistantMark(observation, actions, route))
+                if (remainingMarks == 0 && marked == 0 && Fits(actions, 2)
+                    && ReleaseDistantMark(observation, actions, route.Goal, route.Landing, route.Steps))
                 {
                     remainingMarks++;
                 }
@@ -636,19 +642,21 @@ public sealed partial class CampaignPlayer
     }
 
     /// <summary>Guarantee one route mark when ordinary dig orders occupy every slot. Keep gold, room and route work.</summary>
-    private bool ReleaseDistantMark(PlayerObservation observation, List<PlayerAction> actions, TakeRoute route)
+    private bool ReleaseDistantMark(PlayerObservation observation, List<PlayerAction> actions,
+        TilePos goal, TilePos landing, IReadOnlyList<TilePos> keep)
     {
         PlayerTileGrid grid = observation.Tiles;
         TilePos? drop = null;
-        long distant = PlayerActionRoutines.DistanceSquared(route.Landing, route.Goal);
+        long distant = PlayerActionRoutines.DistanceSquared(landing, goal);
         for (int y = 0; y < grid.Height; y++)
         {
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
-                long distance = PlayerActionRoutines.DistanceSquared(at, route.Goal);
+                long distance = PlayerActionRoutines.DistanceSquared(at, goal);
                 if (distance <= distant || (grid[at].Flags & (PlayerTileFlags.Tagged | PlayerTileFlags.GoldSeam)) != PlayerTileFlags.Tagged
-                    || route.Steps.Contains(at) || actions.Contains(new PlayerAction.TagArea(at, at, Untag: true))
+                    || keep.Contains(at) || _takeRoute?.Steps.Contains(at) == true || at == _goldApproachMark
+                    || actions.Contains(new PlayerAction.TagArea(at, at, Untag: true))
                     || _site is Site site && x >= site.Corner.X && x < site.Corner.X + site.Side
                         && y >= site.Corner.Y && y < site.Corner.Y + site.Side)
                 {
