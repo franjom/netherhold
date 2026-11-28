@@ -118,8 +118,7 @@ public sealed partial class CampaignPlayer
             goal = named;
         }
 
-        int routeIndex = _strategy.RouteTake - 1;
-        TilePos? corridorStart = _routedTake is not null && routeIndex > 0 ? _strategy.TakeAt[routeIndex - 1] : null;
+        TilePos? corridorStart = _routedTake is not null ? _takeRouteFrom : null;
         bool canDig = _strategy.ReadMapHints && _strategy.Dig != DigMode.Off
             && !Short(observation) && (observation.Offers.Actions & PlayerActionKinds.TagArea) != 0
             && Outstanding(observation) - SiteMarks(observation) < _strategy.MaxOutstandingTags;

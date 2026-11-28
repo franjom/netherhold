@@ -4909,9 +4909,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         HashSet<TilePos> reached = WalkableFromOwnFloor(grid, self);
         TilePos? best = null;
         long bestDistance = long.MaxValue;
-        foreach (TilePos at in _strategy.TakeAt)
+        bool hasItinerary = _strategy.RouteTake > 2 && _strategy.RouteTake <= _strategy.TakeAt.Count;
+        for (int i = 0; i < _strategy.TakeAt.Count; i++)
         {
-            if (at != _routedTake)
+            // An itinerary reserves its intermediate and final takes for the staged route planner.
+            TilePos at = _strategy.TakeAt[i];
+            if (at != _routedTake && !(hasItinerary && i > 0 && i < _strategy.RouteTake))
             {
                 Consider(at);
             }

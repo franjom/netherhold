@@ -583,6 +583,96 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     or defections.
     Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
 
+15. **Route through the eastern approach to the Portal (Level 6 follow-up, step 2d).**
+    **CONFIRMED in the native capture and command journal.** After claiming the southern
+    spur at t4622, the owner worked east and north. The door at (35,60) fell at t4623,
+    the bridge at (36,60) was his at t4735, and the door at (36,49) fell at t5044. He
+    scouted from neutral Dirt Path at t4927 and t4937 and owned the (36,49) tile at
+    t5309. See step 14 for the rest of the original route.
+    [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    **CONFIRMED in remake source and observation traces.** The fresh base at `711b56970`
+    (simulation hash 538) won seven seeds. The instrumented replay reproduced all ten
+    baseline action prefixes through t5000. Across 314 replans at t4500-5000, every
+    observation showed the (35,60) hero door and water at (36,60). The route's search box
+    from (15,73) to (7,36), including its 12-tile margin, ended at x27. It excluded both
+    eastern landmarks before fitting a door party, checking bridge funds, or scoring a
+    path. The (36,49) door, (25,50) and (13,38) were unknown to the bot. There was no
+    second eligible candidate on any replan. Of the 314 replans, 308 found no usable
+    option and six chose a western survey. The hash-537 probe gave the same early result.
+    The samples count Imps at x37 or farther west and y33 or farther south as western.
+
+    | Seed | Own Imps / in west at first sample | Survey at t4500-5000 and its score |
+    |---|---|---|
+    | 1 | 14/4 | t4505 (6,77) toward (5,76), 82 |
+    | 2 | 15/3 | t4501 (3,59) toward (2,58), 52 |
+    | 3 | 15/3 | t4633 and t4761 (3,59) toward (2,58), 51 and 52 |
+    | 4 | 13/3 | t4533 (4,75) toward (3,74), 82 |
+    | 5 | 13/1 | None |
+    | 6 | 15/4 | None |
+    | 7 | 15/3 | t4745 (5,77) toward (4,76), 84 |
+    | 8 | 14/0 | None |
+    | 9 | 15/1 | None |
+    | 10 | 15/2 | None |
+
+    The route can already use three fit fighters against a visible blocking door, build
+    an offered bridge within the wage reserve, and drop an Imp along a visible neutral
+    dry path. Those decisions require a selected, eligible route. The general assault
+    uses the 15-fighter door threshold. Its eligibility at the eastern doors and the
+    affordability of the exact (36,60) span in that window remain **UNKNOWN**. Each
+    `route-plan` thought records the current goal and origin, the best two distinct first-step
+    path candidates and their costs when available, or the two best lateral survey
+    candidates with their own scores. It also logs own Imp positions and the row-major
+    `IsKnown` bitmap from the player observation, including known terrain visible through fog.
+
+    The playbook adds (36,49) from the owner's recorded route. `strategy.route-take: 3`
+    designates the Portal as the routed goal. The route first requires ownership of
+    the preceding eastern waypoint, then searches onward from that waypoint toward
+    the Portal. The first Troll target still permits starting beside it on owned
+    floor, and the final (44,11) take remains the road hold. The coordinate is a
+    playbook choice. Terrain, door and landing decisions still use observations.
+
+    The exploratory 24-tile margin at hash 537 won five. Its best Portal claim was
+    t9727 with two recruits by t10000. At hash 538, the adaptive fallback and the
+    (36,60) bridge waypoint each won five, and the (25,50) floor waypoint won six.
+    None recruited by t10000. The (10,59) spur waypoint brought 31 recruits by
+    t10000 and won two. The (36,49) waypoint was selected for Portal timing.
+
+    **CONFIRMED in the accepted hash-538 replay.** The table gives baseline → accepted,
+    or one value for a match. A dash means no matching event by stop. Door ticks are
+    disappearance, bridge and floor ticks are first recorded ownership, and Portal
+    ticks are first sight, claim and first recruit. Worker/non-worker deaths use
+    x2..37, y33..60 from t4500 through t10000.
+
+    | Run | Door (35,60) / bridge (36,60) | Door (36,49) | Own (25,50) | Own (13,38) | Portal sight/claim/recruit | Recruits by t10000 | Imp / other deaths | Outcome |
+    |---|---|---|---|---|---|---|---|---|
+    | Owner | 4623/4735 | 5044 | 5602 | 5833 | 5806/6881/6981 | 10 | Unmeasured | Win |
+    | 1 | —/— | — → 5684 | — → 7052 | — → 6389 | —/—/— → 8637/8710/8809 | 0 → 7 | 0/0 → 2/0 | Loss 11751 → Loss 11208 |
+    | 2 | —/— | — → 5399 | — → 6819 | — → 6056 | —/—/— → 9513/9586/9685 | 0 → 3 | 0/0 → 2/3 | Win 8823 → Win 12890 |
+    | 3 | —/— | 11886 → 4879 | 11841 → 5991 | 10805 → 5411 | 11593/11666/11765 → 9811/9881/9980 | 0 → 1 | 0/0 → 1/1 | Loss 13655 → Loss 13825 |
+    | 4 | —/— | 14313 → 5087 | 11602 → 6737 | 11465 → 5797 | —/—/— | 0 | 0/0 → 1/0 | Win 17648 → Loss 15931 |
+    | 5 | —/— → 8265/— | 12378 → 4856 | 12087 → 5537 | 11326 → 5341 | 11721/—/— → 7613/7683/7782 | 0 → 11 | 0/0 → 0/4 | Loss 13822 → Loss 13542 |
+    | 6 | —/— | — → 4960 | — → 5789 | — → 5333 | —/—/— → 7325/7396/7495 | 0 → 10 | 0/0 → 0/3 | Win 9350 → Win 9716 |
+    | 7 | —/— | — → 5154 | — → 6731 | — → 6505 | —/—/— | 0 | 0/0 → 1/0 | Win 14713 → Loss 13276 |
+    | 8 | —/— | — → 4700 | — → 5703 | — → 5098 | —/—/— → 6989/7084/7183 | 0 → 11 | 0/0 | Win 8988 → Loss 9785 |
+    | 9 | —/— → 9412/— | 11058 → 4504 | 12265 → 5389 | 11377 → 5043 | 14133/14204/14303 → 9189/9259/9358 | 0 → 5 | 0/0 → 3/3 | Win 16903 → Win 14857 |
+    | 10 | 9879/— → —/— | 9806 → 4614 | 9962 → 6149 | 10535 → 5275 | —/—/— | 0 | 0/0 → 0/1 | Win 14232 → Win 15108 |
+
+    Seven seeds recruited from the Portal by t10000, for 48 arrivals in all. The baseline
+    had zero arrivals by that tick. The fastest accepted claim and first recruit (seed 8)
+    were at t7084 and t7183, 203 and 202 ticks after the owner. No accepted seed recorded
+    an owned bridge at (36,60). The corridor cost was ten Imps and 15 other creatures,
+    compared with zero in the baseline. Overall wins fell from seven to four. Seeds 4, 7
+    and 8 became losses. The selected waypoint improves the requested Portal measure
+    and leaves the castle outcome tradeoff open.
+
+    The waypoint and invalid-index tests failed before their respective fixes. The
+    accepted Release build had zero warnings and errors, and all 24 focused tests passed.
+    AI passed 747 tests, Behavior passed 712 (five skipped), Simulation passed 5,826,
+    Presentation passed 3,392, and Tools passed 241. Level 6a won 3/3 without rebellions
+    or defections. Level 5 won 6/6, Level 4 won 3/3,
+    and Levels 1-3 won 27/27.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -590,8 +680,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b wins seven of ten seeds after step 14. Two seeds recruit from the western Portal, both after
-  t10000. Matching the owner's Portal timing remains open.
+- Level 6b wins four of ten seeds after step 15. Seven seeds recruit from the western Portal by t10000.
+  Recovering the prior castle win rate while keeping the earlier recruitment remains open.
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

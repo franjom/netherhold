@@ -20,7 +20,7 @@ public sealed partial class CampaignPlayer
     private sealed record TakeRoute(TilePos Goal, TilePos Landing, IReadOnlyList<TilePos> Steps, bool SurveyOnly = false);
     private sealed record RouteImpOrder(TilePos Tile, IReadOnlyList<TilePos>? ClaimPath, (GameTick Sent, int Fog)? Survey);
 
-    private TilePos? _routedTake, _seenTakeRouteGoal;
+    private TilePos? _routedTake, _takeRouteFrom, _seenTakeRouteGoal;
     private TakeRoute? _takeRoute;
     private GameTick? _takeRouteAt;
     private RouteImpOrder? _routeImpDrop;
@@ -62,11 +62,18 @@ public sealed partial class CampaignPlayer
         for (int i = 0; i < index; i++)
         {
             TilePos earlier = _strategy.TakeAt[i];
-            if (!grid.Contains(earlier) || grid[earlier].Owner != self && !PlayerActionRoutines.BesideOwnFloor(grid, earlier, self))
+            if (!grid.Contains(earlier) || i == 0 && grid[earlier].Owner != self
+                && !PlayerActionRoutines.BesideOwnFloor(grid, earlier, self))
             {
                 _routedTake = null;
                 _takeRoute = null;
                 return;
+            }
+            if (i > 0 && grid[earlier].Owner != self)
+            {
+                index = i;
+                goal = earlier;
+                break;
             }
         }
 
@@ -81,12 +88,16 @@ public sealed partial class CampaignPlayer
         _routedTake = goal;
         _takeRouteAt = now;
         TilePos? from = index > 0 ? _strategy.TakeAt[index - 1] : null;
-        _takeRoute = FindTakeRoute(observation, goal, from) ?? FindTakeSurvey(observation, goal, from);
+        _takeRouteFrom = from;
+        List<(TakeRoute Route, long Cost)> routes = [];
+        _takeRoute = FindTakeRoute(observation, goal, from, routes) ?? FindTakeSurvey(observation, goal, from, routes);
+        LogRoutePlan(observation, goal, from, routes);
     }
 
     /// <summary>Search backward from a named goal through the player's map. A known obstacle can be detoured;
     /// costs favour known open ground over work and fog. The bot orders only the next step from owned ground.</summary>
-    private TakeRoute? FindTakeRoute(PlayerObservation observation, TilePos goal, TilePos? corridorStart)
+    private TakeRoute? FindTakeRoute(PlayerObservation observation, TilePos goal, TilePos? corridorStart,
+        List<(TakeRoute Route, long Cost)> options)
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
@@ -98,6 +109,7 @@ public sealed partial class CampaignPlayer
         {
             return null;
         }
+        TakeRoute? first = null;
         search.Enqueue(goal, (0, goal.Y * grid.Width + goal.X));
         while (search.TryDequeue(out TilePos at, out (int Cost, int Tile) priority))
         {
@@ -114,7 +126,16 @@ public sealed partial class CampaignPlayer
                 {
                     steps.Add(step);
                 }
-                return new TakeRoute(goal, at, steps);
+                var found = new TakeRoute(goal, at, steps);
+                if (!options.Any(pair => pair.Route.Steps[0] == found.Steps[0]))
+                {
+                    options.Add((found, priority.Cost));
+                }
+                first ??= found;
+                if (options.Count >= 2)
+                {
+                    return first;
+                }
             }
 
             int cost = priority.Cost + TerrainCost(at);
@@ -131,7 +152,7 @@ public sealed partial class CampaignPlayer
                 search.Enqueue(from, (cost, from.Y * grid.Width + from.X));
             }
         }
-        return null;
+        return first;
 
         int TerrainCost(TilePos at)
         {
@@ -182,7 +203,7 @@ public sealed partial class CampaignPlayer
     }
 
     /// <summary>A known dead end does not justify a new route across the rest of the map. Survey the next usable owned edge.</summary>
-    private TakeRoute? FindTakeSurvey(PlayerObservation observation, TilePos goal, TilePos? corridorStart)
+    private TakeRoute? FindTakeSurvey(PlayerObservation observation, TilePos goal, TilePos? corridorStart, List<(TakeRoute Route, long Cost)> options)
     {
         PlayerTileGrid grid = observation.Tiles;
         TakeRoute? best = null;
@@ -203,14 +224,41 @@ public sealed partial class CampaignPlayer
                 }
                 (int exposure, TilePos? nearest, _) = TakeExposure(grid, at, goal);
                 long score = 2L * distance - exposure;
-                if (nearest is TilePos fog && score < bestScore && CanSurveyFrom(observation, at, goal))
+                if (nearest is TilePos fog && CanSurveyFrom(observation, at, goal))
                 {
-                    best = new TakeRoute(goal, at, [fog], SurveyOnly: true);
-                    bestScore = score;
+                    var found = new TakeRoute(goal, at, [fog], SurveyOnly: true);
+                    options.Add((found, score));
+                    if (score < bestScore)
+                    {
+                        best = found;
+                        bestScore = score;
+                    }
                 }
             }
         }
         return best;
+    }
+
+    private void LogRoutePlan(PlayerObservation observation, TilePos goal, TilePos? from, List<(TakeRoute Route, long Cost)> options)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        string ways = string.Join(";", options.OrderBy(pair => pair.Cost).Take(2).Select(pair =>
+            $"{pair.Route.Landing}>{pair.Route.Steps[0]}:{pair.Cost}:{(pair.Route.SurveyOnly ? "survey" : "path")}"));
+        string workers = string.Join(";", observation.Things.Where(thing => IsOwnScoutWorker(observation, thing)).Select(thing => thing.Tile));
+        byte[] known = new byte[(grid.Width * grid.Height + 7) / 8];
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                int bit = y * grid.Width + x;
+                if (grid[new TilePos(x, y)].IsKnown)
+                {
+                    known[bit / 8] |= (byte)(1 << (bit % 8));
+                }
+            }
+        }
+        _thoughts.Add(new PlayerThought("route-plan", false,
+            $"t={observation.Stamp.Tick} goal={goal} from={from} gold={observation.Gold} options={ways} imps={workers} known={grid.Width}x{grid.Height}:{Convert.ToBase64String(known)}"));
     }
 
     private bool CanSurveyFrom(PlayerObservation observation, TilePos at, TilePos goal)

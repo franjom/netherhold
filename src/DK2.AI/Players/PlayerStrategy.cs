@@ -135,7 +135,8 @@ public sealed record PlayerStrategy
     /// playbook, R66), dug toward the same way until own floor touches them.</summary>
     public IReadOnlyList<TilePos> TakeAt { get; init; } = [];
 
-    /// <summary>The one-based index of a named take objective to approach step by step. Zero uses the ordinary frontier.</summary>
+    /// <summary>The one-based final take index for step-by-step routing. Earlier named takes after the first are owned
+    /// in order as route waypoints. Zero uses the ordinary frontier.</summary>
     public int RouteTake { get; init; }
 
     /// <summary>Rooms the panel offers that are not in <see cref="Rooms"/>, built once each in this

@@ -42,6 +42,47 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void ARouteUsesAnIntermediateNamedTakeBeforeSeekingItsFinalGoal()
+    {
+        CampaignPlayer player = Player();
+        var destination = new TilePos(9, 1);
+        player.Apply(player.Strategy with { TakeAt = [new TilePos(4, 3), TakeRouteGoal, destination], TakeRooms = [], RouteTake = 3 });
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        PlayerDecision towardWaypoint = player.Decide(Observe(map: SideRoute, rooms: [], things: [imp], tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle), towardWaypoint.Actions);
+        Assert.Contains(towardWaypoint.Thoughts, thought => thought.Routine == "route-plan"
+            && thought.Note.Contains("goal=(10,3)", StringComparison.Ordinal)
+            && thought.Note.Contains("known=13x6:", StringComparison.Ordinal));
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteBend),
+            player.Decide(Observe(2, map: SideRoute, rooms: [], hand: 1, tick: 104)).Actions);
+
+        string[] claimed = [.. SideRoute];
+        claimed[3] = claimed[3].Replace('p', '.');
+        imp = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        PlayerDecision towardDestination = player.Decide(Observe(3, map: claimed, rooms: [], things: [imp], tick: 108));
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle), towardDestination.Actions);
+        Assert.Contains(towardDestination.Thoughts, thought => thought.Routine == "route-plan"
+            && thought.Note.Contains("goal=(9,1) from=(10,3)", StringComparison.Ordinal));
+        Assert.Contains(new PlayerAction.DropAt(TakeRouteGoal),
+            player.Decide(Observe(4, map: claimed, rooms: [], hand: 1, tick: 112)).Actions);
+    }
+
+    [Fact]
+    public void AnOutOfRangeRouteIndexLeavesTheOrdinaryTakeAvailable()
+    {
+        PlayerVisibleThing imp = Creature(0, 2, 3, Imp);
+        PlayerObservation observation = Observe(map: SideRoute, rooms: [], things: [imp], tick: 100);
+        CampaignPlayer ordinary = Player();
+        ordinary.Apply(ordinary.Strategy with { TakeAt = [new TilePos(4, 3), new TilePos(8, 1)], TakeRooms = [] });
+        CampaignPlayer invalid = Player();
+        invalid.Apply(ordinary.Strategy with { RouteTake = 3 });
+
+        PlayerDecision expected = ordinary.Decide(observation);
+        Assert.Contains(expected.Thoughts, thought => thought.Note.Contains("toward the room to take at (8,1)", StringComparison.Ordinal));
+        Assert.Equal(expected.Thoughts, invalid.Decide(observation).Thoughts);
+    }
+
+    [Fact]
     public void ARouteSurveysAnotherFrontierWhileTheCheapestFogApproachIsOnCooldown()
     {
         string[] map =
