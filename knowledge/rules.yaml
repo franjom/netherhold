@@ -263,6 +263,14 @@ rules:
     note: "CampaignPlayer applies the optional strategy.torture-limit in Level 6b. The default leaves placements unlimited."
     applies: playbook
 
+  - id: R81
+    rule: "Gold is income, on every level: plan the digging toward the gold seams you can see, cheapest gold for the digging first, and keep a gold front open whenever one is in reach; when none is in sight, scout to find more."
+    source: "owner, 2026-11-28 (\"that is the general rule, and common sense... this should be general strategy\"); the owner's Level 6b capture: 207,000 gold mined by tick 10,000; the bot on seeds 1-10 at simulation hash 539 mined 110,000-174,000 less at the same tick (two seeds compared at their earlier win), the gap being seams the bot never saw or never owned ground beside, the north-west field by the Portal untouched in every seed (bot runs against the owner's capture, 2026-11-28)"
+    status: proposed
+    form: { kind: manual }
+    note: "Not built yet: CampaignPlayer marks a seam only when it borders own ground; planning a dig to a visible seam further off, and scouting for gold, are the next bot step (Level 6 plan)."
+    applies: always
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
