@@ -15,10 +15,13 @@ public sealed partial class CampaignPlayer
     private const int RoadRoomSide = 4;
     private const int RoadRoomRetryTicks = 60;
     private const int RoadRoomFundingTicks = AttackCooldownTicks;
-    private bool _roadReady, _roadOpened;
+    private bool _roadReady, _roadOpened, _recallingCastleFighters;
+    private const int CastleApproachTiles = 4;
+    private const int PortalRecruitTiles = 4;
     private readonly HashSet<TilePos> _roadGuardGround = [];
     private TilePos? _roadGuardDrop;
-    private GameTick? _lastRoadRoom, _roadOwnedSince;
+    private const int RoadGuardRetryTicks = 96;
+    private GameTick? _lastRoadRoom, _roadOwnedSince, _roadGuardSent;
 
     private TilePos? RoadPost
     {
@@ -46,6 +49,52 @@ public sealed partial class CampaignPlayer
         return ClosedRoadCastle is TilePos castle
             && Chebyshev(tile, castle) <= AttackFieldTiles
             && PlayerActionRoutines.DistanceSquared(tile, castle) <= PlayerActionRoutines.DistanceSquared(tile, _strategy.TakeAt[^1]);
+    }
+
+    private bool RecallCastleFighters(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (_recallingCastleFighters && observation.HandCount > 0)
+        {
+            if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0
+                || PlayerActionRoutines.NearestOwnFloor(observation, home, _noDrop) is not TilePos safe)
+            {
+                return false;
+            }
+            int released = 0;
+            while (released < observation.HandCount && Fits(actions, 1))
+            {
+                actions.Add(new PlayerAction.DropAt(safe));
+                released++;
+            }
+            _lastDrop = (safe, observation.HandCount);
+            Note($"return {released} fighters from the closed castle approach");
+            return true;
+        }
+        _recallingCastleFighters = false;
+        if (observation.HandCount != 0 || ClosedRoadCastle is not TilePos castle
+            || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
+        {
+            return false;
+        }
+        foreach (PlayerVisibleThing fighter in observation.Things
+            .Where(thing => thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player
+                && thing.CreatureType is CreatureTypeId type && !_options.IsWorker(type)
+                && _options.StyleOf(type) != FightStyle.NonFighter && (thing.Actions & PlayerThingActions.PickUp) != 0
+                && Chebyshev(thing.Tile, castle) <= CastleApproachTiles && RoadCastleClosed(thing.Tile))
+            .OrderBy(thing => PlayerActionRoutines.DistanceSquared(thing.Tile, castle)))
+        {
+            if (!Fits(actions, 1))
+            {
+                break;
+            }
+            actions.Add(new PlayerAction.PickUp(fighter.Handle));
+            _recallingCastleFighters = true;
+        }
+        if (_recallingCastleFighters)
+        {
+            Note($"recall fighters approaching {castle} before the road is held");
+        }
+        return _recallingCastleFighters;
     }
 
     private bool ClearCastleMarks(PlayerObservation observation, List<PlayerAction> actions)
@@ -149,13 +198,23 @@ public sealed partial class CampaignPlayer
             if (!_failedDrops.Contains(drop) && RoadPostOwned(observation, drop)
                 && (observation.Offers.Actions & PlayerActionKinds.DropAt) != 0)
             {
-                actions.Add(new PlayerAction.DropAt(drop));
+                int posted = 0;
+                while (posted < observation.HandCount && Fits(actions, 1))
+                {
+                    actions.Add(new PlayerAction.DropAt(drop));
+                    posted++;
+                }
+                if (posted < observation.HandCount)
+                {
+                    _roadGuardDrop = drop;
+                }
                 _lastDrop = (drop, observation.HandCount);
-                Note($"post a fighter at {drop} to hold the road");
+                _roadGuardSent = observation.Stamp.Tick;
+                Note(posted == 1 ? $"post a fighter at {drop} to hold the road" : $"post {posted} fighters together at {drop} to hold the road");
                 return true;
             }
         }
-        if (observation.HandCount != 0 || dangerAtHome || _roadReady || RoadPost is not TilePos post
+        if (observation.HandCount != 0 || dangerAtHome || _roadReady && !_roadOpened || RoadPost is not TilePos post
             || !RoadPostOwned(observation, post) || WaitingForRoadRoom(observation, post)
             || PlayerActionRoutines.ThreatNear(observation, post, 2)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
@@ -163,30 +222,42 @@ public sealed partial class CampaignPlayer
             return null;
         }
         _roadGuardDrop = null;
-        if (observation.Creatures.Count(c => RoadFighter(c) && c.Tile is TilePos tile && AtRoadPost(tile)) >= _strategy.RoadHoldParty)
+        int missing = _strategy.RoadHoldParty - observation.Creatures.Count(c => RoadFighter(c) && c.Tile is TilePos tile && AtRoadPost(tile));
+        if (missing <= 0 || _strategy.RoadHoldParty > 1 && _roadGuardSent is GameTick sent
+            && observation.Stamp.Tick.Value - sent.Value < RoadGuardRetryTicks)
         {
             return null;
         }
-        PlayerVisibleThing? fighter = null;
-        foreach (PlayerVisibleThing thing in observation.Things)
+        // The recruit is fresh and still near the owned Portal. Handles change with each observation.
+        int index = _strategy.RouteTake - 1;
+        TilePos? portal = index >= 0 && index < _strategy.TakeAt.Count
+            && observation.Tiles.Contains(_strategy.TakeAt[index])
+            && observation.Tiles[_strategy.TakeAt[index]].Room == RoomTypeId.Portal
+            && observation.Tiles[_strategy.TakeAt[index]].Owner == observation.Stamp.Player ? _strategy.TakeAt[index] : null;
+        bool Recruit(PlayerVisibleThing thing)
         {
-            if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && !AtRoadPost(thing.Tile)
+            return thing.Level == 1 && portal is TilePos source && Chebyshev(thing.Tile, source) <= PortalRecruitTiles;
+        }
+
+        List<PlayerVisibleThing> guards = [.. observation.Things
+            .Where(thing => thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && !AtRoadPost(thing.Tile)
                 && thing.CreatureType.HasValue && (thing.Actions & PlayerThingActions.PickUp) != 0
                 && observation.Creatures.Any(c => c.Handle == thing.Handle && RoadFighter(c) && !c.Hungry && c.Mood is null or PlayerCreatureMood.Happy)
                 && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)
-                && (fighter is not PlayerVisibleThing next || Fearless(thing) && !Fearless(next)
-                    || Fearless(thing) == Fearless(next) && thing.Level > next.Level))
-            {
-                fighter = thing;
-            }
+                && (!_roadOpened || Recruit(thing)))
+            .OrderByDescending(Recruit).ThenByDescending(Fearless).ThenByDescending(thing => thing.Level)];
+        int lifted = 0;
+        while (lifted < missing && lifted < guards.Count && Fits(actions, 1))
+        {
+            PlayerVisibleThing guard = guards[lifted++];
+            actions.Add(new PlayerAction.PickUp(guard.Handle));
+            NoteMore($"lift a level {guard.Level} {_options.NameOf(guard.CreatureType)}{(Recruit(guard) ? " from the Portal" : "")} for the road at {post}");
         }
-        if (fighter is not PlayerVisibleThing guard)
+        if (lifted == 0)
         {
             return null;
         }
-        actions.Add(new PlayerAction.PickUp(guard.Handle));
         _roadGuardDrop = post;
-        Note($"lift a level {guard.Level} {_options.NameOf(guard.CreatureType)} for the road at {post}");
         return true;
     }
 

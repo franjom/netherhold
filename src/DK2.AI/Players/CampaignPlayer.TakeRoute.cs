@@ -334,8 +334,12 @@ public sealed partial class CampaignPlayer
         return best;
     }
 
-    private bool? ReachTakeRoute(PlayerObservation observation, List<PlayerAction> actions)
+    private bool? ReachTakeRoute(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
+        if (_routedTake is TilePos target && WithdrawExposedRouteImp(observation, home, target, actions))
+        {
+            return true;
+        }
         if (_takeRoute is not TakeRoute route)
         {
             return null;
@@ -368,6 +372,14 @@ public sealed partial class CampaignPlayer
         bool scouting = !tile.IsKnown;
         TilePos? landing = scouting && !route.SurveyOnly ? RouteScoutLanding(observation, step, route.Goal) : route.Landing;
         List<TilePos>? claimPath = null;
+        if (scouting && landing is TilePos ownedEdge && DelayingTorture)
+        {
+            claimPath = ScoutFromNeutralEdge(observation, ownedEdge, route.Goal);
+            if (claimPath is not null)
+            {
+                landing = claimPath[^1];
+            }
+        }
         if (!scouting && !digging)
         {
             foreach (TilePos along in route.Steps.Take(TakeRouteDigAheadTiles))
@@ -417,6 +429,58 @@ public sealed partial class CampaignPlayer
         string work = scouting ? "survey" : digging ? "excavate" : "claim";
         Note($"route to {route.Goal}: lift an Imp for {at} to {work} toward {step}");
         return true;
+    }
+
+    private List<TilePos>? ScoutFromNeutralEdge(PlayerObservation observation, TilePos origin, TilePos goal)
+    {
+        // The informant stays in Prison. Survey from visible dry ground connected to the route instead.
+        TilePos at = origin;
+        List<TilePos> trail = [origin];
+        for (int advance = 0; advance < 2; advance++)
+        {
+            TilePos? next = null;
+            int distance = RouteDistance(at, goal);
+            foreach ((int dx, int dy) in RouteDirections)
+            {
+                var step = new TilePos(at.X + dx, at.Y + dy);
+                if (observation.Tiles.Contains(step) && RouteDistance(step, goal) < distance && !RoadCastleClosed(step)
+                    && CanLandToClaim(observation, step) && CanSurveyFrom(observation, step, goal))
+                {
+                    next = step;
+                    distance = RouteDistance(step, goal);
+                }
+            }
+            if (next is not TilePos frontier)
+            {
+                break;
+            }
+            trail.Add(frontier);
+            at = frontier;
+        }
+        return trail.Count > 1 ? trail : null;
+    }
+
+    private bool WithdrawExposedRouteImp(PlayerObservation observation, TilePos home, TilePos goal, List<PlayerAction> actions)
+    {
+        if (_covered.Count == 0)
+        {
+            return false;
+        }
+
+        // An Imp can choose a claim job on its own after a safe drop. Pull it back once it is seen in trap reach.
+        foreach (PlayerVisibleThing worker in observation.Things)
+        {
+            if (_covered.Contains(worker.Tile) && InTakeCorridor(worker.Tile, goal, _takeRouteFrom)
+                && IsOwnScoutWorker(observation, worker) && (worker.Actions & PlayerThingActions.PickUp) != 0
+                && !DownOn(observation, worker.Tile))
+            {
+                actions.Add(new PlayerAction.PickUp(worker.Handle));
+                _routeImpDrop = new RouteImpOrder(home, ClaimPath: null, Survey: null);
+                Note($"lift the route Imp at {worker.Tile} out of visible trap reach");
+                return true;
+            }
+        }
+        return false;
     }
 
     private bool DropRouteImp(PlayerObservation observation, TilePos home, List<PlayerAction> actions)

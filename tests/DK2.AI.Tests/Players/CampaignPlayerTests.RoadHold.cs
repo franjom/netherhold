@@ -60,6 +60,28 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void TheRoadPartyLiftsThePortalRecruitFirstAndDropsTogether()
+    {
+        CampaignPlayer player = RoadKeeper();
+        var portal = new TilePos(3, 6);
+        player.Apply(player.Strategy with { RoadHoldParty = 3, RouteTake = 1, TakeAt = [portal, RoadPost] });
+        string[] map = [.. Dungeon];
+        map[6] = "R#.U.....#R";
+        (PlayerVisibleThing[] army, PlayerCreatureSummary[] summaries) = Army(Goblin, Goblin, Goblin, Goblin);
+        var recruit = new PlayerVisibleThing(Handle(90), PlayerThingKind.Creature, portal, Me, PlayerThingActions.PickUp, Goblin)
+        { Level = 1 };
+        var flower = new PlayerCreatureSummary(Goblin, portal, false, recruit.Handle, Level: 1, Petals: 6);
+
+        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: [.. army, recruit], creatures: [.. summaries, flower], tick: 101));
+        PlayerAction.PickUp[] picks = [.. lift.Actions.OfType<PlayerAction.PickUp>()];
+        Assert.Equal(3, picks.Length);
+        Assert.Equal(new PlayerAction.PickUp(recruit.Handle), picks[0]);
+
+        PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], hand: 3, tick: 105));
+        Assert.Equal(3, drop.Actions.OfType<PlayerAction.DropAt>().Count(action => action.Tile == RoadPost));
+    }
+
+    [Fact]
     public void DoesNotMarkTheCastleDoorWhileTheRoadPostIsUnclaimed()
     {
         var castle = new TilePos(9, 5);
@@ -68,6 +90,17 @@ public partial class CampaignPlayerTests
         map[5] = "RR...H...#R";
         PlayerDecision decision = RoadKeeper(castle).Decide(Observe(map: map, rooms: []));
         Assert.DoesNotContain(decision.Actions.OfType<PlayerAction.TagArea>(), mark => mark.From == castle);
+    }
+
+    [Fact]
+    public void RecallsAWanderingFighterFromTheClosedCastleApproach()
+    {
+        var castle = new TilePos(9, 5);
+        string[] map = [.. Dungeon];
+        map[2] = "R#e......#R";
+        PlayerDecision lift = RoadKeeper(castle).Decide(Observe(map: map, rooms: [], things: [Creature(0, 8, 5, Goblin)]));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
+        Assert.Contains(lift.Thoughts, thought => thought.Routine == "hand" && thought.Note.Contains("recall fighters", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -339,6 +339,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         _roadGuardDrop = null;
         _lastRoadRoom = _roadOwnedSince = null;
         _attackDrop = null;
+        _attackDone = null;
         _thoughts.Add(new PlayerThought("objective", true, $"took {current}: the attack moves on to {next}"));
     }
 
@@ -657,7 +658,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         else if (_lastDrop.HasValue)
         {
             _routeImpDrop = null;
+            if (_checkingTortureDrop)
+            {
+                _torturePlacements++;
+            }
         }
+        _checkingTortureDrop = false;
         _lastDrop = null;
         _workDrop = null;
         if (observation.HandCount == 0)
@@ -697,6 +703,10 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         if (DropFrontierScout(observation, home, actions) || DropRouteImp(observation, home, actions))
+        {
+            return true;
+        }
+        if (RecallCastleFighters(observation, home, actions))
         {
             return true;
         }
@@ -744,6 +754,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 actions.Add(new PlayerAction.DropAt(device));
                 Note($"drop a prisoner on the torture device at {device}");
                 _lastDrop = (device, observation.HandCount);
+                _checkingTortureDrop = true;
                 return true;
             }
         }
@@ -2129,10 +2140,13 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     /// <summary>Ticks between waves while a follow-up target is in reach of a drop on own land.</summary>
     private const int PursuitCooldownTicks = 24;
+    private const int AttackReinforcementParty = 4;
 
     private bool _attackLaunched, _attackGathering, _attackApproach, _attackDropping, _waveIsVanguard, _followUpAttack;
     private int _attackWant;
     private int _attackWaveLevels;
+    private readonly List<int> _attackPendingLevels = [];
+    private int _attackHeldCount, _attackHeldLevels;
     private TilePos? _attackDrop;
     private GameTick _attackLift;
     private GameTick? _attackDone;
@@ -2170,6 +2184,11 @@ public sealed partial class CampaignPlayer : IPlayerController
         GameTick now = observation.Stamp.Tick;
         if (observation.HandCount > 0 && _attackGathering && _attackDrop is TilePos held)
         {
+            bool shortPursuit = false;
+            if (!_attackDropping)
+            {
+                ConfirmAttackLifts(observation.HandCount);
+            }
             if (!_attackDropping && pursuit is { } moving)
             {
                 // The current escort must still be within the strength the wave was gathered for.
@@ -2208,7 +2227,9 @@ public sealed partial class CampaignPlayer : IPlayerController
                 int lifted = 0;
                 for (int i = 0; i < more.Count && observation.HandCount + lifted < _attackWant && Fits(actions, 1); i++, lifted++)
                 {
-                    actions.Add(new PlayerAction.PickUp(more[i].Handle));
+                    PlayerVisibleThing fighter = more[i];
+                    actions.Add(new PlayerAction.PickUp(fighter.Handle));
+                    _attackPendingLevels.Add(observation.Creatures.FirstOrDefault(c => c.Handle == fighter.Handle).Level);
                 }
 
                 Note($"attack on {objective}: gathering, {observation.HandCount + lifted} of {_attackWant} in hand");
@@ -2216,13 +2237,21 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
             if (!_attackDropping && observation.HandCount < _attackWant)
             {
-                _attackGathering = false;
-                return null;
+                // Reinforcements must keep up with a visible target. The first castle wave still gathers in full.
+                if (!_attackLaunched || pursuit is not { } visible || observation.HandCount < AttackReinforcementParty
+                    || _attackHeldLevels < VisibleEnemyLevels(observation, visible.Target))
+                {
+                    _attackGathering = false;
+                    return null;
+                }
+                _attackWant = observation.HandCount;
+                shortPursuit = true;
             }
             if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0) { Note("attack: no drop offered"); return false; }
             int released = 0;
             while (released < observation.HandCount && Fits(actions, 1)) { actions.Add(new PlayerAction.DropAt(at)); released++; }
-            Note($"attack on {objective}: drop {released} at {at}");
+            string size = shortPursuit ? $" in a pursuit of {_attackHeldLevels} confirmed levels" : "";
+            Note($"attack on {objective}: drop {released} at {at}{size}");
             _lastDrop = (at, observation.HandCount);
             _attackDropping = true;
             if (released == observation.HandCount)
@@ -2269,9 +2298,11 @@ public sealed partial class CampaignPlayer : IPlayerController
         List<PlayerVisibleThing> free = FreeFighters(observation, home, drop);
         int enemyLevels = VisibleEnemyLevels(observation, objective);
 
-        int minimum = _attackLaunched ? 4 : _strategy.AttackParty;
+        int attackParty = _followUpAttack && _strategy.FollowUpAttackParty > 0 ? _strategy.FollowUpAttackParty : _strategy.AttackParty;
+        int attackLevels = _followUpAttack && _strategy.FollowUpAttackLevels > 0 ? _strategy.FollowUpAttackLevels : _strategy.AttackLevels;
+        int minimum = _attackLaunched ? AttackReinforcementParty : attackParty;
         bool poor = observation.WageBill.Value > 0 && observation.Gold.Value < (long)observation.WageBill.Value * _strategy.AttackPaydays;
-        int requiredLevels = _attackLaunched || poor && !_followUpAttack ? 0 : _strategy.AttackLevels;
+        int requiredLevels = _attackLaunched || poor && !_followUpAttack ? 0 : attackLevels;
         List<PlayerVisibleThing> wave = free;
         bool vanguard = false;
         // A follow-up such as Ironhelm's castle needs the whole fit, free group together.
@@ -2300,10 +2331,14 @@ public sealed partial class CampaignPlayer : IPlayerController
         _attackWant = wave.Count;
         _attackWaveLevels = waveLevels;
         _waveIsVanguard = vanguard;
+        _attackPendingLevels.Clear();
+        _attackHeldCount = _attackHeldLevels = 0;
         int taken = 0;
         for (int i = 0; i < wave.Count && Fits(actions, 1); i++, taken++)
         {
-            actions.Add(new PlayerAction.PickUp(wave[i].Handle));
+            PlayerThingHandle fighter = wave[i].Handle;
+            actions.Add(new PlayerAction.PickUp(fighter));
+            _attackPendingLevels.Add(fitLevels.GetValueOrDefault(fighter));
         }
 
         _attackDrop = drop;
@@ -2321,6 +2356,23 @@ public sealed partial class CampaignPlayer : IPlayerController
         {
             return count >= minimum && strength >= requiredLevels && Outweighs(strength, enemyLevels);
         }
+    }
+
+    private void ConfirmAttackLifts(int count)
+    {
+        // Hiding a creature in the hand also hides its flower. Count the weakest possible pickups when some failed.
+        if (count < _attackHeldCount)
+        {
+            _attackHeldLevels = 0;
+        }
+        _attackPendingLevels.Sort();
+        int accepted = Math.Clamp(count - _attackHeldCount, 0, _attackPendingLevels.Count);
+        for (int i = 0; i < accepted; i++)
+        {
+            _attackHeldLevels += _attackPendingLevels[i];
+        }
+        _attackHeldCount = count;
+        _attackPendingLevels.Clear();
     }
 
     private static int VisibleEnemyLevels(PlayerObservation observation, TilePos target)
@@ -2516,6 +2568,16 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     /// <summary>Where the prisoner lifted last decision goes down (a free torture device's tile), or null.</summary>
     private TilePos? _tortureDrop;
+    private bool _checkingTortureDrop;
+    private int _torturePlacements;
+    private bool DelayingTorture
+    {
+        get
+        {
+            return _strategy.TortureLimit > 0 && _torturePlacements >= _strategy.TortureLimit
+                && !(_followUpAttack && _attackLaunched);
+        }
+    }
 
     /// <summary>Where the chicken lifted last decision goes down (a weak convert's cell tile), or null.</summary>
     private TilePos? _chickenDrop;
@@ -2705,6 +2767,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         {
             return false;
         }
+        if (DelayingTorture)
+        {
+            Note("keep prisoners in the Prison until the castle attack lands");
+            return false;
+        }
+
         // Owner R72 (2026-11-18): fighting force first, so Skeletons. A full Prison makes Skeletons no faster, so then
         // everyone may go to the rack. Otherwise converts go while one more converted hero stays within the cap below
         // (R73: more crowd and anger the keeper's own creatures), informants go for map information two at a time, and
@@ -3208,7 +3276,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             return false;
         }
         if (_routedTake is not null && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
-            && ReachTakeRoute(observation, actions) is bool advanced)
+            && ReachTakeRoute(observation, home, actions) is bool advanced)
         {
             return advanced;
         }

@@ -116,6 +116,13 @@ public sealed record PlayerStrategy
     /// <summary>An enemy creature type to pursue when visible during a follow-up attack.</summary>
     public CreatureTypeId? FollowUpPursuit { get; init; }
 
+    /// <summary>Rack drops permitted before the first follow-up attack lands. Zero means unlimited.</summary>
+    public int TortureLimit { get; init; }
+
+    /// <summary>First follow-up wave requirements. Zero reuses the ordinary attack value.</summary>
+    public int FollowUpAttackParty { get; init; }
+    public int FollowUpAttackLevels { get; init; }
+
     /// <summary>Fit fighters to post at the last take tile before opening a follow-up attack. Zero leaves the road unguarded.</summary>
     public int RoadHoldParty { get; init; }
 
@@ -396,6 +403,11 @@ public sealed record PlayerStrategy
         if (RouteTake < 0)
         {
             problems.Add($"RouteTake {RouteTake} is negative");
+        }
+
+        if (TortureLimit < 0)
+        {
+            problems.Add($"TortureLimit {TortureLimit} is negative");
         }
 
         if (AttackLevels < 0)

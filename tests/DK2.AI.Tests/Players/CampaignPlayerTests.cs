@@ -38,6 +38,7 @@ public partial class CampaignPlayerTests
                     'A' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.Hatchery),
                     'G' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.TrainingRoom),
                     'W' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.Workshop),
+                    'U' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.Portal),
                     'P' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.Prison),
                     'B' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.Library),
                     'C' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.CombatPit),

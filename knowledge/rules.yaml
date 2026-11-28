@@ -255,6 +255,14 @@ rules:
     note: "The default CampaignPlayer.Reach serves places named in plan.take. The optional route planner uses observed terrain and lateral scouting to reach a named target along any preceding playbook waypoints (Level 6 plan steps 12 and 15). The default approach starts from the nearest eligible own corridor or bridge tile. A door beside that tile on the target's side gets the three lowest-level fit fighters dropped there, whatever strategy.door-army says (R78); else unseen or claimable ground there, with no own Imp within 2 tiles, no enemy near and no door party at work, gets an Imp dropped on the tile; a 400-tick retry each way. The edge, the 2-tile test and the retry are this player's. No simulation difference: an Imp claims no door tile in DK2 or in ours (0x0046AB50), and a door nobody has stood beside is unseen. A version that also acted on rooms taken by type (TakeRooms) slowed Level 6a seeds to 13,000-35,000 ticks with 17 rebellions on one seed, hence the playbook-only gate. Level 6 plan step 8."
     applies: playbook
 
+  - id: R80
+    rule: "When the playbook identifies a torture count that starts an enemy escape timer, hold the placement that reaches that count until the first follow-up attack has landed."
+    source: "This player's design based on the shipped Level 6b triggers and the Level 6 plan, steps 9 and 16."
+    status: proposed
+    form: { kind: manual }
+    note: "CampaignPlayer applies the optional strategy.torture-limit in Level 6b. The default leaves placements unlimited."
+    applies: playbook
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"

@@ -67,6 +67,29 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void APrisonerWaitsWhenTheTortureLimitBeforeTheCastleIsReached()
+    {
+        CampaignPlayer player = Torturer();
+        player.Apply(player.Strategy with { TortureLimit = 1 });
+
+        var wheel = new TilePos(7, 3);
+        PlayerDecision lift = player.Decide(Observe(map: Cells, rooms: [], owned: CellRooms, creatures: Evil,
+            things: [Captive(4, new TilePos(2, 3), Knight, 1, 4), Device(9, wheel, 8)]));
+        Assert.Contains(new PlayerAction.PickUp(Handle(4)), lift.Actions);
+
+        PlayerDecision drop = player.Decide(Observe(revision: 2, map: Cells, rooms: [], owned: CellRooms, hand: 1,
+            creatures: Evil, things: [Device(9, wheel, 8)]));
+        Assert.Contains(new PlayerAction.DropAt(wheel), drop.Actions);
+
+        // A different prisoner is available and the first prisoner is gone.
+        PlayerDecision wait = player.Decide(Observe(revision: 3, map: Cells, rooms: [], owned: CellRooms,
+            creatures: Evil, things: [Captive(5, new TilePos(3, 3), Knight, 3, 6), Device(9, wheel, 8)]));
+        Assert.DoesNotContain(new PlayerAction.PickUp(Handle(5, 3)), wait.Actions);
+        Assert.Contains(wait.Thoughts, thought => thought.Routine == "torture"
+            && thought.Note.Contains("until the castle attack lands", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AnyOtherPrisonerGoesForMapInformationButNotAWeakConvertNorOntoAnOccupiedDevice()
     {
         PlayerAction.PickUp? Lifted(params PlayerVisibleThing[] things)

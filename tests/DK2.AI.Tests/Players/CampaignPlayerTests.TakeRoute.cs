@@ -166,6 +166,22 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void AnImpOnTheRouteIsTakenOutOfAVisibleTrapsReach()
+    {
+        string[] map = ["RRRRRRRRRRRRRR", "R..H....nnn??R", "RRRRRRRRRRRRRR"];
+        CampaignPlayer player = RoutePlayer(new TilePos(12, 1));
+        PlayerVisibleThing imp = Creature(0, 8, 1, Imp);
+        var trap = new PlayerVisibleTrap(new TilePos(10, 1), 14, Heroes, ReachTiles: 2);
+        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: [imp], enemyTraps: [trap], tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle), lift.Actions);
+
+        PlayerDecision release = player.Decide(Observe(2, map: map, rooms: [], hand: 1, enemyTraps: [trap], tick: 104));
+        PlayerAction.DropAt drop = Assert.Single(release.Actions.OfType<PlayerAction.DropAt>());
+        Assert.InRange(drop.Tile.X, 1, 7);
+        Assert.Equal(1, drop.Tile.Y);
+    }
+
+    [Fact]
     public void ASurveyIsNotRepeatedWhileTheVisibleEdgeIsUnchanged()
     {
         CampaignPlayer player = RoutePlayer(TakeRouteGoal);

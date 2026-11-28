@@ -673,6 +673,85 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     or defections. Level 5 won 6/6, Level 4 won 3/3,
     and Levels 1-3 won 27/27.
 
+16. **Keep a road guard and finish the castle attack on Level 6b.**
+
+    **CONFIRMED in the remake.** After step 15, seeds 4 and 7 repeatedly met the road-hold
+    condition with at most four fit, free castle fighters against the six-fighter minimum.
+    Their torture timers sent Ironhelm away before a castle wave could launch. In seed 8,
+    a Troll entered AP21 at (32,10) and started the flight. The bot gathered six of nine
+    fighters for pursuit. The hash-matched replay showed Ironhelm and a legal landing
+    still visible, with no additional eligible pickups. The incomplete-party branch
+    returned all six to the Heart. Separately, the western Sentry Trap was already visible
+    when four Imps walked into range on autonomous claim jobs.
+
+    The 6b playbook limits rack placements to two until the first castle wave lands.
+    The limit is off by default. The third placement starts the level's escape timer
+    (step 9). The owner's third torture was observed at t1872, with the timer stamped
+    t1871. His Imp's entry into AP21 started the flight, and he killed Ironhelm about
+    600 ticks before the timer would have expired (step 10).
+
+    The castle wave has its own tuned minimum of four fighters and 18 levels. It gathers
+    the whole fit, free group and still checks strength against the visible escort. The
+    bot recalls fighters approaching the closed castle until the hold is ready, using
+    the then-attack objective and observed ground. Once a castle wave has landed, an
+    incomplete pursuit can release at least four fighters whose confirmed levels match
+    the visible escort. The bot estimates held strength from the pickups it observed
+    and the later hand count.
+
+    The bot now posts three guards together, giving fresh fighters near its western
+    Portal priority. The three-guard trial recovered seeds 7 and 8. The final post moved
+    from (44,11) onto the escape road at (44,10). Safe claim drops avoid visible trap
+    reach, and the bot can withdraw an exposed Imp on the active route. Seed 4 landed
+    ten fighters at t8917–8919 and won. Seed 7 still never launched its castle wave
+    in the hash-538 run.
+
+    **Hash 538, seeds 1–10.** Portal milestones refer to the western Portal at (7,36).
+    End ticks are the journal lengths, and a dash means no milestone was recorded.
+
+    | Seed | Result | Journal ticks | Portal sight | Portal claim | First recruit | Recruits by t10000 |
+    |---:|---|---:|---:|---:|---:|---:|
+    | 1 | Win | 15620 | 9505 | 9578 | 9677 | 3 |
+    | 2 | Win | 7864 | 7369 | 7440 | 7539 | 3 |
+    | 3 | Win | 32861 | 29413 | 29491 | 29590 | 0 |
+    | 4 | Win | 10314 | 7221 | 7296 | 7395 | 11 |
+    | 5 | Win | 33004 | 26429 | 26506 | 26605 | 0 |
+    | 6 | Win | 16623 | 11385 | 11463 | 11562 | 0 |
+    | 7 | Controller stall | 34245 | — | — | — | 0 |
+    | 8 | Win | 11522 | — | — | — | 0 |
+    | 9 | Win | 9786 | 6113 | 6183 | 6282 | 12 |
+    | 10 | Win | 14511 | 7333 | 7406 | 7505 | 11 |
+
+    Seed 7 stopped after 1,200 ticks without progress and three recovery attempts.
+    No escape action was recorded. The result was nine wins and 40 recruits by t10000
+    across five seeds.
+
+    **Hash 539, seeds 1–10.** Rerunning against `a600d472a` (Imp teleport to work)
+    gave eight wins, with the same five early Portal seeds, first arrival ticks and
+    40 recruits by t10000. The table lists seeds whose journal results or Portal
+    milestones changed. Ironhelm escaped in both losses.
+
+    | Seed | Hash 538 result | Hash 539 result | Hash 539 journal ticks | Hash 539 sight / claim / first recruit |
+    |---:|---|---|---:|---|
+    | 3 | Win | Win | 20045 | — / — / — |
+    | 5 | Win | Escape t30885 | 30886 | — / — / — |
+    | 6 | Win | Win | 15712 | 11385 / 11463 / 11562 |
+    | 7 | Controller stall | Escape t34693 | 34694 | 31189 / 31263 / 31362 |
+
+    At hash 539 seed 7 dropped a nine-fighter castle wave at t34021–34023.
+    Ironhelm still reached the escape point.
+
+    The reviewer accepted the castle results and waived the Portal shortfall for
+    this step. The waiver is the reviewer's judgment and sets no owner precedent.
+    A majority of seeds recruiting by t10000 remains the target.
+
+    All five hash-539 suites passed. AI passed 753 tests, Behavior 712 (five skipped),
+    Simulation 5,852, Presentation 3,392 and Tools 241. The lower ladder won 39/39,
+    matching hash 538. Level 6a won 3/3, Level 5 won 6/6, Level 4 won 3/3
+    and Levels 1–3 won 27/27. Level 6a seed 1 recorded 16 player-3 rebellion events
+    and 16 defections at hash 539. Neither other seed had any, and the hash-538 run
+    had none. Upstream `a600d472a` reproduced all 32 event lines, the win at
+    36,471 journal ticks and the final state hash `d97a50fc34c3346e`.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
@@ -680,8 +759,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
 - The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
   heroes (R74) remain open.
-- Level 6b wins four of ten seeds after step 15. Seven seeds recruit from the western Portal by t10000.
-  Recovering the prior castle win rate while keeping the earlier recruitment remains open.
+- Western Portal recruitment by t10000 still needs to reach a majority of the Level 6b seeds.
+  Seed 7 still has no castle win (step 16).
 - Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
   broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
   enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need

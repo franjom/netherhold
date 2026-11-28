@@ -194,8 +194,10 @@ These are entry points, not a new priority order.
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
   diagnosis seeds there after the economy and assault work below). Level 6a wins all three diagnosis seeds.
-  Level 6b wins four of ten diagnosis seeds and recruits from the Portal by t10000 in seven
-  (Level 6 plan, step 15). Levels 7-10 remain open.
+  Level 6b wins nine of ten diagnosis seeds at hash 538 and eight of ten at hash 539.
+  Western Portal recruitment by t10000 remains below the majority target.
+  See [Level 6 plan, step 16](plans/2026-11-18-campaign-bot-level6.md).
+  Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
