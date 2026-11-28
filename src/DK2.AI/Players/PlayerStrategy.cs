@@ -90,6 +90,9 @@ public sealed record PlayerStrategy
     /// <summary>At most this many of the player's own dig marks stand at once.</summary>
     public int MaxOutstandingTags { get; init; } = 8;
 
+    /// <summary>Whether the dig plans an approach to a visible gold seam that no own tile borders, cheapest gold for the
+    /// digging first, and scouts when none is in safe reach (R81, the owner's general rule, 2026-11-28; Level 6 plan step 18).
+    /// On by default on every level.</summary>
     public bool PlanGoldRoutes { get; init; } = true;
 
     public FightMode Fight { get; init; } = FightMode.Engage;
