@@ -332,7 +332,7 @@ Read 2026-11-02 for plan Phase W4. Every request passes the creature's own handl
 | `0xDC` | [0x004611D0](functions/004611D0.md) at `0x004617E6` (withdraw) and [0x004752B0](functions/004752B0.md) at `0x004754AC` (the Scout's alarm), after the route and run speed | STRONGLY INFERRED | `FearRules.Withdraw`, `FearRules.RaiseAlarm` |
 | `0x2FA` | [0x00475660](functions/00475660.md) at `0x00475934`: state 251 after its responders are sent | STRONGLY INFERRED | `FearRules.RespondToThreat` |
 | `0xDD` | [0x00462D00](functions/00462D00.md) at `0x004630FF`: state 98's leg that cannot be routed, then state 99 | STRONGLY INFERRED | `GuardStep.Patrol` |
-| `0xDE` | [0x00482F80](functions/00482F80.md) at `0x00483021`: state 85 (sulking) with action 25, on its first call and whenever its countdown byte `+0xA7` is a multiple of four game seconds | STRONGLY INFERRED site | waits: ours has no state 85 handler |
+| `0xDE` | [0x00482F80](functions/00482F80.md) at `0x00483021`: state 85 (sulking) with action 25, on its first call and whenever its countdown byte `+0xA7` is a multiple of four game seconds | STRONGLY INFERRED site | built: state85 and action25; [shared sound-phase limits](job-selection.md#sulking-implementation-hashsave546) |
 
 Samples: `0xE0` one in each of 26 creature categories, the imp's not among them; `0xF6` in 26, the imp's (three) included (only the firefly and the Jack in the Box lack it);
 `0xCE` in 22 and `0xCB` and `0xDE` in 24, none of them the imp's; `0xC7`, `0xDC` and `0x2FA` in the imp's; `0xDD` only in

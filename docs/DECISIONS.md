@@ -741,7 +741,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 
 **Decision.**
 - `CreatureState` gains bed and sleep counters (persistent debt replaces the awake counter in ADR-0579). `LairRules` holds the rules; `CreatureSleepSystem` claims a bed, walks the creature there, sleeps and wakes it. `HashVersion` 11 → 12, `FormatVersion` 11 → 12.
-- `CreatureHealthRules.LairHealPerSecond` = `AsleepInOwnBed ? 100 : 0`. Replaces ADR-0048's proxy, which was wrong twice: awake creatures do not heal; a creature heals only in its own bed, never on its keeper's lair floor.
+- `CreatureHealthRules.LairHealPerSecond` retains the sleeping adapter, `AsleepInOwnBed ? 100 : 0`. Q123 now establishes awake native healing too; Sulking implements that hook. Scope: `job-selection.md` §Sulking implementation.
 - A lair's capacity is its tile count (one bed per tile). Not the general rule for rooms: a temple's capacity is its rim `2(w+h) − 4` (Q60); a heart stores gold in an outer ring. Capacity is per room type.
 - `CreatureSleepSystem` reuses the imps' pathfinder and movement system; registered after `ImpTaskSystem` and before `CreatureHealthSystem`, so a creature that falls asleep this tick is healed the same game second. Workers are skipped by an explicit `IsWorker` check, not because their record says 0.
 - `BedStillValid` is checked every tick (the lair can be sold, dug out or claimed by a rival); a dead creature gives up its bed. Both tested.
@@ -4024,7 +4024,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 3. **Cooling is category-gated, not bed-gated.** The lair effect `0x004DFF00` is called from the per-tick hooks of categories 6, 9 and 10 — seven states: 79 looking for the Lair, 80 making a home, 81 going to bed, 82/83/84 sleeping, 85 sulking. It tests nothing about tile or bed, so awake creatures cool too. `LairRules.CoolsAngerInLair` replaces `AsleepInOwnBed` at the anger site.
 
 **Consequences.**
-- **Healing is deliberately not widened.** The same routine heals behind a predicate that has not been read, so whether an awake creature gains health in a lair stays UNKNOWN (Q123). `CreatureHealthRules` keeps `AsleepInOwnBed`.
+- **Health scope:** Q123 now closes the shared predicate reading; Sulking runs the awake health hook. Other Lair/Sleep paths retain `AsleepInOwnBed`; see `job-selection.md` §Sulking implementation for adapter limits.
 - **One known over-cool.** `CreatureActivity.SeekingLair` folds states 79 and 80 together with the walk between them, which DK2 spends in a movement state that does not cool. It resolves when travel retires into the utility slot (ADR-0135); until then ours cools for the length of that walk.
 - The old cooling rule had a test, and it only ever covered the sleeping case — which is why the divergence survived from 2026-09-07 with a green suite. The widened rule is pinned on the awake arms and on a negative (`AtWork` at a non-lair job) so it cannot degrade into "cooling always happens".
 - `HashVersion` and `FormatVersion` **77**, pin `0x2EC7D308858908C2`. `Dk2TerrainFixture` gains variable 78, which only a prison reads.
@@ -18980,7 +18980,7 @@ re-recorded: win 2374 and gem 2483 unchanged. STRONGLY INFERRED, harmless: ours 
 thing-table slot (`+0x4`); both put y = id<<16 off the map unless id <= 5, where only the bare-tile branch could notice.
 Residual, not built: `Creature_IdleInner` (`0x004776C0`) stores dword `+0xA7` (`0x00477720`, `0x004777A6`: 0; `0x0047782F`: turn
 + 0x84), which would zero the target's low X word for a held-Library creature after a meal (HYPOTHESIS on impact; 441's state-1
-visit at 2015 left x unchanged). Also unread: sulking 85, guard 98 (`+0xAB`, `0x00463094`), Training 108, casino `+0xAC`,
+visit at 2015 left x unchanged). Sulking 85 now aliases its heading onto target X (see `job-selection.md` §Sulking implementation). Still unread: guard 98 (`+0xAB`, `0x00463094`), Training 108, casino `+0xAC`,
 torture `+0xAB`, DeathFall. Possible original quirk, not a filed defect: the finder reads every holder's point whatever its
 state, so an unrelated state's scratch use silently frees a held point. Tests:
 `EatingTests.TheMealsStoresOverwriteALibraryTargetPointLeftInTheSharedScratch` and `LibraryStateTests.AfterAMealTheSeekersOldTargetIsFreeAgain`

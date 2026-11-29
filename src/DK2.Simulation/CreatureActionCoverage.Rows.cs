@@ -42,7 +42,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Unbuilt(22, "the hand slap", "the slap's state-83 arm, which slap-states.md section 1 finds never matches after the state move"));
         rows.Add(NeverBegun(23, $"no begin call passes 23; {Table}"));
         rows.Add(Unbuilt(24, "state 83", "the sleep plays no art 12 action"));
-        rows.Add(Unbuilt(25, "state 85", "the sulk has no handler"));
+        rows.Add(Built(25, typeof(IdleActionRules), nameof(IdleActionRules.BeginSulk), "state 85"));
         rows.Add(Built(26, typeof(CreatureEatSystem), "Swallow", "states 93, 118; eating; the creature update; possession",
             "the update's 0x00489329, the dropped chicken (EatingRules.EatDropped) and possession, which eat at once"));
         rows.Add(Built(27, typeof(TempleStep), "Face", "states 104, 74", "state 74, which DK2 never enters"));

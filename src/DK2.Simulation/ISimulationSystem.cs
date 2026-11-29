@@ -51,6 +51,9 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> ClaimActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsAdvancedThisTick { get; } = [];
+    internal HashSet<CreatureState> SulkHooksCheckedThisTick { get; } = [];
+    internal HashSet<CreatureState> SulkCategoryUpdatedThisTick { get; } = [];
+    internal HashSet<CreatureState> SulkDispatchEndedThisTick { get; } = [];
     internal HashSet<CreatureState> CombatPitActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> CombatPitActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> PossessedMeleePolledThisTick { get; } = [];

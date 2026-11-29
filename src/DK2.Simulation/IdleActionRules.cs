@@ -7,7 +7,7 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, First = 43, Second = 44, ReaperChicken = 45 }
+public enum IdleActionId : byte { None = 0, Sulk = 25, First = 43, Second = 44, ReaperChicken = 45 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -15,6 +15,20 @@ public enum IdleActionId : byte { None = 0, First = 43, Second = 44, ReaperChick
 internal static class IdleActionRules
 {
     private const uint ChickenWorkDelayTicks = 8;
+    private const uint SulkDurationTicks = 4;
+
+    internal static void BeginSulk(SimulationContext context, CreatureState creature)
+    {
+        creature.IdleAction = IdleActionId.Sulk;
+        creature.ActionUntilTick = context.Tick.Value + SulkDurationTicks;
+        creature.ActionCount = 0;
+        creature.ActionHandlerDone = false;
+        if (creature.ActionAnimationRate == 0 || creature.ActionAnimationPhase < creature.ActionAnimationRate)
+        {
+            CreatureActionSounds.Begin(context, nameof(SulkRules), creature, (int)IdleActionId.Sulk);
+        }
+        context.IdleActionsPolledThisTick.Add(creature);
+    }
     internal static bool TryBegin(SimulationContext context, CreatureState creature, IdleActionId action)
     {
         int slot = action switch
@@ -47,6 +61,25 @@ internal static class IdleActionRules
     {
         if (creature.IdleAction == IdleActionId.None || !context.IdleActionsPolledThisTick.Add(creature))
         {
+            return;
+        }
+
+        if (creature.IdleAction == IdleActionId.Sulk)
+        {
+            uint elapsed = unchecked((uint)context.Tick.Value - (uint)(creature.ActionUntilTick - SulkDurationTicks));
+            if (creature.InHand)
+            {
+                Cancel(creature);
+            }
+            else if (elapsed > SulkDurationTicks)
+            {
+                creature.IdleAction = IdleActionId.None;
+                creature.ActionUntilTick = 0;
+                creature.ActionCount = 0;
+                creature.ActionHandlerDone = false;
+                creature.ReaperChickenActionTargetId = 0;
+                creature.ReaperChickenActionStart = 0;
+            }
             return;
         }
 
@@ -86,7 +119,12 @@ internal static class IdleActionRules
             return;
         }
 
-        ActionAnimationClock.Advance(creature, context.Database.CreatureById(creature.CreatureTypeId));
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        if (creature.IdleAction == IdleActionId.Sulk)
+        {
+            ActionAnimationClock.Begin(creature, definition, 9, context.Rng);
+        }
+        ActionAnimationClock.Advance(creature, definition);
     }
 
     internal static void Cancel(CreatureState creature)

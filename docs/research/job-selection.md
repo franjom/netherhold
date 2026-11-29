@@ -117,6 +117,23 @@ preconditions, same room, state `0x55` where sleep uses `0x51`. **A creature
 with no bed cannot sulk at all**, which matters because every unhappy table in
 the shipped game is Sulk and Drink.
 
+### Sulking implementation (hash/save546)
+`SulkRules` now supplies job15 and state85 for keeper, mood and hero dispatch;
+`IdleActionRules` supplies action25. Native timing, RNG order, busy-action
+turning and bed-relative wandering are recorded in [00482F80](functions/00482F80.md);
+the timed action uses the shared [begin](functions/00496700.md) and
+[runner](functions/00496AA0.md) adapters. The new countdown byte is saved,
+copied and hashed; its heading aliases the existing shared target-X storage.
+The category-10 hook runs before needs and mood selection, including eligible
+same-category travel; its false result ends dispatch. See
+[Q123](creature-anger.md#where-cooling-happens-in-the-original-q123) for modifiers.
+Remaining shared limits are animation resource identity, the late standing/walking
+chooser, segment-dependent sound-phase gating and health-source attribution.
+The managed age-zero guard covers the built chooser/standing/travel entry paths;
+the native handler itself has no age-zero guard. Custom Wait suspension remains
+Q499. Bed XY uses the existing object-position fallback. No native play control
+was run for this implementation; `SulkTests` covers entry, RNG, timer, sound,
+travel, hook order and persistence.
 ### 3.2 The shipped tables are small and sharp
 
 | Creature | Happy | Unhappy |

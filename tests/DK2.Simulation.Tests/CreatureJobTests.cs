@@ -300,15 +300,15 @@ public sealed class CreatureJobTests
 
     /// <summary>The dispatcher runs the angry chooser once a turn and a choice skips the handler
     /// (0x00476FC0). CreatureAngerSystem is that chooser; the prelude in state 1 must not choose
-    /// again in the turn it chose, here an unbuilt Sulk beside an unhappy table that could train.</summary>
+    /// again in the turn it chose, here the unbuilt StealSpells beside an unhappy table that could train.</summary>
     [Fact]
     public void AnAngryCreatureChoosesOnceInATurn_AndTakesNoJobInTheTurnItsAngryChooserChose()
     {
-        const byte sulkerId = 60;
+        const byte angryCreatureId = 60;
         GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
         {
-            CreatureId = sulkerId, Name = "Sulker",
-            AngryJobs = [new CreatureJobPreference(JobType.Sulk, 0, 0, 100)],
+            CreatureId = angryCreatureId, Name = "AngryChooser",
+            AngryJobs = [new CreatureJobPreference(JobType.StealSpells, 0, 0, 100)],
             UnhappyJobs = [new CreatureJobPreference(JobType.Train, 0, 0, 100)],
             HappyJobs = [new CreatureJobPreference(JobType.Train, 0, 0, 100)],
         });
@@ -323,13 +323,14 @@ public sealed class CreatureJobTests
 
         // Arrives idle on the anger system's tick, the last of a game second.
         sim.Run(SimulationTiming.TicksPerSecond - 1);
-        CreatureState sulker = world.SpawnCreature(db, sulkerId, Keeper, Floor);
-        sulker.Anger.Lair = CreatureAngerRules.Ceiling + 1;
+        CreatureState angryCreature = world.SpawnCreature(db, angryCreatureId, Keeper, Floor);
+        angryCreature.Anger.Lair = CreatureAngerRules.Ceiling + 1;
         sim.Tick();
 
-        Assert.Contains(sink.Events, e => e.Kind == "creature_angry" && e.Detail.Contains("chose=Sulk", StringComparison.Ordinal));
+        Assert.Single(sink.Events, e => e.Kind == "creature_angry" && e.Detail.Contains("chose=StealSpells", StringComparison.Ordinal));
         Assert.DoesNotContain(sink.Events, e => e.Kind == "job_taken");
-        Assert.NotEqual(JobType.Train, sulker.CurrentJob);
+        Assert.NotEqual(JobType.Train, angryCreature.CurrentJob);
+        Assert.Equal(CreatureStateMachine.Idle, angryCreature.Dk2StateId);
     }
 
     [Fact]

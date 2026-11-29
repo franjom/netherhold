@@ -100,6 +100,10 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         CreatureMood before = state.Mood;
 
         CreatureAnger delta = CreatureAngerRules.PerSecond(world, database, creature, state);
+        if (context.SulkCategoryUpdatedThisTick.Contains(state) && LairRules.CoolsAngerInLair(state))
+        {
+            delta.Treatment -= database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond];
+        }
         CreatureAngerRules.ApplyNeeds(world, creature, state, delta);
 
         CreatureMood after = CreatureAngerRules.MoodOf(creature, state);
@@ -207,6 +211,10 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         }
 
         JobType chosen = _ranges[picked].Job;
+        if (chosen == JobType.Sulk && !SulkRules.Arm(context, SystemName, state))
+        {
+            return;
+        }
         if (chosen == JobType.DestroyWalls)
         {
             CreatureStateCategory category = CreatureStateTable.Get(state.Dk2StateId).Category;
@@ -226,11 +234,11 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         context.Emit(SystemName, "creature_angry",
             $"creature={state.Id} type={creature.Name} " +
             $"player={state.OwnerPlayerId} roll={roll} chose={chosen} " +
-            $"result={(chosen is JobType.Leave or JobType.Rebel or JobType.DestroyWalls ? "started" : "unbuilt")} " +
+            $"result={(chosen is JobType.Leave or JobType.Rebel or JobType.DestroyWalls or JobType.Sulk ? "started" : "unbuilt")} " +
             $"from=[{string.Join(",", creature.AngryJobs
                 .Select(j => $"{j.Job}:{j.ChancePercent}%"))}]");
 
-        // Not implemented: Sulk and the rest are real DK2 outcomes with
+        // The remaining jobs are real DK2 outcomes with
         // nothing here to act on; no shipped angry table holds StealGold, which the
         // unhappy chooser runs (ADR-0223). The event above reports them as
         // unbuilt and the creature stays in the dungeon, angry, until its gate
@@ -307,6 +315,10 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     internal bool TryStartMoodJob(
         SimulationContext context, CreatureDef definition, CreatureState creature, JobType job)
     {
+        if (job == JobType.Sulk)
+        {
+            return SulkRules.Arm(context, SystemName, creature);
+        }
         if (job == JobType.Rebel)
         {
             bool accepted = Rebel(context, definition, creature, deferLeavingHandler: true);

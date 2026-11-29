@@ -50,6 +50,7 @@ public static class ActivityRules
             CombatPitRules.WaitingState => CreatureActivity.PitFighting,
             HeroJobRules.WaitingState or HeroJobRules.RoamingState => CreatureActivity.AtWork,
             ExploreRules.ExploringState => CreatureActivity.AtWork,
+            SulkRules.SulkingState => CreatureActivity.AtWork,
             Combat.ThreatFleeRules.FledState => CreatureActivity.RunningFromThreat,
             HeroJobRules.AtThePointState or HeroJobRules.HuntingState or HeroJobRules.AtTheHeartState
                 or HeroJobRules.FollowingState => CreatureActivity.GoingToJob,

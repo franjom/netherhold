@@ -41,6 +41,8 @@ Freeze cancels the old action before changing state; stun replacement cancels
 after the state change. The counted runner's cycle branches also apply to its existing callers.
 Worker state12 retains its existing host; other action timers and exceptional
 animation overrides are outside this bounded implementation.
+The same marker/host now also carries timed action25; its different duration
+path and remaining shared limits are scoped in [Sulking](job-selection.md#sulking-implementation-hashsave546).
 
 Hash/save433 rejects older snapshots. The determinism pin is a remake
 regression, not native evidence; see [hash-versions.md](hash-versions.md).

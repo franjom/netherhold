@@ -98,7 +98,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(82, typeof(LairRules), nameof(LairRules.LyingDownState)));
         rows.Add(Built(83, typeof(LairRules), nameof(LairRules.SleepingState)));
         rows.Add(Built(84, typeof(LairRules), nameof(LairRules.MistressBedExitState)));
-        rows.Add(Built(85, typeof(JobRules), nameof(JobRules.StateFor)));
+        rows.Add(Built(85, typeof(SulkRules), nameof(SulkRules.Turn)));
         rows.Add(Built(86, typeof(TunnelRules), nameof(TunnelRules.WanderState)));
         rows.Add(Built(87, typeof(ImpStates), nameof(ImpStates.Wandering)));
         rows.Add(Unreachable(88, "Q415 (STRONGLY INFERRED): no SetState, wrapper, +0xDF store or room-table site enters it, travel-states.md §7"));

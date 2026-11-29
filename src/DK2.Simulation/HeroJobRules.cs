@@ -119,6 +119,7 @@ public static class HeroJobRules
             JobType.DestroyEnemyRooms => RoomAttackRules.Arm(context, system, creature),
             JobType.DestroyWalls => WallAttackRules.Arm(context, system, creature),
             JobType.StealGold => StealGoldRules.Arm(context, system, creature),
+            JobType.Sulk => SulkRules.Arm(context, system, creature),
             _ => false,
         };
         if (took)

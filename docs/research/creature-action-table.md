@@ -247,9 +247,10 @@ STRONGLY INFERRED; the words exist as `SFX.map` groups in the creature's categor
   equals it; records 0–5 and 42–44 re-checked); `+25` is §5's sound id. `+8` and `+12`
   (−1 or 0) have no reader in the indexed operands of the table, the three callers of
   `FUN_00496DC0` and `0x004997A6`; the record pointers built in `FUN_00496700`
-  (`0x00496750`) and `0x00496DCB` were not followed through every use. `+27` is not
-  simply a duration (the runner compares it with the action's age, its record): a nonzero
-  value makes `FUN_00496700` skip the animation start (`0x00496791`–`0x00496799`).
+  (`0x00496750`) and `0x00496DCB` were not followed through every use. `+27` is a
+  duration byte: nonzero also skips immediate animation installation in
+  `FUN_00496700` (`0x00496791`–`0x00496799`), retaining its table-sound gate.
+  Action25 now uses this path; [Sulking scope](job-selection.md#sulking-implementation-hashsave546).
 
 ## 7. The handlers
 

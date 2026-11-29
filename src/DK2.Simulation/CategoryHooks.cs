@@ -148,9 +148,9 @@ public static class CategoryHooks
             + "which ours does not keep (leave-hook-bodies.md)"),
 
         Slot(CreatureStateCategory.Sulking, HookKind.Enter, 0x004B4C20, HookStatus.Stub, "success stub"),
-        Arm(CreatureStateCategory.Sulking, 0x0047AC70, HookStatus.Partial,
-            "anger cools (ADR-0185); its return, 0x004871A0(5), is not built (Q438)",
-            typeof(LairRules), nameof(LairRules.CoolsAngerInLair)),
+        Arm(CreatureStateCategory.Sulking, 0x0047AC70, HookStatus.Built,
+            "absolute-second healing and treatment calm; zero treatment ends dispatch",
+            typeof(SulkRules), nameof(SulkRules.UpdateCategory)),
 
         Claiming(CreatureStateCategory.GuardPost, 0x0047AFB0, HookStatus.Built, "claims the room position (ADR-0309)"),
         Releasing(CreatureStateCategory.GuardPost, 0x0047B920, Release),

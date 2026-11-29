@@ -176,7 +176,7 @@ public class DeterminismTests
         sim.Run(500);
 
         // Remake regression output, not DK2 evidence. HashVersion 540; see docs/research/hash-versions.md.
-        Assert.Equal(0x0B9AAAC04F3DFDEAUL, sim.StateHash());
+        Assert.Equal(0x1D37CDC137E667FEUL, sim.StateHash());
     }
 
     /// <summary>The pin above only guards creature state while there is creature state

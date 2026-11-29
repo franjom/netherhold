@@ -246,6 +246,7 @@ namespace DK2.Simulation
             StateTargetX = other.StateTargetX;
             StateTargetY = other.StateTargetY;
             HeroPortalExitY = other.HeroPortalExitY;
+            SulkCountdownTicks = other.SulkCountdownTicks;
             MachineMode = other.MachineMode;
             WatchedCreatureId = other.WatchedCreatureId;
             HeldPlaceStamp = other.HeldPlaceStamp;

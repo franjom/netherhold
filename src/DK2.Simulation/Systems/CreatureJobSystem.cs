@@ -144,6 +144,15 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;   // HeroSystem: state 1 sends a hero to 90
         }
 
+        if (creature.Dk2StateId == SulkRules.SulkingState)
+        {
+            if (!SulkRules.Turn(context, creature))
+            {
+                StateShadow.ToIdle(context, SystemName, creature);
+            }
+            return;
+        }
+
         if (Combat.ThreatFleeRules.IsFleeing(creature))
         {
             return;   // the combat states' (ADR-0678)
@@ -466,6 +475,11 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         }
 
         RoomTypeId? wants = JobRules.RoomFor(job);
+
+        if (refused is null && job == JobType.Sulk)
+        {
+            return SulkRules.Arm(context, SystemName, creature);
+        }
 
         // Job 26's handler (0x00457780) wants a fight on in one of the keeper's pits (ADR-0227).
         if (refused is null && job == JobType.CombatPitSpectate)

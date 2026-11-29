@@ -141,6 +141,24 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
             foreach (ICreatureUpdateStep step in steps)
             {
+                if (IsStateDispatcherStep(step))
+                {
+                    if (context.SulkHooksCheckedThisTick.Add(creature)
+                        && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined)
+                        && CreatureStateMachine.UpdatingCategory(creature) == DK2.Data.Model.CreatureStateCategory.Sulking)
+                    {
+                        context.SulkCategoryUpdatedThisTick.Add(creature);
+                        if (!SulkRules.UpdateCategory(context, creature))
+                        {
+                            CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
+                            context.SulkDispatchEndedThisTick.Add(creature);
+                        }
+                    }
+                    if (context.SulkDispatchEndedThisTick.Contains(creature))
+                    {
+                        continue;
+                    }
+                }
                 // The native runner follows timed effects and the worker gold block, before combat.
                 if (!actionPolled && (step is CombatSystem
                     || (!hasCombatStep && step is not CreatureStatusSystem and not ImpTaskSystem.WorkerPrelude)))
@@ -218,5 +236,12 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 CombatPitSystem.AdvanceAction(context, creature);
             }
         }
+    }
+
+    private static bool IsStateDispatcherStep(ICreatureUpdateStep step)
+    {
+        return step is CreatureExperienceSystem or TravelArrivalSystem or CreatureEatSystem
+            or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
+            or HeroSystem or ImpTaskSystem;
     }
 }

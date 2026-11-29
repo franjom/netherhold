@@ -74,7 +74,8 @@ target point's, so a seeker that has eaten no longer holds its old point: native
 1624 at turn 2094, the Book Case it had read before its meal, because its old point no longer
 matched (captured `+0x2F7`/`+0x2FB` agree). Not
 built: `Creature_IdleInner` (`0x004776C0`) stores dword `+0xA7`, which would clear the point's low X
-word (HYPOTHESIS on impact); sulking 85, guard 98, Training 108, casino and torture scratch are unread.
+word (HYPOTHESIS on impact). Sulking 85 shares target X via its heading at `+0xA9`
+([implementation](job-selection.md#sulking-implementation-hashsave546)); guard 98, Training 108, casino and torture scratch remain unread.
 
 **The furniture.** The Library lists a Book Case in slot 0 (floor) and a Library Book in slot 3
 (wall; `LibraryOnRealDataTests`). The wall pass moves a book `0x700` toward its wall (arm `0x004EECEB`,
