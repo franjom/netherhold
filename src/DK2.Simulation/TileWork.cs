@@ -142,8 +142,8 @@ public enum TileWorkStrike : byte
     /// <summary>Action 6 (<c>0x004977F0</c>) pays no experience.</summary>
     NoExperience = 1 << 1,
 
-    /// <summary>Action 6: once the floor has fallen, every trap and door on the worker's own tile has
-    /// its health zeroed.</summary>
+    /// <summary>Action 6: when the saved floor fails its guard, refresh support and zero trap/door
+    /// health on the actor's current tile, including initially invalid targets.</summary>
     ClearsWorkerTile = 1 << 2,
 
     /// <summary>Action 1 started by the possessed arm: its own guard (<see cref="TileWorkRules.IsDiggableWall"/>)

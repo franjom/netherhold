@@ -10836,8 +10836,8 @@ shot struck to 0 is unread: ours, the shot system's next pass.
 **Decision.** For a worker (definition `+0x686` bit 0) the press tries the pose's tile
 when it touches the worker's own floor and is not its own: an ally's tile ends it,
 the neutral player's claimable path (`0x00453FC0`) starts a claim (action 4), another
-keeper's claimed floor one attack (action 6, no experience; when the floor falls, traps
-and doors on the worker's own tile are zeroed). Else the tile the packet yaw faces: the
+keeper's claimed floor starts action6 with no experience; current lifecycle and cleanup
+scope is in `possession-arms-and-inputs.md`. Else the tile the packet yaw faces: the
 neutral player's gold (`0x00453D80`; no seam is ownable) is mined (2), any other solid,
 penetrable tile dug (1) under that action's own guard and owner-chosen rate. Actions 1 (an Imp's), 2 and 4 multiply the strike by the possessed
 melee recharge; the claim strikes every tick until the tile turns. Action 1 by a
@@ -10847,7 +10847,7 @@ keeper's reinforced wall (the owner's observation agrees: hero Dwarves dig walls
 the multiplier and the strike's flags; a creature its claim tile; hash/save version 244.
 
 **Consequences.** The global `0x0075AE93` that stops a non-Imp's dig is taken as 0
-(campaign); the [Hatchery/Training subset](research/training-target-rebuild.md) of `0x004ECDB0` is represented; `0x00455030` is not. On shipped data one
+(campaign); the [Hatchery/Training subset](research/training-target-rebuild.md) of `0x004ECDB0` is represented; action6 now uses the [support callback](research/wall-support-after-claim.md). On shipped data one
 possessed strike converts a Dirt Path, so a claim runs once; ours also ends it when the
 creature leaves possession, is down or is held (what DK2's action does then is unread).
 

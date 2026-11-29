@@ -65,7 +65,9 @@ public sealed class TileWorkSystem : ISimulationSystem
                 bool lostReinforceFloor = order.Kind == TileWorkKind.Reinforce && order.WorkerCreatureId >= 0
                     && !OwnFloorRules.Touches(context.Database, world,
                         new TilePos(order.TileIndex % world.Width, order.TileIndex / world.Width), order.PlayerId);
-                result = lostReinforceFloor
+                bool refusedPossessedFloor = (order.Strike & TileWorkStrike.ClearsWorkerTile) != 0
+                    && context.Database.TerrainById(tile.TerrainId).IsImpenetrable;
+                result = lostReinforceFloor || refusedPossessedFloor
                     ? new TileWorkResult(TileWorkOutcome.Rejected, 0, 0, 0, tile.TerrainId)
                     : (order.Strike & TileWorkStrike.WallAttack) != 0
                         ? ApplyWallAttack(context, ref tile, order.PlayerId)
@@ -90,7 +92,8 @@ public sealed class TileWorkSystem : ISimulationSystem
                     HatcheryRules.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
                 }
 
-                if (order.Kind == TileWorkKind.AttackTile && result.Outcome == TileWorkOutcome.Destroyed)
+                if (order.Kind == TileWorkKind.AttackTile && result.Outcome == TileWorkOutcome.Destroyed
+                    && (order.Strike & TileWorkStrike.ClearsWorkerTile) == 0)
                 {
                     WallSupportRules.ReleaseUnsupported(world, context.Database,
                         new TilePos(order.TileIndex % world.Width, order.TileIndex / world.Width));
@@ -225,8 +228,8 @@ public sealed class TileWorkSystem : ISimulationSystem
     /// <summary>Action 6's tail (<c>0x004977F0</c>): once the tile no longer passes its guard
     /// (<c>0x00454000</c>, the floor fell or never qualified), every trap and door on the worker's own
     /// tile, not the worked one, has its health zeroed through the health routine with the worker's
-    /// owner as the source. That the zero removes them is HYPOTHESIS (unread); ours, as any blow that takes
-    /// them to 0. The change notifier <c>0x00455030</c> is unread and not represented.</summary>
+    /// owner as the source. Support refresh <c>0x00455030</c> runs first on that current tile.
+    /// Source/timestamp adapters remain; health zeroing does not unlink the things inline.</summary>
     private static void ClearWorkerTile(SimulationContext context, TileWorkOrder order)
     {
         WorldState world = context.World;
@@ -241,6 +244,7 @@ public sealed class TileWorkSystem : ISimulationSystem
         }
 
         int under = (worker.Tile.Y * world.Width) + worker.Tile.X;
+        WallSupportRules.ReleaseUnsupported(world, context.Database, worker.Tile);
         foreach (TrapState trap in world.Traps)
         {
             if (trap.TileLink.TileIndex == under)

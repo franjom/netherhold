@@ -21,7 +21,8 @@ public static partial class CreatureActionCoverage
         rows.Add(NeverBegun(3, $"no begin call passes 3 (its handler 0x00484940 returns 0); {Table}"));
         rows.Add(Built(4, typeof(ClaimActionRules), "Begin", "state 16; possession", "possession starts through its existing claim adapter; definitions without timing use WorkCadence"));
         rows.Add(Built(5, typeof(ClaimActionRules), "Begin", "state 20", "definitions without timing use WorkCadence"));
-        rows.Add(Unbuilt(6, "possession", "possession queues the attack at once, no art 13 action"));
+        rows.Add(Built(6, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginPossessedFloorAttack), "possession",
+            "shared action-begin refusal and thing damage source/timestamps remain adapter limits"));
         rows.Add(Built(7, typeof(ReinforcementActionRules), "Begin", "state 22"));
         rows.Add(Built(8, typeof(ClaimActionRules), "Begin", "state 24"));
         rows.Add(Built(9, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginWallAttack), "state 185",

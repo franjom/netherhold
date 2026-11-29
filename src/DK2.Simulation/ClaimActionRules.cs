@@ -9,9 +9,9 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, RepairWall = 8, AttackWall = 9, ConvertRoom = 10, AttackRoom = 11 }
+public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, PossessedAttackFloor = 6, RepairWall = 8, AttackWall = 9, ConvertRoom = 10, AttackRoom = 11 }
 
-/// <summary>The independent action point and completion state of ordinary actions 4, 5, 8, 9, 10 and 11.</summary>
+/// <summary>The independent action point and completion state of actions 4, 5, 6, 8, 9, 10 and 11.</summary>
 public struct ClaimActionState
 {
     public ClaimActionKind Kind;
@@ -79,6 +79,21 @@ internal static class ClaimActionRules
         CreatureActionSounds.Begin(context, "Hero", creature, RoomAttackAction);
     }
 
+    /// <summary>Action 6 saves the packet's floor point and begins slot 13 even when its art is absent.
+    /// Its mode-0 callback (0x004977F0) ends independently of the clip.</summary>
+    internal static void BeginPossessedFloorAttack(SimulationContext context, CreatureState creature, TilePos target)
+    {
+        CreatureStateMachine.EndAction(creature);
+        ActionAnimationClock.Begin(creature, context.Database.CreatureById(creature.CreatureTypeId), ArtSlot, context.Rng);
+        creature.ClaimAction = new ClaimActionState { Kind = ClaimActionKind.PossessedAttackFloor, Target = target, OwnsClip = true };
+        creature.ActionHandlerDone = false;
+        creature.ActionUntilTick = 0;
+        if (creature.ActionAnimationRate == 0 || creature.ActionAnimationPhase < creature.ActionAnimationRate)
+        {
+            CreatureActionSounds.Begin(context, "possession", creature, (int)ClaimActionKind.PossessedAttackFloor);
+        }
+    }
+
     internal static bool BeginWallAttack(SimulationContext context, CreatureState creature, TilePos target)
     {
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
@@ -102,6 +117,18 @@ internal static class ClaimActionRules
         }
 
         ClaimActionState action = creature.ClaimAction;
+        if (action.Kind == ClaimActionKind.PossessedAttackFloor)
+        {
+            // The callback rechecks the saved target, including its failure cleanup, once.
+            if (context.World.Contains(action.Target))
+            {
+                context.World.QueueWork(new TileWorkOrder(context.World.TileIndex(action.Target), TileWorkKind.AttackTile,
+                    creature.OwnerPlayerId, creature.Id, Strike: TileWorkStrike.NoExperience | TileWorkStrike.ClearsWorkerTile));
+                Work.Execute(context);
+            }
+            Cancel(creature);
+            return;
+        }
         if (!creature.ActionHandlerDone && action.Kind == ClaimActionKind.RepairWall)
         {
             RepairStrikeRules.Poll(context, creature, action.Target);
@@ -239,11 +266,10 @@ internal static class ClaimActionRules
         {
             return;
         }
-        // The clip is kept between one action and the next of its work state only: a turn that ends
-        // with no action running gets the standing clip (the chooser 0x0048BE50). An attacked tile's
-        // claim passes through the entry state that way and begins its own clip from phase 0 (Level 5: an
-        // Imp's attack clip completes on turn 1786, it stands on 1787 and 1788, the claim's starts on 1789).
-        bool sameJob = creature.TargetTileIndex >= 0 && IsFamily(creature.TargetWork)
+        // Unpossessed work states can retain the clip between actions. Possession's late chooser
+        // replaces art after the action ends even when an old AI work state remains (0x0048BE50).
+        // A floor attack followed by the claim entry also gets a fresh clip (ADR-0746).
+        bool sameJob = !creature.Possessed && creature.TargetTileIndex >= 0 && IsFamily(creature.TargetWork)
             && creature.Dk2StateId == ImpStates.For(creature.TargetWork).Work;
         if (creature.ClaimAction.Kind == ClaimActionKind.None && !sameJob)
         {

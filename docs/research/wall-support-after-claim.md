@@ -8,10 +8,11 @@ systems: [imps-tile-work]
 Primary source: DKII.EXE `0x00455030`, decompiled and its corner loop checked
 against assembly on 2026-10-13. Callers include Imp state 20 (`0x00465FE3`),
 the possessed enemy-floor action (`0x004978E0`) and room ownership transfer
-(`0x004E57BF`). The generic tile-health applier does not perform this cleanup.
+(`0x004E57BF`). The bounded applier/setter/neighbour-refresh trace is recorded
+in [00455030](functions/00455030.md), without a global transitive negative claim.
 
-After an enemy floor falls to its neutral destroyed terrain, the callback
-checks west, north, east and south, in that order. An owned Solid neighbour
+Given a callback tile, it checks west, north, east and south, in that order.
+An owned Solid neighbour
 without adjacent floor of its own owner becomes its terrain's DestroyedType,
 owned by the neutral player. A damaged wall qualifies too; this phase does
 not test gold or maximum health. The ordinary terrain setter supplies the
@@ -26,6 +27,8 @@ only walls that lose their last qualifying supporting floor.
 Room transfer calls the same callback after each slab changes owner, in the
 existing slab-chain order. Mutations are immediate, so later checks observe
 earlier wall conversions.
+Possessed action6 now explicitly refreshes the actor's current tile; its saved
+target and initial-invalid cleanup cases are in [the action scope](possession-arms-and-inputs.md#possessed-floor-action6-implementation-hashsave545).
 
 ## 2. Corners — STRONGLY INFERRED
 

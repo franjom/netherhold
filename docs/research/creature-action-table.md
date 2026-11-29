@@ -265,7 +265,7 @@ stamp `+0x3A5`.
 | 3 | [`0x00484940`](functions/00484940.md) | returns 0; nothing begins 3 |
 | 4 | [`0x004974C0`](functions/004974C0.md) | the claim strike on a claimable tile |
 | 5 | [`0x00497670`](functions/00497670.md) | the attack on another player's floor |
-| 6 | [`0x004977F0`](functions/004977F0.md) | one floor attack, the possessed claim |
+| 6 | [`0x004977F0`](functions/004977F0.md) | possessed floor attack: first-poll work and same-poll mode0 completion; [scope](possession-arms-and-inputs.md#possessed-floor-action6-implementation-hashsave545) |
 | 7 | [`0x00497960`](functions/00497960.md) | the reinforce strike |
 | 8 | [`0x00497AC0`](functions/00497AC0.md) | wall repair with its independent work/animation clock; [scope](imp-claim-action-clock.md#wall-repair-action8-hashsave544) |
 | 9 | [`0x00498BB0`](functions/00498BB0.md) | one raw wall-work application and a post-work breach check; [implementation scope](#wall-attack-implementation) |

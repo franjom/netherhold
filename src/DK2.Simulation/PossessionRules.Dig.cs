@@ -20,7 +20,8 @@ public static partial class PossessionRules
     /// worker's own floor and not its own, an ally's tile ends the press; plain path is claimed
     /// (action 4), another keeper's claimed floor attacked (action 6). Otherwise the tile the yaw
     /// faces: gold is mined (2), a diggable wall dug (1), other rock only flashes (presentation). The
-    /// begin replaces any running action. No reinforce, no wall claim, no task marked.</summary>
+    /// adapter replaces the running action; native Begin interruption parity remains partial.
+    /// No reinforce, no wall claim, no task marked.</summary>
     internal static void DigOrClaim(SimulationContext context, CreatureState me, CreatureDef mine, PossessionAim aim)
     {
         if (!((mine.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker))
@@ -57,8 +58,7 @@ public static partial class PossessionRules
                 if (TileWorkRules.Applies(database, tile, TileWorkKind.AttackTile, owner))
                 {
                     BeginWork(context, me);
-                    world.QueueWork(new TileWorkOrder(at, TileWorkKind.AttackTile, owner, me.Id,
-                        Strike: TileWorkStrike.NoExperience | TileWorkStrike.ClearsWorkerTile));
+                    ClaimActionRules.BeginPossessedFloorAttack(context, me, pose);
                     context.Emit(ActSystem, "possessed_convert", $"creature={me.Id} tile={at}");
                     return;
                 }
@@ -124,6 +124,7 @@ public static partial class PossessionRules
             ActionAnimationClock.Clear(me);
         }
         me.SwingInProgress = false;
+        ClaimActionRules.Cancel(me);
         me.ClaimActionTile = -1;
     }
 
