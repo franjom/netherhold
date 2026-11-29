@@ -23,7 +23,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(5, typeof(ClaimActionRules), "Begin", "state 20", "definitions without timing use WorkCadence"));
         rows.Add(Unbuilt(6, "possession", "possession queues the attack at once, no art 13 action"));
         rows.Add(Built(7, typeof(ReinforcementActionRules), "Begin", "state 22"));
-        rows.Add(Unbuilt(8, "state 24", "the WorkCadence stand-in; ImpTaskSystem.UpdateWorking asks only the begin's sound"));
+        rows.Add(Built(8, typeof(ClaimActionRules), "Begin", "state 24"));
         rows.Add(Built(9, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginWallAttack), "state 185",
             "shared pre-conversion events and immediate fog timing remain partial (functions/00498BB0.md)"));
         rows.Add(Built(10, typeof(ClaimActionRules), "Begin", "state 18", "definitions without timing use WorkCadence"));

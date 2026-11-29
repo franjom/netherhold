@@ -9,9 +9,9 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, AttackWall = 9, ConvertRoom = 10, AttackRoom = 11 }
+public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, RepairWall = 8, AttackWall = 9, ConvertRoom = 10, AttackRoom = 11 }
 
-/// <summary>The independent action point and completion state of ordinary actions 4, 5, 9, 10 and 11.</summary>
+/// <summary>The independent action point and completion state of ordinary actions 4, 5, 8, 9, 10 and 11.</summary>
 public struct ClaimActionState
 {
     public ClaimActionKind Kind;
@@ -25,6 +25,7 @@ internal static class ClaimActionRules
 {
     private const byte ArtSlot = 13;
     private const byte RoomAttackArtSlot = 5;
+    private const byte RepairArtSlot = 12;
     private const int RoomAttackAction = 11;
     private static readonly TileWorkSystem Work = new TileWorkSystem();
 
@@ -32,23 +33,25 @@ internal static class ClaimActionRules
     {
         return creature.TargetTileIndex >= 0 && IsFamily(creature.TargetWork)
         && creature.Dk2StateId == ImpStates.For(creature.TargetWork).Work
-        && ActionAnimationClock.CanPlay(definition, ArtSlot);
+        && (creature.TargetWork == TileWorkKind.RepairWall || ActionAnimationClock.CanPlay(definition, ArtSlot));
     }
 
     internal static bool IsFamily(TileWorkKind kind)
     {
-        return kind is TileWorkKind.Claim or TileWorkKind.AttackTile or TileWorkKind.ConvertRoom;
+        return kind is TileWorkKind.Claim or TileWorkKind.AttackTile or TileWorkKind.ConvertRoom or TileWorkKind.RepairWall;
     }
 
     internal static void Begin(SimulationContext context, CreatureState creature, CreatureDef definition, TilePos target)
     {
         CreatureStateMachine.EndAction(creature);
-        ActionAnimationClock.Begin(creature, definition, ArtSlot, context.Rng);
+        ActionAnimationClock.Begin(creature, definition,
+            creature.TargetWork == TileWorkKind.RepairWall ? RepairArtSlot : ArtSlot, context.Rng);
         ClaimActionKind kind = creature.TargetWork switch
         {
             TileWorkKind.Claim => ClaimActionKind.Claim,
             TileWorkKind.AttackTile => ClaimActionKind.AttackFloor,
             TileWorkKind.ConvertRoom => ClaimActionKind.ConvertRoom,
+            TileWorkKind.RepairWall => ClaimActionKind.RepairWall,
             _ => throw new InvalidOperationException("Not a claim-family action."),
         };
         creature.ClaimAction = new ClaimActionState { Kind = kind, Target = target, OwnsClip = true };
@@ -99,7 +102,11 @@ internal static class ClaimActionRules
         }
 
         ClaimActionState action = creature.ClaimAction;
-        if (!creature.ActionHandlerDone && action.Kind == ClaimActionKind.AttackWall)
+        if (!creature.ActionHandlerDone && action.Kind == ClaimActionKind.RepairWall)
+        {
+            RepairStrikeRules.Poll(context, creature, action.Target);
+        }
+        else if (!creature.ActionHandlerDone && action.Kind == ClaimActionKind.AttackWall)
         {
             PollWallAttack(context, creature, action.Target);
         }
@@ -240,7 +247,8 @@ internal static class ClaimActionRules
             && creature.Dk2StateId == ImpStates.For(creature.TargetWork).Work;
         if (creature.ClaimAction.Kind == ClaimActionKind.None && !sameJob)
         {
-            if (creature.ActionArtSlot == ArtSlot || creature.ActionArtSlot == RoomAttackArtSlot)
+            if (creature.ActionArtSlot == ArtSlot || creature.ActionArtSlot == RoomAttackArtSlot
+                || creature.ActionArtSlot == RepairArtSlot)
             {
                 ActionAnimationClock.Clear(creature);
             }

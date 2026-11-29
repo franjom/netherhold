@@ -206,7 +206,8 @@ Nothing carries a fraction between applications: DK2 stores each rate already
 divided by four, truncated (`0x0051CBA0`), and each action floors that times the
 rate. So `DigEnemyWallHealth` −8 is −2 an application and an enemy wall takes 450
 swings, and `RepairWallHealth` 22 is stored as 5 and applies 3 (ADR-0133,
-ADR-0387; the Level 11A capture shows both). So 22 at 80 % is 3, where one shift of fourteen gave 4. The 563 above, and the remainder
+ADR-0387; the Level 11A capture shows both). Repair now uses its [action8 clock](imp-claim-action-clock.md#wall-repair-action8-hashsave544),
+retaining that arithmetic and its strict action predicate. So 22 at 80 % is 3, where one shift of fourteen gave 4. The 563 above, and the remainder
 that once carried it, are superseded.
 
 An imp breaks off when its hands test reads full, `maxGoldHeld` 1400 less

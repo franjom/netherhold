@@ -305,7 +305,6 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
         }
 
         ReinforcementActionRules.Poll(context, creature);
-        RepairStrikeRules.Poll(context, creature);
         ClaimActionRules.Poll(context, creature);
         bool handlerWasDone = creature.ActionHandlerDone;
         Update(context, creature, definition);
@@ -355,7 +354,7 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
             return;
         }
 
-        if (creature.Dk2StateId is 16 or 18 or 20
+        if (creature.Dk2StateId is 16 or 18 or 20 or 24
             && (FightRules.ActionIsRunning(creature, definition, context.Tick)
                 || CreatureCurrentAction.IsRunning(creature, context.Tick)))
         {

@@ -254,11 +254,12 @@ public static class ActionAnimationClock
         int frames = hasStart ? art.StartSegmentFrames : art.FrameCount;
         creature.ActionArtSlot = slot;
         creature.ActionAnimationPhase = 0;
-        // A record with no timing (a hand-built definition) gets rate 0, which the runner ends at once.
-        creature.ActionAnimationRate = frames == 0 || art.FramesPerSecond == 0
+        // Missing/non-type-6 art keeps rate zero; the action runner observes completion at its next poll.
+        creature.ActionAnimationRate = art.ResourceType != 6 || frames == 0 || art.FramesPerSecond == 0
             ? 0
             : AnimationTimingRules.AdvanceRate(AnimationTimingRules.Duration(frames, art.FramesPerSecond));
         creature.ActionAnimationFlags = ActionAnimationFlags.Loop
+            | (art.ResourceType != 6 ? ActionAnimationFlags.Complete : ActionAnimationFlags.None)
             | (hasStart ? ActionAnimationFlags.InStart : ActionAnimationFlags.None)
             | (alternate ? ActionAnimationFlags.Alternate : ActionAnimationFlags.None);
     }

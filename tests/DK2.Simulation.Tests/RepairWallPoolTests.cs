@@ -246,7 +246,7 @@ public class RepairWallPoolTests
         CreatureState imp = sim.World.Creatures[0];
         knock.Target = imp;
 
-        // Two strikes landed: the strike is now due every turn.
+        // The fixture has no art: each action ends at its first later poll, then state 24 begins another.
         TickUntil(sim, () => sim.World.Tile(Wall).Health >= 506);
         int before = sim.World.Tile(Wall).Health;
         knock.Armed = true;

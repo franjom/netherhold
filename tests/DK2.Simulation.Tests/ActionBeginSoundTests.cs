@@ -106,9 +106,9 @@ public sealed class ActionBeginSoundTests
 
     /// <summary>Action 8 is the repair state's (<c>0x00466710</c>, state 24): it begins on the handler's first call with no action
     /// running (<c>0x004667C0</c>) and its record's word is <c>0x10C</c>, so the imp's own <c>0x10C</c> is the repair's, not
-    /// reinforcing (STRONGLY INFERRED: the begin's gate and the repair clip's length are unread, so ours asks once per work state).</summary>
+    /// reinforcing. Missing art completes each action at its first later poll, allowing the next begin that turn.</summary>
     [Fact]
-    public void AnImpRepairingAWallAsks10COnceAtTheFirstCallOfItsWorkState_ModelsOnlyTheFirstBegin()
+    public void AnImpRepairingAWallAsks10CAtEachActionBegin()
     {
         GameDatabase database = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
@@ -142,7 +142,9 @@ public sealed class ActionBeginSoundTests
         }
 
         Assert.True(entered >= 0);
-        SimEvent begun = Assert.Single(events.Events, e => e.ThingSound is { Source.Kind: SoundSourceKind.Creature } s && (ushort)s.Event == 0x10C);
+        SimEvent[] begins = [.. events.Events.Where(e => e.ThingSound is { Source.Kind: SoundSourceKind.Creature } s && (ushort)s.Event == 0x10C)];
+        Assert.True(begins.Length > 1);
+        SimEvent begun = begins[0];
         Assert.Equal(entered + 1, begun.Tick.Value);
         Assert.Equal("CREATURE_IMP", begun.ThingSound!.Value.Category);
         Assert.Equal(SoundSourceId.Of(new CreatureId(imp.Id)), begun.ThingSound!.Value.Source);

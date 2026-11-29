@@ -125,7 +125,7 @@ public static class ReinforcementActionRules
 
     internal static void Advance(CreatureState creature, CreatureDef definition)
     {
-        if (creature.ActionArtSlot != ArtSlot
+        if (creature.ClaimAction.OwnsClip || creature.ActionArtSlot != ArtSlot
             || (!creature.ReinforcementAction.Active && !((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker)))
         {
             return;

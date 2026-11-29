@@ -17,7 +17,7 @@ public static class CreatureCurrentAction
 {
     /// <summary>The stand-ins <see cref="CreatureStateMachine"/> clears when it ends an action: a swing, an action hold
     /// (idle, flourish, a cast, the Workshop's work), the tunnel's dig, a trainee's swing, an imp's dig or mine loop,
-    /// or an ordinary claim, floor-attack, room-conversion or room-attack action.</summary>
+    /// or an ordinary claim, floor-attack, repair, room-conversion or room-attack action.</summary>
     public static bool IsRunning(CreatureState creature, GameTick tick)
     {
         return creature.TeleportAction != ImpTeleportAction.None || creature.PossessedMelee.Active || creature.PossessedExcavation.Kind != PossessedExcavationKind.None
@@ -28,7 +28,7 @@ public static class CreatureCurrentAction
     }
 
     /// <summary>The index of the action that runs when ours names it: 30 and 31 for a trainee's, 1 and 2 for an imp's dig and
-    /// mine, 4, 5, 9, 10 and 11 for ordinary claim-family actions, 1 or 2 for a tunneller's dig, 17, 16 or 15 for a swing, cast
+    /// mine, 4, 5, 8, 9, 10 and 11 for ordinary claim-family actions, 1 or 2 for a tunneller's dig, 17, 16 or 15 for a swing, cast
     /// or free-aimed cast in progress, 17 for a melee swing in its hold, 16 for a cast in its hold; 0 for none or one ours does not tell apart.</summary>
     public static int IndexOf(CreatureState creature, CreatureDef definition, GameTick tick)
     {

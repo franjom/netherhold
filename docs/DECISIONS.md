@@ -11857,7 +11857,8 @@ handler-done bit (`+0x3AD`). The state-14 and state-26 actions end by the runner
 (`0x00496AA0`). A handler still being called whose tile is gone, or whose own strike emptied
 it, sets the stop bit and holds until complete. Otherwise the action ends at the sticky wrap. After a mining
 completion, a surviving task lets full hands take the store walk (`0x00465870`).
-`WorkCadence` keeps the strike times and the other kinds' action ends.
+Remaining `WorkCadence` consumers retain their documented adapter scope;
+repair now uses the action8 clock in `imp-claim-action-clock.md`.
 
 **Consequences.** Hash/save 282 adds five creature fields. Every captured dig date and mining
 hold the provisional models matched is reproduced by stepping. Uncaptured histories now follow

@@ -55,9 +55,10 @@ Level 5 seed 1, tick 1693: the imp that flees mid-repair lands its last strike (
 811 to 815) and ours now matches DK2's wall health through 2155. Built as `RepairStrikeRules.Poll`,
 called beside `ReinforcementActionRules.Poll` and `ClaimActionRules.Poll`. STRONGLY INFERRED.
 
-Unverified: the cadence. It stays `WorkCadence`'s fitted family default, not the clip. The
-handler is read as returning 0 after a strike, one strike per cycle, which the capture does not
-test. The repair clip's length is unread.
+The fitted repair cadence has been replaced by the [action8 clock](imp-claim-action-clock.md#wall-repair-action8-hashsave544).
+Its handler and animation completion are separate; sticky Wrapped does not
+imply one strike per new loop. The historical capture result above does not
+establish a new native cadence comparison for that implementation.
 
 ## Verification
 

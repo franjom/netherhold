@@ -267,7 +267,7 @@ stamp `+0x3A5`.
 | 5 | [`0x00497670`](functions/00497670.md) | the attack on another player's floor |
 | 6 | [`0x004977F0`](functions/004977F0.md) | one floor attack, the possessed claim |
 | 7 | [`0x00497960`](functions/00497960.md) | the reinforce strike |
-| 8 | [`0x00497AC0`](functions/00497AC0.md) | the wall repair |
+| 8 | [`0x00497AC0`](functions/00497AC0.md) | wall repair with its independent work/animation clock; [scope](imp-claim-action-clock.md#wall-repair-action8-hashsave544) |
 | 9 | [`0x00498BB0`](functions/00498BB0.md) | one raw wall-work application and a post-work breach check; [implementation scope](#wall-attack-implementation) |
 | 10 | [`0x00497BF0`](functions/00497BF0.md) | one room conversion application |
 | 11 | [`0x00497DF0`](functions/00497DF0.md) | room attack with an art-slot-5 clock and no-room completion tail; [implementation limits](room-health.md#7-not-built-and-why) |

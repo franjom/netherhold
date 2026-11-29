@@ -151,6 +151,8 @@ public enum TileWorkStrike : byte
     DiggableWallGuard = 1 << 3,
     /// <summary>Action 9 (0x00498BB0): raw DigEnemyWallHealth over the tick rate, without efficiency.</summary>
     WallAttack = 1 << 4,
+    /// <summary>Action 8 (0x00497AC0): its owner/health guard, independent of the repair job.</summary>
+    RepairAction = 1 << 5,
 }
 
 /// <summary>
@@ -161,6 +163,10 @@ public enum TileWorkStrike : byte
 /// </summary>
 public static class TileWorkRules
 {
+    internal static bool NeedsRepair(GameDatabase database, in TileState tile, PlayerId player)
+    {
+        return tile.OwnerPlayerId == player && tile.Health < database.TerrainById(tile.TerrainId).MaxHealth;
+    }
     internal static bool CompleteWall(WorldState world, GameDatabase database, ref TileState tile, PlayerId owner)
     {
         TileState before = tile;
@@ -687,7 +693,15 @@ public static class TileWorkRules
 
         TerrainDef terrain = database.TerrainById(tile.TerrainId);
         bool resolvedDig;
-        if ((strike & TileWorkStrike.DiggableWallGuard) != 0)
+        if ((strike & TileWorkStrike.RepairAction) != 0)
+        {
+            if (!NeedsRepair(database, tile, playerId) || terrain.IsImpenetrable)
+            {
+                return new TileWorkResult(TileWorkOutcome.Rejected, 0, 0, 0, tile.TerrainId);
+            }
+            return ApplyDelta(database, ref tile, PerApplication(database, TileWorkKind.RepairWall, efficiency), playerId);
+        }
+        else if ((strike & TileWorkStrike.DiggableWallGuard) != 0)
         {
             // Action 1's own guard and rate choice (0x00496E00): any diggable wall, the rate by the
             // tile's owner at this strike.

@@ -10,6 +10,7 @@ questions live in their canonical documents; this file links to them.
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
+  Repair action8 clock and retained-loop/missing-art limits: [scope](research/imp-claim-action-clock.md#wall-repair-action8-hashsave544).
   Wall-attack job12, action9 and remaining adapter limits: [scope](research/creature-action-table.md#wall-attack-implementation).
   Reaper idle, chicken interaction and remaining combat/helper limits: [scope](research/special-role-idle.md#implementation-boundary).
   Hero Portal arrival scope and remaining lair limits: [arrival lifecycle](research/party-arrival-lifecycle.md#hero-portal-implementation).

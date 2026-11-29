@@ -95,9 +95,10 @@ states 14 and 26, for any creature whose slot 5 has timing data:
   set, it waits for complete. Otherwise it waits for the wrap.
 - **Leaving:** leaving the work state clears the clip.
 
-`WorkCadence` still times the AI work strikes. The additional
-[timed possessed Imp path](possessed-excavation-clock.md) has its own action
-point and completion state; other work adapters retain their documented scope.
+Repair action8 now uses the [independent repair clock](imp-claim-action-clock.md#wall-repair-action8-hashsave544),
+including the shared zero-rate/Complete installation for missing or non-type6
+art. The [timed possessed Imp path](possessed-excavation-clock.md) has its own
+action point and completion state; other work adapters retain their documented scope.
 
 ## Evidence
 

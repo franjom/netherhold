@@ -137,7 +137,7 @@ public sealed partial class ImpTaskSystem
     private void UpdateWorking(
         SimulationContext context, CreatureState creature, CreatureDef definition, WorldPathGrid grid)
     {
-        if (!IsInWorkingPosition(context, creature, grid))
+        if (creature.TargetWork != TileWorkKind.RepairWall && !IsInWorkingPosition(context, creature, grid))
         {
             WorkEnded(context, creature);
             GoIdle(creature);
@@ -157,7 +157,7 @@ public sealed partial class ImpTaskSystem
 
         if (ClaimActionRules.UsesClock(creature, definition))
         {
-            if (context.Tick.Value > creature.StateEnteredTick)
+            if (creature.TargetWork == TileWorkKind.RepairWall || context.Tick.Value > creature.StateEnteredTick)
             {
                 ClaimActionRules.Begin(context, creature, definition,
                     new TilePos(creature.TargetTileIndex % context.World.Width, creature.TargetTileIndex / context.World.Width));
@@ -175,20 +175,6 @@ public sealed partial class ImpTaskSystem
         if (context.Tick.Value == creature.StateEnteredTick + 1 && !PlaysWorkLoop(creature, definition)
             && TryLeaveTheSeam(context, creature, definition))
         {
-            return;
-        }
-
-        // State 24's handler (0x00466710) begins action 8 on its first call, when none runs (0x004667C0), and that begin asks the
-        // record's 0x10C (sound-effects-continuous.md section 2). The repair clip's length is unread, so ours begins it once per
-        // work state: DK2 begins one per cycle (a marked deviation).
-        if (creature.TargetWork == TileWorkKind.RepairWall)
-        {
-            if (context.Tick.Value == creature.StateEnteredTick + 1)
-            {
-                CreatureActionSounds.Begin(context, SystemName, creature, CreatureActionTable.RepairWall);
-            }
-            // The strike is action 8's, run from the poll before the fight scan (RepairStrikeRules).
-            RepairStrikeRules.Poll(context, creature);
             return;
         }
 

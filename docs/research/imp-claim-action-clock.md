@@ -128,6 +128,37 @@ general queued art replacement and full captured-action restoration remain
 outside this change. The existing shared sound-start phase approximation is
 retained; this is not a complete native action or animation layer.
 
+## Wall repair action8 (hash/save544)
+`ClaimActionRules` now owns repair's independent action point and art12,
+mode3, count0 work/animation clock. `RepairStrikeRules` polls before the fight
+scan; state24 checks whether an action is busy before its task or wall, then
+starts action8 at the job tile's origin. It adds no age, facing or work-stance
+gate, and missing art does not select a cadence fallback. WorkCadence-based
+repair polling and its per-turn cache have been removed; other work retains
+its existing TimerTicks field.
+Entry23 still uses the existing `UpdateMoving` work-stance adapter, beyond the
+native task/facing checks; see [00466660](functions/00466660.md). State24 tests
+do not establish complete entry-state parity.
+
+The action's strict owner/health predicate is [004540D0](functions/004540D0.md),
+distinct from the job's health-not-equal test. It awards experience before the
+applier, even when Impenetrable refuses work, without an efficiency clamp.
+The existing fixed-point repair arithmetic is unchanged. One action applies
+at most one hit; invalid or completed work requests Stop and waits for
+Complete/Wrapped. Wrapped remains sticky, so retained looping art can allow
+later actions to complete on consecutive turns; this is not one hit per new
+animation loop. The callback contract is [00497AC0](functions/00497AC0.md).
+
+The shared `ActionAnimationClock` now preserves zero rate plus Complete after
+installing absent/non-type6 art. That installer correction is shared by its
+callers; complete Begin parity is not claimed. Other adapters, including
+`BeginWallAttack`'s `CanPlay` gate, retain the narrower start behavior recorded
+in [00496700](functions/00496700.md).
+
+Persistent repair tasks and side holders remain as DK2-043 specifies.
+`RepairActionClockTests` covers timing, retained loops, missing art, strict
+eligibility, pre-applier experience, interruptions and task/target changes.
+No new persistent fields were added; see [hash versions](hash-versions.md).
 ## An attacked floor's claim starts its own clip (ADR-0746, hash/save 472)
 
 Capture, Level 5 seed 1, Imp slot 440 (state `+0x25E`, action `+0x3A9`, animation phase
