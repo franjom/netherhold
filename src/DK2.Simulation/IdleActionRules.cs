@@ -7,13 +7,14 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, First = 43, Second = 44 }
+public enum IdleActionId : byte { None = 0, First = 43, Second = 44, ReaperChicken = 45 }
 
-/// <summary>The inner idle chooser's counted actions, polled before state handlers and
-/// advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
+/// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
+/// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/idle-action-clock.md")]
 internal static class IdleActionRules
 {
+    private const uint ChickenWorkDelayTicks = 8;
     internal static bool TryBegin(SimulationContext context, CreatureState creature, IdleActionId action)
     {
         int slot = action switch
@@ -49,11 +50,33 @@ internal static class IdleActionRules
             return;
         }
 
-        creature.ActionHandlerDone = true;
-        if (creature.InHand || ActionAnimationClock.CountedActionEnded(creature))
+        if (creature.IdleAction == IdleActionId.ReaperChicken)
+        {
+            if (!creature.ActionHandlerDone && ChickenWorkIsDue(creature, context.Tick))
+            {
+                ObjectState? target = context.World.ObjectById(creature.ReaperChickenActionTargetId);
+                if (target is not null)
+                {
+                    target.Health = 0;
+                }
+                creature.ActionHandlerDone = true;
+            }
+        }
+        else
+        {
+            creature.ActionHandlerDone = true;
+        }
+        bool animationDone = ActionAnimationClock.CountedActionEnded(creature);
+        if (creature.InHand || (creature.ActionHandlerDone && animationDone))
         {
             Cancel(creature);
         }
+    }
+
+    /// <summary>0x00498260 compares unsigned turns, with the deadline wrapping near turn 2^32.</summary>
+    private static bool ChickenWorkIsDue(CreatureState creature, GameTick now)
+    {
+        return unchecked((uint)now.Value) > unchecked(creature.ReaperChickenActionStart + ChickenWorkDelayTicks);
     }
 
     internal static void Advance(SimulationContext context, CreatureState creature)
@@ -74,6 +97,8 @@ internal static class IdleActionRules
         }
 
         creature.IdleAction = IdleActionId.None;
+        creature.ReaperChickenActionTargetId = 0;
+        creature.ReaperChickenActionStart = 0;
         ActionAnimationClock.Clear(creature);
     }
 }

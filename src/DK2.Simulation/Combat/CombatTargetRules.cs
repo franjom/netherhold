@@ -169,6 +169,19 @@ public static class CombatTargetRules
         SimulationContext context, ISightBlocker sight, HeartSites hearts, RoomCache rooms, CreatureState me, CreatureDef definition,
         List<Fixed16Vector> scratch)
     {
+        if (me.AttackAbnormalTargets && me.AttackingKind == FightTargetKind.Heart)
+        {
+            int tile = me.AttackingId / 3;
+            if (me.AttackingId >= 0 && tile < context.World.TileCount)
+            {
+                PlayerId owner = context.World.TileAtIndex(tile).OwnerPlayerId;
+                if (HeartPillarRules.TryResolve(context.World, context.Database, owner, new HeartPillarId(me.AttackingId), out HeartPillarTarget pillar))
+                {
+                    return EngageHeart(context, me, definition, owner, pillar);
+                }
+            }
+            CombatPitRules.ClearForcedTarget(context.World, me);
+        }
         if (me.AttackAbnormalTargets && me.AttackingKind == FightTargetKind.Door
             && context.World.DoorById(me.AttackingId) is not null)
         {

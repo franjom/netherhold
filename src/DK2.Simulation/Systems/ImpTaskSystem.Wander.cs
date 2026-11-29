@@ -202,7 +202,7 @@ public sealed partial class ImpTaskSystem
     /// <see cref="WanderRooms"/>; otherwise the square ring at radius <paramref name="r"/>, from a
     /// random start to its end without wrapping, the first tile in bounds, not solid, not a heart,
     /// the keeper's own and with no obstacle object (<c>0x00453600</c>).</summary>
-    private static (int X, int Y)? Destination(SimulationContext context, CreatureState creature, int r)
+    internal static (int X, int Y)? Destination(SimulationContext context, CreatureState creature, int r)
     {
         WorldState world = context.World;
         int cx = creature.PosX >> 12, cy = creature.PosY >> 12;
@@ -255,12 +255,11 @@ public sealed partial class ImpTaskSystem
     /// <summary>The room branch: of the keeper's rooms in list order, the last eligible one, then any
     /// room after it, until one gives a point: <c>0x004E8430</c> draws among the room's tiles that are
     /// neither floor nor wall slots, and a tile with an obstacle (<c>Tile_FirstObstacle</c>) sends the
-    /// search on to the next room (<c>0x00480AD9</c>, ADR-0676). Ours: the room list is
-    /// <see cref="RoomIndex.Build"/>'s order.</summary>
+    /// search on to the next room (<c>0x00480AD9</c>, ADR-0676).</summary>
     public static (int X, int Y)? RoomDestination(SimulationContext context, CreatureState creature)
     {
         WorldState world = context.World;
-        IReadOnlyList<RoomInstance> all = RoomIndex.Build(world, context.Database);
+        IReadOnlyList<RoomInstance> all = RoomLists.Of(world, context.Database, new PlayerId(creature.OwnerPlayerId));
         var rooms = new List<RoomInstance>(all.Count);
         int remaining = 0;
         for (int i = 0; i < all.Count; i++)

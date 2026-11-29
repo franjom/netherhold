@@ -151,9 +151,9 @@ the player flag and prior lifecycle state; pin `8213FCEC0D1B3EA0`.
 Constructor [004872A0](functions/004872A0.md) initializes combat bits on;
 the summon callback clears them, leaving authored Horny's fight acquisition enabled.
 
-Full Horny idle/wander/Chicken/forced-target controllers remain explicitly
-UnbuiltHandler/ResearchOnly; see `special-role-idle.md`. This build does not
-claim a complete playable Horny AI. Height and visual effects retain
+Horny's idle/wander/chicken controllers and forced targeting are implemented
+within the [current shared-helper and combat limits](special-role-idle.md#implementation-boundary).
+This does not establish complete playable Horny AI. Height and visual effects retain
 the existing presentation boundary; the arrival sound is built ([sound-effects.md section 13](sound-effects.md#13-level-up-the-reaper-and-the-silent-rows)). General animation reuse/bypass cases
 outside ordinary fresh Reaper action installation are not newly modeled.
 The complete Stage5 no-install gate passed3407 tests, zero failures and396 skips;

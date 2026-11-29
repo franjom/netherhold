@@ -113,6 +113,9 @@ public sealed record ObjectDef
     /// (<c>0x004A3C30</c>) ties to a loose object once a second. Only the Portal Gem (28) starts in
     /// state 50; its value is 297, Level Gem Idle Effect. 0 for none.</summary>
     public ushort IdleEffectId { get; init; }
+    /// <summary>File word 0x354, runtime definition +0x115: effect requested during
+    /// the Reaper's chicken encounter (0x00474AF0). Zero means no effect.</summary>
+    public ushort ReaperEncounterEffectId { get; init; }
 
     /// <summary>File word 0x356, runtime definition +0x119: Object_Update (0x0049BD20)
     /// requests this effect when an enabled object dies. Zero means no effect.</summary>

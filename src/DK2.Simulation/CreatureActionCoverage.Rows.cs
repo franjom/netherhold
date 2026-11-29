@@ -63,7 +63,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(43, typeof(ImpTaskSystem), "Rest", "states 12, 5, 53, 63, 88, 176, 198, 250; job 16's start",
             "state 198 (not read), 250 (built, begins none), 88 (unreachable) and job 16; the creature idle holds a guessed length"));
         rows.Add(Built(44, typeof(ImpTaskSystem), "Rest", "states 12, 5, 108, 139", "state 108"));
-        rows.Add(Unbuilt(45, "state 240", "state 240 read (special-role-idle.md), not built"));
+        rows.Add(Built(45, typeof(ReaperRules), "BeginChickenEncounter", "state 240"));
         rows.Add(Built(46, typeof(ReaperRules), "BeginAction", "states 231, 237, 242"));
         rows.Add(Built(47, typeof(FinaleRules), "PickUpGem", "state 233"));
         rows.Add(NeverBegun(48, $"no begin call passes 48; {Table}"));

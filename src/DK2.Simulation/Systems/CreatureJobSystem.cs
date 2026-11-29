@@ -74,6 +74,10 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         }
 
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
+        if (ReaperRules.RunIdle(context, creature))
+        {
+            return;
+        }
         if (PortalRules.IsHeroPortalArrival(creature))
         {
             HeroPortalArrival(context, creature, definition);
@@ -269,7 +273,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
         // State 1 (0x004773D0) requests 89 and returns; 89's body runs on a later turn (ADR-0574).
-        // A Horny's arm is 238, which is not built, so a Horny not fleeing still chooses below.
+        // The non-fleeing Horny role diversion remains outside this chooser's implemented scope.
         if (creature.Dk2StateId == CreatureStateMachine.Idle
             && (creature.Fleeing || !((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny)))
         {

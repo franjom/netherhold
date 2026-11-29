@@ -1076,6 +1076,9 @@ public sealed partial class CreatureState
 
     /// <summary>The counted idle action carried across idle and wander states, or none.</summary>
     public IdleActionId IdleAction;
+    /// <summary>Action 45's saved class-2 target and unsigned start turn (0x00498260), independent of its state.</summary>
+    public int ReaperChickenActionTargetId;
+    public uint ReaperChickenActionStart;
     public ImpTeleportAction TeleportAction;
     public long TeleportActionUntilTick;
     public FpPosition3 TeleportTarget;
@@ -1741,6 +1744,8 @@ public sealed partial class CreatureState
         hash.Add(CombatStateEnteredTick);
         hash.Add(StateEnteredTick);
         hash.Add((byte)IdleAction);
+        hash.Add(ReaperChickenActionTargetId);
+        hash.Add(ReaperChickenActionStart);
         hash.Add((byte)TeleportAction);
         hash.Add(TeleportActionUntilTick);
         hash.Add(TeleportTarget.X.Raw);

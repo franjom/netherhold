@@ -4046,7 +4046,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 - **`RebelActive` and `RebelLeader` are recorded, not modelled** (`+0x3E6` bits 3 and 4, DK2's own dumper names). Bit 4 has no reader anywhere; both of bit 3's readers are unbuilt here. Naming bit 3 closes an UNKNOWN in `state-category-hooks.md`, and why category 26's leave hook clears it is Q411.
 - **`KillPlayer` is remembered and not performed**; job 19 has no handler. Creature action 43 and notification type 19 are not built either.
 - **Ours, not DK2's:** a world without the hero player has nobody to defect to, so the countdown stalls and says so. DK2 reads the id from a global that always names a player.
-- **Two loose ends in the chooser close on the way.** Its per-creature abort flag is `InHand`, which this project already had from the other side. And Q204's `IsHorny` diversion, answered in ADR-0145 without reading what it *does*, lands an angry Horned Reaper in state 238 — a category-28 state losing 10 health a tick. That is where "an angry Horny kills itself" starts; unbuilt, and out of scope here.
+- **Two loose ends in the chooser close on the way.** Its per-creature abort flag is `InHand`, which this project already had from the other side. And Q204's `IsHorny` diversion, answered in ADR-0145 without reading what it *does*, lands an angry Horned Reaper in state 238 — a category-28 state losing 10 health a tick. Current controller and entry-path limits are in `special-role-idle.md`.
 - `HashVersion` and `FormatVersion` **78**, pin `0x00C68551383ADF89`.
 
 ## ADR-0173 — A bed is a hospital: a wounded creature sleeps until it is whole
@@ -4468,7 +4468,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 2. `TortureRules.DeviceWithinReach` and `Restrap`: 131 with its device gone moves through 136 onto a free device on its own tile or a side neighbour (squared distance under `0x1800`), then 130 and 131. A captive stays a captive. With none in reach, the old release.
 
 **Consequences.**
-- Ours, stated: a tie between side neighbours goes to the lower tile index; a captive with nothing in reach is freed where DK2 idles it; 238, and `0x004E44E0`'s move of every attached creature, are not built.
+- Ours, stated: a tie between side neighbours goes to the lower tile index; a captive with nothing in reach is freed where DK2 idles it; `0x004E44E0`'s move of every attached creature is not built; current238 scope is in `special-role-idle.md`.
 - No hash change: no new fields, and no shipped scenario drops a creature on a device.
 - Four tests. Negative controls: a Horned Reaper strapped, diagonal reach, no re-strap, and own creatures refused each fail a named test; skipping 77 and 130 on the way to 131 is not observable and survives.
 
@@ -8117,7 +8117,7 @@ from the isolated worktree and were not measured.
 2. Tremor: world slots, wall effects, creature reaction/recovery, integer action clock.
 3. Turncoat: temporary combat allegiance; actual ownership kept; reversion built.
 4–5. Summon Horny and OneShotReaper: creation, arrival, upkeep, departure; the
-   one-use variant's LEVEL level, timer and player flag. Idle controllers unbuilt.
+   one-use variant's LEVEL level, timer and player flag. Current idle scope: `special-role-idle.md`.
 6. Sight of Evil: presentation only, unbuilt (Q194, Q534).
 7. Possession: lifecycle and modifiers, movement (hash 176), action-26 melee and
    spells over a mixed-class tile link order (hash 177; unbuilt arms Q535/Q536),
@@ -15342,7 +15342,7 @@ draws nothing there.
 **Decision.** `CreatureJobSystem.NothingChosen` makes the three draws after a failed fallback, before
 state 3, for a creature in 89. They are made only when the owner is a registered player with an
 unruined Heart; the remake's per-player `HeartRuined` stands for the room's `+0x9A` bit 0. The walk stays
-unbuilt. A Horny creature, which ours lets choose in state 1 because 238 is unbuilt, makes no draws there.
+unbuilt. A Horny choosing in state1 makes no draws there; current controller/entry scope is in `special-role-idle.md`.
 
 **Consequences.** On every failed idle pass of a keeper that has a Heart, the world stream now advances as
 DK2's does. Nothing a creature does changes directly, but every later random outcome shifts. The order is
@@ -18690,8 +18690,8 @@ sends it away; departing clears the bit, so a second slap is refused. Through `C
 computer keeper's slap step can now dismiss its own idle Reaper, as DK2's can (a suspected original
 defect, DK2-034 in issue #2). Not mirrored: DK2's computer path skips `0x004918B0`, so it can also slap a Reaper
 still arriving or greeting; `KeeperAI.Slap` filters on `CanSlap` and ours' command executor refuses
-it. DK2's state 238 (`0x004748E0`) re-rolls at once and departs with no target; ours' 238 is unbuilt
-and holds, so ours' window for the slap is longer. Tests: `HornySlapTests`.
+it. State238 now runs within the controller limits in `special-role-idle.md`; the former
+unbuilt hold no longer establishes a longer slap window. Tests: `HornySlapTests`.
 
 ## ADR-0788 - a creature has DK2's floor height, and the physical pass drops it to it
 **Date:** 2026-11-13 | **Status:** accepted | **Systems:** creatures, rooms, simulation-core | **Hash/save:** 503

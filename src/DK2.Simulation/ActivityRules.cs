@@ -78,7 +78,7 @@ public static class ActivityRules
         {
             ImpStates.SecretDoorApproach => CreatureActivity.MovingToJob,
             ImpStates.SecretDoorWork => CreatureActivity.Working,
-            Systems.CreatureJobSystem.HornyIdleState => CreatureActivity.UnbuiltHandler,
+            ReaperRules.IdleState or ReaperRules.ChickenChooserState or ReaperRules.ChickenEncounterState => CreatureActivity.Idle,
             Systems.CreatureJobSystem.NeutralIdleState or DropDeliveryRules.CelebratingState => CreatureActivity.Idle,
             ReaperRules.ArrivingState or ReaperRules.MaterializingState or ReaperRules.GreetingState => CreatureActivity.ReaperArriving,
             PossessionRules.FollowingState => CreatureActivity.Following,

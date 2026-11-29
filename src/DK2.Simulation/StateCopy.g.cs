@@ -186,6 +186,8 @@ namespace DK2.Simulation
             ActionHandlerDone = other.ActionHandlerDone;
             ActionCount = other.ActionCount;
             IdleAction = other.IdleAction;
+            ReaperChickenActionTargetId = other.ReaperChickenActionTargetId;
+            ReaperChickenActionStart = other.ReaperChickenActionStart;
             TeleportAction = other.TeleportAction;
             TeleportActionUntilTick = other.TeleportActionUntilTick;
             TeleportTarget = other.TeleportTarget;

@@ -251,9 +251,9 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(235, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
         rows.Add(Built(236, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
         rows.Add(Built(237, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
-        rows.Add(Unbuilt(238, "read in special-role-idle.md; Fleeing idle selects it, but its controller is not built"));
-        rows.Add(Unbuilt(239, "read in special-role-idle.md; not built"));
-        rows.Add(Unbuilt(240, "read in special-role-idle.md; not built"));
+        rows.Add(Built(238, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
+        rows.Add(Built(239, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
+        rows.Add(Built(240, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
         rows.Add(Unbuilt(241, "its handler 0x004B4C20 returns 1 (state-categories.md §7.1); nothing in src/ enters it"));
         rows.Add(Built(242, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
         rows.Add(Unbuilt(243, "not read"));

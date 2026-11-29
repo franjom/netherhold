@@ -282,7 +282,7 @@ stamp `+0x3A5`.
 | 32 | [`0x00498D20`](functions/00498D20.md) | the Anvil's forge sound after the work interval |
 | 36, 37, 38 | [`0x00499300`](functions/00499300.md) | the torture device; nothing begins 38 |
 | 40 | [`0x00499800`](functions/00499800.md) | turns to face the target |
-| 45 | [`0x00498260`](functions/00498260.md) | after eight turns calls its live class-2 target's virtual `+0x20` (state 240's chicken; the effect is unread) |
+| 45 | [`0x00498260`](functions/00498260.md) | after the strict unsigned deadline calls its live class-2 target's health-zeroing virtual `+0x20`; [implementation](special-role-idle.md#implementation-boundary) |
 | 50 | [`0x00499840`](functions/00499840.md) | a possessed creature's prayer: heals each turn while `+0x3E6` bit `0x2000` holds |
 | 52 | [`0x00499880`](functions/00499880.md) | asks the clip to stop and holds while the state is 255, stunned |
 | 60 | [`0x00499B80`](functions/00499B80.md) | the teleport: after three turns moves to the action point |
