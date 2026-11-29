@@ -123,7 +123,8 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;   // idle sends it back to the pit (ADR-0213)
         }
         // Before the leaving test: 169, the thief's escape, reads as leaving (ADR-0223).
-        if (!HeroJobRules.IsHero(creature) && StealGoldRules.KeeperTurn(context, SystemName, creature))
+        if (!HeroJobRules.IsHero(creature) && (RoomAttackRules.KeeperTurn(context, SystemName, creature)
+            || StealGoldRules.KeeperTurn(context, SystemName, creature)))
         {
             return;
         }
@@ -477,6 +478,12 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
                     $"player={creature.OwnerPlayerId} job={job} roll={roll} how={how} room=CombatPit effect=built steps={creature.Body.PathTotalCount}");
                 return true;
             }
+        }
+
+        if (refused is null && job == JobType.DestroyEnemyRooms)
+        {
+            if (!RoomAttackRules.Arm(context, SystemName, creature)) { refused = "no_target"; }
+            else { creature.CurrentJob = job; return true; }
         }
 
         // Job 13's arm is the same for a keeper's creature as for a hero (0x00481FA0, ADR-0223).

@@ -156,7 +156,7 @@ public static class TunnelRules
     {
         if (IsWorker(context, creature) && HeroJobRules.IsHero(creature))
         {
-            return true;
+            return CreatureStateMachine.Classify(creature, TunnellingState) != StateTransition.Refused;
         }
 
         if (creature.PartyId == HeroPartyRules.NoParty || (creature.Flags & 0x02) == 0 || creature.PositionInParty == 0)
@@ -167,7 +167,8 @@ public static class TunnelRules
         foreach (CreatureState c in context.World.Creatures)
         {
             if (c.OwnerPlayerId == creature.OwnerPlayerId && c.PartyId == creature.PartyId
-                && HeroJobRules.IsFollower(c) && IsWorker(context, c))
+                && HeroJobRules.IsFollower(c) && IsWorker(context, c)
+                && CreatureStateMachine.Classify(c, TunnellingState) != StateTransition.Refused)
             {
                 return true;
             }

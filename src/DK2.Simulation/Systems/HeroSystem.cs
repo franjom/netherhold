@@ -135,6 +135,9 @@ public sealed class HeroSystem : ICreatureUpdateStep
             HeroJobRules.RoamingState => HeroJobRules.Roam(context, SystemName, creature),
             HeroJobRules.HuntingState => HeroJobRules.Hunt(context, creature),
             HeroJobRules.AtTheHeartState => false,
+            RoomAttackRules.SelectingRoomState => RoomAttackRules.SelectRoom(context, SystemName, creature),
+            RoomAttackRules.ArrivingAtRoomState => RoomAttackRules.Arrive(context, SystemName, creature),
+            RoomAttackRules.AttackingRoomState => RoomAttackRules.AttackRoom(context, SystemName, creature),
             HeroJobRules.FollowingState => HeroJobRules.Follow(context, creature),
             HeroJobRules.NoPointState => true,
             StealGoldRules.ToTheTreasuryState => StealGoldRules.ToTheTreasury(context, SystemName, creature),
@@ -196,6 +199,6 @@ public sealed class HeroSystem : ICreatureUpdateStep
         or HeroJobRules.AtTheHeartState or HeroJobRules.FollowingState
         or StealGoldRules.InTheTreasuryState or StealGoldRules.AtTheGoldState or StealGoldRules.EscapingState
         or TunnelRules.TunnellingState or TunnelRules.AdvancingState or TunnelRules.HandBackState
-        or RoomAttackRules.DestroyingRoomsState;
+        or RoomAttackRules.DestroyingRoomsState or RoomAttackRules.ArrivingAtRoomState;
     }
 }

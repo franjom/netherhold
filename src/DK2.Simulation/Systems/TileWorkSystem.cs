@@ -106,8 +106,8 @@ public sealed class TileWorkSystem : ISimulationSystem
                 }
             }
 
-            // Each work action pays its maker once per hit whose tile test passed; the room attack
-            // (action 11, 0x00497DF0) pays only a Good creature (ADR-0386).
+            // Orders not already awarded by their action handler pay after an accepted hit.
+            // Action 11 awards Good creatures before its guards and queues NoExperience.
             if (result.Outcome != TileWorkOutcome.Rejected
                 && (order.Kind != TileWorkKind.AttackRoom || order.PlayerId == PlayerIds.Good)
                 && (order.Strike & TileWorkStrike.NoExperience) == 0

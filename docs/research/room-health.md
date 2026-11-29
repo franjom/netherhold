@@ -7,9 +7,9 @@ systems: [rooms]
 |---|---|
 | Source(s) | `DKII.EXE` v1.70 (read 2026-10-01 and 2026-10-02, addresses below); the Level 1 and Level 2 full-state captures (`reverse-engineering/dk2runs/level1-live1/seed01`, `level1-fullstate-20260928`, `level2-fullstate-20260928`), room record `+0x35`; `Rooms.kwd`, `Terrain.kwd`, `Creatures.kwd`, the shipped `*Things.kld` |
 | Confidence | **CONFIRMED** by capture: the applier, growth, the conversion rate and both arms' arithmetic, the takeover and its reset. **STRONGLY INFERRED** (binary): the removal share, action 11 and who starts it, action 12 and that nothing starts it |
-| Implementation | `RoomHealthRules`, `TileState.RoomHealthLost`, `SlabChain`, `Systems/RoomHealthSystem`, `Systems/TileWorkSystem` (ADR-0336); `RoomAttackRules`, `Systems/HeroSystem`, `TileWorkKind.AttackRoom` and `RepairRoom` (ADR-0342) |
+| Implementation | `RoomHealthRules`, `TileState.RoomHealthLost`, `SlabChain`, `Systems/RoomHealthSystem`, `Systems/TileWorkSystem` (ADR-0336); `RoomAttackRules`, `ClaimActionRules`, `Systems/HeroSystem`, `TileWorkKind.AttackRoom` and `RepairRoom` (ADR-0342); job 11 scope in §5 |
 | Tests | `RoomHealthTests`, `RoomConversionTests`, `RoomAttackTests`, `RoomHealthOnRealDataTests` |
-| Open questions | Q523 (job 11's room attack, unbuilt); none for Level 2's party walk (Q525 and Q809 answered) |
+| Open questions | Q523 answered within §5's implementation limits; none for Level 2's party walk (Q525 and Q809 answered) |
 
 Field names are DK2's own (`room-object.md`, dumper `0x004E70B6`): room `+0x35` `Health`,
 `+0x1D` `PlayerId`, `+0xA7` `Size`, `+0x9A` bit 0 `Destroyed`. Terrain `+0x1AB` is
@@ -123,9 +123,11 @@ installed as action record 11 at `0x004952CF`). It damages the **tile's** health
 - anyone else applies `AttackRoomHealth / 4 × rate` (−300 at 80%) with no experience or message.
 
 A room tile's own health is its terrain's 10000 (2000 a bridge): three applications by a hero,
-34 by anyone else at 80%. Action 11 is mode 3 too, one blow an action; how long a hero's blow
-animation runs is unread, and ours strikes once a turn by analogy with action 10 (STRONGLY
-INFERRED). At 0 `Tile_ApplyWork` calls `Player_SellRoomTile` on the tile's owner
+34 by anyone else at 80%. Action 11 uses mode 3 with separate handler and
+animation completion. `ClaimActionRules` now runs the art-slot-5 clock for
+all three starters, including state 267; cadence is no longer one blow per
+turn. The no-room tail and pre-guard Good experience award are recorded in
+[the action handler](functions/00497DF0.md). At 0 `Tile_ApplyWork` calls `Player_SellRoomTile` on the tile's owner
 with pay flag 0, so the tile is unmade the way a sale unmakes it with **no refund**, then turns
 into its destroyed terrain (Claimed Path, the owner's; a bridge leaves its water or lava,
 `BridgeRules.RevertsTo`). The room goes **tile by tile**, the survivors keeping their share of
@@ -145,12 +147,19 @@ Three state handlers, and nothing else: all 109 calls of the four action starter
   none. That is the only fixed-bit reader of `DestroysRooms`. Party members and placed heroes get it from `Flags2`
   bit 0, which 825 of the 4,545 shipped Good members set, and every creature a trigger creates
   has it (`trigger-dispatch-tables.md`): those heroes break the rooms they walk across.
-- **States 179–181 (attacking rooms), from job 11.** `Job_DestroyEnemyRooms` (`0x004582C0`, the
-  dispatcher's only arm for job 11) picks a target keeper and a room (`0x0050EA20`,
-  `0x004C60E0`, unread), and 179–181 walk there and run action 11 tile after tile; a leader in
-  180 hands job 11 to its idle followers. Job 11 is `DestroyEnemyRooms`; only Prince Tristran's
-  unhappy table and the Stone Knight's angry table list it, and no shipped party has it as an
-  objective. Unbuilt (Q523).
+- **States 179–181 (attacking rooms), from job 11.** `RoomAttackRules` now
+  implements the job and its state chain (Q523, hash/save 541). Target-player
+  selection preserves a remembered target and allows the attacker's own player;
+  player and room ties follow their native list order. Selector contracts are
+  [0050EA20](functions/0050EA20.md) and [004C60E0](functions/004C60E0.md).
+  State 179 raises raid music on a successful route or inside-room shortcut to
+  180. State 180 starts action 11 before entering 181, then hands the job to
+  eligible followers in the owner's creature-list order. State 181 can start
+  another strike and return to idle with the action retained; see
+  [00458510](functions/00458510.md).
+  The shipped conditional Prince Tristran entry and Stone Knight capture limit
+  are recorded in [the job record](functions/004582C0.md); no native conversion
+  or playback acceptance is established.
 - **Imps never.** Imp states 17 and 18, also "destroying rooms" in the state table, run action
   10. An enemy imp converts a room; it does not knock one down.
 
@@ -167,7 +176,9 @@ a half-converted room stays at what was left, and the next imp continues from th
 
 ## 7. Not built, and why
 
-- The messages 0x22, 0x24 and 0x25, here and in imp state 17: their rows are unread, and the imp's own
-  conversion message is not built either.
+- Action 11's messages 0x24/0x25 and demolition effect 0x146 remain unbuilt;
+  the surviving-room threat message 0x22 is built (ADR-0353).
 - The level-start pass and the map loader's percentage (§2): inert on the shipped data.
-- Job 11 and states 179–181 (Q523).
+- Job 11 uses the existing shared room-point, reachability and route adapters;
+  their limits remain in [00471740](functions/00471740.md). The strongest-player
+  selector retains its all-zero-output limitation ([0050EA20](functions/0050EA20.md)).

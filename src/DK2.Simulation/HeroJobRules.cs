@@ -65,9 +65,9 @@ public static class HeroJobRules
     {
         byte? best = null;
         int bestSum = 0;
-        for (int p = 0; p < world.PlayerCount; p++)
+        foreach (PlayerId player in world.ActivePlayerOrder)
         {
-            byte id = world.PlayerAtIndex(p).PlayerId.Value;
+            byte id = player.Value;
             int sum = 0;
             foreach (CreatureState c in world.Creatures)
             {
@@ -116,6 +116,7 @@ public static class HeroJobRules
                 context, system, creature, creature.GoodJobActionPointId != 0 ? ToThePointState : NoPointState),
             JobType.KillCreatures => HuntFirst(context, creature),
             JobType.KillPlayer => ToTheHeart(context, creature, creature.GoodJob),
+            JobType.DestroyEnemyRooms => RoomAttackRules.Arm(context, system, creature),
             JobType.StealGold => StealGoldRules.Arm(context, system, creature),
             _ => false,
         };

@@ -270,7 +270,7 @@ stamp `+0x3A5`.
 | 8 | [`0x00497AC0`](functions/00497AC0.md) | the wall repair |
 | 9 | [`0x00498BB0`](functions/00498BB0.md) | wall work at the action point, with a post-work breach check ([state 185's starter](functions/00458D10.md) read; action unbuilt) |
 | 10 | [`0x00497BF0`](functions/00497BF0.md) | one room conversion application |
-| 11 | [`0x00497DF0`](functions/00497DF0.md) | one room attack application |
+| 11 | [`0x00497DF0`](functions/00497DF0.md) | room attack with an art-slot-5 clock and no-room completion tail; [implementation limits](room-health.md#7-not-built-and-why) |
 | 12 | [`0x00498120`](functions/00498120.md) | the room repair; nothing begins 12 |
 | 13 | [`0x00498240`](functions/00498240.md) | holds six turns (the disarm attempt, state 206, which DK2 never enters) |
 | 14 | [`0x004982B0`](functions/004982B0.md) | a spell shot after the spell's delay; nothing begins 14 |

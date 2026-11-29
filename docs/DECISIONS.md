@@ -7771,10 +7771,10 @@ Action 12 (`RepairRoomHealth`) has no starter at all.
    terrain (a bridge to its water or lava), its gold spills and the rest of the room keeps its
    share of health (ADR-0336).
 2. `RoomAttackRules` is the creature update's arm and state 267: on stepping onto such a tile the
-   hero walks to its centre and strikes once a turn until it is no room, then idles. Not an imp
+   hero walks to its centre and runs action 11's animation clock until it is no room, then idles. Not an imp
    task, so it has no place in the imp's order.
-3. Job 11's states 179–181 are not built: the target keeper and room choosers `0x0050EA20` and
-   `0x004C60E0` are unread (Q523). Messages 0x22, 0x24 and 0x25 are not built.
+3. Job 11's states 179–181 and action 11's clock are built at hash/save 541; Q523's current
+   scope and remaining shared-adapter/notification limits are in `room-health.md` §5–7.
 4. `TileWorkKind.RepairRoom` is action 12's application, gated by `0x004E6C00` and clamped at the
    cap. Nothing queues it, as nothing in DK2 starts it.
 

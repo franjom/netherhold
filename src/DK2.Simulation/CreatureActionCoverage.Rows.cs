@@ -26,7 +26,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Unbuilt(8, "state 24", "the WorkCadence stand-in; ImpTaskSystem.UpdateWorking asks only the begin's sound"));
         rows.Add(Unbuilt(9, "state 185", "starter read in functions/00458D10.md; wall attack state chain not built"));
         rows.Add(Built(10, typeof(ClaimActionRules), "Begin", "state 18", "definitions without timing use WorkCadence"));
-        rows.Add(Unbuilt(11, "states 180, 181, 267", "RoomAttackRules queues the attack each turn with no art 5 action; 180 and 181 unbuilt"));
+        rows.Add(Built(11, typeof(ClaimActionRules), "BeginRoomAttack", "states 180, 181, 267", "owner messages 36/37 and demolition effect 326 remain outside this action adapter"));
         rows.Add(NeverBegun(12, $"no begin call passes 12 (room-health.md); {Table}"));
         rows.Add(Unreachable(13, "state 206", "DK2 never enters state 206 (Q455, traps.md section 11)"));
         rows.Add(NeverBegun(14, $"no begin call passes 14; {Table}"));

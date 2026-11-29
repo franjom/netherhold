@@ -9,9 +9,9 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, ConvertRoom = 10 }
+public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, ConvertRoom = 10, AttackRoom = 11 }
 
-/// <summary>The independent action point and completion state of ordinary actions 4, 5 and 10.</summary>
+/// <summary>The independent action point and completion state of ordinary actions 4, 5, 10 and 11.</summary>
 public struct ClaimActionState
 {
     public ClaimActionKind Kind;
@@ -24,6 +24,8 @@ public struct ClaimActionState
 internal static class ClaimActionRules
 {
     private const byte ArtSlot = 13;
+    private const byte RoomAttackArtSlot = 5;
+    private const int RoomAttackAction = 11;
     private static readonly TileWorkSystem Work = new TileWorkSystem();
 
     internal static bool UsesClock(CreatureState creature, CreatureDef definition)
@@ -57,6 +59,23 @@ internal static class ClaimActionRules
         }
     }
 
+    internal static void BeginRoomAttack(SimulationContext context, CreatureState creature, bool counted)
+    {
+        CreatureStateMachine.EndAction(creature);
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        if (counted)
+        {
+            ActionAnimationClock.BeginCounted(creature, definition, RoomAttackArtSlot, 1, context.Rng);
+        }
+        else
+        {
+            ActionAnimationClock.Begin(creature, definition, RoomAttackArtSlot, context.Rng);
+        }
+        creature.ClaimAction = new ClaimActionState { Kind = ClaimActionKind.AttackRoom, Target = creature.Tile, OwnsClip = true };
+        creature.ActionHandlerDone = false;
+        CreatureActionSounds.Begin(context, "Hero", creature, RoomAttackAction);
+    }
+
     internal static void Poll(SimulationContext context, CreatureState creature)
     {
         if (creature.ClaimAction.Kind == ClaimActionKind.None || !context.ClaimActionsPolledThisTick.Add(creature))
@@ -67,16 +86,23 @@ internal static class ClaimActionRules
         ClaimActionState action = creature.ClaimAction;
         if (!creature.ActionHandlerDone)
         {
+            if (action.Kind == ClaimActionKind.AttackRoom && creature.OwnerPlayerId == PlayerIds.Good)
+            {
+                CreatureExperienceSystem.AwardWork(context, creature);
+            }
             if (Workable(context, creature, action))
             {
-                int multiplier = action.Kind == ClaimActionKind.ConvertRoom ? 1
+                int multiplier = action.Kind is ClaimActionKind.ConvertRoom or ClaimActionKind.AttackRoom ? 1
                     : PossessionRules.PossessedMultiplier(context.Database, creature,
                         context.Database.CreatureById(creature.CreatureTypeId));
                 context.World.QueueWork(new TileWorkOrder(action.Target.Y * context.World.Width + action.Target.X,
-                    WorkKind(action.Kind), creature.OwnerPlayerId, creature.Id, multiplier));
+                    WorkKind(action.Kind), creature.OwnerPlayerId, creature.Id, multiplier,
+                    action.Kind == ClaimActionKind.AttackRoom ? TileWorkStrike.NoExperience : default));
                 Work.Execute(context);
             }
-            if (Workable(context, creature, action))
+            if (Workable(context, creature, action)
+                || (action.Kind == ClaimActionKind.AttackRoom
+                    && context.Database.RoomByTerrain(context.World.Tile(action.Target).TerrainId) is not null))
             {
                 creature.ActionHandlerDone = action.Kind != ClaimActionKind.Claim;
             }
@@ -84,7 +110,7 @@ internal static class ClaimActionRules
             {
                 creature.ActionAnimationFlags |= ActionAnimationFlags.Stop;
                 ActionAnimationFlags terminal = ActionAnimationFlags.Complete;
-                if (action.Kind == ClaimActionKind.ConvertRoom)
+                if (action.Kind is ClaimActionKind.ConvertRoom or ClaimActionKind.AttackRoom)
                 {
                     terminal |= ActionAnimationFlags.Wrapped;
                 }
@@ -149,6 +175,7 @@ internal static class ClaimActionRules
             ClaimActionKind.Claim => TileWorkKind.Claim,
             ClaimActionKind.AttackFloor => TileWorkKind.AttackTile,
             ClaimActionKind.ConvertRoom => TileWorkKind.ConvertRoom,
+            ClaimActionKind.AttackRoom => TileWorkKind.AttackRoom,
             _ => throw new InvalidOperationException("No claim action is running."),
         };
     }
@@ -176,7 +203,7 @@ internal static class ClaimActionRules
             && creature.Dk2StateId == ImpStates.For(creature.TargetWork).Work;
         if (creature.ClaimAction.Kind == ClaimActionKind.None && !sameJob)
         {
-            if (creature.ActionArtSlot == ArtSlot)
+            if (creature.ActionArtSlot == ArtSlot || creature.ActionArtSlot == RoomAttackArtSlot)
             {
                 ActionAnimationClock.Clear(creature);
             }

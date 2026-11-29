@@ -20,6 +20,8 @@ This is `0x00471890` at `0x0047193A`–`0x00471A56`, and `0x00471A70` alike.
   - The first such follower whose tunnel request succeeds gets it with resume **224**. The leader takes the worker's tag into `MyLeadersId` and enters **223**.
   - Workers whose request fails are passed over. With none found it returns 0.
 - **The feasibility test** `0x00471740` has the same branches. There it asks only `0x00485B50`: is the creature a worker, and may it enter 186 (`0x00477310`)?
+  `TunnelRules.CouldTunnel` now applies that permission gate through the shared
+  predicate; see [00485B50](functions/00485B50.md).
 
 ## 2. The tunnel request, `0x00485B80` / `0x00485AB0` — STRONGLY INFERRED
 

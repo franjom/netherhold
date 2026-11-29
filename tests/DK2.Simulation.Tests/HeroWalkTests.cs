@@ -593,7 +593,8 @@ public class HeroWalkTests
         world.SpawnCreature(db, Strong, Rival, new TilePos(12, 8));
         world.SpawnCreature(db, Strong, Keeper, new TilePos(12, 5));
 
-        Assert.Equal(Keeper, HeroJobRules.StrongestPlayer(world, db));
+        Assert.Equal(Rival, world.ActivePlayerOrder.First(player => player == Keeper || player == Rival));
+        Assert.Equal(Rival, HeroJobRules.StrongestPlayer(world, db));
     }
 
     /// <summary>The keepers' choosers never see a hero: DK2's state 1 sends it to 90 instead.</summary>

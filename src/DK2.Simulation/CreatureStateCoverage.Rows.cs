@@ -192,9 +192,9 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(176, typeof(HeroJobRules), nameof(HeroJobRules.WaitingState)));
         rows.Add(Built(177, typeof(HeroJobRules), nameof(HeroJobRules.HuntingState)));
         rows.Add(Built(178, typeof(HeroJobRules), nameof(HeroJobRules.AtTheHeartState)));
-        rows.Add(Unbuilt(179, "read (room-health.md §5): job 11's walk to a target keeper's room; 0x0050EA20 and 0x004C60E0 unread, Q523"));
-        rows.Add(Unbuilt(180, "read (room-health.md §5): action 11 underfoot, then 181; a leader hands job 11 on; Q523"));
-        rows.Add(Unbuilt(181, "read (room-health.md §5): action 11 until the tile falls, then the next room; Q523"));
+        rows.Add(Built(179, typeof(RoomAttackRules), nameof(RoomAttackRules.SelectRoom)));
+        rows.Add(Built(180, typeof(RoomAttackRules), nameof(RoomAttackRules.Arrive)));
+        rows.Add(Built(181, typeof(RoomAttackRules), nameof(RoomAttackRules.AttackRoom)));
         rows.Add(Unbuilt(182, "retry handler read in functions/004589C0.md; wall selector predicates remain open"));
         rows.Add(Unbuilt(183, "starter read in functions/004586B0.md; job 12 absent from shipped assignments (music.md); alternate resume entries not closed"));
         rows.Add(Unbuilt(184, "arrival and follower job hand-on read in functions/00458C70.md; not built"));

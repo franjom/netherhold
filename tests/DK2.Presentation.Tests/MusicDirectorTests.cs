@@ -62,6 +62,26 @@ public class MusicDirectorTests
         Assert.Equal(MusicLevel.Battle, music.Level);
     }
 
+    [InstallTheory]
+    [InlineData(179, true)]
+    [InlineData(7, false)]
+    public void RoomAttackRaisesRaidOnTheInsideRoomShortcutOnly(int previousState, bool raises)
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [1, 3]);
+        byte knight = db.Creatures.Values.Single(c => c.Name == "Knight").CreatureId;
+        CreatureState hero = world.SpawnCreature(db, knight, new PlayerId(1), new TilePos(10, 10));
+        hero.Dk2StateId = previousState;
+        hero.UtilityNewState = 180;
+        var music = new MusicDirector();
+        var observer = new MusicWorldObserver(new PlayerId(3), music);
+        observer.Capture(world, db, new GameTick(100));
+        music.Set(MusicLevel.Silent);
+        hero.Dk2StateId = 180;
+        observer.Capture(world, db, new GameTick(101));
+        Assert.Equal(raises ? MusicLevel.Raid : MusicLevel.Silent, music.Level);
+    }
+
     [Theory]
     [InlineData(MusicLevel.Silent, 0)]
     [InlineData(MusicLevel.Raid, 20)]
