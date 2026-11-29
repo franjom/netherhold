@@ -176,9 +176,10 @@ entrance arrival and from the Portal drop gate (`LeavingRules.PortalDrop`, which
 a gold steal, 7 from the Prison enter hook once its claim takes (ADR-0311),
 12 from `ThreatFleeRules` (ADR-0678), 8 from `TortureRules` after state 130's 131 attempt (ADR-0739), 9 from `TortureSystem`'s conversion on the converted creature (ADR-0740), and 53 from `GuiButtonCommand` in
 `GameSimulation` (ADR-0670), and 5/60 and 65/58 from `HandSystem.Slap` and `HandSystem.PickUp` (ADR-0770). Their shipped consumers: Level 1 triggers 212 (event 60, speech 29) and 257 (event 58, speech 60), Level 6a creature trigger 24 (event 65). Not yet wired, their sites above:
-10, 11, 54, 46, 56/57 and 59. The hunger subtract is mirrored without
-its event ([record](functions/00477AD0.md)); action 9 is unbuilt and ordinary
-tile work omits the breach pair. An event walk's blocked and partial records
+10, 11, 54, 46 and 59; 56/57 remain partly wired. The hunger subtract is mirrored without
+its event ([record](functions/00477AD0.md)); action9's supplemental pair is wired,
+while ordinary tile work omits the pre-conversion breach pair. [Wall-attack scope](creature-action-table.md#wall-attack-implementation).
+An event walk's blocked and partial records
 are not reported.
 
 ### Objects carry a root too, reached only by an event (Q285, read 2026-10-04)

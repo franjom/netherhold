@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 542;
+    private const int FormatVersion = 543;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -767,6 +767,8 @@ public static class WorldSnapshot
             w.Write((int)c.GoodJob);
             w.Write(c.GoodJobPlayerId);
             w.Write(c.GoodJobActionPointId);
+            w.Write(c.WallAttackTarget.X);
+            w.Write(c.WallAttackTarget.Y);
             w.Write(c.GemCarrier);
             w.Write(c.TrainingCharges);
             for (int i = 0; i < c.SpellStamps.Length; i++)
@@ -1809,6 +1811,7 @@ public static class WorldSnapshot
                 GoodJob = (JobType)r.ReadInt32(),
                 GoodJobPlayerId = r.ReadByte(),
                 GoodJobActionPointId = r.ReadInt32(),
+                WallAttackTarget = new TilePos(r.ReadInt32(), r.ReadInt32()),
                 GemCarrier = r.ReadBoolean(),
                 TrainingCharges = r.ReadByte(),
             };

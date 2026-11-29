@@ -149,6 +149,8 @@ public enum TileWorkStrike : byte
     /// <summary>Action 1 started by the possessed arm: its own guard (<see cref="TileWorkRules.IsDiggableWall"/>)
     /// and its rate by the wall's owner, not the dig task's tests.</summary>
     DiggableWallGuard = 1 << 3,
+    /// <summary>Action 9 (0x00498BB0): raw DigEnemyWallHealth over the tick rate, without efficiency.</summary>
+    WallAttack = 1 << 4,
 }
 
 /// <summary>

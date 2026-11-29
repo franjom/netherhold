@@ -24,7 +24,8 @@ public static partial class CreatureActionCoverage
         rows.Add(Unbuilt(6, "possession", "possession queues the attack at once, no art 13 action"));
         rows.Add(Built(7, typeof(ReinforcementActionRules), "Begin", "state 22"));
         rows.Add(Unbuilt(8, "state 24", "the WorkCadence stand-in; ImpTaskSystem.UpdateWorking asks only the begin's sound"));
-        rows.Add(Unbuilt(9, "state 185", "starter read in functions/00458D10.md; wall attack state chain not built"));
+        rows.Add(Built(9, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginWallAttack), "state 185",
+            "shared pre-conversion events and immediate fog timing remain partial (functions/00498BB0.md)"));
         rows.Add(Built(10, typeof(ClaimActionRules), "Begin", "state 18", "definitions without timing use WorkCadence"));
         rows.Add(Built(11, typeof(ClaimActionRules), "BeginRoomAttack", "states 180, 181, 267", "owner messages 36/37 and demolition effect 326 remain outside this action adapter"));
         rows.Add(NeverBegun(12, $"no begin call passes 12 (room-health.md); {Table}"));

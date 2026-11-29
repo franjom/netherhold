@@ -117,6 +117,7 @@ public static class HeroJobRules
             JobType.KillCreatures => HuntFirst(context, creature),
             JobType.KillPlayer => ToTheHeart(context, creature, creature.GoodJob),
             JobType.DestroyEnemyRooms => RoomAttackRules.Arm(context, system, creature),
+            JobType.DestroyWalls => WallAttackRules.Arm(context, system, creature),
             JobType.StealGold => StealGoldRules.Arm(context, system, creature),
             _ => false,
         };

@@ -335,6 +335,7 @@ namespace DK2.Simulation
             GoodJob = other.GoodJob;
             GoodJobPlayerId = other.GoodJobPlayerId;
             GoodJobActionPointId = other.GoodJobActionPointId;
+            WallAttackTarget = other.WallAttackTarget;
             Array.Copy(other.EngagedMelee, EngagedMelee, EngagedMelee.Length);
             Array.Copy(other.EngagedRanged, EngagedRanged, EngagedRanged.Length);
         }

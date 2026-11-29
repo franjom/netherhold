@@ -19,6 +19,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**543** — `0x2131A4E6E550B17C`. FormatVersion also 543. Job12 and wall-attack states182–185 now run with action9's independent work/animation clock. `WallAttackTarget` is hashed, saved and copied. Scope and remaining shared-adapter limits: [wall attack](creature-action-table.md#wall-attack-implementation). Room knowledge and the Level 1 journal are refreshed; all 2,927 hashes match, with 2,926 ticks, 164 commands and the header unchanged.
 **542** — `0xDF17F53FA008F8D9`. FormatVersion also 542. Reaper idle states238–240 and counted action45 are implemented within the [special-role scope](special-role-idle.md#implementation-boundary). Action45's target id and unsigned start turn are hashed, saved and copied. Room knowledge and the Level 1 journal are refreshed; all 2,927 hashes match, with 2,926 ticks, 164 commands and the header unchanged.
 
 **541** — `0x17D8598692D83465`. FormatVersion also 541. Behaviour only: room-attack job 11, states 179–181, and action 11's counted clock; shared strongest-player tie order and tunnel-permission gate follow the binary. No fields added. Room knowledge and the Level 1 journal are refreshed with all 2,927 hashes matching; commands and header are unchanged. Scope: [room health](room-health.md).

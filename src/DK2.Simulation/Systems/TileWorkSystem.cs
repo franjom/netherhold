@@ -49,6 +49,7 @@ public sealed class TileWorkSystem : ISimulationSystem
         {
             TileWorkOrder order = world.PendingWork[i];
             ref TileState tile = ref world.TileAtIndex(order.TileIndex);
+            int healthBefore = tile.Health;
             byte before = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
             bool wasTagged = tile.IsTaggedBy(order.PlayerId);
 
@@ -66,6 +67,8 @@ public sealed class TileWorkSystem : ISimulationSystem
                         new TilePos(order.TileIndex % world.Width, order.TileIndex / world.Width), order.PlayerId);
                 result = lostReinforceFloor
                     ? new TileWorkResult(TileWorkOutcome.Rejected, 0, 0, 0, tile.TerrainId)
+                    : (order.Strike & TileWorkStrike.WallAttack) != 0
+                        ? ApplyWallAttack(context, ref tile, order.PlayerId)
                     : TileWorkRules.Apply(world, context.Database, ref tile, order.Kind, order.PlayerId,
                         EfficiencyOf(context, order.WorkerCreatureId), order.Multiplier, order.Strike);
 
@@ -81,6 +84,7 @@ public sealed class TileWorkSystem : ISimulationSystem
                 }
 
                 if (result.Outcome == TileWorkOutcome.Destroyed
+                    && (order.Strike & TileWorkStrike.WallAttack) == 0
                     && order.Kind is TileWorkKind.Dig or TileWorkKind.DigOwnWall or TileWorkKind.DigEnemyWall)
                 {
                     HatcheryRules.AfterNeighbourWork(world, context.Database, order.TileIndex, context.Rng);
@@ -100,6 +104,7 @@ public sealed class TileWorkSystem : ISimulationSystem
             {
                 tile.FreshlyDug = false;
                 if (result.Outcome == TileWorkOutcome.Destroyed && IsExcavation(order.Kind)
+                    && (order.Strike & TileWorkStrike.WallAttack) == 0
                     && wasTagged && !tile.IsTaggedBy(order.PlayerId))
                 {
                     tile.DigTaskOutlivesWallFor = tile.DigTaskOutlivesWallFor.With(order.PlayerId);
@@ -138,12 +143,41 @@ public sealed class TileWorkSystem : ISimulationSystem
                     context.Database.TerrainById(before).DestroyedEffectId, order.PlayerId,
                     new TilePos(order.TileIndex % world.Width, order.TileIndex / world.Width), new Fp32(Fp32.One)));
             }
+            if ((order.Strike & TileWorkStrike.WallAttack) != 0 && healthBefore + result.HealthDelta == 0)
+            {
+                PostWallAttackBreach(context, order, tile.OwnerPlayerId);
+            }
             CreditGoldMined(context, order, result.GoldReleased);
             int carried = HandTo(context, order, result.GoldReleased, out int putDown);
             Report(context, order, result, before, world, carried, putDown);
         }
 
         world.RawPendingWork.RemoveRange(0, count);
+    }
+
+    private static TileWorkResult ApplyWallAttack(SimulationContext context, ref TileState tile, PlayerId player)
+    {
+        // The action guard accepts these walls, but the raw applier (0x00452F60) refuses them.
+        if (context.Database.TerrainById(tile.TerrainId).IsImpenetrable)
+        {
+            return new TileWorkResult(TileWorkOutcome.Rejected, 0, 0, 0, tile.TerrainId);
+        }
+        int delta = context.Database[VariableTypeId.DigEnemyWallHealth] / SimulationTiming.OriginalTicksPerGameSecond;
+        return TileWorkRules.ApplyDelta(context.World, context.Database, ref tile, delta, player);
+    }
+
+    /// <summary>Action 9's own breach tail (0x00498C40) uses the owner after the tile applier.
+    /// Its immediate 0x0048CC90 refresh is represented by the ordinary fog system's turn pass.</summary>
+    private static void PostWallAttackBreach(SimulationContext context, TileWorkOrder order, PlayerId ownerAfter)
+    {
+        if (ownerAfter == order.PlayerId)
+        {
+            return;
+        }
+        var target = new TilePos(order.TileIndex % context.World.Width, order.TileIndex / context.World.Width);
+        context.World.Messages.Post(context.World, ownerAfter.Value, PlayerMessageKind.WallBreached, target.X, target.Y);
+        context.FirePlayerEvent(order.PlayerId, PlayerTriggerEvent.DungeonBreached);
+        context.FirePlayerEvent(ownerAfter, PlayerTriggerEvent.EnemyBreached);
     }
 
     /// <summary>The conversion's requests, in the order <c>Tile_ApplyWork</c> makes them (<c>0x00453359</c>): the

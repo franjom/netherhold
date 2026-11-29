@@ -268,7 +268,7 @@ stamp `+0x3A5`.
 | 6 | [`0x004977F0`](functions/004977F0.md) | one floor attack, the possessed claim |
 | 7 | [`0x00497960`](functions/00497960.md) | the reinforce strike |
 | 8 | [`0x00497AC0`](functions/00497AC0.md) | the wall repair |
-| 9 | [`0x00498BB0`](functions/00498BB0.md) | wall work at the action point, with a post-work breach check ([state 185's starter](functions/00458D10.md) read; action unbuilt) |
+| 9 | [`0x00498BB0`](functions/00498BB0.md) | one raw wall-work application and a post-work breach check; [implementation scope](#wall-attack-implementation) |
 | 10 | [`0x00497BF0`](functions/00497BF0.md) | one room conversion application |
 | 11 | [`0x00497DF0`](functions/00497DF0.md) | room attack with an art-slot-5 clock and no-room completion tail; [implementation limits](room-health.md#7-not-built-and-why) |
 | 12 | [`0x00498120`](functions/00498120.md) | the room repair; nothing begins 12 |
@@ -293,6 +293,30 @@ stamp `+0x3A5`.
 The other 49 actions have no handler: the runner ends them by their mode, the `+27` age test and the
 animation alone.
 
+## Wall attack implementation
+`WallAttackRules` now runs job12 and states182–185 for hero and keeper updates,
+with a bounded angry-job entry. Its saved `WallAttackTarget` is independent of
+action9's point. The controllers preserve room/slab selection order, the
+49-cell wall search, origin masking, zero-x sentinel, approach order and
+follower hand-on; their binary contracts live in
+[the starter](functions/004586B0.md), [retry](functions/004589C0.md),
+[arrival](functions/00458C70.md) and [strike](functions/00458D10.md) records.
+
+`ClaimActionRules` uses action9's art-slot-5 mode3 clock with count0 and sound
+0x109. Valid work completes the handler after one raw delta, with no worker
+efficiency, possession multiplier or experience award. Invalid walls request
+Stop and wait for the action cycle. `TileWorkSystem` preserves the raw applier's
+Impenetrable refusal and post-delta health result, then action9's post-owner
+message12 and supplemental event pair. It omits Imp action1's Hatchery refresh
+and dig-task tail. Safe neighbour bounds and shared route/fallback adapters, raw pre-conversion
+events and immediate fog-refresh cadence remain PARTIAL; see
+[00498BB0](functions/00498BB0.md).
+
+Job12 is absent from the shipped assignments surveyed in
+[music.md](music.md#when-a-raid-raises-level-1). Tests exercise custom job data;
+this implementation does not establish a new shipped entry or native-play
+acceptance. The zero-x sentinel remains an unfiled suspected defect in the
+starter record, with border reachability and intent unresolved.
 ## Confidence
 
 **STRONGLY INFERRED (binary):** the base, the 29-byte stride, the 81-record extent and

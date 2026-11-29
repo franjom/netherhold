@@ -138,6 +138,10 @@ public sealed class HeroSystem : ICreatureUpdateStep
             RoomAttackRules.SelectingRoomState => RoomAttackRules.SelectRoom(context, SystemName, creature),
             RoomAttackRules.ArrivingAtRoomState => RoomAttackRules.Arrive(context, SystemName, creature),
             RoomAttackRules.AttackingRoomState => RoomAttackRules.AttackRoom(context, SystemName, creature),
+            WallAttackRules.SelectingWallState => WallAttackRules.SelectWall(context, SystemName, creature),
+            WallAttackRules.RetargetingState => WallAttackRules.Retarget(context, SystemName, creature),
+            WallAttackRules.ArrivingAtWallState => WallAttackRules.Arrive(context, SystemName, creature),
+            WallAttackRules.AttackingWallState => WallAttackRules.AttackWall(context, SystemName, creature),
             HeroJobRules.FollowingState => HeroJobRules.Follow(context, creature),
             HeroJobRules.NoPointState => true,
             StealGoldRules.ToTheTreasuryState => StealGoldRules.ToTheTreasury(context, SystemName, creature),
@@ -199,6 +203,6 @@ public sealed class HeroSystem : ICreatureUpdateStep
         or HeroJobRules.AtTheHeartState or HeroJobRules.FollowingState
         or StealGoldRules.InTheTreasuryState or StealGoldRules.AtTheGoldState or StealGoldRules.EscapingState
         or TunnelRules.TunnellingState or TunnelRules.AdvancingState or TunnelRules.HandBackState
-        or RoomAttackRules.DestroyingRoomsState or RoomAttackRules.ArrivingAtRoomState;
+        or RoomAttackRules.DestroyingRoomsState or RoomAttackRules.ArrivingAtRoomState or WallAttackRules.ArrivingAtWallState;
     }
 }

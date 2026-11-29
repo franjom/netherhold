@@ -1530,6 +1530,9 @@ public sealed partial class CreatureState
     public byte GoodJobPlayerId;
     public int GoodJobActionPointId;
 
+    /// <summary>Wall tile held at state +0xD7/+0xDB by wall-attack states 182–185.</summary>
+    public TilePos WallAttackTarget;
+
     /// <summary>The eight melee attackers engaged with this creature, by id, 0 for a free slot —
     /// DK2's <c>+0x514</c> array. An attacker takes the first free slot when it engages and is
     /// struck out when it disengages; a ninth melee attacker cannot engage at all.</summary>
@@ -1937,6 +1940,8 @@ public sealed partial class CreatureState
         hash.Add((int)GoodJob);
         hash.Add(GoodJobPlayerId);
         hash.Add(GoodJobActionPointId);
+        hash.Add(WallAttackTarget.X);
+        hash.Add(WallAttackTarget.Y);
         hash.Add(GemCarrier);
         hash.Add(TrainingCharges);
         for (int i = 0; i < EngagedMelee.Length; i++)

@@ -9,9 +9,9 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, ConvertRoom = 10, AttackRoom = 11 }
+public enum ClaimActionKind : byte { None = 0, Claim = 4, AttackFloor = 5, AttackWall = 9, ConvertRoom = 10, AttackRoom = 11 }
 
-/// <summary>The independent action point and completion state of ordinary actions 4, 5, 10 and 11.</summary>
+/// <summary>The independent action point and completion state of ordinary actions 4, 5, 9, 10 and 11.</summary>
 public struct ClaimActionState
 {
     public ClaimActionKind Kind;
@@ -76,6 +76,21 @@ internal static class ClaimActionRules
         CreatureActionSounds.Begin(context, "Hero", creature, RoomAttackAction);
     }
 
+    internal static bool BeginWallAttack(SimulationContext context, CreatureState creature, TilePos target)
+    {
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        if (!ActionAnimationClock.CanPlay(definition, RoomAttackArtSlot))
+        {
+            return false;
+        }
+        CreatureStateMachine.EndAction(creature);
+        ActionAnimationClock.Begin(creature, definition, RoomAttackArtSlot, context.Rng);
+        creature.ClaimAction = new ClaimActionState { Kind = ClaimActionKind.AttackWall, Target = target, OwnsClip = true };
+        creature.ActionHandlerDone = false;
+        CreatureActionSounds.Begin(context, "WallAttack", creature, (int)ClaimActionKind.AttackWall);
+        return true;
+    }
+
     internal static void Poll(SimulationContext context, CreatureState creature)
     {
         if (creature.ClaimAction.Kind == ClaimActionKind.None || !context.ClaimActionsPolledThisTick.Add(creature))
@@ -84,7 +99,11 @@ internal static class ClaimActionRules
         }
 
         ClaimActionState action = creature.ClaimAction;
-        if (!creature.ActionHandlerDone)
+        if (!creature.ActionHandlerDone && action.Kind == ClaimActionKind.AttackWall)
+        {
+            PollWallAttack(context, creature, action.Target);
+        }
+        else if (!creature.ActionHandlerDone)
         {
             if (action.Kind == ClaimActionKind.AttackRoom && creature.OwnerPlayerId == PlayerIds.Good)
             {
@@ -123,6 +142,24 @@ internal static class ClaimActionRules
         {
             Cancel(creature);
         }
+    }
+
+    /// <summary>Action 9 (0x00498BB0) applies one strike while its animation runs independently.
+    /// A vanished target stops the clip and keeps the handler busy until either cycle flag is set.</summary>
+    private static void PollWallAttack(SimulationContext context, CreatureState creature, TilePos target)
+    {
+        if (!WallAttackRules.IsAttackableWall(context, target))
+        {
+            const ActionAnimationFlags cycle = ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped;
+            bool beforeCycle = (creature.ActionAnimationFlags & cycle) == 0;
+            creature.ActionAnimationFlags |= ActionAnimationFlags.Stop;
+            creature.ActionHandlerDone = !beforeCycle;
+            return;
+        }
+        context.World.QueueWork(new TileWorkOrder(context.World.TileIndex(target), TileWorkKind.DigEnemyWall,
+            creature.OwnerPlayerId, creature.Id, Strike: TileWorkStrike.WallAttack | TileWorkStrike.NoExperience));
+        Work.Execute(context);
+        creature.ActionHandlerDone = true;
     }
 
     private static void PollAnimation(CreatureState creature)

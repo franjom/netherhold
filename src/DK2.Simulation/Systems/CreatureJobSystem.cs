@@ -128,7 +128,8 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         }
         // Before the leaving test: 169, the thief's escape, reads as leaving (ADR-0223).
         if (!HeroJobRules.IsHero(creature) && (RoomAttackRules.KeeperTurn(context, SystemName, creature)
-            || StealGoldRules.KeeperTurn(context, SystemName, creature)))
+            || StealGoldRules.KeeperTurn(context, SystemName, creature)
+            || WallAttackRules.KeeperTurn(context, SystemName, creature)))
         {
             return;
         }
@@ -488,6 +489,13 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         {
             if (!RoomAttackRules.Arm(context, SystemName, creature)) { refused = "no_target"; }
             else { creature.CurrentJob = job; return true; }
+        }
+
+        if (refused is null && job == JobType.DestroyWalls)
+        {
+            WallAttackRules.Arm(context, SystemName, creature);
+            creature.CurrentJob = job;
+            return true;
         }
 
         // Job 13's arm is the same for a keeper's creature as for a hero (0x00481FA0, ADR-0223).

@@ -207,16 +207,30 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         }
 
         JobType chosen = _ranges[picked].Job;
+        if (chosen == JobType.DestroyWalls)
+        {
+            CreatureStateCategory category = CreatureStateTable.Get(state.Dk2StateId).Category;
+            if (category == CreatureStateCategory.Movement)
+            {
+                category = CreatureStateTable.Get(state.UtilityNewState).Category;
+            }
+            if (category == CreatureStateCategory.Combat || CallToArmsRules.IsOn(context.World, state.OwnerPlayerId))
+            {
+                return;
+            }
+            WallAttackRules.Arm(context, SystemName, state);
+            state.CurrentJob = chosen;
+        }
         state.LastAngryChoiceTick = now;
 
         context.Emit(SystemName, "creature_angry",
             $"creature={state.Id} type={creature.Name} " +
             $"player={state.OwnerPlayerId} roll={roll} chose={chosen} " +
-            $"result={(chosen is JobType.Leave or JobType.Rebel ? "started" : "unbuilt")} " +
+            $"result={(chosen is JobType.Leave or JobType.Rebel or JobType.DestroyWalls ? "started" : "unbuilt")} " +
             $"from=[{string.Join(",", creature.AngryJobs
                 .Select(j => $"{j.Job}:{j.ChancePercent}%"))}]");
 
-        // Not implemented: Sulk, DestroyWalls and the rest are real DK2 outcomes with
+        // Not implemented: Sulk and the rest are real DK2 outcomes with
         // nothing here to act on; no shipped angry table holds StealGold, which the
         // unhappy chooser runs (ADR-0223). The event above reports them as
         // unbuilt and the creature stays in the dungeon, angry, until its gate

@@ -195,10 +195,10 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(179, typeof(RoomAttackRules), nameof(RoomAttackRules.SelectRoom)));
         rows.Add(Built(180, typeof(RoomAttackRules), nameof(RoomAttackRules.Arrive)));
         rows.Add(Built(181, typeof(RoomAttackRules), nameof(RoomAttackRules.AttackRoom)));
-        rows.Add(Unbuilt(182, "retry handler read in functions/004589C0.md; wall selector predicates remain open"));
-        rows.Add(Unbuilt(183, "starter read in functions/004586B0.md; job 12 absent from shipped assignments (music.md); alternate resume entries not closed"));
-        rows.Add(Unbuilt(184, "arrival and follower job hand-on read in functions/00458C70.md; not built"));
-        rows.Add(Unbuilt(185, "action-9 starter and retry read in functions/00458D10.md; not built"));
+        rows.Add(Built(182, typeof(WallAttackRules), nameof(WallAttackRules.Retarget)));
+        rows.Add(Built(183, typeof(WallAttackRules), nameof(WallAttackRules.SelectWall)));
+        rows.Add(Built(184, typeof(WallAttackRules), nameof(WallAttackRules.Arrive)));
+        rows.Add(Built(185, typeof(WallAttackRules), nameof(WallAttackRules.AttackWall)));
         rows.Add(Built(186, typeof(TunnelRules), nameof(TunnelRules.TunnellingState)));
         rows.Add(Built(187, typeof(PaydayRules), nameof(PaydayRules.FindTheMoneyState)));
         rows.Add(Built(188, typeof(PaydayRules), nameof(PaydayRules.ArrivingState)));
