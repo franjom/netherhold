@@ -1,4 +1,6 @@
 # Traps
+- Run allocation-budget checks in the documented Release configuration; the Level 6a 64 KiB gate can fail in Debug while passing in Release.
+- Refresh the Level 1 winning journal with its adjacent fixture `level1.yaml`; the campaign-player scenario has a different SHA-256 and is correctly refused.
 
 - OpenCode 1.18.35 can report misleading `EEXIST` for a sandbox-denied user config directory; set isolated `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` under the task artifacts.
 

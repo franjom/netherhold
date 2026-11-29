@@ -20,6 +20,8 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**540** — `0x3CAFD2A386CDAF4E`. FormatVersion also 540. Hero Portal arrivals run states 278–280; the exit goal is hashed, saved and copied. See [arrival scope](party-arrival-lifecycle.md). Room knowledge and the Level 1 winning journal are refreshed; strict replay matches all 2,927 hashes.
+
 **539** - `0x37BA1EE59F06D7E1`. FormatVersion also 539. Imp task-walk teleporting is built (ADR-0825). `CreatureState.TeleportAction`, `TeleportActionUntilTick` and the independent `TeleportTarget` position are saved and hashed. Room knowledge was regenerated for 15 rooms, sizes 3–7. The Level 1 fixture retains its commands, header, 2,926 ticks and 164 frames; all 2,927 hashes match an independent strict replay.
 
 **538** - `0x6E1E79FB1E50D98E`. FormatVersion also 538. Behaviour only. Adds the Call to Arms gates for [need anger](functions/00478D00.md) and [payday](functions/004BE1A0.md). The save layout has no new fields. Room knowledge was regenerated, and the Level 1 winning journal retains its original commands and metadata with 2,927 matching hashes on strict replay.

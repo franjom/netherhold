@@ -326,11 +326,9 @@ converts whole (Q94, `RoomConversionTests`).
 
 ## The Hero Portal is an entrance too, and one implementation serves both
 
-Moved to `portals-mercenary.md` (cited from `open-questions.md`). In one line:
-DK2 ships **one** portal implementation and runs it for room types 3 and 25,
-separating them by **room type rather than owner** inside the shared code, so a
-keeper's claimed Hero Portal produces the nine `AvailableViaHeroPortal`
-creatures and nothing else. It is called the **Mercenary Portal** in the game.
+Shared production and eligible creatures: [Mercenary Portal](portals-mercenary.md).
+The remake's arrival states are implemented; [scope and remaining lair
+limits](party-arrival-lifecycle.md#hero-portal-implementation).
 
 ---
 

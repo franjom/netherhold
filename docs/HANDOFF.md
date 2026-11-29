@@ -10,6 +10,7 @@ questions live in their canonical documents; this file links to them.
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
+  Hero Portal arrival scope and remaining lair limits: [arrival lifecycle](research/party-arrival-lifecycle.md#hero-portal-implementation).
   Door/trap death-effect requests and newest-first door health updates are built (hash/save 529;
   [doors](research/door-blocking.md#6-health-recovery-and-the-two-kills), [traps](research/traps.md#3-the-update-0x004a84e0-in-its-order)).
   Mana running words and non-training experience loss are built

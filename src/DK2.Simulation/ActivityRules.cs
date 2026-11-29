@@ -114,7 +114,8 @@ public static class ActivityRules
             DropLandingRules.LandingState or DropLandingRules.StandingState or DropLandingRules.HeartDropState
                 or ImpCreationRules.FallingState => CreatureActivity.Idle,
             HandRules.PreparationState => CreatureActivity.BeingLifted,
-            PortalRules.JoiningState => CreatureActivity.Idle,
+            PortalRules.JoiningState or PortalRules.HeroPortalRisingState or PortalRules.HeroPortalExitingState
+                or PortalRules.HeroPortalLairState => CreatureActivity.Idle,
             PartyArrivalRules.WaitingState => CreatureActivity.Arriving,
             CallToArmsRules.GoingState or CallToArmsRules.ArrivedState or CallToArmsRules.MillingState => CreatureActivity.HeedingCallToArms,
             LairRules.SelectingBedState or LairRules.MakingAHomeState => CreatureActivity.SeekingLair,

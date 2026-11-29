@@ -89,11 +89,8 @@ public static class PortalRules
         {
             hooks.RequestEffect("Portal", entranceEffect);
         }
-        // A keeper portal's creature enters 193 (a Hero Portal's enters 278, not built).
-        if (IsKeeperPortal(portal.Definition))
-        {
-            CreatureStateMachine.TrySetState(hooks, creature, JoiningState, world.CurrentTick.Value);
-        }
+        int arrivalState = IsKeeperPortal(portal.Definition) ? JoiningState : HeroPortalRisingState;
+        CreatureStateMachine.TrySetState(hooks, creature, arrivalState, world.CurrentTick.Value);
 
         return creature;
     }
@@ -170,6 +167,17 @@ public static class PortalRules
 
     /// <summary>State 193, joining your Dungeon (<c>0x00459C20</c>).</summary>
     public const int JoiningState = 193;
+
+    public const int HeroPortalRisingState = 278;
+    public const int HeroPortalExitingState = 279;
+    public const int HeroPortalLairState = 280;
+    internal const int HeroPortalStep = Fp32.One / 8;
+
+    /// <summary>The raw-position arrival states, whose thing setters retain the steering body.</summary>
+    internal static bool IsHeroPortalArrival(CreatureState creature)
+    {
+        return creature.Dk2StateId is HeroPortalRisingState or HeroPortalExitingState or HeroPortalLairState;
+    }
 
     /// <summary>How long the Entrance animation runs, in ticks: its frames at its rate,
     /// rounded up. Zero for a creature with none.</summary>

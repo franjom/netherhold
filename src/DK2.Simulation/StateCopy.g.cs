@@ -243,6 +243,7 @@ namespace DK2.Simulation
             WaitPosY = other.WaitPosY;
             StateTargetX = other.StateTargetX;
             StateTargetY = other.StateTargetY;
+            HeroPortalExitY = other.HeroPortalExitY;
             MachineMode = other.MachineMode;
             WatchedCreatureId = other.WatchedCreatureId;
             HeldPlaceStamp = other.HeldPlaceStamp;

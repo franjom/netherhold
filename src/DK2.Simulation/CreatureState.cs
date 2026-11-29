@@ -1256,6 +1256,9 @@ public sealed partial class CreatureState
     public int StateTargetX;
     public int StateTargetY;
 
+    /// <summary>State 279's exit goal, native state <c>+0xA7</c>, in world Y units.</summary>
+    public int HeroPortalExitY;
+
     /// <summary>The state object's scratch is one block that each state lays out its own way, so a store
     /// another state makes over bytes <c>+0xA9</c>-<c>+0xB0</c> rewrites those bytes of the target point:
     /// state 92's <c>+0xAB</c>/<c>+0xAF</c> (<c>0x004636C5</c>, <c>0x004636D4</c>) and 93's (<c>0x00463831</c>,
@@ -1833,6 +1836,7 @@ public sealed partial class CreatureState
         hash.Add(WaitPosX);
         hash.Add(WaitPosY);
         hash.Add(StateTargetX);
+        hash.Add(HeroPortalExitY);
         hash.Add(StateTargetY);
         hash.Add(MachineMode);
         hash.Add(WatchedCreatureId);

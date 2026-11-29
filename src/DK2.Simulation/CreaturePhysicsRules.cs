@@ -51,7 +51,7 @@ public static class CreaturePhysicsRules
                 : FloorHeightRules.RelativeAt(world, database, creature.PosX, creature.PosY);
             // Native raises a creature onto a higher floor when its position is set; ours' other position
             // writers do not ask the floor, so the pass catches it up first.
-            if (!creature.IsPitTransporting && creature.PosZ < floor)
+            if (!creature.IsPitTransporting && !PortalRules.IsHeroPortalArrival(creature) && creature.PosZ < floor)
             {
                 SetHeight(world, database, creature, creature.PosZ);
             }

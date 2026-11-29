@@ -74,6 +74,11 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         }
 
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
+        if (PortalRules.IsHeroPortalArrival(creature))
+        {
+            HeroPortalArrival(context, creature, definition);
+            return;
+        }
         if (creature.Dk2StateId == LeavingRules.PortalDropState)
         {
             if (HandRules.IsHeld(creature) || CreatureDeathRules.IsDown(creature))
