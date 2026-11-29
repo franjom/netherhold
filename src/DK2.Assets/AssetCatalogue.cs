@@ -67,6 +67,7 @@ public static class AssetCatalogue
         "pit_fighting",
         "heeding_call_to_arms",
         "being_lifted",
+        "held_in_hand",
         "chicken",
         "jack_in_the_box",
         "unbuilt_handler",

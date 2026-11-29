@@ -35,7 +35,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(15, typeof(FightRules), nameof(FightRules.BeginFreeAim), "possession", "no hold (FightRules.BeginPossessedAction)"));
         rows.Add(Built(16, typeof(FightRules), nameof(FightRules.StartCast), "state 200; possession", "possession begins it with no hold"));
         rows.Add(Built(17, typeof(FightRules), nameof(FightRules.StartSwing), "state 200; possession", "possession begins it with no hold"));
-        rows.Add(Unbuilt(18, "state 78", "state 78 not read"));
+        rows.Add(Built(18, typeof(IdleActionRules), nameof(IdleActionRules.UpdateHeldState), "state 78"));
         rows.Add(Built(19, typeof(SlapRules), nameof(SlapRules.React), "state 77"));
         rows.Add(Unreachable(20, "state 207", "DK2 never enters state 207 (room-return-states.md section 5)"));
         rows.Add(NeverBegun(21, $"excluded by the runner and the begin as no action; {Table}"));

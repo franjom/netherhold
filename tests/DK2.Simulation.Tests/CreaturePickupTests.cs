@@ -101,6 +101,7 @@ public class CreaturePickupTests
         stored.Tick(InputFrame.Of(new PickUpCreatureCommand(3, rivals.Id)));
         stored.Run(2); // hand state 1 takes the prepared creature two turns after the command
         Assert.True(rivals.InHand);
+        Assert.Equal((byte)78, rivals.Dk2StateId);
         Assert.Contains(world.Player(3).Hand, item => item.Id == rivals.Id);
         Assert.Equal((byte)4, rivals.OwnerPlayerId);
     }

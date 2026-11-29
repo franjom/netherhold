@@ -84,7 +84,22 @@ zero-health refusal remains a simulation adaptation before its delayed collapse.
 The keeper's attack response and its retreat of the wounded consume this permission
 from their observation (ADR-0278, ADR-0284); the unrepresented gates above still
 bound those responses' fidelity.
-No original-game observation validates this slice; the next section's stored path is the one capture-backed claim.
+No original-game observation validates this slice; the stored path below is the capture-backed claim.
+## Held state and action implementation (hash/save 547)
+The reviewed STRONGLY INFERRED [state78](functions/0046F360.md) and
+[action18 phase/sound contract](functions/00499A40.md) are built within these adapters.
+`CompleteLift` requires successful entry to state78 before setting `InHand`.
+A newly successful state75 preparation stamps `StateDeadlineTick`; an already
+prepared creature keeps its stamp. The shared host starts action18 after action
+polling for keepers, heroes and workers; possession skips state dispatch.
+The sweep fallback covers compositions without a dispatcher participant.
+`ActionAnimationPreviousPhase` is hashed, saved and copied. The late chooser
+keeps matching completed art11 installed while action18 remains running.
+Drop requests state76 without ending action18; floor contact ends the retained
+action. One-turn landing, physics and death adapters retain their
+[limits](hand-drop-landing.md); shared resource identity, Begin and chooser remain
+PARTIAL. `HeldInHand` maps raw78 to `held_in_hand`; held creatures stay hidden from
+world drawing. No native playtest or capture validates this implementation.
 
 ## Permission is the cursor's; a stored pick-up skips it (ADR-0616)
 
@@ -95,7 +110,7 @@ it. That path is action 57 (`0x00513480`), hand state 1's callback `0x004C0BE0` 
 - a dead slot, or a thing whose vtable `+0x28` (`0x004B5C30`, health below 1) says no;
 - an id already held, or a full hand;
 - a dying creature, or one in state 51 or 52;
-- a failed kick to state 78.
+- a failed kick to state 78 (now required by `CompleteLift`).
 It unmasks a disguised enemy and refuses it. Two more facts about the path:
 - `0x004C0BE0` also stops when the creature refuses state 75 and the retry through idle
   (`0x004BFBD0`, `0x004BFC24`). Ours goes ahead with the pick-up; that refusal is not modelled.

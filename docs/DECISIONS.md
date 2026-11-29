@@ -4603,7 +4603,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 1. `CreatureState.Dk2StateId` starts at 1. `Begin`, `IsRetired`, `ReleaseIfLeft` and `FromIdle` are deleted. `Release` stays for the corpse, the one creature with no state (ADR-0206).
 2. Every path into idle moves the state to 1: `StateShadow.ToIdle`, `CombatStates.Idle`, a freed prisoner, a creature taken off a device, the rescuer's end, a rebel and a defector. An imp rests in 10, where its task ends.
 3. The resets that released and began again (a captive admitted or dropped, a device strapped, a hunger from idle, a rescue from idle) are gated moves; every one of them is allowed.
-4. Pickup leaves the creature in state 1. DK2's in-hand state 76 is not built.
+4. Pickup's former state1 adapter is superseded by [state78 and action18](research/creature-pickup.md#held-state-and-action-implementation-hashsave-547).
 5. `HashVersion` and `FormatVersion` 106, pin `0x52719F6004D8BDBB`.
 
 **Consequences.**

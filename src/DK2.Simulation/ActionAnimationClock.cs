@@ -142,6 +142,7 @@ public static class ActionAnimationClock
     {
         creature.ActionArtSlot = 0;
         creature.ActionAnimationPhase = 0;
+        creature.ActionAnimationPreviousPhase = 0;
         creature.ActionAnimationRate = 0;
         creature.ActionAnimationFlags = ActionAnimationFlags.None;
         creature.ActionHandlerDone = false;
@@ -175,6 +176,7 @@ public static class ActionAnimationClock
         if ((flags & ActionAnimationFlags.Complete) != 0)
         {
             creature.ActionAnimationPhase = One;
+            creature.ActionAnimationPreviousPhase = One;
             creature.ActionAnimationRate = 0;
             return;
         }
@@ -183,6 +185,7 @@ public static class ActionAnimationClock
             return;
         }
 
+        creature.ActionAnimationPreviousPhase = creature.ActionAnimationPhase;
         int phase = creature.ActionAnimationPhase + creature.ActionAnimationRate;
         if (phase < One)
         {
@@ -254,6 +257,7 @@ public static class ActionAnimationClock
         int frames = hasStart ? art.StartSegmentFrames : art.FrameCount;
         creature.ActionArtSlot = slot;
         creature.ActionAnimationPhase = 0;
+        creature.ActionAnimationPreviousPhase = 0;
         // Missing/non-type-6 art keeps rate zero; the action runner observes completion at its next poll.
         creature.ActionAnimationRate = art.ResourceType != 6 || frames == 0 || art.FramesPerSecond == 0
             ? 0

@@ -84,7 +84,7 @@ arguments and timing are in [004C0BE0](functions/004C0BE0.md), appearance in
 [creature movement dust](creature-movement-dust.md#2-shipped-dust---strongly-inferred-data).
 These native steps remain separate; the local dust timing choice is ADR-0808.
 
-## Built (ADR-0731; current hash/save 521)
+## Built (ADR-0731)
 
 - `HandSystem.PickUp` prepares: state 75, the sound, the job, load and marks
   let go, the body stopped, a pending landing cancelled. The keeper's
@@ -128,8 +128,8 @@ second tick after the command, stamped one turn earlier; DK2's runs in the
 keeper's frame of the first turn after it, once that turn's sweep is done. The
 creature is in 75 through that sweep and in 78 for the next in both; only the
 hand's list differs in between. A creature that left 75 before the insert is
-still taken, but ours leaves its state (DK2 forces it into 78, the leave hooks
-run); a mint-wage command does not leave the hand's state (unread). Accepted-drop
+still taken if entry to78 succeeds ([held-state scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547));
+a mint-wage command does not leave the hand's state (unread). Accepted-drop
 cursor animation retains ADR-0582's execution-time policy; packet-submit timing remains partial.
 
 ## Local dust verification (2026-11-15)

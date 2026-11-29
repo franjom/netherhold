@@ -12,6 +12,9 @@ namespace DK2.Simulation;
 /// <c>docs/research/hand-of-evil.md</c>, decisions in ADR-0062.</summary>
 public static class HandRules
 {
+    /// <summary>Held in the keeper's hand (0x0046F360).</summary>
+    public const byte HeldState = 78;
+
     /// <summary>How many things one keeper may hold: <c>MaxNumberOfThingsInHand</c>, shipped at
     /// <b>64</b>. From the table, not pinned: the original compares against a per-keeper field this
     /// variable seeds.</summary>
@@ -72,7 +75,7 @@ public static class HandRules
     /// (<c>0x004B5C30</c>, health below 1) calls dead (<c>0x004C0BE0</c>, <c>0x004BC500</c>), one already
     /// held, one dying (<c>+0x3E6</c> bit 21) and states 51 and 52 (<c>0x004BC500</c>). The owner, the
     /// <c>CanBePickedUp</c> flag and the rest of <c>0x0048E6A0</c> are the cursor's. Capacity and the disguise
-    /// follow in <see cref="HandSystem"/> as for every pick-up; state 75's refusal and 78's kick are not modelled.</summary>
+    /// follow in <see cref="HandSystem"/> as for every pick-up, including the state 75 and 78 transitions.</summary>
     public static bool StoredPickupAccepts(CreatureState creature)
     {
         return creature.Health >= 1 && !creature.InHand && !CreatureDeathRules.HasCollapsed(creature)

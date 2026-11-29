@@ -912,9 +912,8 @@ public class PaydayTests
     }
 
     [Fact]
-    public void AWageWalkerPickedUpIsIdleInTheHand()
+    public void AWageWalkerPickedUpEntersTheHeldState()
     {
-        // 76, the hand's own state, is not built: ours holds 1 in the hand (ADR-0209).
         GameDatabase db = Db;
         WorldState world = World(db);
         Treasury(world, new TilePos(1, 3), 2000);
@@ -932,8 +931,8 @@ public class PaydayTests
         sim.Run(2); // hand state 1 takes the prepared creature two turns after the command
 
         Assert.True(HandRules.IsHeld(goblin));
-        Assert.Equal(CreatureActivity.Idle, goblin.Activity);
-        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+        Assert.Equal(CreatureActivity.HeldInHand, goblin.Activity);
+        Assert.Equal(HandRules.HeldState, goblin.Dk2StateId);
         Assert.DoesNotContain(sink.Events, e => e.Kind == "state_refused");
     }
 

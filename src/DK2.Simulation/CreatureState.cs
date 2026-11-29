@@ -240,6 +240,8 @@ public enum CreatureActivity
 
     /// <summary>Walking from a threat to state 221, or in it (<see cref="Combat.ThreatFleeRules"/>).</summary>
     RunningFromThreat = 43,
+    /// <summary>Held in a keeper's hand, state 78.</summary>
+    HeldInHand = 44,
 }
 
 /// <summary>DK2's creature speed mode (<c>+0x3BB</c>): the definition's walk, run or shuffle speed.</summary>
@@ -1060,6 +1062,9 @@ public sealed partial class CreatureState
     /// <summary>Animation phase, 1/4096 of the current segment (creature +0xD8).</summary>
     public int ActionAnimationPhase;
 
+    /// <summary>Phase before the last animation advance (creature +0xD4).</summary>
+    public int ActionAnimationPreviousPhase;
+
     /// <summary>Phase advance per turn (creature +0xDC); 0 once a play has completed.</summary>
     public int ActionAnimationRate;
 
@@ -1765,6 +1770,7 @@ public sealed partial class CreatureState
         hash.Add((byte)CombatPitAction);
         hash.Add(ActionArtSlot);
         hash.Add(ActionAnimationPhase);
+        hash.Add(ActionAnimationPreviousPhase);
         hash.Add(ActionAnimationRate);
         hash.Add((byte)ActionAnimationFlags);
         hash.Add(ActionHandlerDone);

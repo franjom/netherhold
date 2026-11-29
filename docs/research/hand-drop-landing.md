@@ -61,8 +61,8 @@ at the command's point (its tile's centre without one) at
 own update on the next turn (below). `LandingPending` and the dropper's player are hashed, saved
 and copied. While it falls the creature does not act (`HandRules.IsHeld`), is
 not in the hand (it can be hurt, healed and hit by a forced shot) and shows
-the computer keeper state 76. Ours keeps the creature's own state word
-through the fall; a flyer's descent has no capture and ours falls it like any
+the computer keeper state 76. Ours requests state76 at release and retains the
+action until contact ([held-action scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547)); a flyer's descent has no capture and ours falls it like any
 other. Deviations: the Temple pool's sacrifice is still immediate (DK2's arm waits
 for the floor); the arms below are not built, among them the Torture Chamber
 tile's snap to its centre in the air; the view shows no landing pose for the

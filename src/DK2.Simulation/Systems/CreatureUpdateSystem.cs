@@ -134,6 +134,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
             context.UpdateStartStateId = creature.Dk2StateId;
             context.CreaturesUpdatedThisTick.Add(creature);
             bool actionPolled = false;
+            bool heldStateUpdated = false;
             if (!hasStatusStep)
             {
                 PossessionAbilityRules.BeginPrayer(context, creature);
@@ -172,6 +173,11 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                     ImpTaskSystem.PollTeleportAction(context, creature);
                     actionPolled = true;
                 }
+                if (!heldStateUpdated && IsStateDispatcherStep(step))
+                {
+                    IdleActionRules.UpdateHeldState(context, creature);
+                    heldStateUpdated = true;
+                }
                 step.Update(context, creature);
                 if (creature.LinkWorld is null)
                 {
@@ -193,6 +199,10 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 IdleActionRules.Poll(context, creature);
                 CombatPitSystem.PollAction(context, creature);
                 ImpTaskSystem.PollTeleportAction(context, creature);
+            }
+            if (!heldStateUpdated && creature.LinkWorld is not null)
+            {
+                IdleActionRules.UpdateHeldState(context, creature);
             }
             // 0x0048A037: after the state handler, before the dust, the reveal and the root walk;
             // no step ours runs after the handler reads the bit.

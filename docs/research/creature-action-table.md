@@ -278,7 +278,7 @@ stamp `+0x3A5`.
 | 15 | [`0x004984D0`](functions/004984D0.md) | the free-aimed spell |
 | 16, 31 | [`0x00498870`](functions/00498870.md) | the targeted spell |
 | 17 | [`0x00498E30`](functions/00498E30.md) | the melee swing |
-| 18 | [`0x00499A40`](functions/00499A40.md) | a sound for the viewer's possessed creature |
+| 18 | [`0x00499A40`](functions/00499A40.md) | held-creature sound; [implementation scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547) |
 | 30 | [`0x00498CA0`](functions/00498CA0.md) | the training hit |
 | 32 | [`0x00498D20`](functions/00498D20.md) | the Anvil's forge sound after the work interval |
 | 36, 37, 38 | [`0x00499300`](functions/00499300.md) | the torture device; nothing begins 38 |

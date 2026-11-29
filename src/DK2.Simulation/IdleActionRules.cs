@@ -7,7 +7,7 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Sulk = 25, First = 43, Second = 44, ReaperChicken = 45 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sulk = 25, First = 43, Second = 44, ReaperChicken = 45 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -16,6 +16,22 @@ internal static class IdleActionRules
 {
     private const uint ChickenWorkDelayTicks = 8;
     private const uint SulkDurationTicks = 4;
+    private const byte HeldArtSlot = 11;
+    private const uint HeldSoundComparisonNumerator = 20;
+
+    internal static void UpdateHeldState(SimulationContext context, CreatureState creature)
+    {
+        if (creature.Dk2StateId != HandRules.HeldState || creature.Possessed
+            || CreatureCurrentAction.IsRunning(creature, context.Tick))
+        {
+            return;
+        }
+        creature.ActionUntilTick = 0;
+        ActionAnimationClock.Begin(creature, context.Database.CreatureById(creature.CreatureTypeId), HeldArtSlot, context.Rng);
+        creature.IdleAction = IdleActionId.Held;
+        creature.ActionHandlerDone = false;
+        context.IdleActionsPolledThisTick.Add(creature);
+    }
 
     internal static void BeginSulk(SimulationContext context, CreatureState creature)
     {
@@ -64,6 +80,12 @@ internal static class IdleActionRules
             return;
         }
 
+        if (creature.IdleAction == IdleActionId.Held)
+        {
+            PollHeldSound(context, creature);
+            return;
+        }
+
         if (creature.IdleAction == IdleActionId.Sulk)
         {
             uint elapsed = unchecked((uint)context.Tick.Value - (uint)(creature.ActionUntilTick - SulkDurationTicks));
@@ -104,6 +126,33 @@ internal static class IdleActionRules
         {
             Cancel(creature);
         }
+    }
+
+    /// <summary>Action 18's handler (0x00499A40) never completes. Its sound uses the viewer's
+    /// last held thing and the unsigned, reversed subtraction from the shared state deadline.</summary>
+    private static void PollHeldSound(SimulationContext context, CreatureState creature)
+    {
+        PlayerId viewer = context.World.LocalPlayerId;
+        if (!context.World.HasPlayer(viewer)
+            || (creature.ActionAnimationPhase != 0
+                && creature.ActionAnimationPreviousPhase <= creature.ActionAnimationPhase))
+        {
+            return;
+        }
+        List<HandItem> hand = context.World.Player(viewer).Hand;
+        if (hand.Count == 0 || hand[^1].IsObject || hand[^1].Id != creature.Id)
+        {
+            return;
+        }
+        CreatureFlags flags = context.Database.CreatureById(creature.CreatureTypeId).Flags;
+        if ((flags & (CreatureFlags.IsWorker | CreatureFlags.IsGood)) == CreatureFlags.IsWorker)
+        {
+            return;
+        }
+        uint deadlineDifference = unchecked((uint)creature.StateDeadlineTick - (uint)context.Tick.Value);
+        ThingSoundRules.Request(context, nameof(HandRules), creature,
+            HeldSoundComparisonNumerator / SimulationTiming.TicksPerSecond > deadlineDifference ? ThingSoundEvent.HeldNearDeadline : ThingSoundEvent.Held,
+            viewerOnlyFor: viewer);
     }
 
     /// <summary>0x00498260 compares unsigned turns, with the deadline wrapping near turn 2^32.</summary>

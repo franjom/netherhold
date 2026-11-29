@@ -185,7 +185,7 @@ public static class CallToArmsRules
                 continue;
             }
 
-            // DK2's pickup holds state 78, which refuses 190; ours holds idle, so the hand is tested here.
+            // Held creatures cannot answer the call, including synthetic hand-only fixtures.
             if (HandRules.IsHeld(creature))
             {
                 continue;

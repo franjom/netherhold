@@ -2569,6 +2569,7 @@ public sealed partial class WorldView
             CreatureActivity.PitFighting => "pit_fighting",
             CreatureActivity.HeedingCallToArms => "heeding_call_to_arms",
             CreatureActivity.BeingLifted => "being_lifted",
+            CreatureActivity.HeldInHand => "held_in_hand",
             CreatureActivity.Chicken => "chicken",
             CreatureActivity.JackInTheBox => "jack_in_the_box",
             CreatureActivity.UnbuiltHandler => "unbuilt_handler",

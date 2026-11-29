@@ -181,6 +181,7 @@ namespace DK2.Simulation
             StateEnteredTick = other.StateEnteredTick;
             ActionArtSlot = other.ActionArtSlot;
             ActionAnimationPhase = other.ActionAnimationPhase;
+            ActionAnimationPreviousPhase = other.ActionAnimationPreviousPhase;
             ActionAnimationRate = other.ActionAnimationRate;
             ActionAnimationFlags = other.ActionAnimationFlags;
             ActionHandlerDone = other.ActionHandlerDone;

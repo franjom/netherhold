@@ -91,7 +91,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(75, typeof(HandRules), nameof(HandRules.PreparationState)));
         rows.Add(Built(76, typeof(LevelPlacedCreatureRules), nameof(LevelPlacedCreatureRules.Land)));
         rows.Add(Built(77, typeof(SlapRules), nameof(SlapRules.ReactionState)));
-        rows.Add(Unbuilt(78, "not read"));
+        rows.Add(Built(78, typeof(HandRules), nameof(HandRules.HeldState)));
         rows.Add(Built(79, typeof(LairRules), nameof(LairRules.SelectingBedState)));
         rows.Add(Built(80, typeof(LairRules), nameof(LairRules.MakingAHomeState)));
         rows.Add(Built(81, typeof(LairRules), nameof(LairRules.GoingToBedState)));

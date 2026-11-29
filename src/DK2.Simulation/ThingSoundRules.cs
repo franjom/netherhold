@@ -24,6 +24,8 @@ public readonly record struct SoundSourceId(SoundSourceKind Kind, int Value)
 public enum ThingSoundEvent : ushort
 {
     Sulking = 0xDE,
+    Held = 0xC9, HeldNearDeadline = 0xCC,
+    ReaperAmbience = 0xCC,
     ReaperChickenEncounter = 0x323, ChickenReaperEncounter = 0x111,
     PickedUp = 0xC3, Dropped = 0xC4, BattleCall = 0xD6, Sacked = 0xDF,
     /// <summary>A tile worked down to a different terrain (<c>Tile_ApplyWork</c>, <c>0x0045327C</c>).</summary>

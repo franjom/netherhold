@@ -134,7 +134,7 @@ public class HandTests
         // There is marked rock two tiles away and the imp has had a minute.
         Assert.Equal(x, imp.PosX);
         Assert.Equal(y, imp.PosY);
-        Assert.Equal(CreatureActivity.Idle, imp.Activity);
+        Assert.Equal(CreatureActivity.HeldInHand, imp.Activity);
     }
 
     [Fact]
