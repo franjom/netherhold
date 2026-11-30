@@ -39,9 +39,10 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(19, typeof(SlapRules), nameof(SlapRules.React), "state 77"));
         rows.Add(Unreachable(20, "state 207", "DK2 never enters state 207 (room-return-states.md section 5)"));
         rows.Add(NeverBegun(21, $"excluded by the runner and the begin as no action; {Table}"));
-        rows.Add(Unbuilt(22, "the hand slap", "the slap's state-83 arm, which slap-states.md section 1 finds never matches after the state move"));
+        rows.Add(Unreachable(22, "the hand slap's state-83 arm", "the successful slap move commits 67, 77 or 120 before testing 83; no other starter (slap-states.md section 1)"));
         rows.Add(NeverBegun(23, $"no begin call passes 23; {Table}"));
-        rows.Add(Unbuilt(24, "state 83", "the sleep plays no art 12 action"));
+        rows.Add(Built(24, typeof(CreatureSleepSystem), "Sleep", "state 83",
+            "Mistress entry uses the existing bed clip duration adapter; shared action resource and chooser limits remain"));
         rows.Add(Built(25, typeof(IdleActionRules), nameof(IdleActionRules.BeginSulk), "state 85"));
         rows.Add(Built(26, typeof(CreatureEatSystem), "Swallow", "states 93, 118; eating; the creature update; possession",
             "the update's 0x00489329, the dropped chicken (EatingRules.EatDropped) and possession, which eat at once"));

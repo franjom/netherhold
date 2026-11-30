@@ -18,6 +18,8 @@ melee attack registered into this table and could not say what it was.
 action). Ours has no general action dispatcher: rules use their own holds or the shared
 [counted animation clock](animation-clock.md), including [non-worker idle43/44](idle-action-clock.md).
 `CreatureActionTable` keeps the `+25` sound words.
+Sleeping action24 uses the shared clock within its [implementation scope](idle-action-clock.md#sleeping-action24-implementation-hashsave548).
+Action22's sole caller is unreachable; see [the slap record](functions/0048B8A0.md).
 
 ---
 

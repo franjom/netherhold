@@ -67,7 +67,8 @@ handle `+0x2E` (stored back), category `+0x6E3`, position `+0x1A`.
 | training `0xD3` (30, 31) | state 111's begins (`0x00485692`, `0x00485794`, `0x0048571E`), before the state's own `0x004857CD` | STRONGLY INFERRED | `TrainingStep.Begin`: the spell arm now sounds too |
 | forge `0x112` | [0x00498D20](functions/00498D20.md), action 32's handler, run at the head of each update while the action runs: past the start stamp less one plus `def+0x5CA`, for a creature in Workshop category 5, the Anvil's own handle and category, at its position | STRONGLY INFERRED site | `WorkshopStep` (`AskAnvilSound`), every update of state 65 past the delay |
 | creature hover `0xCA`/`0xCB`/`0xCC` or the action's word | [0x0040C290](functions/0040C290.md) as in [sound-effects.md section 6](sound-effects.md#6-the-hand-and-its-cursor) | STRONGLY INFERRED | `CreatureHoverSound`, presentation; the action from `CreatureCurrentAction`'s stand-ins |
-| sleeping `0xCE` (24), reinforce `0x33D` | [0x0046FA60](functions/0046FA60.md), [0x00497960](functions/00497960.md) | STRONGLY INFERRED sites | waiting: the sleep handler's bed call `0x0046FAF9` is unread, and ours has no clip for the reinforce action's `+0xF1 & 6` gate |
+| sleeping `0xCE` (24) | [0x0046FA60](functions/0046FA60.md) | STRONGLY INFERRED sites | built within the [sleep action scope](idle-action-clock.md#sleeping-action24-implementation-hashsave548) |
+| reinforce `0x33D` | [0x00497960](functions/00497960.md) | STRONGLY INFERRED site | waiting: ours has no clip for the action's `+0xF1 & 6` gate |
 
 Samples: `0x334`, `0x109`, `0x10C` three each in `creature_imp` only; `0xD7` five in `creature_salamander` alone; `0xD8` in 14 creature categories; `0xD3` in 25; `0xD2` and `0x12D` in none; `0x112` three in `OBJECT_FORGE`
 (the Anvil's category in Objects.kwd). So the imp's dig and mine, a caster's cry and a trainee's grunt are audible; the begin words of actions 32 (`0xD2`) and 58 are silent.

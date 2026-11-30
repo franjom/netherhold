@@ -4,10 +4,11 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sulk = 25, First = 43, Second = 44, ReaperChicken = 45 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, First = 43, Second = 44, ReaperChicken = 45 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -17,7 +18,22 @@ internal static class IdleActionRules
     private const uint ChickenWorkDelayTicks = 8;
     private const uint SulkDurationTicks = 4;
     private const byte HeldArtSlot = 11;
+    private const byte SleepArtSlot = 12;
     private const uint HeldSoundComparisonNumerator = 20;
+
+    internal static void BeginSleep(SimulationContext context, CreatureState creature)
+    {
+        ActionAnimationClock.Begin(creature, context.Database.CreatureById(creature.CreatureTypeId), SleepArtSlot, context.Rng);
+        creature.IdleAction = IdleActionId.Sleep;
+        creature.ActionUntilTick = 0;
+        creature.ActionHandlerDone = false;
+        if (creature.ActionAnimationPhase == 0 || creature.ActionAnimationPreviousPhase >= creature.ActionAnimationPhase)
+        {
+            CreatureActionSounds.Begin(context, nameof(CreatureSleepSystem), creature, (int)IdleActionId.Sleep);
+        }
+        ThingSoundRules.Request(context, nameof(CreatureSleepSystem), creature, ThingSoundEvent.Sleeping);
+        context.IdleActionsPolledThisTick.Add(creature);
+    }
 
     internal static void UpdateHeldState(SimulationContext context, CreatureState creature)
     {
@@ -101,6 +117,19 @@ internal static class IdleActionRules
                 creature.ActionHandlerDone = false;
                 creature.ReaperChickenActionTargetId = 0;
                 creature.ReaperChickenActionStart = 0;
+            }
+            return;
+        }
+
+        if (creature.IdleAction == IdleActionId.Sleep)
+        {
+            if (creature.InHand || ActionAnimationClock.CountedActionEnded(creature))
+            {
+                // Mode 0 clears the action block, retaining the separate looping art and sticky wrap.
+                creature.IdleAction = IdleActionId.None;
+                creature.ActionUntilTick = 0;
+                creature.ActionCount = 0;
+                creature.ActionHandlerDone = false;
             }
             return;
         }

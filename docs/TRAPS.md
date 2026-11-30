@@ -1,4 +1,5 @@
 # Traps
+- Windows profile tests can intermittently fail at `File.Replace` with "Unable to remove the file to be replaced"; inspect normal-verbosity logs and check the full Presentation suite with `-- xUnit.ParallelizeTestCollections=false` before attributing the failure to gameplay.
 - Serialize agents' builds and test runs that share output directories; a concurrent build can replace a test DLL during another agent's run and invalidate red/green evidence.
 - Run allocation-budget checks in the documented Release configuration; the Level 6a 64 KiB gate can fail in Debug while passing in Release.
 - Refresh the Level 1 winning journal with its adjacent fixture `level1.yaml`; the campaign-player scenario has a different SHA-256 and is correctly refused.

@@ -57,13 +57,13 @@ public class ActionCoverageTests
             r => Assert.False(string.IsNullOrWhiteSpace(r.Detail), $"{r.ActionId} names no blocker"));
     }
 
-    /// <summary>An unreachable action is begun only in states DK2 never enters, each cited.</summary>
+    /// <summary>Unreachable states or caller branches have a cited reason.</summary>
     [Fact]
-    public void EveryUnreachableActionCitesWhyItsStatesAreNeverEntered()
+    public void EveryUnreachableActionCitesWhyItsStarterCannotRun()
     {
         ActionCoverageRow[] rows = [.. CreatureActionCoverage.All.Where(r => r.Status == ActionStatus.Unreachable)];
 
-        Assert.Equal([13, 20, 54, 80], rows.Select(r => r.ActionId));
+        Assert.Equal([13, 20, 22, 54, 80], rows.Select(r => r.ActionId));
         Assert.All(rows, r => Assert.True(r.Detail.Contains(".md") || r.Detail.Contains('Q'), $"{r.ActionId}: {r.Detail}"));
     }
 

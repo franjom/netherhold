@@ -47,6 +47,28 @@ path and remaining shared limits are scoped in [Sulking](job-selection.md#sulkin
 Hash/save433 rejects older snapshots. The determinism pin is a remake
 regression, not native evidence; see [hash-versions.md](hash-versions.md).
 
+## Sleeping action24 implementation (hash/save548)
+
+`CreatureSleepSystem` now starts `IdleActionId.Sleep` through the existing
+action clock, with no new persistent fields. The state83 bed and owner-hand
+checks, art12 and Mistress entrance gates, start-before-wake ordering and
+ordinary wake cleanup follow the [state83 record](functions/0046FA60.md).
+Per-update stopping clears body velocity. A missing or owner-held bed idles
+without ending action24; the existing Mistress state84 adapter remains.
+
+The sleep-only mode0 completion path clears action metadata while retaining
+the looping art and its phase flags. A matching restart preserves phase and
+random consumption. The table sound gate and explicit sleeping sound request
+follow [the action starter](functions/00496700.md); repeated requests after
+the first wrap do not establish an audible snore cadence.
+
+The general action installer and resource chooser remain PARTIAL. Mistress
+entrance duration, bed placement, wake timing and health-category handling
+retain their bounded adapters. Focused regression tests cover the clock,
+retention, refusal and wake paths; no native playtest or capture establishes
+sleep parity. The remake pin and refreshed artifacts live in
+[hash versions](hash-versions.md).
+
 ## Controlled native continuation
 
 The final-source controlled run matches **332 ordered draw sites and preseeds
