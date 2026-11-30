@@ -346,6 +346,27 @@ point fidelity remain adapter limits; nonzero loader-mode reuse is not modeled.
 Simulation regressions cover lifecycle, phases, admission and update order.
 No native playtest or capture acceptance was performed for this change.
 
+## Stun action52 implementation
+
+`StunActionRules` runs action52 through the shared counted clock with art24,
+count2 and sound0. Its mode-0 callback is fully mirrored; the native contract
+lives in [00499880](functions/00499880.md). Direct stun entry may reach its
+first poll in the same creature sweep. Compressed state209 and hand-landing76
+entry defer only their own first poll.
+
+Ending action52 clears its metadata while retaining the animation. Retained
+art24 continues advancing when no other action owns the clock. Stun expiry
+ends action52 before installing the existing get-up timer, so cancellation
+cannot erase that timer. The action53 clock remains unbuilt; get-up timing,
+actual state209 scheduling and its position adjustment remain adapters. Direct
+entry [00491830](functions/00491830.md) and starter
+[00481020](functions/00481020.md) remain PARTIAL.
+
+Lifecycle regressions cover entry, refusal, poll order, state256 departure,
+retained animation and get-up expiry. Hash/save composition and refreshed
+artifacts: [hash versions](hash-versions.md). No native playtest or capture
+acceptance was performed for this change.
+
 ## Confidence
 
 **STRONGLY INFERRED (binary):** the base, the 29-byte stride, the 81-record extent and

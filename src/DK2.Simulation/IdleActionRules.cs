@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -95,6 +95,12 @@ internal static class IdleActionRules
     {
         if (creature.IdleAction == IdleActionId.None || !context.IdleActionsPolledThisTick.Add(creature))
         {
+            return;
+        }
+
+        if (creature.IdleAction == IdleActionId.Stun)
+        {
+            StunActionRules.Poll(creature);
             return;
         }
 
@@ -200,7 +206,10 @@ internal static class IdleActionRules
 
     internal static void Advance(SimulationContext context, CreatureState creature)
     {
-        if (creature.IdleAction == IdleActionId.None || !context.IdleActionsAdvancedThisTick.Add(creature))
+        bool retainedStunArt = creature.ActionArtSlot == StunActionRules.StunArtSlot
+            && !CreatureCurrentAction.IsRunning(creature, context.Tick);
+        if ((creature.IdleAction == IdleActionId.None && !retainedStunArt)
+            || !context.IdleActionsAdvancedThisTick.Add(creature))
         {
             return;
         }
@@ -222,7 +231,7 @@ internal static class IdleActionRules
             return;
         }
 
-        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair;
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Stun;
         creature.IdleAction = IdleActionId.None;
         creature.TortureActionStartedTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;

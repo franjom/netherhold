@@ -35,10 +35,9 @@ to1 and missing31 to20. Changing requests reinstalls even a shared resource.
 The marker is hashed and saved with the existing phase/rate/flags/count.
 The creature sweep polls after timed effects and the worker prelude, before
 combat; it advances after the creature's trigger root, once per
-turn even when a test host runs creature systems separately. The start itself
-is not polled again that turn. Shared action interruption clears the marker.
+turn even when a test host runs creature systems separately. Actions43/44 are not polled again on their start turn. Shared action interruption clears the marker.
 Freeze cancels the old action before changing state; stun replacement cancels
-after the state change. The counted runner's cycle branches also apply to its existing callers.
+after the state change; see [action52 scope](creature-action-table.md#stun-action52-implementation). The counted runner's cycle branches also apply to its existing callers.
 Worker state12 retains its existing host; other action timers and exceptional
 animation overrides are outside this bounded implementation.
 The same marker/host now also carries timed action25; its different duration

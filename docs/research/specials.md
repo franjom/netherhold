@@ -221,6 +221,6 @@ Message 49 presumably carries the mentor's line for the special; its consumer is
   on the level: the random-special placer `0x0050F8C0` adds one and marks object `+0x188`, and
   the action above removes one. The placer runs every turn but never places one in v1.70
   (`binary-census.md` §4).
-- Whether event 15 fires on state 209's path: `0x00481020` has no `0x0049AA30` call, but its callees `0x0048F410`, `0x0048F690` and `0x004B5560` are unread (HYPOTHESIS: it does not).
+- STRONGLY INFERRED: [00481020](functions/00481020.md) makes no direct event15 call. Indirect emission through state hooks and dependencies remains unverified; the helper records [0048F410](functions/0048F410.md), [0048F690](functions/0048F690.md) and [004B5560](functions/004B5560.md) do not establish transitive absence.
 - Whether Heal All revives a knocked-out creature.
 - Who consumes messages 48 and 49.

@@ -213,7 +213,8 @@ quarter-walk floor; Lightning on the first tick, doubled on water, immune for
 `CreatureFlags2` bit 0; Drain through the health routine both ways. Gate B's division
 by the work rate was corrected first (`combat-fight-state.md` §4). On state ids
 (ADR-0208): freeze enters 218 and thaws to 1; the stun enters 255, is not taken when
-the rule refuses it, and gets up through 257 to 1.
+the rule refuses it, and gets up through 257 to 1. Action52 lifecycle and the
+remaining get-up/starter adapters: [scope](creature-action-table.md#stun-action52-implementation).
 
 **Not built, named (Q399):** the per-player byte `+0x1095`, the Stone
 Knight's blow path and other status display, the unread words. The fear timer, amount and

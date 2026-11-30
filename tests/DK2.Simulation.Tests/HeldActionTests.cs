@@ -245,7 +245,14 @@ public sealed class HeldActionTests
         Assert.Equal(IdleActionId.Held, creature.IdleAction);
         simulation.Tick();
         Assert.False(creature.LandingPending);
-        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        Assert.Equal(worker ? IdleActionId.None : IdleActionId.Stun, creature.IdleAction);
+        Assert.NotEqual(IdleActionId.Held, creature.IdleAction);
+        if (!worker)
+        {
+            Assert.Equal(255, creature.Dk2StateId);
+            Assert.Equal(24, creature.ActionArtSlot);
+            Assert.Equal(2, creature.ActionCount);
+        }
     }
 
     [Fact]

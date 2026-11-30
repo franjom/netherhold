@@ -118,6 +118,8 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                         // PrisonOwner (+0x3CB := 0 at 0x004811E5): a freed prisoner was its jailer's to lift
                         // while it lay stunned, and is no longer once up (owner, 2026-11-01).
                         bool from255 = creature.Dk2StateId is Combat.CombatStates.Stunned or 256;
+                        // Native begins action 53 before SetState; replace 52 before our get-up deadline.
+                        CreatureStateMachine.EndAction(creature);
                         Combat.CombatStates.Enter(context, creature, Combat.CombatStates.GettingUp);
                         if (from255 && creature.Dk2StateId == Combat.CombatStates.GettingUp)
                         {
