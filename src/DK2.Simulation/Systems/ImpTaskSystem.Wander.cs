@@ -146,7 +146,7 @@ public sealed partial class ImpTaskSystem
             {
                 creature.WanderStamp = 0;
                 ActionAnimationClock.BeginCounted(creature, definition,
-                    (byte)AnimationTimingRules.ResolveArtSlot(definition, art), plays: 1, context.Rng);
+                    (byte)AnimationTimingRules.ResolveArtSlot(definition, art), ActionAnimationClock.SinglePlay, context.Rng);
                 context.Emit(SystemName, "idle_action",
                     $"imp={creature.Id} action={(roll < 75 ? 43 : 44)} at=({creature.Tile.X},{creature.Tile.Y})");
                 return;

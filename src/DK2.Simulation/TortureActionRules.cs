@@ -14,6 +14,26 @@ internal static class TortureActionRules
     internal const byte WheelArtSlot = 17;
     internal const byte ChairArtSlot = 25;
 
+    /// <summary>The process a floor wheel is re-armed into on every poll (<c>0x0049EF60(30)</c>, <c>0x00499734</c>).</summary>
+    private const byte FloorWheelSpinningProcess = 30;
+
+    /// <summary>The chair's visual variants: six, or one when the gate is set and the creature names the
+    /// alternate chair art (<c>def+0x87C</c> bit 0).</summary>
+    private const int ChairVariants = 6;
+    private const int SingleChairVariant = 1;
+
+    /// <summary>Every torture sound is behind <c>0x00759ADC == 1</c>.</summary>
+    private static bool SoundsPlay(WorldState world)
+    {
+        return world.TortureSoundGate == 1;
+    }
+
+    /// <summary>The chair's variant range tests the same global for any nonzero value.</summary>
+    private static bool GateSet(WorldState world)
+    {
+        return world.TortureSoundGate != 0;
+    }
+
     internal static void Begin(in StateHookContext hooks, CreatureState creature, ObjectState device)
     {
         if (hooks.Rng is not SimRandom random)
@@ -60,8 +80,8 @@ internal static class TortureActionRules
             && floorSlot)
         {
             device.ProcessAgeTicks = 0;
-            device.ProcessState = 30;
-            if (context.World.TortureSoundGate == 1)
+            device.ProcessState = FloorWheelSpinningProcess;
+            if (SoundsPlay(context.World))
             {
                 ThingSoundRules.Request(context, nameof(TortureActionRules), creature, ThingSoundEvent.TorturePain);
             }
@@ -124,19 +144,19 @@ internal static class TortureActionRules
         if (age % (pulseSeconds * SimulationTiming.OriginalTicksPerGameSecond) == 0)
         {
             device.TortureChairPulse = true;
-            if (creature.TortureVisualVariant == byte.MaxValue && context.World.TortureSoundGate == 1)
+            if (creature.TortureVisualVariant == CreatureState.NoTortureVisualVariant && SoundsPlay(context.World))
             {
                 ThingSoundRules.Request(context, nameof(TortureActionRules), device, ThingSoundEvent.TortureDevice);
                 ThingSoundRules.Request(context, nameof(TortureActionRules), creature, ThingSoundEvent.TortureChairPain);
             }
-            bool singleVariant = context.World.TortureSoundGate != 0
+            bool singleVariant = GateSet(context.World)
                 && context.Database.CreatureById(creature.CreatureTypeId).TortureChairAlternateArtName.Length != 0;
-            creature.TortureVisualVariant = (byte)context.Rng.NextInt(singleVariant ? 1 : 6);
+            creature.TortureVisualVariant = (byte)context.Rng.NextInt(singleVariant ? SingleChairVariant : ChairVariants);
         }
         else if (age % (resetSeconds * SimulationTiming.OriginalTicksPerGameSecond) == 0)
         {
             device.TortureChairPulse = false;
-            creature.TortureVisualVariant = byte.MaxValue;
+            creature.TortureVisualVariant = CreatureState.NoTortureVisualVariant;
         }
     }
 
@@ -144,7 +164,7 @@ internal static class TortureActionRules
         RoomInstance room, int here)
     {
         ObjectState? trough = Trough(context.World, here);
-        bool soundEnabled = context.World.TortureSoundGate == 1;
+        bool soundEnabled = SoundsPlay(context.World);
         bool water = trough?.ObjectTypeId == TortureRules.WaterTroughObjectId;
         if (soundEnabled)
         {
@@ -172,6 +192,7 @@ internal static class TortureActionRules
                 water ? ThingSoundEvent.TortureWaterPain : ThingSoundEvent.TortureCoals);
         }
     }
+
     /// <summary><c>0x004537E0</c> on the device's tile: a water trough, else a coals one.</summary>
     private static ObjectState? Trough(WorldState world, int tileIndex)
     {
@@ -195,6 +216,4 @@ internal static class TortureActionRules
         }
         return coals;
     }
-
-
 }

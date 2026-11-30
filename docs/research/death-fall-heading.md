@@ -138,7 +138,10 @@ clip remains unbuilt; this is not full chooser parity. State217's pit-start
 `ActionUntilTick` adapter also remains (see [004599D0](functions/004599D0.md)).
 
 State216 entry is always admitted in valid modeled states: the Dying mask is
-`0xFFFFFFFF` and has no enter hook. Its refusal branch is statically checked,
+`0xFFFFFFFF` and has no enter hook. Native SetState also refuses a creature in
+the hand (0x00476D5A), which skips the action, the dying bit and event16
+(0x0048B801); ours omits that guard, as every caller does (Q503). Whether a held
+creature can take lethal damage is not established. Its refusal branch is statically checked,
 not exercised by a runtime refusal test. The host still rejects already-dying collapse reentry. No new native playtest or capture validates this implementation.
 
 ## Remaining capture limits

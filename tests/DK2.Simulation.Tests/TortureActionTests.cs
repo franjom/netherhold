@@ -21,7 +21,8 @@ public sealed class TortureActionTests
         var database = new GameDatabase(source.Terrain.Values, source.Rooms.Values,
             source.Creatures.Values.Select(c => c with { ArtSlots = slots, Flags = c.Flags | CreatureFlags.CanBeElectrocuted,
                 TortureChairAlternateArtName = alternateNamed ? "test-chair" : "" }),
-            source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values,
+            source.Variables, objects: source.Objects.Values.Select(o => o.ObjectId is TortureRules.WheelObjectId or TortureRules.ElectricChairObjectId
+                    or TortureRules.CoalsTroughObjectId or TortureRules.WaterTroughObjectId ? o with { SoundCategory = "OBJECT_TORTURE" } : o), keeperSpells: source.KeeperSpells.Values,
             shots: source.Shots.Values, doors: source.Doors.Values, traps: source.Traps.Values,
             creatureSpells: source.CreatureSpells.Values, effects: source.Effects.Values, effectElements: source.EffectElements.Values);
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(), [(byte)3, (byte)4]);
@@ -142,6 +143,46 @@ public sealed class TortureActionTests
         Assert.Equal(variant, creature.TortureVisualVariant);
         Assert.Equal(expectedRandom.SaveState(), simulation.Rng.SaveState());
         Assert.Equal(sound ? 1 : 0, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.TortureChairPain));
+        Assert.Equal(sound ? 1 : 0, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.TortureDevice));
+        if (sound)
+        {
+            // 0x00499634 the device's 0xFB, then 0x0049965D the victim's 0x156.
+            List<SimEvent> events = [.. sink.Events];
+            Assert.True(events.FindIndex(e => e.ThingSound?.Event == ThingSoundEvent.TortureDevice)
+                < events.FindIndex(e => e.ThingSound?.Event == ThingSoundEvent.TortureChairPain));
+        }
+    }
+
+    [Theory]
+    [InlineData(0u, 0)]
+    [InlineData(1u, 1)]
+    public void AFloorWheelReArmsItsSpinAndCriesOnlyWithTheGateAtOne(uint gate, int cries)
+    {
+        (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(8);
+        world.TortureSoundGate = gate;
+        creature.Dk2StateId = 1;
+        creature.IdleAction = IdleActionId.TortureWheel;
+        var sink = new ListEventSink();
+        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        simulation.ObserveWith(sink);
+        simulation.Tick();
+        Assert.Equal(30, device.ProcessState);
+        Assert.Equal(0, device.ProcessAgeTicks);
+        Assert.Equal(cries, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.TorturePain));
+    }
+
+    /// <summary>The message goes to the victim's keeper only while it stands on another keeper's tile (0x00499384).</summary>
+    [Fact]
+    public void AVictimOnItsOwnKeepersTilePostsNoTortureMessage()
+    {
+        (GameDatabase database, WorldState world, CreatureState creature, _) = Setup(8);
+        world.Tile(creature.Tile).OwnerPlayerId = creature.OwnerPlayerId;
+        creature.Dk2StateId = 1;
+        creature.IdleAction = IdleActionId.TortureWheel;
+        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        simulation.Run(3);
+        Assert.Equal(IdleActionId.TortureWheel, creature.IdleAction);
+        Assert.DoesNotContain(world.Messages.Entries, message => message.Kind == PlayerMessageKind.CreatureBeingTorturedAway);
     }
 
     [Fact]
@@ -254,6 +295,21 @@ public sealed class TortureActionTests
         Assert.DoesNotContain(world.Messages.Entries, message => message.Kind == PlayerMessageKind.CreatureBeingTorturedAway);
         simulation.Tick();
         Assert.Single(world.Messages.Entries, message => message.Kind == PlayerMessageKind.CreatureBeingTorturedAway);
+    }
+
+    /// <summary>A device found in the room but on another tile than the victim's still posts the message, then takes
+    /// the stop tail (0x00499391 <c>CMP EBP,EDI</c>). Out of the torture state, nothing begins the action again.</summary>
+    [Fact]
+    public void ADeviceOnAnotherTileStopsTheActionAfterTheMessage()
+    {
+        (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(8);
+        device.TileIndex++;
+        creature.Dk2StateId = 1;
+        creature.IdleAction = IdleActionId.TortureWheel;
+        var simulation = new GameSimulation(database, world, 1, [new CreatureExperienceSystem()]);
+        simulation.Tick();
+        Assert.Single(world.Messages.Entries, message => message.Kind == PlayerMessageKind.CreatureBeingTorturedAway);
+        Assert.Equal(IdleActionId.None, creature.IdleAction);
     }
 
     private sealed class BeginBeforeCreatureSweepSystem : ISimulationSystem

@@ -354,16 +354,18 @@ lives in [00499880](functions/00499880.md). Direct stun entry may reach its
 first poll in the same creature sweep. Compressed state209 and hand-landing76
 entry defer only their own first poll.
 
-Ending action52 clears its metadata while retaining the animation. Retained
-art24 continues advancing when no other action owns the clock. Stun expiry
-ends action52 before installing the existing get-up timer, so cancellation
-cannot erase that timer. The action53 clock remains unbuilt; get-up timing,
+Ending action52 clears the art too. With no action, the late chooser
+[0048BE50](functions/0048BE50.md) replaces art24 with the standing or movement
+clip that turn (0x0048C369, STRONGLY INFERRED). Ours has no such clip, so the
+clock clears. A begin still keeps a matching installed clip (0x004966A0
+clears only the action block). Stun expiry ends action52 before installing the
+existing get-up timer, so cancellation cannot erase that timer. The action53 clock remains unbuilt; get-up timing,
 actual state209 scheduling and its position adjustment remain adapters. Direct
 entry [00491830](functions/00491830.md) and starter
 [00481020](functions/00481020.md) remain PARTIAL.
 
 Lifecycle regressions cover entry, refusal, poll order, state256 departure,
-retained animation and get-up expiry. Hash/save composition and refreshed
+cleared animation, event15 only on direct entry, a worker victim and get-up expiry. Hash/save composition and refreshed
 artifacts: [hash versions](hash-versions.md). No native playtest or capture
 acceptance was performed for this change.
 

@@ -66,6 +66,9 @@ public static class ActionAnimationClock
         Install(creature, definition, slot, rng);
     }
 
+    /// <summary>The count every single-play caller passes to <c>0x004969D0</c>.</summary>
+    public const byte SinglePlay = 1;
+
     /// <summary>A counted action begins (<c>0x004969D0</c>): keep or install as <see cref="Begin"/>,
     /// then hold <paramref name="plays"/> + 1 in the count. Signed-byte counts below two clear the loop bit;
     /// larger counts retain it for the runner (<see cref="CountedActionEnded"/>).</summary>

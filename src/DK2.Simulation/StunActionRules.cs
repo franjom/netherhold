@@ -11,14 +11,9 @@ internal static class StunActionRules
 
     internal static void Begin(SimulationContext context, CreatureState creature)
     {
-        // Native action replacement clears the action block, retaining the independent art clock.
-        (byte Slot, int Phase, int Previous, int Rate, ActionAnimationFlags Flags) art = (creature.ActionArtSlot, creature.ActionAnimationPhase, creature.ActionAnimationPreviousPhase,
-            creature.ActionAnimationRate, creature.ActionAnimationFlags);
-        CreatureStateMachine.EndAction(creature);
-        (creature.ActionArtSlot, creature.ActionAnimationPhase, creature.ActionAnimationPreviousPhase,
-            creature.ActionAnimationRate, creature.ActionAnimationFlags) = art;
+        CreatureStateMachine.EndActionKeepingArt(creature);
         ActionAnimationClock.BeginCounted(creature, context.Database.CreatureById(creature.CreatureTypeId),
-            StunArtSlot, 1, context.Rng);
+            StunArtSlot, ActionAnimationClock.SinglePlay, context.Rng);
         creature.IdleAction = IdleActionId.Stun;
         creature.ActionHandlerDone = false;
     }

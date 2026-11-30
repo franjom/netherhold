@@ -12,19 +12,16 @@ internal static class CollapseActionRules
 
     internal static void Begin(SimulationContext context, CreatureState creature)
     {
-        // The native action block and animation object have separate lifetimes.
-        (byte Slot, int Phase, int Previous, int Rate, ActionAnimationFlags Flags) art =
-            (creature.ActionArtSlot, creature.ActionAnimationPhase, creature.ActionAnimationPreviousPhase,
-                creature.ActionAnimationRate, creature.ActionAnimationFlags);
-        CreatureStateMachine.EndAction(creature);
-        (creature.ActionArtSlot, creature.ActionAnimationPhase, creature.ActionAnimationPreviousPhase,
-            creature.ActionAnimationRate, creature.ActionAnimationFlags) = art;
+        CreatureStateMachine.EndActionKeepingArt(creature);
         ActionAnimationClock.BeginCounted(creature, context.Database.CreatureById(creature.CreatureTypeId),
-            CollapseArtSlot, 1, context.Rng);
+            CollapseArtSlot, ActionAnimationClock.SinglePlay, context.Rng);
         creature.IdleAction = IdleActionId.Collapse;
         creature.ActionHandlerDone = false;
     }
 
+    /// <summary>0x0048BE50's dying arm: art 7 while any action runs, otherwise art 41. DK2 installs with the entity's
+    /// speed getter (vtable <c>+0x90</c>) as the scalar; ours installs at the normal 4096, so the lying clip's rate is an
+    /// approximation.</summary>
     internal static bool ChooseArt(SimulationContext context, CreatureState creature)
     {
         if (!CreatureDeathRules.IsDying(creature))

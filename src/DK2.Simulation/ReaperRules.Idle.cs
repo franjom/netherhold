@@ -31,7 +31,7 @@ public static partial class ReaperRules
             return;
         }
         CreatureStateMachine.EndAction(reaper);
-        ActionAnimationClock.BeginCounted(reaper, context.Database.CreatureById(reaper.CreatureTypeId), ChickenActionArtSlot, 1, context.Rng);
+        ActionAnimationClock.BeginCounted(reaper, context.Database.CreatureById(reaper.CreatureTypeId), ChickenActionArtSlot, ActionAnimationClock.SinglePlay, context.Rng);
         reaper.IdleAction = IdleActionId.ReaperChicken;
         reaper.ReaperChickenActionTargetId = chicken.Id;
         reaper.ReaperChickenActionStart = unchecked((uint)context.Tick.Value);

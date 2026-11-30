@@ -143,6 +143,18 @@ public static class CreatureStateMachine
         creature.Tunnel.Digging = false;
     }
 
+    /// <summary><see cref="EndAction"/> as a native begin's replacement makes it (<c>0x004966A0</c>): only the action
+    /// block is cleared, and the animation object (<c>creature+0x44</c>) keeps its clip so the begin can keep a matching one.</summary>
+    internal static void EndActionKeepingArt(CreatureState creature)
+    {
+        (byte Slot, int Phase, int Previous, int Rate, ActionAnimationFlags Flags) art =
+            (creature.ActionArtSlot, creature.ActionAnimationPhase, creature.ActionAnimationPreviousPhase,
+                creature.ActionAnimationRate, creature.ActionAnimationFlags);
+        EndAction(creature);
+        (creature.ActionArtSlot, creature.ActionAnimationPhase, creature.ActionAnimationPreviousPhase,
+            creature.ActionAnimationRate, creature.ActionAnimationFlags) = art;
+    }
+
     /// <summary>The arrival branch of a travel handler: hand control to the resume state and
     /// put the slot back to <see cref="Idle"/>.</summary>
     /// <remarks>The reset happens <b>whether or not the transition was allowed</b>, which is

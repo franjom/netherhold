@@ -1027,7 +1027,10 @@ public sealed partial class CreatureState
 
     /// <summary>Action 36/37's start stamp and constructor-seeded visual byte (+0x4CD).</summary>
     public GameTick TortureActionStartedTick;
-    public byte TortureVisualVariant = byte.MaxValue;
+    public byte TortureVisualVariant = NoTortureVisualVariant;
+
+    /// <summary>The <see cref="TortureVisualVariant"/> the constructor (<c>0x004877F9</c>) and the chair's reset store.</summary>
+    public const byte NoTortureVisualVariant = byte.MaxValue;
 
     /// <summary><c>0x004887D0</c> as a state handler calls it: the mode and this turn's mark.</summary>
     public void SetSpeedMode(CreatureSpeedMode mode, long tick)

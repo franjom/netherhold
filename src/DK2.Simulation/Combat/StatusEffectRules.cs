@@ -349,8 +349,9 @@ public static class StatusEffectRules
     }
 
     /// <summary>State 209's starter (0x00481020): sound 199, counted action 52, then state 255.
-    /// The existing inline adapter omits the separate turn in 209 and its heading/position write.
-    /// Unlike 0x00491830 it makes no direct event 15 request.</summary>
+    /// The existing inline adapter omits the separate turn in 209 and its heading/position write; its
+    /// first test stands in for the special's SetState(209), which is why it comes before the sound and the
+    /// begin that native plays ahead of SetState(255). Unlike 0x00491830 it makes no direct event 15 request.</summary>
     public static bool StunFromStarter(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         if (creature.InHand || CreatureStateMachine.Classify(creature, StunStarterState) == StateTransition.Refused)

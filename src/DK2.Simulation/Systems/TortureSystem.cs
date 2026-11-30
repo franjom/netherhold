@@ -129,6 +129,7 @@ public sealed class TortureSystem : ICreatureUpdateStep
 
         return true;
     }
+
     private static void TurnTheWheel(SimulationContext context, CreatureState creature, ObjectState device, int here)
     {
         if (RoomIndex.RoomAt(context.World, context.Database, here) is RoomInstance room

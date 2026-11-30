@@ -16,7 +16,7 @@ public sealed class CollapseActionTests
     {
         (GameSimulation sim, CreatureState creature) = Start();
         sim.Tick();
-        Assert.Equal(62, (int)creature.IdleAction);
+        Assert.Equal(IdleActionId.Collapse, creature.IdleAction);
         Assert.Equal(2, creature.ActionCount);
         Assert.True(creature.ActionHandlerDone);
         Assert.Equal(7, creature.ActionArtSlot);
@@ -64,7 +64,7 @@ public sealed class CollapseActionTests
         creature.ActionAnimationFlags = ActionAnimationFlags.Loop;
         sim.Tick();
         Assert.False(creature.SwingInProgress);
-        Assert.Equal(62, (int)creature.IdleAction);
+        Assert.Equal(IdleActionId.Collapse, creature.IdleAction);
         Assert.Equal(800, creature.ActionAnimationPhase);
         Assert.Equal(700, creature.ActionAnimationPreviousPhase);
         Assert.Equal(2, creature.ActionCount);
@@ -86,9 +86,9 @@ public sealed class CollapseActionTests
     }
 
     [Theory]
-    [InlineData(false, 0, false)]
-    [InlineData(true, 1024, false)]
-    public void EntryAfterThePollWaitsUntilNextTurnToPollButOnlyTheRemainingSweepAdvances(bool withinSweep, int phase, bool handlerDone)
+    [InlineData(false, 0)]
+    [InlineData(true, 1024)]
+    public void EntryAfterThePollWaitsUntilNextTurnToPollButOnlyTheRemainingSweepAdvances(bool withinSweep, int phase)
     {
         (GameSimulation original, CreatureState creature) = Start();
         ISimulationSystem begin = withinSweep ? new BeginStep(creature) : new BeginSystem(creature);
@@ -96,16 +96,18 @@ public sealed class CollapseActionTests
             withinSweep ? [new CreatureUpdateSystem(new CreatureExperienceSystem(), (BeginStep)begin)]
                 : [new CreatureStatusSystem(), begin]);
         sim.Tick();
-        Assert.Equal(62, (int)creature.IdleAction);
+        Assert.Equal(IdleActionId.Collapse, creature.IdleAction);
         Assert.Equal(phase, creature.ActionAnimationPhase);
-        Assert.Equal(handlerDone, creature.ActionHandlerDone);
+        Assert.False(creature.ActionHandlerDone);
         sim.Tick();
         Assert.True(creature.ActionHandlerDone);
         Assert.Equal(phase + 1024, creature.ActionAnimationPhase);
     }
 
+    /// <summary>The same-turn lying art rests on 0x0048BE50's dying arm, a HYPOTHESIS record; its deferred queue and
+    /// speed scalar are not modelled (ours installs at 4096).</summary>
     [Fact]
-    public void ZeroRateCompletesBeforeState216AndChoosesLyingArtInTheSameTurn()
+    public void ZeroRateCompletesBeforeState216AndChoosesLyingArtInTheSameTurn_ChooserHypothesis()
     {
         (GameSimulation sim, CreatureState creature) = Start();
         sim.Tick();
@@ -144,7 +146,7 @@ public sealed class CollapseActionTests
         sim.Tick();
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(PlayerIds.FirstKeeper, creature.Id)));
         Assert.False(creature.InHand);
-        Assert.Equal(62, (int)creature.IdleAction);
+        Assert.Equal(IdleActionId.Collapse, creature.IdleAction);
         Assert.Equal(2, creature.ActionCount);
         Assert.Equal(2048, creature.ActionAnimationPhase);
     }

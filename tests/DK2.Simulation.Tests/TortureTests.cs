@@ -33,7 +33,9 @@ public class TortureTests
                     ArtSlots = Enumerable.Range(0, CreatureDef.ArtSlotCount).Select(slot => slot == 17
                         ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
                         : c.ArtSlot(slot)).ToArray(),
-                }), source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values,
+                }), source.Variables, objects: source.Objects.Values.Select(o => o.ObjectId is TortureRules.WheelObjectId or TortureRules.ElectricChairObjectId
+                    or TortureRules.CoalsTroughObjectId or TortureRules.WaterTroughObjectId ? o with { SoundCategory = "OBJECT_TORTURE" } : o),
+                keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values,
                 doors: source.Doors.Values, traps: source.Traps.Values, creatureSpells: source.CreatureSpells.Values,
                 effects: source.Effects.Values, effectElements: source.EffectElements.Values);
         }
@@ -345,11 +347,14 @@ public class TortureTests
         return [.. sink.Events.Where(e => e.EffectRequest is { } r && r.EffectId.Value is TortureRules.CoalsEffectId or TortureRules.WaterEffectId).Select(e => e.EffectRequest!.Value)];
     }
 
-    private static (GameDatabase Db, WorldState World, CreatureState Captive) OnTheRimWheel(byte trough)
+    private static (GameDatabase Db, WorldState World, CreatureState Captive) OnTheRimWheel(byte? trough)
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        world.SpawnObject(db, trough, Keeper, Index(world, RimWheel)).AutoPlaced = true;
+        if (trough is byte type)
+        {
+            world.SpawnObject(db, type, Keeper, Index(world, RimWheel)).AutoPlaced = true;
+        }
         world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, RimWheel)).AutoPlaced = true;
         CreatureState captive = Captive(db, world);
         Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, RimWheel)));
@@ -413,6 +418,58 @@ public class TortureTests
         sim.Run(8);
         Assert.NotEmpty(TroughEffects(sink));
         Assert.All(TroughEffects(sink), e => Assert.Equal(TortureRules.WaterEffectId, e.EffectId.Value));
+    }
+
+    /// <summary><c>0x00499300</c>'s wall-wheel sounds while <c>0x00759ADC == 1</c>: the device's 0xFB over water or
+    /// none, 0x31B over coals; with no trough the victim's 0xCF follows the device's each poll (0x00499564, 0x00499593);
+    /// over a trough the victim's 0x31C (water) or 0x31B (coals) comes only with the trough's effect.</summary>
+    [Theory]
+    [InlineData(null, ThingSoundEvent.TortureDevice, ThingSoundEvent.TorturePain)]
+    [InlineData(TortureRules.CoalsTroughObjectId, ThingSoundEvent.TortureCoals, ThingSoundEvent.TortureCoals)]
+    [InlineData(TortureRules.WaterTroughObjectId, ThingSoundEvent.TortureDevice, ThingSoundEvent.TortureWaterPain)]
+    public void AWallWheelsSoundsFollowItsTrough(byte? trough, ThingSoundEvent deviceSound, ThingSoundEvent victimSound)
+    {
+        (GameDatabase db, WorldState world, CreatureState captive) = OnTheRimWheel(trough);
+        world.TortureSoundGate = 1;
+        captive.TortureRoll = TortureRules.TroughEffectFirstRoll + 30;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        sim.Run(8);
+
+        ThingSoundRequest[] sounds = [.. sink.Events.Where(e => e.ThingSound is not null).Select(e => e.ThingSound!.Value)];
+        ThingSoundRequest[] device = [.. sounds.Where(s => s.Source.Kind == SoundSourceKind.Object)];
+        ThingSoundRequest[] victim = [.. sounds.Where(s => s.Source == new SoundSourceId(SoundSourceKind.Creature, captive.Id) && s.Event == victimSound)];
+        Assert.NotEmpty(device);
+        Assert.All(device, s => Assert.Equal(deviceSound, s.Event));
+        Assert.NotEmpty(victim);
+        if (trough is null)
+        {
+            Assert.Equal(device.Length, victim.Length);
+            int firstDevice = Array.FindIndex(sounds, s => s.Source.Kind == SoundSourceKind.Object);
+            Assert.True(firstDevice >= 0 && sounds[firstDevice + 1].Event == ThingSoundEvent.TorturePain);
+        }
+        else
+        {
+            Assert.Equal(TroughEffects(sink).Length, victim.Length);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(TortureRules.CoalsTroughObjectId)]
+    [InlineData(TortureRules.WaterTroughObjectId)]
+    public void AWallWheelIsSilentWhileTheGateIsClear(byte? trough)
+    {
+        (GameDatabase db, WorldState world, CreatureState captive) = OnTheRimWheel(trough);
+        captive.TortureRoll = TortureRules.TroughEffectFirstRoll + 30;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        sim.Run(8);
+
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event is ThingSoundEvent.TortureDevice or ThingSoundEvent.TorturePain
+            or ThingSoundEvent.TortureCoals or ThingSoundEvent.TortureWaterPain);
     }
 
     [Fact]

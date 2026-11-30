@@ -84,7 +84,7 @@ internal static class IdleActionRules
 
         creature.ActionUntilTick = 0;
         ActionAnimationClock.BeginCounted(creature, definition,
-            (byte)slot, 1, context.Rng);
+            (byte)slot, ActionAnimationClock.SinglePlay, context.Rng);
         creature.IdleAction = action;
         creature.ActionHandlerDone = false;
         context.IdleActionsPolledThisTick.Add(creature);
@@ -210,10 +210,8 @@ internal static class IdleActionRules
         {
             return;
         }
-        bool retainedStunArt = creature.ActionArtSlot == StunActionRules.StunArtSlot
-            && !CreatureCurrentAction.IsRunning(creature, context.Tick);
         bool dyingArt = CollapseActionRules.ChooseArt(context, creature);
-        if ((creature.IdleAction == IdleActionId.None && !retainedStunArt && !dyingArt)
+        if ((creature.IdleAction == IdleActionId.None && !dyingArt)
             || !context.IdleActionsAdvancedThisTick.Add(creature))
         {
             return;
@@ -236,7 +234,10 @@ internal static class IdleActionRules
             return;
         }
 
-        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Stun or IdleActionId.Collapse;
+        // A lost stun leaves no action for the late chooser (0x0048BE50), which replaces art 24 with the standing or
+        // movement clip that turn (0x0048C369); ours has no such clip, so the art clears. Torture keeps its clip for a
+        // same-turn restart, and the dying arm chooses collapse art itself.
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
         creature.TortureActionStartedTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;

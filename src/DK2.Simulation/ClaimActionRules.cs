@@ -68,7 +68,7 @@ internal static class ClaimActionRules
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
         if (counted)
         {
-            ActionAnimationClock.BeginCounted(creature, definition, RoomAttackArtSlot, 1, context.Rng);
+            ActionAnimationClock.BeginCounted(creature, definition, RoomAttackArtSlot, ActionAnimationClock.SinglePlay, context.Rng);
         }
         else
         {
