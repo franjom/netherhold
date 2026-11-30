@@ -252,6 +252,7 @@ public static partial class KwdCreatures
             ArtSlots = artSlots,
             FootstepMarks = footstepMarks,
             AlternateArt = AnimationTimingAt(0x1083),
+            TortureChairAlternateArtName = Str(0x8A8, 64),
 
             Speed = Fp(0xEB4),
             RunSpeed = Fp(0xEB8),

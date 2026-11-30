@@ -26,7 +26,16 @@ public class TortureTests
     {
         get
         {
-            return Dk2TerrainFixture.Database();
+            GameDatabase source = Dk2TerrainFixture.Database();
+            return new GameDatabase(source.Terrain.Values, source.Rooms.Values,
+                source.Creatures.Values.Select(c => c with
+                {
+                    ArtSlots = Enumerable.Range(0, CreatureDef.ArtSlotCount).Select(slot => slot == 17
+                        ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
+                        : c.ArtSlot(slot)).ToArray(),
+                }), source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values,
+                doors: source.Doors.Values, traps: source.Traps.Values, creatureSpells: source.CreatureSpells.Values,
+                effects: source.Effects.Values, effectElements: source.EffectElements.Values);
         }
     }
 

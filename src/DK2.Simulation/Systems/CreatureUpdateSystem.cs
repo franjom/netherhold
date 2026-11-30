@@ -175,6 +175,11 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 }
                 if (!heldStateUpdated && IsStateDispatcherStep(step))
                 {
+                    TortureSystem.UpdateCategory(context, creature);
+                    if (creature.LinkWorld is null)
+                    {
+                        break;
+                    }
                     IdleActionRules.UpdateHeldState(context, creature);
                     heldStateUpdated = true;
                 }
@@ -252,6 +257,6 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
     {
         return step is CreatureExperienceSystem or TravelArrivalSystem or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
-            or HeroSystem or ImpTaskSystem;
+            or HeroSystem or ImpTaskSystem or TortureSystem;
     }
 }

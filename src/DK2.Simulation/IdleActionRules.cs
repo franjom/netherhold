@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, First = 43, Second = 44, ReaperChicken = 45 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -99,6 +99,12 @@ internal static class IdleActionRules
         if (creature.IdleAction == IdleActionId.Held)
         {
             PollHeldSound(context, creature);
+            return;
+        }
+
+        if (creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair)
+        {
+            TortureActionRules.Poll(context, creature);
             return;
         }
 
@@ -212,9 +218,20 @@ internal static class IdleActionRules
             return;
         }
 
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair;
         creature.IdleAction = IdleActionId.None;
+        creature.TortureActionStartedTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;
         creature.ReaperChickenActionStart = 0;
-        ActionAnimationClock.Clear(creature);
+        if (preserveArt)
+        {
+            creature.ActionCount = 0;
+            creature.ActionUntilTick = 0;
+            creature.ActionHandlerDone = false;
+        }
+        else
+        {
+            ActionAnimationClock.Clear(creature);
+        }
     }
 }

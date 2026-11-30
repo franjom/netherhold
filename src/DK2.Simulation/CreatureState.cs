@@ -1025,6 +1025,10 @@ public sealed partial class CreatureState
     /// creature lifted off and dropped back keeps it, as no zero is read on that path.</summary>
     public ushort TortureRoll;
 
+    /// <summary>Action 36/37's start stamp and constructor-seeded visual byte (+0x4CD).</summary>
+    public GameTick TortureActionStartedTick;
+    public byte TortureVisualVariant = byte.MaxValue;
+
     /// <summary><c>0x004887D0</c> as a state handler calls it: the mode and this turn's mark.</summary>
     public void SetSpeedMode(CreatureSpeedMode mode, long tick)
     {
@@ -1757,6 +1761,8 @@ public sealed partial class CreatureState
         hash.Add(TortureSightPlayerId);
         hash.Add(TortureSightTileIndex);
         hash.Add(TortureRoll);
+        hash.Add(TortureActionStartedTick);
+        hash.Add(TortureVisualVariant);
         hash.Add(CombatStateEnteredTick);
         hash.Add(StateEnteredTick);
         hash.Add((byte)IdleAction);

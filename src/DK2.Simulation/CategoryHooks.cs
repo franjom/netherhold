@@ -206,7 +206,7 @@ public static class CategoryHooks
         Claiming(CreatureStateCategory.Torture, 0x0047B430, HookStatus.Built, Claimed + "; " + Seeded),
         Arm(CreatureStateCategory.Torture, 0x0047B590, HookStatus.Partial,
             "duration, hurt, mood and conversion (ADR-0193); the information is ADR-0230's",
-            typeof(TortureSystem), nameof(TortureSystem.Execute)),
+            typeof(TortureSystem), nameof(TortureSystem.UpdateCategory)),
         new HookSlot(CreatureStateCategory.Torture, HookKind.Leave, 0x0047B4A0, HookStatus.Partial,
             "DroppedToDoJob cleared unless TortureVoluntary, the flag cleared (ADR-0322), then " + Release
             + "; not modelled: the device's draw bit and the chair's spark bit (leave-hook-bodies.md)")

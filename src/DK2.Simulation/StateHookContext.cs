@@ -36,6 +36,8 @@ public readonly struct StateHookContext
 
     // Execution hooks share the simulation stream; detached setup hooks have none.
     internal SimRandom? Rng { get; init; }
+    /// <summary>Execution hooks mark actions begun during a compressed state entry as already polled this turn.</summary>
+    internal HashSet<CreatureState>? IdleActionsPolledThisTick { get; init; }
 
     /// <summary>Null in a world without triggers, as <see cref="SimulationContext"/>'s is.</summary>
     internal TriggerExecutor? Triggers { get; }

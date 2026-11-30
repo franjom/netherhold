@@ -1018,6 +1018,9 @@ public sealed partial class WorldState
     /// <summary>The tick the world is currently *at*; the next Tick() executes this one.</summary>
     public GameTick CurrentTick { get; internal set; }
 
+    /// <summary>Native global 0x00759ADC, zeroed by the loader. Its runtime writer remains unknown.</summary>
+    public uint TortureSoundGate;
+
     /// <summary>Observation-only room refreshes; never read back by simulation or included in state.</summary>
     public event Action<IReadOnlyList<TilePos>>? RoomTilesChanged;
 
@@ -2497,6 +2500,7 @@ public sealed partial class WorldState
     public void HashInto(ref Hash64 hash)
     {
         hash.Add(CurrentTick);
+        hash.Add(TortureSoundGate);
         hash.Add(Width);
         hash.Add(Height);
         hash.Add(FogOfWarEnabled ? (byte)1 : (byte)0);

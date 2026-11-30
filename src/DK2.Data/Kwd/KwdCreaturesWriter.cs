@@ -63,6 +63,7 @@ public static partial class KwdCreatures
         CreatureDef original = ParseRecord(image, 0);
         KwdOverlay.Ascii(image, 0, 32, row.Name, original.Name, trimmed: false);
         KwdOverlay.Ascii(image, 0xF56, 32, row.SoundCategory, original.SoundCategory, trimmed: false);
+        KwdOverlay.Ascii(image, 0x8A8, 64, row.TortureChairAlternateArtName, original.TortureChairAlternateArtName, trimmed: false);
         U8(0xF76, row.ImpactKind);
         U8(0xF4B, (byte)row.CreatureId);
         U8(OffsetBaseCreatureId, (byte)row.UniqueBaseCreatureId);

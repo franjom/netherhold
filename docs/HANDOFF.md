@@ -10,6 +10,7 @@ questions live in their canonical documents; this file links to them.
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
+  Torture actions36/37, chair phases and update-order scope: [implementation and limits](research/creature-action-table.md#torture-actions3637-implementation).
   Sleeping state83/action24 and remaining bed/animation adapters: [scope](research/idle-action-clock.md#sleeping-action24-implementation-hashsave548).
   Held state78/action18 and remaining hand/animation adapters: [scope](research/creature-pickup.md#held-state-and-action-implementation-hashsave-547).
   Sulking job15/state85/action25 and category-10 modifiers: [scope and shared limits](research/job-selection.md#sulking-implementation-hashsave546).

@@ -19648,3 +19648,22 @@ the existing casting rule. Original action timing is recorded in
 [action 60](research/functions/00499B80.md) and
 [action 61](research/functions/00499BE0.md); completion is recorded in
 [state 52](research/functions/004654A0.md).
+
+## ADR-0826 - keep torture callbacks in the creature update
+**Date:** 2026-11-30 | **Status:** accepted | **Systems:** creatures, rooms, simulation-core
+**Context.** The torture callback and category work occupy separate phases.
+A later global pass changes their ordering relative to needs and state entry.
+The reviewed callback and its remaining limits are in
+[00499300](research/functions/00499300.md); implementation scope is in
+[the action table](research/creature-action-table.md#torture-actions3637-implementation).
+**Decision.** Run torture maintenance in the creature sweep, poll its action
+before category work, and run the category hook before experience and needs.
+Deduplicate both phases per creature and tick; entry after its category phase
+waits for the next update for category work. Keep animation advancement later in the update.
+Persist the raw torture sound gate with default zero, rather than assume
+activation while its native writer is unknown (Q635). Sound requests require 1;
+chair range selection retains its separate nonzero test.
+**Consequences.** Save/hash/copy include the callback's persistent state;
+artifact versions live in [hash versions](research/hash-versions.md).
+Native production/binding of the raw gate remains unresolved (Q635); the
+callback's rendering limits remain adapter work.

@@ -124,11 +124,9 @@ heart arm uses the Arch Pillar's (object 94) surface byte, as an object arm.
 
 ## 6. The torture devices
 
-`0x31C`, `0xCF` and `0x156` of the action handler at `0x00499300` ([record](functions/00499300.md)) are, with the device's `0xFB` and `0x31B`
-(sound-effects-objects.md section 1), each behind `CMP [0x00759ADC],1` (the reads at `0x00499605`, `0x00499663` and `0x0049973B` cover
-the three). `0x31C` is the victim's, at the shared tail of both devices; `0xCF` is the victim's after the wheel's `0x0049EF60(0x1E)`
-and `0x156` the victim's at the chair's arm, after the device's `0xFB`, each in the creature's category (`+0x6E3`); `0x31C` has one
-sample in each of 25 creature categories (two in the Reaper's and the King's), `0xCF` 2 to 7 and `0x156` 1 or 2. The global has no store in the
-uninitialised data, so it is 0 unless an indirect write exists (HYPOTHESIS; Q635). **Decision: they wait, with the device sounds**: the
-handler's sound arms have no mirror (its trough effects do, ADR-0740), and if the flag is 0 in vanilla, as the missing store suggests, DK2 is silent there and building them would add a
-sound the original lacks.
+The victim and device sound requests are implemented in `TortureActionRules`;
+each requires `WorldState.TortureSoundGate == 1`. The gate defaults to zero.
+The reviewed callback and bounded native-global reading live in
+[00499300](functions/00499300.md); native activation remains Q635.
+See [implementation scope](creature-action-table.md#torture-actions3637-implementation)
+for lifecycle and adapter limits.

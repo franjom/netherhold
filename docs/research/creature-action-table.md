@@ -320,6 +320,32 @@ Job12 is absent from the shipped assignments surveyed in
 this implementation does not establish a new shipped entry or native-play
 acceptance. The zero-x sentinel remains an unfiled suspected defect in the
 starter record, with border reachability and intent unresolved.
+## Torture actions36/37 implementation
+
+`TortureActionRules` polls the shared action callback before category-15 work,
+needs and state maintenance; animation advances later (ADR-0826). The default per-creature
+sweep runs `TortureSystem` before Hero/Job updates. Transient bookkeeping prevents a second
+poll or category update in the same tick. An actor entering Torture after its
+category phase waits until its next update for category work. A successful Begin during compressed Hand
+landing waits until the next tick for its callback.
+
+Actions36/37 retain their mode-0 handler independently of clip completion;
+state entry and reattachment use the shared action clock. Floor-wheel process
+resets, chair pulse/visual phases, simulation RNG draws, owner message56 and
+sound/effect requests are implemented. The callback contract and remaining
+native boundaries are in [00499300](functions/00499300.md); device-list tie
+ordering remains partial in [004F2180](functions/004F2180.md).
+
+The state131 resolved-art gate covers maintenance, action start and escape,
+without suppressing periodic category work. Chair eligibility uses the selected
+device cell's floor predicate. Saved-state composition, artifact versions and replay measurements live in
+[hash versions](hash-versions.md).
+`CreatureDef` preserves the extra torture-art name through KWD read/write.
+Native dirty-bit rendering, full resource identity/cache and shared BeginAt
+point fidelity remain adapter limits; nonzero loader-mode reuse is not modeled.
+Simulation regressions cover lifecycle, phases, admission and update order.
+No native playtest or capture acceptance was performed for this change.
+
 ## Confidence
 
 **STRONGLY INFERRED (binary):** the base, the 29-byte stride, the 81-record extent and

@@ -51,6 +51,7 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> ClaimActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsAdvancedThisTick { get; } = [];
+    internal HashSet<CreatureState> TortureCategoryUpdatedThisTick { get; } = [];
     internal HashSet<CreatureState> SulkHooksCheckedThisTick { get; } = [];
     internal HashSet<CreatureState> SulkCategoryUpdatedThisTick { get; } = [];
     internal HashSet<CreatureState> SulkDispatchEndedThisTick { get; } = [];
@@ -208,7 +209,12 @@ public sealed class SimulationContext
     {
         get
         {
-            return new StateHookContext(World, Database, Triggers, _requestEffect, _requestSound) { Rng = Rng, EmitEvent = _emit };
+            return new StateHookContext(World, Database, Triggers, _requestEffect, _requestSound)
+            {
+                Rng = Rng,
+                EmitEvent = _emit,
+                IdleActionsPolledThisTick = IdleActionsPolledThisTick,
+            };
         }
     }
 

@@ -187,6 +187,9 @@ public sealed record CreatureDef
     /// (<c>0x004B37D0</c>). The Imp's is IMP-Idle4; the Goblin's Goblin-Melee2.</summary>
     public CreatureAnimationTiming AlternateArt { get; init; }
 
+    /// <summary>Art 26's name: the normal loader also creates its extra chair descriptor (+0x871).</summary>
+    public string TortureChairAlternateArtName { get; init; } = "";
+
     // Movement / perception
     public required Fp32 Speed { get; init; }
     public required Fp32 RunSpeed { get; init; }

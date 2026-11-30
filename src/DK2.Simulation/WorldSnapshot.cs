@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 548;
+    private const int FormatVersion = 549;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -251,6 +251,7 @@ public static class WorldSnapshot
         w.Write(world.NextTagOrder);
         world.Carry.Write(w);
         w.Write(world.LocalPlayerId.Value);
+        w.Write(world.TortureSoundGate);
         w.Write(world.SecretDoorEntries.Count);
         foreach (KeyValuePair<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry> pair in world.SecretDoorEntries.OrderBy(e => e.Key.Player.Value)
             .ThenBy(e => e.Key.Tile.Y).ThenBy(e => e.Key.Tile.X))
@@ -574,6 +575,8 @@ public static class WorldSnapshot
             w.Write(c.TortureSightPlayerId);
             w.Write(c.TortureSightTileIndex);
             w.Write(c.TortureRoll);
+            w.Write(c.TortureActionStartedTick.Value);
+            w.Write(c.TortureVisualVariant);
             w.Write(c.CombatStateEnteredTick);
             w.Write(c.StateEnteredTick);
             w.Write((byte)c.IdleAction);
@@ -862,6 +865,7 @@ public static class WorldSnapshot
             w.Write(o.Heading);
             w.Write(o.ProcessAgeTicks);
             w.Write(o.AnimationStartedTick);
+            w.Write(o.TortureChairPulse);
             w.Write(o.PosZ);
             w.Write(o.PhysicalVelocityX);
             w.Write(o.PhysicalVelocityY);
@@ -1215,6 +1219,7 @@ public static class WorldSnapshot
         int nextTagOrder = r.ReadInt32();
         var carry = CampaignCarry.Read(r);
         byte localPlayer = r.ReadByte();
+        uint tortureSoundGate = r.ReadUInt32();
         int secretDoorEntryCount = SaveReader.Count(r, "secretDoorEntryCount", 29);
         var secretDoorEntries = new Dictionary<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry>();
         for (int i = 0; i < secretDoorEntryCount; i++)
@@ -1254,6 +1259,7 @@ public static class WorldSnapshot
         world.NextTagOrder = nextTagOrder;
         world.Carry = carry;
         world.LocalPlayerId = new PlayerId(localPlayer);
+        world.TortureSoundGate = tortureSoundGate;
         foreach (KeyValuePair<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry> pair in secretDoorEntries)
         {
             world.SecretDoorEntries.Add(pair.Key, pair.Value);
@@ -1610,6 +1616,8 @@ public static class WorldSnapshot
                 TortureSightPlayerId = r.ReadByte(),
                 TortureSightTileIndex = r.ReadInt32(),
                 TortureRoll = r.ReadUInt16(),
+                TortureActionStartedTick = new GameTick(r.ReadInt64()),
+                TortureVisualVariant = r.ReadByte(),
                 CombatStateEnteredTick = r.ReadInt64(),
                 StateEnteredTick = r.ReadInt64(),
                 IdleAction = (IdleActionId)r.ReadByte(),
@@ -1929,6 +1937,7 @@ public static class WorldSnapshot
                 Heading = r.ReadInt32(),
                 ProcessAgeTicks = r.ReadInt32(),
                 AnimationStartedTick = r.ReadInt64(),
+                TortureChairPulse = r.ReadBoolean(),
                 PosZ = r.ReadInt32(),
                 PhysicalVelocityX = r.ReadInt32(),
                 PhysicalVelocityY = r.ReadInt32(),

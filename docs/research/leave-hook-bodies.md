@@ -82,7 +82,7 @@ In order, all on the leaving creature (`ESI` = state object, `+0x8` = creature):
 Bit 14 is set at `0x00483E65`, in 127's strap path `0x00483B90`, only after the walk
 `0x00471890(device centre, 130, 0x68)` returns nonzero. Its other readers (`0x0045A747`,
 `0x004BDED7`, `0x004BDEFC`, `0x004D99D2`; `call-to-arms.md`, `combat-acquisition.md`)
-read nothing of ours yet; the flag now exists for them. **Built:** steps 3–5 and the setter.
+are covered by the linked research notes. **Built:** step 1 pulse clear, steps 3–5 and the setter. Step 2 device visibility remains a presentation limit; see [scope](creature-action-table.md#torture-actions3637-implementation).
 
 ## 4. The Workshop's maker count: player `+0x8A`
 

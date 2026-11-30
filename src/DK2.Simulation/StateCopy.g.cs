@@ -177,6 +177,8 @@ namespace DK2.Simulation
             TortureSightPlayerId = other.TortureSightPlayerId;
             TortureSightTileIndex = other.TortureSightTileIndex;
             TortureRoll = other.TortureRoll;
+            TortureActionStartedTick = other.TortureActionStartedTick;
+            TortureVisualVariant = other.TortureVisualVariant;
             CombatStateEnteredTick = other.CombatStateEnteredTick;
             StateEnteredTick = other.StateEnteredTick;
             ActionArtSlot = other.ActionArtSlot;
@@ -390,6 +392,7 @@ namespace DK2.Simulation
             Heading = other.Heading;
             ProcessAgeTicks = other.ProcessAgeTicks;
             AnimationStartedTick = other.AnimationStartedTick;
+            TortureChairPulse = other.TortureChairPulse;
             PosZ = other.PosZ;
             PhysicalVelocityX = other.PhysicalVelocityX;
             PhysicalVelocityY = other.PhysicalVelocityY;

@@ -47,6 +47,7 @@ public sealed partial class WorldState
         }
 
         CurrentTick = source.CurrentTick;
+        TortureSoundGate = source.TortureSoundGate;
         GameMode = source.GameMode;
         ActivePlayerOrderSlots = StateCopy.Array(ActivePlayerOrderSlots, source.ActivePlayerOrderSlots);
         Array.Copy(source.TremorSlots, TremorSlots, TremorSlotCount);

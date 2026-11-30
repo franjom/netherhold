@@ -56,8 +56,8 @@ public static partial class CreatureActionCoverage
         rows.Add(NeverBegun(34, $"no begin call passes 34; {Table}"));
         rows.Add(Built(35, typeof(ResearchStep), "Celebrate", "states 60, 140, 152, 153, 158, 159, 68; the celebration",
             "states 158, 159, and 68, which draws but plays nothing"));
-        rows.Add(Unbuilt(36, "states 130, 131, 136", "the torture states play no art 17 action"));
-        rows.Add(Unbuilt(37, "states 131, 136", "the torture states play no art 25 action"));
+        rows.Add(Built(36, typeof(TortureActionRules), "Begin", "states 130, 131, 136", "the native sound gate's runtime writer remains unknown (Q635); resource identity and draw invalidation remain adapter limits"));
+        rows.Add(Built(37, typeof(TortureActionRules), "Begin", "states 131, 136", "the native sound gate's runtime writer remains unknown (Q635); resource identity and draw invalidation remain adapter limits"));
         rows.Add(NeverBegun(38, $"no begin call passes 38; {Table}"));
         rows.Add(Built(39, typeof(CasinoStep), "AtTheAlcove", "state 146"));
         rows.Add(Built(40, typeof(ResearchStep), "Watch", "the Library's intruder watch"));

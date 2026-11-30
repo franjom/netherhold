@@ -26,6 +26,8 @@ public enum ThingSoundEvent : ushort
     Sulking = 0xDE,
     Sleeping = 0xCE,
     Held = 0xC9, HeldNearDeadline = 0xCC,
+    TortureDevice = 0xFB, TorturePain = 0xCF,
+    TortureCoals = 0x31B, TortureWaterPain = 0x31C, TortureChairPain = 0x156,
     ReaperAmbience = 0xCC,
     ReaperChickenEncounter = 0x323, ChickenReaperEncounter = 0x111,
     PickedUp = 0xC3, Dropped = 0xC4, BattleCall = 0xD6, Sacked = 0xDF,

@@ -304,8 +304,9 @@ The meaning of the mode global remains UNKNOWN (§3's `g_` resource switch).
 **Built:** simulation attachment uses the device's wall position; the classic view
 draws the first torture frame with the wheel's transforms and mode-1 offsets. Ordinary
 floor therefore draws the victim at `0x1200`, a wall wheel at `0x1800`. Full clip
-playback remains classic look step 4. Chair pose/effects and device visibility in the
-other numeric modes remain unbuilt. ADR-0420.
+playback remains classic look step 4. Chair pulse/variant simulation is built
+([scope](creature-action-table.md#torture-actions3637-implementation)); chair rendering
+and device visibility in the other numeric modes remain unbuilt. ADR-0420.
 
 ## 10. Flat sprites
 
