@@ -40,7 +40,8 @@ public sealed class SessionLoader
     {
         SavedSession session = SavedSessionFile.Load(path);
         var mode = (GameSessionMode)session.Header.GameMode;
-        bool supportedMode = mode == GameSessionMode.Campaign || mode == GameSessionMode.ImportedTerrain && TerrainImportsSupported;
+        bool supportedMode = mode is GameSessionMode.Campaign or GameSessionMode.MyPetDungeon
+            || mode == GameSessionMode.ImportedTerrain && TerrainImportsSupported;
         if (!supportedMode || !Enum.IsDefined(typeof(FrontEndPage), session.Header.ReturnPageId))
         {
             throw new SaveIncompatibleException(SaveIncompatibleReason.Corrupt, "This saved session has an unsupported game mode or return page.");
@@ -53,7 +54,7 @@ public sealed class SessionLoader
         {
             throw new SaveIncompatibleException(SaveIncompatibleReason.Corrupt, "The saved level is not available in this installation.");
         }
-        TriggerTree? tree = mode == GameSessionMode.Campaign
+        TriggerTree? tree = mode is GameSessionMode.Campaign or GameSessionMode.MyPetDungeon
             ? CampaignSimulationFactory.Triggers(level.Level, level.Players, level.Things, level.Triggers) : null;
         GameSimulation simulation = WorldSnapshot.LoadGame(session.Snapshot, level.Database, SimulationSystems.Default(), tree);
         if (_profiles.Path == null)

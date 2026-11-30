@@ -113,6 +113,7 @@ public partial class InGameHud
             return;
         }
         Main.s_openLauncher = action == GameFailureAction.OpenLauncher;
-        LeaveForFrontEnd(FrontEndPage.None, "the failure screen asked for " + (Main.s_openLauncher ? "the launcher" : "the menu"));
+        LeaveForFrontEnd(FrontEndPage.None, "the failure screen asked for " + (Main.s_openLauncher ? "the launcher" : "the menu"),
+            FrontEndReturnEvent.Failure);
     }
 }

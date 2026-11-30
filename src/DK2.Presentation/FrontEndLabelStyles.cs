@@ -21,7 +21,7 @@ public static class FrontEndLabelStyles
 {
     public static bool IsText(FrontEndDrawKind draw)
     {
-        return draw is FrontEndDrawKind.Label or FrontEndDrawKind.Title
+        return draw is FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel or FrontEndDrawKind.Title
         or FrontEndDrawKind.SmallText or FrontEndDrawKind.MediumText or FrontEndDrawKind.OptionText
         or FrontEndDrawKind.KeyboardText or FrontEndDrawKind.PlainText or FrontEndDrawKind.DialogTitle;
     }
@@ -30,6 +30,7 @@ public static class FrontEndLabelStyles
     {
         return draw switch
         {
+            FrontEndDrawKind.PetDungeonLevel => new FrontEndFont(FrontEndFontFamily.InGame, 18),
             FrontEndDrawKind.SmallText => new FrontEndFont(FrontEndFontFamily.FrontEnd, 12),
             FrontEndDrawKind.MediumText => new FrontEndFont(FrontEndFontFamily.FrontEnd, 14),
             FrontEndDrawKind.OptionText => new FrontEndFont(FrontEndFontFamily.InGame, 16),
@@ -44,7 +45,7 @@ public static class FrontEndLabelStyles
     {
         return widget.Draw switch
         {
-            FrontEndDrawKind.Label => widget.Alignment,
+            FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel => widget.Alignment,
             FrontEndDrawKind.Title => FrontEndTextAlignment.Centre,
             _ => (widget.DrawArgument2 & 0xffff) switch
             {
@@ -57,7 +58,7 @@ public static class FrontEndLabelStyles
 
     public static FrontEndVerticalAlignment VerticalFor(FrontEndWidget widget)
     {
-        return widget.Draw is not (FrontEndDrawKind.Label or FrontEndDrawKind.Title)
+        return widget.Draw is not (FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel or FrontEndDrawKind.Title)
                 && (widget.DrawArgument2 & 0xffff) is >= 3 and <= 5
                 ? FrontEndVerticalAlignment.Top : FrontEndVerticalAlignment.Centre;
     }

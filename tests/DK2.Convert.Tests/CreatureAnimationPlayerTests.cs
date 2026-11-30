@@ -12,6 +12,75 @@ namespace DK2.Convert.Tests;
 
 public class CreatureAnimationPlayerTests
 {
+    [Theory]
+    [InlineData(AnimationSegment.Start, .25f)]
+    [InlineData(AnimationSegment.Main, .625f)]
+    [InlineData(AnimationSegment.End, 1f)]
+    public void ExternalPoseSamplesItsSegmentWithoutAdvancingTheDrawClock(AnimationSegment segment, float phase)
+    {
+        var clip = new RenderAnimation(KmfReader.Read(AnimatedKmfFixture.TwoFramesWithControls(
+            (1u << 16, KmfControlPoint.Head))));
+        RenderAnimation?[] clips = [clip, clip, clip];
+        var surface = new PoseSurface();
+        var player = new CreatureAnimationPlayer<int>(surface);
+        var reference = new CreatureAnimationPlayer<int>(new PoseSurface());
+        player.Configure(clips, 1, Quarter, loop: true, start: 0);
+        reference.Configure(clips, 1, Quarter, loop: true, start: 0);
+        int previousPhase = player.Clock!.PreviousPhase;
+        int currentPhase = player.Clock.Phase;
+
+        player.DrawPose(new AnimationPose(segment, phase));
+
+        Assert.Equal(previousPhase, player.Clock.PreviousPhase);
+        Assert.Equal(currentPhase, player.Clock.Phase);
+        Assert.Equal(0, player.Clock.CompletedLoops);
+        Assert.False(player.BeatPending);
+        Assert.Equal(segment, player.DrawnSegment);
+        Assert.Equal(phase, surface.Phase);
+        var expected = new Vector3[clip.Mesh.Positions.Count];
+        clip.Sample(phase, false, expected);
+        Assert.True(player.TryGetSample(out Vector3[] sample));
+        Assert.Equal(expected, sample);
+        Assert.True(player.TryGetControlPoint(KmfControlPoint.Head, out Vector3 head));
+        Assert.Equal(expected[1], head);
+
+        player.Draw(.5);
+        reference.Draw(.5);
+        Assert.Equal(reference.Clock!.Phase, player.Clock.Phase);
+        Assert.Equal(reference.DrawnSegment, player.DrawnSegment);
+        Assert.True(player.TryGetSample(out sample));
+        Assert.True(reference.TryGetSample(out Vector3[] ordinary));
+        Assert.Equal(ordinary, sample);
+    }
+
+    [Fact]
+    public void ExternalPoseUpdatesTheUploadSurfaceAndAllocatesNothingAfterWarmup()
+    {
+        var surface = new Surface { Logs = false };
+        var player = new CreatureAnimationPlayer<int>(surface);
+        RenderAnimation?[] clips = Clips();
+        player.Configure(clips, 1, Quarter, loop: true, start: 0);
+        player.DrawPose(new AnimationPose(AnimationSegment.Main, .25f));
+        var expected = new Vector3[clips[1]!.Mesh.Positions.Count];
+        clips[1]!.Sample(.25f, false, expected);
+        Assert.Equal(expected, surface.Last);
+        player.DrawPose(new AnimationPose(AnimationSegment.Main, .75f));
+        clips[1]!.Sample(.75f, false, expected);
+        Assert.Equal(expected, surface.Last);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++)
+            {
+                player.DrawPose(new AnimationPose(AnimationSegment.Main, i / 200f));
+            }
+            if (pass == 1)
+            {
+                Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+        }
+    }
+
     [Fact]
     public void PoseSurfaceDrawsWithoutUploadAndLazySamplesTrackTheLastDraw()
     {

@@ -3,6 +3,8 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Art;
+using DK2.Assets;
+using DK2.Core;
 using DK2.Data.Model;
 using DK2.Presentation;
 using DK2.Simulation;
@@ -13,6 +15,9 @@ namespace DK2.GodotAdapter;
 /// <summary>Draws the front-end level as the 3D station. Applies the scripted camera and picks campaign map markers from drawn triangles.</summary>
 public partial class WorldScene
 {
+    private CreatureId _frontEndPreview;
+    private FrontEndCreaturePreview? _frontEndPreviewState;
+
     /// <summary>The front end's camera this frame (<see cref="FrontEndSession.Pose"/>), drawn at the next
     /// <see cref="PlaceCamera"/>; null holds the last pose. Read only in a scene opened by <see cref="OpenFrontEnd"/>.</summary>
     public CameraPathPose? FrontEndPose { get; set; }
@@ -23,6 +28,57 @@ public partial class WorldScene
     {
         OpenWorld(install, level, station.Simulation.World, station.View, viewer, FrontEndArt.Entries(level.Database));
         OpenCamera();
+    }
+
+    /// <summary>Draws the station's isolated display creature through the ordinary install asset and clip path.</summary>
+    public void PresentFrontEndPreview(FrontEndCreaturePreview? preview)
+    {
+        _frontEndPreviewState = preview;
+        if (preview == null || _art == null)
+        {
+            if (_frontEndPreview != CreatureId.None)
+            {
+                RemoveCreature(_frontEndPreview.Value);
+                _frontEndPreview = CreatureId.None;
+            }
+            return;
+        }
+
+        CreatureView view = preview.View;
+        if (!_art.TryResolve(view.Mesh, out ResolvedAsset mesh))
+        {
+            RemoveCreature(view.Id);
+            _frontEndPreview = CreatureId.None;
+            return;
+        }
+
+        _art.TryResolve(view.Animation, out ResolvedAsset animation);
+        _frontEndPreview = new CreatureId(view.Id);
+        UpdateCreature(view.Id, view, mesh, animation);
+        if (_creatures.TryGetValue(view.Id, out CreatureSlot? creature))
+        {
+            float scale = (float)preview.Scale.ToDouble();
+            creature.Slot.Place(new NVector3(view.PosX / (float)Fp32.One, view.Height / (float)Fp32.One,
+                -view.PosY / (float)Fp32.One), MeshOrientation.Mesh(view.MeshYaw, view.Pitch, view.Roll),
+                Godot.Vector3.One * scale);
+        }
+    }
+
+    private bool DrawFrontEndPreview(CreatureId creature)
+    {
+        if (creature != _frontEndPreview || _frontEndPreviewState == null)
+        {
+            return false;
+        }
+        FrontEndPreviewPose pose = _frontEndPreviewState.Sample(_lightFraction);
+        AnimationSegment segment = pose.Segment switch
+        {
+            FrontEndPreviewSegment.Start => AnimationSegment.Start,
+            FrontEndPreviewSegment.End => AnimationSegment.End,
+            _ => AnimationSegment.Main,
+        };
+        _drawn!.Slot.Animation?.Player.DrawPose(new AnimationPose(segment, pose.Phase));
+        return true;
     }
 
     /// <summary>The path's place and turn, the front end's 4:3 vertical field of view

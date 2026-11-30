@@ -213,11 +213,11 @@ public class KwdCreaturesWriterTests
     }
 
     [Theory]
-    [InlineData(5449, 19)] [InlineData(5537, 37)] [InlineData(5537, 28)]
+    [InlineData(5449, 19)] [InlineData(5449, 37)] [InlineData(5537, 37)] [InlineData(5537, 28)]
     public void AnArtSlotEditedThroughTheSlotListIsWrittenToItsBlockAlone(int stride, int slot)
     {
         byte[] source = Source(stride);
-        int offset = 0x20 + (slot * 84);
+        int offset = slot == 37 ? 0xFD1 : 0x20 + (slot * 84);
         source[offset + 0x50] = 6;
         CreatureDef original = Read(source);
         var timing = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 40, FramesPerSecond = 20 };
@@ -234,6 +234,22 @@ public class KwdCreaturesWriterTests
                 Assert.Equal(source[i], written[i]);
             }
         }
+    }
+
+    [Fact]
+    public void NativeSlot37ReadsItsNoncontiguousResourceInsteadOfTheGuiIcon()
+    {
+        byte[] source = Source(5449);
+        source[0xC44 + 0x50] = 1;
+        source[0xFD1 + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x44), 40);
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x48), 20);
+
+        CreatureAnimationTiming slot = Read(source).ArtSlot(37);
+
+        Assert.Equal(6, slot.ResourceType);
+        Assert.Equal(40, slot.FrameCount);
+        Assert.Equal(20, slot.FramesPerSecond);
     }
 
     [InstallFact]

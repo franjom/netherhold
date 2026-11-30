@@ -207,7 +207,11 @@ won). Hand-off to the menu sibling.
 | Winning MPD n sets `[n]` = 1, which opens MPD n + 1 | `0x004BED99` | STRONGLY INFERRED |
 | A user-named MPD file can also be launched (`+0xB39` = 1); it records no progress or attempts | `0x0053A010`, `0x004BEB2E` | STRONGLY INFERRED |
 | The MPD table's look grows with progress: the 2D backdrop variant and a front-end creature placed on the table (`0x004DFD10`, type by count 2-7: 14, 30, 13, 29, 31, 21) both use the open count `0x00561920` | `0x005391F0`, `0x004DFD10` | STRONGLY INFERRED |
-| Which MPD buttons are enabled on the MPD table | UNKNOWN; next `0x005384F0` (calls `0x0053A010` at `0x00538890`/`0x005388A2`) | |
+| Visible availability uses nonzero profile entries for six official buttons; the user-map browser bypasses that gate | [draw callback](functions/00541F50.md), [profile getter](functions/00561870.md), [selection](functions/00542070.md) | STRONGLY INFERRED |
+
+Official launch, unlock writing and result-return preview are implemented within
+the [front-end scope and limits](front-end-menus.md#mpd-launch-and-result-return-preview).
+The callback cache initializer remains unknown; see [00542070](functions/00542070.md).
 
 ## 7. Save games carry the campaign
 
@@ -224,7 +228,7 @@ progress**. STRONGLY INFERRED.
 | Who reads Secret/Special Levels Completed (map trophies?) | xrefs of profile `+0x51`/`+0x91`; getter `0x005616A0`, `0x00561540` |
 | What `0x0055DDF0` tests before the reset in `0x0052EFE0` | `0x0055DDF0` |
 | Text/speech ids in `0x006B0DD0` (0x589 ...): which string table | `0x00553AF0` |
-| MPD table input | `0x005384F0` |
+| MPD callback cache initializer | `frontend +0x5C8F`; [selection record](functions/00542070.md) |
 | `0x0053C3C0` cases 1-4 fully (restart / next after the result) | `0x0053C3C0`, `0x0053C520` |
 
 ## Owner recollections and remaining checks (2026-10-25)

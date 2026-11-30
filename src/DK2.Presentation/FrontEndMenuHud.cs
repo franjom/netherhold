@@ -138,7 +138,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
         FrontEndRect rect = LabelBox(widget);
         var hit = new FrontEndRect(rect.X + widget.HitRect.X * .25f, rect.Y + widget.HitRect.Y * .25f,
             widget.HitRect.Width * .25f, widget.HitRect.Height * .25f);
-        return _labels.TryGetValue(widget.Id, out Label? label) && widget.Draw == FrontEndDrawKind.Label
+        return _labels.TryGetValue(widget.Id, out Label? label) && widget.Draw is FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel
             ? label.Geometry.PlaceCanvas(rect, label.Alignment, label.Vertical).Inflate(8).Intersect(hit) : hit;
     }
 
@@ -206,7 +206,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
         get
         {
             return !ReferenceEquals(_shownOptions, Model.Options?.Pending) || _shownKeysFirst != _keysFirst
-        || _shownCapturing != Model.Options?.CapturingAction || !ReferenceEquals(_shownBriefing, Model.Campaign?.Briefing)
+        || _shownCapturing != Model.Options?.CapturingAction || !ReferenceEquals(_shownBriefing, Model.Briefing)
         || !ReferenceEquals(_shownResults, Model.Campaign?.Results)
         || Model.Page == FrontEndPage.HighScores && !ReferenceEquals(_shownScores, Model.Campaign?.HiScores)
         || _shownFirstRow != ResultsFirstRow
@@ -294,7 +294,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
                 CampaignResults.ScrollBarWidth, CampaignResults.ScrollBarHeight);
             _resultsBar.Bar.Arm(CampaignResults.ScrollMaximum);
         }
-        _shownBriefing = Model.Campaign?.Briefing; _shownResults = Model.Campaign?.Results; _shownScores = Model.Campaign?.HiScores;
+        _shownBriefing = Model.Briefing; _shownResults = Model.Campaign?.Results; _shownScores = Model.Campaign?.HiScores;
         _shownFirstRow = ResultsFirstRow;
         _shownMovieRow = Model.Movies?.FirstRow ?? -1;
         foreach (FrontEndWidget widget in _widgets)
@@ -313,6 +313,11 @@ public sealed partial class FrontEndMenuHud : IDisposable
             FrontEndFont fontSpec = FrontEndLabelStyles.FontFor(widget.Draw);
             if (widget.Draw == FrontEndDrawKind.Title)
             { textId = widget.TextId < TitleIds.Length ? TitleIds[widget.TextId] : 0; }
+            else if (widget.Draw == FrontEndDrawKind.PetDungeonLevel && Model.PetDungeon is not null)
+            {
+                if (widget.Id.Value == 561) { textId = 1618; }
+                else { text = Model.PetDungeon.LevelTitle(new PetDungeonLevelId((byte)(widget.DrawArgument1 + 1))); }
+            }
             else if (Model.Page == FrontEndPage.Movies && Model.Movies != null && widget.Id.Value >= 59 && widget.Id.Value <= 63)
             {
                 text = Model.Movies.Entries[Model.Movies.FirstRow + widget.Id.Value - 59].Title;
@@ -338,7 +343,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
                     continue;
                 }
             }
-            else if (widget.Draw == FrontEndDrawKind.BriefingSection && Model.Campaign?.Briefing is CampaignBriefing briefing)
+            else if (widget.Draw == FrontEndDrawKind.BriefingSection && Model.Briefing is CampaignBriefing briefing)
             {
                 bool heading = widget.DrawArgument2 == 1;
                 // 0x0053A580 lays the objectives' text out only in mode 0 (the briefing page); in
@@ -406,7 +411,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
     private void RebuildBriefingImages()
     {
         _briefingImages.Clear();
-        if (Model.Campaign?.Briefing is not CampaignBriefing briefing)
+        if (Model.Briefing is not CampaignBriefing briefing)
         {
             return;
         }
@@ -422,8 +427,8 @@ public sealed partial class FrontEndMenuHud : IDisposable
             {
                 string name = placed.Image switch
                 {
-                    FrontEndBriefingImage.FirstShot => FrontEndBriefingImages.ShotArtName(briefing.Slot, CampaignObjectiveShot.First),
-                    FrontEndBriefingImage.SecondShot => FrontEndBriefingImages.ShotArtName(briefing.Slot, CampaignObjectiveShot.Second),
+                    FrontEndBriefingImage.FirstShot => FrontEndBriefingImages.ShotArtName(Model.BriefingLevelName!, CampaignObjectiveShot.First),
+                    FrontEndBriefingImage.SecondShot => FrontEndBriefingImages.ShotArtName(Model.BriefingLevelName!, CampaignObjectiveShot.Second),
                     _ => FrontEndBriefingImages.ArtName(placed.Image)!,
                 };
                 if (Size(name) is not (int width, int height))
@@ -451,7 +456,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
             Ink = geometry.PlaceInk(box, alignment, vertical), Image = HudImage.Of(shape),
             ClipRect = clip ? Virtual(box) : null,
         };
-        if (widget.Draw == FrontEndDrawKind.Label)
+        if (widget.Draw is FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel)
         {
             label.Glow = new HudImage[4];
             for (int frame = 0; frame < 4; frame++)
@@ -599,6 +604,8 @@ public sealed partial class FrontEndMenuHud : IDisposable
                 && !KeyboardSetup.IsBuilt(KeyboardSetup.Actions[_keysFirst + (widget.Id.Value - 800) % 5].Action);
             bool unsupportedGraphics = Model.Page == FrontEndPage.Graphics && (widget.Id.Value == 115 || widget.Id.Value == 117 || widget.Id.Value == 127);
             byte alpha = unsupportedKey || unsupportedGraphics || widget.Id.Value == 901 ? Dim : state.Enabled || decoration ? (byte)255 : Dim;
+            // 0x00541F50 draws a locked official choice from its normal, opaque grey atlas state.
+            if (widget.Draw == FrontEndDrawKind.PetDungeonLevel && widget.Id.Value != 561) { alpha = 255; }
             if (state.GlowFrame >= 0 && label.Glow != null)
             {
                 frame.Add(new HudDraw(HudDrawKind.Quad, label.Glow[state.GlowFrame], Virtual(label.Ink.Inflate(HudLabel.GlowPadding)), HudColor.White));
@@ -673,7 +680,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
             return new HudColor(255, 176, 51, alpha);
         }
 
-        if (widget.Draw == FrontEndDrawKind.Label)
+        if (widget.Draw is FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel)
         {
             return hovered ? new HudColor(255, 255, 255, alpha) : new HudColor(191, 191, 191, alpha);
         }

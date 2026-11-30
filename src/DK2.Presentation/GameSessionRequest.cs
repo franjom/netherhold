@@ -8,7 +8,11 @@ using DK2.Simulation;
 
 namespace DK2.Presentation;
 
-public enum GameSessionMode : byte { Campaign = 1, FrontEnd = 5, ImportedTerrain = SavedSessionHeader.TerrainImportMode }
+public enum GameSessionMode : byte
+{
+    Campaign = 1, MyPetDungeon = SavedSessionHeader.PetDungeonMode, FrontEnd = 5,
+    ImportedTerrain = SavedSessionHeader.TerrainImportMode,
+}
 
 public sealed record GameSessionRequest
 {
@@ -32,6 +36,16 @@ public sealed record GameSessionRequest
         return new GameSessionRequest(GameSessionMode.FrontEnd, "FrontEnd3DLevel", returnPage);
     }
 
+    public static GameSessionRequest PetDungeon(PetDungeonLevelId level)
+    {
+        if (level == PetDungeonLevelId.None)
+        {
+            throw new ArgumentOutOfRangeException(nameof(level));
+        }
+
+        return new GameSessionRequest(GameSessionMode.MyPetDungeon, level.LevelName, FrontEndPage.PetDungeonResults);
+    }
+
     public static GameSessionRequest Restart(GameSessionRequest current)
     {
         if (current is null)
@@ -39,7 +53,7 @@ public sealed record GameSessionRequest
             throw new ArgumentNullException(nameof(current));
         }
 
-        if (current.Mode is not (GameSessionMode.Campaign or GameSessionMode.ImportedTerrain))
+        if (current.Mode is not (GameSessionMode.Campaign or GameSessionMode.MyPetDungeon or GameSessionMode.ImportedTerrain))
         {
             throw new ArgumentException("Only a running level can restart.", nameof(current));
         }
@@ -91,27 +105,38 @@ public sealed record GameSessionRequest
         return new GameSessionRequest(GameSessionMode.ImportedTerrain, levelName, FrontEndPage.None) { ImportedTerrain = terrain };
     }
 
-    /// <summary>The session the options menu's confirmed entry requests
-    /// (<c>IHudPressHost.StartSession</c>): Restart starts the running level afresh with its return page, Return to Menu
-    /// opens the front end at the campaign map when the level came from it and at the main page otherwise. Quit, and
-    /// <see cref="ClassicSessionAction.None"/>, ask for no session: null.</summary>
+    /// <summary>The confirmed options action: Restart reloads the level with its return page;
+    /// Return to Menu selects the campaign map, MPD selection or main page for the session.
+    /// This overload supplies no continuation state; use the result-state overload for MPD results.
+    /// Quit and <see cref="ClassicSessionAction.None"/> request no session.</summary>
     public static GameSessionRequest? ForSessionAction(ClassicSessionAction action, SessionContext context)
+    {
+        return ForSessionAction(action, context, default);
+    }
+
+    /// <summary>MPD options return to results after continuation, otherwise to selection (0x004205B0).</summary>
+    public static GameSessionRequest? ForSessionAction(ClassicSessionAction action, SessionContext context, HudResultState result)
     {
         if (context is null)
         {
             throw new ArgumentNullException(nameof(context));
         }
 
+        FrontEndPage menuPage = context.LaunchedFromFrontEnd ? FrontEndPage.CampaignMap : FrontEndPage.None;
+        if (context.Mode == GameSessionMode.MyPetDungeon)
+        {
+            menuPage = result.Continued ? FrontEndPage.PetDungeonResults : FrontEndPage.PetDungeon;
+        }
         return action switch
         {
             ClassicSessionAction.Restart => context.ImportedTerrain is LevelMap terrain ? ForTerrain(context.LevelName, terrain)
-                : Restart(Campaign(context.LevelName, context.ReturnPage)),
-            ClassicSessionAction.ReturnToMenu => FrontEnd(context.LaunchedFromFrontEnd ? FrontEndPage.CampaignMap : FrontEndPage.None),
+                : new GameSessionRequest(context.Mode, context.LevelName, context.ReturnPage),
+            ClassicSessionAction.ReturnToMenu => FrontEnd(menuPage),
             _ => null,
         };
     }
 
-    /// <summary>The campaign request a loaded save continues: its level and return page, carrying the restored simulation.
+    /// <summary>The request a loaded save continues: its level and return page, carrying the restored simulation.
     /// <see cref="Restart"/> of it starts the level afresh.</summary>
     public static GameSessionRequest Resumed(SessionResume resume)
     {
@@ -123,6 +148,8 @@ public sealed record GameSessionRequest
         SavedSessionHeader header = resume.Session.Header;
         GameSessionRequest request = header.GameMode == SavedSessionHeader.TerrainImportMode
             ? ForTerrain(header.LevelName, GameSessionStarter.TerrainOf(resume.Simulation.World))
+            : header.GameMode == (byte)GameSessionMode.MyPetDungeon
+                ? new GameSessionRequest(GameSessionMode.MyPetDungeon, header.LevelName, (FrontEndPage)header.ReturnPageId)
             : Campaign(header.LevelName, (FrontEndPage)header.ReturnPageId);
         return request with { Resume = resume };
     }

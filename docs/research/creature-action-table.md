@@ -197,6 +197,9 @@ Four begun actions cannot happen in the shipped game: 13, 20, 54 and 80 are begu
 never enters (206, 207, 258 and 262, 275); 275 and 276 are the Crypt's, which is dead code that never
 shipped (the owner, 2026-11-05; Q375), so 76 is reachable only through state 272.
 
+Actions 71–78 are built for the isolated MPD front-end display; see the
+[implementation boundary](front-end-menus.md#mpd-launch-and-result-return-preview).
+
 Only three addresses matter for combat, and they are the subject of
 `combat-entry.md`: **17** is the melee instance and **16** the spell instance,
 each started from exactly two places — game action 26's handler, which is the

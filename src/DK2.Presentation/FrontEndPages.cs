@@ -39,6 +39,7 @@ public enum FrontEndDrawKind : uint
     SmallText = 0x005322f0, MediumText = 0x00532310, KeyboardText = 0x00532350,
     OptionText = 0x00532330, DialogTitle = 0x00532390, BriefingSection = 0x0053A280,
     ResultsTable = 0x0053CAF0, StatisticsRows = 0x0053D270, HiScoreRow = 0x0053DBD0,
+    PetDungeonLevel = 0x00541F50,
 }
 public enum FrontEndTextAlignment : byte { Left, Right, Centre, Wrapped }
 public readonly record struct FrontEndActionArguments(uint Pages, uint Commands)

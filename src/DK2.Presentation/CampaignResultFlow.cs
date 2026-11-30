@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data.Model;
+using DK2.Data.Campaign;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 
@@ -14,7 +15,7 @@ namespace DK2.Presentation;
 public readonly record struct CampaignResultFrame(
     PlayerId Viewer, bool PathPlaying, double NowMilliseconds, bool? SpeechPlaying, bool SpacePressed, bool EscapePressed);
 
-/// <summary>A campaign level started from the front end: its verdict and return to the front end. Each frame:
+/// <summary>A campaign or MPD level started from the front end: its verdict and return to the front end. Each frame:
 /// the carry, the statistics once per player in verdict order, the HUD's result state, the result once, nothing while a
 /// camera path plays, the win keys, then Space leaves. The adapter switches to the front end when
 /// <see cref="Update"/> returns true.</summary>
@@ -73,6 +74,7 @@ public sealed class CampaignResultFlow
         }
 
         _loadProfile();
+        if (_context.Mode == GameSessionMode.MyPetDungeon) { return; }
         _context.PlaySlotOf(_profiles.Profile!);
         if (resumed) { _context.CarryApplied = simulation.World.Carry; return; }
         if (_profiles.Profile!.TransferCreatureId == 0)
@@ -115,7 +117,17 @@ public sealed class CampaignResultFlow
             return false;
         }
 
-        if (!ResultRecorded && _context.PlayedSlot != CampaignSlot.None)
+        if (!ResultRecorded && _context.Mode == GameSessionMode.MyPetDungeon)
+        {
+            byte level = _profiles.Profile!.PetDungeonLevelNumber;
+            if (level is >= 1 and <= 7 && string.Equals(_context.LevelName,
+                new PetDungeonLevelId(level).LevelName, StringComparison.OrdinalIgnoreCase))
+            {
+                CampaignProfile result = PetDungeonProgression.RecordResult(_profiles.Profile, new PetDungeonLevelId(level), status == PlayerStatus.Won);
+                if (!ReferenceEquals(result, _profiles.Profile)) { _profiles.Profile = result; _profiles.Save(); }
+            }
+        }
+        else if (!ResultRecorded && _context.PlayedSlot != CampaignSlot.None)
         {
             _profiles.Profile = CampaignProgression.RecordResult(_profiles.Profile!, _context.PlayedSlot, won: status == PlayerStatus.Won);
             _profiles.Save();

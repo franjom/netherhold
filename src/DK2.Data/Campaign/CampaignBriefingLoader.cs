@@ -17,6 +17,17 @@ public static class CampaignBriefingLoader
             throw new ArgumentOutOfRangeException(nameof(slot));
         }
 
+        return LoadLevel(install, name, slot);
+    }
+
+    public static CampaignBriefing LoadPetDungeon(string install, PetDungeonLevelId level)
+    {
+        if (level == PetDungeonLevelId.None) { throw new ArgumentOutOfRangeException(nameof(level)); }
+        return LoadLevel(install, level.LevelName, CampaignSlot.None);
+    }
+
+    private static CampaignBriefing LoadLevel(string install, string name, CampaignSlot slot)
+    {
         LevelDef definition = GameDatabaseLoader.LoadCampaignLevel(install, name)
             ?? throw new FileNotFoundException("Campaign level metadata was not found: " + name);
         string file = BriefingTextTable.FileName(definition.TextTableId)

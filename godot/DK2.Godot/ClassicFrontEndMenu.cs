@@ -83,7 +83,8 @@ public partial class ClassicFrontEndMenu : Node
     /// <param name="returnPage">The page the front end opens after a level ends.
     /// <see cref="FrontEndPage.CampaignResults"/> repairs the won map's branch row.</param>
     /// <param name="skipStartup">Skip the title screen and intro movies.</param>
-    public void Open(string install, GameFolders folders, FrontEndPage returnPage = FrontEndPage.None, bool skipStartup = false)
+    public void Open(string install, GameFolders folders, FrontEndPage returnPage = FrontEndPage.None, bool skipStartup = false,
+        FrontEndReturnContext returnContext = default)
     {
         if (_hud != null)
         {
@@ -103,12 +104,14 @@ public partial class ClassicFrontEndMenu : Node
         _options.Applied += ApplyMenuSettings;
         _options.SaveRequested += value => InGameHud.SaveSettings(folders.Settings, value);
         _hud = new FrontEndMenuHud(_session, _assets, HudFit, ClassicKeyNames.Name, _campaign, options: _options);
+        _hud.Model.SetPetDungeon(new FrontEndPetDungeonController(_session, _profiles, _assets.PetDungeonBriefing));
+        _hud.Model.LaunchRequested += QueueSession;
         _hud.Model.SetMovieGallery(FrontEndHost.MovieGallery(profile, install, _assets.Text));
         _hud.Model.QuitRequested += Quit;
         _session.PageChanged += PageChanged;
         string[] args = OS.GetCmdlineUserArgs();
         PrepareStation(install, profile, _profiles.SecretFiveAvailable, LaunchArguments.Parse(args, "--").Seed ?? 1,
-            DisplaySettings.BrightnessExponent(settings.Gamma), args);
+            DisplaySettings.BrightnessExponent(settings.Gamma), args, returnContext);
         OpenInput(args);
         _canvas = new HudCanvas { Name = "HudCanvas", Load = _assets.Load };
         AddChild(_canvas);

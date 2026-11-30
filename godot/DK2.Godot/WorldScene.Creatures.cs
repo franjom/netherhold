@@ -202,6 +202,10 @@ public partial class WorldScene : ISceneFrameHost
 
     void ISceneFrameHost.DrawCreatureClip(CreatureId creature, in CreatureView pose, double seconds)
     {
+        if (DrawFrontEndPreview(creature))
+        {
+            return;
+        }
         _drawn!.Slot.Animation?.Player.Draw(seconds, pose.AnimationMovementSpeed, pose.AnimationPaused);
     }
 

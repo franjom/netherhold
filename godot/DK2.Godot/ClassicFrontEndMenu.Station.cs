@@ -35,9 +35,9 @@ public partial class ClassicFrontEndMenu
 
     /// <summary>Keeps the station's start for <see cref="_Ready"/>: its world needs the node in the tree.</summary>
     private void PrepareStation(string install, CampaignProfile profile, bool secretFiveAvailable, ulong seed, float? brightness,
-        string[] args)
+        string[] args, FrontEndReturnContext returnContext)
     {
-        _openStation = () => OpenStation(install, profile, secretFiveAvailable, seed, brightness, args);
+        _openStation = () => OpenStation(install, profile, secretFiveAvailable, seed, brightness, args, returnContext);
     }
 
     public override void _Ready()
@@ -51,7 +51,7 @@ public partial class ClassicFrontEndMenu
     /// pick table, and the launch subscribed, which also enables the briefing's Launch button
     /// (<see cref="CampaignMapController.CanLaunch"/>).</summary>
     private void OpenStation(string install, CampaignProfile profile, bool secretFiveAvailable, ulong seed, float? brightness,
-        string[] args)
+        string[] args, FrontEndReturnContext returnContext)
     {
         CampaignLevelData level;
         try { level = CampaignLevelData.Load(install, GameSessionRequest.FrontEnd().LevelName); }
@@ -62,6 +62,7 @@ public partial class ClassicFrontEndMenu
         }
         PlayerId viewer = PlayerIds.FirstKeeper;
         _station = FrontEndStation.Open(level, profile, secretFiveAvailable, viewer, seed);
+        _station.ApplyReturn(returnContext, profile);
         _world = new WorldScene { Name = "Station" };
         AddChild(_world);
         MoveChild(_world, 0);
@@ -84,6 +85,11 @@ public partial class ClassicFrontEndMenu
         {
             _pendingLaunch = GameSessionRequest.Campaign(level);
         }
+    }
+
+    private void QueueSession(GameSessionRequest request)
+    {
+        _pendingLaunch = request;
     }
 
     /// <summary>After the menu refresh, a queued launch replaces the scene. Otherwise update the
@@ -136,6 +142,9 @@ public partial class ClassicFrontEndMenu
             _world.Present(_station.Simulation.World, _elapsed);
         }
 
+        _station.UpdatePreview(tick);
+        _world.PresentFrontEndPreview(_station.Preview);
+
         _world.DrawFrame(tick, fraction);
         _world.FinishFrame();
         _world.CommitHoverOverlay();
@@ -170,6 +179,10 @@ public partial class ClassicFrontEndMenu
 
     private void CloseStation()
     {
+        if (_hud != null)
+        {
+            _hud.Model.LaunchRequested -= QueueSession;
+        }
         if (_campaign != null)
         {
             _campaign.LaunchRequested -= QueueLaunch;

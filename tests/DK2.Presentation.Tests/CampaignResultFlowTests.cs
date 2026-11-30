@@ -16,6 +16,74 @@ namespace DK2.Presentation.Tests;
 /// gate, the win keys, Space) and the commands it posts.</summary>
 public sealed class CampaignResultFlowTests : IDisposable
 {
+    [Theory]
+    [InlineData(true, false, 1u)]
+    [InlineData(false, false, 0u)]
+    [InlineData(true, true, 0u)]
+    public void MpdResultUpdatesOnlyItsUnlockAndLeavesThroughItsNativeResultsPage(bool won, bool custom, uint next)
+    {
+        var profile = new CampaignProfile
+        {
+            LevelNumber = 8, TransferCreatureId = 200, TransferCreatureLevel = 4, IsUserPetDungeon = custom,
+        };
+        var store = new CampaignProfileStore(null, () => new DateTime(2026, 11, 30));
+        profile = store.Adopt(profile);
+        var request = GameSessionRequest.PetDungeon(new PetDungeonLevelId(1));
+        var context = SessionContext.Starting(null, request, null, false);
+        var flow = new CampaignResultFlow(context, store, () => _profileLoads++, new ClassicHudControls());
+        GameSimulation simulation = Simulation();
+        flow.Prepare(simulation, Viewer, false);
+        Assert.Equal(1, _profileLoads);
+        Assert.Equal(CampaignSlot.None, context.PlayedSlot);
+        Assert.Equal(profile.TransferCreatureId, store.Profile!.TransferCreatureId);
+        End(simulation, Keeper, won ? PlayerStatus.Won : PlayerStatus.Lost);
+        Assert.True(flow.Update(simulation.World, simulation.Database,
+            new CampaignResultFrame(Viewer, false, 0, null, true, false), _pending));
+        Assert.Equal(next, store.Profile.PetDungeonLevelsCompleted[1]);
+        Assert.Equal(profile.LevelNumber, store.Profile.LevelNumber);
+        Assert.Equal(profile.TransferCreatureId, store.Profile.TransferCreatureId);
+        Assert.Same(profile.PlayerLevelStatus, store.Profile.PlayerLevelStatus);
+        CampaignProfile recorded = store.Profile;
+        flow.Update(simulation.World, simulation.Database,
+            new CampaignResultFrame(Viewer, false, 1, null, false, false), _pending);
+        Assert.Same(recorded, store.Profile);
+    }
+
+    [InstallFact]
+    public void FreshOfficialMpdWinReturnsToTheRealStationWithItsFirstCreaturePreview()
+    {
+        var store = new CampaignProfileStore(null, () => new DateTime(2026, 11, 30));
+        store.Adopt(new CampaignProfile());
+        var session = new FrontEndSession(_ => [new KcsFrame(0, 0, -3,
+            new KcsRotation(1, 0, 0, 0, 1, 0, 0, 0, 1), 1, 20000)]);
+        session.Update(TimeSpan.Zero);
+        session.Update(TimeSpan.Zero);
+        Assert.True(session.TryShowPage(FrontEndPage.PetDungeon));
+        var mpd = new FrontEndPetDungeonController(session, store,
+            id => new CampaignBriefing(CampaignSlot.None, id.LevelName, "", "", []));
+        GameSessionRequest? launch = null;
+        mpd.LaunchRequested += request => launch = request;
+        Assert.True(mpd.Select(new PetDungeonLevelId(1)));
+        Assert.True(mpd.Launch());
+        var context = SessionContext.Starting(null, launch!, null, false);
+        GameSimulation simulation = Simulation();
+        var flow = new CampaignResultFlow(context, store, () => { }, new ClassicHudControls());
+        flow.Prepare(simulation, Viewer, false);
+        End(simulation, Keeper, PlayerStatus.Won);
+        Assert.True(flow.Update(simulation.World, simulation.Database,
+            new CampaignResultFrame(Viewer, false, 0, null, true, false), _pending));
+        var level = CampaignLevelData.Load(Dk2InstallGate.Path, GameSessionRequest.FrontEnd().LevelName);
+        var station = FrontEndStation.Open(level, store.Profile!, false, PlayerIds.FirstKeeper, 1);
+        Assert.True(station.ApplyReturn(new FrontEndReturnContext(context.Mode, context.ReturnPage,
+            FrontEndReturnEvent.FinishedLevel), store.Profile!));
+        FrontEndCreaturePreview preview = Assert.IsType<FrontEndCreaturePreview>(station.Preview);
+        Assert.Equal(new CreatureTypeId(14), preview.CreatureTypeId);
+        Assert.True(session.TryShowPage(FrontEndPage.PetDungeonResults));
+        Assert.True(mpd.AcceptResults());
+        Assert.Equal(FrontEndPage.PetDungeon, session.Page);
+        Assert.False(session.PathPlaying);
+    }
+
     private const byte Keeper = 3, Rival = 4;
     private static readonly PlayerId Viewer = new PlayerId(Keeper);
     private readonly string _root = Directory.CreateTempSubdirectory("dk2-result-").FullName;

@@ -249,7 +249,7 @@ bindings, and the result arm at `0x004054F0` tests Status `+0x19A` = 2, mode 1, 
 Action 1 ends the session; the front end then shows statistics and the cutscene
 (campaign-map-and-progression.md §5).
 
-In other modes than 1 and 3 (My Pet Dungeon), the arm at `0x004055E3` tests no win screen:
+In modes other than 1 and 3, including My Pet Dungeon, the arm at `0x004055E3` tests no win screen:
 Space posts action 1, and Escape (with `0x0075A661` = 0) posts 134 at once, sets `+0x13DA`
 and posts 75 (`0x00405633`–`0x0040569C`).
 

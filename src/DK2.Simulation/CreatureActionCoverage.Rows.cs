@@ -92,14 +92,11 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(68, typeof(CasinoStep), "OnTheFloor", "states 148, 150"));
         rows.Add(Built(69, typeof(CombatPitSpectatorRules), "Face", "state 143"));
         rows.Add(Built(70, typeof(CombatPitSpectatorRules), "Face", "state 143"));
-        for (int id = 71; id <= 75; id++)
+        for (int id = 71; id <= 78; id++)
         {
-            rows.Add(Unbuilt(id, "state 272", "state 272 not read"));
+            rows.Add(Built(id, typeof(FrontEndPreviewClock), nameof(FrontEndPreviewClock.Advance), "front-end state 272",
+                "shared clock resource identity and pending-resource queue remain partial"));
         }
-
-        rows.Add(Unbuilt(76, "states 272, 276", "272 not read; 276 is a Crypt state, dead code (Q375)"));
-        rows.Add(Unbuilt(77, "state 272", "state 272 not read"));
-        rows.Add(Unbuilt(78, "state 272", "state 272 not read"));
         rows.Add(Built(79, typeof(FearRules), nameof(FearRules.RespondToThreat), "state 251"));
         rows.Add(Unreachable(80, "state 275", "a Crypt state; the Crypt is dead code, never shipped (Q375, guard-room.md section 7)"));
     }

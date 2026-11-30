@@ -285,7 +285,8 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(269, typeof(PartyArrivalRules), nameof(PartyArrivalRules.WaitingState)));
         rows.Add(Built(270, typeof(FinaleRules), nameof(FinaleRules.Celebrate))); // its handler 0x004B4C20 returns 1
         rows.Add(Unbuilt(271, "Q410, Q412: two calls in its handler are unread (rebellion.md)"));
-        rows.Add(Unbuilt(272, "not read"));
+        rows.Add(Built(272, typeof(FrontEndPreviewRules), nameof(FrontEndPreviewRules.PreviewState),
+            "front-end-only preview, exercised by Presentation.FrontEndCreaturePreviewTests; no gameplay-world entry (004DFD10)"));
         rows.Add(Built(273, typeof(JackInTheBoxRules), nameof(JackInTheBoxRules.SpringState)));
         rows.Add(Unreachable(274, "a Crypt state (guard-room.md §7, functions/00483790.md); Q375 (data): no shipped level places, enables or terraforms a Crypt; the owner (2026-11-05): the Crypt is dead code, never shipped"));
         rows.Add(Unreachable(275, "a Crypt state (guard-room.md §7, functions/00483870.md); Q375 (data): no shipped level places, enables or terraforms a Crypt; the owner (2026-11-05): the Crypt is dead code, never shipped"));

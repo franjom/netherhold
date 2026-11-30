@@ -179,6 +179,8 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 
 ## Builds, tests and dk2tools
 
+- A function-record body line beginning `status:` is parsed as metadata; avoid that prose line wrap.
+
 - With SDK 10.0.401, a bare relative folder passed to `dotnet format style --include` produced empty reports. Use an isolated whole-project pass and repeat until `--verify-no-changes` passes.
 
 - Function records on disk need one `evidence:` line per path; comma-separated evidence is `kb_upsert` input syntax and becomes an invalid anchor in a record file.

@@ -100,6 +100,11 @@ public sealed class ClassicFrontEndMenuAssets : IFrontEndMenuSources, IDisposabl
         return _sources.Briefing(slot);
     }
 
+    public CampaignBriefing PetDungeonBriefing(PetDungeonLevelId level)
+    {
+        return _sources.PetDungeonBriefing(level);
+    }
+
     /// <summary>A front-end image's pixels by name; the menu's <see cref="HudCanvas"/> reads its art through this.</summary>
     public RgbaImage Load(string name)
     {

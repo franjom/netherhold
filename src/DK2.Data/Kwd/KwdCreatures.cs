@@ -26,6 +26,11 @@ public static partial class KwdCreatures
     private const int OffsetBaseCreatureId = 0xD3B;
     private const int OffsetFootstepMarks = 0x1323;
 
+    private static int AnimationSlotOffset(int slot)
+    {
+        return slot == 37 ? 0xFD1 : 0x20 + (slot * 84);
+    }
+
     /// <summary>Animation block 30, Entrance, which action 49 plays (<c>0x006E4739</c> = 30).</summary>
     private const int EntranceBlock = 0x20 + (30 * 84);
 
@@ -181,7 +186,7 @@ public static partial class KwdCreatures
 
         CreatureAnimationTiming AnimationTiming(int slot)
         {
-            return AnimationTimingAt(0x20 + (slot * 84));
+            return AnimationTimingAt(AnimationSlotOffset(slot));
         }
 
         CreatureAnimationTiming AnimationTimingAt(int offset)
