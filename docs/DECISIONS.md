@@ -17389,8 +17389,8 @@ CONFIRMED on three shots, rule 4 STRONGLY INFERRED with the Wizard's displacemen
 4. State 216 holds while the collapse's action runs, then `DeathFallRules.Fall` enters 217 and
    steps the body back along its heading by vector 3's y (`CreatureDef.DeathFallStepY`) onto a
    tile that is not solid and has the own tile's navigation byte. The dying countdown starts
-   at 217. The hold's end, `FallEndsAt` (turn + 1 + the hold of art slot 7), is a HYPOTHESIS:
-   both captured creatures have hold 5, so it cannot be told from "+6".
+   at 217. Hash/save 553 replaces the fitted hold with the counted action62 lifecycle;
+   see [implementation scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
 
 **Consequences.** Hash/save 468, pin `0x4994F366AF069831`; `ShotState.Heading` is hashed, saved and
 copied. The Level 1 win journal is re-recorded (win tick 2231, gem (16,23): remake output, nothing
@@ -17402,7 +17402,7 @@ the heart and door arms stand in for DK2's one search predicate (`0x004B5800`); 
 first probe iteration leaves velocity 0 and `Move` then requests a hit-solid effect; Guided
 Bolt's process 28 (`0x004AF3A0`) rewrites the shot's `+0xF4` and is unbuilt; the `+0xAB` stamp
 and pit transport are built since hash/save 522 (`combat-pit.md` section 4); `Fall` does not test `CarriedByCreatureId` or
-`InHand`, and `ActionUntilTick` is not cleared when a rescue leaves 216; the Thief's z drops
+`InHand`; the Thief's z drops
 4096 to 3924 on 1865 in 216, unexplained. Shot_Update runs Collide, the per-tick damage, then
 the mover; ours moves first, and a hit shot does not move in ours.
 

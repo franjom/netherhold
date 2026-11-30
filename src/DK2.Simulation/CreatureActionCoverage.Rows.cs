@@ -83,7 +83,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(59, typeof(FinaleRules), "Appear", "state 230"));
         rows.Add(Built(60, typeof(ImpTaskSystem), "BeginTaskWalk", "the imp teleport"));
         rows.Add(Built(61, typeof(ImpTaskSystem), "UpdateTeleport", "state 51"));
-        rows.Add(Unbuilt(62, "the collapse", "the collapse sets state 216 with no art 7 action"));
+        rows.Add(Built(62, typeof(CollapseActionRules), nameof(CollapseActionRules.Begin), "the collapse"));
         rows.Add(Built(63, typeof(TorturerStep), "Face", "state 128", "a fixed six-turn hold (TortureRules.WhipTurns), no art 32 clip"));
         rows.Add(Built(64, typeof(TremorRules), nameof(TremorRules.RunRecovery), "state 210"));
         rows.Add(Built(65, typeof(CasinoStep), "AtTheTable", "state 148"));

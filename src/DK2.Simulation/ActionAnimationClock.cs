@@ -252,6 +252,17 @@ public static class ActionAnimationClock
         creature.ActionAnimationFlags = flags | ActionAnimationFlags.Complete;
     }
 
+    /// <summary>The late chooser keeps the installed slot or replaces completed art (0x0048BE50).
+    /// An unfinished different slot remains until completion; the general pending-resource queue is not modelled.</summary>
+    internal static void ChooseCompletedArt(CreatureState creature, CreatureDef definition, byte slot, SimRandom rng)
+    {
+        if (creature.ActionArtSlot != slot
+            && (creature.ActionArtSlot == 0 || (creature.ActionAnimationFlags & ActionAnimationFlags.Complete) != 0))
+        {
+            Install(creature, definition, slot, rng);
+        }
+    }
+
     private static void Install(CreatureState creature, CreatureDef definition, byte slot, SimRandom rng)
     {
         CreatureAnimationTiming art = definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, slot));

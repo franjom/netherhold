@@ -173,7 +173,7 @@ sound `+25`:
 | 59 | 3 | 0 | — | — | state 230 `0x00474326` |
 | 60 | 32 | 3 | `0x00499B80` | — | the imp teleport `0x0046534b` |
 | 61 | 32 | 3 | `0x00499BE0` | — | state 51 `0x00465415` |
-| 62 | 7 | 3 | — | — | the collapse `0x0048b828` |
+| 62 | 7 | 3 | — | — | the collapse `0x0048b828`; [implementation and limits](death-fall-heading.md#collapse-action62-implementation-hashsave-553) |
 | 63 | 32 | 3 | `0x00499C20` | `0xcf` | state 128 `0x00483f94` |
 | 64 | 24 | 3 | — | — | state 210 `0x00481573` |
 | 65 | 14 | 0 | — | `0xd1` | state 148 (computed) |

@@ -111,23 +111,43 @@ map blocks (ours).
 ## Built since (ADR-0741, hash/save 468)
 
 - `CreatureDef.DeathFallStepY` (the `KwdCreatures` reader and writer), and
-  `DeathFallRules.Fall` in `CreatureStatusSystem`'s per-creature step: it waits for
-  `ActionUntilTick`, enters 217, then steps back as above. Since hash/save 522,
-  `DyingStateRules` dispatches 216/217 per turn, with the health system as a deduplicated
-  fallback for standalone hosts. The dying window does not count in 216.
+  `DeathFallRules.Fall` enters 217 and steps back as above. Since hash/save 553 it
+  waits for `CreatureCurrentAction.IsRunning`; see the action lifecycle below.
+  `DyingStateRules` dispatches 216/217 per turn. Standalone hosts need
+  `CreatureStatusSystem` for the action poll and animation advance; the health
+  fallback does not supply them. The dying window does not count in 216.
   `WorldResync` enters 217 directly for a creature DK2 has in 217.
 - Since ADR-0745 (hash/save 471) the step leaves the body: `SyncMovedBody` skips a creature in 217.
-- The `+0xAB` stamp is built since hash/save 522. `Fall` does not test `CarriedByCreatureId` or `InHand`, and
-  `ActionUntilTick` is not cleared when 216 is left by a rescue.
+- The `+0xAB` stamp is built since hash/save 522. `Fall` does not test
+  `CarriedByCreatureId` or `InHand`.
 
-## Hypothesis and unknown
+## Collapse action62 implementation (hash/save 553)
 
-`DeathFallRules.FallEndsAt`, the turn the handler finds the action over, is the collapse turn
-plus 1 plus the hold of art slot 7 (HYPOTHESIS). Both captured creatures were felled by a shot
-after the creature sweep and both have hold 5, so "+1 + hold" cannot be told from "+6", and a
-creature felled before its own update is in no capture. The word `+0x102` still holds the
-second pick, 1036, in the Wizard's frame: the Wizard did not update after the collapse that
-turn, which fits the hit's write coming inside the same turn.
+`CollapseActionRules.Begin` replaces the accepted collapse's previous action with
+counted action62, art7, using the shared animation clock. The action poll runs before
+state dispatch and animation advances after it. State216 waits for any running
+action, including a replacement action; the fitted `FallEndsAt` helper is removed.
+Pre-sweep, in-sweep and post-sweep collapse tests cover the update-order boundary.
+The native contract and success gates are in [0048B770](functions/0048B770.md).
+
+The dying-only late chooser requests art7 while busy and art41 when free, using the
+existing missing-art fallbacks (7 to 0, 41 to 1). Metadata completion retains the
+installed clip. `ChooseCompletedArt` installs different art only when no art is
+installed or Complete is set. The pending-resource queue for an unfinished different
+clip remains unbuilt; this is not full chooser parity. State217's pit-start
+`ActionUntilTick` adapter also remains (see [004599D0](functions/004599D0.md)).
+
+State216 entry is always admitted in valid modeled states: the Dying mask is
+`0xFFFFFFFF` and has no enter hook. Its refusal branch is statically checked,
+not exercised by a runtime refusal test. The host still rejects already-dying collapse reentry. No new native playtest or capture validates this implementation.
+
+## Remaining capture limits
+
+Both captured creatures were felled by a shot after the creature sweep and both
+have hold 5; a creature felled before its own update is in no capture. The word
+`+0x102` still holds the second pick, 1036, in the Wizard's frame: the Wizard did
+not update after the collapse that turn, which fits the hit's write coming
+inside the same turn.
 
 ## Control
 

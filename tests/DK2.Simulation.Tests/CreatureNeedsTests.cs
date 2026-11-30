@@ -741,7 +741,7 @@ public class CreatureNeedsTests
         var events = new ListEventSink();
 
         goblin.Health = 0;
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new CreatureStatusSystem(), new CreatureHealthSystem()]);
         sim.ObserveWith(events);
 
         for (int tick = 0; tick < Second * 5 && goblin.Dk2StateId != CreatureDeathRules.DyingState; tick++)
@@ -969,7 +969,7 @@ public class CreatureNeedsTests
         var events = new ListEventSink();
 
         goblin.Health = 0;
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
+        var sim = new GameSimulation(db, world, 42, [new CreatureStatusSystem(), new CreatureHealthSystem()]);
         sim.ObserveWith(events);
         for (int tick = 0; tick < Second * 5 && goblin.Dk2StateId != CreatureDeathRules.DyingState; tick++)
         {
