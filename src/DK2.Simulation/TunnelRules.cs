@@ -95,13 +95,8 @@ public static class TunnelRules
         SimulationContext context, string system, CreatureState creature, int x, int y,
         int travelState, int resume, Navigation.MoveOptions options, int tunnelX, int tunnelY)
     {
-        // 0x0047189E: the destination passes the thing-position test 0x004B35C0 (bounds and the navigation
-        // grid's Solid bit) before the route is asked for.
-        context.Navigation.Refresh();
-        if (CreaturePhysicsRules.PositionAllows(context.World, context.Navigation, x, y)
-            && context.Navigation.TryRouteToStance(creature, x, y, options))
+        if (Travel(context, creature, x, y, travelState, resume, options))
         {
-            CreatureStateMachine.BeginTravel(context.Hooks, creature, travelState, resume);
             return true;
         }
         if ((options & Navigation.MoveOptions.TunnelOnFailure) == 0)
@@ -668,17 +663,23 @@ public static class TunnelRules
     /// its tile's centre re-planning the same walk every period without moving (ADR-0459).</summary>
     private static bool Walk(SimulationContext context, CreatureState creature, int x, int y, int resume, Navigation.MoveOptions options)
     {
-        if (!context.World.Contains(new TilePos(x >> 12, y >> 12)) || IsSolid(context, x >> 12, y >> 12))
+        return Travel(context, creature, x, y, StateShadow.TravelToPoint, resume, options);
+    }
+
+    /// <summary><c>0x00471890</c>'s route half: the destination passes the thing-position test
+    /// <c>0x004B35C0</c> (<c>0x0047189E</c>; bounds and the navigation grid's Solid bit, not the terrain's)
+    /// before the route is asked for, then the creature travels.</summary>
+    private static bool Travel(
+        SimulationContext context, CreatureState creature, int x, int y, int travelState, int resume, Navigation.MoveOptions options)
+    {
+        context.Navigation.Refresh();
+        if (!CreaturePhysicsRules.PositionAllows(context.World, context.Navigation, x, y)
+            || !context.Navigation.TryRouteToStance(creature, x, y, options))
         {
             return false;
         }
 
-        if (!context.Navigation.TryRouteToStance(creature, x, y, options))
-        {
-            return false;
-        }
-
-        CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, resume);
+        CreatureStateMachine.BeginTravel(context.Hooks, creature, travelState, resume);
         return true;
     }
 
