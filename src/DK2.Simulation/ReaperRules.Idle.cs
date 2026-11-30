@@ -45,9 +45,10 @@ public static partial class ReaperRules
     {
         if (StateShadow.IsTravelling(reaper) && reaper.UtilityNewState is IdleState or ChickenEncounterState)
         {
-            // State 6's arrival test (0x00470C80): the route's progress has reached 1.0.
+            // State 6's arrival (0x00470C80): at progress 1.0 it stops the body, then enters the resume state.
             if (Steering.FollowPathRules.Progress(reaper.Body) == Steering.Fixed16.One)
             {
+                reaper.StopMoving();
                 StateShadow.Arrive(context, "reaper", reaper);
             }
             return true;

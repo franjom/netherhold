@@ -106,6 +106,25 @@ public class CreaturePickupTests
         Assert.Equal((byte)4, rivals.OwnerPlayerId);
     }
 
+    /// <summary>The idle-action runner (0x00496AA0) has no hand test: a sulk ends because the pick-up preparation
+    /// ends the running action as it takes state 75 (0x004BFC44), before the creature reaches the hand.</summary>
+    [Fact]
+    public void LiftingASulkerEndsItsActionInThePreparation()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)3]);
+        CreatureState creature = world.SpawnCreature(db, 7, 3, new TilePos(2, 2));
+        creature.IdleAction = IdleActionId.Sulk;
+        creature.ActionUntilTick = 100;
+        var sim = new GameSimulation(db, world, 42, [new HandSystem { StoredCommandPickups = true }]);
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(3, creature.Id)));
+        Assert.Equal(HandRules.PreparationState, creature.Dk2StateId);
+        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        sim.Run(2);
+        Assert.True(creature.InHand);
+        Assert.Equal(IdleActionId.None, creature.IdleAction);
+    }
+
     /// <summary>Hand_PickUp (0x004BC500) kicks to state 78 first and returns at once when that is refused
     /// (0x004BC656), so the creature keeps its job and nothing is half-lifted.</summary>
     [Fact]

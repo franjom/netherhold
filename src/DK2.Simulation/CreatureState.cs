@@ -1609,11 +1609,16 @@ public sealed partial class CreatureState
         }
     }
 
-    /// <summary>The tile holding a position, as <see cref="Tile"/> does for the creature's own.</summary>
+    /// <summary>The tile holding a position, as the binary takes it: an arithmetic shift, so a position just
+    /// west or north of the map falls in tile -1 and fails a bounds test rather than rounding into tile 0
+    /// (<c>0x004B35C0</c> shifts, then compares unsigned).</summary>
     public static TilePos TileOf(int x, int y)
     {
-        return new TilePos(x / Fp32.One, y / Fp32.One);
+        return new TilePos(x >> PositionToTileShift, y >> PositionToTileShift);
     }
+
+    /// <summary>log2 of <see cref="Fp32.One"/>: a position has twelve fraction bits below its tile.</summary>
+    private const int PositionToTileShift = 12;
 
     /// <summary>The centre of a tile, in position units.</summary>
     public static int CentreOf(int tile)

@@ -129,7 +129,6 @@ public static class ActionAnimationClock
             : definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, creature.ActionArtSlot));
     }
 
-    /// <summary>Whether <paramref name="slot"/> has the data the clock needs.</summary>
     /// <summary>Whether a beginning action's own sound plays (<c>0x00496700</c>, <c>0x00496865</c>-<c>0x004968AC</c>):
     /// when the clip's current phase (<c>+0xD8</c>) is 0 or not ahead of its previous phase (<c>+0xD4</c>), so a
     /// fresh or just-wrapped clip sounds and one already part-way through a retained play does not.</summary>
@@ -138,6 +137,7 @@ public static class ActionAnimationClock
         return creature.ActionAnimationPhase == 0 || creature.ActionAnimationPreviousPhase >= creature.ActionAnimationPhase;
     }
 
+    /// <summary>Whether <paramref name="slot"/> has the data the clock needs.</summary>
     public static bool CanPlay(CreatureDef definition, int slot)
     {
         CreatureAnimationTiming art = definition.ArtSlot(slot);

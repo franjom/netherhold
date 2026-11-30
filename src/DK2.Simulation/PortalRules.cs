@@ -90,7 +90,7 @@ public static class PortalRules
             hooks.RequestEffect("Portal", entranceEffect);
         }
         // 0x004DCBF3 tests for the Hero Portal (room type 25); every other entrance joins through 193.
-        if (portal.Definition.RoomId != (byte)RoomTypeId.HeroPortal)
+        if (!IsHeroPortal(portal.Definition))
         {
             CreatureStateMachine.TrySetState(hooks, creature, JoiningState, world.CurrentTick.Value);
             return creature;
@@ -233,6 +233,12 @@ public static class PortalRules
     public static bool IsEntrance(RoomDef room)
     {
         return room.RoomId is (byte)RoomTypeId.Portal or (byte)RoomTypeId.HeroPortal;
+    }
+
+    /// <summary>Whether this room is a Hero Portal (room type 25), the arrival test 0x004DCBF3 makes.</summary>
+    public static bool IsHeroPortal(RoomDef room)
+    {
+        return room.RoomId == (byte)RoomTypeId.HeroPortal;
     }
 
     /// <summary>Whether this room is a keeper's portal, as opposed to a hero one.</summary>

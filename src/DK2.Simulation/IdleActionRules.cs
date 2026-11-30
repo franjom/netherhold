@@ -110,6 +110,8 @@ internal static class IdleActionRules
             return;
         }
 
+        // The runner (0x00496AA0) has no hand test: a lift ends the action earlier, when the pick-up
+        // preparation takes state 75 (0x004BFC44), so sulk and sleep need no in-hand arm of their own.
         if (creature.IdleAction == IdleActionId.Sulk)
         {
             // ActionUntilTick holds the start turn plus the record's duration, so the start is recovered from it.

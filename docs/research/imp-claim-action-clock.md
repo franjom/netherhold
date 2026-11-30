@@ -151,9 +151,9 @@ animation loop. The callback contract is [00497AC0](functions/00497AC0.md).
 
 The shared `ActionAnimationClock` now preserves zero rate plus Complete after
 installing absent/non-type6 art. That installer correction is shared by its
-callers; complete Begin parity is not claimed. Other adapters, including
-`BeginWallAttack`'s `CanPlay` gate, retain the narrower start behavior recorded
-in [00496700](functions/00496700.md).
+callers; complete Begin parity is not claimed. Wall attack no longer asks
+`CanPlay` (hash 550); the begin-sound gate is the shared `BeginSoundDue`, as
+recorded in [00496700](functions/00496700.md).
 
 Persistent repair tasks and side holders remain as DK2-043 specifies.
 `RepairActionClockTests` covers timing, retained loops, missing art, strict

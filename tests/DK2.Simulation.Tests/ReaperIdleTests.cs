@@ -164,6 +164,31 @@ public class ReaperIdleTests
         Assert.Equal(1u, random.Seed);
     }
 
+    /// <summary>State 6's arrival (0x00470C80) at path progress 1.0 stops the body before the resume state, so a
+    /// finished route left loaded with speed on it does not carry the Reaper on.</summary>
+    [Fact]
+    public void IdleArrivalStopsTheBodyBeforeTheResumeState()
+    {
+        uint seed = 1;
+        while (new Dk2Lcg(seed).NextInt(2) == 0) { seed++; }
+        (GameSimulation sim, CreatureState reaper, Dk2Lcg random) = Start(seed);
+        ObjectState chicken = sim.World.SpawnObject(sim.Database, HatcheryRules.ChickenObjectId,
+            PlayerIds.Neutral, 2 * sim.World.Width + 3);
+        chicken.PosX = CreatureState.CentreOf(3);
+        chicken.PosY = CreatureState.CentreOf(2);
+        StatePlacement.Place(reaper, 239);
+        random.Reseed(seed);
+        sim.Tick();
+        Assert.Equal(6, reaper.Dk2StateId);
+        GameSimulation arriving = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), sim.Database, [new CreatureJobSystem()]);
+        CreatureState walker = arriving.World.Creatures[0];
+        walker.Body.PathFinished = true;
+        walker.Body.Vel = new DK2.Simulation.Steering.Fixed16Vector(0x100, 0x100);
+        arriving.Tick();
+        Assert.Equal(240, walker.Dk2StateId);
+        Assert.Equal(DK2.Simulation.Steering.Fixed16Vector.Zero, walker.Body.Vel);
+    }
+
     [Fact]
     public void ChooserScaresNearbyChickenAndRoutesWithPlainOptions()
     {

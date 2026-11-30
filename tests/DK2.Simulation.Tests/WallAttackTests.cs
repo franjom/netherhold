@@ -138,6 +138,23 @@ public class WallAttackTests
         Assert.Equal(0, creature.ActionAnimationRate);
     }
 
+    /// <summary>0x00471890 tests its destination with 0x004B35C0, which shifts the position to a tile and compares it
+    /// unsigned against the map: a point just west of column 0 is off the map, not rounded into it.</summary>
+    [Fact]
+    public void TheTravelHelperRefusesADestinationJustOffTheMap()
+    {
+        (GameDatabase db, WorldState world, CreatureState hero) = Setup();
+        int y = CreatureState.CentreOf(hero.Tile.Y);
+        const int travelToPoint = 6;
+        new GameSimulation(db, world, 1, [new Probe(context =>
+        {
+            Assert.False(TunnelRules.RouteOrTunnel(context, "test", hero, -1, y, travelToPoint,
+                WallAttackRules.ArrivingAtWallState, Navigation.MoveOptions.Plain, -1, hero.Tile.Y));
+            Assert.True(TunnelRules.RouteOrTunnel(context, "test", hero, CreatureState.CentreOf(0), y, travelToPoint,
+                WallAttackRules.ArrivingAtWallState, Navigation.MoveOptions.Plain, 0, hero.Tile.Y));
+        })]).Tick();
+    }
+
     [Fact]
     public void WallScratchSurvivesSnapshotAndCopyAndChangesTheHash()
     {
