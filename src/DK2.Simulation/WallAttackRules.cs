@@ -15,7 +15,7 @@ public static class WallAttackRules
     public const int SelectingWallState = 183;
     public const int ArrivingAtWallState = 184;
     public const int AttackingWallState = 185;
-    private const Navigation.MoveOptions ApproachOptions = (Navigation.MoveOptions)1;
+    private const Navigation.MoveOptions ApproachOptions = Navigation.MoveOptions.TunnelOnFailure;
     private const int WallSearchRadius = 3;
 
     /// <summary>Job 12's wrapper (0x00458690) reports success even when state 183 refuses.</summary>
@@ -86,19 +86,7 @@ public static class WallAttackRules
 
     public static bool Arrive(SimulationContext context, string system, CreatureState creature)
     {
-        const byte partyLeaderFlag = 2;
-        if ((creature.Flags & partyLeaderFlag) != 0)
-        {
-            foreach (CreatureState follower in context.World.OwnedCreatures(creature.OwnerPlayerId))
-            {
-                if (follower.PartyId != creature.PartyId || !HeroJobRules.IsFollower(follower)
-                    || (follower.Dk2StateId != HeroJobRules.FollowingState && follower.UtilityNewState != HeroJobRules.FollowingState)) { continue; }
-                follower.GoodJob = JobType.DestroyWalls;
-                follower.GoodJobPlayerId = creature.GoodJobPlayerId;
-                follower.GoodJobActionPointId = 0;
-                Systems.StateShadow.Move(context, system, follower, StealGoldRules.RunTheJobState);
-            }
-        }
+        HeroJobRules.HandJobToFollowers(context, system, creature, JobType.DestroyWalls);
         Systems.StateShadow.TryMove(context, system, creature, AttackingWallState);
         return true;
     }
@@ -109,8 +97,10 @@ public static class WallAttackRules
         TilePos at = creature.WallAttackTarget;
         if (!IsAttackableWall(context, at)) { return Systems.StateShadow.TryMove(context, system, creature, RetargetingState); }
         if (CasinoStep.TurnTo(context, creature, CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y)) != 0) { return true; }
-        return ClaimActionRules.BeginWallAttack(context, creature, at)
-            || Systems.StateShadow.TryMove(context, system, creature, RetargetingState);
+        // 0x00496700 refuses a begin only when the running action has a zero cancel byte, which no action has
+        // (CreatureStateMachine.EndAction), so the native fall to state 182 on refusal is never taken.
+        ClaimActionRules.BeginWallAttack(context, creature, at);
+        return true;
     }
 
     public static bool KeeperTurn(SimulationContext context, string system, CreatureState creature)

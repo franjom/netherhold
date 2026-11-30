@@ -347,16 +347,20 @@ public sealed class HandSystem : ISimulationSystem
         // off a seam has stopped mining it; a worker lifted while carrying a
         // book or a body leaves both on the floor where it stood, because a
         // body carried up into the hand would be somewhere no rule could reach
-        // (ADR-0065).
+        // (ADR-0065). Hand_PickUp (0x004BC500) kicks to state 78 first (0x004BC656) and returns before any
+        // of its side effects when that is refused, so a refused lift leaves the creature as it was.
+        if (!CreatureStateMachine.TrySetState(context.Hooks, creature, HandRules.HeldState, context.Tick.Value))
+        {
+            context.Emit(SystemName, "pickup_refused",
+                $"player={command.PlayerId} creature={command.CreatureId} " +
+                $"held={world.Player(command.PlayerId).Hand.Count} reason=held_state");
+            return;
+        }
         DropLoad(context, creature);
         TortureRules.Unstrap(context.Hooks, creature);
         CombatPitRules.Unmark(world, creature);   // 0x004BC500 clears the fighter and its forced target
         creature.ClearJob();
         TrainingStep.CancelAction(creature);
-        if (!CreatureStateMachine.TrySetState(context.Hooks, creature, HandRules.HeldState, context.Tick.Value))
-        {
-            return;
-        }
 
         creature.InHand = true;
         creature.PickupTick = pickupTick;

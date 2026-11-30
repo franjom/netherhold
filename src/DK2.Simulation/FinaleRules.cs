@@ -105,7 +105,7 @@ public static class FinaleRules
         int roll = context.Rng.NextInt(20);
         if (roll == 0)
         {
-            ThingSoundRules.Request(context, system, creature, ThingSoundEvent.ReaperAmbience);
+            ThingSoundRules.Request(context, system, creature, ThingSoundEvent.Angry);
         }
         else if (roll == 10)
         {

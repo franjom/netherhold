@@ -184,6 +184,54 @@ public sealed class SulkTests
         Assert.Equal(15, creature.SulkCountdownTicks);
     }
 
+    /// <summary>The late chooser (0x0048BE50) keeps the same slot once Complete rather than restarting it.</summary>
+    [Fact]
+    public void AFinishedSulkClipIsNotRestartedByTheChooser()
+    {
+        (GameDatabase database, WorldState world, CreatureState creature) = Setup();
+        CreatureStateMachine.TrySetState(new StateHookContext(world, database), creature, 85, -10);
+        creature.Anger.Treatment = 1000;
+        creature.SulkCountdownTicks = 16;
+        creature.IdleAction = IdleActionId.Sulk;
+        creature.ActionUntilTick = -1;
+        creature.ActionArtSlot = 9;
+        creature.ActionAnimationFlags = ActionAnimationFlags.Complete;
+        creature.ActionAnimationPhase = 4096;
+        creature.ActionAnimationRate = 0;
+        new GameSimulation(database, world, 1, [new Systems.CreatureJobSystem()]).Tick();
+        Assert.Equal(IdleActionId.Sulk, creature.IdleAction);
+        Assert.Equal(9, creature.ActionArtSlot);
+        Assert.Equal(ActionAnimationFlags.Complete, creature.ActionAnimationFlags);
+        Assert.Equal(4096, creature.ActionAnimationPhase);
+    }
+
+    /// <summary>0x004784C0: a refused start falls through to the next job in record order rather than ending
+    /// the angry selection, and the successful one is stamped.</summary>
+    [Fact]
+    public void ARefusedAngrySulkFallsThroughToTheNextAngryJob()
+    {
+        (GameDatabase database, WorldState world, CreatureState creature) = Setup(bed: false);
+        CreatureDef goblin = database.CreatureById(Dk2TerrainFixture.GoblinCreatureId) with
+        {
+            AngryJobs = [new CreatureJobPreference(JobType.Sulk, 0, 0, 100), new CreatureJobPreference(JobType.StealSpells, 0, 0, 0)],
+        };
+        database = new GameDatabase(database.Terrain.Values, database.Rooms.Values,
+            database.Creatures.Values.Select(c => c.CreatureId == goblin.CreatureId ? goblin : c),
+            database.Variables, objects: database.Objects.Values);
+        // No lair anywhere: the lair attempt fails and the roll runs; with no bed the sulk refuses.
+        world.Tile(5, 5).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        creature.Anger.Treatment = CreatureAngerRules.AngryAt(goblin) + 1;
+        var events = new ListEventSink();
+        var simulation = new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]);
+        simulation.ObserveWith(events);
+        simulation.Run(SimulationTiming.OriginalTicksPerGameSecond + 1);
+
+        SimEvent roll = Assert.Single(events.Events, e => e.Kind == "creature_angry");
+        Assert.Contains("chose=StealSpells", roll.Detail);
+        Assert.Equal(roll.Tick.Value, creature.LastAngryChoiceTick);
+        Assert.NotEqual(JobType.Sulk, creature.CurrentJob);
+    }
+
     [Fact]
     public void ANoArtSulkStillLivesUntilItsDurationExpires()
     {

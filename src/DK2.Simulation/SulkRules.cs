@@ -15,6 +15,13 @@ public static class SulkRules
 {
     public const int SulkingState = 85;
     private const int WanderRadius = 2 * Fp32.One / 5;
+    /// <summary>The sulk gesture and its sound recur every four game seconds while no action runs.</summary>
+    private const int GestureIntervalTicks = 4 * SimulationTiming.OriginalTicksPerGameSecond;
+    /// <summary>Every two game seconds a sulker with no heading to turn to draws one.</summary>
+    private const int HeadingIntervalTicks = 2 * SimulationTiming.OriginalTicksPerGameSecond;
+    /// <summary>"No heading to turn to": 0x00482F80 keeps 0 as its sentinel, so a drawn heading of exactly 0
+    /// (one draw in 512 from a creature facing due north) is never turned to.</summary>
+    private const int NoTargetHeading = 0;
 
     public static bool Arm(SimulationContext context, string system, CreatureState creature)
     {
@@ -51,20 +58,21 @@ public static class SulkRules
         bool firstTurn = context.Tick.Value - creature.StateEnteredTick == 1;
         if (firstTurn)
         {
-            creature.SulkCountdownTicks = unchecked((byte)((context.Rng.NextInt(4) + 5) * SimulationTiming.OriginalTicksPerGameSecond));
-            creature.SulkTargetHeading = 0;
+            // Five to eight game seconds, stored in a byte (+0xA7); at four turns a second it never wraps.
+            creature.SulkCountdownTicks = (byte)((context.Rng.NextInt(4) + 5) * SimulationTiming.OriginalTicksPerGameSecond);
+            creature.SulkTargetHeading = NoTargetHeading;
         }
         if (!CreatureCurrentAction.IsRunning(creature, context.Tick)
-            && (firstTurn || creature.SulkCountdownTicks % SimulationTiming.TicksFromSeconds(4) == 0))
+            && (firstTurn || creature.SulkCountdownTicks % GestureIntervalTicks == 0))
         {
             IdleActionRules.BeginSulk(context, creature);
             ThingSoundRules.Request(context, nameof(SulkRules), creature, ThingSoundEvent.Sulking);
         }
-        if (creature.SulkCountdownTicks % SimulationTiming.TicksFromSeconds(2) == 0 && creature.SulkTargetHeading == 0)
+        if (creature.SulkCountdownTicks % HeadingIntervalTicks == 0 && creature.SulkTargetHeading == NoTargetHeading)
         {
             creature.SulkTargetHeading = (unchecked((ushort)creature.Heading) + context.Rng.NextInt(Bearing.Turn / 4)) & Bearing.Mask;
         }
-        if (creature.SulkTargetHeading != 0)
+        if (creature.SulkTargetHeading != NoTargetHeading)
         {
             int heading = unchecked((ushort)creature.Heading);
             int remaining = Bearing.TurnToward(ref heading, creature.SulkTargetHeading,
@@ -72,7 +80,7 @@ public static class SulkRules
             creature.Heading = heading;
             if (remaining == 0)
             {
-                creature.SulkTargetHeading = 0;
+                creature.SulkTargetHeading = NoTargetHeading;
             }
         }
         if (creature.SulkCountdownTicks != 0)
@@ -87,8 +95,9 @@ public static class SulkRules
         }
         int angle = context.Rng.NextInt(Bearing.Turn);
         FpPosition3 position = ThingSoundRules.PointOf(context, bed);
-        int x = position.X.Raw + (int)(((long)TrapRules.Cosine(angle) * WanderRadius) >> 16);
-        int y = position.Y.Raw + (int)(((long)TrapRules.Sine(angle) * WanderRadius) >> 16);
+        // A point 0.4 tile from the bed in a random direction (16.16 cosine and sine tables).
+        int x = position.X.Raw + Fixed16.Mul(TrapRules.Cosine(angle), WanderRadius);
+        int y = position.Y.Raw + Fixed16.Mul(TrapRules.Sine(angle), WanderRadius);
         if (!context.Navigation.TryRouteToStance(creature, x, y, MoveOptions.Spot))
         {
             return false;

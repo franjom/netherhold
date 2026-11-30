@@ -106,6 +106,35 @@ public class CreaturePickupTests
         Assert.Equal((byte)4, rivals.OwnerPlayerId);
     }
 
+    /// <summary>Hand_PickUp (0x004BC500) kicks to state 78 first and returns at once when that is refused
+    /// (0x004BC656), so the creature keeps its job and nothing is half-lifted.</summary>
+    [Fact]
+    public void ARefusedHeldStateLeavesTheCreatureUntouched()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)3]);
+        CreatureState creature = world.SpawnCreature(db, 7, 3, new TilePos(2, 2));
+        var sim = new GameSimulation(db, world, 42, [new HandSystem { StoredCommandPickups = true }]);
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(3, creature.Id)));
+        Assert.Equal(HandRules.PreparationState, creature.Dk2StateId);
+
+        // Between the preparation and the insert something moves the creature to a state 78 cannot follow.
+        int state = Enumerable.Range(1, CreatureStateTable.Count - 1).First(candidate =>
+        {
+            creature.Dk2StateId = candidate;
+            return HandRules.StoredPickupAccepts(creature)
+                && CreatureStateMachine.Classify(creature, HandRules.HeldState) == StateTransition.Refused;
+        });
+        creature.Dk2StateId = state;
+        creature.CurrentJob = JobType.Sulk;
+        sim.Run(2);
+
+        Assert.False(creature.InHand);
+        Assert.Equal(state, creature.Dk2StateId);
+        Assert.Equal(JobType.Sulk, creature.CurrentJob);
+        Assert.Empty(world.Player(3).Hand);
+    }
+
     /// <summary>What the stored path still refuses: a thing 0x004B5C30 calls dead (health below 1) and,
     /// in 0x004BC500, states 51 and 52.</summary>
     [Theory]

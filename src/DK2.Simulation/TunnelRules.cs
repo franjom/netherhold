@@ -95,14 +95,16 @@ public static class TunnelRules
         SimulationContext context, string system, CreatureState creature, int x, int y,
         int travelState, int resume, Navigation.MoveOptions options, int tunnelX, int tunnelY)
     {
-        if (context.World.Contains(new TilePos(x / Fp32.One, y / Fp32.One))
-            && !IsSolid(context, x >> 12, y >> 12)
+        // 0x0047189E: the destination passes the thing-position test 0x004B35C0 (bounds and the navigation
+        // grid's Solid bit) before the route is asked for.
+        context.Navigation.Refresh();
+        if (CreaturePhysicsRules.PositionAllows(context.World, context.Navigation, x, y)
             && context.Navigation.TryRouteToStance(creature, x, y, options))
         {
             CreatureStateMachine.BeginTravel(context.Hooks, creature, travelState, resume);
             return true;
         }
-        if (((int)options & 0x01) == 0)
+        if ((options & Navigation.MoveOptions.TunnelOnFailure) == 0)
         {
             return false;
         }

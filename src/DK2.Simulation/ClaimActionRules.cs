@@ -56,7 +56,7 @@ internal static class ClaimActionRules
         };
         creature.ClaimAction = new ClaimActionState { Kind = kind, Target = target, OwnsClip = true };
         creature.ActionHandlerDone = false;
-        if (creature.ActionAnimationRate == 0 || creature.ActionAnimationPhase < creature.ActionAnimationRate)
+        if (ActionAnimationClock.BeginSoundDue(creature))
         {
             CreatureActionSounds.Begin(context, "ImpTask", creature, (int)kind);
         }
@@ -76,7 +76,10 @@ internal static class ClaimActionRules
         }
         creature.ClaimAction = new ClaimActionState { Kind = ClaimActionKind.AttackRoom, Target = creature.Tile, OwnsClip = true };
         creature.ActionHandlerDone = false;
-        CreatureActionSounds.Begin(context, "Hero", creature, RoomAttackAction);
+        if (ActionAnimationClock.BeginSoundDue(creature))
+        {
+            CreatureActionSounds.Begin(context, "Hero", creature, RoomAttackAction);
+        }
     }
 
     /// <summary>Action 6 saves the packet's floor point and begins slot 13 even when its art is absent.
@@ -88,25 +91,25 @@ internal static class ClaimActionRules
         creature.ClaimAction = new ClaimActionState { Kind = ClaimActionKind.PossessedAttackFloor, Target = target, OwnsClip = true };
         creature.ActionHandlerDone = false;
         creature.ActionUntilTick = 0;
-        if (creature.ActionAnimationRate == 0 || creature.ActionAnimationPhase < creature.ActionAnimationRate)
+        if (ActionAnimationClock.BeginSoundDue(creature))
         {
             CreatureActionSounds.Begin(context, "possession", creature, (int)ClaimActionKind.PossessedAttackFloor);
         }
     }
 
-    internal static bool BeginWallAttack(SimulationContext context, CreatureState creature, TilePos target)
+    /// <summary>Action 9 begins through 0x00496980 and 0x00496700, which never refuse for absent art: a creature
+    /// without slot 5 still starts the action, with a zero-rate Complete clip, and state 185 keeps its target.</summary>
+    internal static void BeginWallAttack(SimulationContext context, CreatureState creature, TilePos target)
     {
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        if (!ActionAnimationClock.CanPlay(definition, RoomAttackArtSlot))
-        {
-            return false;
-        }
         CreatureStateMachine.EndAction(creature);
         ActionAnimationClock.Begin(creature, definition, RoomAttackArtSlot, context.Rng);
         creature.ClaimAction = new ClaimActionState { Kind = ClaimActionKind.AttackWall, Target = target, OwnsClip = true };
         creature.ActionHandlerDone = false;
-        CreatureActionSounds.Begin(context, "WallAttack", creature, (int)ClaimActionKind.AttackWall);
-        return true;
+        if (ActionAnimationClock.BeginSoundDue(creature))
+        {
+            CreatureActionSounds.Begin(context, "WallAttack", creature, (int)ClaimActionKind.AttackWall);
+        }
     }
 
     internal static void Poll(SimulationContext context, CreatureState creature)

@@ -65,8 +65,8 @@ public sealed class TileWorkSystem : ISimulationSystem
                 bool lostReinforceFloor = order.Kind == TileWorkKind.Reinforce && order.WorkerCreatureId >= 0
                     && !OwnFloorRules.Touches(context.Database, world,
                         new TilePos(order.TileIndex % world.Width, order.TileIndex / world.Width), order.PlayerId);
-                bool refusedPossessedFloor = (order.Strike & TileWorkStrike.ClearsWorkerTile) != 0
-                    && context.Database.TerrainById(tile.TerrainId).IsImpenetrable;
+                bool possessedFloorAction = (order.Strike & TileWorkStrike.ClearsWorkerTile) != 0;   // action 6's order
+                bool refusedPossessedFloor = possessedFloorAction && RawApplierRefuses(context, tile);
                 result = lostReinforceFloor || refusedPossessedFloor
                     ? new TileWorkResult(TileWorkOutcome.Rejected, 0, 0, 0, tile.TerrainId)
                     : (order.Strike & TileWorkStrike.WallAttack) != 0
@@ -158,10 +158,16 @@ public sealed class TileWorkSystem : ISimulationSystem
         world.RawPendingWork.RemoveRange(0, count);
     }
 
+    /// <summary>Actions 6 and 9 call the raw tile applier (<c>0x00452F60</c>) themselves. Their guards accept an
+    /// Impenetrable tile, but the applier refuses one before any delta and returns its health unchanged.</summary>
+    private static bool RawApplierRefuses(SimulationContext context, in TileState tile)
+    {
+        return context.Database.TerrainById(tile.TerrainId).IsImpenetrable;
+    }
+
     private static TileWorkResult ApplyWallAttack(SimulationContext context, ref TileState tile, PlayerId player)
     {
-        // The action guard accepts these walls, but the raw applier (0x00452F60) refuses them.
-        if (context.Database.TerrainById(tile.TerrainId).IsImpenetrable)
+        if (RawApplierRefuses(context, tile))
         {
             return new TileWorkResult(TileWorkOutcome.Rejected, 0, 0, 0, tile.TerrainId);
         }

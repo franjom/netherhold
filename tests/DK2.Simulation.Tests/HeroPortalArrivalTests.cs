@@ -10,6 +10,9 @@ namespace DK2.Simulation.Tests;
 
 public class HeroPortalArrivalTests
 {
+    /// <summary>Turns state 278 takes to lift an arrival from absolute height 0 to the portal floor.</summary>
+    private const int RiseTicks = FloorHeightRules.Ordinary / PortalRules.HeroPortalStep;
+
     [Theory]
     [InlineData(3)]
     [InlineData(1)]
@@ -17,12 +20,16 @@ public class HeroPortalArrivalTests
     {
         (GameDatabase db, WorldState world, CreatureState creature) = Arrival(owner);
         Assert.Equal(278, creature.Dk2StateId);
-        Assert.Equal(0, creature.PosZ);
+        Assert.Equal(-FloorHeightRules.Ordinary, creature.PosZ);
         int startY = creature.PosY;
         DK2.Simulation.Steering.Fixed16Vector bodyStart = creature.Body.Pos;
         var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
+        sim.Run(RiseTicks - 1);
+        Assert.Equal(278, creature.Dk2StateId);
+        Assert.Equal(-PortalRules.HeroPortalStep, creature.PosZ);
         sim.Tick();
         Assert.Equal(279, creature.Dk2StateId);
+        Assert.Equal(0, creature.PosZ);
         Assert.Equal(startY, creature.PosY);
         sim.Run(7);
         Assert.Equal(279, creature.Dk2StateId);
@@ -65,7 +72,7 @@ public class HeroPortalArrivalTests
     {
         (GameDatabase db, WorldState world, CreatureState creature) = Arrival(3);
         var sim = new GameSimulation(db, world, 42, [new CreatureJobSystem()]);
-        sim.Tick();
+        sim.Run(RiseTicks);
         Assert.Equal(PortalRules.HeroPortalExitingState, creature.Dk2StateId);
         creature.PosZ = 2 * Fp32.One;
         sim.Tick();
@@ -85,7 +92,7 @@ public class HeroPortalArrivalTests
         int startY = creature.PosY;
         int goal = creature.Tile.Y * Fp32.One + Fp32.One + Fp32.One / 2;
         var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
-        sim.Tick();
+        sim.Run(RiseTicks);
         Assert.Equal(startX, creature.PosX);
         Assert.Equal(startY, creature.PosY);
         Assert.Equal(goal, creature.HeroPortalExitY);
@@ -101,7 +108,7 @@ public class HeroPortalArrivalTests
     {
         (GameDatabase db, WorldState world, CreatureState creature) = Arrival(3);
         var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
-        sim.Tick();
+        sim.Run(RiseTicks);
         creature.PosZ = Fp32.One;
         creature.CreationVelocityZ = -Fp32.One;
         int before = creature.PosZ;
@@ -115,7 +122,7 @@ public class HeroPortalArrivalTests
     {
         (GameDatabase db, WorldState world, CreatureState creature) = Arrival(3);
         var sim = new GameSimulation(db, world, 42, SimulationSystems.Default());
-        sim.Run(5);
+        sim.Run(RiseTicks + 4);
         Assert.Equal(279, creature.Dk2StateId);
         ulong before = sim.StateHash();
         creature.HeroPortalExitY++;

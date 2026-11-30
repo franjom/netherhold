@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Combat;
+using DK2.Simulation.Navigation;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -27,6 +28,20 @@ public sealed class ReaperTargetTests
         Run(db, world, context => Assert.True(ReaperTargetRules.TryForceTarget(context, reaper, includeHeart: true)));
         Assert.Equal(target.Id, reaper.AttackingId);
         Assert.Equal(FightTargetKind.Creature, reaper.AttackingKind);
+    }
+
+    /// <summary>The route query 0x004D0E60 parks its door rules on the Reaper (+0x3E6 bits 17-19) and keeps the
+    /// rest of its last route word, whether or not a target is found.</summary>
+    [Fact]
+    public void TheRouteTestParksItsDoorRulesOnTheReaper()
+    {
+        GameDatabase basis = Dk2TerrainFixture.Database();
+        (GameDatabase db, WorldState world) = OpenWorld(basis.CreatureById(Dk2TerrainFixture.BileDemonCreatureId) with { Flags = CreatureFlags.IsHorny });
+        CreatureState reaper = world.SpawnArrived(db, Dk2TerrainFixture.BileDemonCreatureId, Keeper, new TilePos(5, 5));
+        world.SpawnArrived(db, reaper.CreatureTypeId, Rival, new TilePos(7, 5));
+        reaper.RouteOptions = MoveOptions.ExactSpot;
+        Run(db, world, context => Assert.True(ReaperTargetRules.TryForceTarget(context, reaper, includeHeart: false)));
+        Assert.Equal(MoveOptions.SnapToSpot | MoveOptions.TightArrival | MoveOptions.PassOwnLockedDoors, reaper.RouteOptions);
     }
 
     [Theory]

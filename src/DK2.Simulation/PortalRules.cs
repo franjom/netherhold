@@ -89,8 +89,18 @@ public static class PortalRules
         {
             hooks.RequestEffect("Portal", entranceEffect);
         }
-        int arrivalState = IsKeeperPortal(portal.Definition) ? JoiningState : HeroPortalRisingState;
-        CreatureStateMachine.TrySetState(hooks, creature, arrivalState, world.CurrentTick.Value);
+        // 0x004DCBF3 tests for the Hero Portal (room type 25); every other entrance joins through 193.
+        if (portal.Definition.RoomId != (byte)RoomTypeId.HeroPortal)
+        {
+            CreatureStateMachine.TrySetState(hooks, creature, JoiningState, world.CurrentTick.Value);
+            return creature;
+        }
+        CreatureStateMachine.TrySetState(hooks, creature, HeroPortalRisingState, world.CurrentTick.Value);
+        // 0x004DCC03-0x004DCC22: after 278 the Hero Portal arm puts the creature at height 0 through the raw
+        // setter, which neither raises it to the floor nor refreshes +0xF6. A Hero Portal's floor is the
+        // ordinary one, so the arrival starts a whole tile below it and 278 lifts it for eight turns.
+        // The same arm's draw-offset, draw-bit and variant-selector writes are presentation only.
+        creature.PosZ = HeroPortalSunkenHeight;
 
         return creature;
     }
@@ -171,7 +181,11 @@ public static class PortalRules
     public const int HeroPortalRisingState = 278;
     public const int HeroPortalExitingState = 279;
     public const int HeroPortalLairState = 280;
-    internal const int HeroPortalStep = Fp32.One / 8;
+    public const int HeroPortalStep = Fp32.One / 8;
+
+    /// <summary>A Hero Portal arrival's starting height: absolute 0, one ordinary floor below the
+    /// portal's floor in the relative frame (0x004DCC1E).</summary>
+    public const int HeroPortalSunkenHeight = -FloorHeightRules.Ordinary;
 
     /// <summary>The raw-position arrival states, whose thing setters retain the steering body.</summary>
     internal static bool IsHeroPortalArrival(CreatureState creature)

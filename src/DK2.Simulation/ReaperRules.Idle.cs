@@ -14,7 +14,6 @@ public static partial class ReaperRules
     public const int IdleState = 238;
     public const int ChickenChooserState = 239;
     public const int ChickenEncounterState = 240;
-    private const byte ChickenType = 9;
     private const byte ChickenActionArtSlot = 25;
     private const int ChickenSearchRadius = 4;
     private static readonly TilePos[] SearchDirections = [new TilePos(0, -1), new TilePos(1, 0), new TilePos(0, 1), new TilePos(-1, 0)];
@@ -46,7 +45,8 @@ public static partial class ReaperRules
     {
         if (StateShadow.IsTravelling(reaper) && reaper.UtilityNewState is IdleState or ChickenEncounterState)
         {
-            if (!reaper.HasRoute)
+            // State 6's arrival test (0x00470C80): the route's progress has reached 1.0.
+            if (Steering.FollowPathRules.Progress(reaper.Body) == Steering.Fixed16.One)
             {
                 StateShadow.Arrive(context, "reaper", reaper);
             }
@@ -98,16 +98,17 @@ public static partial class ReaperRules
                     break;
                 }
             }
+            // A random one of the destination tile's sub-tile points (0x00698EC8), not its exact position.
+            TilePos destination = CreatureState.TileOf(x, y);
             (int ox, int oy) = HeroJobRules.RandomSubTile(context);
-            int tileMask = ~(Fp32.One - 1);
-            if (!RouteIdle(context, reaper, (x & tileMask) | ox, (y & tileMask) | oy, IdleState))
+            if (!RouteIdle(context, reaper, (destination.X * Fp32.One) + ox, (destination.Y * Fp32.One) + oy, IdleState))
             {
                 EnterIdle(context, reaper, IdleState);
             }
         }
         else
         {
-            ObjectState? chicken = FirstChicken(context.World, reaper.Tile.Y * context.World.Width + reaper.Tile.X);
+            ObjectState? chicken = FirstChicken(Chickens(context.World), context.World.TileIndex(reaper.Tile));
             if (age == 1)
             {
                 if (chicken is null)
@@ -145,28 +146,36 @@ public static partial class ReaperRules
         }
     }
 
+    /// <summary>0x00471890 with options 0: no tunnelling fallback.</summary>
     private static bool RouteIdle(SimulationContext context, CreatureState reaper, int x, int y, int resume)
     {
-        var tile = new TilePos(x >> 12, y >> 12);
-        if (!context.World.Contains(tile) || NavBytes.IsSolid(context.Navigation.NavByte(tile.X, tile.Y)))
-        {
-            return false;
-        }
-        if (!context.Navigation.TryRouteToStance(reaper, x, y, Navigation.MoveOptions.Plain))
-        {
-            return false;
-        }
-        CreatureStateMachine.BeginTravel(context.Hooks, reaper, StateShadow.TravelToPoint, resume);
-        return true;
+        TilePos tile = CreatureState.TileOf(x, y);
+        return TunnelRules.RouteOrTunnel(context, "reaper", reaper, x, y, StateShadow.TravelToPoint, resume,
+            Navigation.MoveOptions.Plain, tile.X, tile.Y);
     }
 
-    private static ObjectState? FirstChicken(WorldState world, int tile)
+    /// <summary>Every chicken in the world, gathered once per search so the per-tile lookups walk only them.</summary>
+    private static List<ObjectState> Chickens(WorldState world)
     {
-        ObjectState? first = null;
+        List<ObjectState> chickens = s_chickens ??= [];
+        chickens.Clear();
         foreach (ObjectState candidate in world.Objects)
         {
-            if (candidate.ObjectTypeId == ChickenType && candidate.TileLink.TileIndex == tile
-                && (first is null || candidate.TileLink.Order > first.TileLink.Order))
+            if (candidate.ObjectTypeId == HatcheryRules.ChickenObjectId)
+            {
+                chickens.Add(candidate);
+            }
+        }
+        return chickens;
+    }
+
+    /// <summary>The chicken at the head of a tile's thing chain: the latest one linked there.</summary>
+    private static ObjectState? FirstChicken(List<ObjectState> chickens, int tile)
+    {
+        ObjectState? first = null;
+        foreach (ObjectState candidate in chickens)
+        {
+            if (candidate.TileLink.TileIndex == tile && (first is null || candidate.TileLink.Order > first.TileLink.Order))
             {
                 first = candidate;
             }
@@ -174,9 +183,17 @@ public static partial class ReaperRules
         return first;
     }
 
+    // Per thread, as the route queries' scratch: two worlds can tick at once.
+    [ThreadStatic] private static List<ObjectState>? s_chickens;
+
     private static ObjectState? NearbyChicken(SimulationContext context, CreatureState reaper, int radius)
     {
         WorldState world = context.World;
+        List<ObjectState> chickens = Chickens(world);
+        if (chickens.Count == 0)
+        {
+            return null;
+        }
         TilePos at = reaper.Tile;
         int direction = 0;
         for (int segment = 1; segment < 4 * radius; segment++)
@@ -185,7 +202,7 @@ public static partial class ReaperRules
             {
                 at = new TilePos(at.X + SearchDirections[direction].X, at.Y + SearchDirections[direction].Y);
                 if (world.Contains(at) && !NavBytes.IsSolid(context.Navigation.NavByte(at.X, at.Y))
-                    && FirstChicken(world, at.Y * world.Width + at.X) is { } chicken
+                    && FirstChicken(chickens, world.TileIndex(at)) is { } chicken
                     && chicken.PosZ <= FloorHeightRules.RelativeAt(world, context.Database, chicken.PosX, chicken.PosY))
                 {
                     return chicken;

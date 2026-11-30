@@ -807,7 +807,7 @@ public static class RoomNeedRules
     }
 
     /// <summary>The unreachable test's option word, 2: own locked doors passed, no door rule.</summary>
-    private const Navigation.MoveOptions IgnoreDoors = (Navigation.MoveOptions)0x02;
+    private const Navigation.MoveOptions IgnoreDoors = Navigation.MoveOptions.PassOwnLockedDoors;
 
     /// <summary><c>0x00471740</c>: a point in the room (<c>0x004E5000</c>, the first standable tile along
     /// its chain) and the creature's route test to it (<c>0x004D0E60</c>) with the given options.</summary>

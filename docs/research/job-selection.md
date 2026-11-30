@@ -127,8 +127,10 @@ copied and hashed; its heading aliases the existing shared target-X storage.
 The category-10 hook runs before needs and mood selection, including eligible
 same-category travel; its false result ends dispatch. See
 [Q123](creature-anger.md#where-cooling-happens-in-the-original-q123) for modifiers.
-Remaining shared limits are animation resource identity, the late standing/walking
-chooser, segment-dependent sound-phase gating and health-source attribution.
+Remaining shared limits are animation resource identity and the late standing/walking
+chooser. The begin sound uses the binary's previous/current phase gate, the health
+source is the owner as in 004DFF00, and the art 9 clip is installed only when another
+slot is showing, as the late chooser keeps a Complete clip (hash 550).
 The managed age-zero guard covers the built chooser/standing/travel entry paths;
 the native handler itself has no age-zero guard. Custom Wait suspension remains
 Q499. Bed XY uses the existing object-position fallback. No native play control

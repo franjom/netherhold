@@ -12,14 +12,14 @@ namespace DK2.Simulation.Combat;
 /// <summary>The Reaper's forced creature or Arch Pillar selection, 0x0045E1B0.</summary>
 public static class ReaperTargetRules
 {
-    private const MoveOptions ForcedTargetRoute = (MoveOptions)2;
+    /// <summary>Both route tests push 2 (0x0045E1B0): through the Reaper's own locked doors.</summary>
+    private const MoveOptions ForcedTargetRoute = MoveOptions.PassOwnLockedDoors;
 
     public static bool TryForceTarget(SimulationContext context, CreatureState reaper, bool includeHeart)
     {
         WorldState world = context.World;
         CreatureDef definition = context.Database.CreatureById(reaper.CreatureTypeId);
         if ((definition.Flags & CreatureFlags.IsHorny) == 0) { return false; }
-        var scratch = new List<Fixed16Vector>();
         CreatureState? chosen = null;
         int best = int.MaxValue;
         foreach (PlayerId player in world.ActivePlayerOrder)
@@ -65,7 +65,7 @@ public static class ReaperTargetRules
 
         bool Reach(int x, int y)
         {
-            return CombatTargetRules.CanReach(context.Navigation, reaper, definition, x, y, int.MaxValue, scratch, ForcedTargetRoute);
+            return CombatTargetRules.CanRouteTo(context.Navigation, reaper, definition, x, y, ForcedTargetRoute);
         }
     }
 

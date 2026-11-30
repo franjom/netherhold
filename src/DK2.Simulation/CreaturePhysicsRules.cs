@@ -102,7 +102,7 @@ public static class CreaturePhysicsRules
             // The reflect arm (the creature's vtable +0x60 answers 1, +0x84 answers 0): a move along y alone
             // from where it stands decides which component turns back, half as strong.
             int testY = startY + deltaY;
-            if (!Allows(world, navigation, startX, testY)
+            if (!PositionAllows(world, navigation, startX, testY)
                 || (!insideDoor && DoorRules.BlocksAt(context, startX, testY, z, out _)))
             {
                 creature.PhysicalVelocityY = -(creature.PhysicalVelocityY / 2);
@@ -221,9 +221,10 @@ public static class CreaturePhysicsRules
     }
 
     /// <summary>The thing-position test <c>0x004B35C0</c>: on the map and not Solid in the navigation grid.</summary>
-    private static bool Allows(WorldState world, WorldSteering navigation, int x, int y)
+    internal static bool PositionAllows(WorldState world, WorldSteering navigation, int x, int y)
     {
-        return world.Contains(x >> 12, y >> 12) && !NavBytes.IsSolid(navigation.NavByte(x >> 12, y >> 12));
+        TilePos tile = CreatureState.TileOf(x, y);
+        return world.Contains(tile) && !NavBytes.IsSolid(navigation.NavByte(tile.X, tile.Y));
     }
 
     /// <summary>The commit's last gate (<c>0x004B263D</c>, <c>0x004B265C</c>): the creature may step from its own

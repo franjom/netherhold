@@ -53,7 +53,7 @@ public class WallAttackTests
         Assert.Equal(wall, hero.WallAttackTarget);
         Assert.Equal(new TilePos(x, y + 1), hero.Destination);
         Assert.Equal(184, hero.UtilityNewState);
-        Assert.Equal((Navigation.MoveOptions)1, hero.RouteOptions);
+        Assert.Equal(Navigation.MoveOptions.TunnelOnFailure, hero.RouteOptions);
     }
 
     [Fact]
@@ -114,6 +114,28 @@ public class WallAttackTests
         new GameSimulation(db, world, 1, [new Probe(context => Assert.True(WallAttackRules.AttackWall(context, "test", hero)))]).Tick();
         Assert.Equal(182, hero.Dk2StateId);
         Assert.Equal(ClaimActionKind.None, hero.ClaimAction.Kind);
+    }
+
+    /// <summary>0x00496700 never refuses for absent art: without slot 5 the attacker still starts action 9 and
+    /// stays in state 185 rather than falling back to the retarget state 182.</summary>
+    [Fact]
+    public void AnAttackerWithoutArtStillStartsTheWallActionAndKeepsItsState()
+    {
+        (GameDatabase withArt, WorldState world, CreatureState hero) = Setup();
+        var db = new GameDatabase(withArt.Terrain.Values, withArt.Rooms.Values,
+            withArt.Creatures.Values.Select(definition => definition.CreatureId == Dk2TerrainFixture.KnightCreatureId
+                ? definition with { ArtSlots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount] } : definition),
+            withArt.Variables, objects: withArt.Objects.Values);
+        world.RemoveCreature(hero.Id);
+        CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, new TilePos(6, 6));
+        world.Tile(6, 5).TerrainId = Dk2TerrainFixture.ReinforcedWall;
+        creature.WallAttackTarget = new TilePos(6, 5);
+        CreatureStateMachine.TrySetState(new StateHookContext(world, db), creature, WallAttackRules.AttackingWallState);
+        var sim = new GameSimulation(db, world, 1, [new Probe(context => Assert.True(WallAttackRules.AttackWall(context, "test", creature)))]);
+        for (int turn = 0; turn < 50 && creature.ClaimAction.Kind != ClaimActionKind.AttackWall; turn++) { sim.Tick(); }
+        Assert.Equal(ClaimActionKind.AttackWall, creature.ClaimAction.Kind);
+        Assert.Equal(WallAttackRules.AttackingWallState, creature.Dk2StateId);
+        Assert.Equal(0, creature.ActionAnimationRate);
     }
 
     [Fact]

@@ -1609,6 +1609,12 @@ public sealed partial class CreatureState
         }
     }
 
+    /// <summary>The tile holding a position, as <see cref="Tile"/> does for the creature's own.</summary>
+    public static TilePos TileOf(int x, int y)
+    {
+        return new TilePos(x / Fp32.One, y / Fp32.One);
+    }
+
     /// <summary>The centre of a tile, in position units.</summary>
     public static int CentreOf(int tile)
     {

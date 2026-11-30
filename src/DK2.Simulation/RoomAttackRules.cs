@@ -68,10 +68,9 @@ public static class RoomAttackRules
         return true;
     }
 
-    private const Navigation.MoveOptions FeasibilityOptions = (Navigation.MoveOptions)3;
-    private const Navigation.MoveOptions RoomApproachOptions = (Navigation.MoveOptions)1;
-    private const Navigation.MoveOptions LairApproachOptions = (Navigation.MoveOptions)0x61;
-    private const byte PartyLeaderFlag = 2;
+    private const Navigation.MoveOptions FeasibilityOptions = Navigation.MoveOptions.TunnelOnFailure | Navigation.MoveOptions.PassOwnLockedDoors;
+    private const Navigation.MoveOptions RoomApproachOptions = Navigation.MoveOptions.TunnelOnFailure;
+    private const Navigation.MoveOptions LairApproachOptions = Navigation.MoveOptions.SnapToSpot | Navigation.MoveOptions.TunnelOnFailure;
 
     public const int SelectingRoomState = 179;
     public const int ArrivingAtRoomState = 180;
@@ -142,23 +141,7 @@ public static class RoomAttackRules
         {
             return false;
         }
-        if ((creature.Flags & PartyLeaderFlag) == 0)
-        {
-            return true;
-        }
-        foreach (CreatureState follower in context.World.OwnedCreatures(creature.OwnerPlayerId))
-        {
-            if (follower.OwnerPlayerId != creature.OwnerPlayerId || follower.PartyId != creature.PartyId || !HeroJobRules.IsFollower(follower))
-            {
-                continue;
-            }
-            if (follower.Dk2StateId != HeroJobRules.FollowingState
-                && follower.UtilityNewState != HeroJobRules.FollowingState) { continue; }
-            follower.GoodJob = JobType.DestroyEnemyRooms;
-            follower.GoodJobPlayerId = creature.GoodJobPlayerId;
-            follower.GoodJobActionPointId = 0;
-            Systems.StateShadow.Move(context, system, follower, StealGoldRules.RunTheJobState);
-        }
+        HeroJobRules.HandJobToFollowers(context, system, creature, JobType.DestroyEnemyRooms);
         return true;
     }
 
@@ -194,7 +177,8 @@ public static class RoomAttackRules
             {
                 return false;
             }
-            if (!creature.HasRoute)
+            // State 6's arrival test (0x00470C80): the route's progress has reached 1.0.
+            if (Steering.FollowPathRules.Progress(creature.Body) == Steering.Fixed16.One)
             {
                 creature.StopMoving();
                 Systems.StateShadow.Arrive(context, system, creature);

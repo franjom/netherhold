@@ -32,7 +32,10 @@ The latter's handlers [00462730](functions/00462730.md),
 278→279→280, then attempt a lair through 0046F390; they do not join 210's
 recovery chain.
 ## Hero Portal implementation
-`PortalRules.CreateArrival` now selects 278 for a Hero Portal. The production
+`PortalRules.CreateArrival` now selects 278 for a Hero Portal and then, as the
+creator's room-25 arm does with the raw setter (0x004DCC1E), puts the creature at
+absolute height 0, a tile below the portal's floor, so 278 lifts it for eight turns
+before 279 (hash/save 550; until then it started at the floor and rose in one). The production
 handlers in `CreatureJobSystem.HeroPortal.cs` implement the rise and southward
 exit, retaining the steering body during raw position steps and applying the
 raw setter's upper height cap. The threshold uses the normal height setter;

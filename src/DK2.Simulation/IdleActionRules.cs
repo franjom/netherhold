@@ -19,6 +19,8 @@ internal static class IdleActionRules
     private const uint SulkDurationTicks = 4;
     private const byte HeldArtSlot = 11;
     private const byte SleepArtSlot = 12;
+    /// <summary>Action 25's record names art 9; with a nonzero duration 0x00496700 leaves the install to the chooser.</summary>
+    private const byte SulkArtSlot = 9;
     private const uint HeldSoundComparisonNumerator = 20;
 
     internal static void BeginSleep(SimulationContext context, CreatureState creature)
@@ -27,7 +29,7 @@ internal static class IdleActionRules
         creature.IdleAction = IdleActionId.Sleep;
         creature.ActionUntilTick = 0;
         creature.ActionHandlerDone = false;
-        if (creature.ActionAnimationPhase == 0 || creature.ActionAnimationPreviousPhase >= creature.ActionAnimationPhase)
+        if (ActionAnimationClock.BeginSoundDue(creature))
         {
             CreatureActionSounds.Begin(context, nameof(CreatureSleepSystem), creature, (int)IdleActionId.Sleep);
         }
@@ -55,7 +57,7 @@ internal static class IdleActionRules
         creature.ActionUntilTick = context.Tick.Value + SulkDurationTicks;
         creature.ActionCount = 0;
         creature.ActionHandlerDone = false;
-        if (creature.ActionAnimationRate == 0 || creature.ActionAnimationPhase < creature.ActionAnimationRate)
+        if (ActionAnimationClock.BeginSoundDue(creature))
         {
             CreatureActionSounds.Begin(context, nameof(SulkRules), creature, (int)IdleActionId.Sulk);
         }
@@ -110,12 +112,10 @@ internal static class IdleActionRules
 
         if (creature.IdleAction == IdleActionId.Sulk)
         {
-            uint elapsed = unchecked((uint)context.Tick.Value - (uint)(creature.ActionUntilTick - SulkDurationTicks));
-            if (creature.InHand)
-            {
-                Cancel(creature);
-            }
-            else if (elapsed > SulkDurationTicks)
+            // ActionUntilTick holds the start turn plus the record's duration, so the start is recovered from it.
+            long started = creature.ActionUntilTick - SulkDurationTicks;
+            uint elapsed = unchecked((uint)context.Tick.Value - (uint)started);
+            if (elapsed > SulkDurationTicks)
             {
                 creature.IdleAction = IdleActionId.None;
                 creature.ActionUntilTick = 0;
@@ -129,7 +129,7 @@ internal static class IdleActionRules
 
         if (creature.IdleAction == IdleActionId.Sleep)
         {
-            if (creature.InHand || ActionAnimationClock.CountedActionEnded(creature))
+            if (ActionAnimationClock.CountedActionEnded(creature))
             {
                 // Mode 0 clears the action block, retaining the separate looping art and sticky wrap.
                 creature.IdleAction = IdleActionId.None;
@@ -186,7 +186,7 @@ internal static class IdleActionRules
         }
         uint deadlineDifference = unchecked((uint)creature.StateDeadlineTick - (uint)context.Tick.Value);
         ThingSoundRules.Request(context, nameof(HandRules), creature,
-            HeldSoundComparisonNumerator / SimulationTiming.TicksPerSecond > deadlineDifference ? ThingSoundEvent.HeldNearDeadline : ThingSoundEvent.Held,
+            HeldSoundComparisonNumerator / SimulationTiming.OriginalTicksPerGameSecond > deadlineDifference ? ThingSoundEvent.Angry : ThingSoundEvent.Held,
             viewerOnlyFor: viewer);
     }
 
@@ -204,9 +204,11 @@ internal static class IdleActionRules
         }
 
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        if (creature.IdleAction == IdleActionId.Sulk)
+        // The late chooser (0x0048BE50) installs the sulk art only when another slot is showing; it keeps the
+        // same resource and slot once Complete rather than restarting it.
+        if (creature.IdleAction == IdleActionId.Sulk && creature.ActionArtSlot != SulkArtSlot)
         {
-            ActionAnimationClock.Begin(creature, definition, 9, context.Rng);
+            ActionAnimationClock.Begin(creature, definition, SulkArtSlot, context.Rng);
         }
         ActionAnimationClock.Advance(creature, definition);
     }

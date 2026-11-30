@@ -183,7 +183,9 @@ public static class CreatureHealthRules
     /// <summary>The sleeping adapter's health per second, gated on the creature's own bed.
     /// DK2's shared category effect also heals awake creatures; Sulking mirrors it separately in
     /// <see cref="SulkRules.UpdateCategory"/>. Other lair categories retain this narrower adapter
-    /// (creature-anger.md, Q123).</summary>
+    /// (creature-anger.md, Q123). CONFIRMED by the owner (2026-09-04): a wounded creature standing awake
+    /// in its own lair heals nothing, and a Goblin's 9-second <c>TimeSleep</c> at 100 a second is worth
+    /// 900 health of its 1500 (Q103). That fits the category reading, as awake idle is in no lair-hook category.</summary>
     public static int LairHealPerSecond(
         WorldState world, GameDatabase database, CreatureState state)
     {

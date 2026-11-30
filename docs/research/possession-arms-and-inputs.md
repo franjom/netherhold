@@ -164,6 +164,7 @@ hash/save545 with no new persistent fields; [hash versions](hash-versions.md).
 `PossessedFloorActionTests` covers deferred work, same-poll completion,
 independent points, invalid/Impenetrable targets, replacement and persistence.
 No native capture or interactive-play acceptance is established.
+
 ## 4. Followers — STRONGLY INFERRED unless marked
 
 **The press** (slot 3, `0x0051503C`–`0x005150A4`). The owner (2026-10-12): key 7, then a
