@@ -381,6 +381,19 @@ public partial class TorturerTests
         Assert.Equal(39, actor.ActionArtSlot);
     }
 
+    /// <summary>With no standing art (and no walk art to fall back to) the chooser returns before installing or
+    /// advancing (0x0048C41A): the finished whip clip stays.</summary>
+    [Fact]
+    public void WithoutMovementArtTheFinishedWhipClipStays()
+    {
+        (GameSimulation sim, CreatureState actor, CreatureState _, ListEventSink _) = WhipScenario(movementArt: false);
+        sim.Tick();
+        for (int i = 0; i < 32 && actor.IdleAction != IdleActionId.None; i++) { sim.Tick(); }
+        Assert.Equal(IdleActionId.None, actor.IdleAction);
+        const int whipArt = 32; // WhipActionRules.WhipArtSlot
+        Assert.Equal(whipArt, actor.ActionArtSlot);
+    }
+
     [Theory]
     [InlineData(CreatureSpeedMode.Run, false, false, 2)]
     [InlineData(CreatureSpeedMode.Run, true, false, 34)]
@@ -400,6 +413,24 @@ public partial class TorturerTests
         var resumed = GameSimulation.Resume(sim.Database, sim.World, sim.Rng, systems);
         resumed.Tick();
         Assert.Equal(expectedSlot, actor.ActionArtSlot);
+    }
+
+    /// <summary>The chooser runs every turn, not once: standing art left by the whip gives way to running art when
+    /// she moves off (0x0048BE50), so the view does not draw a moving torturer in her standing pose.</summary>
+    [Fact]
+    public void StandingArtLeftByTheWhipIsReplacedOnceSheMoves()
+    {
+        (GameSimulation sim, CreatureState actor, CreatureState _, ListEventSink _) = WhipScenario();
+        sim.Tick();
+        for (int i = 0; i < 32 && actor.IdleAction != IdleActionId.None; i++) { sim.Tick(); }
+        Assert.Equal(39, actor.ActionArtSlot);
+        actor.TortureTargetTile = -1; // no victim left: she whips no more
+        var velocity = new SetLateMovement(actor.Id, CreatureSpeedMode.Run, false, false);
+        ISimulationSystem[] systems = [.. SimulationSystems.Default().Select(system => system is CreatureUpdateSystem update
+            ? new CreatureUpdateSystem([.. update.Steps, velocity]) : system)];
+        var resumed = GameSimulation.Resume(sim.Database, sim.World, sim.Rng, systems);
+        resumed.Tick();
+        Assert.Equal(2, actor.ActionArtSlot);
     }
 
     private sealed class SetLateMovement : ICreatureUpdateStep
@@ -440,17 +471,19 @@ public partial class TorturerTests
     }
 
     private static (GameSimulation Sim, CreatureState Actor, CreatureState Victim, ListEventSink Sink) WhipScenario(
-        bool missingArt = false, bool shortArt = false, bool fallbackArt = false, bool enemyFloorArt = false)
+        bool missingArt = false, bool shortArt = false, bool fallbackArt = false, bool enemyFloorArt = false, bool movementArt = true)
     {
         GameDatabase source = Db;
         var db = new GameDatabase(source.Terrain.Values, source.Rooms.Values, source.Creatures.Values.Select(c => c with
         {
-            ArtSlots = Enumerable.Range(0, enemyFloorArt ? 41 : CreatureDef.ArtSlotCount).Select(slot => slot == 32
+            ArtSlots = Enumerable.Range(0, CreatureDef.ArtSlotCount).Select(slot => slot == 32
                 ? missingArt ? default : shortArt
                     ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
                     : new CreatureAnimationTiming { ResourceType = 6, Flags = CreatureAnimationFlags.Present, FrameCount = 100, FramesPerSecond = 30 }
                 : slot == 1 && fallbackArt ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
                 : slot == 40 && enemyFloorArt ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
+                // The late chooser's standing, running, shuffling and drunken slots; walk (1) stays the fixture's.
+                : slot is 2 or 34 or 38 or 39 && movementArt ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
                 : c.ArtSlot(slot)).ToArray(),
         }), source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values, doors: source.Doors.Values, traps: source.Traps.Values, creatureSpells: source.CreatureSpells.Values, effects: source.Effects.Values, effectElements: source.EffectElements.Values);
         WorldState world = World(db);

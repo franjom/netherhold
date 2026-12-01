@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 558;
+    private const int FormatVersion = 559;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -540,6 +540,7 @@ public static class WorldSnapshot
             w.Write(c.WhipActionTargetTag);
             w.Write(c.WhipActionStartedTick.Value);
             w.Write(c.WhipAnimationDone);
+            w.Write(c.LateChooserOwnsArt);
             w.Write(c.ContactTileIndex);
             w.Write(c.RescueTurnsLeft);
             w.Write(c.RebelCountdownTicks);
@@ -1583,6 +1584,7 @@ public static class WorldSnapshot
                 WhipActionTargetTag = r.ReadUInt16(),
                 WhipActionStartedTick = new GameTick(r.ReadInt64()),
                 WhipAnimationDone = r.ReadBoolean(),
+                LateChooserOwnsArt = r.ReadBoolean(),
                 ContactTileIndex = r.ReadInt32(),
                 RescueTurnsLeft = r.ReadInt32(),
                 RebelCountdownTicks = r.ReadInt32(),

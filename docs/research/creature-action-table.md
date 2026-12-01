@@ -303,7 +303,7 @@ animation alone.
 `TorturerStep` now mirrors [state128](functions/00483E90.md) and [state129](functions/00483FF0.md); `WhipActionRules` replaces the fixed countdown with the [callback](functions/00499C20.md), native creature-slot binding and independent counted-animation completion.
 The real effect request, art32/sound207, same-turn post-action selection, hash/save/copy state and authoritative `whipping` pose and static standing exit mesh are built. Parser/writer slots38–40 and the nonanimated-resource advance guard support the shipped static standing pose; see [loader scope](functions/00492320.md) and [advance scope](functions/004B3AD0.md).
 Production tests cover facing, replacement/reused/released target slots, Complete/Wrapped counts, interruption, reentry, saved continuation and both shipped torturers. Seven matched Release counterfactuals detected their intended runtime faults; these were targeted variants, not raw-base runs. A separate matched production-view regression covers the static mesh after completion.
-Ordinary movement uses the shared normal rate scalar; arbitrary resource-identity changes remain outside the unchanged-definition lifecycle. No native capture/playtest or running-Godot visual acceptance is claimed. DK2-056 is preserved.
+After the action, `LateArtChooser` (the ordinary arm of [0048BE50](functions/0048BE50.md)) replaces the left art every turn and keeps it, unadvanced, when the chosen art resolves absent (hash 559). Ordinary movement uses the shared normal rate scalar; arbitrary resource-identity changes remain outside the unchanged-definition lifecycle. No native capture/playtest or running-Godot visual acceptance is claimed. DK2-056 is preserved.
 
 ## Wall attack implementation
 `WallAttackRules` now runs job12 and states182–185 for hero and keeper updates,
@@ -363,10 +363,10 @@ lives in [00499880](functions/00499880.md). Direct stun entry may reach its
 first poll in the same creature sweep. Compressed state209 and hand-landing76
 entry defer only their own first poll.
 
-Ending action52 clears the art too. With no action, the late chooser
-[0048BE50](functions/0048BE50.md) replaces art24 with the standing or movement
-clip that turn (0x0048C369, STRONGLY INFERRED). Ours has no such clip, so the
-clock clears. A begin still keeps a matching installed clip (0x004966A0
+Ending action52 keeps art24 for the late chooser: with no action,
+[0048BE50](functions/0048BE50.md) replaces it with the standing or movement
+clip that turn (0x0048C369, STRONGLY INFERRED), or keeps it unadvanced when
+that art resolves absent; ours does so through `LateArtChooser` (hash 559). A begin still keeps a matching installed clip (0x004966A0
 clears only the action block). Stun expiry replaces action52 with the
 [counted action53 clock](hand-drop-landing.md#get-up-action53-implementation).
 Actual state209 scheduling and its position adjustment remain adapters. Direct

@@ -12,12 +12,6 @@ internal static class WhipActionRules
 {
     internal const byte WhipArtSlot = 32;
     private const uint EffectDelayTicks = 5;
-    private const byte StandingArtSlot = 39;
-    private const byte WalkingArtSlot = 1;
-    private const byte RunningArtSlot = 2;
-    private const byte ShufflingArtSlot = 38;
-    private const byte DrunkenArtSlot = 34;
-    private const byte EnemyFloorArtSlot = 40;
     private static readonly EffectId WhipEffect = new EffectId(237);
 
     internal static void Begin(SimulationContext context, CreatureState creature, NativeCreatureTag victim)
@@ -59,43 +53,6 @@ internal static class WhipActionRules
         {
             IdleActionRules.Cancel(creature);
         }
-    }
-
-    /// <summary>The ordinary late chooser replaces orphaned whip art immediately. Movement rate scaling remains
-    /// the shared clock's normal scalar, rather than the native virtual speed scalar (0x0048BE50).</summary>
-    internal static bool ChooseArt(SimulationContext context, CreatureState creature)
-    {
-        if (creature.ActionArtSlot != WhipArtSlot || CreatureCurrentAction.IsRunning(creature, context.Tick))
-        {
-            return false;
-        }
-        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        bool stationary = creature.Body.Vel.X == 0 && creature.Body.Vel.Y == 0;
-        bool drunken = creature.DrunkTicks > 0;
-        byte slot;
-        if (stationary && creature.SpeedMode != CreatureSpeedMode.Shuffle)
-        {
-            slot = StandingArtSlot;
-        }
-        else if (creature.SpeedMode == CreatureSpeedMode.Run)
-        {
-            slot = drunken ? DrunkenArtSlot : RunningArtSlot;
-        }
-        else if (creature.SpeedMode == CreatureSpeedMode.Shuffle)
-        {
-            slot = drunken ? DrunkenArtSlot : ShufflingArtSlot;
-        }
-        else
-        {
-            slot = drunken ? DrunkenArtSlot : WalkingArtSlot;
-            if (AnimationTimingRules.HasArt(definition, EnemyFloorArtSlot)
-                && context.World.Tile(creature.Tile).OwnerPlayerId != creature.OwnerPlayerId)
-            {
-                slot = EnemyFloorArtSlot;
-            }
-        }
-        ActionAnimationClock.ChooseImmediateArt(creature, definition, slot, context.Rng);
-        return true;
     }
 
     private static CreatureState? VictimInSlot(WorldState world, NativeCreatureTag target)

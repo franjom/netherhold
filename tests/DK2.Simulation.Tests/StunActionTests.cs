@@ -20,6 +20,8 @@ public sealed class StunActionTests
 
     /// <summary>Action 52's art (<c>StunActionRules.StunArtSlot</c>).</summary>
     private const byte StunArt = 24;
+    /// <summary>The late chooser's standing slot (LateArtChooser).</summary>
+    private const byte StandingArt = 39;
 
     [Theory]
     [InlineData(false)]
@@ -39,17 +41,32 @@ public sealed class StunActionTests
     /// the first poll ends action 52, and with no action the late chooser (0x0048BE50, 0x0048C369) replaces
     /// art 24 with the standing or movement clip that turn, which ours does not model.</summary>
     [Fact]
-    public void BoulderStunLosesActionAndArtInItsFirstTurn()
+    public void BoulderStunLosesItsActionInItsFirstTurnAndTheChooserStandsIt()
     {
         (GameSimulation sim, CreatureState creature) = Start(BoulderStunned);
         sim.Tick();
         Assert.Equal(BoulderStunned, creature.Dk2StateId);
         Assert.Equal(IdleActionId.None, creature.IdleAction);
-        Assert.Equal(0, creature.ActionArtSlot);
-        Assert.Equal(0, creature.ActionAnimationPhase);
+        Assert.Equal(StandingArt, creature.ActionArtSlot);
         sim.Tick();
-        Assert.Equal(0, creature.ActionArtSlot);
-        Assert.Equal(0, creature.ActionAnimationPhase);
+        Assert.Equal(StandingArt, creature.ActionArtSlot);
+    }
+
+    /// <summary>0x0048BE50 returns before the advance when the chosen art resolves absent (0x0048C41A): the lost
+    /// stun's clip stays, unadvanced.</summary>
+    [Fact]
+    public void WithoutStandingArtTheLostStunsClipStaysUnadvanced()
+    {
+        (GameSimulation sim, CreatureState creature) = Start(Stunned, standingArt: false);
+        sim.Run(2);
+        StatePlacement.Place(creature, CreatureStateMachine.Idle);
+        sim.Tick();
+        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        Assert.Equal(StunArt, creature.ActionArtSlot);
+        int phase = creature.ActionAnimationPhase;
+        sim.Tick();
+        Assert.Equal(StunArt, creature.ActionArtSlot);
+        Assert.Equal(phase, creature.ActionAnimationPhase);
     }
 
     [Fact]
@@ -129,7 +146,7 @@ public sealed class StunActionTests
         StatePlacement.Place(creature, CreatureStateMachine.Idle);
         sim.Tick();
         Assert.Equal(IdleActionId.None, creature.IdleAction);
-        Assert.Equal(0, creature.ActionArtSlot);
+        Assert.Equal(StandingArt, creature.ActionArtSlot);
         Assert.Equal(0, creature.ActionCount);
     }
 
@@ -189,10 +206,14 @@ public sealed class StunActionTests
     }
 
     private static (GameSimulation Sim, CreatureState Creature) Start(int state, bool missingArt = false, bool statusSystem = false, bool segments = false,
-        TriggerTree? triggers = null, bool worker = false)
+        TriggerTree? triggers = null, bool worker = false, bool standingArt = true)
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
         slots[27] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
+        if (standingArt)
+        {
+            slots[StandingArt] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
+        }
         if (!missingArt)
         {
             slots[StunArt] = new CreatureAnimationTiming

@@ -34,6 +34,7 @@ public static partial class KwdCreatures
             38 => 0x12CF,
             39 => 0x13E3,
             40 => 0x1437,
+            41 => 0x148B,
             _ => 0x20 + (slot * 84),
         };
     }

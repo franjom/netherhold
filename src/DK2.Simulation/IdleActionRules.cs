@@ -216,8 +216,8 @@ internal static class IdleActionRules
             return;
         }
         bool dyingArt = CollapseActionRules.ChooseArt(context, creature);
-        bool whipArt = !dyingArt && WhipActionRules.ChooseArt(context, creature);
-        if ((creature.IdleAction == IdleActionId.None && !dyingArt && !whipArt)
+        bool ordinaryArt = !dyingArt && LateArtChooser.Choose(context, creature);
+        if ((creature.IdleAction == IdleActionId.None && !dyingArt && !ordinaryArt)
             || !context.IdleActionsAdvancedThisTick.Add(creature))
         {
             return;
@@ -240,11 +240,13 @@ internal static class IdleActionRules
             return;
         }
 
-        // A lost stun or get-up leaves no action for the late chooser (0x0048BE50), which replaces art 24 or 27 with
-        // the standing or movement clip that turn (0x0048C369); those adapters clear the art. Torture retains
-        // its clip for a same-turn restart; the dying arm chooses collapse art. Whip retains it as EndAction
-        // does (0x00496D20), then the late chooser reuses or replaces it that turn (0x0048BE50).
-        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse or IdleActionId.Whip;
+        // EndAction keeps the installed clip (0x00496D20); with no action left, the late chooser (0x0048BE50,
+        // LateArtChooser) replaces it with standing or movement art that turn, and the dying arm chooses collapse
+        // art. Torture's clip also serves a same-turn restart. The other actions still clear their art: the view
+        // draws their creatures' movement itself.
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair
+            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip;
+        creature.LateChooserOwnsArt = preserveArt && creature.IdleAction != IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
         creature.WhipActionTargetTag = NativeCreatureTag.None.Value;
         creature.WhipActionStartedTick = GameTick.Zero;

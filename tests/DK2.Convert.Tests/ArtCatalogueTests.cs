@@ -29,6 +29,24 @@ public class ArtCatalogueTests
         }
     }
 
+    /// <summary>Art slot 41, the collapse's lying art (0x0048BE50's dying arm), is the shipped die pose at file
+    /// 0x148B that 0x00492320 copies to def+0x453.</summary>
+    [InstallFact]
+    public void SimulationLyingArtMatchesTheShippedDiePoseResource()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
+        int present = 0;
+        foreach (CreatureDef creature in database.Creatures.Values)
+        {
+            Dk2ArtResource corpse = art.CreatureCorpses[creature.CreatureId];
+            Assert.Equal(corpse.Type, creature.ArtSlot(41).ResourceType);
+            present += corpse.Type != 0 ? 1 : 0;
+        }
+
+        Assert.True(present > 0);
+    }
+
     [InstallFact]
     public void StationaryMovementUsesTheShippedPoseFrameInsteadOfGuiIconsOrWalking()
     {

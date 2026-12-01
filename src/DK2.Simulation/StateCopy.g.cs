@@ -138,6 +138,7 @@ namespace DK2.Simulation
             WhipActionTargetTag = other.WhipActionTargetTag;
             WhipActionStartedTick = other.WhipActionStartedTick;
             WhipAnimationDone = other.WhipAnimationDone;
+            LateChooserOwnsArt = other.LateChooserOwnsArt;
             ContactTileIndex = other.ContactTileIndex;
             RescueTurnsLeft = other.RescueTurnsLeft;
             RebelCountdownTicks = other.RebelCountdownTicks;

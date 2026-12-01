@@ -863,6 +863,9 @@ public sealed partial class CreatureState
     public ushort WhipActionTargetTag;
     public GameTick WhipActionStartedTick;
     public bool WhipAnimationDone;
+    /// <summary>The art an ended stun, get-up, whip or torture left, which the late chooser now drives
+    /// (<see cref="LateArtChooser"/>); cleared by any action's begin and by a cleared clock.</summary>
+    public bool LateChooserOwnsArt;
 
     /// <summary>The tile the contact test last ran on, or -1: DK2 runs <c>0x004E8660</c> on the
     /// turn a creature steps onto a new tile (ADR-0201).</summary>
@@ -1742,6 +1745,7 @@ public sealed partial class CreatureState
         hash.Add(WhipActionTargetTag);
         hash.Add(WhipActionStartedTick.Value);
         hash.Add(WhipAnimationDone);
+        hash.Add(LateChooserOwnsArt);
         hash.Add(ContactTileIndex);
         hash.Add(RescueTurnsLeft);
         hash.Add(RebelCountdownTicks);

@@ -172,8 +172,8 @@ public sealed record CreatureDef
     /// properties above view the same blocks. Empty for a hand-built definition.</summary>
     public IReadOnlyList<CreatureAnimationTiming> ArtSlots { get; init; } = [];
 
-    /// <summary>Number of indexed art slots exposed here, including noncontiguous slots37–40.</summary>
-    public const int ArtSlotCount = 41;
+    /// <summary>Number of indexed art slots exposed here, including the separate slots 37–41 (0x00492320).</summary>
+    public const int ArtSlotCount = 42;
 
     /// <summary>One art block, or an absent one when the slot is past <see cref="ArtSlots"/>.</summary>
     public CreatureAnimationTiming ArtSlot(int slot)

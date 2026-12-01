@@ -14,6 +14,8 @@ public sealed class GetUpActionTests
 {
     private const IdleActionId GetUpAction = IdleActionId.GetUp;
     private const byte GetUpArt = 27;
+    /// <summary>The late chooser's standing slot (LateArtChooser).</summary>
+    private const byte StandingArt = 39;
 
     [Theory]
     [InlineData(DropLandingRules.StunnedState)]
@@ -36,7 +38,7 @@ public sealed class GetUpActionTests
     }
 
     [Fact]
-    public void CompletionIsConsumedByTheFollowingPollAndClearsTheArtForTheChooser()
+    public void CompletionIsConsumedByTheFollowingPollAndTheChooserStandsTheCreature()
     {
         (GameSimulation sim, CreatureState creature) = Start(DropLandingRules.StunnedState);
         sim.Run(4);
@@ -48,10 +50,17 @@ public sealed class GetUpActionTests
         sim.Tick();
         Assert.Equal(IdleActionId.None, creature.IdleAction);
         Assert.Equal(DropLandingRules.StandingState, creature.Dk2StateId);
-        // With no action the chooser (0x0048BE50, 0x0048C369) installs standing art that turn; ours clears art 27.
-        Assert.Equal(0, creature.ActionArtSlot);
-        Assert.Equal(0, creature.ActionAnimationPhase);
-        Assert.Equal(ActionAnimationFlags.None, creature.ActionAnimationFlags);
+        // With no action the chooser (0x0048BE50, 0x0048C369) installs standing art that turn.
+        Assert.Equal(StandingArt, creature.ActionArtSlot);
+    }
+
+    [Fact]
+    public void WithoutStandingArtTheFinishedGetUpClipStays()
+    {
+        (GameSimulation sim, CreatureState creature) = Start(DropLandingRules.StunnedState, standingArt: false);
+        sim.Run(6);
+        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        Assert.Equal(GetUpArt, creature.ActionArtSlot);
     }
 
 
@@ -218,16 +227,18 @@ public sealed class GetUpActionTests
         sim.Tick();
         Assert.NotEqual(DropLandingRules.GettingUpState, creature.Dk2StateId);
         Assert.NotEqual(GetUpAction, creature.IdleAction);
-        // The interrupted clip is not kept: it would block a later collapse's lying art.
-        Assert.NotEqual(GetUpArt, creature.ActionArtSlot);
         Assert.Equal(FightTargetKind.Creature, creature.FightTargetKind);
         Assert.Equal(enemy.Id, creature.FightTargetId);
     }
 
     private static (GameSimulation Sim, CreatureState Creature) Start(int state, bool missingArt = false,
-        bool tremor = false, bool hand = false, bool fullRuntime = false)
+        bool tremor = false, bool hand = false, bool fullRuntime = false, bool standingArt = true)
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        if (standingArt)
+        {
+            slots[StandingArt] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
+        }
         if (!missingArt)
         {
             slots[GetUpArt] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };

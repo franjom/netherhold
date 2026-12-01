@@ -55,6 +55,7 @@ public static class ActionAnimationClock
         ReinforcementActionRules.Cancel(creature);
         ClaimActionRules.Cancel(creature);
         creature.ClaimAction = default;
+        creature.LateChooserOwnsArt = false;
         ActionAnimationFlags flags = creature.ActionAnimationFlags;
         bool finished = (flags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped)) != 0
             && (flags & ActionAnimationFlags.Loop) == 0;
@@ -166,6 +167,7 @@ public static class ActionAnimationClock
     /// every action flag (<c>0x0048BE50</c>).</summary>
     public static void Clear(CreatureState creature)
     {
+        creature.LateChooserOwnsArt = false;
         creature.ActionArtSlot = 0;
         creature.ActionAnimationPhase = 0;
         creature.ActionAnimationPreviousPhase = 0;
@@ -311,11 +313,11 @@ public static class ActionAnimationClock
         creature.ActionAnimationPhase = 0;
         creature.ActionAnimationPreviousPhase = 0;
         // Missing/non-type-6 art keeps rate zero; the action runner observes completion at its next poll.
-        creature.ActionAnimationRate = art.ResourceType != 6 || frames == 0 || art.FramesPerSecond == 0
+        creature.ActionAnimationRate = art.ResourceType != AnimatedResourceType || frames == 0 || art.FramesPerSecond == 0
             ? 0
             : AnimationTimingRules.AdvanceRate(AnimationTimingRules.Duration(frames, art.FramesPerSecond));
         creature.ActionAnimationFlags = ActionAnimationFlags.Loop
-            | (art.ResourceType != 6 ? ActionAnimationFlags.Complete : ActionAnimationFlags.None)
+            | (art.ResourceType != AnimatedResourceType ? ActionAnimationFlags.Complete : ActionAnimationFlags.None)
             | (hasStart ? ActionAnimationFlags.InStart : ActionAnimationFlags.None)
             | (alternate ? ActionAnimationFlags.Alternate : ActionAnimationFlags.None);
     }

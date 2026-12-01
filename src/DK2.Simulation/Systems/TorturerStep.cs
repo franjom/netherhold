@@ -11,10 +11,11 @@ namespace DK2.Simulation.Systems;
 /// the walks between them (ADR-0196, <c>state-category-hooks.md</c> §3.3).</summary>
 /// <remarks>127 walks in 6 to the first victim no torturer of the keeper's is whipping
 /// (resuming 128), else onto a free device (resuming 130), else idles. 128 needs a victim on
-/// its target tile, then 1, 129 and action 63; 129 holds while the whip plays, then 1, 128.
-/// The whip hurts nothing: it spawns effect <c>0xED</c> at the victim.
+/// its target tile and turns to face it (0x004B2AE0), then 1, 129 and action 63; 129 holds while
+/// the whip plays, then 1, 128. The whip hurts nothing: it spawns the melee-hit effect <c>0xED</c>
+/// at the victim (owner confirmed she turns toward it).
 /// <para>Ours, stated: she walks onto the victim's tile rather than 0.6 of a tile off;
-/// the action callback runs before the state and animation advances after it. the room capacity
+/// the action callback runs before the state and animation advances after it. The room capacity
 /// test (<c>0x004E53B0</c>) is <c>RoomCapacityRules.HasRoom</c> (ADR-0205). DK2's needs routine can
 /// pull her out of 127–129; ours, like every job's, does not.</para></remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/state-category-hooks.md")]
