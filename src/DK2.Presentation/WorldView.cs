@@ -1138,6 +1138,7 @@ public sealed partial class WorldView
     private const int NormalCentrePiece = 9, NormalInteriorPiece = 3;
     private const int DoubleQuadInteriorPiece = 13, DoubleQuadDoorPiece = 14;
     private const byte WorkshopEmptySlotObjectId = 46;
+    private const byte OrdinaryStandingArtSlot = 39;
 
     /// <summary>
     /// A room tile's floor pieces by its construction (<c>0x00443610</c>'s arms,
@@ -2146,9 +2147,9 @@ public sealed partial class WorldView
                 // water speed uses; the native gate also compares the height with the tile's (+0x26), unread (STRONGLY INFERRED).
                 wading: !flying && _database.TerrainById(world.Tile(position).TerrainId).IsWater)
             {
-                // Action 53's shipped art 27 is linear. The runtime has no previous segment flags:
+                // The shipped get-up and whip clips are linear. The runtime has no previous segment flags:
                 // segmented replacements use the current segment for both endpoints.
-                AnimationPose = creature.IdleAction == IdleActionId.GetUp
+                AnimationPose = creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
             };
@@ -2216,11 +2217,11 @@ public sealed partial class WorldView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-        if (creature.IdleAction == IdleActionId.GetUp)
+        if (creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip)
         {
             return (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
                 ? AssetRef.ForCreature(definition.Name, AssetKind.Animation, "preview_alternate")
-                : _creatureAnimations[creature.CreatureTypeId]["getting_up"];
+                : _creatureAnimations[creature.CreatureTypeId][creature.IdleAction == IdleActionId.Whip ? "whipping" : "getting_up"];
         }
         if (IsBedExitPose(creature, tick))
         {
@@ -2265,6 +2266,10 @@ public sealed partial class WorldView
         else if (IsEatingAnimation(creature))
         {
             clip = "eating";
+        }
+        else if (creature.ActionArtSlot == OrdinaryStandingArtSlot && !CreatureCurrentAction.IsRunning(creature, tick))
+        {
+            clip = "movement_idle";
         }
         else if (!creature.Possessed && IsTravelAnimation(creature) && MovementAnimationSpeed(creature).Raw == 0)
         {

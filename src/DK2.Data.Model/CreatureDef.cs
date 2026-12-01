@@ -59,7 +59,7 @@ public sealed record CreatureDef
     /// (sound-effects-continuous.md section 1). Empty for a hand-built definition.</summary>
     public IReadOnlyList<FootstepMarkPair> FootstepMarks { get; init; } = [];
 
-    /// <summary>The pairs the file holds: 48 (slots 0 to 47, though only 39 art slots exist).</summary>
+    /// <summary>The file holds 48 footstep-mark pairs, indexed independently of the exposed art slots.</summary>
     public const int FootstepMarkCount = 48;
 
     /// <summary>The marks of <paramref name="slot"/>, or none when the slot is past <see cref="FootstepMarks"/>.</summary>
@@ -168,13 +168,12 @@ public sealed record CreatureDef
     public CreatureAnimationTiming ReaperSummonAnimation { get; init; }
     public CreatureAnimationTiming ReaperSummonFallbackAnimation { get; init; }
 
-    /// <summary>Every art block, by slot (the file's 84-byte blocks from <c>0x20</c>, slots 0 to
-    /// <see cref="ArtSlotCount"/> − 1), for the actions that name a slot by number. The named
-    /// properties above are views of the same blocks. Empty for a hand-built definition.</summary>
+    /// <summary>Art blocks by native slot for actions and ordinary animation selection. The named
+    /// properties above view the same blocks. Empty for a hand-built definition.</summary>
     public IReadOnlyList<CreatureAnimationTiming> ArtSlots { get; init; } = [];
 
-    /// <summary>The art blocks the creature file holds: 39, from <c>0x20</c> to <c>0xCEC</c>.</summary>
-    public const int ArtSlotCount = 39;
+    /// <summary>Number of indexed art slots exposed here, including noncontiguous slots37–40.</summary>
+    public const int ArtSlotCount = 41;
 
     /// <summary>One art block, or an absent one when the slot is past <see cref="ArtSlots"/>.</summary>
     public CreatureAnimationTiming ArtSlot(int slot)

@@ -65,8 +65,8 @@ public static class TortureRules
     /// whatever room it lands in: it is never strapped on.</summary>
     public const int HornyDropState = 238;
 
-    /// <summary>Turns a whip lasts: action 63's handler <c>0x00499C20</c> ends once more than
-    /// five turns have passed since it began, spawning effect <c>0xED</c> at the victim.</summary>
+    /// <summary>Normal delay before action63's effect callback becomes due (<c>0x00499C20</c>).
+    /// The counted animation completes independently; this is not the full action lifetime.</summary>
     public const int WhipTurns = 6;
 
     public static bool IsDevice(byte objectTypeId)

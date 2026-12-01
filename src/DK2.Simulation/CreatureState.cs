@@ -859,8 +859,10 @@ public sealed partial class CreatureState
     /// object's <c>+0x119</c>/<c>+0x11D</c>, or -1 (ADR-0196).</summary>
     public int TortureTargetTile = -1;
 
-    /// <summary>Turns left of the whip, action 63, or 0 (ADR-0196).</summary>
-    public int WhipTurnsLeft;
+    /// <summary>Action63 parameters: bound thing id (+0x399), unsigned start turn (+0x3A5), and mode3 animation-done latch.</summary>
+    public ushort WhipActionTargetTag;
+    public GameTick WhipActionStartedTick;
+    public bool WhipAnimationDone;
 
     /// <summary>The tile the contact test last ran on, or -1: DK2 runs <c>0x004E8660</c> on the
     /// turn a creature steps onto a new tile (ADR-0201).</summary>
@@ -1737,7 +1739,9 @@ public sealed partial class CreatureState
         hash.Add(HeldPlace.Units);
         hash.Add(TorturedDuration);
         hash.Add(TortureTargetTile);
-        hash.Add(WhipTurnsLeft);
+        hash.Add(WhipActionTargetTag);
+        hash.Add(WhipActionStartedTick.Value);
+        hash.Add(WhipAnimationDone);
         hash.Add(ContactTileIndex);
         hash.Add(RescueTurnsLeft);
         hash.Add(RebelCountdownTicks);

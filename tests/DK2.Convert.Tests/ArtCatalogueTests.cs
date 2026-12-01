@@ -13,6 +13,23 @@ namespace DK2.Convert.Tests;
 public class ArtCatalogueTests
 {
     [InstallFact]
+    public void SimulationStandingArtMatchesTheShippedStaticPoseResource()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
+        foreach (CreatureDef creature in database.Creatures.Values)
+        {
+            Dk2ArtResource standing = art.CreatureStandingPoses[creature.CreatureId];
+            Assert.Equal(standing.Type, creature.ArtSlot(39).ResourceType);
+            if (standing.Type == 5)
+            {
+                Assert.Equal(0, creature.ArtSlot(39).FrameCount);
+                Assert.Equal(0, creature.ArtSlot(39).FramesPerSecond);
+            }
+        }
+    }
+
+    [InstallFact]
     public void StationaryMovementUsesTheShippedPoseFrameInsteadOfGuiIconsOrWalking()
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
@@ -41,7 +58,8 @@ public class ArtCatalogueTests
     [InstallTheory]
     [InlineData("stunned", 23, 3)]
     [InlineData("getting_up", 26, 0)]
-    public void DropRecoveryUsesTheAuthoredKnockdownAndGetUpResources(string clip, int slot, int fallback)
+    [InlineData("whipping", 31, 0)]
+    public void ActionAnimationsUseTheAuthoredResourcesOrTheirFallbacks(string clip, int slot, int fallback)
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
@@ -50,8 +68,9 @@ public class ArtCatalogueTests
         {
             IReadOnlyList<Dk2ArtResource> resources = art.Creatures[creature.CreatureId];
             Dk2ArtResource expected = resources[slot].Type != 0 ? resources[slot] : resources[fallback];
-            ArtEntry entry = entries[DK2.Assets.AssetRef.ForCreature(creature.Name,
-                DK2.Assets.AssetKind.Animation, clip).Key];
+            string key = DK2.Assets.AssetRef.ForCreature(creature.Name, DK2.Assets.AssetKind.Animation, clip).Key;
+            Assert.Contains(key, entries.Keys);
+            ArtEntry entry = entries[key];
             if (expected.IsEmpty)
             {
                 Assert.False(entry.HasSource);

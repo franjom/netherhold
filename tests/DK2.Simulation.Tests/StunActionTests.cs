@@ -30,7 +30,7 @@ public sealed class StunActionTests
         sim.Tick();
         Assert.Equal((int)IdleActionId.Stun, CreatureCurrentAction.IndexOf(creature, sim.Database.CreatureById(creature.CreatureTypeId), sim.CurrentTick));
         Assert.Equal(StunArt, creature.ActionArtSlot);
-        Assert.Equal(missingArt ? 4096 : 1024, creature.ActionAnimationPhase);
+        Assert.Equal(missingArt ? 0 : 1024, creature.ActionAnimationPhase);
         Assert.Equal(2, creature.ActionCount);
         Assert.True(creature.ActionAnimationFlags.HasFlag(ActionAnimationFlags.Stop));
     }

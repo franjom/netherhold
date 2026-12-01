@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -98,6 +98,11 @@ internal static class IdleActionRules
             return;
         }
 
+        if (creature.IdleAction == IdleActionId.Whip)
+        {
+            WhipActionRules.Poll(context, creature);
+            return;
+        }
         if (creature.IdleAction == IdleActionId.Stun)
         {
             StunActionRules.Poll(creature);
@@ -211,7 +216,8 @@ internal static class IdleActionRules
             return;
         }
         bool dyingArt = CollapseActionRules.ChooseArt(context, creature);
-        if ((creature.IdleAction == IdleActionId.None && !dyingArt)
+        bool whipArt = !dyingArt && WhipActionRules.ChooseArt(context, creature);
+        if ((creature.IdleAction == IdleActionId.None && !dyingArt && !whipArt)
             || !context.IdleActionsAdvancedThisTick.Add(creature))
         {
             return;
@@ -235,10 +241,14 @@ internal static class IdleActionRules
         }
 
         // A lost stun or get-up leaves no action for the late chooser (0x0048BE50), which replaces art 24 or 27 with
-        // the standing or movement clip that turn (0x0048C369); ours has no such clip, so the art clears. Torture
-        // keeps its clip for a same-turn restart, and the dying arm chooses collapse art itself.
-        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse;
+        // the standing or movement clip that turn (0x0048C369); those adapters clear the art. Torture retains
+        // its clip for a same-turn restart; the dying arm chooses collapse art. Whip retains it as EndAction
+        // does (0x00496D20), then the late chooser reuses or replaces it that turn (0x0048BE50).
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse or IdleActionId.Whip;
         creature.IdleAction = IdleActionId.None;
+        creature.WhipActionTargetTag = NativeCreatureTag.None.Value;
+        creature.WhipActionStartedTick = GameTick.Zero;
+        creature.WhipAnimationDone = false;
         creature.TortureActionStartedTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;
         creature.ReaperChickenActionStart = 0;

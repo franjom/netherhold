@@ -44,6 +44,7 @@ public static class ArtSourceMap
     private const int CreatureTortured = 16;
     private const int CreatureIdle = 19;
     private const int CreatureManufacturing = 21;
+    private const int CreatureWhipping = 31;
 
     public static IReadOnlyList<ArtEntry> ForDatabase(GameDatabase database, Dk2ArtCatalogue art)
     {
@@ -372,6 +373,7 @@ public static class ArtSourceMap
             "creation_jump" => resources.Count > 31 && resources[31].Type != 0 ? resources[31] : resources[CreatureIdle],
             "stunned" => resources[23].Type != 0 ? resources[23] : resources[3],
             "getting_up" => resources[26].Type != 0 ? resources[26] : resources[0],
+            "whipping" => resources[CreatureWhipping].Type != 0 ? resources[CreatureWhipping] : resources[CreatureWalk],
             "running" => resources[1].Type != 0 ? resources[1] : resources[CreatureWalk],
             "eating" => resources[12].Type != 0 ? resources[12] : resources[7],
             "claiming" when creature.Name.Equals("Imp", StringComparison.OrdinalIgnoreCase) => resources[12],

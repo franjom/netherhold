@@ -293,11 +293,17 @@ stamp `+0x3A5`.
 | 52 | [`0x00499880`](functions/00499880.md) | asks the clip to stop and holds while the state is 255, stunned |
 | 60 | [`0x00499B80`](functions/00499B80.md) | the teleport: after three turns moves to the action point |
 | 61 | [`0x00499BE0`](functions/00499BE0.md) | the teleport's arrival: after one turn sets `+0xF3` bit 0 |
-| 63 | [`0x00499C20`](functions/00499C20.md) | the whip: after five turns spawns effect `0xED` at the victim |
+| 63 | [`0x00499C20`](functions/00499C20.md) | whip callback; [counted lifecycle implementation](#whip-action63-implementation) |
 | 80 | [`0x00499CA0`](functions/00499CA0.md) | the Crypt rest; creature-specific branches are recorded in the handler record, with the cut-room inventory in [Crypt](crypt.md) |
 
 The other 49 actions have no handler: the runner ends them by their mode, the `+27` age test and the
 animation alone.
+
+## Whip action63 implementation
+`TorturerStep` now mirrors [state128](functions/00483E90.md) and [state129](functions/00483FF0.md); `WhipActionRules` replaces the fixed countdown with the [callback](functions/00499C20.md), native creature-slot binding and independent counted-animation completion.
+The real effect request, art32/sound207, same-turn post-action selection, hash/save/copy state and authoritative `whipping` pose and static standing exit mesh are built. Parser/writer slots38–40 and the nonanimated-resource advance guard support the shipped static standing pose; see [loader scope](functions/00492320.md) and [advance scope](functions/004B3AD0.md).
+Production tests cover facing, replacement/reused/released target slots, Complete/Wrapped counts, interruption, reentry, saved continuation and both shipped torturers. Seven matched Release counterfactuals detected their intended runtime faults; these were targeted variants, not raw-base runs. A separate matched production-view regression covers the static mesh after completion.
+Ordinary movement uses the shared normal rate scalar; arbitrary resource-identity changes remain outside the unchanged-definition lifecycle. No native capture/playtest or running-Godot visual acceptance is claimed. DK2-056 is preserved.
 
 ## Wall attack implementation
 `WallAttackRules` now runs job12 and states182–185 for hero and keeper updates,

@@ -217,7 +217,6 @@ public static class NeedRules
         creature.CurrentJob = JobType.None;
         creature.JobTileIndex = -1;
         creature.TortureTargetTile = -1;
-        creature.WhipTurnsLeft = 0;
     }
 
     /// <summary>Whether the creature is at a job or on its way to one, the case a need
