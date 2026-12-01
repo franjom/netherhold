@@ -1086,6 +1086,8 @@ public sealed class HandSystem : ISimulationSystem
             if (outcome == SlapOutcome.Short)
             {
                 FireSlapped(context, creature);
+                // The short arm's tail wakes a stunned creature (0x0048BD6F) before the count (0x0048BD77).
+                GetUpActionRules.AfterSlap(context, creature);
             }
 
             if (world.HasPlayer(creature.OwnerPlayerId))
@@ -1099,7 +1101,6 @@ public sealed class HandSystem : ISimulationSystem
             }
         }
 
-        GetUpActionRules.AfterSlap(context, creature);
         context.Emit(SystemName, "slapped",
             $"player={command.PlayerId} creature={creature.Id} " +
             $"health={creature.Health} damage={-hurt} anger={creature.Anger.Max} (+{anger}) " +

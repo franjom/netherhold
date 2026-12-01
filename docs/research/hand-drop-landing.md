@@ -232,9 +232,15 @@ entry contracts live in [004810E0](functions/004810E0.md),
 [004813C0](functions/004813C0.md) and [004815A0](functions/004815A0.md).
 `DropLandingRules.GetUpTicks` and `AnimationTimingRules.GetUpHoldTicks` remain
 legacy diagnostic/test helpers; neither supplies a production get-up clock.
+`GetUpOnRealDataTests` runs the production path on shipped data and holds 257
+for the six captured lengths (hash/save 557).
 
-Action clearing preserves installed art independently of the action. The
-shared late chooser and orphan-art handling remain partial; compact resource
+An ended or interrupted get-up clears art27, as a lost stun clears art24: with
+no action running, the late chooser (`0x0048BE50`, `0x0048C369`) installs the
+standing or movement clip that turn, and ours has no such clip (hash/save 557).
+Only torture and collapse keep their art past their action. The slap tail runs
+on the short arm only, before the owner's slap count (`0x0048BD6F`,
+`0x0048BD77`). The shared late chooser and orphan-art handling remain partial; compact resource
 identity and queued-clip adapters remain incomplete. The knockdown64 timer is
 outside this change. State257's existing room and kinematic adapters remain.
 

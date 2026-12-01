@@ -234,10 +234,10 @@ internal static class IdleActionRules
             return;
         }
 
-        // A lost stun leaves no action for the late chooser (0x0048BE50), which replaces art 24 with the standing or
-        // movement clip that turn (0x0048C369); ours has no such clip, so the art clears. Torture keeps its clip for a
-        // same-turn restart, and the dying arm chooses collapse art itself.
-        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.GetUp or IdleActionId.Collapse;
+        // A lost stun or get-up leaves no action for the late chooser (0x0048BE50), which replaces art 24 or 27 with
+        // the standing or movement clip that turn (0x0048C369); ours has no such clip, so the art clears. Torture
+        // keeps its clip for a same-turn restart, and the dying arm chooses collapse art itself.
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
         creature.TortureActionStartedTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;

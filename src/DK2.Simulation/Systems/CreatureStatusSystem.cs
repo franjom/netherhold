@@ -121,12 +121,15 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                         GetUpActionRules.Begin(context, creature);
                         bool entered = CreatureStateMachine.TrySetState(context.Hooks, creature,
                             Combat.CombatStates.GettingUp, context.Tick.Value);
-                        if (from255 && entered)
+                        if (entered)
                         {
-                            creature.PrisonOwnerPlayerId = PrisonRules.NoPrison;
-                        }
+                            if (from255)
+                            {
+                                creature.PrisonOwnerPlayerId = PrisonRules.NoPrison;
+                            }
 
-                        context.Emit(SystemName, "getting_up", $"creature={creature.Id}");
+                            context.Emit(SystemName, "getting_up", $"creature={creature.Id}");
+                        }
                     }
                     else if (creature.Dk2StateId is Combat.CombatStates.Stunned or 256
                         && context.Tick.Value - creature.StateEnteredTick == 1)

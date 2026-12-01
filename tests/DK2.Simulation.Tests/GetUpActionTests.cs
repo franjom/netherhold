@@ -36,7 +36,7 @@ public sealed class GetUpActionTests
     }
 
     [Fact]
-    public void CompletionIsConsumedByTheFollowingPollAndRetainsTheIndependentArt()
+    public void CompletionIsConsumedByTheFollowingPollAndClearsTheArtForTheChooser()
     {
         (GameSimulation sim, CreatureState creature) = Start(DropLandingRules.StunnedState);
         sim.Run(4);
@@ -48,9 +48,12 @@ public sealed class GetUpActionTests
         sim.Tick();
         Assert.Equal(IdleActionId.None, creature.IdleAction);
         Assert.Equal(DropLandingRules.StandingState, creature.Dk2StateId);
-        Assert.Equal(GetUpArt, creature.ActionArtSlot);
-        Assert.Equal(4096, creature.ActionAnimationPhase);
+        // With no action the chooser (0x0048BE50, 0x0048C369) installs standing art that turn; ours clears art 27.
+        Assert.Equal(0, creature.ActionArtSlot);
+        Assert.Equal(0, creature.ActionAnimationPhase);
+        Assert.Equal(ActionAnimationFlags.None, creature.ActionAnimationFlags);
     }
+
 
     [Fact]
     public void MissingArtStillStartsAndEndsAtItsFirstPoll()
@@ -146,15 +149,20 @@ public sealed class GetUpActionTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public void SlapBeforeTheSweepStartsOnlyCompletedStunArtAndUsesThatTurnsPoll(bool completed, bool missingArt)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    public void SlapBeforeTheSweepStartsOnlyCompletedStunArtAndUsesThatTurnsPoll(bool completed, bool missingArt, bool wrapped)
     {
         (GameSimulation sim, CreatureState creature) = Start(DropLandingRules.StunnedState,
             missingArt: missingArt, hand: true);
         creature.StunTicks = 100;
-        creature.ActionAnimationFlags = completed ? ActionAnimationFlags.Complete : ActionAnimationFlags.None;
+        // 0x004813C0 tests [creature+0xF1] against 6: completed or wrapped.
+        completed |= wrapped;
+        creature.ActionAnimationFlags = wrapped ? ActionAnimationFlags.Wrapped
+            : completed ? ActionAnimationFlags.Complete : ActionAnimationFlags.None;
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(PlayerIds.FirstKeeper, creature.Id)));
         Assert.Equal(completed ? missingArt ? DropLandingRules.StandingState : DropLandingRules.GettingUpState
             : DropLandingRules.StunnedState, creature.Dk2StateId);
@@ -164,6 +172,30 @@ public sealed class GetUpActionTests
             Assert.Equal(1024, creature.ActionAnimationPhase);
             Assert.True(creature.ActionHandlerDone);
         }
+    }
+
+    /// <summary>Only raw state 255 wakes (0x004813C0 tests [+0x25E] == 0xFF): the boulder's 256 keeps its stun.</summary>
+    [Fact]
+    public void SlapWakesNoStunButState255()
+    {
+        (GameSimulation sim, CreatureState creature) = Start(BoulderRules.StunnedState, hand: true);
+        creature.StunTicks = 100;
+        creature.ActionAnimationFlags = ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped;
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(PlayerIds.FirstKeeper, creature.Id)));
+        Assert.NotEqual(GetUpAction, creature.IdleAction);
+        Assert.NotEqual(DropLandingRules.GettingUpState, creature.Dk2StateId);
+    }
+
+    [Fact]
+    public void AStunnedSlapWakesAndStillCountsTheSlap()
+    {
+        (GameSimulation sim, CreatureState creature) = Start(DropLandingRules.StunnedState, hand: true);
+        creature.StunTicks = 100;
+        creature.ActionAnimationFlags = ActionAnimationFlags.Complete;
+        int before = sim.World.Player(PlayerIds.FirstKeeper).SlapCount;
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(PlayerIds.FirstKeeper, creature.Id)));
+        Assert.Equal(DropLandingRules.GettingUpState, creature.Dk2StateId);
+        Assert.Equal(before + 1, sim.World.Player(PlayerIds.FirstKeeper).SlapCount);
     }
 
     [Fact]
@@ -186,6 +218,8 @@ public sealed class GetUpActionTests
         sim.Tick();
         Assert.NotEqual(DropLandingRules.GettingUpState, creature.Dk2StateId);
         Assert.NotEqual(GetUpAction, creature.IdleAction);
+        // The interrupted clip is not kept: it would block a later collapse's lying art.
+        Assert.NotEqual(GetUpArt, creature.ActionArtSlot);
         Assert.Equal(FightTargetKind.Creature, creature.FightTargetKind);
         Assert.Equal(enemy.Id, creature.FightTargetId);
     }
