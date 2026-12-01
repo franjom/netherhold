@@ -169,6 +169,19 @@ public static class CombatTargetRules
         SimulationContext context, ISightBlocker sight, HeartSites hearts, RoomCache rooms, CreatureState me, CreatureDef definition,
         List<Fixed16Vector> scratch)
     {
+        if (me.AttackAbnormalTargets && me.AttackingKind == FightTargetKind.Heart)
+        {
+            int tile = me.AttackingId / 3;
+            if (me.AttackingId >= 0 && tile < context.World.TileCount)
+            {
+                PlayerId owner = context.World.TileAtIndex(tile).OwnerPlayerId;
+                if (HeartPillarRules.TryResolve(context.World, context.Database, owner, new HeartPillarId(me.AttackingId), out HeartPillarTarget pillar))
+                {
+                    return EngageHeart(context, me, definition, owner, pillar);
+                }
+            }
+            CombatPitRules.ClearForcedTarget(context.World, me);
+        }
         if (me.AttackAbnormalTargets && me.AttackingKind == FightTargetKind.Door
             && context.World.DoorById(me.AttackingId) is not null)
         {
@@ -1060,6 +1073,30 @@ public static class CombatTargetRules
     {
         return CreatureState.CentreOf(tileIndex / world.Width);
     }
+
+    /// <summary><c>0x004D0E60</c>: whether the creature has any route to the point, asked without loading it
+    /// into the body. It parks the request's door rules on the creature (<c>+0x3E6</c> bits 17-19) whatever
+    /// the answer, and passes when the route has a point. A creature already on the point's tile passes, as
+    /// the one-triangle route there has its one point. Unlike <see cref="CanReach"/> there is no length test.</summary>
+    public static bool CanRouteTo(WorldSteering navigation, CreatureState me, CreatureDef definition, int toX, int toY, MoveOptions options)
+    {
+        me.RouteOptions = me.RouteOptions.WithDoorRulesOf(options);
+        if (me.Tile == CreatureState.TileOf(toX, toY))
+        {
+            return true;
+        }
+
+        List<Fixed16Vector> points = s_routeQueryScratch ??= [];
+        points.Clear();
+        return navigation.Route(
+            new Fixed16Vector(me.PosX << 4, me.PosY << 4),
+            new Fixed16Vector(toX << 4, toY << 4),
+            WorldSteering.ProfileOf(definition, me.OwnerPlayerId, options), points, refresh: false)
+            && points.Count != 0;
+    }
+
+    // Per thread, as the other route queries' scratch: two worlds can tick at once.
+    [ThreadStatic] private static List<Fixed16Vector>? s_routeQueryScratch;
 
     /// <summary><c>0x0045AFF0</c>: not a distance but a route. Asks the mesh for a path to the
     /// point and sums its legs with the octile length; true when the squared length is under

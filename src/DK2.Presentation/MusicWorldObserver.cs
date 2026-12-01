@@ -79,7 +79,10 @@ public sealed class MusicWorldObserver
             (int state, int resume) current = (state, resume);
             if (!_previous.TryGetValue(creature.Id, out (int State, int Resume) previous) || previous != current)
             {
-                if (moving && resume is 164 or 180 or 184 || state == 186)
+                bool initialWallApproach = resume == WallAttackRules.ArrivingAtWallState
+                    && previous.State != WallAttackRules.RetargetingState;
+                if (moving && (resume is 164 or 180 || initialWallApproach) || state == 186
+                    || previous.State == RoomAttackRules.SelectingRoomState && state == RoomAttackRules.ArrivingAtRoomState)
                 {
                     _music.Raise(MusicLevel.Raid);
                 }

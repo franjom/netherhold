@@ -10,6 +10,19 @@ questions live in their canonical documents; this file links to them.
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
+  Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
+  Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
+  Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
+  Stun action52 lifecycle and remaining entry/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).
+  Torture actions36/37, chair phases and update-order scope: [implementation and limits](research/creature-action-table.md#torture-actions3637-implementation).
+  Sleeping state83/action24 and remaining bed/animation adapters: [scope](research/idle-action-clock.md#sleeping-action24-implementation-hashsave548).
+  Held state78/action18 and remaining hand/animation adapters: [scope](research/creature-pickup.md#held-state-and-action-implementation-hashsave-547).
+  Sulking job15/state85/action25 and category-10 modifiers: [scope and shared limits](research/job-selection.md#sulking-implementation-hashsave546).
+  Possessed floor action6 lifecycle and remaining adapters: [scope](research/possession-arms-and-inputs.md#possessed-floor-action6-implementation-hashsave545).
+  Repair action8 clock and retained-loop/missing-art limits: [scope](research/imp-claim-action-clock.md#wall-repair-action8-hashsave544).
+  Wall-attack job12, action9 and remaining adapter limits: [scope](research/creature-action-table.md#wall-attack-implementation).
+  Reaper idle, chicken interaction and remaining combat/helper limits: [scope](research/special-role-idle.md#implementation-boundary).
+  Hero Portal arrival scope and remaining lair limits: [arrival lifecycle](research/party-arrival-lifecycle.md#hero-portal-implementation).
   Door/trap death-effect requests and newest-first door health updates are built (hash/save 529;
   [doors](research/door-blocking.md#6-health-recovery-and-the-two-kills), [traps](research/traps.md#3-the-update-0x004a84e0-in-its-order)).
   Mana running words and non-training experience loss are built

@@ -18,6 +18,8 @@ melee attack registered into this table and could not say what it was.
 action). Ours has no general action dispatcher: rules use their own holds or the shared
 [counted animation clock](animation-clock.md), including [non-worker idle43/44](idle-action-clock.md).
 `CreatureActionTable` keeps the `+25` sound words.
+Sleeping action24 uses the shared clock within its [implementation scope](idle-action-clock.md#sleeping-action24-implementation-hashsave548).
+Action22's sole caller is unreachable; see [the slap record](functions/0048B8A0.md).
 
 ---
 
@@ -171,7 +173,7 @@ sound `+25`:
 | 59 | 3 | 0 | — | — | state 230 `0x00474326` |
 | 60 | 32 | 3 | `0x00499B80` | — | the imp teleport `0x0046534b` |
 | 61 | 32 | 3 | `0x00499BE0` | — | state 51 `0x00465415` |
-| 62 | 7 | 3 | — | — | the collapse `0x0048b828` |
+| 62 | 7 | 3 | — | — | the collapse `0x0048b828`; [implementation and limits](death-fall-heading.md#collapse-action62-implementation-hashsave-553) |
 | 63 | 32 | 3 | `0x00499C20` | `0xcf` | state 128 `0x00483f94` |
 | 64 | 24 | 3 | — | — | state 210 `0x00481573` |
 | 65 | 14 | 0 | — | `0xd1` | state 148 (computed) |
@@ -194,6 +196,9 @@ sound `+25`:
 Four begun actions cannot happen in the shipped game: 13, 20, 54 and 80 are begun only in states DK2
 never enters (206, 207, 258 and 262, 275); 275 and 276 are the Crypt's, which is dead code that never
 shipped (the owner, 2026-11-05; Q375), so 76 is reachable only through state 272.
+
+Actions 71–78 are built for the isolated MPD front-end display; see the
+[implementation boundary](front-end-menus.md#mpd-launch-and-result-return-preview).
 
 Only three addresses matter for combat, and they are the subject of
 `combat-entry.md`: **17** is the melee instance and **16** the spell instance,
@@ -247,9 +252,10 @@ STRONGLY INFERRED; the words exist as `SFX.map` groups in the creature's categor
   equals it; records 0–5 and 42–44 re-checked); `+25` is §5's sound id. `+8` and `+12`
   (−1 or 0) have no reader in the indexed operands of the table, the three callers of
   `FUN_00496DC0` and `0x004997A6`; the record pointers built in `FUN_00496700`
-  (`0x00496750`) and `0x00496DCB` were not followed through every use. `+27` is not
-  simply a duration (the runner compares it with the action's age, its record): a nonzero
-  value makes `FUN_00496700` skip the animation start (`0x00496791`–`0x00496799`).
+  (`0x00496750`) and `0x00496DCB` were not followed through every use. `+27` is a
+  duration byte: nonzero also skips immediate animation installation in
+  `FUN_00496700` (`0x00496791`–`0x00496799`), retaining its table-sound gate.
+  Action25 now uses this path; [Sulking scope](job-selection.md#sulking-implementation-hashsave546).
 
 ## 7. The handlers
 
@@ -265,24 +271,24 @@ stamp `+0x3A5`.
 | 3 | [`0x00484940`](functions/00484940.md) | returns 0; nothing begins 3 |
 | 4 | [`0x004974C0`](functions/004974C0.md) | the claim strike on a claimable tile |
 | 5 | [`0x00497670`](functions/00497670.md) | the attack on another player's floor |
-| 6 | [`0x004977F0`](functions/004977F0.md) | one floor attack, the possessed claim |
+| 6 | [`0x004977F0`](functions/004977F0.md) | possessed floor attack: first-poll work and same-poll mode0 completion; [scope](possession-arms-and-inputs.md#possessed-floor-action6-implementation-hashsave545) |
 | 7 | [`0x00497960`](functions/00497960.md) | the reinforce strike |
-| 8 | [`0x00497AC0`](functions/00497AC0.md) | the wall repair |
-| 9 | [`0x00498BB0`](functions/00498BB0.md) | wall work at the action point, with a post-work breach check ([state 185's starter](functions/00458D10.md) read; action unbuilt) |
+| 8 | [`0x00497AC0`](functions/00497AC0.md) | wall repair with its independent work/animation clock; [scope](imp-claim-action-clock.md#wall-repair-action8-hashsave544) |
+| 9 | [`0x00498BB0`](functions/00498BB0.md) | one raw wall-work application and a post-work breach check; [implementation scope](#wall-attack-implementation) |
 | 10 | [`0x00497BF0`](functions/00497BF0.md) | one room conversion application |
-| 11 | [`0x00497DF0`](functions/00497DF0.md) | one room attack application |
+| 11 | [`0x00497DF0`](functions/00497DF0.md) | room attack with an art-slot-5 clock and no-room completion tail; [implementation limits](room-health.md#7-not-built-and-why) |
 | 12 | [`0x00498120`](functions/00498120.md) | the room repair; nothing begins 12 |
 | 13 | [`0x00498240`](functions/00498240.md) | holds six turns (the disarm attempt, state 206, which DK2 never enters) |
 | 14 | [`0x004982B0`](functions/004982B0.md) | a spell shot after the spell's delay; nothing begins 14 |
 | 15 | [`0x004984D0`](functions/004984D0.md) | the free-aimed spell |
 | 16, 31 | [`0x00498870`](functions/00498870.md) | the targeted spell |
 | 17 | [`0x00498E30`](functions/00498E30.md) | the melee swing |
-| 18 | [`0x00499A40`](functions/00499A40.md) | a sound for the viewer's possessed creature |
+| 18 | [`0x00499A40`](functions/00499A40.md) | held-creature sound; [implementation scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547) |
 | 30 | [`0x00498CA0`](functions/00498CA0.md) | the training hit |
 | 32 | [`0x00498D20`](functions/00498D20.md) | the Anvil's forge sound after the work interval |
 | 36, 37, 38 | [`0x00499300`](functions/00499300.md) | the torture device; nothing begins 38 |
 | 40 | [`0x00499800`](functions/00499800.md) | turns to face the target |
-| 45 | [`0x00498260`](functions/00498260.md) | after eight turns calls its live class-2 target's virtual `+0x20` (state 240's chicken; the effect is unread) |
+| 45 | [`0x00498260`](functions/00498260.md) | after the strict unsigned deadline calls its live class-2 target's health-zeroing virtual `+0x20`; [implementation](special-role-idle.md#implementation-boundary) |
 | 50 | [`0x00499840`](functions/00499840.md) | a possessed creature's prayer: heals each turn while `+0x3E6` bit `0x2000` holds |
 | 52 | [`0x00499880`](functions/00499880.md) | asks the clip to stop and holds while the state is 255, stunned |
 | 60 | [`0x00499B80`](functions/00499B80.md) | the teleport: after three turns moves to the action point |
@@ -292,6 +298,79 @@ stamp `+0x3A5`.
 
 The other 49 actions have no handler: the runner ends them by their mode, the `+27` age test and the
 animation alone.
+
+## Wall attack implementation
+`WallAttackRules` now runs job12 and states182–185 for hero and keeper updates,
+with a bounded angry-job entry. Its saved `WallAttackTarget` is independent of
+action9's point. The controllers preserve room/slab selection order, the
+49-cell wall search, origin masking, zero-x sentinel, approach order and
+follower hand-on; their binary contracts live in
+[the starter](functions/004586B0.md), [retry](functions/004589C0.md),
+[arrival](functions/00458C70.md) and [strike](functions/00458D10.md) records.
+
+`ClaimActionRules` uses action9's art-slot-5 mode3 clock with count0 and sound
+0x109. Valid work completes the handler after one raw delta, with no worker
+efficiency, possession multiplier or experience award. Invalid walls request
+Stop and wait for the action cycle. `TileWorkSystem` preserves the raw applier's
+Impenetrable refusal and post-delta health result, then action9's post-owner
+message12 and supplemental event pair. It omits Imp action1's Hatchery refresh
+and dig-task tail. Safe neighbour bounds and shared route/fallback adapters, raw pre-conversion
+events and immediate fog-refresh cadence remain PARTIAL; see
+[00498BB0](functions/00498BB0.md).
+
+Job12 is absent from the shipped assignments surveyed in
+[music.md](music.md#when-a-raid-raises-level-1). Tests exercise custom job data;
+this implementation does not establish a new shipped entry or native-play
+acceptance. The zero-x sentinel remains an unfiled suspected defect in the
+starter record, with border reachability and intent unresolved.
+## Torture actions36/37 implementation
+
+`TortureActionRules` polls the shared action callback before category-15 work,
+needs and state maintenance; animation advances later (ADR-0826). The default per-creature
+sweep runs `TortureSystem` before Hero/Job updates. Transient bookkeeping prevents a second
+poll or category update in the same tick. An actor entering Torture after its
+category phase waits until its next update for category work. A successful Begin during compressed Hand
+landing waits until the next tick for its callback.
+
+Actions36/37 retain their mode-0 handler independently of clip completion;
+state entry and reattachment use the shared action clock. Floor-wheel process
+resets, chair pulse/visual phases, simulation RNG draws, owner message56 and
+sound/effect requests are implemented. The callback contract and remaining
+native boundaries are in [00499300](functions/00499300.md); device-list tie
+ordering remains partial in [004F2180](functions/004F2180.md).
+
+The state131 resolved-art gate covers maintenance, action start and escape,
+without suppressing periodic category work. Chair eligibility uses the selected
+device cell's floor predicate. Saved-state composition, artifact versions and replay measurements live in
+[hash versions](hash-versions.md).
+`CreatureDef` preserves the extra torture-art name through KWD read/write.
+Native dirty-bit rendering, full resource identity/cache and shared BeginAt
+point fidelity remain adapter limits; nonzero loader-mode reuse is not modeled.
+Simulation regressions cover lifecycle, phases, admission and update order.
+No native playtest or capture acceptance was performed for this change.
+
+## Stun action52 implementation
+
+`StunActionRules` runs action52 through the shared counted clock with art24,
+count2 and sound0. Its mode-0 callback is fully mirrored; the native contract
+lives in [00499880](functions/00499880.md). Direct stun entry may reach its
+first poll in the same creature sweep. Compressed state209 and hand-landing76
+entry defer only their own first poll.
+
+Ending action52 clears the art too. With no action, the late chooser
+[0048BE50](functions/0048BE50.md) replaces art24 with the standing or movement
+clip that turn (0x0048C369, STRONGLY INFERRED). Ours has no such clip, so the
+clock clears. A begin still keeps a matching installed clip (0x004966A0
+clears only the action block). Stun expiry replaces action52 with the
+[counted action53 clock](hand-drop-landing.md#get-up-action53-implementation).
+Actual state209 scheduling and its position adjustment remain adapters. Direct
+entry [00491830](functions/00491830.md) and starter
+[00481020](functions/00481020.md) remain PARTIAL.
+
+Lifecycle regressions cover entry, refusal, poll order, state256 departure,
+cleared animation, event15 only on direct entry, a worker victim and get-up expiry. Hash/save composition and refreshed
+artifacts: [hash versions](hash-versions.md). No native playtest or capture
+acceptance was performed for this change.
 
 ## Confidence
 

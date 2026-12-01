@@ -215,8 +215,9 @@ knockdown holds are 5, 7, 5, 3, 3, 5. Horny's missing knockdown and fallback
 slot 4 complete at the next poll; its get-up falls back to segmented slot 1
 (30 frames/30 FPS, start 6/end 14) and derives nine turns. These descriptor
 and timing checks extend `TremorOnRealDataTests`; pure clock regressions
-are in `AnimationTimingTests`. Neither the existing drop clock nor victory
-clock is changed by this integration prerequisite.
+are in `AnimationTimingTests`. Runtime get-up53 now uses the shared counted
+clock across recovery263, stun expiry and slap; knockdown64 retains its existing
+duration helper. See [get-up scope](hand-drop-landing.md#get-up-action53-implementation).
 
 ### Recovery movement
 
@@ -235,12 +236,10 @@ of mover for every other state remains outside this focused read.
 After mood refusal and fight-return refusal, the newly built Fleeing idle
 path selects Neutral state 5 (deadline now + 12), Horny state 238, or keeper
 state 89. It returns without executing the destination's handler that turn.
-States 5 and 238 retain ResearchOnly coverage: their controller work is not
-built here. `UnbuiltHandler` is a simulation boundary, not original behavior;
-it makes Activity access safe and prevents substituting keeper job selection
-while preserving the selected raw state. Other existing systems remain active.
-This limitation includes Neutral idle actions and Horny's health drain,
-wandering, Chicken interaction, forced targeting and fade. Their confirmed
-reads and remaining implementation dependencies live in
+Neutral state5 retains the partial controller scope recorded in
+[special-role idle](special-role-idle.md#implementation-boundary). Horny states238–240
+and action45 are now implemented within that same reference's shared-helper,
+entry-path and combat limits. Other existing systems remain active.
+Current controller scope and remaining implementation dependencies live in
 [special-role-idle.md](special-role-idle.md). Selection and snapshot continuation
 are tested; this does not claim those controllers are playable.

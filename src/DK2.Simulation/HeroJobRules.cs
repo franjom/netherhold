@@ -31,7 +31,7 @@ public static class HeroJobRules
 
     /// <summary>A route whose failure may ask a hero worker, or a party's worker follower, to tunnel
     /// (option bit 0): <see cref="TunnelRules.RouteOrTunnel"/>, ADR-0222.</summary>
-    public const Navigation.MoveOptions TunnelOption = (Navigation.MoveOptions)0x01;
+    public const Navigation.MoveOptions TunnelOption = Navigation.MoveOptions.TunnelOnFailure;
 
     /// <summary>The nine sub-tile points at <c>0x00698EC8</c>: a 3×3 grid at 682, 2047 and 3412.</summary>
     private static readonly (int X, int Y)[] SubTile =
@@ -52,10 +52,43 @@ public static class HeroJobRules
         return creature.OwnerPlayerId == PlayerIds.Good;
     }
 
+    /// <summary>Creature flags <c>+0x46F</c> bit 1: the party's leader.</summary>
+    public static bool IsPartyLeader(CreatureState creature)
+    {
+        return (creature.Flags & PartyLeaderFlag) != 0;
+    }
+
+    /// <summary>Creature flags <c>+0x46F</c> bit 2: a follower in a party.</summary>
     public static bool IsFollower(CreatureState creature)
     {
-        return (creature.Flags & 0x04) != 0;
+        return (creature.Flags & PartyFollowerFlag) != 0;
     }
+
+    /// <summary>A leader's arrival hand-on in states 180 and 184 (0x00458430, 0x00458C70): each follower of its
+    /// party still in state 222, as current or resume state, takes the leader's job and job player and is kicked
+    /// to state 226 to run it. A creature that does not lead hands nothing on.</summary>
+    public static void HandJobToFollowers(SimulationContext context, string system, CreatureState leader, JobType job)
+    {
+        if (!IsPartyLeader(leader))
+        {
+            return;
+        }
+        foreach (CreatureState follower in context.World.OwnedCreatures(leader.OwnerPlayerId))
+        {
+            if (follower.PartyId != leader.PartyId || !IsFollower(follower)
+                || (follower.Dk2StateId != FollowingState && follower.UtilityNewState != FollowingState))
+            {
+                continue;
+            }
+            follower.GoodJob = job;
+            follower.GoodJobPlayerId = leader.GoodJobPlayerId;
+            follower.GoodJobActionPointId = 0;
+            Systems.StateShadow.Move(context, system, follower, StealGoldRules.RunTheJobState);
+        }
+    }
+
+    private const byte PartyLeaderFlag = 0x02;
+    private const byte PartyFollowerFlag = 0x04;
 
     /// <summary><c>0x0050EA20</c>: the player whose creatures carry the greatest sum of the
     /// definition byte <c>+0x787</c> (<see cref="CreatureDef.Unknown_0F4C"/>, <c>0x004BCB20</c>),
@@ -65,9 +98,9 @@ public static class HeroJobRules
     {
         byte? best = null;
         int bestSum = 0;
-        for (int p = 0; p < world.PlayerCount; p++)
+        foreach (PlayerId player in world.ActivePlayerOrder)
         {
-            byte id = world.PlayerAtIndex(p).PlayerId.Value;
+            byte id = player.Value;
             int sum = 0;
             foreach (CreatureState c in world.Creatures)
             {
@@ -116,7 +149,10 @@ public static class HeroJobRules
                 context, system, creature, creature.GoodJobActionPointId != 0 ? ToThePointState : NoPointState),
             JobType.KillCreatures => HuntFirst(context, creature),
             JobType.KillPlayer => ToTheHeart(context, creature, creature.GoodJob),
+            JobType.DestroyEnemyRooms => RoomAttackRules.Arm(context, system, creature),
+            JobType.DestroyWalls => WallAttackRules.Arm(context, system, creature),
             JobType.StealGold => StealGoldRules.Arm(context, system, creature),
+            JobType.Sulk => SulkRules.Arm(context, system, creature),
             _ => false,
         };
         if (took)

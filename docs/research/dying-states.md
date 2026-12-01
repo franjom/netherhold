@@ -53,8 +53,10 @@ Confidence: **STRONGLY INFERRED (binary)**.
   set, a `CDeadBody` thing is left in its place. So a corpse holds no creature
   state.
 - **Built** (ADR-0206, ADR-0741): collapse enters 216; `DeathFallRules.Fall` enters 217 when
-  the collapse's action is over (its end, `FallEndsAt`, is a HYPOTHESIS) and takes the step
-  back; the countdown starts there; a rescue leaves through state 1 into the Sleeping state 83;
+  no action runs and takes the step back; the countdown starts there. The counted
+  action62 clock and remaining adapters are scoped in
+  [death-fall-heading.md](death-fall-heading.md#collapse-action62-implementation-hashsave-553).
+  A rescue leaves through state 1 into the Sleeping state 83;
   a corpse hands its id back. Since hash/save 522, `DyingStateRules` runs 216/217 once per
   turn, including the pit transport and its stamp (see `combat-pit.md` section 4 for limits).
   **Ours:** a rescue lies down in its bed (ADR-0063) rather than running

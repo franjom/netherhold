@@ -63,6 +63,7 @@ public static partial class KwdCreatures
         CreatureDef original = ParseRecord(image, 0);
         KwdOverlay.Ascii(image, 0, 32, row.Name, original.Name, trimmed: false);
         KwdOverlay.Ascii(image, 0xF56, 32, row.SoundCategory, original.SoundCategory, trimmed: false);
+        KwdOverlay.Ascii(image, 0x8A8, 64, row.TortureChairAlternateArtName, original.TortureChairAlternateArtName, trimmed: false);
         U8(0xF76, row.ImpactKind);
         U8(0xF4B, (byte)row.CreatureId);
         U8(OffsetBaseCreatureId, (byte)row.UniqueBaseCreatureId);
@@ -90,7 +91,7 @@ public static partial class KwdCreatures
         S32(EntranceBlock + 0x48, row.EntranceFramesPerSecond);
         void AnimationTiming(int slot, CreatureAnimationTiming timing)
         {
-            int offset = 0x20 + (slot * 84);
+            int offset = AnimationSlotOffset(slot);
             U8(offset + 0x50, timing.ResourceType);
             U32(offset + 0x40, (uint)timing.Flags);
             if (timing.ResourceType != 6)

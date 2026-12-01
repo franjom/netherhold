@@ -32,7 +32,7 @@ public static class ApproachRules
     public const int FlankerMeleeOffset = Fp32.One / 4;
 
     /// <summary>The entry's option word, 2: the creature's own locked doors are passable (§1).</summary>
-    public const Navigation.MoveOptions EntryOptions = (Navigation.MoveOptions)0x02;
+    public const Navigation.MoveOptions EntryOptions = Navigation.MoveOptions.PassOwnLockedDoors;
 
     /// <summary>The four neighbours a door's approach tries, in table <c>0x0069A070</c>'s order:
     /// north, east, south, west.</summary>

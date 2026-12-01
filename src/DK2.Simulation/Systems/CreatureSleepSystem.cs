@@ -539,6 +539,24 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     private static void Sleep(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
+        ObjectState? sleepingBed = LairRules.BedOf(context.World, context.Database, creature);
+        creature.LastSleptTick = context.Tick;
+        creature.Body.Vel = Steering.Fixed16Vector.Zero;
+        if (sleepingBed is null || BedIsInOwnersHand(context.World, sleepingBed))
+        {
+            Wake(context, creature);
+            return;
+        }
+
+        bool enteringMistressBed = sleepingBed.ObjectTypeId == LairRules.MistressBedObjectId
+            && context.Tick.Value - creature.StateEnteredTick <= AnimationTimingRules.FirstCycleHoldTicks(
+                context.Database.ObjectById(sleepingBed.ObjectTypeId)!.ArtSlot(7));
+        if (AnimationTimingRules.HasArt(definition, SleepArtSlot) && !enteringMistressBed
+            && !CreatureCurrentAction.IsRunning(creature, context.Tick))
+        {
+            IdleActionRules.BeginSleep(context, creature);
+        }
+
         if (creature.SleepTicks == 0 && LairRules.BedOf(context.World, context.Database, creature) is { ObjectTypeId: LairRules.MistressBedObjectId } bed)
         {
             PlaceOnBed(context.World, creature, bed);
@@ -569,6 +587,7 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
         }
         else
         {
+            CreatureStateMachine.EndAction(creature);
             Wake(context, creature);
         }
     }
@@ -604,6 +623,25 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
     }
 
     private const int SnoreIntervalTicks = 49;
+    private const byte SleepArtSlot = 12;
+
+    /// <summary>The bed refusal at 0x0046FAF9 asks world slot +0x278 whether this
+    /// bed's tag occurs in its owner's hand, rather than testing the bed's held flag.</summary>
+    private static bool BedIsInOwnersHand(WorldState world, ObjectState bed)
+    {
+        if (!world.HasPlayer(bed.OwnerPlayerId))
+        {
+            return false;
+        }
+        foreach (HandItem item in world.Player(bed.OwnerPlayerId).Hand)
+        {
+            if (item.IsObject && item.Id == bed.Id)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static void ExitMistressBed(SimulationContext context, CreatureState creature)
     {

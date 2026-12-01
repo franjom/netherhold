@@ -41,8 +41,9 @@ public class CasinoOnRealDataTests
 
     /// <summary>Two drinkers, King Reginald and the Stone Knight, have neither 146's drink art (19, falling
     /// back to 9) nor 153's dance (28, falling back to 8): DK2 turns them away at the alcove three times in
-    /// four and from a party at once. Every drinker has 37, 8, 20 and 34; most lack art 14, so action 65
-    /// is rare at a table.</summary>
+    /// four and from a party at once. Every drinker resolves 37, 8 and 34 and has 20; most lack art 14, so action 65
+    /// is rare at a table. Art 37 is the loader's block at file 0xFD1 (0x00492320), not the linear 0xC44 icon: the
+    /// drinkers below have none of their own, so the alcove's action 56 falls back to art 1 (0x00494880).</summary>
     [InstallFact]
     public void TwoDrinkersHaveNoDrinkOrDanceArtAndMostHaveNoArtFourteen()
     {
@@ -58,6 +59,8 @@ public class CasinoOnRealDataTests
         Assert.Equal(heroes, Missing(c => AnimationTimingRules.ResolvesPresent(c, 19)));
         Assert.Equal(heroes, Missing(c => AnimationTimingRules.ResolvesPresent(c, 28)));
         Assert.Empty(Missing(c => AnimationTimingRules.ResolvesPresent(c, 37)));
+        Assert.Equal(["Dwarf", "King Reginald", "Stone Knight", "Unique Goblin", "Unique Bile Demon", "Maiden Of The Nest"],
+            Missing(c => AnimationTimingRules.HasArt(c, 37)));
         Assert.Empty(Missing(c => AnimationTimingRules.ResolvesPresent(c, 8)));
         Assert.Empty(Missing(c => AnimationTimingRules.ResolvesPresent(c, 34)));
         Assert.Empty(Missing(c => AnimationTimingRules.HasArt(c, 20)));

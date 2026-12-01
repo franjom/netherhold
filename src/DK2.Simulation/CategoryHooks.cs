@@ -148,9 +148,9 @@ public static class CategoryHooks
             + "which ours does not keep (leave-hook-bodies.md)"),
 
         Slot(CreatureStateCategory.Sulking, HookKind.Enter, 0x004B4C20, HookStatus.Stub, "success stub"),
-        Arm(CreatureStateCategory.Sulking, 0x0047AC70, HookStatus.Partial,
-            "anger cools (ADR-0185); its return, 0x004871A0(5), is not built (Q438)",
-            typeof(LairRules), nameof(LairRules.CoolsAngerInLair)),
+        Arm(CreatureStateCategory.Sulking, 0x0047AC70, HookStatus.Built,
+            "absolute-second healing and treatment calm; zero treatment ends dispatch",
+            typeof(SulkRules), nameof(SulkRules.UpdateCategory)),
 
         Claiming(CreatureStateCategory.GuardPost, 0x0047AFB0, HookStatus.Built, "claims the room position (ADR-0309)"),
         Releasing(CreatureStateCategory.GuardPost, 0x0047B920, Release),
@@ -206,7 +206,7 @@ public static class CategoryHooks
         Claiming(CreatureStateCategory.Torture, 0x0047B430, HookStatus.Built, Claimed + "; " + Seeded),
         Arm(CreatureStateCategory.Torture, 0x0047B590, HookStatus.Partial,
             "duration, hurt, mood and conversion (ADR-0193); the information is ADR-0230's",
-            typeof(TortureSystem), nameof(TortureSystem.Execute)),
+            typeof(TortureSystem), nameof(TortureSystem.UpdateCategory)),
         new HookSlot(CreatureStateCategory.Torture, HookKind.Leave, 0x0047B4A0, HookStatus.Partial,
             "DroppedToDoJob cleared unless TortureVoluntary, the flag cleared (ADR-0322), then " + Release
             + "; not modelled: the device's draw bit and the chair's spark bit (leave-hook-bodies.md)")

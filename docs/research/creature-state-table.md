@@ -178,7 +178,7 @@ Two states per row, left then right, so that state `N` sits in row
 | 72 `0x48` | idle | `0x00459320` | 2599 | 1 · 0 · 3 | 73 `0x49` | idle | `0x004593e0` | 2599 | 1 · 0 · 3 |
 | 74 `0x4a` | idle | `0x00459460` | 2599 | 1 · 0 · 3 | 75 `0x4b` | idle | `0x0046ea60` | 2599 | 3 · 7 · 4 |
 | 76 `0x4c` | idle | `0x0046eab0` | 2599 | 3 · 7 · 5 | 77 `0x4d` | idle | `0x0046f1f0` | 2599 | 3 · 7 · 0 |
-| 78 `0x4e` | idle | `0x0046f360` | 2599 | 3 · 7 · 0 | 79 `0x4f` | looking for the Lair | `0x0046f4f0` | 2626 | 7 · 6 · 5 |
+| 78 `0x4e` | idle ([held handler](functions/0046F360.md)) | `0x0046f360` | 2599 | 3 · 7 · 0 | 79 `0x4f` | looking for the Lair | `0x0046f4f0` | 2626 | 7 · 6 · 5 |
 | 80 `0x50` | making a home | `0x0046f6b0` | 2627 | 7 · 6 · 5 | 81 `0x51` | going to bed | `0x0046f810` | 2671 | 7 · 6 · 5 |
 | 82 `0x52` | sleeping | `0x0046f910` | 2672 | 7 · 9 · 5 | 83 `0x53` | sleeping | `0x0046fa60` | 2672 | 7 · 9 · 4 |
 | 84 `0x54` | sleeping | `0x0046fe90` | 2672 | 7 · 9 · 5 | 85 `0x55` | sulking | `0x00482f80` | 2673 | 6 · 10 · 1 |

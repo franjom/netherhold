@@ -100,7 +100,8 @@ the mana it spends (a bought imp's shot is cast with the keeper actions, before 
 the order the original's own needs routine has; the prison settles a captive's
 second alone, so exactly one system does. Combat experience now belongs to each
 creature's category-update boundary after acquisition and before travel/needs/
-handlers (ADR-0640; [scope](research/combat-experience-order.md)); work experience
+handlers (ADR-0640; [scope](research/combat-experience-order.md)). Torture category
+work precedes experience and needs (ADR-0826); [scope](research/creature-action-table.md#torture-actions3637-implementation). Work experience
 remains with each work hit. The level's verdict (`DungeonHeartSystem`), the neutral
 player's ambient-tile draws (`NeutralAmbientEffectSystem`, ADR-0646) and the
 world's own records finish the top-level sequence.

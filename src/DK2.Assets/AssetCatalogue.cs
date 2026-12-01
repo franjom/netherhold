@@ -67,6 +67,7 @@ public static class AssetCatalogue
         "pit_fighting",
         "heeding_call_to_arms",
         "being_lifted",
+        "held_in_hand",
         "chicken",
         "jack_in_the_box",
         "unbuilt_handler",
@@ -79,6 +80,14 @@ public static class AssetCatalogue
     ];
 
     public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump"];
+
+    /// <summary>Raw resolved slots used by the MPD preview and their one-step fallbacks.</summary>
+    public static readonly int[] CreaturePreviewSlots = [0, 1, 5, 8, 9, 19, 20, 28, 31, 37];
+
+    public static string CreaturePreviewAnimation(int slot)
+    {
+        return $"preview_slot_{slot}";
+    }
 
     /// <summary>Elements drawn as models: a static mesh (art type 5) or an animated one (type 6,
     /// the Portal Beams' sixty frames).</summary>
@@ -473,6 +482,13 @@ public static class AssetCatalogue
         {
             yield return AssetRef.ForCreature(creature.Name, AssetKind.Animation, animation);
         }
+
+        foreach (int slot in CreaturePreviewSlots)
+        {
+            yield return AssetRef.ForCreature(creature.Name, AssetKind.Animation, CreaturePreviewAnimation(slot));
+        }
+
+        yield return AssetRef.ForCreature(creature.Name, AssetKind.Animation, "preview_alternate");
     }
 
     /// <summary>

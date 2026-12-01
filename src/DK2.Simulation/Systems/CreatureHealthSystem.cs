@@ -305,18 +305,18 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             return;
         }
         // Only when 216 took: 0x004596D0 returns before the picks and the drop if SetState refuses it.
+        int carried = state.GoldHeld;
+        int dropped = 0;
         if (state.Dk2StateId == CreatureDeathRules.FallingState)
         {
+            // 0x004596D0's heading picks, then its gold drop (0x004597CE), both before 0x0048B770 begins
+            // action 62; the begin's install can draw from the same stream.
             DeathFallRules.Enter(context, state);
+            dropped = FloorGold.DropFrom(context.World, context.Database, state, context.Rng);
             // 0x0048B80C..0x0048B817: the running action ends before action 62 begins, so a swing
             // held when the blow came never lands.
-            CreatureStateMachine.EndAction(state);
-            state.ActionUntilTick = DeathFallRules.FallEndsAt(context, creature);
+            CollapseActionRules.Begin(context, state);
         }
-        int carried = state.GoldHeld;
-        int dropped = state.Dk2StateId == CreatureDeathRules.FallingState
-            ? FloorGold.DropFrom(context.World, context.Database, state, context.Rng)
-            : 0;
         HeroPartyRules.KnockedOut(context.Hooks, state);
 
         // Creature event 16, "dying", from the countdown start 0x0048B770 (trigger-walkers.md,

@@ -13,6 +13,8 @@ public partial class Main : Node, IDevOverlayHost
     /// <summary>The page the front end opens after a level ends:
     /// taken and cleared by <see cref="_Ready"/>.</summary>
     internal static FrontEndPage s_returnPage;
+    internal static FrontEndReturnContext s_returnContext;
+    private FrontEndReturnContext _returnContext;
     /// <summary>Whether this process has made its start decision; a later entry (a level that ended) goes straight on.</summary>
     private static bool s_started;
     /// <summary>Set by a failure screen's "Choose the folder" in another scene: the next entry shows the launcher.</summary>
@@ -28,6 +30,8 @@ public partial class Main : Node, IDevOverlayHost
     {
         FrontEndPage returnPage = s_returnPage;
         s_returnPage = FrontEndPage.None;
+        _returnContext = s_returnContext;
+        s_returnContext = default;
         RenderingServer.SetDefaultClearColor(Colors.Black);
         string[] args = OS.GetCmdlineUserArgs();
         if (s_openLauncher)
@@ -90,7 +94,7 @@ public partial class Main : Node, IDevOverlayHost
         }
         var menu = new ClassicFrontEndMenu { Name = "FrontEndMenu" };
         bool skipStartup = Array.IndexOf(args, "--skip-startup") >= 0 || DisplayServer.GetName() == "headless";
-        menu.Open(install, UserFolders.FromArguments(args), returnPage, skipStartup);
+        menu.Open(install, UserFolders.FromArguments(args), returnPage, skipStartup, _returnContext);
         AddChild(menu);
         _menu = menu;
         DevOverlay.Attach(this, this, args);

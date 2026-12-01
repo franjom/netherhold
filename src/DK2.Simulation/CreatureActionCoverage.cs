@@ -16,8 +16,8 @@ public enum ActionStatus : byte
     /// <summary>DK2 begins it and ours does not; the detail names the starters and the blocker.</summary>
     Unbuilt,
 
-    /// <summary>Begun only in states DK2 never enters (their <see cref="StateStatus.Unreachable"/> rows), such
-    /// as the Crypt's, which is dead code; the detail cites why.</summary>
+    /// <summary>Begun only in states or caller branches DK2 never enters, including
+    /// <see cref="StateStatus.Unreachable"/> rows such as the Crypt's; the detail cites why.</summary>
     Unreachable,
 
     /// <summary>Nothing in the binary begins it: none of the 109 calls of the four begin entry points

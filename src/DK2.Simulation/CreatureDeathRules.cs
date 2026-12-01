@@ -290,11 +290,12 @@ public static class CreatureDeathRules
         // DK2 replaces the health with the dying countdown (0x004B2FA0); ours keeps the countdown in
         // DyingTicks and the health at zero, whatever overkill the blow left (CreatureHealthRules.Apply).
         creature.Health = 0;
-        if (CreatureStateMachine.TrySetState(hooks, creature, FallingState))
+        if (!CreatureStateMachine.TrySetState(hooks, creature, FallingState))
         {
-            creature.TurncoatTicks = 0;
-            creature.TurncoatPlayerId = 0;
+            return false;
         }
+        creature.TurncoatTicks = 0;
+        creature.TurncoatPlayerId = 0;
         creature.DyingTicks = 0;
         creature.SleepTicks = 0;
         creature.PitTransportPhase = PitTransportPhase.None;

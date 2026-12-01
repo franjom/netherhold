@@ -257,6 +257,14 @@ public static class ArtSourceMap
                     entries.Add(Missing(AssetRef.ForCreature(creature.Name, AssetKind.Animation, animation), reason));
                 }
 
+                foreach (int slot in AssetCatalogue.CreaturePreviewSlots)
+                {
+                    entries.Add(Missing(AssetRef.ForCreature(creature.Name, AssetKind.Animation,
+                        AssetCatalogue.CreaturePreviewAnimation(slot)), reason));
+                }
+
+                entries.Add(Missing(AssetRef.ForCreature(creature.Name, AssetKind.Animation, "preview_alternate"), reason));
+
                 continue;
             }
             entries.Add(Model(AssetRef.ForCreature(creature.Name, AssetKind.Mesh), resources[CreatureIdle],
@@ -279,6 +287,19 @@ public static class ArtSourceMap
                             && standing.Type != 0 ? standing : resources[CreatureWalk]
                         : CreatureAnimationSource(creature, resources, animation), "action animation KMF"));
             }
+
+            foreach (int slot in AssetCatalogue.CreaturePreviewSlots)
+            {
+                Dk2ArtResource resource = slot is > 0 and <= 36 && slot <= resources.Count ? resources[slot - 1]
+                    : slot == 37 && art.CreatureArt37.TryGetValue(creature.CreatureId, out Dk2ArtResource? special)
+                        ? special : new Dk2ArtResource("", 0);
+                entries.Add(Model(AssetRef.ForCreature(creature.Name, AssetKind.Animation,
+                    AssetCatalogue.CreaturePreviewAnimation(slot)), resource, "MPD preview resolved art slot"));
+            }
+
+            entries.Add(Model(AssetRef.ForCreature(creature.Name, AssetKind.Animation, "preview_alternate"),
+                art.CreatureAlternates.TryGetValue(creature.CreatureId, out Dk2ArtResource? alternate)
+                    ? alternate : new Dk2ArtResource("", 0), "MPD preview alternate art"));
         }
     }
 

@@ -137,7 +137,7 @@ body down and releases the imp. Thus 46 is carrier cleanup after admission, and
 | our activity | DK2 states over the same span | boundary with no DK2 counterpart |
 |---|---|---|
 | `MovingToJob` | 10 chooses; 6 walks (or 51 → 52 teleports); resumes 13/25/15/19/17/21/23/38. | Ours begins after selection; DK2's state 10 is separate. |
-| `Working` | 13→14 dig, 25→26 mine, 15→16 claim, 19→20 enemy claim, 17→18 room destruction, 21→22 reinforce, 23→24 repair, 38→39 kind 11; each even state repeats its action until the tile is done, then returns to 10 (39 via dispatcher state 1). | None: both persist across applications (Q420). |
+| `Working` | 13→14 dig, 25→26 mine, 15→16 claim, 19→20 enemy claim, 17→18 room destruction, 21→22 reinforce, 23→24 repair, 38→39 kind 11; each even state repeats its action until the tile is done, then returns to 10 (39 via dispatcher state1). Repair's busy-first state24 and independent action8 clock: [scope](imp-claim-action-clock.md#wall-repair-action8-hashsave544). | None: both persist across applications (Q420). |
 | `FetchingGold` | 10 → 6/51 → 27. | None beyond folded state 10 and travel protocol. |
 | `DeliveringGold` | `G`: 6/51 → 28 → 29 → 10, entered from 10, 26, 27 or 76. | ADR-0512 integrates separate arrival, facing and deposit updates from ADR-0502. |
 | `FetchingBody` | Corpse: 10 → 6/51 → 40. Casualty: 10 → 6/51 → 42. | Ours folds the pickup handler (40/42) into the activity's arrival tick. |

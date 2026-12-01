@@ -262,6 +262,7 @@ public sealed class HandSystem : ISimulationSystem
         // is not used.
         if (prepared && !alreadyPrepared)
         {
+            creature.StateDeadlineTick = context.Tick.Value;
             context.FirePlayerEvent(command.PlayerId, PlayerTriggerEvent.CreaturePickedUp);
             context.FireCreatureEvent(creature, CreatureTriggerEvent.PickedUp);
         }
@@ -298,8 +299,8 @@ public sealed class HandSystem : ISimulationSystem
     }
 
     /// <summary>Hand state 1's exit (<c>0x004C0EA0</c>, <c>Hand_PickUp</c> <c>0x004BC500</c>): the prepared
-    /// creature enters the hand, stamped with the turn DK2 took it. Its own refusals are tested here, not
-    /// at the command. A creature that left state 75 meanwhile is still taken (78's kick is not modelled).</summary>
+    /// creature enters state 78 before the hand flag is set. Its own refusals are tested here,
+    /// not at the command. A creature that left state 75 meanwhile may still be taken.</summary>
     private static void CompleteLift(SimulationContext context, PlayerId playerId, long pickupTick)
     {
         WorldState world = context.World;
@@ -346,14 +347,20 @@ public sealed class HandSystem : ISimulationSystem
         // off a seam has stopped mining it; a worker lifted while carrying a
         // book or a body leaves both on the floor where it stood, because a
         // body carried up into the hand would be somewhere no rule could reach
-        // (ADR-0065).
+        // (ADR-0065). Hand_PickUp (0x004BC500) kicks to state 78 first (0x004BC656) and returns before any
+        // of its side effects when that is refused, so a refused lift leaves the creature as it was.
+        if (!CreatureStateMachine.TrySetState(context.Hooks, creature, HandRules.HeldState, context.Tick.Value))
+        {
+            context.Emit(SystemName, "pickup_refused",
+                $"player={command.PlayerId} creature={command.CreatureId} " +
+                $"held={world.Player(command.PlayerId).Hand.Count} reason=held_state");
+            return;
+        }
         DropLoad(context, creature);
         TortureRules.Unstrap(context.Hooks, creature);
         CombatPitRules.Unmark(world, creature);   // 0x004BC500 clears the fighter and its forced target
         creature.ClearJob();
         TrainingStep.CancelAction(creature);
-        // 76, the hand's own state, is not built: ours holds 1 in the hand (ADR-0209).
-        CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle);
 
         creature.InHand = true;
         creature.PickupTick = pickupTick;
@@ -588,6 +595,8 @@ public sealed class HandSystem : ISimulationSystem
         creature.InHand = false;
         creature.PickupTick = context.Tick.Value;
         creature.DroppedTick = context.Tick.Value;
+        // 0x004BC7D7 ignores the state kick's result; 78 to 76 retains the running action.
+        CreatureStateMachine.TrySetState(context.Hooks, creature, DropLandingRules.LandingState, context.Tick.Value);
 
         // 76 records whether it landed on a room; the needs leave it be for five seconds (ADR-0202).
         creature.DroppedOnARoom = RoomIndex.RoomAt(world, context.Database, landingTileIndex) is not null;
@@ -637,6 +646,9 @@ public sealed class HandSystem : ISimulationSystem
         }
 
         creature.PosZ = creature.LastPosZ = 0;
+        // State 76 attempts idle, then ends the retained action before every landing branch.
+        CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
+        CreatureStateMachine.EndAction(creature);
         if (CreatureDeathRules.IsDown(creature) || creature.Health < 1)
         {
             return;
@@ -1074,6 +1086,8 @@ public sealed class HandSystem : ISimulationSystem
             if (outcome == SlapOutcome.Short)
             {
                 FireSlapped(context, creature);
+                // The short arm's tail wakes a stunned creature (0x0048BD6F) before the count (0x0048BD77).
+                GetUpActionRules.AfterSlap(context, creature);
             }
 
             if (world.HasPlayer(creature.OwnerPlayerId))

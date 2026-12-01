@@ -482,8 +482,8 @@ public static class LairRules
     /// about tile or bed, so <b>awake states cool too</b> (Q123, ADR-0171). Read off the
     /// dispatcher's category (ADR-0185), so a walk cools only between two states of one of
     /// those categories: 80's re-walk does, the walk in from idle and 81's walk to 82 do not.
-    /// <para>Healing stays on <see cref="AsleepInOwnBed"/>: the same routine heals behind a
-    /// predicate nobody has read.</para></summary>
+    /// <para>Sulking runs the shared health effect through <see cref="SulkRules.UpdateCategory"/>;
+    /// other lair healing retains the narrower sleeping adapter (creature-anger.md, Q123).</para></summary>
     public static bool CoolsAngerInLair(CreatureState creature)
     {
         return CreatureStateMachine.UpdatingCategory(creature)
@@ -492,7 +492,7 @@ public static class LairRules
             or CreatureStateCategory.Sulking;
     }
 
-    /// <summary>Whether this creature is asleep in its own bed — the healing condition.</summary>
+    /// <summary>Whether this creature is asleep in its own bed, for the sleeping health adapter.</summary>
     public static bool AsleepInOwnBed(
         WorldState world, GameDatabase database, CreatureState creature)
     {

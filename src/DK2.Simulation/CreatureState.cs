@@ -240,6 +240,8 @@ public enum CreatureActivity
 
     /// <summary>Walking from a threat to state 221, or in it (<see cref="Combat.ThreatFleeRules"/>).</summary>
     RunningFromThreat = 43,
+    /// <summary>Held in a keeper's hand, state 78.</summary>
+    HeldInHand = 44,
 }
 
 /// <summary>DK2's creature speed mode (<c>+0x3BB</c>): the definition's walk, run or shuffle speed.</summary>
@@ -1023,6 +1025,13 @@ public sealed partial class CreatureState
     /// creature lifted off and dropped back keeps it, as no zero is read on that path.</summary>
     public ushort TortureRoll;
 
+    /// <summary>Action 36/37's start stamp and constructor-seeded visual byte (+0x4CD).</summary>
+    public GameTick TortureActionStartedTick;
+    public byte TortureVisualVariant = NoTortureVisualVariant;
+
+    /// <summary>The <see cref="TortureVisualVariant"/> the constructor (<c>0x004877F9</c>) and the chair's reset store.</summary>
+    public const byte NoTortureVisualVariant = byte.MaxValue;
+
     /// <summary><c>0x004887D0</c> as a state handler calls it: the mode and this turn's mark.</summary>
     public void SetSpeedMode(CreatureSpeedMode mode, long tick)
     {
@@ -1060,6 +1069,9 @@ public sealed partial class CreatureState
     /// <summary>Animation phase, 1/4096 of the current segment (creature +0xD8).</summary>
     public int ActionAnimationPhase;
 
+    /// <summary>Phase before the last animation advance (creature +0xD4).</summary>
+    public int ActionAnimationPreviousPhase;
+
     /// <summary>Phase advance per turn (creature +0xDC); 0 once a play has completed.</summary>
     public int ActionAnimationRate;
 
@@ -1076,6 +1088,9 @@ public sealed partial class CreatureState
 
     /// <summary>The counted idle action carried across idle and wander states, or none.</summary>
     public IdleActionId IdleAction;
+    /// <summary>Action 45's saved class-2 target and unsigned start turn (0x00498260), independent of its state.</summary>
+    public int ReaperChickenActionTargetId;
+    public uint ReaperChickenActionStart;
     public ImpTeleportAction TeleportAction;
     public long TeleportActionUntilTick;
     public FpPosition3 TeleportTarget;
@@ -1255,6 +1270,17 @@ public sealed partial class CreatureState
     /// holds (library-states.md, workshop-states.md).</summary>
     public int StateTargetX;
     public int StateTargetY;
+
+    /// <summary>State 279's exit goal, native state <c>+0xA7</c>, in world Y units.</summary>
+    public int HeroPortalExitY;
+    /// <summary>State 85's remaining turns, native byte <c>+0xA7</c> (0x00482F80).</summary>
+    public byte SulkCountdownTicks;
+    /// <summary>State 85's target heading, native dword <c>+0xA9</c>, sharing the room-job point.</summary>
+    public int SulkTargetHeading
+    {
+        get { return StateTargetX; }
+        set { StateTargetX = value; }
+    }
 
     /// <summary>The state object's scratch is one block that each state lays out its own way, so a store
     /// another state makes over bytes <c>+0xA9</c>-<c>+0xB0</c> rewrites those bytes of the target point:
@@ -1524,6 +1550,9 @@ public sealed partial class CreatureState
     public byte GoodJobPlayerId;
     public int GoodJobActionPointId;
 
+    /// <summary>Wall tile held at state +0xD7/+0xDB by wall-attack states 182–185.</summary>
+    public TilePos WallAttackTarget;
+
     /// <summary>The eight melee attackers engaged with this creature, by id, 0 for a free slot —
     /// DK2's <c>+0x514</c> array. An attacker takes the first free slot when it engages and is
     /// struck out when it disengages; a ninth melee attacker cannot engage at all.</summary>
@@ -1582,6 +1611,17 @@ public sealed partial class CreatureState
             return new TilePos(PosX / Fp32.One, PosY / Fp32.One);
         }
     }
+
+    /// <summary>The tile holding a position, as the binary takes it: an arithmetic shift, so a position just
+    /// west or north of the map falls in tile -1 and fails a bounds test rather than rounding into tile 0
+    /// (<c>0x004B35C0</c> shifts, then compares unsigned).</summary>
+    public static TilePos TileOf(int x, int y)
+    {
+        return new TilePos(x >> PositionToTileShift, y >> PositionToTileShift);
+    }
+
+    /// <summary>log2 of <see cref="Fp32.One"/>: a position has twelve fraction bits below its tile.</summary>
+    private const int PositionToTileShift = 12;
 
     /// <summary>The centre of a tile, in position units.</summary>
     public static int CentreOf(int tile)
@@ -1735,9 +1775,13 @@ public sealed partial class CreatureState
         hash.Add(TortureSightPlayerId);
         hash.Add(TortureSightTileIndex);
         hash.Add(TortureRoll);
+        hash.Add(TortureActionStartedTick);
+        hash.Add(TortureVisualVariant);
         hash.Add(CombatStateEnteredTick);
         hash.Add(StateEnteredTick);
         hash.Add((byte)IdleAction);
+        hash.Add(ReaperChickenActionTargetId);
+        hash.Add(ReaperChickenActionStart);
         hash.Add((byte)TeleportAction);
         hash.Add(TeleportActionUntilTick);
         hash.Add(TeleportTarget.X.Raw);
@@ -1746,6 +1790,7 @@ public sealed partial class CreatureState
         hash.Add((byte)CombatPitAction);
         hash.Add(ActionArtSlot);
         hash.Add(ActionAnimationPhase);
+        hash.Add(ActionAnimationPreviousPhase);
         hash.Add(ActionAnimationRate);
         hash.Add((byte)ActionAnimationFlags);
         hash.Add(ActionHandlerDone);
@@ -1833,6 +1878,8 @@ public sealed partial class CreatureState
         hash.Add(WaitPosX);
         hash.Add(WaitPosY);
         hash.Add(StateTargetX);
+        hash.Add(HeroPortalExitY);
+        hash.Add(SulkCountdownTicks);
         hash.Add(StateTargetY);
         hash.Add(MachineMode);
         hash.Add(WatchedCreatureId);
@@ -1928,6 +1975,8 @@ public sealed partial class CreatureState
         hash.Add((int)GoodJob);
         hash.Add(GoodJobPlayerId);
         hash.Add(GoodJobActionPointId);
+        hash.Add(WallAttackTarget.X);
+        hash.Add(WallAttackTarget.Y);
         hash.Add(GemCarrier);
         hash.Add(TrainingCharges);
         for (int i = 0; i < EngagedMelee.Length; i++)

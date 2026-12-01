@@ -50,6 +50,7 @@ public static class ActivityRules
             CombatPitRules.WaitingState => CreatureActivity.PitFighting,
             HeroJobRules.WaitingState or HeroJobRules.RoamingState => CreatureActivity.AtWork,
             ExploreRules.ExploringState => CreatureActivity.AtWork,
+            SulkRules.SulkingState => CreatureActivity.AtWork,
             Combat.ThreatFleeRules.FledState => CreatureActivity.RunningFromThreat,
             HeroJobRules.AtThePointState or HeroJobRules.HuntingState or HeroJobRules.AtTheHeartState
                 or HeroJobRules.FollowingState => CreatureActivity.GoingToJob,
@@ -78,7 +79,7 @@ public static class ActivityRules
         {
             ImpStates.SecretDoorApproach => CreatureActivity.MovingToJob,
             ImpStates.SecretDoorWork => CreatureActivity.Working,
-            Systems.CreatureJobSystem.HornyIdleState => CreatureActivity.UnbuiltHandler,
+            ReaperRules.IdleState or ReaperRules.ChickenChooserState or ReaperRules.ChickenEncounterState => CreatureActivity.Idle,
             Systems.CreatureJobSystem.NeutralIdleState or DropDeliveryRules.CelebratingState => CreatureActivity.Idle,
             ReaperRules.ArrivingState or ReaperRules.MaterializingState or ReaperRules.GreetingState => CreatureActivity.ReaperArriving,
             PossessionRules.FollowingState => CreatureActivity.Following,
@@ -101,6 +102,8 @@ public static class ActivityRules
             PrisonRules.ReturningState => CreatureActivity.Imprisoned,
             TunnelRules.AdvancingState => CreatureActivity.GoingToJob,
             TunnelRules.HandBackState => CreatureActivity.Idle,
+            >= RoomAttackRules.SelectingRoomState and <= RoomAttackRules.AttackingRoomState => CreatureActivity.AtWork,
+            >= WallAttackRules.RetargetingState and <= WallAttackRules.AttackingWallState => CreatureActivity.AtWork,
             RoomAttackRules.DestroyingRoomsState => CreatureActivity.AtWork,
             13 or 15 or 17 or 19 or 21 or 23 or 25 => CreatureActivity.MovingToJob,
             14 or 16 or 18 or 20 or 22 or 24 or 26 => CreatureActivity.Working,
@@ -114,7 +117,9 @@ public static class ActivityRules
             DropLandingRules.LandingState or DropLandingRules.StandingState or DropLandingRules.HeartDropState
                 or ImpCreationRules.FallingState => CreatureActivity.Idle,
             HandRules.PreparationState => CreatureActivity.BeingLifted,
-            PortalRules.JoiningState => CreatureActivity.Idle,
+            HandRules.HeldState => CreatureActivity.HeldInHand,
+            PortalRules.JoiningState or PortalRules.HeroPortalRisingState or PortalRules.HeroPortalExitingState
+                or PortalRules.HeroPortalLairState => CreatureActivity.Idle,
             PartyArrivalRules.WaitingState => CreatureActivity.Arriving,
             CallToArmsRules.GoingState or CallToArmsRules.ArrivedState or CallToArmsRules.MillingState => CreatureActivity.HeedingCallToArms,
             LairRules.SelectingBedState or LairRules.MakingAHomeState => CreatureActivity.SeekingLair,

@@ -95,7 +95,8 @@ through 89.
   then the happy chooser for every mood and the fallback to 3. See [its function record](functions/004778E0.md).
 - Raw 1 (`DispatchIdle`, ADR-0574) is the prelude, the Fleeing clear and the fight return,
   then 5, 238 or 89, and ends the turn; 89's body runs on a later turn. A Horny that is not
-  fleeing still chooses inside state 1, since its 238 handler is not built. Angry selection
+  fleeing still chooses inside state1; that role-diversion boundary remains despite
+  the [implemented238 controller](special-role-idle.md#implementation-boundary). Angry selection
   is `CreatureAngerSystem`, which runs first and marks the creature so the prelude does not
   run the angry chooser a second time.
 - **The refusal log** now reports every refusal, since passes are rare.

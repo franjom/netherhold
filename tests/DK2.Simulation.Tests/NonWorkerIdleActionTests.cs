@@ -221,8 +221,10 @@ public class NonWorkerIdleActionTests
 
         sim.Tick();
 
-        Assert.Equal(IdleActionId.None, c.IdleAction);
-        Assert.Equal(0, c.ActionArtSlot);
+        Assert.Equal(freeze ? IdleActionId.None : IdleActionId.Stun, c.IdleAction);
+        Assert.Equal(freeze ? 0 : 24, c.ActionArtSlot);
+        Assert.Equal(freeze ? 0 : 2, c.ActionCount);
+        Assert.NotEqual(IdleActionId.Second, c.IdleAction);
     }
 
     [Fact]

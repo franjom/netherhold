@@ -4,16 +4,65 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, First = 43, Second = 44 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62 }
 
-/// <summary>The inner idle chooser's counted actions, polled before state handlers and
-/// advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
+/// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
+/// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/idle-action-clock.md")]
 internal static class IdleActionRules
 {
+    private const uint ChickenWorkDelayTicks = 8;
+    private const uint SulkDurationTicks = 4;
+    private const byte HeldArtSlot = 11;
+    private const byte SleepArtSlot = 12;
+    /// <summary>Action 25's record names art 9; with a nonzero duration 0x00496700 leaves the install to the chooser.</summary>
+    private const byte SulkArtSlot = 9;
+    private const uint HeldSoundComparisonNumerator = 20;
+
+    internal static void BeginSleep(SimulationContext context, CreatureState creature)
+    {
+        ActionAnimationClock.Begin(creature, context.Database.CreatureById(creature.CreatureTypeId), SleepArtSlot, context.Rng);
+        creature.IdleAction = IdleActionId.Sleep;
+        creature.ActionUntilTick = 0;
+        creature.ActionHandlerDone = false;
+        if (ActionAnimationClock.BeginSoundDue(creature))
+        {
+            CreatureActionSounds.Begin(context, nameof(CreatureSleepSystem), creature, (int)IdleActionId.Sleep);
+        }
+        ThingSoundRules.Request(context, nameof(CreatureSleepSystem), creature, ThingSoundEvent.Sleeping);
+        context.IdleActionsPolledThisTick.Add(creature);
+    }
+
+    internal static void UpdateHeldState(SimulationContext context, CreatureState creature)
+    {
+        if (creature.Dk2StateId != HandRules.HeldState || creature.Possessed
+            || CreatureCurrentAction.IsRunning(creature, context.Tick))
+        {
+            return;
+        }
+        creature.ActionUntilTick = 0;
+        ActionAnimationClock.Begin(creature, context.Database.CreatureById(creature.CreatureTypeId), HeldArtSlot, context.Rng);
+        creature.IdleAction = IdleActionId.Held;
+        creature.ActionHandlerDone = false;
+        context.IdleActionsPolledThisTick.Add(creature);
+    }
+
+    internal static void BeginSulk(SimulationContext context, CreatureState creature)
+    {
+        creature.IdleAction = IdleActionId.Sulk;
+        creature.ActionUntilTick = context.Tick.Value + SulkDurationTicks;
+        creature.ActionCount = 0;
+        creature.ActionHandlerDone = false;
+        if (ActionAnimationClock.BeginSoundDue(creature))
+        {
+            CreatureActionSounds.Begin(context, nameof(SulkRules), creature, (int)IdleActionId.Sulk);
+        }
+        context.IdleActionsPolledThisTick.Add(creature);
+    }
     internal static bool TryBegin(SimulationContext context, CreatureState creature, IdleActionId action)
     {
         int slot = action switch
@@ -35,7 +84,7 @@ internal static class IdleActionRules
 
         creature.ActionUntilTick = 0;
         ActionAnimationClock.BeginCounted(creature, definition,
-            (byte)slot, 1, context.Rng);
+            (byte)slot, ActionAnimationClock.SinglePlay, context.Rng);
         creature.IdleAction = action;
         creature.ActionHandlerDone = false;
         context.IdleActionsPolledThisTick.Add(creature);
@@ -49,21 +98,133 @@ internal static class IdleActionRules
             return;
         }
 
-        creature.ActionHandlerDone = true;
-        if (creature.InHand || ActionAnimationClock.CountedActionEnded(creature))
+        if (creature.IdleAction == IdleActionId.Stun)
+        {
+            StunActionRules.Poll(creature);
+            return;
+        }
+
+        if (creature.IdleAction == IdleActionId.Held)
+        {
+            PollHeldSound(context, creature);
+            return;
+        }
+
+        if (creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair)
+        {
+            TortureActionRules.Poll(context, creature);
+            return;
+        }
+
+        // The runner (0x00496AA0) has no hand test: a lift ends the action earlier, when the pick-up
+        // preparation takes state 75 (0x004BFC44), so sulk and sleep need no in-hand arm of their own.
+        if (creature.IdleAction == IdleActionId.Sulk)
+        {
+            // ActionUntilTick holds the start turn plus the record's duration, so the start is recovered from it.
+            long started = creature.ActionUntilTick - SulkDurationTicks;
+            uint elapsed = unchecked((uint)context.Tick.Value - (uint)started);
+            if (elapsed > SulkDurationTicks)
+            {
+                creature.IdleAction = IdleActionId.None;
+                creature.ActionUntilTick = 0;
+                creature.ActionCount = 0;
+                creature.ActionHandlerDone = false;
+                creature.ReaperChickenActionTargetId = 0;
+                creature.ReaperChickenActionStart = 0;
+            }
+            return;
+        }
+
+        if (creature.IdleAction == IdleActionId.Sleep)
+        {
+            if (ActionAnimationClock.CountedActionEnded(creature))
+            {
+                // Mode 0 clears the action block, retaining the separate looping art and sticky wrap.
+                creature.IdleAction = IdleActionId.None;
+                creature.ActionUntilTick = 0;
+                creature.ActionCount = 0;
+                creature.ActionHandlerDone = false;
+            }
+            return;
+        }
+
+        if (creature.IdleAction == IdleActionId.ReaperChicken)
+        {
+            if (!creature.ActionHandlerDone && ChickenWorkIsDue(creature, context.Tick))
+            {
+                ObjectState? target = context.World.ObjectById(creature.ReaperChickenActionTargetId);
+                if (target is not null)
+                {
+                    target.Health = 0;
+                }
+                creature.ActionHandlerDone = true;
+            }
+        }
+        else
+        {
+            creature.ActionHandlerDone = true;
+        }
+        bool animationDone = ActionAnimationClock.CountedActionEnded(creature);
+        if (creature.InHand || (creature.ActionHandlerDone && animationDone))
         {
             Cancel(creature);
         }
     }
 
+    /// <summary>Action 18's handler (0x00499A40) never completes. Its sound uses the viewer's
+    /// last held thing and the unsigned, reversed subtraction from the shared state deadline.</summary>
+    private static void PollHeldSound(SimulationContext context, CreatureState creature)
+    {
+        PlayerId viewer = context.World.LocalPlayerId;
+        if (!context.World.HasPlayer(viewer)
+            || (creature.ActionAnimationPhase != 0
+                && creature.ActionAnimationPreviousPhase <= creature.ActionAnimationPhase))
+        {
+            return;
+        }
+        List<HandItem> hand = context.World.Player(viewer).Hand;
+        if (hand.Count == 0 || hand[^1].IsObject || hand[^1].Id != creature.Id)
+        {
+            return;
+        }
+        CreatureFlags flags = context.Database.CreatureById(creature.CreatureTypeId).Flags;
+        if ((flags & (CreatureFlags.IsWorker | CreatureFlags.IsGood)) == CreatureFlags.IsWorker)
+        {
+            return;
+        }
+        uint deadlineDifference = unchecked((uint)creature.StateDeadlineTick - (uint)context.Tick.Value);
+        ThingSoundRules.Request(context, nameof(HandRules), creature,
+            HeldSoundComparisonNumerator / SimulationTiming.OriginalTicksPerGameSecond > deadlineDifference ? ThingSoundEvent.Angry : ThingSoundEvent.Held,
+            viewerOnlyFor: viewer);
+    }
+
+    /// <summary>0x00498260 compares unsigned turns, with the deadline wrapping near turn 2^32.</summary>
+    private static bool ChickenWorkIsDue(CreatureState creature, GameTick now)
+    {
+        return unchecked((uint)now.Value) > unchecked(creature.ReaperChickenActionStart + ChickenWorkDelayTicks);
+    }
+
     internal static void Advance(SimulationContext context, CreatureState creature)
     {
-        if (creature.IdleAction == IdleActionId.None || !context.IdleActionsAdvancedThisTick.Add(creature))
+        if (context.IdleActionsAdvancedThisTick.Contains(creature))
+        {
+            return;
+        }
+        bool dyingArt = CollapseActionRules.ChooseArt(context, creature);
+        if ((creature.IdleAction == IdleActionId.None && !dyingArt)
+            || !context.IdleActionsAdvancedThisTick.Add(creature))
         {
             return;
         }
 
-        ActionAnimationClock.Advance(creature, context.Database.CreatureById(creature.CreatureTypeId));
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        // The late chooser (0x0048BE50) installs the sulk art only when another slot is showing; it keeps the
+        // same resource and slot once Complete rather than restarting it.
+        if (creature.IdleAction == IdleActionId.Sulk && creature.ActionArtSlot != SulkArtSlot)
+        {
+            ActionAnimationClock.Begin(creature, definition, SulkArtSlot, context.Rng);
+        }
+        ActionAnimationClock.Advance(creature, definition);
     }
 
     internal static void Cancel(CreatureState creature)
@@ -73,7 +234,23 @@ internal static class IdleActionRules
             return;
         }
 
+        // A lost stun or get-up leaves no action for the late chooser (0x0048BE50), which replaces art 24 or 27 with
+        // the standing or movement clip that turn (0x0048C369); ours has no such clip, so the art clears. Torture
+        // keeps its clip for a same-turn restart, and the dying arm chooses collapse art itself.
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
-        ActionAnimationClock.Clear(creature);
+        creature.TortureActionStartedTick = GameTick.Zero;
+        creature.ReaperChickenActionTargetId = 0;
+        creature.ReaperChickenActionStart = 0;
+        if (preserveArt)
+        {
+            creature.ActionCount = 0;
+            creature.ActionUntilTick = 0;
+            creature.ActionHandlerDone = false;
+        }
+        else
+        {
+            ActionAnimationClock.Clear(creature);
+        }
     }
 }

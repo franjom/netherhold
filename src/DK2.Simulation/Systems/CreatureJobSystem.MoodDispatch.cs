@@ -38,7 +38,7 @@ public sealed partial class CreatureJobSystem
         {
             destination = ((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny) ? HornyIdleState : IdleChooserState;
         }
-        // One handler per turn. The special-role controllers remain explicitly unbuilt.
+        // One handler per turn; the selected controller runs on a later turn.
         CreatureStateMachine.TrySetState(context.Hooks, creature, destination, context.Tick.Value);
     }
 

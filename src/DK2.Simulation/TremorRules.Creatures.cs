@@ -48,7 +48,7 @@ public static partial class TremorRules
                 CreatureStateMachine.TrySetState(context.Hooks, creature, WaitingState, context.Tick.Value);
                 break;
             case WaitingState:
-                if (context.Tick.Value < creature.ActionUntilTick)
+                if (CreatureCurrentAction.IsRunning(creature, context.Tick))
                 {
                     break;
                 }
@@ -58,7 +58,7 @@ public static partial class TremorRules
                     creature.ShouldDelayGetUp = false;
                     break;
                 }
-                creature.ActionUntilTick = context.Tick.Value + AnimationTimingRules.GetUpHoldTicks(definition);
+                GetUpActionRules.Begin(context, creature);
                 if (!CreatureStateMachine.TrySetState(context.Hooks, creature, GettingUpState, context.Tick.Value))
                 {
                     FinishRecovery(context, creature);
@@ -66,7 +66,7 @@ public static partial class TremorRules
 
                 break;
             case GettingUpState:
-                if (context.Tick.Value >= creature.ActionUntilTick)
+                if (!CreatureCurrentAction.IsRunning(creature, context.Tick))
                 {
                     FinishRecovery(context, creature);
                 }

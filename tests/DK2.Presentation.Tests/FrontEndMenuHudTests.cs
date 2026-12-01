@@ -14,6 +14,35 @@ namespace DK2.Presentation.Tests;
 /// glow, the lists' scroll bars and the frame-delayed content.</summary>
 public sealed class FrontEndMenuHudTests
 {
+    [Fact]
+    public void MpdSelectionShowsTheShippedTitlesIncludingItsLockedChoices()
+    {
+        Assert.Equal(new FrontEndFont(FrontEndFontFamily.InGame, 18), FrontEndLabelStyles.FontFor(FrontEndDrawKind.PetDungeonLevel));
+        FrontEndSession session = Session();
+        var profiles = new CampaignProfileStore(null, () => new DateTime(2026, 11, 30));
+        profiles.Adopt(new CampaignProfile());
+        using FrontEndMenuHud hud = Menu(session);
+        hud.Model.SetPetDungeon(new FrontEndPetDungeonController(session, profiles,
+            id => new CampaignBriefing(CampaignSlot.None, "Dungeon " + id.Value, "", "", [])));
+        Assert.True(session.TryShowPage(FrontEndPage.PetDungeon));
+        hud.Sync();
+        for (ushort id = 539; id <= 544; id++)
+        {
+            HudLabel label = Assert.IsType<HudLabel>(hud.LabelOf(new FrontEndWidgetId(id)));
+            Assert.Equal(FrontEndLabelGeometry.Measure(Font, "Dungeon " + (id - 538)).Glyphs.Count, label.Geometry.Glyphs.Count);
+        }
+        Assert.NotNull(hud.LabelOf(new FrontEndWidgetId(561)));
+        Assert.True(hud.Model.IsEnabled(hud.Model.Widgets.Single(w => w.Id.Value == 539)));
+        Assert.False(hud.Model.IsEnabled(hud.Model.Widgets.Single(w => w.Id.Value == 540)));
+        Assert.False(hud.Model.IsEnabled(hud.Model.Widgets.Single(w => w.Id.Value == 561)));
+        HudDraw[] draws = Draws(hud);
+        Assert.Equal(new HudColor(191, 191, 191, 255), LabelDraw(draws, hud, 539).Tint);
+        Assert.Equal(new HudColor(191, 191, 191, 255), LabelDraw(draws, hud, 540).Tint);
+        Assert.Equal(new HudColor(191, 191, 191, 90), LabelDraw(draws, hud, 561).Tint);
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(539))), 0, 0);
+        Assert.Equal(new HudColor(255, 255, 255, 255), LabelDraw(Draws(hud), hud, 539).Tint);
+    }
+
     /// <summary>Every printable ASCII glyph as a 2x2 block of full coverage, 3 wide with its spacing, in a 10-pixel line.</summary>
     private static readonly BitmapFont Font = new BitmapFont(10, Enumerable.Range(33, 94)
         .Select(c => new BitmapGlyph((char)c, 2, 2, 0, 0, 3, [15, 15, 15, 15]))

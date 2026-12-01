@@ -20,7 +20,7 @@ namespace DK2.Simulation.Systems;
 /// (<see cref="TortureInformationRules"/>, ADR-0230). A convert is released and stands idle
 /// as its new keeper's, and beds down like any other creature (owner, Q425).</para></remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/state-category-hooks.md")]
-public sealed class TortureSystem : ISimulationSystem
+public sealed class TortureSystem : ICreatureUpdateStep
 {
     private const string SystemName = "Torture";
 
@@ -34,135 +34,109 @@ public sealed class TortureSystem : ISimulationSystem
 
     public void Execute(SimulationContext context)
     {
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
-
-        for (int i = world.Creatures.Count - 1; i >= 0; i--)
-        {
-            CreatureState creature = world.Creatures[i];
-            if (creature.Possessed)
-            {
-                continue;
-            }
-
-            if (!TortureRules.IsBeingTortured(creature))
-            {
-                continue;
-            }
-
-            if (HandRules.IsHeld(creature))
-            {
-                continue;
-            }
-
-            int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-            byte keeper = TortureRules.KeeperOf(creature);
-            // The chamber freed, taken (0x004F1FB0), rebuilt (0x004F1F10) or beside a changed tile
-            // (0x004E44E0) kicks its holders to 136 as a lost device does (ADR-0406).
-            ObjectState? device = null;
-            if (RoomEvictRules.Kicked(world, database, creature, RoomTypeId.TortureChamber)
-                || (device = TortureRules.FreeDeviceAt(world, database, keeper, here, creature.Id)) is null)
-            {
-                // The device is gone: 131 goes to 136, which gets onto another free one within
-                // reach (ADR-0200). Failing that, or with the chamber gone, a captive standing
-                // outside its keeper's prison is not one any more.
-                int next = TortureRules.DeviceWithinReach(world, database, creature, keeper);
-                if (next >= 0)
-                {
-                    TortureRules.Restrap(context.Hooks, creature, next);
-                    context.Emit(SystemName, "restrapped",
-                        $"creature={creature.Id} at=({next % world.Width},{next / world.Width})");
-                    // 136's own positioning arm runs the chair test too, and zeroes the roll words first.
-                    if (TortureRules.FreeDeviceAt(world, database, keeper, next, creature.Id) is ObjectState taken)
-                    {
-                        ElectrocuteIfUnfit(context, creature, taken);
-                    }
-
-                    continue;
-                }
-
-                creature.TortureRoll = 0; // 136's failure tail (0x00484CE0)
-                Free(context, creature, "device_gone");
-                continue;
-            }
-
-            if (creature.Dk2StateId == TortureRules.TorturedState && ElectrocuteIfUnfit(context, creature, device))
-            {
-                continue;
-            }
-
-            if (creature.Dk2StateId == TortureRules.TorturedState)
-            {
-                TurnTheWheel(context, creature, device, here);
-            }
-
-            if (CreatureStateMachine.UpdatingCategory(creature) != CreatureStateCategory.Torture)
-            {
-                continue;
-            }
-
-            if (!CreatureStateMachine.HookFires(creature, CreatureStateMachine.HookCountdownSeed))
-            {
-                continue;
-            }
-
-            Act(context, creature, keeper);
-        }
+        CreatureUpdateSystem.RunAlone(context, this);
     }
 
-    /// <summary>A victim on a wall wheel, each turn. First the device action's handler (<c>0x00499300</c>):
-    /// once a game second while the roll is in <c>[0x3A0, 0x460)</c>, the trough under the wheel raises
-    /// its effect at the trough's point, owned by the victim's own keeper, with the victim's heading;
-    /// water before coals, and nothing without a trough. That effect is not behind the sound switch
-    /// <c>0x00759ADC</c>. Then 131's body turns the victim a step (<c>0x00484742</c>).</summary>
-    private static void TurnTheWheel(SimulationContext context, CreatureState creature, ObjectState device, int here)
+    public void Update(SimulationContext context, CreatureState creature)
     {
-        WorldState world = context.World;
-        GameDatabase database = context.Database;
-        if (RoomIndex.RoomAt(world, database, here) is not RoomInstance room
-            || !TortureRules.OnWallWheel(world, room, device))
+        UpdateDevice(context, creature);
+    }
+
+    internal static void UpdateCategory(SimulationContext context, CreatureState creature)
+    {
+        if (!context.TortureCategoryUpdatedThisTick.Add(creature))
         {
             return;
         }
-
-        if (creature.TortureRoll is >= TortureRules.TroughEffectFirstRoll and < TortureRules.TroughEffectEndRoll
-            && (context.Tick.Value + 1) % SimulationTiming.OriginalTicksPerGameSecond == 0
-            && Trough(world, here) is ObjectState trough)
+        if (creature.Possessed || !TortureRules.IsBeingTortured(creature) || HandRules.IsHeld(creature))
         {
-            ushort effect = trough.ObjectTypeId == TortureRules.WaterTroughObjectId
-                ? TortureRules.WaterEffectId : TortureRules.CoalsEffectId;
-            (int x, int y) = AutoFurnitureRules.FurniturePosition(world, database, room, trough);
-            int z = EggLaunchRules.FloorHeight(world, database, new Fp32(x), new Fp32(y));
-            context.RequestEffect(SystemName, new ViewEffectRequest(new EffectId(effect),
-                new PlayerId(creature.OwnerPlayerId), new FpPosition3(new Fp32(x), new Fp32(y), new Fp32(z)),
-                new Dk2Angle((ushort)creature.Heading)));
+            return;
         }
-
-        TortureRules.Roll(world, creature, device.TileIndex);
+        if (CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Torture
+            && CreatureStateMachine.HookFires(creature, CreatureStateMachine.HookCountdownSeed))
+        {
+            Act(context, creature, TortureRules.KeeperOf(creature));
+        }
     }
 
-    /// <summary><c>0x004537E0</c> on the device's tile: a water trough, else a coals one.</summary>
-    private static ObjectState? Trough(WorldState world, int tileIndex)
+    private static bool UpdateDevice(SimulationContext context, CreatureState creature)
     {
-        ObjectState? coals = null;
-        foreach (ObjectState thing in world.Objects)
+        WorldState world = context.World;
+        GameDatabase database = context.Database;
+        if (creature.Possessed)
         {
-            if (thing.TileIndex != tileIndex || thing.InHand)
-            {
-                continue;
-            }
-
-            if (thing.ObjectTypeId == TortureRules.WaterTroughObjectId)
-            {
-                return thing;
-            }
-
-            if (thing.ObjectTypeId == TortureRules.CoalsTroughObjectId)
-            {
-                coals ??= thing;
-            }
+            return false;
         }
-        return coals;
+
+        if (!TortureRules.IsBeingTortured(creature))
+        {
+            return false;
+        }
+
+        if (HandRules.IsHeld(creature))
+        {
+            return false;
+        }
+        if (!AnimationTimingRules.ResolvesPresent(database.CreatureById(creature.CreatureTypeId), TortureActionRules.WheelArtSlot))
+        {
+            return true;
+        }
+
+        int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
+        byte keeper = TortureRules.KeeperOf(creature);
+        // The chamber freed, taken (0x004F1FB0), rebuilt (0x004F1F10) or beside a changed tile
+        // (0x004E44E0) kicks its holders to 136 as a lost device does (ADR-0406).
+        ObjectState? device = null;
+        if (RoomEvictRules.Kicked(world, database, creature, RoomTypeId.TortureChamber)
+            || (device = TortureRules.FreeDeviceAt(world, database, keeper, here, creature.Id)) is null)
+        {
+            // The device is gone: 131 goes to 136, which gets onto another free one within
+            // reach (ADR-0200). Failing that, or with the chamber gone, a captive standing
+            // outside its keeper's prison is not one any more.
+            int next = TortureRules.DeviceWithinReach(world, database, creature, keeper);
+            if (next >= 0)
+            {
+                TortureRules.Restrap(context.Hooks, creature, next);
+                context.Emit(SystemName, "restrapped",
+                    $"creature={creature.Id} at=({next % world.Width},{next / world.Width})");
+                // 136's own positioning arm runs the chair test too, and zeroes the roll words first.
+                if (TortureRules.FreeDeviceAt(world, database, keeper, next, creature.Id) is ObjectState taken)
+                {
+                    ElectrocuteIfUnfit(context, creature, taken);
+                }
+
+                return false;
+            }
+
+            creature.TortureRoll = 0; // 136's failure tail (0x00484CE0)
+            Free(context, creature, "device_gone");
+            return false;
+        }
+
+        if (creature.Dk2StateId == TortureRules.TorturedState)
+        {
+            if (!CreatureCurrentAction.IsRunning(creature, context.Tick))
+            {
+                TortureActionRules.Begin(context.Hooks, creature, device);
+                context.IdleActionsPolledThisTick.Add(creature);
+            }
+            if (ElectrocuteIfUnfit(context, creature, device))
+            {
+                return false;
+            }
+            TurnTheWheel(context, creature, device, here);
+        }
+
+        return true;
+    }
+
+    private static void TurnTheWheel(SimulationContext context, CreatureState creature, ObjectState device, int here)
+    {
+        if (RoomIndex.RoomAt(context.World, context.Database, here) is RoomInstance room
+            && TortureRules.OnWallWheel(context.World, room, device))
+        {
+            TortureRules.Roll(context.World, creature, device.TileIndex);
+        }
     }
 
     private static void Act(SimulationContext context, CreatureState creature, byte keeper)
@@ -274,7 +248,9 @@ public sealed class TortureSystem : ISimulationSystem
     private static bool ElectrocuteIfUnfit(SimulationContext context, CreatureState creature, ObjectState device)
     {
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        if (!TortureRules.KillsOnChair(device, definition))
+        RoomInstance? room = RoomIndex.RoomAt(context.World, context.Database, device.TileIndex);
+        if (!TortureRules.KillsOnChair(device, definition) || room is null
+            || !AutoFurnitureRules.IsFloorSlot(context.World, room, device.TileIndex))
         {
             return false;
         }

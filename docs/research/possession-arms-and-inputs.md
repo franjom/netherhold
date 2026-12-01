@@ -123,18 +123,47 @@ until it returns 0, then holds for the animation; mode 0 ends on that poll.
 | 1 dig | `0x00496E00` | 3 | Imp: own wall var 9, rock var 8, enemy wall var 10, × rate, ×MRT; XP to any digger. Non-imp: 6 × var 9 × rate, owner ignored, no ×MRT, only while global `0x0075AE93` = 0 (UNREAD; `0x0050C90D` reads it beside game modes 2/3) |
 | 2 mine | `0x004971D0` | 3 | var 7 × rate, ×MRT, XP. Gold old·G/H − new·G/H (G terrain +0x185, H +0x1AD) to player GoldMined +0x15A, then the purse up to MaxGoldHeld, the rest on the floor (`0x004510C0`). A gem face (terrain +0x17B bit 1) takes no damage and pays GoldMinedFromGems (25) every strike; CONFIRMED (owner, 2026-10-12: gold every swing, the face never cracks) |
 | 4 claim | `0x004974C0` | 3 | ClaimTileHealth × rate, ×MRT, XP; returns 1 while the tile is claimable, so it strikes every poll until it converts; sound 0x10A or 0x10B |
-| 6 convert | `0x004977F0` | 0 | AttackTileHealth × rate, no XP, no ×MRT: one strike a press. When the floor falls, every trap and door on the creature's own tile (+0x1A, not the begin point) has its health zeroed (removal HYPOTHESIS) and `0x00455030` is notified |
+| 6 convert | [`0x004977F0`](functions/004977F0.md) | 0 | AttackTileHealth × rate, no XP or ×MRT; one callback per start, then same-poll completion. When the saved point fails its guard, cleanup uses the actor's current tile; [implementation scope](#possessed-floor-action6-implementation-hashsave545) |
 
 The owner (2026-10-12) has seen hero Dwarves dig walls; whether a possessed non-Imp
 digs is not known. Action 5 (`0x00497670`) is claim state 20's convert (imps of any player); its ×MRT branch is reached only by a possessed imp. UNREAD:
-`0x0075AE93`, `0x004ECDB0` (run when a dug tile reaches 0), `0x00455030`, `0x004510C0`.
+`0x0075AE93`, `0x004510C0`. The support cleanup and bounded neighbour-refresh
+trace are recorded in [00455030](functions/00455030.md) and [004ECDB0](functions/004ECDB0.md).
 Ours: [timed type 1 Imp dig/mine](possessed-excavation-clock.md) runs through the
 ordinary action clock (ADR-0714). Other diggers, untimed definitions and
-claim/conversion keep the ADR-0469 adapters. `TileWorkSystem` supplies rate, XP,
+claiming keeps the ADR-0469 adapter; action6 now has the lifecycle below. `TileWorkSystem` supplies rate, XP,
 GoldMined and the purse-then-floor hand-off; an order carries ×MRT and its strike's
 flags (the non-Imp dig, also the hero tunneller's; action 6's missing XP and its
 trap/door zeroing); `ClaimActionTile` repeats the claim each tick. The gem rule is
 built for every miner (ADR-0470).
+
+### Possessed floor action6 implementation (hash/save545)
+`ClaimActionRules.BeginPossessedFloorAttack` now saves the packet tile and
+begins action6's art13, mode0, duration0 clock without immediate work. Its first
+common action poll applies the callback once and clears the action in that
+same poll, without waiting for clip completion. The command-to-creature-sweep
+epoch is not established here: the first poll may share the begin's world tick.
+The poll clears the action block first; the later ordinary animation chooser
+replaces its art, including when possession retained an old AI work state.
+Missing art still begins; fresh/retained sound0xE5 uses the existing phase/rate
+approximation. Other dig/claim replacements cancel a pending action6.
+
+The saved target remains independent of the actor's movement. If its post-work
+floor guard fails, including initial invalidity, `TileWorkSystem.ClearWorkerTile`
+refreshes support on the actor's current tile before zeroing every trap/door
+there, regardless of owner or health sign. It does not unlink them inline.
+The action guard omits Impenetrable; the raw applier refuses it. Action6 pays
+no XP and has no possession multiplier. The action-specific cleanup replaces
+the generic target-tile support release for these orders.
+
+Remaining adapters include the generic Begin interruption gate, resource equality, sound phase,
+health-source/timestamp details and tile-chain ordering. The support-call
+census in [00455030](functions/00455030.md) is bounded, not a global transitive
+negative proof. The existing ClaimActionState target and clock fields cover
+hash/save545 with no new persistent fields; [hash versions](hash-versions.md).
+`PossessedFloorActionTests` covers deferred work, same-poll completion,
+independent points, invalid/Impenetrable targets, replacement and persistence.
+No native capture or interactive-play acceptance is established.
 
 ## 4. Followers — STRONGLY INFERRED unless marked
 

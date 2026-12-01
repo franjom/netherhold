@@ -338,6 +338,22 @@ public sealed class SlabChainTests
         }
     }
 
+    [Fact]
+    public void WanderChoosesTheLastEligibleRoomInNativeOwnershipOrder()
+    {
+        (GameDatabase db, WorldState world, GameSimulation sim) = World();
+        RoomInstance oldest = Drag(db, world, sim, RoomTypeId.Treasury, 4, 3, 6, 3);
+        Drag(db, world, sim, RoomTypeId.Treasury, 9, 3, 11, 3);
+        CreatureState walker = world.SpawnCreature(db, Dk2TerrainFixture.KnightCreatureId, Keeper, new TilePos(8, 8));
+        (int X, int Y)? point = null;
+        new GameSimulation(db, world, 7, [new Probe(context =>
+        {
+            point = ImpTaskSystem.RoomDestination(context, walker);
+        })]).Tick();
+        Assert.NotNull(point);
+        Assert.Contains(point.Value.Y * world.Width + point.Value.X, SlabChain.Order(world, oldest));
+    }
+
     private sealed class Probe : ISimulationSystem
     {
         private readonly Action<SimulationContext> _act;

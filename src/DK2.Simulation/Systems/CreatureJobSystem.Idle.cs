@@ -46,7 +46,7 @@ public sealed partial class CreatureJobSystem
         {
             return;
         }
-        // 0x00478680's only caller is 89 (0x00477A92); a Horny choosing in 1 (238 unbuilt) makes no DK2 draws here.
+        // 0x00478680's only caller is 89 (0x00477A92); a Horny choosing in 1 makes no draws here.
         if (creature.Dk2StateId == IdleChooserState)
         {
             HeartWalkDraws(context, creature);

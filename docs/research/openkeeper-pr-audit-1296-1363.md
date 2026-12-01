@@ -33,12 +33,9 @@ the PRs, so their claims are leads until the binary is read.
    `StatusEffectRules.Poison(ticks, amount)`, so the Maiden's poison is built the wrong way
    round. A code fix is a simulation change (hash version and Q-number rules apply). Not made.
 2. **Electric Chair kills what it cannot electrocute ([#1304](https://github.com/tonihele/OpenKeeper/pull/1304)).**
-   Ghidra, CONFIRMED by the decompile (the floor-slot predicate disassembly was not read). In
-   states 131 ([0x00484590]) and 136 ([0x00484CE0]) a creature on a type 0x3D device whose
-   definition `+0x686` bit `0x80000` is clear is killed through creature vtable slot `+0x20`
-   (0x004B2AD0, which sets health to 0; slot read from bytes at `0x66D544`). Our `TortureRules.Holds`
-   docs and `state-category-hooks.md` section 3.3 say the chair "turns away" the creature. The
-   Imp and Firefly lack the flag, so the death looks intended. Check the callers of `Holds` first.
+   The floor-qualified eligibility rule and its implementation are recorded in
+   [00484590](functions/00484590.md) and [00484CE0](functions/00484CE0.md).
+   `TortureRules.Holds` was removed; the chair kills an unfit floor-slot victim.
 3. **Wall deterioration runs per tick ([#1315](https://github.com/tonihele/OpenKeeper/pull/1315)).**
    Ghidra, STRONGLY INFERRED. [0x004BB6D0] loops variable 145 times per call with no time gate,
    and its only caller [0x004BB2A0] calls it every tick it runs. Built as `WallDeteriorationRules`

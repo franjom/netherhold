@@ -100,6 +100,10 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         CreatureMood before = state.Mood;
 
         CreatureAnger delta = CreatureAngerRules.PerSecond(world, database, creature, state);
+        if (context.SulkCategoryUpdatedThisTick.Contains(state) && LairRules.CoolsAngerInLair(state))
+        {
+            delta.Treatment -= database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond];
+        }
         CreatureAngerRules.ApplyNeeds(world, creature, state, delta);
 
         CreatureMood after = CreatureAngerRules.MoodOf(creature, state);
@@ -138,15 +142,11 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     /// <summary>A fresh roll on every allowed selection, five game seconds apart,
     /// with a lair attempt before it: the original's angry chooser
     /// <c>FUN_004784c0</c> (Q122, ADR-0061).</summary>
-    /// <remarks>Its order: a creature already walking out does not choose again, since
-    /// leaving is a state (lair-acquisition.md §5); the five-second gate on
-    /// <see cref="CreatureState.LastAngryChoiceTick"/> gates success only, so a
-    /// selection that starts nothing stamps nothing; no lair means going for one
-    /// instead of rolling (<see cref="LairSeeker"/>); then <c>rand(100)</c> takes the
-    /// first inclusive cumulative range and otherwise falls through in record order
-    /// (<see cref="CreatureAngerRules.CumulativeRanges"/>). Deviates: the original also
-    /// falls through when a chosen job's start routine fails; here an unbuilt job ends
-    /// the selection instead of turning half of every angry Goblin into a deserter.</remarks>
+    /// <remarks>A creature already walking out does not choose again (lair-acquisition.md §5); the
+    /// five-second gate on <see cref="CreatureState.LastAngryChoiceTick"/> gates success only; no lair
+    /// means going for one (<see cref="LairSeeker"/>); then <c>rand(100)</c> picks a range and a refused
+    /// start falls through in record order (docs/research/functions/004784C0.md). Deviates: an unbuilt
+    /// job ends the selection rather than turning half of every angry Goblin into a deserter.</remarks>
     private void Decide(
         SimulationContext context, CreatureDef creature, CreatureState state)
     {
@@ -172,11 +172,13 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         CreatureAngerRules.CumulativeRanges(creature.AngryJobs, _ranges);
         int roll = CreatureAngerRules.RollPercent(context.Rng);
 
+        // 0x004784C0 dispatches the job whose inclusive range holds the roll; when that start refuses, or
+        // no range holds it, it tries every nonzero job in record order and stops at the first that starts.
         int picked = -1;
         for (int i = 0; i < _ranges.Count; i++)
         {
             (JobType job, int low, int high) = _ranges[i];
-            if (job != JobType.None && low <= roll && roll <= high)
+            if (job != JobType.None && low <= roll && roll <= high && TryStartAngryJob(context, state, job))
             {
                 picked = i;
                 break;
@@ -187,20 +189,16 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         {
             for (int i = 0; i < _ranges.Count; i++)
             {
-                if (_ranges[i].Job == JobType.None)
+                if (_ranges[i].Job != JobType.None && TryStartAngryJob(context, state, _ranges[i].Job))
                 {
-                    continue;
+                    picked = i;
+                    break;
                 }
-
-                picked = i;
-                break;
             }
         }
 
-        // A table of nothing at all. No selection was made, so nothing is
-        // stamped and the creature is free to try again next second — which
-        // costs nothing, since the answer will be the same until its record
-        // changes.
+        // Nothing started (or a table of nothing at all): nothing is stamped, so the dispatcher
+        // falls into the unhappy chooser and this one may try again on the next turn.
         if (picked < 0)
         {
             return;
@@ -212,11 +210,11 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         context.Emit(SystemName, "creature_angry",
             $"creature={state.Id} type={creature.Name} " +
             $"player={state.OwnerPlayerId} roll={roll} chose={chosen} " +
-            $"result={(chosen is JobType.Leave or JobType.Rebel ? "started" : "unbuilt")} " +
+            $"result={(chosen is JobType.Leave or JobType.Rebel or JobType.DestroyWalls or JobType.Sulk ? "started" : "unbuilt")} " +
             $"from=[{string.Join(",", creature.AngryJobs
                 .Select(j => $"{j.Job}:{j.ChancePercent}%"))}]");
 
-        // Not implemented: Sulk, DestroyWalls and the rest are real DK2 outcomes with
+        // The remaining jobs are real DK2 outcomes with
         // nothing here to act on; no shipped angry table holds StealGold, which the
         // unhappy chooser runs (ADR-0223). The event above reports them as
         // unbuilt and the creature stays in the dungeon, angry, until its gate
@@ -228,6 +226,34 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         else if (chosen == JobType.Rebel)
         {
             Rebel(context, creature, state);
+        }
+    }
+
+    /// <summary>Job_Dispatch (0x00478800) for an angry job: whether the job started. Sulking and wall attack
+    /// refuse as the binary does, so the chooser moves on; Leave and Rebel always take the selection (their
+    /// routines report success either way), and so does every unbuilt job, which ends the selection rather
+    /// than falling through to the next (the deviation in <see cref="Decide"/>'s remarks).</summary>
+    private static bool TryStartAngryJob(SimulationContext context, CreatureState state, JobType job)
+    {
+        switch (job)
+        {
+            case JobType.Sulk:
+                return SulkRules.Arm(context, SystemName, state);
+            case JobType.DestroyWalls:
+                CreatureStateCategory category = CreatureStateTable.Get(state.Dk2StateId).Category;
+                if (category == CreatureStateCategory.Movement)
+                {
+                    category = CreatureStateTable.Get(state.UtilityNewState).Category;
+                }
+                if (category == CreatureStateCategory.Combat || CallToArmsRules.IsOn(context.World, state.OwnerPlayerId))
+                {
+                    return false;
+                }
+                WallAttackRules.Arm(context, SystemName, state);
+                state.CurrentJob = job;
+                return true;
+            default:
+                return true;
         }
     }
 
@@ -293,6 +319,10 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
     internal bool TryStartMoodJob(
         SimulationContext context, CreatureDef definition, CreatureState creature, JobType job)
     {
+        if (job == JobType.Sulk)
+        {
+            return SulkRules.Arm(context, SystemName, creature);
+        }
         if (job == JobType.Rebel)
         {
             bool accepted = Rebel(context, definition, creature, deferLeavingHandler: true);

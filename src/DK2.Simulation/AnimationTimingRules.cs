@@ -19,6 +19,7 @@ public static class AnimationTimingRules
         SlotOrFallback(definition.KnockdownAnimation, definition.KnockdownFallbackAnimation));
     }
 
+    /// <summary>Standalone get-up duration estimate for diagnostics and tests; runtime action 53 uses the counted clock.</summary>
     public static int GetUpHoldTicks(CreatureDef definition)
     {
         return ActionHoldTicks(
@@ -100,6 +101,7 @@ public static class AnimationTimingRules
         bool hasStart = (animation.Flags & CreatureAnimationFlags.StartSegment) != 0 && animation.StartSegmentFrames != 0;
         int frames = hasStart ? animation.StartSegmentFrames : animation.FrameCount;
         clock.ActionAnimationPhase = 0;
+        clock.ActionAnimationPreviousPhase = 0;
         clock.ActionAnimationRate = AdvanceRate(Duration(frames, animation.FramesPerSecond));
         clock.ActionCount = unchecked((byte)(count + 1));
         clock.ActionAnimationFlags = (unchecked((sbyte)(byte)count) >= 2 ? ActionAnimationFlags.Loop : ActionAnimationFlags.None)

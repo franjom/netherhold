@@ -278,6 +278,13 @@ public static class FightRules
             int landed = StatusEffectRules.Hurt(world, database, database.CreatureById(target.CreatureTypeId), target, -blow, me.OwnerPlayerId);
             context.Emit(SystemName, "hit",
                 $"creature={me.Id} target={target.Id} blow={blow} landed={landed} health={target.Health}");
+            // 0x004992A1 tests health after ModifyHealth; a rescuable collapse stores a positive
+            // dying countdown there in DK2, while ours keeps that countdown separately.
+            if ((mine.Flags & CreatureFlags.IsHorny) != 0 && CreatureDeathRules.HasCollapsed(target)
+                && !CreatureDeathRules.HasDyingState(world, database, database.CreatureById(target.CreatureTypeId), target))
+            {
+                CreatureStateMachine.TrySetState(context.Hooks, me, ReaperRules.ChickenChooserState, context.Tick.Value);
+            }
         }
         else if (me.SwingTargetKind == FightTargetKind.Heart)
         {

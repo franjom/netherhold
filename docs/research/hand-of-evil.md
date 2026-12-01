@@ -85,7 +85,7 @@ its fight here, before the hand's capacity is tested (STRONGLY INFERRED,
 so a creature the handler then refuses stays in 75; what else leaves 75 is UNKNOWN.
 The human's insertion is state 1's exit callback `0x004C0EA0` (ADR-0616), a turn
 after the action ([hand-pickup-turn.md](hand-pickup-turn.md), ADR-0731). Built:
-`HandRules.PreparationState`, `CreatureActivity.BeingLifted` (ADR-0284).
+`HandRules.PreparationState`, `CreatureActivity.BeingLifted` (ADR-0284); held-state/action [scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547).
 
 **Pick-up**, in the original's order:
 

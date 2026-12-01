@@ -343,7 +343,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             var level = CampaignLevelData.Load(install, levelName, resumedSimulation?.Database);
             _simulation = resumedSimulation ?? (_context!.ImportedTerrain is { } imported
                 ? GameSessionStarter.FromDk2Save(level.Database, imported, seed, fogOfWarEnabled: true)
-                : level.CreateSimulation(seed, fogOfWarEnabled: true));
+                : level.CreateSimulation(seed, fogOfWarEnabled: true, _context!.Mode));
             if (resume?.Resume != null && _context!.Mode == GameSessionMode.ImportedTerrain)
             {
                 _viewer = GameSessionStarter.ImportedSaveViewer(_simulation.World, _simulation.World.LocalPlayerId);
@@ -854,7 +854,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         PartSpent(FrameTelemetryPart.Script, started);
         if (leave)
         {
-            LeaveForFrontEnd(_context?.ReturnPage ?? FrontEndPage.None, "the level ended");
+            LeaveForFrontEnd(_context?.ReturnPage ?? FrontEndPage.None, "the level ended", FrontEndReturnEvent.FinishedLevel);
             return false;
         }
         if (escapeCheck)
@@ -1178,7 +1178,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     {
         if (!_journal.Resolved)
         {
-            _journal.Open(_journalRoot, FrameJournalSession.FolderName(DateTime.UtcNow, GameSessionMode.Campaign, _levelName), JournalHeader);
+            _journal.Open(_journalRoot, FrameJournalSession.FolderName(DateTime.UtcNow, _context?.Mode ?? GameSessionMode.Campaign, _levelName), JournalHeader);
         }
 
         if (!_journal.Recording || _scriptedView == null)
@@ -1220,7 +1220,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     {
         Vector2I size = GetWindow().Size;
         Dictionary<string, string> header = FrameJournalSession.Header("godot", FrameJournalSession.GodotKeyTable,
-            GameSessionMode.Campaign, _levelName, _seed, _viewer, fogOfWar: true, tickOnWorker: false, size.X, size.Y);
+            _context?.Mode ?? GameSessionMode.Campaign, _levelName, _seed, _viewer, fogOfWar: true, tickOnWorker: false, size.X, size.Y);
         header["godot.version"] = Engine.GetVersionInfo()["string"].AsString();
         return header;
     }
@@ -1274,11 +1274,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>End the session and open <c>Main.tscn</c> at <paramref name="page"/>, from the campaign
     /// result or the Return to Menu option. Defer the change to the end of the frame. After a level end the
     /// front end plays the won map's title card and cutscene first (<c>ClassicFrontEndMenu.Movies.cs</c>).</summary>
-    private void LeaveForFrontEnd(FrontEndPage page, string why)
+    private void LeaveForFrontEnd(FrontEndPage page, string why, FrontEndReturnEvent returnEvent)
     {
         _leaving = true;
         _keyboard.EndFrame();
         Main.s_returnPage = page;
+        Main.s_returnContext = new FrontEndReturnContext(_context?.Mode ?? GameSessionMode.FrontEnd, page, returnEvent);
         GD.Print("DK2.Godot: ", why, "; leaving for the front end at page ", page.ToString(), ".");
         Callable.From(ChangeToFrontEnd).CallDeferred();
     }
@@ -1292,6 +1293,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         Main.s_returnPage = FrontEndPage.None;
+        Main.s_returnContext = default;
         _leaving = false;
         GD.PushWarning("DK2.Godot: the front end could not be opened (", error.ToString(), ").");
     }

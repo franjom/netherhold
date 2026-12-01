@@ -252,10 +252,9 @@ scan up. Cooling is state-category-gated rather than terrain-gated, and it is
 awake-in-lair state, and the three category-6 states begin before sleep. Two
 details that do not affect cooling: the category-9 hook does one extra thing when
 the state id is `0x53`, and the category-10 hook returns a bucket-5 anger query.
-The healing branch is reached from the same seven states, but its per-creature
-virtual predicate is unread, so whether awake states receive *health* remains
-**UNKNOWN**.
-
+The shared [health helper](functions/004DFF00.md) tests health ≤ 0, not sleep.
+Sulking now runs its awake health/cooling hook; other Lair/Sleep health paths retain
+the sleeping adapter. [Implementation scope](job-selection.md#sulking-implementation-hashsave546).
 ## The chooser, read from the binary (Q122)
 
 `FUN_004784c0` is the angry chooser; `FUN_004782c0` is the unhappy one and

@@ -19,7 +19,7 @@ public class KwdCreaturesWriterTests
     public void EveryDecodedScalarRoundTripsAtBothStridesWithoutTouchingOtherBytes(int stride)
     {
         KwdScalarOverlayChecks.Check(KwdRecordType.Creatures, stride, Read, KwdCreatures.WriteRecord,
-            "Name:0:32 SoundCategory:F56:32 ImpactKind:F76:1 CreatureId:F4B:1 UniqueBaseCreatureId:D3B:1 Flags:EFC:4 Flags2:1545:4 " +
+            "Name:0:32 SoundCategory:F56:32 TortureChairAlternateArtName:8A8:64 ImpactKind:F76:1 CreatureId:F4B:1 UniqueBaseCreatureId:D3B:1 Flags:EFC:4 Flags2:1545:4 " +
             "EntranceOffsetX:E94:4 EntranceOffsetY:E98:4 PrayerStepX:127B:4 PrayerStepY:127F:4 GetUpStepY:128B:4 DeathFallStepY:1297:4 EntranceFrames:A3C:4 EntranceFramesPerSecond:A40:4 GetUpFrames:940:4 GetUpFramesPerSecond:944:4 " +
             "AngryArtType:364:1 AngryArtFlags:354:4 AngryFrames:358:4 AngryFramesPerSecond:35C:4 " +
             "Speed:EB4:4 RunSpeed:EB8:4 ShuffleSpeed:D37:4 Height:EA4:4 EyeHeight:EB0:4 AirFriction:EAC:2 " +
@@ -213,11 +213,11 @@ public class KwdCreaturesWriterTests
     }
 
     [Theory]
-    [InlineData(5449, 19)] [InlineData(5537, 37)] [InlineData(5537, 28)]
+    [InlineData(5449, 19)] [InlineData(5449, 37)] [InlineData(5537, 37)] [InlineData(5537, 28)]
     public void AnArtSlotEditedThroughTheSlotListIsWrittenToItsBlockAlone(int stride, int slot)
     {
         byte[] source = Source(stride);
-        int offset = 0x20 + (slot * 84);
+        int offset = slot == 37 ? 0xFD1 : 0x20 + (slot * 84);
         source[offset + 0x50] = 6;
         CreatureDef original = Read(source);
         var timing = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 40, FramesPerSecond = 20 };
@@ -234,6 +234,39 @@ public class KwdCreaturesWriterTests
                 Assert.Equal(source[i], written[i]);
             }
         }
+    }
+
+    [Fact]
+    public void NativeSlot37ReadsItsNoncontiguousResourceInsteadOfTheGuiIcon()
+    {
+        byte[] source = Source(5449);
+        source[0xC44 + 0x50] = 1;
+        source[0xFD1 + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x44), 40);
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x48), 20);
+
+        CreatureAnimationTiming slot = Read(source).ArtSlot(37);
+
+        Assert.Equal(6, slot.ResourceType);
+        Assert.Equal(40, slot.FrameCount);
+        Assert.Equal(20, slot.FramesPerSecond);
+    }
+
+    /// <summary>Only slot 37 moved: its neighbours keep the managed linear blocks (0x20 + slot * 84), so a
+    /// <c>slot &gt;= 37</c> reading would fail here.</summary>
+    [Theory]
+    [InlineData(36)]
+    [InlineData(38)]
+    public void TheSlotsAroundSlot37KeepTheirLinearBlocks(int neighbour)
+    {
+        byte[] source = Source(5449);
+        int linear = 0x20 + (neighbour * 84);
+        source[linear + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(linear + 0x44), 33);
+        source[0xFD1 + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x44), 40);
+
+        Assert.Equal(33, Read(source).ArtSlot(neighbour).FrameCount);
     }
 
     [InstallFact]

@@ -95,14 +95,11 @@ public static class TunnelRules
         SimulationContext context, string system, CreatureState creature, int x, int y,
         int travelState, int resume, Navigation.MoveOptions options, int tunnelX, int tunnelY)
     {
-        if (context.World.Contains(new TilePos(x / Fp32.One, y / Fp32.One))
-            && !IsSolid(context, x >> 12, y >> 12)
-            && context.Navigation.TryRouteToStance(creature, x, y, options))
+        if (Travel(context, creature, x, y, travelState, resume, options))
         {
-            CreatureStateMachine.BeginTravel(context.Hooks, creature, travelState, resume);
             return true;
         }
-        if (((int)options & 0x01) == 0)
+        if ((options & Navigation.MoveOptions.TunnelOnFailure) == 0)
         {
             return false;
         }
@@ -156,7 +153,7 @@ public static class TunnelRules
     {
         if (IsWorker(context, creature) && HeroJobRules.IsHero(creature))
         {
-            return true;
+            return CreatureStateMachine.Classify(creature, TunnellingState) != StateTransition.Refused;
         }
 
         if (creature.PartyId == HeroPartyRules.NoParty || (creature.Flags & 0x02) == 0 || creature.PositionInParty == 0)
@@ -167,7 +164,8 @@ public static class TunnelRules
         foreach (CreatureState c in context.World.Creatures)
         {
             if (c.OwnerPlayerId == creature.OwnerPlayerId && c.PartyId == creature.PartyId
-                && HeroJobRules.IsFollower(c) && IsWorker(context, c))
+                && HeroJobRules.IsFollower(c) && IsWorker(context, c)
+                && CreatureStateMachine.Classify(c, TunnellingState) != StateTransition.Refused)
             {
                 return true;
             }
@@ -665,17 +663,23 @@ public static class TunnelRules
     /// its tile's centre re-planning the same walk every period without moving (ADR-0459).</summary>
     private static bool Walk(SimulationContext context, CreatureState creature, int x, int y, int resume, Navigation.MoveOptions options)
     {
-        if (!context.World.Contains(new TilePos(x >> 12, y >> 12)) || IsSolid(context, x >> 12, y >> 12))
+        return Travel(context, creature, x, y, StateShadow.TravelToPoint, resume, options);
+    }
+
+    /// <summary><c>0x00471890</c>'s route half: the destination passes the thing-position test
+    /// <c>0x004B35C0</c> (<c>0x0047189E</c>; bounds and the navigation grid's Solid bit, not the terrain's)
+    /// before the route is asked for, then the creature travels.</summary>
+    private static bool Travel(
+        SimulationContext context, CreatureState creature, int x, int y, int travelState, int resume, Navigation.MoveOptions options)
+    {
+        context.Navigation.Refresh();
+        if (!CreaturePhysicsRules.PositionAllows(context.World, context.Navigation, x, y)
+            || !context.Navigation.TryRouteToStance(creature, x, y, options))
         {
             return false;
         }
 
-        if (!context.Navigation.TryRouteToStance(creature, x, y, options))
-        {
-            return false;
-        }
-
-        CreatureStateMachine.BeginTravel(context.Hooks, creature, StateShadow.TravelToPoint, resume);
+        CreatureStateMachine.BeginTravel(context.Hooks, creature, travelState, resume);
         return true;
     }
 

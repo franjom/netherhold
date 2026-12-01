@@ -48,6 +48,8 @@ starts creature action 49 (`0x31`, Entrance), sets `+0xF4=0x400`, enters state 1
 Portal (278 for a Hero Portal), and stores the originating room id at
 `+0x4EB`. It emits arrival notifications `0x0D/0x0E` through `0x004C4600`
 under its type-seen/mode checks; it also has mode-specific sound/effect calls.
+The remake now selects and runs the Hero Portal chain; see [implementation
+scope](party-arrival-lifecycle.md#hero-portal-implementation).
 
 STRONGLY INFERRED: handler 193 at `0x00459C20` waits for `0x00496D00` to return
 zero, clears its motion vector, displaces the creature using `0x00494650(0)`,

@@ -91,10 +91,10 @@ public class StateCoverageTableTests
 
     [Theory]
     [InlineData(Systems.CreatureJobSystem.HornyIdleState)]
-    public void AnExplicitUnbuiltHandlerBoundaryDoesNotClaimBuiltCoverage(int stateId)
+    public void ReaperIdleClaimsBuiltCoverage(int stateId)
     {
-        Assert.Equal(StateStatus.Unbuilt, CreatureStateCoverage.Get(stateId).Status);
-        Assert.Equal(CreatureActivity.UnbuiltHandler, new CreatureState { Dk2StateId = stateId }.Activity);
+        Assert.Equal(StateStatus.Built, CreatureStateCoverage.Get(stateId).Status);
+        Assert.Equal(CreatureActivity.Idle, new CreatureState { Dk2StateId = stateId }.Activity);
     }
 }
 

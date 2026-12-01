@@ -134,6 +134,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
             context.UpdateStartStateId = creature.Dk2StateId;
             context.CreaturesUpdatedThisTick.Add(creature);
             bool actionPolled = false;
+            bool heldStateUpdated = false;
             if (!hasStatusStep)
             {
                 PossessionAbilityRules.BeginPrayer(context, creature);
@@ -141,6 +142,24 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
             foreach (ICreatureUpdateStep step in steps)
             {
+                if (IsStateDispatcherStep(step))
+                {
+                    if (context.SulkHooksCheckedThisTick.Add(creature)
+                        && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined)
+                        && CreatureStateMachine.UpdatingCategory(creature) == DK2.Data.Model.CreatureStateCategory.Sulking)
+                    {
+                        context.SulkCategoryUpdatedThisTick.Add(creature);
+                        if (!SulkRules.UpdateCategory(context, creature))
+                        {
+                            CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
+                            context.SulkDispatchEndedThisTick.Add(creature);
+                        }
+                    }
+                    if (context.SulkDispatchEndedThisTick.Contains(creature))
+                    {
+                        continue;
+                    }
+                }
                 // The native runner follows timed effects and the worker gold block, before combat.
                 if (!actionPolled && (step is CombatSystem
                     || (!hasCombatStep && step is not CreatureStatusSystem and not ImpTaskSystem.WorkerPrelude)))
@@ -153,6 +172,16 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                     CombatPitSystem.PollAction(context, creature);
                     ImpTaskSystem.PollTeleportAction(context, creature);
                     actionPolled = true;
+                }
+                if (!heldStateUpdated && IsStateDispatcherStep(step))
+                {
+                    TortureSystem.UpdateCategory(context, creature);
+                    if (creature.LinkWorld is null)
+                    {
+                        break;
+                    }
+                    IdleActionRules.UpdateHeldState(context, creature);
+                    heldStateUpdated = true;
                 }
                 step.Update(context, creature);
                 if (creature.LinkWorld is null)
@@ -175,6 +204,10 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 IdleActionRules.Poll(context, creature);
                 CombatPitSystem.PollAction(context, creature);
                 ImpTaskSystem.PollTeleportAction(context, creature);
+            }
+            if (!heldStateUpdated && creature.LinkWorld is not null)
+            {
+                IdleActionRules.UpdateHeldState(context, creature);
             }
             // 0x0048A037: after the state handler, before the dust, the reveal and the root walk;
             // no step ours runs after the handler reads the bit.
@@ -218,5 +251,12 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 CombatPitSystem.AdvanceAction(context, creature);
             }
         }
+    }
+
+    private static bool IsStateDispatcherStep(ICreatureUpdateStep step)
+    {
+        return step is CreatureExperienceSystem or TravelArrivalSystem or CreatureEatSystem
+            or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
+            or HeroSystem or ImpTaskSystem or TortureSystem;
     }
 }

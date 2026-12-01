@@ -189,7 +189,7 @@ Object process states run their handler from the table `0x0049E600` fills (state
 
 **Sleeping in a bed (STRONGLY INFERRED).** Creature state 83 (`0x0046FA60`) does the presentation
 for every sleeper, and only when the creature's own art 12 (`0x00494860(0xC)`) is loaded and a
-creature vtable `+0x278` call on the bed (at `0x0046FAF9`, meaning unread) returns 0:
+world hand-membership call on the bed (at `0x0046FAF9`, [record](functions/0050E420.md)) returns 0:
 - *Ordinary bed:* the bed's draw bit is cleared (the bed is hidden) unless the creature's
   LairObjectId (`+0x771`) is 6, the Hero Creature Bed. The creature stays drawn and runs
   creature action 24 (its own sleep clip). On waking, both draw bits are set and the creature
@@ -304,8 +304,9 @@ The meaning of the mode global remains UNKNOWN (§3's `g_` resource switch).
 **Built:** simulation attachment uses the device's wall position; the classic view
 draws the first torture frame with the wheel's transforms and mode-1 offsets. Ordinary
 floor therefore draws the victim at `0x1200`, a wall wheel at `0x1800`. Full clip
-playback remains classic look step 4. Chair pose/effects and device visibility in the
-other numeric modes remain unbuilt. ADR-0420.
+playback remains classic look step 4. Chair pulse/variant simulation is built
+([scope](creature-action-table.md#torture-actions3637-implementation)); chair rendering
+and device visibility in the other numeric modes remain unbuilt. ADR-0420.
 
 ## 10. Flat sprites
 

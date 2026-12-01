@@ -36,11 +36,15 @@ public sealed class PartyArrivalTests
     private static (GameDatabase Db, WorldState World, CreatureState Hero) Spawn(byte terrain = Dk2TerrainFixture.DirtPath)
     {
         GameDatabase basis = Dk2TerrainFixture.Database();
+        var getUp = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 43, FramesPerSecond = 30 };
+        CreatureAnimationTiming[] slots = [.. basis.CreatureById(Type).ArtSlots];
+        slots[27] = getUp;
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
             basis.Creatures.Values.Select(c => c.CreatureId == Type ? c with
             {
                 KnockdownAnimation = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 26, FramesPerSecond = 30 },
-                GetUpAnimation = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 43, FramesPerSecond = 30 },
+                GetUpAnimation = getUp,
+                ArtSlots = slots,
             } : c), basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [PlayerIds.Good, PlayerIds.Neutral, Keeper]);
@@ -153,6 +157,7 @@ public sealed class PartyArrivalTests
         Assert.Equal(263, hero.Dk2StateId);
         sim.Tick();
         Assert.Equal(264, hero.Dk2StateId);
+        Assert.Equal(IdleActionId.GetUp, hero.IdleAction);
         sim.Run(6);
         Assert.Equal(264, hero.Dk2StateId);
         sim.Tick();

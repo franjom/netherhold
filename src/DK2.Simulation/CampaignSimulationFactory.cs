@@ -7,16 +7,18 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-/// <summary>Starts a campaign from loaded records, including its player and party scripts.</summary>
+/// <summary>Starts a campaign or My Pet Dungeon level from loaded records, including its player and party scripts.
+/// The world takes the session's <see cref="GameMode"/>, which 0x0053A010 sets before the level loads (4 for My Pet Dungeon).</summary>
 public static class CampaignSimulationFactory
 {
     public static GameSimulation Create(
         GameDatabase database, LevelMap map, LevelDef level,
         IReadOnlyList<PlayerDef> players, IReadOnlyList<ThingRecord> things,
-        IReadOnlyList<TriggerRecord> triggers, ulong seed, bool fogOfWarEnabled = false)
+        IReadOnlyList<TriggerRecord> triggers, ulong seed, bool fogOfWarEnabled = false,
+        GameMode gameMode = GameMode.Campaign)
     {
         var world = WorldState.FromMap(database, map,
-            players.Select(p => p.PlayerId), fogOfWarEnabled: fogOfWarEnabled);
+            players.Select(p => p.PlayerId), fogOfWarEnabled: fogOfWarEnabled, gameMode: gameMode);
         ThingProjection.Place(world, database, things,
             players.ToDictionary(p => p.PlayerId, p => p.StartingGold));
         return new GameSimulation(database, world, seed, SimulationSystems.Default(), Triggers(level, players, things, triggers));

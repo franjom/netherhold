@@ -1,4 +1,8 @@
 # Traps
+- Windows profile tests can intermittently fail at `File.Replace` with "Unable to remove the file to be replaced", even serialized; inspect normal logs and verify with a fresh process-local `TEMP`/`TMP` root plus `-- xUnit.ParallelizeTestCollections=false`. The underlying cause remains unconfirmed.
+- Serialize agents' builds and test runs that share output directories; a concurrent build can replace a test DLL during another agent's run and invalidate red/green evidence.
+- Run allocation-budget checks in the documented Release configuration; the Level 6a 64 KiB gate can fail in Debug while passing in Release.
+- Refresh the Level 1 winning journal with its adjacent fixture `level1.yaml`; the campaign-player scenario has a different SHA-256 and is correctly refused.
 
 - OpenCode 1.18.35 can report misleading `EEXIST` for a sandbox-denied user config directory; set isolated `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` under the task artifacts.
 
@@ -176,6 +180,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 ## Builds, tests and dk2tools
 
 - `CancelKillsEveryRunningChild` observed three completions before cancellation during a 20-plus-job campaign run and passed after the watchers finished. Recheck this timing assertion with the watchers stopped.
+- A function-record body line beginning `status:` is parsed as metadata; avoid that prose line wrap.
 
 - With SDK 10.0.401, a bare relative folder passed to `dotnet format style --include` produced empty reports. Use an isolated whole-project pass and repeat until `--verify-no-changes` passes.
 

@@ -237,7 +237,7 @@ public sealed partial class ImpTaskSystem
             }
             if (ActionAnimationClock.CanPlay(definition, WorkArtSlot))
             {
-                ActionAnimationClock.BeginCounted(creature, definition, WorkArtSlot, 1, context.Rng);
+                ActionAnimationClock.BeginCounted(creature, definition, WorkArtSlot, ActionAnimationClock.SinglePlay, context.Rng);
             }
 
             return;

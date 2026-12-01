@@ -47,11 +47,14 @@ public sealed class SimulationContext
     // Cleared before every turn; last turn's drops the creature sweep lands in their own slots.
     internal HashSet<CreatureState> LandingDueThisTick { get; } = [];
     internal HashSet<CreatureState> ReinforcementActionsPolledThisTick { get; } = [];
-    internal HashSet<CreatureState> RepairStrikesPolledThisTick { get; } = [];
     internal HashSet<CreatureState> ClaimActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> ClaimActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> IdleActionsAdvancedThisTick { get; } = [];
+    internal HashSet<CreatureState> TortureCategoryUpdatedThisTick { get; } = [];
+    internal HashSet<CreatureState> SulkHooksCheckedThisTick { get; } = [];
+    internal HashSet<CreatureState> SulkCategoryUpdatedThisTick { get; } = [];
+    internal HashSet<CreatureState> SulkDispatchEndedThisTick { get; } = [];
     internal HashSet<CreatureState> CombatPitActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> CombatPitActionsAdvancedThisTick { get; } = [];
     internal HashSet<CreatureState> PossessedMeleePolledThisTick { get; } = [];
@@ -206,7 +209,12 @@ public sealed class SimulationContext
     {
         get
         {
-            return new StateHookContext(World, Database, Triggers, _requestEffect, _requestSound) { Rng = Rng, EmitEvent = _emit };
+            return new StateHookContext(World, Database, Triggers, _requestEffect, _requestSound)
+            {
+                Rng = Rng,
+                EmitEvent = _emit,
+                IdleActionsPolledThisTick = IdleActionsPolledThisTick,
+            };
         }
     }
 

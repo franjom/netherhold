@@ -179,6 +179,9 @@ public sealed partial class ObjectState
     public int Heading, ProcessAgeTicks;
     public long AnimationStartedTick = -1;
 
+    /// <summary>The Electric Chair's pulse switch, native object +0x92 bit 0.</summary>
+    public bool TortureChairPulse;
+
     /// <summary>Egg launch physics: position +0x22, persistent velocity +0x104/+0x108/+0x10C.</summary>
     public int PosZ, PhysicalVelocityX, PhysicalVelocityY, PhysicalVelocityZ;
 
@@ -244,6 +247,7 @@ public sealed partial class ObjectState
         hash.Add(Heading);
         hash.Add(ProcessAgeTicks);
         hash.Add(AnimationStartedTick);
+        hash.Add(TortureChairPulse);
         hash.Add(PosZ);
         hash.Add(PhysicalVelocityX);
         hash.Add(PhysicalVelocityY);

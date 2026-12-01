@@ -12,6 +12,7 @@ public sealed record SavedSessionHeader(string LevelName, byte GameMode, ushort 
     DateTime SavedAtUtc, string DisplayName)
 {
     public const byte TerrainImportMode = 128;
+    public const byte PetDungeonMode = 4;
 }
 
 public sealed record SavedSession(SavedSessionHeader Header, byte[] Snapshot, CampaignProfile Profile);

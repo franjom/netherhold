@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -49,9 +49,13 @@ public sealed class PossessionDigTests
         return me;
     }
 
-    private static GameSimulation Sim(GameDatabase db, WorldState world)
+    private static GameSimulation Sim(GameDatabase db, WorldState world, bool pollActions = false)
     {
         var sim = new GameSimulation(db, world, 1, [new PossessionSystem(), new TileWorkSystem()]);
+        if (pollActions)
+        {
+            ((List<ISimulationSystem>)sim.Systems)[1] = new CreatureUpdateSystem();
+        }
         sim.Tick();
         sim.Tick();
         return sim;
@@ -217,7 +221,7 @@ public sealed class PossessionDigTests
         OwnFloorWest(world);
         Set(world, 10, 10, Dk2TerrainFixture.ClaimedPath, Rival);
         world.Tile(10, 10).Health = 30000;
-        GameSimulation sim = Sim(db, world);
+        GameSimulation sim = Sim(db, world, pollActions: true);
         int experience = me.ExperiencePoints;
         sim.Tick(InputFrame.Of(Press(me)));
         int strike = TileWorkRules.PerApplication(db, TileWorkKind.AttackTile, Rate(db, me));
@@ -241,7 +245,7 @@ public sealed class PossessionDigTests
         TrapState trap = world.Traps[^1];
         int health = trap.Health;
         Assert.True(health > 0);
-        GameSimulation sim = Sim(db, world);
+        GameSimulation sim = Sim(db, world, pollActions: true);
         sim.Tick(InputFrame.Of(Press(me)));
         Assert.Equal(falls ? 0 : health, trap.Health);
     }

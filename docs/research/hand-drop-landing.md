@@ -61,8 +61,8 @@ at the command's point (its tile's centre without one) at
 own update on the next turn (below). `LandingPending` and the dropper's player are hashed, saved
 and copied. While it falls the creature does not act (`HandRules.IsHeld`), is
 not in the hand (it can be hurt, healed and hit by a forced shot) and shows
-the computer keeper state 76. Ours keeps the creature's own state word
-through the fall; a flyer's descent has no capture and ours falls it like any
+the computer keeper state 76. Ours requests state76 at release and retains the
+action until contact ([held-action scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547)); a flyer's descent has no capture and ours falls it like any
 other. Deviations: the Temple pool's sacrifice is still immediate (DK2's arm waits
 for the floor); the arms below are not built, among them the Torture Chamber
 tile's snap to its centre in the air; the view shows no landing pose for the
@@ -174,7 +174,7 @@ Anything else, a Library or a Lair included, returns 1.
 ## 3. The stun, 255 → 257 — STRONGLY INFERRED
 
 255 (`0x004810E0`) stands while `now − state+0x18 < StunDuration`, a count of turns (the loader `0x00493B57` stores file seconds × ticks a second >> 12; `creature-status-effects.md` §2). Its first call, the turn after the stun is set (Age 1), creates effect 101 (Creature Dazed Effect) only when the duration hold arm is active; zero duration skips it. Its art has "dazed" stars and a sparkle on a circular path, tied to the creature's `0x1388` point, which `0x00434E80` follows (ADR-0480). `CreatureStunnedTimeSeconds` (2) is never read. Then 257 (`0x00481200`):
-1. It returns 1 while an action is current (`0x00496D00`): the get-up, action 53, which 255's end started. Action 53 plays animation block 27, Getup (`0x006E47AD` = 27), so the hold is that animation's frames at its rate: `ceil(frames × 4 / rate) + 1` ticks, the +1 being the tick the handler sees the action end, as for the Entrance animation (`portal-creature-action.md`). That `+20` selects the block is STRONGLY INFERRED (`creature-action-table.md` §3), and the formula is fitted (STRONGLY INFERRED): it reproduces every 257 run the Level 1–3 captures measured (the longest of a type that ends in a room drop, the same in every run): Warlock (5) 51 frames, 8 ticks; Goblin (7) 69, 11; Troll (10) 29, 5; Firefly (12) 84, 13; Dwarf (14) 16, 4; Lord of the Land (29) 22, 4. A fight can cut it short (257 → 8 or 199): 257's flag byte is 2, without bit 6, so `ProcessFight` runs while it holds (`combat-acquisition.md` §2). Measured in the Level 4 seed 1 capture: DK2's dropped creatures go 257 → 199 or 8 one to eight ticks after getting up, each on the hero registered on it (ADR-0488).
+1. It returns 1 while any action is current (`0x00496D00`); stun expiry starts counted action 53 before requesting 257. Action 53 selects Getup art 27. The reviewed entry and clock contracts are in [004810E0](functions/004810E0.md), [00481200](functions/00481200.md), [004969D0](functions/004969D0.md) and [00496AA0](functions/00496AA0.md). The former fitted duration is not the runtime clock; see [implementation scope](#get-up-action53-implementation). A fight can cut it short (257 -> 8 or 199): 257's flag byte is 2, without bit 6, so `ProcessFight` runs while it holds (`combat-acquisition.md` section 2). Measured in the Level 4 seed 1 capture: DK2's dropped creatures go 257 -> 199 or 8 one to eight ticks after getting up, each on the hero registered on it (ADR-0488).
 2. It steps a little along its facing: the definition's vector `0x00494650(def, 2)` (`def+0x6EC+0x18`) turned by the heading `+0xF4`, taken if the terrain there is not solid (terrain table byte `+0x17B` bit 0 clear) and the cell test `0x00454110` gives the same answer for the tile there as for its own.
 3. It runs `0x00481400` (`SelectAVictim`, else a neighbouring enemy door as the forced target; `door-blocking.md` §8) and returns 1 if that attempt was handled (including a forced-door selection that fails); otherwise **`0x004E8DA0(0)`**. So a shot's stun ends the same way as a drop's.
 
@@ -218,8 +218,40 @@ It runs only while `CasinoBigWinnerGameTickRemaining` (`+0x3F2`) is 0.
 - **Workers.** A worker getting up on a Heart enters state 71 (ADR-0400) and holds it a turn before its handler runs, then holds the 11 it sets a turn more, as `q747a.dk2cap` shows (ADR-0799, `refused-states.md` §3); the hand's Heart-centre disposal (76's arm) is still immediate. Other rooms' drop states are kicked the same way and not checked against ours; an owned Portal/Hero Portal centre runs 197. Elsewhere it takes the room-drop tail like any creature, which has no worker exclusion (`0x00481351`): a keeper's Imp stunned off any room stands in 250 (Q759, the owner's capture). The shared combat attempt runs before this fallback, and before keeper-worker landing dispatch (ADR-0698).
 - **The stun's count and stars** (ADR-0480): 255 and 256 count from the turn after they are set; the first counted turn asks for effect 101 once only while the duration hold remains active (zero duration skips it), at the creature's position on the floor, tied to the creature's mesh point 5000. Point 5000 is a KMF CTRL point, the head: slot `+0x10C` is the engine interface's `0x0059D380` (that the callers' object is that interface is HYPOTHESIS), which searches the drawn mesh's tagged points (`0x0059D260`); an animated entry is (primitive, vertex) evaluated at the drawn frame (`0x005835E0`). The view keeps each drawn creature's head and moves the effect and its stars with it each update, as `0x00434E80` does; a creature drawn with a static mesh is not resolved, so its stars stay where they were asked for.
 - **Not modelled:** the landing's sound and pit scatter (the fall is built, ADR-0730). 257's facing step is built (ADR-0698), with a map-boundary check. The Casino countdown gate is built for Portal/Hero Portal room entry (ADR-0603), but remains absent from other room-drop branches. The Call To Arms branch is built (ADR-0279).
-- **257's hold** is `ActionUntilTick`, set at the stun's end to `DropLandingRules.GetUpTicks`, the Getup animation's length (ADR-0348, Q527). Classic presentation plays 255's knockdown once and holds its final pose, then plays 257's Getup once from its state-entry stamp. Action 52's art selector is 24 (`0x00495F36`), action 53's is 27 (`0x00495F6E`); independently checked 2026-10-13.
+- **Action52 lifecycle:** [scope and remaining adapters](creature-action-table.md#stun-action52-implementation).
+- **257's hold:** [counted action53 implementation](#get-up-action53-implementation), replacing the fitted timer from ADR-0348.
 - **One word for `+0x7E`:** `StateDeadlineTick`, stamped with now by `AfterGettingUp` on the way into 250, as `0x004E8DA0` stamps `+0x2CC`.
+
+## Get-up action53 implementation
+
+`GetUpActionRules` begins counted art27 through `ActionAnimationClock` from
+stun expiry, the slap tail and recovery263. State257 holds on any current
+action before its existing facing step, combat attempt and room dispatch;
+recovery264 holds on any action before idle, without the 257 step. The reviewed
+entry contracts live in [004810E0](functions/004810E0.md),
+[004813C0](functions/004813C0.md) and [004815A0](functions/004815A0.md).
+`DropLandingRules.GetUpTicks` and `AnimationTimingRules.GetUpHoldTicks` remain
+legacy diagnostic/test helpers; neither supplies a production get-up clock.
+`GetUpOnRealDataTests` runs the production path on shipped data and holds 257
+for the six captured lengths (hash/save 557).
+
+An ended or interrupted get-up clears art27, as a lost stun clears art24: with
+no action running, the late chooser (`0x0048BE50`, `0x0048C369`) installs the
+standing or movement clip that turn, and ours has no such clip (hash/save 557).
+Only torture and collapse keep their art past their action. The slap tail runs
+on the short arm only, before the owner's slap count (`0x0048BD6F`,
+`0x0048BD77`). The shared late chooser and orphan-art handling remain partial; compact resource
+identity and queued-clip adapters remain incomplete. The knockdown64 timer is
+outside this change. State257's existing room and kinematic adapters remain.
+
+While action53 is active, `CreatureView.AnimationPose` carries its authoritative
+phase to Godot's existing pose drawing. Interruption clears the override.
+The shared sampler also serves the unchanged MPD preview. Previous native
+segment flags are not retained, so exact sampling is limited to shipped linear
+art27; synthetic cross-segment interpolation is not native parity evidence.
+The Godot startup smoke showed no action53 creature: neither GPU rendering nor
+native visual parity for get-up has been established. Hash/save composition and
+refreshed artifacts: [hash versions](hash-versions.md).
 
 ## Built scope and verification (ADR-0698, hash/save 430)
 
@@ -227,7 +259,7 @@ It runs only while `CasinoBigWinnerGameTickRemaining` (`+0x3F2`) is 0.
 landing and to state 257 after its facing step. `GetUpStepY` round-trips file `0x128B`.
 Acquisition, approach, attacks and cleanup use the existing combat path. The helper is
 built; 257's worker fallback is gone (Q759).
-The fitted get-up hold remains a deviation.
+Get-up timing uses the [counted action53 clock](#get-up-action53-implementation).
 
 The reviewer independently checked the binary and implementation with no remaining
 blockers; the corrected focused fixtures pass 30 tests. Release solution build:

@@ -128,6 +128,7 @@ public sealed class HeroSystem : ICreatureUpdateStep
             ImpStates.TaskSelection => false,
             ImpStates.Wandering => ImpTaskSystem.Wander(context, creature, context.Database.CreatureById(creature.CreatureTypeId)),
             HeroJobRules.StandingJobState => StandingJob(context, creature),
+            SulkRules.SulkingState => SulkRules.Turn(context, creature),
             HeroJobRules.WaitFailedState => WaitFailed(context, creature),
             HeroJobRules.WaitingState => HeroJobRules.Wait(context, creature),
             HeroJobRules.ToThePointState => HeroJobRules.ToThePoint(context, creature),
@@ -135,6 +136,13 @@ public sealed class HeroSystem : ICreatureUpdateStep
             HeroJobRules.RoamingState => HeroJobRules.Roam(context, SystemName, creature),
             HeroJobRules.HuntingState => HeroJobRules.Hunt(context, creature),
             HeroJobRules.AtTheHeartState => false,
+            RoomAttackRules.SelectingRoomState => RoomAttackRules.SelectRoom(context, SystemName, creature),
+            RoomAttackRules.ArrivingAtRoomState => RoomAttackRules.Arrive(context, SystemName, creature),
+            RoomAttackRules.AttackingRoomState => RoomAttackRules.AttackRoom(context, SystemName, creature),
+            WallAttackRules.SelectingWallState => WallAttackRules.SelectWall(context, SystemName, creature),
+            WallAttackRules.RetargetingState => WallAttackRules.Retarget(context, SystemName, creature),
+            WallAttackRules.ArrivingAtWallState => WallAttackRules.Arrive(context, SystemName, creature),
+            WallAttackRules.AttackingWallState => WallAttackRules.AttackWall(context, SystemName, creature),
             HeroJobRules.FollowingState => HeroJobRules.Follow(context, creature),
             HeroJobRules.NoPointState => true,
             StealGoldRules.ToTheTreasuryState => StealGoldRules.ToTheTreasury(context, SystemName, creature),
@@ -191,11 +199,11 @@ public sealed class HeroSystem : ICreatureUpdateStep
     /// their own states.</summary>
     private static bool IsHeroResume(int state)
     {
-        return state is CreatureStateMachine.Idle or HeroJobRules.WaitingState
+        return state is SulkRules.SulkingState or CreatureStateMachine.Idle or HeroJobRules.WaitingState
         or HeroJobRules.AtThePointState or HeroJobRules.RoamingState or HeroJobRules.HuntingState
         or HeroJobRules.AtTheHeartState or HeroJobRules.FollowingState
         or StealGoldRules.InTheTreasuryState or StealGoldRules.AtTheGoldState or StealGoldRules.EscapingState
         or TunnelRules.TunnellingState or TunnelRules.AdvancingState or TunnelRules.HandBackState
-        or RoomAttackRules.DestroyingRoomsState;
+        or RoomAttackRules.DestroyingRoomsState or RoomAttackRules.ArrivingAtRoomState or WallAttackRules.ArrivingAtWallState;
     }
 }

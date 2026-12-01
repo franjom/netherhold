@@ -10,7 +10,7 @@ namespace DK2.Simulation.Navigation;
 /// docs/research/steering-behaviours.md §7.6). Bits 1, 2 and 7 are door rules for the cost
 /// function, parked in <c>creature+0x3E6</c>; bits 3–6 become the body's <c>path_flags</c>:
 /// bit 3 → tight arrival, bit 4 → no final approach, bit 5 or 6 → snap and separate until
-/// arrival. Bit 0 is the state helper's own: keep the state on a failed request. The named
+/// arrival. Bit 0 is the state helpers' own (<see cref="MoveOptions.TunnelOnFailure"/>). The named
 /// words are the ones the state handlers push; most push <see cref="Loose"/>.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/steering-behaviours.md")]
 [Flags]
@@ -18,6 +18,20 @@ public enum MoveOptions
 {
     /// <summary>Imps en route (states 8 and 9), attacking, patrol offsets: no door rule, no flags.</summary>
     Plain = 0x00,
+
+    /// <summary>Bit 0, read by the travel helpers (<c>0x00471890</c>, <c>0x00471740</c>) and never by the route:
+    /// a failed route falls back to tunnelling, by the creature itself or a worker follower it leads.</summary>
+    TunnelOnFailure = 0x01,
+
+    /// <summary>Bit 1, a door rule parked in <c>+0x3E6</c>: route through the owner's own locked doors.</summary>
+    PassOwnLockedDoors = 0x02,
+
+    /// <summary>Bit 3: arrive within a tenth of the radius (<c>path_flags</c> bit 0).</summary>
+    TightArrival = 0x08,
+
+    /// <summary>Bits 5 and 6: snap onto the end point and stop separating near arrival
+    /// (<c>path_flags</c> 0x0C), with no door rule.</summary>
+    SnapToSpot = 0x60,
 
     /// <summary>Approach a torture victim: snap to the endpoint and stop separating near arrival.</summary>
     TortureApproach = 0x20,
@@ -55,6 +69,15 @@ public enum MoveOptions
 
 public static class MoveOptionsExtensions
 {
+    /// <summary>Bits 1, 2 and 7, the door rules a route request parks in <c>creature+0x3E6</c>.</summary>
+    public const MoveOptions DoorRules = MoveOptions.PassOwnLockedDoors | MoveOptions.CrossRoomInterior | MoveOptions.Loose;
+
+    /// <summary>The creature's retained route word with only its door rules replaced by
+    /// <paramref name="options"/>'s, as a route query that loads no path leaves it (<c>0x004D0E60</c>).</summary>
+    public static MoveOptions WithDoorRulesOf(this MoveOptions retained, MoveOptions options)
+    {
+        return (retained & ~DoorRules) | (options & DoorRules);
+    }
 
     /// <summary>What <c>0x004D0F60</c> stores in <c>path_flags</c> for an option word.</summary>
     public static byte PathFlags(this MoveOptions options)

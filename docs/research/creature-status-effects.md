@@ -183,7 +183,7 @@ a multiplier in 128ths, floored at 0:
 | frozen (`+0x447`) | 160 |
 | armoured (`+0x443`) **or `Possessed`** | −64 |
 | the target's owner's byte `+0x1095` | −8 each |
-| stunned (states 209/255/256/257) | +128; with a non-Imp among the attackers (`0x0045EC10`) `0x00481360` runs (unread: likely the early end of the stun) |
+| stunned (states 209/255/256/257) | +128; with a non-Imp among the attackers (`0x0045EC10`) the [stun-lengthening helper](functions/00481360.md) runs |
 | `CombatPitFighter` | −128 + `PitPercentageDamageTakenOfNormalCombat` (variable 239, 20) |
 
 `health += delta × m / 128` (rounded toward zero). Then, for a creature with
@@ -213,7 +213,10 @@ quarter-walk floor; Lightning on the first tick, doubled on water, immune for
 `CreatureFlags2` bit 0; Drain through the health routine both ways. Gate B's division
 by the work rate was corrected first (`combat-fight-state.md` §4). On state ids
 (ADR-0208): freeze enters 218 and thaws to 1; the stun enters 255, is not taken when
-the rule refuses it, and gets up through 257 to 1.
+the rule refuses it, then starts counted53 and enters257 before the facing step,
+combat attempt and room-drop tail. Action52 lifecycle and the
+remaining starter adapters: [scope](creature-action-table.md#stun-action52-implementation).
+Get-up53 uses the [counted clock](hand-drop-landing.md#get-up-action53-implementation).
 
 **Not built, named (Q399):** the per-player byte `+0x1095`, the Stone
 Knight's blow path and other status display, the unread words. The fear timer, amount and
@@ -236,8 +239,10 @@ multipliers and refusals; the Stone Knight path.
 **CONFIRMED (owner, 2026-09-23):** the Reaper Fireball stuns — the target is thrown to the
 ground with the stunned effect.
 
-**STRONGLY INFERRED:** state 257 ends idle when action 53 ends; the fight gate's
-use of `+0x447`; `0x00481360` as the stun's early end.
+**STRONGLY INFERRED:** state257 waits on any action before its facing step,
+victim-or-door acquisition and room-drop fallback ([00481200](functions/00481200.md));
+the fight gate's use of `+0x447`; the hit-driven stun-lengthening helper
+[00481360](functions/00481360.md).
 
 **UNKNOWN:** `+0x449`, `+0x44D`, `+0x451`, `+0x4D7`, `+0x45B` (their setters);
 the per-player byte `+0x1095`; Q393's index-31 accessor.

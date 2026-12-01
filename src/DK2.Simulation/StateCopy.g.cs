@@ -177,15 +177,20 @@ namespace DK2.Simulation
             TortureSightPlayerId = other.TortureSightPlayerId;
             TortureSightTileIndex = other.TortureSightTileIndex;
             TortureRoll = other.TortureRoll;
+            TortureActionStartedTick = other.TortureActionStartedTick;
+            TortureVisualVariant = other.TortureVisualVariant;
             CombatStateEnteredTick = other.CombatStateEnteredTick;
             StateEnteredTick = other.StateEnteredTick;
             ActionArtSlot = other.ActionArtSlot;
             ActionAnimationPhase = other.ActionAnimationPhase;
+            ActionAnimationPreviousPhase = other.ActionAnimationPreviousPhase;
             ActionAnimationRate = other.ActionAnimationRate;
             ActionAnimationFlags = other.ActionAnimationFlags;
             ActionHandlerDone = other.ActionHandlerDone;
             ActionCount = other.ActionCount;
             IdleAction = other.IdleAction;
+            ReaperChickenActionTargetId = other.ReaperChickenActionTargetId;
+            ReaperChickenActionStart = other.ReaperChickenActionStart;
             TeleportAction = other.TeleportAction;
             TeleportActionUntilTick = other.TeleportActionUntilTick;
             TeleportTarget = other.TeleportTarget;
@@ -243,6 +248,8 @@ namespace DK2.Simulation
             WaitPosY = other.WaitPosY;
             StateTargetX = other.StateTargetX;
             StateTargetY = other.StateTargetY;
+            HeroPortalExitY = other.HeroPortalExitY;
+            SulkCountdownTicks = other.SulkCountdownTicks;
             MachineMode = other.MachineMode;
             WatchedCreatureId = other.WatchedCreatureId;
             HeldPlaceStamp = other.HeldPlaceStamp;
@@ -332,6 +339,7 @@ namespace DK2.Simulation
             GoodJob = other.GoodJob;
             GoodJobPlayerId = other.GoodJobPlayerId;
             GoodJobActionPointId = other.GoodJobActionPointId;
+            WallAttackTarget = other.WallAttackTarget;
             Array.Copy(other.EngagedMelee, EngagedMelee, EngagedMelee.Length);
             Array.Copy(other.EngagedRanged, EngagedRanged, EngagedRanged.Length);
         }
@@ -384,6 +392,7 @@ namespace DK2.Simulation
             Heading = other.Heading;
             ProcessAgeTicks = other.ProcessAgeTicks;
             AnimationStartedTick = other.AnimationStartedTick;
+            TortureChairPulse = other.TortureChairPulse;
             PosZ = other.PosZ;
             PhysicalVelocityX = other.PhysicalVelocityX;
             PhysicalVelocityY = other.PhysicalVelocityY;

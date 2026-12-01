@@ -202,6 +202,9 @@ public class DropLandingTests
         Assert.False(Combat.CombatRules.MayLookForAFight(world, db, goblin, force: true));
         Assert.False(HandRules.HasPickupPermission(world, db, goblin, new PlayerId(Keeper)));
         goblin.LandingPending = false;
+        Assert.Equal(DropLandingRules.LandingState, goblin.Dk2StateId);
+        Assert.False(HandRules.HasPickupPermission(world, db, goblin, new PlayerId(Keeper)));
+        goblin.Dk2StateId = CreatureStateMachine.Idle;
         Assert.True(HandRules.HasPickupPermission(world, db, goblin, new PlayerId(Keeper)));
     }
 
@@ -350,7 +353,7 @@ public class DropLandingTests
         sim.Tick();
 
         // In its own update the landed creature still holds the clear bit; 0x0048A037 stores it at the end.
-        Assert.Equal([(newer.Id, false, CreatureStateMachine.Idle), (dropped.Id, false, 255)],
+        Assert.Equal([(newer.Id, false, DropLandingRules.LandingState), (dropped.Id, false, 255)],
 #pragma warning disable IDE0305 // Preserve the original collection construction or overload.
             seen.Select(s => (s.Id, s.Attackable, s.State)).ToArray());
 #pragma warning restore IDE0305
@@ -385,7 +388,13 @@ public class DropLandingTests
 
     private static (GameDatabase, WorldState) World()
     {
-        GameDatabase db = Dk2TerrainFixture.Database();
+        var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[27] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 69, FramesPerSecond = 30 };
+        GameDatabase basis = Dk2TerrainFixture.Database();
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { ArtSlots = slots } : c),
+            basis.Variables, objects: basis.Objects.Values, doors: basis.Doors.Values,
+            shots: basis.Shots.Values, creatureSpells: basis.CreatureSpells.Values);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Keeper + 1]);
         return (db, world);
     }

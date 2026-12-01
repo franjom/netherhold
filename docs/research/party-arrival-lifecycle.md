@@ -27,9 +27,28 @@ action 1. It performs the gate step-off but does not select 269. Action 1's
 collapse; it has no 269 step. Action 14 delegates to 00519F90. Ordinary and
 action 28 portal arrivals go through 004DC9A0, which starts action 49 and
 selects 193 for a keeper Portal or 278 for a Hero Portal, not 269.
-The latter's handlers 00462730/004627E0/00462840 form 278→279→280, then attempt
-a lair through 0046F390; they do not join 210's recovery chain. Their existing
-unbuilt production path and position-helper semantics are outside this fix.
+The latter's handlers [00462730](functions/00462730.md),
+[004627E0](functions/004627E0.md) and [00462840](functions/00462840.md) form
+278→279→280, then attempt a lair through 0046F390; they do not join 210's
+recovery chain.
+## Hero Portal implementation
+`PortalRules.CreateArrival` now selects 278 for a Hero Portal and then, as the
+creator's room-25 arm does with the raw setter (0x004DCC1E), puts the creature at
+absolute height 0, a tile below the portal's floor, so 278 lifts it for eight turns
+before 279 (hash/save 550; until then it started at the floor and rose in one). The production
+handlers in `CreatureJobSystem.HeroPortal.cs` implement the rise and southward
+exit, retaining the steering body during raw position steps and applying the
+raw setter's upper height cap. The threshold uses the normal height setter;
+the exit's final proposed step is not committed. State 280 uses the existing
+`LairSeeker`, whose partial eligibility and room-finder scope remain the
+implementation boundary recorded in [00462840](functions/00462840.md).
+
+`HeroPortalExitY` survives hashing, save/load and state copying at hash/save
+540; the regression pin and journal refresh are in [hash versions](hash-versions.md).
+`HeroPortalArrivalTests` covers creation, raw rise and exit steps, the height
+cap, physical motion and persistence. Shipped-data checks
+cover Frosty's Castle's Hero Portal definitions and map. These checks do not
+establish native gameplay or whole-campaign acceptance.
 
 ## State table, capabilities and exits
 
@@ -62,7 +81,8 @@ counted starter 004969D0 delegates to 00496700 and writes count + 1; count 1 cle
 looping. Missing art still starts an action. All action records permit ending
 in 00496D20. Ordinary immediate playback starts advancing after the handler
 that starts it (0048BE50); the next earlier poll sees completion. The existing
-AnimationTimingRules knockdown/get-up holds reproduce this ordinary path.
+knockdown64 duration helper remains; get-up53 now uses the shared counted clock
+([scope](hand-drop-landing.md#get-up-action53-implementation)).
 This does not establish arbitrary action replacement/queued animation parity.
 
 The shared physical pass applies gravity above the signed floor when creature

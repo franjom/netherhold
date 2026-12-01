@@ -91,14 +91,14 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(75, typeof(HandRules), nameof(HandRules.PreparationState)));
         rows.Add(Built(76, typeof(LevelPlacedCreatureRules), nameof(LevelPlacedCreatureRules.Land)));
         rows.Add(Built(77, typeof(SlapRules), nameof(SlapRules.ReactionState)));
-        rows.Add(Unbuilt(78, "not read"));
+        rows.Add(Built(78, typeof(HandRules), nameof(HandRules.HeldState)));
         rows.Add(Built(79, typeof(LairRules), nameof(LairRules.SelectingBedState)));
         rows.Add(Built(80, typeof(LairRules), nameof(LairRules.MakingAHomeState)));
         rows.Add(Built(81, typeof(LairRules), nameof(LairRules.GoingToBedState)));
         rows.Add(Built(82, typeof(LairRules), nameof(LairRules.LyingDownState)));
         rows.Add(Built(83, typeof(LairRules), nameof(LairRules.SleepingState)));
         rows.Add(Built(84, typeof(LairRules), nameof(LairRules.MistressBedExitState)));
-        rows.Add(Built(85, typeof(JobRules), nameof(JobRules.StateFor)));
+        rows.Add(Built(85, typeof(SulkRules), nameof(SulkRules.Turn)));
         rows.Add(Built(86, typeof(TunnelRules), nameof(TunnelRules.WanderState)));
         rows.Add(Built(87, typeof(ImpStates), nameof(ImpStates.Wandering)));
         rows.Add(Unreachable(88, "Q415 (STRONGLY INFERRED): no SetState, wrapper, +0xDF store or room-table site enters it, travel-states.md §7"));
@@ -192,13 +192,13 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(176, typeof(HeroJobRules), nameof(HeroJobRules.WaitingState)));
         rows.Add(Built(177, typeof(HeroJobRules), nameof(HeroJobRules.HuntingState)));
         rows.Add(Built(178, typeof(HeroJobRules), nameof(HeroJobRules.AtTheHeartState)));
-        rows.Add(Unbuilt(179, "read (room-health.md §5): job 11's walk to a target keeper's room; 0x0050EA20 and 0x004C60E0 unread, Q523"));
-        rows.Add(Unbuilt(180, "read (room-health.md §5): action 11 underfoot, then 181; a leader hands job 11 on; Q523"));
-        rows.Add(Unbuilt(181, "read (room-health.md §5): action 11 until the tile falls, then the next room; Q523"));
-        rows.Add(Unbuilt(182, "retry handler read in functions/004589C0.md; wall selector predicates remain open"));
-        rows.Add(Unbuilt(183, "starter read in functions/004586B0.md; job 12 absent from shipped assignments (music.md); alternate resume entries not closed"));
-        rows.Add(Unbuilt(184, "arrival and follower job hand-on read in functions/00458C70.md; not built"));
-        rows.Add(Unbuilt(185, "action-9 starter and retry read in functions/00458D10.md; not built"));
+        rows.Add(Built(179, typeof(RoomAttackRules), nameof(RoomAttackRules.SelectRoom)));
+        rows.Add(Built(180, typeof(RoomAttackRules), nameof(RoomAttackRules.Arrive)));
+        rows.Add(Built(181, typeof(RoomAttackRules), nameof(RoomAttackRules.AttackRoom)));
+        rows.Add(Built(182, typeof(WallAttackRules), nameof(WallAttackRules.Retarget)));
+        rows.Add(Built(183, typeof(WallAttackRules), nameof(WallAttackRules.SelectWall)));
+        rows.Add(Built(184, typeof(WallAttackRules), nameof(WallAttackRules.Arrive)));
+        rows.Add(Built(185, typeof(WallAttackRules), nameof(WallAttackRules.AttackWall)));
         rows.Add(Built(186, typeof(TunnelRules), nameof(TunnelRules.TunnellingState)));
         rows.Add(Built(187, typeof(PaydayRules), nameof(PaydayRules.FindTheMoneyState)));
         rows.Add(Built(188, typeof(PaydayRules), nameof(PaydayRules.ArrivingState)));
@@ -251,9 +251,9 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(235, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
         rows.Add(Built(236, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
         rows.Add(Built(237, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
-        rows.Add(Unbuilt(238, "read in special-role-idle.md; Fleeing idle selects it, but its controller is not built"));
-        rows.Add(Unbuilt(239, "read in special-role-idle.md; not built"));
-        rows.Add(Unbuilt(240, "read in special-role-idle.md; not built"));
+        rows.Add(Built(238, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
+        rows.Add(Built(239, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
+        rows.Add(Built(240, typeof(ReaperRules), nameof(ReaperRules.RunIdle)));
         rows.Add(Unbuilt(241, "its handler 0x004B4C20 returns 1 (state-categories.md §7.1); nothing in src/ enters it"));
         rows.Add(Built(242, typeof(ReaperRules), nameof(ReaperRules.RunLifecycle)));
         rows.Add(Unbuilt(243, "not read"));
@@ -285,14 +285,15 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(269, typeof(PartyArrivalRules), nameof(PartyArrivalRules.WaitingState)));
         rows.Add(Built(270, typeof(FinaleRules), nameof(FinaleRules.Celebrate))); // its handler 0x004B4C20 returns 1
         rows.Add(Unbuilt(271, "Q410, Q412: two calls in its handler are unread (rebellion.md)"));
-        rows.Add(Unbuilt(272, "not read"));
+        rows.Add(Built(272, typeof(FrontEndPreviewRules), nameof(FrontEndPreviewRules.PreviewState),
+            "front-end-only preview, exercised by Presentation.FrontEndCreaturePreviewTests; no gameplay-world entry (004DFD10)"));
         rows.Add(Built(273, typeof(JackInTheBoxRules), nameof(JackInTheBoxRules.SpringState)));
         rows.Add(Unreachable(274, "a Crypt state (guard-room.md §7, functions/00483790.md); Q375 (data): no shipped level places, enables or terraforms a Crypt; the owner (2026-11-05): the Crypt is dead code, never shipped"));
         rows.Add(Unreachable(275, "a Crypt state (guard-room.md §7, functions/00483870.md); Q375 (data): no shipped level places, enables or terraforms a Crypt; the owner (2026-11-05): the Crypt is dead code, never shipped"));
         rows.Add(Unreachable(276, "a Crypt state (guard-room.md §7, functions/004839E0.md); Q375 (data): no shipped level places, enables or terraforms a Crypt; the owner (2026-11-05): the Crypt is dead code, never shipped"));
         rows.Add(Unreachable(277, "a Crypt state (guard-room.md §7, functions/00483AC0.md); Q375 (data): no shipped level places, enables or terraforms a Crypt; the owner (2026-11-05): the Crypt is dead code, never shipped"));
-        rows.Add(Unbuilt(278, "handler read in functions/00462730.md; portal arrival remains unbuilt"));
-        rows.Add(Unbuilt(279, "handler read in functions/004627E0.md; portal arrival remains unbuilt"));
-        rows.Add(Unbuilt(280, "handler read in functions/00462840.md; portal arrival remains unbuilt"));
+        rows.Add(Built(278, typeof(PortalRules), nameof(PortalRules.HeroPortalRisingState)));
+        rows.Add(Built(279, typeof(PortalRules), nameof(PortalRules.HeroPortalExitingState)));
+        rows.Add(Built(280, typeof(PortalRules), nameof(PortalRules.HeroPortalLairState)));
     }
 }

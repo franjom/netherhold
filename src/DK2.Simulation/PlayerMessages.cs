@@ -16,6 +16,9 @@ public enum PlayerMessageKind : uint
     /// <summary>Type 13: the first Portal arrival of a type without a level introduction override.</summary>
     CreatureArrived = 13,
 
+    /// <summary>Type 56: an owned creature's device callback runs on foreign territory; zero payload.</summary>
+    CreatureBeingTorturedAway = 56,
+
     /// <summary>Type 14: first arrival with a level introduction; Data1 the creature, Data2 the speech id.</summary>
     CreatureIntroduction = 14,
 
@@ -292,7 +295,7 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.CasinoJackpot or PlayerMessageKind.CasinoDrinking or PlayerMessageKind.JackpotUnpaid
                 or PlayerMessageKind.JackpotMissed or PlayerMessageKind.JackpotWinnerSlapped => (uint)SimulationTiming.TicksFromSeconds(50),
             PlayerMessageKind.CasinoRowdy when data1 == CasinoStep.RowdyVariant => (uint)SimulationTiming.TicksFromSeconds(20),
-            PlayerMessageKind.CreatureConvertedAway => (uint)SimulationTiming.TicksFromSeconds(240),
+            PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.CreatureConverted => (uint)SimulationTiming.TicksFromSeconds(30),
             PlayerMessageKind.InformationReveal or PlayerMessageKind.InformationUnlocked
                 or PlayerMessageKind.InformationLearned => (uint)SimulationTiming.TicksFromSeconds(30),

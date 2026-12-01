@@ -40,8 +40,9 @@ See ADR-0714.
 ## Scope and limits
 
 Timed type 1 Imp dig/mine starts use this path. Other diggers, definitions without
-timing, claiming and floor conversion retain their earlier adapters; the timing
-fallback is not a native action-start refusal. Only fresh-install action sounds
+timing and claiming retain their earlier adapters. Possessed floor conversion
+now uses the [mode0 action6 lifecycle](possession-arms-and-inputs.md#possessed-floor-action6-implementation-hashsave545);
+the dig/mine timing fallback is not a native action-start refusal. Only fresh-install action sounds
 are added; retained/wrapped sound requests remain partial. General action
 resource-ID equality is not represented by the shared clock; see the starter
 record. Generic action replacement/rendering and native restore completeness

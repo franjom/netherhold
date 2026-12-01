@@ -8,7 +8,7 @@ using DK2.Data.Model;
 namespace DK2.Simulation;
 
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-reaper.md")]
-public static class ReaperRules
+public static partial class ReaperRules
 {
     public const byte SpellId = 5;
     public const byte OneShotSpellId = 14;

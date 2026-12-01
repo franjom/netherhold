@@ -58,6 +58,22 @@ public sealed class GameSessionRequestTests
     }
 
     [Theory]
+    [InlineData(false, false, FrontEndPage.PetDungeon)]
+    [InlineData(true, false, FrontEndPage.PetDungeon)]
+    [InlineData(false, true, FrontEndPage.PetDungeonResults)]
+    [InlineData(true, true, FrontEndPage.PetDungeonResults)]
+    public void PetDungeonOptionsReturnUsesTheContinuationFlagRatherThanCurrentStatus(
+        bool hasResult, bool continued, FrontEndPage expected)
+    {
+        var context = new SessionContext("mpd1", GameSessionMode.MyPetDungeon, FrontEndPage.PetDungeonResults);
+        var result = new HudResultState(HasResult: hasResult, Continued: continued);
+
+        var request = GameSessionRequest.ForSessionAction(ClassicSessionAction.ReturnToMenu, context, result);
+
+        Assert.Equal(GameSessionRequest.FrontEnd(expected), request);
+    }
+
+    [Theory]
     [InlineData(ClassicSessionAction.Quit)]
     [InlineData(ClassicSessionAction.None)]
     public void QuitAndNoneAskForNoSession(ClassicSessionAction action)

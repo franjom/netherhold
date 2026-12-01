@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 539;
+    private const int FormatVersion = 557;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -251,6 +251,7 @@ public static class WorldSnapshot
         w.Write(world.NextTagOrder);
         world.Carry.Write(w);
         w.Write(world.LocalPlayerId.Value);
+        w.Write(world.TortureSoundGate);
         w.Write(world.SecretDoorEntries.Count);
         foreach (KeyValuePair<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry> pair in world.SecretDoorEntries.OrderBy(e => e.Key.Player.Value)
             .ThenBy(e => e.Key.Tile.Y).ThenBy(e => e.Key.Tile.X))
@@ -574,9 +575,13 @@ public static class WorldSnapshot
             w.Write(c.TortureSightPlayerId);
             w.Write(c.TortureSightTileIndex);
             w.Write(c.TortureRoll);
+            w.Write(c.TortureActionStartedTick.Value);
+            w.Write(c.TortureVisualVariant);
             w.Write(c.CombatStateEnteredTick);
             w.Write(c.StateEnteredTick);
             w.Write((byte)c.IdleAction);
+            w.Write(c.ReaperChickenActionTargetId);
+            w.Write(c.ReaperChickenActionStart);
             w.Write((byte)c.TeleportAction);
             w.Write(c.TeleportActionUntilTick);
             w.Write(c.TeleportTarget.X.Raw);
@@ -585,6 +590,7 @@ public static class WorldSnapshot
             w.Write((byte)c.CombatPitAction);
             w.Write(c.ActionArtSlot);
             w.Write(c.ActionAnimationPhase);
+            w.Write(c.ActionAnimationPreviousPhase);
             w.Write(c.ActionAnimationRate);
             w.Write((byte)c.ActionAnimationFlags);
             w.Write(c.ActionHandlerDone);
@@ -672,6 +678,8 @@ public static class WorldSnapshot
             w.Write(c.WaitPosX);
             w.Write(c.WaitPosY);
             w.Write(c.StateTargetX);
+            w.Write(c.HeroPortalExitY);
+            w.Write(c.SulkCountdownTicks);
             w.Write(c.StateTargetY);
             w.Write(c.MachineMode);
             w.Write(c.WatchedCreatureId);
@@ -764,6 +772,8 @@ public static class WorldSnapshot
             w.Write((int)c.GoodJob);
             w.Write(c.GoodJobPlayerId);
             w.Write(c.GoodJobActionPointId);
+            w.Write(c.WallAttackTarget.X);
+            w.Write(c.WallAttackTarget.Y);
             w.Write(c.GemCarrier);
             w.Write(c.TrainingCharges);
             for (int i = 0; i < c.SpellStamps.Length; i++)
@@ -855,6 +865,7 @@ public static class WorldSnapshot
             w.Write(o.Heading);
             w.Write(o.ProcessAgeTicks);
             w.Write(o.AnimationStartedTick);
+            w.Write(o.TortureChairPulse);
             w.Write(o.PosZ);
             w.Write(o.PhysicalVelocityX);
             w.Write(o.PhysicalVelocityY);
@@ -1208,6 +1219,7 @@ public static class WorldSnapshot
         int nextTagOrder = r.ReadInt32();
         var carry = CampaignCarry.Read(r);
         byte localPlayer = r.ReadByte();
+        uint tortureSoundGate = r.ReadUInt32();
         int secretDoorEntryCount = SaveReader.Count(r, "secretDoorEntryCount", 29);
         var secretDoorEntries = new Dictionary<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry>();
         for (int i = 0; i < secretDoorEntryCount; i++)
@@ -1247,6 +1259,7 @@ public static class WorldSnapshot
         world.NextTagOrder = nextTagOrder;
         world.Carry = carry;
         world.LocalPlayerId = new PlayerId(localPlayer);
+        world.TortureSoundGate = tortureSoundGate;
         foreach (KeyValuePair<(PlayerId Player, TilePos Tile), SecretDoorTaskEntry> pair in secretDoorEntries)
         {
             world.SecretDoorEntries.Add(pair.Key, pair.Value);
@@ -1603,15 +1616,20 @@ public static class WorldSnapshot
                 TortureSightPlayerId = r.ReadByte(),
                 TortureSightTileIndex = r.ReadInt32(),
                 TortureRoll = r.ReadUInt16(),
+                TortureActionStartedTick = new GameTick(r.ReadInt64()),
+                TortureVisualVariant = r.ReadByte(),
                 CombatStateEnteredTick = r.ReadInt64(),
                 StateEnteredTick = r.ReadInt64(),
                 IdleAction = (IdleActionId)r.ReadByte(),
+                ReaperChickenActionTargetId = r.ReadInt32(),
+                ReaperChickenActionStart = r.ReadUInt32(),
                 TeleportAction = (ImpTeleportAction)r.ReadByte(),
                 TeleportActionUntilTick = r.ReadInt64(),
                 TeleportTarget = new FpPosition3(new Fp32(r.ReadInt32()), new Fp32(r.ReadInt32()), new Fp32(r.ReadInt32())),
                 CombatPitAction = (Systems.CombatPitActionId)r.ReadByte(),
                 ActionArtSlot = r.ReadByte(),
                 ActionAnimationPhase = r.ReadInt32(),
+                ActionAnimationPreviousPhase = r.ReadInt32(),
                 ActionAnimationRate = r.ReadInt32(),
                 ActionAnimationFlags = (ActionAnimationFlags)r.ReadByte(),
                 ActionHandlerDone = r.ReadBoolean(),
@@ -1711,6 +1729,8 @@ public static class WorldSnapshot
                 WaitPosX = r.ReadInt32(),
                 WaitPosY = r.ReadInt32(),
                 StateTargetX = r.ReadInt32(),
+                HeroPortalExitY = r.ReadInt32(),
+                SulkCountdownTicks = r.ReadByte(),
                 StateTargetY = r.ReadInt32(),
                 MachineMode = r.ReadByte(),
                 WatchedCreatureId = r.ReadInt32(),
@@ -1803,6 +1823,7 @@ public static class WorldSnapshot
                 GoodJob = (JobType)r.ReadInt32(),
                 GoodJobPlayerId = r.ReadByte(),
                 GoodJobActionPointId = r.ReadInt32(),
+                WallAttackTarget = new TilePos(r.ReadInt32(), r.ReadInt32()),
                 GemCarrier = r.ReadBoolean(),
                 TrainingCharges = r.ReadByte(),
             };
@@ -1916,6 +1937,7 @@ public static class WorldSnapshot
                 Heading = r.ReadInt32(),
                 ProcessAgeTicks = r.ReadInt32(),
                 AnimationStartedTick = r.ReadInt64(),
+                TortureChairPulse = r.ReadBoolean(),
                 PosZ = r.ReadInt32(),
                 PhysicalVelocityX = r.ReadInt32(),
                 PhysicalVelocityY = r.ReadInt32(),

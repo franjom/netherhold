@@ -741,7 +741,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 
 **Decision.**
 - `CreatureState` gains bed and sleep counters (persistent debt replaces the awake counter in ADR-0579). `LairRules` holds the rules; `CreatureSleepSystem` claims a bed, walks the creature there, sleeps and wakes it. `HashVersion` 11 → 12, `FormatVersion` 11 → 12.
-- `CreatureHealthRules.LairHealPerSecond` = `AsleepInOwnBed ? 100 : 0`. Replaces ADR-0048's proxy, which was wrong twice: awake creatures do not heal; a creature heals only in its own bed, never on its keeper's lair floor.
+- `CreatureHealthRules.LairHealPerSecond` retains the sleeping adapter, `AsleepInOwnBed ? 100 : 0`. Q123 now establishes awake native healing too; Sulking implements that hook. Scope: `job-selection.md` §Sulking implementation.
 - A lair's capacity is its tile count (one bed per tile). Not the general rule for rooms: a temple's capacity is its rim `2(w+h) − 4` (Q60); a heart stores gold in an outer ring. Capacity is per room type.
 - `CreatureSleepSystem` reuses the imps' pathfinder and movement system; registered after `ImpTaskSystem` and before `CreatureHealthSystem`, so a creature that falls asleep this tick is healed the same game second. Workers are skipped by an explicit `IsWorker` check, not because their record says 0.
 - `BedStillValid` is checked every tick (the lair can be sold, dug out or claimed by a rival); a dead creature gives up its bed. Both tested.
@@ -4024,7 +4024,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 3. **Cooling is category-gated, not bed-gated.** The lair effect `0x004DFF00` is called from the per-tick hooks of categories 6, 9 and 10 — seven states: 79 looking for the Lair, 80 making a home, 81 going to bed, 82/83/84 sleeping, 85 sulking. It tests nothing about tile or bed, so awake creatures cool too. `LairRules.CoolsAngerInLair` replaces `AsleepInOwnBed` at the anger site.
 
 **Consequences.**
-- **Healing is deliberately not widened.** The same routine heals behind a predicate that has not been read, so whether an awake creature gains health in a lair stays UNKNOWN (Q123). `CreatureHealthRules` keeps `AsleepInOwnBed`.
+- **Health scope:** Q123 now closes the shared predicate reading; Sulking runs the awake health hook. Other Lair/Sleep paths retain `AsleepInOwnBed`; see `job-selection.md` §Sulking implementation for adapter limits.
 - **One known over-cool.** `CreatureActivity.SeekingLair` folds states 79 and 80 together with the walk between them, which DK2 spends in a movement state that does not cool. It resolves when travel retires into the utility slot (ADR-0135); until then ours cools for the length of that walk.
 - The old cooling rule had a test, and it only ever covered the sleeping case — which is why the divergence survived from 2026-09-07 with a green suite. The widened rule is pinned on the awake arms and on a negative (`AtWork` at a non-lair job) so it cannot degrade into "cooling always happens".
 - `HashVersion` and `FormatVersion` **77**, pin `0x2EC7D308858908C2`. `Dk2TerrainFixture` gains variable 78, which only a prison reads.
@@ -4046,7 +4046,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 - **`RebelActive` and `RebelLeader` are recorded, not modelled** (`+0x3E6` bits 3 and 4, DK2's own dumper names). Bit 4 has no reader anywhere; both of bit 3's readers are unbuilt here. Naming bit 3 closes an UNKNOWN in `state-category-hooks.md`, and why category 26's leave hook clears it is Q411.
 - **`KillPlayer` is remembered and not performed**; job 19 has no handler. Creature action 43 and notification type 19 are not built either.
 - **Ours, not DK2's:** a world without the hero player has nobody to defect to, so the countdown stalls and says so. DK2 reads the id from a global that always names a player.
-- **Two loose ends in the chooser close on the way.** Its per-creature abort flag is `InHand`, which this project already had from the other side. And Q204's `IsHorny` diversion, answered in ADR-0145 without reading what it *does*, lands an angry Horned Reaper in state 238 — a category-28 state losing 10 health a tick. That is where "an angry Horny kills itself" starts; unbuilt, and out of scope here.
+- **Two loose ends in the chooser close on the way.** Its per-creature abort flag is `InHand`, which this project already had from the other side. And Q204's `IsHorny` diversion, answered in ADR-0145 without reading what it *does*, lands an angry Horned Reaper in state 238 — a category-28 state losing 10 health a tick. Current controller and entry-path limits are in `special-role-idle.md`.
 - `HashVersion` and `FormatVersion` **78**, pin `0x00C68551383ADF89`.
 
 ## ADR-0173 — A bed is a hospital: a wounded creature sleeps until it is whole
@@ -4468,7 +4468,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 2. `TortureRules.DeviceWithinReach` and `Restrap`: 131 with its device gone moves through 136 onto a free device on its own tile or a side neighbour (squared distance under `0x1800`), then 130 and 131. A captive stays a captive. With none in reach, the old release.
 
 **Consequences.**
-- Ours, stated: a tie between side neighbours goes to the lower tile index; a captive with nothing in reach is freed where DK2 idles it; 238, and `0x004E44E0`'s move of every attached creature, are not built.
+- Ours, stated: a tie between side neighbours goes to the lower tile index; a captive with nothing in reach is freed where DK2 idles it; `0x004E44E0`'s move of every attached creature is not built; current238 scope is in `special-role-idle.md`.
 - No hash change: no new fields, and no shipped scenario drops a creature on a device.
 - Four tests. Negative controls: a Horned Reaper strapped, diagonal reach, no re-strap, and own creatures refused each fail a named test; skipping 77 and 130 on the way to 131 is not observable and survives.
 
@@ -4603,7 +4603,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 1. `CreatureState.Dk2StateId` starts at 1. `Begin`, `IsRetired`, `ReleaseIfLeft` and `FromIdle` are deleted. `Release` stays for the corpse, the one creature with no state (ADR-0206).
 2. Every path into idle moves the state to 1: `StateShadow.ToIdle`, `CombatStates.Idle`, a freed prisoner, a creature taken off a device, the rescuer's end, a rebel and a defector. An imp rests in 10, where its task ends.
 3. The resets that released and began again (a captive admitted or dropped, a device strapped, a hunger from idle, a rescue from idle) are gated moves; every one of them is allowed.
-4. Pickup leaves the creature in state 1. DK2's in-hand state 76 is not built.
+4. Pickup's former state1 adapter is superseded by [state78 and action18](research/creature-pickup.md#held-state-and-action-implementation-hashsave-547).
 5. `HashVersion` and `FormatVersion` 106, pin `0x52719F6004D8BDBB`.
 
 **Consequences.**
@@ -7756,7 +7756,7 @@ seed and all nine moved scenarios still diverge first at that conversion; Level 
 7/20 (3, 7, 9, 10, 15, 18, 19) to 4/20 (1, 7, 10, 18).
 
 ## ADR-0342 — Heroes knock rooms down tile by tile; repair is built and never started
-**Date:** 2026-10-02 · **Status:** accepted · advances ADR-0336 · Research: `room-health.md` §4–7; Q500, Q523, Q525
+**Date:** 2026-10-02 · **Status:** accepted · advances ADR-0336 · amended 2026-11-29 (hash/save 541): job 11's states 179–181 and action 11's clock are built, and the hero runs action 11's animation clock rather than striking once a turn; scope and remaining limits in `room-health.md` §5–7 · Research: `room-health.md` §4–7; Q500, Q523, Q525
 
 **Context.** `AttackRoomHealth` has one reader, action 11 (`0x00497DF0`). It hits the tile's own
 health, not the room's, through the tile applier, which unmakes a fallen room tile as a sale with
@@ -7953,11 +7953,11 @@ returns 1 while an action is current (`0x00496D00`), the get-up action 53; and `
 writes now into `creature+0x2CC`, the state record's `+0x7E` (`0x24E + 0x7E`), just before
 `KickToState(250)`, so 250's `+0x7E + 50 > now` is fifty turns from getting up.
 hand-drop-landing.md §4's "`SetState` does not write `+0x7E`" was wrong, and ours inherited it.
-**Decision.** At the stun's end `CreatureStatusSystem` enters 257 and holds it on
-`ActionUntilTick` for `DropLandingRules.GetUpTicks`, a per-type table read off the Level 1–3
-captures (Warlock 8, Goblin 11, Troll 5, Firefly 13, the Lord of the Land (29) 4, type 14 (the Dwarf) 4; an unmeasured
-type 8, a guess, Q527), then runs the room drop. `AfterGettingUp` stamps `StateDeadlineTick` with
-now on its way into 250. 257's facing step and victim-or-door pick are built under ADR-0698.
+**Decision.** At the stun's end `CreatureStatusSystem` starts get-up action53 and
+enters 257 before running the room drop. Its original per-type hold was replaced
+by ADR-0348; runtime now uses the [counted clock](research/hand-drop-landing.md#get-up-action53-implementation).
+`AfterGettingUp` stamps `StateDeadlineTick` with now on its way into 250.
+257's facing step and victim-or-door pick are built under ADR-0698.
 **Consequences.**
 - L1: 20 of 20 (seed 13 wins at 1800, the Lord dead at 1776; DK2 about 1780). Over the 20 seeds
   the Lord's death moved from 1742–2006 to 1749–1801, the six seeds past 1890 falling to
@@ -8053,9 +8053,11 @@ caller, the damage routine (`0x004B2EBA`, calling `0x00481360` at `0x004B2EC9`):
 attackers runs `0x00481360`, which lengthens the stun by variable 181 (Q531). Ours parsed
 variable 181 and read it nowhere.
 **Decision.** `CreatureDef` carries the Getup block's frames and rate, parsed and written at
-record offsets `0x940` and `0x944`. `DropLandingRules.GetUpTicks` is `ceil(frames × 4 / rate) + 1`,
-the +1 the tick the handler sees the action end, as for the Entrance animation; a fit to six
-captures (STRONGLY INFERRED), as is `+20` naming the block. The table and its guess are gone. `StatusEffectRules.Hurt` lengthens the stun left in 255 or 256 by variable
+record offsets `0x940` and `0x944`. The original fitted helper
+`DropLandingRules.GetUpTicks` remains for diagnostics; production get-up now uses
+the [counted action53 clock](research/hand-drop-landing.md#get-up-action53-implementation).
+The per-type table and its guess are gone. `StatusEffectRules.Hurt` lengthens
+the stun left in 255 or 256 by variable
 181 percent of itself, capped at `StunDuration`.
 **Consequences.**
 - The formula gives every captured length: Warlock 8, Goblin 11, Troll 5, Firefly 13, Dwarf 4,
@@ -8117,7 +8119,7 @@ from the isolated worktree and were not measured.
 2. Tremor: world slots, wall effects, creature reaction/recovery, integer action clock.
 3. Turncoat: temporary combat allegiance; actual ownership kept; reversion built.
 4–5. Summon Horny and OneShotReaper: creation, arrival, upkeep, departure; the
-   one-use variant's LEVEL level, timer and player flag. Idle controllers unbuilt.
+   one-use variant's LEVEL level, timer and player flag. Current idle scope: `special-role-idle.md`.
 6. Sight of Evil: presentation only, unbuilt (Q194, Q534).
 7. Possession: lifecycle and modifiers, movement (hash 176), action-26 melee and
    spells over a mixed-class tile link order (hash 177; unbuilt arms Q535/Q536),
@@ -10836,8 +10838,8 @@ shot struck to 0 is unread: ours, the shot system's next pass.
 **Decision.** For a worker (definition `+0x686` bit 0) the press tries the pose's tile
 when it touches the worker's own floor and is not its own: an ally's tile ends it,
 the neutral player's claimable path (`0x00453FC0`) starts a claim (action 4), another
-keeper's claimed floor one attack (action 6, no experience; when the floor falls, traps
-and doors on the worker's own tile are zeroed). Else the tile the packet yaw faces: the
+keeper's claimed floor starts action6 with no experience; current lifecycle and cleanup
+scope is in `possession-arms-and-inputs.md`. Else the tile the packet yaw faces: the
 neutral player's gold (`0x00453D80`; no seam is ownable) is mined (2), any other solid,
 penetrable tile dug (1) under that action's own guard and owner-chosen rate. Actions 1 (an Imp's), 2 and 4 multiply the strike by the possessed
 melee recharge; the claim strikes every tick until the tile turns. Action 1 by a
@@ -10847,7 +10849,7 @@ keeper's reinforced wall (the owner's observation agrees: hero Dwarves dig walls
 the multiplier and the strike's flags; a creature its claim tile; hash/save version 244.
 
 **Consequences.** The global `0x0075AE93` that stops a non-Imp's dig is taken as 0
-(campaign); the [Hatchery/Training subset](research/training-target-rebuild.md) of `0x004ECDB0` is represented; `0x00455030` is not. On shipped data one
+(campaign); the [Hatchery/Training subset](research/training-target-rebuild.md) of `0x004ECDB0` is represented; action6 now uses the [support callback](research/wall-support-after-claim.md). On shipped data one
 possessed strike converts a Dirt Path, so a claim runs once; ours also ends it when the
 creature leaves possession, is down or is held (what DK2's action does then is unread).
 
@@ -11857,7 +11859,8 @@ handler-done bit (`+0x3AD`). The state-14 and state-26 actions end by the runner
 (`0x00496AA0`). A handler still being called whose tile is gone, or whose own strike emptied
 it, sets the stop bit and holds until complete. Otherwise the action ends at the sticky wrap. After a mining
 completion, a surviving task lets full hands take the store walk (`0x00465870`).
-`WorkCadence` keeps the strike times and the other kinds' action ends.
+Remaining `WorkCadence` consumers retain their documented adapter scope;
+repair now uses the action8 clock in `imp-claim-action-clock.md`.
 
 **Consequences.** Hash/save 282 adds five creature fields. Every captured dig date and mining
 hold the provisional models matched is reproduced by stepping. Uncaptured histories now follow
@@ -15342,7 +15345,7 @@ draws nothing there.
 **Decision.** `CreatureJobSystem.NothingChosen` makes the three draws after a failed fallback, before
 state 3, for a creature in 89. They are made only when the owner is a registered player with an
 unruined Heart; the remake's per-player `HeartRuined` stands for the room's `+0x9A` bit 0. The walk stays
-unbuilt. A Horny creature, which ours lets choose in state 1 because 238 is unbuilt, makes no draws there.
+unbuilt. A Horny choosing in state1 makes no draws there; current controller/entry scope is in `special-role-idle.md`.
 
 **Consequences.** On every failed idle pass of a keeper that has a Heart, the world stream now advances as
 DK2's does. Nothing a creature does changes directly, but every later random outcome shifts. The order is
@@ -16578,8 +16581,9 @@ attempt, apply the definition's vector-2 y step with the native terrain/floor-sl
 Decode and round-trip that component through the data layer; reuse combat acquisition,
 approach, attacks and cleanup rather than introducing a separate door-fighting state.
 
-**Consequences.** No new snapshot field. The existing instantaneous hand landing and
-fitted get-up duration remain deviations; remaining worker room-dispatch arms stay partial.
+**Consequences.** No new snapshot field. Hand landing is built under ADR-0730;
+get-up uses the [counted action53 clock](research/hand-drop-landing.md#get-up-action53-implementation).
+Remaining worker room-dispatch arms stay partial.
 Regression tests cover hand drops through damage, level-start workers, selection order,
 eligibility, step boundaries, target removal and save/load continuation. This change uses hash/save430; the combined integration with ADR-0697 and ADR-0699 uses431. Level 17 separates
 repeatable unaided play from controlled Prison construction; see
@@ -17388,8 +17392,8 @@ CONFIRMED on three shots, rule 4 STRONGLY INFERRED with the Wizard's displacemen
 4. State 216 holds while the collapse's action runs, then `DeathFallRules.Fall` enters 217 and
    steps the body back along its heading by vector 3's y (`CreatureDef.DeathFallStepY`) onto a
    tile that is not solid and has the own tile's navigation byte. The dying countdown starts
-   at 217. The hold's end, `FallEndsAt` (turn + 1 + the hold of art slot 7), is a HYPOTHESIS:
-   both captured creatures have hold 5, so it cannot be told from "+6".
+   at 217. Hash/save 553 replaces the fitted hold with the counted action62 lifecycle;
+   see [implementation scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
 
 **Consequences.** Hash/save 468, pin `0x4994F366AF069831`; `ShotState.Heading` is hashed, saved and
 copied. The Level 1 win journal is re-recorded (win tick 2231, gem (16,23): remake output, nothing
@@ -17401,7 +17405,7 @@ the heart and door arms stand in for DK2's one search predicate (`0x004B5800`); 
 first probe iteration leaves velocity 0 and `Move` then requests a hit-solid effect; Guided
 Bolt's process 28 (`0x004AF3A0`) rewrites the shot's `+0xF4` and is unbuilt; the `+0xAB` stamp
 and pit transport are built since hash/save 522 (`combat-pit.md` section 4); `Fall` does not test `CarriedByCreatureId` or
-`InHand`, and `ActionUntilTick` is not cleared when a rescue leaves 216; the Thief's z drops
+`InHand`; the Thief's z drops
 4096 to 3924 on 1865 in 216, unexplained. Shot_Update runs Collide, the per-tick damage, then
 the mover; ours moves first, and a hit shot does not move in ours.
 
@@ -17567,7 +17571,7 @@ in the box owner's name, collapsing at once, and its sound only on a kill; Heal 
 **Consequences.** No hash or save change: no new state, the pin and the recorded runs hold.
 Deviations: Increase Gold fills tiles in index order, skips a ruined Heart and puts the rest in
 the box's cell; Heal All skips a creature at or below zero and the health routine's heal refusals;
-Stun Imps skips 209's turn, sound 199 and action 52 and fires no event 15 (HYPOTHESIS); Mana
+Stun Imps uses a compressed starter; [current action52 scope and limits](research/creature-action-table.md#stun-action52-implementation). Mana
 Boost's `+0x10EE` and Make Unhappy's `+0x457` are unkept; effects and message 49 are not modelled.
 
 ## ADR-0748 - level scripts make objects; a level-placed Portal Gem is not loaded
@@ -18690,8 +18694,8 @@ sends it away; departing clears the bit, so a second slap is refused. Through `C
 computer keeper's slap step can now dismiss its own idle Reaper, as DK2's can (a suspected original
 defect, DK2-034 in issue #2). Not mirrored: DK2's computer path skips `0x004918B0`, so it can also slap a Reaper
 still arriving or greeting; `KeeperAI.Slap` filters on `CanSlap` and ours' command executor refuses
-it. DK2's state 238 (`0x004748E0`) re-rolls at once and departs with no target; ours' 238 is unbuilt
-and holds, so ours' window for the slap is longer. Tests: `HornySlapTests`.
+it. State238 now runs within the controller limits in `special-role-idle.md`; the former
+unbuilt hold no longer establishes a longer slap window. Tests: `HornySlapTests`.
 
 ## ADR-0788 - a creature has DK2's floor height, and the physical pass drops it to it
 **Date:** 2026-11-13 | **Status:** accepted | **Systems:** creatures, rooms, simulation-core | **Hash/save:** 503
@@ -18979,7 +18983,7 @@ re-recorded: win 2374 and gem 2483 unchanged. STRONGLY INFERRED, harmless: ours 
 thing-table slot (`+0x4`); both put y = id<<16 off the map unless id <= 5, where only the bare-tile branch could notice.
 Residual, not built: `Creature_IdleInner` (`0x004776C0`) stores dword `+0xA7` (`0x00477720`, `0x004777A6`: 0; `0x0047782F`: turn
 + 0x84), which would zero the target's low X word for a held-Library creature after a meal (HYPOTHESIS on impact; 441's state-1
-visit at 2015 left x unchanged). Also unread: sulking 85, guard 98 (`+0xAB`, `0x00463094`), Training 108, casino `+0xAC`,
+visit at 2015 left x unchanged). Sulking 85 now aliases its heading onto target X (see `job-selection.md` §Sulking implementation). Still unread: guard 98 (`+0xAB`, `0x00463094`), Training 108, casino `+0xAC`,
 torture `+0xAB`, DeathFall. Possible original quirk, not a filed defect: the finder reads every holder's point whatever its
 state, so an unrelated state's scratch use silently frees a held point. Tests:
 `EatingTests.TheMealsStoresOverwriteALibraryTargetPointLeftInTheSharedScratch` and `LibraryStateTests.AfterAMealTheSeekersOldTargetIsFreeAgain`
@@ -19647,3 +19651,22 @@ the existing casting rule. Original action timing is recorded in
 [action 60](research/functions/00499B80.md) and
 [action 61](research/functions/00499BE0.md); completion is recorded in
 [state 52](research/functions/004654A0.md).
+
+## ADR-0826 - keep torture callbacks in the creature update
+**Date:** 2026-11-30 | **Status:** accepted | **Systems:** creatures, rooms, simulation-core
+**Context.** The torture callback and category work occupy separate phases.
+A later global pass changes their ordering relative to needs and state entry.
+The reviewed callback and its remaining limits are in
+[00499300](research/functions/00499300.md); implementation scope is in
+[the action table](research/creature-action-table.md#torture-actions3637-implementation).
+**Decision.** Run torture maintenance in the creature sweep, poll its action
+before category work, and run the category hook before experience and needs.
+Deduplicate both phases per creature and tick; entry after its category phase
+waits for the next update for category work. Keep animation advancement later in the update.
+Persist the raw torture sound gate with default zero, rather than assume
+activation while its native writer is unknown (Q635). Sound requests require 1;
+chair range selection retains its separate nonzero test.
+**Consequences.** Save/hash/copy include the callback's persistent state;
+artifact versions live in [hash versions](research/hash-versions.md).
+Native production/binding of the raw gate remains unresolved (Q635); the
+callback's rendering limits remain adapter work.

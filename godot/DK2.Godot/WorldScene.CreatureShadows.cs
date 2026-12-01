@@ -66,12 +66,25 @@ public partial class WorldScene
                 _creatureShadowSources.Offer(key, position);
             }
 
-            if (_creatureShadowSources.Count == 0 || _lightWorld.CreatureById(id) is not CreatureState state)
+            if (_creatureShadowSources.Count == 0)
             {
                 continue;
             }
 
-            var point = new FpPosition3(new Fp32(state.PosX), new Fp32(state.PosY), default);
+            FpPosition3 point;
+            if (_frontEndPreviewState != null && id == _frontEndPreview.Value)
+            {
+                CreatureView preview = _frontEndPreviewState.View;
+                point = new FpPosition3(new Fp32(preview.PosX), new Fp32(preview.PosY), default);
+            }
+            else if (_lightWorld.CreatureById(id) is CreatureState state)
+            {
+                point = new FpPosition3(new Fp32(state.PosX), new Fp32(state.PosY), default);
+            }
+            else
+            {
+                continue;
+            }
             float ground = _lightView.GroundHeightAt(_lightWorld, point).Raw / (float)Fp32.One;
             var caster = new ClassicShadowCaster(bounds.Centre, bounds.Extents.Length(), ground);
             for (int i = 0; i < _creatureShadowSources.Count; i++)

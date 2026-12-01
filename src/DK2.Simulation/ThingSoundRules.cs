@@ -23,6 +23,15 @@ public readonly record struct SoundSourceId(SoundSourceKind Kind, int Value)
 /// requester's category.</summary>
 public enum ThingSoundEvent : ushort
 {
+    Sulking = 0xDE,
+    Sleeping = 0xCE,
+    Held = 0xC9,
+    /// <summary>The creature's angry-mood group (the hover sound's Angry class, sound-effects.md section 6). Action 18
+    /// asks for it as its held creature's deadline nears, and the finale's Reaper as its ambience.</summary>
+    Angry = 0xCC,
+    TortureDevice = 0xFB, TorturePain = 0xCF,
+    TortureCoals = 0x31B, TortureWaterPain = 0x31C, TortureChairPain = 0x156,
+    ReaperChickenEncounter = 0x323, ChickenReaperEncounter = 0x111,
     PickedUp = 0xC3, Dropped = 0xC4, BattleCall = 0xD6, Sacked = 0xDF,
     /// <summary>A tile worked down to a different terrain (<c>Tile_ApplyWork</c>, <c>0x0045327C</c>).</summary>
     TileBroken = 0xF4,

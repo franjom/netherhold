@@ -13,17 +13,28 @@ The Tremor Fleeing idle integration mirrors role selection in
 Horny state238, then an end to that handler turn. Neutral state5 shares the
 partially mirrored [inner idle routine](functions/004776C0.md). Its bounded43/44
 availability and [counted clock](idle-action-clock.md) are built (ADR-0701).
-Horny's idle controllers remain ResearchOnly. Arrival235/236/237 and departure242 are
-separately built; see `keeper-spell-reaper.md` for that lifecycle boundary.
+`ReaperRules.Idle.cs` now runs states238–240 after greeting237 and supported
+idle role selection. State238 enables combat flags and chooses a wander or forced target;
+state239 routes to a chicken or wandering point; state240 emits encounter
+sounds/effects and starts counted action45. `IdleActionRules` keeps work and
+clip completion separate: health zeroing follows the strict unsigned deadline,
+while object removal remains in the object update. No hunger is awarded.
 
-The known dependencies include actual action availability and animation
-metadata, the unusual wander search and original room/slab linked order,
-Chicken process fields, physical combat flags, and forced Pillar object
-identity/combat. They are not evidence that the controller bodies are unread.
-Transitive room-point/map predicate helpers, full forced-object combat, loaded
-art metadata for the additional slots, and render/bulk field consumers were
-outside this focused audit. Casino collection-position aliases in state156
-also remain unchecked in assembly. The records distinguish these limits.
+The existing non-fleeing state1 chooser still omits the Horny role diversion;
+controller implementation does not close every entry path.
+
+States238/239 and `ReaperTargetRules` remain PARTIAL: shared reachability,
+wander selection and cached-floor adapters retain the limits recorded in
+[0045E1B0](functions/0045E1B0.md), [00474960](functions/00474960.md) and
+[00480A00](functions/00480A00.md). State240 and action45 are BUILT. Post-blow
+handover to239 uses the native health test; ordinary fight acquisition still
+runs afterward. The same-owner instant-kill arm and other target-class
+handoffs remain outside this build ([00498E30](functions/00498E30.md)).
+
+Arrival235/236/237 and departure242 retain the lifecycle in
+`keeper-spell-reaper.md`. Action45's target and unsigned start turn are hashed,
+saved and copied at [hash/save542](hash-versions.md). These implementation and
+unit-test boundaries do not establish native gameplay acceptance.
 
 ## Horny's targets, and his own creatures (read 2026-10-29)
 
@@ -68,8 +79,8 @@ does not yet show the second.
 - After any blow, a target whose death test (slot `+0x28`) is true sends him to 239.
   The health routine `0x004B2CE0` refuses him negative deltas ([0047A9B0](functions/0047A9B0.md)).
 
-None of this is built: ours has no Horny 238-241 controller, no forced-target
-reselection and no same-owner branch in the blow.
+Current implementation and remaining same-owner/target-class limits are in
+[Implementation boundary](#implementation-boundary).
 
 ## Census scope
 

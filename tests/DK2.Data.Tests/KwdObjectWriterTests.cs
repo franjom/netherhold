@@ -17,8 +17,25 @@ public class KwdObjectWriterTests
         KwdScalarOverlayChecks.Check(KwdRecordType.Objects, 894, Read, KwdObjects.WriteRecord,
             "Name:0:32 ObjectId:35A:1 Flags:344:4 Hp:348:2 ManaValue:34E:2 " +
             "RoomCapacity:35C:1 StartState:35B:1 PickUpPriority:35D:1 Width:32C:4 " +
-            "Height:330:4 Mass:334:4 Speed:338:4 AirFriction:33C:4 ReactionTurn:34A:2 NameStringId:352:2 TooltipStringId:350:2 DeathEffectId:356:2 IdleEffectId:358:2 SoundCategory:35E:32 ImpactKind:340:1",
+            "Height:330:4 Mass:334:4 Speed:338:4 AirFriction:33C:4 ReactionTurn:34A:2 NameStringId:352:2 TooltipStringId:350:2 ReaperEncounterEffectId:354:2 DeathEffectId:356:2 IdleEffectId:358:2 SoundCategory:35E:32 ImpactKind:340:1",
             excludedProperties: [nameof(ObjectDef.ArtSlots), nameof(ObjectDef.Light)]);
+    }
+
+    [Fact]
+    public void ReaperEncounterEffectUsesItsOwnUnsignedWord()
+    {
+        byte[] source = new byte[894];
+        source[0x354] = 0xFE;
+        source[0x355] = 0xDC;
+        source[0x356] = 0x34;
+        source[0x357] = 0x12;
+        source[0x358] = 0x78;
+        source[0x359] = 0x56;
+
+        ObjectDef definition = Read(source);
+        Assert.Equal((ushort)0xDCFE, definition.ReaperEncounterEffectId);
+        Assert.Equal((ushort)0x1234, definition.DeathEffectId);
+        Assert.Equal((ushort)0x5678, definition.IdleEffectId);
     }
 
     [Fact]

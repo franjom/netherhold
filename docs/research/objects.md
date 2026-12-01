@@ -30,6 +30,7 @@ pipeline; resource layout is in [object-drawing.md §2](object-drawing.md#2-reso
 | 0x348 | **hp**, u16 | see §5 for the Dungeon Heart |
 | 0x34E | mana value | non-zero on very few |
 | 0x350 / 0x352 | tooltip / name string ids | presentation |
+| 0x354 | Reaper encounter effect id, u16 | `ReaperEncounterEffectId`; loader mapping and presence gate: [0049DD60](functions/0049DD60.md); parser preserves the raw file word |
 | 0x358 | idle effect id, u16 | definition +0x117; 297 on the Portal Gem (§8) |
 | 0x35A | **object id** | what creatures and rooms point at |
 | 0x35B | start state | its own small state machine |

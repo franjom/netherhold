@@ -24,26 +24,12 @@ public static class DeathFallRules
         Pick(context, creature);
     }
 
-    /// <summary>Art slot 7, the collapse's action 62 (<c>0x0048B828</c>).</summary>
-    private const int CollapseArtSlot = 7;
-
-    /// <summary>The turn state 216's handler first finds the collapse's action over. Fitted: Level 5's
-    /// Wizard and Thief, both felled by a shot after the creature sweep and both with five turns of hold,
-    /// collapse on 1720 and 1864 and lie on 1726 and 1870, which the hold plus one gives. A creature
-    /// felled before its own update, or one with another hold, is not in any capture.</summary>
-    [Dk2Behavior(Confidence.Hypothesis, "docs/research/death-fall-heading.md")]
-    public static long FallEndsAt(SimulationContext context, CreatureDef definition)
-    {
-        return context.Tick.Value + 1 + AnimationTimingRules.ActionHoldTicks(
-            definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, CollapseArtSlot)));
-    }
-
     /// <summary>State 216's handler (<c>0x00459850</c>): it waits for the action, enters 217 and steps
     /// the body back along its heading by vector 3's y, onto a tile that is not solid and has its own
     /// tile's navigation byte, and stamps state <c>+0xAB</c> (the turn plus ten).</summary>
     public static void Fall(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        if (context.Tick.Value < creature.ActionUntilTick)
+        if (CreatureCurrentAction.IsRunning(creature, context.Tick))
         {
             return;
         }

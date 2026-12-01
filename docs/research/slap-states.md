@@ -28,6 +28,9 @@ The move is `SetState` (`0x0048BA00`). **Refused, the slap returns**: no knock-b
 anger, heading, damage, speed, sound, count or trigger (`0x0048BA0B`). Taken, the state-83 arm
 (`0x0048BA1A`) tests the state just set, which is the move's, so it never matches after one of these
 moves. Then the rest of the slap as ADR-0373 has it.
+Re-read 2026-11-30: action22's only start site is the unreachable call at `0x0048BA4F`.
+The reachability and suspected-defect evidence are in [the slap record](functions/0048B8A0.md);
+the coverage row therefore classifies action22 as Unreachable. No action22 runtime is needed.
 
 The transition table refuses 77 from 71, 207, 208, 216–219 and 246 (among them the dying 216 and
 217 and the frozen 218), so a creature in one of those takes no slap at all.

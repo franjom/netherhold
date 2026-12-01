@@ -254,7 +254,7 @@ end on 2026-10-27, says otherwise:
   A party given StealGold (job 13) enters 163 as soon as its arm's route test passes, and 163
   walks to player 3's Treasury whatever player the job names (`steal-gold.md` §2), so that
   raise comes as the walk starts, possibly far away, but only against player 3. On shipped
-  data 179 needs a keeper's converted hero and 183 never runs; most parties are KillPlayer,
+  data 179 needs a keeper's converted hero and job12 has no surveyed assignment; most parties are KillPlayer,
   with no raise of their own (*When a raid raises level 1*, below).
 The binary is the primary source, but every link here is static and the owner's account is
 specific; a live check settles it (Q666; done, *Live capture* below: the level is raised as the code says). A sampled watch of `0x0075B8AC` shows only 255 and

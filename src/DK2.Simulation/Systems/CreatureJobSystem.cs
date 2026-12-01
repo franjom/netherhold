@@ -74,6 +74,15 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         }
 
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
+        if (ReaperRules.RunIdle(context, creature))
+        {
+            return;
+        }
+        if (PortalRules.IsHeroPortalArrival(creature))
+        {
+            HeroPortalArrival(context, creature, definition);
+            return;
+        }
         if (creature.Dk2StateId == LeavingRules.PortalDropState)
         {
             if (HandRules.IsHeld(creature) || CreatureDeathRules.IsDown(creature))
@@ -118,7 +127,9 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;   // idle sends it back to the pit (ADR-0213)
         }
         // Before the leaving test: 169, the thief's escape, reads as leaving (ADR-0223).
-        if (!HeroJobRules.IsHero(creature) && StealGoldRules.KeeperTurn(context, SystemName, creature))
+        if (!HeroJobRules.IsHero(creature) && (RoomAttackRules.KeeperTurn(context, SystemName, creature)
+            || StealGoldRules.KeeperTurn(context, SystemName, creature)
+            || WallAttackRules.KeeperTurn(context, SystemName, creature)))
         {
             return;
         }
@@ -131,6 +142,15 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         if (HeroJobRules.IsHero(creature))
         {
             return;   // HeroSystem: state 1 sends a hero to 90
+        }
+
+        if (creature.Dk2StateId == SulkRules.SulkingState)
+        {
+            if (!SulkRules.Turn(context, creature))
+            {
+                StateShadow.ToIdle(context, SystemName, creature);
+            }
+            return;
         }
 
         if (Combat.ThreatFleeRules.IsFleeing(creature))
@@ -263,7 +283,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
         // State 1 (0x004773D0) requests 89 and returns; 89's body runs on a later turn (ADR-0574).
-        // A Horny's arm is 238, which is not built, so a Horny not fleeing still chooses below.
+        // The non-fleeing Horny role diversion remains outside this chooser's implemented scope.
         if (creature.Dk2StateId == CreatureStateMachine.Idle
             && (creature.Fleeing || !((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny)))
         {
@@ -456,6 +476,11 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
 
         RoomTypeId? wants = JobRules.RoomFor(job);
 
+        if (refused is null && job == JobType.Sulk)
+        {
+            return SulkRules.Arm(context, SystemName, creature);
+        }
+
         // Job 26's handler (0x00457780) wants a fight on in one of the keeper's pits (ADR-0227).
         if (refused is null && job == JobType.CombatPitSpectate)
         {
@@ -472,6 +497,19 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
                     $"player={creature.OwnerPlayerId} job={job} roll={roll} how={how} room=CombatPit effect=built steps={creature.Body.PathTotalCount}");
                 return true;
             }
+        }
+
+        if (refused is null && job == JobType.DestroyEnemyRooms)
+        {
+            if (!RoomAttackRules.Arm(context, SystemName, creature)) { refused = "no_target"; }
+            else { creature.CurrentJob = job; return true; }
+        }
+
+        if (refused is null && job == JobType.DestroyWalls)
+        {
+            WallAttackRules.Arm(context, SystemName, creature);
+            creature.CurrentJob = job;
+            return true;
         }
 
         // Job 13's arm is the same for a keeper's creature as for a hero (0x00481FA0, ADR-0223).

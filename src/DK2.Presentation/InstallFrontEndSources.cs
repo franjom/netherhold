@@ -54,6 +54,11 @@ public sealed class InstallFrontEndSources : IFrontEndMenuSources, IDisposable
         return CampaignBriefingLoader.Load(Hud.Install, slot);
     }
 
+    public CampaignBriefing PetDungeonBriefing(PetDungeonLevelId level)
+    {
+        return CampaignBriefingLoader.LoadPetDungeon(Hud.Install, level);
+    }
+
     /// <summary>A front-end image's pixels by name (no extension), read once.</summary>
     public RgbaImage Load(string name)
     {

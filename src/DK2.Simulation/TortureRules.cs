@@ -171,11 +171,11 @@ public static class TortureRules
 
         creature.PrisonOwnerPlayerId = keeper.Value;
         StrapOn(hooks, creature, device);
-        return EnterTheDevice(hooks, creature);
+        return EnterTheDevice(hooks, creature, device);
     }
 
     /// <summary>1, 130, 131; false when 130's claim is refused.</summary>
-    private static bool EnterTheDevice(in StateHookContext hooks, CreatureState creature)
+    private static bool EnterTheDevice(in StateHookContext hooks, CreatureState creature, ObjectState device)
     {
         CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);
         if (!CreatureStateMachine.TrySetState(hooks, creature, StrappingState))
@@ -183,16 +183,22 @@ public static class TortureRules
             return false;
         }
 
-        return EnterTortured(hooks, creature);
+        return EnterTortured(hooks, creature, device);
     }
 
     /// <summary>State 130's strap (<c>0x00484110</c>): 131, whose result it ignores, then creature
     /// event 8, Tortured (<c>0x004842BE</c>). So the event fires on every strap and every re-strap,
     /// for a captive and for a keeper's own creature alike.</summary>
-    private static bool EnterTortured(in StateHookContext hooks, CreatureState creature)
+    private static bool EnterTortured(in StateHookContext hooks, CreatureState creature, ObjectState device)
     {
         bool took = CreatureStateMachine.TrySetState(hooks, creature, TorturedState);
         hooks.FireCreatureEvent(creature, CreatureTriggerEvent.Tortured);
+        if (!CreatureCurrentAction.IsRunning(creature, hooks.World.CurrentTick)
+            && RoomIndex.RoomAt(hooks.World, hooks.Database, device.TileIndex) is RoomInstance room
+            && OnWallWheel(hooks.World, room, device))
+        {
+            TortureActionRules.Begin(hooks, creature, device);
+        }
         return took;
     }
 
@@ -221,7 +227,7 @@ public static class TortureRules
         StrapOn(hooks, creature, device);
         creature.CurrentJob = JobType.None;
         creature.JobTileIndex = -1;
-        return EnterTheDevice(hooks, creature);
+        return EnterTheDevice(hooks, creature, device);
     }
 
     /// <summary>136's search: a free device, on its own tile or one
@@ -262,6 +268,8 @@ public static class TortureRules
         {
             return;
         }
+        CreatureStateMachine.EndAction(creature);
+        TortureActionRules.Begin(hooks, creature, device);
         // 136's own wall-wheel arm (0x00484F8A) turns the victim a step from the tile it stands on,
         // then 130's strap turns it again from the device's (0x0048439A).
         int stood = (creature.Tile.Y * world.Width) + creature.Tile.X;
@@ -274,7 +282,7 @@ public static class TortureRules
         StrapOn(hooks, creature, device);
         if (CreatureStateMachine.TrySetState(hooks, creature, StrappingState))
         {
-            EnterTortured(hooks, creature);
+            EnterTortured(hooks, creature, device);
         }
     }
 
@@ -292,7 +300,7 @@ public static class TortureRules
             return false;
         }
 
-        if (!EnterTortured(hooks, creature))
+        if (!EnterTortured(hooks, creature, device))
         {
             return false;
         }
@@ -372,6 +380,15 @@ public static class TortureRules
     /// Chair's sparks (draw and effect bits only, <c>leave-hook-bodies.md</c>).</summary>
     public static void Leave(in StateHookContext hooks, CreatureState creature)
     {
+        int here = (creature.Tile.Y * hooks.World.Width) + creature.Tile.X;
+        foreach (ObjectState device in hooks.World.Objects)
+        {
+            if (!device.InHand && device.TileIndex == here && device.ObjectTypeId == ElectricChairObjectId)
+            {
+                device.TortureChairPulse = false;
+                break;
+            }
+        }
         if (!creature.TortureVoluntary)
         {
             creature.DroppedToDoJob = JobType.None;

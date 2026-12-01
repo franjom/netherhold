@@ -222,7 +222,7 @@ public sealed class CreatureMovementSystem : ICreatureUpdateStep
     /// place (Level 5, a Wizard's body 74 turns stale and a Warlock pushed off it on turn 1740).</summary>
     private static void SyncMovedBody(CreatureState creature)
     {
-        if (creature.Dk2StateId == CreatureDeathRules.DyingState)
+        if (creature.Dk2StateId == CreatureDeathRules.DyingState || PortalRules.IsHeroPortalArrival(creature))
         {
             return;
         }

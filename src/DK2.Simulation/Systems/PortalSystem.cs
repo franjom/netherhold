@@ -145,7 +145,7 @@ public sealed class PortalSystem : IRoomTickStep
 
         // The portal is passed in because the flag gate depends on the room
         // type: a Hero Portal admits a different nine creatures, and a
-        // keeper's claimed one admits none of them.
+        // campaign keeper pools contain none of them; skirmish pools can.
         CreatureDef? arriving = Pick(context, owned, playerId, portal.Definition, out string candidates);
         bool open = PortalRules.PortalsOpen(world, playerId);
         context.Emit(SystemName, "roll",

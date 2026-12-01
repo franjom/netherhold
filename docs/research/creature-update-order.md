@@ -50,7 +50,7 @@ the worker prelude, before combat, and advances after the creature's trigger roo
   system. So a creature that claims a bed this tick is not charged `AngerNoLair` that second, and
   a creature that collapses this tick can still be charged.
 - The angry chooser runs only on the last tick of a game second.
-- A chooser's success does not skip the state handler.
+- Successful Sulk entry defers its handler ([scope](job-selection.md#sulking-implementation-hashsave546)); there is no general chooser-success dispatch barrier.
 - The Imp hold keys on the state at the start of the update, where DK2 keys on the state at the
   handler call. The two differ when the fight scan moves an Imp out of state 6 and back within one
   update. States 7 and 265 are not held, and their handlers are unread.

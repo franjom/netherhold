@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data.Campaign;
 using DK2.Data.Model;
 using DK2.Simulation;
 
@@ -16,19 +17,21 @@ public sealed class FrontEndStation
 {
     private readonly Dictionary<int, CampaignSlot> _pickSlots = new Dictionary<int, CampaignSlot>();
     private int _revision = -1;
+    private readonly SimRandom _previewRandom;
 
     /// <summary>The station over <paramref name="simulation"/>'s world, its scenery seeded from <paramref name="seed"/> and
     /// the campaign profile's secret lands.</summary>
     public FrontEndStation(GameSimulation simulation, CampaignProfile profile, bool secretFiveAvailable, PlayerId viewer, ulong seed)
     {
         Simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+        _previewRandom = new SimRandom(seed);
         if (profile is null)
         {
             throw new ArgumentNullException(nameof(profile));
         }
 
         GameDatabase database = simulation.Database;
-        IReadOnlyList<FrontEndProp> scenery = FrontEndScenery.Create(simulation.World, database, profile, new SimRandom(seed),
+        IReadOnlyList<FrontEndProp> scenery = FrontEndScenery.Create(simulation.World, database, profile, _previewRandom,
             secretFiveAvailable);
         IReadOnlyList<FrontEndProp> markers = FrontEndScenery.CreateCampaignMarkers(database);
         var all = new FrontEndProp[scenery.Count + markers.Count];
@@ -62,6 +65,52 @@ public sealed class FrontEndStation
     }
 
     public GameSimulation Simulation { get; }
+
+    public FrontEndCreaturePreview? Preview { get; private set; }
+
+    public bool ApplyReturn(FrontEndReturnContext context, CampaignProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (context.Mode != GameSessionMode.MyPetDungeon || context.Page != FrontEndPage.PetDungeonResults
+            || context.Event is FrontEndReturnEvent.None or FrontEndReturnEvent.Failure)
+        {
+            return false;
+        }
+
+        WorldState world = Simulation.World;
+        TilePos table = CreatureState.TileOf(FrontEndPreviewRules.TableX, FrontEndPreviewRules.TableY);
+        RoomInstance? room = world.Contains(table)
+            ? RoomIndex.RoomAt(world, Simulation.Database, (table.Y * world.Width) + table.X) : null;
+        if (room?.Definition.TypeId != RoomTypeId.HeroGateFrontEnd)
+        {
+            return false;
+        }
+
+        Preview = null;
+        int count = 0;
+        for (int i = 0; i < Math.Min(PetDungeonProgression.StoredEntryCount, profile.PetDungeonLevelsCompleted.Count); i++)
+        {
+            if (profile.PetDungeonLevelsCompleted[i] != 0)
+            {
+                count++;
+            }
+        }
+
+        CreatureTypeId kind = FrontEndPreviewRules.CreatureKindForCompletedCount(count);
+        if (kind != CreatureTypeId.None)
+        {
+            // 0x004DFDE7 reads the owner from the table's room, not its tile.
+            Preview = new FrontEndCreaturePreview(Simulation.Database.CreatureById(kind.Value), room.OwnerPlayerId,
+                _previewRandom);
+        }
+
+        return true;
+    }
+
+    public bool UpdatePreview(GameTick tick)
+    {
+        return Preview?.Update(tick) ?? false;
+    }
 
     /// <summary>The world as the station draws it; its <see cref="WorldView.FrontEndScenery"/> is the map's projection.</summary>
     public WorldView View { get; }

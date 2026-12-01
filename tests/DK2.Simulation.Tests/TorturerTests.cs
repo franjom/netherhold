@@ -29,7 +29,16 @@ public class TorturerTests
     {
         get
         {
-            return Dk2TerrainFixture.Database();
+            GameDatabase source = Dk2TerrainFixture.Database();
+            return new GameDatabase(source.Terrain.Values, source.Rooms.Values,
+                source.Creatures.Values.Select(c => c with
+                {
+                    ArtSlots = Enumerable.Range(0, CreatureDef.ArtSlotCount).Select(slot => slot == 17
+                        ? new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 }
+                        : c.ArtSlot(slot)).ToArray(),
+                }), source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values,
+                doors: source.Doors.Values, traps: source.Traps.Values, creatureSpells: source.CreatureSpells.Values,
+                effects: source.Effects.Values, effectElements: source.EffectElements.Values);
         }
     }
 
@@ -366,9 +375,11 @@ public class TorturerTests
         Assert.False(TortureRules.KillsOnChair(chair, goblin with { Flags = goblin.Flags | CreatureFlags.CanBeElectrocuted }));
 
         Assert.False(goblin.Flags.HasFlag(CreatureFlags.CanBeElectrocuted)); // the fixture's Goblin is unfit
+        world.RemoveObject(wheel.Id);
+        chair.TileIndex = Index(world, Wheel); // the chair arm belongs to floor slots
         CreatureState captive = world.SpawnCreature(db, GoblinId, Rival, Cell);
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, Index(world, Cell)));
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Chair)));
+        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, chair.TileIndex));
         captive.Health = 1500;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);

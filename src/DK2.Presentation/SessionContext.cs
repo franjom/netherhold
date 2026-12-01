@@ -20,7 +20,7 @@ public sealed record SessionContext(string LevelName, GameSessionMode Mode, Fron
     /// resumed session starts from the restored world's.</summary>
     public CampaignCarry CarryApplied { get; set; }
 
-    /// <summary>A campaign level started from the front end's map, which records its result in the profile.</summary>
+    /// <summary>A campaign or MPD level launched through the front end, whose result flow updates the profile.</summary>
     public bool LaunchedFromFrontEnd
     {
         get
@@ -50,7 +50,8 @@ public sealed record SessionContext(string LevelName, GameSessionMode Mode, Fron
     /// <summary><see cref="LaunchedFromFrontEnd"/> for a session's mode and return page.</summary>
     public static bool StartedFromFrontEnd(GameSessionMode mode, FrontEndPage returnPage)
     {
-        return mode == GameSessionMode.Campaign && returnPage == FrontEndPage.CampaignResults;
+        return mode == GameSessionMode.Campaign && returnPage == FrontEndPage.CampaignResults
+            || mode == GameSessionMode.MyPetDungeon && returnPage == FrontEndPage.PetDungeonResults;
     }
 
     /// <summary>Plays the profile's played slot when it names this level; a profile that names another map (edited

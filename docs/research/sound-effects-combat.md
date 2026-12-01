@@ -92,7 +92,7 @@ for the Wizard's first Firebomb and the Imp's Teleport and Haste; only `0x115` (
 |---|---|---|---|
 | `0xDB`, the attacker's category and handle | [0x00498E30](functions/00498E30.md) at `0x004992EB`: the last act of a swing that reached its tail (every class arm, a blow of zero included; not for a target that is gone or invulnerable, nor the Horned Reaper's same-owner kill), at the attacker's `+0x1A` | STRONGLY INFERRED | `FightRules.LandBlow` |
 | weapon impact, by the target's surface byte | [0x004998A0](functions/004998A0.md) at `0x00499A15`: the attacker's attack type and the struck thing's surface byte, on each class arm before the blow-of-zero test, in the weapon's category with the attacker's handle at its `+0x1A`; see below | STRONGLY INFERRED | `WeaponImpactRules`, from `FightRules.Land` and `PossessionRules.Act` |
-| `0xC9` or `0xCC` | `0x00499A40`, the handler stored for creature action 18 by `0x004954B0` (by its slot address, STRONGLY INFERRED): the viewer's possessed creature only, `0xCC` or `0xC9` by an elapsed-time test, with the creature's handle at its `+0x1A` | STRONGLY INFERRED site | waits: the possessed view does not ask it, and the handler is unmirrored (W7.4) |
+| `0xC9` or `0xCC` | [action18](functions/00499A40.md), the viewer's last held creature; the record gives its phase and unsigned deadline gates | STRONGLY INFERRED site | built within the [held-action scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547) |
 | `0xDA` | [0x00487C70](functions/00487C70.md) at `0x00487E4A`: the head of the death bookkeeping, unless the creature's `+0x3E6` bit `0x40` is set (a removal that counts nothing; `DeathUncounted` is set by creature action 35's byte 0, ADR-0744, so a creature a script removes makes no cry) or world `+0x7239` bit `0x80` is set (a saved game being restored, INFERRED); the whole function is skipped while the world's level-leave probe (vtable `+0x4C`, `0x00487CB8`) is nonzero (the same probe gates what follows the sound in `Shot_Teardown`, `0x004AAFAD`, and `Corpse_Destroy`, `0x004B10B1`) | STRONGLY INFERRED | `CreatureHealthSystem.Die`; a simulation has no leave or restore |
 | `0xF4`, `OBJECT_FLIES`, handle `+0x12E` | [0x004B1070](functions/004B1070.md) at `0x004B10A0`: the destruction of a corpse, first | STRONGLY INFERRED | `CreatureHealthSystem` (a body that rots or is buried) |
 | `0x152`, `OBJECT_FLIES` | [0x004B12D0](functions/004B12D0.md) at `0x004B1373`: every update of a body, only while the viewer possesses a creature; handle 0 the first time, a slot `+0x30` replay after | STRONGLY INFERRED site | waits: a first-person loop (W7.3, W7.4) |
@@ -124,11 +124,9 @@ heart arm uses the Arch Pillar's (object 94) surface byte, as an object arm.
 
 ## 6. The torture devices
 
-`0x31C`, `0xCF` and `0x156` of the action handler at `0x00499300` ([record](functions/00499300.md)) are, with the device's `0xFB` and `0x31B`
-(sound-effects-objects.md section 1), each behind `CMP [0x00759ADC],1` (the reads at `0x00499605`, `0x00499663` and `0x0049973B` cover
-the three). `0x31C` is the victim's, at the shared tail of both devices; `0xCF` is the victim's after the wheel's `0x0049EF60(0x1E)`
-and `0x156` the victim's at the chair's arm, after the device's `0xFB`, each in the creature's category (`+0x6E3`); `0x31C` has one
-sample in each of 25 creature categories (two in the Reaper's and the King's), `0xCF` 2 to 7 and `0x156` 1 or 2. The global has no store in the
-uninitialised data, so it is 0 unless an indirect write exists (HYPOTHESIS; Q635). **Decision: they wait, with the device sounds**: the
-handler's sound arms have no mirror (its trough effects do, ADR-0740), and if the flag is 0 in vanilla, as the missing store suggests, DK2 is silent there and building them would add a
-sound the original lacks.
+The victim and device sound requests are implemented in `TortureActionRules`;
+each requires `WorldState.TortureSoundGate == 1`. The gate defaults to zero.
+The reviewed callback and bounded native-global reading live in
+[00499300](functions/00499300.md); native activation remains Q635.
+See [implementation scope](creature-action-table.md#torture-actions3637-implementation)
+for lifecycle and adapter limits.

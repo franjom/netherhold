@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using DK2.Presentation;
+using DK2.Simulation;
 using Godot;
 
 namespace DK2.GodotAdapter;
@@ -20,9 +21,9 @@ public partial class InGameHud
     private KeyScript? _keyScript;
     private int _keyFrame = -1, _nextKey;
 
-    /// <summary>Restart reloads this scene for the same level and return page. Return
-    /// to Menu opens <c>Main.tscn</c> at the campaign map for a level launched from it and at the main page otherwise, and
-    /// Quit quits. A handover already under way takes no second one.</summary>
+    /// <summary>Restart reloads this scene for the same level and return page. Return to Menu
+    /// uses the session and live continuation flag to select the front-end page; Quit quits.
+    /// A handover already under way takes no second one.</summary>
     void IHudPressHost.StartSession(ClassicSessionAction session)
     {
         if (_context == null || _leaving || s_resume != null)
@@ -37,14 +38,15 @@ public partial class InGameHud
             GetTree().Quit();
             return;
         }
-        if (GameSessionRequest.ForSessionAction(session, _context) is not GameSessionRequest request)
+        bool continued = _simulation != null && (_simulation.World.Player(_viewer).Finale.Flags & FinaleRules.Continued) != 0;
+        if (GameSessionRequest.ForSessionAction(session, _context, new HudResultState(Continued: continued)) is not GameSessionRequest request)
         {
             return;
         }
 
         if (request.Mode == GameSessionMode.FrontEnd)
         {
-            LeaveForFrontEnd(request.ReturnPage, "the options menu's Return to Menu");
+            LeaveForFrontEnd(request.ReturnPage, "the options menu's Return to Menu", FrontEndReturnEvent.ReturnToMenu);
             return;
         }
         s_resume = request;

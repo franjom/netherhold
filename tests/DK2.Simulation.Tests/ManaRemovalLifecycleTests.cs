@@ -185,7 +185,7 @@ public class ManaRemovalLifecycleTests
         CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(3, 3));
         Assert.True(CreatureDeathRules.LeavesBody(db.CreatureById(goblin.CreatureTypeId)));
         world.Player(Keeper).ManaPressure = Ready;
-        (GameSimulation? sim, ListEventSink _) = Run(db, world, new ManaRemovalSystem(), new ManaSystem(), new CreatureHealthSystem());
+        (GameSimulation? sim, ListEventSink _) = Run(db, world, new ManaRemovalSystem(), new ManaSystem(), new CreatureStatusSystem(), new CreatureHealthSystem());
         sim.Run(4);
         Assert.Equal(4u, goblin.ManaRemovalStamp);
         Assert.True(goblin.CorpseSuppressed);
@@ -209,7 +209,7 @@ public class ManaRemovalLifecycleTests
         // Control: the same Goblin never selected leaves a corpse.
         (GameDatabase? dbC, WorldState? worldC, List<CreatureState> _) = Setup();
         CreatureState control = worldC.SpawnCreature(dbC, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(3, 3));
-        (GameSimulation? simC, ListEventSink _) = Run(dbC, worldC, new CreatureHealthSystem());
+        (GameSimulation? simC, ListEventSink _) = Run(dbC, worldC, new CreatureStatusSystem(), new CreatureHealthSystem());
         control.Health = 0;
         simC.Run(CreatureDeathRules.DyingWindowTicks(dbC) + 8);
         Assert.True(CreatureDeathRules.IsCorpse(worldC.CreatureById(control.Id)!));

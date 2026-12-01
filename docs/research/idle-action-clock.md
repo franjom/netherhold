@@ -35,15 +35,38 @@ to1 and missing31 to20. Changing requests reinstalls even a shared resource.
 The marker is hashed and saved with the existing phase/rate/flags/count.
 The creature sweep polls after timed effects and the worker prelude, before
 combat; it advances after the creature's trigger root, once per
-turn even when a test host runs creature systems separately. The start itself
-is not polled again that turn. Shared action interruption clears the marker.
+turn even when a test host runs creature systems separately. Actions43/44 are not polled again on their start turn. Shared action interruption clears the marker.
 Freeze cancels the old action before changing state; stun replacement cancels
-after the state change. The counted runner's cycle branches also apply to its existing callers.
+after the state change; see [action52 scope](creature-action-table.md#stun-action52-implementation). The counted runner's cycle branches also apply to its existing callers.
 Worker state12 retains its existing host; other action timers and exceptional
 animation overrides are outside this bounded implementation.
+The same marker/host now also carries timed action25; its different duration
+path and remaining shared limits are scoped in [Sulking](job-selection.md#sulking-implementation-hashsave546).
 
 Hash/save433 rejects older snapshots. The determinism pin is a remake
 regression, not native evidence; see [hash-versions.md](hash-versions.md).
+
+## Sleeping action24 implementation (hash/save548)
+
+`CreatureSleepSystem` now starts `IdleActionId.Sleep` through the existing
+action clock, with no new persistent fields. The state83 bed and owner-hand
+checks, art12 and Mistress entrance gates, start-before-wake ordering and
+ordinary wake cleanup follow the [state83 record](functions/0046FA60.md).
+Per-update stopping clears body velocity. A missing or owner-held bed idles
+without ending action24; the existing Mistress state84 adapter remains.
+
+The sleep-only mode0 completion path clears action metadata while retaining
+the looping art and its phase flags. A matching restart preserves phase and
+random consumption. The table sound gate and explicit sleeping sound request
+follow [the action starter](functions/00496700.md); repeated requests after
+the first wrap do not establish an audible snore cadence.
+
+The general action installer and resource chooser remain PARTIAL. Mistress
+entrance duration, bed placement, wake timing and health-category handling
+retain their bounded adapters. Focused regression tests cover the clock,
+retention, refusal and wake paths; no native playtest or capture establishes
+sleep parity. The remake pin and refreshed artifacts live in
+[hash versions](hash-versions.md).
 
 ## Controlled native continuation
 

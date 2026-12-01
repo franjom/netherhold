@@ -289,7 +289,7 @@ public static class StatusEffectRules
 
         creature.StunTicks = CombatRules.TicksOf(definition.StunDuration);
         Stand(context, creature, CombatStates.Stunned);
-        CreatureStateMachine.EndAction(creature);
+        StunActionRules.Begin(context, creature);
         // 0x00491862, after SetState(255): the stunned creature's tree sees event 15.
         context.FireCreatureEvent(creature, CreatureTriggerEvent.Stunned);
         context.Emit(SystemName, "stunned", $"creature={creature.Id} ticks={creature.StunTicks}");
@@ -322,7 +322,12 @@ public static class StatusEffectRules
     /// is no stun.</summary>
     public static bool StunOnLanding(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        return StunInto(context, creature, definition, CombatStates.Stunned, "landing");
+        bool stunned = StunInto(context, creature, definition, CombatStates.Stunned, "landing");
+        if (stunned)
+        {
+            context.IdleActionsPolledThisTick.Add(creature);
+        }
+        return stunned;
     }
 
     /// <summary><c>0x00491830(state)</c>: <c>SetState</c>, action 52 and event 15. State 256, the
@@ -337,19 +342,16 @@ public static class StatusEffectRules
 
         creature.StunTicks = CombatRules.TicksOf(definition.StunDuration);
         Stand(context, creature, state);
-        CreatureStateMachine.EndAction(creature);
+        StunActionRules.Begin(context, creature);
         context.FireCreatureEvent(creature, CreatureTriggerEvent.Stunned);
         context.Emit(SystemName, "stunned", $"creature={creature.Id} ticks={creature.StunTicks} by={by}");
         return true;
     }
 
-    /// <summary>State 209's starter (<c>0x00481020</c>), as the Stun Imps special kicks a worker into
-    /// it: the move to 209 tested (<c>0x00477310</c>) and SetState's hand guard (<c>0x00476D30</c>
-    /// refuses a creature with <c>+0x3E6</c> bit 0), then <c>SetState(255)</c> for <c>StunDuration</c>
-    /// with the action ended. No event 15: <c>0x00481020</c> does not fire it, where
-    /// <c>0x00491830</c> does; its callees are unread (HYPOTHESIS). Not modelled: the turn spent in 209,
-    /// its sound 199 and action 52, begun before the SetState (a refusal of either leaves the
-    /// creature in 209 to try again), and its position write (<c>0x0048F690</c>).</summary>
+    /// <summary>State 209's starter (0x00481020): sound 199, counted action 52, then state 255.
+    /// The existing inline adapter omits the separate turn in 209 and its heading/position write; its
+    /// first test stands in for the special's SetState(209), which is why it comes before the sound and the
+    /// begin that native plays ahead of SetState(255). Unlike 0x00491830 it makes no direct event 15 request.</summary>
     public static bool StunFromStarter(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         if (creature.InHand || CreatureStateMachine.Classify(creature, StunStarterState) == StateTransition.Refused)
@@ -358,8 +360,10 @@ public static class StatusEffectRules
         }
 
         creature.StunTicks = CombatRules.TicksOf(definition.StunDuration);
+        ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.KnockedDown);
+        StunActionRules.Begin(context, creature);
+        context.IdleActionsPolledThisTick.Add(creature);
         Stand(context, creature, CombatStates.Stunned);
-        CreatureStateMachine.EndAction(creature);
         context.Emit(SystemName, "stunned", $"creature={creature.Id} ticks={creature.StunTicks} by=209");
         return true;
     }

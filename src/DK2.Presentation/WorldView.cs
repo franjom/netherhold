@@ -280,6 +280,8 @@ public readonly struct CreatureView
     public Fp32? AnimationInitialMovementSpeed { get; }
     public bool AnimationPaused { get; }
     public bool AnimationDeferred { get; }
+    /// <summary>An authoritative pose override while a supported simulation action owns the clip; null uses ordinary playback.</summary>
+    public CreatureAnimationPose? AnimationPose { get; init; }
 
     /// <summary>The footstep marks of the clip the creature walks or runs in: its definition's pair for the requested art slot
     /// (1 walking, 2 running, <c>0x0048C5D0</c>), frame indices of the drawn clip; zero when the clip is not a walk or run
@@ -2142,7 +2144,14 @@ public sealed partial class WorldView
                 soundCategory: definition.SoundCategory,
                 // Creature +0x3EA bit 21 (0x00488CB2): grounded, on a Water tile. Ours tests the tile and the flight rule the
                 // water speed uses; the native gate also compares the height with the tile's (+0x26), unread (STRONGLY INFERRED).
-                wading: !flying && _database.TerrainById(world.Tile(position).TerrainId).IsWater);
+                wading: !flying && _database.TerrainById(world.Tile(position).TerrainId).IsWater)
+            {
+                // Action 53's shipped art 27 is linear. The runtime has no previous segment flags:
+                // segmented replacements use the current segment for both endpoints.
+                AnimationPose = creature.IdleAction == IdleActionId.GetUp
+                    ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
+                        creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
+            };
         }
     }
 
@@ -2207,6 +2216,12 @@ public sealed partial class WorldView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
+        if (creature.IdleAction == IdleActionId.GetUp)
+        {
+            return (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
+                ? AssetRef.ForCreature(definition.Name, AssetKind.Animation, "preview_alternate")
+                : _creatureAnimations[creature.CreatureTypeId]["getting_up"];
+        }
         if (IsBedExitPose(creature, tick))
         {
             return _creatureAnimations[creature.CreatureTypeId]["moving_to_job"];
@@ -2569,6 +2584,7 @@ public sealed partial class WorldView
             CreatureActivity.PitFighting => "pit_fighting",
             CreatureActivity.HeedingCallToArms => "heeding_call_to_arms",
             CreatureActivity.BeingLifted => "being_lifted",
+            CreatureActivity.HeldInHand => "held_in_hand",
             CreatureActivity.Chicken => "chicken",
             CreatureActivity.JackInTheBox => "jack_in_the_box",
             CreatureActivity.UnbuiltHandler => "unbuilt_handler",

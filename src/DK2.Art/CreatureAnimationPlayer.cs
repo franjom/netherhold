@@ -221,6 +221,11 @@ public sealed class CreatureAnimationPlayer<TResources>
             Install(clips, resources);
             _resourceRevision = _clock.ResourceRevision;
         }
+        ApplyPose(pose);
+    }
+
+    private void ApplyPose(AnimationPose pose)
+    {
         AnimationSegment segment = pose.Segment;
         if (_drawnSegment != segment)
         {
@@ -237,6 +242,17 @@ public sealed class CreatureAnimationPlayer<TResources>
         {
             _surface.Upload(segment, sample);
         }
+    }
+
+    /// <summary>Draws a pose supplied by an external presentation clock without advancing this player's clock.</summary>
+    public void DrawPose(AnimationPose pose)
+    {
+        if (_clock == null)
+        {
+            return;
+        }
+        FootstepCrossing = 0;
+        ApplyPose(pose);
     }
 
     /// <summary>The last drawn pose, sampled only on request and cached until the next draw.</summary>

@@ -66,6 +66,9 @@ public static class ActionAnimationClock
         Install(creature, definition, slot, rng);
     }
 
+    /// <summary>The count every single-play caller passes to <c>0x004969D0</c>.</summary>
+    public const byte SinglePlay = 1;
+
     /// <summary>A counted action begins (<c>0x004969D0</c>): keep or install as <see cref="Begin"/>,
     /// then hold <paramref name="plays"/> + 1 in the count. Signed-byte counts below two clear the loop bit;
     /// larger counts retain it for the runner (<see cref="CountedActionEnded"/>).</summary>
@@ -129,6 +132,14 @@ public static class ActionAnimationClock
             : definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, creature.ActionArtSlot));
     }
 
+    /// <summary>Whether a beginning action's own sound plays (<c>0x00496700</c>, <c>0x00496865</c>-<c>0x004968AC</c>):
+    /// when the clip's current phase (<c>+0xD8</c>) is 0 or not ahead of its previous phase (<c>+0xD4</c>), so a
+    /// fresh or just-wrapped clip sounds and one already part-way through a retained play does not.</summary>
+    public static bool BeginSoundDue(CreatureState creature)
+    {
+        return creature.ActionAnimationPhase == 0 || creature.ActionAnimationPreviousPhase >= creature.ActionAnimationPhase;
+    }
+
     /// <summary>Whether <paramref name="slot"/> has the data the clock needs.</summary>
     public static bool CanPlay(CreatureDef definition, int slot)
     {
@@ -142,6 +153,7 @@ public static class ActionAnimationClock
     {
         creature.ActionArtSlot = 0;
         creature.ActionAnimationPhase = 0;
+        creature.ActionAnimationPreviousPhase = 0;
         creature.ActionAnimationRate = 0;
         creature.ActionAnimationFlags = ActionAnimationFlags.None;
         creature.ActionHandlerDone = false;
@@ -175,6 +187,7 @@ public static class ActionAnimationClock
         if ((flags & ActionAnimationFlags.Complete) != 0)
         {
             creature.ActionAnimationPhase = One;
+            creature.ActionAnimationPreviousPhase = One;
             creature.ActionAnimationRate = 0;
             return;
         }
@@ -183,6 +196,7 @@ public static class ActionAnimationClock
             return;
         }
 
+        creature.ActionAnimationPreviousPhase = creature.ActionAnimationPhase;
         int phase = creature.ActionAnimationPhase + creature.ActionAnimationRate;
         if (phase < One)
         {
@@ -241,6 +255,17 @@ public static class ActionAnimationClock
         creature.ActionAnimationFlags = flags | ActionAnimationFlags.Complete;
     }
 
+    /// <summary>The late chooser keeps the installed slot or replaces completed art (0x0048BE50).
+    /// An unfinished different slot remains until completion; the general pending-resource queue is not modelled.</summary>
+    internal static void ChooseCompletedArt(CreatureState creature, CreatureDef definition, byte slot, SimRandom rng)
+    {
+        if (creature.ActionArtSlot != slot
+            && (creature.ActionArtSlot == 0 || (creature.ActionAnimationFlags & ActionAnimationFlags.Complete) != 0))
+        {
+            Install(creature, definition, slot, rng);
+        }
+    }
+
     private static void Install(CreatureState creature, CreatureDef definition, byte slot, SimRandom rng)
     {
         CreatureAnimationTiming art = definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, slot));
@@ -254,11 +279,13 @@ public static class ActionAnimationClock
         int frames = hasStart ? art.StartSegmentFrames : art.FrameCount;
         creature.ActionArtSlot = slot;
         creature.ActionAnimationPhase = 0;
-        // A record with no timing (a hand-built definition) gets rate 0, which the runner ends at once.
-        creature.ActionAnimationRate = frames == 0 || art.FramesPerSecond == 0
+        creature.ActionAnimationPreviousPhase = 0;
+        // Missing/non-type-6 art keeps rate zero; the action runner observes completion at its next poll.
+        creature.ActionAnimationRate = art.ResourceType != 6 || frames == 0 || art.FramesPerSecond == 0
             ? 0
             : AnimationTimingRules.AdvanceRate(AnimationTimingRules.Duration(frames, art.FramesPerSecond));
         creature.ActionAnimationFlags = ActionAnimationFlags.Loop
+            | (art.ResourceType != 6 ? ActionAnimationFlags.Complete : ActionAnimationFlags.None)
             | (hasStart ? ActionAnimationFlags.InStart : ActionAnimationFlags.None)
             | (alternate ? ActionAnimationFlags.Alternate : ActionAnimationFlags.None);
     }

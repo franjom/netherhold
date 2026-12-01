@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data.Media;
+using DK2.Data.Model;
 using DK2.Simulation;
 
 namespace DK2.Presentation;
@@ -21,6 +22,16 @@ public sealed class FrontEndMenuController : IDisposable
     private readonly FrontEndSession _session;
     public CampaignMapController? Campaign { get; }
     public OptionsPagesController? Options { get; }
+    public FrontEndPetDungeonController? PetDungeon { get; private set; }
+    public CampaignBriefing? Briefing
+    {
+        get { return PetDungeon?.Briefing ?? Campaign?.Briefing; }
+    }
+    public string? BriefingLevelName
+    {
+        get { return PetDungeon?.Briefing is not null ? PetDungeon.Selected.LevelName : Campaign?.Briefing?.Slot.LevelName; }
+    }
+    public event Action<GameSessionRequest>? LaunchRequested;
     private readonly Func<FrontEndWidget, FrontEndRect> _hitBounds;
     private readonly Dictionary<FrontEndWidgetId, HoverState> _hover = new Dictionary<FrontEndWidgetId, HoverState>();
     private FrontEndWidgetId? _underPointer;
@@ -31,6 +42,19 @@ public sealed class FrontEndMenuController : IDisposable
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hitBounds = hitBounds ?? throw new ArgumentNullException(nameof(hitBounds));
         _session.PageChanged += PageChanged;
+    }
+
+    public void SetPetDungeon(FrontEndPetDungeonController controller)
+    {
+        ArgumentNullException.ThrowIfNull(controller);
+        if (PetDungeon is not null) { PetDungeon.LaunchRequested -= ForwardLaunch; }
+        PetDungeon = controller;
+        controller.LaunchRequested += ForwardLaunch;
+    }
+
+    private void ForwardLaunch(GameSessionRequest request)
+    {
+        LaunchRequested?.Invoke(request);
     }
     public FrontEndPage Page
     {
@@ -83,11 +107,16 @@ public sealed class FrontEndMenuController : IDisposable
         return Page switch
         {
             FrontEndPage.Main => id is 1 or 3 or 4 or 5,
-            FrontEndPage.SinglePlayer => id == 9 || id == 7 && Saves is not null || Campaign is not null && id is 6 or 567,
+            FrontEndPage.SinglePlayer => id == 9 || id == 8 && PetDungeon is not null || id == 7 && Saves is not null || Campaign is not null && id is 6 or 567,
             FrontEndPage.Load => id == 74 || id == 73 && Saves?.Selected is not null && LoadRequested is not null,
             FrontEndPage.CampaignMap => Campaign is not null && id == 534,
-            FrontEndPage.Briefing => Campaign is not null && (id == 169 || id == 170 && Campaign.CanLaunch),
+            FrontEndPage.Briefing => PetDungeon?.Briefing is not null
+                ? id == 169 || id == 170 && PetDungeon.CanLaunch
+                : Campaign is not null && (id == 169 || id == 170 && Campaign.CanLaunch),
             FrontEndPage.CampaignResults => Campaign is not null && id == 181,
+            FrontEndPage.PetDungeonResults => PetDungeon is not null && id == 181,
+            FrontEndPage.PetDungeon => PetDungeon is not null && (id == PetDungeonWidgets.Back
+                || PetDungeonWidgets.IsLevel(id) && PetDungeon.CanSelect(PetDungeonWidgets.LevelOf(id))),
             // Outside name entry page 18 is Today's Top Keepers, and its accept goes back to Extras
             // (DK2's static D0x41; after an entry DK2 may keep the entry's D0x68, Q657).
             FrontEndPage.HighScores => id == 47,
@@ -130,7 +159,7 @@ public sealed class FrontEndMenuController : IDisposable
                 first++;
             }
 
-            if (widgets[first].Draw == FrontEndDrawKind.Label)
+            if (widgets[first].Draw is FrontEndDrawKind.Label or FrontEndDrawKind.PetDungeonLevel)
             {
                 HoverState state = Hover(hovered);
                 if (!state.SoundPlayed) { RequestSound(0x30f, SoundCategory.FrontEnd); state.SoundPlayed = true; }
@@ -206,6 +235,20 @@ public sealed class FrontEndMenuController : IDisposable
             if (id.Value == 73) { LoadRequested?.Invoke(Saves!.Selected!.Path); return true; }
             return _session.TryTransition(new FrontEndTransition(FrontEndPath.MultiplayerToEntry, FrontEndState.ReturnSinglePlayer));
         }
+        if (PetDungeon is not null)
+        {
+            if (Page == FrontEndPage.PetDungeon)
+            {
+                return id.Value == PetDungeonWidgets.Back
+                    ? _session.TryTransition(new FrontEndTransition(FrontEndPath.PetDungeonToEntry, FrontEndState.ReturnSinglePlayer))
+                    : PetDungeon.Select(PetDungeonWidgets.LevelOf(id.Value));
+            }
+            if (Page == FrontEndPage.PetDungeonResults) { return PetDungeon.AcceptResults(); }
+            if (Page == FrontEndPage.Briefing && PetDungeon.Briefing is not null)
+            {
+                return id.Value == 169 ? PetDungeon.BackToSelection() : PetDungeon.Launch();
+            }
+        }
         if (Campaign is not null)
         {
             if (Page == FrontEndPage.CampaignMap)
@@ -265,6 +308,7 @@ public sealed class FrontEndMenuController : IDisposable
                 5 => new FrontEndTransition(FrontEndPath.EntryToOptions, FrontEndState.OptionsReady),
                 6 => new FrontEndTransition(FrontEndPath.EntryToExtras, FrontEndState.ExtrasReady),
                 7 when Saves is not null => new FrontEndTransition(FrontEndPath.EntryToMultiplayer, FrontEndState.LoadReady),
+                10 when PetDungeon is not null => new FrontEndTransition(FrontEndPath.EntryToPetDungeon, FrontEndState.PetDungeonReady),
                 15 => new FrontEndTransition(FrontEndPath.OptionsToEntry, FrontEndState.ReturnMain),
                 16 => new FrontEndTransition(FrontEndPath.ExtrasToEntry, FrontEndState.ReturnMain),
                 _ => null,
@@ -326,5 +370,6 @@ public sealed class FrontEndMenuController : IDisposable
     public void Dispose()
     {
         _session.PageChanged -= PageChanged;
+        if (PetDungeon is not null) { PetDungeon.LaunchRequested -= ForwardLaunch; }
     }
 }

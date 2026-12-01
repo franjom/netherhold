@@ -21,26 +21,29 @@ public static partial class CreatureActionCoverage
         rows.Add(NeverBegun(3, $"no begin call passes 3 (its handler 0x00484940 returns 0); {Table}"));
         rows.Add(Built(4, typeof(ClaimActionRules), "Begin", "state 16; possession", "possession starts through its existing claim adapter; definitions without timing use WorkCadence"));
         rows.Add(Built(5, typeof(ClaimActionRules), "Begin", "state 20", "definitions without timing use WorkCadence"));
-        rows.Add(Unbuilt(6, "possession", "possession queues the attack at once, no art 13 action"));
+        rows.Add(Built(6, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginPossessedFloorAttack), "possession",
+            "shared action-begin refusal and thing damage source/timestamps remain adapter limits"));
         rows.Add(Built(7, typeof(ReinforcementActionRules), "Begin", "state 22"));
-        rows.Add(Unbuilt(8, "state 24", "the WorkCadence stand-in; ImpTaskSystem.UpdateWorking asks only the begin's sound"));
-        rows.Add(Unbuilt(9, "state 185", "starter read in functions/00458D10.md; wall attack state chain not built"));
+        rows.Add(Built(8, typeof(ClaimActionRules), "Begin", "state 24"));
+        rows.Add(Built(9, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginWallAttack), "state 185",
+            "shared pre-conversion events and immediate fog timing remain partial (functions/00498BB0.md)"));
         rows.Add(Built(10, typeof(ClaimActionRules), "Begin", "state 18", "definitions without timing use WorkCadence"));
-        rows.Add(Unbuilt(11, "states 180, 181, 267", "RoomAttackRules queues the attack each turn with no art 5 action; 180 and 181 unbuilt"));
+        rows.Add(Built(11, typeof(ClaimActionRules), "BeginRoomAttack", "states 180, 181, 267", "owner messages 36/37 and demolition effect 326 remain outside this action adapter"));
         rows.Add(NeverBegun(12, $"no begin call passes 12 (room-health.md); {Table}"));
         rows.Add(Unreachable(13, "state 206", "DK2 never enters state 206 (Q455, traps.md section 11)"));
         rows.Add(NeverBegun(14, $"no begin call passes 14; {Table}"));
         rows.Add(Built(15, typeof(FightRules), nameof(FightRules.BeginFreeAim), "possession", "no hold (FightRules.BeginPossessedAction)"));
         rows.Add(Built(16, typeof(FightRules), nameof(FightRules.StartCast), "state 200; possession", "possession begins it with no hold"));
         rows.Add(Built(17, typeof(FightRules), nameof(FightRules.StartSwing), "state 200; possession", "possession begins it with no hold"));
-        rows.Add(Unbuilt(18, "state 78", "state 78 not read"));
+        rows.Add(Built(18, typeof(IdleActionRules), nameof(IdleActionRules.UpdateHeldState), "state 78"));
         rows.Add(Built(19, typeof(SlapRules), nameof(SlapRules.React), "state 77"));
         rows.Add(Unreachable(20, "state 207", "DK2 never enters state 207 (room-return-states.md section 5)"));
         rows.Add(NeverBegun(21, $"excluded by the runner and the begin as no action; {Table}"));
-        rows.Add(Unbuilt(22, "the hand slap", "the slap's state-83 arm, which slap-states.md section 1 finds never matches after the state move"));
+        rows.Add(Unreachable(22, "the hand slap's state-83 arm", "the successful slap move commits 67, 77 or 120 before testing 83; no other starter (slap-states.md section 1)"));
         rows.Add(NeverBegun(23, $"no begin call passes 23; {Table}"));
-        rows.Add(Unbuilt(24, "state 83", "the sleep plays no art 12 action"));
-        rows.Add(Unbuilt(25, "state 85", "the sulk has no handler"));
+        rows.Add(Built(24, typeof(CreatureSleepSystem), "Sleep", "state 83",
+            "Mistress entry uses the existing bed clip duration adapter; shared action resource and chooser limits remain"));
+        rows.Add(Built(25, typeof(IdleActionRules), nameof(IdleActionRules.BeginSulk), "state 85"));
         rows.Add(Built(26, typeof(CreatureEatSystem), "Swallow", "states 93, 118; eating; the creature update; possession",
             "the update's 0x00489329, the dropped chicken (EatingRules.EatDropped) and possession, which eat at once"));
         rows.Add(Built(27, typeof(TempleStep), "Face", "states 104, 74", "state 74, which DK2 never enters"));
@@ -53,8 +56,8 @@ public static partial class CreatureActionCoverage
         rows.Add(NeverBegun(34, $"no begin call passes 34; {Table}"));
         rows.Add(Built(35, typeof(ResearchStep), "Celebrate", "states 60, 140, 152, 153, 158, 159, 68; the celebration",
             "states 158, 159, and 68, which draws but plays nothing"));
-        rows.Add(Unbuilt(36, "states 130, 131, 136", "the torture states play no art 17 action"));
-        rows.Add(Unbuilt(37, "states 131, 136", "the torture states play no art 25 action"));
+        rows.Add(Built(36, typeof(TortureActionRules), "Begin", "states 130, 131, 136", "the native sound gate's runtime writer remains unknown (Q635); resource identity and draw invalidation remain adapter limits"));
+        rows.Add(Built(37, typeof(TortureActionRules), "Begin", "states 131, 136", "the native sound gate's runtime writer remains unknown (Q635); resource identity and draw invalidation remain adapter limits"));
         rows.Add(NeverBegun(38, $"no begin call passes 38; {Table}"));
         rows.Add(Built(39, typeof(CasinoStep), "AtTheAlcove", "state 146"));
         rows.Add(Built(40, typeof(ResearchStep), "Watch", "the Library's intruder watch"));
@@ -63,15 +66,15 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(43, typeof(ImpTaskSystem), "Rest", "states 12, 5, 53, 63, 88, 176, 198, 250; job 16's start",
             "state 198 (not read), 250 (built, begins none), 88 (unreachable) and job 16; the creature idle holds a guessed length"));
         rows.Add(Built(44, typeof(ImpTaskSystem), "Rest", "states 12, 5, 108, 139", "state 108"));
-        rows.Add(Unbuilt(45, "state 240", "state 240 read (special-role-idle.md), not built"));
+        rows.Add(Built(45, typeof(ReaperRules), "BeginChickenEncounter", "state 240"));
         rows.Add(Built(46, typeof(ReaperRules), "BeginAction", "states 231, 237, 242"));
         rows.Add(Built(47, typeof(FinaleRules), "PickUpGem", "state 233"));
         rows.Add(NeverBegun(48, $"no begin call passes 48; {Table}"));
         rows.Add(Built(49, typeof(PortalRules), nameof(PortalRules.JoiningTicks), "portal arrival; special arrival", "the special arrival, not read"));
         rows.Add(Built(50, typeof(PossessionAbilityRules), nameof(PossessionAbilityRules.PrayerActionId), "the creature update"));
         rows.Add(NeverBegun(51, $"no begin call passes 51; {Table}"));
-        rows.Add(Unbuilt(52, "state 209; the stun", "state 209 (0x00481020) begins it before 255; ours enters 255 with no art 24 action (StatusEffectRules.StunInto, StunFromStarter)"));
-        rows.Add(Built(53, typeof(DropLandingRules), nameof(DropLandingRules.GetUpTicks), "states 255, 263; routine 0x004813C0", "routine 0x004813C0, not read"));
+        rows.Add(Built(52, typeof(StunActionRules), nameof(StunActionRules.Begin), "StatusEffectRules.StunInto, StunFromStarter"));
+        rows.Add(Built(53, typeof(GetUpActionRules), nameof(GetUpActionRules.Begin), "states 255, 263; slap recovery 0x004813C0"));
         rows.Add(Unreachable(54, "states 258, 262", "DK2 never enters either: the Reaper scan's gate never passes (room-return-states.md)"));
         rows.Add(Built(55, typeof(VictoryRules), nameof(VictoryRules.Celebrate), "state 259; the victory arm"));
         rows.Add(Built(56, typeof(CasinoStep), "AtTheAlcove", "state 146"));
@@ -80,7 +83,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(59, typeof(FinaleRules), "Appear", "state 230"));
         rows.Add(Built(60, typeof(ImpTaskSystem), "BeginTaskWalk", "the imp teleport"));
         rows.Add(Built(61, typeof(ImpTaskSystem), "UpdateTeleport", "state 51"));
-        rows.Add(Unbuilt(62, "the collapse", "the collapse sets state 216 with no art 7 action"));
+        rows.Add(Built(62, typeof(CollapseActionRules), nameof(CollapseActionRules.Begin), "the collapse"));
         rows.Add(Built(63, typeof(TorturerStep), "Face", "state 128", "a fixed six-turn hold (TortureRules.WhipTurns), no art 32 clip"));
         rows.Add(Built(64, typeof(TremorRules), nameof(TremorRules.RunRecovery), "state 210"));
         rows.Add(Built(65, typeof(CasinoStep), "AtTheTable", "state 148"));
@@ -89,14 +92,11 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(68, typeof(CasinoStep), "OnTheFloor", "states 148, 150"));
         rows.Add(Built(69, typeof(CombatPitSpectatorRules), "Face", "state 143"));
         rows.Add(Built(70, typeof(CombatPitSpectatorRules), "Face", "state 143"));
-        for (int id = 71; id <= 75; id++)
+        for (int id = 71; id <= 78; id++)
         {
-            rows.Add(Unbuilt(id, "state 272", "state 272 not read"));
+            rows.Add(Built(id, typeof(FrontEndPreviewClock), nameof(FrontEndPreviewClock.Advance), "front-end state 272",
+                "shared clock resource identity and pending-resource queue remain partial"));
         }
-
-        rows.Add(Unbuilt(76, "states 272, 276", "272 not read; 276 is a Crypt state, dead code (Q375)"));
-        rows.Add(Unbuilt(77, "state 272", "state 272 not read"));
-        rows.Add(Unbuilt(78, "state 272", "state 272 not read"));
         rows.Add(Built(79, typeof(FearRules), nameof(FearRules.RespondToThreat), "state 251"));
         rows.Add(Unreachable(80, "state 275", "a Crypt state; the Crypt is dead code, never shipped (Q375, guard-room.md section 7)"));
     }

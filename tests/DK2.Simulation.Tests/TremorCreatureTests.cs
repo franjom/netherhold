@@ -20,9 +20,11 @@ public sealed class TremorCreatureTests
         GameDatabase basis = Dk2TerrainFixture.Database();
         var knockdown = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 26, FramesPerSecond = 30 };
         var getUp = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 51, FramesPerSecond = 30 };
+        var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[27] = getUp;
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
             basis.Creatures.Values.Select(c => c.CreatureId == CreatureType
-                ? c with { KnockdownAnimation = knockdown, GetUpAnimation = getUp, Flags = c.Flags | extraFlags } : c),
+                ? c with { KnockdownAnimation = knockdown, GetUpAnimation = getUp, ArtSlots = slots, Flags = c.Flags | extraFlags } : c),
             basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [PlayerIds.Good, PlayerIds.Neutral, Keeper]);
@@ -52,7 +54,8 @@ public sealed class TremorCreatureTests
         Assert.Equal(263, creature.Dk2StateId);
         sim.Tick();
         Assert.Equal(264, creature.Dk2StateId);
-        Assert.Equal(13, creature.ActionUntilTick);
+        Assert.Equal(0, creature.ActionUntilTick);
+        Assert.Equal(IdleActionId.GetUp, creature.IdleAction);
         sim.Run(7);
         Assert.Equal(264, creature.Dk2StateId);
         sim.Tick();
@@ -74,7 +77,8 @@ public sealed class TremorCreatureTests
         Assert.False(creature.ShouldDelayGetUp);
         sim.Tick();
         Assert.Equal(264, creature.Dk2StateId);
-        Assert.Equal(14, creature.ActionUntilTick);
+        Assert.Equal(0, creature.ActionUntilTick);
+        Assert.Equal(IdleActionId.GetUp, creature.IdleAction);
     }
 
     [Theory]
@@ -579,7 +583,7 @@ public sealed class TremorCreatureTests
 
     [Theory]
     [InlineData(true, 238)]
-    public void SpecialRoleIdleSelectsItsOwnUnbuiltHandlerWithoutKeeperJobs_StronglyInferredFromBinary(bool horny, int destination)
+    public void SpecialRoleIdleSelectsItsOwnHandlerWithoutKeeperJobs_StronglyInferredFromBinary(bool horny, int destination)
     {
         (GameDatabase? db, WorldState? world, CreatureState? creature) = Setup(horny ? CreatureFlags.IsHorny : default);
         if (!horny)
@@ -595,7 +599,7 @@ public sealed class TremorCreatureTests
         sim.Tick();
         Assert.False(creature.Fleeing);
         Assert.Equal(destination, creature.Dk2StateId);
-        Assert.Equal(CreatureActivity.UnbuiltHandler, creature.Activity);
+        Assert.Equal(CreatureActivity.Idle, creature.Activity);
         if (!horny)
         {
             Assert.Equal(CreatureJobSystem.NothingToDoTicks, creature.StateDeadlineTick);
@@ -605,10 +609,9 @@ public sealed class TremorCreatureTests
         Assert.Equal(sim.StateHash(), copy.StateHash());
         sim.Run(8);
         copy.Run(8);
-        Assert.Equal(destination, creature.Dk2StateId);
         Assert.Equal(JobType.None, creature.CurrentJob);
         Assert.Equal(0, creature.LastHappyChoiceTick);
         Assert.Equal(sim.StateHash(), copy.StateHash());
-        Assert.Equal(initialRandomState, random.SaveState());
+        Assert.NotEqual(initialRandomState, random.SaveState());
     }
 }

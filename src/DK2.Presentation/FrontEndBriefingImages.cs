@@ -24,7 +24,12 @@ public static class FrontEndBriefingImages
     /// <summary>A level's objective shot's front-end image name (<c>Obj_Shots\Level1-0</c>).</summary>
     public static string ShotArtName(CampaignSlot slot, CampaignObjectiveShot shot)
     {
-        return "Obj_Shots/" + slot.LevelName + "-" + (int)shot;
+        return ShotArtName(slot.LevelName!, shot);
+    }
+
+    public static string ShotArtName(string levelName, CampaignObjectiveShot shot)
+    {
+        return "Obj_Shots/" + levelName + "-" + (int)shot;
     }
 
     /// <summary>The panel strip's front-end image name; null for the shots, which are per level.</summary>
