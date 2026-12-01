@@ -206,7 +206,23 @@ public partial class WorldScene : ISceneFrameHost
         {
             return;
         }
+        if (pose.AnimationPose is { } authoritative)
+        {
+            DrawCreaturePose(authoritative.Sample(_lightFraction));
+            return;
+        }
         _drawn!.Slot.Animation?.Player.Draw(seconds, pose.AnimationMovementSpeed, pose.AnimationPaused);
+    }
+
+    private void DrawCreaturePose(FrontEndPreviewPose pose)
+    {
+        AnimationSegment segment = pose.Segment switch
+        {
+            FrontEndPreviewSegment.Start => AnimationSegment.Start,
+            FrontEndPreviewSegment.End => AnimationSegment.End,
+            _ => AnimationSegment.Main,
+        };
+        _drawn!.Slot.Animation?.Player.DrawPose(new AnimationPose(segment, pose.Phase));
     }
 
     // Every drawn frame, as a new look shows its node again (ModelSlot.ApplyLooks); WorldScene.Possession.cs shows it again.

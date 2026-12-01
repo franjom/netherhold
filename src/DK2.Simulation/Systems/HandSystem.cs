@@ -1099,6 +1099,7 @@ public sealed class HandSystem : ISimulationSystem
             }
         }
 
+        GetUpActionRules.AfterSlap(context, creature);
         context.Emit(SystemName, "slapped",
             $"player={command.PlayerId} creature={creature.Id} " +
             $"health={creature.Health} damage={-hurt} anger={creature.Anger.Max} (+{anger}) " +

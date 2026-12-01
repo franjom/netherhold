@@ -12,7 +12,8 @@ questions live in their canonical documents; this file links to them.
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
   Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
-  Stun action52 lifecycle and remaining get-up/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).
+  Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
+  Stun action52 lifecycle and remaining entry/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).
   Torture actions36/37, chair phases and update-order scope: [implementation and limits](research/creature-action-table.md#torture-actions3637-implementation).
   Sleeping state83/action24 and remaining bed/animation adapters: [scope](research/idle-action-clock.md#sleeping-action24-implementation-hashsave548).
   Held state78/action18 and remaining hand/animation adapters: [scope](research/creature-pickup.md#held-state-and-action-implementation-hashsave-547).

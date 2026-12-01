@@ -7953,11 +7953,11 @@ returns 1 while an action is current (`0x00496D00`), the get-up action 53; and `
 writes now into `creature+0x2CC`, the state record's `+0x7E` (`0x24E + 0x7E`), just before
 `KickToState(250)`, so 250's `+0x7E + 50 > now` is fifty turns from getting up.
 hand-drop-landing.md §4's "`SetState` does not write `+0x7E`" was wrong, and ours inherited it.
-**Decision.** At the stun's end `CreatureStatusSystem` enters 257 and holds it on
-`ActionUntilTick` for `DropLandingRules.GetUpTicks`, a per-type table read off the Level 1–3
-captures (Warlock 8, Goblin 11, Troll 5, Firefly 13, the Lord of the Land (29) 4, type 14 (the Dwarf) 4; an unmeasured
-type 8, a guess, Q527), then runs the room drop. `AfterGettingUp` stamps `StateDeadlineTick` with
-now on its way into 250. 257's facing step and victim-or-door pick are built under ADR-0698.
+**Decision.** At the stun's end `CreatureStatusSystem` starts get-up action53 and
+enters 257 before running the room drop. Its original per-type hold was replaced
+by ADR-0348; runtime now uses the [counted clock](research/hand-drop-landing.md#get-up-action53-implementation).
+`AfterGettingUp` stamps `StateDeadlineTick` with now on its way into 250.
+257's facing step and victim-or-door pick are built under ADR-0698.
 **Consequences.**
 - L1: 20 of 20 (seed 13 wins at 1800, the Lord dead at 1776; DK2 about 1780). Over the 20 seeds
   the Lord's death moved from 1742–2006 to 1749–1801, the six seeds past 1890 falling to
@@ -8053,9 +8053,11 @@ caller, the damage routine (`0x004B2EBA`, calling `0x00481360` at `0x004B2EC9`):
 attackers runs `0x00481360`, which lengthens the stun by variable 181 (Q531). Ours parsed
 variable 181 and read it nowhere.
 **Decision.** `CreatureDef` carries the Getup block's frames and rate, parsed and written at
-record offsets `0x940` and `0x944`. `DropLandingRules.GetUpTicks` is `ceil(frames × 4 / rate) + 1`,
-the +1 the tick the handler sees the action end, as for the Entrance animation; a fit to six
-captures (STRONGLY INFERRED), as is `+20` naming the block. The table and its guess are gone. `StatusEffectRules.Hurt` lengthens the stun left in 255 or 256 by variable
+record offsets `0x940` and `0x944`. The original fitted helper
+`DropLandingRules.GetUpTicks` remains for diagnostics; production get-up now uses
+the [counted action53 clock](research/hand-drop-landing.md#get-up-action53-implementation).
+The per-type table and its guess are gone. `StatusEffectRules.Hurt` lengthens
+the stun left in 255 or 256 by variable
 181 percent of itself, capped at `StunDuration`.
 **Consequences.**
 - The formula gives every captured length: Warlock 8, Goblin 11, Troll 5, Firefly 13, Dwarf 4,
@@ -16579,8 +16581,9 @@ attempt, apply the definition's vector-2 y step with the native terrain/floor-sl
 Decode and round-trip that component through the data layer; reuse combat acquisition,
 approach, attacks and cleanup rather than introducing a separate door-fighting state.
 
-**Consequences.** No new snapshot field. The existing instantaneous hand landing and
-fitted get-up duration remain deviations; remaining worker room-dispatch arms stay partial.
+**Consequences.** No new snapshot field. Hand landing is built under ADR-0730;
+get-up uses the [counted action53 clock](research/hand-drop-landing.md#get-up-action53-implementation).
+Remaining worker room-dispatch arms stay partial.
 Regression tests cover hand drops through damage, level-start workers, selection order,
 eligibility, step boundaries, target removal and save/load continuation. This change uses hash/save430; the combined integration with ADR-0697 and ADR-0699 uses431. Level 17 separates
 repeatable unaided play from controlled Prison construction; see

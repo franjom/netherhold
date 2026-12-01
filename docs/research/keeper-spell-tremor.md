@@ -215,8 +215,9 @@ knockdown holds are 5, 7, 5, 3, 3, 5. Horny's missing knockdown and fallback
 slot 4 complete at the next poll; its get-up falls back to segmented slot 1
 (30 frames/30 FPS, start 6/end 14) and derives nine turns. These descriptor
 and timing checks extend `TremorOnRealDataTests`; pure clock regressions
-are in `AnimationTimingTests`. Neither the existing drop clock nor victory
-clock is changed by this integration prerequisite.
+are in `AnimationTimingTests`. Runtime get-up53 now uses the shared counted
+clock across recovery263, stun expiry and slap; knockdown64 retains its existing
+duration helper. See [get-up scope](hand-drop-landing.md#get-up-action53-implementation).
 
 ### Recovery movement
 

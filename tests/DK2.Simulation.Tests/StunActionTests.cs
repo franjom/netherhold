@@ -90,21 +90,21 @@ public sealed class StunActionTests
     }
 
     [Fact]
-    public void ExpiryReplacesStunBeforeInstallingTheGetUpDeadline()
+    public void ExpiryReplacesStunWithTheCountedGetUpAction()
     {
         (GameSimulation sim, CreatureState creature) = Start(Stunned, statusSystem: true);
         sim.Tick();
         creature.StunTicks = 1;
         sim.Tick();
         Assert.Equal(GettingUp, creature.Dk2StateId);
-        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        Assert.Equal(IdleActionId.GetUp, creature.IdleAction);
         Assert.NotEqual(StunArt, creature.ActionArtSlot);
-        long deadline = creature.ActionUntilTick;
-        Assert.True(deadline > sim.CurrentTick.Value);
+        Assert.Equal(0, creature.ActionUntilTick);
+        Assert.Equal(1024, creature.ActionAnimationPhase);
         sim.Tick();
-        Assert.Equal(deadline, creature.ActionUntilTick);
+        Assert.Equal(2048, creature.ActionAnimationPhase);
         Assert.Equal(GettingUp, creature.Dk2StateId);
-        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        Assert.Equal(IdleActionId.GetUp, creature.IdleAction);
     }
 
     [Fact]
@@ -192,6 +192,7 @@ public sealed class StunActionTests
         TriggerTree? triggers = null, bool worker = false)
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[27] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
         if (!missingArt)
         {
             slots[StunArt] = new CreatureAnimationTiming

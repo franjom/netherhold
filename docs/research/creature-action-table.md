@@ -361,9 +361,9 @@ Ending action52 clears the art too. With no action, the late chooser
 [0048BE50](functions/0048BE50.md) replaces art24 with the standing or movement
 clip that turn (0x0048C369, STRONGLY INFERRED). Ours has no such clip, so the
 clock clears. A begin still keeps a matching installed clip (0x004966A0
-clears only the action block). Stun expiry ends action52 before installing the
-existing get-up timer, so cancellation cannot erase that timer. The action53 clock remains unbuilt; get-up timing,
-actual state209 scheduling and its position adjustment remain adapters. Direct
+clears only the action block). Stun expiry replaces action52 with the
+[counted action53 clock](hand-drop-landing.md#get-up-action53-implementation).
+Actual state209 scheduling and its position adjustment remain adapters. Direct
 entry [00491830](functions/00491830.md) and starter
 [00481020](functions/00481020.md) remain PARTIAL.
 

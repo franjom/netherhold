@@ -39,12 +39,8 @@ public static class DropLandingRules
     /// <summary>250's length past <c>+0x7E</c>, in turns (<c>0x32</c>).</summary>
     public const int StandTicks = 50;
 
-    /// <summary>257's hold (<c>0x00481200</c>, <c>0x00496D00</c>): the ticks action 53 plays the
-    /// creature's Getup animation (block 27, <c>0x006E47AD</c>), its frames at its rate in four-tick
-    /// seconds, rounded up, plus one tick, the tick the handler sees the action end, as for the
-    /// Entrance animation. STRONGLY INFERRED: the formula is fitted, and reproduces every 257 run the
-    /// Level 1–3 captures measured: Warlock 8, Goblin 11, Troll 5, Firefly 13, Dwarf 4, Lord of the
-    /// Land 4 (Q527, ADR-0348). A creature with no Getup art waits one tick.</summary>
+    /// <summary>Legacy fitted get-up estimate retained for diagnostics and tests (Q527, ADR-0348).
+    /// Runtime action 53 uses GetUpActionRules and the counted animation clock.</summary>
     public static int GetUpTicks(CreatureDef definition)
     {
         return (definition.GetUpFrames <= 0 || definition.GetUpFramesPerSecond <= 0

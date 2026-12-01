@@ -19,6 +19,7 @@ public static class AnimationTimingRules
         SlotOrFallback(definition.KnockdownAnimation, definition.KnockdownFallbackAnimation));
     }
 
+    /// <summary>Standalone get-up duration estimate for diagnostics and tests; runtime action 53 uses the counted clock.</summary>
     public static int GetUpHoldTicks(CreatureDef definition)
     {
         return ActionHoldTicks(

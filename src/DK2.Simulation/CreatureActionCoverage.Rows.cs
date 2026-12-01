@@ -74,7 +74,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(50, typeof(PossessionAbilityRules), nameof(PossessionAbilityRules.PrayerActionId), "the creature update"));
         rows.Add(NeverBegun(51, $"no begin call passes 51; {Table}"));
         rows.Add(Built(52, typeof(StunActionRules), nameof(StunActionRules.Begin), "StatusEffectRules.StunInto, StunFromStarter"));
-        rows.Add(Built(53, typeof(DropLandingRules), nameof(DropLandingRules.GetUpTicks), "states 255, 263; routine 0x004813C0", "routine 0x004813C0, not read"));
+        rows.Add(Built(53, typeof(GetUpActionRules), nameof(GetUpActionRules.Begin), "states 255, 263; slap recovery 0x004813C0"));
         rows.Add(Unreachable(54, "states 258, 262", "DK2 never enters either: the Reaper scan's gate never passes (room-return-states.md)"));
         rows.Add(Built(55, typeof(VictoryRules), nameof(VictoryRules.Celebrate), "state 259; the victory arm"));
         rows.Add(Built(56, typeof(CasinoStep), "AtTheAlcove", "state 146"));

@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, Collapse = 62 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -237,7 +237,7 @@ internal static class IdleActionRules
         // A lost stun leaves no action for the late chooser (0x0048BE50), which replaces art 24 with the standing or
         // movement clip that turn (0x0048C369); ours has no such clip, so the art clears. Torture keeps its clip for a
         // same-turn restart, and the dying arm chooses collapse art itself.
-        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.Collapse;
+        bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair or IdleActionId.GetUp or IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
         creature.TortureActionStartedTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;

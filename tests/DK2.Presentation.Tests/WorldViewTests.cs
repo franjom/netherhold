@@ -24,6 +24,31 @@ namespace DK2.Presentation.Tests;
 public class WorldViewTests
 {
     [InstallFact]
+    public void GetUpPoseUsesTheRetainedActionClockAndClearsWhenTheActionEnds()
+    {
+        (GameDatabase database, WorldState world) = RealLevel()!.Value;
+        CreatureState creature = world.SpawnCreature(database, database.CreatureByName("Goblin")!.CreatureId,
+            PlayerIds.FirstKeeper, FirstWalkableTile(database, world));
+        CreatureStateMachine.TrySetState(new StateHookContext(world, database), creature,
+            DropLandingRules.GettingUpState, currentTick: 17);
+        var view = new WorldView(database);
+        Assert.Null(view.Creatures(world).Single(c => c.Id == creature.Id).AnimationPose);
+        creature.IdleAction = IdleActionId.GetUp;
+        creature.ActionArtSlot = 27;
+        creature.ActionAnimationPreviousPhase = Fp32.One / 4;
+        creature.ActionAnimationPhase = Fp32.One / 2;
+        CreatureView rendered = view.Creatures(world).Single(c => c.Id == creature.Id);
+        CreatureAnimationPose snapshot = Assert.IsType<CreatureAnimationPose>(rendered.AnimationPose);
+        Assert.Equal(0.375f, snapshot.Sample(0.5f).Phase);
+        Assert.Equal(AssetRef.ForCreature("Goblin", AssetKind.Animation, "getting_up"), rendered.Animation);
+        Assert.Equal(snapshot, view.Creatures(world).Single(c => c.Id == creature.Id).AnimationPose);
+        creature.ActionAnimationFlags |= ActionAnimationFlags.Alternate;
+        Assert.Equal(AssetRef.ForCreature("Goblin", AssetKind.Animation, "preview_alternate"),
+            view.Creatures(world).Single(c => c.Id == creature.Id).Animation);
+        creature.IdleAction = IdleActionId.None;
+        Assert.Null(view.Creatures(world).Single(c => c.Id == creature.Id).AnimationPose);
+    }
+    [InstallFact]
     public void MinimapGuardRoomOutlineIsOwnOnlyVisibleThroughFogAndClampedInsideTheMap()
     {
         (GameDatabase database, _) = RealLevel()!.Value;

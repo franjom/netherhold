@@ -70,14 +70,7 @@ public partial class WorldScene
         {
             return false;
         }
-        FrontEndPreviewPose pose = _frontEndPreviewState.Sample(_lightFraction);
-        AnimationSegment segment = pose.Segment switch
-        {
-            FrontEndPreviewSegment.Start => AnimationSegment.Start,
-            FrontEndPreviewSegment.End => AnimationSegment.End,
-            _ => AnimationSegment.Main,
-        };
-        _drawn!.Slot.Animation?.Player.DrawPose(new AnimationPose(segment, pose.Phase));
+        DrawCreaturePose(_frontEndPreviewState.Sample(_lightFraction));
         return true;
     }
 

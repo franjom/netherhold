@@ -86,35 +86,7 @@ public sealed class FrontEndCreaturePreview
 
     public FrontEndPreviewPose Sample(float fraction)
     {
-        if (!float.IsFinite(fraction))
-        {
-            throw new ArgumentOutOfRangeException(nameof(fraction));
-        }
-
-        FrontEndPreviewSegment segment = SegmentOf(Clock.PreviousFlags);
-        FrontEndPreviewSegment currentSegment = SegmentOf(Clock.Flags);
-        int previous = Clock.PreviousPhase;
-        int phase = Clock.Phase;
-        if (segment == currentSegment && phase < previous)
-        {
-            phase += Fp32.One;
-        }
-
-        float sample = previous + ((currentSegment - segment) * Fp32.One + phase - previous) * Math.Clamp(fraction, 0, 1);
-        if (sample > 2 * Fp32.One) { sample -= 2 * Fp32.One; segment += 2; }
-        else if (sample > Fp32.One) { sample -= Fp32.One; segment++; }
-        if (segment > currentSegment)
-        {
-            segment = currentSegment;
-        }
-
-        return new FrontEndPreviewPose(segment, Math.Clamp(sample / Fp32.One, 0, 1));
-    }
-
-    private static FrontEndPreviewSegment SegmentOf(ActionAnimationFlags flags)
-    {
-        return (flags & ActionAnimationFlags.InStart) != 0 ? FrontEndPreviewSegment.Start
-            : (flags & ActionAnimationFlags.InEnd) != 0 ? FrontEndPreviewSegment.End : FrontEndPreviewSegment.Main;
+        return new CreatureAnimationPose(Clock.PreviousPhase, Clock.Phase, Clock.PreviousFlags, Clock.Flags).Sample(fraction);
     }
 
     private CreatureView MakeView()

@@ -388,7 +388,13 @@ public class DropLandingTests
 
     private static (GameDatabase, WorldState) World()
     {
-        GameDatabase db = Dk2TerrainFixture.Database();
+        var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[27] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 69, FramesPerSecond = 30 };
+        GameDatabase basis = Dk2TerrainFixture.Database();
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { ArtSlots = slots } : c),
+            basis.Variables, objects: basis.Objects.Values, doors: basis.Doors.Values,
+            shots: basis.Shots.Values, creatureSpells: basis.CreatureSpells.Values);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Keeper + 1]);
         return (db, world);
     }

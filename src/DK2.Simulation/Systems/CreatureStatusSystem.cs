@@ -82,8 +82,8 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
             {
                 if (creature.Dk2StateId == Combat.CombatStates.GettingUp)
                 {
-                    // 257 holds its get-up action, then tries combat before the room-drop fallback.
-                    if (context.Tick.Value >= creature.ActionUntilTick)
+                    // 257 holds any running action, then tries combat before the room-drop fallback.
+                    if (!CreatureCurrentAction.IsRunning(creature, context.Tick))
                     {
                         context.Emit(SystemName, "recovered", $"creature={creature.Id}");
                         DropLandingRules.StepAfterGettingUp(context, creature, definition);
@@ -118,16 +118,15 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                         // PrisonOwner (+0x3CB := 0 at 0x004811E5): a freed prisoner was its jailer's to lift
                         // while it lay stunned, and is no longer once up (owner, 2026-11-01).
                         bool from255 = creature.Dk2StateId is Combat.CombatStates.Stunned or 256;
-                        // Native begins action 53 before SetState; replace 52 before our get-up deadline.
-                        CreatureStateMachine.EndAction(creature);
-                        Combat.CombatStates.Enter(context, creature, Combat.CombatStates.GettingUp);
-                        if (from255 && creature.Dk2StateId == Combat.CombatStates.GettingUp)
+                        GetUpActionRules.Begin(context, creature);
+                        bool entered = CreatureStateMachine.TrySetState(context.Hooks, creature,
+                            Combat.CombatStates.GettingUp, context.Tick.Value);
+                        if (from255 && entered)
                         {
                             creature.PrisonOwnerPlayerId = PrisonRules.NoPrison;
                         }
 
-                        creature.ActionUntilTick = context.Tick.Value + DropLandingRules.GetUpTicks(definition);
-                        context.Emit(SystemName, "getting_up", $"creature={creature.Id} until={creature.ActionUntilTick}");
+                        context.Emit(SystemName, "getting_up", $"creature={creature.Id}");
                     }
                     else if (creature.Dk2StateId is Combat.CombatStates.Stunned or 256
                         && context.Tick.Value - creature.StateEnteredTick == 1)
