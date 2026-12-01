@@ -252,6 +252,23 @@ public class KwdCreaturesWriterTests
         Assert.Equal(20, slot.FramesPerSecond);
     }
 
+    /// <summary>Only slot 37 moved: its neighbours keep the managed linear blocks (0x20 + slot * 84), so a
+    /// <c>slot &gt;= 37</c> reading would fail here.</summary>
+    [Theory]
+    [InlineData(36)]
+    [InlineData(38)]
+    public void TheSlotsAroundSlot37KeepTheirLinearBlocks(int neighbour)
+    {
+        byte[] source = Source(5449);
+        int linear = 0x20 + (neighbour * 84);
+        source[linear + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(linear + 0x44), 33);
+        source[0xFD1 + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x44), 40);
+
+        Assert.Equal(33, Read(source).ArtSlot(neighbour).FrameCount);
+    }
+
     [InstallFact]
     public void EveryShippedCreatureTypedOverlayIsByteIdentical()
     {

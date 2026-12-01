@@ -62,10 +62,11 @@ public sealed class CampaignLevelData
     }
 
     /// <summary>A fresh simulation of the level with its things placed and its scripts armed
-    /// (<see cref="CampaignSimulationFactory"/>); each call builds a new one.</summary>
-    public GameSimulation CreateSimulation(ulong seed, bool fogOfWarEnabled)
+    /// (<see cref="CampaignSimulationFactory"/>); each call builds a new one, in <paramref name="mode"/>'s game mode.</summary>
+    public GameSimulation CreateSimulation(ulong seed, bool fogOfWarEnabled, GameSessionMode mode = GameSessionMode.Campaign)
     {
-        return CampaignSimulationFactory.Create(Database, Map, Level, Players, Things, Triggers, seed, fogOfWarEnabled);
+        return CampaignSimulationFactory.Create(Database, Map, Level, Players, Things, Triggers, seed, fogOfWarEnabled,
+            mode.SimulationMode());
     }
 
     private static InvalidOperationException Missing(string level, string what)

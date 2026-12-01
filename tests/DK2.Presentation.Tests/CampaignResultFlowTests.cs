@@ -49,6 +49,29 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.Same(recorded, store.Profile);
     }
 
+    /// <summary>The win is recorded for the profile's selected level (0x004BE630 writes the played number), and only
+    /// when the session is that level: a resumed save of another level, or a number outside 1..7, records nothing.</summary>
+    [Theory]
+    [InlineData(3, 3, true)]
+    [InlineData(5, 3, false)]
+    [InlineData(0, 3, false)]
+    [InlineData(9, 3, false)]
+    public void AnMpdWinIsRecordedOnlyForTheProfilesOwnSelectedLevel(byte selected, byte played, bool recorded)
+    {
+        var store = new CampaignProfileStore(null, () => new DateTime(2026, 11, 30));
+        store.Adopt(new CampaignProfile { PetDungeonLevelNumber = selected });
+        var context = SessionContext.Starting(null, GameSessionRequest.PetDungeon(new PetDungeonLevelId(played)), null, false);
+        var flow = new CampaignResultFlow(context, store, () => _profileLoads++, new ClassicHudControls());
+        GameSimulation simulation = Simulation();
+        flow.Prepare(simulation, Viewer, false);
+        End(simulation, Keeper, PlayerStatus.Won);
+
+        flow.Update(simulation.World, simulation.Database, new CampaignResultFrame(Viewer, false, 0, null, true, false), _pending);
+
+        Assert.Equal(recorded ? 1u : 0u, store.Profile!.PetDungeonLevelsCompleted[played]);
+        Assert.Equal(0u, store.Profile.PetDungeonLevelsCompleted[1]);
+    }
+
     [InstallFact]
     public void FreshOfficialMpdWinReturnsToTheRealStationWithItsFirstCreaturePreview()
     {

@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data.Campaign;
 using DK2.Data.Model;
 using DK2.Simulation;
 
@@ -17,7 +18,6 @@ public sealed class FrontEndStation
     private readonly Dictionary<int, CampaignSlot> _pickSlots = new Dictionary<int, CampaignSlot>();
     private int _revision = -1;
     private readonly SimRandom _previewRandom;
-    private GameTick _previewTick;
 
     /// <summary>The station over <paramref name="simulation"/>'s world, its scenery seeded from <paramref name="seed"/> and
     /// the campaign profile's secret lands.</summary>
@@ -78,16 +78,17 @@ public sealed class FrontEndStation
         }
 
         WorldState world = Simulation.World;
-        var table = new TilePos(2, 9);
-        if (world.Width <= table.X || world.Height <= table.Y
-            || Simulation.Database.RoomByTerrain(world.Tile(table).TerrainId)?.TypeId != RoomTypeId.HeroGateFrontEnd)
+        TilePos table = CreatureState.TileOf(FrontEndPreviewRules.TableX, FrontEndPreviewRules.TableY);
+        RoomInstance? room = world.Contains(table)
+            ? RoomIndex.RoomAt(world, Simulation.Database, (table.Y * world.Width) + table.X) : null;
+        if (room?.Definition.TypeId != RoomTypeId.HeroGateFrontEnd)
         {
             return false;
         }
 
         Preview = null;
         int count = 0;
-        for (int i = 0; i < Math.Min(7, profile.PetDungeonLevelsCompleted.Count); i++)
+        for (int i = 0; i < Math.Min(PetDungeonProgression.StoredEntryCount, profile.PetDungeonLevelsCompleted.Count); i++)
         {
             if (profile.PetDungeonLevelsCompleted[i] != 0)
             {
@@ -98,8 +99,9 @@ public sealed class FrontEndStation
         CreatureTypeId kind = FrontEndPreviewRules.CreatureKindForCompletedCount(count);
         if (kind != CreatureTypeId.None)
         {
-            Preview = new FrontEndCreaturePreview(Simulation.Database.CreatureById(kind.Value), world.Tile(table).OwnerPlayerId,
-                _previewRandom, _previewTick);
+            // 0x004DFDE7 reads the owner from the table's room, not its tile.
+            Preview = new FrontEndCreaturePreview(Simulation.Database.CreatureById(kind.Value), room.OwnerPlayerId,
+                _previewRandom);
         }
 
         return true;
@@ -107,7 +109,6 @@ public sealed class FrontEndStation
 
     public bool UpdatePreview(GameTick tick)
     {
-        _previewTick = tick;
         return Preview?.Update(tick) ?? false;
     }
 

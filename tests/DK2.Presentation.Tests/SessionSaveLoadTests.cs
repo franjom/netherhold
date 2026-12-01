@@ -102,7 +102,9 @@ public sealed class SessionSaveLoadTests : IDisposable
     public void MpdSavesRestoreTheirSimulationAndKeepTheModeAcrossResumeAndRestart()
     {
         CampaignLevelData level = Level("mpd1");
-        GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false);
+        GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false, GameSessionMode.MyPetDungeon);
+        // 0x0053A010 sets game mode 4 for My Pet Dungeon; its finale, Heart and time-limit rules read the world's mode.
+        Assert.Equal(GameMode.MyPetDungeon, simulation.World.GameMode);
         var context = new SessionContext(level.Name, GameSessionMode.MyPetDungeon, FrontEndPage.PetDungeonResults);
         string path = Saver(Store()).Save(simulation, default, context, Saves("pet dungeon"));
 
@@ -111,7 +113,9 @@ public sealed class SessionSaveLoadTests : IDisposable
         Assert.Equal(GameSessionMode.MyPetDungeon, request.Mode);
         Assert.Equal(FrontEndPage.PetDungeonResults, request.ReturnPage);
         Assert.Equal(simulation.StateHash(), request.Resume!.Simulation.StateHash());
+        Assert.Equal(GameMode.MyPetDungeon, request.Resume.Simulation.World.GameMode);
         Assert.Equal(GameSessionMode.MyPetDungeon, GameSessionRequest.Restart(request).Mode);
+        Assert.Equal(GameMode.Campaign, level.CreateSimulation(7, fogOfWarEnabled: false).World.GameMode);
     }
 
     [Fact]

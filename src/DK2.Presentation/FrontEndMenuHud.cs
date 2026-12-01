@@ -65,7 +65,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
     private static readonly HudImage LogoArt = "Logo", MovieHighlight = "Mov_Shots/M-Hilight",
         Confirm = "Confirm", ConfirmClick = "Confirm-Click", ConfirmOver = "Confirm-Over",
         Cancel = "Cancel", CancelClick = "Cancel-Click", CancelOver = "Cancel-Over";
-    private const byte Dim = 90, Faded = 89;
+    private const byte Dim = 90, Faded = 89, Opaque = byte.MaxValue;
 
     private sealed class Label
     {
@@ -315,7 +315,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
             { textId = widget.TextId < TitleIds.Length ? TitleIds[widget.TextId] : 0; }
             else if (widget.Draw == FrontEndDrawKind.PetDungeonLevel && Model.PetDungeon is not null)
             {
-                if (widget.Id.Value == 561) { textId = 1618; }
+                if (widget.Id.Value == PetDungeonWidgets.UserLevel) { textId = PetDungeonWidgets.UserLevelTextId; }
                 else { text = Model.PetDungeon.LevelTitle(new PetDungeonLevelId((byte)(widget.DrawArgument1 + 1))); }
             }
             else if (Model.Page == FrontEndPage.Movies && Model.Movies != null && widget.Id.Value >= 59 && widget.Id.Value <= 63)
@@ -603,9 +603,9 @@ public sealed partial class FrontEndMenuHud : IDisposable
             bool unsupportedKey = widget.Id.Value >= 800 && widget.Id.Value < 815
                 && !KeyboardSetup.IsBuilt(KeyboardSetup.Actions[_keysFirst + (widget.Id.Value - 800) % 5].Action);
             bool unsupportedGraphics = Model.Page == FrontEndPage.Graphics && (widget.Id.Value == 115 || widget.Id.Value == 117 || widget.Id.Value == 127);
-            byte alpha = unsupportedKey || unsupportedGraphics || widget.Id.Value == 901 ? Dim : state.Enabled || decoration ? (byte)255 : Dim;
+            byte alpha = unsupportedKey || unsupportedGraphics || widget.Id.Value == 901 ? Dim : state.Enabled || decoration ? Opaque : Dim;
             // 0x00541F50 draws a locked official choice from its normal, opaque grey atlas state.
-            if (widget.Draw == FrontEndDrawKind.PetDungeonLevel && widget.Id.Value != 561) { alpha = 255; }
+            if (widget.Draw == FrontEndDrawKind.PetDungeonLevel && widget.Id.Value != PetDungeonWidgets.UserLevel) { alpha = Opaque; }
             if (state.GlowFrame >= 0 && label.Glow != null)
             {
                 frame.Add(new HudDraw(HudDrawKind.Quad, label.Glow[state.GlowFrame], Virtual(label.Ink.Inflate(HudLabel.GlowPadding)), HudColor.White));

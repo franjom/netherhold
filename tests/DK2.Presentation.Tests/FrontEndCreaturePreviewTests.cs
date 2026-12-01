@@ -112,8 +112,8 @@ public class FrontEndCreaturePreviewTests
     {
         var firstRandom = new CountingRandom(0);
         var secondRandom = new CountingRandom(0);
-        var batched = new FrontEndCreaturePreview(Definition(), PlayerIds.FirstKeeper, new SimRandom(firstRandom));
-        var stepped = new FrontEndCreaturePreview(Definition(), PlayerIds.FirstKeeper, new SimRandom(secondRandom));
+        var batched = new FrontEndCreaturePreview(Definition(), PlayerIds.FirstKeeper, new SimRandom(firstRandom), GameTick.Zero);
+        var stepped = new FrontEndCreaturePreview(Definition(), PlayerIds.FirstKeeper, new SimRandom(secondRandom), GameTick.Zero);
         batched.Update(new GameTick(35));
         for (int tick = 0; tick <= 35; tick++)
         {
@@ -207,6 +207,58 @@ public class FrontEndCreaturePreviewTests
         Assert.True(context.LaunchedFromFrontEnd);
         Assert.Equal(GameSessionMode.MyPetDungeon, GameSessionRequest.ForSessionAction(ClassicSessionAction.Restart, context)!.Mode);
         Assert.Equal(FrontEndPage.PetDungeon, GameSessionRequest.ForSessionAction(ClassicSessionAction.ReturnToMenu, context)!.ReturnPage);
+    }
+
+    /// <summary>Between two ticks the pose runs along Start, Main and End as one track: fraction 0 is the previous pose,
+    /// fraction 1 the current one, and equal fractions cover equal distances, across a segment boundary too.</summary>
+    [Fact]
+    public void SamplesInterpolateAlongTheSegmentTrackAcrossBoundaries()
+    {
+        var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        Array.Fill(slots, new CreatureAnimationTiming
+        {
+            ResourceType = 6, FrameCount = 30, FramesPerSecond = 20,
+            Flags = CreatureAnimationFlags.StartSegment | CreatureAnimationFlags.EndSegment,
+            StartSegmentFrames = 7, EndSegmentFrames = 9,
+        });
+        CreatureDef definition = PressFixture.Database().CreatureById(1) with { ArtSlots = slots, Flags = 0 };
+        var preview = new FrontEndCreaturePreview(definition, PlayerIds.FirstKeeper, new SimRandom(new CountingRandom(0)), GameTick.Zero);
+        static float Track(FrontEndPreviewPose pose)
+        {
+            return (int)pose.Segment + pose.Phase;
+        }
+
+        int startToMain = 0, mainToEnd = 0;
+        for (int tick = 0; tick < 200; tick++)
+        {
+            preview.Update(new GameTick(tick));
+            FrontEndPreviewSegment from = Segment(preview.Clock.PreviousFlags);
+            FrontEndPreviewSegment to = Segment(preview.Clock.Flags);
+            if (to < from || (to == from && preview.Clock.Phase < preview.Clock.PreviousPhase))
+            {
+                continue; // a new action began: its start is not on the previous clip's track
+            }
+
+            startToMain += from == FrontEndPreviewSegment.Start && to == FrontEndPreviewSegment.Main ? 1 : 0;
+            mainToEnd += from == FrontEndPreviewSegment.Main && to == FrontEndPreviewSegment.End ? 1 : 0;
+            FrontEndPreviewPose first = preview.Sample(0), last = preview.Sample(1);
+            Assert.Equal(from, first.Segment);
+            Assert.Equal(preview.Clock.PreviousPhase / (float)Fp32.One, first.Phase, 4);
+            Assert.Equal(to, last.Segment);
+            Assert.Equal(preview.Clock.Phase / (float)Fp32.One, last.Phase, 4);
+            foreach (float fraction in new[] { 0.25f, 0.5f, 0.75f })
+            {
+                Assert.Equal(Track(first) + ((Track(last) - Track(first)) * fraction), Track(preview.Sample(fraction)), 3);
+            }
+        }
+
+        Assert.True(startToMain > 0 && mainToEnd > 0, $"crossings: start->main {startToMain}, main->end {mainToEnd}");
+    }
+
+    private static FrontEndPreviewSegment Segment(ActionAnimationFlags flags)
+    {
+        return (flags & ActionAnimationFlags.InStart) != 0 ? FrontEndPreviewSegment.Start
+            : (flags & ActionAnimationFlags.InEnd) != 0 ? FrontEndPreviewSegment.End : FrontEndPreviewSegment.Main;
     }
 
     private static CreatureDef Definition()

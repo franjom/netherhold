@@ -14,6 +14,16 @@ public enum GameSessionMode : byte
     ImportedTerrain = SavedSessionHeader.TerrainImportMode,
 }
 
+public static class GameSessionModes
+{
+    /// <summary>The simulation's game mode for a session: My Pet Dungeon's own (4, which its finale, Heart and
+    /// time-limit rules test), otherwise a campaign world.</summary>
+    public static GameMode SimulationMode(this GameSessionMode mode)
+    {
+        return mode == GameSessionMode.MyPetDungeon ? GameMode.MyPetDungeon : GameMode.Campaign;
+    }
+}
+
 public sealed record GameSessionRequest
 {
     private GameSessionRequest(GameSessionMode mode, string levelName, FrontEndPage returnPage)

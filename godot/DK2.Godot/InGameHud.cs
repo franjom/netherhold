@@ -343,7 +343,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             var level = CampaignLevelData.Load(install, levelName, resumedSimulation?.Database);
             _simulation = resumedSimulation ?? (_context!.ImportedTerrain is { } imported
                 ? GameSessionStarter.FromDk2Save(level.Database, imported, seed, fogOfWarEnabled: true)
-                : level.CreateSimulation(seed, fogOfWarEnabled: true));
+                : level.CreateSimulation(seed, fogOfWarEnabled: true, _context!.Mode));
             if (resume?.Resume != null && _context!.Mode == GameSessionMode.ImportedTerrain)
             {
                 _viewer = GameSessionStarter.ImportedSaveViewer(_simulation.World, _simulation.World.LocalPlayerId);
@@ -1178,7 +1178,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     {
         if (!_journal.Resolved)
         {
-            _journal.Open(_journalRoot, FrameJournalSession.FolderName(DateTime.UtcNow, GameSessionMode.Campaign, _levelName), JournalHeader);
+            _journal.Open(_journalRoot, FrameJournalSession.FolderName(DateTime.UtcNow, _context?.Mode ?? GameSessionMode.Campaign, _levelName), JournalHeader);
         }
 
         if (!_journal.Recording || _scriptedView == null)
@@ -1220,7 +1220,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     {
         Vector2I size = GetWindow().Size;
         Dictionary<string, string> header = FrameJournalSession.Header("godot", FrameJournalSession.GodotKeyTable,
-            GameSessionMode.Campaign, _levelName, _seed, _viewer, fogOfWar: true, tickOnWorker: false, size.X, size.Y);
+            _context?.Mode ?? GameSessionMode.Campaign, _levelName, _seed, _viewer, fogOfWar: true, tickOnWorker: false, size.X, size.Y);
         header["godot.version"] = Engine.GetVersionInfo()["string"].AsString();
         return header;
     }

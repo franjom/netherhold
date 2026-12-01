@@ -115,7 +115,8 @@ public sealed class FrontEndMenuController : IDisposable
                 : Campaign is not null && (id == 169 || id == 170 && Campaign.CanLaunch),
             FrontEndPage.CampaignResults => Campaign is not null && id == 181,
             FrontEndPage.PetDungeonResults => PetDungeon is not null && id == 181,
-            FrontEndPage.PetDungeon => PetDungeon is not null && (id == 538 || id is >= 539 and <= 544 && PetDungeon.CanSelect(new PetDungeonLevelId((byte)(id - 538)))),
+            FrontEndPage.PetDungeon => PetDungeon is not null && (id == PetDungeonWidgets.Back
+                || PetDungeonWidgets.IsLevel(id) && PetDungeon.CanSelect(PetDungeonWidgets.LevelOf(id))),
             // Outside name entry page 18 is Today's Top Keepers, and its accept goes back to Extras
             // (DK2's static D0x41; after an entry DK2 may keep the entry's D0x68, Q657).
             FrontEndPage.HighScores => id == 47,
@@ -238,9 +239,9 @@ public sealed class FrontEndMenuController : IDisposable
         {
             if (Page == FrontEndPage.PetDungeon)
             {
-                return id.Value == 538
+                return id.Value == PetDungeonWidgets.Back
                     ? _session.TryTransition(new FrontEndTransition(FrontEndPath.PetDungeonToEntry, FrontEndState.ReturnSinglePlayer))
-                    : PetDungeon.Select(new PetDungeonLevelId((byte)(id.Value - 538)));
+                    : PetDungeon.Select(PetDungeonWidgets.LevelOf(id.Value));
             }
             if (Page == FrontEndPage.PetDungeonResults) { return PetDungeon.AcceptResults(); }
             if (Page == FrontEndPage.Briefing && PetDungeon.Briefing is not null)

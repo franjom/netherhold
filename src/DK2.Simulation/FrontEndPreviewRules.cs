@@ -19,25 +19,50 @@ public static class FrontEndPreviewRules
 {
     public const int PreviewState = 272;
 
+    /// <summary>The handler's draw, <c>Random_Next(100)</c>: a percentage over the weighted tables.</summary>
+    public const int DrawRange = 100;
+
+    /// <summary>0x004DFD10's creation point, the front end's table: (0x2400, 0x9800), tile (2, 9), at z 0.</summary>
+    public const int TableX = 0x2400;
+    public const int TableY = 0x9800;
+
+    /// <summary>The scalar 0x004DFD10 stores through 0x0048FD70: three quarters of normal size.</summary>
+    public const int DisplayScalar = 0xC00;
+
+    /// <summary>The facing word 0x004DFD10 writes at <c>+0xF4</c>.</summary>
+    public const int Facing = 0x200;
+
+    // The table creature 0x004DFD10 makes for each completed My Pet Dungeon count.
+    private const byte Dwarf = 14;
+    private const byte RoyalGuard = 30;
+    private const byte Knight = 13;
+    private const byte LordOfTheLand = 29;
+    private const byte PrinceBalder = 31;
+    private const byte KingReginald = 21;
+
     public static CreatureTypeId CreatureKindForCompletedCount(int count)
     {
-        return count switch { 2 => new CreatureTypeId(14), 3 => new CreatureTypeId(30), 4 => new CreatureTypeId(13),
-            5 => new CreatureTypeId(29), 6 => new CreatureTypeId(31), 7 => new CreatureTypeId(21), _ => CreatureTypeId.None };
+        return count switch { 2 => Dwarf, 3 => RoyalGuard, 4 => Knight, 5 => LordOfTheLand, 6 => PrinceBalder,
+            7 => KingReginald, _ => CreatureTypeId.None };
     }
 
+    /// <summary>The weighted tables at 0x00699EB8 (a worker, definition bit 0) and 0x00699F30, inclusive upper bounds.</summary>
     public static FrontEndPreviewActionId SelectAction(bool worker, int draw)
     {
-        if ((uint)draw >= 100)
+        if ((uint)draw >= DrawRange)
         {
             throw new ArgumentOutOfRangeException(nameof(draw));
         }
 
-        return (FrontEndPreviewActionId)(worker
-            ? draw switch { < 30 => 71, < 60 => 72, < 90 => 73, _ => 76 }
-            : draw switch { < 20 => 71, < 40 => 72, < 55 => 73, < 65 => 74, < 75 => 75,
-                < 85 => 77, < 95 => 78, _ => 76 });
+        return worker
+            ? draw switch { < 30 => FrontEndPreviewActionId.First, < 60 => FrontEndPreviewActionId.Second,
+                < 90 => FrontEndPreviewActionId.Third, _ => FrontEndPreviewActionId.Sixth }
+            : draw switch { < 20 => FrontEndPreviewActionId.First, < 40 => FrontEndPreviewActionId.Second,
+                < 55 => FrontEndPreviewActionId.Third, < 65 => FrontEndPreviewActionId.Fourth, < 75 => FrontEndPreviewActionId.Fifth,
+                < 85 => FrontEndPreviewActionId.Seventh, < 95 => FrontEndPreviewActionId.Eighth, _ => FrontEndPreviewActionId.Sixth };
     }
 
+    /// <summary>Each preview action's art slot, as the action table records 71–78 hold it (0x004950C0).</summary>
     public static byte ArtSlot(FrontEndPreviewActionId action)
     {
         return action switch { FrontEndPreviewActionId.First => 20, FrontEndPreviewActionId.Second => 31,
@@ -80,7 +105,7 @@ public sealed class FrontEndPreviewClock
 
         if (Action == FrontEndPreviewActionId.None)
         {
-            Action = FrontEndPreviewRules.SelectAction((_definition.Flags & CreatureFlags.IsWorker) != 0, _random.NextInt(100));
+            Action = FrontEndPreviewRules.SelectAction((_definition.Flags & CreatureFlags.IsWorker) != 0, _random.NextInt(FrontEndPreviewRules.DrawRange));
             ActionAnimationClock.BeginCounted(_creature, _definition, FrontEndPreviewRules.ArtSlot(Action),
                 ActionAnimationClock.SinglePlay, _random);
         }

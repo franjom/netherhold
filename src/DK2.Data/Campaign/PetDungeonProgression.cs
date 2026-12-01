@@ -11,6 +11,9 @@ public static class PetDungeonProgression
 {
     public const int SelectableLevelCount = 6;
 
+    /// <summary>The profile's stored unlock entries; the setter 0x00561890 accepts indices below seven.</summary>
+    public const int StoredEntryCount = 7;
+
     public static bool CanSelect(CampaignProfile profile, PetDungeonLevelId level)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -23,7 +26,7 @@ public static class PetDungeonProgression
     public static CampaignProfile RecordResult(CampaignProfile profile, PetDungeonLevelId level, bool won)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        if (!won || profile.IsUserPetDungeon || level == PetDungeonLevelId.None || level.Value >= 7)
+        if (!won || profile.IsUserPetDungeon || level == PetDungeonLevelId.None || level.Value >= StoredEntryCount)
         {
             return profile;
         }

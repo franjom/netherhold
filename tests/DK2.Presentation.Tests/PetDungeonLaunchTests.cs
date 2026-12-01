@@ -26,6 +26,26 @@ public sealed class PetDungeonLaunchTests
         Assert.Equal("Obj_Shots/level1-0", FrontEndBriefingImages.ShotArtName(campaign.Slot, CampaignObjectiveShot.First));
     }
 
+    /// <summary>The six official choices are widgets 0x21B..0x220 (0x00541DF0), first to sixth; Back and the user-level
+    /// choice 0x231 select no official level.</summary>
+    [Theory]
+    [InlineData(539, "mpd1")] [InlineData(540, "mpd2")] [InlineData(541, "mpd3")]
+    [InlineData(542, "mpd4")] [InlineData(543, "mpd5")] [InlineData(544, "mpd6")]
+    public void EachOfficialChoiceWidgetSelectsItsOwnLevel(int widget, string level)
+    {
+        Assert.True(PetDungeonWidgets.IsLevel(widget));
+        Assert.Equal(level, PetDungeonWidgets.LevelOf(widget).LevelName);
+    }
+
+    [Theory]
+    [InlineData(PetDungeonWidgets.Back)]
+    [InlineData(PetDungeonWidgets.UserLevel)]
+    public void BackAndTheUserLevelChoiceAreNoOfficialLevel(int widget)
+    {
+        Assert.False(PetDungeonWidgets.IsLevel(widget));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PetDungeonWidgets.LevelOf(widget));
+    }
+
     [Fact]
     public void NativePetDungeonResultsAreAFrontEndSession()
     {

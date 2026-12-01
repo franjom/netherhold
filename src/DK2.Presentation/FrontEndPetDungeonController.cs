@@ -7,6 +7,28 @@ using DK2.Data.Model;
 
 namespace DK2.Presentation;
 
+/// <summary>The My Pet Dungeon page's widgets (0x00541DF0): Back, the six official choices 0x21B..0x220 and the
+/// user-level choice 0x231, whose label is text 0x652.</summary>
+public static class PetDungeonWidgets
+{
+    public const int Back = 538;
+    public const int FirstLevel = 539;
+    public const int LastLevel = 544;
+    public const int UserLevel = 561;
+    public const uint UserLevelTextId = 1618;
+
+    public static bool IsLevel(int id)
+    {
+        return id is >= FirstLevel and <= LastLevel;
+    }
+
+    /// <summary>The official choice a widget selects: 539 is level 1.</summary>
+    public static PetDungeonLevelId LevelOf(int id)
+    {
+        return IsLevel(id) ? new PetDungeonLevelId((byte)(id - FirstLevel + 1)) : throw new ArgumentOutOfRangeException(nameof(id));
+    }
+}
+
 /// <summary>The shipped MPD choices prepare a briefing directly; its Go starts mode 4.</summary>
 public sealed class FrontEndPetDungeonController
 {
@@ -54,7 +76,15 @@ public sealed class FrontEndPetDungeonController
             PetDungeonLevelNumber = level.Value, IsUserPetDungeon = false, LastPetDungeonEvilRating = 0,
         };
         _profiles.Save();
-        return _session.TryShowPage(FrontEndPage.Briefing);
+        if (_session.TryShowPage(FrontEndPage.Briefing))
+        {
+            return true;
+        }
+
+        // The profile write is the click's (0x00542070); the page's selection is not, so a refused page keeps none.
+        Selected = PetDungeonLevelId.None;
+        Briefing = null;
+        return false;
     }
 
     public bool BackToSelection()

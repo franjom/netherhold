@@ -119,11 +119,10 @@ public sealed class CampaignResultFlow
 
         if (!ResultRecorded && _context.Mode == GameSessionMode.MyPetDungeon)
         {
-            byte level = _profiles.Profile!.PetDungeonLevelNumber;
-            if (level is >= 1 and <= 7 && string.Equals(_context.LevelName,
-                new PetDungeonLevelId(level).LevelName, StringComparison.OrdinalIgnoreCase))
+            if (PetDungeonLevelId.TryCreate(_profiles.Profile!.PetDungeonLevelNumber, out PetDungeonLevelId level)
+                && string.Equals(_context.LevelName, level.LevelName, StringComparison.OrdinalIgnoreCase))
             {
-                CampaignProfile result = PetDungeonProgression.RecordResult(_profiles.Profile, new PetDungeonLevelId(level), status == PlayerStatus.Won);
+                CampaignProfile result = PetDungeonProgression.RecordResult(_profiles.Profile, level, status == PlayerStatus.Won);
                 if (!ReferenceEquals(result, _profiles.Profile)) { _profiles.Profile = result; _profiles.Save(); }
             }
         }

@@ -273,8 +273,11 @@ The host supports six official MPD choices whose profile entries are nonzero,
 their briefing, Go, mode 4 save/load/restart, and return to MPD results. A win
 writes the next zero-based unlock entry; see
 [MPD progression](campaign-map-and-progression.md#6-my-pet-dungeon).
-The custom-map browser (widget 561) remains unsupported. This launch path does
-not establish full MPD gameplay, rating or statistics parity.
+The custom-map browser (widget 561) remains unsupported. The level's world runs
+in game mode 4, as [0053A010](functions/0053A010.md) sets it, so the simulation's
+MPD finale, Heart and time-limit arms apply; a fresh, resumed or restarted session
+keeps it. This launch path does not establish full MPD gameplay, rating or
+statistics parity.
 
 `FrontEndStation` creates the display actor only on an actual mode 4 return to
 results page 42, for either win or loss. Startup, opening MPD, changing profiles
@@ -287,9 +290,10 @@ handler contracts live in [004DFD10](functions/004DFD10.md) and
 
 The isolated Simulation preview clock uses the shared clock for counted animations
 for actions 71–78; Presentation supplies its authoritative pose to Godot.
-Visual randomness is isolated from gameplay, so this adds no gameplay state
-or save/hash version. The art parser/writer correction is bounded to native
-slot 37; existing managed mappings for other special slots remain unchanged
+Visual randomness is isolated from gameplay and the preview adds no gameplay
+state. The art parser/writer correction is bounded to native slot 37, and it
+does change gameplay: the Casino alcove's action 56 plays art 37, which now
+has real timing or falls back to art 1 (hash 555); existing managed mappings for other special slots remain unchanged
 ([loader record](functions/00492320.md)). The native resource at creature+0x374,
 generic action refusal/queue identity and full native cleanup remain outside
 this adapter's scope; no lighting meaning is assigned to that resource.
