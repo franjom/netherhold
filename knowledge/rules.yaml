@@ -279,6 +279,30 @@ rules:
     note: "Stage one guard at a time and wait for an additional visible bed of its type in the new Lair. Guards can hold provisionally while safe earth is excavated. If no pair of sites is feasible or the castle push takes priority, use the provisional hold. Level 6 plan step 23 records the hash 562 tests and live fallback results."
     applies: always
 
+  - id: R83
+    rule: "Keep the dungeon closed: dig each room as an exact rectangle in rock with one tile of rock left round it (two only where the terrain forces it), which the Imps reinforce into wall; neighbouring rooms may share that one wall, with a one-tile gap in it as the way through. Join rooms further apart with one-tile corridors, sometimes with a door. Reach gold by a narrow tunnel and then follow the seam; do not clear the ground round it. Never open the dungeon into one large dug-out area with rooms built side by side on open floor."
+    source: "owner, 2026-12-02, watching the bot play Level 6b seed 5 in the Godot game (feature/bot-defence cbd6ef36d, simulation hash 562): \"bot is digging out a massive area, opening up the entire dungeon leaving it exposed to attacks, there are no rooms with walls only open terrain and rooms built one next to another\"; asked how the owner lays a dungeon out: between rooms \"usually one tile, really rarely 2, that has to be terrain issue\"; connections \"mostly one tile corridors, someties with doors\"; room shape \"I tag an exact shape, rarely I need to trim\"; gold \"mostly narrow tunnel, then I follow the seam\". The bot's room site (PlayerActionRoutines.RoomSite) takes the square with the least rock to dig that already contains some own floor (at least one tile of each), so each room lands on or against open floor; rooms.yaml: wall furniture needs a wall, so a room on open ground can draw less (R18). The owner's own play of Level 6b, 2026-12-02 (recording and four saves at ticks 1139-3669, F:/DK2Evidence/studies/l6b-owner-20261202-1927--2026-12-02--001 and its -saves folder): by t3669 the rooms form one block round the Heart at (45..66,68..82), Treasury 5x5, Lair 4x5, Hatchery 5x5, Prison 5x4, Library 4x4, Training Room 4x4, Torture Chamber 4x4, Workshop 4x3, each walled by Reinforced Wall or by solid rock on most sides, neighbours mostly sharing a single wall tile with one-tile openings (the Workshop sits two tiles from the Treasury and the Training Room); the rest of the dungeon is mostly undug rock crossed by narrow corridors. The bot at t2457 on the same level (seed 5) had nine rooms of 3x3 or 3x6 (Treasury and Lair each two stacked squares) packed on one open floor of about 22x17 tiles with no wall between them; only the Hatchery at (62..64,74..76) was walled"
+    status: proposed
+    form: { kind: manual }
+    note: "Supersedes the least-digging room site. A room's rock ring is also what the room's wall furniture and attraction need (rooms.yaml, R18, R54)."
+    applies: always
+
+  - id: R84
+    rule: "Keep rock between the dungeon and wherever heroes or enemies come from, with a single corridor as the way in. Put the strongest door available on it to buy time against an invasion, and where the terrain allows, two Sentry traps in front of the door to guard the entrance."
+    source: "owner, 2026-12-02 (asked whether the owner keeps rock between the dungeon and where heroes come from, entered only by one corridor: \"yes, and I always put the strongest available door to buy time in case of invasion. sometimes if the terrain allows it I put 2 sentry traps in front of doors to guard the entrance\"); R41 (guide: Steel Doors at the entrances); the owner's Level 6b play, 2026-12-02 (same recording): the room block's ways in got Wooden Doors at (43,78) and (44,73) from the west at stamps 2530-2535 and at (66,71) from the north at stamp 3096, with Sentry traps in front at (42,78), (42,80), (42,74) and (43,74) at stamps 2517-2554; later three Barricades at (2..4,70) behind three Sentry traps at (3..5,69) (stamps 3834-3872), beside hero floor at (2..4,71)"
+    status: proposed
+    form: { kind: manual }
+    note: "The owner's own practice; it confirms R41's door at the way out and adds the two Sentry traps outside it."
+    applies: always
+
+  - id: R85
+    rule: "Meet even a single attacker with enough force to overwhelm it at once: drop several fighters together (for a Wizard, three Goblins with Trolls), never one poor fighter alone and then another after it."
+    source: "owner, 2026-12-02, watching the bot play Level 6b seed 5 in the Godot game (feature/bot-defence cbd6ef36d, simulation hash 562): \"bot threw a single troll (a bad fighter) to fight a wizard instead of taking 3goblins with trolls and owerwhelm him. that's a bad tactic\". The run's log (player-thinking.tsv) shows t1257-1433 five single Trolls lifted one at a time, each 'against the attack ... (0 or 1 defenders, 1 attackers)'; the bot counts heads, sends one more whenever its defenders do not outnumber the attackers, and gathers a party only against PartyAttackers or more; R19, R67"
+    status: proposed
+    form: { kind: manual }
+    note: "Extends R19 and R67 (never feed a fight one creature at a time) from parties to a lone attacker. The owner calls a Troll a poor fighter; the party is sized by strength, not by heads."
+    applies: always
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
