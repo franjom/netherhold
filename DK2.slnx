@@ -9,6 +9,7 @@
     <Project Path="src/DK2.Data/DK2.Data.csproj" />
     <Project Path="src/DK2.Harness/DK2.Harness.csproj" />
     <Project Path="src/DK2.Pathfinding/DK2.Pathfinding.csproj" />
+    <Project Path="src/DK2.PlayerRuns/DK2.PlayerRuns.csproj" />
     <Project Path="src/DK2.Presentation/DK2.Presentation.csproj" />
     <Project Path="src/DK2.Simulation/DK2.Simulation.csproj" />
     <Project Path="src/DK2.Tools/DK2.Tools.csproj" />

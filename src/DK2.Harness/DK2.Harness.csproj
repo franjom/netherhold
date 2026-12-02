@@ -13,10 +13,16 @@
     <ProjectReference Include="../DK2.AI/DK2.AI.csproj" />
     <ProjectReference Include="../DK2.Assets/DK2.Assets.csproj" />
     <ProjectReference Include="../DK2.Presentation/DK2.Presentation.csproj" />
+    <ProjectReference Include="../DK2.PlayerRuns/DK2.PlayerRuns.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+
+  <!-- The player-run types moved to DK2.PlayerRuns keep their short names in every harness file. -->
+  <ItemGroup>
+    <Using Include="DK2.PlayerRuns" />
   </ItemGroup>
 
   <ItemGroup>

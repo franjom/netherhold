@@ -76,7 +76,8 @@ public sealed class WorldPointerInputTests
         }
 
         public ClassicHudAction PressMinimap(in HudPress press) { Calls.Add("hud minimap"); return ClassicHudAction.None; }
-        public KeeperResourceKind ResourceAtPointer() { Calls.Add("resource"); return KeeperResourceKind.None; }
+        public KeeperResourceKind Resource = KeeperResourceKind.None;
+        public KeeperResourceKind ResourceAtPointer() { Calls.Add("resource"); return Resource; }
     }
 
     private sealed class Rig
@@ -115,11 +116,47 @@ public sealed class WorldPointerInputTests
         }
 
         public void Queue(bool ordinary = true, bool possessing = false, bool modal = false, bool primary = false,
-            bool secondary = false, bool primaryUp = false)
+            bool secondary = false, bool primaryUp = false, bool watching = false)
         {
             Pointer.Queue(new WorldPointerFrame(Keeper, ordinary, possessing, modal, new HudPress(primary, secondary), primaryUp,
-                false, 0), World, Database, Pending);
+                false, 0, watching), World, Database, Pending);
         }
+    }
+
+    [Fact]
+    public void Watching_TheHudAndTheMinimapAnswerButNoPressReachesTheWorld()
+    {
+        var rig = new Rig();
+        rig.Host.Tile = Tile;
+        rig.StartDrag();
+        rig.Queue(primary: true, primaryUp: true, watching: true);
+        Assert.Null(rig.Input.DragFrom(PlayerToolMode.SellRoom));
+        Assert.Equal(["overview", "hud minimap", "resource", "minimap True"], rig.Host.Calls);
+        Assert.Empty(rig.Pending);
+    }
+
+    [Fact]
+    public void Watching_AHeldQueryToolStillLooksUnderThePointer()
+    {
+        var rig = new Rig();
+        rig.Host.Tile = Tile;
+        rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, rig.Panel);
+        rig.Queue(primary: true, watching: true);
+        Assert.Equal(["overview", "hud minimap", "resource", "over hud", "tile", "hover"], rig.Host.Calls);
+        Assert.Empty(rig.Pending);
+    }
+
+    [Fact]
+    public void Watching_TheGoldTakesThePressButWithdrawsNothing()
+    {
+        var rig = new Rig();
+        rig.Host.Resource = KeeperResourceKind.Gold;
+        rig.Queue(primary: true, watching: true);
+        Assert.Equal(["overview", "hud minimap", "resource"], rig.Host.Calls);
+        Assert.Empty(rig.Pending);
+        rig.Host.Calls.Clear();
+        rig.Queue(primary: true);
+        Assert.Single(rig.Pending);
     }
 
     [Fact]

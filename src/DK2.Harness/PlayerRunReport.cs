@@ -16,70 +16,13 @@ namespace DK2.Harness;
 /// all reach disk, is incomplete evidence.</summary>
 public enum PlayerRunOutcome : byte { Completed, Defeated, ControllerLimited, TechnicalFailure, IncompleteEvidence }
 
-/// <summary>The player-run limits a playbook's caps may stand in for (Task 3b).</summary>
-[Flags]
-public enum PlayerLimitFlags : byte { None = 0, MaxTicks = 1, MaxActions = 2, WallSeconds = 4, OutputMiB = 8 }
-
-/// <summary>The command line's player-run settings; test policy, not DK2 rules.</summary>
-public sealed record CampaignPlayerSpec(
-    Data.Model.PlayerId Player, int MaxTicks = 14400, int WallSeconds = 600, int IntervalTicks = 4,
-    int MaxActions = 4096, int StallTicks = 1200, int Retries = 3, int FinaleTicks = 400, int OutputMiB = 64,
-    string? Receipt = null, string? Knowledge = null, int? Researchable = null)
-{
-    /// <summary>The knowledge directory the player reads (Task 3a), or null for none; <c>run</c> fills in
-    /// the repository's <c>knowledge/</c> unless <c>--player-knowledge</c> names one or <c>none</c>.</summary>
-    public string? KnowledgeDirectory
-    {
-        get
-        {
-            return Knowledge is null || Knowledge == KeeperKnowledgeFile.None ? null : Knowledge;
-        }
-    }
-
-    /// <summary>The level's playbook file (Task 3b, <c>--playbook</c>), or null for none.</summary>
-    public string? Playbook { get; init; }
-
-    /// <summary>The limits the command line gave; a playbook's cap replaces only the others.</summary>
-    public PlayerLimitFlags GivenLimits { get; init; }
-
-    /// <summary>The playbook once <c>run</c> has loaded and reviewed it; null without one.</summary>
-    public PlaybookFile.Loaded? LoadedPlaybook { get; init; }
-
-    /// <summary>The knowledge rules the playbook switches on.</summary>
-    public IReadOnlyList<string> PlaybookRules
-    {
-        get
-        {
-            return LoadedPlaybook?.Playbook.Rules ?? [];
-        }
-    }
-
-    /// <summary>The limit flags a playbook's caps stand in for, each with its bit.</summary>
-    public static readonly IReadOnlyList<(string Flag, PlayerLimitFlags Limit)> CappedFlags =
-    [
-        ("--player-max-ticks", PlayerLimitFlags.MaxTicks), ("--player-max-actions", PlayerLimitFlags.MaxActions),
-        ("--player-wall-seconds", PlayerLimitFlags.WallSeconds), ("--player-output-mib", PlayerLimitFlags.OutputMiB),
-    ];
-
-    /// <summary>Bytes kept back from the output budget for the final journal record and report.</summary>
-    public const long ReserveBytes = 1024 * 1024;
-
-    public long OutputBytes
-    {
-        get
-        {
-            return (long)OutputMiB * 1024 * 1024;
-        }
-    }
-}
-
 /// <summary>Builds a player run's verdict and writes its evidence beside the journal:
 /// <c>player-run.json</c> (verdict, limits, coverage, identity), <c>player-decisions.tsv</c> and
 /// <c>player-actions.tsv</c> (what the controller saw and did). Player-visible decision evidence
 /// and the host's privileged verdict are kept apart in the files.</summary>
 public static class PlayerRunReport
 {
-    public const string RunFile = "player-run.json", DecisionsFile = "player-decisions.tsv", ActionsFile = "player-actions.tsv";
+    public const string RunFile = "player-run.json", DecisionsFile = PlayerRunTables.DecisionsFile, ActionsFile = PlayerRunTables.ActionsFile;
 
     /// <summary>What the report says no player run of this build checks; listed in every report.</summary>
     public static IReadOnlyList<string> Untested { get; } =
@@ -286,28 +229,7 @@ public static class PlayerRunReport
             throw new ArgumentException("Not a player run.", nameof(result));
         }
 
-        Directory.CreateDirectory(directory);
-        var decisions = new StringBuilder("tick\trevision\tadvance_ticks\trequests\tcommands\treason\n");
-        foreach (PlayerDecisionRecord d in player.Decisions)
-        {
-            decisions.Append(CultureInfo.InvariantCulture, $"{d.Tick.Value}\t{d.Revision.Value}\t{d.AdvanceTicks}\t{d.Requests.Count}\t{d.Commands}\t{Tsv(d.Reason)}\n");
-        }
-
-        WriteNew(Path.Combine(directory, DecisionsFile), Encoding.UTF8.GetBytes(decisions.ToString()));
-
-        var actions = new StringBuilder("action_id\tdecided_tick\tkind\taction\tstatus\treason\tscheduled_tick\n");
-        foreach (PlayerDecisionRecord d in player.Decisions)
-        {
-            for (int i = 0; i < d.Requests.Count; i++)
-            {
-                PlayerRequest q = d.Requests[i];
-                PlayerReceipt r = d.Receipts[i];
-                actions.Append(CultureInfo.InvariantCulture,
-                    $"{q.Id.Value}\t{d.Tick.Value}\t{q.Action.Kind}\t{Tsv(q.Action.ToString())}\t{r.Status}\t{r.Reason}\t{r.ScheduledTick?.Value}\n");
-            }
-        }
-
-        WriteNew(Path.Combine(directory, ActionsFile), Encoding.UTF8.GetBytes(actions.ToString()));
+        PlayerRunTables.Write(directory, player.Decisions);
     }
 
     /// <summary>The verdict file of a run that produced no result: a refusal, or one the engine or host
@@ -325,16 +247,10 @@ public static class PlayerRunReport
         }, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    private static string Tsv(string? text)
-    {
-        return (text ?? "").Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
-    }
-
-    /// <summary>Evidence is never overwritten.</summary>
+    /// <summary>Evidence is never overwritten (<see cref="PlayerRunTables.WriteNew"/>).</summary>
     public static void WriteNew(string path, byte[] bytes)
     {
-        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-        file.Write(bytes);
+        PlayerRunTables.WriteNew(path, bytes);
     }
 }
 

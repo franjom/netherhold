@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The engine-neutral half of a controlled-player run: the coordinator, its session, the campaign player's
+       setup (knowledge and playbook files) and the run's diagnostics. The harness and the Godot adapter share it. -->
+  <PropertyGroup>
+    <RootNamespace>DK2.PlayerRuns</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../DK2.Core/DK2.Core.csproj" />
+    <ProjectReference Include="../DK2.Data/DK2.Data.csproj" />
+    <ProjectReference Include="../DK2.Data.Model/DK2.Data.Model.csproj" />
+    <ProjectReference Include="../DK2.Simulation/DK2.Simulation.csproj" />
+    <ProjectReference Include="../DK2.AI/DK2.AI.csproj" />
+    <ProjectReference Include="../DK2.Presentation/DK2.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DK2.Harness" />
+    <InternalsVisibleTo Include="DK2.Behavior.Tests" />
+  </ItemGroup>
+
+</Project>

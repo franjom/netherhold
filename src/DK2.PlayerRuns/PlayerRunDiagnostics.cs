@@ -12,7 +12,7 @@ using DK2.Simulation;
 using DK2.Simulation.Combat;
 using DK2.Simulation.Players;
 
-namespace DK2.Harness;
+namespace DK2.PlayerRuns;
 
 /// <summary>One ground-truth sample of the controlled player's dungeon, read from the world (privileged).</summary>
 public sealed record PlayerMetricSample(int Tick, int Gold, int Mana, int Fighters, int Imps, int Hungry, int Unhappy, int Angry,
@@ -347,7 +347,7 @@ public sealed class PlayerRunDiagnostics
                 $"{s.HatcheryTiles}\t{s.Chickens}\t{s.TreasuryTiles}\t{s.WageBill}\t{s.TicksToPayday}\t{s.EnemyCreatures}\t{s.EnemyTraps}\t{s.OwnTraps}\t{s.Losses}\t{s.Kills}\n");
         }
 
-        PlayerRunReport.WriteNew(Path.Combine(directory, MetricsFile), Encoding.UTF8.GetBytes(metrics.ToString()));
+        PlayerRunTables.WriteNew(Path.Combine(directory, MetricsFile), Encoding.UTF8.GetBytes(metrics.ToString()));
 
         var losses = new StringBuilder("tick\tid\ttype\tlevel\tx\ty\tcause\tsource_player\tenemy_trap_tiles\tenemy_trap\tenemy_tiles\tgrievance\n");
         foreach (PlayerCreatureLoss l in _losses)
@@ -355,7 +355,7 @@ public sealed class PlayerRunDiagnostics
             losses.Append(inv, $"{l.Tick}\t{l.Id}\t{l.Type}\t{l.Level}\t{l.Tile.X}\t{l.Tile.Y}\t{l.Cause}\t{l.Source}\t{l.TrapTiles}\t{l.TrapType}\t{l.EnemyTiles}\t{l.Grievance}\n");
         }
 
-        PlayerRunReport.WriteNew(Path.Combine(directory, LossesFile), Encoding.UTF8.GetBytes(losses.ToString()));
+        PlayerRunTables.WriteNew(Path.Combine(directory, LossesFile), Encoding.UTF8.GetBytes(losses.ToString()));
 
         var traps = new StringBuilder("id\ttype\towner\tx\ty\tfires\thealth\thidden\tdestroyed\n");
         foreach ((int id, EnemyTrap t) in _enemyTraps.OrderBy(t => t.Key))
@@ -363,7 +363,7 @@ public sealed class PlayerRunDiagnostics
             traps.Append(inv, $"{id}\t{t.Type}\t{t.Owner}\t{t.Tile.X}\t{t.Tile.Y}\t{t.Fires}\t{t.Health}\t{(t.Hidden ? 1 : 0)}\t{(t.Gone ? 1 : 0)}\n");
         }
 
-        PlayerRunReport.WriteNew(Path.Combine(directory, TrapsFile), Encoding.UTF8.GetBytes(traps.ToString()));
+        PlayerRunTables.WriteNew(Path.Combine(directory, TrapsFile), Encoding.UTF8.GetBytes(traps.ToString()));
 
         var thinking = new StringBuilder("tick\troutine\tacted\tnote\n");
         var lastNote = new Dictionary<string, (bool Acted, string Note)>(StringComparer.Ordinal);
@@ -393,8 +393,8 @@ public sealed class PlayerRunDiagnostics
                 beliefs.Append(inv, $"{d.Tick.Value}\t{b.Name}\t{b.Value}\n");
             }
         }
-        PlayerRunReport.WriteNew(Path.Combine(directory, ThinkingFile), Encoding.UTF8.GetBytes(thinking.ToString()));
-        PlayerRunReport.WriteNew(Path.Combine(directory, BeliefsFile), Encoding.UTF8.GetBytes(beliefs.ToString()));
+        PlayerRunTables.WriteNew(Path.Combine(directory, ThinkingFile), Encoding.UTF8.GetBytes(thinking.ToString()));
+        PlayerRunTables.WriteNew(Path.Combine(directory, BeliefsFile), Encoding.UTF8.GetBytes(beliefs.ToString()));
     }
 
     /// <summary>Draws <paramref name="seen"/>, the controller's last observation, as text (<see cref="MapFile"/>): what the
@@ -488,7 +488,7 @@ public sealed class PlayerRunDiagnostics
             text.Append(CultureInfo.InvariantCulture, $"{y,4} ").Append(rows[y]).Append('\n');
         }
 
-        PlayerRunReport.WriteNew(Path.Combine(directory, MapFile), Encoding.UTF8.GetBytes(text.ToString()));
+        PlayerRunTables.WriteNew(Path.Combine(directory, MapFile), Encoding.UTF8.GetBytes(text.ToString()));
     }
 
     /// <summary>The run's headline numbers, for the verdict file and for comparing runs.</summary>

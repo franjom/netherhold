@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/DK2.Presentation/DK2.Presentation.csproj" />
+    <!-- The watched campaign player (InGameHud.CampaignPlayer.cs) runs the harness's controller through it. -->
+    <ProjectReference Include="../../src/DK2.PlayerRuns/DK2.PlayerRuns.csproj" />
   </ItemGroup>
 
 </Project>
