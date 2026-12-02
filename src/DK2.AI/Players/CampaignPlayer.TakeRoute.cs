@@ -12,13 +12,15 @@ public sealed partial class CampaignPlayer
 {
     private const int TakeRouteRefreshTicks = 16;
     private const int TakeRouteScoutRetryTicks = 120;
+    private const int UnsafeClaimRetryTicks = 2 * TakeRouteScoutRetryTicks;
     private const int TakeRouteBridgeRetryTicks = 400;
     private const int TakeRouteDetourTiles = 12;
     private const int TakeRouteDigAheadTiles = 8;
     private static readonly (int X, int Y)[] RouteDirections = [(0, -1), (-1, 0), (1, 0), (0, 1)];
 
     private sealed record TakeRoute(TilePos Goal, TilePos Landing, IReadOnlyList<TilePos> Steps, bool SurveyOnly = false);
-    private sealed record RouteImpOrder(TilePos Tile, IReadOnlyList<TilePos>? ClaimPath, (GameTick Sent, int Fog)? Survey);
+    private sealed record RouteImpOrder(TilePos Tile, IReadOnlyList<TilePos>? ClaimPath, (GameTick Sent, int Fog)? Survey,
+        TilePos? ClaimStep = null);
 
     private TilePos? _routedTake, _takeRouteFrom, _seenTakeRouteGoal;
     private TakeRoute? _takeRoute;
@@ -26,6 +28,16 @@ public sealed partial class CampaignPlayer
     private RouteImpOrder? _routeImpDrop;
     private GameTick? _lastRouteImpWithdrawal;
     private readonly Dictionary<TilePos, (GameTick Sent, int Fog)> _routeScouted = [];
+    private readonly Dictionary<TilePos, (int Failures, GameTick Last)> _unsafeClaimSteps = [];
+    private readonly HashSet<TilePos> _routeGroundGained = [];
+    private bool _pendingRouteGain;
+
+    private bool GainedTerrainOnTakeRoute(PlayerObservation observation)
+    {
+        return _takeRoute is { SurveyOnly: false } route && observation.Tiles.Contains(route.Steps[0])
+            && PlayerActionRoutines.IsOwnFloor(observation.Tiles[route.Steps[0]], observation.Stamp.Player)
+            && _routeGroundGained.Add(route.Steps[0]);
+    }
     private readonly Dictionary<TilePos, GameTick> _routeBridgeOrders = [];
 
     /// <summary>Follow the named route after the earlier takes are reached. Each order needs a visible local next
@@ -33,9 +45,16 @@ public sealed partial class CampaignPlayer
     private void PlanTakeRoute(PlayerObservation observation)
     {
         if (_lastDrop is { Tile: TilePos landed, Hand: int held } && observation.HandCount < held
-            && _routeImpDrop is { Survey: { } survey } order && order.Tile == landed)
+            && _routeImpDrop is RouteImpOrder order && order.Tile == landed)
         {
-            _routeScouted[landed] = survey;
+            if (order.Survey is { } survey)
+            {
+                _routeScouted[landed] = survey;
+            }
+            if (order.ClaimStep is TilePos claimed)
+            {
+                _unsafeClaimSteps.Remove(claimed);
+            }
         }
 
         int index = _strategy.RouteTake - 1;
@@ -119,6 +138,8 @@ public sealed partial class CampaignPlayer
                 continue;
             }
             if (next.TryGetValue(at, out TilePos step) && grid[step].Owner != self && CanLandOnRoute(observation, at)
+                && (!_unsafeClaimSteps.TryGetValue(step, out (int Failures, GameTick Last) rejected) || rejected.Failures < 2
+                    || observation.Stamp.Tick.Value - rejected.Last.Value >= UnsafeClaimRetryTicks)
                 && !DigRaidPaused(step)
                 && (doors.ContainsKey(step) || !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1))
                 && (grid[step].IsKnown || RouteScoutLanding(observation, step, goal) is not null))
@@ -431,7 +452,8 @@ public sealed partial class CampaignPlayer
         }
         actions.Add(new PlayerAction.PickUp(picked.Handle));
         _routeImpDrop = new RouteImpOrder(at, claimPath, scouting
-            ? (observation.Stamp.Tick, TakeExposure(observation.Tiles, at, route.Goal).Fog) : null);
+            ? (observation.Stamp.Tick, TakeExposure(observation.Tiles, at, route.Goal).Fog) : null,
+            ClaimStep: !scouting && !digging ? step : null);
         _reachSent[step] = observation.Stamp.Tick;
         string work = scouting ? "survey" : digging ? "excavate" : "claim";
         Note($"route to {route.Goal}: lift an Imp for {at} to {work} toward {step}");
@@ -534,6 +556,18 @@ public sealed partial class CampaignPlayer
             return true;
         }
         actions.Add(new PlayerAction.DropAt(drop));
+        if (drop != at && order.ClaimStep is TilePos step)
+        {
+            GameTick now = observation.Stamp.Tick;
+            (int failures, GameTick last) = _unsafeClaimSteps.GetValueOrDefault(step);
+            failures = now.Value - last.Value < _options.StallWindowTicks ? failures + 1 : 1;
+            _unsafeClaimSteps[step] = (failures, now);
+            _routeImpDrop = order with { ClaimStep = null };
+            if (failures >= 2)
+            {
+                _takeRouteAt = null;
+            }
+        }
         _lastDrop = (drop, observation.HandCount);
         Note(drop == at ? $"drop an Imp at {drop} on the route" : $"return the route Imp to safe ground at {drop}");
         return true;

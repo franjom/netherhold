@@ -241,6 +241,42 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void AClaimStepWithRepeatedUnsafeLandingsIsNotRetriedImmediately()
+    {
+        string[] map = ["RRRRRRRRRRRRR", "R..H...nnnpRR", "RRRRRRRRRRRRR"];
+        var goal = new TilePos(10, 1);
+        CampaignPlayer player = RoutePlayer(goal);
+        PlayerVisibleThing imp = Creature(0, 2, 1, Imp);
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle),
+            player.Decide(Observe(map: map, rooms: [], things: [imp], tick: 100)).Actions);
+        var blocked = new PlayerVisibleDoor(new TilePos(6, 1), 1, Me, Locked: false);
+        PlayerDecision returned = player.Decide(Observe(2, map: map, rooms: [], hand: 1, doors: [blocked], tick: 104));
+        Assert.InRange(Assert.Single(returned.Actions.OfType<PlayerAction.DropAt>()).Tile.X, 1, 5);
+
+        imp = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle),
+            player.Decide(Observe(3, map: map, rooms: [], things: [imp], tick: 225)).Actions);
+        returned = player.Decide(Observe(4, map: map, rooms: [], hand: 1, doors: [blocked], tick: 229));
+        Assert.InRange(Assert.Single(returned.Actions.OfType<PlayerAction.DropAt>()).Tile.X, 1, 5);
+
+        imp = new PlayerVisibleThing(Handle(0, 5), PlayerThingKind.Creature, imp.Tile, Me, PlayerThingActions.PickUp, Imp);
+        Assert.DoesNotContain(new PlayerAction.PickUp(imp.Handle),
+            player.Decide(Observe(5, map: map, rooms: [], things: [imp], tick: 350)).Actions);
+    }
+
+    [Fact]
+    public void ANewRouteClaimCountsAsProgressWhenAnotherTileWasLost()
+    {
+        string[] map = ["RRRRRRRRRRRRR", "R..H...nnnpRR", "RxRRRRRRRRRRR"];
+        CampaignPlayer player = RoutePlayer(new TilePos(10, 1));
+        player.Decide(Observe(map: map, rooms: [], tick: 100));
+
+        map[1] = "Rn.H....nnpRR";
+        PlayerDecision decision = player.Decide(Observe(2, map: map, rooms: [], tick: 1301));
+        Assert.DoesNotContain(decision.Thoughts, note => note.Routine == "recover");
+    }
+
+    [Fact]
     public void ARouteImpDoesNotPickAnOwnedDoorAsItsLanding()
     {
         var door = new PlayerVisibleDoor(TakeRouteBend, 1, Me, Locked: false);

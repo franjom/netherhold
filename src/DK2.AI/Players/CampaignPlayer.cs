@@ -199,6 +199,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         CheckRoadHold(observation);
         Cover(observation);
         ObserveDigRaids(observation);
+        _pendingRouteGain |= GainedTerrainOnTakeRoute(observation);
         PlanTakeRoute(observation);
         Believe(observation);
         Listen(observation);
@@ -207,7 +208,9 @@ public sealed partial class CampaignPlayer : IPlayerController
             return Possessed(observation, possessed);
         }
 
-        if (Stalled(observation, home, actions) is PlayerDecision limited)
+        bool routeGain = _pendingRouteGain;
+        _pendingRouteGain = false;
+        if (Stalled(observation, home, actions, routeGain) is PlayerDecision limited)
         {
             return limited;
         }
@@ -3904,7 +3907,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                     working++;
                 }
                 else if (on.Room == default && (thing.Actions & PlayerThingActions.PickUp) != 0 && !unfit.Contains(thing.Handle)
-                    && !AtRoadPost(thing.Tile)
+                    && !OnRoadPatrol(observation, thing.Tile)
                     && !(room == RoomTypeId.TrainingRoom && capped.Contains(thing.Handle))
                     && (idle is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(idle.Value.Tile, home)))
                 {
@@ -3992,7 +3995,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
 
             RoomTypeId room = grid[thing.Tile].Room;
-            if (_strategy.RoadHoldParty == 0 && observation.Creatures.Any(c => c.Handle == thing.Handle && c.Hungry)
+            if (!AtRoadPost(thing.Tile) && observation.Creatures.Any(c => c.Handle == thing.Handle && c.Hungry)
                 && SendToFood(observation, thing.Handle, thing.Tile, actions))
             {
                 _lastCalm = observation.Stamp.Tick;
@@ -5144,10 +5147,10 @@ public sealed partial class CampaignPlayer : IPlayerController
     /// <summary>Without a gain for the stall window while work is pending: give up pending squares,
     /// untag and skip the standing marks and the frontier's head, and count a recovery; a gain resets
     /// all of it. Past the recovery attempts, a limitation naming what the player saw.</summary>
-    private PlayerDecision? Stalled(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    private PlayerDecision? Stalled(PlayerObservation observation, TilePos home, List<PlayerAction> actions, bool routeGain)
     {
         Gains now = Measure(observation);
-        if (now.Beats(_best))
+        if (routeGain || now.Beats(_best))
         {
             _best = now.Max(_best);
             _gainTick = observation.Stamp.Tick;

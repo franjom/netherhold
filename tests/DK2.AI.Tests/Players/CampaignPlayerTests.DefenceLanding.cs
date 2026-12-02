@@ -62,8 +62,10 @@ public partial class CampaignPlayerTests
         Assert.True(PlayerActionRoutines.DistanceSquared(landing, trap.Tile) > 2);
     }
 
-    [Fact]
-    public void TheHungryFighterLeavingAWorkroomIsTakenToFood()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void TheHungryFighterLeavingAWorkroomIsTakenToFood(int roadHoldParty)
     {
         string[] map = [.. Dungeon];
         map[2] = "R#.AL....#R";
@@ -72,6 +74,7 @@ public partial class CampaignPlayerTests
         var flower = new PlayerCreatureSummary(Goblin, fighter.Tile, false, fighter.Handle, Level: 3, Petals: 6,
             Mood: PlayerCreatureMood.Unhappy, Hungry: true);
         CampaignPlayer player = Player();
+        player.Apply(player.Strategy with { RoadHoldParty = roadHoldParty });
         PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], owned: CareRooms, things: [fighter], creatures: [flower], tick: 100));
         Assert.Contains(new PlayerAction.PickUp(fighter.Handle), lift.Actions);
 
@@ -100,4 +103,5 @@ public partial class CampaignPlayerTests
         TilePos landing = Assert.Single(release.Actions.OfType<PlayerAction.DropAt>()).Tile;
         Assert.False(PlayerActionRoutines.ThreatNear(threatened, landing, 2));
     }
+
 }

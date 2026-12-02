@@ -129,6 +129,12 @@ public sealed partial class CampaignPlayer
         return _roadGuardGround.Contains(tile);
     }
 
+    private bool OnRoadPatrol(PlayerObservation observation, TilePos tile)
+    {
+        return AtRoadPost(tile) || _roadGuardGround.Any(at => observation.Tiles[at].Room == RoomTypeId.GuardRoom
+            && Chebyshev(at, tile) == 1);
+    }
+
     private bool RoadFighter(PlayerCreatureSummary creature)
     {
         return !creature.InHand && creature.FlowerKnown && creature.Petals >= 5

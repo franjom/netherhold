@@ -40,6 +40,26 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void ElectiveTrainingLeavesTheGuardRoomPatrolInPlace()
+    {
+        string[] map = [.. Dungeon];
+        map[2] = "R#J......#R";
+        map[7] = "R#......G#R";
+        CampaignPlayer player = RoadKeeper();
+        player.Apply(player.Strategy with { UseRooms = [RoomTypeId.TrainingRoom], UseRoomMinGold = 0 });
+        PlayerVisibleThing guard = Creature(0, 2, 2, Skeleton);
+        PlayerVisibleThing patrol = Creature(1, 3, 2, Skeleton);
+        PlayerCreatureSummary[] panel =
+        [
+            new PlayerCreatureSummary(Skeleton, guard.Tile, false, guard.Handle, Level: 4, Petals: 6),
+            new PlayerCreatureSummary(Skeleton, patrol.Tile, false, patrol.Handle, Level: 2, Petals: 6),
+        ];
+        PlayerDecision next = player.Decide(Observe(map: map, rooms: [], things: [guard, patrol], creatures: panel, gold: 50_000,
+            owned: [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 1, 0, 0)], tick: 100));
+        Assert.DoesNotContain(new PlayerAction.PickUp(patrol.Handle), next.Actions);
+    }
+
+    [Fact]
     public void PostsAFighterBeforeTheCastleWaveAndLeavesTheGarrisonInPlace()
     {
         CampaignPlayer player = RoadKeeper();
