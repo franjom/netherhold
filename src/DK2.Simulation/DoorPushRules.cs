@@ -110,6 +110,46 @@ public static class DoorPushRules
         }
     }
 
+    /// <summary>The speed of the locked door's shove, <c>0x2000</c> (<c>0x004A5E11</c>): a sixteenth of it, an eighth of a
+    /// tile, a turn through the physical pass.</summary>
+    public const int ShoveSpeed = 0x2000;
+
+    /// <summary>The door update's lock mode 3 arm (<c>0x004A5D69</c>-<c>0x004A5E78</c>, after the death return): with the lock-pick
+    /// countdown at 0, a built door that is not a barricade writes every creature on its tile that is not dying a
+    /// persistent velocity of <see cref="ShoveSpeed"/> along the passage, toward the half of the tile it stands in, and
+    /// zeroes its vertical one. The write replaces the vector, so step 4's push this turn is overwritten and nothing
+    /// builds up over the turns the creature stays.</summary>
+    /// <remarks>The heading is <c>0x600</c> (west) or <c>0x200</c> (east) across an east-west passage, by whether the
+    /// x fraction is at most <c>0x800</c>; <c>0</c> (north) or <c>0x400</c> (south) across a north-south one, by y.
+    /// DK2 tests the dying flag <c>+0x3E6</c> bit 21; ours is <see cref="CreatureDeathRules.IsDown"/>, as
+    /// <see cref="Systems.DoorSystem.Eligible"/>'s is. A body has no state here; in DK2 it is not class 0.</remarks>
+    public static void ShoveOffLocked(SimulationContext context, DoorState door, DoorDef definition)
+    {
+        if (door.LockMode != 3 || door.LockPickTicks != 0 || door.UnderConstruction
+            || (definition.Flags & DoorFlags.Barricade) == DoorFlags.Barricade || DoorRules.IsDead(door))
+        {
+            return;
+        }
+
+        WorldState world = context.World;
+        int tileIndex = (door.Y * world.Width) + door.X;
+        foreach (CreatureState creature in world.Creatures)
+        {
+            if (creature.TileLink.TileIndex != tileIndex || !CreatureStateMachine.HasState(creature)
+                || CreatureDeathRules.IsDown(creature))
+            {
+                continue;
+            }
+
+            int heading = door.Orientation == 0
+                ? ((creature.PosX & 0xFFF) <= 0x800 ? 0x600 : 0x200)
+                : ((creature.PosY & 0xFFF) <= 0x800 ? 0 : 0x400);
+            creature.PhysicalVelocityX = (int)(((long)ShoveSpeed * TrapRules.Sine(heading)) >> 16);
+            creature.PhysicalVelocityY = -(int)(((long)ShoveSpeed * TrapRules.Cosine(heading)) >> 16);
+            creature.CreationVelocityZ = 0;
+        }
+    }
+
     /// <summary>A deviation from <c>0x004A55F0</c> (ADR-0682, docs/research/door-push.md section 4): DK2 pushes
     /// a creature whose length from the push point is 0 (the point itself, or in a passage the whole centre
     /// line across it) along its heading whatever stands that way, and nothing in the pass

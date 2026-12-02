@@ -68,12 +68,13 @@ handle `+0x2E` (stored back), category `+0x6E3`, position `+0x1A`.
 | forge `0x112` | [0x00498D20](functions/00498D20.md), action 32's handler, run at the head of each update while the action runs: past the start stamp less one plus `def+0x5CA`, for a creature in Workshop category 5, the Anvil's own handle and category, at its position | STRONGLY INFERRED site | `WorkshopStep` (`AskAnvilSound`), every update of state 65 past the delay |
 | creature hover `0xCA`/`0xCB`/`0xCC` or the action's word | [0x0040C290](functions/0040C290.md) as in [sound-effects.md section 6](sound-effects.md#6-the-hand-and-its-cursor) | STRONGLY INFERRED | `CreatureHoverSound`, presentation; the action from `CreatureCurrentAction`'s stand-ins |
 | sleeping `0xCE` (24) | [0x0046FA60](functions/0046FA60.md) | STRONGLY INFERRED sites | built within the [sleep action scope](idle-action-clock.md#sleeping-action24-implementation-hashsave548) |
+| prisoner flourish `0xD0` (action 41) | state 116 [0x00473350](functions/00473350.md) through [0x00496A30](functions/00496A30.md): the install in `0x00496700` zeroes the phases, so the gate passes and `0x004968BC` asks the word in the creature's category before the wrapper writes its count | STRONGLY INFERRED (reviewer's disassembly; no running-game observation) | `PrisonerWanderSystem`, through `CreatureActionSounds.Begin` (`PrisonRules.FlourishAction`), on the tick the flourish starts; ours installs no clip, so the gate is not modelled |
 | reinforce `0x33D` | [0x00497960](functions/00497960.md) | STRONGLY INFERRED site | waiting: ours has no clip for the action's `+0xF1 & 6` gate |
 
 Samples: `0x334`, `0x109`, `0x10C` three each in `creature_imp` only; `0xD7` five in `creature_salamander` alone; `0xD8` in 14 creature categories; `0xD3` in 25; `0xD2` and `0x12D` in none; `0x112` three in `OBJECT_FORGE`
 (the Anvil's category in Objects.kwd). So the imp's dig and mine, a caster's cry and a trainee's grunt are audible; the begin words of actions 32 (`0xD2`) and 58 are silent.
 
-The remaining records with a word (actions 5, 6, 9, 11, 14, 19 to 21, 23, 25 to 29, 33 to 35, 39 to 42, 45 to 51, 58, 63, 65 to 67, 69 and 80) wait for the mirrors of the states that begin them: each is a separate question (which
+The remaining records with a word (actions 5, 6, 9, 11, 14, 19 to 21, 23, 25 to 29, 33 to 35, 39 and 40, 42, 45 to 51, 58, 63, 65 to 67, 69 and 80) wait for the mirrors of the states that begin them: each is a separate question (which
 state asks, whether ours has a place that is its begin), not read here beyond the table. Several are already asked by a state site of W4 (`0xD4`, `0xE1`, `0xCD`, `0xCA`): a begin and a state request share the creature's handle, so
 the live voice retains the second.
 

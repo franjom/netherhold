@@ -60,6 +60,9 @@ public sealed class DoorHealthSystem : ISimulationSystem
                     door.PlayerId, new TilePos(door.X, door.Y), new Fp32(FloorHeightRules.At(world, context.Database, x, y)),
                     new Dk2Angle(door.Orientation == 0 ? (ushort)0x200 : (ushort)0)));
             }
+
+            // Past the barricade, death and construction returns: a locked door shoves its tile clear.
+            DoorPushRules.ShoveOffLocked(context, door, definition);
         }
     }
 }

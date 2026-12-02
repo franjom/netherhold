@@ -73,7 +73,8 @@ presentation and bypasses the normal open/close work. Barricades return before
 the opening decision, including its picked-lock arm. An ordinary completed door's
 **open** state (`+0x10D`) is recomputed every update, in this order
 (`0x004A5D52`): a **running lock-pick timer** (`+0x115`) forces it open ahead
-of everything; failing that **lock mode 3** (`+0x111`) shuts it; otherwise it
+of everything; failing that **lock mode 3** (`+0x111`) shuts it and shoves its tile's creatures
+along the passage ([door-push.md](door-push.md) section 5); otherwise it
 is open while an **eligible** creature stands on one of three tiles: the door's
 own, and the two beside it along stored orientation (`+0x119`): zero selects
 `(x−1, y)` and `(x+1, y)`, otherwise `(x, y−1)` and `(x, y+1)`. The world
