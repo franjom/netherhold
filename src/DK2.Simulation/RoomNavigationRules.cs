@@ -19,10 +19,10 @@ public static class RoomNavigationRules
         [new TilePos(0, 1), new TilePos(-1, 0), new TilePos(0, -1), new TilePos(1, 0)];
 
     /// <summary><c>0x004E495A</c> starts the spiral one tile east of the centroid.</summary>
-    private static readonly TilePos SearchStartOffset = new(1, 0);
+    private static readonly TilePos SearchStartOffset = new TilePos(1, 0);
 
     /// <summary>The Heart's arm (<c>0x004E45D0</c>) writes its first slab plus one on each axis.</summary>
-    private static readonly TilePos HeartOffset = new(1, 1);
+    private static readonly TilePos HeartOffset = new TilePos(1, 1);
 
     /// <summary>Leg <c>n</c> is <c>(n + 3) / 2</c> steps long: 1, 2, 2, 3, 3, ...</summary>
     private const int LegLengthBias = 3;
