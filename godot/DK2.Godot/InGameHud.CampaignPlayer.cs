@@ -264,5 +264,6 @@ public partial class InGameHud
         _watched = null;
         _thinking = null;
         _playerOverlay = null;
+        _ownerCommandsDropped = 0;
     }
 }

@@ -111,8 +111,8 @@ public sealed class LevelStartTests
         Assert.Equal((long)CampaignLevelData.TicksBeforeFirstFrame, first.World.CurrentTick.Value);
     }
 
-    /// <summary>The overload a watched campaign player run takes repeats <see cref="CampaignSimulationFactory.Create"/>
-    /// with the random stream given: on the same stream the two builds are one game.</summary>
+    /// <summary>The overload a watched campaign player run takes builds through the same factory on the random stream
+    /// given: on the same stream the seeded and the given builds are one game.</summary>
     [InstallFact]
     public void ALevelBuiltOnAGivenRandomStreamIsTheFactorysLevel()
     {

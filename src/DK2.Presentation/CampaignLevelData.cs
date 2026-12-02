@@ -6,7 +6,6 @@ using DK2.Data;
 using DK2.Data.Model;
 using DK2.Core;
 using DK2.Simulation;
-using DK2.Simulation.Systems;
 
 namespace DK2.Presentation;
 
@@ -73,19 +72,11 @@ public sealed class CampaignLevelData
 
     /// <summary>As <see cref="CreateSimulation(ulong, bool, GameSessionMode)"/>, on the random stream
     /// <paramref name="random"/>: a watched campaign player run takes the harness's (DK2's own generator), so its game is
-    /// the harness's game (<c>CampaignLevelDataTests</c> pins the two builds to one state).</summary>
+    /// the harness's game.</summary>
     public GameSimulation CreateSimulation(SimRandom random, bool fogOfWarEnabled, GameSessionMode mode = GameSessionMode.Campaign)
     {
-        if (random is null)
-        {
-            throw new ArgumentNullException(nameof(random));
-        }
-
-        var world = WorldState.FromMap(Database, Map, Players.Select(p => p.PlayerId), fogOfWarEnabled: fogOfWarEnabled,
-            gameMode: mode.SimulationMode());
-        ThingProjection.Place(world, Database, Things, Players.ToDictionary(p => p.PlayerId, p => p.StartingGold));
-        return new GameSimulation(Database, world, random, SimulationSystems.Default(),
-            CampaignSimulationFactory.Triggers(Level, Players, Things, Triggers));
+        return CampaignSimulationFactory.Create(Database, Map, Level, Players, Things, Triggers, random, fogOfWarEnabled,
+            mode.SimulationMode());
     }
 
     private static InvalidOperationException Missing(string level, string what)
