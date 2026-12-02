@@ -265,8 +265,9 @@ public sealed partial class CampaignPlayer
             return null;
         }
         _roadGuardDrop = null;
-        int missing = RequiredRoadStrength - RoadStrength(observation);
-        if (missing <= 0 || _strategy.RoadHoldParty > 1 && _roadGuardSent is GameTick sent
+        // An empty post still needs a guard when its traps already meet the strength threshold.
+        int missing = Math.Max(1, RequiredRoadStrength - RoadStrength(observation));
+        if (_strategy.RoadHoldParty > 1 && _roadGuardSent is GameTick sent
             && observation.Stamp.Tick.Value - sent.Value < RoadGuardRetryTicks)
         {
             return null;

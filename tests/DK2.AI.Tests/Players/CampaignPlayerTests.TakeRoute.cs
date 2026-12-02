@@ -182,6 +182,26 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void ARepeatedRouteImpRescueWaitsForTheRetryInterval()
+    {
+        string[] map = ["RRRRRRRRRRRRRR", "R..H....nnn??R", "RRRRRRRRRRRRRR"];
+        CampaignPlayer player = RoutePlayer(new TilePos(12, 1));
+        var trap = new PlayerVisibleTrap(new TilePos(10, 1), 14, Heroes, ReachTiles: 2);
+        PlayerVisibleThing imp = Creature(0, 8, 1, Imp);
+        Assert.Contains(new PlayerAction.PickUp(imp.Handle),
+            player.Decide(Observe(map: map, rooms: [], things: [imp], enemyTraps: [trap], tick: 100)).Actions);
+        Assert.Single(player.Decide(Observe(2, map: map, rooms: [], hand: 1, enemyTraps: [trap], tick: 104)).Actions.OfType<PlayerAction.DropAt>());
+
+        var returning = new PlayerVisibleThing(Handle(0, 3), PlayerThingKind.Creature, new TilePos(9, 1), Me, PlayerThingActions.PickUp, Imp);
+        PlayerDecision immediate = player.Decide(Observe(3, map: map, rooms: [], things: [returning], enemyTraps: [trap], tick: 112));
+        Assert.DoesNotContain(new PlayerAction.PickUp(returning.Handle), immediate.Actions);
+
+        returning = new PlayerVisibleThing(Handle(0, 4), PlayerThingKind.Creature, returning.Tile, Me, PlayerThingActions.PickUp, Imp);
+        PlayerDecision later = player.Decide(Observe(4, map: map, rooms: [], things: [returning], enemyTraps: [trap], tick: 220));
+        Assert.Contains(new PlayerAction.PickUp(returning.Handle), later.Actions);
+    }
+
+    [Fact]
     public void ASurveyIsNotRepeatedWhileTheVisibleEdgeIsUnchanged()
     {
         CampaignPlayer player = RoutePlayer(TakeRouteGoal);

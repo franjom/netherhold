@@ -204,6 +204,26 @@ public partial class CampaignPlayerTests
         Assert.Equal(built, decision.Thoughts.Any(note => note.Routine == "hold" && note.Note.StartsWith("road held", StringComparison.Ordinal)));
     }
     [Fact]
+    public void EnoughBuiltTrapsStillNeedALiveGuardOnTheRoad()
+    {
+        CampaignPlayer player = RoadKeeper();
+        PlayerVisibleTrap[] traps =
+        [
+            new PlayerVisibleTrap(new TilePos(5, 1), 3, Me, 3),
+            new PlayerVisibleTrap(new TilePos(5, 2), 3, Me, 3),
+        ];
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin);
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: things, creatures: creatures,
+            tick: 101, ownBuiltTraps: traps));
+
+        Assert.Equal(new PlayerAction.PickUp(things[0].Handle), Assert.Single(lift.Actions.OfType<PlayerAction.PickUp>()));
+        Assert.DoesNotContain(lift.Thoughts, note => note.Routine == "hold" && note.Note.StartsWith("road held", StringComparison.Ordinal));
+
+        PlayerDecision drop = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 1, tick: 105, ownBuiltTraps: traps));
+        Assert.Equal(new PlayerAction.DropAt(RoadPost), Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>()));
+    }
+
+    [Fact]
     public void ReservesAndPlacesATrapOnTheCastleSideOfTheRoadPost()
     {
         PlayerDecision decision = RoadKeeper().Decide(Observe(map: Dungeon, rooms: [],

@@ -24,6 +24,7 @@ public sealed partial class CampaignPlayer
     private TakeRoute? _takeRoute;
     private GameTick? _takeRouteAt;
     private RouteImpOrder? _routeImpDrop;
+    private GameTick? _lastRouteImpWithdrawal;
     private readonly Dictionary<TilePos, (GameTick Sent, int Fog)> _routeScouted = [];
     private readonly Dictionary<TilePos, GameTick> _routeBridgeOrders = [];
 
@@ -468,7 +469,8 @@ public sealed partial class CampaignPlayer
 
     private bool WithdrawExposedRouteImp(PlayerObservation observation, TilePos home, TilePos goal, List<PlayerAction> actions)
     {
-        if (_covered.Count == 0)
+        if (_covered.Count == 0 || _lastRouteImpWithdrawal is GameTick last
+            && observation.Stamp.Tick.Value - last.Value < TakeRouteScoutRetryTicks)
         {
             return false;
         }
@@ -482,6 +484,7 @@ public sealed partial class CampaignPlayer
             {
                 actions.Add(new PlayerAction.PickUp(worker.Handle));
                 _routeImpDrop = new RouteImpOrder(home, ClaimPath: null, Survey: null);
+                _lastRouteImpWithdrawal = observation.Stamp.Tick;
                 Note($"lift the route Imp at {worker.Tile} out of visible trap reach");
                 return true;
             }

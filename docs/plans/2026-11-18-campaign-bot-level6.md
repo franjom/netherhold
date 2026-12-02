@@ -1001,6 +1001,97 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     defections, winning at t17823, t16237 and t11335. Levels 1-5 won 36/36
     with zero defections.
 
+21. **Trace southwest gold and fix the Level 6b seed 6 stall (STEP-GOLD-SW-SEED6).**
+    **Gold gate unmet, stall repairs verified separately.** All runs used
+    simulation hash 561. Ten baseline opening replays matched the recorded
+    hashes through t5000.
+
+    **CONFIRMED.** Each field cell shows gold mined by t5000, first credited
+    strike tick, and Imp count. The owner count is the number assigned to
+    mining at the first strike, including travel to the seam. The bot count
+    is the number of distinct Imps that credited gold in the field through
+    t5000. A dash means no strike.
+
+    | Run | West starter (gold / tick / Imps) | East (gold / tick / Imps) | Southwest (gold / tick / Imps) |
+    |---|---:|---:|---:|
+    | Owner | 33,000 / 743 / 3 | 54,000 / 2188 / 3 | 48,000 / 3670 / 1 |
+    | 1 | 33,000 / 644 / 6 | 18,000 / 2906 / 6 | 0 / - / 0 |
+    | 2 | 33,000 / 718 / 7 | 36,000 / 3056 / 9 | 0 / - / 0 |
+    | 3 | 33,000 / 466 / 6 | 48,000 / 4037 / 13 | 0 / - / 0 |
+    | 4 | 33,000 / 795 / 5 | 33,000 / 3879 / 10 | 0 / - / 0 |
+    | 5 | 33,000 / 452 / 4 | 0 / - / 0 | 0 / - / 0 |
+    | 6 | 33,000 / 1175 / 5 | 39,000 / 3778 / 13 | 0 / - / 0 |
+    | 7 | 33,000 / 688 / 6 | 18,000 / 2885 / 7 | 0 / - / 0 |
+    | 8 | 33,000 / 540 / 6 | 33,000 / 3171 / 9 | 0 / - / 0 |
+    | 9 | 33,000 / 793 / 6 | 39,000 / 3295 / 8 | 0 / - / 0 |
+    | 10 | 33,000 / 670 / 5 | 39,000 / 2933 / 13 | 0 / - / 0 |
+
+    The 67,500 median shortfall at t5000 consists of 48,000 southwest and
+    19,500 east. The owner tagged the southwest approach at (7..9,79) and
+    (7,80) at t3051-3052, tagged the earth and gold strip along y80 at t3056,
+    dropped fighters nearby at t3146-3167, and dropped Imps at (11,79) and
+    (19,81) at t3190-3367. The floor at (4,80) became owned at t3535. An Imp
+    dropped at (19,81) first credited gold at t3670. Five Create Imp casts
+    followed at t3765-3779, and the field emptied at t4790.
+
+    Every baseline seed saw all 16 owner-worked southwest slabs by t5000.
+    None marked a slab, reached an adjacent gold face or struck it. Only
+    seeds 3 and 4 tagged approach dirt. Seed 4 claimed two approach tiles by
+    t3864, then marked its third at t4753 and left it undug at t5000.
+    **STRONGLY INFERRED.** Late access to viable gold faces explains the
+    largest loss. A local search through known terrain, excluding liquid,
+    enemy ground and undiggable solids, priced solid at 5, neutral or unowned
+    floor at 2 and owned floor at 1. Four seeds had an approach within cost
+    30 by t5000. Eight had one within cost 40 by t3850. These costs omit
+    doors, threats and availability of dig marks. All seeds hit the dig-mark
+    cap after first sight while marking the room route, and two of the four
+    seeds with cost at most 30 already had accessible eastern gold tagged.
+    **UNKNOWN.** The gold cost of local threats, Imp travel, worker numbers
+    and Treasury placement was not isolated. Credited gold reconciled to
+    seam depletion, with no separate 10,000 loss attributed to those factors.
+
+    **CONFIRMED.** Seed 6 repeatedly rescued and returned Imps from the
+    Sentry-covered route at (34,60), with 380 requests of each kind between
+    t22000 and t27004. The controller admitted its 4,096th command at t26997
+    and refused all 545 requests from t29000 onward. The Sentry stayed at
+    3,000 HP and the closest owned landing was three tiles away, beyond
+    Assault's two-tile limit. The bot stopped at t31209 with Ironhelm at full
+    health and the Portal unseen. **CONFIRMED.** The road post also blocked
+    the castle landing. Six traps supplied strength 36 against required 32,
+    but landing required a live fighter. Once the guard left, the posting
+    routine saw no numerical shortfall and sent nobody.
+
+    The isolated repairs apply the existing route retry interval to repeated
+    withdrawals and post a fighter at an empty road position even when traps
+    meet the strength requirement. Seed 6 killed Ironhelm and won at t12539.
+    Its journal ended at t12641 with 2,073 admitted actions and zero refusals.
+    Level 6b stayed
+    9/10 with three defections. Seed 6 replaced seed 5 among the wins. The
+    t5000 gold median stayed at 67,500 with zero southwest gold. The t10000
+    median rose from 95,954.5 to 102,136. Level 6a stayed 3/3 with two
+    defections, and Levels 1-5 stayed 36/36 with zero defections.
+
+    **CONFIRMED from the thinking log.** In seed 5 the road guard repeatedly
+    drifted off (44,10) from t16725. The bot re-posted a fighter at t16793,
+    t16893 and t16993, about 100 ticks apart. The castle attack at (33,10)
+    kept reporting "waiting for the road guard" through t18333, when
+    Ironhelm escaped and seed 5 lost.
+
+    The gold trials were reverted. No trial met both the 85,000 median and
+    southwest mining in a majority of seeds by t5000.
+
+    | Gold trial | Median gold at t5000 | Seeds mining southwest by t5000 |
+    |---|---:|---:|
+    | Wider cost limit | 58,500 | 1/10 |
+    | Wider limit and alternate approach during mining | 54,463.5 | 1/10 |
+    | Keep the chosen corridor | 60,000 | 2/10 |
+    | Queue a second rock cut | 59,427 | 3/10 |
+    | Prefer gold near a named take | 57,000 | 3/10 |
+    | Prefer dense gold clusters | 60,618 | 6/10 |
+    | Separate supplementary approach | 66,000 | 5/10 |
+    | Supplement with worker staging | 63,000 | 6/10 |
+    | Staging with a known cut before fog | 63,000 | 6/10 |
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
