@@ -1,5 +1,5 @@
 ---
-systems: [tooling-process, creatures, computer-keeper, audio, hud-front-end, doors]
+systems: [tooling-process, creatures, computer-keeper, audio, hud-front-end, doors-traps]
 ---
 # OpenKeeper PR relevance from #1417 to #1480
 
@@ -41,7 +41,7 @@ below is still open.
 | [#1449](https://github.com/tonihele/OpenKeeper/pull/1449) | `PaydaySystem.Take` and `CasinoJackpotRules.Collect` (`PaydayTests`, `CasinoStateTests`). |
 | [#1451](https://github.com/tonihele/OpenKeeper/pull/1451) | `CostNumberRules.Show` from both take sites ([0050FB70](functions/0050FB70.md)). |
 | [#1452](https://github.com/tonihele/OpenKeeper/pull/1452) | OpenKeeper's KMF converter NaN. Our `RenderAnimation` has no such weight. |
-| [#1453](https://github.com/tonihele/OpenKeeper/pull/1453) | **Gap:** `PrisonerWanderSystem` starts the Angry flourish (action 41, state 116, [00473350](functions/00473350.md)) without `CreatureActionSounds.Begin`. It should ask 0xD0 under the `BeginSoundDue` gate. |
+| [#1453](https://github.com/tonihele/OpenKeeper/pull/1453) | **Gap:** `PrisonerWanderSystem` asks 0xD0 for the Angry flourish (action 41, state 116) through `CreatureActionSounds.Begin` when it starts ([00473350](functions/00473350.md), [00496A30](functions/00496A30.md), `PrisonTests`). Built. |
 | [#1454](https://github.com/tonihele/OpenKeeper/pull/1454) | `TrapRules.Remove` asks 0xF4 for built traps and blueprints alike ([004A7B20](functions/004A7B20.md)). |
 | [#1455](https://github.com/tonihele/OpenKeeper/pull/1455) | `TrainingStep` asks 0xD3 (`CreatureJobTests`). |
 | [#1456](https://github.com/tonihele/OpenKeeper/pull/1456) | 0x133/0x134/0x135 match `cheats.md` §2. Blocked on the cheat-entry UI (ADR-0589). |
@@ -50,7 +50,7 @@ below is still open.
 | [#1459](https://github.com/tonihele/OpenKeeper/pull/1459) | `RoomPlanner.ClaimableNeutralRoom` ([004C61C0](functions/004C61C0.md), ADR-0409). |
 | [#1460](https://github.com/tonihele/OpenKeeper/pull/1460) | `PlayerMessageQueue` is DK2's single list already ([004C4600](functions/004C4600.md)). **Lead:** the PR has a hero posting message 34 at `0x00466080`, while our record has a worker in state 18 posting it. Check who enters state 18 (filler `0x0047BBE0`). |
 | [#1461](https://github.com/tonihele/OpenKeeper/pull/1461) | `KeeperAttackPlanner.FindFront` walks the mesh route ([004FE9C0](functions/004FE9C0.md)). |
-| [#1462](https://github.com/tonihele/OpenKeeper/pull/1462) | The shut-door push and heal timer are built (`DoorPushRules`, `DoorPushTests`, `DoorCombatTests`). **Gap:** the lock-mode-3 shove at 0x2000 ([004A55F0](functions/004A55F0.md), `door-push.md` §3) is not built. Its write order and whether it accumulates are still to read. |
+| [#1462](https://github.com/tonihele/OpenKeeper/pull/1462) | The shut-door push and heal timer are built (`DoorPushRules`, `DoorPushTests`, `DoorCombatTests`). The lock-mode-3 shove at 0x2000 is built too (`DoorPushRules.ShoveOffLocked`, [004A55F0](functions/004A55F0.md), `door-push.md` §3). |
 | [#1467](https://github.com/tonihele/OpenKeeper/pull/1467) | AI keepers already start with 0 mana, because nothing applies `StartingMana`. **Binary check:** confirm the add at `0x004C19C0` clamps against a +0x10EA that is still 0, then record it in [004F8C60](functions/004F8C60.md). |
 | [#1468](https://github.com/tonihele/OpenKeeper/pull/1468) | `KeeperResearchStep` retries the drop for the whole allowance ([00503690](functions/00503690.md), ADR-0735). |
 | [#1469](https://github.com/tonihele/OpenKeeper/pull/1469) | `KeeperView.OwnedCreaturesInOrder` and `KeeperBattleStep.Run` ([00503060](functions/00503060.md)). |

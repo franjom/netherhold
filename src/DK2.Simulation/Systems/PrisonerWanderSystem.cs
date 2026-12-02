@@ -132,6 +132,10 @@ public sealed class PrisonerWanderSystem : ISimulationSystem
             if (PrisonRules.HasAngryFlourish(definition) && roll < PrisonRules.FlourishPercent)
             {
                 int variant = 2 + context.Rng.NextInt(3);
+                // 0x00496A30 begins action 41 through 0x00496700, whose 0x004968BC asks the record's 0xD0
+                // before the wrapper writes its count. The install 0x004B37D0 (0x0049684E) zeroes both phases
+                // first, so the gate at 0x00496865 always passes here; ours installs no clip, so it is not asked.
+                CreatureActionSounds.Begin(context, SystemName, creature, PrisonRules.FlourishAction);
                 // Released the tick after the animation ends, as action 49 is (portal-creature-action.md).
                 creature.ActionUntilTick = now + PrisonRules.FlourishTicks(definition, variant) + 1;
                 context.Emit(SystemName, "prisoner_flourish",

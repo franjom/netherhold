@@ -306,8 +306,8 @@ state 116, which is code rather than a table entry.
   and the [fight census](neutral-ambient-effect.md#native-draw-log-level-5-seed-1-turns-1901-3400).
   The mover gate is [004739C0](functions/004739C0.md).
 - The art-gated Angry flourish and narrower step roll are built (Q188, ADR-0301;
-  `PrisonerWanderSystem`); see [00473350](functions/00473350.md) and
-  [00494A00](functions/00494A00.md) for the art test.
+  `PrisonerWanderSystem`), with its begin sound 0xD0 asked on the tick it starts; see
+  [00473350](functions/00473350.md) and [00494A00](functions/00494A00.md) for the art test.
 - The three unread function pointers in every state record, and the 32 category
   records category 14 indexes (Q184, Q186).
 

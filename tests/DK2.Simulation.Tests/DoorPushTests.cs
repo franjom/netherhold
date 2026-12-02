@@ -25,7 +25,8 @@ public class DoorPushTests
         return (tile * Fp32.One) + 0x800;
     }
 
-    private static (GameDatabase db, WorldState world, DoorState door) Walled(byte doorId, byte flags = 0, bool built = true)
+    private static (GameDatabase db, WorldState world, DoorState door) Walled(byte doorId, byte flags = 0, bool built = true,
+        bool northSouth = false)
     {
         GameDatabase db = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
@@ -34,7 +35,8 @@ public class DoorPushTests
             for (int x = 1; x < world.Width - 1; x++)
             {
                 ref TileState tile = ref world.Tile(new TilePos(x, y));
-                tile.TerrainId = x == DoorTile.X ? Dk2TerrainFixture.Rock : Dk2TerrainFixture.DirtPath;
+                bool wall = northSouth ? y == DoorTile.Y : x == DoorTile.X;
+                tile.TerrainId = wall ? Dk2TerrainFixture.Rock : Dk2TerrainFixture.DirtPath;
             }
         }
         ref TileState at = ref world.Tile(DoorTile);
@@ -156,6 +158,115 @@ public class DoorPushTests
         Assert.False(door.Open);
         Assert.InRange(TurnsUntilOffTheDoorTile(sim, goblin, 60), 1, 40);
         Assert.Equal(DoorTile.X - 1, goblin.Tile.X);
+    }
+
+    private static (int X, int Y) ShoveVector(int heading)
+    {
+        return ((int)(((long)DoorPushRules.ShoveSpeed * TrapRules.Sine(heading)) >> 16),
+            -(int)(((long)DoorPushRules.ShoveSpeed * TrapRules.Cosine(heading)) >> 16));
+    }
+
+    /// <summary>The lock mode 3 arm (<c>0x004A5D69</c>-<c>0x004A5E78</c>) writes <c>0x2000</c> toward the half of the tile the
+    /// creature stands in: across this east-west passage, west while the x fraction is at most <c>0x800</c>, else east.
+    /// It replaces step 4's push of the same turn.</summary>
+    [Theory]
+    [InlineData(-0x300, 0x600)]
+    [InlineData(0, 0x600)]
+    [InlineData(1, 0x200)]
+    [InlineData(0x300, 0x200)]
+    public void ALockedDoorShovesItsCreaturesTowardTheNearerMouthAt2000(int offsetFromCentre, int heading)
+    {
+        (GameDatabase db, WorldState world, DoorState door) = Walled(WoodenDoor, flags: 0x01);
+        Assert.Equal(3, door.LockMode);
+        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, DoorTile);
+        goblin.PosX = Centre(DoorTile.X) + offsetFromCentre;
+        GameSimulation sim = Sim(db, world);
+
+        sim.Run(1);
+
+        (int x, int y) = ShoveVector(heading);
+        Assert.Equal(heading == 0x600 ? -DoorPushRules.ShoveSpeed : DoorPushRules.ShoveSpeed, x);
+        Assert.Equal(x, goblin.PhysicalVelocityX);
+        Assert.Equal(y, goblin.PhysicalVelocityY);
+        Assert.Equal(0, goblin.CreationVelocityZ);
+    }
+
+    /// <summary>Across a north-south passage (<c>+0x119</c> not 0) the y fraction decides: north (heading 0) while it is
+    /// at most <c>0x800</c>, else south (<c>0x400</c>).</summary>
+    [Theory]
+    [InlineData(0, -DoorPushRules.ShoveSpeed)]
+    [InlineData(1, DoorPushRules.ShoveSpeed)]
+    public void AcrossANorthSouthPassageTheShoveRunsAlongY(int offsetFromCentre, int expectedY)
+    {
+        (GameDatabase db, WorldState world, DoorState door) = Walled(WoodenDoor, flags: 0x01, northSouth: true);
+        Assert.NotEqual(0, door.Orientation);
+        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, DoorTile);
+        goblin.PosY = Centre(DoorTile.Y) + offsetFromCentre;
+        GameSimulation sim = Sim(db, world);
+
+        sim.Run(1);
+
+        Assert.Equal(0, goblin.PhysicalVelocityX);
+        Assert.Equal(expectedY, goblin.PhysicalVelocityY);
+    }
+
+    /// <summary>The shove is a write, not an add: a creature still on the tile next turn carries the same vector,
+    /// not what the friction left plus another shove. At a sixteenth a turn it is off the tile in a few turns.</summary>
+    [Fact]
+    public void TheShoveIsRewrittenEachTurn_NotAccumulated_AndClearsTheTileQuickly()
+    {
+        (GameDatabase db, WorldState world, _) = Walled(WoodenDoor, flags: 0x01);
+        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, DoorTile);
+        goblin.PosX = Centre(DoorTile.X) + 0x300;
+        int startX = goblin.PosX;
+        GameSimulation sim = Sim(db, world);
+
+        sim.Run(1);
+        Assert.Equal(startX, goblin.PosX);
+        sim.Run(1);
+        Assert.Equal(startX + (DoorPushRules.ShoveSpeed / 16), goblin.PosX);
+        Assert.Equal(DoorTile, goblin.Tile);
+        Assert.Equal(DoorPushRules.ShoveSpeed, goblin.PhysicalVelocityX);
+
+        Assert.InRange(TurnsUntilOffTheDoorTile(sim, goblin, 10), 1, 3);
+        Assert.Equal(DoorTile.X + 1, goblin.Tile.X);
+    }
+
+    /// <summary>No shove from an unlocked door, a door whose lock is being picked, or a barricade, which returns
+    /// before the arm: only step 4's <c>0x80</c> (or nothing, for the open door).</summary>
+    [Theory]
+    [InlineData(WoodenDoor, 0, 0, 0x80)]
+    [InlineData(WoodenDoor, 3, 5, 0)]
+    [InlineData(Barricade, 3, 0, 0x80)]
+    public void OnlyALockedBuiltDoorNotBeingPickedShoves(byte doorId, byte lockMode, int lockPickTicks, int expected)
+    {
+        (GameDatabase db, WorldState world, DoorState door) = Walled(doorId);
+        door.LockMode = lockMode;
+        door.LockPickTicks = lockPickTicks;
+        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, DoorTile);
+        goblin.PosX = Centre(DoorTile.X) + 0x300;
+        GameSimulation sim = Sim(db, world);
+
+        sim.Run(1);
+
+        Assert.Equal(expected, goblin.PhysicalVelocityX);
+    }
+
+    /// <summary>A dying creature (<c>+0x3E6</c> bit 21) is passed over by the shove; step 4, which has no such
+    /// test, still pushes it.</summary>
+    [Fact]
+    public void ALockedDoorDoesNotShoveADyingCreature()
+    {
+        (GameDatabase db, WorldState world, _) = Walled(WoodenDoor, flags: 0x01);
+        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, DoorTile);
+        goblin.PosX = Centre(DoorTile.X) + 0x300;
+        goblin.Health = 0;   // down: ours reads the dying flag as CreatureDeathRules.IsDown
+        Assert.True(CreatureDeathRules.IsDown(goblin));
+        GameSimulation sim = Sim(db, world);
+
+        sim.Run(1);
+
+        Assert.Equal(DoorPushRules.PushLength, goblin.PhysicalVelocityX);
     }
 
     [Fact]
