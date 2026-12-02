@@ -67,6 +67,27 @@ public readonly record struct MinimapCameraView(Vector3 Position, Vector3 Forwar
             + up * ((2 * y - 1 - ProjectionCentreShift) * tangent));
     }
 
+    /// <summary>The viewport point (0 to 1 from the bottom left) <paramref name="point"/> draws at, the inverse of
+    /// <see cref="RayDirection"/>; false for a point level with or behind the camera.</summary>
+    public bool TryViewportPoint(Vector3 point, out float x, out float y)
+    {
+        var forward = Vector3.Normalize(Forward);
+        var right = Vector3.Normalize(Vector3.Cross(Up, forward));
+        var up = Vector3.Cross(forward, right);
+        Vector3 offset = point - Position;
+        float depth = Vector3.Dot(offset, forward);
+        if (!(depth > 0))
+        {
+            x = y = 0;
+            return false;
+        }
+
+        float tangent = MathF.Tan(VerticalFieldOfView * (MathF.PI / 360f));
+        x = (Vector3.Dot(offset, right) / (depth * tangent * Aspect) + 1) / 2;
+        y = (Vector3.Dot(offset, up) / (depth * tangent) + 1 + ProjectionCentreShift) / 2;
+        return true;
+    }
+
     /// <summary>Where the viewport's centre meets the floor plane; false when its ray misses it.</summary>
     public bool TryFloorCentre(out Vector3 point)
     {

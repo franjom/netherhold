@@ -19,7 +19,8 @@ public interface IWorldPointerHost : IWorldClickHost
 }
 
 /// <summary>The input a frame's world pointer step reads: whether ordinary input reaches the world, the possession and
-/// modal gates, the frame's presses and releases, and the clock.</summary>
+/// modal gates, the frame's presses and releases, and the clock. <paramref name="Watching"/>: the viewer's keeper is
+/// played by a controller and the person at the screen only watches (<see cref="WorldPointerInput.Queue"/>).</summary>
 public readonly record struct WorldPointerFrame(
     PlayerId Viewer,
     bool OrdinaryInput,
@@ -28,7 +29,8 @@ public readonly record struct WorldPointerFrame(
     HudPress Press,
     bool PrimaryUp,
     bool SecondaryUp,
-    long Milliseconds);
+    long Milliseconds,
+    bool Watching = false);
 
 /// <summary>
 /// The gates a frame's pointer passes
@@ -38,6 +40,8 @@ public readonly record struct WorldPointerFrame(
 /// Else the host's minimap may glide, the tool is selected, and a frame with no press or release ends. Last, the
 /// <see cref="PlayerIntent"/> is built and journalled, translated over a snapshot of the world (with the hover for the
 /// Hand and Slap), and each command posted through <see cref="PickupFlow"/> with its cursor, cast hand and tag preview.
+/// A watching frame stops after the HUD, the Query tool and the minimap: the panels, the full map, the overview's focus,
+/// a creature's details and the camera still answer, but no press reaches the world or posts a command.
 /// </summary>
 public sealed class WorldPointerInput
 {
@@ -95,6 +99,18 @@ public sealed class WorldPointerInput
             if (frame.Modal)
             {
                 _presses.Route(frame.Press, world, database, frame.Milliseconds, pending);
+            }
+
+            _input.CancelPointerGesture();
+            return;
+        }
+        if (frame.Watching)
+        {
+            // The Query tool's click on a creature posts nothing, so it still opens the creature's details.
+            if (!_presses.Route(frame.Press, world, database, frame.Milliseconds, pending, watching: true)
+                && !(_tools.QueryTool && _clicks.Queue(frame.Press, database, pending)))
+            {
+                _host.MinimapPress(frame.Press);
             }
 
             _input.CancelPointerGesture();

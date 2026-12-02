@@ -19235,7 +19235,7 @@ pointer state and the commands a click posts. Left there, every HUD fix would ha
 | A HUD panel's DK2 behaviour, layout, draw list, pixel variants | `src/DK2.Presentation/<Panel>Hud.cs`, flat like the rest of the project; tests in `tests/DK2.Presentation.Tests/<Panel>HudTests.cs` |
 | Any other engine-neutral rule or value | where ADR-0002 and `ARCHITECTURE.md` already put it; never in an adapter |
 | Unity: the one `HudFrame` renderer | `unity/DK2.Unity/Assets/DK2/HudCanvas.cs`; a panel's Unity file is only its facade |
-| Godot: the adapter | `godot/DK2.Godot/` (the Godot project root), C# with one `ProjectReference`, to `DK2.Presentation`; outside `DK2.slnx`, built by CI in a step of its own, and held to that reference by the architecture gate. Its HUD renderer mirrors `HudCanvas` |
+| Godot: the adapter | `godot/DK2.Godot/` (the Godot project root), C# with two `ProjectReference`s, to `DK2.Presentation` and `DK2.PlayerRuns` (amendment 2026-12-02); outside `DK2.slnx`, built by CI in a step of its own, and held to those references by the architecture gate. Its HUD renderer mirrors `HudCanvas` |
 | Engine-specific on purpose | 3D overlay drawing (the cage's ribbon material, possession; the cage's geometry and the placement cursor's draw list are shared, Godot step 3e), movie playback, the GPU minimap image, shaders and GPU light buffers, TrueType glyph rasterizing for the replacement font: written once per engine |
 
 New DK2 behaviour written into a Unity or Godot file is a defect under this ADR.
@@ -19246,6 +19246,14 @@ additive stand-ins were two bakes, luminance-as-alpha for the hover art and peak
 The hover art is near grey (mean chroma 7.6/255), so the hover highlight shifts by a few levels at most. `IClassicBottomPanelAssets`
 extends `IBottomPanelArt`. The message tabs added text (`HudText`, rasterized once by `HudTextPixels` for every panel and engine), fills,
 UV sub-rectangles and clip windows to the draw list. The Godot adapter's current state is in `HANDOFF.md` (toolchain: ADR-0810), and ADR-0041's question stays open until the engine decision is made.
+
+**Amendment (2026-12-02, the watched campaign player).** The owner can watch the harness's campaign player play the viewer's
+keeper in the Godot game ([godot/README.md](../godot/README.md#the-watched-campaign-player)). Its engine-neutral code needs
+`DK2.AI` and YamlDotNet, so it cannot live in `DK2.Presentation`, and it needs `DK2.Presentation` (`PlayerObservationBuilder`,
+`PlayerActionAdapter`), so it cannot stay in the `DK2.Harness` executable. It moved to the library `src/DK2.PlayerRuns`, which
+the harness and the adapter both reference. The adapter therefore has **two** `ProjectReference`s, `DK2.Presentation` and
+`DK2.PlayerRuns`; its C# still never opens `DK2.AI`, `DK2.Tools`, `DK2.Harness` or `DK2.Convert` (`TheGodotAdapterOnlyDraws`
+pins both). Harness behaviour, journals and hashes are unchanged.
 
 ## ADR-0806 - remember Guard assignments independently of current work
 

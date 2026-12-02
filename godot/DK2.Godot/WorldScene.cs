@@ -9,6 +9,7 @@ using DK2.Art;
 using DK2.Art.Kmf;
 using DK2.Art.Textures;
 using DK2.Assets;
+using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
 using DK2.Presentation;
@@ -374,6 +375,22 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
         origin = view.Position;
         direction = view.RayDirection(screen.X / _placedViewport.Width, 1f - screen.Y / _placedViewport.Height);
+        return true;
+    }
+
+    /// <summary>The screen pixel (top-left origin, as <see cref="TryPickRay"/> takes it) where the centre of
+    /// <paramref name="tile"/>'s floor draws under the placed camera; false before the camera is placed or behind it.</summary>
+    public bool TryTileScreenPoint(TilePos tile, out Vector2 screen)
+    {
+        screen = default;
+        // The renderers' frame: x east, y up, z north, so z is minus the tile row.
+        var floor = new NVector3(tile.X + .5f, TileHeights.Floor, -(tile.Y + .5f));
+        if (View is not MinimapCameraView view || _placedViewport.Height <= 0 || !view.TryViewportPoint(floor, out float x, out float y))
+        {
+            return false;
+        }
+
+        screen = new Vector2(x * _placedViewport.Width, (1f - y) * _placedViewport.Height);
         return true;
     }
 

@@ -10,7 +10,7 @@ using DK2.Simulation;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
-namespace DK2.Harness;
+namespace DK2.PlayerRuns;
 
 /// <summary>
 /// Loads the campaign player's knowledge (stage 3 plan, Task 3a) from <c>knowledge/</c>: the generated

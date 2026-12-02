@@ -21,7 +21,7 @@ public static class JournalHeader
 
     /// <summary>Present, as "1", on a controlled-player run's journal: its replay runs exactly the
     /// recorded tick count rather than the scenario's duration.</summary>
-    public const string PlayerRunSchema = "player.run.schema";
+    public const string PlayerRunSchema = PlayerRunCoordinator.PlayerRunSchemaKey;
 
     public static bool IsPlayerRun(InputJournal journal)
     {

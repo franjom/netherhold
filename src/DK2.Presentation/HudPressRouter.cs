@@ -82,8 +82,11 @@ public sealed class HudPressRouter
     }
 
     /// <summary>Offers this frame's <paramref name="press"/> to the HUD; true when the HUD took the frame, so the world gets
-    /// nothing. Commands are added to <paramref name="output"/>; <paramref name="milliseconds"/> is the host's wall clock.</summary>
-    public bool Route(in HudPress press, WorldState world, GameDatabase database, long milliseconds, List<PlayerCommand> output)
+    /// nothing. Commands are added to <paramref name="output"/>; <paramref name="milliseconds"/> is the host's wall clock.
+    /// <paramref name="watching"/>: a controller plays the viewer's keeper, so the overview's pickup and the gold's
+    /// withdrawal take the press and post nothing.</summary>
+    public bool Route(in HudPress press, WorldState world, GameDatabase database, long milliseconds, List<PlayerCommand> output,
+        bool watching = false)
     {
         if (world is null)
         {
@@ -120,7 +123,7 @@ public sealed class HudPressRouter
         {
             CreatureOverviewAction selected = _overview.Select(world, request.Type, request.Selection, request.Filter);
             // A refused pickup still takes the press (the step-2 audit's open point; the world click skips instead).
-            if (selected.Kind == CreatureOverviewActionKind.Pickup)
+            if (selected.Kind == CreatureOverviewActionKind.Pickup && !watching)
             {
                 _pickups.PickUpFromOverview(world, database, _viewer, selected.Target, _overview, milliseconds, output);
             }
@@ -134,6 +137,10 @@ public sealed class HudPressRouter
         ClassicHudAction minimap = _host.PressMinimap(press);
         if (minimap != ClassicHudAction.None) { _host.ApplyHudAction(minimap); return true; }
         KeeperResourceKind resource = _host.ResourceAtPointer();
+        if (resource == KeeperResourceKind.Gold && press.Primary && watching)
+        {
+            return true;
+        }
         if (resource == KeeperResourceKind.Gold && press.Primary)
         {
             output.Add(KeeperResourceInteraction.Withdraw(_viewer, press.ResourceModifiers));

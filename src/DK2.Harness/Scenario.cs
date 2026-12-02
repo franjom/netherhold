@@ -398,6 +398,6 @@ public sealed class Scenario
             return new SimRandom(Seed);
         }
 
-        return new SimRandom(new Dk2Lcg(Seed == 0 ? Dk2Lcg.LevelStartSeed : (uint)Seed));
+        return CampaignPlayerSetup.LevelRandom(Seed);
     }
 }
