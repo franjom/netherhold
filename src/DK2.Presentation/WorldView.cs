@@ -2441,7 +2441,8 @@ public sealed partial class WorldView
 
     private static bool IsEatingAnimation(CreatureState creature)
     {
-        return creature.Dk2StateId is EatingRules.AfterMealState or PrisonRules.AfterEatingState;
+        // 95: a hand-fed creature's action 26 plays art 13 (0x00463BC2), as the hatchery's meal does in 94.
+        return creature.Dk2StateId is EatingRules.AfterMealState or PrisonRules.AfterEatingState or DropDeliveryRules.HandFedEatingState;
     }
 
     private readonly Dictionary<byte, int> _castHoldTicks = [];

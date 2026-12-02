@@ -64,6 +64,11 @@ public static class ReinforcementActionRules
                 bool onCycle = (creature.ActionAnimationFlags & Cycle) != 0;
                 creature.ActionAnimationFlags |= ActionAnimationFlags.Stop;
                 creature.ActionHandlerDone = onCycle;
+                if (onCycle)
+                {
+                    // 0x00497A5C: only a cycle frame asks 0x33D (0x00497A9A), once, as the action ends.
+                    ThingSoundRules.Request(context, "ReinforcementAction", creature, ThingSoundEvent.ImpReinforced);
+                }
             }
         }
         PollAnimation(creature);

@@ -33,6 +33,9 @@ public enum ThingSoundEvent : ushort
     TortureCoals = 0x31B, TortureWaterPain = 0x31C, TortureChairPain = 0x156,
     ReaperChickenEncounter = 0x323, ChickenReaperEncounter = 0x111,
     PickedUp = 0xC3, Dropped = 0xC4, BattleCall = 0xD6, Sacked = 0xDF,
+    /// <summary>A dropped creature reaches the floor, voiced in its own category, except on a Temple floor slot
+    /// (<c>State76_DropLanding</c> <c>0x0046EAB0</c>, <c>0x0046EEA9</c>).</summary>
+    DropLanded = 0xF6,
     /// <summary>A tile worked down to a different terrain (<c>Tile_ApplyWork</c>, <c>0x0045327C</c>).</summary>
     TileBroken = 0xF4,
     /// <summary>A tile worked up to its max-health terrain (<c>Tile_ApplyWork</c>, <c>0x00453359</c>).</summary>
@@ -41,6 +44,9 @@ public enum ThingSoundEvent : ushort
     ImpClaimedFloor = 0x10A,
     /// <summary>The same, on a tile that still has one.</summary>
     ImpClaimedRoomTile = 0x10B,
+    /// <summary>The imp's reinforcement ended on a cycle frame once the wall no longer qualifies, in the imp's own
+    /// category (<c>Imp_ReinforceAction</c> <c>0x00497960</c>, <c>0x00497A9A</c>).</summary>
+    ImpReinforced = 0x33D,
     /// <summary>A room tile built (<c>Player_BuildRoomTile</c>, <c>0x004C5D87</c>).</summary>
     RoomTileBuilt = 0xF1,
     /// <summary>A room tile sold for a refund (<c>Player_SellRoomTile</c>, <c>0x004C5EF8</c>).</summary>

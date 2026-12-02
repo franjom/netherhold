@@ -645,6 +645,15 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
+        // 0x0046EE5F: the contact thud 0xF6 (0x0046EEA9), voiced in the creature's category, unless its cell
+        // is a Temple floor slot (0x00453A20(0xD), 0x00454110). It precedes the dying test, so a dying one thuds.
+        int cell = world.Contains(creature.Tile) ? world.TileIndex(creature.Tile) : -1;
+        if (cell < 0 || RoomIndex.RoomAt(world, context.Database, cell) is not { Definition.TypeId: RoomTypeId.Temple } temple
+            || !AutoFurnitureRules.IsFloorSlot(world, temple, cell))
+        {
+            ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.DropLanded);
+        }
+
         creature.PosZ = creature.LastPosZ = 0;
         // State 76 attempts idle, then ends the retained action before every landing branch.
         CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);

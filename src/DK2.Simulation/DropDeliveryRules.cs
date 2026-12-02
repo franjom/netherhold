@@ -86,7 +86,9 @@ public static class DropDeliveryRules
         }
         else
         {
-            int healed = EatingRules.EatDropped(database, definition, creature, context.Tick.Value);
+            int healed = EatingRules.EatDropped(database, definition, creature);
+            BeginHandFedMeal(context, system, creature, definition);
+            // The caller's own forget (0x0049F0F2), after 0x00463A10 returns, whatever it paid.
             CreatureAngerRules.Forget(world, definition, creature, AngerBucket.Hunger);
             result = new DropDelivery(Gold: false, Healed: healed, Pocketed: 0, WageCleared: 0);
         }
@@ -96,6 +98,39 @@ public static class DropDeliveryRules
             AngerComplaint.Money);
         world.RemoveObject(thing.Id);
         return result;
+    }
+
+    /// <summary>State 95, a hand-fed creature eating its bird; <c>0x00458680</c> holds it while the action runs.</summary>
+    public const int HandFedEatingState = 95;
+
+    /// <summary><c>0x00463A10</c>'s tail (<c>0x00463B72</c>): with art slot 13 present, no keeper binding (<c>+0x3CB</c>)
+    /// and not joining (193), <c>SetState(95)</c>; then the walk stopped and action 26 begun (<c>0x00496980</c>), whose
+    /// record word asks 0xCD (<c>0x004968BC</c>; a fresh clip, so the kept-clip gate passes). Action 26 is one cycle
+    /// of art 13, held as the hatchery's meal is.</summary>
+    private static void BeginHandFedMeal(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
+    {
+        long now = context.Tick.Value;
+        if (!AnimationTimingRules.ResolvesPresent(definition, EatArtSlot) || PrisonRules.HasKeeperBinding(creature)
+            || creature.Dk2StateId == PortalRules.JoiningState
+            || !CreatureStateMachine.TrySetState(context.Hooks, creature, HandFedEatingState, now))
+        {
+            return;
+        }
+
+        creature.StopMoving();
+        CreatureStateMachine.EndAction(creature);
+        CreatureAnimationTiming animation = definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, EatArtSlot));
+        creature.ActionUntilTick = now + AnimationTimingRules.FirstCycleHoldTicks(animation);
+        CreatureActionSounds.Begin(context, system, creature, CreatureActionTable.Eat);
+        context.Emit(system, "hand_fed_meal", $"creature={creature.Id} action={CreatureActionTable.Eat}");
+    }
+
+    private const byte EatArtSlot = 13;
+
+    /// <summary>95's handler <c>0x00458680</c>: whether an action is still current; none, idle.</summary>
+    public static bool EatingHandFed(SimulationContext context, CreatureState creature)
+    {
+        return CreatureCurrentAction.IsRunning(creature, context.Tick);
     }
 
     /// <summary>State 211, the gold celebration (refused-states.md §8).</summary>

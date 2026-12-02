@@ -4773,7 +4773,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 **Consequences.**
 - **Ours: delivery happens in the drop's own tick.** DK2 delivers when the object settles. Our objects do not fall, so the recipient field would always read zero and is not carried. The re-lift-before-landing case is unreachable.
 - Ours: a corpse or a creature in a hand is no target, and a delivered chicken leaves the creature's own chicken target alone.
-- Not built: the chicken routine's state 95 and action 26 (gated by a record-13 flag, unread), and the computer keeper's make-happy drops (`0x004F9710`).
+- Built since (hash/save 570): the chicken routine's tail, state 95 and action 26 (art slot 13's record `+0xB` bit 0, [00463A10](research/functions/00463A10.md)); the meal pays only at a nonzero `HungerFill`, heals no creature at or below zero health, and never restarts the hunger clock. Not built: the computer keeper's make-happy drops (`0x004F9710`).
 - One small pile settles any wage debt. That is DK2's arithmetic and is reproduced.
 - Six tests. Negative control: skipping the delivery and ignoring the flag fail exactly the three behaviour tests.
 - `HashVersion` and `FormatVersion` **113**, pin `0xFBE9C5B2CC6DE5EC`.

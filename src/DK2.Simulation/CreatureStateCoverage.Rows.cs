@@ -108,7 +108,7 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(92, typeof(EatingRules), nameof(EatingRules.InHatcheryState)));
         rows.Add(Built(93, typeof(EatingRules), nameof(EatingRules.EatState)));
         rows.Add(Built(94, typeof(EatingRules), nameof(EatingRules.AfterMealState)));
-        rows.Add(Unbuilt(95, "its handler 0x00458680 waits out an action, then idles (functions/00458680.md); not built"));
+        rows.Add(Built(95, typeof(DropDeliveryRules), nameof(DropDeliveryRules.HandFedEatingState)));
         rows.Add(Built(96, typeof(ChickenRules), nameof(ChickenRules.ChickenState)));
         rows.Add(Built(97, typeof(GuardRules), nameof(GuardRules.ToThePostState)));
         rows.Add(Built(98, typeof(GuardRules), nameof(GuardRules.PatrolState)));
