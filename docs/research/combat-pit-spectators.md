@@ -147,7 +147,7 @@ derives holds of 11/31 updates for action 69 requests 1/2 and 27 for action 70;
 these are binary/data-derived expectations, not native captures. Matched fault
 checks detected destructive replacement of prior action 35 art (one test
 executed and failed) and bypassing ordinary-art gating (four executed, three
-failed).
+failed; the fourth is the art-present control, which the gate never stops).
 
 Limits remain: arbitrary resource identity, queued/alternate rate behavior,
 status and possessed-speed branches, render-block reset, shared route geometry

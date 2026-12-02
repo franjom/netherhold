@@ -10,6 +10,7 @@ using DK2.Data.Model;
 using DK2.Pathfinding;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.Presentation;
 
@@ -2337,7 +2338,7 @@ public sealed partial class WorldView
     private static bool IsCountedRoomAnimation(CreatureState creature)
     {
         return CasinoActionRules.IsCasinoAction(creature.IdleAction)
-            || DK2.Simulation.Systems.CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction);
+            || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction);
     }
 
     private readonly Dictionary<byte, int> _meleeHoldTicks = [];

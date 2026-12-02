@@ -22,7 +22,8 @@ public enum CombatPitActionId : byte { None = 0, Victory = 35, AtLevelCap = 44, 
 public sealed class CombatPitSystem : ICreatureUpdateStep
 {
     private const string SystemName = "CombatPit";
-    private enum SpectatorArtSlot : byte { Happy = 8, Standing = 20 }
+    /// <summary>The art slots the pit's actions play: victory 35 and cheer 69 the happy clip, cheer 70 standing, level-cap 44 slot 31.</summary>
+    private enum CombatPitArtSlot : byte { Happy = 8, Standing = 20, AtLevelCap = 31 }
 
     public string Name
     {
@@ -261,7 +262,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
     {
         CreatureStateMachine.EndAction(creature);
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        byte slot = action == CombatPitActionId.Victory ? (byte)8 : (byte)31;
+        byte slot = action == CombatPitActionId.Victory ? (byte)CombatPitArtSlot.Happy : (byte)CombatPitArtSlot.AtLevelCap;
         ActionAnimationClock.Begin(creature, definition, slot, context.Rng);
         creature.CombatPitAction = action;
         creature.ActionHandlerDone = false;
@@ -277,7 +278,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
             CreatureStateMachine.EndActionKeepingArt(creature);
         }
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        byte slot = action == CombatPitActionId.SpectatorCheer ? (byte)SpectatorArtSlot.Happy : (byte)SpectatorArtSlot.Standing;
+        byte slot = action == CombatPitActionId.SpectatorCheer ? (byte)CombatPitArtSlot.Happy : (byte)CombatPitArtSlot.Standing;
         ActionAnimationClock.Begin(creature, definition, slot, context.Rng);
         // 0x00496A30 calls the common begin, including its sound, before storing the count.
         if (ActionAnimationClock.BeginSoundDue(creature))
@@ -290,6 +291,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
         ActionAnimationClock.StoreCount(creature, cycles);
         context.CombatPitActionsPolledThisTick.Add(creature);
     }
+
     /// <summary>Whether the action is a spectator's counted cheer (69 or 70).</summary>
     public static bool IsSpectatorCheer(CombatPitActionId action)
     {
