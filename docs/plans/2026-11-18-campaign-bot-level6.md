@@ -864,6 +864,70 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     All five suites passed (AI 762, Behavior 712 with five skipped, Simulation
     5852, Presentation 3392, Tools 241).
 
+19. **Hold Ironhelm's road, clear dig raids and protect defence landings.**
+    The hash 557 baseline won four of ten Level 6b seeds. Four escapes started
+    after creatures entered the castle trigger area (1, 5, 6 and 9). Seed 10
+    started in combat. The third-torture timer did not start any of the five
+    escapes. Seed 7 ran out of actions before it could post its road guard,
+    after losing 167 Imps. Level 6a seed 2 stalled and stopped at t35505
+    with four fighters left.
+
+    **First replay divergence.** Fixed-input replays from hash 539 agreed
+    at 540 and 541. The first tested differences appeared at hash 542
+    (`6958cf12c`, ordinary Imp job enumeration by room chain). The first
+    position difference was already at t4 in Level 6a seed 2 (Imp 27) and
+    Level 6b seed 5 (Imp 1), before the later action lifecycle changes.
+    This establishes where these replay states first diverged.
+
+    The castle gate now compares the post's fit guards by visible level and
+    health against Ironhelm's last seen level. Only completed traps count.
+    The bot checks the road before opening the castle and again before each
+    castle wave lands, and keeps three fit fighters free for pursuit. The
+    owner reference is eleven Skeletons at levels 6 and 7 and six traps on the road.
+
+    Two observed Imp casualties near marked digging and a visible enemy
+    suspend local dig orders and Imp rescues. A fit party deals with the
+    raiders before digging resumes. Defence parties land on owned tiles
+    with a buffer from visible enemies and beyond visible trap reach, with
+    a fresh safety check before each drop. In levels without a road post,
+    the existing withdrawal of an unhappy fighter from a workroom sends a
+    visibly hungry fighter to the Hatchery when the landing is safe.
+
+    **Level 6a, hash 557.** Three wins, zero rebellions and zero defections.
+
+    | Seed | Win tick | Journal ticks |
+    |---|---:|---:|
+    | 1 | 19,528 | 19,653 |
+    | 2 | 14,855 | 14,961 |
+    | 3 | 19,088 | 19,193 |
+
+
+    **Level 6b, hash 557.** Eight wins in ten runs.
+
+    | Seed | Result | Win tick | Journal ticks |
+    |---|---|---:|---:|
+    | 1 | Win | 11,726 | 11,883 |
+    | 2 | Win | 33,383 | 33,480 |
+    | 3 | Win | 29,524 | 29,645 |
+    | 4 | Controller limit | | 38,801 |
+    | 5 | Win | 21,986 | 22,097 |
+    | 6 | Win | 9,933 | 10,047 |
+    | 7 | Tick limit | | 57,600 |
+    | 8 | Win | 15,833 | 15,931 |
+    | 9 | Win | 15,466 | 15,578 |
+    | 10 | Win | 10,135 | 10,259 |
+
+    Seed 4 had no gain for 1,200 ticks after three recoveries. In seed 7,
+    Imp deaths fell from 167 to 13. One western Thief starved in prison at
+    t14234 and the other died at (38,60) at t19769. At t13895 the road met
+    the readiness threshold and the bot lifted four fighters. The next
+    check sent them home when the post no longer held. The bot gathered
+    again later, but no castle wave landed.
+
+    **Regression.** Levels 1 through 5 won 36/36. All six suites passed, with
+    AI 779, Behavior 718 and five skipped, Simulation 6130,
+    Presentation 3477, Tools 241 and Core 60.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped

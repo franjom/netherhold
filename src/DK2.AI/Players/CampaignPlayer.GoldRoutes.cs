@@ -160,7 +160,7 @@ public sealed partial class CampaignPlayer
 
     private bool GoldSafe(PlayerObservation observation, TilePos at)
     {
-        return !_covered.Contains(at) && !RoadCastleClosed(at)
+        return !_covered.Contains(at) && !RoadCastleClosed(at) && !DigRaidPaused(at)
             && !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1);
     }
 

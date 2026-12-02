@@ -93,6 +93,7 @@ public sealed class PlayerObservationBuilder
     }
 
     private readonly List<PlayerVisibleTrap> _enemyTraps = [];
+    private readonly List<PlayerVisibleTrap> _ownBuiltTraps = [];
     private readonly List<PlayerVisibleDoor> _doors = [];
     private readonly List<PlayerRoomOffer> _roomOffers = [];
     private readonly List<PlayerSpellOffer> _spellOffers = [];
@@ -174,7 +175,7 @@ public sealed class PlayerObservationBuilder
         PlayerInputTarget[] targets = CaptureThings(world, stamp.Revision);
         CaptureCreatures(world);
         CaptureNotices(world, stamp.Tick);
-        _view.PlayerEnemyTraps(world, _enemyTraps);
+        _view.PlayerTraps(world, _enemyTraps, _ownBuiltTraps);
         _view.PlayerDoors(world, _doors);
         PlayerPossession? possession = phase == PlayerPhase.Ended ? null : CapturePossession(world, keeper);
         PlayerOffers offers = CaptureOffers(world, phase, keeper.Hand.Count, possession);
@@ -196,6 +197,7 @@ public sealed class PlayerObservationBuilder
             Creatures = _creatures,
             Things = _things,
             EnemyTraps = _enemyTraps,
+            OwnBuiltTraps = _ownBuiltTraps,
             Doors = _doors,
             Notices = _notices,
             Briefing = Briefing,

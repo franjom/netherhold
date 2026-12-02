@@ -87,7 +87,8 @@ public partial class CampaignPlayerTests
         IReadOnlyList<PlayerCreatureSummary>? creatures = null, IReadOnlyList<PlayerSpellOffer>? spells = null,
         int mana = 0, int income = 0, int upkeep = 0, int? impCost = null, IReadOnlyList<PlayerWorkshopOffer>? workshop = null,
         IReadOnlyList<PlayerVisibleTrap>? enemyTraps = null, int wageBill = 0, PlayerBriefing? briefing = null,
-        IReadOnlyList<PlayerSpeech>? speeches = null, IReadOnlyList<PlayerVisibleDoor>? doors = null, PlayerPossession? possession = null)
+        IReadOnlyList<PlayerSpeech>? speeches = null, IReadOnlyList<PlayerVisibleDoor>? doors = null, PlayerPossession? possession = null,
+        IReadOnlyList<PlayerVisibleTrap>? ownBuiltTraps = null)
     {
         rooms ??= [new PlayerRoomOffer(RoomTypeId.Treasury, new GoldAmount(50), true), new PlayerRoomOffer(RoomTypeId.Lair, new GoldAmount(50), true)];
         things ??= [];
@@ -134,6 +135,7 @@ public partial class CampaignPlayerTests
             Tiles = Map(map ?? Dungeon),
             Things = things,
             EnemyTraps = enemyTraps ?? [],
+            OwnBuiltTraps = ownBuiltTraps ?? [],
             Doors = doors ?? [],
             Rooms = owned ?? [],
             Creatures = creatures ?? [],
@@ -261,8 +263,8 @@ public partial class CampaignPlayerTests
         Assert.DoesNotContain(Player().Decide(Observe(things: [hero, imp], gold: 0)).Actions, a => a is PlayerAction.PickUp);
         var engaged = new PlayerVisibleThing(Handle(2), PlayerThingKind.Creature, new TilePos(8, 8), Me, goblin.Actions, creatureType: Goblin);
         Assert.DoesNotContain(Player().Decide(Observe(things: [hero, engaged], gold: 0)).Actions, a => a is PlayerAction.PickUp);
-        // Holding it, drop it on the own floor nearest the enemy.
-        Assert.Equal(new PlayerAction.DropAt(new TilePos(8, 8)), Player().Decide(Observe(things: [hero], hand: 1, gold: 0)).Actions[0]);
+        // Holding it, drop it on own floor away from the enemy's reach.
+        Assert.Equal(new PlayerAction.DropAt(new TilePos(8, 6)), Player().Decide(Observe(things: [hero], hand: 1, gold: 0)).Actions[0]);
     }
 
     [Fact]
@@ -467,7 +469,7 @@ public partial class CampaignPlayerTests
     {
         var far = new PlayerVisibleThing(Handle(0), PlayerThingKind.Creature, new TilePos(9, 9), Heroes, PlayerThingActions.None, creatureType: new CreatureTypeId(20));
         var near = new PlayerVisibleThing(Handle(0), PlayerThingKind.Creature, new TilePos(6, 7), Heroes, PlayerThingActions.None, creatureType: new CreatureTypeId(20));
-        var goblin = new PlayerVisibleThing(Handle(2), PlayerThingKind.Creature, new TilePos(3, 2), Me, PlayerThingActions.PickUp | PlayerThingActions.Slap, creatureType: Goblin);
+        var goblin = new PlayerVisibleThing(Handle(2), PlayerThingKind.Creature, new TilePos(2, 8), Me, PlayerThingActions.PickUp | PlayerThingActions.Slap, creatureType: Goblin);
 
         CampaignPlayer hold = Player();
         hold.Apply(hold.Strategy with { Fight = FightMode.HoldHome, HomeGuardTiles = 3 });

@@ -11,7 +11,7 @@ namespace DK2.AI.Players;
 public sealed partial class CampaignPlayer
 {
     private const int RoadGuardTiles = 3;
-    private const int RoadTrapLimit = 2;
+    private const int RoadTrapLimit = 6;
     private const int RoadRoomSide = 4;
     private const int RoadRoomRetryTicks = 60;
     private const int RoadRoomFundingTicks = AttackCooldownTicks;
@@ -71,7 +71,7 @@ public sealed partial class CampaignPlayer
             return true;
         }
         _recallingCastleFighters = false;
-        if (observation.HandCount != 0 || ClosedRoadCastle is not TilePos castle
+        if (observation.HandCount != 0 || CastleTargetInFlight(observation) || ClosedRoadCastle is not TilePos castle
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
         {
             return false;
@@ -145,6 +145,7 @@ public sealed partial class CampaignPlayer
         if (RoadPost is not TilePos post)
         {
             _roadGuardGround.Clear();
+            _roadEnemyLevel = 0;
             return;
         }
         bool ownsPost = RoadPostOwned(observation, post);
@@ -166,28 +167,70 @@ public sealed partial class CampaignPlayer
                 }
             }
         }
-        if (_roadOpened)
+        foreach (PlayerVisibleThing thing in observation.Things)
         {
-            return;
+            if (thing.Level > 0 && thing.CreatureType == _strategy.FollowUpPursuit && PlayerActionRoutines.IsThreat(observation, thing))
+            {
+                _roadEnemyLevel = thing.Level;
+            }
         }
+
         bool heldLast = _roadReady;
-        _roadReady = false;
-        if (!ownsPost || WaitingForRoadRoom(observation, post))
+        _roadReady = RoadHoldReadyForLanding(observation);
+        if (_roadReady && !heldLast)
         {
-            return;
+            _thoughts.Add(new PlayerThought("hold", true, $"road held at {post}: strength {RoadStrength(observation)} / {RequiredRoadStrength}, {BuiltRoadTraps(observation)} built traps"));
         }
-        int[] levels = [.. observation.Creatures.Where(c => RoadFighter(c) && c.Tile is TilePos tile && AtRoadPost(tile)).Select(c => c.Level)];
-        int traps = RoadTraps(observation);
-        if (levels.Length < _strategy.RoadHoldParty || traps == 0 && RoadTrap(observation, RoadTrapReserve(observation)) is not null)
-        {
-            return;
-        }
-        _roadReady = true;
-        if (!heldLast)
-        {
-            RoomTypeId room = observation.Tiles[post].Room;
-            _thoughts.Add(new PlayerThought("hold", true, $"road held at {post}: {room}, {levels.Length} fit fighters (levels {string.Join(",", levels)}), {traps} road traps or blueprints"));
-        }
+    }
+
+    private const int ChaseParty = 3;
+    private const int RoadTrapStrength = 6;
+    private int _roadEnemyLevel;
+
+    private int RequiredRoadStrength
+    {
+        get { return Math.Max(_strategy.RoadHoldParty * 9, _roadEnemyLevel * 8); }
+    }
+
+    private int RoadStrength(PlayerObservation observation)
+    {
+        return observation.Creatures.Where(c => RoadFighter(c) && c.Tile is TilePos tile && AtRoadPost(tile))
+            .Sum(RoadFighterStrength) + BuiltRoadTraps(observation) * RoadTrapStrength;
+    }
+
+    private static int RoadFighterStrength(PlayerCreatureSummary creature)
+    {
+        // Each visible health band above the last quarter adds one unit per level.
+        return creature.Level * Math.Clamp(creature.Petals - 3, 0, 4);
+    }
+
+    private bool RoadHoldReadyForLanding(PlayerObservation observation)
+    {
+        return RoadPost is not TilePos post || RoadPostOwned(observation, post)
+            && !WaitingForRoadRoom(observation, post)
+            && observation.Creatures.Any(c => RoadFighter(c) && c.Tile is TilePos tile && AtRoadPost(tile))
+            && RoadStrength(observation) >= RequiredRoadStrength;
+    }
+
+    private int BuiltRoadTraps(PlayerObservation observation)
+    {
+        return RoadTrapTiles().Count(at => observation.OwnBuiltTraps.Any(trap => trap.Tile == at));
+    }
+
+    private bool CastleTargetInFlight(PlayerObservation observation)
+    {
+        return (_attackLaunched || _roadOpened) && RoadPost is TilePos post && _strategy.AttackAt is TilePos castle
+            && observation.Things.Any(thing => thing.CreatureType == _strategy.FollowUpPursuit
+                && PlayerActionRoutines.IsThreat(observation, thing)
+                && PlayerActionRoutines.DistanceSquared(thing.Tile, post) < PlayerActionRoutines.DistanceSquared(thing.Tile, castle));
+    }
+
+    private void ReserveRoadChasers(PlayerObservation observation, List<PlayerVisibleThing> wave)
+    {
+        HashSet<PlayerThingHandle> chasers = [.. observation.Creatures
+            .Where(c => RoadFighter(c) && wave.Any(fighter => fighter.Handle == c.Handle))
+            .OrderByDescending(RoadFighterStrength).Take(ChaseParty).Select(c => c.Handle!.Value)];
+        wave.RemoveAll(fighter => chasers.Contains(fighter.Handle));
     }
 
     private bool? PostRoadGuard(PlayerObservation observation, List<PlayerAction> actions, bool dangerAtHome)
@@ -214,7 +257,7 @@ public sealed partial class CampaignPlayer
                 return true;
             }
         }
-        if (observation.HandCount != 0 || dangerAtHome || _roadReady && !_roadOpened || RoadPost is not TilePos post
+        if (observation.HandCount != 0 || dangerAtHome || _roadReady || CastleTargetInFlight(observation) || RoadPost is not TilePos post
             || !RoadPostOwned(observation, post) || WaitingForRoadRoom(observation, post)
             || PlayerActionRoutines.ThreatNear(observation, post, 2)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
@@ -222,7 +265,7 @@ public sealed partial class CampaignPlayer
             return null;
         }
         _roadGuardDrop = null;
-        int missing = _strategy.RoadHoldParty - observation.Creatures.Count(c => RoadFighter(c) && c.Tile is TilePos tile && AtRoadPost(tile));
+        int missing = RequiredRoadStrength - RoadStrength(observation);
         if (missing <= 0 || _strategy.RoadHoldParty > 1 && _roadGuardSent is GameTick sent
             && observation.Stamp.Tick.Value - sent.Value < RoadGuardRetryTicks)
         {
@@ -242,14 +285,15 @@ public sealed partial class CampaignPlayer
         List<PlayerVisibleThing> guards = [.. observation.Things
             .Where(thing => thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && !AtRoadPost(thing.Tile)
                 && thing.CreatureType.HasValue && (thing.Actions & PlayerThingActions.PickUp) != 0
-                && observation.Creatures.Any(c => c.Handle == thing.Handle && RoadFighter(c) && !c.Hungry && c.Mood is null or PlayerCreatureMood.Happy)
-                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles)
-                && (!_roadOpened || Recruit(thing)))
-            .OrderByDescending(Recruit).ThenByDescending(Fearless).ThenByDescending(thing => thing.Level)];
+                && observation.Creatures.Any(c => c.Handle == thing.Handle && RoadFighter(c) && RoadFighterStrength(c) > 0 && !c.Hungry && c.Mood is null or PlayerCreatureMood.Happy)
+                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
+            .OrderByDescending(thing => RoadFighterStrength(observation.Creatures.First(c => c.Handle == thing.Handle)))
+            .ThenByDescending(Recruit).ThenByDescending(Fearless)];
         int lifted = 0;
-        while (lifted < missing && lifted < guards.Count && Fits(actions, 1))
+        while (missing > 0 && lifted < guards.Count && Fits(actions, 1))
         {
             PlayerVisibleThing guard = guards[lifted++];
+            missing -= RoadFighterStrength(observation.Creatures.First(c => c.Handle == guard.Handle));
             actions.Add(new PlayerAction.PickUp(guard.Handle));
             NoteMore($"lift a level {guard.Level} {_options.NameOf(guard.CreatureType)}{(Recruit(guard) ? " from the Portal" : "")} for the road at {post}");
         }

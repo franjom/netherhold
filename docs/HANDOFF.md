@@ -206,10 +206,9 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below). Level 6a wins all three diagnosis seeds.
-  Level 6b wins nine of ten diagnosis seeds at hash 538 and eight of ten at hash 539.
-  Western Portal recruitment by t10000 remains below the majority target.
-  See [Level 6 plan, step 16](plans/2026-11-18-campaign-bot-level6.md).
+  diagnosis seeds there after the economy and assault work below). At hash 557, Level 6a wins all
+  three diagnosis seeds with no rebellions, and Level 6b wins eight of ten.
+  See [Level 6 plan, step 19](plans/2026-11-18-campaign-bot-level6.md).
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
@@ -253,11 +252,11 @@ These are entry points, not a new priority order.
   Ironhelm from owned ground. Step 11 posts a road guard before opening the castle attack. Step 12 follows
   the observed route to the western Portal. Step 13 adds visible seam hints and safe frontier scouting.
   Step 14 suppresses repeat surveys until local fog changes. Step 15 routes through the owner's eastern waypoint.
-  Recovering castle wins while keeping early Portal recruitment remains open, as do plan steps 3-4. See the
+  Early western Portal recruitment remains open, as do plan steps 3-4. See the
   [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
-  The observation (schema 13) carries what a player is told, the level's briefing and every Mentor line spoken so far; the bot logs them as
-  "listen" thoughts and nothing acts on them yet (Level 6 plan, step 6). It also lists the doors in view with their lock, and
-  `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
+  The observation (schema 14) lists completed own traps. It also carries the briefing and all Mentor lines
+  spoken so far, which the bot logs as "listen" thoughts (Level 6 plan, step 6). Doors in view carry their lock
+  status, and `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
   a routine that leads a strike party by possession (A3, R35), D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.

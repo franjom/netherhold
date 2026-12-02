@@ -50,7 +50,7 @@ public partial class CampaignPlayerTests
         PlayerDecision drop = player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 1, tick: 105));
         Assert.Equal(new PlayerAction.DropAt(RoadPost), Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>()));
 
-        (things, creatures) = ArmyAt(3, Goblin, Goblin, Goblin, Goblin);
+        (things, creatures) = ArmyAt(3, Goblin, Goblin, Goblin, Goblin, Goblin, Goblin, Goblin);
         var guard = new PlayerVisibleThing(Handle(90, 3), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
         var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: 6, Petals: 6);
         PlayerDecision wave = player.Decide(Observe(3, map: Dungeon, rooms: [], things: [guard, .. things], creatures: [flower, .. creatures], tick: 109));
@@ -60,7 +60,7 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
-    public void TheRoadPartyLiftsThePortalRecruitFirstAndDropsTogether()
+    public void TheRoadPartyPostsTheStrongerFightersAndDropsTogether()
     {
         CampaignPlayer player = RoadKeeper();
         var portal = new TilePos(3, 6);
@@ -75,7 +75,7 @@ public partial class CampaignPlayerTests
         PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: [.. army, recruit], creatures: [.. summaries, flower], tick: 101));
         PlayerAction.PickUp[] picks = [.. lift.Actions.OfType<PlayerAction.PickUp>()];
         Assert.Equal(3, picks.Length);
-        Assert.Equal(new PlayerAction.PickUp(recruit.Handle), picks[0]);
+        Assert.DoesNotContain(new PlayerAction.PickUp(recruit.Handle), picks);
 
         PlayerDecision drop = player.Decide(Observe(2, map: map, rooms: [], hand: 3, tick: 105));
         Assert.Equal(3, drop.Actions.OfType<PlayerAction.DropAt>().Count(action => action.Tile == RoadPost));
@@ -147,7 +147,7 @@ public partial class CampaignPlayerTests
     public void ARefusedCastleWaveDoesNotOpenTheRoadIfTheGuardLeaves()
     {
         CampaignPlayer player = RoadKeeper();
-        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin, Goblin, Goblin, Goblin);
         var guard = new PlayerVisibleThing(Handle(90), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
         var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: 6, Petals: 6);
         PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: [guard, .. things], creatures: [flower, .. creatures], tick: 101));
@@ -173,6 +173,36 @@ public partial class CampaignPlayerTests
         Assert.Empty(decision.Actions.OfType<PlayerAction.PickUp>());
     }
 
+    [Theory]
+    [InlineData(1, 6, 4)]
+    [InlineData(8, 5, 4)]
+    [InlineData(8, 6, 5)]
+    public void RoadStrengthUsesGuardLevelsAndHealthAgainstTheVisibleLord(int level, int petals, int lordLevel)
+    {
+        CampaignPlayer player = RoadKeeper();
+        var guard = new PlayerVisibleThing(Handle(91), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
+        var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: level, Petals: petals);
+        PlayerVisibleThing lord = EnemyLord(1, Objective) with { Level = lordLevel };
+        PlayerDecision decision = player.Decide(Observe(map: Dungeon, rooms: [], things: [guard, lord], creatures: [flower], tick: 101));
+
+        Assert.DoesNotContain(decision.Thoughts, note => note.Routine == "hold" && note.Note.StartsWith("road held", StringComparison.Ordinal));
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyTheBuiltRoadTrapSuppliesTheMissingStrength(bool built)
+    {
+        CampaignPlayer player = RoadKeeper();
+        string[] map = [.. Dungeon];
+        map[1] = "R####k####R";
+        var trap = new PlayerVisibleTrap(new TilePos(5, 1), 3, Me, 3);
+        var guard = new PlayerVisibleThing(Handle(91), PlayerThingKind.Creature, RoadPost, Me, PlayerThingActions.PickUp, Skeleton);
+        var flower = new PlayerCreatureSummary(Skeleton, RoadPost, false, guard.Handle, Level: 9, Petals: 6);
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], things: [guard, EnemyLord(1, Objective)],
+            creatures: [flower], tick: 101, ownBuiltTraps: built ? [trap] : []));
+
+        Assert.Equal(built, decision.Thoughts.Any(note => note.Routine == "hold" && note.Note.StartsWith("road held", StringComparison.Ordinal)));
+    }
     [Fact]
     public void ReservesAndPlacesATrapOnTheCastleSideOfTheRoadPost()
     {

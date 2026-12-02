@@ -80,17 +80,19 @@ public sealed partial class WorldView
         return new PlayerTile(flags, owner, room);
     }
 
-    /// <summary>Other players' traps as <see cref="Structures"/> draws them for this viewer: on a visible tile, built and
-    /// not hidden. <c>ReachTiles</c> is how far its target finder looks (traps.md sections 5 and 6): a tile trap only its
+    /// <summary>Built traps on visible tiles, with the keeper's own traps in a separate list. Other players' traps
+    /// are shown when <see cref="Structures"/> draws them for this viewer. <c>ReachTiles</c> is how far its target finder looks (traps.md sections 5 and 6): a tile trap only its
     /// own tile (0); a sight or Trigger trap its definition's range, plus two when it turns toward a target (flag 0x80,
     /// the Sentry's, Hero Sentry's and Magic Door's).</summary>
-    internal void PlayerEnemyTraps(WorldState world, List<PlayerVisibleTrap> into)
+    internal void PlayerTraps(WorldState world, List<PlayerVisibleTrap> enemy, List<PlayerVisibleTrap> ownBuilt)
     {
-        into.Clear();
+        enemy.Clear();
+        ownBuilt.Clear();
         foreach (TrapState trap in world.Traps)
         {
             var tile = new TilePos(trap.X, trap.Y);
-            if (trap.PlayerId == _viewingPlayerId || trap.Hidden || trap.UnderConstruction || !world.Contains(tile.X, tile.Y)
+            bool own = trap.PlayerId == _viewingPlayerId;
+            if ((own ? TrapRules.IsDead(trap) : trap.Hidden) || trap.UnderConstruction || !world.Contains(tile.X, tile.Y)
                 || !IsVisible(world, tile) || !_database.Traps.TryGetValue(trap.TrapId, out TrapDef? definition))
             {
                 continue;
@@ -98,7 +100,7 @@ public sealed partial class WorldView
 
             int reach = definition.TriggerType == TrapRules.TileSelector ? 0
                 : definition.RangeTiles + ((definition.Flags & TrapRules.TurnsToTarget) != 0 ? 2 : 0);
-            into.Add(new PlayerVisibleTrap(tile, trap.TrapId, new PlayerId(trap.PlayerId), reach));
+            (own ? ownBuilt : enemy).Add(new PlayerVisibleTrap(tile, trap.TrapId, new PlayerId(trap.PlayerId), reach));
         }
     }
 

@@ -538,7 +538,7 @@ public static class PlayerActionRoutines
                 drops[style] = drop = dropFor(style);
             }
 
-            if (rank < 0 || drop is TilePos placed && DistanceSquared(thing.Tile, placed) <= (long)near * near)
+            if (rank < 0 || drop is not TilePos placed || DistanceSquared(thing.Tile, placed) <= (long)near * near)
             {
                 continue;
             }

@@ -128,7 +128,7 @@ public sealed record PlayerStrategy
     public int FollowUpAttackParty { get; init; }
     public int FollowUpAttackLevels { get; init; }
 
-    /// <summary>Fit fighters to post at the last take tile before opening a follow-up attack. Zero leaves the road unguarded.</summary>
+    /// <summary>Sets the minimum strength of the road post at the last take tile before a follow-up attack. Zero disables the post.</summary>
     public int RoadHoldParty { get; init; }
 
     /// <summary>Fit fighters the first attack waits for (R20); 0 never attacks.</summary>

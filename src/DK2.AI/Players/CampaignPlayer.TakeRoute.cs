@@ -118,6 +118,7 @@ public sealed partial class CampaignPlayer
                 continue;
             }
             if (next.TryGetValue(at, out TilePos step) && grid[step].Owner != self && CanLandOnRoute(observation, at)
+                && !DigRaidPaused(step)
                 && (doors.ContainsKey(step) || !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1))
                 && (grid[step].IsKnown || RouteScoutLanding(observation, step, goal) is not null))
             {
@@ -142,7 +143,7 @@ public sealed partial class CampaignPlayer
             foreach ((int dx, int dy) in RouteDirections)
             {
                 var from = new TilePos(at.X + dx, at.Y + dy);
-                if (!grid.Contains(from) || !InTakeCorridor(from, goal, corridorStart) || TerrainCost(from) == int.MaxValue
+                if (!grid.Contains(from) || DigRaidPaused(from) || !InTakeCorridor(from, goal, corridorStart) || TerrainCost(from) == int.MaxValue
                     || costs.TryGetValue(from, out int old) && old <= cost)
                 {
                     continue;
@@ -358,7 +359,7 @@ public sealed partial class CampaignPlayer
         }
         if (observation.Doors.Any(d => d.Tile == step && d.Owner != observation.Stamp.Player))
         {
-            if (RoadCastleClosed(step) || !CanLandOnRoute(observation, route.Landing)
+            if (RoadCastleClosed(step) || DigRaidPaused(step) || !CanLandOnRoute(observation, route.Landing)
                 || _reachSent.TryGetValue(step, out GameTick party) && observation.Stamp.Tick.Value - party.Value < ReachRetryTicks)
             {
                 Note($"route to {route.Goal}: wait for the door at {step}");
@@ -475,7 +476,7 @@ public sealed partial class CampaignPlayer
         // An Imp can choose a claim job on its own after a safe drop. Pull it back once it is seen in trap reach.
         foreach (PlayerVisibleThing worker in observation.Things)
         {
-            if (_covered.Contains(worker.Tile) && InTakeCorridor(worker.Tile, goal, _takeRouteFrom)
+            if (_covered.Contains(worker.Tile) && !DigRaidPaused(worker.Tile) && InTakeCorridor(worker.Tile, goal, _takeRouteFrom)
                 && IsOwnScoutWorker(observation, worker) && (worker.Actions & PlayerThingActions.PickUp) != 0
                 && !DownOn(observation, worker.Tile))
             {
@@ -609,7 +610,7 @@ public sealed partial class CampaignPlayer
         foreach (TilePos tile in route.Steps.Take(TakeRouteDigAheadTiles))
         {
             PlayerTile ground = observation.Tiles[tile];
-            if (!ground.IsKnown || RoadCastleClosed(tile) || _covered.Contains(tile) || _abandoned.Contains(tile)
+            if (!ground.IsKnown || RoadCastleClosed(tile) || DigRaidPaused(tile) || _covered.Contains(tile) || _abandoned.Contains(tile)
                 || (ground.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) != 0 || observation.Doors.Any(d => d.Tile == tile))
             {
                 break;
