@@ -91,7 +91,7 @@ public sealed partial class FrontEndMenuHud
 
             (int lo, int hi) = options.Range(id);
             // Only a press on the thumb grabs it (state 3) and starts the test sound; the track and arrows are other states.
-            // Each asks its table part (0x00529510): the thumb part 0, left of it part 1 (0x306), right of it part 2 (0x307),
+            // Each asks its table part (0x00529510): the thumb part 0, left of it part 1 (0x306), otherwise part 2 (0x307),
             // in the widget's slot (27; Speech, 141, has 0 and is silent).
             if (_dragSlider != id)
             {
@@ -106,8 +106,8 @@ public sealed partial class FrontEndMenuHud
                 }
                 else
                 {
-                    options.Sounds.AddIfAny(GuiSoundSlots.Press(slot,
-                        point.X < thumb.X + thumb.Width / 2 ? GuiSoundPart.Left : GuiSoundPart.Right));
+                    // 0x005297DB-0x00529831: left of the thumb's left edge is part 1, anything else part 2.
+                    options.Sounds.AddIfAny(GuiSoundSlots.Press(slot, point.X < thumb.X ? GuiSoundPart.Left : GuiSoundPart.Right));
                 }
             }
             _dragSlider = id;

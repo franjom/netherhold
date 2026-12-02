@@ -65,7 +65,7 @@ slider (menu 26 index 8, shadows) is 21, so its thumb asks `0x30A` and its sides
 ours. Built: `GuiSoundSlots.Press`/`Release` and `OfOptionsWidget`, asked by `GameOptionsHud`; the resize button's `0x104` before its
 `0x134`/`0x135` and the page arrows' `0x104` in `BottomPanelHud` and `CreatureOverviewHud`; the front-end sliders' parts in `FrontEndMenuHud.Options`
 and the slot-27 scroll bars' in `FrontEndMenuHud` (`FrontEndScrollBar.Pressed`). Not built: the right and middle buttons also trigger the generic
-press in DK2 (ours sounds left presses only); the Load and Save lists (menus 23, 24) and the HUD menus 40, 51 and 52 do not exist in ours.
+press in DK2 (ours sounds left presses only); the Load and Save lists (menus 23, 24) and the HUD menus 40, 51 and 52 do not exist in ours; the key list's scroll-bar track takes no press in ours, where DK2 steps and asks part 3 or 4 (0x00528DF9-0x00528E50). A track press beside a slider's thumb picks its part by the thumb's left edge, as DK2 does.
 
 ## 2. The flash chime `0x33A`
 

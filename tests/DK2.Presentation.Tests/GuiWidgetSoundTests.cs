@@ -138,6 +138,14 @@ public sealed class GuiWidgetSoundTests
         Assert.True(hud.PointerDown(track.X - track.Height / 2, track.Y + 1, 0));   // the left arrow
         hud.PointerUp();
         Assert.Equal([("options", 0x306u)], Pending(settings.Sounds));
+        settings.Sounds.Clear();
+
+        // The track left of the thumb's left edge is part 1 (0x00529510 compares with +0x90), wherever the thumb sits.
+        settings.SetWidget(126, settings.Range(126).Maximum);
+        Build(hud);
+        Assert.True(hud.PointerDown(track.X + track.Width - track.Height - 1, track.Y + 1, 0));
+        hud.PointerUp();
+        Assert.Equal([("options", 0x306u)], Pending(settings.Sounds));
     }
 
     // The second graphics slider (128) is slot 21: its thumb asks 0x30A and nothing at the release.
@@ -175,5 +183,11 @@ public sealed class GuiWidgetSoundTests
         Assert.True(hud.PointerDown(up.X + 1, up.Y + 1, 0));
         hud.PointerUp();
         Assert.Equal([("options", 0x341u)], Pending(settings.Sounds));
+        settings.Sounds.Clear();
+
+        // A press on the list itself is the list widget's generic press: 0x30B.
+        Build(hud);
+        Assert.True(hud.PointerDown(bounds.X * 2.5f + 4, bounds.Y * 2.5f + 4, 0));
+        Assert.Equal([("options", 0x30Bu)], Pending(settings.Sounds));
     }
 }

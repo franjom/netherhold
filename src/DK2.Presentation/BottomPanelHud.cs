@@ -769,7 +769,7 @@ public sealed class BottomPanelHud
         }
         else if (action >= PageAction && action < PageAction + 2 * MaxPanels)
         {
-            // The arrows keep their records' slot 14 (gui_button_default); the grid layout rewrites only the slots' (0x004176ED).
+            // The arrows keep their records' slot 14 (gui_button_default): the grid layout (0x004176ED) rewrites the grid items' slots.
             // The generic press needs state 1, which 0x00410A60 gives only while the contents need more than one page.
             int panel = (action - PageAction) / 2;
             if (panel < _panelCount && _pages[(int)_panelCategory[panel]] > 1)
