@@ -101,6 +101,21 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void AFullMarkBudgetMakesRoomForGoldAlongsideAPlaybookTake()
+    {
+        string[] map = ["RRRRRRRRRRRRR", "RRRRRRRRRRxRR", "R$#..H..x#nnR", "RRRRRRRRRRRRR"];
+        CampaignPlayer player = GoldPlanner();
+        player.Apply(player.Strategy with { TakeAt = [new TilePos(11, 2)], MinImps = 3 });
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: GoldWorkers(), tick: 1000));
+
+        var old = new TilePos(10, 1);
+        var approach = new TilePos(2, 2);
+        Assert.Contains(new PlayerAction.TagArea(old, old, Untag: true), decision.Actions);
+        Assert.Contains(new PlayerAction.TagArea(approach, approach), decision.Actions);
+        Assert.DoesNotContain(new PlayerAction.TagArea(new TilePos(8, 2), new TilePos(8, 2), Untag: true), decision.Actions);
+    }
+
+    [Fact]
     public void AnAlreadyAdjacentGoldSeamUsesTheOrdinaryDigPriority()
     {
         string[] map = ["RRRRRRRRRRRRR", "RRRRRRRRRRRRR", "R$...H..##nnR", "RRRRRRRRRRRRR"];

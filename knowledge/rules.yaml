@@ -268,7 +268,7 @@ rules:
     source: "owner, 2026-11-28 (\"that is the general rule, and common sense... this should be general strategy\"); the owner's Level 6b capture: 207,000 gold mined by tick 10,000; the baseline bot on seeds 1-10 at simulation hash 539 mined 110,000-174,000 less at the same tick (two seeds compared at their earlier win), the gap being seams the bot never saw or never owned ground beside, the north-west field by the Portal untouched in every seed (bot runs against the owner's capture, 2026-11-28)"
     status: tested
     form: { kind: built-in, path: strategy.PlanGoldRoutes }
-    note: "CampaignPlayer plans one safe approach to a visible seam in the default GoldFirst mode, reserves the last useful playbook mark, and scouts when no safe gold approach is available. See Level 6 plan step 18 for ranking and measurements."
+    note: "CampaignPlayer plans one safe approach to a visible seam in default GoldFirst mode and scouts when no safe approach is available. At the full mark cap it can exchange a distant ordinary mark for gold alongside a take when workers and tag slots can support parallel digging. It preserves take priority for a single free slot. This player tested the exchange on Level 6b seeds 1-10 at hash 561. See Level 6 plan steps 18 and 20."
     applies: always
 
   - id: R68

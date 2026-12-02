@@ -932,6 +932,75 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     AI 779, Behavior 718 and five skipped, Simulation 6130,
     Presentation 3477, Tools 241 and Core 60.
 
+20. **Keep a gold approach open at the dig-mark limit (R81).** Compare the
+    owner's native capture and commands with the hash 561 baseline
+    (`5d37f4d0b`, Level 6b seeds 1-10). Cumulative gold is the capture's
+    mined counter for the owner and credited mining events for the bot.
+    Job counts include travel to assigned jobs.
+
+    **CONFIRMED.** All ten baseline seeds emptied the 33,000-gold western
+    starter field. The shortfalls at t5000, ranked by gold:
+
+    | Field | Owner first strike / empty | Owner t5000 | Baseline median t5000 | Candidate median t5000 |
+    |---|---:|---:|---:|---:|
+    | Southwest | 3670 / 4790 | 48,000 | 0 | 0 |
+    | East | 2188 / 4813 | 54,000 | 18,000 | 34,500 |
+    | West starter | 743 / 960 | 33,000 | 33,000 | 33,000 |
+
+    **STRONGLY INFERRED.** The missing owned approach matters most. The bot
+    saw 158 of 160 southwest seed-and-slab combinations by t5000, with no
+    known owned walkable neighbor. In the east the 36,000 median shortfall
+    includes a median 28,500 visible but without owned walkable adjacency.
+    Already adjacent and unmarked accounts for a median 3,000, and adjacent
+    with marks but no work for zero. Adjacency is an access indicator.
+
+    **CONFIRMED.** At t2501-3000 the owner mined 10,909 in the east with
+    seven Imps. Only two baseline seeds mined in that interval. Seed 2 saw
+    (66,68) at t320 and first marked it at t3041. The bot repeatedly reached
+    its eight-mark limit while Imps dug and claimed on the Troll-room route.
+    The owner first struck the southwest at t3670, then bought five Imps
+    there at t3765-3779. These observations support opening the route earlier.
+    The independent contribution of increasing worker count is **UNKNOWN**.
+
+    With the tag cap exactly full, GoldFirst can exchange one distant
+    ordinary mark for a safe gold approach even if a take is competing.
+    That case requires more than one tag slot and the existing worker
+    threshold. The exchange preserves marks on live gold, the planned
+    gold path, the cached take route and room sites. The existing take
+    priority for a single free slot still applies. This is general
+    strategy with existing settings. The player interface and simulation
+    are unchanged. The new regression fails before the exchange change.
+
+    **Level 6b, hash 561.** All ten seeds again mined the full starter
+    field by t5000. The t5000 median rose 32.35%, 500 gold short of an exact
+    one-third gain. Three candidate seeds mined at t2501-3000. The southwest
+    remains unmined through t5000.
+    At t3001-5000 the median of each seed's mean Imp counts was
+    14.536 before and 14.516 after the change. Imps working or travelling
+    to a gold seam rose from 0.336 to 0.761, and Imps carrying gold from
+    3.841 to 5.253.
+
+    | Seed | Baseline t5000 | Candidate t5000 | Baseline t10000 | Candidate t10000 | Candidate result | Defections before / after |
+    |---|---:|---:|---:|---:|---|---:|
+    | 1 | 54,000 | 51,000 | 94,363 | 87,000 | Win | 0 / 0 |
+    | 2 | 63,000 | 69,000 | 87,000 | 99,727 | Win | 0 / 0 |
+    | 3 | 48,000 | 81,000 | 104,909 | 129,000 | Win | 5 / 0 |
+    | 4 | 87,000 | 66,000 | 88,363 | 101,745 | Win | 1 / 0 |
+    | 5 | 33,000 | 33,000 | 33,000 | 33,000 | Win | 4 / 3 |
+    | 6 | 42,000 | 72,000 | 93,000 | 99,000 | Controller limit t31209 | 0 / 0 |
+    | 7 | 60,000 | 51,000 | 136,636 | 98,909 | Win | 0 / 0 |
+    | 8 | 69,545 | 66,000 | 93,000 | 66,000 | Win | 0 / 0 |
+    | 9 | 48,000 | 72,000 | 90,000 | 72,000 | Win | 0 / 0 |
+    | 10 | 46,363 | 72,000 | 95,326 | 93,000 | Win | 0 / 0 |
+    | Median | 51,000 | 67,500 | 93,000 | 95,954.5 | | |
+
+    The owner mined 135,000 by t5000 and 207,000 by t10000.
+
+    Level 6b rose from 8/10 to 9/10, with seeds 4 and 7 recovered, and
+    defections fell from ten to three. Level 6a stayed 3/3 with two
+    defections, winning at t17823, t16237 and t11335. Levels 1-5 won 36/36
+    with zero defections.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped

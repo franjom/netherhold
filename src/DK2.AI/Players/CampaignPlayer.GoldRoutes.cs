@@ -221,7 +221,8 @@ public sealed partial class CampaignPlayer
 
         if (room <= 0)
         {
-            if (room < 0 || take is not null || !Fits(actions, 2) || !ReleaseDistantMark(observation, actions, plan.Seam, plan.Dig, plan.Path))
+            bool canShare = take is null || _strategy.MaxOutstandingTags > 1 && WorkersForParallelDigging(observation);
+            if (room < 0 || !canShare || !Fits(actions, 2) || !ReleaseDistantMark(observation, actions, plan.Seam, plan.Dig, plan.Path))
             {
                 return false;
             }

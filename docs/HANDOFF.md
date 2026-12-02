@@ -208,9 +208,10 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below). At hash 557, Level 6a wins all
-  three diagnosis seeds with no rebellions, and Level 6b wins eight of ten.
-  See [Level 6 plan, step 19](plans/2026-11-18-campaign-bot-level6.md).
+  diagnosis seeds there after the economy and assault work below). At hash 561, Level 6a wins all
+  three diagnosis seeds and Level 6b wins nine of ten. Median Level 6b gold at t5000 rises from
+  51,000 to 67,500 with the R81 mark exchange.
+  See [Level 6 plan, step 20](plans/2026-11-18-campaign-bot-level6.md).
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
