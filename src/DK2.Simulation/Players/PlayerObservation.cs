@@ -334,7 +334,7 @@ public sealed class PlayerObservation
     /// told these); 12 adds every built door in view and whether it is locked, <see cref="Doors"/>, and the Hand's lock
     /// toggle on an own door (owner, 2026-11-18: Level 6a's Torture Chamber doors start locked and wall its converts in); 13 offers
     /// Possession and adds <see cref="Possession"/>, the possessed creature's view, with the steer, stop, attack and leave actions.
-    /// 14 distinguishes a keeper?s built traps from the blueprints visible in its map.</summary>
+    /// 14 distinguishes a keeper's built traps from the blueprints visible in its map.</summary>
     public const int SchemaVersion = 14;
 
     public required PlayerStamp Stamp { get; init; }
@@ -362,7 +362,7 @@ public sealed class PlayerObservation
     public IReadOnlyList<PlayerVisibleThing> Things { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleThing>();
     /// <summary>Other players' traps in view (schema 7).</summary>
     public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
-    /// <summary>The keeper?s completed, live traps in view (schema 14).</summary>
+    /// <summary>The keeper's completed, live traps in view (schema 14).</summary>
     public IReadOnlyList<PlayerVisibleTrap> OwnBuiltTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
     /// <summary>Every built door in view, own and others' (schema 12).</summary>
     public IReadOnlyList<PlayerVisibleDoor> Doors { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleDoor>();

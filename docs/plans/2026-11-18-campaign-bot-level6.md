@@ -885,6 +885,10 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     castle wave lands, and keeps three fit fighters free for pursuit. The
     owner reference is eleven Skeletons at levels 6 and 7 and six traps on the road.
 
+    The owner accepted schema 14's distinction between completed own traps
+    and blueprints because the player can see which own traps are complete.
+    Stop and report to the owner before changing the player interface again.
+
     Two observed Imp casualties near marked digging and a visible enemy
     suspend local dig orders and Imp rescues. A fit party deals with the
     raiders before digging resumes. Defence parties land on owned tiles

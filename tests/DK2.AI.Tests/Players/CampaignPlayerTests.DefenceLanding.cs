@@ -4,12 +4,21 @@
 
 using DK2.AI.Players;
 using DK2.Core;
+using DK2.Data.Model;
 using DK2.Simulation.Players;
 
 namespace DK2.AI.Tests.Players;
 
 public partial class CampaignPlayerTests
 {
+    private static readonly PlayerRoomSummary[] CareRooms =
+    [
+        new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1),
+        new PlayerRoomSummary(RoomTypeId.Lair, 1),
+        new PlayerRoomSummary(RoomTypeId.Hatchery, 1),
+        new PlayerRoomSummary(RoomTypeId.Library, 1),
+    ];
+
     [Fact]
     public void DefenceDoesNotLiftWhenEveryOwnLandingIsExposed()
     {
@@ -63,10 +72,10 @@ public partial class CampaignPlayerTests
         var flower = new PlayerCreatureSummary(Goblin, fighter.Tile, false, fighter.Handle, Level: 3, Petals: 6,
             Mood: PlayerCreatureMood.Unhappy, Hungry: true);
         CampaignPlayer player = Player();
-        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: [fighter], creatures: [flower], tick: 100));
+        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], owned: CareRooms, things: [fighter], creatures: [flower], tick: 100));
         Assert.Contains(new PlayerAction.PickUp(fighter.Handle), lift.Actions);
 
-        PlayerDecision release = player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104));
+        PlayerDecision release = player.Decide(Observe(2, map: map, rooms: [], owned: CareRooms, hand: 1, tick: 104));
 
         Assert.Contains(new PlayerAction.DropAt(new TilePos(3, 2)), release.Actions);
     }
@@ -81,12 +90,14 @@ public partial class CampaignPlayerTests
         var flower = new PlayerCreatureSummary(Goblin, fighter.Tile, false, fighter.Handle, Level: 3, Petals: 6,
             Mood: PlayerCreatureMood.Unhappy, Hungry: true);
         CampaignPlayer player = Player();
-        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], things: [fighter], creatures: [flower], tick: 100));
+        PlayerDecision lift = player.Decide(Observe(map: map, rooms: [], owned: CareRooms, things: [fighter], creatures: [flower], tick: 100));
         Assert.Contains(new PlayerAction.PickUp(fighter.Handle), lift.Actions);
 
-        PlayerDecision release = player.Decide(Observe(2, map: map, rooms: [], hand: 1, tick: 104,
-            things: [EnemyLord(2, new TilePos(3, 3))]));
+        PlayerObservation threatened = Observe(2, map: map, rooms: [], owned: CareRooms, hand: 1, tick: 104,
+            things: [EnemyLord(2, new TilePos(3, 3))]);
+        PlayerDecision release = player.Decide(threatened);
 
-        Assert.NotEqual(new TilePos(3, 2), Assert.Single(release.Actions.OfType<PlayerAction.DropAt>()).Tile);
+        TilePos landing = Assert.Single(release.Actions.OfType<PlayerAction.DropAt>()).Tile;
+        Assert.False(PlayerActionRoutines.ThreatNear(threatened, landing, 2));
     }
 }
