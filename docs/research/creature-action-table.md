@@ -299,6 +299,8 @@ stamp `+0x3A5`.
 The other 49 actions have no handler: the runner ends them by their mode, the `+27` age test and the
 animation alone.
 
+Knockdown action64's counted recovery and presentation scope: [implementation](keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
+
 ## Whip action63 implementation
 `TorturerStep` now mirrors [state128](functions/00483E90.md) and [state129](functions/00483FF0.md); `WhipActionRules` replaces the fixed countdown with the [callback](functions/00499C20.md), native creature-slot binding and independent counted-animation completion.
 The real effect request, art32/sound207, same-turn post-action selection, hash/save/copy state and authoritative `whipping` pose and static standing exit mesh are built. Parser/writer slots38–40 and the nonanimated-resource advance guard support the shipped static standing pose; see [loader scope](functions/00492320.md) and [advance scope](functions/004B3AD0.md).

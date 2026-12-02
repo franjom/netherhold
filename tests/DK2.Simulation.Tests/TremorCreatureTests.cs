@@ -21,7 +21,9 @@ public sealed class TremorCreatureTests
         var knockdown = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 26, FramesPerSecond = 30 };
         var getUp = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 51, FramesPerSecond = 30 };
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[24] = knockdown;
         slots[27] = getUp;
+        slots[39] = getUp;
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
             basis.Creatures.Values.Select(c => c.CreatureId == CreatureType
                 ? c with { KnockdownAnimation = knockdown, GetUpAnimation = getUp, ArtSlots = slots, Flags = c.Flags | extraFlags } : c),
@@ -45,10 +47,12 @@ public sealed class TremorCreatureTests
         creature.Dk2StateId = 210;
         creature.StunTicks = CombatRules.TicksOf(db.CreatureById(CreatureType).StunDuration);
         int stun = creature.StunTicks;
-        var sim = new GameSimulation(db, world, 1, [new CreatureStatusSystem(), new TremorCreatureSystem()]);
+        var sim = new GameSimulation(db, world, 1,
+            [new CreatureUpdateSystem(new CreatureStatusSystem(), new TremorCreatureSystem())]);
         sim.Tick();
         Assert.Equal(263, creature.Dk2StateId);
-        Assert.Equal(5, creature.ActionUntilTick);
+        Assert.Equal(0, creature.ActionUntilTick);
+        Assert.Equal(IdleActionId.Knockdown, creature.IdleAction);
         Assert.False(StatusEffectRules.IsStunned(creature));
         sim.Run(4);
         Assert.Equal(263, creature.Dk2StateId);

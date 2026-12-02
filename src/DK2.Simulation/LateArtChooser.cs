@@ -7,18 +7,21 @@ using DK2.Data.Model;
 namespace DK2.Simulation;
 
 /// <summary>The ordinary arm of the late chooser (0x0048BE50): with no action running, standing or movement art
-/// replaces whatever clip an ended action left, every turn. Ours runs it only on art an ended stun, get-up, whip or
+/// replaces whatever clip an ended action left, every turn. Ours runs it only on art an ended stun, knockdown, get-up, whip or
 /// torture handed over (<see cref="CreatureState.LateChooserOwnsArt"/>). Other actions' left art (claiming, digging,
 /// swings, carrying) is not yet driven: their same-turn restarts reuse it, and their order against this chooser is
 /// unverified. A creature whose art was cleared keeps the view's own movement clips.</summary>
 internal static class LateArtChooser
 {
-    private const byte StandingArtSlot = 39;
-    private const byte WalkingArtSlot = 1;
-    private const byte RunningArtSlot = 2;
-    private const byte ShufflingArtSlot = 38;
-    private const byte DrunkenArtSlot = 34;
-    private const byte EnemyFloorArtSlot = 40;
+    private enum OrdinaryArtSlot : byte
+    {
+        Standing = 39,
+        Walking = 1,
+        Running = 2,
+        Shuffling = 38,
+        Drunken = 34,
+        EnemyFloor = 40,
+    }
 
     /// <summary>Returns whether the creature's art advances this turn. Native returns before the advance when the
     /// chosen slot's resolved record is absent (+0xB bit 0, 0x0048C41A and 0x0048C4E4), keeping the old clip. The
@@ -32,35 +35,49 @@ internal static class LateArtChooser
             return false;
         }
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        bool stationary = creature.Body.Vel.X == 0 && creature.Body.Vel.Y == 0;
-        bool drunken = creature.DrunkTicks > 0;
-        byte slot;
-        if (stationary && creature.SpeedMode != CreatureSpeedMode.Shuffle)
-        {
-            slot = StandingArtSlot;
-        }
-        else if (creature.SpeedMode == CreatureSpeedMode.Run)
-        {
-            slot = drunken ? DrunkenArtSlot : RunningArtSlot;
-        }
-        else if (creature.SpeedMode == CreatureSpeedMode.Shuffle)
-        {
-            slot = drunken ? DrunkenArtSlot : ShufflingArtSlot;
-        }
-        else
-        {
-            slot = drunken ? DrunkenArtSlot : WalkingArtSlot;
-            if (AnimationTimingRules.HasArt(definition, EnemyFloorArtSlot)
-                && context.World.Tile(creature.Tile).OwnerPlayerId != creature.OwnerPlayerId)
-            {
-                slot = EnemyFloorArtSlot;
-            }
-        }
-        if (!AnimationTimingRules.ResolvesPresent(definition, slot))
+        OrdinaryArtSlot slot = SelectOrdinaryArt(context, creature, definition);
+        if (!AnimationTimingRules.ResolvesPresent(definition, (byte)slot))
         {
             return false;
         }
-        ActionAnimationClock.ChooseImmediateArt(creature, definition, slot, context.Rng);
+        ActionAnimationClock.ChooseImmediateArt(creature, definition, (byte)slot, context.Rng);
         return true;
+    }
+
+    /// <summary>The ordinary resource's presence gate precedes the active action override (0x0048BE50).
+    /// Resolving it neither installs a clip nor consumes the installer's random draw.</summary>
+    internal static bool HasOrdinaryArt(SimulationContext context, CreatureState creature)
+    {
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        return AnimationTimingRules.ResolvesPresent(definition, (byte)SelectOrdinaryArt(context, creature, definition));
+    }
+
+    private static OrdinaryArtSlot SelectOrdinaryArt(SimulationContext context, CreatureState creature, CreatureDef definition)
+    {
+        bool stationary = creature.Body.Vel.X == 0 && creature.Body.Vel.Y == 0;
+        bool drunken = creature.DrunkTicks > 0;
+        OrdinaryArtSlot slot;
+        if (stationary && creature.SpeedMode != CreatureSpeedMode.Shuffle)
+        {
+            slot = OrdinaryArtSlot.Standing;
+        }
+        else if (creature.SpeedMode == CreatureSpeedMode.Run)
+        {
+            slot = drunken ? OrdinaryArtSlot.Drunken : OrdinaryArtSlot.Running;
+        }
+        else if (creature.SpeedMode == CreatureSpeedMode.Shuffle)
+        {
+            slot = drunken ? OrdinaryArtSlot.Drunken : OrdinaryArtSlot.Shuffling;
+        }
+        else
+        {
+            slot = drunken ? OrdinaryArtSlot.Drunken : OrdinaryArtSlot.Walking;
+            if (AnimationTimingRules.HasArt(definition, (byte)OrdinaryArtSlot.EnemyFloor)
+                && context.World.Tile(creature.Tile).OwnerPlayerId != creature.OwnerPlayerId)
+            {
+                slot = OrdinaryArtSlot.EnemyFloor;
+            }
+        }
+        return slot;
     }
 }

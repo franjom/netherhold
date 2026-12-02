@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63, Knockdown = 64 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -106,6 +106,16 @@ internal static class IdleActionRules
         if (creature.IdleAction == IdleActionId.Stun)
         {
             StunActionRules.Poll(creature);
+            return;
+        }
+
+        if (creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
+        {
+            creature.ActionHandlerDone = true;
+            if (ActionAnimationClock.PollMode3Animation(creature))
+            {
+                Cancel(creature);
+            }
             return;
         }
 
@@ -215,6 +225,12 @@ internal static class IdleActionRules
         {
             return;
         }
+        // The ordinary resource is checked before the active recovery action overrides its slot (0x0048C328).
+        if (creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+            && !LateArtChooser.HasOrdinaryArt(context, creature))
+        {
+            return;
+        }
         bool dyingArt = CollapseActionRules.ChooseArt(context, creature);
         bool ordinaryArt = !dyingArt && LateArtChooser.Choose(context, creature);
         if ((creature.IdleAction == IdleActionId.None && !dyingArt && !ordinaryArt)
@@ -245,7 +261,7 @@ internal static class IdleActionRules
         // art. Torture's clip also serves a same-turn restart. The other actions still clear their art: the view
         // draws their creatures' movement itself.
         bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair
-            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip;
+            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip or IdleActionId.Knockdown;
         creature.LateChooserOwnsArt = preserveArt && creature.IdleAction != IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
         creature.WhipActionTargetTag = NativeCreatureTag.None.Value;

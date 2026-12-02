@@ -55,12 +55,13 @@ public sealed class GetUpActionTests
     }
 
     [Fact]
-    public void WithoutStandingArtTheFinishedGetUpClipStays()
+    public void MissingOrdinaryArtStopsTheChooserBeforeTheActiveGetUpAdvances()
     {
         (GameSimulation sim, CreatureState creature) = Start(DropLandingRules.StunnedState, standingArt: false);
         sim.Run(6);
-        Assert.Equal(IdleActionId.None, creature.IdleAction);
+        Assert.Equal(GetUpAction, creature.IdleAction);
         Assert.Equal(GetUpArt, creature.ActionArtSlot);
+        Assert.Equal(0, creature.ActionAnimationPhase);
     }
 
 

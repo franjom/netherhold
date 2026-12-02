@@ -2081,7 +2081,7 @@ public sealed partial class WorldView
                 && !stationaryMovement && IsTravelAnimation(creature);
             int footstepSlot = travelling ? (animation == _creatureAnimations[creature.CreatureTypeId]["running"] ? 2 : 1) : 0;
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-            if (stationaryMovement || bedExitPose)
+            if (stationaryMovement || bedExitPose || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
             {
                 mesh = animation;
             }
@@ -2126,7 +2126,8 @@ public sealed partial class WorldView
                 creature.GoldHeld, height, yaw, pitch, roll, previousX, previousY,
                 playsAnimation || creationJump, creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
                     && !IsDeferredLanding(creature) && !trainingAnimation && !entranceAnimation
-                    && !IsDropRecoveryAnimation(creature) && !creationJump,
+                    && !IsDropRecoveryAnimation(creature) && !creationJump
+                    && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
                 creationJump ? new GameTick(creature.StateEnteredTick + 1)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
@@ -2147,9 +2148,9 @@ public sealed partial class WorldView
                 // water speed uses; the native gate also compares the height with the tile's (+0x26), unread (STRONGLY INFERRED).
                 wading: !flying && _database.TerrainById(world.Tile(position).TerrainId).IsWater)
             {
-                // The shipped get-up and whip clips are linear. The runtime has no previous segment flags:
-                // segmented replacements use the current segment for both endpoints.
-                AnimationPose = creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip
+                // Segmented clips use the current segment for both endpoints:
+                // the runtime keeps no previous segment flags.
+                AnimationPose = creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
             };
@@ -2217,11 +2218,16 @@ public sealed partial class WorldView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-        if (creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip)
+        if (creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown)
         {
             return (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
                 ? AssetRef.ForCreature(definition.Name, AssetKind.Animation, "preview_alternate")
-                : _creatureAnimations[creature.CreatureTypeId][creature.IdleAction == IdleActionId.Whip ? "whipping" : "getting_up"];
+                : _creatureAnimations[creature.CreatureTypeId][creature.IdleAction switch
+                {
+                    IdleActionId.Whip => "whipping",
+                    IdleActionId.Knockdown => "stunned",
+                    _ => "getting_up",
+                }];
         }
         if (IsBedExitPose(creature, tick))
         {
@@ -2307,7 +2313,8 @@ public sealed partial class WorldView
     // Other job actions still need their own art slots and clocks.
     public bool PlaysMappedAnimation(CreatureState creature, GameTick tick)
     {
-        return creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
+        return creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)
         || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature) || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
         {

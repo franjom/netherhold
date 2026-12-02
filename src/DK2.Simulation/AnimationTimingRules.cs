@@ -13,6 +13,7 @@ public static class AnimationTimingRules
     private const int One = 4096;
     [ThreadStatic] private static CreatureState? s_countedClock;
 
+    /// <summary>Standalone diagnostic estimate; runtime action 64 uses the retained counted animation clock.</summary>
     public static int KnockdownHoldTicks(CreatureDef definition)
     {
         return ActionHoldTicks(

@@ -241,14 +241,17 @@ standing or movement clip that turn, or keeps the old clip unadvanced when that
 art resolves absent. Ours does so through `LateArtChooser` (hash/save 559). The slap tail runs
 on the short arm only, before the owner's slap count (`0x0048BD6F`,
 `0x0048BD77`). The shared late chooser and orphan-art handling remain partial; compact resource
-identity and queued-clip adapters remain incomplete. The knockdown64 timer is
-outside this change. State257's existing room and kinematic adapters remain.
+identity and queued-clip adapters remain incomplete. The [counted knockdown64
+recovery](keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560)
+shares action53's mode-3 poll and ordinary-resource gate (hash/save 560).
+State257's existing room and kinematic adapters remain.
 
 While action53 is active, `CreatureView.AnimationPose` carries its authoritative
-phase to Godot's existing pose drawing. Interruption clears the override.
+phase to Godot's existing pose drawing; its mesh follows the same animation and
+playback is nonlooping. Interruption clears the override.
 The shared sampler also serves the unchanged MPD preview. Previous native
-segment flags are not retained, so exact sampling is limited to shipped linear
-art27; synthetic cross-segment interpolation is not native parity evidence.
+segment flags are not retained: segmented clips use current flags for both
+interpolation endpoints. Synthetic cross-segment tests are not native parity evidence.
 The Godot startup smoke showed no action53 creature: neither GPU rendering nor
 native visual parity for get-up has been established. Hash/save composition and
 refreshed artifacts: [hash versions](hash-versions.md).
