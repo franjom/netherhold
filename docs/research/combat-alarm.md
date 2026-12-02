@@ -176,8 +176,9 @@ to state 1.
 room's bounding-box centre for nearest-room scoring, then the random slab-chain
 point for the route; §3 steps 2–3 with
 the room match as a room job whose tile lies in the alarm's room, the group-tag
-exclusions as the room-job activities, and the responder's own run speed instead
-of the raiser's (DK2-057: intent unresolved; a shared Scout pace is plausible).
+exclusions as the room-job activities, and the raiser's run speed set on each responder after its
+route, as DK2 does (DK2-057, built faithfully under ADR-0783 at hash/save 565: `CreatureState.SetSpeed`
+stores it in `ExplicitSpeedRaw` until the next speed-mode write).
 §4 uses `CreatureActivity.Reporting` for both the
 walk and the thirty ticks.
 

@@ -20,7 +20,7 @@ public sealed class AlarmActionOnRealDataTests
     private const int RespondingToThreat = 251;
     private const int StandingDown = 252;
     [InstallFact]
-    public void TheDefaultActorPlaysTheImpsRunFallbackAndLeaves252OnTheFifthTurn()
+    public void TheDefaultActorPlaysTheImpsWalkFallbackAndLeaves252OnTheFifthTurn()
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         CreatureDef imp = database.Creatures.Values.Single(c => c.Name == "Imp");

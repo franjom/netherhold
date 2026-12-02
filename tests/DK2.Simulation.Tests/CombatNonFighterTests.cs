@@ -436,6 +436,56 @@ public class CombatNonFighterTests
     }
 
     [Fact]
+    public void TheRespondersRunAtTheRaisersRunSpeed()
+    {
+        // DK2-057, built faithfully (ADR-0783): after routing a responder, 0x00475886 calls 0x004887D0(1, def+0x5B8)
+        // with the raiser's definition, so a Goblin answering an Imp's alarm runs at the Imp's run speed.
+        (GameDatabase db, WorldState world) = OpenWorld();
+        PlaceRoom(world, Keeper, Dk2TerrainFixture.GuardRoomTerrain, 13, 5);
+        int roomTile = (5 * world.Width) + 13;
+        CreatureState[] goblins =
+        [
+            Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 12, 5),
+            Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 14, 5),
+            Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 13, 4),
+        ];
+        foreach (CreatureState g in goblins)
+        {
+            g.CurrentJob = JobType.Sulk;
+            StatePlacement.As(g, CreatureActivity.AtWork);
+            g.JobTileIndex = roomTile;
+        }
+        CreatureState imp = Spawn(db, world, Dk2TerrainFixture.ImpCreatureId, Keeper, 12, 12);
+        CreatureState knight = Spawn(db, world, Dk2TerrainFixture.KnightCreatureId, PlayerIds.Good, 12, 12);
+        knight.PosX = imp.PosX + 3700;
+        knight.PosY = imp.PosY;
+        DelayAcquisition(world, knight);
+        int impRun = db.CreatureById(Dk2TerrainFixture.ImpCreatureId).RunSpeed.Raw;
+        int goblinRun = db.CreatureById(Dk2TerrainFixture.GoblinCreatureId).RunSpeed.Raw;
+        Assert.NotEqual(impRun, goblinRun);
+        int impCap = Math.Min(SimulationTiming.LoaderRatePerTick(impRun), CreatureMovementSystem.MaxSpeedPerTick) << 4;
+        var sim = new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
+
+        int checkedTurns = 0;
+        for (int i = 0; i < 45; i++)
+        {
+            sim.Tick();
+            foreach (CreatureState g in goblins)
+            {
+                if (g.UtilityNewState == 254 && g.Dk2StateId != 254)
+                {
+                    Assert.Equal(CreatureSpeedMode.Run, g.SpeedMode);
+                    Assert.Equal(impRun, g.ExplicitSpeedRaw);
+                    Assert.Equal(impCap, g.Body.MaxSpeed);
+                    checkedTurns++;
+                }
+            }
+        }
+
+        Assert.True(checkedTurns > 0);
+    }
+
+    [Fact]
     public void TheRaisingImpRoutesWithTheDoorBit_AndItsRespondersWithout()
     {
         // Q517: 0x0047542A and 0x0047583F push 0x80 for type id 1, the Imp, and 0 for anyone else.

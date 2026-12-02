@@ -195,8 +195,9 @@ public sealed class CreatureMovementSystem : ICreatureUpdateStep
             creature.PartySpeedRaw = 0;
         }
 
-        int cap = creature.PartySpeedRaw > 0
-            ? Math.Min(SimulationTiming.LoaderRatePerTick(creature.PartySpeedRaw), MaxSpeedPerTick) << 4
+        int explicitRaw = creature.ExplicitSpeedRaw > 0 ? creature.ExplicitSpeedRaw : creature.PartySpeedRaw;
+        int cap = explicitRaw > 0
+            ? Math.Min(SimulationTiming.LoaderRatePerTick(explicitRaw), MaxSpeedPerTick) << 4
             : MaxSpeedOf(definition, creature.SpeedMode);
         creature.Body.MaxSpeed = StatusEffectRules.SpeedCap(context.Database, definition, creature, cap);
         // The update's modifiers ran before the handler that set this turn's speed (0x004887D0), so the

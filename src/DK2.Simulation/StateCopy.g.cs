@@ -212,6 +212,7 @@ namespace DK2.Simulation
             StateDeadlineTick = other.StateDeadlineTick;
             WaypointDeadlineTick = other.WaypointDeadlineTick;
             PartySpeedRaw = other.PartySpeedRaw;
+            ExplicitSpeedRaw = other.ExplicitSpeedRaw;
             OriginTileIndex = other.OriginTileIndex;
             Tunnel = other.Tunnel;
             WanderStamp = other.WanderStamp;

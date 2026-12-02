@@ -1188,8 +1188,10 @@ public static class FearRules
 
             c.CurrentJob = JobType.None;
             c.JobTileIndex = -1;
-            c.Running = true; // DK2 sets the raiser's run speed on it (combat-alarm.md §3)
             CombatStates.Travel(context, c, CombatStates.ReportingDanger);
+            // After the route, 0x00475886 calls 0x004887D0(1, raiser's +0x5B8): run mode at the raiser's run speed,
+            // not the responder's own (DK2-057, built faithfully under ADR-0783).
+            c.SetSpeed(CreatureSpeedMode.Run, mine.RunSpeed.Raw, context.Tick.Value);
             c.ReportTicks = 0;
             c.CombatStateEnteredTick = context.Tick.Value;
             sent++;
@@ -1215,6 +1217,8 @@ public static class FearRules
             me.IdleAction = IdleActionId.Alarm;
             me.ActionUntilTick = 0;
             me.ActionHandlerDone = false;
+            // The action runner polls before the state handler (0x00489A68, 0x0048A030): not again this turn.
+            context.IdleActionsPolledThisTick.Add(me);
         }
         else
         {
