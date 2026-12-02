@@ -26,7 +26,7 @@ public sealed class CombatPitSpectatorTests
     private static (GameDatabase, WorldState) World()
     {
         var art = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
-        art[8] = art[20] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
+        art[1] = art[8] = art[20] = art[39] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
         CreatureDef watcher = Dk2TerrainFixture.Goblin() with
         { CreatureId = Watcher, Name = "Watching Goblin", HappyJobs = [new CreatureJobPreference(JobType.CombatPitSpectate, 0, 0, 100)], ArtSlots = art };
         GameDatabase db = Dk2TerrainFixture.Database(watcher,

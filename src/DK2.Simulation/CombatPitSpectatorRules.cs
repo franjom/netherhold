@@ -333,7 +333,7 @@ public static class CombatPitSpectatorRules
     /// <summary>143: another creature on its tile sends it back to 142. Otherwise it turns toward
     /// the centre of the pit's middle tile (room <c>+0x27</c>), waiting while it turns; then a cheer,
     /// action 70, or 69 when <c>random(100)</c> is over 30 (with a second <c>random(2)</c> for its
-    /// variant), and 144.</summary>
+    /// requested count), and 144.</summary>
     private static bool Face(SimulationContext context, string system, CreatureState creature)
     {
         WorldState world = context.World;
