@@ -2081,7 +2081,8 @@ public sealed partial class WorldView
                 && !stationaryMovement && IsTravelAnimation(creature);
             int footstepSlot = travelling ? (animation == _creatureAnimations[creature.CreatureTypeId]["running"] ? 2 : 1) : 0;
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-            if (stationaryMovement || bedExitPose || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
+            if (stationaryMovement || bedExitPose || IsCasinoAnimation(creature)
+                || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
             {
                 mesh = animation;
             }
@@ -2127,7 +2128,7 @@ public sealed partial class WorldView
                 playsAnimation || creationJump, creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
                     && !IsDeferredLanding(creature) && !trainingAnimation && !entranceAnimation
                     && !IsDropRecoveryAnimation(creature) && !creationJump
-                    && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
+                    && !IsCasinoAnimation(creature) && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
                 creationJump ? new GameTick(creature.StateEnteredTick + 1)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
@@ -2150,7 +2151,7 @@ public sealed partial class WorldView
             {
                 // Segmented clips use the current segment for both endpoints:
                 // the runtime keeps no previous segment flags.
-                AnimationPose = creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
+                AnimationPose = IsCasinoAnimation(creature) || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
             };
@@ -2218,6 +2219,13 @@ public sealed partial class WorldView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
+        if (IsCasinoAnimation(creature))
+        {
+            string role = (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
+                ? "preview_alternate"
+                : AssetCatalogue.CreaturePreviewAnimation(AnimationTimingRules.ResolveArtSlot(definition, creature.ActionArtSlot));
+            return AssetRef.ForCreature(definition.Name, AssetKind.Animation, role);
+        }
         if (creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown)
         {
             return (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
@@ -2313,7 +2321,7 @@ public sealed partial class WorldView
     // Other job actions still need their own art slots and clocks.
     public bool PlaysMappedAnimation(CreatureState creature, GameTick tick)
     {
-        return creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        return IsCasinoAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)
         || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature) || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
@@ -2324,6 +2332,12 @@ public sealed partial class WorldView
                 or ImpTaskKind.Claim or ImpTaskKind.Reinforce or ImpTaskKind.Fix,
             _ => IsTravelAnimation(creature),
         };
+    }
+
+    private static bool IsCasinoAnimation(CreatureState creature)
+    {
+        return creature.IdleAction is IdleActionId.CasinoSpecial or IdleActionId.CasinoHappy
+            or IdleActionId.CasinoUnhappy or IdleActionId.CasinoStand;
     }
 
     private readonly Dictionary<byte, int> _meleeHoldTicks = [];

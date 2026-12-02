@@ -129,8 +129,10 @@ room), `D` = art 20 present. The action (`0x004567D0`–`0x00456920`):
 | any | no | yes | 68 |
 | any | yes or no | no | 0 |
 
-Action 0 is "no action": it starts and ends at once. Count 3; started, `SetState(149)`, else
-return 0.
+The counted begin requests 3 plays and stores count 4 after a successful common begin,
+including action 0 (no running action, retained art). Only a successful begin admits 149;
+see [the starter record](functions/004567D0.md) and
+[common-begin ordering](functions/00496700.md).
 
 **149.** As 147, and every `v19 × 4` turns while the action runs, if `+0xB1`
 is a live Roulette Table, `random(2)` picks one of the Roulette Wheels (object 30) on its tile to
@@ -139,8 +141,8 @@ Without a wheel, 149 still asks `0xD5` every `v19 × 8` turns ([sound-effects.md
 
 ## 6. A bare tile: 150 and 151 — STRONGLY INFERRED
 
-**150** (`0x00456450`, not a function in the canonical project): action 68, count 1; started,
-`SetState(151)`, else return 0. **151** as 147 without the sound.
+**150** ([0x00456450](functions/00456450.md), read as its own entry): action 68, requested
+count 1 (stored count 2); started, `SetState(151)`, else return 0. **151** as 147 without the sound.
 
 ## 7. The actions and duration scope
 
@@ -152,14 +154,54 @@ animation. Their art (`+0x14`): 35 → 8 (`0x00495AFF`), 39 → 19 (`0x00495BB3`
 byte wrapping and signed Loop gate are recorded in [004969D0](functions/004969D0.md)
 (ADR-0701); the Prison flourish is ADR-0301. The
 [fresh counted base-clip duration](counted-reading-clock.md) is built at 440,
-including start/end segments, integer carry and final rate clear. A retained
-phase, alternate resource or handler work requires the live clock; this
-duration adapter does not establish those broader action lifetimes.
+including start/end segments, integer carry and final rate clear. Actions 35/39/56/57 still
+use that duration adapter. A retained phase, alternate resource
+or handler work is outside its lifetime claim. Actions 65–68 use the live clock below.
 
 **In the shipped data** (`CasinoOnRealDataTests`): of the 39 creatures whose job tables list Drink,
 King Reginald and the Stone Knight have no art 19 or 9 and no 28 or 8, so 146 turns them idle three
 times in four and 153 at once; every drinker has 37, 8, 20 and 34; 28 lack art 14, so action 65 is
 open to eleven.
+
+## Casino actions65–68 implementation (hash/save562)
+
+`CasinoActionRules` begins typed actions 65–68 on the live counted clock; 148 and 150
+request three and one plays. Begin clears `LateChooserOwnsArt`, runs phase-guarded audio
+before the counted wrapper stores its count, and preserves an old action-0 count until
+the next begin's sound. A stopped mode-0 rate ends before the flag/count test. The
+[common begin](functions/00496700.md), [counted wrapper](functions/004969D0.md) and
+[mode-0 completion](functions/00496AA0.md) records own those contracts.
+
+149/151 wait on any running action. Movement after age 1 stops it before periodic work.
+A completed action permits the one handler's return to 145 and ordinary-art selection
+and clock advancement later in that update; this is separate from action64's recovery
+handover. The poor-gambler hook releases its Casino place through state 1 without cancelling
+an active 65–68, which still advances on that exit update.
+149 draws its roulette branch before the eight-second fallback sound, preserving the
+allocated-object/kind/type-87 test without adding an InHand guard. Wheel processing
+remains outside the implementation ([149](functions/00456980.md),
+[category hook](functions/0047AD70.md)).
+
+The late chooser retains the signed body-velocity shift and existing ordinary-art
+presence gates, extending the gate and cancelled-art ownership to 65–68. `WorldView`
+projects the raw native slot, preview animation/mesh and authoritative clock pose,
+including its alternate-resource branch. `AssetCatalogue` registers native slot 14;
+provider/binding tests cover authored art14 and Goblin's slot5 fallback. This establishes
+the projection contract, without a Godot visual-acceptance claim.
+
+Completion offsets are derived from binary clock arithmetic and shipped metadata:
+Goblin66 = 41, 67 = 28, single68 = 27 and triple68 = 103; segmented Warlock65 = 38.
+These are not captured DK2 timings. `CasinoActionClockTests`,
+`CasinoActionOnRealDataTests` and `CasinoRenderingTests` cover the bounded lifecycle,
+installed-data holds and projection. Counterfactual Release checks caught the wrong
+mode-3 helper and sound-before-RNG ordering. See the [hash composition](hash-versions.md)
+for refreshed deterministic fixtures; no native-capture acceptance is claimed.
+
+147/148/149 remain PARTIAL: the drink deadline, furniture-derived facing position and
+extra InHand/room guards, and wheel processing retain their recorded limits. 150/151
+are BUILT within their local bodies. Wider resource identity, queued/alternate-rate
+selection, status/possessed speed, renderer reset and previous-segment flags remain
+outside this slice; no new persistent fields are added.
 
 ## 8. The jackpot `0x004D6AA0` — STRONGLY INFERRED
 
@@ -266,5 +308,3 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
   `0x004E44E0`), has a built return handler (ADR-0402, ADR-0406); neighbour
   notifications retain the deferred adapter outside the [live Library path](library-neighbour-kick.md).
   158 is not built (Q571).
-</content>
-</invoke>

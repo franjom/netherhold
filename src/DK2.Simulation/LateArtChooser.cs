@@ -7,8 +7,8 @@ using DK2.Data.Model;
 namespace DK2.Simulation;
 
 /// <summary>The ordinary arm of the late chooser (0x0048BE50): with no action running, standing or movement art
-/// replaces whatever clip an ended action left, every turn. Ours runs it only on art an ended stun, knockdown, get-up, whip or
-/// torture handed over (<see cref="CreatureState.LateChooserOwnsArt"/>). Other actions' left art (claiming, digging,
+/// replaces whatever clip an ended action left, every turn. Ours runs it only on art an ended stun, knockdown, get-up, whip,
+/// torture or Casino action handed over (<see cref="CreatureState.LateChooserOwnsArt"/>). Other actions' left art (claiming, digging,
 /// swings, carrying) is not yet driven: their same-turn restarts reuse it, and their order against this chooser is
 /// unverified. A creature whose art was cleared keeps the view's own movement clips.</summary>
 internal static class LateArtChooser
