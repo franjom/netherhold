@@ -288,6 +288,67 @@ public static class GoldStore
         return Math.Max(0, left);
     }
 
+    /// <summary>The positive, flag-zero room transaction at a nonzero tile in <c>0x004BA420</c>:
+    /// fixed shares over the native player room list, then one neutral floor pile for the remainder.
+    /// Returns only what the rooms accepted; zero is a no-op. Zero-coordinate origins use a separate
+    /// live-credit path; negative transactions are also outside this helper. DK2-059 is deliberately mirrored:
+    /// every room receives the pass offer, even after an earlier room accepted part (ADR-0783).</summary>
+    /// <remarks>Store piles use the existing tile representation; native object-allocation refusal is not modelled.</remarks>
+    public static int DepositRoomTransaction(SimulationContext context, PlayerId playerId, TilePos origin, int amount)
+    {
+        if (amount == 0)
+        {
+            return 0;
+        }
+        if (amount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Only positive room transactions are supported.");
+        }
+        WorldState world = context.World;
+        if (origin.X == 0 || origin.Y == 0 || !world.Contains(origin))
+        {
+            throw new ArgumentOutOfRangeException(nameof(origin), origin, "Room transactions require a nonzero tile inside the map.");
+        }
+        IReadOnlyList<RoomInstance> rooms = RoomLists.Of(world, context.Database, playerId);
+        // The native byte increment wraps at 255 Treasuries, bypassing every store, including the Heart.
+        byte divisor = unchecked((byte)(rooms.Count(room => room.Definition.TypeId == RoomTypeId.Treasury) + 1));
+        int remaining = amount;
+        if (divisor == 0 && world.Availability(playerId, AvailabilityKind.Room, (int)RoomTypeId.Treasury) == RoomNeedRules.Available)
+        {
+            RoomNeedRules.Post(context, playerId, PlayerMessageKind.RoomNeeded, RoomTypeId.Treasury);
+        }
+        while (remaining > 0 && divisor != 0)
+        {
+            int share = remaining / divisor;
+            int offered = share == 0 ? remaining : share;
+            int beforePass = remaining;
+            foreach (RoomInstance room in rooms)
+            {
+                if (remaining <= 0)
+                {
+                    break;
+                }
+                if (room.Definition.TypeId != RoomTypeId.Treasury
+                    && (room.Definition.TypeId != RoomTypeId.DungeonHeart || RoomRules.IsRuined(world, room)))
+                {
+                    continue;
+                }
+                int left = FillAlongChainFrom(world, context.Database, room, SlabChain.FirstSlab(world, room),
+                    offered, context.Rng, context);
+                remaining -= offered - left;
+            }
+            if (remaining == beforePass)
+            {
+                break;
+            }
+        }
+        if (remaining > 0)
+        {
+            RoomNeedRules.GoldLeftOver(context, playerId);
+            FloorGold.Drop(world, context.Database, world.TileIndex(origin), remaining);
+        }
+        return amount - remaining;
+    }
     /// <summary>The whole deposit <c>0x004F3C60</c>: nothing at all into a ruined Heart; otherwise
     /// <see cref="FillAlongChainFrom"/>, and what the tiles cannot take goes down as a new neutral
     /// pile on <paramref name="tile"/> at one of eight points drawn on the world stream (line 0x196,

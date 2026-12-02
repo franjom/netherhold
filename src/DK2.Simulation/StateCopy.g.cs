@@ -180,6 +180,7 @@ namespace DK2.Simulation
             TortureSightPlayerId = other.TortureSightPlayerId;
             TortureSightTileIndex = other.TortureSightTileIndex;
             TortureRoll = other.TortureRoll;
+            CryptRestActionTick = other.CryptRestActionTick;
             TortureActionStartedTick = other.TortureActionStartedTick;
             TortureVisualVariant = other.TortureVisualVariant;
             CombatStateEnteredTick = other.CombatStateEnteredTick;

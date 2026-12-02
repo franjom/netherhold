@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63, Knockdown = 64, CasinoSpecial = 65, CasinoHappy = 66, CasinoUnhappy = 67, CasinoStand = 68, Alarm = 79 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63, Knockdown = 64, CasinoSpecial = 65, CasinoHappy = 66, CasinoUnhappy = 67, CasinoStand = 68, Alarm = 79, CryptRest = 80 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -98,6 +98,11 @@ internal static class IdleActionRules
             return;
         }
 
+        if (creature.IdleAction == IdleActionId.CryptRest)
+        {
+            CryptRestActionRules.Poll(context, creature);
+            return;
+        }
         if (creature.IdleAction == IdleActionId.Whip)
         {
             WhipActionRules.Poll(context, creature);
@@ -239,7 +244,7 @@ internal static class IdleActionRules
         if (creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp or IdleActionId.Stun
                 or IdleActionId.Whip or IdleActionId.TortureWheel or IdleActionId.TortureChair
                 or IdleActionId.CasinoSpecial or IdleActionId.CasinoHappy or IdleActionId.CasinoUnhappy or IdleActionId.CasinoStand
-                or IdleActionId.Alarm
+                or IdleActionId.Alarm or IdleActionId.CryptRest
             && !LateArtChooser.HasOrdinaryArt(context, creature))
         {
             return;
@@ -274,7 +279,7 @@ internal static class IdleActionRules
         // art. Torture's clip also serves a same-turn restart. The other actions still clear their art: the view
         // draws their creatures' movement itself.
         bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair
-            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip or IdleActionId.Knockdown or IdleActionId.Alarm
+            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip or IdleActionId.Knockdown or IdleActionId.Alarm or IdleActionId.CryptRest
             || CasinoActionRules.IsCasinoAction(creature.IdleAction);
         creature.LateChooserOwnsArt = preserveArt && creature.IdleAction != IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
@@ -282,6 +287,7 @@ internal static class IdleActionRules
         creature.WhipActionStartedTick = GameTick.Zero;
         creature.WhipAnimationDone = false;
         creature.TortureActionStartedTick = GameTick.Zero;
+        creature.CryptRestActionTick = GameTick.Zero;
         creature.ReaperChickenActionTargetId = 0;
         creature.ReaperChickenActionStart = 0;
         if (preserveArt)

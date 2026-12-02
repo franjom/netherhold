@@ -2337,7 +2337,7 @@ public sealed partial class WorldView
 
     private static bool UsesRawActionAnimation(CreatureState creature)
     {
-        return creature.IdleAction == IdleActionId.Alarm || CasinoActionRules.IsCasinoAction(creature.IdleAction)
+        return creature.IdleAction is IdleActionId.Alarm or IdleActionId.CryptRest || CasinoActionRules.IsCasinoAction(creature.IdleAction)
             || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction);
     }
 

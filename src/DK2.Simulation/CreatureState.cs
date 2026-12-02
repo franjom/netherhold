@@ -1030,6 +1030,9 @@ public sealed partial class CreatureState
     /// creature lifted off and dropped back keeps it, as no zero is read on that path.</summary>
     public ushort TortureRoll;
 
+    /// <summary>Action 80's mutable periodic-effect stamp (+0x3A5), set at begin and before each due effect.</summary>
+    public GameTick CryptRestActionTick;
+
     /// <summary>Action 36/37's start stamp and constructor-seeded visual byte (+0x4CD).</summary>
     public GameTick TortureActionStartedTick;
     public byte TortureVisualVariant = NoTortureVisualVariant;
@@ -1799,6 +1802,7 @@ public sealed partial class CreatureState
         hash.Add(TortureSightTileIndex);
         hash.Add(TortureRoll);
         hash.Add(TortureActionStartedTick);
+        hash.Add(CryptRestActionTick);
         hash.Add(TortureVisualVariant);
         hash.Add(CombatStateEnteredTick);
         hash.Add(StateEnteredTick);

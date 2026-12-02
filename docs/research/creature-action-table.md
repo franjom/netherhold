@@ -294,7 +294,7 @@ stamp `+0x3A5`.
 | 60 | [`0x00499B80`](functions/00499B80.md) | the teleport: after three turns moves to the action point |
 | 61 | [`0x00499BE0`](functions/00499BE0.md) | the teleport's arrival: after one turn sets `+0xF3` bit 0 |
 | 63 | [`0x00499C20`](functions/00499C20.md) | whip callback; [counted lifecycle implementation](#whip-action63-implementation) |
-| 80 | [`0x00499CA0`](functions/00499CA0.md) | the Crypt rest; creature-specific branches are recorded in the handler record, with the cut-room inventory in [Crypt](crypt.md) |
+| 80 | [`0x00499CA0`](functions/00499CA0.md) | the Crypt rest; direct uncounted lifecycle and periodic effects are built within the [cut-room and helper limits](crypt.md#action-80-implementation-hashsave-568); native branches remain in the handler record |
 
 The other 49 actions have no handler: the runner ends them by their mode, the `+27` age test and the
 animation alone.
