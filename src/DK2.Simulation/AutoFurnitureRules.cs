@@ -449,17 +449,17 @@ public static class AutoFurnitureRules
     /// <summary>Whether a room tile is a floor slot (<c>Room_IsFloorSlot</c> <c>0x00454110</c>).</summary>
     public static bool IsFloorSlot(WorldState world, RoomInstance room, int tileIndex)
     {
-        if (room.Definition.TypeId is RoomTypeId.Portal or RoomTypeId.DungeonHeart
-            or RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge or RoomTypeId.HeroStoneBridge)
-        {
-            return false;
-        }
+        return FloorSlotPredicateSet(world, room).Contains(tileIndex);
+    }
 
-        var slots = new List<int>();
-#pragma warning disable IDE0306 // Preserve HashSet construction and capacity.
-        FloorSlots(world, room, new HashSet<int>(room.TileIndices), slots);
-#pragma warning restore IDE0306
-        return slots.Contains(tileIndex);
+    /// <summary>Every tile <see cref="IsFloorSlot"/> accepts, built once for a caller that tests many:
+    /// none for the Portal, the Heart and the bridges, which <c>0x00454110</c> always rejects.</summary>
+    public static HashSet<int> FloorSlotPredicateSet(WorldState world, RoomInstance room)
+    {
+        return room.Definition.TypeId is RoomTypeId.Portal or RoomTypeId.DungeonHeart
+            or RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge or RoomTypeId.HeroStoneBridge
+            ? []
+            : FloorSlotSet(world, room);
     }
 
     /// <summary>The floor-furniture slots: interior tiles, and for the checkerboard rooms only

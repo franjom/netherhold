@@ -50,8 +50,17 @@ from CentrePos: its tile must belong to this room and fail the
 [floor-slot predicate](functions/00454110.md). The detailed register-dependent
 search and special-room rules are in [the producer record](functions/004E4590.md).
 `RoomNavigationRules` derives this point when routing is requested; it adds no
-persistent state. The room finder and capacity fallback use it instead of the
-first slab. Native pooled room identities and special CentrePos adapters remain
+persistent state. DK2 instead stores it when the room's tiles change
+(`Room_OnTilesChanged` 0x004E4480 calls the producer), and the floor-slot
+predicate also reads state set elsewhere: the checkerboard parity at room
+`+0x80` (0x004EF5E0) and a Graveyard's crypt (placed by 0x004DD5C0). If either
+is written after the producer runs, DK2's stored point reflects the earlier
+state and ours would differ. That they agree is a HYPOTHESIS until those writes
+are ordered against 0x004E44A3 or a native capture of `+0x2B` for a freshly
+built Guard Room or a Graveyard before and after its crypt settles it. The room
+finder, the capacity fallback, the rescue reachability test and the lair and
+graveyard choices use it (since hash/save 569 the last three no longer take the
+nearest non-slot tile). Native pooled room identities and special CentrePos adapters remain
 outside this change.
 
 ## Captured control

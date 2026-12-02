@@ -9593,7 +9593,7 @@ laid or loaded (a new level's loader inserts its tiles one by one, `0x0051EC60` 
 **Consequences.** Levels 1-3 replays are unchanged (20/20, 4/20, Level 3 seed 1 at 3660): no
 rescue message fires on them. Deviates: DK2 carries a bedless own creature to a Lair with a place
 (result 4); ours leaves it. DK2 settles its two results once per state update, ours once per
-body search; the `+0x2B` spiral's order is not read (ours takes the nearest tile). A sealed Prison now refuses a body that ours used to carry in.
+body search; the `+0x2B` spiral's order is not read (ours takes the nearest tile; since hash/save 569 ours walks DK2's spiral, `RoomNavigationRules`, room-position-parity.md). A sealed Prison now refuses a body that ours used to carry in.
 
 ## ADR-0413 — The job-room finders post their remaining messages, and a Temple or Combat Pit holds one per rim tile
 **Date:** 2026-10-09 · **Status:** accepted · Research: `computer-keeper-messages.md` §2; `functions/004E2500.md`, `004D8870.md`, `004E3ED0.md`

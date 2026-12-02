@@ -60,6 +60,49 @@ public sealed class GuardFidelityTests
         Assert.Equal(new TilePos(1, 3), RoomNavigationRules.Position(world, room));
     }
 
+    /// <summary>A U whose centroid (4, 3) lies in its open middle: the spiral from (5, 3) runs
+    /// seven legs (1, 2, 2, 3, 3, 4, 4 steps: south, west, north, east, south, west, north) through
+    /// the gap and finds (2, 1) on the first step of the eighth, east again. The nearest rim tile
+    /// to the centroid would be (4, 1).</summary>
+    [Fact]
+    public void NavigationSpiralWalksItsLaterLegsEastward()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = World(db);
+        for (int i = 1; i <= 7; i++)
+        {
+            Paint(db, world, RoomTypeId.GuardRoom, new TilePos(i, 1));
+            Paint(db, world, RoomTypeId.GuardRoom, new TilePos(1, i));
+            Paint(db, world, RoomTypeId.GuardRoom, new TilePos(7, i));
+        }
+        RoomInstance room = RoomIndex.RoomAt(world, db, world.TileIndex(new TilePos(1, 1)))!;
+        Assert.Equal(19, room.TileCount);
+        Assert.Equal(new TilePos(2, 1), RoomNavigationRules.Position(world, room));
+    }
+
+    /// <summary>0x004E4590's special arms: the Portals take the first slab, the
+    /// Heart the first slab plus one on each axis. A 5x5 room, so none of them is its centroid (the
+    /// test data has no gate rooms, ids 18 to 24).</summary>
+    [Theory]
+    [InlineData(RoomTypeId.Portal, 0)]
+    [InlineData(RoomTypeId.HeroPortal, 0)]
+    [InlineData(RoomTypeId.DungeonHeart, 1)]
+    public void NavigationPointOfTheSpecialRoomsIsTheirFirstSlab(RoomTypeId type, int offset)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = World(db);
+        for (int y = 3; y <= 7; y++)
+        {
+            for (int x = 3; x <= 7; x++)
+            {
+                Paint(db, world, type, new TilePos(x, y));
+            }
+        }
+        RoomInstance room = RoomIndex.RoomAt(world, db, world.TileIndex(new TilePos(5, 5)))!;
+        TilePos first = world.TilePosition(SlabChain.FirstSlab(world, room));
+        Assert.Equal(first + new TilePos(offset, offset), RoomNavigationRules.Position(world, room));
+    }
+
     [Fact]
     public void EqualDistanceKeepsTheNewestRoomInThePlayersList()
     {

@@ -225,7 +225,7 @@ public static class RoomNeedRules
     /// <summary>The rescue selector's room test, for <see cref="RoomTypeId.Lair"/> or
     /// <see cref="RoomTypeId.Prison"/>: the keeper's count of the type (<c>0x004C5FD0</c>), then a room
     /// with a place for one (<c>0x004C6510</c>; a Prison's used <c>+0x6B</c> + 1 within <c>+0x4B</c>),
-    /// then such a room whose position (<c>+0x2B</c>, <see cref="Position"/>) the worker's <c>0x80</c>
+    /// then such a room whose position (<c>+0x2B</c>, <see cref="RoomNavigationRules.Position"/>) the worker's <c>0x80</c>
     /// route reaches (<c>0x004C6610</c>, which also needs a Prison's <c>Activation</c>). Which room is
     /// nearest does not matter here: any reachable one gives result 4.</summary>
     public static RescueRoom RescueResult(
@@ -256,7 +256,7 @@ public static class RoomNeedRules
                 continue;
             }
 
-            if (ChickenRules.Reachable(context, worker, definition, Position(world, room), scratch))
+            if (ChickenRules.Reachable(context, worker, definition, RoomNavigationRules.Position(world, room), scratch))
             {
                 return RescueRoom.Usable;
             }
@@ -288,7 +288,7 @@ public static class RoomNeedRules
                 continue;
             }
 
-            TilePos at = Position(world, room);
+            TilePos at = RoomNavigationRules.Position(world, room);
             long dx = (long)CreatureState.CentreOf(at.X) - body.PosX, dy = (long)CreatureState.CentreOf(at.Y) - body.PosY;
             long distance = ((dx * dx) >> 12) + ((dy * dy) >> 12);
             if (distance >= bestDistance || !ChickenRules.Reachable(context, worker, definition, at, scratch))
@@ -300,33 +300,6 @@ public static class RoomNeedRules
         }
 
         return best;
-    }
-
-    /// <summary>Nearest non-floor-slot tile to the centroid, ties to the lower tile index.
-    /// This caller retains its existing navigation-point approximation;
-    /// <see cref="RoomNavigationRules"/> derives the native point from <c>0x004E4590</c>.</summary>
-    public static TilePos Position(WorldState world, RoomInstance room)
-    {
-        int w = world.Width;
-        long sumX = 0, sumY = 0;
-        foreach (int index in room.TileIndices) { sumX += index % w; sumY += index / w; }
-        int cx = (int)(sumX / room.TileIndices.Count), cy = (int)(sumY / room.TileIndices.Count);
-        HashSet<int> slots = AutoFurnitureRules.FloorSlotSet(world, room);
-        int best = room.TileIndices[0];
-        long bestDistance = long.MaxValue;
-        foreach (int index in room.TileIndices)
-        {
-            if (slots.Contains(index))
-            {
-                continue;
-            }
-
-            long dx = index % w - cx, dy = index / w - cy;
-            long d = (dx * dx) + (dy * dy);
-            if (d < bestDistance) { bestDistance = d; best = index; }
-        }
-
-        return new TilePos(best % w, best / w);
     }
 
     /// <summary>The selector's message for a body it meets (<c>0x0046D810</c>): 41, 43 or 42 for results

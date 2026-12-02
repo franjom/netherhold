@@ -290,8 +290,8 @@ public static class RoomCapacityRules
         GameDatabase database = context.Database;
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
         CreatureFlags against = ((definition.Flags & CreatureFlags.IsGood) == CreatureFlags.IsGood) ? CreatureFlags.IsEvil : CreatureFlags.IsGood;
-        RoomInstance? nearest = null, nearestFriendly = null;
-        long best = long.MaxValue, bestFriendly = long.MaxValue;
+        RoomInstance? nearestObjecting = null, nearestFriendly = null;
+        long bestObjecting = long.MaxValue, bestFriendly = long.MaxValue;
         foreach (RoomInstance room in RoomLists.Of(world, database, creature.OwnerPlayerId))
         {
             if (room.OwnerPlayerId != creature.OwnerPlayerId || room.Definition.TypeId != type || room.TileIndices.Count == 0)
@@ -307,7 +307,19 @@ public static class RoomCapacityRules
             (int mx, int my) = CombatPitSpectatorRules.Middle(room);
             long dx = Math.Abs((long)CreatureState.CentreOf(mx) - creature.PosX), dy = Math.Abs((long)CreatureState.CentreOf(my) - creature.PosY);
             long distance = ((dx * dx) >> 12) + ((dy * dy) >> 12);
-            if (distance >= best && distance >= bestFriendly)
+            bool objects = false;
+            foreach (CreatureState c in world.Creatures)
+            {
+                if (c.HeldPlace.In(room) && ((database.CreatureById(c.CreatureTypeId).Flags & against) == against))
+                {
+                    objects = true;
+                    break;
+                }
+            }
+
+            // 0x004C6BC2: the objection test picks the bucket first, and only a room nearer than that
+            // bucket's best is routed to.
+            if (distance >= (objects ? bestObjecting : bestFriendly))
             {
                 continue;
             }
@@ -319,26 +331,16 @@ public static class RoomCapacityRules
                 continue;
             }
 
-            if (distance < best)
+            if (objects)
             {
-                (nearest, best) = (room, distance);
+                (nearestObjecting, bestObjecting) = (room, distance);
             }
-
-            bool objects = false;
-            foreach (CreatureState c in world.Creatures)
-            {
-                if (c.HeldPlace.In(room) && ((database.CreatureById(c.CreatureTypeId).Flags & against) == against))
-                {
-                    objects = true;
-                }
-            }
-
-            if (!objects && distance < bestFriendly)
+            else
             {
                 (nearestFriendly, bestFriendly) = (room, distance);
             }
         }
 
-        return nearestFriendly ?? nearest;
+        return nearestFriendly ?? nearestObjecting;
     }
 }
