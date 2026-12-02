@@ -32,8 +32,10 @@ public sealed class TremorOnRealDataTests
         Assert.Equal((ushort)43, db.Effects[43].EffectId);
     }
 
+    /// <summary>The legacy fitted hold helpers, now diagnostic only: production runs actions 64 and 53 on the counted
+    /// clock, which <see cref="KnockdownActionOnRealDataTests"/> pins. Neither set is a native capture.</summary>
     [InstallFact]
-    public void ShippedRecoveryTimingMatchesCapturedHoldsAndFallbacks_StronglyInferredFromBinary()
+    public void LegacyRecoveryHoldHelpersKeepTheirFittedValuesAndFallbacks()
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         foreach ((int id, int knockdownTicks, int getUpTicks) in new[]

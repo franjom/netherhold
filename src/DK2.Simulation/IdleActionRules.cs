@@ -225,8 +225,11 @@ internal static class IdleActionRules
         {
             return;
         }
-        // The ordinary resource is checked before the active recovery action overrides its slot (0x0048C328).
-        if (creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        // On the chooser's ordinary arm the standing or movement resource is tested before a running action's art
+        // overrides it (0x0048C349, 0x0048C41A, 0x0048C4E4): absent, nothing installs or advances. Held (state 76),
+        // sulk and the dying arm are chosen by earlier arms; the other idle actions' arms are unread.
+        if (creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp or IdleActionId.Stun
+                or IdleActionId.Whip or IdleActionId.TortureWheel or IdleActionId.TortureChair
             && !LateArtChooser.HasOrdinaryArt(context, creature))
         {
             return;

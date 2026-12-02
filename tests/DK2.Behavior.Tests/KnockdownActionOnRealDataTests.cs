@@ -14,7 +14,7 @@ namespace DK2.Behavior.Tests;
 public sealed class KnockdownActionOnRealDataTests
 {
     [InstallTheory]
-    [InlineData(1, 0, 0)]
+    [InlineData(1, 6, 12)]
     [InlineData(5, 5, 8)]
     [InlineData(7, 7, 11)]
     [InlineData(10, 5, 5)]
@@ -64,7 +64,7 @@ public sealed class KnockdownActionOnRealDataTests
             simulation.Tick();
             if (creature.Dk2StateId == TremorRules.WaitingState) { held++; }
         }
-        if (knockdownHoldTicks > 0) { Assert.Equal(knockdownHoldTicks, held); }
+        Assert.Equal(knockdownHoldTicks, held);
         Assert.Equal(TremorRules.GettingUpState, creature.Dk2StateId);
         Assert.Equal(IdleActionId.GetUp, creature.IdleAction);
         Assert.Equal(27, creature.ActionArtSlot);
@@ -74,7 +74,7 @@ public sealed class KnockdownActionOnRealDataTests
             simulation.Tick();
             if (creature.Dk2StateId == TremorRules.GettingUpState) { held++; }
         }
-        if (getUpHoldTicks > 0) { Assert.Equal(getUpHoldTicks, held); }
+        Assert.Equal(getUpHoldTicks, held);
         Assert.Equal(CreatureStateMachine.Idle, creature.Dk2StateId);
         Assert.Equal(IdleActionId.None, creature.IdleAction);
         Assert.Equal(39, creature.ActionArtSlot);

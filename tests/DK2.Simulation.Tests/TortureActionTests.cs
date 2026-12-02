@@ -18,6 +18,8 @@ public sealed class TortureActionTests
         slots[17] = new CreatureAnimationTiming { ResourceType = art ? (byte)6 : (byte)0, Flags = CreatureAnimationFlags.Present,
             FrameCount = 2, FramesPerSecond = 20 };
         slots[25] = slots[17];
+        // Walk art, which every shipped creature has: the chooser's ordinary-art gate passes (0x0048C349).
+        slots[1] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
         var database = new GameDatabase(source.Terrain.Values, source.Rooms.Values,
             source.Creatures.Values.Select(c => c with { ArtSlots = slots, Flags = c.Flags | CreatureFlags.CanBeElectrocuted,
                 TortureChairAlternateArtName = alternateNamed ? "test-chair" : "" }),

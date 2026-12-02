@@ -13,6 +13,9 @@ namespace DK2.Simulation;
 /// unverified. A creature whose art was cleared keeps the view's own movement clips.</summary>
 internal static class LateArtChooser
 {
+    /// <summary>The entity keeps velocity at 1/16 of the body's (0x004D5AF0).</summary>
+    private const int EntityVelocityShift = 4;
+
     private enum OrdinaryArtSlot : byte
     {
         Standing = 39,
@@ -54,7 +57,8 @@ internal static class LateArtChooser
 
     private static OrdinaryArtSlot SelectOrdinaryArt(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
-        bool stationary = creature.Body.Vel.X == 0 && creature.Body.Vel.Y == 0;
+        // Body_GetVelocity (0x004D5AF0) shifts each component arithmetically: still means both lie in 0..15.
+        bool stationary = (creature.Body.Vel.X >> EntityVelocityShift) == 0 && (creature.Body.Vel.Y >> EntityVelocityShift) == 0;
         bool drunken = creature.DrunkTicks > 0;
         OrdinaryArtSlot slot;
         if (stationary && creature.SpeedMode != CreatureSpeedMode.Shuffle)

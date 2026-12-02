@@ -381,17 +381,19 @@ public partial class TorturerTests
         Assert.Equal(39, actor.ActionArtSlot);
     }
 
-    /// <summary>With no standing art (and no walk art to fall back to) the chooser returns before installing or
-    /// advancing (0x0048C41A): the finished whip clip stays.</summary>
+    /// <summary>With no standing art (and no walk art to fall back to) the chooser returns before a running action's
+    /// art overrides it (0x0048C349): the whip clip neither advances nor ends.</summary>
     [Fact]
-    public void WithoutMovementArtTheFinishedWhipClipStays()
+    public void WithoutOrdinaryArtTheRunningWhipClipFreezes()
     {
         (GameSimulation sim, CreatureState actor, CreatureState _, ListEventSink _) = WhipScenario(movementArt: false);
         sim.Tick();
-        for (int i = 0; i < 32 && actor.IdleAction != IdleActionId.None; i++) { sim.Tick(); }
-        Assert.Equal(IdleActionId.None, actor.IdleAction);
+        int phase = actor.ActionAnimationPhase;
+        sim.Run(32);
+        Assert.Equal(IdleActionId.Whip, actor.IdleAction);
         const int whipArt = 32; // WhipActionRules.WhipArtSlot
         Assert.Equal(whipArt, actor.ActionArtSlot);
+        Assert.Equal(phase, actor.ActionAnimationPhase);
     }
 
     [Theory]
@@ -458,7 +460,8 @@ public partial class TorturerTests
         public void Update(SimulationContext context, CreatureState creature)
         {
             if (creature.Id != _creatureId) { return; }
-            creature.Body.Vel = new Fixed16Vector(1, 0);
+            // One entity velocity unit: DK2 reads velocity >> 4, so anything below 16 is standing (0x004D5AF0).
+            creature.Body.Vel = new Fixed16Vector(16, 0);
             creature.SpeedMode = _mode;
             creature.DrunkTicks = _drunk ? 1 : 0;
             if (_foreignFloor) { context.World.Tile(creature.Tile).OwnerPlayerId = Rival; }
