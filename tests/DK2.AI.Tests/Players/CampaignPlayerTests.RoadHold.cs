@@ -82,6 +82,18 @@ public partial class CampaignPlayerTests
     }
 
     [Fact]
+    public void TheRoadPartyPrefersAFearlessFighterThatCanHoldThePost()
+    {
+        CampaignPlayer player = RoadKeeper();
+        (PlayerVisibleThing[] army, PlayerCreatureSummary[] summaries) = Army(Goblin, Skeleton);
+        summaries[0] = summaries[0] with { Level = 4 };
+
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], things: army, creatures: summaries, tick: 101));
+
+        Assert.Equal(new PlayerAction.PickUp(army[1].Handle), Assert.Single(lift.Actions.OfType<PlayerAction.PickUp>()));
+    }
+
+    [Fact]
     public void DoesNotMarkTheCastleDoorWhileTheRoadPostIsUnclaimed()
     {
         var castle = new TilePos(9, 5);

@@ -288,8 +288,9 @@ public sealed partial class CampaignPlayer
                 && thing.CreatureType.HasValue && (thing.Actions & PlayerThingActions.PickUp) != 0
                 && observation.Creatures.Any(c => c.Handle == thing.Handle && RoadFighter(c) && RoadFighterStrength(c) > 0 && !c.Hungry && c.Mood is null or PlayerCreatureMood.Happy)
                 && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _options.EngagedTiles))
-            .OrderByDescending(thing => RoadFighterStrength(observation.Creatures.First(c => c.Handle == thing.Handle)))
-            .ThenByDescending(Recruit).ThenByDescending(Fearless)];
+            .OrderByDescending(Fearless)
+            .ThenByDescending(thing => RoadFighterStrength(observation.Creatures.First(c => c.Handle == thing.Handle)))
+            .ThenByDescending(Recruit)];
         int lifted = 0;
         while (missing > 0 && lifted < guards.Count && Fits(actions, 1))
         {

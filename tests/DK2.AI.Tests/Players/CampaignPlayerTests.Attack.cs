@@ -145,6 +145,46 @@ public partial class CampaignPlayerTests
         Assert.Equal(4, pursue.Actions.OfType<PlayerAction.PickUp>().Count());
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void PursuitUsesTheFitFightersAlreadyAtTheLandingAndRechecksThemBeforeDropping(bool keepSupport, bool seeTarget)
+    {
+        CampaignPlayer player = Pursuer();
+        (PlayerVisibleThing[] things, PlayerCreatureSummary[] creatures) = Army(Goblin, Goblin, Goblin, Goblin);
+        Assert.Equal(4, player.Decide(Observe(map: Dungeon, rooms: [], things: things, creatures: creatures, tick: 101))
+            .Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.Equal(4, player.Decide(Observe(2, map: Dungeon, rooms: [], hand: 4, tick: 105))
+            .Actions.OfType<PlayerAction.DropAt>().Count());
+        player.Decide(Observe(3, map: Dungeon, rooms: [], tick: 153));
+
+        var target = new TilePos(2, 2);
+        var ally = new PlayerVisibleThing(Handle(91, 4), PlayerThingKind.Creature, new TilePos(3, 2), Me, PlayerThingActions.PickUp, Skeleton);
+        var escort = new PlayerVisibleThing(Handle(92, 4), PlayerThingKind.Creature, new TilePos(2, 1), Heroes, PlayerThingActions.None, Goblin)
+            { Level = 10, Petals = 6 };
+        var support = new PlayerCreatureSummary(Skeleton, ally.Tile, false, ally.Handle, Level: 10, Petals: 6);
+        (things, creatures) = ArmyAt(4, Goblin, Goblin, Goblin, Goblin);
+        PlayerDecision lift = player.Decide(Observe(4, map: Dungeon, rooms: [], things: [.. things, ally, EnemyLord(4, target), escort],
+            creatures: [.. creatures, support], tick: 157));
+        Assert.Equal(4, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.DoesNotContain(new PlayerAction.PickUp(ally.Handle), lift.Actions);
+
+        var escortAtRelease = new PlayerVisibleThing(Handle(92, 5), escort.Kind, escort.Tile, escort.Owner, escort.Actions, escort.CreatureType)
+            { Level = 10, Petals = 6 };
+        var allyAtRelease = new PlayerVisibleThing(Handle(91, 5), ally.Kind, ally.Tile, ally.Owner, ally.Actions, ally.CreatureType);
+        List<PlayerVisibleThing> visible = keepSupport ? [escortAtRelease, allyAtRelease] : [escortAtRelease];
+        if (seeTarget)
+        {
+            visible.Add(EnemyLord(5, target));
+        }
+        PlayerDecision release = player.Decide(Observe(5, map: Dungeon, rooms: [], hand: 4, tick: 161,
+            things: visible,
+            creatures: keepSupport ? [support with { Handle = allyAtRelease.Handle }] : []));
+
+        Assert.Equal(keepSupport ? 4 : 0, release.Actions.OfType<PlayerAction.DropAt>().Count(drop => drop.Tile == target));
+    }
+
     [Fact]
     public void AnUnreachableFollowUpTargetDoesNotDisplaceHomeDefence()
     {

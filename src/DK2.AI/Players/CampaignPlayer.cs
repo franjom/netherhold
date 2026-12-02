@@ -2150,6 +2150,7 @@ public sealed partial class CampaignPlayer : IPlayerController
     private bool _attackLaunched, _attackGathering, _attackApproach, _attackDropping, _waveIsVanguard, _followUpAttack;
     private int _attackWant;
     private int _attackWaveLevels;
+    private bool _attackNeedsLocalSupport;
     private readonly List<int> _attackPendingLevels = [];
     private int _attackHeldCount, _attackHeldLevels;
     private TilePos? _attackDrop;
@@ -2194,11 +2195,17 @@ public sealed partial class CampaignPlayer : IPlayerController
             if (!_attackDropping)
             {
                 ConfirmAttackLifts(observation.HandCount);
+                if (_attackNeedsLocalSupport && pursuit is null)
+                {
+                    _attackNote = "; pursuit: lost sight of the target before the supported wave could land";
+                    _attackGathering = false;
+                    return null;
+                }
             }
             if (!_attackDropping && pursuit is { } moving)
             {
-                // The current escort must still be within the strength the wave was gathered for.
-                if (!Outweighs(_attackWaveLevels, VisibleEnemyLevels(observation, moving.Target)))
+                // A first wave must still outweigh the escort. Reinforcements recheck confirmed lifts and local allies at release.
+                if (!_attackLaunched && !Outweighs(_attackWaveLevels, VisibleEnemyLevels(observation, moving.Target)))
                 {
                     _attackNote = $"; attack on {moving.Target}: the visible escort is too strong for the held wave";
                     _attackGathering = false;
@@ -2249,13 +2256,25 @@ public sealed partial class CampaignPlayer : IPlayerController
             {
                 // Reinforcements must keep up with a visible target. The first castle wave still gathers in full.
                 if (!_attackLaunched || pursuit is not { } visible || observation.HandCount < AttackReinforcementParty
-                    || _attackHeldLevels < VisibleEnemyLevels(observation, visible.Target))
+                    || _attackHeldLevels + PursuitSupportLevels(observation, at) < VisibleEnemyLevels(observation, visible.Target))
                 {
                     _attackGathering = false;
                     return null;
                 }
                 _attackWant = observation.HandCount;
                 shortPursuit = true;
+            }
+            if (!_attackDropping && _attackLaunched && pursuit is { } intercept)
+            {
+                int defenders = VisibleEnemyLevels(observation, intercept.Target);
+                int heldAndLocal = _attackHeldLevels + PursuitSupportLevels(observation, at);
+                bool alreadyQualified = shortPursuit && !_attackNeedsLocalSupport && Outweighs(_attackWaveLevels, defenders);
+                if (!alreadyQualified && !Outweighs(heldAndLocal, defenders))
+                {
+                    _attackNote = $"; attack on {intercept.Target}: the visible escort is too strong for the held wave and nearby allies";
+                    _attackGathering = false;
+                    return null;
+                }
             }
             if ((observation.Offers.Actions & PlayerActionKinds.DropAt) == 0) { Note("attack: no drop offered"); return false; }
             int released = 0;
@@ -2311,6 +2330,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             ReserveRoadChasers(observation, free);
         }
         int enemyLevels = VisibleEnemyLevels(observation, objective);
+        int supportLevels = _attackLaunched && pursuit.HasValue ? PursuitSupportLevels(observation, drop) : 0;
 
         int attackParty = _followUpAttack && _strategy.FollowUpAttackParty > 0 ? _strategy.FollowUpAttackParty : _strategy.AttackParty;
         int attackLevels = _followUpAttack && _strategy.FollowUpAttackLevels > 0 ? _strategy.FollowUpAttackLevels : _strategy.AttackLevels;
@@ -2344,6 +2364,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             : _attackLaunched ? "reinforcing" : waveLevels < _strategy.AttackLevels ? "the gold is short" : "the army is ready";
         _attackWant = wave.Count;
         _attackWaveLevels = waveLevels;
+        _attackNeedsLocalSupport = !Outweighs(waveLevels, enemyLevels);
         _waveIsVanguard = vanguard;
         _attackPendingLevels.Clear();
         _attackHeldCount = _attackHeldLevels = 0;
@@ -2368,7 +2389,7 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         bool Ready(int count, int strength)
         {
-            return count >= minimum && strength >= requiredLevels && Outweighs(strength, enemyLevels);
+            return count >= minimum && strength >= requiredLevels && Outweighs(strength + supportLevels, enemyLevels);
         }
     }
 
@@ -2387,6 +2408,14 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         _attackHeldCount = count;
         _attackPendingLevels.Clear();
+    }
+
+    private int PursuitSupportLevels(PlayerObservation observation, TilePos landing)
+    {
+        // FreeFighters already excludes this radius, so fit allies at the landing are counted once.
+        long near = (long)_options.EngagedTiles * _options.EngagedTiles;
+        return observation.Creatures.Where(c => RoadFighter(c) && c.Tile is TilePos at
+            && PlayerActionRoutines.DistanceSquared(at, landing) <= near).Sum(c => c.Level);
     }
 
     private static int VisibleEnemyLevels(PlayerObservation observation, TilePos target)

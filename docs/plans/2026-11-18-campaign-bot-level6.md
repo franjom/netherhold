@@ -1092,6 +1092,80 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     | Supplement with worker staging | 63,000 | 6/10 |
     | Staging with a known cut before fog | 63,000 | 6/10 |
 
+22. **Keep the road staffed and count nearby allies in an active pursuit (STEP-ROAD-GUARD).**
+    **CONFIRMED from the hash 562 seed 5 replay.** All 18,335 journal checks matched through
+    t18334. The Guard Room built at t16685 covered (43..44,10..11), so (44,11) counted.
+    The t16811 guard-leg entry named a destination. Goblin 15 reached (44,11) at t16823
+    on its way to sleep and left the room a tick later. It left to sleep after the first
+    two drops and to eat after the third, ate at (49,72) at t17364 and later slept and
+    collected wages near home. It retried the dropped Guard job at t17464 and took
+    the home post at (63,79) at t17555.
+
+    **STRONGLY INFERRED from DKII.EXE.** A direct room drop
+    ([0x004E8DA0](../research/functions/004E8DA0.md), branches at `0x004E9035` and
+    `0x004E906F`) sets Guard state 97 and dropped job 6. The Guard enter hook
+    ([0x0047AFB0](../research/functions/0047AFB0.md)) claims the room underfoot.
+    Idle ([0x004778E0](../research/functions/004778E0.md)) later retries the dropped
+    job through `0x00478800`. The [Guard starter at 0x00462850](../research/functions/00462850.md)
+    tries the remembered room if valid, then the [room finder at 0x004C6AE0](../research/functions/004C6AE0.md).
+    A guard can therefore resume the job near home after leaving the road to eat or sleep.
+
+    The remake's Guard job search ranks by bounding-box centre and tile order, then tries
+    routes. The native finder uses the room centre and checks capacity, occupant alignment
+    and a floor-slot route. The remake also ran state 97 on the successful road drop's
+    recovery tick in this replay. Native state 257 calls room-drop at `0x00481351` and
+    returns at `0x0048135C`; the dispatcher at `0x004772AA` runs the new state's
+    handler on the following tick. [Guard state 97 record](../research/functions/00462930.md)
+    Neither difference explains the trip home. The simulation stays at hash 562.
+
+    **CONFIRMED from the replay and thinking log.** The road held at a strength score of 39 against a requirement of 32 from t16994 through t17879. The first
+    castle wave lifted 11 from t17441 and landed at t17453-17455. The script set
+    Ironhelm's AP29 objective at t17756 and he took the job at t17758. The bot
+    recorded two prisoner placement orders, at t13 and t3733. The timing of a third torture
+    is unknown from those orders. The pursuit saw Ironhelm at (32,10) at t17831 with 13 free
+    levels against 17 visible enemy levels. At t17873 the combat alarm pulled
+    Skeletons 85, 86 and 88 from Guard. Post strength fell to 27/32 at t17880.
+    The renewed road wait ended when the bot saw Ironhelm at (39,10) by t17904.
+    A later wave landed nine at (43,9) at t18023-18025. The bot counted only six free
+    levels against 13 at t18144 and four against 14 at t18313. Ironhelm went out of
+    sight before the escape at (54,10) at t18333. Step 21 recorded the recurring
+    road guard note. The replay shows when the attack and pursuit landed.
+    The owner's eleven Skeletons and six traps at the road are recorded in step 11.
+    Step 10 records Ironhelm's death at t10868.
+
+    Road staffing now prefers fearless candidates before ranking their strength.
+    Once the attack has launched, a pursuit can count fit allies already close to
+    its visible landing. Those allies stay on the ground. Before the first drop the
+    bot checks its confirmed lifts and local allies again. A wave assembled with
+    their support aborts the release if the pursuit target goes out of sight.
+    In seed 5, three Skeletons took the post at t16693 and needed no re-posting.
+    The first castle wave landed at t18193-18195 and Ironhelm died at (40,11) at t20402.
+
+    **Hash 562, Level 6b seeds 1-10.** Paired with the `a93aee6b9` baseline.
+    Ticks are when the result was recorded, before the finale.
+
+    | Seed | Baseline result | Candidate win tick | Baseline admitted | Candidate admitted |
+    |---:|---|---:|---:|---:|
+    | 1 | win t22203 | 20879 | 2069 | 1896 |
+    | 2 | win t14480 | 14621 | 2157 | 2084 |
+    | 3 | win t15048 | 14630 | 2535 | 2247 |
+    | 4 | win t11144 | 11128 | 1977 | 2033 |
+    | 5 | escape t18333 | 20402 | 2336 | 2604 |
+    | 6 | win t12539 | 14811 | 2073 | 2115 |
+    | 7 | win t12915 | 16620 | 1765 | 1850 |
+    | 8 | win t17349 | 19658 | 2557 | 3128 |
+    | 9 | win t10166 | 11503 | 1729 | 1945 |
+    | 10 | win t11364 | 10827 | 1704 | 1530 |
+
+    Level 6b rose from 9/10 to 10/10 with three defections, all in seed 5.
+    Admitted actions rose from 20,902 to 21,432. The largest count was seed 8
+    at 3,128 of the 4,096 cap. Level 6a stayed 3/3 with two defections in seed 3.
+    Its three win ticks and admitted action counts stayed at t17823/1,851,
+    t16237/1,547 and t11335/1,847. Levels 1-5 stayed 36/36 with zero defections
+    and unchanged admitted actions (27,298 total). The Release rebuild and all
+    six suites passed, with five Behavior skips. R82's remote Lair and Hatchery
+    remain proposed.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
