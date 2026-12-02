@@ -2164,6 +2164,46 @@ public class PrisonTests
         Assert.True(flourishes > 0, "a flagged prisoner never flourished in a minute");
     }
 
+    /// <summary>Action 41's begin asks its record's <c>0xD0</c> in the prisoner's own category, with its handle,
+    /// at its position, once per flourish and on the flourish's tick (0x00496A30, 0x004968BC).</summary>
+    [Fact]
+    public void EachFlourishAsksD0InThePrisonersCategoryOnTheTickItStarts()
+    {
+        GameDatabase db = FlourishDb();
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState captive = world.SpawnCreature(db, FlourishingId, Rival, CellB);
+        Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, (CellB.Y * world.Width) + CellB.X));
+
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        // A clip left part way through: DK2's install zeroes both phases before the gate, so it still sounds.
+        captive.ActionAnimationPreviousPhase = 0;
+        captive.ActionAnimationPhase = 5;
+        string category = db.CreatureById(FlourishingId).SoundCategory;
+        Assert.NotEmpty(category);
+        int flourishes = 0;
+        for (int i = 0; i < 60 * Second && world.CreatureById(captive.Id) is not null; i++)
+        {
+            int seen = sink.Events.Count;
+            sim.Tick();
+            SimEvent[] tick = [.. sink.Events.Skip(seen)];
+            bool flourished = tick.Any(e => e.Kind == "prisoner_flourish");
+            ThingSoundRequest[] d0 = [.. tick.Where(e => e.ThingSound is { } s && (ushort)s.Event == 0xD0).Select(e => e.ThingSound!.Value)];
+            Assert.Equal(flourished ? 1 : 0, d0.Length);
+            if (flourished)
+            {
+                flourishes++;
+                Assert.Equal(category, d0[0].Category);
+                Assert.Equal(SoundSourceId.Of(new CreatureId(captive.Id)), d0[0].Source);
+                Assert.True(d0[0].Voiced);
+            }
+        }
+
+        Assert.True(flourishes > 0, "a flagged prisoner never flourished in a minute");
+    }
+
     [Fact]
     public void APrisonerWithoutTheAngryFlagNeverFlourishes()
     {

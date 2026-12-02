@@ -22,6 +22,8 @@ public enum CombatPitActionId : byte { None = 0, Victory = 35, AtLevelCap = 44, 
 public sealed class CombatPitSystem : ICreatureUpdateStep
 {
     private const string SystemName = "CombatPit";
+    /// <summary>The art slots the pit's actions play: victory 35 and cheer 69 the happy clip, cheer 70 standing, level-cap 44 slot 31.</summary>
+    private enum CombatPitArtSlot : byte { Happy = 8, Standing = 20, AtLevelCap = 31 }
 
     public string Name
     {
@@ -260,7 +262,7 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
     {
         CreatureStateMachine.EndAction(creature);
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        byte slot = action == CombatPitActionId.Victory ? (byte)8 : (byte)31;
+        byte slot = action == CombatPitActionId.Victory ? (byte)CombatPitArtSlot.Happy : (byte)CombatPitArtSlot.AtLevelCap;
         ActionAnimationClock.Begin(creature, definition, slot, context.Rng);
         creature.CombatPitAction = action;
         creature.ActionHandlerDone = false;
@@ -271,14 +273,29 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
     internal static void BeginCheerAction(SimulationContext context, string system, CreatureState creature,
         CombatPitActionId action, byte cycles)
     {
-        CreatureStateMachine.EndAction(creature);
+        if (CreatureCurrentAction.IsRunning(creature, context.Tick))
+        {
+            CreatureStateMachine.EndActionKeepingArt(creature);
+        }
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        byte slot = action == CombatPitActionId.SpectatorCheer ? (byte)8 : (byte)20;
-        ActionAnimationClock.BeginCounted(creature, definition, slot, cycles, context.Rng);
+        byte slot = action == CombatPitActionId.SpectatorCheer ? (byte)CombatPitArtSlot.Happy : (byte)CombatPitArtSlot.Standing;
+        ActionAnimationClock.Begin(creature, definition, slot, context.Rng);
+        // 0x00496A30 calls the common begin, including its sound, before storing the count.
+        if (ActionAnimationClock.BeginSoundDue(creature))
+        {
+            CreatureActionSounds.Begin(context, system, creature, (int)action);
+        }
         creature.CombatPitAction = action;
         creature.ActionHandlerDone = false;
+        creature.ActionUntilTick = 0;
+        ActionAnimationClock.StoreCount(creature, cycles);
         context.CombatPitActionsPolledThisTick.Add(creature);
-        CreatureActionSounds.Begin(context, system, creature, (int)action);
+    }
+
+    /// <summary>Whether the action is a spectator's counted cheer (69 or 70).</summary>
+    public static bool IsSpectatorCheer(CombatPitActionId action)
+    {
+        return action is CombatPitActionId.SpectatorCheer or CombatPitActionId.SpectatorOtherCheer;
     }
 
     public static void PollAction(SimulationContext context, CreatureState creature)
@@ -296,6 +313,10 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
         }
         else if (ActionAnimationClock.CountedActionEnded(creature))
         {
+            if (IsSpectatorCheer(creature.CombatPitAction))
+            {
+                creature.LateChooserOwnsArt = true;
+            }
             creature.CombatPitAction = CombatPitActionId.None;
             creature.ActionHandlerDone = false;
             creature.ActionCount = 0;
@@ -310,6 +331,10 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
             return;
         }
 
+        if (IsSpectatorCheer(creature.CombatPitAction) && !LateArtChooser.HasOrdinaryArt(context, creature))
+        {
+            return;
+        }
         ActionAnimationClock.Advance(creature, context.Database.CreatureById(creature.CreatureTypeId));
     }
 
@@ -320,8 +345,19 @@ public sealed class CombatPitSystem : ICreatureUpdateStep
             return;
         }
 
+        bool preserveArt = IsSpectatorCheer(creature.CombatPitAction);
         creature.CombatPitAction = CombatPitActionId.None;
-        ActionAnimationClock.Clear(creature);
+        if (preserveArt)
+        {
+            creature.LateChooserOwnsArt = true;
+            creature.ActionCount = 0;
+            creature.ActionHandlerDone = false;
+            creature.ActionUntilTick = 0;
+        }
+        else
+        {
+            ActionAnimationClock.Clear(creature);
+        }
     }
 
     /// <summary>141: a turn's wait, then 138 on any pit.</summary>

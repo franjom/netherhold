@@ -4773,7 +4773,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 **Consequences.**
 - **Ours: delivery happens in the drop's own tick.** DK2 delivers when the object settles. Our objects do not fall, so the recipient field would always read zero and is not carried. The re-lift-before-landing case is unreachable.
 - Ours: a corpse or a creature in a hand is no target, and a delivered chicken leaves the creature's own chicken target alone.
-- Not built: the chicken routine's state 95 and action 26 (gated by a record-13 flag, unread), and the computer keeper's make-happy drops (`0x004F9710`).
+- Built since (hash/save 570): the chicken routine's tail, state 95 and action 26 (art slot 13's record `+0xB` bit 0, [00463A10](research/functions/00463A10.md)); the meal pays only at a nonzero `HungerFill`, heals no creature at or below zero health, and never restarts the hunger clock. Not built: the computer keeper's make-happy drops (`0x004F9710`).
 - One small pile settles any wage debt. That is DK2's arithmetic and is reproduced.
 - Six tests. Negative control: skipping the delivery and ignoring the flag fail exactly the three behaviour tests.
 - `HashVersion` and `FormatVersion` **113**, pin `0xFBE9C5B2CC6DE5EC`.
@@ -9593,7 +9593,7 @@ laid or loaded (a new level's loader inserts its tiles one by one, `0x0051EC60` 
 **Consequences.** Levels 1-3 replays are unchanged (20/20, 4/20, Level 3 seed 1 at 3660): no
 rescue message fires on them. Deviates: DK2 carries a bedless own creature to a Lair with a place
 (result 4); ours leaves it. DK2 settles its two results once per state update, ours once per
-body search; the `+0x2B` spiral's order is not read (ours takes the nearest tile). A sealed Prison now refuses a body that ours used to carry in.
+body search; the `+0x2B` spiral's order is not read (ours takes the nearest tile; since hash/save 569 ours walks DK2's spiral, `RoomNavigationRules`, room-position-parity.md). A sealed Prison now refuses a body that ours used to carry in.
 
 ## ADR-0413 — The job-room finders post their remaining messages, and a Temple or Combat Pit holds one per rim tile
 **Date:** 2026-10-09 · **Status:** accepted · Research: `computer-keeper-messages.md` §2; `functions/004E2500.md`, `004D8870.md`, `004E3ED0.md`
@@ -13582,15 +13582,15 @@ stands); other creatures one tick in 1 (2964 of 2972) and 202 (56).
 
 **Decision.** `FearRules.Withdrawing`, `RaisingAlarm` and `Reporting` end the walk's turn on
 entering 202, 251 or 254. 202's turn stops running and idles. 251's turn is `RespondToThreat`: a
-worker is left in 252 with `ActionUntilTick` one play of slot 29 (`CountedHoldTicks(def, 29, 1)`: 4
-for the Imp), held until it runs out; anyone else idles in that turn. `CombatSystem` adds a creature
+worker is left in state 252 for action 79; its live counted clock and current limits are in
+[the implementation scope](research/combat-alarm.md#action-79-implementation-hashsave-564). Anyone else idles in that turn. `CombatSystem` adds a creature
 its handler left in state 1 to `SimulationContext.IdledByCombatHandlerThisTick` (cleared each turn),
 and `IdleHandlerWaits` keeps state 1's handler for the next turn in `ImpTaskSystem` (after the gold
 pick-up in passing), `CreatureJobSystem`, `HeroSystem`, `CombatPitSystem` and the possession
 follower's state-1 arm.
 
 **Consequences.** A withdrawn Imp is 202, 1, 10 on three turns (was 10 at once); a Goblin 202, 1, 89;
-a raising Imp 251, 252 x4, 1, 10; a raising non-worker 251, 1, 89; a responder stands 31 turns in 254
+a raising Imp passes through 251, 252 while its action runs, 1, 10; a raising non-worker 251, 1, 89; a responder stands 31 turns in 254
 (was 30). Every combat handler that idles, the fight's disengage included, leaves 1's handler to the
 next turn. Not built: 251's eight-tile 252 test (DK2 goes 251 -> 1 in about 4% of alarms); what zeroes
 254's count on entry is unread (ours zeroes it when the walk starts).
@@ -15956,8 +15956,8 @@ or door body, a commit that drops `CreatureDef.AirFriction` (file `+0xEAC`, 327)
 - New saved and hashed fields: `CreatureState.PhysicalVelocityX/Y` (`+0x104/+0x108`). Earlier saves are refused.
 - A creature 0x300 off a barricade's centre leaves its tile on the 24th turn (33rd from 0x10): 6 to 8 game
   seconds, against the owner's recollection of a couple.
-- Not built: the vertical and temporary vectors in the pass (their callers keep their own code), the lock
-  mode 3 shove, the creature terrain test of the commit.
+- Not built: the vertical and temporary vectors in the pass (their callers keep their own code), the
+  creature terrain test of the commit. The lock mode 3 shove came later (door-push.md section 5).
 
 STRONGLY INFERRED from the disassembly. Records `004A55F0`, `004B1F20`, `004B2030`, `004529A0` hold the detail.
 
@@ -19676,3 +19676,24 @@ chair range selection retains its separate nonzero test.
 artifact versions live in [hash versions](research/hash-versions.md).
 Native production/binding of the raw gate remains unresolved (Q635); the
 callback's rendering limits remain adapter work.
+
+## ADR-0827 - preserve room search and drop handler order
+**Date:** 2026-12-02 | **Status:** accepted | **Systems:** creatures, rooms, navigation, simulation-core
+
+**Context.** Guard-room fallback still routed to the first slab and used map
+order for ties. Recovery could execute a new room state's handler in a later
+system during the same tick. The evidence and remaining adapters are in
+[Guard memory](research/guard-job-memory.md#room-search-fidelity-2026-12-02),
+[room positions](research/room-position-parity.md#navigation-position-2026-12-02)
+and [drop timing](research/hand-drop-landing.md#room-drop-handler-timing-hashsave-567).
+
+**Decision.** Reuse persistent player room order and ordinary CentrePos;
+derive the separate native navigation point for room search. Complete capacity
+checks even after success. Mark completed get-up dispatch transiently and skip
+later state dispatcher steps for that creature that tick, retaining movement
+and animation advancement.
+
+**Consequences.** Room ties, route acceptance and first handler ticks change.
+Hash/save versions and refreshed fixtures are recorded in
+[hash versions](research/hash-versions.md). Saved Guard-room preference and
+alignment preference were already built and remain unchanged.

@@ -1270,6 +1270,187 @@ public class HandTests
         Assert.Equal(0, goblin.Anger[AngerBucket.Hunger]);
     }
 
+    /// <summary>The fixture with a Goblin that has a clip in art slot 13, which action 26 plays.</summary>
+    private static GameDatabase WithEatArt(GameDatabase basis)
+    {
+        var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
+        slots[13] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 20, FramesPerSecond = 20 };
+        return new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { ArtSlots = slots } : c),
+            basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
+    }
+
+    /// <summary><c>0x00463A10</c>: a hungry creature pays one helping and heals, but its hunger clock is not
+    /// restarted (no <c>LastAteTime</c> write); a full one is not healed. Either way the caller wipes the grievance
+    /// (<c>0x0049F0F2</c>).</summary>
+    [Theory]
+    [InlineData(3, 2, true)]
+    [InlineData(0, 0, false)]
+    public void AHandFedChickenHealsOnlyAHungryCreature_AndNeverRestartsItsHungerClock(int need, int after, bool heals)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Pave(world, 1, 1, 4, 4);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        goblin.HungerNeed = need;
+        goblin.LastAteTick = 7;
+        goblin.Health = 100;
+        goblin.Anger[AngerBucket.Hunger] = 300;
+        ObjectState bird = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, Index(world, new TilePos(3, 3)));
+        GameSimulation sim = Simulation(db, world);
+
+        LiftAndDropOnto(sim, bird, goblin, goblin.Id);
+
+        Assert.Null(world.ObjectById(bird.Id));
+        Assert.Equal(after, goblin.HungerNeed);
+        Assert.Equal(7, goblin.LastAteTick);
+        Assert.Equal(heals, goblin.Health > 100);
+        Assert.Equal(0, goblin.Anger[AngerBucket.Hunger]);
+    }
+
+    /// <summary><c>0x00463A92</c>: the payment comes first, then Thing_IsDead (health at or below zero) skips the heal;
+    /// a zero level-scaled <c>HungerFill</c> (<c>0x00463A7E</c>) skips both.</summary>
+    [Theory]
+    [InlineData(1, true, 1, 0)]     // dead: one helping paid, no heal
+    [InlineData(0, false, 2, 100)]  // no HungerFill: nothing paid or healed
+    public void AHandFedChickenPaysButCannotHealTheDead_AndAZeroHungerFillTakesNothing(int fill, bool dead, int after, int healthAfter)
+    {
+        CreatureDef goblin = Db.CreatureById(GoblinId) with { HungerFill = (byte)fill };
+        var db = new GameDatabase(Db.Terrain.Values, Db.Rooms.Values,
+            Db.Creatures.Values.Select(c => c.CreatureId == GoblinId ? goblin : c), Db.Variables,
+            objects: Db.Objects.Values, shots: Db.Shots.Values);
+        WorldState world = World(db);
+        CreatureState state = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        state.HungerNeed = 2;
+        state.Health = dead ? 0 : 100;
+
+        int gained = EatingRules.EatDropped(db, goblin, state);
+
+        Assert.Equal(0, gained);
+        Assert.Equal(after, state.HungerNeed);
+        Assert.Equal(healthAfter, state.Health);
+    }
+
+    /// <summary><c>0x00463B72</c>: with art 13, SetState(95), the walk stopped and action 26 begun, whose word asks 0xCD
+    /// once in the creature's category; 95's handler (<c>0x00458680</c>) holds while it runs, then idles.</summary>
+    [Fact]
+    public void AHandFedCreatureWithEatArtEatsIn95_WithTheEatActionsSound_ThenIdles()
+    {
+        GameDatabase db = WithEatArt(Db);
+        WorldState world = World(db);
+        Pave(world, 1, 1, 4, 4);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        goblin.HungerNeed = 1;
+        ObjectState bird = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, Index(world, new TilePos(3, 3)));
+        var sink = new ListEventSink();
+        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
+        hand.ObserveWith(sink);
+
+        LiftAndDropOnto(hand, bird, goblin, goblin.Id);
+
+        Assert.Equal(DropDeliveryRules.HandFedEatingState, goblin.Dk2StateId);
+        ThingSoundRequest ate = Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.Ate).ThingSound!.Value;
+        Assert.Equal(SoundSourceId.Of(new CreatureId(goblin.Id)), ate.Source);
+        Assert.Equal(db.CreatureById(GoblinId).SoundCategory, ate.Category);
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ChickenEaten);
+        SimEvent meal = Assert.Single(sink.Events, e => e.Kind == "hand_fed_meal");
+        CreatureDef definition = db.CreatureById(GoblinId);
+        CreatureAnimationTiming clip = definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, 13));
+        Assert.Equal(meal.Tick.Value + AnimationTimingRules.FirstCycleHoldTicks(clip), goblin.ActionUntilTick);
+
+        var jobs = new GameSimulation(db, world, seed: 42, [new CreatureJobSystem()]);
+        while (jobs.CurrentTick.Value < goblin.ActionUntilTick)
+        {
+            jobs.Tick();
+            Assert.True(jobs.CurrentTick.Value >= goblin.ActionUntilTick || goblin.Dk2StateId == DropDeliveryRules.HandFedEatingState);
+        }
+        jobs.Tick();
+        Assert.NotEqual(DropDeliveryRules.HandFedEatingState, goblin.Dk2StateId);
+    }
+
+    /// <summary>The tail's gates: no art 13, or a keeper binding (<c>+0x3CB</c>), leave the state alone and ask
+    /// nothing.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void AHandFedCreatureWithoutEatArtOrWithAKeeperBindingDoesNotEnter95(bool art, bool bound)
+    {
+        GameDatabase db = art ? WithEatArt(Db) : Db;
+        WorldState world = World(db);
+        Pave(world, 1, 1, 4, 4);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        goblin.HungerNeed = 1;
+        if (bound)
+        {
+            goblin.PrisonOwnerPlayerId = Keeper;
+        }
+        int before = goblin.Dk2StateId;
+        ObjectState bird = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, Index(world, new TilePos(3, 3)));
+        var sink = new ListEventSink();
+        var hand = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
+        hand.ObserveWith(sink);
+
+        LiftAndDropOnto(hand, bird, goblin, goblin.Id);
+
+        Assert.Null(world.ObjectById(bird.Id));
+        Assert.Equal(before, goblin.Dk2StateId);
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.Ate);
+    }
+
+    /// <summary>State 76's contact (<c>0x0046EEA9</c>): a dropped creature thuds, 0xF6 voiced in its category, on the
+    /// turn it lands; on a Temple floor slot (<c>0x00453A20(0xD)</c>, <c>0x00454110</c>) it does not.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADroppedCreatureThudsOnLanding_ExceptOnATempleFloorSlot(bool temple)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Pave(world, 1, 1, 4, 4);
+        if (temple)
+        {
+            for (int y = 1; y <= 3; y++)
+            {
+                for (int x = 1; x <= 3; x++)
+                {
+                    RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Temple), Keeper);
+                }
+            }
+            RoomInstance room = RoomIndex.RoomAt(world, db, Index(world, Floor))!;
+            Assert.True(AutoFurnitureRules.IsFloorSlot(world, room, Index(world, Floor)));
+        }
+        // Our own Temple's floor slot is its pool, where the drop sacrifices at once (HandSystem), so the Temple
+        // case starts from the fall: 76 pending over the slot, as a creature thrown in falls into 76.
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, temple ? Floor : new TilePos(4, 4));
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        if (temple)
+        {
+            goblin.PosZ = goblin.LastPosZ = DropLandingRules.FallingHeight;
+            goblin.LandingPending = true;
+            goblin.LandingDropperPlayerId = Keeper;
+        }
+        else
+        {
+            sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, goblin.Id)));
+            sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
+            Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.DropLanded);
+        }
+        sim.Tick();
+
+        Assert.False(goblin.LandingPending);
+        SimEvent[] thuds = [.. sink.Events.Where(e => e.ThingSound?.Event == ThingSoundEvent.DropLanded)];
+        if (temple)
+        {
+            Assert.Empty(thuds);
+            return;
+        }
+        ThingSoundRequest thud = Assert.Single(thuds).ThingSound!.Value;
+        Assert.Equal(SoundSourceId.Of(new CreatureId(goblin.Id)), thud.Source);
+        Assert.Equal(db.CreatureById(GoblinId).SoundCategory, thud.Category);
+        Assert.True(thud.Voiced);
+    }
+
     [Fact]
     public void WithNobodyUnderTheCursorDroppedGoldJustLands()
     {

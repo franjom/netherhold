@@ -88,6 +88,9 @@ public static class PrisonRules
     /// <c>0x004734E4</c>).</summary>
     public const int FlourishPercent = 10;
 
+    /// <summary>The action state 116 starts for the flourish (<c>0x0047351c</c>): Angry, clip 9, sound <c>0xD0</c>.</summary>
+    public const int FlourishAction = 41;
+
     /// <summary>Whether state 116's <c>CreatureDef_HasArt(9)</c> holds. <c>0x00494A00</c> tests runtime
     /// bit 0, which <c>0x00504D80</c> sets for an Angry type of 1..8 (39 shipped creatures, Q188). We have
     /// no resource loader, so every shipped Angry resource is assumed to load; the file's bit 0 is not read.</summary>

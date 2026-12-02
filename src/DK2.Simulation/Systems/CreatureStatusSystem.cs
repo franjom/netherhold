@@ -85,6 +85,7 @@ public sealed class CreatureStatusSystem : ICreatureUpdateStep
                     // 257 holds any running action, then tries combat before the room-drop fallback.
                     if (!CreatureCurrentAction.IsRunning(creature, context.Tick))
                     {
+                        context.DropRecoveryCompletedThisTick.Add(creature);
                         context.Emit(SystemName, "recovered", $"creature={creature.Id}");
                         DropLandingRules.StepAfterGettingUp(context, creature, definition);
                         if (!context.DropCombat.TryAcquire(context, creature, definition))

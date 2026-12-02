@@ -229,6 +229,17 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
 
+        // 95, a hand-fed creature's meal: 0x00458680 holds while action 26 is current, then idle.
+        if (creature.Dk2StateId == DropDeliveryRules.HandFedEatingState)
+        {
+            if (!DropDeliveryRules.EatingHandFed(context, creature))
+            {
+                StateShadow.ToIdle(context, SystemName, creature);
+            }
+
+            return;
+        }
+
         // 211, the gold celebration: holds while its action plays, then idle (ADR-0400).
         if (creature.Dk2StateId == DropDeliveryRules.CelebratingState)
         {

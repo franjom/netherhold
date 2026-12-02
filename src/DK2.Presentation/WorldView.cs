@@ -10,6 +10,7 @@ using DK2.Data.Model;
 using DK2.Pathfinding;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.Presentation;
 
@@ -2081,7 +2082,7 @@ public sealed partial class WorldView
                 && !stationaryMovement && IsTravelAnimation(creature);
             int footstepSlot = travelling ? (animation == _creatureAnimations[creature.CreatureTypeId]["running"] ? 2 : 1) : 0;
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-            if (stationaryMovement || bedExitPose || IsCasinoAnimation(creature)
+            if (stationaryMovement || bedExitPose || UsesRawActionAnimation(creature)
                 || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
             {
                 mesh = animation;
@@ -2128,7 +2129,7 @@ public sealed partial class WorldView
                 playsAnimation || creationJump, creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
                     && !IsDeferredLanding(creature) && !trainingAnimation && !entranceAnimation
                     && !IsDropRecoveryAnimation(creature) && !creationJump
-                    && !IsCasinoAnimation(creature) && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
+                    && !UsesRawActionAnimation(creature) && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
                 creationJump ? new GameTick(creature.StateEnteredTick + 1)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
@@ -2151,7 +2152,7 @@ public sealed partial class WorldView
             {
                 // Segmented clips use the current segment for both endpoints:
                 // the runtime keeps no previous segment flags.
-                AnimationPose = IsCasinoAnimation(creature) || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
+                AnimationPose = UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
             };
@@ -2219,7 +2220,7 @@ public sealed partial class WorldView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-        if (IsCasinoAnimation(creature))
+        if (UsesRawActionAnimation(creature))
         {
             string role = (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
                 ? "preview_alternate"
@@ -2321,7 +2322,7 @@ public sealed partial class WorldView
     // Other job actions still need their own art slots and clocks.
     public bool PlaysMappedAnimation(CreatureState creature, GameTick tick)
     {
-        return IsCasinoAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        return UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)
         || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature) || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
@@ -2334,9 +2335,10 @@ public sealed partial class WorldView
         };
     }
 
-    private static bool IsCasinoAnimation(CreatureState creature)
+    private static bool UsesRawActionAnimation(CreatureState creature)
     {
-        return CasinoActionRules.IsCasinoAction(creature.IdleAction);
+        return creature.IdleAction is IdleActionId.Alarm or IdleActionId.CryptRest || CasinoActionRules.IsCasinoAction(creature.IdleAction)
+            || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction);
     }
 
     private readonly Dictionary<byte, int> _meleeHoldTicks = [];
@@ -2439,7 +2441,8 @@ public sealed partial class WorldView
 
     private static bool IsEatingAnimation(CreatureState creature)
     {
-        return creature.Dk2StateId is EatingRules.AfterMealState or PrisonRules.AfterEatingState;
+        // 95: a hand-fed creature's action 26 plays art 13 (0x00463BC2), as the hatchery's meal does in 94.
+        return creature.Dk2StateId is EatingRules.AfterMealState or PrisonRules.AfterEatingState or DropDeliveryRules.HandFedEatingState;
     }
 
     private readonly Dictionary<byte, int> _castHoldTicks = [];

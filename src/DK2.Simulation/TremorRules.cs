@@ -19,6 +19,14 @@ public static partial class TremorRules
 
     public static void Start(SimulationContext context, ShotState shot)
     {
+        ushort durationTicks = unchecked((ushort)((ushort)shot.Data1 * SimulationTiming.OriginalTicksPerGameSecond));
+        ushort radius = unchecked((ushort)(shot.Data2 << 12));
+        StartAt(context, new Fp32(shot.PosX), new Fp32(shot.PosY), durationTicks, new Fp32(radius));
+    }
+    /// <summary>Starts the shared native Tremor slot with an already converted tick duration and
+    /// fixed-point radius (<c>0x00510290</c>); shot-specific word conversions stay in <see cref="Start"/>.</summary>
+    public static void StartAt(SimulationContext context, Fp32 worldX, Fp32 worldY, ushort durationTicks, Fp32 radius)
+    {
         TremorState[] slots = context.World.TremorSlots;
         uint now = unchecked((uint)context.Tick.Value);
         int selected = 0;
@@ -37,14 +45,13 @@ public static partial class TremorRules
                 selected = i;
             }
         }
-        ushort radius = unchecked((ushort)(shot.Data2 << 12));
         slots[selected] = new TremorState
         {
-            WorldX = shot.PosX, WorldY = shot.PosY, StartedAt = now,
-            DurationTicks = unchecked((ushort)((ushort)shot.Data1 * SimulationTiming.OriginalTicksPerGameSecond)),
-            Radius = Math.Min(radius, MaximumRadius),
+            WorldX = worldX.Raw, WorldY = worldY.Raw, StartedAt = now,
+            DurationTicks = durationTicks,
+            Radius = Math.Min(unchecked((ushort)radius.Raw), MaximumRadius),
         };
-        RequestSound(context, selected, ThingSoundEvent.TremorStarted, shot.PosX, shot.PosY, 0x2000);   // 0x00510355
+        RequestSound(context, selected, ThingSoundEvent.TremorStarted, worldX.Raw, worldY.Raw, 0x2000);   // 0x00510355
     }
 
     /// <summary>A Tremor sound in the Tremor spell's category (<c>+0x6D</c> of its definition, <see cref="KeeperSpellDef.SoundCategory"/>):

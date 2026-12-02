@@ -221,7 +221,7 @@ public static class GraveyardRules
             }
 
             places.Add(room);
-            TilePos at = RoomNeedRules.Position(world, room);
+            TilePos at = RoomNavigationRules.Position(world, room);
             long dx = (long)CreatureState.CentreOf(at.X) - worker.PosX, dy = (long)CreatureState.CentreOf(at.Y) - worker.PosY;
             long distance = ((dx * dx) >> 12) + ((dy * dy) >> 12);
             if (distance >= best || !ChickenRules.Reachable(context, worker, definition, at, scratch))

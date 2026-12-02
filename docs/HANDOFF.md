@@ -13,9 +13,13 @@ questions live in their canonical documents; this file links to them.
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
   Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
   Whip action63 lifecycle, native-slot binding, authoritative pose and static exit mesh: [implementation and limits](research/creature-action-table.md#whip-action63-implementation).
+  Spectator actions 69–70 retained art, live clock and presentation limits: [scope](research/combat-pit-spectators.md#actions-6970-implementation-hashsave-563).
+  Crypt action 80 direct lifecycle, periodic effects and cut-room limits: [scope](research/crypt.md#action-80-implementation-hashsave-568).
+  Worker alarm action 79 live clock, retained art and visual limits: [scope](research/combat-alarm.md#action-79-implementation-hashsave-564).
   Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562).
   Knockdown action64 clock, recovery handover and presentation limits: [scope](research/keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
   Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
+  Room-search order and recovery handler timing: [ADR-0827](DECISIONS.md#adr-0827---preserve-room-search-and-drop-handler-order).
   Stun action52 lifecycle and remaining entry/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).
   Torture actions36/37, chair phases and update-order scope: [implementation and limits](research/creature-action-table.md#torture-actions3637-implementation).
   Sleeping state83/action24 and remaining bed/animation adapters: [scope](research/idle-action-clock.md#sleeping-action24-implementation-hashsave548).

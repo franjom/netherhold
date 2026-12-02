@@ -7,6 +7,7 @@ using DK2.Data.Model;
 using DK2.Pathfinding;
 using DK2.Simulation.Navigation;
 using DK2.Simulation.Steering;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Combat;
 
@@ -1122,12 +1123,11 @@ public static class FearRules
     /// <summary>State 252 (<c>0x00458680</c>): returns 1 while an action is current, else 0, idle.</summary>
     private static void StandingDown(SimulationContext context, CreatureState me)
     {
-        if (context.Tick.Value < me.ActionUntilTick)
+        if (CreatureCurrentAction.IsRunning(me, context.Tick))
         {
             return;
         }
 
-        me.ActionUntilTick = 0;
         CombatStates.Idle(context.Hooks, me);
     }
 
@@ -1188,8 +1188,10 @@ public static class FearRules
 
             c.CurrentJob = JobType.None;
             c.JobTileIndex = -1;
-            c.Running = true; // DK2 sets the raiser's run speed on it (combat-alarm.md §3)
             CombatStates.Travel(context, c, CombatStates.ReportingDanger);
+            // After the route, 0x00475886 calls 0x004887D0(1, raiser's +0x5B8): run mode at the raiser's run speed,
+            // not the responder's own (DK2-057, built faithfully under ADR-0783).
+            c.SetSpeed(CreatureSpeedMode.Run, mine.RunSpeed.Raw, context.Tick.Value);
             c.ReportTicks = 0;
             c.CombatStateEnteredTick = context.Tick.Value;
             sent++;
@@ -1205,10 +1207,18 @@ public static class FearRules
         // SetState(1) and SetState(252); a worker starts action 79 and returns 1, so 252 holds on it;
         // anyone else returns 0, idle in this turn (0x00475943-0x00475988).
         CombatStates.Enter(context, me, CreatureStateMachine.Idle);
-        CombatStates.Enter(context, me, CombatStates.StandingDown);
+        if (!StateShadow.TryMove(context, SystemName, me, CombatStates.StandingDown))
+        {
+            return;
+        }
         if (((mine.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker))
         {
-            me.ActionUntilTick = context.Tick.Value + AnimationTimingRules.CountedHoldTicks(mine, AlarmArtSlot, 1);
+            ActionAnimationClock.BeginCounted(me, mine, AlarmArtSlot, ActionAnimationClock.SinglePlay, context.Rng);
+            me.IdleAction = IdleActionId.Alarm;
+            me.ActionUntilTick = 0;
+            me.ActionHandlerDone = false;
+            // The action runner polls before the state handler (0x00489A68, 0x0048A030): not again this turn.
+            context.IdleActionsPolledThisTick.Add(me);
         }
         else
         {
@@ -1217,7 +1227,7 @@ public static class FearRules
     }
 
     /// <summary>Action 79's animation block (combat-alarm.md §3).</summary>
-    private const int AlarmArtSlot = 29;
+    private const byte AlarmArtSlot = 29;
 
     /// <summary>State 6 on the way to 254, then state 254 "reporting danger" (<c>0x004759A0</c>):
     /// stand at the threat's position for thirty ticks, looking for a fight the ordinary way each

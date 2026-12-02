@@ -133,8 +133,8 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
   state54's failed action-start guard remains unmirrored (00475D20).
 - Not modelled, all presentation: the object flags and the Library Book's process, action 40's
   animation, 59's art test.
-- `0x004C6AE0`'s distance is to the room's centre (`+0x27`); ours takes its bounding box's middle
-  and routes to its first slab, as `RoomCapacityRules.AnotherHasRoom` does.
+- Room search uses the shared native-centre ranking and derived navigation point;
+  see [room-search fidelity](guard-job-memory.md#room-search-fidelity-2026-12-02).
 - The Training Room's arm of the disturbed room (112 to 109) waits for the Training states.
 - The contact call's own gates (`0x0048A81C`–`0x0048A858`: on the ground, not dying, no place held)
   are applied to the Library arm; a creature in the hand never reaches the test (`Sidelined`). The rescue arms in the same system lack them; that gap predates

@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 562;
+    private const int FormatVersion = 570;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -579,6 +579,7 @@ public static class WorldSnapshot
             w.Write(c.TortureSightTileIndex);
             w.Write(c.TortureRoll);
             w.Write(c.TortureActionStartedTick.Value);
+            w.Write(c.CryptRestActionTick.Value);
             w.Write(c.TortureVisualVariant);
             w.Write(c.CombatStateEnteredTick);
             w.Write(c.StateEnteredTick);
@@ -625,6 +626,7 @@ public static class WorldSnapshot
             w.Write(c.StateDeadlineTick);
             w.Write(c.WaypointDeadlineTick);
             w.Write(c.PartySpeedRaw);
+            w.Write(c.ExplicitSpeedRaw);
             w.Write(c.OriginTileIndex);
             w.Write(c.Tunnel.StandX);
             w.Write(c.Tunnel.StandY);
@@ -1623,6 +1625,7 @@ public static class WorldSnapshot
                 TortureSightTileIndex = r.ReadInt32(),
                 TortureRoll = r.ReadUInt16(),
                 TortureActionStartedTick = new GameTick(r.ReadInt64()),
+                CryptRestActionTick = new GameTick(r.ReadInt64()),
                 TortureVisualVariant = r.ReadByte(),
                 CombatStateEnteredTick = r.ReadInt64(),
                 StateEnteredTick = r.ReadInt64(),
@@ -1676,6 +1679,7 @@ public static class WorldSnapshot
                 StateDeadlineTick = r.ReadInt64(),
                 WaypointDeadlineTick = r.ReadInt64(),
                 PartySpeedRaw = r.ReadInt32(),
+                ExplicitSpeedRaw = r.ReadInt32(),
                 OriginTileIndex = r.ReadInt32(),
                 Tunnel = new TunnelRecord
                 {

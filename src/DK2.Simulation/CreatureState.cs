@@ -1030,6 +1030,9 @@ public sealed partial class CreatureState
     /// creature lifted off and dropped back keeps it, as no zero is read on that path.</summary>
     public ushort TortureRoll;
 
+    /// <summary>Action 80's mutable periodic-effect stamp (+0x3A5), set at begin and before each due effect.</summary>
+    public GameTick CryptRestActionTick;
+
     /// <summary>Action 36/37's start stamp and constructor-seeded visual byte (+0x4CD).</summary>
     public GameTick TortureActionStartedTick;
     public byte TortureVisualVariant = NoTortureVisualVariant;
@@ -1041,7 +1044,16 @@ public sealed partial class CreatureState
     public void SetSpeedMode(CreatureSpeedMode mode, long tick)
     {
         SpeedMode = mode;
+        ExplicitSpeedRaw = 0;
         SpeedSetTick = tick;
+    }
+
+    /// <summary><c>0x004887D0(mode, raw)</c> with a nonzero speed: the mode is stored and the body's speed is set to
+    /// <paramref name="raw"/> (in the record's units) instead of the definition's speed for that mode.</summary>
+    public void SetSpeed(CreatureSpeedMode mode, int raw, long tick)
+    {
+        SetSpeedMode(mode, tick);
+        ExplicitSpeedRaw = raw;
     }
 
     /// <summary>Whether the cap is the run speed (<c>0x004887D0(1)</c>); clearing it is the walk
@@ -1056,6 +1068,7 @@ public sealed partial class CreatureState
         set
         {
             SpeedMode = value ? CreatureSpeedMode.Run : CreatureSpeedMode.Walk;
+            ExplicitSpeedRaw = 0;
         }
     }
 
@@ -1138,6 +1151,11 @@ public sealed partial class CreatureState
     /// written once by the spawn (<c>0x004887D0(0, slowest)</c>); 0 for none. Running replaces it
     /// for good, as a fight's speed call does in DK2.</summary>
     public int PartySpeedRaw;
+
+    /// <summary>A speed a handler passed to <c>0x004887D0</c> with a mode other than a party's walk, in the record's
+    /// units (the alarm gives each responder the raiser's run speed, DK2-057); 0 for none. It caps the body until the
+    /// next speed-mode write, which goes back to the definition's speed.</summary>
+    public int ExplicitSpeedRaw;
 
     /// <summary>The tile the creature was made on (<c>+0x404</c>/<c>+0x406</c>, written only by the
     /// constructor at <c>0x004875DA</c>), -1 for none. A thief escapes to it (state 169).</summary>
@@ -1784,6 +1802,7 @@ public sealed partial class CreatureState
         hash.Add(TortureSightTileIndex);
         hash.Add(TortureRoll);
         hash.Add(TortureActionStartedTick);
+        hash.Add(CryptRestActionTick);
         hash.Add(TortureVisualVariant);
         hash.Add(CombatStateEnteredTick);
         hash.Add(StateEnteredTick);
@@ -1830,6 +1849,7 @@ public sealed partial class CreatureState
         hash.Add(StateDeadlineTick);
         hash.Add(WaypointDeadlineTick);
         hash.Add(PartySpeedRaw);
+        hash.Add(ExplicitSpeedRaw);
         hash.Add(OriginTileIndex);
         hash.Add(Tunnel.StandX);
         hash.Add(Tunnel.StandY);

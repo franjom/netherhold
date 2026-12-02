@@ -389,25 +389,30 @@ public static class EatingRules
         return true;
     }
 
-    /// <summary>Eat a chicken dropped onto this creature: the same routine as <see cref="Eat"/>
-    /// (<c>0x00463A10</c>, reached from the drop's landing hook), which pays off one helping and
-    /// heals only while food is still owed. Ours keeps the creature's own target: the bird came to
-    /// it, and a chase for another is not this bird's business. Returns the health gained.</summary>
-    public static int EatDropped(GameDatabase database, CreatureDef creature, CreatureState state, long now)
+    /// <summary>Eat a chicken dropped onto this creature (<c>0x00463A10</c>, from the drop's landing hook
+    /// <c>0x0049F0ED</c>). Not <see cref="Eat"/>: only while food is owed (<c>+0x4C</c>) and the level-scaled
+    /// <c>HungerFill</c> is nonzero (<c>0x00463A7C</c>) does it pay off one helping (<c>Hunger_PayOff(1)</c>) and,
+    /// unless its health is at or below zero, heal by <c>HpFromChicken</c>; it never stamps <c>LastAteTime</c>, so the hunger clock runs on, and it keeps
+    /// the creature's own target. Returns the health gained.</summary>
+    public static int EatDropped(GameDatabase database, CreatureDef creature, CreatureState state)
     {
-        return StillOwesFood(state) ? Swallow(database, creature, state, 1, now, keepTarget: true) : 0;
+        if (!StillOwesFood(state) || HungerFill(database, creature, state.Level) == 0)
+        {
+            return 0;
+        }
+
+        state.HungerNeed = Math.Max(0, state.HungerNeed - 1);
+        // Thing_IsDead (vtable +0x28, 0x004B5C30: health <= 0) skips the heal, after the payment (0x00463A92).
+        return state.Health <= 0 ? 0
+            : CreatureHealthRules.Apply(database, creature, state, creature.HpFromChicken, state.OwnerPlayerId);
     }
 
     private static int Swallow(
-        GameDatabase database, CreatureDef creature, CreatureState state, int pays, long now,
-        bool keepTarget = false)
+        GameDatabase database, CreatureDef creature, CreatureState state, int pays, long now)
     {
         state.HungerNeed = Math.Max(0, state.HungerNeed - pays);
         state.LastAteTick = now;
-        if (!keepTarget)
-        {
-            state.TargetObjectId = NoChicken;
-        }
+        state.TargetObjectId = NoChicken;
 
         // The eater's own owner is the source (0x0046394C; the prisoner's meal 0x00473857 likewise).
         return CreatureHealthRules.Apply(database, creature, state, creature.HpFromChicken, state.OwnerPlayerId);

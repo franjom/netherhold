@@ -188,6 +188,8 @@ an `Amount`, and nothing for an amount below 0. Its callers:
 - `CasinoSystem.Settle` shows the generous lever's 4 per gambler at the lever's tile, nominal; the stingy
   lever shows nothing. It counts the gamblers standing on tiles where DK2 walks the room's occupant list.
 - `PossessionRules.Act.TakeGold` shows the whole take at the action's pose.
+- `CryptRestActionRules` requests the nominal gold amount one tile west of the actor; see
+  [action 80 scope](crypt.md#action-80-implementation-hashsave-568).
 
 The presentation engine drops an `Amount` request whose owner is not its `viewer`. Generation type 14
 makes one element per digit with `ConstructionParticle.ScreenOffsetXRaw` (section 4), which Unity adds
@@ -196,8 +198,8 @@ radial term of each light in the digit's tile table (`SpriteLighting`), as it do
 (art types 1 and 2, ADR-0665).
 
 Not mirrored: the per-element allocator gate `0x004352E0`; the computer keeper's direct build; the Temple's
-mana (our prayer credits none); door and trap sales (not modelled); `0x00499F9E` (the Crypt is content DK2
-scrapped, dead code, owner). Ours still charges, and so counts, a trainee at the level cap, where DK2's hook
+mana (our prayer credits none); door and trap sales (not modelled). Ours still charges, and so counts,
+a trainee at the level cap, where DK2's hook
 returns first. Accepted in play by the owner (2026-11-05, "this looks good"), after effect billboards
 were turned upright (they had been drawn upside down): a Prison drag sale's 375s and a build's 7500
 (`F:/DK2Evidence/captures/visual/cost-numbers-ours-accepted--2026-11-05--001`).

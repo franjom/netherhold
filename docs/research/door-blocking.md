@@ -136,7 +136,7 @@ Update `0x004A55F0`, in its order:
 2. Construction presentation; the lock-pick countdown (doors-and-traps.md).
 3. **Owner.** When the tile word `+8 & 0xFFF` (Q247) is not the door's owner: an unbuilt door
    leaves its keeper's blueprint list (`0x005056E0`), and health is set to 0.
-4. A closed built door pushes creatures off its tile, a barricade included: [door-push.md](door-push.md) (ADR-0679).
+4. A closed built door pushes creatures off its tile, a barricade included: [door-push.md](door-push.md) (ADR-0679). A lock mode 3 door also shoves them at 0x2000, past the barricade, death and construction returns (door-push.md section 5).
 5. A barricade returns here: alive it only updates sounds; dead it requests nonzero `def+0xAE`
    only when construction `+0x109` is zero (`0x004A5974` to `0x004A59CE`). It skips support.
 6. **Support.** Orientation `+0x119` 0 tests `(x, y−1)` and `(x, y+1)`, otherwise `(x−1, y)` and

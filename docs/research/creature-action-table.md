@@ -294,14 +294,14 @@ stamp `+0x3A5`.
 | 60 | [`0x00499B80`](functions/00499B80.md) | the teleport: after three turns moves to the action point |
 | 61 | [`0x00499BE0`](functions/00499BE0.md) | the teleport's arrival: after one turn sets `+0xF3` bit 0 |
 | 63 | [`0x00499C20`](functions/00499C20.md) | whip callback; [counted lifecycle implementation](#whip-action63-implementation) |
-| 80 | [`0x00499CA0`](functions/00499CA0.md) | the Crypt rest; creature-specific branches are recorded in the handler record, with the cut-room inventory in [Crypt](crypt.md) |
+| 80 | [`0x00499CA0`](functions/00499CA0.md) | the Crypt rest; direct uncounted lifecycle and periodic effects are built within the [cut-room and helper limits](crypt.md#action-80-implementation-hashsave-568); native branches remain in the handler record |
 
 The other 49 actions have no handler: the runner ends them by their mode, the `+27` age test and the
 animation alone.
 
 Knockdown action64's counted recovery and presentation scope: [implementation](keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
 
-Casino actions 65–68 use the live counted clock; [implementation and limits](casino.md#casino-actions-6568-implementation-hashsave-562).
+Casino actions 65–68, spectator actions 69–70 and worker alarm action 79 use the live counted clock; scopes: [Casino](casino.md#casino-actions-6568-implementation-hashsave-562), [spectators](combat-pit-spectators.md#actions-6970-implementation-hashsave-563), [alarm and visual limits](combat-alarm.md#action-79-implementation-hashsave-564).
 
 ## Whip action63 implementation
 `TorturerStep` now mirrors [state128](functions/00483E90.md) and [state129](functions/00483FF0.md); `WhipActionRules` replaces the fixed countdown with the [callback](functions/00499C20.md), native creature-slot binding and independent counted-animation completion.

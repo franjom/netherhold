@@ -7,7 +7,7 @@ Source(s): DKII.EXE v1.70, pyghidra-mcp reads of `0x004A55F0`, `0x004B1F20`, `0x
 `0x0048EBF0`, `0x004B35C0`, the creature vtable `0x0066D524` and the loader `0x00492320` on 2026-11-05.
 Original version: DK2 v1.70 (GOG)
 Confidence: STRONGLY INFERRED unless a line says otherwise.
-Implementation: `DoorPushRules`, `CreaturePhysicsRules`, `DoorRules.BlocksAt` (ADR-0679).
+Implementation: `DoorPushRules` (the push and `ShoveOffLocked`), `CreaturePhysicsRules`, `DoorRules.BlocksAt` (ADR-0679).
 Tests: `DoorPushTests`.
 
 Owner report (Level 6a): Imps standing on a barricade when its blueprint finishes stay trapped in it. In
@@ -35,7 +35,7 @@ door all push. An open door and a blueprint do not.
    moved here, and nothing is set on a state or a route.
 
 It runs every update the door is closed, so the persistent velocity grows by about 0x80 a turn while the
-creature stays. `0x004B1F20` has ten call sites: this one, the drop landing (state 76), the prisoner in a
+creature stays (except under a lock mode 3 door, whose shove of section 5 overwrites it the same update). `0x004B1F20` has ten call sites: this one, the drop landing (state 76), the prisoner in a
 cell (116), `0x004831D0` and `0x004833C0`, the slap reaction (two), the egg launch, the chicken flee (object
 state 25).
 
@@ -76,7 +76,7 @@ couple of seconds", which is a recollection and not measured; the binary's numbe
 
 ## Built and not (ADR-0679)
 
-Built: the push (§1), the persistent vector's horizontal arm (§2), `AirFriction` read from the file
+Built: the push (§1), the lock mode 3 shove (§5), the persistent vector's horizontal arm (§2), `AirFriction` read from the file
 (`CreatureDef.AirFriction`), state and snapshot fields `PhysicalVelocityX/Y`, the call position (the
 creature's movement step, doors after the creatures). The vertical component is built too, with the floor
 height, gravity and the setter's clamp (ADR-0788, [creature-height.md](creature-height.md)).
@@ -86,8 +86,8 @@ Not built, and ours differs:
   code, and the flee step back its own slide (`FearRules.Slide`).
 - The barricade body test `z < 0x1801` is given `PosZ`, which is zero at the ordinary floor, where DK2 gives
   the absolute `z` (creature-height.md section 6).
-- Other callers of `0x004B1F20`, the lock mode 3 shove (`0x004A55F0` step 8, `+0x104/+0x108` written
-  directly) and the Secret Door reveal. The pass's terrain tests (stop test, reflect arm, commit gate) are built.
+- Other callers of `0x004B1F20`. The pass's terrain tests (stop test, reflect arm, commit gate) are built.
+  The lock mode 3 shove is built (section 5).
 - Whether the presence dword for file `+0xEAC` is set in every shipped record is not read; the value is
   taken from the file for all of them.
 
@@ -114,3 +114,21 @@ west). The heading stands when it faces an open side or every side is shut. The 
 DK2 always pushes a creature somewhere it can move is the reason; the binary does not say so.
 Not changed: a push toward a neighbour that is open but not enterable (water, lava for this creature)
 is DK2's, and the commit gate then keeps the creature on the tile.
+
+## 5. Lock mode 3: the shove (`0x004A5D69`-`0x004A5E78`)
+
+Reviewed 2026-12-02 against the disassembly (STRONGLY INFERRED; no running-game observation). With the
+lock-pick countdown `+0x115` at 0 and lock mode `+0x111` equal to 3, past the barricade, dead and construction
+returns, the door is shut (`+0x10D := 0`) and every class-0 thing on its tile whose `+0x3E6` bit 21 is clear gets
+`+0x104 = (0x2000 * sin h) >> 16`, `+0x108 = -((0x2000 * cos h) >> 16)` and `+0x10C = 0` (the speed is loaded at
+`0x004A5E11`). These are assignments, not the additions of step 4: the shove overwrites step 4's push of the same
+update and never accumulates, so the tile clears quickly (a sixteenth of the vector, an eighth of a tile, a turn
+through section 2).
+
+The heading `h`: with `+0x119` at 0 (our `Orientation` 0, an east-west passage) it is `0x600` when `x & 0xFFF` is at most
+`0x800` and `0x200` otherwise; for the other orientation it is 0 when `y & 0xFFF` is at most `0x800` and `0x400`
+otherwise. So a creature leaves by the nearer mouth of the passage.
+
+Built as `DoorPushRules.ShoveOffLocked`, called last in `DoorHealthSystem` (`DoorPushTests`). Ours differs in two
+places: the dying flag is read as `CreatureDeathRules.IsDown`, as `DoorSystem.Eligible` does, and bodies are skipped
+by `CreatureStateMachine.HasState`, on the assumption (unread) that a dead body is not class 0.

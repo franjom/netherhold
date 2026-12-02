@@ -208,6 +208,23 @@ It runs only while `CasinoBigWinnerGameTickRemaining` (`+0x3F2`) is 0.
 - So a dropped creature stands for **50 turns from getting up**, or until a fight takes it. Level 1's six Goblins at (15,14): 76 × 1, 255 × 4, 257 × 11, then 250 until the Lord comes into sight at 1728–1730.
 - (Until 2026-10-03 this section said `SetState` does not write `+0x7E` and the stand could reach 62 turns; the stamp above was missed, and ours inherited the gap: ADR-0345.)
 
+## Room-drop handler timing (hash/save 567)
+
+STRONGLY INFERRED from fresh whole reads of
+[the dispatcher](functions/00476FC0.md), [getting up](functions/00481200.md)
+and [room drop](functions/004E8DA0.md), with instruction checks at
+00477280-0047730D and 00481335-0048135C. State 257's room-drop tail returns
+after changing state; no second handler is dispatched that tick. Entry hooks
+still run immediately. This applies to every table-driven room drop state.
+
+The remake ran Guard, Lair and some job handlers in later systems during the
+recovery tick. A transient per-creature context marker now suppresses later
+dispatcher steps after recovery has consumed the handler call. It clears each
+tick and is not saved or hashed. Movement and action advancement continue.
+`GuardFidelityTests` covers job rooms, Lair, Combat Pit and Portal; Guard and
+Lair progress, and Portal disposal occurs, on the following tick. Existing
+Portal and Combat Pit guards already deferred those handlers.
+
 ## Differences in ours
 
 - **Kept arms.** The Combat Pit floor, the torture devices and the Prison arms stay the direct arms they were. A captive now goes through 1, where it went through 77.

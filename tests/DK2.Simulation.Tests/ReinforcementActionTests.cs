@@ -39,6 +39,35 @@ public sealed class ReinforcementActionTests
         Assert.Equal(Dk2TerrainFixture.ReinforcedWall, sim.World.Tile(Face).TerrainId);
     }
 
+    // 0x00497A5C/0x00497A9A: the cycle frame that ends the action asks 0x33D once, voiced in the imp's category.
+    [Fact]
+    public void AFinalHitOnACycleFrameAsks33DOnceInTheImpsCategory()
+    {
+        GameSimulation sim = Begin(ActionAnimationFlags.Loop | ActionAnimationFlags.Wrapped);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+        CreatureState imp = sim.World.Creatures[0];
+        sim.World.Tile(Face).Health = 659;
+        sim.Tick();
+        sim.Run(3);
+        ThingSoundRequest done = Assert.Single(events.Events, e => e.ThingSound?.Event == ThingSoundEvent.ImpReinforced).ThingSound!.Value;
+        Assert.Equal(SoundSourceId.Of(new CreatureId(imp.Id)), done.Source);
+        Assert.Equal(sim.Database.CreatureById(imp.CreatureTypeId).SoundCategory, done.Category);
+        Assert.True(done.Voiced);
+    }
+
+    // 0x00497A5E: without a cycle flag the stop is requested and nothing is asked.
+    [Fact]
+    public void AFinalHitBeforeTheFirstWrapAsksNoSound()
+    {
+        GameSimulation sim = Begin(ActionAnimationFlags.Loop);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+        sim.World.Tile(Face).Health = 659;
+        sim.Tick();
+        Assert.DoesNotContain(events.Events, e => e.ThingSound?.Event == ThingSoundEvent.ImpReinforced);
+    }
+
     // 00497A60 returns running without a cycle flag; both 00496AA0 gates still apply.
     [Fact]
     public void AFinalHitBeforeTheFirstWrapRequestsStopAndRemainsBusy()

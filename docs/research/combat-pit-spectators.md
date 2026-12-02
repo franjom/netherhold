@@ -99,9 +99,7 @@ The elapsed comparison is unsigned.
   [combat-pit.md section 9](combat-pit.md#9-what-is-built-adr-0213-hashsave-523).
 - `SpectatorPosX` and `SpectatorPosY` hold 144's remembered position; `CurrentJob`
   is `CombatPitSpectate` while spectating.
-- Actions 69/70 use counted animation playback, creature art availability and the native
-  conditional RNG draws. The fixed eight-turn cheer guess is removed. Shared animation
-  resource identity and action-position payload limits remain.
+- Actions 69–70 use the counted lifecycle described below.
 - Facing uses the attached room's centroid field; the room route uses its first
   slab-chain point. Shared route geometry and ground-occupancy limits remain.
 - The quiet interval uses variable 19 with the fallback precedence recorded in
@@ -110,3 +108,53 @@ The elapsed comparison is unsigned.
 - 138's rim arm remains refused by the category gate.
 - Getting up on a pit takes drop state 137 through 1. On the rim, 137 goes to 138,
   whose refused spectator transition idles.
+
+### Actions 69–70 implementation (hash/save 563)
+
+Count arithmetic was already built. `CombatPitSystem.BeginCheerAction` now keeps
+the installed art when replacing a running action, begins the requested clip,
+evaluates the phase-guarded table sound, then calls the shared count store. It
+mirrors the bounded start in [00496A30](functions/00496A30.md); the common
+begin remains [PARTIAL](functions/00496700.md). Requests 1/2 for action 69
+store counts 2/3; action 70 requests 1 and stores 2. Action 69 uses art 8 and
+sound 202; action 70 uses art 20 without a table sound. Availability is resolved
+before conditional RNG, and the selected resource may still be absent.
+
+The ordinary-art presence gate now holds an active spectator clip without
+advancing it when the ordinary resource is absent. Completion and cancellation
+retain art for `LateArtChooser`; completion can poll the action, run state 144,
+enter 142 and install/advance ordinary art in the same update. State 142 chooses
+its next spot on a later update. A successful moved-position transition ends
+any current action. A refused transition falls through to remembering XY,
+waiting for any current action and, when actionless, the quiet checks. An explicit
+Spectating-to-Idle exit can retain an active cheer and continue its clock; the
+quiet-time exit itself is actionless. See the reviewed ordering in
+[00488930](functions/00488930.md), [004580D0](functions/004580D0.md) and
+[0047B920](functions/0047B920.md). Victory 35 and level-cap 44 retain their
+existing behavior.
+
+`WorldView` uses the shared `IsSpectatorCheer` classifier and existing preview
+slots 8/20, with the selected mesh, animation and authoritative phase. It uses
+the shared alternate-animation branch also exercised by Casino presentation;
+the renderer does not supply the action loop count. Saved/copied/hashed state
+uses the existing clock fields.
+
+Release verification passed 167 Combat Pit tests, seven rendering tests
+(including the Casino cases) and three installed-data DefaultSimulation tests.
+The independent shipped Goblin metadata oracle uses art 8 (73 frames at 30 FPS,
+rate 420) and art 20 (190 frames at 30 FPS, rate 161), neither segmented. It
+derives holds of 11/31 updates for action 69 requests 1/2 and 27 for action 70;
+these are binary/data-derived expectations, not native captures. Matched fault
+checks detected destructive replacement of prior action 35 art (one test
+executed and failed) and bypassing ordinary-art gating (four executed, three
+failed; the fourth is the art-present control, which the gate never stops).
+
+Limits remain: arbitrary resource identity, queued/alternate rate behavior,
+status and possessed-speed branches, render-block reset, shared route geometry
+and occupancy. Previous segment flags are not retained, so interpolation across segment
+boundaries remains an adapter.
+The native position payload is intentionally absent: the scoped null-handler
+runner and chooser do not consume it; this does not assert no reader elsewhere.
+The Spectating entry hook remains [PARTIAL](functions/0047A9E0.md), including
+startup countdown/admission ordering outside this slice. No native capture,
+interactive-play or running-Godot visual acceptance is claimed.

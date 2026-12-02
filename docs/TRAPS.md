@@ -1,4 +1,10 @@
 # Traps
+- A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
+- `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split long verification batches into separate calls and check processes/TRX before retrying.
+- `WorldState.SetAvailability` updates existing rows only; synthetic fixtures must add an availability row before changing its value.
+- Docker memory search returns entire matched entities, including large unrelated observations; filter entity names and observations before printing the result.
+- PowerShell 5 can encode native-program stdin as ASCII; keep piped Python source ASCII or set `$OutputEncoding` to UTF-8, or non-ASCII replacement patterns can silently miss.
+- `ctx_execute` accepts `timeoutMs`, not `timeout` or `queries`; its unknown-field suggestion can incorrectly recommend `queries`.
 - Windows `ctx_execute` with `language: "shell"` runs Git Bash; use `language: "powershell"` for PowerShell commands and set the intended worktree explicitly.
 - `exec_command` and `ctx_execute` can expose different temporary-file views despite the same displayed path; create and verify cross-agent artifacts through `ctx_execute`.
 - Windows PowerShell 5 reads UTF-8 files without a BOM as ANSI by default; specify `-Encoding UTF8` before rewriting them, or use explicit UTF-8 byte APIs, to preserve characters such as §.

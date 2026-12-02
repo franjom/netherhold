@@ -69,9 +69,13 @@ The hook waits while the object remains above its landing height
 thing id is active and still denotes a creature (`0x0049EFC5`–`0x0049EFDB`).
 Failure clears the field. Success does not start a fetch or move:
 
-- **Chicken, type 9** (`0x0049F0DD`–`0x0049F13D`): the recipient receives the
-  ordinary one-chicken effect through `0x00463A10`—one hunger unit removed and
-  the normal health gain when applicable. The hunger anger bucket is cleared,
+- **Chicken, type 9** (`0x0049F0DD`–`0x0049F13D`): the recipient eats through
+  [`0x00463A10`](functions/00463A10.md), which is not the hatchery's meal. Only while
+  `HungerNeed` is owed and the level-scaled `HungerFill` is nonzero does it pay one unit
+  and, unless the creature's health is at or below zero (`Thing_IsDead`, vtable `+0x28`), heal by
+  `HpFromChicken`; it never stamps `LastAteTime`. With art 13, no keeper
+  binding and not joining, it then enters state 95 and begins the eat action 26, whose
+  word asks `0xCD`; no `0x111` is asked. Then the caller clears the hunger anger bucket (`0x0049F0F2`),
   another tabled calming amount is applied, and the chicken's death-effect bit is cleared and its
   health zeroed through vtable `+0x20` (`0x0049F11C`-`0x0049F12E`); this runs inside the bird's own
   update, so the thing pass's second walk deletes it the same turn ([how a meal removes the

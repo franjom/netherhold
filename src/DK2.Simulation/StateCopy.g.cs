@@ -180,6 +180,7 @@ namespace DK2.Simulation
             TortureSightPlayerId = other.TortureSightPlayerId;
             TortureSightTileIndex = other.TortureSightTileIndex;
             TortureRoll = other.TortureRoll;
+            CryptRestActionTick = other.CryptRestActionTick;
             TortureActionStartedTick = other.TortureActionStartedTick;
             TortureVisualVariant = other.TortureVisualVariant;
             CombatStateEnteredTick = other.CombatStateEnteredTick;
@@ -212,6 +213,7 @@ namespace DK2.Simulation
             StateDeadlineTick = other.StateDeadlineTick;
             WaypointDeadlineTick = other.WaypointDeadlineTick;
             PartySpeedRaw = other.PartySpeedRaw;
+            ExplicitSpeedRaw = other.ExplicitSpeedRaw;
             OriginTileIndex = other.OriginTileIndex;
             Tunnel = other.Tunnel;
             WanderStamp = other.WanderStamp;

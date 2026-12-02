@@ -29,9 +29,24 @@ public static class RoomLists
 
     public static IReadOnlyList<RoomInstance> Of(WorldState world, GameDatabase database, PlayerId owner)
     {
-        return RoomIndex.Build(world, database).Where(room => room.OwnerPlayerId == owner)
-            .OrderByDescending(room => world.TileAtIndex(room.TileIndices[0]).RoomListPosition.Value)
-            .ThenByDescending(room => room.TileIndices[0]).ToArray();
+        var rooms = new List<RoomInstance>();
+        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        {
+            if (room.OwnerPlayerId == owner)
+            {
+                rooms.Add(room);
+            }
+        }
+
+        // Newest first; the first tile is unique per room, so the order is total and Sort's
+        // instability cannot show.
+        rooms.Sort((a, b) =>
+        {
+            int byPosition = world.TileAtIndex(b.TileIndices[0]).RoomListPosition.Value
+                .CompareTo(world.TileAtIndex(a.TileIndices[0]).RoomListPosition.Value);
+            return byPosition != 0 ? byPosition : b.TileIndices[0].CompareTo(a.TileIndices[0]);
+        });
+        return rooms;
     }
 
     /// <summary><c>0x004C63D0</c>: with no rooms, null and no draw; otherwise one random(count) over

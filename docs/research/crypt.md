@@ -112,3 +112,38 @@ the intended balance are not established. No custom-map native experiment
 was performed; apparent placeholders and the shipped reachability restriction
 do not prove the remaining paths work end to end. Re-enabling it would be
 restoration of cut content, separate from shipped-campaign fidelity.
+
+## Action 80 implementation (hash/save 568)
+
+`CryptRestActionRules` supplies direct begin, poll and cancel hooks with raw
+art 5 and the action-table sound. Its uncounted clock does not store a counted
+animation; mode 0 retains the action through missing, static or finished art.
+The ordinary-art presence gate and authoritative view pose are connected.
+`CryptRestActionTick` persists through hashing, generated state copy and saves.
+
+The periodic branches use the actor's current owner for healing, anger, gold,
+chickens, rats and Tremor; the native branch table remains in
+[the handler record](functions/00499CA0.md). Failed effects still consume their
+period by restamping first. Unsigned absolute deadline wrap and fixed-offer
+gold overdeposit are deliberately preserved (DK2-058 and DK2-059, issue #2;
+ADR-0783). Both are binary-read, deferred and not reproduced in native play.
+
+Gold uses only the positive, flag-0, nonzero-tile transaction subset; zero is
+a no-op, while negative amounts and a true zero origin are rejected. The
+existing Heart origin includes ruined Hearts and the no-Heart (1,1) fallback.
+The transaction retains the fixed offer per pass and byte-wrapped Treasury
+count; it does not schedule deposits from changes in live player credit.
+Tremor shares `TremorRules.StartAt`; its Crypt rate uses VARIABLES 19, then the
+level rate, then fixture fallback 4, with a word-sized duration of three or five times that rate.
+This does not establish broad support for custom simulation rates.
+
+Managed animal factories do not mirror native allocation gates, pool refusal
+or resource identity. The west-tile spawn requests Z 0 without establishing
+native settled height, and out-of-map admission is skipped. Animal heading
+uses range 2047, with chicken heading chosen before process 10.
+
+The cut room and states 274–277 remain disabled; Q375's shipped reachability
+boundary is unchanged. No native experiment or visual/audio parity is claimed.
+Verification passed 10,714 tests with five expected skips and no failures;
+the Godot Release build passed with no warnings or errors. The Level 1 replay
+and hash pin are recorded in [hash versions](hash-versions.md).
