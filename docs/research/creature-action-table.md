@@ -301,7 +301,7 @@ animation alone.
 
 Knockdown action64's counted recovery and presentation scope: [implementation](keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
 
-Casino actions65–68 use the live counted clock; [implementation and limits](casino.md#casino-actions6568-implementation-hashsave562).
+Casino actions 65–68 use the live counted clock; [implementation and limits](casino.md#casino-actions-6568-implementation-hashsave-562).
 
 ## Whip action63 implementation
 `TorturerStep` now mirrors [state128](functions/00483E90.md) and [state129](functions/00483FF0.md); `WhipActionRules` replaces the fixed countdown with the [callback](functions/00499C20.md), native creature-slot binding and independent counted-animation completion.

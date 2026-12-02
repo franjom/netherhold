@@ -13,7 +13,7 @@ questions live in their canonical documents; this file links to them.
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
   Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
   Whip action63 lifecycle, native-slot binding, authoritative pose and static exit mesh: [implementation and limits](research/creature-action-table.md#whip-action63-implementation).
-  Casino actions65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions6568-implementation-hashsave562).
+  Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562).
   Knockdown action64 clock, recovery handover and presentation limits: [scope](research/keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
   Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
   Stun action52 lifecycle and remaining entry/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).

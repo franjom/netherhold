@@ -2336,8 +2336,7 @@ public sealed partial class WorldView
 
     private static bool IsCasinoAnimation(CreatureState creature)
     {
-        return creature.IdleAction is IdleActionId.CasinoSpecial or IdleActionId.CasinoHappy
-            or IdleActionId.CasinoUnhappy or IdleActionId.CasinoStand;
+        return CasinoActionRules.IsCasinoAction(creature.IdleAction);
     }
 
     private readonly Dictionary<byte, int> _meleeHoldTicks = [];

@@ -163,18 +163,19 @@ King Reginald and the Stone Knight have no art 19 or 9 and no 28 or 8, so 146 tu
 times in four and 153 at once; every drinker has 37, 8, 20 and 34; 28 lack art 14, so action 65 is
 open to eleven.
 
-## Casino actions65–68 implementation (hash/save562)
+## Casino actions 65–68 implementation (hash/save 562)
 
 `CasinoActionRules` begins typed actions 65–68 on the live counted clock; 148 and 150
 request three and one plays. Begin clears `LateChooserOwnsArt`, runs phase-guarded audio
-before the counted wrapper stores its count, and preserves an old action-0 count until
-the next begin's sound. A stopped mode-0 rate ends before the flag/count test. The
+before the counted wrapper's count and Loop stores (`ActionAnimationClock.StoreCount`,
+shared with every counted begin). The count a prior id 0/21 leaves visible during that
+sound has no reader, so ours does not keep it. A stopped mode-0 rate ends before the flag/count test. The
 [common begin](functions/00496700.md), [counted wrapper](functions/004969D0.md) and
 [mode-0 completion](functions/00496AA0.md) records own those contracts.
 
 149/151 wait on any running action. Movement after age 1 stops it before periodic work.
 A completed action permits the one handler's return to 145 and ordinary-art selection
-and clock advancement later in that update; this is separate from action64's recovery
+and clock advancement later in that update; this is separate from action 64's recovery
 handover. The poor-gambler hook releases its Casino place through state 1 without cancelling
 an active 65–68, which still advances on that exit update.
 149 draws its roulette branch before the eight-second fallback sound, preserving the
@@ -186,11 +187,11 @@ The late chooser retains the signed body-velocity shift and existing ordinary-ar
 presence gates, extending the gate and cancelled-art ownership to 65–68. `WorldView`
 projects the raw native slot, preview animation/mesh and authoritative clock pose,
 including its alternate-resource branch. `AssetCatalogue` registers native slot 14;
-provider/binding tests cover authored art14 and Goblin's slot5 fallback. This establishes
+provider/binding tests cover authored art 14 and Goblin's slot 5 fallback. This establishes
 the projection contract, without a Godot visual-acceptance claim.
 
 Completion offsets are derived from binary clock arithmetic and shipped metadata:
-Goblin66 = 41, 67 = 28, single68 = 27 and triple68 = 103; segmented Warlock65 = 38.
+Goblin 66 = 41, 67 = 28, single 68 = 27 and triple 68 = 103; segmented Warlock 65 = 38.
 These are not captured DK2 timings. `CasinoActionClockTests`,
 `CasinoActionOnRealDataTests` and `CasinoRenderingTests` cover the bounded lifecycle,
 installed-data holds and projection. Counterfactual Release checks caught the wrong

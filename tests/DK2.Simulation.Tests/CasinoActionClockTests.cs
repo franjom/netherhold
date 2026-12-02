@@ -275,21 +275,6 @@ public sealed class CasinoActionClockTests
     }
 
     [Fact]
-    public void AnEmptyActionRetainsItsPriorCountUntilTheNextBeginSound()
-    {
-        (GameSimulation simulation, CreatureState creature) = Start(CasinoStep.AtTheTableState,
-            tableArts: true, seed: 1);
-        creature.ActionCount = 4;
-        var sink = new BeginSoundSink(creature);
-        simulation.ObserveWith(sink);
-        simulation.Tick();
-        Assert.Equal(1, sink.Requests);
-        Assert.Equal(4, sink.CountAtSound);
-        Assert.Equal(IdleActionId.None, sink.ActionAtSound);
-        Assert.Equal(4, creature.ActionCount);
-    }
-
-    [Fact]
     public void SnapshotResumeAndCreatureCopyKeepTheLiveCasinoClipAndItsCounter()
     {
         (GameSimulation simulation, CreatureState creature) = Start(CasinoStep.AtTheTableState);
