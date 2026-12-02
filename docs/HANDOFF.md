@@ -13,6 +13,7 @@ questions live in their canonical documents; this file links to them.
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
   Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
   Whip action63 lifecycle, native-slot binding, authoritative pose and static exit mesh: [implementation and limits](research/creature-action-table.md#whip-action63-implementation).
+  Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562).
   Knockdown action64 clock, recovery handover and presentation limits: [scope](research/keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
   Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
   Stun action52 lifecycle and remaining entry/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).
@@ -179,7 +180,7 @@ These are entry points, not a new priority order.
   to master. Task 1, the detached player contract
   (`DK2.Simulation.Players`, `DK2.AI.Players`), task 2, the visibility-safe observation
   (`PlayerObservationBuilder` in `DK2.Presentation`), and task 3, bounded action admission
-  (`PlayerSession` in `DK2.Harness`, `PlayerActionAdapter` in `DK2.Presentation`), task 4,
+  (`PlayerSession` in `DK2.PlayerRuns`, `PlayerActionAdapter` in `DK2.Presentation`), task 4,
   the tick-loop integration (`RunOptions.PlayerRun`, `PlayerRunCoordinator`, replay of
   `player.run.schema=1` journals, `PlayerRunManifest`), and task 5, the observation-only
   `CampaignPlayer` strategy (`DK2.AI.Players`), and task 6, `run --campaign-player` with its
@@ -264,6 +265,7 @@ These are entry points, not a new priority order.
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.
+  The Godot game can show the controller playing (`-- --campaign-player 3`, `DK2.PlayerRuns`; [guide](../godot/README.md#the-watched-campaign-player)): built and checked byte for byte against the harness on Levels 1 and 6b; Godot runs no computer keepers, so a level that has them differs.
 - Modern Imp asset proof of concept: [asset pipeline §10](ASSET_PIPELINE.md)
   and [image-to-3D trial](plans/2026-10-07-imp-image-to-3d-trial.md).
   Read [art direction](ART_DIRECTION.md) before asset work.

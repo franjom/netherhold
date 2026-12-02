@@ -77,6 +77,14 @@ public static class ActionAnimationClock
     public static void BeginCounted(CreatureState creature, CreatureDef definition, byte slot, byte plays, SimRandom rng)
     {
         Begin(creature, definition, slot, rng);
+        StoreCount(creature, plays);
+    }
+
+    /// <summary>The counted wrapper's stores after a successful common begin (<c>0x004969D0</c>): <paramref name="plays"/> + 1
+    /// in the count, and signed-byte counts below two clear the loop bit. A begin with its own sound
+    /// between install and these stores (the Casino's) calls this after the sound.</summary>
+    internal static void StoreCount(CreatureState creature, byte plays)
+    {
         creature.ActionCount = unchecked((byte)(plays + 1));
         if (unchecked((sbyte)plays) < 2)
         {

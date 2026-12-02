@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- The player-run types the harness tests use moved to DK2.PlayerRuns. -->
+    <Using Include="DK2.PlayerRuns" />
   </ItemGroup>
 
   <ItemGroup>

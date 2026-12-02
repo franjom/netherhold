@@ -87,7 +87,7 @@ public class PlayerWorkshopTests
     [InstallFact]
     public void TheHarnessGivesThePlayerEveryCreaturesFightingStyle()
     {
-        var spec = new DK2.Harness.CampaignPlayerSpec(Keeper);
+        var spec = new CampaignPlayerSpec(Keeper);
         var player = (DK2.AI.Players.CampaignPlayer)DK2.Harness.PlayerRunCommand.PlayerRunFor(
             ScenarioCorpus.Database, spec, new PlayerRunId("styles"), null).Controller;
         foreach (CreatureDef creature in ScenarioCorpus.Database.Creatures.Values)

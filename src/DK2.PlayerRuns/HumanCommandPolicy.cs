@@ -5,7 +5,7 @@
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 
-namespace DK2.Harness;
+namespace DK2.PlayerRuns;
 
 /// <summary>Why a command type is or is not issued by the fuzzer (ADR-0552 §4).</summary>
 public enum HumanCommandClass

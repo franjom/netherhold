@@ -70,9 +70,9 @@ public class ArchitectureTests
         Assert.Empty(offenders);
     }
 
-    /// <summary>The Godot adapter draws <c>DK2.Presentation</c>'s output and forwards input (ADR-0805): its one project
-    /// reference is <c>DK2.Presentation</c>, it takes no NuGet package beyond its SDK, and its C# never opens the keeper AI
-    /// or the tools. It is C# only; GDScript lives only in the third-party <c>addons/</c>.</summary>
+    /// <summary>The Godot adapter draws <c>DK2.Presentation</c>'s output and forwards input (ADR-0805): its project
+    /// references are <c>DK2.Presentation</c> and <c>DK2.PlayerRuns</c> (the watched campaign player's engine-neutral run),
+    /// it takes no NuGet package beyond its SDK, and its C# never opens the keeper AI or the tools. It is C# only; GDScript lives only in the third-party <c>addons/</c>.</summary>
     [Fact]
     public void TheGodotAdapterOnlyDraws()
     {
@@ -83,7 +83,7 @@ public class ArchitectureTests
         string[] references = [.. project.Descendants("ProjectReference")
             .Select(r => Path.GetRelativePath(root, Path.GetFullPath(Path.Combine(adapter, (string)r.Attribute("Include")!)))
                 .Replace('\\', '/'))];
-        Assert.Equal(["src/DK2.Presentation/DK2.Presentation.csproj"], references);
+        Assert.Equal(["src/DK2.Presentation/DK2.Presentation.csproj", "src/DK2.PlayerRuns/DK2.PlayerRuns.csproj"], references);
         Assert.Empty(project.Descendants("PackageReference"));
 
         string[] sources = [.. AdapterFiles(adapter, "*.cs")];

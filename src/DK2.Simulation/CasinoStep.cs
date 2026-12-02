@@ -430,15 +430,7 @@ public static class CasinoStep
         int action = TableAction(
             AnimationTimingRules.HasArt(definition, 14), AnimationTimingRules.HasArt(definition, stingy ? 9 : 8),
             AnimationTimingRules.HasArt(definition, 20), stingy, () => context.Rng.NextInt(100));
-        int slot = action switch { 65 => 14, 66 => 8, 67 => 9, 68 => 20, _ => -1 };
-        if (slot < 0)
-        {
-            creature.ActionUntilTick = 0;
-        }
-        else
-        {
-            Begin(context, system, creature, definition, action, slot, count: 3);
-        }
+        CasinoActionRules.Begin(context, system, creature, (IdleActionId)action, CasinoActionPlays.Triple);
 
         return Enter(context, system, creature, PlayingState);
     }
@@ -498,14 +490,19 @@ public static class CasinoStep
     {
         long now = context.Tick.Value;
         bool moved = creature.WaitPosX != creature.PosX || creature.WaitPosY != creature.PosY;
-        if (age > 1 && moved && now < creature.ActionUntilTick)
+        bool liveAction = creature.Dk2StateId is PlayingState or StandingState;
+        if (liveAction && age > 1 && moved && CreatureCurrentAction.IsRunning(creature, context.Tick))
+        {
+            CreatureStateMachine.EndActionKeepingArt(creature);
+        }
+        if (!liveAction && age > 1 && moved && now < creature.ActionUntilTick)
         {
             creature.ActionUntilTick = 0;
         }
 
         creature.WaitPosX = creature.PosX;
         creature.WaitPosY = creature.PosY;
-        if (now >= creature.ActionUntilTick)
+        if (liveAction ? !CreatureCurrentAction.IsRunning(creature, context.Tick) : now >= creature.ActionUntilTick)
         {
             return Enter(context, system, creature, ChoosingState);
         }
@@ -513,16 +510,16 @@ public static class CasinoStep
         // While the action runs, 147 asks for 0xE1 (0x00456DF0) and 149 for 0xD5 (0x00456B37) every eighth game
         // second of the state's age. At a Roulette Table 149 asks every fourth as well, when a Roulette Wheel
         // (object 30) is on the table's tile (0x00456AE9); ours has no wheel objects, so that one waits.
+        if (creature.Dk2StateId == PlayingState && age % (4 * SimulationTiming.OriginalTicksPerGameSecond) == 0
+            && context.World.ObjectById(creature.CasinoObjectId) is { ObjectTypeId: RouletteTableObjectId })
+        {
+            context.Rng.NextInt(2);
+        }
+
         if (creature.Dk2StateId is DrinkingState or PlayingState && age % (8 * SimulationTiming.OriginalTicksPerGameSecond) == 0)
         {
             ThingSoundRules.Request(context, system, creature,
                 creature.Dk2StateId == DrinkingState ? ThingSoundEvent.Drank : ThingSoundEvent.Gambled);
-        }
-
-        if (creature.Dk2StateId == PlayingState && age % (4 * SimulationTiming.OriginalTicksPerGameSecond) == 0
-            && context.World.ObjectById(creature.CasinoObjectId) is { InHand: false, ObjectTypeId: RouletteTableObjectId })
-        {
-            context.Rng.NextInt(2);
         }
 
         return true;
@@ -531,8 +528,7 @@ public static class CasinoStep
     /// <summary>150: action 68 once, then 151.</summary>
     private static bool OnTheFloor(SimulationContext context, string system, CreatureState creature)
     {
-        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        Begin(context, system, creature, definition, 68, 20, count: 1);
+        CasinoActionRules.Begin(context, system, creature, IdleActionId.CasinoStand, CasinoActionPlays.Single);
         return Enter(context, system, creature, StandingState);
     }
 
@@ -651,7 +647,7 @@ public static class CasinoStep
         return true;
     }
 
-    /// <summary><c>0x004969D0</c>: the action and how long it holds.</summary>
+    /// <summary>The remaining drink/dance adapter estimates the counted hold; table and floor actions use CasinoActionRules.</summary>
     private static void Begin(
         SimulationContext context, string system, CreatureState creature, CreatureDef definition, int action, int slot, int count)
     {

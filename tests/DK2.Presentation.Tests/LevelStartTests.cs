@@ -111,6 +111,22 @@ public sealed class LevelStartTests
         Assert.Equal((long)CampaignLevelData.TicksBeforeFirstFrame, first.World.CurrentTick.Value);
     }
 
+    /// <summary>The overload a watched campaign player run takes builds through the same factory on the random stream
+    /// given: on the same stream the seeded and the given builds are one game.</summary>
+    [InstallFact]
+    public void ALevelBuiltOnAGivenRandomStreamIsTheFactorysLevel()
+    {
+        var level = CampaignLevelData.Load(Dk2InstallGate.Path, "Level6b");
+        GameSimulation factory = level.CreateSimulation(5, fogOfWarEnabled: true);
+        GameSimulation given = level.CreateSimulation(new DK2.Core.SimRandom(5), fogOfWarEnabled: true);
+        for (int i = 0; i < 50; i++)
+        {
+            Assert.Equal(factory.StateHash(), given.StateHash());
+            factory.Tick();
+            given.Tick();
+        }
+    }
+
     [Fact]
     public void ALevelLoadNeedsAnInstallAndAName()
     {

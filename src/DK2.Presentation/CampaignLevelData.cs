@@ -4,6 +4,7 @@
 
 using DK2.Data;
 using DK2.Data.Model;
+using DK2.Core;
 using DK2.Simulation;
 
 namespace DK2.Presentation;
@@ -66,6 +67,15 @@ public sealed class CampaignLevelData
     public GameSimulation CreateSimulation(ulong seed, bool fogOfWarEnabled, GameSessionMode mode = GameSessionMode.Campaign)
     {
         return CampaignSimulationFactory.Create(Database, Map, Level, Players, Things, Triggers, seed, fogOfWarEnabled,
+            mode.SimulationMode());
+    }
+
+    /// <summary>As <see cref="CreateSimulation(ulong, bool, GameSessionMode)"/>, on the random stream
+    /// <paramref name="random"/>: a watched campaign player run takes the harness's (DK2's own generator), so its game is
+    /// the harness's game.</summary>
+    public GameSimulation CreateSimulation(SimRandom random, bool fogOfWarEnabled, GameSessionMode mode = GameSessionMode.Campaign)
+    {
+        return CampaignSimulationFactory.Create(Database, Map, Level, Players, Things, Triggers, random, fogOfWarEnabled,
             mode.SimulationMode());
     }
 

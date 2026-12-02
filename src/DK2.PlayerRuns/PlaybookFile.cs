@@ -9,7 +9,7 @@ using DK2.Data.Model;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
-namespace DK2.Harness;
+namespace DK2.PlayerRuns;
 
 /// <summary>
 /// Reads a level's playbook (campaign bot stage 3 plan, Task 3b) from <c>knowledge/playbooks/&lt;level&gt;.yaml</c>

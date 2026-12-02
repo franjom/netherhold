@@ -284,6 +284,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _seed = seed;
         // Start the input journal only when the launch argument names a folder.
         _journalRoot = LaunchArguments.Value(args, "--input-journal");
+        ReadCampaignPlayerLaunch(args, resume);
         CampaignLevelData? level = LoadLevel(args, install, levelName, seed, resume);
         if (level is null)
         {
@@ -291,6 +292,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         _simulation!.World.LocalPlayerId = _viewer;
+        OpenCampaignPlayer(install, level, levelName, seed);
         // Level load, not the opening path: the first ticks compile on a throwaway simulation (LevelWarmUp).
         // A restart (no Resume) is a fresh start of the level; only a loaded save is resumed.
         bool resumed = resume?.Resume != null;
@@ -343,6 +345,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             var level = CampaignLevelData.Load(install, levelName, resumedSimulation?.Database);
             _simulation = resumedSimulation ?? (_context!.ImportedTerrain is { } imported
                 ? GameSessionStarter.FromDk2Save(level.Database, imported, seed, fogOfWarEnabled: true)
+                : _playerLaunch != null ? level.CreateSimulation(CampaignPlayerRandom(seed), fogOfWarEnabled: true, _context!.Mode)
                 : level.CreateSimulation(seed, fogOfWarEnabled: true, _context!.Mode));
             if (resume?.Resume != null && _context!.Mode == GameSessionMode.ImportedTerrain)
             {
@@ -574,7 +577,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             for (int i = 0; i < CampaignLevelData.TicksBeforeFirstFrame; i++)
             {
-                _simulation!.Tick(InputFrame.Empty);
+                // A watched run's opening tick is the harness's tick 0, after which the controller first decides.
+                _simulation!.Tick(_watched?.TakeInput() ?? InputFrame.Empty);
+                TickCompleted();
             }
         }
         // The effect model runs one update before the first frame.
@@ -803,6 +808,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         DrawFrameHud(visibility, modal, minimapCaptured, milliseconds);
         DrawFrameHover(visibility, menuVisibility, milliseconds);
         DrawBattleFlyIn(visibility, _model.Collapsed, milliseconds);
+        UpdateCampaignPlayerOverlay(milliseconds);
         PartSpent(FrameTelemetryPart.Hud, started);
 
         _recorder?.EndFrame(tickCount, tickMs, renderTick, _world.View?.Position ?? default, _scriptedView.PathPlaying,
@@ -871,7 +877,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Handle local pickups, then Escape or Space ends a playing camera path
         // and posts SkipCameraPathCommand (0x00405362); the script's glide starts.
         _frameDriver!.AdvancePickups(_simulation!.World, _viewer, milliseconds);
-        FrameScriptInput script = _frameDriver!.TakeScriptedInput(_scriptedView!, _viewer, _keyboard.EscapePressed || _keyboard.SpacePressed);
+        // A watched controller's game has no skip the harness's game lacks: the path plays out unless the controller skips it.
+        FrameScriptInput script = _frameDriver!.TakeScriptedInput(_scriptedView!, _viewer,
+            !Watching && (_keyboard.EscapePressed || _keyboard.SpacePressed));
         if (script.Glide is TilePos glide)
         {
             StartGlide(glide);
@@ -1136,7 +1144,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         long started = PartStamp();
         for (int i = 0; i < ticks.Count; i++)
         {
-            InputFrame input = ticks.InputFor(i);
+            InputFrame input = TickInput(ticks, i);
             long tick = simulation.World.CurrentTick.Value;
             _journal.BeforeTick(tick, input, simulation);
             try
@@ -1147,6 +1155,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 }
 
                 simulation.Tick(input);
+                // The controller decides inside the turn's failure guard: a throw shows the failure screen.
+                TickCompleted();
             }
             catch (Exception ex)
             {
@@ -1698,7 +1708,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _pressPointer = _pointer;
         _pressVisibility = visibility;
         _worldPointer.Queue(new WorldPointerFrame(_viewer, visibility.AllowOrdinaryInput, Possessing, _hudControls.Modal, press,
-            primaryUp, secondaryUp, milliseconds), _simulation.World, _simulation.Database, _pending);
+            primaryUp, secondaryUp, milliseconds, Watching), _simulation.World, _simulation.Database, _pending);
     }
 
     /// <summary>A minimap press glides to the tile unless a camera path is playing.</summary>
@@ -2398,6 +2408,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             return;
         }
+        // A watched run writes its tables before the simulation goes.
+        CloseCampaignPlayer();
         // Closing the journal writes the final frame if a session switch left it open.
         _journal.Close("destroyed", _pending, _pacer.Debt, _simulation);
         GD.Print("DK2.Godot world hover: the pick and tint allocated ", _pickBytes, " B in ", _pickFrames,

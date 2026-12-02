@@ -8,7 +8,7 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
-public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63, Knockdown = 64 }
+public enum IdleActionId : byte { None = 0, Held = 18, Sleep = 24, Sulk = 25, TortureWheel = 36, TortureChair = 37, First = 43, Second = 44, ReaperChicken = 45, Stun = 52, GetUp = 53, Collapse = 62, Whip = 63, Knockdown = 64, CasinoSpecial = 65, CasinoHappy = 66, CasinoUnhappy = 67, CasinoStand = 68 }
 
 /// <summary>The idle chooser's counted clips and the Reaper's chicken action, polled before
 /// state handlers and advanced after them (0x004776C0, 0x00496AA0, ADR-0701).</summary>
@@ -101,6 +101,14 @@ internal static class IdleActionRules
         if (creature.IdleAction == IdleActionId.Whip)
         {
             WhipActionRules.Poll(context, creature);
+            return;
+        }
+        if (CasinoActionRules.IsCasinoAction(creature.IdleAction))
+        {
+            if (ActionAnimationClock.CountedActionEnded(creature))
+            {
+                Cancel(creature);
+            }
             return;
         }
         if (creature.IdleAction == IdleActionId.Stun)
@@ -227,9 +235,10 @@ internal static class IdleActionRules
         }
         // On the chooser's ordinary arm the standing or movement resource is tested before a running action's art
         // overrides it (0x0048C349, 0x0048C41A, 0x0048C4E4): absent, nothing installs or advances. Held (state 76),
-        // sulk and the dying arm are chosen by earlier arms; the other idle actions' arms are unread.
+        // sulk and the dying arm are chosen by earlier arms; the remaining idle actions' arms are unread.
         if (creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp or IdleActionId.Stun
                 or IdleActionId.Whip or IdleActionId.TortureWheel or IdleActionId.TortureChair
+                or IdleActionId.CasinoSpecial or IdleActionId.CasinoHappy or IdleActionId.CasinoUnhappy or IdleActionId.CasinoStand
             && !LateArtChooser.HasOrdinaryArt(context, creature))
         {
             return;
@@ -264,7 +273,8 @@ internal static class IdleActionRules
         // art. Torture's clip also serves a same-turn restart. The other actions still clear their art: the view
         // draws their creatures' movement itself.
         bool preserveArt = creature.IdleAction is IdleActionId.TortureWheel or IdleActionId.TortureChair
-            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip or IdleActionId.Knockdown;
+            or IdleActionId.Stun or IdleActionId.GetUp or IdleActionId.Collapse or IdleActionId.Whip or IdleActionId.Knockdown
+            || CasinoActionRules.IsCasinoAction(creature.IdleAction);
         creature.LateChooserOwnsArt = preserveArt && creature.IdleAction != IdleActionId.Collapse;
         creature.IdleAction = IdleActionId.None;
         creature.WhipActionTargetTag = NativeCreatureTag.None.Value;

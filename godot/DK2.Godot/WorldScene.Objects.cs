@@ -1194,6 +1194,9 @@ public partial class WorldScene
                 _scene.ListTransparent(this, false);
             }
 
+            // The lock's node is a child of this one and goes with it, but the lock must still leave the transparent
+            // list: a door rebuilt with a transparent lock otherwise leaves a disposed node for AddItemBarriers.
+            Lock?.Free();
             Lock = null;
             Animation?.Free();
             Node.QueueFree();

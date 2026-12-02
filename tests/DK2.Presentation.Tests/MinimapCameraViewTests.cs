@@ -52,6 +52,26 @@ public sealed class MinimapCameraViewTests
 
     [Theory]
     [InlineData(0)]
+    [InlineData(700)]
+    [InlineData(1500)]
+    public void AViewportPointIsTheIndependentProjectionAndTheRayThroughItHitsThePoint(ushort yaw)
+    {
+        MinimapCameraView view = View(Camera(yaw), Focus);
+        foreach (Vector3 point in new[] { Focus, Focus + new Vector3(3, 0, -2), Focus + new Vector3(-4, 0, 5) })
+        {
+            Assert.True(view.TryViewportPoint(point, out float x, out float y));
+            Vector2 expected = Project(view, point);
+            Assert.Equal(expected.X, x, 4);
+            Assert.Equal(expected.Y, y, 4);
+            var toPoint = Vector3.Normalize(point - view.Position);
+            Assert.True(Vector3.Distance(toPoint, view.RayDirection(x, y)) < 1e-4f);
+        }
+
+        Assert.False(view.TryViewportPoint(view.Position - view.Forward, out _, out _));
+    }
+
+    [Theory]
+    [InlineData(0)]
     [InlineData(256)]
     [InlineData(512)]
     [InlineData(1000)]

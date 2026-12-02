@@ -40,56 +40,17 @@ public static class PlayerRunCommand
         {
             throw new ArgumentException("No campaign player.", nameof(template));
         }
-        // The repository's knowledge unless the command named a directory or none (Task 3a).
-        if (spec.Knowledge is null)
+        // The knowledge, the level's research count and its playbook, as every host prepares them (Task 3a, 3b).
+        try
         {
-            spec = spec with { Knowledge = KeeperKnowledgeFile.DefaultDirectory(scenario.SourcePath) ?? KeeperKnowledgeFile.None };
+            string scenarioId = scenario.Id;
+            spec = CampaignPlayerSetup.Prepare(spec, scenario.Map, scenario.SourcePath, installDirectory, scenario.DurationTicks,
+                warning => error.WriteLine($"{scenarioId}: playbook: {warning}"));
         }
-        // What the level lets the player research, read from its files as a player knows it (Task 3a).
-        if (spec.Researchable is null && installDirectory is not null)
+        catch (CampaignPlayerRefusedException ex)
         {
-            spec = spec with { Researchable = KeeperKnowledgeFile.ResearchableItems(installDirectory, scenario.Map, spec.Player) };
-        }
-        // The level's playbook (Task 3b): reviewed, for this scenario's level, its caps standing in for limits not given.
-        if (spec.Playbook is string playbookPath)
-        {
-            PlaybookFile.Loaded playbook;
-            try { playbook = PlaybookFile.Load(playbookPath, GameSimulation.CurrentHashVersion); }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
-            {
-                error.WriteLine($"{scenario.Id}: refused: {ex.Message}");
-                return 2;
-            }
-            if (!string.Equals(playbook.Playbook.Level, scenario.Map.Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                error.WriteLine($"{scenario.Id}: refused: the playbook is for {playbook.Playbook.Level}, the scenario plays {scenario.Map}");
-                return 2;
-            }
-            if (playbook.Playbook.Rules.Count > 0 && spec.KnowledgeDirectory is null)
-            {
-                error.WriteLine($"{scenario.Id}: refused: the playbook asks for rules {string.Join(", ", playbook.Playbook.Rules)}, but the player reads no knowledge");
-                return 2;
-            }
-            foreach (string warning in playbook.Warnings)
-            {
-                error.WriteLine($"{scenario.Id}: playbook: {warning}");
-            }
-
-            spec = WithCaps(spec, playbook.Playbook.Caps) with { LoadedPlaybook = playbook };
-            if (playbook.Playbook.Caps.MaxTicks is int capped && (spec.GivenLimits & PlayerLimitFlags.MaxTicks) == 0 && capped > scenario.DurationTicks)
-            {
-                error.WriteLine($"{scenario.Id}: refused: the playbook's max-ticks {capped} exceeds the scenario's duration_ticks {scenario.DurationTicks}");
-                return 2;
-            }
-        }
-        if (spec.KnowledgeDirectory is string knowledgeDirectory)
-        {
-            try { KeeperKnowledgeFile.Load(knowledgeDirectory, spec.Researchable, spec.PlaybookRules); }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or YamlDotNet.Core.YamlException)
-            {
-                error.WriteLine($"{scenario.Id}: refused: {ex.Message}");
-                return 2;
-            }
+            error.WriteLine($"{scenario.Id}: refused: {ex.Message}");
+            return 2;
         }
         BuildReceipt.Verification? receipt = null;
         if (spec.Receipt is string receiptDirectory)
@@ -350,68 +311,17 @@ public static class PlayerRunCommand
     }
 
     /// <summary>The campaign player and its run options exactly as this command builds them, so an
-    /// acceptance test drives the same controller under the same limits.</summary>
+    /// acceptance test drives the same controller under the same limits (<see cref="CampaignPlayerSetup.PlayerRunFor"/>).</summary>
     internal static PlayerRunOptions PlayerRunFor(GameDatabase database, CampaignPlayerSpec spec, PlayerRunId id,
         Func<string?>? stopRequested)
     {
-        IEnumerable<CreatureTypeId> workers = database.Creatures.Values
-            .Where(c => (c.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker).Select(c => new CreatureTypeId(c.CreatureId));
-        KeeperKnowledgeFile.Loaded? knowledge = spec.KnowledgeDirectory is string directory ? KeeperKnowledgeFile.Load(directory, spec.Researchable, spec.PlaybookRules) : null;
-        var controller = new CampaignPlayer(new CampaignPlayerOptions(id, spec.Player, workers)
-        {
-            Knowledge = knowledge?.Knowledge ?? KeeperKnowledge.None,
-            AttractionTargets = knowledge?.AttractionTargets ?? new Dictionary<RoomTypeId, int>(),
-            TileTargets = knowledge?.TileTargets ?? new Dictionary<RoomTypeId, int>(),
-            SlotTargets = knowledge?.SlotTargets ?? new Dictionary<RoomTypeId, int>(),
-            // Definition data, as a player reads it off the level's variables: a heart stores on its
-            // sixteen non-platform tiles (Q52, ADR-0027).
-            GoldPerTreasuryTile = database[VariableTypeId.MaxGoldPerTreasuryTile],
-            HeartGold = 16 * database[VariableTypeId.MaxGoldPerDungeonHeartTile],
-            CombatPitMaxLevel = database[VariableTypeId.CombatPitMaxExperienceLevel],
-            // A data set without the variable (a synthetic one) keeps the shipped 4.
-            TrainingMaxLevel = database.Variables.TryGet(VariableTypeId.TrainingRoomMaxExperienceLevel, out int trainingCap) ? trainingCap : 4,
-            FreeImps = database[VariableTypeId.MinimumImpThreshold],
-            FightStyles = database.Creatures.Values.ToDictionary(c => new CreatureTypeId(c.CreatureId), c => c.FightStyle),
-            CreatureNames = database.Creatures.Values.ToDictionary(c => new CreatureTypeId(c.CreatureId), c => c.Name),
-            Fearless = database.Creatures.Values.Where(c => (c.Flags & CreatureFlags.IsFearless) != 0)
-                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
-            // The heroes worth converting (owner R10, rules R44): a player knows them by name.
-            Converts = database.Creatures.Values.Where(c => c.Name is "Guard" or "Knight" or "Fairy" or "Giant" or "Royal Guard" or "Monk")
-                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
-            Heroes = database.Creatures.Values.Where(c => (c.Flags & CreatureFlags.IsGood) != 0)
-                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
-            // The heroes tortured for map information while the Prison has room (owner R72).
-            Informants = database.Creatures.Values.Where(c => c.Name is "Wizard" or "Thief" or "Elven Archer")
-                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
-            AdvanceTicks = spec.IntervalTicks,
-            StallWindowTicks = spec.StallTicks,
-            RecoveryAttempts = spec.Retries,
-            Playbook = spec.LoadedPlaybook?.Playbook,
-        });
-        return new PlayerRunOptions(controller, spec.Player, id)
-        {
-            MaxTicks = spec.MaxTicks,
-            FinaleTicks = spec.FinaleTicks,
-            Limits = new PlayerSessionLimits(maxAdmittedActions: spec.MaxActions),
-            StopRequested = stopRequested,
-        };
+        return CampaignPlayerSetup.PlayerRunFor(database, spec, id, stopRequested);
     }
 
     /// <summary>The spec with each playbook cap standing in for a limit the command line did not give.</summary>
     internal static CampaignPlayerSpec WithCaps(CampaignPlayerSpec spec, PlaybookCaps caps)
     {
-        bool Free(PlayerLimitFlags limit)
-        {
-            return (spec.GivenLimits & limit) == 0;
-        }
-
-        return spec with
-        {
-            MaxTicks = caps.MaxTicks is int ticks && Free(PlayerLimitFlags.MaxTicks) ? ticks : spec.MaxTicks,
-            MaxActions = caps.MaxActions is int actions && Free(PlayerLimitFlags.MaxActions) ? actions : spec.MaxActions,
-            WallSeconds = caps.WallSeconds is int wall && Free(PlayerLimitFlags.WallSeconds) ? wall : spec.WallSeconds,
-            OutputMiB = caps.OutputMiB is int mib && Free(PlayerLimitFlags.OutputMiB) ? mib : spec.OutputMiB,
-        };
+        return CampaignPlayerSetup.WithCaps(spec, caps);
     }
 
     /// <summary>Writes a refusal's or failure's verdict file; 2 when even that could not be written.</summary>

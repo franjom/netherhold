@@ -10,7 +10,7 @@ using DK2.Presentation;
 using DK2.Simulation;
 using DK2.Simulation.Players;
 
-namespace DK2.Harness;
+namespace DK2.PlayerRuns;
 
 /// <summary>A controlled-player run (campaign player plan, task 4). Limits are test policy, not
 /// DK2 rules; task 6 exposes them on the command line.</summary>
@@ -131,7 +131,8 @@ public sealed record PlayerDecisionRecord(GameTick Tick, PlayerRevision Revision
 }
 
 /// <summary>
-/// Drives one controlled player inside <see cref="ScenarioRunner"/>'s single tick loop. After each
+/// Drives one controlled player inside its host's single tick loop (the harness's ScenarioRunner, the Godot adapter's
+/// watched run through <see cref="WatchedPlayerRun"/>). After each
 /// completed tick it watches the player's own result; when the controller's advance has run out it
 /// captures an observation, asks for a decision, submits the requests and drains the admitted
 /// commands for the next input frame (a decision after input tick t sees stamp t+1 and its commands
@@ -199,6 +200,9 @@ public sealed class PlayerRunCoordinator
             return _diagnostics;
         }
     }
+
+    /// <summary>The journal header key that marks a player run (<see cref="JournalKeys"/>).</summary>
+    public const string PlayerRunSchemaKey = "player.run.schema";
 
     public PlayerRunStop Stop { get; private set; }
     public bool Stopped
@@ -504,7 +508,7 @@ public sealed class PlayerRunCoordinator
     {
         return new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [JournalHeader.PlayerRunSchema] = "1",
+            [PlayerRunSchemaKey] = "1",
             ["player.run.id"] = _options.RunId.Value,
             ["player.id"] = _options.Player.ToString(),
             ["player.controller"] = _options.ControllerName,

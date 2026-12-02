@@ -17,6 +17,12 @@ The headless scenario runner (a headless `net10.0` executable). It loads
 YAML scenarios (`Scenario.cs`), builds a world, runs the simulation and any computer
 keepers, checks `expect` claims, and writes a report per run.
 
+The controlled-player machinery named below (`PlayerRunCoordinator`, `PlayerSession`, `HumanCommandPolicy`,
+`PlayerRunDiagnostics`, `PlaybookFile`, `KeeperKnowledgeFile`, `CampaignPlayerSpec`, `CampaignPlayerSetup`) is the library
+`src/DK2.PlayerRuns` (namespace `DK2.PlayerRuns`), which the Godot game also uses to let the campaign player play on screen
+([the watched campaign player](../../godot/README.md#the-watched-campaign-player)). The command line, report and journals
+stay here.
+
     dotnet run --project src/DK2.Harness -- list [dir]
     dotnet run --project src/DK2.Harness -- keeper-knowledge [--out <file>]
     dotnet run --project src/DK2.Harness -- playbook-available <scenario.yaml> [--player <id>] [--out <playbook>]

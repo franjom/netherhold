@@ -9,7 +9,7 @@ using DK2.Simulation;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Players;
 
-namespace DK2.Harness;
+namespace DK2.PlayerRuns;
 
 /// <summary>Bounds on one player session: new requests per observation, and actions admitted over
 /// the run. Test policy, not DK2 rules (campaign player plan, task 6 defaults).</summary>
