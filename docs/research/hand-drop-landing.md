@@ -208,7 +208,7 @@ It runs only while `CasinoBigWinnerGameTickRemaining` (`+0x3F2`) is 0.
 - So a dropped creature stands for **50 turns from getting up**, or until a fight takes it. Level 1's six Goblins at (15,14): 76 × 1, 255 × 4, 257 × 11, then 250 until the Lord comes into sight at 1728–1730.
 - (Until 2026-10-03 this section said `SetState` does not write `+0x7E` and the stand could reach 62 turns; the stamp above was missed, and ours inherited the gap: ADR-0345.)
 
-## Room-drop handler timing (hash/save 566)
+## Room-drop handler timing (hash/save 567)
 
 STRONGLY INFERRED from fresh whole reads of
 [the dispatcher](functions/00476FC0.md), [getting up](functions/00481200.md)

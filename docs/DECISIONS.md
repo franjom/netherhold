@@ -15956,8 +15956,8 @@ or door body, a commit that drops `CreatureDef.AirFriction` (file `+0xEAC`, 327)
 - New saved and hashed fields: `CreatureState.PhysicalVelocityX/Y` (`+0x104/+0x108`). Earlier saves are refused.
 - A creature 0x300 off a barricade's centre leaves its tile on the 24th turn (33rd from 0x10): 6 to 8 game
   seconds, against the owner's recollection of a couple.
-- Not built: the vertical and temporary vectors in the pass (their callers keep their own code), the lock
-  mode 3 shove, the creature terrain test of the commit.
+- Not built: the vertical and temporary vectors in the pass (their callers keep their own code), the
+  creature terrain test of the commit. The lock mode 3 shove came later (door-push.md section 5).
 
 STRONGLY INFERRED from the disassembly. Records `004A55F0`, `004B1F20`, `004B2030`, `004529A0` hold the detail.
 
@@ -19685,7 +19685,7 @@ order for ties. Recovery could execute a new room state's handler in a later
 system during the same tick. The evidence and remaining adapters are in
 [Guard memory](research/guard-job-memory.md#room-search-fidelity-2026-12-02),
 [room positions](research/room-position-parity.md#navigation-position-2026-12-02)
-and [drop timing](research/hand-drop-landing.md#room-drop-handler-timing-hashsave-566).
+and [drop timing](research/hand-drop-landing.md#room-drop-handler-timing-hashsave-567).
 
 **Decision.** Reuse persistent player room order and ordinary CentrePos;
 derive the separate native navigation point for room search. Complete capacity

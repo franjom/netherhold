@@ -1,4 +1,5 @@
 # Traps
+- PowerShell 5 can encode native-program stdin as ASCII; keep piped Python source ASCII or set `$OutputEncoding` to UTF-8, or non-ASCII replacement patterns can silently miss.
 - `ctx_execute` accepts `timeoutMs`, not `timeout` or `queries`; its unknown-field suggestion can incorrectly recommend `queries`.
 - Windows `ctx_execute` with `language: "shell"` runs Git Bash; use `language: "powershell"` for PowerShell commands and set the intended worktree explicitly.
 - `exec_command` and `ctx_execute` can expose different temporary-file views despite the same displayed path; create and verify cross-agent artifacts through `ctx_execute`.
