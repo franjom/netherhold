@@ -223,11 +223,22 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         bool hand = Think("hand", why, actions, () => Hand(observation, home, actions));
-        Think("room", why, actions, () => Room(observation, home, actions));
-        Think("trap", why, actions, () => Trap(observation, actions));
-        Think("door", why, actions, () => Doors(observation, actions));
+        if (_guardExcavation is not null || _guardExcavationMarks.Count > 0)
+        {
+            Think("guard base", why, actions, () => WorkGuardExcavation(observation, actions));
+        }
+        bool guardBaseBuild = GuardBaseBuilding(observation);
+        if (!guardBaseBuild)
+        {
+            Think("room", why, actions, () => Room(observation, home, actions));
+            Think("trap", why, actions, () => Trap(observation, actions));
+            Think("door", why, actions, () => Doors(observation, actions));
+        }
         Think("imp", why, actions, () => CreateImp(observation, home, actions));
-        Think("bridge", why, actions, () => Bridge(observation, home, actions));
+        if (!guardBaseBuild)
+        {
+            Think("bridge", why, actions, () => Bridge(observation, home, actions));
+        }
         Think("strike", why, actions, () => Strike(observation, home, actions));
         bool capture = !hand && (Think("capture", why, actions, () => Capture(observation, actions))
             || Think("torture", why, actions, () => Torture(observation, home, actions)));
@@ -4930,7 +4941,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         // A room site's marks are its own (Task 3a): they do not hold the frontier back.
         int pendingHint = _frontierScoutOrder?.Seam is TilePos hint && actions.Contains(new PlayerAction.TagArea(hint, hint)) ? 1 : 0;
-        int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation) - pendingHint;
+        int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation) + GuardSiteMarks(observation) - pendingHint;
         int added = 0, gold = 0, free = room;
         TilePos from = _strategy.Dig == DigMode.Toward && _strategy.DigTarget is TilePos target ? target : home;
         PlayerTileGrid grid = observation.Tiles;

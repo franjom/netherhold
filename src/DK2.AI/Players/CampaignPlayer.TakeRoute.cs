@@ -659,7 +659,7 @@ public sealed partial class CampaignPlayer
                 var at = new TilePos(x, y);
                 long distance = PlayerActionRoutines.DistanceSquared(at, goal);
                 if (distance <= distant || (grid[at].Flags & (PlayerTileFlags.Tagged | PlayerTileFlags.GoldSeam)) != PlayerTileFlags.Tagged
-                    || keep.Contains(at) || _takeRoute?.Steps.Contains(at) == true || at == _goldApproachMark
+                    || keep.Contains(at) || _takeRoute?.Steps.Contains(at) == true || at == _goldApproachMark || _guardExcavationMarks.Contains(at)
                     || actions.Contains(new PlayerAction.TagArea(at, at, Untag: true))
                     || _site is Site site && x >= site.Corner.X && x < site.Corner.X + site.Side
                         && y >= site.Corner.Y && y < site.Corner.Y + site.Side)

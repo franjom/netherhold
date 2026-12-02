@@ -210,9 +210,9 @@ These are entry points, not a new priority order.
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
   diagnosis seeds there after the economy and assault work below). At hash 562, Level 6a wins
-  3/3 and Level 6b wins 10/10 after the road staffing and pursuit changes. The measured Levels
-  1-5 regression wins 36/36. See [Level 6 plan, steps 20-22](plans/2026-11-18-campaign-bot-level6.md)
-  for R81 gold and the road hold evidence.
+  3/3, Level 6b wins 10/10 and Levels 1-5 win 36/36. The bot implements R82's remote guard
+  base policy. The paired Level 6b runs exercised provisional staffing and matched the road
+  staffing and pursuit baseline. See [Level 6 plan, steps 20-23](plans/2026-11-18-campaign-bot-level6.md).
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per

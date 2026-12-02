@@ -65,6 +65,12 @@ public sealed record CampaignPlayerOptions
     /// creature's description, supplied by the host; they go first at a Fear trap (R15).</summary>
     public IReadOnlyCollection<CreatureTypeId> Fearless { get; init; } = [];
 
+    /// <summary>Public creature definitions for the types that sleep, with the visible object type of each bed.</summary>
+    public IReadOnlyDictionary<CreatureTypeId, ObjectTypeId> LairBeds { get; init; } = new Dictionary<CreatureTypeId, ObjectTypeId>();
+
+    /// <summary>Public creature definitions for the types that get hungry.</summary>
+    public IReadOnlyCollection<CreatureTypeId> HungryTypes { get; init; } = [];
+
     /// <summary>Enemy types worth converting in the Torture Chamber rather than leaving to starve into Skeletons (owner
     /// R10: the melee heroes, Guard and Knight; R72 adds Fairy, R44 Giant, Royal Guard and Monk). Empty: the bot tortures no one.</summary>
     public IReadOnlyCollection<CreatureTypeId> Converts { get; init; } = [];

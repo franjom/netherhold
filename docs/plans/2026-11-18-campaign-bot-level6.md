@@ -1163,8 +1163,44 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     Its three win ticks and admitted action counts stayed at t17823/1,851,
     t16237/1,547 and t11335/1,847. Levels 1-5 stayed 36/36 with zero defections
     and unchanged admitted actions (27,298 total). The Release rebuild and all
-    six suites passed, with five Behavior skips. R82's remote Lair and Hatchery
-    remain proposed.
+    six suites passed, with five Behavior skips.
+
+23. **Provide a remote Lair and Hatchery for guards who sleep and eat (R82).**
+    The campaign setup passes bed object types and hunger eligibility from the public creature
+    definitions. A guard who needs both services can get a 3x3 Hatchery and a 3x3 Lair beside
+    a distant post. The bot stages one guard in the new Lair and waits for one more visible
+    bed of the guard's type before posting it. Guards without both needs go straight to
+    the post. It uses visible terrain, objects and offers, plus the public creature definitions.
+
+    **This player's tuning, hash 562, Level 6b seeds 1-10.** Nearby services are within
+    24 visible open steps. If two safe squares are unavailable on owned floor, the bot can
+    look for two reachable squares in earth. Site approaches are at most eight actual safe
+    steps on owned floor. The two sites together can cost up to 40, counting earth at five,
+    unclaimed floor at two and the walks. Excavation has 400 ticks and at most three active
+    base dig marks. It yields to castle approach or gathering. The bot checks both room
+    offers and reserves payday before ordering excavation or buying either room. A provisional
+    guard can hold during excavation and stays posted while the hold passes. Bed relocation
+    waits for the next staffing decision. At 300 gold per tile on Level 6b each room costs
+    2,700 and the pair costs 5,400.
+
+    An earlier trial withheld living guards until the base was ready. It still won 10/10
+    on Level 6b but added 203 admitted actions and one pay defection. Seed 2's hold moved
+    from t8509 to t9113, its win moved from t14621 to t25481, and the extra pay defection
+    occurred at t23820. The accepted version lets these guards cover the road provisionally.
+
+    **CONFIRMED from the paired hash 562 runs.** All 49 games matched the road staffing
+    and pursuit commit (`22118fe7d`) on outcome, result tick, defections and admitted
+    actions. Level 6b stayed 10/10 with 21,432 admitted actions, a peak of 3,128 and three
+    defections. Level 6a stayed 3/3 with 5,245 actions and two defections. Levels 1-5
+    stayed 36/36 with 27,298 actions and zero defections. No Level 6b seed planned or
+    completed a base, spent gold on one or posted a guard after confirming a new bed.
+    Seeds 1, 5, 7 and 10 posted only Skeletons. Seeds 2, 3 and 9 found no safe reachable
+    pair. Seed 4 encountered both the site search and the room-offer or payday gate.
+    Seed 6 encountered the offer or payday gate. Seed 8 encountered both the site search
+    and the castle priority gate. Focused tests exercised excavation, the room and bed
+    sequence, the excavation timeout and cancellation after buying one room. The live
+    comparison exercised the fallback.
+    The clean Release rebuild and all six suites passed, with five Behavior skips.
 
 ## Open
 

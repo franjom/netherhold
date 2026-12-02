@@ -127,6 +127,10 @@ public static class CampaignPlayerSetup
             CreatureNames = database.Creatures.Values.ToDictionary(c => new CreatureTypeId(c.CreatureId), c => c.Name),
             Fearless = database.Creatures.Values.Where(c => (c.Flags & CreatureFlags.IsFearless) != 0)
                 .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
+            LairBeds = database.Creatures.Values.Where(LairRules.NeedsBed)
+                .ToDictionary(c => new CreatureTypeId(c.CreatureId), c => new ObjectTypeId(c.LairObjectId)),
+            HungryTypes = database.Creatures.Values.Where(CreatureHealthRules.CanGetHungry)
+                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
             // The heroes worth converting (owner R10, rules R44): a player knows them by name.
             Converts = database.Creatures.Values.Where(c => c.Name is "Guard" or "Knight" or "Fairy" or "Giant" or "Royal Guard" or "Monk")
                 .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),

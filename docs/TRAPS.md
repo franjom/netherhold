@@ -90,6 +90,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Concurrent commits in one checkout share both the index and COMMIT_EDITMSG; serialize staging and commits across sessions, including while hooks run.
 - Committed unmerged branches can already allocate ADR/hash numbers absent from master; inspect their version and ADR headers before allocating a new number.
 - Do not rebuild a project while its tests run: Windows testhost locks copied assemblies and MSBuild exhausts its copy retries.
+- Behavior's `WatchdogTests.CancelKillsEveryRunningChild` can miss its cancellation boundary during concurrent campaign watches. Finish those runs before rechecking the suite.
 
 - KLD content offsets depend on each chunk's headerBlockSize; validate record tags and the final boundary before treating a trigger file as empty (Frosty's Lair TRIGGERS starts at60, THINGS at56).
 

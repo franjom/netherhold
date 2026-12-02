@@ -257,7 +257,12 @@ public sealed partial class CampaignPlayer
                 return true;
             }
         }
-        if (observation.HandCount != 0 || dangerAtHome || _roadReady || CastleTargetInFlight(observation) || RoadPost is not TilePos post
+        if (FinishGuardBaseStage(observation, actions, dangerAtHome) is bool staged)
+        {
+            return staged;
+        }
+        if (_guardBaseStage is not null || observation.HandCount != 0 || dangerAtHome || _roadReady
+            || CastleTargetInFlight(observation) || RoadPost is not TilePos post
             || !RoadPostOwned(observation, post) || WaitingForRoadRoom(observation, post)
             || PlayerActionRoutines.ThreatNear(observation, post, 2)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
@@ -292,9 +297,34 @@ public sealed partial class CampaignPlayer
             .ThenByDescending(thing => RoadFighterStrength(observation.Creatures.First(c => c.Handle == thing.Handle)))
             .ThenByDescending(Recruit)];
         int lifted = 0;
-        while (missing > 0 && lifted < guards.Count && Fits(actions, 1))
+        bool? remote = null;
+        GuardBaseAction? baseAction = null;
+        foreach (PlayerVisibleThing guard in guards)
         {
-            PlayerVisibleThing guard = guards[lifted++];
+            if (missing <= 0 || !Fits(actions, 1))
+            {
+                break;
+            }
+            if (guard.CreatureType is CreatureTypeId type && _options.HungryTypes.Contains(type)
+                && _options.LairBeds.TryGetValue(type, out ObjectTypeId bed) && (remote ??= NeedsGuardBase(observation, post))
+                && !GuardHasLocalBedUnderfoot(observation, guard.Tile, bed))
+            {
+                baseAction ??= PrepareGuardBase(observation, actions, post, guard, type, bed, canAct: lifted == 0);
+                if (baseAction == GuardBaseAction.Acted)
+                {
+                    return true;
+                }
+                if (baseAction == GuardBaseAction.Waiting)
+                {
+                    if (lifted != 0)
+                    {
+                        break;
+                    }
+                    continue;
+                }
+                NoteMore($"post {_options.NameOf(type)} provisionally: no legal room pair near {post}");
+            }
+            lifted++;
             missing -= RoadFighterStrength(observation.Creatures.First(c => c.Handle == guard.Handle));
             actions.Add(new PlayerAction.PickUp(guard.Handle));
             NoteMore($"lift a level {guard.Level} {_options.NameOf(guard.CreatureType)}{(Recruit(guard) ? " from the Portal" : "")} for the road at {post}");
