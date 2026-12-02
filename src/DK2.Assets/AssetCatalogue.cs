@@ -79,7 +79,7 @@ public static class AssetCatalogue
         "running_from_threat",
     ];
 
-    public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump"];
+    public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump", "whipping"];
 
     /// <summary>Raw resolved slots used by the MPD preview and their one-step fallbacks.</summary>
     public static readonly int[] CreaturePreviewSlots = [0, 1, 5, 8, 9, 19, 20, 28, 31, 37];

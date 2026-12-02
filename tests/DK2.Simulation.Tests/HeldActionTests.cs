@@ -199,7 +199,7 @@ public sealed class HeldActionTests
     [InlineData(100, ActionAnimationFlags.Complete, 4096, 4096)]
     public void StalledAndCompletedClockPreserveNativePreviousPhaseRules(int rate, ActionAnimationFlags flags, int expectedPhase, int expectedPrevious)
     {
-        (GameDatabase database, WorldState world, CreatureState creature) = Setup();
+        (GameDatabase database, WorldState world, CreatureState creature) = Setup(art: true);
         creature.ActionArtSlot = 11;
         creature.ActionAnimationPhase = 123;
         creature.ActionAnimationPreviousPhase = 456;

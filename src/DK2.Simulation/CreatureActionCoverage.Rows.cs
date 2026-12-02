@@ -84,7 +84,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(60, typeof(ImpTaskSystem), "BeginTaskWalk", "the imp teleport"));
         rows.Add(Built(61, typeof(ImpTaskSystem), "UpdateTeleport", "state 51"));
         rows.Add(Built(62, typeof(CollapseActionRules), nameof(CollapseActionRules.Begin), "the collapse"));
-        rows.Add(Built(63, typeof(TorturerStep), "Face", "state 128", "a fixed six-turn hold (TortureRules.WhipTurns), no art 32 clip"));
+        rows.Add(Built(63, typeof(WhipActionRules), nameof(WhipActionRules.Begin), "state 128", "ordinary movement animation uses the shared normal rate scalar"));
         rows.Add(Built(64, typeof(TremorRules), nameof(TremorRules.RunRecovery), "state 210"));
         rows.Add(Built(65, typeof(CasinoStep), "AtTheTable", "state 148"));
         rows.Add(Built(66, typeof(CasinoStep), "AtTheTable", "state 148"));

@@ -35,6 +35,7 @@ public enum ActionAnimationFlags : byte
 public static class ActionAnimationClock
 {
     private const int One = 4096;
+    private const byte AnimatedResourceType = 6;
 
     /// <summary>Art flags that make an install flip a coin on the simulation stream (<c>0x004B37D0</c>
     /// tests <c>flags &amp; 0xFC00</c>); of them, <c>0x400</c> lets a 1 swap in the alternate clip.</summary>
@@ -54,6 +55,7 @@ public static class ActionAnimationClock
         ReinforcementActionRules.Cancel(creature);
         ClaimActionRules.Cancel(creature);
         creature.ClaimAction = default;
+        creature.LateChooserOwnsArt = false;
         ActionAnimationFlags flags = creature.ActionAnimationFlags;
         bool finished = (flags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped)) != 0
             && (flags & ActionAnimationFlags.Loop) == 0;
@@ -92,6 +94,20 @@ public static class ActionAnimationClock
             return true;
         }
 
+        return PollCountedCycle(creature);
+    }
+
+    /// <summary>Mode3 in <c>0x00496AA0</c> latches a stopped clip and still processes its cycle flags
+    /// on that poll. Its caller skips later animation polls once this completion is latched.</summary>
+    internal static bool PollMode3Animation(CreatureState creature)
+    {
+        bool stopped = creature.ActionAnimationRate == 0;
+        bool cycleEnded = PollCountedCycle(creature);
+        return stopped || cycleEnded;
+    }
+
+    private static bool PollCountedCycle(CreatureState creature)
+    {
         if ((creature.ActionAnimationFlags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped)) == 0)
         {
             return false;
@@ -151,6 +167,7 @@ public static class ActionAnimationClock
     /// every action flag (<c>0x0048BE50</c>).</summary>
     public static void Clear(CreatureState creature)
     {
+        creature.LateChooserOwnsArt = false;
         creature.ActionArtSlot = 0;
         creature.ActionAnimationPhase = 0;
         creature.ActionAnimationPreviousPhase = 0;
@@ -167,7 +184,7 @@ public static class ActionAnimationClock
         || (creature.ActionAnimationFlags & (ActionAnimationFlags.Complete | ActionAnimationFlags.Wrapped)) != 0;
     }
 
-    /// <summary>One turn of <c>0x004B3C10</c>.</summary>
+    /// <summary>One turn of <c>0x004B3C10</c>; its caller <c>0x004B3AD0</c> skips nonanimated resources.</summary>
     public static void Advance(CreatureState creature, CreatureDef definition)
     {
         if (creature.ActionArtSlot == 0)
@@ -175,9 +192,15 @@ public static class ActionAnimationClock
             return;
         }
 
+        CreatureAnimationTiming currentArt = ArtOf(creature, definition);
+        if (currentArt.ResourceType != AnimatedResourceType)
+        {
+            return;
+        }
+
         CreatureAnimationTiming art = creature.ActionAnimationRate == 0
             || (creature.ActionAnimationFlags & ActionAnimationFlags.Complete) != 0
-            ? default : ArtOf(creature, definition);
+            ? default : currentArt;
         AdvanceResolved(creature, art);
     }
 
@@ -266,6 +289,15 @@ public static class ActionAnimationClock
         }
     }
 
+    /// <summary>The ordinary chooser installs a different requested slot immediately (0x0048BE50).</summary>
+    internal static void ChooseImmediateArt(CreatureState creature, CreatureDef definition, byte slot, SimRandom rng)
+    {
+        if (creature.ActionArtSlot != slot)
+        {
+            Install(creature, definition, slot, rng);
+        }
+    }
+
     private static void Install(CreatureState creature, CreatureDef definition, byte slot, SimRandom rng)
     {
         CreatureAnimationTiming art = definition.ArtSlot(AnimationTimingRules.ResolveArtSlot(definition, slot));
@@ -281,11 +313,11 @@ public static class ActionAnimationClock
         creature.ActionAnimationPhase = 0;
         creature.ActionAnimationPreviousPhase = 0;
         // Missing/non-type-6 art keeps rate zero; the action runner observes completion at its next poll.
-        creature.ActionAnimationRate = art.ResourceType != 6 || frames == 0 || art.FramesPerSecond == 0
+        creature.ActionAnimationRate = art.ResourceType != AnimatedResourceType || frames == 0 || art.FramesPerSecond == 0
             ? 0
             : AnimationTimingRules.AdvanceRate(AnimationTimingRules.Duration(frames, art.FramesPerSecond));
         creature.ActionAnimationFlags = ActionAnimationFlags.Loop
-            | (art.ResourceType != 6 ? ActionAnimationFlags.Complete : ActionAnimationFlags.None)
+            | (art.ResourceType != AnimatedResourceType ? ActionAnimationFlags.Complete : ActionAnimationFlags.None)
             | (hasStart ? ActionAnimationFlags.InStart : ActionAnimationFlags.None)
             | (alternate ? ActionAnimationFlags.Alternate : ActionAnimationFlags.None);
     }

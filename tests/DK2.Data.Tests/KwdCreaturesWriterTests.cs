@@ -252,14 +252,11 @@ public class KwdCreaturesWriterTests
         Assert.Equal(20, slot.FramesPerSecond);
     }
 
-    /// <summary>Only slot 37 moved: its neighbours keep the managed linear blocks (0x20 + slot * 84), so a
-    /// <c>slot &gt;= 37</c> reading would fail here.</summary>
-    [Theory]
-    [InlineData(36)]
-    [InlineData(38)]
-    public void TheSlotsAroundSlot37KeepTheirLinearBlocks(int neighbour)
+    [Fact]
+    public void TheSlotBefore37KeepsItsLinearBlock()
     {
         byte[] source = Source(5449);
+        const int neighbour = 36;
         int linear = 0x20 + (neighbour * 84);
         source[linear + 0x50] = 6;
         BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(linear + 0x44), 33);
@@ -267,6 +264,35 @@ public class KwdCreaturesWriterTests
         BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(0xFD1 + 0x44), 40);
 
         Assert.Equal(33, Read(source).ArtSlot(neighbour).FrameCount);
+    }
+
+    [Theory]
+    [InlineData(5449, 38, 0x12CF)]
+    [InlineData(5449, 39, 0x13E3)]
+    [InlineData(5449, 40, 0x1437)]
+    [InlineData(5537, 38, 0x12CF)]
+    [InlineData(5537, 39, 0x13E3)]
+    [InlineData(5537, 40, 0x1437)]
+    public void LateNativeSlotsReadAndWriteTheirNoncontiguousBlocks(int stride, int slot, int offset)
+    {
+        byte[] source = Source(stride);
+        source[offset + 0x50] = 6;
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(offset + 0x44), 33);
+        BinaryPrimitives.WriteUInt16LittleEndian(source.AsSpan(offset + 0x48), 20);
+        CreatureDef original = Read(source);
+        Assert.Equal(33, original.ArtSlot(slot).FrameCount);
+
+        CreatureAnimationTiming[] slots = [.. original.ArtSlots];
+        slots[slot] = original.ArtSlot(slot) with { FrameCount = 47 };
+        byte[] written = KwdCreatures.WriteRecord(original with { ArtSlots = slots },
+            new KwdRecordImage(KwdRecordType.Creatures, source));
+
+        Assert.Equal(47, BinaryPrimitives.ReadUInt16LittleEndian(written.AsSpan(offset + 0x44)));
+        Assert.Equal(47, Read(written).ArtSlot(slot).FrameCount);
+        for (int i = 0; i < stride; i++)
+        {
+            if (i != offset + 0x44 && i != offset + 0x45) { Assert.Equal(source[i], written[i]); }
+        }
     }
 
     [InstallFact]

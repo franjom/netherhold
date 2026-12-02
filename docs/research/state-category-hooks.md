@@ -53,7 +53,7 @@ the category operation failed; a return of one means it remains valid.
 | `0x00459130` | TrapDisarm leave | Resolves creature `+0x43D`; if it is a live class-3 thing, clears that thing's `+0x115` word, then always clears `+0x43D`: the disarmed trap (`+0x43D`, `sgmap`'s `f43D_trapTagId`) and its disarmer. Reachability and save-restoration limits: `traps.md` §11, Q455. |
 | `0x004647D0` | WorkerJob leave | Ends two possible current-action words; while in travel states 6/7, dispatches on resume `+0xDF`. Removes/completes player tasks using state `+0x8A/+0x94/+0x96`, or restores worker bits in the branches detailed in `creature-pickup.md`. Before the release switch it drops a held thing (`+0x3C3` via `0x0048B3A0`, `+0x3C5` via `0x0048B500`; built, ADR-0812). The pickup subset (ADR-0263) and ordinary claim-family action cancellation (ADR-0721) are built; full task cleanup remains incomplete. |
 | `0x004752A0` | ReportingDanger leave | Clears creature `+0x3E6` bit 3, **`RebelActive`** (DK2's own dumper name, `rebellion.md` §4). Which creatures can carry the bit into the category, and the intent, are `rebellion.md` §4 (Q411). |
-| `0x0047A780` | Refused leave | Calls `0x0048FD70` with a local `0x1000`, clears creature `+0x3CD`, zeroes the vectors at `+0x104` and `+0x110`, and clears `+0x3E6` bit 20. The combined role is **UNKNOWN**. |
+| `0x0047A780` | Refused leave | Category-0 cleanup; see [the complete hook record](functions/0047A780.md). |
 | `0x0047A810` | Combat enter | Stops the creature (`0x0048ECE0`), clears `ReportingTo` `+0x3D5`, ends a running action, and zeroes the creature's (not the state object's) `+0x95`, `+0x97`, `+0x99`, `+0x64`, `+0x68`, `+0x66`; never refuses. Order, fields and what ours models: `combat-category-hooks.md` §1, §3 (re-read 2026-10-02, STRONGLY INFERRED). |
 | `0x0047A870` | Combat update | Only states 199/200 can award combat experience. After definition-flag and target-class gates, it takes `ExpPerSecond` from definition `+0x6B7`, scales levels 2-10 by stat 15, clamps to `0..65534`, and calls the experience adder. It writes no field directly. The gates: definition `+0x686` bit 0 clear or bit 8 set, a live fight target of class 0. Award gates are built (ADR-0366); [per-creature ordering](combat-experience-order.md) is the bounded ADR-0640 correction. |
 | `0x0047A980` | Combat leave | The fight-leave routine `0x0045ADC0` (the creature's forced target and engagement, then every attacker's, the victory nibble only at health 0 or below), the walk speed `0x004887D0(0, 0)`, then `+0x3D5` = 0. `combat-category-hooks.md` §2 (re-read 2026-10-02, STRONGLY INFERRED). |
@@ -196,14 +196,11 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   setting `+0x3EA` bit 14. A walk's arrival (6, `0x00470DE6`-`0x00470E18`) runs no handler, so 128 and 130 first run
   the turn after (ADR-0797). **134** (`0x00484950`) walks to the nearest category-15
   creature nearby. Owner (2026-09-24): only the Mistress tortures, going to the chamber to
-  whip victims on the devices. Only the two Mistresses carry the job (50 %). Her voluntary session on a device: `torture-voluntary-session.md`.
-- **The whip** (read 2026-09-24). **128** (`0x00483E90`) finds, on the target tile
-  `+0x119`, a creature in 136 or category 15; it turns to face it (`0x004B2AE0`), then
-  sets 1 and 129 and starts action 63 on it. **129** (`0x00483FF0`) keeps facing it while
-  the action plays, then sets 1 and 128; with no victim left, 128 returns 0, idle. Action
-  63's handler `0x00499C20` waits 5 turns and spawns effect `0xED` at the victim (world
-  method `+0x38C`); it does not touch its health. There is no torture-specific duration
-  or boredom check in either handler. Before them each tick, dispatcher `0x00476FC0`
+  whip victims on the devices. The two Mistress definitions list it at 50% in their happy preferences. Her voluntary session on a device: `torture-voluntary-session.md`.
+- **The whip:** [state128](functions/00483E90.md), [state129](functions/00483FF0.md)
+  and [action63](functions/00499C20.md) own the caller, target and completion contracts.
+  The [runtime implementation and limits](creature-action-table.md#whip-action63-implementation)
+  replace the former fixed-hold adapter. Before them each tick, dispatcher `0x00476FC0`
   runs the common needs routine `0x00477C20`—hunger, sleep, then payday—and can run the
   unhappy or angry job chooser. These can interrupt 127–129; otherwise the whip repeats
   until the victim is no longer valid. **134** waits half of variable `0x006F2590`; when

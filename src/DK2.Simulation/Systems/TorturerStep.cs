@@ -11,10 +11,11 @@ namespace DK2.Simulation.Systems;
 /// the walks between them (ADR-0196, <c>state-category-hooks.md</c> §3.3).</summary>
 /// <remarks>127 walks in 6 to the first victim no torturer of the keeper's is whipping
 /// (resuming 128), else onto a free device (resuming 130), else idles. 128 needs a victim on
-/// its target tile, then 1, 129 and action 63; 129 holds while the whip plays, then 1, 128.
-/// The whip hurts nothing: it spawns effect <c>0xED</c> at the victim.
-/// <para>Ours, stated: she walks onto the victim's tile rather than 0.6 of a tile off, faces
-/// it at once, and the whip's action runs before the state each turn; the room capacity
+/// its target tile and turns to face it (0x004B2AE0), then 1, 129 and action 63; 129 holds while
+/// the whip plays, then 1, 128. The whip hurts nothing: it spawns the melee-hit effect <c>0xED</c>
+/// at the victim (owner confirmed she turns toward it).
+/// <para>Ours, stated: she walks onto the victim's tile rather than 0.6 of a tile off;
+/// the action callback runs before the state and animation advances after it. The room capacity
 /// test (<c>0x004E53B0</c>) is <c>RoomCapacityRules.HasRoom</c> (ADR-0205). DK2's needs routine can
 /// pull her out of 127–129; ours, like every job's, does not.</para></remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/state-category-hooks.md")]
@@ -109,38 +110,51 @@ public static class TorturerStep
 
     private static bool Face(SimulationContext context, string system, CreatureState creature)
     {
-        CreatureState? victim = VictimAt(context.World, creature.TortureTargetTile, creature.Id);
-        if (victim is null)
+        CreatureState? victim = VictimAt(context.World, creature.TortureTargetTile);
+        while (victim is not null)
         {
-            return false;
+            if (Steering.CreatureTurn.Toward(context.Database, creature, victim.PosX, victim.PosY) != 0)
+            {
+                return true;
+            }
+            if (CreatureCurrentAction.IsRunning(creature, context.Tick))
+            {
+                CreatureStateMachine.EndActionKeepingArt(creature);
+            }
+            StateShadow.Move(context, system, creature, CreatureStateMachine.Idle);
+            if (!StateShadow.TryMove(context, system, creature, TortureRules.TorturerWhippingState))
+            {
+                victim = VictimAt(context.World, creature.TortureTargetTile, victim.TileLink.Order);
+                continue;
+            }
+            WhipActionRules.Begin(context, creature, new NativeCreatureTag(victim.NativeSlotTag));
+            context.Emit(system, "whip_started", $"creature={creature.Id} victim={victim.Id}");
+            return true;
         }
-
-        StateShadow.Move(context, system, creature, CreatureStateMachine.Idle);
-        StateShadow.Move(context, system, creature, TortureRules.TorturerWhippingState);
-        creature.WhipTurnsLeft = TortureRules.WhipTurns;
-        context.Emit(system, "whip_started", $"creature={creature.Id} victim={victim.Id}");
-        return true;
+        return false;
     }
 
     private static bool Whip(SimulationContext context, string system, CreatureState creature)
     {
-        CreatureState? victim = VictimAt(context.World, creature.TortureTargetTile, creature.Id);
-
-        // Action 63 first: on its last turn it spawns effect 0xED at the victim, no hurt.
-        if (creature.WhipTurnsLeft > 0 && --creature.WhipTurnsLeft == 0 && victim is not null)
+        uint stateAgeTicks = ++creature.ReaperStateAgeTicks;
+        if (stateAgeTicks > 1 && (creature.PosX != creature.WaitPosX || creature.PosY != creature.WaitPosY)
+            && CreatureCurrentAction.IsRunning(creature, context.Tick))
         {
-            context.Emit(system, "whipped", $"creature={creature.Id} victim={victim.Id} effect=0xED");
+            CreatureStateMachine.EndActionKeepingArt(creature);
         }
-
-        if (victim is not null && creature.WhipTurnsLeft > 0)
+        creature.WaitPosX = creature.PosX;
+        creature.WaitPosY = creature.PosY;
+        CreatureState? victim = VictimAt(context.World, creature.TortureTargetTile);
+        if (victim is not null)
         {
-            return true;
+            Steering.CreatureTurn.Toward(context.Database, creature, victim.PosX, victim.PosY);
+            if (CreatureCurrentAction.IsRunning(creature, context.Tick))
+            {
+                return true;
+            }
         }
-
-        creature.WhipTurnsLeft = 0;
         StateShadow.Move(context, system, creature, CreatureStateMachine.Idle);
-        StateShadow.Move(context, system, creature, TortureRules.TorturerFacingState);
-        return true;
+        return StateShadow.TryMove(context, system, creature, TortureRules.TorturerFacingState);
     }
 
     private static bool StrapSelf(SimulationContext context, string system, CreatureState creature)
@@ -203,23 +217,25 @@ public static class TorturerStep
         return false;
     }
 
-    private static CreatureState? VictimAt(WorldState world, int tileIndex, int exceptId)
+    private static CreatureState? VictimAt(WorldState world, int tileIndex, int beforeLinkOrder = int.MaxValue)
     {
         if (tileIndex < 0)
         {
             return null;
         }
-
+        CreatureState? first = null;
         foreach (CreatureState other in world.Creatures)
         {
-            if (other.Id != exceptId && TortureRules.IsBeingTortured(other) && !HandRules.IsHeld(other)
-                && TileOf(world, other) == tileIndex)
+            if (other.TileLink.TileIndex == tileIndex && other.TileLink.Order < beforeLinkOrder
+                && !CreatureDeathRules.IsCorpse(other)
+                && (other.Dk2StateId == TortureRules.ReleasedState
+                    || CreatureStateMachine.UpdatingCategory(other) == CreatureStateCategory.Torture)
+                && (first is null || other.TileLink.Order > first.TileLink.Order))
             {
-                return other;
+                first = other;
             }
         }
-
-        return null;
+        return first;
     }
 
     private static RoomInstance? ChamberUnder(WorldState world, GameDatabase database, CreatureState creature)

@@ -1,4 +1,7 @@
 # Traps
+- Windows `ctx_execute` with `language: "shell"` runs Git Bash; use `language: "powershell"` for PowerShell commands and set the intended worktree explicitly.
+- `exec_command` and `ctx_execute` can expose different temporary-file views despite the same displayed path; create and verify cross-agent artifacts through `ctx_execute`.
+- Windows PowerShell 5 reads UTF-8 files without a BOM as ANSI by default; specify `-Encoding UTF8` before rewriting them, or use explicit UTF-8 byte APIs, to preserve characters such as §.
 - Windows profile tests can intermittently fail at `File.Replace` with "Unable to remove the file to be replaced", even serialized; inspect normal logs and verify with a fresh process-local `TEMP`/`TMP` root plus `-- xUnit.ParallelizeTestCollections=false`. The underlying cause remains unconfirmed.
 - Serialize agents' builds and test runs that share output directories; a concurrent build can replace a test DLL during another agent's run and invalidate red/green evidence.
 - Run allocation-budget checks in the documented Release configuration; the Level 6a 64 KiB gate can fail in Debug while passing in Release.

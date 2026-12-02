@@ -28,7 +28,15 @@ public static partial class KwdCreatures
 
     private static int AnimationSlotOffset(int slot)
     {
-        return slot == 37 ? 0xFD1 : 0x20 + (slot * 84);
+        return slot switch
+        {
+            37 => 0xFD1,
+            38 => 0x12CF,
+            39 => 0x13E3,
+            40 => 0x1437,
+            41 => 0x148B,
+            _ => 0x20 + (slot * 84),
+        };
     }
 
     /// <summary>Animation block 30, Entrance, which action 49 plays (<c>0x006E4739</c> = 30).</summary>

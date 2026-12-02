@@ -135,7 +135,10 @@ namespace DK2.Simulation
             HeldPlace = other.HeldPlace;
             TorturedDuration = other.TorturedDuration;
             TortureTargetTile = other.TortureTargetTile;
-            WhipTurnsLeft = other.WhipTurnsLeft;
+            WhipActionTargetTag = other.WhipActionTargetTag;
+            WhipActionStartedTick = other.WhipActionStartedTick;
+            WhipAnimationDone = other.WhipAnimationDone;
+            LateChooserOwnsArt = other.LateChooserOwnsArt;
             ContactTileIndex = other.ContactTileIndex;
             RescueTurnsLeft = other.RescueTurnsLeft;
             RebelCountdownTicks = other.RebelCountdownTicks;

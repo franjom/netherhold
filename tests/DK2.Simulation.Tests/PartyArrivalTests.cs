@@ -36,13 +36,16 @@ public sealed class PartyArrivalTests
     private static (GameDatabase Db, WorldState World, CreatureState Hero) Spawn(byte terrain = Dk2TerrainFixture.DirtPath)
     {
         GameDatabase basis = Dk2TerrainFixture.Database();
+        var knockdown = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 26, FramesPerSecond = 30 };
         var getUp = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 43, FramesPerSecond = 30 };
         CreatureAnimationTiming[] slots = [.. basis.CreatureById(Type).ArtSlots];
+        slots[24] = knockdown;
         slots[27] = getUp;
+        slots[39] = new CreatureAnimationTiming { ResourceType = 5 };
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
             basis.Creatures.Values.Select(c => c.CreatureId == Type ? c with
             {
-                KnockdownAnimation = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 26, FramesPerSecond = 30 },
+                KnockdownAnimation = knockdown,
                 GetUpAnimation = getUp,
                 ArtSlots = slots,
             } : c), basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
@@ -178,7 +181,10 @@ public sealed class PartyArrivalTests
         Assert.Equal(263, hero.Dk2StateId);
         Assert.False(hero.SwingInProgress);
         Assert.False(hero.Tunnel.Digging);
-        Assert.Equal(5, hero.ActionUntilTick);
+        Assert.Equal(0, hero.ActionUntilTick);
+        Assert.Equal(IdleActionId.Knockdown, hero.IdleAction);
+        Assert.Equal(24, hero.ActionArtSlot);
+        Assert.Equal(2, hero.ActionCount);
     }
 
     /// <summary>The native269 age/pose and004B2030 vertical vector survive a save.</summary>

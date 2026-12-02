@@ -205,19 +205,42 @@ overshoot by next-duration/previous-duration using fixed-point division at
 each step. The function record preserves equality and carry-clamp branches;
 the implementation simulates them rather than adding rounded durations.
 The action clock does not model arbitrary rate changes or queued clips.
-An endworld Tremor entering 210 on C therefore starts 64 on C+1; ordinary
-get-up starts on C+1+H64, plus one if ShouldDelayGetUp is consumed, and
-finishes H53 turns after that start.
+With the ordinary resolved art present and no intervening action or state change,
+an endworld Tremor entering 210 on C starts 64 on C+1; get-up starts on
+C+1+H64, plus one if ShouldDelayGetUp is consumed, and finishes H53 turns later.
+The ordinary-resource gate can suppress advances even while recovery art is present;
+see [the chooser record](functions/0048BE50.md).
 
 Derived get-up holds match all six independent Q527 captures: Warlock 8,
 Goblin 11, Troll 5, Firefly 13, Dwarf 4, Lord of the Land 4. Corresponding
 knockdown holds are 5, 7, 5, 3, 3, 5. Horny's missing knockdown and fallback
 slot 4 complete at the next poll; its get-up falls back to segmented slot 1
-(30 frames/30 FPS, start 6/end 14) and derives nine turns. These descriptor
-and timing checks extend `TremorOnRealDataTests`; pure clock regressions
-are in `AnimationTimingTests`. Runtime get-up53 now uses the shared counted
-clock across recovery263, stun expiry and slap; knockdown64 retains its existing
-duration helper. See [get-up scope](hand-drop-landing.md#get-up-action53-implementation).
+(30 frames/30 FPS, start 6/end 14) and derives nine turns. These knockdown and Horny lengths are derived from the binary and shipped data,
+not native captures. Descriptor and timing checks are in `TremorOnRealDataTests`
+and `AnimationTimingTests`; production recovery tests are described below.
+
+### Knockdown action64 implementation (hash/save 560)
+
+`KnockdownActionRules` replaces the fixed-duration stand-in with counted art24
+through `ActionAnimationClock.BeginCounted`; the begin clears chooser ownership.
+The early mode-3 poll serves both 64 and 53. State263 can start 53 in the same
+update that ends 64, before the late chooser, without installing standing art
+or consuming its random draw. `LateArtChooser` supplies a pure ordinary-art
+presence check for these two active actions; other active actions remain outside
+that extension. An ended knockdown hands its retained art to the existing chooser.
+`KnockdownHoldTicks` remains a standalone diagnostic helper.
+
+`KnockdownActionOnRealDataTests` runs the default actor update on shipped data,
+including the worker and funded Horny recovery. `KnockdownActionTests` covers
+count/flag boundaries, missing ordinary and fallback art, reuse, interruption,
+possession, RNG order and snapshot continuation. `KnockdownRenderingTests` checks
+actual animation, mesh, nonlooping playback and authoritative phase across 64/53.
+Segmented pose interpolation still uses current flags for both endpoints.
+Broader status and possessed-distance chooser arms, the movement-rate scalar,
+and resource identity/queued clips remain partial. Native and Godot visual parity
+are unverified.
+The [get-up entry paths](hand-drop-landing.md#get-up-action53-implementation)
+retain their own scope; [hash versions](hash-versions.md) owns refreshed artifacts.
 
 ### Recovery movement
 

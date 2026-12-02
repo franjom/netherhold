@@ -104,7 +104,7 @@ public static class CategoryHooks
     private static readonly HookSlot[] All =
     [
         Slot(CreatureStateCategory.Refused, HookKind.Leave, 0x0047A780, HookStatus.NotBuilt,
-            "clears +0x3CD, two vectors and +0x3E6 bit 20; the combined role is UNKNOWN (state-category-hooks.md §2)"),
+            "category-0 leave cleanup; see docs/research/functions/0047A780.md"),
         new HookSlot(CreatureStateCategory.WorkerJob, HookKind.Leave, 0x004647D0, HookStatus.Partial,
             "drop of the held thing, pickup bits and ordinary claim action cancellation are built; task-slot removal remains partial (state-category-hooks.md §2)")
         {

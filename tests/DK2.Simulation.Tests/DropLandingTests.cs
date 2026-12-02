@@ -390,6 +390,7 @@ public class DropLandingTests
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];
         slots[27] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 69, FramesPerSecond = 30 };
+        slots[39] = new CreatureAnimationTiming { ResourceType = 5 };
         GameDatabase basis = Dk2TerrainFixture.Database();
         var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
             basis.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { ArtSlots = slots } : c),

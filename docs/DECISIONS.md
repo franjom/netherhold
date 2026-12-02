@@ -4404,14 +4404,12 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 
 **Decision.**
 1. `JobRules.StateFor(Torture)` is 127. While the keeper has a victim, the job goes to the nearest chamber holding one (`0x004F29A0`), else to any (`0x004F2B80`).
-2. `TorturerStep`, one original turn at a time: 127 walks in 6 to the first victim no torturer of the keeper's has in 129 (resuming 128), else onto the nearest free device (resuming 130), else idles and the job ends. 128 goes 1, 129 and starts the whip, action 63, for 6 turns, with effect `0xED` and no hurt; 129 goes 1, 128 when it ends. A whip every 7th turn.
+2. `TorturerStep`, one original turn at a time: 127 walks in 6 to the first victim no torturer of the keeper's has in 129 (resuming 128), else onto the nearest free device (resuming 130), else idles and the job ends. The state128/129 action63 lifecycle now follows the counted implementation and limits in [creature-action-table.md](research/creature-action-table.md#whip-action63-implementation).
 3. A Mistress on a device is her keeper's own, not a captive (`TortureRules.KeeperOf`): hurt and mood are her 0 and 0, and she does not convert. An Electric Chair takes any creature; 131's and 136's chair arm kills one without `CanBeElectrocuted` through slot `+0x20` (`0x004B2AD0`; `TortureRules.KillsOnChair`).
-4. New hashed fields `TortureTargetTile` (state `+0x119`) and `WhipTurnsLeft`.
+4. `TortureTargetTile` retains the job target; action63's current hash/save fields and composition are recorded in [hash versions](research/hash-versions.md).
 
 **Consequences.**
-- Ours, stated: tile-level positions, instant facing, no room capacity test. DK2's needs routine can pull her out; ours pulls no creature out of a job, a gap shared by every job.
-- Eight trace tests. Negative controls: a direct 128 → 129, 128 counting as whipping, no chamber preference, a chair for anyone, a five-turn whip, and a self-strapped captive each fail a named test.
-- `HashVersion` and `FormatVersion` **100**, pin `0xFB318DBAE28A937F`.
+- Current implementation, verification and remaining adapters: [whip scope](research/creature-action-table.md#whip-action63-implementation). The original hash100 composition remains in git; current composition is in [hash versions](research/hash-versions.md).
 
 ## ADR-0197 — A hero party is raised by action 14
 **Date:** 2026-09-24 · **Status:** accepted · completes ADR-0108, resolves Q256 · Research: `docs/research/hero-parties-and-effect-generators.md`

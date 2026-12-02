@@ -81,8 +81,8 @@ counted starter 004969D0 delegates to 00496700 and writes count + 1; count 1 cle
 looping. Missing art still starts an action. All action records permit ending
 in 00496D20. Ordinary immediate playback starts advancing after the handler
 that starts it (0048BE50); the next earlier poll sees completion. The existing
-knockdown64 duration helper remains; get-up53 now uses the shared counted clock
-([scope](hand-drop-landing.md#get-up-action53-implementation)).
+recovery now uses the [counted 64/53 clocks and scoped ordinary-resource gate](keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560),
+including non-gate party arrivals. Duration helpers are diagnostic only.
 This does not establish arbitrary action replacement/queued animation parity.
 
 The shared physical pass applies gravity above the signed floor when creature

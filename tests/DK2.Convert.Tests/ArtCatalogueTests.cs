@@ -13,6 +13,41 @@ namespace DK2.Convert.Tests;
 public class ArtCatalogueTests
 {
     [InstallFact]
+    public void SimulationStandingArtMatchesTheShippedStaticPoseResource()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
+        foreach (CreatureDef creature in database.Creatures.Values)
+        {
+            Dk2ArtResource standing = art.CreatureStandingPoses[creature.CreatureId];
+            Assert.Equal(standing.Type, creature.ArtSlot(39).ResourceType);
+            if (standing.Type == 5)
+            {
+                Assert.Equal(0, creature.ArtSlot(39).FrameCount);
+                Assert.Equal(0, creature.ArtSlot(39).FramesPerSecond);
+            }
+        }
+    }
+
+    /// <summary>Art slot 41, the collapse's lying art (0x0048BE50's dying arm), is the shipped die pose at file
+    /// 0x148B that 0x00492320 copies to def+0x453.</summary>
+    [InstallFact]
+    public void SimulationLyingArtMatchesTheShippedDiePoseResource()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
+        int present = 0;
+        foreach (CreatureDef creature in database.Creatures.Values)
+        {
+            Dk2ArtResource corpse = art.CreatureCorpses[creature.CreatureId];
+            Assert.Equal(corpse.Type, creature.ArtSlot(41).ResourceType);
+            present += corpse.Type != 0 ? 1 : 0;
+        }
+
+        Assert.True(present > 0);
+    }
+
+    [InstallFact]
     public void StationaryMovementUsesTheShippedPoseFrameInsteadOfGuiIconsOrWalking()
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
@@ -41,7 +76,8 @@ public class ArtCatalogueTests
     [InstallTheory]
     [InlineData("stunned", 23, 3)]
     [InlineData("getting_up", 26, 0)]
-    public void DropRecoveryUsesTheAuthoredKnockdownAndGetUpResources(string clip, int slot, int fallback)
+    [InlineData("whipping", 31, 0)]
+    public void ActionAnimationsUseTheAuthoredResourcesOrTheirFallbacks(string clip, int slot, int fallback)
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
@@ -50,8 +86,9 @@ public class ArtCatalogueTests
         {
             IReadOnlyList<Dk2ArtResource> resources = art.Creatures[creature.CreatureId];
             Dk2ArtResource expected = resources[slot].Type != 0 ? resources[slot] : resources[fallback];
-            ArtEntry entry = entries[DK2.Assets.AssetRef.ForCreature(creature.Name,
-                DK2.Assets.AssetKind.Animation, clip).Key];
+            string key = DK2.Assets.AssetRef.ForCreature(creature.Name, DK2.Assets.AssetKind.Animation, clip).Key;
+            Assert.Contains(key, entries.Keys);
+            ArtEntry entry = entries[key];
             if (expected.IsEmpty)
             {
                 Assert.False(entry.HasSource);

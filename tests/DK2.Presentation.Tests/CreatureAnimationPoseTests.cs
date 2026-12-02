@@ -12,16 +12,17 @@ namespace DK2.Presentation.Tests;
 public class CreatureAnimationPoseTests
 {
     [Theory]
-    [InlineData(ActionAnimationFlags.None, "getting_up")]
-    [InlineData(ActionAnimationFlags.Alternate, "preview_alternate")]
-    public void WorldViewOverridesOnlyGetUpAndUsesItsCurrentClockEvenAtZeroRate(ActionAnimationFlags flags, string role)
+    [InlineData(IdleActionId.GetUp, ActionAnimationFlags.None, "getting_up")]
+    [InlineData(IdleActionId.GetUp, ActionAnimationFlags.Alternate, "preview_alternate")]
+    [InlineData(IdleActionId.Whip, ActionAnimationFlags.None, "whipping")]
+    public void WorldViewProjectsTheCurrentActionClockEvenAtZeroRate(IdleActionId action, ActionAnimationFlags flags, string role)
     {
         GameDatabase database = PressFixture.Database();
         WorldState world = PressFixture.World(database);
         CreatureState creature = world.SpawnCreature(database, database.CreatureByName("fixture")!.CreatureId,
             PlayerIds.FirstKeeper, new TilePos(3, 3));
-        creature.IdleAction = IdleActionId.GetUp;
-        creature.ActionArtSlot = 27;
+        creature.IdleAction = action;
+        creature.ActionArtSlot = action == IdleActionId.Whip ? (byte)32 : (byte)27;
         creature.ActionAnimationPreviousPhase = Fp32.One / 4;
         creature.ActionAnimationPhase = Fp32.One / 2;
         creature.ActionAnimationFlags = flags;

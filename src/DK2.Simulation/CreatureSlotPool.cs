@@ -8,6 +8,11 @@ namespace DK2.Simulation;
 
 internal readonly record struct NativeCreatureTag(ushort Value)
 {
+    internal static NativeCreatureTag None
+    {
+        get { return default; }
+    }
+
     public byte InitialFightPhase
     {
         get
