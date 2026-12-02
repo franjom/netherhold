@@ -36,7 +36,8 @@ public sealed partial class CampaignPlayer
         return _goldApproach;
     }
 
-    private GoldApproach? FindGoldApproach(PlayerObservation observation, TilePos? take)
+    private GoldApproach? FindGoldApproach(PlayerObservation observation, TilePos? take,
+        GoldApproach? separateFrom = null, bool preferMarked = false)
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
@@ -65,7 +66,7 @@ public sealed partial class CampaignPlayer
         }
 
         (TilePos Seam, TilePos Dig)? best = null;
-        bool bestOnTake = false;
+        bool bestOnTake = false, bestMarked = false;
         int bestCost = 1, bestYield = 0;
         while (search.TryDequeue(out TilePos at, out (int Cost, int Order) priority))
         {
@@ -75,9 +76,11 @@ public sealed partial class CampaignPlayer
             }
 
             (TilePos land, TilePos? dig, bool sharesTake) = sources[at];
-            if (dig is TilePos mark && IsGold(grid[at]))
+            if (dig is TilePos mark && IsGold(grid[at]) && (separateFrom is not GoldApproach primary
+                || Chebyshev(primary.Seam, at) >= SecondGoldSeparation && Chebyshev(primary.Path[^1], land) >= SecondGoldSeparation))
             {
-                if (priority.Cost == TakeTerrainTravelCost(grid[at], self) && (grid[at].Flags & PlayerTileFlags.Tagged) != 0)
+                if (separateFrom is null && priority.Cost == TakeTerrainTravelCost(grid[at], self)
+                    && (grid[at].Flags & PlayerTileFlags.Tagged) != 0 && !_secondGoldMarks.Contains(at))
                 {
                     return new GoldApproach(at, mark, [at, land]);
                 }
@@ -94,11 +97,13 @@ public sealed partial class CampaignPlayer
                 }
                 bool onTake = sharesTake || takeSteps.Count == 0 && take is TilePos goal
                     && RouteDistance(land, goal) == RouteDistance(land, at) + RouteDistance(at, goal);
-                if (best is null || onTake && !bestOnTake
-                    || onTake == bestOnTake && yield * bestCost > bestYield * priority.Cost)
+                bool marked = preferMarked && (grid[mark].Flags & PlayerTileFlags.Tagged) != 0;
+                if (best is null || marked && !bestMarked || marked == bestMarked && (onTake && !bestOnTake
+                    || onTake == bestOnTake && yield * bestCost > bestYield * priority.Cost))
                 {
                     best = (at, mark);
                     bestOnTake = onTake;
+                    bestMarked = marked;
                     bestCost = priority.Cost;
                     bestYield = yield;
                 }
@@ -124,7 +129,7 @@ public sealed partial class CampaignPlayer
                 }
                 int cost = priority.Cost + TakeTerrainTravelCost(ground, self);
                 bool shares = sharesTake || takeSteps.Contains(next);
-                if (cost > GoldApproachMaxCost || costs.TryGetValue(next, out int oldCost)
+                if (cost > (separateFrom is null ? GoldApproachMaxCost : SecondGoldRouteCost) || costs.TryGetValue(next, out int oldCost)
                     && (oldCost < cost || oldCost == cost && (!shares || sources[next].SharesTake)))
                 {
                     continue;

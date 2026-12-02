@@ -1314,6 +1314,126 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     under the general cap 12 trial. The trial was reverted. The restored source rebuilt
     cleanly and passed all six suites, with five Behavior skips.
 
+25. **Keep the second field without widening ordinary digging on every level (STEP-GOLD-KEEP).**
+    **CONFIRMED from the hash 562 Level 6a logs.** Cap 12 and cap 8 with the same second-field
+    policy first split at t17 in seeds 1 and 3. Cap 12 added two own reinforced wall tags
+    around the Heart, Prison and Lair, then a third at t21. In seed 1 both policies dug
+    those walls on the same ticks. By t5000 cap 12 seed 3 had dug ten sites that cap 8 had
+    yet to mark, including the east water flank. Cap 12 had ten Imps at t2500 in both seeds
+    against nine under cap 8. At t5000 it had eight and ten against ten and ten. In seed 3
+    through t5000 the cap 12 Imps began 177 AttackTile and 318 Claim jobs against 24 and 586
+    under cap 8. These counts include repeat orders. Cap 12 converted no hero rooms in
+    either run. The winning cap 8 runs converted three and six rooms or bridges.
+
+    Cap 12 seed 1 delivered 153,235 gold by t24000, where the cap 8 game had already
+    delivered 197,841 by t18000. Seed 3 at t9600 delivered 107,998 against 150,374.
+    The following cap 12 snapshots use the Treasury balance recorded at payday and gross
+    collections until the next payday, which can include earlier debt.
+
+    | Seed | Payday | Wages billed | Gold collected | Treasury | Empty attempts |
+    |---:|---:|---:|---:|---:|---:|
+    | 1 | t24000 | 10,157 | 3,013 | 3,193 | 8 |
+    | 1 | t26400 | 7,550 | 0 | 0 | 13 |
+    | 3 | t19200 | 10,912 | 3,436 | 3,766 | 12 |
+    | 3 | t21600 | 7,990 | 0 | 0 | 11 |
+
+    In seed 1 Pay started all 11 rebellions. In seed 3 Hunger started the first two at
+    t17335 and t17399. They ate before defecting, so the loss rows name Pay. Pay started
+    the other eight. Keeping cap 8 returned both games to wins with zero and two
+    defections respectively, matching the original baseline. The cap 8 second-field
+    trial's one extra defection was instead seed 2's level 3 Knight at t14505, reported
+    at t14508. At the t14400 payday the Treasury held 79,076. The logs show the bot
+    lifted him repeatedly from the Library to the Lair, interrupting his path to funded
+    Treasury tiles without a completed collection. **STRONGLY INFERRED.** The higher
+    general cap changed early work and later delivery. **UNKNOWN.** Which individual
+    dig order, if any, would be sufficient to recover both games.
+
+    **CONFIRMED from Level 6b seed 7.** Cap 12 alone and cap 12 with the second field
+    produced 275,097 byte-identical events through t10000. Both began mining the west
+    starter at t863, compared with t688 under the baseline. The cap 12 trial's Imps first
+    worked on own walls. At t10000 the combined trial had five fighters and seven Imps
+    against the baseline's eleven and fifteen. Its post first held at t13859. The bot's
+    elective Work routine lifted five guards while they patrolled the apron outside the
+    Guard Room, including a Skeleton at (45,10) at t13883 for training. A Goblin left to
+    eat at t14104. The castle had zero fit free fighters at t14187. The routine also
+    repeatedly took a hungry level 6 Warlock from Training to the Lair before his t16401
+    defection. No castle or pursuit wave landed before Ironhelm escaped at t31133.
+    Cap 12 alone later won at t18415, establishing a later difference with the combined
+    trial. The order that decided the loss is **UNKNOWN**.
+
+    **CONFIRMED from the Level 6b seed 10 replay.** The selected Portal route used
+    owned (42,34) to claim neutral Dirt Path at (42,33). An Imp drop was accepted at
+    t18221. The Imp took the one-step Claim job at t18223, then fled a hero at t18229.
+    Seven subsequent attempts on the same edge returned the Imp to safety. At t18425
+    and t20457 the hero was absent near the pickup decision and appeared by the release
+    decision. Backoff in isolation let the bot claim (42,33) at t18797 and (41,33) at
+    t19447. The whole-map peak measure missed both gains and the bot stopped at t20569
+    after three recoveries. Cap 12 alone won at t20684. The repeated retry and missed
+    progress were reproduced. No particular second-field order is established as the
+    cause of the hero reaching that edge.
+
+    The candidate protects the road patrol apron from elective room work and sends
+    hungry fighters from other workrooms to a safe Hatchery. After two actual safety
+    returns from the same claim edge, the route pauses that edge for 240 ticks.
+    New owned route ground counts once toward progress, including on the decision
+    path used for possession. These changes use the existing observation and offers.
+
+    **This player's tuning, seeds 1-10 at hash 562.** The general second-field policy
+    retains the ordinary eight-mark limit and adds up to three separately tracked marks
+    for a safe route costing at most 40 to a field at least ten tiles away. It can summon
+    up to two Imps on owned floor at that approach above normal demand. Level 6b uses
+    `second-field-mark-limit: 12` only with active secondary marks. A new secondary
+    field needs a first extra mark before t5000. Once the opening has done that, the
+    routine can resume secondary work later.
+
+    All three interim policies met the opening targets and missed a campaign gate.
+
+    | Trial | Median t5000 | Median east t5000 | SW by t5000 | Level 6b wins |
+    |---|---:|---:|---:|---:|
+    | Unconditional cap 12 with repairs | 92,954 | 40,145 | 8/10 | 9/10 |
+    | Conditional cap and claim retries | 91,081.5 | 37,500 | 9/10 | 10/10 |
+    | Strict t5000 end to new secondary marks | 91,081.5 | 37,500 | 9/10 | 9/10 |
+
+    The unconditional cap left seed 10 stalled at t20569. The conditional cap and
+    claim retries had four defections, all in seed 5. The strict t5000 cutoff had three
+    defections and seed 6 escaped at t13417. Its first changed order was a missing east
+    mark at t5009, after the southwest field already had work. That comparison motivated
+    permitting resumption after an early mark.
+
+    **CONFIRMED from the final paired hash 562 runs.** Level 6b stayed 10/10 with three
+    defections. The t5000 median rose from 67,500 to 91,081.5 and median east gold from
+    34,500 to 37,500. Southwest mining rose from 0/10 to 9/10 by t5000. The t10000
+    median was 138,690.5, compared with 100,880.5 before the change and the owner's
+    207,000. Every candidate mined 33,000 from the west starter by t5000. Northwest
+    gold remained zero by t10000. Totals include all mined gold.
+
+    | Seed | Candidate t5000 total (east / SW) | Candidate t10000 total (east / SW) | Win ticks baseline / candidate | Admitted baseline / candidate | Defections |
+    |---:|---:|---:|---:|---:|---:|
+    | 1 | 90,000 (54,000 / 3,000) | 141,000 (54,000 / 42,000) | t20879 / t17590 | 1,896 / 1,949 | 0 |
+    | 2 | 81,000 (39,000 / 9,000) | 146,290 (54,000 / 48,000) | t14621 / t17461 | 2,084 / 2,844 | 0 |
+    | 3 | 94,762 (36,000 / 25,762) | 136,636 (54,000 / 48,000) | t14630 / t15018 | 2,247 / 2,242 | 0 |
+    | 4 | 92,163 (24,000 / 35,163) | 143,163 (54,000 / 48,000) | t11128 / t15662 | 2,033 / 2,402 | 0 |
+    | 5 | 33,000 (0 / 0) | 43,818 (10,818 / 0) | t20402 / t20195 | 2,604 / 2,589 | 3 |
+    | 6 | 77,781 (27,000 / 17,781) | 155,781 (54,000 / 47,781) | t14811 / t12141 | 2,115 / 1,971 | 0 |
+    | 7 | 97,236 (52,236 / 12,000) | 131,454 (54,000 / 29,454) | t16620 / t19437 | 1,850 / 2,589 | 0 |
+    | 8 | 69,618 (33,000 / 3,618) | 93,000 (54,000 / 6,000) | t19658 / t21121 | 3,128 / 2,749 | 0 |
+    | 9 | 108,000 (39,000 / 36,000) | 140,745 (54,000 / 48,000) | t11503 / t14289 | 1,945 / 2,136 | 0 |
+    | 10 | 102,000 (54,000 / 15,000) | 135,000 (54,000 / 48,000) | t10827 / t12029 | 1,530 / 2,026 | 0 |
+
+    Admitted actions rose 9.6% in total, from 21,432 to 23,497. The peak fell from
+    3,128 to 2,844 against the 4,096 cap. Seed 2 admitted 760 more actions (+36%)
+    and seed 7 admitted 739 more (+40%). Of those increases, 412 and 405 actions
+    came after the corresponding baseline run had ended. Seed 10 admitted 496
+    more (+32%), including 201 after the baseline run ended. The reviewing agent
+    accepted the action gate because the peak fell, the total rose 9.6%, and the
+    two biggest increases came mostly from the longer games. The three seed 5
+    defections matched the baseline count. Level 6a stayed 3/3 with identical win
+    ticks and action counts and two defections. Levels 1-5 stayed 36/36 with zero
+    defections and admitted 27,104 actions against 27,298.
+
+    A clean Release rebuild and all six suites passed from the final source.
+    Behavior had five skips. The rebuilt AI assembly matched the frozen run.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped

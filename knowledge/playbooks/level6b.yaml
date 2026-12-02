@@ -19,6 +19,7 @@ plan:
   # Then Ironhelm at his castle door. The owner's capture shows him leaving the castle and fighting on the bridge.
   then-attack: [[33, 10]]
 tunable:
+  - { path: strategy.second-field-mark-limit, value: 12, min: 0, max: 64, provenance: tuned, proven-on: 2ea264481, hash-version: 562, source: "this player's tuning with the Step 25 candidate on Level 6b seeds 1-10, when the separate gold field has active work" }
   - { path: strategy.max-imps, value: 23, min: 1, max: 40, provenance: researched, source: "owner, 2026-11-18 (\"I made a lot of imps maybe 23 in total\"); the owner's Level 6b capture: 7 Imps at the start, 15 by tick 6,000, 23 by tick 9,000" }
   - { path: strategy.min-imps, value: 15, min: 0, max: 40, provenance: researched, source: "the owner's Level 6b capture, 2026-11-18: 15 Imps by tick 6,000" }
   - { path: strategy.attack-party, value: 6, min: 0, max: 40, provenance: researched, source: "Level 6b runs, 2026-11-18: the bot's army reached 6-7 fit fighters by the time the castle door was its objective and waited for the default 10 all game" }

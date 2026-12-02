@@ -4619,9 +4619,14 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         int target = waiting && need < 2 * Math.Max(imps, 1) ? _strategy.MinImps : Math.Max(_strategy.MinImps, need);
+        TilePos? secondBirth = imps >= target ? SecondGoldBirth(observation) : null;
+        if (secondBirth is not null)
+        {
+            target += SecondGoldWorkers;
+        }
         if (imps >= Math.Min(target, _strategy.MaxImps)) { Note($"{imps} Imps meet the target {target} ({marked} marks)"); return false; }
 
-        if (PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles) is not TilePos tile || RoadCastleClosed(tile))
+        if ((secondBirth ?? PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles)) is not TilePos tile || RoadCastleClosed(tile))
         {
             return false;
         }
@@ -4944,7 +4949,9 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         // A room site's marks are its own (Task 3a): they do not hold the frontier back.
         int pendingHint = _frontierScoutOrder?.Seam is TilePos hint && actions.Contains(new PlayerAction.TagArea(hint, hint)) ? 1 : 0;
-        int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation) + GuardSiteMarks(observation) - pendingHint;
+        int extraGold = MarkSecondGoldField(observation, actions);
+        int room = ActiveDigMarkLimit - Outstanding(observation) + SiteMarks(observation) + GuardSiteMarks(observation)
+            + SecondGoldMarks(observation) - pendingHint;
         int added = 0, gold = 0, free = room;
         TilePos from = _strategy.Dig == DigMode.Toward && _strategy.DigTarget is TilePos target ? target : home;
         PlayerTileGrid grid = observation.Tiles;
@@ -4958,6 +4965,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 gold++;
             }
         }
+        added += extraGold;
         // GoldFirst already puts a seam first when no room is competing for the marks.
         if (room > 0 && Short(observation) && (take.HasValue || _strategy.Dig != DigMode.GoldFirst))
         {

@@ -211,8 +211,8 @@ These are entry points, not a new priority order.
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
   diagnosis seeds there after the economy and assault work below). At hash 562, Level 6a wins
   3/3, Level 6b wins 10/10 and Levels 1-5 win 36/36. The bot implements R82's remote guard
-  base policy. The paired Level 6b runs exercised provisional staffing and matched the road
-  staffing and pursuit baseline. See [Level 6 plan, steps 20-23](plans/2026-11-18-campaign-bot-level6.md).
+  base policy and opens a second visible gold field when it can work both. Level 6b median
+  mined gold at t5000 rose from 67,500 to 91,081.5. See the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per

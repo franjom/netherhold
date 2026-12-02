@@ -126,6 +126,75 @@ public partial class CampaignPlayerTests
         Assert.Equal(new TilePos(8, 2), decision.Actions.OfType<PlayerAction.TagArea>().First().From);
     }
 
+    [Fact]
+    public void ASeparateGoldFieldMarksItsApproachEvenWhenTheOrdinaryBudgetIsFull()
+    {
+        string[] map = ["RRRRRRRRRRRRRRRRRRRRRRR", "RRRRRRRRRRRRRRRRRRRRRRR", "R$#..H............#$RRR", "RRRRRRRRRRRRRRRRRR$$RRR"];
+        CampaignPlayer player = GoldPlanner();
+        player.Apply(player.Strategy with { MaxOutstandingTags = 1, MinImps = 3 });
+        map[2] = map[2].Replace("$#", "$x", StringComparison.Ordinal);
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: GoldWorkers(), tick: 1000));
+
+        var secondary = new TilePos(18, 2);
+        Assert.Contains(new PlayerAction.TagArea(secondary, secondary), decision.Actions);
+        Assert.DoesNotContain(decision.Actions.OfType<PlayerAction.TagArea>(), action => action.Untag);
+    }
+
+    [Fact]
+    public void AnImpAboveTheUsualQuotaIsCreatedAtTheSecondField()
+    {
+        string[] map = ["RRRRRRRRRRRRRRRRRRRRRRR", "RRRRRRRRRRRRRRRRRRRRRRR", "R$x..H............#$RRR", "RRRRRRRRRRRRRRRRRR$$RRR"];
+        CampaignPlayer player = GoldPlanner();
+        PlayerCreatureSummary[] workers = GoldWorkers();
+        player.Apply(player.Strategy with { CreateImps = 1, MinImps = workers.Length });
+        player.Decide(Observe(map: map, rooms: [], creatures: workers, tick: 1000));
+        map[2] = map[2][..18] + "x" + map[2][19..];
+        PlayerDecision decision = player.Decide(Observe(2, map: map, rooms: [], creatures: workers,
+            tick: 1004, mana: 100_000, income: 1000, impCost: 1500));
+        Assert.Equal(new PlayerAction.CreateImpAt(new TilePos(17, 2)), Assert.Single(decision.Actions.OfType<PlayerAction.CreateImpAt>()));
+    }
+
+    [Fact]
+    public void TheLargerBudgetWaitsForWorkAtASeparateField()
+    {
+        string[] map = ["RRRRRRRRRRRRRRRRRRRRRRR", "RRRR#RRRRRRRRRRRRRRRRRR", "R$x..H............RRRRR", "RRRRRRRRRRRRRRRRRRRRRRR"];
+        var ordinary = new TilePos(4, 1);
+        CampaignPlayer player = GoldPlanner();
+        player.Apply(player.Strategy with { MaxOutstandingTags = 1, SecondFieldMarkLimit = 3, MinImps = 3 });
+        Assert.DoesNotContain(new PlayerAction.TagArea(ordinary, ordinary),
+            player.Decide(Observe(map: map, rooms: [], creatures: GoldWorkers(), tick: 1000)).Actions);
+
+        map[2] = "R$x..H............#$RRR";
+        Assert.Contains(new PlayerAction.TagArea(ordinary, ordinary),
+            player.Decide(Observe(2, map: map, rooms: [], creatures: GoldWorkers(), tick: 1070)).Actions);
+    }
+
+    [Fact]
+    public void TheOpeningPolicyDoesNotStartANewFieldLateInTheGame()
+    {
+        string[] map = ["RRRRRRRRRRRRRRRRRRRRRRR", "RRRRRRRRRRRRRRRRRRRRRRR", "R$x..H............#$RRR", "RRRRRRRRRRRRRRRRRR$$RRR"];
+        CampaignPlayer player = GoldPlanner();
+        player.Apply(player.Strategy with { MaxOutstandingTags = 1, MinImps = 3 });
+        var remoteSeam = new TilePos(19, 2);
+        Assert.DoesNotContain(new PlayerAction.TagArea(remoteSeam, remoteSeam),
+            player.Decide(Observe(map: map, rooms: [], creatures: GoldWorkers(), tick: 5000)).Actions);
+    }
+
+    [Fact]
+    public void AnOpenedSecondFieldCanResumeAfterTheOpening()
+    {
+        string[] map = ["RRRRRRRRRRRRRRRRRRRRRRR", "RRRRRRRRRRRRRRRRRRRRRRR", "R$x..H............#$RRR", "RRRRRRRRRRRRRRRRRR$$RRR"];
+        CampaignPlayer player = GoldPlanner();
+        player.Apply(player.Strategy with { MaxOutstandingTags = 1, MinImps = 3 });
+        var remoteSeam = new TilePos(19, 2);
+        Assert.Contains(new PlayerAction.TagArea(remoteSeam, remoteSeam),
+            player.Decide(Observe(map: map, rooms: [], creatures: GoldWorkers(), tick: 4900)).Actions);
+
+        player.Decide(Observe(2, map: map, rooms: [], tick: 4950));
+        Assert.Contains(new PlayerAction.TagArea(remoteSeam, remoteSeam),
+            player.Decide(Observe(3, map: map, rooms: [], creatures: GoldWorkers(), tick: 5001)).Actions);
+    }
+
     private static PlayerCreatureSummary[] GoldWorkers()
     {
         PlayerVisibleThing[] imps = [HomeImp, .. Crew];

@@ -83,6 +83,7 @@ public sealed record Playbook
     {
         ["strategy.room-side"] = new Knob(1, 15, (s, v) => s with { RoomSide = v }),
         ["strategy.max-outstanding-tags"] = new Knob(1, 64, (s, v) => s with { MaxOutstandingTags = v }),
+        ["strategy.second-field-mark-limit"] = new Knob(0, 64, (s, v) => s with { SecondFieldMarkLimit = v }),
         ["strategy.home-guard-tiles"] = new Knob(0, 64, (s, v) => s with { HomeGuardTiles = v }),
         ["strategy.lair-tiles-per-creature"] = new Knob(1, 9, (s, v) => s with { LairTilesPerCreature = v }),
         ["strategy.creatures-per-hatchery-tile"] = new Knob(1, 9, (s, v) => s with { CreaturesPerHatcheryTile = v }),
