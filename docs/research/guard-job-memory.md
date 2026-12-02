@@ -34,6 +34,23 @@ are unchanged. The fields are
 them. Hashing, snapshot read/write and generated world copies retain both.
 Older snapshots are refused under the existing version policy.
 
+## Room search fidelity (2026-12-02)
+
+STRONGLY INFERRED from fresh whole reads of the
+[finder](functions/004C6AE0.md) and [starter](functions/00462850.md).
+The saved-room gates and preference already match the bounded starter tests.
+The ordinary CentrePos ranking also already matched: the finder's bounding-box
+comment was stale because its `Middle` helper now returns the native field.
+`GuardFidelityTests` keeps an irregular-room case where those two centres
+would choose different rooms.
+
+The remaining changes use the existing persistent `RoomLists` order for ties
+and route to the [derived navigation point](room-position-parity.md#navigation-position-2026-12-02).
+Capacity checks retain their complete scan and RNG behavior; the full-room
+message fallback no longer excludes the requesting creature's occupied place.
+Alignment preference was already present and is unchanged. The function record
+owns the exact native ranking and route checks.
+
 ## Room identity adapter
 
 `RoomReference` uses the existing room-list insertion identity, with a tile

@@ -35,6 +35,8 @@ public sealed class SimulationContext
     internal Combat.DropCombatRules DropCombat { get; } = new Combat.DropCombatRules();
     // Recomputed each recovery pass; never an input to the following turn.
     internal HashSet<CreatureState> TremorRecoveryCompletedThisTick { get; } = [];
+    // State 257 has consumed this turn's handler call, including its room-drop tail.
+    internal HashSet<CreatureState> DropRecoveryCompletedThisTick { get; } = [];
     // Cleared before every turn; suppresses a second mood selection later in that turn.
     internal HashSet<CreatureState> TremorMoodDispatchedThisTick { get; } = [];
     // Cleared before every turn; the creatures CreatureAngerSystem ran the angry chooser for.

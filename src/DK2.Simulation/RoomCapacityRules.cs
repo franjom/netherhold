@@ -232,8 +232,8 @@ public static class RoomCapacityRules
     /// options <c>0x80</c>); <paramref name="full"/> itself fails the place test, so it need not be
     /// skipped. It only decides whether message 42 is raised; either way the creature goes to
     /// state 1. Its preference among rooms by the alignment objection test <c>0x0045C640</c> does
-    /// not change the answer. Deviates: the route goes to the room's first slab, not to its
-    /// floor-slot position <c>+0x2B</c> (<c>0x004E4590</c>), which ours does not keep.</summary>
+    /// not change the answer. Routes to the navigation point <c>+0x2B</c> produced by
+    /// <see cref="RoomNavigationRules"/> and completes every matching capacity check.</summary>
     public static bool AnotherHasRoom(
         WorldState world, GameDatabase database, RoomInstance full, CreatureState creature)
     {
@@ -247,14 +247,14 @@ public static class RoomCapacityRules
         WorldSteering? steering = null;
         bool found = false;
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        foreach (RoomInstance room in RoomLists.Of(world, database, full.OwnerPlayerId))
         {
             if (room.OwnerPlayerId != full.OwnerPlayerId || room.Definition.TypeId != full.Definition.TypeId)
             {
                 continue;
             }
 
-            if (room.TileIndices.Count == 0 || !HasRoom(hooks, room, creature))
+            if (room.TileIndices.Count == 0 || !HasRoom(hooks, room))
             {
                 continue;
             }
@@ -264,8 +264,7 @@ public static class RoomCapacityRules
                 continue;
             }
 
-            int first = SlabChain.FirstSlab(world, room);
-            var to = new TilePos(first % world.Width, first / world.Width);
+            TilePos to = RoomNavigationRules.Position(world, room);
             if (creature.Tile == to) { found = true; continue; }
             steering ??= new WorldSteering(database, world);
             if (steering.Route(new Steering.Fixed16Vector(creature.PosX << 4, creature.PosY << 4),
@@ -281,8 +280,8 @@ public static class RoomCapacityRules
 
     /// <summary><c>0x004C6AE0</c>: the keeper's room of <paramref name="type"/> with a place for the creature
     /// that it can route to, nearest, preferring one whose place-holders it does not object to; null with
-    /// none. Deviates as <see cref="AnotherHasRoom"/> does: it measures to the bounding box's middle, where
-    /// DK2 takes the room's centre <c>+0x27</c>, and routes to the first slab. The creature's own place
+    /// none. Measures to the room's centre <c>+0x27</c>, and routes to its navigation point <c>+0x2B</c>.
+    /// Equal ranks keep the first candidate in the player's newest-first room list. The creature's own place
     /// counts, as in DK2's test <c>0x004E53B0</c>; a Library also checks shelf space before the
     /// numeric comparison, consuming one world draw (ADR-0704).</summary>
     public static RoomInstance? FindRoomWithPlace(SimulationContext context, RoomTypeId type, CreatureState creature)
@@ -293,7 +292,7 @@ public static class RoomCapacityRules
         CreatureFlags against = ((definition.Flags & CreatureFlags.IsGood) == CreatureFlags.IsGood) ? CreatureFlags.IsEvil : CreatureFlags.IsGood;
         RoomInstance? nearest = null, nearestFriendly = null;
         long best = long.MaxValue, bestFriendly = long.MaxValue;
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        foreach (RoomInstance room in RoomLists.Of(world, database, creature.OwnerPlayerId))
         {
             if (room.OwnerPlayerId != creature.OwnerPlayerId || room.Definition.TypeId != type || room.TileIndices.Count == 0)
             {
@@ -313,9 +312,9 @@ public static class RoomCapacityRules
                 continue;
             }
 
-            int first = SlabChain.FirstSlab(world, room);
-            if (!Combat.CombatTargetRules.CanReach(context.Navigation, creature, definition, CreatureState.CentreOf(first % world.Width),
-                    CreatureState.CentreOf(first / world.Width), int.MaxValue, [], MoveOptions.Loose))
+            TilePos target = RoomNavigationRules.Position(world, room);
+            if (!Combat.CombatTargetRules.CanReach(context.Navigation, creature, definition, CreatureState.CentreOf(target.X),
+                    CreatureState.CentreOf(target.Y), int.MaxValue, [], MoveOptions.Loose))
             {
                 continue;
             }

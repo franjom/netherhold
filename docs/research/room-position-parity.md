@@ -42,6 +42,18 @@ derived positions need no new saved field, but changed behavior requires
 the paired hash/save bump. No room order, RNG draw, path, special-room adapter
 or AI selection change is inferred from this field mismatch.
 
+## Navigation position (2026-12-02)
+
+STRONGLY INFERRED from the producer's instruction windows
+004E47D2-004E485B and 004E495E-004E4AB5. The navigation point is separate
+from CentrePos: its tile must belong to this room and fail the
+[floor-slot predicate](functions/00454110.md). The detailed register-dependent
+search and special-room rules are in [the producer record](functions/004E4590.md).
+`RoomNavigationRules` derives this point when routing is requested; it adds no
+persistent state. The room finder and capacity fallback use it instead of the
+first slab. Native pooled room identities and special CentrePos adapters remain
+outside this change.
+
 ## Captured control
 
 At seed 2 tick 1544, native Training room 1118 and the remake have the same 14

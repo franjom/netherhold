@@ -142,7 +142,7 @@ public class ClaimFailureMessageTests
     public void AnotherRoomWithAPlaceBehindRockStillLetsThe42Through()
     {
         // The second room sits in the rock east of the paved ground, reachable by no route (0x004C6AE0's
-        // 0x80 route test); the first slab stands in for the room's floor-slot position +0x2B.
+        // 0x80 route test to the derived room navigation point).
         GameDatabase db = Dk2TerrainFixture.Database();
         (WorldState? world, CreatureState _) = Refused(db, w => Room(db, w, RoomTypeId.TrainingRoom, 16, 1));
 

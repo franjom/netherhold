@@ -142,6 +142,12 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
             foreach (ICreatureUpdateStep step in steps)
             {
+                // 00481351 returns from 257 after room entry; 004772AA dispatches no second handler.
+                if (context.DropRecoveryCompletedThisTick.Contains(creature)
+                    && (IsStateDispatcherStep(step) || step is CombatPitSystem))
+                {
+                    continue;
+                }
                 if (IsStateDispatcherStep(step))
                 {
                     if (context.SulkHooksCheckedThisTick.Add(creature)

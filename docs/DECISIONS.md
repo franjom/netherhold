@@ -19676,3 +19676,24 @@ chair range selection retains its separate nonzero test.
 artifact versions live in [hash versions](research/hash-versions.md).
 Native production/binding of the raw gate remains unresolved (Q635); the
 callback's rendering limits remain adapter work.
+
+## ADR-0827 - preserve room search and drop handler order
+**Date:** 2026-12-02 | **Status:** accepted | **Systems:** creatures, rooms, navigation, simulation-core
+
+**Context.** Guard-room fallback still routed to the first slab and used map
+order for ties. Recovery could execute a new room state's handler in a later
+system during the same tick. The evidence and remaining adapters are in
+[Guard memory](research/guard-job-memory.md#room-search-fidelity-2026-12-02),
+[room positions](research/room-position-parity.md#navigation-position-2026-12-02)
+and [drop timing](research/hand-drop-landing.md#room-drop-handler-timing-hashsave-566).
+
+**Decision.** Reuse persistent player room order and ordinary CentrePos;
+derive the separate native navigation point for room search. Complete capacity
+checks even after success. Mark completed get-up dispatch transiently and skip
+later state dispatcher steps for that creature that tick, retaining movement
+and animation advancement.
+
+**Consequences.** Room ties, route acceptance and first handler ticks change.
+Hash/save versions and refreshed fixtures are recorded in
+[hash versions](research/hash-versions.md). Saved Guard-room preference and
+alignment preference were already built and remain unchanged.

@@ -302,10 +302,9 @@ public static class RoomNeedRules
         return best;
     }
 
-    /// <summary>Room <c>+0x2B</c> as <c>Room_UpdateCentrePos</c> (<c>0x004E4590</c>) writes it: the
-    /// centroid's tile, or a tile spiralled to from it, that <c>Room_IsFloorSlot</c> (<c>0x00454110</c>)
-    /// rejects, so a rim tile for a room with an interior. The spiral's order is not read; ours takes
-    /// the nearest such tile, ties to the lower index (STRONGLY INFERRED as the same tile).</summary>
+    /// <summary>Nearest non-floor-slot tile to the centroid, ties to the lower tile index.
+    /// This caller retains its existing navigation-point approximation;
+    /// <see cref="RoomNavigationRules"/> derives the native point from <c>0x004E4590</c>.</summary>
     public static TilePos Position(WorldState world, RoomInstance room)
     {
         int w = world.Width;
