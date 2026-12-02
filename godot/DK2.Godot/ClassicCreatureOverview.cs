@@ -32,6 +32,15 @@ public partial class ClassicCreatureOverview : Node
         }
     }
 
+    /// <summary>The page strips' press sounds, null before the overview opens.</summary>
+    public SoundRequests? Sounds
+    {
+        get
+        {
+            return _hud?.Sounds;
+        }
+    }
+
     /// <summary>Opens the overview over <paramref name="art"/> and <paramref name="view"/>; call before it enters the tree.</summary>
     public void Open(InstallCreatureOverviewArt art, CreatureOverview view)
     {

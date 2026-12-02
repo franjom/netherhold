@@ -109,12 +109,18 @@ public sealed class FrontEndScrollBar
 
     private double _nextStep;
 
+    /// <summary>The part this update's press took, for its sound (<c>Gui_PlayWidgetSound</c> from <c>0x00528B20</c>, once at the
+    /// press, not per held step): the thumb part 0, the up arrow or the track above the thumb part 3, below it part 4. Null
+    /// without a press.</summary>
+    public GuiSoundPart? Pressed { get; private set; }
+
     /// <summary>One GUI update of the class's input (0x00528B20) at <paramref name="now"/> seconds: an arrow
     /// steps on the press and every <see cref="HeldStepSeconds"/> it stays pressed on, a press on the track
     /// steps once toward the pointer, a held thumb follows it while the pointer stays in the track column
     /// (elsewhere the position holds).</summary>
     public void Update(FrontEndPoint pointer, bool down, double now)
     {
+        Pressed = null;
         if (!Bar.Enabled) { _held = ScrollBarPart.None; _wasDown = down; return; }
         ScrollBarPart part = HitTest(pointer);
         if (!down)
@@ -125,10 +131,20 @@ public sealed class FrontEndScrollBar
         {
             _held = part;
             _nextStep = now;
+            bool above = pointer.Y < ThumbRect().Y;
             if (part == ScrollBarPart.Track)
             {
-                Bar.Step(pointer.Y < ThumbRect().Y ? -1 : 1);
+                Bar.Step(above ? -1 : 1);
             }
+
+            Pressed = part switch
+            {
+                ScrollBarPart.Thumb => GuiSoundPart.Thumb,
+                ScrollBarPart.Up => GuiSoundPart.Up,
+                ScrollBarPart.Down => GuiSoundPart.Down,
+                ScrollBarPart.Track => above ? GuiSoundPart.Up : GuiSoundPart.Down,
+                _ => null,
+            };
         }
         bool arrow = (_held == ScrollBarPart.Up || _held == ScrollBarPart.Down) && part == _held;
         if (arrow && now >= _nextStep)

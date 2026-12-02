@@ -48,7 +48,7 @@ public sealed class GameOptionsHud
     private GameSettings? _shownSettings;
     private GameAction? _shownCapture;
     private FrontEndRect _keyBounds;
-    private bool _hasKeys, _visible, _dragging;
+    private bool _hasKeys, _visible, _dragging, _thumbHeld;
     private float _keyLine;
     private int _height, _barHeld;
     private Hold _hold;
@@ -365,13 +365,14 @@ public sealed class GameOptionsHud
         }
 
         (_, Hit kind, int index) = _hits[at];
+        PressSound(kind, index, x);
         switch (kind)
         {
             case Hit.Label: _parts[index].Press!(); break;
             case Hit.KeyArea: break;
             case Hit.Track:
             case Hit.Thumb:
-                _dragging = true; _hold = Hold.Slider; _holdIndex = index;
+                _dragging = true; _hold = Hold.Slider; _holdIndex = index; _thumbHeld = kind == Hit.Thumb;
                 if (kind == Hit.Thumb)
                 {
                     Model.Settings.BeginSliderDrag(_parts[index].Widget.Setting.Value);
@@ -414,9 +415,60 @@ public sealed class GameOptionsHud
         Release();
     }
 
+    /// <summary>The widget record's table press, asked before the press acts (docs/research/sound-effects-interface.md
+    /// section 1): a row or button through the generic press (<c>0x0052BDF6</c>), a slider part or a scroll-bar part through
+    /// <c>Gui_PlayWidgetSound</c> (<c>0x00529510</c>, <c>0x00528B20</c>): the thumb takes part 0, the left arrow or the track left of
+    /// the thumb part 1, the right side part 2; the key list's click and thumb part 0, its up and down parts 3 and 4.</summary>
+    private void PressSound(Hit kind, int index, float x)
+    {
+        GuiSoundSlot list = GuiSoundSlot.OptionsList;
+        SoundRequest? sound = kind switch
+        {
+            Hit.Label => GuiSoundSlots.Press(SlotOf(index)),
+            Hit.Thumb => GuiSoundSlots.Press(SlotOf(index)),
+            Hit.Left => GuiSoundSlots.Press(SlotOf(index), GuiSoundPart.Left),
+            Hit.Right => GuiSoundSlots.Press(SlotOf(index), GuiSoundPart.Right),
+            Hit.Track => GuiSoundSlots.Press(SlotOf(index), x < ThumbCentre(index) ? GuiSoundPart.Left : GuiSoundPart.Right),
+            Hit.KeyArea or Hit.KeyRow or Hit.KeyThumb => GuiSoundSlots.Press(list),
+            Hit.KeyUp => GuiSoundSlots.Press(list, GuiSoundPart.Up),
+            Hit.KeyDown => GuiSoundSlots.Press(list, GuiSoundPart.Down),
+            _ => null,
+        };
+        Model.Settings.Sounds.AddIfAny(sound);
+    }
+
+    private GuiSoundSlot SlotOf(int index)
+    {
+        return GuiSoundSlots.OfOptionsWidget(_shown, _parts[index].Widget);
+    }
+
+    /// <summary>The drawn thumb's centre of slider part <paramref name="index"/>, in virtual units.</summary>
+    private float ThumbCentre(int index)
+    {
+        foreach ((HudRect rect, Hit kind, int at) in _hits)
+        {
+            if (kind == Hit.Thumb && at == index)
+            {
+                return rect.X + rect.Width / 2;
+            }
+        }
+
+        return float.MaxValue;
+    }
+
     private void Release()
     {
-        if (_hold == Hold.Slider) { _dragging = false; Model.Settings.EndSliderDrag(); }
+        if (_hold == Hold.Slider)
+        {
+            _dragging = false; Model.Settings.EndSliderDrag();
+            // The grab's release (0x005298C1): 0x305 for a slot-16 thumb, nothing for the slot-21 graphics slider.
+            if (_thumbHeld)
+            {
+                Model.Settings.Sounds.AddIfAny(GuiSoundSlots.Release(SlotOf(_holdIndex)));
+            }
+        }
+
+        _thumbHeld = false;
         _hold = Hold.None; _barHeld = 0;
     }
 

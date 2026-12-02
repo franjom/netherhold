@@ -37,6 +37,8 @@ public sealed class CreatureOverviewHud
     }
 
     public CreatureOverviewMode Mode { get; private set; }
+    /// <summary>The page strips' press sounds; the host drains them with the other HUD requests.</summary>
+    public SoundRequests Sounds { get; } = new SoundRequests();
 
     /// <summary>The fixed catalogue images, to preload; portraits load as their types appear.</summary>
     public static IEnumerable<HudImage> Images()
@@ -334,7 +336,17 @@ public sealed class CreatureOverviewHud
         }
 
         if (primary && new HudRect(X(760), 1612, 64, 264).Contains(x, y))
-        { _page = Math.Max(0, _page + (y < 1744 ? 1 : -1)); return false; }
+        {
+            // Slot 14's 0x104 at the press (0x0052BDF6), which needs widget state 1: a strip drawn disabled (state 3,
+            // the roster fits) is silent.
+            if (Pages > 1)
+            {
+                Sounds.AddIfAny(GuiSoundSlots.Press(GuiSoundSlot.Default));
+            }
+
+            _page = Math.Max(0, _page + (y < 1744 ? 1 : -1));
+            return false;
+        }
         CreatureOverviewSelection selection = secondary ? CreatureOverviewSelection.FocusNext
             : lowestLevel ? CreatureOverviewSelection.PickupLowestLevel
             : highestLevel ? CreatureOverviewSelection.PickupHighestLevel : CreatureOverviewSelection.PickupNext;

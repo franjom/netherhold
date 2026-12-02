@@ -250,6 +250,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
                 _movieBar ??= ArmedMovieBar();
                 var point = new FrontEndPoint(at.X, at.Y);
                 _movieBar.Update(point, at.PrimaryHeld, now);
+                PressSound(_movieBar);
                 _movieBar.Frame(_movieBar.HitTest(point));
                 Model.Movies.ScrollTo(_movieBar.Bar.Position);
             }
@@ -274,7 +275,18 @@ public sealed partial class FrontEndMenuHud : IDisposable
 
         var point = new FrontEndPoint(pointer.X, pointer.Y);
         _resultsBar.Update(point, pointer.PrimaryHeld, now);
+        PressSound(_resultsBar);
         _resultsBar.Frame(_resultsBar.HitTest(point));
+    }
+
+    /// <summary>The Movies (widget 52) and results (662) scroll bars carry slot 27: parts 0, 3 and 4 ask the parchment's
+    /// <c>0x304</c> (no samples), <c>0x308</c> and <c>0x309</c>.</summary>
+    private void PressSound(FrontEndScrollBar bar)
+    {
+        if (bar.Pressed is GuiSoundPart part)
+        {
+            Model.Sounds.AddIfAny(GuiSoundSlots.Press(GuiSoundSlot.Parchment, part));
+        }
     }
 
     private void RebuildLabels()
