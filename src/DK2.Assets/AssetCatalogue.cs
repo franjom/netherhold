@@ -81,8 +81,8 @@ public static class AssetCatalogue
 
     public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump", "whipping"];
 
-    /// <summary>Raw resolved slots used by the MPD preview, Casino actions and their one-step fallbacks.</summary>
-    public static readonly int[] CreaturePreviewSlots = [0, 1, 5, 8, 9, 14, 19, 20, 28, 31, 37];
+    /// <summary>Raw resolved slots used by the MPD preview, counted actions and their one-step fallbacks.</summary>
+    public static readonly int[] CreaturePreviewSlots = [0, 1, 5, 8, 9, 14, 19, 20, 28, 29, 31, 37];
 
     public static string CreaturePreviewAnimation(int slot)
     {

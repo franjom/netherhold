@@ -13582,15 +13582,15 @@ stands); other creatures one tick in 1 (2964 of 2972) and 202 (56).
 
 **Decision.** `FearRules.Withdrawing`, `RaisingAlarm` and `Reporting` end the walk's turn on
 entering 202, 251 or 254. 202's turn stops running and idles. 251's turn is `RespondToThreat`: a
-worker is left in 252 with `ActionUntilTick` one play of slot 29 (`CountedHoldTicks(def, 29, 1)`: 4
-for the Imp), held until it runs out; anyone else idles in that turn. `CombatSystem` adds a creature
+worker is left in state 252 for action 79; its live counted clock and current limits are in
+[the implementation scope](research/combat-alarm.md#action-79-implementation-hashsave-564). Anyone else idles in that turn. `CombatSystem` adds a creature
 its handler left in state 1 to `SimulationContext.IdledByCombatHandlerThisTick` (cleared each turn),
 and `IdleHandlerWaits` keeps state 1's handler for the next turn in `ImpTaskSystem` (after the gold
 pick-up in passing), `CreatureJobSystem`, `HeroSystem`, `CombatPitSystem` and the possession
 follower's state-1 arm.
 
 **Consequences.** A withdrawn Imp is 202, 1, 10 on three turns (was 10 at once); a Goblin 202, 1, 89;
-a raising Imp 251, 252 x4, 1, 10; a raising non-worker 251, 1, 89; a responder stands 31 turns in 254
+a raising Imp passes through 251, 252 while its action runs, 1, 10; a raising non-worker 251, 1, 89; a responder stands 31 turns in 254
 (was 30). Every combat handler that idles, the fight's disengage included, leaves 1's handler to the
 next turn. Not built: 251's eight-tile 252 test (DK2 goes 251 -> 1 in about 4% of alarms); what zeroes
 254's count on entry is unread (ours zeroes it when the walk starts).

@@ -143,7 +143,7 @@ public sealed partial class ImpTaskSystem
             {
                 ActionAnimationClock.Advance(creature, definition);
             }
-            else if (creature.ActionArtSlot != 0 || creature.ActionHandlerDone)
+            else if (!creature.LateChooserOwnsArt && (creature.ActionArtSlot != 0 || creature.ActionHandlerDone))
             {
                 ActionAnimationClock.Clear(creature);
             }

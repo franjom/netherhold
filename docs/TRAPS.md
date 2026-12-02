@@ -1,4 +1,5 @@
 # Traps
+- `ctx_execute` accepts `timeoutMs`, not `timeout` or `queries`; its unknown-field suggestion can incorrectly recommend `queries`.
 - Windows `ctx_execute` with `language: "shell"` runs Git Bash; use `language: "powershell"` for PowerShell commands and set the intended worktree explicitly.
 - `exec_command` and `ctx_execute` can expose different temporary-file views despite the same displayed path; create and verify cross-agent artifacts through `ctx_execute`.
 - Windows PowerShell 5 reads UTF-8 files without a BOM as ANSI by default; specify `-Encoding UTF8` before rewriting them, or use explicit UTF-8 byte APIs, to preserve characters such as §.

@@ -102,15 +102,51 @@ at `+0xB1`; **run speed**; the definition's `+0x6E3` sound. Return 1.
    3 (held, slapped, dying and others; `creature-state-table.md`); or it is already en
    route to 254. Otherwise it is routed to
    the threat's position with `0x00471890(&pos, 254, flags)`, the raiser's rule (`0x0047583F`), given **the
-   raiser's run speed** (`def+0x5B8` of the Scout, not its own — a slip), its
+   raiser's run speed** (`def+0x5B8` of the Scout; [DK2-057](functions/00475660.md)), its
    `+0x2CC` zeroed, and the deficit reduced by its level-scaled `Threat`.
-3. **Stand down.** The `+0x6E3` sound; `SetState(1)` then `SetState(252)`; a
-   worker starts action 79 (`0x004969D0(0x4F, 1, 0, 0, 0)`) — the alarm animation.
-   State 252's handler (`0x00458680`) returns 1 only while an action is current, so
-   a non-worker is idle in the 251 turn and a worker when the action ends. Action 79's record
-   (`0x006E4A8B`, filled in `0x004950C0`) has no handler, animation block 29 and mode 3,
-   so `CreatureAction_Run` `0x00496AA0` ends it when the animation stops, as action 55
-   (`combat-approach-and-victory.md` §7); one play of slot 29 (count 1) is 4 turns for the Imp, as its captures hold 252 (ADR-0580); what the clip shows is unread (Q391).
+3. **Stand down.** Request sound 0x2FA in the raiser's `def+0x6E3` category,
+   then `SetState(1)` and `SetState(252)`. After successful entry, a definition
+   worker starts action 79 through the counted wrapper: the actual CALL is
+   `0x00475976`, requested count 1 and three zero parameters. It ignores begin's
+   return and returns 1; a non-worker or refused state entry returns 0 for the
+   dispatcher's idle fallback. See [the handler record](functions/00475660.md).
+
+### Action 79 clock — STRONGLY INFERRED (binary and shipped data, 2026-12-02)
+
+The initializer installs null handler, requested art 29, mode 3, no table sound,
+zero duration and cancel byte 1 ([record](functions/004950C0.md)). Successful
+counted begin stores count 2 and clears Loop. No sound intervenes between common
+begin and count storage; the explicit dispatch sound precedes both state changes.
+The shared mode 3 poll latches work complete immediately for a null handler and
+waits on the installed animation's rate, cycle flags and byte count; it supplies
+no alarm deadline ([runner](functions/00496AA0.md)).
+
+Requested art 29 falls back to art 1 when absent, without recursively checking
+that fallback ([resolver](functions/00494880.md)). In shipped
+`Data/editor/Creatures.kwd`, the Imp's art 29 is empty/type 0; fallback art 1 is
+`Imp_Run`, type 6, 12 frames at 20 fps, flags `0x20001`, no start/end segment.
+Thus its four-tick native holds previously observed in 432 of 432 Level 4 cases
+(ADR-0580) describe that observed path, not retained-phase or absent-resource
+lifetimes. What the stand-down looks like in play remains Q391.
+
+The explicit idle transition leaves Combat category 22; entering 252 re-enters it.
+Existing [Combat enter](functions/0047A810.md) stops movement and ends any
+cancellable prior action. Every shipped action's cancel byte is 1, so ordinary
+entry clears a running prior action before begin. Structural SetState guards
+(null state pointers or InHand) can still refuse; the Combat enter hook always
+succeeds. The native handler retains its alarm payload; ours clears expired alarm
+bookkeeping, whose readers beyond these state handlers were not audited.
+
+State 252's shared [handler](functions/00458680.md) waits on **any** current
+action except native ids 0/21. Early completion clears the action block, then the
+single handler call returns false and attempts idle 1; it does not dispatch idle
+again that turn. With ordinary status/carry/form conditions the late chooser can
+install and advance ordinary art then, with no same-turn alarm restart. There is
+no special chooser arm for workers in state 252: signed body velocity shifted right four
+selects ordinary standing/movement art, whose resolved presence test precedes the
+active art 29 override. Missing ordinary art returns before install/advance.
+Earlier status overrides, identity/pending/alternate caching, possessed rates and
+render-block reset retain the [chooser's scope](functions/0048BE50.md).
 
 ## 4. Answering: state 6 to state 254, "reporting danger" (`0x004759A0`)
 
@@ -140,17 +176,33 @@ to state 1.
 room's bounding-box centre for nearest-room scoring, then the random slab-chain
 point for the route; §3 steps 2–3 with
 the room match as a room job whose tile lies in the alarm's room, the group-tag
-exclusions as the room-job activities, and the raiser's-speed slip replaced by the
-responder's own run speed; §4 with `CreatureActivity.Reporting` covering both the
+exclusions as the room-job activities, and the responder's own run speed instead
+of the raiser's (DK2-057: intent unresolved; a shared Scout pace is plausible).
+§4 uses `CreatureActivity.Reporting` for both the
 walk and the thirty ticks.
 
-**Built at hash 331** (ADR-0580): 251's handler runs the turn after the arrival, and
-a worker is held in 252 for action 79, one play of art slot 29 (`CountedHoldTicks`: 4 turns
-for the Imp; DK2 holds an Imp four ticks, 432 of 432); anyone else idles in the 251 turn. A
-responder's 254 counts from the turn after the arrival. An Imp's alarm walk is the exception:
-state 6 integrates an Imp and ends its walk in the same call, so the mover's step stops it
-on whole progress and enters 251 on the turn of its last step (ADR-0752,
-[combat-handler-handovers.md](combat-handler-handovers.md)).
+### Action 79 implementation (hash/save 564)
+
+State 251 starts `IdleActionId.Alarm` through `ActionAnimationClock.BeginCounted`
+only after successful entry to state 252. The shared live mode 3 poll replaces
+the fitted deadline; state 252 waits on any current action. Ordinary art presence
+gates the late advance. Completion or cancellation hands retained art to
+`LateArtChooser`; worker cleanup preserves that handover. No persistent fields
+were added. Non-workers still idle in the state 251 turn.
+
+`WorldView` projects the resolved raw slot, mesh and authoritative previous/current
+phase. The preview catalogue includes slot 29. `AlarmActionTests` covers entry,
+replacement actions, missing art, retained phases, sound, interruption and save/copy;
+`AlarmRenderingTests` covers slot binding and pose projection. The shipped-data
+production test holds state 252 for four updates and exits on the fifth. These
+are clone checks: converted Godot art was not re-exported or visually checked,
+and binding tests do not decode KMF through the provider. Q391 remains open.
+
+ADR-0580's handler ordering remains: state 251 runs after arrival, and state 254
+counts from its first handler turn. An Imp's alarm walk enters state 251 on its
+last movement step (ADR-0752, [handover scope](combat-handler-handovers.md)).
+The broader responder and chooser gaps above remain PARTIAL; this change does
+not alter responder dispatch, Heart defence or fear selection.
 
 **Not built, named:** step 1's eight-tile test; the Turncoat side; the angry skip (`state+0x3C`);
 Jack, the other NonFighter. The `+0x6E3` sounds are built ([sound-effects.md section 11](sound-effects.md#11-arrival-rest-and-reactions)).
@@ -339,4 +391,4 @@ and compares that byte with the requested room type (3 and 25 for portals).
 **STRONGLY INFERRED:** that `RoomId` is the room
 a creature works in.
 
-**UNKNOWN:** Q391 (what a worker's animation block 29 shows; its length for the Imp, 4 turns, is STRONGLY INFERRED from the clip clock and the captures).
+**UNKNOWN:** Q391 (the in-game appearance of the Scout's stand-down; the Imp's shipped fallback selection is established above).
