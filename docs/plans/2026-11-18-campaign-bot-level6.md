@@ -1202,6 +1202,118 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     comparison exercised the fallback.
     The clean Release rebuild and all six suites passed, with five Behavior skips.
 
+24. **Open a second gold field with independent marks and local Imps (STEP-GOLD-OWNER-OPENING).**
+    **Tried and rejected at hash 562.** Step 21 records the owner's southwest approach marks,
+    Imp and fighter drops, and t3670 first strike. The owner's east field yielded 54,000 with
+    three Imps. The southwest strip yielded 48,000 by t4790.
+
+    **CONFIRMED from the owner's capture and the baseline metrics.** The owner had 181,926
+    mana and seven Imps at t3750. He cast Create Imp five times from t3765 to t3779.
+    The preceding bot sample at t3700 across seeds 1-10 shows 10,523 to 67,273 mana and
+    13 to 15 Imps. With the existing [Q54 cost rule](../research/imps-and-mana.md#buying-the-rest),
+    1,500 times the number of Imps above the free four plus one, five casts from those
+    counts cost 90,000 to 105,000 before the bot's 15,000 mana reserve. The sampled
+    balance could not fund that burst. The median baseline submitted 37 Thunderbolt
+    requests by t5000. These are submitted commands. The count alone gives no successful
+    cast total or mana expenditure.
+
+    The bot sizes the mark-based Imp target at one Imp per three marks, rounded up,
+    with a floor of 15 on this playbook. It takes 46 outstanding marks to exceed that
+    floor by mark count alone. Raising the cap from eight to 12 or 16 therefore did
+    not itself raise the floor. In those controls the median number of east mark
+    submissions rose from 13.5 to 15.5 and 19.5 respectively. The southwest median
+    stayed at zero. The controls had 15, 15 and 13.5 Imps at the t5000 sample.
+
+    **This player's tuning, Level 6b seeds 1-10 at hash 562.** The general second-field
+    trial used three separately tracked approach marks, a maximum route cost of 40,
+    separation of at least 10 tiles and up to two local Imp births beyond the normal
+    target. It used visible safe terrain and retained the mana reserve. Existing Imps
+    were never deliberately moved out of the first field for this trial. They could
+    still take the new work. Both regression checks failed before implementation, then
+    all nine focused cases passed.
+
+    | Opening policy | Median gold t5000 | Median east t5000 | SW mining by t5000 | Median gold through t10000 | Median Imps t5000 |
+    |---|---:|---:|---:|---:|---:|
+    | Cap 8 baseline | 67,500 | 34,500 | 0/10 | 100,880.5 | 15 |
+    | Cap 12 only | 72,000 | 39,000 | 2/10 | 91,654.5 | 15 |
+    | Cap 16 only | 84,772.5 | 51,772.5 | 0/10 | 111,681.5 | 13.5 |
+    | Cap 8 + field | 82,963.5 | 34,500 | 9/10 | 126,000* | 16.5 |
+    | Cap 12 + field | 92,954 | 40,145 | 8/10 | 138,272 | 16 |
+    | Cap 16 + field | 87,000 | 54,000 | 6/10 | 128,063.5 | 13 |
+
+    These opening runs stopped at t10001 or an earlier result and cannot establish win
+    rates. The starred cap-eight total includes seed 6 only through its escape at
+    t9106. Its value is a median of observed totals, with that seed censored before
+    t10000. Cap 12 and cap 16 with the second field met the opening targets of
+    85,000 median, east at or above 34,500, and southwest mining in a majority.
+
+    **Gold mined by field, hash 562.** Each field cell lists west starter / east /
+    southwest. Totals include all fields. The owner additionally mined 72,000 in the
+    northwest by t10000. The baseline and cap 12 trial mined zero there by t10000.
+
+    | Run | Fields t5000 | Total t5000 | Fields t10000 | Total t10000 |
+    |---|---:|---:|---:|---:|
+    | Owner | 33,000 / 54,000 / 48,000 | 135,000 | 33,000 / 54,000 / 48,000 | 207,000 |
+    | Baseline 1 | 33,000 / 18,927 / 0 | 51,927 | 33,000 / 48,000 / 0 | 81,000 |
+    | Baseline 2 | 33,000 / 36,000 / 0 | 69,000 | 33,000 / 54,000 / 0 | 111,000 |
+    | Baseline 3 | 33,000 / 48,000 / 0 | 81,000 | 33,000 / 54,000 / 0 | 93,000 |
+    | Baseline 4 | 33,000 / 33,000 / 0 | 66,000 | 33,000 / 54,000 / 14,163 | 106,944 |
+    | Baseline 5 | 33,000 / 0 / 0 | 33,000 | 33,000 / 10,818 / 0 | 43,818 |
+    | Baseline 6 | 33,000 / 39,000 / 0 | 72,000 | 33,000 / 54,000 / 0 | 94,817 |
+    | Baseline 7 | 33,000 / 18,000 / 0 | 51,000 | 33,000 / 54,000 / 48,000 | 136,545 |
+    | Baseline 8 | 33,000 / 33,000 / 0 | 66,000 | 33,000 / 54,000 / 0 | 87,000 |
+    | Baseline 9 | 33,000 / 39,000 / 0 | 72,000 | 33,000 / 54,000 / 0 | 114,000 |
+    | Baseline 10 | 33,000 / 48,000 / 0 | 81,000 | 33,000 / 54,000 / 0 | 108,000 |
+    | Cap 12 + field 1 | 33,000 / 54,000 / 0 | 87,000 | 33,000 / 54,000 / 48,000 | 150,000 |
+    | Cap 12 + field 2 | 33,000 / 15,000 / 23,163 | 71,163 | 33,000 / 54,000 / 48,000 | 141,000 |
+    | Cap 12 + field 3 | 33,000 / 34,236 / 22,672 | 89,908 | 33,000 / 54,000 / 48,000 | 142,090 |
+    | Cap 12 + field 4 | 33,000 / 48,000 / 36,000 | 117,000 | 33,000 / 54,000 / 48,000 | 135,000 |
+    | Cap 12 + field 5 | 33,000 / 18,000 / 22,236 | 73,236 | 33,000 / 54,000 / 48,000 | 137,181 |
+    | Cap 12 + field 6 | 33,000 / 39,000 / 36,000 | 108,000 | 33,000 / 54,000 / 48,000 | 149,163 |
+    | Cap 12 + field 7 | 33,000 / 0 / 0 | 33,000 | 33,000 / 0 / 28,236 | 61,236 |
+    | Cap 12 + field 8 | 33,000 / 54,000 / 9,000 | 96,000 | 33,000 / 54,000 / 21,000 | 109,545 |
+    | Cap 12 + field 9 | 33,000 / 41,290 / 30,000 | 104,290 | 33,000 / 54,000 / 48,000 | 139,363 |
+    | Cap 12 + field 10 | 33,000 / 44,163 / 27,000 | 104,163 | 33,000 / 54,000 / 30,000 | 117,000 |
+
+    **Worker and mana samples for those runs.** Field activity is the highest number
+    of distinct Imps recorded striking each field in a 250-tick window ending by t5000,
+    in west / east / southwest order. These peaks can come from different windows.
+    Imp count and mana are the last bot metrics at or before t5000. The owner's t5000
+    capture records 15 Imps and 200,000 mana.
+
+    | Seed | Baseline field strikers | Cap 12 + field strikers | Baseline Imps / mana | Cap 12 + field Imps / mana |
+    |---:|---:|---:|---:|---:|
+    | 1 | 4 / 5 / 0 | 4 / 10 / 0 | 15 / 16,036 | 14 / 17,016 |
+    | 2 | 5 / 7 / 0 | 7 / 4 / 5 | 12 / 20,257 | 16 / 34,154 |
+    | 3 | 4 / 8 / 0 | 6 / 7 / 6 | 15 / 144,811 | 17 / 95,965 |
+    | 4 | 5 / 6 / 0 | 4 / 9 / 10 | 15 / 60,855 | 16 / 143,622 |
+    | 5 | 4 / 0 / 0 | 4 / 3 / 4 | 11 / 61,617 | 17 / 52,092 |
+    | 6 | 4 / 7 / 0 | 4 / 5 / 11 | 15 / 25,740 | 16 / 16,550 |
+    | 7 | 4 / 6 / 0 | 4 / 0 / 0 | 15 / 23,109 | 15 / 21,527 |
+    | 8 | 5 / 8 / 0 | 4 / 9 / 3 | 14 / 50,246 | 13 / 18,737 |
+    | 9 | 5 / 6 / 0 | 3 / 5 / 4 | 15 / 20,648 | 14 / 31,860 |
+    | 10 | 4 / 7 / 0 | 6 / 6 / 8 | 14 / 18,809 | 17 / 40,115 |
+
+    **CONFIRMED from full campaign runs.** Level 6b dropped from 10/10 with three
+    defections to 8/10 with four defections for each of the cap 12 and cap 16 variants.
+    In cap 12, seed 7 alternated between an unstaffed road and too few fit fighters.
+    No castle or pursuit wave landed. Ironhelm escaped at t31133 (tag 214), and the
+    seed had three defections. Seed 10 recovered at t16969, t18169 and t19369 and
+    stalled at t20569 after another 1,200 ticks without a gain, working toward the
+    take at (7,36). It had 2,355 admitted actions and one defection. In cap 16,
+    seed 2 lost when Ironhelm escaped at t11384. Seed 3 stopped at t18889 after
+    three recoveries and a further 1,200 ticks without a gain, with 1,902 admitted
+    actions. **UNKNOWN** which particular change in gold orders, Imp activity or
+    later spending caused those outcomes.
+
+    With cap 12 and the second field applied generally, Level 6a fell from 3/3 with
+    two defections to 1/3 with 21. Seeds 1 and 3 reached the t57600 cap without a
+    result and had 11 and 10 defections. Seed 2 won at t17541 with zero. The cap-eight
+    trial with the second field won all three 6a seeds with three defections and
+    missed the Level 6b opening median. Levels 1-5 stayed 36/36 with zero defections
+    under the general cap 12 trial. The trial was reverted. The restored source rebuilt
+    cleanly and passed all six suites, with five Behavior skips.
+
 ## Open
 
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
