@@ -271,6 +271,14 @@ rules:
     note: "CampaignPlayer plans one safe approach to a visible seam in default GoldFirst mode and scouts when no safe approach is available. At the full mark cap it can exchange a distant ordinary mark for gold alongside a take when workers and tag slots can support parallel digging. It preserves take priority for a single free slot. This player tested the exchange on Level 6b seeds 1-10 at hash 561. See Level 6 plan steps 18 and 20."
     applies: always
 
+  - id: R82
+    rule: "A guard post far from the core dungeon gets its own small base: build a 3x3 Hatchery and a 3x3 Lair near the post, drop the creatures meant to guard it into the new Lair, wait until each has moved its bed there, then put them on the post. They then eat and sleep beside the post instead of walking back to the dungeon. How far is far is the player's eye; a post the guards cannot reach from their beds and food in a short walk qualifies."
+    source: "owner, 2026-12-02 (\"if there is a need for a guard spot 'far' from core dungeon ... build a small hatchery (3x3) near it and a small lair (also 3x3) near it. then drop creatures that are to guard that spot into the new lair, wait for them to transfer their bed and then assign them to guard post. that way they don't have to walk long way to dungeon\"); the moving of a bed on a drop into another Lair is the game's (state 79, ADR-0450, docs/research/lair-acquisition.md); Level 6b seed 5 at simulation hash 562: the road guard at (44,10), about 30 tiles from the home rooms, left for the home Guard Room and the level was lost when Ironhelm escaped"
+    status: proposed
+    form: { kind: manual }
+    note: "The road hold (CampaignPlayer.RoadHold.cs) builds a 2x2 Guard Room at the post but no Lair or Hatchery beside it."
+    applies: always
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
