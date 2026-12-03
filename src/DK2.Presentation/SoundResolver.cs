@@ -100,6 +100,12 @@ public sealed class SoundResolver
     // costs one lookup and allocates nothing (the frame's thread asks several times per sound).
     private Dictionary<SoundId, SoundGroup>? _groups;
 
+    /// <summary>The group a request names: the first of its id, as the map's search finds it. Null for none.</summary>
+    public SoundGroup? GroupOf(SoundId id)
+    {
+        return Group(id);
+    }
+
     private SoundGroup? Group(SoundId id)
     {
         if (_groups == null)
@@ -119,40 +125,52 @@ public sealed class SoundResolver
     }
 
     /// <summary>Whether the group repeats on its own: bit <c>0x08</c> of its flag word (group <c>+0x10</c>) makes the instance flags 6, and flag 4 gives the
-    /// voice a repeat count of 9999 (<c>0x0060C960</c>, <c>0x0060CDB0</c>). Only the fireball's and firebomb's <c>0xF2</c> trail has it in the shipped maps: the other
-    /// long sounds (flags <c>0x04</c> and <c>0x02</c>) end with their sample and are asked for again by their thing.</summary>
+    /// voice a repeat count of 9999 (<c>0x0060C960</c>, <c>0x0060CDB0</c>). Only the fireball's and firebomb's <c>0xF2</c> trail has it in the shipped maps; the other
+    /// long sounds go on through their players (<see cref="SoundPlayerKind"/>), and only the ordinary player repeats.</summary>
     public bool IsLooping(SoundId id)
     {
         return Group(id) is { Items.Count: > 0 } group
         && (System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(group.Unknown0x08.AsSpan(8)) & 0x08) != 0;
     }
 
-    /// <summary>Whether the group has exactly one item with samples, the only kind <see cref="Resolve"/> plays; a linked or delayed group has its own director.</summary>
-    public bool IsSingleItem(SoundId id)
+    /// <summary>Whether the group exists and some item of it has samples, so one of its players can sound.</summary>
+    public bool IsPlayable(SoundId id)
     {
-        return Group(id) is { Items.Count: 1 } group && group.Items[0].Sounds.Count > 0;
+        if (Group(id) is not { } group)
+        {
+            return false;
+        }
+
+        foreach (SoundItem item in group.Items)
+        {
+            if (item.Sounds.Count > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The voice's distance mapping in mixer units, two to a tile (<c>0x0060E4B0</c>), as <c>SoundInstance_BindVoice</c>
     /// (<c>0x0060CDB0</c>) builds it for QMixer: minimum 2.0 (one tile), maximum the item's float at <c>+0x22</c> raised to 2.1
     /// when it is 2.0 or less, scale 0.5 (<c>0x0060CFE0</c>). Null for a group whose flag word has <c>0x200</c>: that voice is
-    /// head-relative and gets no mapping. Uses the group's first item, the one <see cref="Resolve"/> plays. Not mirrored:
+    /// head-relative and gets no mapping. This overload uses the group's first item; the players use the item they picked. Not mirrored:
     /// an instance started with a range (instance flag <c>0x200</c>, <c>0x0060CF12..0x0060CF27</c>) takes the mixer ratio
     /// times that range instead of the item's float; which requests pass one is unread.</summary>
     public SoundDistanceMapping? DistanceMappingOf(SoundId id)
     {
-        SoundGroup? group = Group(id);
-        if (group is not { Items.Count: > 0 })
-        {
-            return null;
-        }
+        return Group(id) is { Items.Count: > 0 } group ? DistanceMappingOf(group, group.Items[0]) : null;
+    }
 
-        if ((System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(group.Unknown0x08.AsSpan(8)) & 0x200) != 0)
-        {
-            return null;
-        }
-
-        return SoundDistanceMapping.Of(group.Items[0]);
+    /// <summary>The mapping of the item a player picked: BindVoice reads the bound item's float (<c>0x0060CF29</c>) at every bind.
+    /// Null for a head-relative group (flag <c>0x200</c>).</summary>
+    public static SoundDistanceMapping? DistanceMappingOf(SoundGroup group, SoundItem item)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(item);
+        return (System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(group.Unknown0x08.AsSpan(8)) & 0x200) != 0
+            ? null : SoundDistanceMapping.Of(item);
     }
 
     public SoundPriority? PriorityOf(SoundId id)
@@ -160,11 +178,11 @@ public sealed class SoundResolver
         SoundGroup? group = Group(id);
         return group is { Items.Count: > 0 } ? new SoundPriority(System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(group.Unknown0x08.AsSpan(4))) : null;
     }
+    /// <summary>One sample of the group: its weighted item (<c>0x0060D060</c>, no draw for one item), then that item's weighted
+    /// sample. The speech line's pick; the effect players choose their own items (<see cref="SoundPlayers"/>).</summary>
     public ResolvedSound? Resolve(SoundId id, SoundRand random)
     {
-        SoundGroup? group = Group(id);
-        // Linked/delayed multi-item players are selected by their own directors.
-        return group is { Items.Count: 1 } ? ResolveItem(group.Items[0], random) : null;
+        return Group(id) is { } group && SoundPlayers.PickItem(group, random) is { } item ? ResolveItem(item, random) : null;
     }
 
     /// <summary>Every sample the group's items can pick, without drawing from the sound LCG: what a decoder warms

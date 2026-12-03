@@ -39,6 +39,27 @@ public sealed class FrontEndScrollBarTests
         Assert.Equal(part, Armed().HitTest(new FrontEndPoint(x, y)));
     }
 
+    /// <summary>0x00528B20 asks its sound once, at the press: the thumb part 0, the up arrow and the track above the thumb
+    /// part 3, the down arrow and the track below it part 4; a held arrow's later steps and the release ask nothing.</summary>
+    [Theory]
+    [InlineData(590, 245, GuiSoundPart.Up)]
+    [InlineData(590, 350, GuiSoundPart.Down)]
+    [InlineData(590, 256, GuiSoundPart.Thumb)]
+    [InlineData(590, 300, GuiSoundPart.Down)]
+    public void APressReportsItsSoundPartOnceAndAHoldReportsNone(float x, float y, GuiSoundPart part)
+    {
+        FrontEndScrollBar bar = Armed();
+        var point = new FrontEndPoint(x, y);
+        bar.Update(point, false, 0);
+        Assert.Null(bar.Pressed);
+        bar.Update(point, true, 0);
+        Assert.Equal(part, bar.Pressed);
+        bar.Update(point, true, 1);
+        Assert.Null(bar.Pressed);
+        bar.Update(point, false, 2);
+        Assert.Null(bar.Pressed);
+    }
+
     /// <summary>One step on the press, then one per <see cref="FrontEndScrollBar.HeldStepSeconds"/> held
     /// (the remake's rate; DK2's front-end update rate is unread). A track press steps once.</summary>
     [Fact]

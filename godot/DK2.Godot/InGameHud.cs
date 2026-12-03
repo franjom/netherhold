@@ -2231,7 +2231,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (_mixer == null)
         {
             _hudControls.Sounds.Clear(); _model.Sounds.Clear(); _view.Sounds.Clear(); _messageView.Sounds.Clear();
-            _optionsPages.Sounds.Clear(); _messageView.Speech.Clear();
+            _optionsPages.Sounds.Clear(); _messageView.Speech.Clear(); _overview?.Sounds?.Clear();
             return;
         }
         _mixer.Play(_hudControls.Sounds);
@@ -2239,6 +2239,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _mixer.Play(_view.Sounds);
         _mixer.Play(_messageView.Sounds);
         _mixer.Play(_optionsPages.Sounds);
+        if (_overview?.Sounds is SoundRequests overview)
+        {
+            _mixer.Play(overview);
+        }
+
         _mixer.QueueSpeech(_messageView.Speech);
     }
 

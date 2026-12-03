@@ -19,6 +19,7 @@ public sealed partial class FrontEndMenuHud
     private FrontEndScrollBar? _keysBar;
     private bool _optionHeld;
     private ushort? _dragSlider;
+    private GuiSoundSlot _grabbedSlot;
 
     private FrontEndWidget? WidgetById(ushort id)
     {
@@ -65,7 +66,14 @@ public sealed partial class FrontEndMenuHud
             _keysBar.Update(point, pointer.PrimaryHeld, now); _keysBar.Frame(_keysBar.HitTest(point));
             _keysFirst = _keysBar.Bar.Position;
         }
-        if (!pointer.PrimaryHeld) { _dragSlider = null; options.EndSliderDrag(); return; }
+        if (!pointer.PrimaryHeld)
+        {
+            _dragSlider = null; options.EndSliderDrag();
+            // The grab's release (0x005298C1): slot 27's 0x305, which has no samples in the parchment.
+            options.Sounds.AddIfAny(GuiSoundSlots.Release(_grabbedSlot));
+            _grabbedSlot = GuiSoundSlot.None;
+            return;
+        }
         for (int i = 0; i < _widgets.Count + _resultWidgets.Count; i++)
         {
             FrontEndWidget widget = i < _widgets.Count ? _widgets[i] : _resultWidgets[i - _widgets.Count];
@@ -82,13 +90,24 @@ public sealed partial class FrontEndMenuHud
             }
 
             (int lo, int hi) = options.Range(id);
-            // Only a press on the thumb grabs it (state 3) and starts the test sound; the track and arrows are other states, silent.
+            // Only a press on the thumb grabs it (state 3) and starts the test sound; the track and arrows are other states.
+            // Each asks its table part (0x00529510): the thumb part 0, left of it part 1 (0x306), otherwise part 2 (0x307),
+            // in the widget's slot (27; Speech, 141, has 0 and is silent).
             if (_dragSlider != id)
             {
                 (int thumbWidth, int thumbHeight) = RequireSize(SliderButtonArt);
-                if (SliderThumb.Rect(box, thumbWidth, thumbHeight, options.Value(id), lo, hi).Contains(point))
+                FrontEndRect thumb = SliderThumb.Rect(box, thumbWidth, thumbHeight, options.Value(id), lo, hi);
+                var slot = (GuiSoundSlot)widget.SoundSlot;
+                if (thumb.Contains(point))
                 {
                     options.BeginSliderDrag(id);
+                    options.Sounds.AddIfAny(GuiSoundSlots.Press(slot));
+                    _grabbedSlot = slot;
+                }
+                else
+                {
+                    // 0x005297DB-0x00529831: left of the thumb's left edge is part 1, anything else part 2.
+                    options.Sounds.AddIfAny(GuiSoundSlots.Press(slot, point.X < thumb.X ? GuiSoundPart.Left : GuiSoundPart.Right));
                 }
             }
             _dragSlider = id;

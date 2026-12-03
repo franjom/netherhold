@@ -748,7 +748,9 @@ public sealed class BottomPanelHud
         if (action == ResizeAction)
         {
             GuiButton?.Invoke(GuiButtonTarget.ResizePanel);   // 0x004167FF
+            // The generic press (0x0052BDF6) asks slot 7's 0x104 before the callback 0x004167D0 asks 0x134 or 0x135.
             // The native pointer jump is not mirrored; the sound request is retained by the model.
+            _tabState.Sounds.AddIfAny(GuiSoundSlots.Press(GuiSoundSlot.Size));
             _tabState.Toggle();
             if (Collapsed) { _hoverChoice = null; SetDescription(""); }
             CollapsedChanged?.Invoke(Collapsed);
@@ -767,7 +769,15 @@ public sealed class BottomPanelHud
         }
         else if (action >= PageAction && action < PageAction + 2 * MaxPanels)
         {
-            Page((action - PageAction) / 2, (action & 1) == 0 ? -1 : 1);
+            // The arrows keep their records' slot 14 (gui_button_default): the grid layout (0x004176ED) rewrites the grid items' slots.
+            // The generic press needs state 1, which 0x00410A60 gives only while the contents need more than one page.
+            int panel = (action - PageAction) / 2;
+            if (panel < _panelCount && _pages[(int)_panelCategory[panel]] > 1)
+            {
+                _tabState.Sounds.AddIfAny(GuiSoundSlots.Press(GuiSoundSlot.Default));
+            }
+
+            Page(panel, (action & 1) == 0 ? -1 : 1);
         }
         else if (_slots[action] is { Kind: BottomPanelChoiceKind.Special } special)
         {

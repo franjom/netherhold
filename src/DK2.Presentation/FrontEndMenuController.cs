@@ -10,6 +10,17 @@ namespace DK2.Presentation;
 
 public readonly record struct FrontEndPointer(float X, float Y, bool PrimaryHeld);
 public readonly record struct FrontEndSoundRequest(int Id);
+
+/// <summary>The front end's one-shot atmosphere (<c>0x00537290</c>, from the front-end branch of <c>GameSession_Run</c>): group
+/// <c>0x2EA</c> in <c>ONE_SHOT_ATMOS</c>, nonpositional, asked once while its handle is zero, its handle kept and never stopped by
+/// the front end. The group is a delay chain (flags <c>0x0204</c>): one sample at a time, the next 250 ms plus a drawn 8 to 20 s
+/// delay after the last starts (docs/research/sound-effects-interface.md section 9).</summary>
+public static class FrontEndAtmosphere
+{
+    public static SoundVoiceId Voice { get; } = new SoundVoiceId(0x7F000003);
+
+    public static SoundRequest Request { get; } = new SoundRequest(new SoundCategory("one_shot_atmos"), new SoundId(0x2EA), Voice: Voice);
+}
 public enum FrontEndDialogKind { Quit, ResetCampaign }
 public sealed record FrontEndDialog(uint TitleTextId, uint BodyTextId, FrontEndPage ReturnPage,
     FrontEndDialogKind Kind = FrontEndDialogKind.Quit, uint SecondaryTextId = 0);

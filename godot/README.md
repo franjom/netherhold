@@ -591,7 +591,7 @@ an upgrade never touches the version you are leaving.
 ## Exporting
 
 `setup.ps1 -ExportTemplates` installs the pinned .NET export templates (about 1.2 GB; SHA-512 pinned and listed in the
-release's `SHA512-SUMS.txt`) into `%APPDATA%\Godot\export_templates\4.8.beta3.mono`, where the editor looks.
+release's `SHA512-SUMS.txt`) into `%APPDATA%\Godot\export_templates\4.8.rc1.mono`, where the editor looks.
 `DK2.Godot/export_presets.cfg` has one preset, *Windows Desktop*: x86_64, the PCK beside `DK2.exe` (not embedded, so it
 can be listed and hashed on its own), no .NET debug symbols, every resource but `addons/` (agent tooling; Godot AI strips
 its autoload from an export), `Fonts/` (the gitignored DungeonKeeperII.ttf) and the probe scenes, plus the launcher

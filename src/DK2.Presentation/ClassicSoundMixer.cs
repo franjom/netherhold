@@ -25,7 +25,8 @@ public sealed class ClassicSoundMixer : IDisposable
     /// <summary>The music and ambience segments' rate; the queue starts its next segment with a second left.</summary>
     private const int StreamRate = 22050;
 
-    private static readonly Func<Source, bool> Playing = source => source.Engine.IsPlaying;
+    /// <summary>A voice's source is live while its clip plays or its player still has segments or nodes to come.</summary>
+    private static readonly Func<Source, bool> Playing = source => source.Engine.IsPlaying || source.Player is { Ended: false };
 
     private readonly ISoundOutput _output;
     private readonly IClassicSoundAssets _assets;
@@ -207,7 +208,8 @@ public sealed class ClassicSoundMixer : IDisposable
             return;
         }
 
-        float gain = item.Unknown0x08.Length >= 5 ? item.Unknown0x08[4] / 100f : 1;
+        // QMixer's volume is linear in v / 127 and refuses 128 or more (0x0061AEC0, table 0x006C7038), not v / 100.
+        float gain = item.Unknown0x08.Length >= 5 ? SoundPlayers.Gain(item.Unknown0x08[4]) ?? 1f : 1f;
         if (!_decoder.TryGet(reference.Value, out PcmClip? clip)) { channel.Decoding = reference; channel.DecodingGain = gain; return; }
         if (clip != null)
         {
@@ -331,7 +333,7 @@ public sealed class ClassicSoundMixer : IDisposable
 
     private float EffectGain(Source source)
     {
-        return _effectsOn ? _master * EffectVolume * source.AnchorGain * source.DistanceGain : 0;
+        return _effectsOn ? _master * EffectVolume * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
     }
 
     /// <summary>Plays and clears <paramref name="requests"/>.</summary>
@@ -354,7 +356,15 @@ public sealed class ClassicSoundMixer : IDisposable
             // throttle or priority applies.
             Source? stopped = _voices.Release(request.Voice);
             DropDecoding(request.Voice);
-            if (stopped != null) { stopped.Engine.Stop(); stopped.FollowAnchor = null; }
+            if (stopped != null)
+            {
+                if (StopPlayer(stopped))
+                {
+                    stopped.Engine.Stop();
+                }
+
+                stopped.FollowAnchor = null;
+            }
             return;
         }
         if (!_effectsOn || request.Category.IsNone)
@@ -386,39 +396,77 @@ public sealed class ClassicSoundMixer : IDisposable
             return;
         }
 
-        ResolvedSound? reference = resolver.Resolve(request.Id, _random);
-        if (!reference.HasValue)
+        if (resolver.GroupOf(request.Id) is not { } group || !Plan(group, resolver, out SoundPlan plan))
         {
             return;
         }
 
-        if (!_decoder.TryGet(reference.Value, out PcmClip? clip))
+        if (!_decoder.TryGet(plan.Reference, out PcmClip? clip))
         {
             DropDecoding(request.Voice);
-            _decoding.Add(new DecodingSound(request, reference.Value, priority.Value, unchecked((uint)Now)));
+            _decoding.Add(new DecodingSound(request, plan, priority.Value, unchecked((uint)Now)));
             return;
         }
         if (clip != null)
         {
-            Start(request, reference.Value, clip, resolver, priority.Value);
+            Start(request, plan, clip, resolver, priority.Value);
         }
     }
+
+    /// <summary>The first voice of a group's player and its draws, in <c>SoundInstance_BindVoice</c>'s order (<c>0x0060CDB0</c>):
+    /// the item (weighted, <c>0x0060D060</c>; a linked stream's first link, <c>0x006165D0</c>; the first item of a sequence or a
+    /// linked chain), its sample, then the volume, the pitch and the delay.</summary>
+    private bool Plan(SoundGroup group, SoundResolver resolver, out SoundPlan plan)
+    {
+        plan = default;
+        SoundPlayerKind kind = SoundPlayers.KindOf(SoundPlayers.FlagsOf(group));
+        MusicSegmentPicker? picker = kind is SoundPlayerKind.LinkedStream or SoundPlayerKind.LinkedChain
+            ? new MusicSegmentPicker(group, _random.Next) : null;
+        SoundItem? item = kind switch
+        {
+            SoundPlayerKind.LinkedStream => picker!.Pick(),
+            SoundPlayerKind.LinkedChain or SoundPlayerKind.Sequence => group.Items.Count > 0 ? group.Items[0] : null,
+            _ => SoundPlayers.PickItem(group, _random),
+        };
+        if (item == null || resolver.ResolveItem(item, _random) is not ResolvedSound reference)
+        {
+            return false;
+        }
+
+        int volume = SoundPlayers.PickVolume(item, _random), pitch = SoundPlayers.PickPitch(item, _random);
+        // The linked stream's delay slot is a stub returning 0 (0x00402AD0): it draws none.
+        uint delay = kind == SoundPlayerKind.LinkedStream ? 0 : SoundPlayers.PickDelay(item, _random);
+        plan = new SoundPlan(group, kind, item, reference, volume, pitch, delay, picker);
+        return true;
+    }
+
+    /// <summary>A player's first voice as <see cref="Plan"/> drew it.</summary>
+    private readonly record struct SoundPlan(SoundGroup Group, SoundPlayerKind Kind, SoundItem Item, ResolvedSound Reference,
+        int Volume, int Pitch, uint Delay, MusicSegmentPicker? Picker);
 
     /// <summary>A sound whose clip was not decoded when it was asked for: it plays when the decode is done
     /// (<see cref="PlayDecoded"/>), unless its voice is stopped or asked again first, or it waited longer than
     /// <see cref="MaxDecodeWaitMs"/>.</summary>
     private readonly struct DecodingSound
     {
-        public DecodingSound(SoundRequest request, ResolvedSound reference, SoundPriority priority, uint since)
+        public DecodingSound(SoundRequest request, SoundPlan plan, SoundPriority priority, uint since)
         {
             Request = request;
-            Reference = reference;
+            Plan = plan;
             Priority = priority;
             Since = since;
         }
 
         public SoundRequest Request { get; }
-        public ResolvedSound Reference { get; }
+        public SoundPlan Plan { get; }
+        public ResolvedSound Reference
+        {
+            get
+            {
+                return Plan.Reference;
+            }
+        }
+
         public SoundPriority Priority { get; }
         public uint Since { get; }
     }
@@ -476,6 +524,7 @@ public sealed class ClassicSoundMixer : IDisposable
             _output.Warn("sound clip could not be decoded - " + failure);
         }
 
+        AdvancePlayers();
         if (_decoding.Count == 0)
         {
             return;
@@ -495,7 +544,7 @@ public sealed class ClassicSoundMixer : IDisposable
             _decoding.RemoveAt(i--);
             if (ready && !late && clip != null && _effectsOn)
             {
-                Start(waiting.Request, waiting.Reference, clip, Resolver(waiting.Request.Category), waiting.Priority);
+                Start(waiting.Request, waiting.Plan, clip, Resolver(waiting.Request.Category), waiting.Priority);
             }
         }
     }
@@ -532,21 +581,17 @@ public sealed class ClassicSoundMixer : IDisposable
         }
     }
 
-    private void Start(in SoundRequest request, ResolvedSound reference, PcmClip clip, SoundResolver resolver, SoundPriority priority)
+    private void Start(in SoundRequest request, in SoundPlan plan, PcmClip clip, SoundResolver resolver, SoundPriority priority)
     {
         _voices.TryGet(request.Voice, out _, out Source? source);
-        source ??= IdleEffect();
-        if (source == null && _effects.Count < MaxEffectSources)
-        {
-            source = new Source(_output.CreateSource(SoundSourceRole.Effect));
-            _effects.Add(source);
-        }
-        source ??= _effects[0];
+        source ??= IdleEffect() ?? NewEffect() ?? _effects[0];
+        _ = StopPlayer(source);
+        source.NodeOf = null;
         source.Engine.Stop();
         // DK2's distance mapping (0x0060CDB0 into QMixer, qmixer-distance.md): full volume within a tile, 2 / (tiles + 1) out
         // to the item's own maximum, silence past it. A head-relative group (flag 0x200) has none and plays without a
         // position. No voice budget: DK2's voice limits and fades are unread (Q678).
-        source.Mapping = request.World.HasValue ? resolver.DistanceMappingOf(request.Id) : null;
+        source.Mapping = request.World.HasValue ? SoundResolver.DistanceMappingOf(plan.Group, plan.Item) : null;
         source.Flat = request.World is Vector3 world ? new Vector2(world.X, world.Z) : null;
         // A request made at the camera's point with a distance volume (the Casino party's music, 0x004D63D0): nonspatial,
         // and its volume follows the camera while its voice plays.
@@ -557,17 +602,254 @@ public sealed class ClassicSoundMixer : IDisposable
         // A group whose flag word has bit 0x08 repeats on its own (repeat count 9999, 0x0060CDB0), until its thing's next
         // request or stop replaces it or its thing is gone (FollowVoices); every other sound plays its sample out and is
         // asked for again by its thing.
-        source.Loop = resolver.IsLooping(request.Id);
-        source.Engine.Play(clip, source.Loop);
+        // The stream, linked stream and chain players go on until they are stopped.
+        // BindVoice's 9999 stays for the ordinary player and for chain nodes, which bind through it; the stream, linked stream and
+        // sequence start sets 1 (0x00616294), so a sequence with 0x08 wraps instead (0x00616680). No shipped chain has 0x08.
+        bool looping = resolver.IsLooping(request.Id);
+        bool repeat = looping && plan.Kind is SoundPlayerKind.Ordinary or SoundPlayerKind.Chain or SoundPlayerKind.LinkedChain;
+        bool endless = plan.Kind is SoundPlayerKind.Stream or SoundPlayerKind.LinkedStream or SoundPlayerKind.Chain
+            or SoundPlayerKind.LinkedChain || looping && plan.Kind == SoundPlayerKind.Sequence;
+        source.Loop = repeat;
+        source.Endless = repeat || endless;
+        source.ItemGain = SoundPlayers.Gain(plan.Volume) ?? source.ItemGain;
+        source.SetVolume(EffectGain(source));
+        source.Engine.SetPitch(SoundPlayers.Rate(plan.Pitch));
+        source.Engine.Play(clip, repeat);
+        // A player that continues needs a voice to be stopped by; a voiceless stream or chain plays its first clip only.
+        if (plan.Kind == SoundPlayerKind.Sequence || plan.Kind != SoundPlayerKind.Ordinary && endless && request.Voice != SoundVoiceId.None)
+        {
+            bool chain = plan.Kind is SoundPlayerKind.Chain or SoundPlayerKind.LinkedChain;
+            source.Player = new Player(plan, request, resolver, chain ? NextNodeAt(plan.Delay) : long.MaxValue, looping)
+            {
+                PrimaryExpiry = chain ? NodeExpiry(plan.Delay) : long.MaxValue,
+            };
+        }
+
         _voices.Assign(request.Voice, request.Id, source, priority);
-        Started?.Invoke(request, reference);
+        Started?.Invoke(request, plan.Reference);
+    }
+
+    private Source? NewEffect()
+    {
+        if (_effects.Count >= MaxEffectSources)
+        {
+            return null;
+        }
+
+        var source = new Source(_output.CreateSource(SoundSourceRole.Effect));
+        _effects.Add(source);
+        return source;
+    }
+
+    /// <summary>The chain's next node (<c>0x00615D60</c>): 250 ms plus the node's delay after it starts; a zero delay ends it.</summary>
+    private long NextNodeAt(uint delay)
+    {
+        return delay == 0 ? long.MaxValue : NodeExpiry(delay);
+    }
+
+    /// <summary>When a chain node finishes (<c>0x00615D7A</c>): 250 ms plus its delay after it starts. It is then unlinked and
+    /// destroyed without stopping its voice (<c>0x0060D3D0</c> to <c>0x0060C690</c>), so its clip plays out and a later stop no
+    /// longer reaches it.</summary>
+    private long NodeExpiry(uint delay)
+    {
+        return Now + SoundPlayers.ChainGapMilliseconds + delay;
+    }
+
+    /// <summary>Once a frame: each continuing player's next step. A stream, linked stream or sequence starts its next clip on its
+    /// own source once the last has ended (DK2 queues it gaplessly through <c>0x00616160</c>; ours is late by up to a frame), with
+    /// a new sample draw and no volume or pitch draw (<c>0x00616160</c> binds nothing; that the channel keeps the first voice's is
+    /// HYPOTHESIS: the backend's queue path is unread). A chain starts a node on a free source when its time comes,
+    /// with its own volume, pitch and delay draws; nodes overlap.</summary>
+    private void AdvancePlayers()
+    {
+        int count = _effects.Count;
+        for (int i = 0; i < count; i++)
+        {
+            Source source = _effects[i];
+            if (source.Player is not { Ended: false } player)
+            {
+                continue;
+            }
+
+            PruneNodes(player);
+            if (player.Kind is SoundPlayerKind.Chain or SoundPlayerKind.LinkedChain)
+            {
+                if (Now >= player.NextAt)
+                {
+                    SpawnNode(source, player);
+                }
+                // The parent finishes when its last node is unlinked (0x00615A10), whether or not their clips still sound.
+                else if (player.NextAt == long.MaxValue && player.Pending == null && Now >= player.PrimaryExpiry && player.Nodes.Count == 0)
+                {
+                    EndPlayer(source);
+                }
+            }
+            else if (!source.Engine.IsPlaying)
+            {
+                Continue(source, player);
+            }
+        }
+    }
+
+    /// <summary>Unlinks the nodes whose time is up (their clips play on) and forgets those taken by another sound (a loop, not
+    /// a predicate: this runs every frame).</summary>
+    private void PruneNodes(Player player)
+    {
+        List<Source> nodes = player.Nodes;
+        for (int i = nodes.Count - 1; i >= 0; i--)
+        {
+            Source node = nodes[i];
+            if (node.NodeOf != player)
+            {
+                nodes.RemoveAt(i);
+            }
+            else if (Now >= node.NodeExpiry)
+            {
+                node.NodeOf = null;
+                nodes.RemoveAt(i);
+            }
+        }
+    }
+
+    private void Continue(Source source, Player player)
+    {
+        if (player.Pending == null)
+        {
+            SoundItem? next = player.Kind switch
+            {
+                SoundPlayerKind.Stream => SoundPlayers.PickItem(player.Group, _random),
+                SoundPlayerKind.LinkedStream => player.Picker!.Pick(),
+                _ => player.NextInSequence(),
+            };
+            if (next == null || player.Resolver.ResolveItem(next, _random) is not ResolvedSound reference)
+            {
+                EndPlayer(source);
+                return;
+            }
+
+            player.Pending = new PendingVoice(reference, 0, 0, 0, next);
+        }
+        if (!_decoder.TryGet(player.Pending.Value.Reference, out PcmClip? clip))
+        {
+            return;
+        }
+
+        ResolvedSound started = player.Pending.Value.Reference;
+        player.Pending = null;
+        if (clip == null)
+        {
+            EndPlayer(source);
+            return;
+        }
+
+        source.Engine.Play(clip, false);
+        Started?.Invoke(player.Request, started);
+    }
+
+    private void SpawnNode(Source primary, Player player)
+    {
+        if (player.Pending == null)
+        {
+            SoundItem? next = player.Kind == SoundPlayerKind.Chain ? SoundPlayers.PickItem(player.Group, _random) : player.Picker!.Pick();
+            if (next == null || player.Resolver.ResolveItem(next, _random) is not ResolvedSound reference)
+            {
+                player.NextAt = long.MaxValue;
+                return;
+            }
+
+            int volume = SoundPlayers.PickVolume(next, _random), pitch = SoundPlayers.PickPitch(next, _random);
+            player.Pending = new PendingVoice(reference, volume, pitch, SoundPlayers.PickDelay(next, _random), next);
+        }
+        if (!_decoder.TryGet(player.Pending.Value.Reference, out PcmClip? clip))
+        {
+            return;
+        }
+
+        PendingVoice node = player.Pending.Value;
+        player.Pending = null;
+        player.NextAt = NextNodeAt(node.Delay);
+        if (clip == null || (IdleEffect() ?? NewEffect()) is not Source source)
+        {
+            return;
+        }
+
+        source.NodeOf = player;
+        source.NodeExpiry = NodeExpiry(node.Delay);
+        source.Loop = player.Looping;
+        source.Endless = false;
+        source.Mapping = primary.Mapping == null ? null : SoundResolver.DistanceMappingOf(player.Group, node.Item);
+        source.Flat = primary.Flat;
+        source.AnchorGain = primary.AnchorGain;
+        source.FollowAnchor = null;
+        source.ItemGain = SoundPlayers.Gain(node.Volume) ?? source.ItemGain;
+        Place(source);
+        source.SetVolume(EffectGain(source));
+        source.Engine.SetPitch(SoundPlayers.Rate(node.Pitch));
+        source.Engine.Play(clip, player.Looping);
+        player.Nodes.Add(source);
+        Started?.Invoke(player.Request, node.Reference);
+    }
+
+    private static void EndPlayer(Source source)
+    {
+        if (source.Player is Player player)
+        {
+            player.Ended = true;
+        }
+
+        source.Player = null;
+        source.Endless = source.Loop;
+    }
+
+    /// <summary>The handle's stop (<c>0x006159E0</c>, then each linked node's own stop, <c>0x0060D2A0</c>): the nodes still linked
+    /// stop; an unlinked node's clip plays out. Returns whether the voice's own source (the first node) should stop: always,
+    /// but for a chain whose first node's time is up.</summary>
+    private bool StopPlayer(Source source)
+    {
+        if (source.Player is not Player player)
+        {
+            return true;
+        }
+
+        PruneNodes(player);
+        foreach (Source node in player.Nodes)
+        {
+            if (node.NodeOf == player)
+            {
+                node.Engine.Stop();
+                node.NodeOf = null;
+            }
+        }
+
+        player.Nodes.Clear();
+        bool linked = Now < player.PrimaryExpiry;
+        EndPlayer(source);
+        source.Endless = false;
+        return linked;
+    }
+
+    /// <summary>Moves a voice's source and its chain's nodes.</summary>
+    private static void SetFlat(Source source, Vector2 flat)
+    {
+        source.Flat = flat;
+        if (source.Player is Player player)
+        {
+            foreach (Source node in player.Nodes)
+            {
+                if (node.NodeOf == player)
+                {
+                    node.Flat = flat;
+                }
+            }
+        }
     }
 
     private Source? IdleEffect()
     {
         for (int i = 0; i < _effects.Count; i++)
         {
-            if (!_effects[i].Engine.IsPlaying)
+            // A source between its player's clips is still that player's.
+            if (!_effects[i].Engine.IsPlaying && _effects[i].Player is not { Ended: false })
             {
                 return _effects[i];
             }
@@ -598,10 +880,10 @@ public sealed class ClassicSoundMixer : IDisposable
         return _categories.Of(name);
     }
 
-    /// <summary>Whether a category has an ambient group (<c>0x2EA</c>) this player can play: one item with samples.</summary>
+    /// <summary>Whether a category has an ambient group (<c>0x2EA</c>) with samples to play, whichever its player.</summary>
     public bool HasAmbience(string category)
     {
-        return !string.IsNullOrEmpty(category) && Resolver(Category(category)).IsSingleItem(new SoundId(0x2EA));
+        return !string.IsNullOrEmpty(category) && Resolver(Category(category)).IsPlayable(new SoundId(0x2EA));
     }
 
     /// <summary>The service's ambient pass (<c>0x00609A30</c>): each emitter's category plays group <c>0x2EA</c> with its own voice,
@@ -620,9 +902,9 @@ public sealed class ClassicSoundMixer : IDisposable
                 _terrainBeds[emitter.Category] = voice = new SoundVoiceId(0x80000000u | (0x7Eu << 24) | (uint)_terrainBeds.Count);
             }
 
-            if (_voices.TryGet(voice, out _, out Source? source) && source != null && source.Engine.IsPlaying)
+            if (_voices.TryGet(voice, out _, out Source? source) && source != null && Playing(source))
             {
-                source.Flat = new Vector2(emitter.Position.X, emitter.Position.Z);
+                SetFlat(source, new Vector2(emitter.Position.X, emitter.Position.Z));
                 Place(source);
                 source.SetVolume(EffectGain(source));
             }
@@ -636,7 +918,10 @@ public sealed class ClassicSoundMixer : IDisposable
             if (!_terrainBedsWanted.Contains(entry.Key))
             {
                 DropDecoding(entry.Value);
-                _voices.Release(entry.Value)?.Engine.Stop();
+                if (_voices.Release(entry.Value) is Source bed && StopPlayer(bed))
+                {
+                    bed.Engine.Stop();
+                }
             }
         }
     }
@@ -664,17 +949,21 @@ public sealed class ClassicSoundMixer : IDisposable
             VoiceLocator.Fate fate = VoiceLocator.Locate(world, voice, out float x, out _, out float z);
             if (fate == VoiceLocator.Fate.Gone)
             {
-                if (!source.Loop)
+                if (!source.Endless)
                 {
                     continue;
                 }
 
-                source.Engine.Stop();
+                if (StopPlayer(source))
+                {
+                    source.Engine.Stop();
+                }
+
                 _voices.Release(voice);
             }
-            else if (fate == VoiceLocator.Fate.Moves && source.Engine.IsPlaying)
+            else if (fate == VoiceLocator.Fate.Moves && Playing(source))
             {
-                source.Flat = new Vector2(x, z);
+                SetFlat(source, new Vector2(x, z));
             }
         }
         for (int i = 0; i < _effects.Count; i++)
@@ -723,6 +1012,7 @@ public sealed class ClassicSoundMixer : IDisposable
             Engine = engine;
             AnchorGain = 1f;
             DistanceGain = 1f;
+            ItemGain = 1f;
         }
 
         private float _volume = float.NaN;
@@ -731,6 +1021,17 @@ public sealed class ClassicSoundMixer : IDisposable
 
         public ISoundSource Engine { get; }
         public bool Loop { get; set; }
+        /// <summary>Whether the sound goes on until it is stopped (a repeat, or a stream or chain player): FollowVoices stops it
+        /// when its thing is gone.</summary>
+        public bool Endless { get; set; }
+        /// <summary>The item's volume as a gain (<see cref="SoundPlayers.Gain"/>); kept when a voice's volume is refused.</summary>
+        public float ItemGain { get; set; }
+        /// <summary>The continuing player this source is the voice of, or null.</summary>
+        public Player? Player { get; set; }
+        /// <summary>The chain this source plays a linked node of, or null.</summary>
+        public Player? NodeOf { get; set; }
+        /// <summary>When this source's chain node is unlinked (<see cref="NodeExpiry"/>).</summary>
+        public long NodeExpiry { get; set; }
         public SoundDistanceMapping? Mapping { get; set; }
         public Vector2? Flat { get; set; }
         public float AnchorGain { get; set; }
@@ -758,6 +1059,73 @@ public sealed class ClassicSoundMixer : IDisposable
             _placed = true;
             _offset = offset;
             Engine.Place(offset);
+        }
+    }
+
+    /// <summary>A voice drawn and waiting for its clip's decode: its sample, and for a chain node its own draws.</summary>
+    private readonly record struct PendingVoice(ResolvedSound Reference, int Volume, int Pitch, uint Delay, SoundItem Item);
+
+    /// <summary>A voice's player past its first clip (<see cref="SoundPlayerKind"/>): what it plays next and when.</summary>
+    private sealed class Player
+    {
+        public Player(in SoundPlan plan, in SoundRequest request, SoundResolver resolver, long nextAt, bool looping)
+        {
+            Looping = looping;
+            Kind = plan.Kind;
+            Group = plan.Group;
+            Picker = plan.Picker;
+            Request = request;
+            Resolver = resolver;
+            NextAt = nextAt;
+            _index = IndexOf(plan.Group, plan.Item);
+            _wraps = (SoundPlayers.FlagsOf(plan.Group) & 0x08) != 0;
+        }
+
+        private int _index;
+        private readonly bool _wraps;
+        public SoundPlayerKind Kind { get; }
+        public SoundGroup Group { get; }
+        public MusicSegmentPicker? Picker { get; }
+        public SoundRequest Request { get; }
+        public SoundResolver Resolver { get; }
+        public long NextAt { get; set; }
+        /// <summary>When the first node (the voice's own source) is unlinked; never for the other players.</summary>
+        public long PrimaryExpiry { get; init; }
+        /// <summary>The group's <c>0x08</c>: chain nodes keep BindVoice's repeat.</summary>
+        public bool Looping { get; }
+        public PendingVoice? Pending { get; set; }
+        public List<Source> Nodes { get; } = new List<Source>();
+        public bool Ended { get; set; }
+
+        /// <summary><c>0x00616680</c>: the next item in stored order; past the last, the end, or the first again while the
+        /// group's flag <c>0x08</c> is set.</summary>
+        public SoundItem? NextInSequence()
+        {
+            if (_index + 1 < Group.Items.Count)
+            {
+                return Group.Items[++_index];
+            }
+
+            if (!_wraps || Group.Items.Count == 0)
+            {
+                return null;
+            }
+
+            _index = 0;
+            return Group.Items[0];
+        }
+
+        private static int IndexOf(SoundGroup group, SoundItem item)
+        {
+            for (int i = 0; i < group.Items.Count; i++)
+            {
+                if (ReferenceEquals(group.Items[i], item))
+                {
+                    return i;
+                }
+            }
+
+            return 0;
         }
     }
 

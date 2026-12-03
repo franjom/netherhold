@@ -217,8 +217,8 @@ These are entry points, not a new priority order.
   3/3, Level 6b wins 10/10 and Levels 1-5 win 36/36. The bot implements R82's remote guard
   base policy and opens a second visible gold field when it can work both. Level 6b median
   mined gold at t5000 rose from 67,500 to 91,081.5. See the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
-  The owner's rules R83-R85 (closed dungeon layout, one-corridor entrance with the strongest door and two
-  Sentry traps, an overwhelming party against even a lone attacker; 2026-12-02) are proposed and not built; they are the next work on Level 6b.
+  The owner's rules R83-R86 (closed dungeon layout, one-corridor entrance with the strongest door and two
+  Sentry traps, an overwhelming party against even a lone attacker; 2026-12-02; R86, carrying an unhappy creature to the Hatchery, a Lair or the Treasury, 2026-12-03) are proposed and not built; they are the next work on Level 6b.
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per

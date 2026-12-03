@@ -342,6 +342,7 @@ public sealed class ClassicSoundMixerTests
         public bool Loop { get; private set; }
         public int Plays { get; private set; }
         public float Volume { get; private set; } = float.NaN;
+        public float Pitch { get; private set; } = 1f;
         public Vector2? Offset { get; private set; }
 
         public void Play(PcmClip clip, bool loop)
@@ -364,6 +365,11 @@ public sealed class ClassicSoundMixerTests
         public void SetVolume(float volume)
         {
             Volume = volume;
+        }
+
+        public void SetPitch(float ratio)
+        {
+            Pitch = ratio;
         }
 
         public void Place(Vector2? offset)

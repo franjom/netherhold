@@ -220,7 +220,7 @@ rules:
     source: "owner, 2026-11-18 (\"in my playthrough, creatures did train together, became unhappy, but never got to rebellion\"); Level 6a run logs: unhappy converts walking to their Lair calmed back to content there (Sulk, sleep), and only those the bot lifted back to the Training Room went on to rebel"
     status: proposed
     form: { kind: manual }
-    note: "Built 2026-11-18 in CampaignPlayer.Work, as FreeFighters and the Pit routine already did; and CampaignPlayer.Calm lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop to its Lair (Level 6a: a convert trained on 700 ticks while unhappy until it rebelled). Mixed-alignment company in a Training Room, Library, Guard Room or Workshop angers both sides (HatedCompanySystem), and the Lair calms it (ModifyAngerOfCreatureInLairPerSecond -550/s); the simulation matches the owner's play, the rebellions were the bot's."
+    note: "Built 2026-11-18 in CampaignPlayer.Work, as FreeFighters and the Pit routine already did; and CampaignPlayer.Calm lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop to its Lair (Level 6a: a convert trained on 700 ticks while unhappy until it rebelled). Mixed-alignment company in a Training Room, Library, Guard Room or Workshop angers both sides (HatedCompanySystem), and the Lair calms it (ModifyAngerOfCreatureInLairPerSecond -550/s); the simulation matches the owner's play, the rebellions were the bot's. R86 (owner, 2026-12-03) carries such a creature to the Hatchery, Lair or Treasury for hunger, lair and pay instead of waiting for it to walk."
     applies: always
 
   - id: R76
@@ -301,6 +301,14 @@ rules:
     status: proposed
     form: { kind: manual }
     note: "Extends R19 and R67 (never feed a fight one creature at a time) from parties to a lone attacker. The owner calls a Troll a poor fighter; the party is sized by strength, not by heads."
+    applies: always
+
+  - id: R86
+    rule: "When the game shows a creature unhappy for a need the dungeon can meet, carry it there at once: hungry to the Hatchery, without a lair onto the Lair, unpaid onto the Treasury."
+    source: "owner, 2026-12-03: \"if game informs it that a creature is unhappy because of lack of food, pick it up and throw it to hatchery. if a creature is unhappy because it has no lair, pick it up and throw it to onto a lair. if it is unhappy because it hasn't been paid, pick it up and throw it to treasury\""
+    status: proposed
+    form: { kind: manual }
+    note: "Refines R75: carrying a creature to the room that meets its need is not lifting it back to work; for these three needs it replaces waiting for the creature to walk there. A human sees the reason on an unhappy or angry creature's status flower: its centre cycles level, mood and then the largest grievance's icon (SJ-Hungry, SJ-Rest, SJ-PayDay; StatusFlowers.cs AngerReason mode). The bot's observation carries only Hungry (the chicken) in PlayerCreatureSummary, so the lair and pay reasons must be added there first. Partly built: CampaignPlayer.Feed lifts a hungry, unhappy or angry creature off a torture rack (only there) to the Hatchery, and DefenceLanding.SendToFood brings a hungry defender to the Hatchery. Unbuilt questions: the drop needs a free hand, a free spot in a Lair, and gold in the Treasury. What dropping a creature onto a Treasury does for its pay is not researched (AngerComplaint.Money's 'delivered drop' is gold or a chicken dropped onto a creature, DropDeliveryRules.cs); it is to be read in the binary before it is relied on."
     applies: always
 
   - id: R68
