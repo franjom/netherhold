@@ -204,13 +204,35 @@ distance and five-frame release tail are frame-rate dependent in DK2. The
 ScrollSpeed preference defaults to10 at profile+0xF9 in0x0055F040 and when its
 registry value is absent in0x0055F6D0. It is distinct from the level tick rate.
 
+Host frame rate (2026-12-03). How often DK2 runs this is not known. 0x004039A0 calls 0x004066A0 at
+0x00403E44 inside a three-pass loop and 0x004066A0 acts on the first pass only; the caller of
+0x004039A0 (vtable slot 0x0066C4B4) is unread, so "once per rendered frame" is HYPOTHESIS, and
+display pacing is unmeasured (torch-animation.md, Q890). STRONGLY INFERRED binary: Engine_BeginFrame
+0x00575700 measures frames per second each frame with no wait in its body, and 0x0058E580 turns it
+into a shadow-range target `(fps - 10) * 0.25`; the range steps 0.1 toward the target outside a 0.5
+dead band and is clamped to 0..2.5, so the governor's band runs from 10 to 20 frames per second.
+That is a reason for the adapter's choice below, not evidence of DK2's frame rate. The adapter ran
+one coasting packet per Godot frame: at scroll speed 10, default zoom 40960 and four ticks a second
+a held direction moved 2.5 tiles a second from the timed step plus 0.469 tiles per frame from the
+coast, 30.6 tiles a second at 60 Hz and 79.8 on the owner's 165 Hz display, which the owner found
+too fast (2026-12-03). `ClassicCameraControls.AdvanceHostFrame` now steps the counters once per
+50 ms and adds the coasting offset in proportion to elapsed time (ADR-0828): 11.9 tiles a second at
+any frame rate, with a release tail of 250 to 300 ms. `Advance` stays one DK2 call, as the
+executable oracle checks it.
+
 Every packet reaches0x00449BD0, which adds its delta then calls0x00449B30 to
 clamp focus immediately. Combining packets before clamping is observably wrong
 at map edges. Focus lock bit0x40 or an active transition suppresses the update.
 Ordinary presets fix height to raw4095 after maximum-exclusive clamping.
 
 STRONGLY INFERRED binary (2026-10-27): the edge test in 0x00406DF0 is strict (x < 5, x > width - 5,
-likewise y) and runs whether or not Ctrl or Shift is held. The registry option "Alternative
+likewise y) and runs whether or not Ctrl or Shift is held. Re-read 2026-12-03: the pointer is the input
+record 0x005589E0 returns (its 0x00756EE8 argument is unused), the width and height from 0x00756EEC and 0x00756EF0, the four compares are
+signed and nothing tests that the pointer is on the screen. `ClassicCameraInput.EdgeScroll` does the
+same, so a host pointer pushed past a window edge scrolls toward that edge; the Godot HUD had
+replaced a pointer outside the window with (-1, -1), which stopped the scroll as soon as the pointer
+overshot the 5 px band of a window (the owner's report, 2026-12-03). Outside the window the HUD now
+reads the pointer from the display server. Window focus is still required, a host rule. The registry option "Alternative
 Scroll" (profile +0xF1, 0x00759C1D, default 0) swaps LEFT/RIGHT only: plain LEFT/RIGHT rotate
 (action 8, +/-0x40) and Ctrl+LEFT/RIGHT pan with the Shift fast flag (0x004066A0). UP/DOWN
 stay pan and zoom. The adapter implements the default; whether the Options screen exposes the

@@ -1491,9 +1491,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         ClassicCameraControls? controls = _world?.Controls;
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
-        Vector2 top = _pointer;
-        // The camera uses a y-up pointer. A pointer outside the window does not edge-scroll.
-        System.Numerics.Vector2 pointer = _pointerInWindow ? new System.Numerics.Vector2(top.X, height - top.Y) : new System.Numerics.Vector2(-1, -1);
+        // Outside the window the viewport's pointer may be its last place inside, so the camera asks the display server;
+        // the edge the pointer left by then still scrolls. The camera uses a y-up pointer.
+        Vector2 top = _pointerInWindow || _pointerScript != null ? _pointer : PointerOutsideWindow(size);
+        var pointer = new System.Numerics.Vector2(top.X, height - top.Y);
         float wheel = _cameraWheel;
         _cameraWheel = 0;
         if (controls == null || _world == null || _scriptedView == null || _simulation == null) { _cameraPointer = pointer; return; }
@@ -1538,6 +1539,16 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         _cameraPointer = pointer;
+    }
+
+    /// <summary>The OS pointer in viewport pixels while it is outside the window: its screen position less the window's
+    /// client origin, scaled from the window's size to the viewport's.</summary>
+    private Vector2 PointerOutsideWindow(Vector2 viewportSize)
+    {
+        Window window = GetWindow();
+        Vector2 inWindow = DisplayServer.MouseGetPosition() - window.Position;
+        Vector2 windowSize = window.Size;
+        return windowSize.X > 0 && windowSize.Y > 0 ? inWindow * viewportSize / windowSize : inWindow;
     }
 
     /// <summary>While <see cref="ClassicCreatureQueryRules.Follows"/>, the focus keeps

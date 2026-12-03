@@ -185,4 +185,112 @@ public class ClassicCameraControlsTests
         Assert.Equal(840 / 4096f, controls.Advance(System.Numerics.Vector3.Zero, ClassicCameraKeys.Fast,
             TimeSpan.FromMilliseconds(20), edgeScroll: ClassicCameraKeys.Right).X);
     }
+
+    /// <summary>Holding Right until the counter is full, then the focus distance over the next second.</summary>
+    private static float HeldScrollPerSecond(int framesPerSecond)
+    {
+        var controls = new ClassicCameraControls(new ClassicCamera(Profile()));
+        var frame = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / framesPerSecond);
+        Vector3 focus = Vector3.Zero;
+        for (int i = 0; i < framesPerSecond; i++)
+        {
+            focus = controls.AdvanceHostFrame(focus, ClassicCameraKeys.Right, frame);
+        }
+
+        float start = focus.X;
+        for (int i = 0; i < framesPerSecond; i++)
+        {
+            focus = controls.AdvanceHostFrame(focus, ClassicCameraKeys.Right, frame);
+        }
+
+        return focus.X - start;
+    }
+
+    [Fact]
+    public void AHostFrameOfOneNativePeriodIsOneNativeFrame()
+    {
+        var native = new ClassicCameraControls(new ClassicCamera(Profile()));
+        var host = new ClassicCameraControls(new ClassicCamera(Profile()));
+        ClassicCameraKeys[] held =
+        [
+            ClassicCameraKeys.Right, ClassicCameraKeys.Right, ClassicCameraKeys.Right | ClassicCameraKeys.Up, ClassicCameraKeys.Right,
+            ClassicCameraKeys.None, ClassicCameraKeys.Left | ClassicCameraKeys.Fast, ClassicCameraKeys.None, ClassicCameraKeys.None,
+        ];
+        foreach (ClassicCameraKeys keys in held)
+        {
+            Assert.Equal(native.Advance(Vector3.Zero, keys, ClassicCameraControls.NativeFramePeriod, ClassicCameraKeys.Down),
+                host.AdvanceHostFrame(Vector3.Zero, keys, ClassicCameraControls.NativeFramePeriod, ClassicCameraKeys.Down));
+        }
+    }
+
+    [Fact]
+    public void TheHeldScrollSpeedAtTheAdaptersPeriodDoesNotFollowTheHostFrameRate()
+    {
+        // Per native frame at default zoom: timed step 4 * 50 * 512 / 1000 = 102, coast 10 * 6 * 64 / 10 = 384, times 5.
+        const float perSecond = 20 * (102 + 384) * 5 / 4096f;
+        Assert.Equal(perSecond, HeldScrollPerSecond(20), 3);
+        foreach (int framesPerSecond in new[] { 30, 60, 144, 165, 240 })
+        {
+            Assert.InRange(HeldScrollPerSecond(framesPerSecond), perSecond * 0.97f, perSecond * 1.03f);
+        }
+    }
+
+    [Fact]
+    public void TheCoastTailEndsWithinSixPeriodsOfLettingGo()
+    {
+        var controls = new ClassicCameraControls(new ClassicCamera(Profile()));
+        var frame = TimeSpan.FromMilliseconds(5);
+        Vector3 focus = Vector3.Zero;
+        for (int i = 0; i < 100; i++)
+        {
+            focus = controls.AdvanceHostFrame(focus, ClassicCameraKeys.Right, frame);
+        }
+
+        // Let go on a step: the counter stays 6 for the nine frames before the next step, then reads 5, 4, 3, 2, 1 for
+        // one period each.
+        float released = focus.X;
+        for (int i = 0; i < 60; i++)
+        {
+            focus = controls.AdvanceHostFrame(focus, ClassicCameraKeys.None, frame);
+        }
+
+        float tail = focus.X - released;
+        Assert.Equal(64 * (6 * 0.9f + 5 + 4 + 3 + 2 + 1) * 5 / 4096f, tail, 3);
+        Assert.Equal(focus, controls.AdvanceHostFrame(focus, ClassicCameraKeys.None, frame));
+    }
+
+    [Fact]
+    public void ATapShorterThanAPeriodStillCountsOnce()
+    {
+        var controls = new ClassicCameraControls(new ClassicCamera(Profile()));
+        var frame = TimeSpan.FromMilliseconds(5);
+        Vector3 focus = controls.AdvanceHostFrame(Vector3.Zero, ClassicCameraKeys.Right, frame);
+        float tapped = focus.X;
+        for (int i = 0; i < 60; i++)
+        {
+            focus = controls.AdvanceHostFrame(focus, ClassicCameraKeys.None, frame);
+        }
+
+        // The step after the tap counts it as 2, the next reads 1: 64 * (2 + 1) at five times zoom.
+        Assert.Equal(64 * (2 + 1) * 5 / 4096f, focus.X - tapped, 3);
+    }
+
+    [Fact]
+    public void AHostFrameKeepsTheFocusBoundsAndThePanLock()
+    {
+        var bounded = new ClassicCameraControls(new ClassicCamera(Profile()), bounds:
+            new CameraFocusBounds(Vector3.Zero, new Vector3(100 / 4096f, 0, 0)));
+        Vector3 focus = Vector3.Zero;
+        for (int i = 0; i < 30; i++)
+        {
+            focus = bounded.AdvanceHostFrame(focus, ClassicCameraKeys.Right, TimeSpan.FromMilliseconds(16));
+        }
+
+        Assert.Equal(100 / 4096f, focus.X);
+        var locked = new ClassicCameraControls(new ClassicCamera(Profile() with { Flags = 0x67 }));
+        for (int i = 0; i < 30; i++)
+        {
+            Assert.Equal(Vector3.Zero, locked.AdvanceHostFrame(Vector3.Zero, ClassicCameraKeys.Right, TimeSpan.FromMilliseconds(16)));
+        }
+    }
 }

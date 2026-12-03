@@ -8,11 +8,8 @@ using DK2.Data.Settings;
 namespace DK2.Presentation;
 
 /// <summary>The frame's pointer as the ordinary camera reads it.</summary>
-/// <param name="Position">Host pixels from the screen's bottom-left corner, y up (Unity's <c>Input.mousePosition</c>). A
-/// top-left host passes <c>y = ScreenHeight - yTop</c>, not <c>ScreenHeight - 1 - yTop</c>: Unity documents the range as
-/// (0, 0) bottom-left to (Screen.width, Screen.height) top-right, an edge-to-edge flip, and Godot's pointer is the same
-/// continuous span from the top. So yTop 0 maps to ScreenHeight, which the on-screen test rejects; the Up band is
-/// 0 &lt; yTop &lt; 5 and the Down band ScreenHeight - 5 &lt; yTop. From the documented range, not measured on a window.</param>
+/// <param name="Position">Host pixels from the window's bottom-left corner, y up: a top-left host passes
+/// <c>y = ScreenHeight - yTop</c>. It may lie outside the window.</param>
 /// <param name="Focused">Whether the game window has the focus; edge scrolling needs it.</param>
 /// <param name="OverHud">Whether the pointer is over a HUD panel (<see cref="HudPointerMap.Over{TPanels}"/>); the wheel
 /// zooms only over the world.</param>
@@ -27,33 +24,34 @@ public static class ClassicCameraInput
     /// <summary>The edge-scroll band, pixels: 0x00406DF0's strict test (x &lt; 5, x &gt; width - 5, likewise y).</summary>
     public const int EdgeScrollMargin = 5;
 
-    /// <summary>The edges the pointer is within <see cref="EdgeScrollMargin"/> of, only while the window has the focus
-    /// and the pointer is on the screen.</summary>
+    /// <summary>The edges the pointer is within <see cref="EdgeScrollMargin"/> of or beyond, only while the window has
+    /// the focus. 0x00406DF0 compares the pointer with the margins alone (signed, no on-screen test), so a pointer that
+    /// has left a window still scrolls toward the side it left by.</summary>
     public static ClassicCameraKeys EdgeScroll(in CameraPointerSample pointer)
     {
         ClassicCameraKeys edges = ClassicCameraKeys.None;
-        Vector2 p = pointer.Position;
-        if (!pointer.Focused || !(p.X >= 0 && p.X < pointer.ScreenWidth && p.Y >= 0 && p.Y < pointer.ScreenHeight))
+        if (!pointer.Focused)
         {
             return edges;
         }
 
-        if (p.X < EdgeScrollMargin)
+        float fromLeft = pointer.Position.X, fromTop = pointer.ScreenHeight - pointer.Position.Y;
+        if (fromLeft < EdgeScrollMargin)
         {
             edges |= ClassicCameraKeys.Left;
         }
 
-        if (p.X > pointer.ScreenWidth - EdgeScrollMargin)
+        if (fromLeft > pointer.ScreenWidth - EdgeScrollMargin)
         {
             edges |= ClassicCameraKeys.Right;
         }
 
-        if (p.Y > pointer.ScreenHeight - EdgeScrollMargin)
+        if (fromTop < EdgeScrollMargin)
         {
             edges |= ClassicCameraKeys.Up;
         }
 
-        if (p.Y < EdgeScrollMargin)
+        if (fromTop > pointer.ScreenHeight - EdgeScrollMargin)
         {
             edges |= ClassicCameraKeys.Down;
         }
@@ -62,7 +60,7 @@ public static class ClassicCameraInput
     }
 
     /// <summary>A frame's length in seconds as the <see cref="TimeSpan"/> <see cref="ClassicCameraControls.Advance"/>
-    /// takes, rounded to the nearest 100 ns tick.</summary>
+    /// and <see cref="ClassicCameraControls.AdvanceHostFrame"/> take, rounded to the nearest 100 ns tick.</summary>
     public static TimeSpan FrameTime(double seconds)
     {
         return TimeSpan.FromTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond));
@@ -88,7 +86,7 @@ public static class ClassicCameraInput
 
         ClassicCameraKeys keys = input.CameraKeys;
         ClassicCameraKeys edges = EdgeScroll(pointer);
-        Vector3 next = controls.Advance(focus, keys, FrameTime(frameSeconds), edges);
+        Vector3 next = controls.AdvanceHostFrame(focus, keys, FrameTime(frameSeconds), edges);
         ClassicCamera camera = controls.Camera;
         float wheel = pointer.OverHud ? 0 : pointer.Wheel;
         if (wheel > 0 || input.ZoomIn)
