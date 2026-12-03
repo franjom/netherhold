@@ -22,8 +22,8 @@ STRONGLY INFERRED from DKII.EXE v1.70, read in Ghidra2026-10-29:
   service, rejecting disabled service/effects and zero category/id.
 - `0x00608C20` resolves the category then `0x00614C90` scans its20-byte group records
   for the exact id. Empty groups yield no instance. A live handle retains equal/lower-priority requests even when the event changes.
-- `0x0060DA70` chooses the player class from group flags; linked players are separate
-  from ordinary effects. Ordinary shipped interface groups have one item.
+- `0x0060DA70` chooses the player class from group flags ([player classes](#player-classes)). Every shipped group whose
+  flags lack `0x04` has at most one item.
 - `0x0060CFF0`: one sound returns without RNG. Otherwise advance the sound LCG
   (1664525*x+1013904223), rotate right13, take the high16 bits, choose the first sound
   whose cumulative32-bit weight is >= that draw, or fall back to the first sound.
@@ -32,6 +32,38 @@ STRONGLY INFERRED from DKII.EXE v1.70, read in Ghidra2026-10-29:
 STRONGLY INFERRED from OpenKeeper's BankMapFile/SfxMapFile, then parsed against shipped
 maps: the map readers preserve unknown byte fields rather than assign them invented names.
 The front-end hover resolves to Global\FrontEnd entry0; press778 to Global\Gui entry7.
+
+## Player classes
+
+STRONGLY INFERRED (whole-function reads of [0x0060DA70](functions/0060DA70.md), the five wrappers and constructors
+[0x00615EE0](functions/00615EE0.md) to [0x006166E0](functions/006166E0.md), [0x00615D60](functions/00615D60.md),
+[0x00616160](functions/00616160.md), [0x00616680](functions/00616680.md), [0x0060D060](functions/0060D060.md); tables verified
+from the bytes). The group flag word picks one of six players:
+
+| Flags | Player | What it plays | Shipped examples |
+|---|---|---|---|
+| `0x04` clear | ordinary | one weighted item, one sample, once; `0x08` repeats it (9999) | most sounds; the fireball trail (`0x08`) |
+| `0x04` | chain (A) | a weighted item per node; the next node 250 ms plus the node's delay after it starts; a zero delay ends it | `one_shot_atmos` and the room and Hero Gate beds (`0x2EA`) |
+| `0x04`+`0x400` | linked chain (B) | the chain's timing, each node the previous item's link | the options speech test `0x345` |
+| `0x04`+`0x02` | stream (C) | a weighted item again at each clip's end, gapless, until stopped | boulder roll `0x14F`, fairy `0x152` |
+| `0x04`+`0x02`+`0x400` | linked stream (D) | the next item by the current item's links (intensity 0), until stopped | firefly `0x152`; music (music.md) |
+| `0x04`+`0x10` | sequence (E) | the items in stored order, gapless, then the end; `0x08` wraps | Tremor `0xFB` |
+
+- **Item pick** (`0x0060D060`): one item takes it without a draw; otherwise a 16-bit draw and the first item whose cumulative
+  threshold (item `+0x1E`) is at least the draw, the first item when none is.
+- **Per voice** (`0x0060CDB0`): volume, pitch and delay are drawn once when a voice binds. A stream's or sequence's later
+  segments keep the first voice's volume and pitch; each chain node binds anew. The linked stream draws no delay.
+- **Volume** (`0x0061AEC0`, table `0x006C7038`): QMixer's gain is linear in `v / 127`; 128 or more is refused and the channel keeps
+  its last volume (assuming QMixer's volume is linear, unread).
+- **Pitch** (`0x0061AD10`, tables `0x006C7138`/`0x006C7738`): the channel's rate is the clip's times `2^((n + sign n) / 96)`.
+- **Delay**: milliseconds, read only by the chain's next-node time and the stale-start rule; not a delay before playing.
+
+Built: `SoundPlayers` (the class test, item pick, draws, gain and rate) and `ClassicSoundMixer` (the players). Ours differs:
+a stream's or sequence's next clip starts once the last has ended, up to a frame late, where DK2 queues it gaplessly; a voiceless
+stream or chain plays its first clip only (nothing could stop it); chain nodes overlap (whether a finished node stops its voice,
+`0x0060D3D0`, is unread); the gate parameters (`+0x45`/`+0x46`) stay 0; a category whose switch closes a chain (`0x00615A10`) is
+not mirrored; speech keeps its own volume. Unknown: who stops the boulder's and fairies' streams in DK2 (ours stops a stream
+when its thing is gone), and what sets the firefly's parameter 3.
 
 ## Traced wrappers
 

@@ -42,6 +42,10 @@ public interface ISoundSource
     /// <summary>Linear gain, 0 to 1, with the distance already in it: the engine adds no attenuation of its own.</summary>
     void SetVolume(float volume);
 
+    /// <summary>The playback-rate ratio, 1 for the clip's own rate; DK2 sets the channel's frequency to the clip's rate times it
+    /// (<c>0x0061AD10</c>), so the pitch and the speed change together.</summary>
+    void SetPitch(float ratio);
+
     /// <summary>Where the source sounds from: null without a position (no pan), else its offset on the ground from the
     /// listener's point, in tiles along the view space's x and z (<c>DungeonScene.Ground</c>'s, (x, height, -y)). The engine
     /// sets it beside its listener, the camera, so the pan follows the camera's turn (ADR-0772).</summary>

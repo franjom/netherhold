@@ -164,6 +164,11 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
             _player.VolumeLinear = volume;
         }
 
+        public void SetPitch(float ratio)
+        {
+            _player.PitchScale = ratio;
+        }
+
         public void Place(System.Numerics.Vector2? offset) { }
     }
 
@@ -200,6 +205,11 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         public void SetVolume(float volume)
         {
             _player.VolumeLinear = volume;
+        }
+
+        public void SetPitch(float ratio)
+        {
+            _player.PitchScale = ratio;
         }
 
         /// <summary>The offset in the view space's x and z, which are Godot's world axes here (<see cref="RenderWorld"/>); a

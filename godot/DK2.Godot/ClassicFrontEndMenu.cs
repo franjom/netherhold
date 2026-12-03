@@ -22,6 +22,7 @@ public partial class ClassicFrontEndMenu : Node
     private FrontEndMenuHud? _hud;
     private HudCanvas? _canvas;
     private ClassicSoundMixer? _mixer;
+    private bool _atmosphereAsked;
     private double _elapsed;
     private Vector2 _pointer;
     private int _wheel;
@@ -222,6 +223,13 @@ public partial class ClassicFrontEndMenu : Node
         // Play menu sounds, update the station and any queued launch, then play map sounds.
         if (_mixer != null)
         {
+            // The one-shot atmosphere, asked on the first frame so its chain starts on the frame clock.
+            if (!_atmosphereAsked)
+            {
+                _mixer.Play(FrontEndAtmosphere.Request);
+                _atmosphereAsked = true;
+            }
+
             _mixer.Play(_hud.Model.Sounds);
         }
         else

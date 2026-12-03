@@ -192,10 +192,10 @@ STRONGLY INFERRED (disassembly [0x00537290](../research/functions/00537290.md), 
 [GameSession_Run](../research/functions/00525370.md) at `0x005257CC`, once per run of that branch, STRONGLY INFERRED). If the one-shot-atmosphere handle is zero it asks `0x2EA` in `ONE_SHOT_ATMOS`; if the
 music handle is zero it asks `0x155` in `MUSIC`; each is nonpositional, handle stored, never stopped by the front end. `0x2EA` is group 746 of music.md
 (19 samples, volume 21, delays of 8 to 20 s). `MUSIC` has groups `0x157` and `0x159` only, so the front end's `0x155` finds nothing: silent (data;
-the in-game ambience is `0x155` in `AMBIENCE`). So the front end plays no music through this site. Waits: the one-shot atmosphere is a
-delay-chained player (flags `0x0204`, constructor `0x00615EE0`, vtable `0x006740B0`, [0x0060DA70](../research/functions/0060DA70.md)) whose body is unread:
-what the delay is measured from, whether it repeats and what the volume 21 scales are UNKNOWN, so no player exists to start. The in-game manager
-starts the same group (music.md section 3, HYPOTHESIS); both are the same missing player.
+the in-game ambience is `0x155` in `AMBIENCE`). So the front end plays no music through this site. The one-shot atmosphere is a
+delay chain (flags `0x0204`, [0x00615EE0](../research/functions/00615EE0.md); [sound-playback.md](sound-playback.md#player-classes)): one sample, then
+the next 250 ms plus its 8 to 20 s delay after the last starts, at volume 21 (21/127). Built: `FrontEndAtmosphere`, asked on the Godot front end's
+first frame. The in-game manager starts the same group (music.md section 3, HYPOTHESIS); not built in game.
 
 ## 10. The battle fly-in `0x32B`, `0x32C`
 
