@@ -337,8 +337,8 @@ public sealed class StatusFlowersTests
     }
 
     /// <summary>0x005955C0: torture +0x580 off a floor slot, +0x280 on one; +0x80 for a slot holder.
-    /// The on-slot value assumes global 0x00759ADC is 1; it has no writer we have found, and at 0 DK2
-    /// adds 0x400 more (Q635).</summary>
+    /// The on-slot value is the one for Torture Details on (global 0x00759ADC is 1, the default); at 0 DK2
+    /// adds 0x400 more.</summary>
     [Fact]
     public void TortureAndHeroSlotsLiftTheFlower_AssumingGlobal759ADCIsOneQ635()
     {
