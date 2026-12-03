@@ -226,10 +226,10 @@ public class ClassicCameraControlsTests
     [Fact]
     public void TheHeldScrollSpeedAtTheAdaptersPeriodDoesNotFollowTheHostFrameRate()
     {
-        // Per native frame at default zoom: timed step 4 * 50 * 512 / 1000 = 102, coast 10 * 6 * 64 / 10 = 384, times 5.
-        const float perSecond = 20 * (102 + 384) * 5 / 4096f;
-        Assert.Equal(perSecond, HeldScrollPerSecond(20), 3);
-        foreach (int framesPerSecond in new[] { 30, 60, 144, 165, 240 })
+        // At default zoom (times 5): the timed step is 4 * 512 a second, the coast 10 * 6 * 64 / 10 = 384 a period.
+        float periodsPerSecond = (float)(TimeSpan.FromSeconds(1) / ClassicCameraControls.NativeFramePeriod);
+        float perSecond = (4 * 512 + 384 * periodsPerSecond) * 5 / 4096f;
+        foreach (int framesPerSecond in new[] { 20, 30, 60, 144, 165, 240 })
         {
             Assert.InRange(HeldScrollPerSecond(framesPerSecond), perSecond * 0.97f, perSecond * 1.03f);
         }
@@ -239,7 +239,7 @@ public class ClassicCameraControlsTests
     public void TheCoastTailEndsWithinSixPeriodsOfLettingGo()
     {
         var controls = new ClassicCameraControls(new ClassicCamera(Profile()));
-        var frame = TimeSpan.FromMilliseconds(5);
+        TimeSpan frame = ClassicCameraControls.NativeFramePeriod / 10;
         Vector3 focus = Vector3.Zero;
         for (int i = 0; i < 100; i++)
         {
@@ -263,7 +263,7 @@ public class ClassicCameraControlsTests
     public void ATapShorterThanAPeriodStillCountsOnce()
     {
         var controls = new ClassicCameraControls(new ClassicCamera(Profile()));
-        var frame = TimeSpan.FromMilliseconds(5);
+        TimeSpan frame = ClassicCameraControls.NativeFramePeriod / 10;
         Vector3 focus = controls.AdvanceHostFrame(Vector3.Zero, ClassicCameraKeys.Right, frame);
         float tapped = focus.X;
         for (int i = 0; i < 60; i++)

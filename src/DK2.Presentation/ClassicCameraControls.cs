@@ -83,7 +83,7 @@ public sealed class ClassicCameraControls
     /// <summary>The period the host steps the scroll counters on. DK2 steps them, and adds the coasting offset, once per
     /// HUD update with no elapsed-time factor (0x00406DF0), so its scroll speed follows how often that runs. The period
     /// is the adapter's choice (ADR-0828), not a measured DK2 rate.</summary>
-    public static readonly TimeSpan NativeFramePeriod = TimeSpan.FromMilliseconds(50);
+    public static readonly TimeSpan NativeFramePeriod = TimeSpan.FromMilliseconds(44);
 
     /// <summary>One DK2 frame of <paramref name="elapsed"/> length, as 0x004066A0 and 0x00406DF0 run it: the counters decay
     /// one step, each edge and key direction pans by the timed step and adds to its counter, then the coasting offset is

@@ -216,8 +216,9 @@ one coasting packet per Godot frame: at scroll speed 10, default zoom 40960 and 
 a held direction moved 2.5 tiles a second from the timed step plus 0.469 tiles per frame from the
 coast, 30.6 tiles a second at 60 Hz and 79.8 on the owner's 165 Hz display, which the owner found
 too fast (2026-12-03). `ClassicCameraControls.AdvanceHostFrame` now steps the counters once per
-50 ms and adds the coasting offset in proportion to elapsed time (ADR-0828): 11.9 tiles a second at
-any frame rate, with a release tail of 250 to 300 ms. `Advance` stays one DK2 call, as the
+period and adds the coasting offset in proportion to elapsed time (ADR-0828). At 50 ms that is 11.9
+tiles a second at any frame rate; the owner played it, found it much better and asked for about a
+tenth more, so the period is 44 ms: 13.2 tiles a second, with a release tail of 220 to 264 ms. `Advance` stays one DK2 call, as the
 executable oracle checks it.
 
 Every packet reaches0x00449BD0, which adds its delta then calls0x00449B30 to
