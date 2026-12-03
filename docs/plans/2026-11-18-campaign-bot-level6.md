@@ -1439,8 +1439,12 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 - Next work, from the owner's 2026-12-02 Level 6b play and watch of the bot on seed 5 (hash 562): R83 (closed
   dungeon layout: exact walled rooms, one-tile corridors, narrow gold tunnels), R84 (rock between the dungeon and
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
-  an overwhelming party dropped together). All three are `proposed` in `knowledge/rules.yaml` with `form: manual`;
-  none is built and no step is numbered yet. R83 supersedes the least-digging room site.
+  an overwhelming party dropped together). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
+  hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
+  needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what
+  a creature dropped on a Treasury does for its pay is unresearched. All four are `proposed` in
+  `knowledge/rules.yaml` with `form: manual`; none is built and no step is numbered yet. R83 supersedes the
+  least-digging room site.
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
   Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
