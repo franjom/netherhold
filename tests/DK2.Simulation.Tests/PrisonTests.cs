@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
@@ -2221,5 +2222,88 @@ public class PrisonTests
 
         Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_flourish");
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_stepped");
+    }
+
+    // ---- the rise is announced (type 65, 0x004E3205) ------------------------
+
+    /// <summary>Ticks until the prisoner on 3 health has withered away, at most five seconds (ADR-0171).</summary>
+    private static void Starve(GameSimulation sim, WorldState world, CreatureState captive)
+    {
+        captive.Health = 3;
+        int id = captive.Id;
+        for (int i = 0; i < 5 * Second && world.CreatureById(id) is not null; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Null(world.CreatureById(id));
+    }
+
+    [Fact]
+    public void ARisingSkeletonIsAnnouncedToTheJailerAndStandsWhereThePrisonerDied()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState captive = Prisoner(db, world, CellB);
+        captive.PosX += 300;
+        captive.PosY -= 200;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Starve(sim, world, captive);
+
+        CreatureState skeleton = Assert.Single(world.Creatures);
+        Assert.Equal((captive.PosX, captive.PosY, captive.PosZ), (skeleton.PosX, skeleton.PosY, skeleton.PosZ));
+        PlayerMessage told = Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
+        Assert.Equal((Keeper, 0, 0), (told.PlayerId, told.Data1, told.Data2));
+        Assert.Equal((uint)SimulationTiming.TicksFromSeconds(60), told.Timeout);
+        ViewEffectRequest effect = Assert.Single(sink.Events, e => e.EffectRequest.HasValue).EffectRequest!.Value;
+        Assert.Equal(RaiseDeadRules.RaisedEffect, effect.EffectId);
+        Assert.Equal(new PlayerId(Keeper), effect.Owner);
+        Assert.Equal(new FpPosition3(new Fp32(captive.PosX), new Fp32(captive.PosY), new Fp32(captive.PosZ)), effect.Position);
+    }
+
+    [Fact]
+    public void ASecondRiseInsideTheMinuteAddsNoSecondAnnouncement()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState first = Prisoner(db, world, CellA);
+        CreatureState second = Prisoner(db, world, CellC);
+        GameSimulation sim = Simulation(db, world);
+
+        Starve(sim, world, first);
+        Starve(sim, world, second);
+
+        Assert.Equal(2, PrisonRules.SkeletonCount(world, Keeper, SkeletonId));
+        Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
+    }
+
+    [Fact]
+    public void APrisonerRefusedAtTheSkeletonCeilingIsNotAnnounced()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Prison(db, world);
+        for (int i = PrisonRules.SkeletonCap(world, db, Keeper); i > 0; i--)
+        {
+            world.SpawnCreature(db, SkeletonId, Keeper, Floor);
+        }
+
+        int before = PrisonRules.SkeletonCount(world, Keeper, SkeletonId);
+        CreatureState captive = Prisoner(db, world, CellB);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        captive.Health = 3;
+        for (int i = 0; i < 5 * Second; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(before, PrisonRules.SkeletonCount(world, Keeper, SkeletonId));
+        Assert.DoesNotContain(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
+        Assert.DoesNotContain(sink.Events, e => e.EffectRequest.HasValue && e.EffectRequest.Value.EffectId == RaiseDeadRules.RaisedEffect);
     }
 }

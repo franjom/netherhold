@@ -107,7 +107,7 @@ What OpenKeeper adds, and what this census says of it:
 | 62 | `0x3E` | `0x603C` | 60 | 1 | speech 385 | Prison_ToggleDoor`4E3705` |  |
 | 63 | `0x3F` | `0x603C` | 60 | 1 | speech 384 | Prison_ToggleDoor`4E375A` |  |
 | 64 | `0x40` | `0x20F0` | 240 | 1 | speech 1346 | Prison_SeekFood`473711` |  |
-| 65 | `0x41` | `0x203C` | 60 | 1 | speech 387 | Prison_MakeSkeleton`4E3205` |  |
+| 65 | `0x41` | `0x203C` | 60 | 1 | speech 387 | Prison_MakeSkeleton`4E3205` | PrisonerRoseAsSkeleton |
 | 66 | `0x42` | `0x203C` | 60 | 1 | speech 389 | Prison_ReleasePrisoners`4E2F93`; Prison_ReleasePrisoners`4E30CC` |  |
 | 67 | `0x43` | `0x6032` | 50 | 1 | speech 58 | **none** |  |
 | 68 | `0x44` | `0x6032` | 50 | 1 | speech 59 | **none** |  |

@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 
 namespace DK2.Simulation.Systems;
 
@@ -448,6 +449,15 @@ public sealed class PrisonSystem : ISimulationSystem
         {
             return;
         }
+
+        // 0x004E3186..0x004E3205: the creature is made at the prisoner's own position, the raise
+        // effect plays there for the Prison's keeper, and the keeper is told (type 65, no payload).
+        skeleton.PosX = skeleton.LastPosX = prisoner.PosX;
+        skeleton.PosY = skeleton.LastPosY = prisoner.PosY;
+        skeleton.PosZ = skeleton.LastPosZ = prisoner.PosZ;
+        context.RequestEffect(SystemName, new ViewEffectRequest(RaiseDeadRules.RaisedEffect, new PlayerId(keeper),
+            new FpPosition3(new Fp32(skeleton.PosX), new Fp32(skeleton.PosY), new Fp32(skeleton.PosZ)), new Dk2Angle((ushort)(skeleton.Heading & 0x7FF))));
+        world.Messages.Post(world, keeper, PlayerMessageKind.PrisonerRoseAsSkeleton, 0, 0);
 
         context.Emit(SystemName, "prisoner_perished",
             $"creature={prisoner.Id} type={definition.Name} owner={prisoner.OwnerPlayerId} " +
