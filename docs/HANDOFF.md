@@ -264,7 +264,8 @@ These are entry points, not a new priority order.
   Step 14 suppresses repeat surveys until local fog changes. Step 15 routes through the owner's eastern waypoint.
   Early western Portal recruitment remains open, as do plan steps 3-4. See the
   [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
-  The observation (schema 14) lists completed own traps. It also carries the briefing and all Mentor lines
+  The observation (schema 15) lists completed own traps and marks visible creature corpses with `IsCorpse`;
+  the bot excludes those corpses from threats. It also carries the briefing and all Mentor lines
   spoken so far, which the bot logs as "listen" thoughts (Level 6 plan, step 6). Doors in view carry their lock
   status, and `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
   a routine that leads a strike party by possession (A3, R35), D6 attack spells that never hit

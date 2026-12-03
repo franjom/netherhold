@@ -193,7 +193,7 @@ public class PlayerContractsTests
     {
         var observation = new PlayerObservation { Stamp = Stamp() };
 
-        Assert.Equal(14, PlayerObservation.SchemaVersion);
+        Assert.Equal(15, PlayerObservation.SchemaVersion);
         Assert.Null(observation.Possession);
         Assert.Equal(PlayerPhase.Playing, observation.Phase);
         Assert.Equal(PlayerResult.Playing, observation.Result);

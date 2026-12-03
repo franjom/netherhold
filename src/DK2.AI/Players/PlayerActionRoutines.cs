@@ -30,7 +30,7 @@ public static class PlayerActionRoutines
     public static bool IsThreat(PlayerObservation observation, in PlayerVisibleThing thing)
     {
         PlayerId self = observation.Stamp.Player;
-        if (!IsEnemy(thing, self) || IsDown(thing))
+        if (!IsEnemy(thing, self) || thing.IsCorpse || IsDown(thing))
         {
             return false;
         }
