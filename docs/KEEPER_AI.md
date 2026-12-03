@@ -624,7 +624,8 @@ creature leaves).
   that is available and **not yet owned**, never Wooden/Stone/Hero bridges (8, 17, 22),
   Heart (5), Guard Room (9) or Portal (3). None → the same walk for rooms that are
   researchable-but-unavailable, yielding the `0xE5` "empty room shape" placeholder.
-  Still none → `NextRoomToBuild ← 3` and **`AllRoomsBuilt`** set.
+  Still none → `NextRoomToBuild ← 3` and **`AllRoomsBuilt`** set. Nothing clears it again: no
+  store in the computer-player code takes bit 0x20 of `+0x000` off (STRONGLY INFERRED).
 - The planner clears the current-room byte before the chooser; it can retry the
   previous room. The all-built fallback still searches neutral portals. Exact
   candidate, distance, boundary and route-origin rules: `research/computer-keeper-handlers.md` section 3.

@@ -110,6 +110,10 @@ public sealed partial class ImpTaskSystem
                 }
                 // Only the completed turn counts toward the first work application.
                 StateShadow.Move(context, SystemName, creature, work);
+                if (creature.TargetWork == TileWorkKind.ConvertRoom)
+                {
+                    PostRoomAttacked(context, creature);
+                }
                 creature.TimerTicks--;
                 return;
             }
@@ -249,5 +253,18 @@ public sealed partial class ImpTaskSystem
         WorkEnded(context, creature);
         GoIdle(creature);
         return true;
+    }
+
+    /// <summary>State 17 (<c>0x00466080</c>) entering 18 posts message 34 to the room's owner with the room
+    /// type and the room: the worker's half of the room-attacked alert (the hero blow is the other).</summary>
+    private static void PostRoomAttacked(SimulationContext context, CreatureState creature)
+    {
+        WorldState world = context.World;
+        if (RoomIndex.RoomAt(world, context.Database, creature.TargetTileIndex) is RoomInstance room
+            && room.OwnerPlayerId != creature.OwnerPlayerId && world.HasPlayer(room.OwnerPlayerId))
+        {
+            world.Messages.PostOwnership(world, room.OwnerPlayerId, PlayerMessageKind.RoomAttacked,
+                (RoomTypeId)room.Definition.RoomId, SlabChain.FirstSlab(world, room));
+        }
     }
 }
