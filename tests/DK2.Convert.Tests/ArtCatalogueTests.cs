@@ -77,6 +77,7 @@ public class ArtCatalogueTests
     [InlineData("stunned", 23, 3)]
     [InlineData("getting_up", 26, 0)]
     [InlineData("whipping", 31, 0)]
+    [InlineData("electrocuted", 24, 8)]
     public void ActionAnimationsUseTheAuthoredResourcesOrTheirFallbacks(string clip, int slot, int fallback)
     {
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
@@ -97,6 +98,23 @@ public class ArtCatalogueTests
             {
                 Assert.Equal(expected, entry.Source);
             }
+        }
+    }
+
+    /// <summary>The chair's pulse art (0x0048C124): the creature's own where its record names one (file 0x8A8, built at
+    /// 0x00494284), else the world's Electrocute1 to Electrocute6 by the variant drawn (0x00509D7F).</summary>
+    [InstallFact]
+    public void TheElectrocuteFlashIsTheCreaturesOwnArtOrTheSharedOneByVariant()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var art = Dk2ArtCatalogue.Load(Dk2InstallGate.Path);
+        var entries = ArtSourceMap.ForDatabase(database, art).ToDictionary(e => e.Reference.Key);
+        for (int variant = 0; variant < 6; variant++)
+        {
+            Assert.Equal(new Dk2ArtResource($"Electrocute{variant + 1}", 6), entries[DK2.Assets.AssetRef.ForCreature("Wizard",
+                DK2.Assets.AssetKind.Animation, DK2.Assets.AssetCatalogue.ElectricChairAnimation(variant)).Key].Source);
+            Assert.Equal(new Dk2ArtResource("BIL-Electrocute", 6), entries[DK2.Assets.AssetRef.ForCreature("Bile Demon",
+                DK2.Assets.AssetKind.Animation, DK2.Assets.AssetCatalogue.ElectricChairAnimation(variant)).Key].Source);
         }
     }
 

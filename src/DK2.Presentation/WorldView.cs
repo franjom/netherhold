@@ -2238,6 +2238,13 @@ public sealed partial class WorldView
                     _ => "getting_up",
                 }];
         }
+        if (creature.IdleAction == IdleActionId.TortureChair)
+        {
+            // The chooser's chair arm (0x0048C124): art 25 while the variant byte is 0xFF, an electrocute art while a pulse
+            // holds it. Ours takes the creature's own art wherever its record names one, as DK2 does with Torture Details on.
+            return _creatureAnimations[creature.CreatureTypeId][AssetCatalogue.ElectricChairAnimation(
+                creature.TortureVisualVariant == CreatureState.NoTortureVisualVariant ? null : creature.TortureVisualVariant)];
+        }
         if (IsBedExitPose(creature, tick))
         {
             return _creatureAnimations[creature.CreatureTypeId]["moving_to_job"];
