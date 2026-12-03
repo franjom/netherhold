@@ -315,8 +315,8 @@ floor therefore draws the victim at `0x1200`, a wall wheel at `0x1800`. Full cli
 playback remains classic look step 4. Chair pulse/variant simulation is built
 ([scope](creature-action-table.md#torture-actions3637-implementation)), and the view gives a
 chair's victim its `electrocuted` clip (art 25) or `electrocute_flash_N` while a pulse holds.
-Unbuilt: the pulse art's per-turn restart and unit scale (Q890), the chair's sparks (device
-`+0x92` bit 0, `TortureChairPulse`), and the `g_` art and hidden device of Torture Details 0. ADR-0420.
+Built: the chair's sparks while `TortureChairPulse` holds ([record](functions/005A3AA0.md); rate Q893).
+Unbuilt: the pulse art's per-turn restart and scale (Q890), the `g_` art and hidden device. ADR-0420.
 
 ## 10. Flat sprites
 

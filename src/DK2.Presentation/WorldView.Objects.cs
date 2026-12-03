@@ -504,7 +504,10 @@ public sealed partial class WorldView
             previousHeight: previousZ, previousPitch: previousPitch, previousRoll: previousRoll,
             heartVisual: HeartVisual(world, thing.ObjectTypeId, thing.OwnerPlayerId, at), light: definition?.Light,
             addedLight: thing.AutoPlaced ? RoomObjectAddedLight(world, tileIndex) : default)
-        { HoverTexture = HoverTexture(thing.ObjectTypeId) };
+        {
+            HoverTexture = HoverTexture(thing.ObjectTypeId),
+            SparksShow = ChairSparks.Shows(thing.TortureChairPulse, world.TortureDetails)
+        };
     }
 
     /// <summary>A wheel off the floor: drawn <c>0x800</c> up (its <c>+0x99</c> draw offset) and spun

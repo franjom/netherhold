@@ -54,7 +54,7 @@ public sealed class ElectricChairRenderingTests
 
     /// <summary>A five by five chamber furnishes itself on the first turn; the victim is strapped onto one of the
     /// chairs its floor slots were given.</summary>
-    private static (GameSimulation Simulation, CreatureState Victim, TilePos ChairTile) Seat(GameDatabase database, CreatureDef definition)
+    internal static (GameSimulation Simulation, CreatureState Victim, TilePos ChairTile) Seat(GameDatabase database, CreatureDef definition)
     {
         const int width = 16;
         const int height = 12;

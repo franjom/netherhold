@@ -117,6 +117,26 @@ public partial class WorldScene
         _lightningTicks += Stopwatch.GetTimestamp() - started;
     }
 
+    /// <summary>An Electric Chair's sparks for this drawn frame: its tagged points as placed, through
+    /// <see cref="LightningDrawList.DrawChairSparks"/>.</summary>
+    private void DrawChairSparks(ModelSlot slot)
+    {
+        if (_lightning == null)
+        {
+            return;
+        }
+
+        _lightningPoints.Clear();
+        foreach (AnimationPoint point in slot.StaticPoints)
+        {
+            _lightningPoints.Add(LightningControlPoint.FromRenderWorld(point.Id, slot.ToRender(point.Local)));
+        }
+
+        int before = _lightning.Vertices.Count;
+        _lightning.DrawChairSparks(_lightningPoints);
+        _lightningCrackleQuads += (_lightning.Vertices.Count - before) / 4;
+    }
+
     private void DrawLightning()
     {
         if (_lightning == null || _effectSimulation == null || _lightningView == null)
