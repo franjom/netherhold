@@ -1154,6 +1154,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                     throw new InvalidOperationException("--fail-tick " + _failTick + " failed this turn on purpose.");
                 }
 
+                // Objects are drawn between where they stand now and where the frame's last turn leaves them.
+                if (i == ticks.Count - 1)
+                {
+                    _frameDriver.BeforeTick(simulation.World);
+                }
+
                 simulation.Tick(input);
                 // The controller decides inside the turn's failure guard: a throw shows the failure screen.
                 TickCompleted();
