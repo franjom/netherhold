@@ -45,6 +45,7 @@ public class ImpClaimPositionTests
             sim.Tick(InputFrame.Empty);
         }
 
+        sim.Run(30); // Working on in 18 posts nothing more.
         PlayerMessage message = Assert.Single(sim.World.Messages.Entries, m => m.Kind == PlayerMessageKind.RoomAttacked);
         Assert.Equal(rival, message.PlayerId.Value);
         Assert.Equal(RoomTypeId.Treasury, message.Room);
