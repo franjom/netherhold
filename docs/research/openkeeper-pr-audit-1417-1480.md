@@ -65,6 +65,8 @@ below is still open.
 
 ## Audio gaps found while reviewing
 
+- **Built since (2026-12-03, the sound players):** `SoundPlayers` and `ClassicSoundMixer` now run all six players, with the
+  per-voice volume and pitch ([sound-playback.md](sound-playback.md#player-classes)). The two notes below are kept as found.
 - `SoundResolver.Resolve` returns null for any group with more than one item. The shipped `SFX.map` gives `keeper_spell_tremor` 0xFB three items (flags 0x16) and `trap_boulder` 0x14F three items, so both are probably silent. Building a sequence player needs the player bodies `0x00616630`, `0x00616090` and `0x006162F0` read ([0060DA70](functions/0060DA70.md)).
 - `ClassicSoundMixer` applies no random volume, pitch or delay per play. The native draws are recorded in [0060CAA0](functions/0060CAA0.md), [0060CB90](functions/0060CB90.md) and [0060CCF0](functions/0060CCF0.md). How pitch maps to a playback ratio is still undetermined.
 - The 0x33D reinforce-completion sound ([00497960](functions/00497960.md), `0x00497A9A`) was waiting for an action-7 clip. `reinforcement-action-clock.md` (ADR-0638) has since built that clip, so the sound may now be buildable.

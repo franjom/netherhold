@@ -81,6 +81,19 @@ public sealed class InterfaceSoundMapsTests
     [InlineData("options", 0x33Cu)]
     [InlineData("options", 0x341u)]
     [InlineData("one_shot_atmos", 0x2EAu)]
+    [InlineData("options", 0x304u)]
+    [InlineData("options", 0x305u)]
+    [InlineData("options", 0x306u)]
+    [InlineData("options", 0x307u)]
+    [InlineData("options", 0x30Au)]
+    [InlineData("options", 0x30Bu)]
+    [InlineData("options", 0x30Du)]
+    [InlineData("object_fe_parchment", 0x306u)]
+    [InlineData("object_fe_parchment", 0x307u)]
+    [InlineData("object_fe_parchment", 0x308u)]
+    [InlineData("object_fe_parchment", 0x309u)]
+    [InlineData("gui_button_default", 0x104u)]
+    [InlineData("gui_button_size", 0x104u)]
     public void TheGroupsOfTheWaitingRowsExistInTheCategoriesTheTableNames(string category, uint id)
     {
         Assert.True(Samples(category, id) > 0);

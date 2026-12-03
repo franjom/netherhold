@@ -30,10 +30,10 @@ others, which is the table below. STRONGLY INFERRED.
 | 7 | `gui_button_size` | `0x104` / none | the collapse button; the cheat entry's three sounds (section 3) |
 | 8 to 12 | `gui_button_info`, `gui_sell`, `gui_button_options`, `gui_button_zoom`, `gui_minimap` | same | |
 | 13, 15 | `gui_message_bar`, `gui_button_tab_new_combat` | none | their own requests (`0x320` to `0x322`; the battle fly-in's `0x32B`, `0x32C`, section 10) |
-| 14 | `gui_button_default` | `0x104` / `0x136` | |
-| 16 to 26 | `options` | `0x304`/`0x305` (16), `0x306` to `0x30B` (17 to 22), `0x30D`, `0x30E` (23, 24), `0x341` (25), `0x33C` (26); release none but 16 | in-game: Save and Load (25, 26, section 6); slots 16 to 24 have users unread |
-| 27 to 30 | `object_fe_parchment` | `0x304`/`0x305` (27), `0x306`, `0x307`, `0x308` | 27: every front-end slider and scroll bar but speech (section 4); 28 to 30: no widget of ours |
-| 31 | `object_fe_parchment` | `0x309` | no widget of ours; unmapped in `FrontEndMenuController` |
+| 14 | `gui_button_default` | `0x104` / `0x136` | the page arrows of Rooms, Spells, Workshop and the creature strip, while they page (state 1 from [0x00410A60](../research/functions/00410A60.md)) |
+| 16 to 26 | `options` | `0x304`/`0x305` (16), `0x306` to `0x30B` (17 to 22), `0x30D`, `0x30E` (23, 24), `0x341` (25), `0x33C` (26); release none but 16 | in-game Options (section 1.1): 16 sliders, with 17 and 18 their left and right parts; 21 rows; 22 lists, with 25 and 26 their scroll bars' up and down parts (and the Save and Load requests, section 6); 23 Continue and Back; 24 only on HUD menus 40 and 51; 19 and 20 reached by no widget |
+| 27 to 30 | `object_fe_parchment` | `0x304`/`0x305` (27), `0x306`, `0x307`, `0x308` | 27: every front-end slider but speech, and the Movies (widget 52) and results (662) scroll bars (section 4); 28 and 29 the sliders' left and right parts, 30 the scroll bars' up part |
+| 31 | `object_fe_parchment` | `0x309` | the slot-27 scroll bars' down part |
 | 32 | `front_end` | `0x30A` | main menu labels |
 | 33 to 36 | `object_fe_parchment` | `0x30B` to `0x30E` | page buttons and back icons |
 
@@ -42,6 +42,30 @@ STRONGLY INFERRED against the shipped maps: `options` is the only category with 
 grid; a 128-unit grid gives its slots sound slot 5, `gui_button_icon`, whose `0x104` is a different sample from the large icon's (the shipped
 maps: archive 1 entry 38 of 408 ms against entry 39 of 733 ms, one-based as the maps store them). The press now follows the panel's grid, as the chime does. The front end's main-menu click
 is asked in `front_end` (same sample as the parchment's `0x30A`: both resolve to the zero-based runtime entry 7 of `Global\Gui`, the one-based entry 8 of the maps).
+
+### 1.1 Who asks the table: the generic press and the widget parts
+
+STRONGLY INFERRED (disassembly of [0x0052BC50](../research/functions/0052BC50.md) `0x0052BDC0`-`0x0052BE6D`, [0x0052CAD0](../research/functions/0052CAD0.md),
+[0x00529510](../research/functions/00529510.md); the record bytes from the 2026-12-02 investigation). A widget record's sound slot is its `+0x4C`, copied to the
+runtime widget's `+0x3C`. Two paths read the table:
+
+- **The generic press**, inline in the menu update: for the widget under the pointer in state `+0x61` 1, of any type but 2 (scroll bar) and 3
+  (slider), a nonzero slot's press is asked before the widget's own handler runs; the release is asked the same way when the handler returns 0.
+  Plain buttons, rows and lists use it, with part 0.
+- **`Gui_PlayWidgetSound(flag, slot, part)`**, from the slider and the scroll bar only, once at each press: entry slot plus part supplies both the
+  category and the sound. Slider parts: thumb 0, left arrow or track left of the thumb 1, right 2. Scroll-bar parts: thumb 0, up arrow or track
+  above the thumb 3, down 4. A list's child scroll bar copies the list's record, slot included ([0x0052B390](../research/functions/0052B390.md)).
+
+No GUI category has a sample for `0x136`, so every release but the in-game slider thumb's `0x305` is silent in practice.
+
+In-game Options (menus 25 to 32) by widget: rows (navigation, value) 21 (`0x30A`); sliders 16 (thumb `0x304`, release `0x305`, sides `0x306` and
+`0x307`); the key list 22 (row click and thumb `0x30B`, up `0x341`, down `0x33C`); Continue and Back 23 (`0x30D`); titles and labels 0. The records'
+exceptions, copied: the Root page's Controls row (menu 25 index 3) and Advanced Sound's Back (menu 28 index 1) are 0 and silent; the second graphics
+slider (menu 26 index 8, shadows) is 21, so its thumb asks `0x30A` and its sides `0x30B` and `0x30D`, with no release. Dimmed rows take no press in
+ours. Built: `GuiSoundSlots.Press`/`Release` and `OfOptionsWidget`, asked by `GameOptionsHud`; the resize button's `0x104` before its
+`0x134`/`0x135` and the page arrows' `0x104` in `BottomPanelHud` and `CreatureOverviewHud`; the front-end sliders' parts in `FrontEndMenuHud.Options`
+and the slot-27 scroll bars' in `FrontEndMenuHud` (`FrontEndScrollBar.Pressed`). Not built: the right and middle buttons also trigger the generic
+press in DK2 (ours sounds left presses only); the Load and Save lists (menus 23, 24) and the HUD menus 40, 51 and 52 do not exist in ours; the key list's scroll-bar track takes no press in ours, where DK2 steps and asks part 3 or 4 (0x00528DF9-0x00528E50). A track press beside a slider's thumb picks its part by the thumb's left edge, as DK2 does.
 
 ## 2. The flash chime `0x33A`
 
@@ -89,8 +113,9 @@ page move) and the arrows states 1 and 2; all are silent for the test sound. Rel
 
 The same grab block asks the widget's own table press through [0x0052CAD0](../research/functions/0052CAD0.md) with part 0 (`0x00529787`), and the release asks the release
 (`0x005298C1`). The front-end sliders carry slot 27 (every one but Speech, widget 141, which has slot 0 and so no table sound): press `0x304`, release `0x305` in
-`OBJECT_FE_PARCHMENT`, and both groups have no items there (data), so the table press is silent and nothing is built for it. The scroll bars carrying slot 27 are
-silent the same way.
+`OBJECT_FE_PARCHMENT`, and both groups have no items there (data), so the table press is silent. The slider's other parts are not: a press on the left
+arrow or track asks entry 28 (`0x306`), on the right entry 29 (`0x307`), and the slot-27 scroll bars ask 30 and 31 (`0x308`, `0x309`) for their up and
+down sides, all with samples (section 1.1).
 
 | Slider | Front end | In game | Sound |
 |---|---|---|---|
@@ -124,7 +149,8 @@ STRONGLY INFERRED (disassembly). Both are nonpositional, handle 0, in `options` 
 [Options_SubmitSaveName](../research/functions/0042A920.md) (`0x0042A9D8`), after the file is written and the list refreshed. `0x341` follows a load request:
 [Options_SelectLoadFile](../research/functions/0042A7D0.md) stores the chosen path and sets the interface word `+0x3990`; the interface's per-frame
 input function ([0x004036E0](../research/functions/004036E0.md), site `0x00403EA6`) hands the path to the session object (virtual `+0x2C` of the object
-at interface `+0x53`) and asks `0x341`. The in-game slots 16 to 24 (`options` `0x304` to `0x30E`) have users that are unread. Waits: the in-game Save and Load pages (menus 23 and 24) are not built
+at interface `+0x53`) and asks `0x341`. The same two entries are the slot-22 lists' scroll-bar arrows (parts 3 and 4, section 1.1), so the up arrow and a load share
+`0x341`, the down arrow and a save `0x33C`. Waits: the in-game Save and Load pages (menus 23 and 24) are not built
 ([options-menu.md](options-menu.md)); `InGameOptionsPage` has none of them.
 
 ## 7. The speech line and its duck
@@ -166,10 +192,10 @@ STRONGLY INFERRED (disassembly [0x00537290](../research/functions/00537290.md), 
 [GameSession_Run](../research/functions/00525370.md) at `0x005257CC`, once per run of that branch, STRONGLY INFERRED). If the one-shot-atmosphere handle is zero it asks `0x2EA` in `ONE_SHOT_ATMOS`; if the
 music handle is zero it asks `0x155` in `MUSIC`; each is nonpositional, handle stored, never stopped by the front end. `0x2EA` is group 746 of music.md
 (19 samples, volume 21, delays of 8 to 20 s). `MUSIC` has groups `0x157` and `0x159` only, so the front end's `0x155` finds nothing: silent (data;
-the in-game ambience is `0x155` in `AMBIENCE`). So the front end plays no music through this site. Waits: the one-shot atmosphere is a
-delay-chained player (flags `0x0204`, constructor `0x00615EE0`, vtable `0x006740B0`, [0x0060DA70](../research/functions/0060DA70.md)) whose body is unread:
-what the delay is measured from, whether it repeats and what the volume 21 scales are UNKNOWN, so no player exists to start. The in-game manager
-starts the same group (music.md section 3, HYPOTHESIS); both are the same missing player.
+the in-game ambience is `0x155` in `AMBIENCE`). So the front end plays no music through this site. The one-shot atmosphere is a
+delay chain (flags `0x0204`, [0x00615EE0](../research/functions/00615EE0.md); [sound-playback.md](sound-playback.md#player-classes)): one sample, then
+the next 250 ms plus its 8 to 20 s delay after the last starts, at volume 21 (21/127). Built: `FrontEndAtmosphere`, asked on the Godot front end's
+first frame. The in-game manager starts the same group (music.md section 3, HYPOTHESIS); not built in game.
 
 ## 10. The battle fly-in `0x32B`, `0x32C`
 

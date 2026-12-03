@@ -138,6 +138,24 @@ public sealed class BottomPanelHudTests
         Assert.DoesNotContain(Build(hud).Draws.ToArray(), d => d.Image.Path == "GUI\\Spells\\reaper_talisman-00");
     }
 
+    // The generic press asks slot 7's 0x104 (0x0052BDF6) before the callback 0x004167D0 asks 0x135 (collapse) or 0x134.
+    [Fact]
+    public void ResizeAsksTheButtonsPressThenTheCollapseOrExpandSound()
+    {
+        BottomPanelHud hud = Panel();
+        Build(hud);
+        var resize = new HudRect(472 + 544, 1460, 128, 128);
+        Click(hud, resize);
+        Assert.Equal([("gui_button_size", 0x104u), ("gui_button_size", 0x135u)],
+            hud.Sounds.Pending.Select(s => (s.Category.Name, s.Id.Value)));
+        hud.Sounds.Clear();
+        Build(hud);
+        int drop = ClassicCamera.CollapsedPanelTop - ClassicCamera.ExpandedPanelTop;
+        Click(hud, resize with { Y = resize.Y + drop });
+        Assert.Equal([("gui_button_size", 0x104u), ("gui_button_size", 0x134u)],
+            hud.Sounds.Pending.Select(s => (s.Category.Name, s.Id.Value)));
+    }
+
     [Fact]
     public void AStillPointerLosesTheResizeHoverWhenTheButtonDrops()
     {

@@ -28,7 +28,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Python in Windows `ctx_execute` can print through cp1252; call `sys.stdout.reconfigure(encoding='utf-8')` before printing repository text containing Unicode.
 
 - Godot AI 4.4.1's dock shows Claude Code red ("verification still reads error") for a working `local`-scope entry; check with `claude mcp get godot-ai` from the repo root, and do not run its suggested `remove --scope user`.
-- Godot 4.8 beta 3 on this machine (project `window/size/mode=3`) ignores `--windowed` and `--resolution`; the window takes the desktop size and a Movie Maker PNG is a 1920x1080 cut of it. Use a temporary `godot/DK2.Godot/override.cfg` (`window/size/mode=0`) for captures.
+- Godot 4.8 (beta 3 and RC 1) on this machine (project `window/size/mode=3`) ignores `--windowed` and `--resolution`; the window takes the desktop size and a Movie Maker PNG is a 1920x1080 cut of it. Use a temporary `godot/DK2.Godot/override.cfg` (`window/size/mode=0`) for captures.
 - Headless front-end hit coordinates differed from Movie Maker even with `--resolution`. Validate scripted pointer hits in a windowed 1920x1080 run.
 - Finish the Godot C# build before capture. An early launch can exit 0 with `Cannot instantiate C# script`. Pass the explicit `.csproj` to `dotnet build` for Release.
 - A shared gameplay art entry resolves only when the Godot adapter registers it with its install art provider. The dollar flower needs `StatusFlowerArt.Entries` in `WorldScene.Open`.
