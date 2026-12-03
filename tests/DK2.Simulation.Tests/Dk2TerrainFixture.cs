@@ -154,6 +154,19 @@ internal static class Dk2TerrainFixture
 
     public static GameDatabase Database(params CreatureDef[] extraCreatures)
     {
+        return Database(TileConstruction.Normal, extraCreatures);
+    }
+
+    /// <summary><see cref="Database"/> with the Prison's shipped construction, DoubleQuad, which walls
+    /// the cell's floor off from every walk without option bit 2 (prison-gate.md). The plain fixture's
+    /// Prison is Normal, so its cell has no wall.</summary>
+    public static GameDatabase WalledPrisonDatabase()
+    {
+        return Database(TileConstruction.DoubleQuad);
+    }
+
+    private static GameDatabase Database(TileConstruction prison, params CreatureDef[] extraCreatures)
+    {
         return new GameDatabase(
         [
             T(ImpenetrableRock, "Impenetrable Rock",
@@ -286,7 +299,7 @@ internal static class Dk2TerrainFixture
             // in the shipped table whose CreatedCreatureId is set -- 9, the
             // Skeleton. Unlike the graveyard's vampire, this one is built: a
             // prisoner that withers away rises as one (ADR-0064).
-            R(RoomTypeId.Prison, "Prison", 750, PrisonTerrain, 0x13ACu, 5, 5,
+            R(RoomTypeId.Prison, "Prison", 750, PrisonTerrain, 0x13ACu, 5, 5, construction: prison,
               createdCreatureId: SkeletonCreatureId),
 
             // The library: 600 to build, 3x3, and the shipped ObjectIds list

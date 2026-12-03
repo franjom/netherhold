@@ -136,9 +136,9 @@ public static partial class CreatureStateCoverage
         rows.Add(Built(120, typeof(SlapRules), nameof(SlapRules.PrisonState)));
         rows.Add(Built(121, typeof(JailBreakRules), nameof(JailBreakRules.EscapingState)));
         rows.Add(Built(122, typeof(JailBreakRules), nameof(JailBreakRules.BreakingOutState)));
-        rows.Add(Unbuilt(123, "partly read in state-category-hooks.md 3.2; not built"));
-        rows.Add(Unbuilt(124, "partly read in state-category-hooks.md 3.2; not built"));
-        rows.Add(Unbuilt(125, "partly read in state-category-hooks.md 3.2; not built"));
+        rows.Add(Built(123, typeof(PrisonRiseRules), nameof(PrisonRiseRules.RisenState)));
+        rows.Add(Built(124, typeof(PrisonRiseRules), nameof(PrisonRiseRules.AtTheDoorState)));
+        rows.Add(Built(125, typeof(PrisonRiseRules), nameof(PrisonRiseRules.OutsideState)));
         rows.Add(Built(126, typeof(PrisonRules), nameof(PrisonRules.ReturningState)));
         rows.Add(Built(127, typeof(TortureRules), nameof(TortureRules.TorturerChoosingState)));
         rows.Add(Built(128, typeof(TortureRules), nameof(TortureRules.TorturerFacingState)));

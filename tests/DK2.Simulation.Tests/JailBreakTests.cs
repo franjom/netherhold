@@ -26,7 +26,7 @@ public sealed class JailBreakTests
 
     private static (GameDatabase, WorldState) World(int size = 5)
     {
-        GameDatabase db = Dk2TerrainFixture.Database();
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, Hero, PlayerIds.Neutral, Keeper, Rival]);
         for (int y = 1; y <= 8; y++)
         {

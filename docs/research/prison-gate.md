@@ -16,7 +16,7 @@ A Prison's cell floor is navigation bit 2 (`0x004EFDE0`, structure-blocks.md). T
 `0x004C8BD0` returns 0 for a step between a tile with the bit and one without unless the walk's option
 word has bit 2. The imp's prisoner walks have it: `0xE4` (state 43's step into the cell) and `0xEC` (state
 44's walk out, and 47/48). `0xE0` and `0xE8` stop at the cell's edge. So the cell is entered and left only by
-these walks, which start and end at the door tile. The owner's "doors only let prisoners
+these walks and by the `0x6C` walks of a released prisoner (121) and a raised creature (124), which start and end at the door tile (the cell-floor bit is still this page's HYPOTHESIS). The owner's "doors only let prisoners
 through one way" is this.
 
 ## 2. The imp's route

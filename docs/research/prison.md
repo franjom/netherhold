@@ -124,7 +124,7 @@ From the manual (p.23) and the shipped variables:
 | rule | where it comes from | built |
 |---|---|---|
 | *"whilst in Prison, creatures gradually lose health as they wither away"* | `PrisonModifyCreatureHealthPerSecond` = **−3** | yes, once a game second |
-| *"any creatures that perish in Prison will rise as Skeletons under your control"* | `RoomDef.CreatedCreatureId` = **9** | yes, and the skeleton is the **jailer's** — but *perish* means **starved**: one slain leaves a body on the rim (ADR-0140). The rise plays effect `0x144` and tells the jailer (message 65, speech 387, once a minute; [004E30F0](functions/004E30F0.md)) |
+| *"any creatures that perish in Prison will rise as Skeletons under your control"* | `RoomDef.CreatedCreatureId` = **9** | yes, and the skeleton is the **jailer's** — but *perish* means **starved**: one slain leaves a body on the rim (ADR-0140). The rise plays effect `0x144` and tells the jailer (message 65, speech 387, once a minute; [004E30F0](functions/004E30F0.md)), and the Skeleton walks out through the door in states 123–125 (state-category-hooks.md §3.2) |
 | Chickens dropped on a prisoner keep it alive | `manual-1999.md` §Hatchery | yes (ADR-0074, ADR-0075, §7) |
 | The door bar stops further deliveries | `SafeCreatureCapacity` on the room | **no** — no keeper-set limit here |
 | Full prison | owner play, 2026-09-13 and 2026-10-05 | yes (ADR-0148, ADR-0354): already full, no imp sets off; filled during the carry, the body is put down on the room point, a rim tile |
