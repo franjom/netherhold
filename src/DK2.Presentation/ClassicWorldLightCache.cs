@@ -40,6 +40,13 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
     private const int ObjectKind = 0, EffectKind = 1, HandKind = 2, PortalKind = 3;
     private readonly ClassicLightCacheCell[] _cells;
     private readonly bool[] _dirty, _prepared;
+    /// <summary>Native entry flag 2: the cell's current build was made while its tile was listed (visible).</summary>
+    private readonly bool[] _builtListed;
+    /// <summary>The build stamps of the prepared cells outside the map, this frame's and the last one's. DK2's
+    /// cache has no map bound (<c>0x005725D0</c>), so such an entry is made, stamped and freed like any other,
+    /// and its stamp refreshes the tables beside the map's edge; it holds no source.</summary>
+    private Dictionary<TilePos, ClassicLightFrame> _outside = new Dictionary<TilePos, ClassicLightFrame>(),
+        _previousOutside = new Dictionary<TilePos, ClassicLightFrame>();
     private List<int> _preparedIndices = new List<int>(), _previousIndices = new List<int>();
     private readonly HashSet<TilePos> _visible = new HashSet<TilePos>();
     private readonly Dictionary<TilePos, ClassicLightTable> _tables = new Dictionary<TilePos, ClassicLightTable>();
@@ -76,6 +83,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         _cells = new ClassicLightCacheCell[count];
         _dirty = new bool[count];
         _prepared = new bool[count];
+        _builtListed = new bool[count];
         Array.Fill(_dirty, true);
     }
 
@@ -279,6 +287,8 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
             _canReuse = TablesUnchanged = _evictionPending = true;
             return;
         }
+        (_outside, _previousOutside) = (_previousOutside, _outside);
+        _outside.Clear();
         foreach (TilePos tile in visible)
         {
             PrepareCell(tile);
@@ -385,6 +395,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
             Free(new TilePos(x, y));
             _cells[index] = default;
             _dirty[index] = true;
+            _builtListed[index] = false;
         }
     }
 
@@ -398,7 +409,8 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
 
     public ClassicLightCacheCell GetCell(TilePos tile)
     {
-        return Contains(tile) ? _cells[tile.Y * _width + tile.X] : default;
+        return Contains(tile) ? _cells[tile.Y * _width + tile.X]
+            : _outside.TryGetValue(tile, out ClassicLightFrame built) ? new ClassicLightCacheCell(default, default, built) : default;
     }
 
     public bool IsVisible(TilePos tile)
@@ -434,7 +446,30 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
 
         inputs[index] = light;
         _sourceRevision++;
-        _dirty[index] = true;
+        InvalidateAround(tile);
+    }
+
+    /// <summary>Command 3 of the render sink (<c>0x00598800</c>, posted by the terrain setter and by the scanned
+    /// bit's setter <c>0x00454C90</c>): the nine cells around a changed tile are dirty, so each is rebuilt and
+    /// stamped at its next preparation. DK2 posts it for every tile change; here a changed light stands for one.
+    /// The rectangle is not clipped to the map (<c>0x00571E60</c>), so a cell outside it loses its stamp too.</summary>
+    private void InvalidateAround(TilePos tile)
+    {
+        for (int y = tile.Y - 1; y <= tile.Y + 1; y++)
+        {
+            for (int x = tile.X - 1; x <= tile.X + 1; x++)
+            {
+                var cell = new TilePos(x, y);
+                if (Contains(cell))
+                {
+                    _dirty[y * _width + x] = true;
+                }
+                else
+                {
+                    _outside.Remove(cell);
+                }
+            }
+        }
     }
 
     private bool Contains(TilePos tile)
@@ -442,10 +477,19 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         return (uint)tile.X < (uint)_width && (uint)tile.Y < (uint)_height;
     }
 
+    /// <summary>One cell's preparation. A dirty cell is rebuilt and stamped (its build no longer a listed one),
+    /// and so is a cell of a listed (visible) tile whose build was made beside the view: <c>0x005722A0</c>
+    /// builds a listed entry lacking flag 2 again, where <c>0x005723D0</c> builds an adjoining one only without flag
+    /// 4. That stamp is what refreshes a kept table whose tile comes back into view.</summary>
     private void PrepareCell(TilePos tile)
     {
         if (!Contains(tile))
         {
+            if (!_outside.ContainsKey(tile))
+            {
+                _outside.Add(tile, _previousOutside.TryGetValue(tile, out ClassicLightFrame built) ? built : Frame);
+            }
+
             return;
         }
 
@@ -458,7 +502,8 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         _prepared[index] = true;
         _preparedIndices.Add(index);
         ClassicLightCacheCell cell = _cells[index];
-        if (_dirty[index])
+        bool listed = _visible.Contains(tile);
+        if (_dirty[index] || (listed && !_builtListed[index]))
         {
             int count = (_terrain[index].HasValue ? 1 : 0) + (_torches[index].HasValue ? 1 : 0);
             ClassicPointLight[]? buffer = _sourceBuffers[index];
@@ -478,6 +523,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
             }
             cell = new ClassicLightCacheCell(buffer is null ? default : buffer.AsMemory(0, count), default, Frame);
             _dirty[index] = false;
+            _builtListed[index] = listed;
         }
         int dynamicCount = _objectsByTile[index]?.Count ?? 0;
         ClassicPointLight[]? dynamicBuffer = _dynamicBuffers[index];
@@ -514,6 +560,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         Array.Clear(_torches, 0, _torches.Length);
         Array.Clear(_cells, 0, _cells.Length);
         Array.Clear(_prepared, 0, _prepared.Length);
+        Array.Clear(_builtListed, 0, _builtListed.Length);
         Array.Clear(_visibleTables, 0, _visibleTables.Length);
         Array.Clear(_previousTables, 0, _previousTables.Length);
         Array.Fill(_dirty, true);
@@ -523,6 +570,7 @@ public sealed class ClassicWorldLightCache : IClassicLightCache
         }
 
         _preparedIndices.Clear(); _previousIndices.Clear(); _visible.Clear(); _tables.Clear();
+        _outside.Clear(); _previousOutside.Clear();
         _visibleCount = _previousCount = 0;
         _evictionPending = false;
         _canReuse = TablesUnchanged = false;
