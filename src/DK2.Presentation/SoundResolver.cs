@@ -155,23 +155,22 @@ public sealed class SoundResolver
     /// <summary>The voice's distance mapping in mixer units, two to a tile (<c>0x0060E4B0</c>), as <c>SoundInstance_BindVoice</c>
     /// (<c>0x0060CDB0</c>) builds it for QMixer: minimum 2.0 (one tile), maximum the item's float at <c>+0x22</c> raised to 2.1
     /// when it is 2.0 or less, scale 0.5 (<c>0x0060CFE0</c>). Null for a group whose flag word has <c>0x200</c>: that voice is
-    /// head-relative and gets no mapping. Uses the group's first item, the one <see cref="Resolve"/> plays. Not mirrored:
+    /// head-relative and gets no mapping. This overload uses the group's first item; the players use the item they picked. Not mirrored:
     /// an instance started with a range (instance flag <c>0x200</c>, <c>0x0060CF12..0x0060CF27</c>) takes the mixer ratio
     /// times that range instead of the item's float; which requests pass one is unread.</summary>
     public SoundDistanceMapping? DistanceMappingOf(SoundId id)
     {
-        SoundGroup? group = Group(id);
-        if (group is not { Items.Count: > 0 })
-        {
-            return null;
-        }
+        return Group(id) is { Items.Count: > 0 } group ? DistanceMappingOf(group, group.Items[0]) : null;
+    }
 
-        if ((System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(group.Unknown0x08.AsSpan(8)) & 0x200) != 0)
-        {
-            return null;
-        }
-
-        return SoundDistanceMapping.Of(group.Items[0]);
+    /// <summary>The mapping of the item a player picked: BindVoice reads the bound item's float (<c>0x0060CF29</c>) at every bind.
+    /// Null for a head-relative group (flag <c>0x200</c>).</summary>
+    public static SoundDistanceMapping? DistanceMappingOf(SoundGroup group, SoundItem item)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(item);
+        return (System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(group.Unknown0x08.AsSpan(8)) & 0x200) != 0
+            ? null : SoundDistanceMapping.Of(item);
     }
 
     public SoundPriority? PriorityOf(SoundId id)

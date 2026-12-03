@@ -123,7 +123,8 @@ public sealed class SoundPlayerTests
     }
 
     private static readonly SoundCategory Fx = new SoundCategory("players");
-    private const uint Sequence = 0x200, Stream = 0x201, Chain = 0x202, LastNode = 0x203, Quiet = 0x204, Pitched = 0x205;
+    private const uint Sequence = 0x200, Stream = 0x201, Chain = 0x202, LastNode = 0x203, Quiet = 0x204, Pitched = 0x205,
+        Linked = 0x206, Wrapping = 0x207, LinkedNodes = 0x208;
     private static readonly SoundVoiceId Voice = new SoundVoiceId(77);
 
     private static async Task<(ClassicSoundMixer Mixer, ClassicSoundMixerTests.FakeOutput Output, List<int> Started)> Mixer()
@@ -136,7 +137,14 @@ public sealed class SoundPlayerTests
             new SoundMapBytes.Group(Chain, 5, 0x04, new SoundMapBytes.Item(20f, [(6, 1, 0)], DelayMinimum: 1000, DelayMaximum: 1000)),
             new SoundMapBytes.Group(LastNode, 5, 0x04, new SoundMapBytes.Item(20f, [(7, 1, 0)])),
             new SoundMapBytes.Group(Quiet, 5, 0, new SoundMapBytes.Item(20f, [(8, 1, 0)], Volume: 100)),
-            new SoundMapBytes.Group(Pitched, 5, 0, new SoundMapBytes.Item(20f, [(9, 1, 0)], PitchMinimum: 12, PitchMaximum: 12))));
+            new SoundMapBytes.Group(Pitched, 5, 0, new SoundMapBytes.Item(20f, [(9, 1, 0)], PitchMinimum: 12, PitchMaximum: 12)),
+            new SoundMapBytes.Group(Linked, 5, 0x406,
+                new SoundMapBytes.Item(20f, [(10, 1, 0)], [(2, 0, 100)]), new SoundMapBytes.Item(20f, [(11, 1, 0)], [(3, 0, 100)]),
+                new SoundMapBytes.Item(20f, [(12, 1, 0)])),
+            new SoundMapBytes.Group(Wrapping, 5, 0x1C, new SoundMapBytes.Item(20f, [(13, 1, 0)]), new SoundMapBytes.Item(20f, [(14, 1, 0)])),
+            new SoundMapBytes.Group(LinkedNodes, 5, 0x604,
+                new SoundMapBytes.Item(20f, [(15, 1, 0)], [(2, 0, 100)], DelayMinimum: 1000, DelayMaximum: 1000),
+                new SoundMapBytes.Item(20f, [(16, 1, 0)], DelayMinimum: 1000, DelayMaximum: 1000))));
         var output = new ClassicSoundMixerTests.FakeOutput();
         var mixer = new ClassicSoundMixer(output, assets, 0);
         await mixer.Prefetch([Fx], 1);
@@ -193,7 +201,8 @@ public sealed class SoundPlayerTests
     }
 
     // A (0x00615EE0, 0x00615D60): the next node 250 ms plus the delay after the last starts, on another source while the first
-    // still plays; the stop takes every node; a zero delay ends the chain once its clips are done.
+    // still plays. At that moment the first node is unlinked without stopping its voice (0x0060D3D0), so a later stop
+    // (0x006159E0, 0x0060D2A0) silences only the linked node and the first clip plays out. A zero delay ends the chain.
     [Fact]
     public async Task AChainStartsItsNextNodeTwoHundredFiftyMillisecondsPlusTheDelayLaterAndOverlaps()
     {
@@ -207,15 +216,78 @@ public sealed class SoundPlayerTests
         Assert.All(output.Effects, source => Assert.True(source.IsPlaying));
 
         mixer.Play(new SoundRequest(SoundCategory.None, default, Voice: Voice, Stop: true));
-        Assert.All(output.Effects, source => Assert.False(source.IsPlaying));
+        Assert.True(output.Effects[0].IsPlaying);
+        Assert.False(output.Effects[1].IsPlaying);
         mixer.PlayDecoded(5000);
         Assert.Equal(2, started.Count);
+
+        // Before its time is up the first node is still linked, and the stop silences it.
+        (mixer, output, started) = await Mixer();
+        mixer.Play(new SoundRequest(Fx, new SoundId(Chain), Voice: Voice));
+        mixer.PlayDecoded(100);
+        mixer.Play(new SoundRequest(SoundCategory.None, default, Voice: Voice, Stop: true));
+        Assert.False(Assert.Single(output.Effects).IsPlaying);
 
         (mixer, output, started) = await Mixer();
         mixer.Play(new SoundRequest(Fx, new SoundId(LastNode), Voice: Voice));
         Assert.Single(output.Effects).End();
         mixer.PlayDecoded(10_000);
         Assert.Single(started);
+    }
+
+    // D (0x006165E0, 0x006163C0): the first clip is item 1's link, then each item's link, until an item has none.
+    [Fact]
+    public async Task ALinkedStreamFollowsTheLinksFromTheFirstItemUntilOneHasNone()
+    {
+        (ClassicSoundMixer mixer, ClassicSoundMixerTests.FakeOutput output, List<int> started) = await Mixer();
+        mixer.Play(new SoundRequest(Fx, new SoundId(Linked), Voice: Voice));
+        ClassicSoundMixerTests.FakeSource source = Assert.Single(output.Effects);
+        for (int frame = 1; frame <= 4; frame++)
+        {
+            source.End();
+            mixer.PlayDecoded(frame * 33);
+        }
+
+        Assert.Equal([10, 11], started);
+    }
+
+    // E with 0x08 (shipped: options_music 0x346, flags 0x21E): the start sets the repeat to 1 (0x00616294), so the sequence wraps.
+    [Fact]
+    public async Task ASequenceWithFlag8WrapsToItsFirstItem()
+    {
+        (ClassicSoundMixer mixer, ClassicSoundMixerTests.FakeOutput output, List<int> started) = await Mixer();
+        mixer.Play(new SoundRequest(Fx, new SoundId(Wrapping), Voice: Voice));
+        ClassicSoundMixerTests.FakeSource source = Assert.Single(output.Effects);
+        Assert.False(source.Loop);
+        for (int frame = 1; frame <= 4; frame++)
+        {
+            source.End();
+            mixer.PlayDecoded(frame * 33);
+        }
+
+        Assert.Equal([12, 13, 12, 13, 12], started);
+    }
+
+    // B (0x00616090, 0x00615680): the first node is item 1, each later node the last one's link, with the chain's timing.
+    [Fact]
+    public async Task ALinkedChainStartsAtItemOneAndFollowsLinksOnTheChainsClock()
+    {
+        (ClassicSoundMixer mixer, _, List<int> started) = await Mixer();
+        mixer.Play(new SoundRequest(Fx, new SoundId(LinkedNodes), Voice: Voice));
+        mixer.PlayDecoded(1250);
+        mixer.PlayDecoded(2500);
+        mixer.PlayDecoded(3750);
+        Assert.Equal([14, 15], started);
+    }
+
+    [Fact]
+    public void TheFrontEndsAtmosphereIsOneShotAtmos2EAOnItsOwnVoiceWithoutAPlace()
+    {
+        SoundRequest request = FrontEndAtmosphere.Request;
+        Assert.Equal("one_shot_atmos", request.Category.Name);
+        Assert.Equal(0x2EAu, request.Id.Value);
+        Assert.Null(request.World);
+        Assert.NotEqual(SoundVoiceId.None, request.Voice);
     }
 
     // The item's volume reaches the source as v / 127 and its pitch as the rate ratio.

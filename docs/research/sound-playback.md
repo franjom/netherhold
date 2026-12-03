@@ -43,7 +43,7 @@ from the bytes). The group flag word picks one of six players:
 | Flags | Player | What it plays | Shipped examples |
 |---|---|---|---|
 | `0x04` clear | ordinary | one weighted item, one sample, once; `0x08` repeats it (9999) | most sounds; the fireball trail (`0x08`) |
-| `0x04` | chain (A) | a weighted item per node; the next node 250 ms plus the node's delay after it starts; a zero delay ends it | `one_shot_atmos` and the room and Hero Gate beds (`0x2EA`) |
+| `0x04` | chain (A) | a weighted item per node; the next node 250 ms plus the node's delay after it starts; a zero delay ends it; nodes bind through BindVoice, so `0x08` would repeat them (none shipped) | `one_shot_atmos` and the room and Hero Gate beds (`0x2EA`) |
 | `0x04`+`0x400` | linked chain (B) | the chain's timing, each node the previous item's link | the options speech test `0x345` |
 | `0x04`+`0x02` | stream (C) | a weighted item again at each clip's end, gapless, until stopped | boulder roll `0x14F`, fairy `0x152` |
 | `0x04`+`0x02`+`0x400` | linked stream (D) | the next item by the current item's links (intensity 0), until stopped | firefly `0x152`; music (music.md) |
@@ -51,8 +51,12 @@ from the bytes). The group flag word picks one of six players:
 
 - **Item pick** (`0x0060D060`): one item takes it without a draw; otherwise a 16-bit draw and the first item whose cumulative
   threshold (item `+0x1E`) is at least the draw, the first item when none is.
-- **Per voice** (`0x0060CDB0`): volume, pitch and delay are drawn once when a voice binds. A stream's or sequence's later
-  segments keep the first voice's volume and pitch; each chain node binds anew. The linked stream draws no delay.
+- **Per voice** (`0x0060CDB0`): volume, pitch and delay are drawn once when a voice binds; each chain node binds anew. A
+  stream's or sequence's later segments draw none (`0x00616160` binds nothing); that the channel keeps the first voice's volume
+  and pitch is HYPOTHESIS (the backend's queue path, `0x0060EEF0` on, is unread). The linked stream draws no delay.
+- **Chain nodes** (`0x00615D60`): a node finishes 250 ms plus its delay after it starts and is unlinked and destroyed without
+  stopping its voice (`0x0060D3D0` to `0x0060C690`), so its clip plays out and clips overlap; the handle's stop (`0x006159E0`,
+  `0x0060D2A0`) reaches only the nodes still linked, and the parent finishes when the last node is unlinked.
 - **Volume** (`0x0061AEC0`, table `0x006C7038`): QMixer's gain is linear in `v / 127`; 128 or more is refused and the channel keeps
   its last volume (assuming QMixer's volume is linear, unread).
 - **Pitch** (`0x0061AD10`, tables `0x006C7138`/`0x006C7738`): the channel's rate is the clip's times `2^((n + sign n) / 96)`.
@@ -60,8 +64,8 @@ from the bytes). The group flag word picks one of six players:
 
 Built: `SoundPlayers` (the class test, item pick, draws, gain and rate) and `ClassicSoundMixer` (the players). Ours differs:
 a stream's or sequence's next clip starts once the last has ended, up to a frame late, where DK2 queues it gaplessly; a voiceless
-stream or chain plays its first clip only (nothing could stop it); chain nodes overlap (whether a finished node stops its voice,
-`0x0060D3D0`, is unread); the gate parameters (`+0x45`/`+0x46`) stay 0; a category whose switch closes a chain (`0x00615A10`) is
+stream or chain plays its first clip only (nothing could stop it); a chain node starts once its clip has decoded, not at its
+creation; the gate parameters (`+0x45`/`+0x46`) stay 0; a category whose switch closes a chain (`0x00615A10`) is
 not mirrored; speech keeps its own volume. Unknown: who stops the boulder's and fairies' streams in DK2 (ours stops a stream
 when its thing is gone), and what sets the firefly's parameter 3.
 
