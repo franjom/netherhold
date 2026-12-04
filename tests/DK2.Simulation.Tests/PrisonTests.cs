@@ -4,7 +4,9 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Navigation;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -1157,7 +1159,8 @@ public class PrisonTests
         Prison(db, world);
 
         // All three on the 3x3's one floor tile: the break (0x004E2E70) releases only the
-        // floor, and sends each out through the door north of it, (5, 3) (ADR-0229).
+        // floor, and sends each out through the door north of it, (5, 3) (ADR-0229). How many
+        // go before the room stops being overcrowded is our walk timing, not a DK2 figure.
         CreatureState first = Prisoner(db, world, CellB);
         CreatureState filler = Prisoner(db, world, CellB);
 
@@ -1181,14 +1184,12 @@ public class PrisonTests
         Assert.False(PrisonRules.IsImprisoned(filler));
         Assert.False(PrisonRules.IsImprisoned(second));
         Assert.Contains(sink.Events, e => e.Kind == "jail_break");
-        // Each is freed once, through the door; one pushed past it is freed off the room instead.
-        // A prisoner still on the floor at the next second's roll is counted and released again
-        // (PrisonerCount): here one is still inside at the second break, as the stacked
-        // three spread through their retained 16.16 positions (ADR-0644).
-        Assert.Equal(4, sink.Events.Count(e => e.Kind == "prisoner_released"));
-        Assert.Equal(2, sink.Events.Count(e => e.Kind == "jail_break"));
+        // One break releases the three, and each walks out through the door (the walks snap to their
+        // points with option 0x6C, so none is still on the floor at the next second's roll).
+        Assert.Equal(3, sink.Events.Count(e => e.Kind == "prisoner_released"));
+        Assert.Single(sink.Events, e => e.Kind == "jail_break");
         Assert.Equal(3, sink.Events.Count(e => e.Kind == "prisoner_freed"));
-        Assert.Contains(sink.Events, e => e.Kind == "prisoner_freed" && e.Detail.Contains("at=(5,3)"));
+        Assert.All(sink.Events.Where(e => e.Kind == "prisoner_freed"), e => Assert.Contains("at=(5,3) reason=walked_out", e.Detail));
     }
 
     [Fact]
@@ -2221,5 +2222,183 @@ public class PrisonTests
 
         Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_flourish");
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_stepped");
+    }
+
+    // ---- the rise is announced (type 65, 0x004E3205) ------------------------
+
+    /// <summary>Ticks until the prisoner on 3 health has withered away, at most five seconds (ADR-0171).</summary>
+    private static void Starve(GameSimulation sim, WorldState world, CreatureState captive)
+    {
+        captive.Health = 3;
+        int id = captive.Id;
+        for (int i = 0; i < 5 * Second && world.CreatureById(id) is not null; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Null(world.CreatureById(id));
+    }
+
+    [Fact]
+    public void ARisingSkeletonIsAnnouncedToTheJailerAndStandsWhereThePrisonerDied()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState captive = Prisoner(db, world, CellB);
+        captive.PosX += 300;
+        captive.PosY -= 200;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Starve(sim, world, captive);
+
+        CreatureState skeleton = Assert.Single(world.Creatures);
+        Assert.Equal((captive.PosX, captive.PosY, captive.PosZ), (skeleton.PosX, skeleton.PosY, skeleton.PosZ));
+        PlayerMessage told = Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
+        Assert.Equal((Keeper, 0, 0), (told.PlayerId, told.Data1, told.Data2));
+        Assert.Equal((uint)SimulationTiming.TicksFromSeconds(60), told.Timeout);
+        ViewEffectRequest effect = Assert.Single(sink.Events, e => e.EffectRequest.HasValue).EffectRequest!.Value;
+        Assert.Equal(RaiseDeadRules.RaisedEffect, effect.EffectId);
+        Assert.Equal(new PlayerId(Keeper), effect.Owner);
+        Assert.Equal(new FpPosition3(new Fp32(captive.PosX), new Fp32(captive.PosY), new Fp32(captive.PosZ)), effect.Position);
+    }
+
+    // ---- the risen creature walks out (123, 124, 125) ----------------------
+
+    [Fact]
+    public void NoOrdinaryWalkLeavesTheCellARisenSkeletonStandsIn()
+    {
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState skeleton = world.SpawnCreature(db, SkeletonId, Keeper, CellB);
+        var steering = new WorldSteering(db, world);
+        steering.Refresh();
+
+        Assert.False(steering.TryRoute(skeleton, Floor, MoveOptions.Loose));
+        Assert.True(steering.TryRoute(skeleton, new TilePos(CellB.X, CellB.Y - 1), MoveOptions.CaptiveSpot));
+    }
+
+    [Fact]
+    public void ARisenSkeletonWalksOutThroughTheDoorAndIsThenAnIdleCreatureOfTheJailer()
+    {
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState captive = Prisoner(db, world, CellB);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        RoomInstance prison = RoomIndex.RoomAt(world, db, (CellB.Y * world.Width) + CellB.X)!;
+        int door = JailBreakRules.DoorTile(world, prison);
+        Assert.Equal(((CellB.Y - 1) * world.Width) + CellB.X, door);
+
+        Starve(sim, world, captive);
+        CreatureState skeleton = Assert.Single(world.Creatures);
+        Assert.True(PrisonRiseRules.IsLeaving(skeleton));
+        Assert.Equal(1, RoomCapacityRules.Occupants(world, prison));
+
+        bool opened = false;
+        for (int i = 0; i < 20 * Second && skeleton.Dk2StateId != CreatureStateMachine.Idle; i++)
+        {
+            sim.Tick();
+            opened |= (JailBreakRules.DoorOf(world, prison) & JailBreakRules.Open) != 0;
+        }
+
+        Assert.Equal(CreatureStateMachine.Idle, skeleton.Dk2StateId);
+        Assert.Equal(new TilePos(CellB.X, CellB.Y - 1), skeleton.Tile);
+        Assert.True(opened);
+        Assert.Equal(0, JailBreakRules.DoorOf(world, prison) & JailBreakRules.Open);
+        Assert.False(PrisonRules.HasKeeperBinding(skeleton));
+        Assert.Equal(Keeper, skeleton.OwnerPlayerId);
+        Assert.Equal(0, RoomCapacityRules.Occupants(world, prison));
+        Assert.DoesNotContain(sink.Events, e => e.Kind is "state_refused" or "enter_refused");
+    }
+
+    [Fact]
+    public void ARisenSkeletonUnlocksALockedPrisonOnItsWayOut()
+    {
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState captive = Prisoner(db, world, CellB);
+        GameSimulation sim = Simulation(db, world);
+        RoomInstance prison = RoomIndex.RoomAt(world, db, (CellB.Y * world.Width) + CellB.X)!;
+        JailBreakRules.DoorOf(world, prison) &= unchecked((byte)~JailBreakRules.Activated);
+
+        Starve(sim, world, captive);
+        CreatureState skeleton = Assert.Single(world.Creatures);
+        for (int i = 0; i < 20 * Second && skeleton.Dk2StateId != CreatureStateMachine.Idle; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(CreatureStateMachine.Idle, skeleton.Dk2StateId);
+        Assert.NotEqual(0, JailBreakRules.DoorOf(world, prison) & JailBreakRules.Activated);
+    }
+
+    [Fact]
+    public void ARisenSkeletonWhosePrisonIsSoldUnderItGoesIdleAndIsNoInmate()
+    {
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState captive = Prisoner(db, world, CellB);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Starve(sim, world, captive);
+        CreatureState skeleton = Assert.Single(world.Creatures);
+        Assert.True(PrisonRiseRules.IsLeaving(skeleton));
+        sim.Tick(InputFrame.Of(SellRoomCommand.At(Keeper, skeleton.Tile)));
+        sim.Run(5 * Second);
+
+        Assert.Equal(CreatureStateMachine.Idle, skeleton.Dk2StateId);
+        Assert.False(PrisonRules.IsPrisonInmate(skeleton));
+        Assert.False(skeleton.HeldPlace.IsHeld);
+        Assert.Contains(sink.Events, e => e.Kind == "room_evicted" && e.Detail.Contains($"creature={skeleton.Id}"));
+    }
+
+    [Fact]
+    public void ASecondRiseInsideTheMinuteAddsNoSecondAnnouncement()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState first = Prisoner(db, world, CellA);
+        CreatureState second = Prisoner(db, world, CellC);
+        GameSimulation sim = Simulation(db, world);
+
+        Starve(sim, world, first);
+        Starve(sim, world, second);
+
+        Assert.Equal(2, PrisonRules.SkeletonCount(world, Keeper, SkeletonId));
+        Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
+    }
+
+    [Fact]
+    public void APrisonerRefusedAtTheSkeletonCeilingIsNotAnnounced()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Prison(db, world);
+        for (int i = PrisonRules.SkeletonCap(world, db, Keeper); i > 0; i--)
+        {
+            world.SpawnCreature(db, SkeletonId, Keeper, Floor);
+        }
+
+        int before = PrisonRules.SkeletonCount(world, Keeper, SkeletonId);
+        CreatureState captive = Prisoner(db, world, CellB);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        captive.Health = 3;
+        for (int i = 0; i < 5 * Second; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(before, PrisonRules.SkeletonCount(world, Keeper, SkeletonId));
+        Assert.DoesNotContain(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
+        Assert.DoesNotContain(sink.Events, e => e.EffectRequest.HasValue && e.EffectRequest.Value.EffectId == RaiseDeadRules.RaisedEffect);
     }
 }

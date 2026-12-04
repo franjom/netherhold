@@ -146,13 +146,52 @@ public class CameraRulesTests
     }
 
     [Theory]
-    [InlineData(-1, 600)]
-    [InlineData(1600, 600)]
-    [InlineData(800, 1200)]
-    [InlineData(800, -1)]
-    public void APointerOffTheScreenDoesNotScroll(float x, float y)
+    [InlineData(-1, 600, ClassicCameraKeys.Left)]
+    [InlineData(-900, 600, ClassicCameraKeys.Left)]
+    [InlineData(1600, 600, ClassicCameraKeys.Right)]
+    [InlineData(2500, 600, ClassicCameraKeys.Right)]
+    [InlineData(800, 1200, ClassicCameraKeys.Up)]
+    [InlineData(800, 1230, ClassicCameraKeys.Up)]
+    [InlineData(800, -1, ClassicCameraKeys.Down)]
+    [InlineData(800, -300, ClassicCameraKeys.Down)]
+    [InlineData(-40, 1300, ClassicCameraKeys.Left | ClassicCameraKeys.Up)]
+    [InlineData(1700, -20, ClassicCameraKeys.Right | ClassicCameraKeys.Down)]
+    public void APointerPushedPastAnEdgeScrollsTowardIt(float x, float y, ClassicCameraKeys expected)
     {
-        Assert.Equal(ClassicCameraKeys.None, ClassicCameraInput.EdgeScroll(Pointer(x, y)));
+        Assert.Equal(expected, ClassicCameraInput.EdgeScroll(Pointer(x, y)));
+    }
+
+    [Fact]
+    public void TheEdgesAreThoseOfTheSampledSize()
+    {
+        // The host samples its window, 1920x1080 here, whatever the screen: the window's right and bottom edges scroll.
+        var atRight = new CameraPointerSample(new Vector2(1918, 500), 1920, 1080, true, false, 0);
+        var atBottom = new CameraPointerSample(new Vector2(900, 2), 1920, 1080, true, false, 0);
+        var inside = new CameraPointerSample(new Vector2(1600, 500), 1920, 1080, true, false, 0);
+        Assert.Equal(ClassicCameraKeys.Right, ClassicCameraInput.EdgeScroll(atRight));
+        Assert.Equal(ClassicCameraKeys.Down, ClassicCameraInput.EdgeScroll(atBottom));
+        Assert.Equal(ClassicCameraKeys.None, ClassicCameraInput.EdgeScroll(inside));
+    }
+
+    [Theory]
+    [InlineData(0, 600, -1, 0)]
+    [InlineData(1599, 600, 1, 0)]
+    [InlineData(800, 1200, 0, 1)]
+    [InlineData(800, 1, 0, -1)]
+    [InlineData(-25, 600, -1, 0)]
+    [InlineData(1640, 600, 1, 0)]
+    public void AStillPointerHeldAtAnEdgeKeepsScrolling(float x, float y, int signX, int signZ)
+    {
+        (_, ClassicCameraControls controls) = Camera();
+        var focus = new Vector3(15, 4095f / Fp32.One, -19);
+        var at = new Vector2(x, y);
+        for (int frame = 0; frame < 40; frame++)
+        {
+            Vector3 next = ClassicCameraInput.Apply(controls, focus, Keys(), Pointer(x, y), at, 10, 1d / 60);
+            Assert.Equal(signX, Math.Sign(next.X - focus.X));
+            Assert.Equal(signZ, Math.Sign(next.Z - focus.Z));
+            focus = next;
+        }
     }
 
     [Fact]
@@ -233,7 +272,7 @@ public class CameraRulesTests
     {
         var focus = new Vector3(10, 4095f / Fp32.One, -10);
         (_, ClassicCameraControls reference) = Camera();
-        Vector3 expected = reference.Advance(focus, ClassicCameraKeys.None, ClassicCameraInput.FrameTime(0.1), ClassicCameraKeys.Left);
+        Vector3 expected = reference.AdvanceHostFrame(focus, ClassicCameraKeys.None, ClassicCameraInput.FrameTime(0.1), ClassicCameraKeys.Left);
         (ClassicCamera camera, ClassicCameraControls controls) = Camera();
         int start = camera.Zoom.Raw;
         Vector3 actual = ClassicCameraInput.Apply(controls, focus, Keys(), Pointer(0, 600, wheel: 1), new Vector2(0, 600), 10, 0.1);

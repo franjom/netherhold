@@ -130,9 +130,11 @@ Details" option, global `0x00759ADC` at settings `+0x64` (STRONGLY INFERRED,
 2026-12-03): 1 from the settings constructor and from a missing registry value,
 0 only for an install with `Data\TFile.tld`
 ([00564B00](functions/00564B00.md), [00563C50](functions/00563C50.md),
-[005B3BF0](functions/005B3BF0.md)). Ours defaults it to 1 (hash 571, Q635).
+[005B3BF0](functions/005B3BF0.md)). Ours defaults it to 1 (hash 574, Q635).
 An Electric Chair asks its own `0xFB` and then the victim's `0x156` once at
-the start of each six-second pulse; both groups ship for a Wizard
+the start of each six-second cycle, and the pulse is held three seconds
+(the start test is a 6 game-second period at 0x004995D3..0x004995DF, the end test a
+3-second period at 0x004996F6); both groups ship for a Wizard
 (`ClassicSoundAssetsTests`). The reviewed callback is
 [00499300](functions/00499300.md). See
 [implementation scope](creature-action-table.md#torture-actions3637-implementation)

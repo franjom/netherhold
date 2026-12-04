@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 
 namespace DK2.Simulation.Systems;
 
@@ -35,6 +36,7 @@ public sealed class PrisonSystem : ISimulationSystem
         // The drain is the Prison hook, which the dispatcher runs every turn (ADR-0192).
         Wither(context);
         WalkOut(context);
+        LeaveRisen(context);
         if ((context.Tick.Value + 1) % SimulationTiming.TicksPerSecond != 0)
         {
             return;
@@ -128,6 +130,30 @@ public sealed class PrisonSystem : ISimulationSystem
                 continue;
             }
             JailBreakRules.Escape(context, SystemName, creature);
+        }
+    }
+
+    /// <summary>123 to 125 for every creature a Prison raised, and 126 for one its Prison kicked.</summary>
+    private static void LeaveRisen(SimulationContext context)
+    {
+        EntityList<CreatureState> creatures = context.World.Creatures;
+        for (int i = 0; i < creatures.Count; i++)
+        {
+            CreatureState creature = creatures[i];
+            if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined))
+            {
+                continue;
+            }
+
+            if (PrisonRiseRules.IsLeaving(creature))
+            {
+                PrisonRiseRules.Step(context, SystemName, creature);
+            }
+            else if (creature.Dk2StateId == PrisonRules.ReturningState && !PrisonRules.HasKeeperBinding(creature))
+            {
+                // 126 for a creature no keeper holds: the one a changed Prison kicked out of 123..125.
+                PrisonRules.Return(context, SystemName, creature);
+            }
         }
     }
 
@@ -448,6 +474,17 @@ public sealed class PrisonSystem : ISimulationSystem
         {
             return;
         }
+
+        // 0x004E3186..0x004E3205: the creature is made at the prisoner's own position, the raise
+        // effect plays there for the Prison's keeper, the creature starts its walk out (1, then 123)
+        // and the keeper is told (type 65, no payload).
+        skeleton.PosX = skeleton.LastPosX = prisoner.PosX;
+        skeleton.PosY = skeleton.LastPosY = prisoner.PosY;
+        skeleton.PosZ = skeleton.LastPosZ = prisoner.PosZ;
+        context.RequestEffect(SystemName, new ViewEffectRequest(RaiseDeadRules.RaisedEffect, new PlayerId(keeper),
+            new FpPosition3(new Fp32(skeleton.PosX), new Fp32(skeleton.PosY), new Fp32(skeleton.PosZ)), new Dk2Angle((ushort)(skeleton.Heading & 0x7FF))));
+        PrisonRiseRules.Begin(context, SystemName, skeleton);
+        world.Messages.Post(world, keeper, PlayerMessageKind.PrisonerRoseAsSkeleton, 0, 0);
 
         context.Emit(SystemName, "prisoner_perished",
             $"creature={prisoner.Id} type={definition.Name} owner={prisoner.OwnerPlayerId} " +

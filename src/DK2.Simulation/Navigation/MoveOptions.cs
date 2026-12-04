@@ -59,8 +59,9 @@ public enum MoveOptions
     /// refused body (<c>0x00468010</c>, <c>0x00468270</c>): the exact spot, crossing the cell's boundary.</summary>
     PrisonLeaving = 0xEC,
 
-    /// <summary>A captive's chicken (124), freeing comrades (121): the exact spot with door
-    /// bit 2 ignored and no door rule.</summary>
+    /// <summary>A captive's chicken, freeing comrades (121, <c>0x004739E0</c>) and a raised creature's
+    /// step onto the Prison's door (state 124, <c>0x00473E80</c>): the exact spot, crossing the cell's
+    /// boundary (bit 2), with no door rule.</summary>
     CaptiveSpot = 0x6C,
 
     /// <summary>Leaving the dungeon (195): the exact spot, own locked doors ignored too.</summary>

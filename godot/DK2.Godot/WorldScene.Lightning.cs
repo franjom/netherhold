@@ -127,8 +127,10 @@ public partial class WorldScene
         }
 
         _lightningPoints.Clear();
-        foreach (AnimationPoint point in slot.StaticPoints)
+        IReadOnlyList<AnimationPoint> points = slot.StaticPoints;
+        for (int i = 0; i < points.Count; i++)
         {
+            AnimationPoint point = points[i];
             _lightningPoints.Add(LightningControlPoint.FromRenderWorld(point.Id, slot.ToRender(point.Local)));
         }
 

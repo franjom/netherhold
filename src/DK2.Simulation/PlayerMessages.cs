@@ -75,6 +75,11 @@ public enum PlayerMessageKind : uint
     /// <summary>Type 97: any torture reward, to the chamber's keeper (<c>0x004F2779</c>), posted first.</summary>
     InformationLearned = 97,
 
+    /// <summary>Type 65: a starved prisoner rose as the Prison's creature, to the Prison's keeper
+    /// (<c>0x004E3205</c>); zero payload. Row <c>0x203C</c>: sixty seconds, tab, no duplicates, so one
+    /// unexpired 65 stands for every rise in that minute. The name is ours.</summary>
+    PrisonerRoseAsSkeleton = 65,
+
     /// <summary>Type 32: a room taken from a non-neutral owner, to the new owner; Data1 the room type,
     /// Data2 the room (subtable <c>0x006A0060</c>, <see cref="PlayerMessageQueue.OwnershipLifetimeSeconds"/>).</summary>
     RoomCaptured = 32,
@@ -297,6 +302,7 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.CasinoRowdy when data1 == CasinoStep.RowdyVariant => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.CreatureConverted => (uint)SimulationTiming.TicksFromSeconds(30),
+            PlayerMessageKind.PrisonerRoseAsSkeleton => (uint)SimulationTiming.TicksFromSeconds(60),
             PlayerMessageKind.InformationReveal or PlayerMessageKind.InformationUnlocked
                 or PlayerMessageKind.InformationLearned => (uint)SimulationTiming.TicksFromSeconds(30),
             // An unlisted room type would take the table's terminator row: discarded for 41 and 43,
