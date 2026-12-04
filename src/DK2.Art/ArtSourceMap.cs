@@ -42,6 +42,23 @@ public static class ArtSourceMap
     private const int CreatureDie = 6;
     private const int CreatureSleeping = 11;
     private const int CreatureTortured = 16;
+    private const int CreatureElectricChair = 24;
+
+    /// <summary>Art type 6, an animated mesh: what both electrocute loaders ask for (<c>0x00509DBD</c>, <c>0x00494284</c>).</summary>
+    private const byte AnimatedMeshArtType = 6;
+
+    private static int? ElectrocuteFlashVariant(string animation)
+    {
+        for (int variant = 0; variant < AssetCatalogue.ElectrocuteFlashCount; variant++)
+        {
+            if (animation == AssetCatalogue.ElectricChairAnimation(variant))
+            {
+                return variant;
+            }
+        }
+
+        return null;
+    }
     private const int CreatureIdle = 19;
     private const int CreatureManufacturing = 21;
     private const int CreatureWhipping = 31;
@@ -384,6 +401,12 @@ public static class ArtSourceMap
             "sleeping" => resources[CreatureSleeping],
             "dying" => resources[CreatureDie],
             "being_tortured" => resources[CreatureTortured],
+            // Art 25, or art 9 for a creature without it, as 0x00494880 resolves it (the chooser's chair arm, 0x0048C124).
+            "electrocuted" => resources[CreatureElectricChair].Type != 0 ? resources[CreatureElectricChair] : resources[8],
+            // The pulse: the creature's own art where its record names one (0x00494284), else the world's by variant.
+            _ when ElectrocuteFlashVariant(animation) is int variant => creature.TortureChairAlternateArtName.Length != 0
+                ? new Dk2ArtResource(creature.TortureChairAlternateArtName, AnimatedMeshArtType)
+                : new Dk2ArtResource($"Electrocute{variant + 1}", AnimatedMeshArtType),
             "working" when creature.Name.Equals("Imp", StringComparison.OrdinalIgnoreCase)
                 => resources[CreatureMelee], // The Imp's slot is named Imp_Dig in shipped data.
                                              // Action 32's art 22; a creature without it plays the melee swing, as 0x00494880 falls back (the Troll's hammer).

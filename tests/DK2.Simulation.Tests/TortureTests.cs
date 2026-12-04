@@ -430,7 +430,7 @@ public class TortureTests
     public void AWallWheelsSoundsFollowItsTrough(byte? trough, ThingSoundEvent deviceSound, ThingSoundEvent victimSound)
     {
         (GameDatabase db, WorldState world, CreatureState captive) = OnTheRimWheel(trough);
-        world.TortureSoundGate = 1;
+        world.TortureDetails = 1;
         captive.TortureRoll = TortureRules.TroughEffectFirstRoll + 30;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
@@ -462,6 +462,7 @@ public class TortureTests
     public void AWallWheelIsSilentWhileTheGateIsClear(byte? trough)
     {
         (GameDatabase db, WorldState world, CreatureState captive) = OnTheRimWheel(trough);
+        world.TortureDetails = 0;
         captive.TortureRoll = TortureRules.TroughEffectFirstRoll + 30;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
@@ -1058,5 +1059,69 @@ public class TortureTests
         sim.Run(1);
 
         Assert.False(TortureRules.IsBeingTortured(captive));
+    }
+
+    /// <summary>The owner's Level 6b drop (2026-12-03): a captive let go over an Electric Chair. 130 and 131 seat it
+    /// at the tile's centre facing heading 0 (<c>0x004844FA</c>, <c>0x00484868</c>), 131 begins action 37 on art 25,
+    /// and the first pulse asks for the chair's 0xFB and then the victim's 0x156 with nothing set by the host,
+    /// because "Torture Details" is 1 unless the install ships <c>Data\TFile.tld</c> (<c>0x00563CAD</c>).</summary>
+    [Fact]
+    public void ACaptiveDroppedOnAnElectricChairIsSeatedFacingZeroAndItsFirstPulseIsHeard()
+    {
+        GameDatabase source = Db;
+        var db = new GameDatabase(source.Terrain.Values, source.Rooms.Values,
+            source.Creatures.Values.Select(c => c with
+            {
+                Flags = c.Flags | CreatureFlags.CanBeElectrocuted,
+                ArtSlots = Enumerable.Range(0, CreatureDef.ArtSlotCount).Select(slot => slot == 25 ? c.ArtSlot(17) : c.ArtSlot(slot)).ToArray(),
+            }), source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values,
+            doors: source.Doors.Values, traps: source.Traps.Values, creatureSpells: source.CreatureSpells.Values,
+            effects: source.Effects.Values, effectElements: source.EffectElements.Values);
+        WorldState world = World(db);
+        ObjectState chair = world.Objects.Single(o => o.TileIndex == Index(world, Wheel));
+        world.RemoveObject(chair.Id);
+        chair = world.SpawnObject(db, TortureRules.ElectricChairObjectId, Keeper, Index(world, Wheel));
+        chair.AutoPlaced = true;
+        CreatureState captive = Captive(db, world);
+        captive.Heading = 700;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Carry(sim, captive, Wheel);
+        sim.Run(2);
+
+        Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
+        Assert.Equal(IdleActionId.TortureChair, captive.IdleAction);
+        Assert.Equal(25, captive.ActionArtSlot);
+        Assert.Equal(0, captive.Heading);
+        Assert.Equal((CreatureState.CentreOf(Wheel.X), CreatureState.CentreOf(Wheel.Y)), (captive.PosX, captive.PosY));
+        Assert.True(chair.TortureChairPulse);
+        ThingSoundEvent[] heard = [.. sink.Events.Where(e => e.ThingSound is not null).Select(e => e.ThingSound!.Value.Event)
+            .Where(e => e is ThingSoundEvent.TortureDevice or ThingSoundEvent.TortureChairPain)];
+        Assert.Equal([ThingSoundEvent.TortureDevice, ThingSoundEvent.TortureChairPain], heard);
+    }
+
+    /// <summary>The chair seats its victim on every 131 turn, so a heading something else wrote is zero again a turn later.</summary>
+    [Fact]
+    public void AChairVictimIsTurnedBackToHeadingZeroEachTurn()
+    {
+        GameDatabase source = Db;
+        var db = new GameDatabase(source.Terrain.Values, source.Rooms.Values,
+            source.Creatures.Values.Select(c => c with { Flags = c.Flags | CreatureFlags.CanBeElectrocuted }), source.Variables,
+            objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values, shots: source.Shots.Values,
+            doors: source.Doors.Values, traps: source.Traps.Values, creatureSpells: source.CreatureSpells.Values,
+            effects: source.Effects.Values, effectElements: source.EffectElements.Values);
+        WorldState world = World(db);
+        world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
+        world.SpawnObject(db, TortureRules.ElectricChairObjectId, Keeper, Index(world, Wheel)).AutoPlaced = true;
+        CreatureState captive = Captive(db, world);
+        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        captive.Heading = 1300;
+
+        sim.Run(1);
+
+        Assert.Equal(0, captive.Heading);
     }
 }

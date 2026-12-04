@@ -419,6 +419,11 @@ public partial class WorldScene
         foreach (KeyValuePair<int, ModelSlot> entry in _objects)
         {
             ModelSlot slot = entry.Value;
+            if (slot.Pose.SparksShow)
+            {
+                DrawChairSparks(slot);
+            }
+
             if (!slot.Moving && slot.Animation == null)
             {
                 continue;
@@ -853,6 +858,15 @@ public partial class WorldScene
 
         /// <summary>The fade distance per shadowed torch slot last given its instance (<see cref="PrepareShadows"/>).</summary>
         public Vector4 ShadowFades;
+        /// <summary>The shown static model's tagged points, model-local (<see cref="RenderMesh.StaticPoints"/>).</summary>
+        public IReadOnlyList<AnimationPoint> StaticPoints
+        {
+            get
+            {
+                return _shown.Source.StaticPoints;
+            }
+        }
+
         public RenderMesh ShadowMesh
         {
             get

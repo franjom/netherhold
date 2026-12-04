@@ -40,6 +40,40 @@ public sealed class LightningCracklePairs
             }
         }
 
+        ScanInto(output);
+    }
+
+    /// <summary>The mesh-point pass of a thing whose <c>+0x92</c> bit 0 is set (<c>0x005A406D</c>): each run of consecutive
+    /// points with an id in [<paramref name="first"/>, <paramref name="end"/>) is scanned <paramref name="passes"/> times,
+    /// each scan the pair scan of <see cref="ChooseInto"/> over that run, so three scans draw three times the bolts.</summary>
+    public void ChooseRunsInto(IReadOnlyList<LightningControlPoint> controlPoints, uint first, uint end, int passes,
+        List<LightningSegment> output)
+    {
+        output.Clear();
+        int at = 0;
+        while (at < controlPoints.Count)
+        {
+            if (controlPoints[at].Id < first || controlPoints[at].Id >= end)
+            {
+                at++;
+                continue;
+            }
+
+            _points.Clear();
+            while (at < controlPoints.Count && controlPoints[at].Id >= first && controlPoints[at].Id < end)
+            {
+                _points.Add(controlPoints[at++]);
+            }
+
+            for (int pass = 0; pass < passes; pass++)
+            {
+                ScanInto(output);
+            }
+        }
+    }
+
+    private void ScanInto(List<LightningSegment> output)
+    {
         for (int i = _points.Count - 1; i > 0; i--)
         {
             int previous = i;
@@ -59,6 +93,7 @@ public sealed class LightningCracklePairs
             }
         }
     }
+
     public IEnumerable<LightningSegment> Choose(IReadOnlyList<LightningControlPoint> controlPoints)
     {
         LightningControlPoint[] points = [.. controlPoints.Where(p => p.Id < 2000)];

@@ -133,7 +133,7 @@ public sealed class TortureActionTests
     public void ChairSoundUsesExactOneWhileNamedVariantSelectionUsesAnyNonzeroGate(uint gate, int bound, bool sound)
     {
         (GameDatabase database, WorldState world, CreatureState creature, _) = Setup(61, alternateNamed: true);
-        world.TortureSoundGate = gate;
+        world.TortureDetails = gate;
         var sink = new ListEventSink();
         var simulation = new GameSimulation(database, world, 2, [new TortureSystem()]);
         simulation.ObserveWith(sink);
@@ -161,7 +161,7 @@ public sealed class TortureActionTests
     public void AFloorWheelReArmsItsSpinAndCriesOnlyWithTheGateAtOne(uint gate, int cries)
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(8);
-        world.TortureSoundGate = gate;
+        world.TortureDetails = gate;
         creature.Dk2StateId = 1;
         creature.IdleAction = IdleActionId.TortureWheel;
         var sink = new ListEventSink();
@@ -191,7 +191,7 @@ public sealed class TortureActionTests
     public void AnActiveChairResumesItsPulseAcrossSaveAndWorldCopy()
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(61);
-        world.TortureSoundGate = 2;
+        world.TortureDetails = 2;
         var simulation = new GameSimulation(database, world, 1, [new TortureSystem()]);
         simulation.Run(7);
         ulong hash = simulation.StateHash();
@@ -206,14 +206,14 @@ public sealed class TortureActionTests
         Assert.NotEqual(hash, simulation.StateHash());
         device.TortureChairPulse = true;
         hash = simulation.StateHash();
-        world.TortureSoundGate = 1;
+        world.TortureDetails = 1;
         Assert.NotEqual(hash, simulation.StateHash());
         GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(simulation), database, [new TortureSystem()]);
         Assert.Equal(simulation.StateHash(), restored.StateHash());
         var copied = WorldState.CopyOf(world);
-        Assert.Equal((creature.TortureActionStartedTick, creature.TortureVisualVariant, device.TortureChairPulse, world.TortureSoundGate),
+        Assert.Equal((creature.TortureActionStartedTick, creature.TortureVisualVariant, device.TortureChairPulse, world.TortureDetails),
             (copied.CreatureById(creature.Id)!.TortureActionStartedTick, copied.CreatureById(creature.Id)!.TortureVisualVariant,
-                copied.ObjectById(device.Id)!.TortureChairPulse, copied.TortureSoundGate));
+                copied.ObjectById(device.Id)!.TortureChairPulse, copied.TortureDetails));
         for (int i = 0; i < 125; i++)
         {
             simulation.Tick();
@@ -245,7 +245,7 @@ public sealed class TortureActionTests
     {
         (GameDatabase database, WorldState world, CreatureState creature, ObjectState device) = Setup(61);
         device.AutoPlaced = false;
-        world.TortureSoundGate = 1;
+        world.TortureDetails = 1;
         var sink = new ListEventSink();
         var simulation = new GameSimulation(database, world, 1,
             defaultHost ? SimulationSystems.Default() : [new TortureSystem()]);
