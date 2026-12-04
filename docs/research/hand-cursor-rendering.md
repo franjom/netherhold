@@ -346,6 +346,31 @@ Ours: `HeldCreatureDeviceTint.For`, carried as `HoverFeedback.DeviceTint`, takes
 the hovered tile. It reads the hand's top item; DK2 tests a pending pickup that is not yet
 queued to drop first, a gap the drop cage shares. Not seen against DK2 in play.
 
+## The held creature hangs from the pointer (STRONGLY INFERRED, binary 2026-12-04)
+
+In Hand mode [0x0040CAE0](functions/0040CAE0.md) draws the held icons and then, unless
+`0x0040C1E0` finds something under the pointer the hand may pick up, calls
+[0x0040D670](functions/0040D670.md) with the pointer. The gates are the icons' own: `+0x132E`
+bit 0x08 (cleared over a dig tile), pointer off the GUI, Options closed. It takes the hand's last
+slot only. A creature gets its definition's art slot 11, the `-Swing` clip of every shipped
+creature that can be lifted (`Imp_Swing(Picked_Up)`; the King, Horny, the Stone Knight and Jack
+have none). An object without the gold flag gets its file art #3; gold gets nothing.
+
+The art goes into the hand's own RenderInfo and is drawn as a screen mesh by the renderer's
+animated arm ([0x0059B0C0](functions/0059B0C0.md), [0x00577F10](functions/00577F10.md)):
+origin the pointer, each vertex turned as a row vector about Z by word 0x100 and then about X by
+0x700 (word x pi x -1/1024), XY scaled by screen width x 200 / 640 pixels to the model unit,
+a depth computed beside it and not used for perspective (whether it is tested: unread). The phase is the millisecond clock in
+4096ths of a second wrapped to one second, so the swing loops once a second whatever its frame
+count. Tint is white; a unique creature sets the texture-variant byte.
+
+Ours: `HoverFeedback.Dangle` carries the gate and `HeldCreatureDangle` builds the triangles the
+Godot HUD blits under the hand sprite. Differences: triangles are sorted far to near by that
+depth, taking the smaller depth as nearer (HYPOTHESIS); the mesh is unlit; the object
+arm and the unique variant are not built; ours keeps the HoldThing sprite over a pickup target,
+where the dangle is hidden (Q897). Seen in a Godot capture (Goblin, Troll, Warlock on Level 6b),
+not against DK2, and not yet confirmed by the owner.
+
 ## Refused drop feedback (STRONGLY INFERRED, binary 2026-10-29)
 
 The click arm of `0x00408EE0` tests `0x0040D8F0` before submitting a normal

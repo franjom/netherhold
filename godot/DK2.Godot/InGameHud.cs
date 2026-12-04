@@ -1058,6 +1058,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _cursorFeedback.Sounds.Clear();
         }
 
+        DrawHeldDangle(target.Allowed && feedback.Dangle, milliseconds);
         _handCursor!.Update(feedback.Cursor, target.Allowed, milliseconds);
         _handCursor!.Draw(_pointer);
         _hover!.Draw(target.Text, _pointer, feedback.TooltipReach, milliseconds);
