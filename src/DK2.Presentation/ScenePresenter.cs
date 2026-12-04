@@ -238,8 +238,10 @@ public sealed class ScenePresenter
             HeartVisual = instance.HeartVisual;
             Alpha = instance.Alpha;
             AddedLight = instance.AddedLight;
+            SparksShow = instance.SparksShow;
         }
 
+        public bool SparksShow { get; }
         public Fp32 AnimationInitialPhase { get; }
         public Fp32? TexturePhase { get; }
         public TerrainLightColour AddedLight { get; }
@@ -287,7 +289,8 @@ public sealed class ScenePresenter
             && PreviousHeight == other.PreviousHeight && PreviousPitch == other.PreviousPitch && PreviousRoll == other.PreviousRoll
             && AnimationStartedAt == other.AnimationStartedAt && AnimationLoops == other.AnimationLoops
             && HeartVisual == other.HeartVisual && Alpha == other.Alpha && AddedLight == other.AddedLight
-            && AnimationInitialPhase == other.AnimationInitialPhase && TexturePhase == other.TexturePhase;
+            && AnimationInitialPhase == other.AnimationInitialPhase && TexturePhase == other.TexturePhase
+            && SparksShow == other.SparksShow;
         }
 
         public override bool Equals(object? obj)
@@ -300,7 +303,8 @@ public sealed class ScenePresenter
             return HashCode.Combine(
             Mesh, Tile, OwnerPlayerId, GoldHeld, HashCode.Combine(PosX, PosY, Height, Heading, Scale, Pitch, Roll),
             HashCode.Combine(PreviousPosX, PreviousPosY, PreviousHeading, PlaysAnimation, AnimationStartedAt, AnimationLoops,
-                HashCode.Combine(PreviousHeight, PreviousPitch, PreviousRoll, HeartVisual, Alpha, AddedLight, AnimationInitialPhase, TexturePhase)));
+                HashCode.Combine(PreviousHeight, PreviousPitch, PreviousRoll, HeartVisual, Alpha, AddedLight, AnimationInitialPhase,
+                    HashCode.Combine(TexturePhase, SparksShow))));
         }
     }
 

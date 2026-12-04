@@ -268,6 +268,16 @@ public sealed class LightningDrawList
             AddBolt(segment.Start, segment.End, LightningAmplitude.Creature);
         }
     }
+    /// <summary>The Electric Chair's sparks for one drawn frame: <see cref="ChairSparks"/>' pair scan over the chair's
+    /// points as drawn, each bolt at the crackle's amplitude. Call once per drawn frame while the chair's pulse holds.</summary>
+    public void DrawChairSparks(IReadOnlyList<LightningControlPoint> controls)
+    {
+        _pairs.ChooseRunsInto(controls, ChairSparks.FirstPoint, ChairSparks.EndPoint, ChairSparks.Passes, _segments);
+        foreach (LightningSegment segment in _segments)
+        {
+            AddBolt(segment.Start, segment.End, LightningAmplitude.Creature);
+        }
+    }
     private LightningLink RentLink(ProceduralArtKind kind)
     {
         if (_freeLinks.Count == 0)

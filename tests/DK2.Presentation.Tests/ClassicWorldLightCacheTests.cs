@@ -316,8 +316,10 @@ public class ClassicWorldLightCacheTests
 #pragma warning restore IDE0300
     }
 
+    /// <summary>The table object is kept. Its selection is gathered again on the tile's return, because the two
+    /// tiles listed meanwhile had cells built beside the view and were rebuilt, and stamped, when listed.</summary>
     [Fact]
-    public void ATilePreparedAsABorderKeepsItsTable()
+    public void ATilePreparedAsABorderKeepsItsTableObjectAndIsGatheredAgainWhenItsTileReturns()
     {
         var cache = new ClassicWorldLightCache(16, 16);
         cache.SetTerrain(Tile, Source(1, Tile));
@@ -328,7 +330,7 @@ public class ClassicWorldLightCacheTests
         cache.PrepareFrame(new[] { Tile });
 #pragma warning restore IDE0300
         Assert.Same(first, cache.VisibleTables[0]);
-        Assert.Equal(new ClassicLightFrame(1), first.StaticFrame);
+        Assert.Equal(new ClassicLightFrame(3), first.StaticFrame);
     }
 
     /// <summary>One way a kept entry goes stale (Level 1's Lord's hall walls stayed dark at a wide
@@ -394,7 +396,28 @@ public class ClassicWorldLightCacheTests
         Assert.Equal(new TilePos(-1, 0), cache.VisibleTables[0].Tile);
         Assert.Equal(new[] { 1 }, Ids(cache.VisibleTables[0]));
 #pragma warning restore IDE0300
-        Assert.Equal(default, cache.GetCell(new TilePos(-1, 0)));
+        // A cell outside the map holds no source, only the stamp of the frame that made it.
+        Assert.Equal(new ClassicLightCacheCell(default, default, new ClassicLightFrame(1)), cache.GetCell(new TilePos(-1, 0)));
+    }
+
+    /// <summary>(5,5) waits beside the view while the lit cell at (7,5) is freed, which empties its table and keeps
+    /// its stamp (<c>0x00576010</c>). The view grows back a tile a frame, so when (5,5) is listed the kept columns
+    /// are clean and only its entering column, x 8 outside this map, is new: that stamp gathers the table again.</summary>
+    [Fact]
+    public void AnEmptiedTableBesideTheEastEdgeIsGatheredAgainByTheInferredCellOutsideTheMap()
+    {
+        var cache = new ClassicWorldLightCache(8, 12);
+        var lit = new TilePos(7, 5);
+        cache.SetTerrain(Tile, Source(3, Tile));
+        cache.SetTerrain(lit, Source(2, lit));
+        TilePos[] row = [new TilePos(1, 5), new TilePos(2, 5), new TilePos(3, 5), new TilePos(4, 5), Tile];
+        cache.PrepareFrame(row);
+        cache.PrepareFrame(row.AsSpan(0, 2));
+        cache.PrepareFrame(row.AsSpan(0, 2));
+        cache.PrepareFrame(row.AsSpan(0, 4));
+        cache.PrepareFrame(row);
+        Assert.True(cache.TryGetVisibleTable(Tile, out ClassicLightTable table));
+        Assert.Equal([2, 3], Ids(table).OrderBy(id => id));
     }
 
     [Fact]
@@ -549,6 +572,92 @@ public class ClassicWorldLightCacheTests
         Assert.Equal(new[] { 9, 11 }, Ids(table).OrderBy(id => id));
         Assert.Equal(table.Count, table.StaticCount);
         Assert.False(cache.TryGetVisibleTable(Tile, out _));
+    }
+
+    /// <summary>The owner's black fog tiles on Level 6b (2026-12-03), reproduced offline in a constructed scenario,
+    /// not in the running game: (5,5) waits one tile outside the view, its table kept, while the tile south of it
+    /// gains a claim-scan light. It returns by a rolling step whose entering column x 8 is old, kept by (9,5);
+    /// command 3's dirty cell, rebuilt when listed, is what refreshes it. That a light change reaches command 3
+    /// (the sink at <c>0x00598800</c>) is inferred, not read.</summary>
+    [Fact]
+    public void ATableKeptOutsideTheViewSeesANeighbourLightWhenItsTileReturnsAtARowEndAsTheInferredTileCommandDoes()
+    {
+        var cache = new ClassicWorldLightCache(16, 16);
+        TilePos left = new TilePos(4, 5), keeper = new TilePos(9, 5), south = new TilePos(5, 6);
+#pragma warning disable IDE0300 // Preserve the original array construction or overload.
+        cache.PrepareFrame(new[] { left, Tile, keeper });
+        cache.SetTerrain(south, Source(1, south));
+        cache.PrepareFrame(new[] { left, keeper });
+        cache.PrepareFrame(new[] { left, Tile, keeper });
+        Assert.True(cache.TryGetVisibleTable(Tile, out ClassicLightTable table));
+        Assert.Equal(new[] { 1 }, Ids(table));
+#pragma warning restore IDE0300
+    }
+
+    /// <summary>A tile first listed beside the map's east edge: its entering column is off the map and holds no
+    /// cell, so only its own cell, rebuilt when listed (<c>0x005722A0</c>), gathers its table.</summary>
+    [Fact]
+    public void ATileFirstListedBesideTheEastEdgeGathersItsOwnLight()
+    {
+        var cache = new ClassicWorldLightCache(8, 12);
+        var left = new TilePos(4, 5);
+        cache.SetTerrain(Tile, Source(3, Tile));
+#pragma warning disable IDE0300 // Preserve the original array construction or overload.
+        cache.PrepareFrame(new[] { left });
+        cache.PrepareFrame(new[] { left, Tile });
+        Assert.True(cache.TryGetVisibleTable(Tile, out ClassicLightTable table));
+        Assert.Equal(new[] { 3 }, Ids(table));
+#pragma warning restore IDE0300
+    }
+
+    /// <summary><c>0x005722A0</c> and <c>0x005723D0</c>: a cell built beside the view is built again, and
+    /// stamped, the first time its tile is listed; once built listed it keeps that build in and out of view.</summary>
+    [Fact]
+    public void ACellBuiltBesideTheViewIsRebuiltOnceWhenItsTileIsListed()
+    {
+        var cache = new ClassicWorldLightCache(16, 16);
+        var left = new TilePos(4, 5);
+#pragma warning disable IDE0300 // Preserve the original array construction or overload.
+        cache.PrepareFrame(new[] { left });
+        Assert.Equal(new ClassicLightFrame(1), cache.GetCell(Tile).BuildFrame);
+        cache.PrepareFrame(new[] { left, Tile });
+        Assert.Equal(new ClassicLightFrame(2), cache.GetCell(Tile).BuildFrame);
+        cache.PrepareFrame(new[] { left });
+        cache.PrepareFrame(new[] { left, Tile });
+#pragma warning restore IDE0300
+        Assert.Equal(new ClassicLightFrame(2), cache.GetCell(Tile).BuildFrame);
+        Assert.Equal(new ClassicLightFrame(1), cache.GetCell(left).BuildFrame);
+    }
+
+    /// <summary>Command 3 (<c>0x00598800</c>): a changed tile dirties the nine cells around it, and no more. That a
+    /// changed light arrives as command 3 is inferred (Q892).</summary>
+    [Fact]
+    public void AChangedSourceRebuildsTheNineCellsAroundItAsTheInferredTileCommandDoes()
+    {
+        var cache = new ClassicWorldLightCache(16, 16);
+#pragma warning disable IDE0300 // Preserve the original array construction or overload.
+        cache.PrepareFrame(new[] { Tile });
+        cache.SetTorch(Tile, Source(1, Tile));
+        cache.PrepareFrame(new[] { Tile });
+#pragma warning restore IDE0300
+        Assert.Equal(new ClassicLightFrame(2), cache.GetCell(new TilePos(4, 4)).BuildFrame);
+        Assert.Equal(new ClassicLightFrame(2), cache.GetCell(new TilePos(6, 6)).BuildFrame);
+        Assert.Equal(new ClassicLightFrame(1), cache.GetCell(new TilePos(7, 5)).BuildFrame);
+        Assert.Equal(new ClassicLightFrame(1), cache.GetCell(new TilePos(5, 3)).BuildFrame);
+    }
+
+    /// <summary>The dirty rectangle is not clipped to the map (<c>0x00571E60</c>): a cell outside it is stamped again.</summary>
+    [Fact]
+    public void AChangedSourceAtTheMapEdgeRestampsTheInferredCellsOutsideTheMap()
+    {
+        var cache = new ClassicWorldLightCache(3, 3);
+        TilePos[] view = [new TilePos(-1, 0), new TilePos(0, 0)];
+        cache.PrepareFrame(view);
+        cache.PrepareFrame(view);
+        Assert.Equal(new ClassicLightFrame(1), cache.GetCell(new TilePos(-1, 0)).BuildFrame);
+        cache.SetTerrain(new TilePos(0, 0), Source(1, new TilePos(0, 0)));
+        cache.PrepareFrame(view);
+        Assert.Equal(new ClassicLightFrame(3), cache.GetCell(new TilePos(-1, 0)).BuildFrame);
     }
 
     private static ClassicPointLight Source(int id, TilePos tile)

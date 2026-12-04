@@ -44,6 +44,22 @@ public class ClassicSoundAssetsTests
         Assert.Empty(maps.Effects.Groups);
     }
 
+    // The Electric Chair's pulse asks 0xFB in the chair's category and 0x156 in the victim's (0x00499634, 0x0049965D):
+    // the install has both groups for a Wizard, so the requests are not dropped for want of a sample.
+    [InstallFact]
+    public void TheElectricChairAndAWizardShipTheirPulseSounds()
+    {
+        DK2.Data.Model.GameDatabase database = DK2.Data.GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        IClassicSoundAssets assets = new InstallClassicSoundAssets(Dk2InstallGate.Path);
+        var names = new SoundCategoryNames();
+        string chair = database.ObjectById(DK2.Simulation.TortureRules.ElectricChairObjectId)!.SoundCategory;
+        string wizard = database.Creatures.Values.Single(c => c.Name == "Wizard").SoundCategory;
+        Assert.Contains(assets.Maps(names.Of(chair)).Effects.Groups,
+            g => g.Id == new SoundId((uint)DK2.Simulation.ThingSoundEvent.TortureDevice) && g.Items.Count > 0);
+        Assert.Contains(assets.Maps(names.Of(wizard)).Effects.Groups,
+            g => g.Id == new SoundId((uint)DK2.Simulation.ThingSoundEvent.TortureChairPain) && g.Items.Count > 0);
+    }
+
     [Fact]
     public void ArchiveAndCategoryNamesCannotEscapeTheInstall()
     {
