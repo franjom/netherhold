@@ -26,7 +26,8 @@ level's title, speech, pause and movies, over an `ICampaignCutsceneHost`) and `T
 tablet's projection and back-face cull, shared by the win screen and the battle fly-in). `ScriptedViewDirector` also gives
 `PlayedHud` (the HUD's visibility under the scripted view) and `PanelFlash` (the flash-button target).
 The frame order and the command stream, shared by both adapters: `FrameDriver` (`UpdateScript`, `AdvancePickups`,
-`TakeScriptedInput` with the camera-path skip, `TakeTicks` and `AfterTicks`; `ITurnPoseSource`, which `PossessionSession`
+`TakeScriptedInput` with the camera-path skip, `TakeTicks`, `BeforeTick` (the objects' places before each inline tick, which
+`PoseInterpolator` draws from) and `AfterTicks`; `ITurnPoseSource`, which `PossessionSession`
 implements, puts the possession pose first, and `FrameScriptInput` and `FrameTicks` carry the results), `WorldPointerInput` (the world
 pointer's gates from the HUD press to the translated commands, over an `IWorldPointerHost` and a `WorldPointerFrame`) and
 `FrameJournalSession` (the input journal's policy: the output folder, header with the key table's name, and
