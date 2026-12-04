@@ -70,8 +70,7 @@ Wheel) and 61 (Electric Chair) the floor art's name gets a `g_` prefix unless
   2000+; Heart: 0–332, 333–665, 666+. #7 `Gold Chest2` is not chosen here. **STRONGLY INFERRED.**
 - **In the hand:** the hand's pick-up visual `0x0040D670` installs def `+0x36` (file art #3)
   into the hand's own RenderInfo for an object without def flag `0x40`; a creature gets its
-  definition's art 11 instead (`0x00494860(0xB)`). The floor mesh is not what the hand
-  draws. **STRONGLY INFERRED.** An object *with* flag `0x40` (the three gold objects among them)
+  definition's art 11 instead (`0x00494860(0xB)`), not the floor mesh. **STRONGLY INFERRED.** An object *with* flag `0x40` (the three gold objects among them)
   gets no art from this routine; what the hand shows for gold: not read. Built for the creature
   only, `HeldCreatureDangle` ([hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)); an object's art #3 is not built (Q897).
 - **Chicken, coop, egg, book case, training dummy, beds:** §8.
@@ -300,14 +299,24 @@ Wall victims face inward with the device, roll about its axle, and get draw heig
 `0x800`; numeric mode 1 also moves their drawing `0x1C2` inward. Floor victims are
 placed at the tile centre with z 0, then `0x004B5020` clamps them up to floor height.
 They pitch `0x600` and spin with the wheel; mode 1 adds draw height `0x200`.
-The meaning of the mode global remains UNKNOWN (§3's `g_` resource switch).
+The mode global is the "Torture Details" option, 1 by default
+([torture devices](sound-effects-combat.md#6-the-torture-devices)).
+
+**Electric Chair (STRONGLY INFERRED, 2026-12-03).** 130 and 131 put a floor-slot chair's victim
+at the tile's centre with z 0, heading 0 and no draw offsets, and 131 starts action 37 on art 25
+(`wiz-elec` for a Wizard). While a pulse holds the victim's variant byte the chooser shows an
+electrocute art instead: the creature's own where its record names one (Bile Demon, Salamander,
+Maiden), else the world's `Electrocute1` to `Electrocute6` by variant
+([0048BE50](functions/0048BE50.md)).
 
 **Built:** simulation attachment uses the device's wall position; the classic view
 draws the first torture frame with the wheel's transforms and mode-1 offsets. Ordinary
 floor therefore draws the victim at `0x1200`, a wall wheel at `0x1800`. Full clip
 playback remains classic look step 4. Chair pulse/variant simulation is built
-([scope](creature-action-table.md#torture-actions3637-implementation)); chair rendering
-and device visibility in the other numeric modes remain unbuilt. ADR-0420.
+([scope](creature-action-table.md#torture-actions3637-implementation)), and the view gives a
+chair's victim its `electrocuted` clip (art 25) or `electrocute_flash_N` while a pulse holds.
+Built: the chair's sparks while `TortureChairPulse` holds ([record](functions/005A3AA0.md); rate Q896).
+Unbuilt: the pulse art's per-turn restart and scale (Q895), the `g_` art and hidden device. ADR-0420.
 
 ## 10. Flat sprites
 
@@ -390,5 +399,5 @@ path and is lit natively where ours leaves it unlit, its native starting tint un
 - `0x0059D010`, `0x005A01A0` (terrain mesh, procedural) and `0x005953D0` are not
   read in full.
 - The Heart's decay meshes; the chicken's Idle art; the
-  setter of RenderInfo `+0x4E` bit `0x40`; what `0x00759ADC` is.
+  setter of RenderInfo `+0x4E` bit `0x40`.
 - What writes an object's heading besides the boulder, beds (random) and book cases.

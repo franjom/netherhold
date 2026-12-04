@@ -162,9 +162,9 @@ So pointing at any creature shows its flower, and the flower lingers ¾ s after 
 **Height** ([005955C0](functions/005955C0.md)):
 - Creature vtable `+0x40`, plus level × 0x600/10 (0.0375 tile per level).
 - Torture (category 15): +0x580 when the cell under it is not a floor slot, else +0x280, plus
-  0x400 more while 0x00759ADC is 0. That global (23 reads, no direct store found) also gives the
-  Torture Wheel and Electric Chair their `g_` art unless it is 1. The bounded native-global reading and remaining writer question are
-  in [00499300](functions/00499300.md) and Q635.
+  0x400 more while 0x00759ADC is 0. That global is the "Torture Details" option, 1 by default; it also gives the
+  Torture Wheel and Electric Chair their `g_` art unless it is 1
+  ([torture devices](sound-effects-combat.md#6-the-torture-devices)).
 - +0x80 when 0x00491B40 finds the creature in a world slot (trigger action 42).
 
 ## 3. Built (passes 1 to 3)
@@ -189,7 +189,7 @@ Read and built (pass 3, 2026-10-23), each from state ours already keeps:
 - **Removal countdown**: `+0x4B3` is our `ManaRemovalStamp`. It shows the flower; the centre is `SL-0(6 − step)` with step ([0048F110](functions/0048F110.md)) 1 at the stamp, one more a game second, 5 from five seconds; the cycle is not stepped; the ring shows only on the second half of each game second ([0048F0F0](functions/0048F0F0.md)).
 - **Imprison tag and Objective-2**: `+0x3F7` is our `RescuePriorityMask`. With the viewer's bit set the Imprison icon is drawn over the centre ([005961A0](functions/005961A0.md)) and a slotted hero's ring is `Objective-2` ([00596770](functions/00596770.md)).
 - **Leaving and S-Gem** ([00597270](functions/00597270.md)): S-Gem when the carried object is the Portal Gem (object 28, [0048B5C0](functions/0048B5C0.md)); Leaving in states 194–196. DK2's bit 14 is set on entering 194 and cleared only by a rebellion, so a leaver moved out of those states keeps its icon in DK2 and not here.
-- **Lifts**: torture and +0x80 for a slot holder. Presentation still assumes gate 1 for the smaller on-slot lift and plain device art; it does not yet consume the saved simulation gate (Q635). [Simulation scope](creature-action-table.md#torture-actions3637-implementation).
+- **Lifts**: torture and +0x80 for a slot holder. Presentation takes Torture Details as 1, its default, for the smaller on-slot lift and plain device art; it does not read `WorldState.TortureDetails`. [Simulation scope](creature-action-table.md#torture-actions3637-implementation).
 - **Size**: 0.25 tile from the descriptor, replacing the 0.259 the owner's three comparisons had reached by eye; icons are no longer sized by their texture width.
 - **Scripted window (ADR-0535)**: action 30 stores native turn + 4 times its first dword, modulo 32 bits, at `+0x4B7`; the predicate includes its last turn. Built as saved/hashed `StatusFlowerUntilTurn` (version 302). Level1's four Imp roots request 60 seconds under flag 71; root 274 also speaks level line 4 and requests 120 seconds (`kwd triggers Level1Triggers.kld`: roots 276/278/279/280 and 274; later stages under flags 73, 75, 77 and 78 repeat speech 4 with further 60-second roots, untested). `TutorialNotificationsTests` drives the four shipped Imp roots and checks visibility without hover and after restore. Matched play remains pending.
 

@@ -22,16 +22,16 @@ internal static class TortureActionRules
     private const int ChairVariants = 6;
     private const int SingleChairVariant = 1;
 
-    /// <summary>Every torture sound is behind <c>0x00759ADC == 1</c>.</summary>
+    /// <summary>Every torture sound is behind <c>0x00759ADC == 1</c>, the "Torture Details" option.</summary>
     private static bool SoundsPlay(WorldState world)
     {
-        return world.TortureSoundGate == 1;
+        return world.TortureDetails == 1;
     }
 
     /// <summary>The chair's variant range tests the same global for any nonzero value.</summary>
     private static bool GateSet(WorldState world)
     {
-        return world.TortureSoundGate != 0;
+        return world.TortureDetails != 0;
     }
 
     internal static void Begin(in StateHookContext hooks, CreatureState creature, ObjectState device)

@@ -20,8 +20,10 @@ namespace DK2.Art;
 public sealed class RenderMesh
 {
     private RenderMesh(Vector3[] positions, Vector3[] normals, Vector2[] uvs, int[][] triangles,
-        KmfBlend[] blends, Dictionary<uint, int> controlPoints, IReadOnlyList<RenderControlPoint> taggedPoints)
+        KmfBlend[] blends, Dictionary<uint, int> controlPoints, IReadOnlyList<RenderControlPoint> taggedPoints,
+        IReadOnlyList<AnimationPoint> staticPoints)
     {
+        StaticPoints = staticPoints;
         ControlPoints = controlPoints;
         TaggedPoints = taggedPoints;
         Positions = positions;
@@ -38,6 +40,10 @@ public sealed class RenderMesh
     public IReadOnlyDictionary<uint, int> ControlPoints { get; }
     /// <summary>Resolved animation CTRL points in file order, including repeated ids.</summary>
     public IReadOnlyList<RenderControlPoint> TaggedPoints { get; }
+
+    /// <summary>A static mesh's tagged points in file order, model-local in this frame: each CTRL entry's vertex index
+    /// into the GEOM positions (<c>0x00580E40</c>, STRONGLY INFERRED), repeats kept; empty for an animation.</summary>
+    public IReadOnlyList<AnimationPoint> StaticPoints { get; }
     public IReadOnlyList<Vector3> Normals { get; }
     public IReadOnlyList<Vector2> Uvs { get; }
 
@@ -124,8 +130,20 @@ public sealed class RenderMesh
             }
         }
 
+        var staticPoints = new List<AnimationPoint>();
+        if (model.Kind == KmfKind.Mesh)
+        {
+            foreach (KmfControlPoint control in model.ControlPoints)
+            {
+                if (control.Vertex < model.Geometry.Count)
+                {
+                    staticPoints.Add(new AnimationPoint(control.Id, ToRenderFrame(model.Geometry[(int)control.Vertex])));
+                }
+            }
+        }
+
         return new RenderMesh([.. positions], [.. normals], [.. uvs],
-            [.. triangles.Select(list => list.ToArray())], blends, controlPoints, taggedPoints);
+            [.. triangles.Select(list => list.ToArray())], blends, controlPoints, taggedPoints, staticPoints);
     }
 }
 

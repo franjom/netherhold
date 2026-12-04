@@ -345,7 +345,9 @@ landing waits until the next tick for its callback.
 Actions36/37 retain their mode-0 handler independently of clip completion;
 state entry and reattachment use the shared action clock. Floor-wheel process
 resets, chair pulse/visual phases, simulation RNG draws, owner message56 and
-sound/effect requests are implemented. The callback contract and remaining
+sound/effect requests are implemented; the sounds need Torture Details, which is 1 by
+default ([torture devices](sound-effects-combat.md#6-the-torture-devices)). A chair's victim is seated at the
+tile's centre facing heading 0 each 131 turn ([00484590](functions/00484590.md)). The callback contract and remaining
 native boundaries are in [00499300](functions/00499300.md); device-list tie
 ordering remains partial in [004F2180](functions/004F2180.md).
 
