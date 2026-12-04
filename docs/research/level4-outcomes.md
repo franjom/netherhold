@@ -27,6 +27,9 @@ Evidence: `F:/DK2Evidence/studies/l04-modes--2026-10-29--001/payload`, `l4-bisec
 - Reading: ours' held and overrun runs differ in how many Imps are on that gold route when parties 3
   and 4 arrive (3.01 against 3.62, next section), but DK2's do not, and over seeds ours does not mine
   more than DK2; the "mining surplus" is a resync-point result (3000-3700). No rule difference found.
+- Later sweep, hash 574 (2026-12-04, `F:/DK2Evidence/studies/packet-replay-hash574--2026-12-04--001`): 8 of 20
+  seeds win, all held out (0-7 Imp deaths), against 0 of 18 at hash 328; the death median is 4.5 against 27
+  (p ~ 0.085). The span is hashes 329-574; no change in it is isolated.
 
 ## DK2's own spread over 8 seeds (hash 328)
 

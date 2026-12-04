@@ -129,6 +129,8 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 
 - Keep capture snapshot headers separate from in-tick action stamps; subtracting one only from native rows misaligns the two packet birth anchors (research/imp-observation-clocks.md).
 
+- A packet-replay rig frozen before hash 378 fails on Level 1 (entity map on the stamp clock) and Levels 3 and 4 (the final leave-game record is now read and not decoded); fixes in research/packet-playback-clock.md.
+
 - A native emulated strike can change a tile before faulting in presentation; require a successful return before treating any partial writes as an oracle result.
 
 - If CS0009 names a zero-filled generated reference DLL, rebuild with `--no-incremental` before treating downstream missing types as source defects.
