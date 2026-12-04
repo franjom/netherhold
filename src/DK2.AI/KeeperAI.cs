@@ -450,7 +450,8 @@ public sealed class KeeperAI
             }
             else
             {
-                State.AllRoomsBuilt = false;
+                // DK2 never clears AllRoomsBuilt (bit 0x20 of keeper +0x00): no store in the
+                // computer-player code takes it off, so a keeper that once ran out of rooms keeps it.
                 State.NextRoomToBuild = chosen.Value;
             }
             State.NextRoomToBuildSet = true;

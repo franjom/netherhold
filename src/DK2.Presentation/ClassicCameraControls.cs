@@ -53,8 +53,12 @@ public sealed class ClassicCameraControls
     private readonly CameraFocusBounds? _bounds;
     private int _horizontalCoast, _verticalCoast;
     private long _fractionalMillisecondTicks;
+    private long _nativeFrameTicks, _horizontalCoastCarry, _verticalCoastCarry;
+    private ClassicCameraKeys _edgesSinceStep, _keysSinceStep;
+    private const int MaximumPanMilliseconds = 1000;
     private bool _mouseMotionArmed;
     private readonly record struct ScreenPan(int XRaw, int YRaw);
+    private enum DirectionStep { PanAndCount, Pan, Count }
 
     public ClassicCameraControls(ClassicCamera camera,
         int ticksPerSecond = SimulationTiming.OriginalTicksPerGameSecond, int scrollSpeed = 10,
@@ -76,8 +80,77 @@ public sealed class ClassicCameraControls
         _bounds = bounds;
     }
 
+    /// <summary>The period the host steps the scroll counters on. DK2 steps them, and adds the coasting offset, once per
+    /// HUD update with no elapsed-time factor (0x00406DF0), so its scroll speed follows how often that runs. The period
+    /// is the adapter's choice (ADR-0828), not a measured DK2 rate.</summary>
+    public static readonly TimeSpan NativeFramePeriod = TimeSpan.FromMilliseconds(44);
+
+    /// <summary>One DK2 frame of <paramref name="elapsed"/> length, as 0x004066A0 and 0x00406DF0 run it: the counters decay
+    /// one step, each edge and key direction pans by the timed step and adds to its counter, then the coasting offset is
+    /// added whole. A host calls <see cref="AdvanceHostFrame"/> instead.</summary>
     public Vector3 Advance(Vector3 focus, ClassicCameraKeys keys, TimeSpan elapsed,
         ClassicCameraKeys edgeScroll = ClassicCameraKeys.None)
+    {
+        long milliseconds = TakeMilliseconds(elapsed);
+        int panMilliseconds = (int)Math.Min(MaximumPanMilliseconds, milliseconds);
+        bool fast = (keys & ClassicCameraKeys.Fast) != 0;
+        DecayCoast();
+        focus = PanDirections(focus, edgeScroll, fast: false, panMilliseconds, DirectionStep.PanAndCount);
+        focus = PanDirections(focus, keys, fast, panMilliseconds, DirectionStep.PanAndCount);
+        if (_horizontalCoast != 0 || _verticalCoast != 0)
+        {
+            focus = ApplyPan(focus, new ScreenPan(CoastOffset(_horizontalCoast), CoastOffset(_verticalCoast)));
+        }
+
+        Turn(keys, milliseconds);
+        return focus;
+    }
+
+    /// <summary>One host frame of <paramref name="elapsed"/> length, at any frame rate: the timed step pans by the elapsed
+    /// time as in <see cref="Advance"/>, the counters step once per <see cref="NativeFramePeriod"/>, for every direction
+    /// held since the last step, and the coasting offset is added in proportion to the elapsed time, so the distance per
+    /// second does not follow the host's frame rate. A host frame of exactly one period is one <see cref="Advance"/>.</summary>
+    public Vector3 AdvanceHostFrame(Vector3 focus, ClassicCameraKeys keys, TimeSpan elapsed,
+        ClassicCameraKeys edgeScroll = ClassicCameraKeys.None)
+    {
+        long milliseconds = TakeMilliseconds(elapsed);
+        int panMilliseconds = (int)Math.Min(MaximumPanMilliseconds, milliseconds);
+        bool fast = (keys & ClassicCameraKeys.Fast) != 0;
+        focus = PanDirections(focus, edgeScroll, fast: false, panMilliseconds, DirectionStep.Pan);
+        focus = PanDirections(focus, keys, fast, panMilliseconds, DirectionStep.Pan);
+        long coastTicks = Math.Min(elapsed.Ticks, MaximumPanMilliseconds * TimeSpan.TicksPerMillisecond);
+        _edgesSinceStep |= edgeScroll;
+        _keysSinceStep |= keys;
+        _nativeFrameTicks += coastTicks;
+        bool stepped = _nativeFrameTicks >= NativeFramePeriod.Ticks;
+        for (; _nativeFrameTicks >= NativeFramePeriod.Ticks; _nativeFrameTicks -= NativeFramePeriod.Ticks)
+        {
+            DecayCoast();
+            PanDirections(focus, _edgesSinceStep, fast: false, panMilliseconds, DirectionStep.Count);
+            PanDirections(focus, _keysSinceStep, fast, panMilliseconds, DirectionStep.Count);
+            _edgesSinceStep = edgeScroll;
+            _keysSinceStep = keys;
+        }
+
+        if (stepped)
+        {
+            _edgesSinceStep = ClassicCameraKeys.None;
+            _keysSinceStep = ClassicCameraKeys.None;
+        }
+
+        int horizontal = ScaledCoast(_horizontalCoast, coastTicks, ref _horizontalCoastCarry);
+        int vertical = ScaledCoast(_verticalCoast, coastTicks, ref _verticalCoastCarry);
+        if (horizontal != 0 || vertical != 0)
+        {
+            focus = ApplyPan(focus, new ScreenPan(horizontal, vertical));
+        }
+
+        Turn(keys, milliseconds);
+        return focus;
+    }
+
+    /// <summary>The whole milliseconds of <paramref name="elapsed"/>, carrying the fraction to the next frame.</summary>
+    private long TakeMilliseconds(TimeSpan elapsed)
     {
         if (elapsed < TimeSpan.Zero)
         {
@@ -88,18 +161,32 @@ public sealed class ClassicCameraControls
         _fractionalMillisecondTicks += elapsed.Ticks % TimeSpan.TicksPerMillisecond;
         milliseconds += _fractionalMillisecondTicks / TimeSpan.TicksPerMillisecond;
         _fractionalMillisecondTicks %= TimeSpan.TicksPerMillisecond;
-        int panMilliseconds = (int)Math.Min(1000, milliseconds);
+        return milliseconds;
+    }
+
+    private void DecayCoast()
+    {
         _horizontalCoast -= Math.Sign(_horizontalCoast);
         _verticalCoast -= Math.Sign(_verticalCoast);
-        PanKeys(edgeScroll, fast: false);
-        PanKeys(keys, (keys & ClassicCameraKeys.Fast) != 0);
-        if (_horizontalCoast != 0 || _verticalCoast != 0)
-        {
-            ApplyPan(new ScreenPan(
-                unchecked(_scrollSpeed * _horizontalCoast * 64) / 10,
-                unchecked(_scrollSpeed * _verticalCoast * 64) / 10));
-        }
+    }
 
+    /// <summary>The coasting packet's screen offset for one counter, per DK2 frame (0x00406DF0).</summary>
+    private int CoastOffset(int coast)
+    {
+        return unchecked(_scrollSpeed * coast * 64) / 10;
+    }
+
+    /// <summary>The share of one counter's per-frame coasting offset that <paramref name="elapsedTicks"/> covers; the
+    /// remainder is carried so short frames add up to the whole offset.</summary>
+    private int ScaledCoast(int coast, long elapsedTicks, ref long carry)
+    {
+        long scaled = CoastOffset(coast) * elapsedTicks + carry;
+        carry = scaled % NativeFramePeriod.Ticks;
+        return (int)(scaled / NativeFramePeriod.Ticks);
+    }
+
+    private void Turn(ClassicCameraKeys keys, long milliseconds)
+    {
         int turn = (int)(milliseconds & 2047);
         if ((keys & ClassicCameraKeys.TurnLeft) != 0)
         {
@@ -110,55 +197,62 @@ public sealed class ClassicCameraControls
         {
             _camera.Rotate(new Dk2Angle((ushort)turn));
         }
+    }
+
+    private Vector3 ApplyPan(Vector3 focus, ScreenPan pan)
+    {
+        if (_camera.PanLocked)
+        {
+            return focus;
+        }
+
+        focus += TransformPan(pan);
+        return _bounds is { } bounds ? bounds.Clamp(focus) : focus;
+    }
+
+    private Vector3 PanDirections(Vector3 focus, ClassicCameraKeys directions, bool fast, int panMilliseconds, DirectionStep step)
+    {
+        if ((directions & ClassicCameraKeys.Left) != 0)
+        {
+            focus = PanDirection(focus, -1, 0, fast, panMilliseconds, step);
+        }
+
+        if ((directions & ClassicCameraKeys.Right) != 0)
+        {
+            focus = PanDirection(focus, 1, 0, fast, panMilliseconds, step);
+        }
+
+        if ((directions & ClassicCameraKeys.Up) != 0)
+        {
+            focus = PanDirection(focus, 0, -1, fast, panMilliseconds, step);
+        }
+
+        if ((directions & ClassicCameraKeys.Down) != 0)
+        {
+            focus = PanDirection(focus, 0, 1, fast, panMilliseconds, step);
+        }
 
         return focus;
+    }
 
-        void ApplyPan(ScreenPan pan)
+    /// <summary>One direction packet (0x00407070, action 126): the timed pan, and two steps on its counter.</summary>
+    private Vector3 PanDirection(Vector3 focus, int horizontal, int vertical, bool fast, int panMilliseconds, DirectionStep step)
+    {
+        if (step != DirectionStep.Count)
         {
-            if (_camera.PanLocked)
-            {
-                return;
-            }
-
-            focus += TransformPan(pan);
-            if (_bounds is { } bounds)
-            {
-                focus = bounds.Clamp(focus);
-            }
+            int x = unchecked(_ticksPerSecond * panMilliseconds * horizontal * 512) / 1000;
+            int y = unchecked(_ticksPerSecond * panMilliseconds * vertical * 512) / 1000;
+            if (fast) { x = unchecked(x * 8); y = unchecked(y * 8); }
+            focus = ApplyPan(focus, new ScreenPan(x, y));
         }
 
-        void PanKeys(ClassicCameraKeys directions, bool fast)
+        if (step != DirectionStep.Pan)
         {
-            if ((directions & ClassicCameraKeys.Left) != 0)
-            {
-                Pan(-1, 0);
-            }
-
-            if ((directions & ClassicCameraKeys.Right) != 0)
-            {
-                Pan(1, 0);
-            }
-
-            if ((directions & ClassicCameraKeys.Up) != 0)
-            {
-                Pan(0, -1);
-            }
-
-            if ((directions & ClassicCameraKeys.Down) != 0)
-            {
-                Pan(0, 1);
-            }
-
-            void Pan(int horizontal, int vertical)
-            {
-                int x = unchecked(_ticksPerSecond * panMilliseconds * horizontal * 512) / 1000;
-                int y = unchecked(_ticksPerSecond * panMilliseconds * vertical * 512) / 1000;
-                if (fast) { x = unchecked(x * 8); y = unchecked(y * 8); }
-                ApplyPan(new ScreenPan(x, y));
-                _horizontalCoast = Math.Clamp(_horizontalCoast + horizontal * 2, -6, 6);
-                _verticalCoast = Math.Clamp(_verticalCoast + vertical * 2, -6, 6);
-            }
+            _horizontalCoast = Math.Clamp(_horizontalCoast + horizontal * 2, -6, 6);
+            _verticalCoast = Math.Clamp(_verticalCoast + vertical * 2, -6, 6);
         }
+
+        return focus;
     }
 
     /// <summary>Native screen deltas (right/down), after host sensitivity. X takes priority over Z;

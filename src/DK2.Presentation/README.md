@@ -26,13 +26,14 @@ level's title, speech, pause and movies, over an `ICampaignCutsceneHost`) and `T
 tablet's projection and back-face cull, shared by the win screen and the battle fly-in). `ScriptedViewDirector` also gives
 `PlayedHud` (the HUD's visibility under the scripted view) and `PanelFlash` (the flash-button target).
 The frame order and the command stream, shared by both adapters: `FrameDriver` (`UpdateScript`, `AdvancePickups`,
-`TakeScriptedInput` with the camera-path skip, `TakeTicks` and `AfterTicks`; `ITurnPoseSource`, which `PossessionSession`
+`TakeScriptedInput` with the camera-path skip, `TakeTicks`, `BeforeTick` (the objects' places before each inline tick, which
+`PoseInterpolator` draws from) and `AfterTicks`; `ITurnPoseSource`, which `PossessionSession`
 implements, puts the possession pose first, and `FrameScriptInput` and `FrameTicks` carry the results), `WorldPointerInput` (the world
 pointer's gates from the HUD press to the translated commands, over an `IWorldPointerHost` and a `WorldPointerFrame`) and
 `FrameJournalSession` (the input journal's policy: the output folder, header with the key table's name, and
 the failure and close handling; the format is `FrameInputJournal` and `InputJournalWriter`).
 The ordinary camera's rules, shared by both adapters: `CameraGlide` and `CameraFocus` (the action-26 glide, `TileCentre`
-clamped to the bounds, `Over`, `Bounds`), `ClassicCameraInput` (the 5 px edge scroll, frame time, pointer delta and `Apply`, over a
+clamped to the bounds, `Over`, `Bounds`), `ClassicCameraInput` (the 5 px edge scroll, which any pointer past an edge triggers, frame time, pointer delta and `Apply`, over a
 y-up `CameraPointerSample`), `ClassicCameraSetup` (preset lookup, `ZoomOutLimit`, `DefaultZoomOutLimitScale`, `Create`), `MinimapCameraView` (the drawn camera's floor corners, yaw and heading for the minimap's footprint), `TileTopPlane` (the ray's hit on a
 tile's top plane, command positions and the hand-light point), `GameSessionStarter` (the simulation for a campaign, front-end or DK2-save
 start), `ClassicCreatureQueryRules.Follows` and `TurnToFollowHeading`, and `CameraPathPose.FrontEndVerticalFieldOfView`.
