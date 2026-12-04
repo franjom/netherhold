@@ -342,6 +342,75 @@ public sealed class FrameDriverTests
         Assert.False(rig.Script.TryTakeCameraMove(out _));
     }
 
+    /// <summary>Owner report, Level 6b, 2026-12-03: the Prison's rats stuttered. Nothing captured the objects' places
+    /// before a turn, so each was drawn at the turn's end for the whole turn and jumped four times a second.</summary>
+    [InstallFact]
+    public void ARatIsDrawnFromWhereTheTurnBeganToWhereItEnded_SoItsPathHasNoJumpBetweenTurns()
+    {
+        if (Dk2InstallGate.Path is not string install)
+        {
+            return;
+        }
+
+        GameDatabase database = DK2.Data.GameDatabaseLoader.Load(install);
+        LevelMap map = DK2.Data.GameDatabaseLoader.LoadCampaignMap(install, "Level1")
+            ?? throw new InvalidOperationException("the install has no Level1 map.");
+        var world = WorldState.FromMap(database, map, [0, 1, 3]);
+        var rig = new Rig(database, world);
+        ObjectState rat = world.SpawnObject(database, RatRules.RatObjectId, Keeper, OwnedTileAmongOwnedTiles(world));
+        var simulation = new GameSimulation(database, world, 7, [new DK2.Simulation.Systems.ObjectMovementSystem()]);
+
+        DrawPoint? turnEnd = null;
+        int movingTurns = 0;
+        for (int turn = 0; turn < 60; turn++)
+        {
+            rig.Driver.BeforeTick(world);
+            simulation.Tick();
+            ObjectView pose = rig.View.Objects(world).Single(o => o.Id == rat.Id);
+            DrawPoint start = PoseInterpolator.Position(pose, 0f);
+            DrawPoint end = PoseInterpolator.Position(pose, 1f);
+            if (turnEnd is DrawPoint last)
+            {
+                // The turn's first frame continues from the last turn's final frame.
+                Assert.Equal(last, start);
+            }
+
+            if (start != end)
+            {
+                movingTurns++;
+                DrawPoint half = PoseInterpolator.Position(pose, 0.5f);
+                Assert.Equal((start.X + end.X) / 2, half.X, 4);
+                Assert.Equal((start.Y + end.Y) / 2, half.Y, 4);
+            }
+
+            turnEnd = end;
+        }
+
+        Assert.True(movingTurns > 10, "the rat should have walked on most turns, walked on " + movingTurns);
+    }
+
+    private static int OwnedTileAmongOwnedTiles(WorldState world)
+    {
+        for (int y = 1; y < world.Height - 1; y++)
+        {
+            for (int x = 1; x < world.Width - 1; x++)
+            {
+                if (Owned(world, x, y) && Owned(world, x - 1, y) && Owned(world, x + 1, y) && Owned(world, x, y - 1)
+                    && Owned(world, x, y + 1))
+                {
+                    return y * world.Width + x;
+                }
+            }
+        }
+
+        throw new InvalidOperationException("Level1 has no keeper tile with four keeper neighbours.");
+    }
+
+    private static bool Owned(WorldState world, int x, int y)
+    {
+        return world.Tile(x, y).OwnerPlayerId == Keeper.Value;
+    }
+
     private static KcsFrame[] IndexedFrames()
     {
         return [.. Enumerable.Range(0, 399).Select(i => new KcsFrame(i, 0, -3f, Identity, 1f, 12000f))];

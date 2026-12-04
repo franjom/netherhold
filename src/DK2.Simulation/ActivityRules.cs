@@ -131,6 +131,7 @@ public static class ActivityRules
             ChickenRules.ChickenState => CreatureActivity.Chicken,
             JackInTheBoxRules.SpringState => CreatureActivity.JackInTheBox,
             >= PrisonRules.AdmittedState and <= 121 => CreatureActivity.Imprisoned,
+            >= PrisonRiseRules.RisenState and <= PrisonRiseRules.OutsideState => CreatureActivity.Imprisoned,
             TortureRules.TorturerFacingState or TortureRules.TorturerWhippingState => CreatureActivity.AtWork,
             GuardRules.PatrolState or GuardRules.LostState or 100 => CreatureActivity.AtWork,
             // A torturer whose walk to a free device arrived stands in 130 until its handler straps her on

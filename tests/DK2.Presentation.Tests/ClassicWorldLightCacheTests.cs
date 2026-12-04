@@ -319,7 +319,7 @@ public class ClassicWorldLightCacheTests
     /// <summary>The table object is kept. Its selection is gathered again on the tile's return, because the two
     /// tiles listed meanwhile had cells built beside the view and were rebuilt, and stamped, when listed.</summary>
     [Fact]
-    public void ATilePreparedAsABorderKeepsItsTable()
+    public void ATilePreparedAsABorderKeepsItsTableObjectAndIsGatheredAgainWhenItsTileReturns()
     {
         var cache = new ClassicWorldLightCache(16, 16);
         cache.SetTerrain(Tile, Source(1, Tile));
@@ -574,11 +574,13 @@ public class ClassicWorldLightCacheTests
         Assert.False(cache.TryGetVisibleTable(Tile, out _));
     }
 
-    /// <summary>The owner's black fog tiles on Level 6b (2026-12-03): (5,5) waits one tile outside the view, its
-    /// table kept, while the tile south of it gains a claim-scan light. It returns by a rolling step whose entering
-    /// column x 8 is old, kept by (9,5); command 3's dirty cell, rebuilt when listed, is what refreshes it.</summary>
+    /// <summary>The owner's black fog tiles on Level 6b (2026-12-03), reproduced offline in a constructed scenario,
+    /// not in the running game: (5,5) waits one tile outside the view, its table kept, while the tile south of it
+    /// gains a claim-scan light. It returns by a rolling step whose entering column x 8 is old, kept by (9,5);
+    /// command 3's dirty cell, rebuilt when listed, is what refreshes it. That a light change reaches command 3
+    /// (the sink at <c>0x00598800</c>) is inferred, not read.</summary>
     [Fact]
-    public void ATableKeptOutsideTheViewSeesANeighbourLightWhenItsTileReturnsAtARowEnd()
+    public void ATableKeptOutsideTheViewSeesANeighbourLightWhenItsTileReturnsAtARowEndAsTheInferredTileCommandDoes()
     {
         var cache = new ClassicWorldLightCache(16, 16);
         TilePos left = new TilePos(4, 5), keeper = new TilePos(9, 5), south = new TilePos(5, 6);

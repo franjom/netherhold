@@ -31,6 +31,27 @@ public class ImpClaimPositionTests
     }
 
     [Fact]
+    public void AnImpStartingOnAnEnemyRoomPostsRoomAttackedToItsOwner()
+    {
+        // State 17 (0x00466080) entering 18 posts message 34 to the room's owner (OpenKeeper #1460).
+        byte rival = PlayerIds.FirstKeeper + 1;
+        GameSimulation sim = Start(Dk2TerrainFixture.TreasuryTerrain, rival, new TilePos(3, 2));
+        CreatureState imp = Assert.Single(sim.World.Creatures);
+        TakeJob(sim, imp);
+        Assert.DoesNotContain(sim.World.Messages.Entries, m => m.Kind == PlayerMessageKind.RoomAttacked);
+
+        for (int i = 0; i < 30 && imp.Dk2StateId != ImpStates.For(TileWorkKind.ConvertRoom).Work; i++)
+        {
+            sim.Tick(InputFrame.Empty);
+        }
+
+        sim.Run(30); // Working on in 18 posts nothing more.
+        PlayerMessage message = Assert.Single(sim.World.Messages.Entries, m => m.Kind == PlayerMessageKind.RoomAttacked);
+        Assert.Equal(rival, message.PlayerId.Value);
+        Assert.Equal(RoomTypeId.Treasury, message.Room);
+    }
+
+    [Fact]
     public void AClaimFromANeighbouringTileReachesTheCentreBeforeItsFirstApplication()
     {
         GameSimulation sim = Start(Dk2TerrainFixture.DirtPath, PlayerIds.Unowned, new TilePos(3, 2));

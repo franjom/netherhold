@@ -25,9 +25,10 @@ public readonly record struct HoverCursorInput(WorldHoverHit? Hit, bool Allowed,
 
 /// <summary>What the pointer shows this frame: the hand's cursor, the placement cursor (cage, tool icon, price), the creature the
 /// status flowers stamp as hovered, the hovered creature's sound, and whether the hit takes the Hand's red tint (and the 0x400
-/// blend). The adapter draws the overlay of <see cref="Placement"/> only while input is allowed.</summary>
+/// blend). <see cref="DeviceTint"/> is the Torture Chamber device a held creature tints in place of the hit
+/// (<see cref="HeldCreatureDeviceTint"/>). The adapter draws the overlay of <see cref="Placement"/> only while input is allowed.</summary>
 public readonly record struct HoverFeedback(HandCursorKind Cursor, PlacementFeedback Placement, CreatureQueryTarget HoveredCreature,
-    SoundRequest? HoverSound, bool Tinted, bool TintBlended)
+    SoundRequest? HoverSound, bool Tinted, bool TintBlended, WorldHoverHit? DeviceTint = null)
 {
     /// <summary>How far right of the pointer the hover tooltip clears the hand (<see cref="HandCursor.Reach"/>); 80 with no cursor.</summary>
     public float TooltipReach
@@ -169,6 +170,7 @@ public sealed class HoverCursorResolver
         CreatureQueryTarget hovered = CreatureQueryTarget.None;
         SoundRequest? sound = null;
         bool tinted = false, blended = false;
+        WorldHoverHit? device = null;
         if (frame.Allowed && !frame.OverHud && frame.Hit is WorldHoverHit hit)
         {
             TilePos tile = hit.Tile;
@@ -220,6 +222,13 @@ public sealed class HoverCursorResolver
             // The arms test the dig tag on a tile hover target (+0x1084 == 1, +0x1088 bit 0).
             placement = HoverCaged(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);
             placement = HeldIcons(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);
+            // The held-creature arm of 0x0040AE80 replaces the hover id with a Torture Chamber's free
+            // device. It runs in the ordinary Hand mode only (table 0x0040BD10, index 0) and is not
+            // reached over a dig-taggable tile with nothing to pick up (0x0040AEDE).
+            if (active == PlayerToolMode.Hand && !_tools.QueryTool && !(hit.Kind == WorldHoverKind.Tile && dig))
+            {
+                device = HeldCreatureDeviceTint.For(world, database, _viewer, tile);
+            }
         }
         if (frame.Allowed && frame.OverHud)
         {
@@ -254,6 +263,7 @@ public sealed class HoverCursorResolver
         if (!holding && placement.Icon == PlacementIcon.Held)
         {
             placement = PlacementFeedback.None;
+            device = null;
         }
 
         if (holding && placement.Icon == PlacementIcon.None && active == PlayerToolMode.Hand)
@@ -272,7 +282,7 @@ public sealed class HoverCursorResolver
             _cursor.Advance(frame.Milliseconds, frame.PointerWorld);
         }
 
-        return new HoverFeedback(cursor, placement, hovered, sound, tinted, blended);
+        return new HoverFeedback(cursor, placement, hovered, sound, tinted, blended, device);
     }
 
     /// <summary>With no rectangle, the one-tile hover cage, most likely the Hand light's own (+0x33E,

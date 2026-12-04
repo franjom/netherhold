@@ -43,7 +43,7 @@ SHOT0220-0227, where the cards are gold.
 
 **The hover id.** The tint arm draws only the Hand's hover id (interface `+0x10BC`, which
 0x0040ACD0 copies to bridge `+0x34`). In Hand mode [Hand_UpdateHoverTarget](functions/0040C290.md)
-sets it from the pick, per class, for the viewing player (STRONGLY INFERRED, decompile 2026-10-23):
+sets it from the pick, per class, for the viewing player (STRONGLY INFERRED, decompile 2026-10-23); with a creature held over a Torture Chamber, 0x0040AE80 then replaces it with the tile's free device (hand-cursor-rendering.md):
 
 | pick kind | published when |
 |---|---|
@@ -168,7 +168,8 @@ dropped back on a store it is deposited on landing, as DK2's state 5 does (ADR-0
 ## 5. What ours draws (2026-10-23)
 
 - `HoverTint` (src/DK2.Presentation/ObjectHoverHighlight.cs) is §2's hover-id rule; the
-  runner tints only what it accepts, in Hand mode off the HUD.
+  runner tints only what it accepts, in Hand mode off the HUD. With a creature held over a
+  Torture Chamber, `HoverFeedback.DeviceTint` (`HeldCreatureDeviceTint`) draws instead of the pick.
 - `ObjectHoverHighlight` holds §1's texture rule; `ObjectView.HoverTexture` marks the gold
   arts.
 - `HoverOverlayPlan` (src/DK2.Presentation) decides which submeshes swap to the `_HIGHLIGHT`

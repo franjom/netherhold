@@ -274,7 +274,7 @@ public static class JailBreakRules
 
     /// <summary>The lock toggle <c>0x004E3680</c> as it unlocks: <see cref="Activated"/> on, and
     /// <see cref="Broken"/> cleared, since the toggle starts with <c>0x004E2D40(0)</c>.</summary>
-    private static byte Unlocked(byte flags)
+    internal static byte Unlocked(byte flags)
     {
         return (byte)((flags | Activated) & ~Broken);
     }
@@ -335,7 +335,7 @@ public static class JailBreakRules
         Walk(context, prisoner, (dx << 12) | context.Rng.NextInt(0x1000), ((dy + 1) << 12) | context.Rng.NextInt(0x1000));
     }
 
-    private static void StampDoor(WorldState world, RoomInstance room, GameTick tick)
+    internal static void StampDoor(WorldState world, RoomInstance room, GameTick tick)
     {
         foreach (int tile in room.TileIndices)
         {
@@ -343,10 +343,11 @@ public static class JailBreakRules
         }
     }
 
-    /// <summary><c>0x00471890(point, 121, 0x6C)</c>.</summary>
+    /// <summary><c>0x00471890(point, 121, 0x6C)</c>: bit 2 lets the step onto the door cross the cell's
+    /// edge. DK2 asks <c>0x68</c> for the walk inside the cell when <c>0x0048EBF0</c> accepts the tile.</summary>
     private static bool Walk(SimulationContext context, CreatureState creature, int x, int y)
     {
-        if (!context.Navigation.TryRouteTo(creature, x, y, Navigation.MoveOptions.Loose))
+        if (!context.Navigation.TryRouteTo(creature, x, y, Navigation.MoveOptions.CaptiveSpot))
         {
             return false;
         }

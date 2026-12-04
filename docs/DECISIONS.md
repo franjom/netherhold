@@ -12272,6 +12272,8 @@ resolutions and viewport crops; widescreen crops vertically. This replaces the
 earlier extra-side-view policy, with the authored lens/zoom/tilt unchanged.
 Evidence and limits: classic-camera.md §8.
 
+**Amendment, 2026-12-03.** The adapter's coasting no longer runs once per host frame; see ADR-0828.
+
 ## ADR-0532 — Keep the state the four script-set HUD boxes read
 **Date:** 2026-10-23 · **Status:** accepted · Research: `docs/research/message-tabs.md` §9
 
@@ -19697,3 +19699,23 @@ and animation advancement.
 Hash/save versions and refreshed fixtures are recorded in
 [hash versions](research/hash-versions.md). Saved Guard-room preference and
 alignment preference were already built and remain unchanged.
+
+## ADR-0828 - play the camera's scroll counters on a fixed period
+**Date:** 2026-12-03 | **Status:** accepted | **Systems:** camera-lighting, presentation-godot
+
+**Context.** DK2 steps its scroll counters and adds the coasting offset once per HUD update with no
+elapsed-time factor, so its scroll speed follows how often that update runs, which is not known
+([classic-camera.md](research/classic-camera.md#7-ordinary-camera-controls-2026-10-23), Q890). The
+adapter did it once per Godot frame, and at 165 Hz the owner found the camera too fast.
+
+**Decision.** `ClassicCameraControls.AdvanceHostFrame` steps the counters once per `NativeFramePeriod`
+and adds the coasting offset in proportion to elapsed time; the timed step is unchanged. The period
+began at 50 ms, the playback quantum ADR-0494 uses for DK2's per-frame steps (DK2's shadow governor
+topping out at 20 frames a second is a supporting reason, not evidence). The owner played that, found
+it much better and asked for about a tenth more speed, so the period is 44 ms (owner, 2026-12-03).
+
+**Consequences.** A presentation-timing deviation tuned by the owner's feel, not a claim about DK2's
+frame rate: a measured DK2 scroll speed replaces the constant (Q890). Scroll distance per second no
+longer follows the host frame rate. A direction counts at the next step if it was held at any time
+since the last, so a short tap coasts once; the release tail is five to six periods by phase.
+`Advance` remains the one-call native arithmetic.

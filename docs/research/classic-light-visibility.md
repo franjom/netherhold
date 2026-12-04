@@ -110,6 +110,9 @@ column and the retained dirty bits only, so three things keep it current (read 2
 which marks the 3x3 cells around it dirty: `SetSource` does that when a tile's
 light changes. A cell built only beside the view is built again, and stamped, the
 first time its tile is listed. Cells outside the map carry build stamps, so a
-table at the east edge is compared against a real entering column. Before these
-were built a visible unexplored tile could keep an empty table next to lit Claim
-Scan tiles and draw black (owner, Level 6b; `ClassicWorldLightCacheTests`).
+table at the east edge is compared against a real entering column. Without these
+steps our cache could keep an empty table on a visible unexplored tile next to lit
+Claim Scan tiles, which drew black (owner, Level 6b). That was reproduced offline
+in a constructed scenario (`ClassicWorldLightCacheTests`), not in the running
+game, and the link from a light change to command 3 (the sink call at 0x00598800)
+is inferred, not read.
