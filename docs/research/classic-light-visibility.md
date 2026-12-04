@@ -104,5 +104,15 @@ as touched when it was prepared or visible; the lattice and Tremor windows are n
 modelled, so an entry one tile outside a preparation rectangle may be freed a frame
 early. Observed, not read (2026-10-21 probe renders): without the sweep, walls of
 Level 1's Lord's hall stayed dark during the intro at a 2543x974 view, and either the
-sweep or rebuilding every table each frame lit them. One way a kept entry goes stale: a table reached by a rolling step keeps a
-selection made before a neighbour light changed (`ClassicWorldLightCacheTests`).
+sweep or rebuilding every table each frame lit them. A kept table reached by a rolling step is compared against the entering
+column and the retained dirty bits only, so three things keep it current (read 2026-12-03, records 005722A0,
+005723D0, 00598800, 00454C90, 00576230; Q892). A tile change posts command 3,
+which marks the 3x3 cells around it dirty: `SetSource` does that when a tile's
+light changes. A cell built only beside the view is built again, and stamped, the
+first time its tile is listed. Cells outside the map carry build stamps, so a
+table at the east edge is compared against a real entering column. Without these
+steps our cache could keep an empty table on a visible unexplored tile next to lit
+Claim Scan tiles, which drew black (owner, Level 6b). That was reproduced offline
+in a constructed scenario (`ClassicWorldLightCacheTests`), not in the running
+game, and the link from a light change to command 3 (the sink call at 0x00598800)
+is inferred, not read.

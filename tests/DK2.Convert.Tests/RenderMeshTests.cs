@@ -8,6 +8,7 @@ using DK2.Art.Kmf;
 using DK2.Assets;
 using DK2.Data;
 using DK2.Data.Model;
+using DK2.Data.Wad;
 using DK2.TestSupport;
 
 namespace DK2.Convert.Tests;
@@ -30,6 +31,36 @@ public sealed class RenderMeshTests
         Assert.Equal(new uint[] { 1001, 1000, 1001 }, rendered.TaggedPoints.Select(p => p.Id));
         Assert.Equal(new[] { 1, 0, 0 }, rendered.TaggedPoints.Select(p => p.VertexIndex));
         Assert.Equal(1, rendered.ControlPoints[1001]);
+    }
+
+    /// <summary>A static mesh's CTRL entry is an index into its GEOM positions (<c>0x00580E40</c>); the point is that
+    /// position in the renderer's frame, in file order, repeats kept. An animation resolves none this way.</summary>
+    [Fact]
+    public void AStaticMeshsControlPointsAreItsGeometryPositionsInRenderFrame()
+    {
+        var primitive = new KmfPrimitive(0, 0, [new KmfVertex(Vector3.Zero, Vector3.UnitZ, Vector2.Zero)], []);
+        var mesh = new KmfMesh("test", Vector3.Zero, 1, [primitive]);
+        var model = new KmfModel(1, KmfKind.Mesh, [], mesh)
+        {
+            ControlPoints = [new KmfControlPoint(1, 4002), new KmfControlPoint(0, 4000), new KmfControlPoint(1, 4002),
+                new KmfControlPoint(9, 4003)],
+            Geometry = [new Vector3(1, 2, 3), new Vector3(4, 5, 6)],
+        };
+        var rendered = RenderMesh.FromModel(model);
+        Assert.Equal(new[] { new AnimationPoint(4002, new Vector3(4, -6, -5)), new AnimationPoint(4000, new Vector3(1, -3, -2)),
+            new AnimationPoint(4002, new Vector3(4, -6, -5)) }, rendered.StaticPoints);
+    }
+
+    /// <summary>The Electric Chair's mesh carries eight points, all in the 4000 range that its pulse's sparks link
+    /// (<c>Render_MeshEffectPoints</c>, <c>0x005A3AA0</c>); the <c>G_</c> mesh Torture Details 0 draws carries none.</summary>
+    [InstallFact]
+    public void TheElectricChairMeshHasEightSparkPointsAndItsGMeshNone()
+    {
+        string install = Dk2InstallGate.Path;
+        using var wad = WadArchive.Open(Path.Combine(install, "Data", "Meshes.WAD"));
+        var chair = RenderMesh.FromModel(KmfReader.Read(wad.Extract("Torture_Electric_Chair.kmf")));
+        Assert.Equal(new uint[] { 4000, 4002, 4004, 4005, 4006, 4007, 4008, 4009 }, chair.StaticPoints.Select(p => p.Id));
+        Assert.Empty(RenderMesh.FromModel(KmfReader.Read(wad.Extract("G_Torture_Electric_Chair.kmf"))).StaticPoints);
     }
 
     /// <summary>Pins the formula; the owner's Level 1 comparison found the layout it gives

@@ -7,22 +7,22 @@ Reviewed 2026-12-02, continuing the [previous audit](openkeeper-pr-audit-1401-14
 GitHub listed 55 PRs in this range: 30 merged and 25 open. Numbers missing from
 the listing (#1426, #1432, #1433, #1440, #1445, #1448, #1450, #1463-#1466, #1471,
 #1472, #1479) are not PRs. The review compared each PR's body and diff with this
-checkout and the function KB. No binary reads were made, so every "binary check"
-below is still open.
+checkout and the function KB. The binary checks it called for were made on
+2026-12-02 and 2026-12-03; each row gives the result.
 
 | PR | Disposition |
 |---|---|
 | [#1417](https://github.com/tonihele/OpenKeeper/pull/1417) | The idle walk to a spot ±2 tiles off a Heart is drawn in `CreatureJobSystem.Idle` (`HeartWalkDraws`, [00478680](functions/00478680.md), ADR-0656). Our record says state 89's SetState(3) replaces the route, so DK2 creatures do not converge on the Heart. OpenKeeper may be wrong here. |
 | [#1418](https://github.com/tonihele/OpenKeeper/pull/1418) | OpenKeeper test fix only. |
 | [#1419](https://github.com/tonihele/OpenKeeper/pull/1419) | `ImpTaskSystem.HandsFull` takes the level's margin (ADR-0293, [00464360](functions/00464360.md)). |
-| [#1420](https://github.com/tonihele/OpenKeeper/pull/1420) | `KeeperResearcherMove`, `KeeperAI.EndPath` and `KeeperAttackPlanner.Plan` cover all four rules. **Lead:** `KeeperAI.PlanRoom` clears `AllRoomsBuilt` when the chooser finds a room. No KB text supports that, and the PR says DK2 only ever sets the bit ([004F93B0](functions/004F93B0.md)). Check for any store that clears bit 0x20 of keeper +0x00. |
+| [#1420](https://github.com/tonihele/OpenKeeper/pull/1420) | `KeeperResearcherMove`, `KeeperAI.EndPath` and `KeeperAttackPlanner.Plan` cover all four rules. **Binary check (2026-12-03):** no instruction in the computer-player code clears bit 0x20 of keeper +0x00, and the planner's word masks keep it ([004F93B0](functions/004F93B0.md)). So `KeeperAI.PlanRoom` no longer clears `AllRoomsBuilt` when the chooser finds a room (HashVersion 571). |
 | [#1421](https://github.com/tonihele/OpenKeeper/pull/1421) | Message arrival 0x320-0x322 is built in `MessageTabsView`. **Gap (binary check):** the catalogue page arrows in `BottomPanelHud.Page` make no sound. Read the +0x3C sound slot of the first two widgets of menus 1-3 ([00417470](functions/00417470.md)). The slot may be 0. |
 | [#1422](https://github.com/tonihele/OpenKeeper/pull/1422) | **Gap (binary check):** the resize button plays only 0x134/0x135. `gui_button_size` 0x104 (table slot 7) is never asked. Read widget `0x00690D98`'s sound slot. |
 | [#1423](https://github.com/tonihele/OpenKeeper/pull/1423) | We have no text-field widget yet. Check the editor's sound slot when the save-name or multiplayer name entry is built. |
 | [#1424](https://github.com/tonihele/OpenKeeper/pull/1424) | **Gap (binary check):** the in-game Options checkboxes are silent. Find which widgets carry `OPTIONS` slot 21 (0x30A). The output dropdown exists only in OpenKeeper. |
 | [#1425](https://github.com/tonihele/OpenKeeper/pull/1425) | **Gap (binary check):** the in-game slider arrows and thumb are silent apart from the test sounds. Find which widgets carry `OPTIONS` slots 16-18 (0x304/0x305, 0x306, 0x307) through the +0x4C byte of the 80-byte widget records. The front-end arrow cue is probably OpenKeeper's adaptation. |
 | [#1427](https://github.com/tonihele/OpenKeeper/pull/1427) | Nifty/AWT rendering only. |
-| [#1428](https://github.com/tonihele/OpenKeeper/pull/1428) | **Lead:** the key-binding list arrows (menu 30) are silent. OpenKeeper plays 0x341/0x33C, which our docs read as the Save/Load completion requests (also table slots 25 and 26). Check the scrollbar widgets' slots. |
+| [#1428](https://github.com/tonihele/OpenKeeper/pull/1428) | **Adopted (2026-12-03, the HUD sounds):** the key list (menu 30) takes table slot 22, whose up and down arrows are `0x341` and `0x33C`, as OpenKeeper plays them. They are built in `GameOptionsHud` ([sound-effects-interface.md](sound-effects-interface.md#1-the-gui-sound-table-0x006ac8c4) §1). |
 | [#1429](https://github.com/tonihele/OpenKeeper/pull/1429) | `BottomPanelView.Select` asks 0x104 in the spell's category. We stay silent for Summon Horny and Reaper, as the KB says ([00411140](functions/00411140.md)). |
 | [#1430](https://github.com/tonihele/OpenKeeper/pull/1430) | `TileWorkSystem.RequestCompletionEffect` (`TileSoundTests`). We also sound the corner fill, and OpenKeeper does not. Our reading of `0x00453359` has no KB record yet. |
 | [#1431](https://github.com/tonihele/OpenKeeper/pull/1431) | `HeartSoundRules.RequestOpened` ([004D9A60](functions/004D9A60.md)). `heart-intro.md` cites `0x004D9D2E` and the record cites `0x004D9E00`. Reconcile the two. |
@@ -48,16 +48,16 @@ below is still open.
 | [#1457](https://github.com/tonihele/OpenKeeper/pull/1457) | `KeeperAI.PlaceRoom` ([004FD2B0](functions/004FD2B0.md), ADR-0395). No test asserts the two-tick spacing. |
 | [#1458](https://github.com/tonihele/OpenKeeper/pull/1458) | `KeeperTrainingStep` and `KeeperResearchStep` skip `DroppedToDoJob`. |
 | [#1459](https://github.com/tonihele/OpenKeeper/pull/1459) | `RoomPlanner.ClaimableNeutralRoom` ([004C61C0](functions/004C61C0.md), ADR-0409). |
-| [#1460](https://github.com/tonihele/OpenKeeper/pull/1460) | `PlayerMessageQueue` is DK2's single list already ([004C4600](functions/004C4600.md)). **Lead:** the PR has a hero posting message 34 at `0x00466080`, while our record has a worker in state 18 posting it. Check who enters state 18 (filler `0x0047BBE0`). |
+| [#1460](https://github.com/tonihele/OpenKeeper/pull/1460) | `PlayerMessageQueue` is DK2's single list already ([004C4600](functions/004C4600.md)). **Binary check (2026-12-03):** `0x00466080` is state 17's handler, and only the imp claim handler enters 17, for an enemy room (`0x0046ACDE`). So that message 34 comes from a worker, not a hero; heroes post theirs through the blow at `0x00497DF0`, which was already built. The worker's post is now built (HashVersion 571). |
 | [#1461](https://github.com/tonihele/OpenKeeper/pull/1461) | `KeeperAttackPlanner.FindFront` walks the mesh route ([004FE9C0](functions/004FE9C0.md)). |
 | [#1462](https://github.com/tonihele/OpenKeeper/pull/1462) | The shut-door push and heal timer are built (`DoorPushRules`, `DoorPushTests`, `DoorCombatTests`). The lock-mode-3 shove at 0x2000 is built too (`DoorPushRules.ShoveOffLocked`, [004A55F0](functions/004A55F0.md), `door-push.md` §3). |
-| [#1467](https://github.com/tonihele/OpenKeeper/pull/1467) | AI keepers already start with 0 mana, because nothing applies `StartingMana`. **Binary check:** confirm the add at `0x004C19C0` clamps against a +0x10EA that is still 0, then record it in [004F8C60](functions/004F8C60.md). |
+| [#1467](https://github.com/tonihele/OpenKeeper/pull/1467) | AI keepers already start with 0 mana. **Binary check (2026-12-03):** both personality paths add `StartingMana` through `0x004C19C0` while the ceiling +0x10EA is still 0, so the add clamps to 0; the only raise is later, at `0x0050BA84` ([004F8C60](functions/004F8C60.md)). Not adopted. |
 | [#1468](https://github.com/tonihele/OpenKeeper/pull/1468) | `KeeperResearchStep` retries the drop for the whole allowance ([00503690](functions/00503690.md), ADR-0735). |
 | [#1469](https://github.com/tonihele/OpenKeeper/pull/1469) | `KeeperView.OwnedCreaturesInOrder` and `KeeperBattleStep.Run` ([00503060](functions/00503060.md)). |
 | [#1470](https://github.com/tonihele/OpenKeeper/pull/1470) | `TrapRules.RequestFireSound` asks 0xEB and `ShotRules.RequestTrail` asks 0xEF. The Magic Door shot (0xEB at `0x004A642B`) is unbuilt with the Magic Door shot itself. |
 | [#1473](https://github.com/tonihele/OpenKeeper/pull/1473) | `PossessionRules.DigOrClaim` asks 0x335 (`PossessionSoundTests`). |
 | [#1474](https://github.com/tonihele/OpenKeeper/pull/1474) | Action 8's 0x10C at begin (`ActionBeginSoundTests`). |
-| [#1475](https://github.com/tonihele/OpenKeeper/pull/1475) | **Probably not adopted:** our records put 0xC7 on states 209/210, not on the hand-drop stun through `0x00491830`. Binary check around `0x0046F199`. |
+| [#1475](https://github.com/tonihele/OpenKeeper/pull/1475) | **Not adopted (binary check):** the hand-drop stun `0x00491830` (called at `0x0046F199`) sets state 255, starts action 52 and fires event 15, with no sound; action 52's sound word is 0. `0xC7` belongs to states 209 and 210 only. |
 | [#1476](https://github.com/tonihele/OpenKeeper/pull/1476) | `KeeperBattleStep.Eligible` checks `Ready` (0x004BE390). No cooldown test. |
 | [#1477](https://github.com/tonihele/OpenKeeper/pull/1477) | `FearRules.Withdraw` asks 0xDC ([004611D0](functions/004611D0.md)). |
 | [#1478](https://github.com/tonihele/OpenKeeper/pull/1478) | The eight-second 0xD5 is built in `CasinoStep.Wait`. The wheel-spin cue (`0x00456AE9`, [00456980](functions/00456980.md)) needs wheel objects, which we do not build. |

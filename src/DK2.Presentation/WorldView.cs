@@ -465,6 +465,9 @@ public readonly struct ObjectView
     /// (<see cref="ObjectHoverHighlight.UsesHoverTexture"/>): the gold objects 1, 2 and 3.</summary>
     public bool HoverTexture { get; init; }
 
+    /// <summary>Whether an Electric Chair's pulse is on and its sparks show (<see cref="ChairSparks.Shows"/>).</summary>
+    public bool SparksShow { get; init; }
+
     /// <summary>Whose it is. A bed belongs to its sleeper's keeper; a floor pile to nobody.</summary>
     public byte OwnerPlayerId { get; }
 
@@ -2237,6 +2240,13 @@ public sealed partial class WorldView
                     IdleActionId.Knockdown => "stunned",
                     _ => "getting_up",
                 }];
+        }
+        if (creature.IdleAction == IdleActionId.TortureChair)
+        {
+            // The chooser's chair arm (0x0048C124): art 25 while the variant byte is 0xFF, an electrocute art while a pulse
+            // holds it. Ours takes the creature's own art wherever its record names one, as DK2 does with Torture Details on.
+            return _creatureAnimations[creature.CreatureTypeId][AssetCatalogue.ElectricChairAnimation(
+                creature.TortureVisualVariant == CreatureState.NoTortureVisualVariant ? null : creature.TortureVisualVariant)];
         }
         if (IsBedExitPose(creature, tick))
         {

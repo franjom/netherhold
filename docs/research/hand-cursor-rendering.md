@@ -271,7 +271,8 @@ interface vtable slot `+0x20`, `0x004096B0` (STRONGLY INFERRED, 2026-10-23): in 
 over a dig-taggable tile (blue) or with a full hand and no drop rectangle, and never over
 plain floor with an empty hand.
 
-What the Hand points at is tinted red by the hover-id rule of `0x0040C290`, and a hovered
+What the Hand points at is tinted red by the hover-id rule of `0x0040C290` (with a creature held
+over a Torture Chamber, the chamber's free device instead, below), and a hovered
 gold object shows its `_HIGHLIGHT` texture; additive and alpha-blended materials get no red
 ([gold-hover-and-sparkle.md](gold-hover-and-sparkle.md) §1-2).
 Ours shows the pickup hand over own creatures and loose gold and the pointing cursor over
@@ -319,6 +320,56 @@ They are not pixel-parity tests.
 These captures establish expectations for those scenes; live-scene acceptance
 across other views remains open. Native status-flower overlap with opaque
 walls remains UNKNOWN.
+
+## The device a held creature tints (STRONGLY INFERRED, binary 2026-12-03)
+
+While the item the drop feedback tests is a creature (class 0), [Hand_UpdateOrdinaryFeedback](functions/0040AE80.md)
+ends its arm at `0x0040B042..0x0040B0EF`: a hovered cell of room type 12, a Torture Chamber of
+any owner, asks [0x004F2000](functions/004F2000.md) for a free device near the hovered tile's
+centre, and one within a squared distance of `0x800` has its id stored in the hover id `+0x10BC`.
+That is the id the hover tint draws (gold-hover-and-sparkle.md section 2), so the device shows the
+ordinary red hover tint in place of whatever the pick published. A device whose tile holds a
+creature in state 131 is not offered. The store does not depend on the drop gate's answer, the
+creature's owner or the room's.
+
+Only this one device is marked: not every free device, and no other room. The arm has no test
+for a Prison, Training Room, Graveyard or Temple, and `0x004F2000` has one caller. Other
+functions were not swept for a held-creature highlight of those rooms (Q894).
+
+The bound keeps only the hovered tile's device: a chair or floor wheel sits at its tile's centre
+and a wall wheel 0x7C0 toward its wall (furniture-placement.md), squared distance 0x3C1, while a
+device on any other chamber tile is a whole tile away or more. The arm runs in the ordinary Hand
+mode only (table `0x0040BD10`, index 0), not over the GUI. `0x0040BBE0`'s tail rewrites the id
+only for a class-2 thing of type 0x5E, never a device.
+
+Ours: `HeldCreatureDeviceTint.For`, carried as `HoverFeedback.DeviceTint`, takes the device on
+the hovered tile. It reads the hand's top item; DK2 tests a pending pickup that is not yet
+queued to drop first, a gap the drop cage shares. Not seen against DK2 in play.
+
+## The held creature hangs from the pointer (STRONGLY INFERRED, binary 2026-12-04)
+
+In Hand mode [0x0040CAE0](functions/0040CAE0.md) draws the held icons and then, unless
+`0x0040C1E0` finds something under the pointer the hand may pick up, calls
+[0x0040D670](functions/0040D670.md) with the pointer. The gates are the icons' own: `+0x132E`
+bit 0x08 (cleared over a dig tile), pointer off the GUI, Options closed. It takes the hand's last
+slot only. A creature gets its definition's art slot 11, the `-Swing` clip of every shipped
+creature that can be lifted (`Imp_Swing(Picked_Up)`; the King, Horny, the Stone Knight and Jack
+have none). An object without the gold flag gets its file art #3; gold gets nothing.
+
+The art goes into the hand's own RenderInfo and is drawn as a screen mesh by the renderer's
+animated arm ([0x0059B0C0](functions/0059B0C0.md), [0x00577F10](functions/00577F10.md)):
+origin the pointer, each vertex turned as a row vector about Z by word 0x100 and then about X by
+0x700 (word x pi x -1/1024), XY scaled by screen width x 200 / 640 pixels to the model unit,
+a depth computed beside it and not used for perspective (whether it is tested: unread). The phase is the millisecond clock in
+4096ths of a second wrapped to one second, so the swing loops once a second whatever its frame
+count. Tint is white; a unique creature sets the texture-variant byte.
+
+Ours: `HoverFeedback.Dangle` carries the gate and `HeldCreatureDangle` builds the triangles the
+Godot HUD blits under the hand sprite. Differences: triangles are sorted far to near by that
+depth, taking the smaller depth as nearer (HYPOTHESIS); the mesh is unlit; the object
+arm and the unique variant are not built; ours keeps the HoldThing sprite over a pickup target,
+where the dangle is hidden (Q897). Seen in a Godot capture (Goblin, Troll, Warlock on Level 6b),
+not against DK2, and not yet confirmed by the owner.
 
 ## Refused drop feedback (STRONGLY INFERRED, binary 2026-10-29)
 

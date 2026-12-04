@@ -1018,8 +1018,13 @@ public sealed partial class WorldState
     /// <summary>The tick the world is currently *at*; the next Tick() executes this one.</summary>
     public GameTick CurrentTick { get; internal set; }
 
-    /// <summary>Native global 0x00759ADC, zeroed by the loader. Its runtime writer remains unknown.</summary>
-    public uint TortureSoundGate;
+    /// <summary>DK2's "Torture Details" option (settings <c>+0x64</c>, global <c>0x00759ADC</c>): 1 plays the torture
+    /// sounds and names the uncensored device art. The settings constructor (<c>0x00563C50</c>) and a missing registry
+    /// value both give 1; the loader zeroes it only for an install that ships <c>Data\TFile.tld</c> (<c>0x00565033</c>).</summary>
+    public uint TortureDetails = TortureDetailsOn;
+
+    /// <summary>What <see cref="TortureDetails"/> holds in an install without <c>Data\TFile.tld</c>.</summary>
+    public const uint TortureDetailsOn = 1;
 
     /// <summary>Observation-only room refreshes; never read back by simulation or included in state.</summary>
     public event Action<IReadOnlyList<TilePos>>? RoomTilesChanged;
@@ -2500,7 +2505,7 @@ public sealed partial class WorldState
     public void HashInto(ref Hash64 hash)
     {
         hash.Add(CurrentTick);
-        hash.Add(TortureSoundGate);
+        hash.Add(TortureDetails);
         hash.Add(Width);
         hash.Add(Height);
         hash.Add(FogOfWarEnabled ? (byte)1 : (byte)0);

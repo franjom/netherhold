@@ -162,8 +162,8 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   it resuming in 118, returning 1. No food, or a walk that fails, sets 116.
 - **118** (`0x00473750`): on the food it wipes bucket 1 (`0x00486F80(1)`), eats, and goes
   to 119 if filled, else 117 (re-read 2026-09-30). **119** (`0x00473730`): see prison.md §7.1.
-- **123–125** toggle the prison's `+0x5D` and walk; **121/122** are "freeing comrades".
-  Neither is traced further.
+- **123–125** (read 2026-12-03, built): a creature the Prison raised walks out. 123 ([00473DF0](functions/00473DF0.md)) walks to the tile south of the door (`0x68`), 124 opens the door and steps onto it (`0x6C`), 125 closes it and sets 1.
+  **121/122** are the jail break (jail-break.md).
 - **76** (`0x0046EAB0`), a creature the map places with flag bit 6, goes by the room it
   stands in; in a Torture Chamber it zeroes `+0x4F6` and sets 130. 77 does not zero it.
 - **Built** (ADR-0191, ADR-0194): 114 and 120 into 115, a step walked in 116, 117 to 118,

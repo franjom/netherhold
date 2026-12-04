@@ -124,11 +124,32 @@ public sealed class TortureSystem : ICreatureUpdateStep
             {
                 return false;
             }
+            SeatOnTheChair(context, creature, device, here);
             TurnTheWheel(context, creature, device, here);
         }
 
         return true;
     }
+
+    /// <summary>The chair arm of 130 and 131 (<c>0x004844FA</c>, <c>0x00484868</c>) for a victim the chair does not
+    /// kill: on a floor slot it is put at the tile's centre and its heading <c>+0xF4</c> is zeroed, every turn, so
+    /// it sits the way the chair faces whatever way it was dropped. The strap already stands it on the centre
+    /// (<see cref="AutoFurnitureRules.FurniturePosition"/>); DK2 also zeroes the draw offsets <c>+0x95..+0x99</c>,
+    /// which ours never sets for a chair.</summary>
+    private static void SeatOnTheChair(SimulationContext context, CreatureState creature, ObjectState device, int here)
+    {
+        if (device.ObjectTypeId == TortureRules.ElectricChairObjectId
+            && RoomIndex.RoomAt(context.World, context.Database, here) is RoomInstance room
+            && AutoFurnitureRules.IsFloorSlot(context.World, room, device.TileIndex))
+        {
+            creature.PosX = CreatureState.CentreOf(creature.Tile.X);
+            creature.PosY = CreatureState.CentreOf(creature.Tile.Y);
+            creature.Heading = ChairFacing;
+        }
+    }
+
+    /// <summary>The heading a chair's victim is given (<c>MOV word ptr [+0xF4],0</c> in both handlers).</summary>
+    private const int ChairFacing = 0;
 
     private static void TurnTheWheel(SimulationContext context, CreatureState creature, ObjectState device, int here)
     {

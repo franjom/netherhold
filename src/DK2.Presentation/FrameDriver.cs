@@ -45,7 +45,8 @@ public readonly record struct FrameTicks(int Count, InputFrame FirstInput, bool 
 /// camera, HUD and world-input steps. Per frame the host calls <see cref="UpdateScript"/>, then runs the level end (which
 /// may end the frame), <see cref="AdvancePickups"/>, <see cref="TakeScriptedInput"/>, its own HUD keys (with
 /// <see cref="FrameScriptInput.AllowOptionsKey"/>), possession, camera and <see cref="WorldPointerInput"/> (a session
-/// switch ends the frame there), then <see cref="TakeTicks"/>, runs the ticks (inline or on a worker), and calls
+/// switch ends the frame there), then <see cref="TakeTicks"/>, runs the ticks (inline, each after
+/// <see cref="BeforeTick"/>, or on a worker), and calls
 /// <see cref="AfterTicks"/>. Main thread only; nothing here allocates per frame but the handed-off <see cref="InputFrame"/>.
 /// </summary>
 public sealed class FrameDriver
@@ -142,6 +143,20 @@ public sealed class FrameDriver
             _pending.Clear();
         }
         return new FrameTicks(ticks, first, true, advance);
+    }
+
+    /// <summary>Before a tick the host runs inline: keeps where every object stands, so the frame draws a moving one
+    /// (a rat, a chicken, a carried book) between that place and the tick's, as it does a creature. Only the capture
+    /// before a frame's last tick is used. Without it an object is drawn at each tick's end and jumps once a tick.</summary>
+    public void BeforeTick(WorldState world)
+    {
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+
+        _view.CaptureObjectPositions(world);
+        _view.PresentObjectPositions(world);
     }
 
     /// <summary>After the frame's ticks ran, or on a worker started: the tag previews are kept until their command's tick

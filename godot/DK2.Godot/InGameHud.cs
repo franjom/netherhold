@@ -1026,7 +1026,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         HoverFeedback feedback = _hoverCursor!.Resolve(_simulation!.World, _simulation!.Database, _simulation!.Navigation,
             new HoverCursorInput(target.Pick, target.FeedbackAllowed, target.OverHud, PrimaryHeld, _resourceFacts.Gold.Value, milliseconds, _pointerWorld));
         long tintBefore = GC.GetAllocatedBytesForCurrentThread();
-        if (feedback.Tinted && target.Pick is WorldHoverHit tinted)
+        if (feedback.DeviceTint is WorldHoverHit device)
+        {
+            // One hover id: the device a held creature would be strapped to replaces the pick's tint.
+            _world!.DrawHoverOverlay(device);
+        }
+        else if (feedback.Tinted && target.Pick is WorldHoverHit tinted)
         {
             _world!.DrawHoverOverlay(tinted, feedback.TintBlended);
         }
@@ -1053,6 +1058,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _cursorFeedback.Sounds.Clear();
         }
 
+        DrawHeldDangle(target.Allowed && feedback.Dangle, milliseconds);
         _handCursor!.Update(feedback.Cursor, target.Allowed, milliseconds);
         _handCursor!.Draw(_pointer);
         _hover!.Draw(target.Text, _pointer, feedback.TooltipReach, milliseconds);
@@ -1152,6 +1158,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 if (tick + 1 == _failTick)
                 {
                     throw new InvalidOperationException("--fail-tick " + _failTick + " failed this turn on purpose.");
+                }
+
+                // Objects are drawn between where they stand now and where the frame's last turn leaves them.
+                if (i == ticks.Count - 1)
+                {
+                    _frameDriver.BeforeTick(simulation.World);
                 }
 
                 simulation.Tick(input);
@@ -1491,9 +1503,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         ClassicCameraControls? controls = _world?.Controls;
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
-        Vector2 top = _pointer;
-        // The camera uses a y-up pointer. A pointer outside the window does not edge-scroll.
-        System.Numerics.Vector2 pointer = _pointerInWindow ? new System.Numerics.Vector2(top.X, height - top.Y) : new System.Numerics.Vector2(-1, -1);
+        // Outside the window the viewport's pointer may be its last place inside, so the camera asks the display server;
+        // the edge the pointer left by then still scrolls. The camera uses a y-up pointer.
+        Vector2 top = _pointerInWindow || _pointerScript != null ? _pointer : PointerOutsideWindow(size);
+        var pointer = new System.Numerics.Vector2(top.X, height - top.Y);
         float wheel = _cameraWheel;
         _cameraWheel = 0;
         if (controls == null || _world == null || _scriptedView == null || _simulation == null) { _cameraPointer = pointer; return; }
@@ -1538,6 +1551,16 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         _cameraPointer = pointer;
+    }
+
+    /// <summary>The OS pointer in viewport pixels while it is outside the window: its screen position less the window's
+    /// client origin, scaled from the window's size to the viewport's.</summary>
+    private Vector2 PointerOutsideWindow(Vector2 viewportSize)
+    {
+        Window window = GetWindow();
+        Vector2 inWindow = DisplayServer.MouseGetPosition() - window.Position;
+        Vector2 windowSize = window.Size;
+        return windowSize.X > 0 && windowSize.Y > 0 ? inWindow * viewportSize / windowSize : inWindow;
     }
 
     /// <summary>While <see cref="ClassicCreatureQueryRules.Follows"/>, the focus keeps

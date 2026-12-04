@@ -114,4 +114,5 @@ per creature it releases, and on the no-door path only when a rim tile is found.
   - the keeper's toggle and the imps' arms, with their auto-close;
   - messages `0x3E`, `0x3F` and `0x42`, and the redraw;
   - `0x004E2C30`'s path;
-  - the `0x68`/`0x6C` option choice (ours routes loosely).
+  - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile, unreachable) (it asked `0x80` until
+    2026-12-03, which cannot cross a shipped Prison's cell edge; the fixture's Prison had no wall).

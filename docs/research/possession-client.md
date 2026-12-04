@@ -52,7 +52,7 @@ posts the camera's place as the creature's pose.
 
 ## 2. The movement step, `0x0040E910`
 
-Called from `Hud_PollOrdinaryCameraInput` (`0x004066A0`) each frame the camera is in
+Called from `Hud_PollOrdinaryCameraInput` (`0x004066A0`) on each of its runs while the camera is in
 mode 2, ordinary input is allowed and the possessed creature is live. It returns at once
 when the creature's `+0x447` is non-zero. Binding ids are DK2's own (§5).
 

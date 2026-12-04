@@ -400,4 +400,4 @@ the own Portal centre only. A Hero Portal shows No Go, the held creature's icon 
 over a red tile (owner, 2026-10-31); see [structure-blocks.md](structure-blocks.md#confidence). Held icons now include local pending feedback
 (see [hand-pickup-turn.md](hand-pickup-turn.md)). `HoverCursorResolver.HeldIcons` gates the icons apart from the cage: Options hides them,
 possession and the full map do not; the result bit 0x01 is not mirrored. The overlay draws them in
-DK2's order at the tool icon's scale (HYPOTHESIS).
+DK2's order at the tool icon's scale (HYPOTHESIS). The same arm then draws the top creature hanging from the pointer: [hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04).

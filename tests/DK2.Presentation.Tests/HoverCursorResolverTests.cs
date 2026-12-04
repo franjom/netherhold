@@ -236,6 +236,87 @@ public sealed class HoverCursorResolverTests
         return new WorldHoverHit(WorldHoverKind.Tile, tile);
     }
 
+    private static readonly TilePos Rack = new TilePos(3, 1), BareChamber = new TilePos(3, 2);
+
+    /// <summary>A Torture Chamber on (3, 1) and (3, 2) with a wheel on the first.</summary>
+    private static ObjectState Chamber(Rig rig)
+    {
+        foreach (TilePos at in new[] { Rack, BareChamber })
+        {
+            RoomRules.Place(rig.Database, ref rig.World.Tile(at), rig.Database.Room(RoomTypeId.TortureChamber), Keeper);
+        }
+
+        return rig.World.SpawnObject(rig.Database, TortureRules.WheelObjectId, Keeper, rig.World.TileIndex(Rack));
+    }
+
+    [InstallFact]
+    public void AHeldCreatureOverATortureChambersFreeDeviceTintsThatDevice()
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        ObjectState wheel = Chamber(rig);
+        var onTheWheel = new WorldHoverHit(WorldHoverKind.Object, Rack, wheel.Id);
+
+        // An empty hand: the ordinary hover, no device tint.
+        Assert.Null(rig.Resolve(TileHit(Rack)).DeviceTint);
+
+        Hold(rig.World, goblin);
+        Assert.Equal(onTheWheel, rig.Resolve(TileHit(Rack)).DeviceTint);
+        Assert.Equal(onTheWheel, rig.Resolve(onTheWheel).DeviceTint);
+        // Only the hovered tile's device (0x0040B0D9), and only in a Torture Chamber.
+        Assert.Null(rig.Resolve(TileHit(BareChamber)).DeviceTint);
+        Assert.Null(rig.Resolve(TileHit(Floor22)).DeviceTint);
+        Assert.Null(rig.Resolve(TileHit(Rack), overHud: true).DeviceTint);
+
+        // The Query tool is not the ordinary Hand mode (table 0x0040BD10, index 0).
+        rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, PressFixture.Panel(rig.Database));
+        Assert.Null(rig.Resolve(TileHit(Rack)).DeviceTint);
+    }
+
+    [InstallFact]
+    public void TheDeviceTintAsksOnlyTheRoomsTypeNotItsOwnerOrWhetherTheDropLands()
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        Chamber(rig);
+        ObjectState chair = rig.World.SpawnObject(rig.Database, TortureRules.ElectricChairObjectId, Keeper, rig.World.TileIndex(BareChamber));
+        // A wheel standing in a room of another type is no target.
+        RoomRules.Place(rig.Database, ref rig.World.Tile(Floor22), rig.Database.Room(RoomTypeId.Prison), Keeper);
+        rig.World.SpawnObject(rig.Database, TortureRules.WheelObjectId, Keeper, rig.World.TileIndex(Floor22));
+        Hold(rig.World, goblin);
+
+        Assert.Equal(new WorldHoverHit(WorldHoverKind.Object, BareChamber, chair.Id), rig.Resolve(TileHit(BareChamber)).DeviceTint);
+        Assert.Null(rig.Resolve(TileHit(Floor22)).DeviceTint);
+
+        // A chamber of the neutral player's: the drop is refused and the device is tinted all the same (0x0040B02E).
+        foreach (TilePos at in new[] { Rack, BareChamber })
+        {
+            rig.World.Tile(at).OwnerPlayerId = PlayerIds.Neutral;
+        }
+
+        HoverFeedback refused = rig.Resolve(TileHit(BareChamber));
+        Assert.True(refused.Placement.NoGo);
+        Assert.Equal(chair.Id, refused.DeviceTint!.Value.EntityId);
+    }
+
+    [InstallFact]
+    public void ADeviceWithAVictimOnItOrAHandWhoseTopIsNoCreatureTintsNothing()
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        ObjectState wheel = Chamber(rig);
+        Hold(rig.World, goblin);
+        Assert.NotNull(HeldCreatureDeviceTint.For(rig.World, rig.Database, Keeper, Rack));
+
+        // 0x004F2000 skips a device whose tile holds a creature in 131.
+        CreatureState victim = rig.World.SpawnCreature(rig.Database, goblin.CreatureTypeId, Keeper, Rack);
+        victim.Dk2StateId = TortureRules.TorturedState;
+        Assert.Null(HeldCreatureDeviceTint.For(rig.World, rig.Database, Keeper, Rack));
+        victim.Dk2StateId = CreatureStateMachine.Idle;
+        Assert.NotNull(HeldCreatureDeviceTint.For(rig.World, rig.Database, Keeper, Rack));
+
+        // The tested item is the top of the hand, and only a creature takes the arm (class 0).
+        rig.World.Player(Keeper).Hand.Add(new HandItem(HandItemKind.Object, wheel.Id + 1000));
+        Assert.Null(HeldCreatureDeviceTint.For(rig.World, rig.Database, Keeper, Rack));
+    }
+
     [InstallFact]
     public void TheSpellRefusalIsTakenBeforeTheHeldIconGate()
     {
@@ -381,5 +462,28 @@ public sealed class HoverCursorResolverTests
         // None on the map's border, though the tile is dig-taggable.
         rig.World.Tile(new TilePos(0, 3)).TerrainId = rig.World.Tile(Dig).TerrainId;
         Assert.Null(rig.Resolve(TileHit(new TilePos(0, 3))).Placement.Cage);
+    }
+
+    [InstallFact]
+    public void TheHeldThingHangsFromThePointerOnlyInTheOrdinaryHandOffTheGuiAndOffAPickupTarget()
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        CreatureState other = rig.World.SpawnCreature(rig.Database, goblin.CreatureTypeId, Keeper, new TilePos(1, 1));
+        var onTheOther = new WorldHoverHit(WorldHoverKind.Creature, new TilePos(1, 1), other.Id);
+
+        // An empty hand hangs nothing.
+        Assert.False(rig.Resolve(TileHit(Floor22)).Dangle);
+
+        Hold(rig.World, goblin);
+        Assert.True(rig.Resolve(TileHit(Floor22)).Dangle);
+        // Not over something the hand may pick up (0x0040C1E0, 0x0040CBC0).
+        Assert.False(rig.Resolve(onTheOther).Dangle);
+        // A dig tile clears the bit that shows the held icons too (+0x132E bit 0x08), and the GUI hides both.
+        Assert.False(rig.Resolve(TileHit(Dig)).Dangle);
+        Assert.False(rig.Resolve(TileHit(Floor22), overHud: true).Dangle);
+
+        // Only mode 0 of 0x0040CAE0 reaches the draw.
+        rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, PressFixture.Panel(rig.Database));
+        Assert.False(rig.Resolve(TileHit(Floor22)).Dangle);
     }
 }

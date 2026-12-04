@@ -334,6 +334,33 @@ public class KeeperAITests
         }
     }
 
+    [Fact]
+    public void AllRoomsBuiltStaysSetWhenTheChooserLaterFindsARoom()
+    {
+        // No store in DK2's computer-player code clears bit 0x20 of keeper +0x00 (OpenKeeper #1420).
+        WorldState world = KeeperWorld.World(Db);
+        bool available = false;
+        var keeper = new KeeperAI(KeeperWorld.Keeper, KeeperWorld.Parameters(), new SimRandom(7), _ => available);
+        keeper.Think(Db, world);
+        Assert.True(keeper.State.AllRoomsBuilt);
+
+        available = true;
+        for (int tick = 0; tick < 200 && !ChoseARoom(keeper.State); tick++)
+        {
+            keeper.Think(Db, world);
+        }
+
+        Assert.True(ChoseARoom(keeper.State));
+        Assert.True(keeper.State.AllRoomsBuilt);
+    }
+
+    private static bool ChoseARoom(KeeperAIState state)
+    {
+        byte portal = (byte)RoomTypeId.Portal;
+        return (state.NextRoomToBuildSet && state.NextRoomToBuild != portal)
+            || (state.CurrentRoomToBuild != 0 && state.CurrentRoomToBuild != portal);
+    }
+
     [Theory]
     [InlineData(KeeperWorld.PortalFloor)]
     [InlineData(KeeperWorld.HeroPortalFloor)]

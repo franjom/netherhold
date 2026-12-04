@@ -68,7 +68,7 @@ In order, all on the leaving creature (`ESI` = state object, `+0x8` = creature):
    disassembly of both code blocks for `+0x92` finds, besides this clear (the positive
    control), the chair action's set and clear (`0x004995EB`, `0x0049970A`), a bit-2 write
    (`0x0049ADA8`), and one bit-0 reader, that pass (`0x005A406D`): the chair's sparks,
-   presentation.
+   presentation, read and built 2026-12-03 ([record](functions/005A3AA0.md)).
 2. `0x004F2180(room = rooms[+0x3B9], creature, &out)` (`RET 8`): the room's devices
    (object list `+0xE`, linked by `+0x12A`; types 8 and 61), skipping one whose tile holds
    another creature in 131 or 136; a free one on the creature's own tile is returned at

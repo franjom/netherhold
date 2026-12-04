@@ -79,7 +79,23 @@ public static class AssetCatalogue
         "running_from_threat",
     ];
 
-    public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump", "whipping"];
+    public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump", "whipping",
+        ElectricChairSeated, "electrocute_flash_0", "electrocute_flash_1", "electrocute_flash_2", "electrocute_flash_3", "electrocute_flash_4", "electrocute_flash_5"];
+
+    /// <summary>A chair victim's art between pulses: creature art 25 (the chooser <c>0x0048BE50</c>, variant byte 0xFF).</summary>
+    private const string ElectricChairSeated = "electrocuted";
+
+    /// <summary>The variants the chair's pulse draws from (<c>0x00499300</c>, range 6): the world's Electrocute1 to 6.</summary>
+    public const int ElectrocuteFlashCount = 6;
+
+    /// <summary>The clip of a creature on an Electric Chair: its seated art, or while a pulse holds
+    /// <paramref name="flash"/> (0 to 5) the electrocute art of that variant.</summary>
+    public static string ElectricChairAnimation(int? flash)
+    {
+        return flash is int variant && (uint)variant < ElectrocuteFlashCount
+            ? CreatureActionAnimations[^(ElectrocuteFlashCount - variant)] : ElectricChairSeated;
+    }
+
 
     /// <summary>Raw resolved slots used by the MPD preview, counted actions and their one-step fallbacks.</summary>
     public static readonly int[] CreaturePreviewSlots = [0, 1, 5, 8, 9, 14, 19, 20, 28, 29, 31, 37];
