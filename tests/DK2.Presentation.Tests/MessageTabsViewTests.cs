@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data;
+using DK2.Data.Media;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.TestSupport;
@@ -40,6 +41,19 @@ public sealed class MessageTabsViewTests
         Assert.Empty(view.Tabs);
         Assert.Empty(view.Sounds.Pending);
         Assert.Single(view.Speech.Pending);
+    }
+
+    // Row 65 (0x006A0D8A): string reference -10387, a tab, graphic 1.
+    [InstallFact]
+    public void ARisenSkeletonIsSpokenByTheMentorAndGetsATab()
+    {
+        WorldState world = MessageWorld();
+        world.Messages.Post(world, PlayerIds.FirstKeeper, PlayerMessageKind.PrisonerRoseAsSkeleton, 0, 0);
+        var view = new MessageTabsView(PlayerIds.FirstKeeper);
+        view.Capture(world, 1000);
+        SoundRequest spoken = Assert.Single(view.Speech.Pending);
+        Assert.Equal((SoundCategory.Mentor, 388u), (spoken.Category, spoken.Id.Value));
+        Assert.Single(view.Tabs);
     }
 
     // 0x004C4600 stamps insertion; 0x00423D8D skips landing when the slot never slid.
