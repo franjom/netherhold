@@ -47,6 +47,10 @@ The selected first header (normally byte 69) executes on playback turn 1, even
 if its stored stamp differs. Raw stamp/byte-offset metadata includes empty
 records. EntityReferences and At resolve on playback time; CSV rows are not
 blanket-shifted. Explicit offsets rebase an origin, not an absolute-time slice.
+A rig frozen before hash 378 therefore needs its stamp-clock entity map moved
+by -1 turn and, where the last record is action 1 (leave the game, which the
+tool does not decode), `--turns` one lower (Levels 3 and 4); see
+`F:/DK2Evidence/studies/packet-replay-hash574--2026-12-04--001/payload/README.md`.
 
 Four binary-format regressions fail with unchanged archived master 377
 source in scratch (744 source files hashed before/after), and pass with the fix.
