@@ -1026,7 +1026,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         HoverFeedback feedback = _hoverCursor!.Resolve(_simulation!.World, _simulation!.Database, _simulation!.Navigation,
             new HoverCursorInput(target.Pick, target.FeedbackAllowed, target.OverHud, PrimaryHeld, _resourceFacts.Gold.Value, milliseconds, _pointerWorld));
         long tintBefore = GC.GetAllocatedBytesForCurrentThread();
-        if (feedback.Tinted && target.Pick is WorldHoverHit tinted)
+        if (feedback.DeviceTint is WorldHoverHit device)
+        {
+            // One hover id: the device a held creature would be strapped to replaces the pick's tint.
+            _world!.DrawHoverOverlay(device);
+        }
+        else if (feedback.Tinted && target.Pick is WorldHoverHit tinted)
         {
             _world!.DrawHoverOverlay(tinted, feedback.TintBlended);
         }
