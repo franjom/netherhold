@@ -196,6 +196,9 @@ public readonly record struct PlayerVisibleThing
 
     /// <summary>See <see cref="Level"/>.</summary>
     public int Petals { get; init; }
+    /// <summary>A visible creature in CreatureActivity.Dead, as CreatureDeathRules.IsCorpse defines it (schema 15).
+    /// Dying, knocked-out and joining creatures are not corpses. Non-creatures leave this false.</summary>
+    public bool IsCorpse { get; init; }
 }
 
 /// <summary>A message the player received: the tick it was first observed, its ordinal among this
@@ -335,7 +338,7 @@ public sealed class PlayerObservation
     /// toggle on an own door (owner, 2026-11-18: Level 6a's Torture Chamber doors start locked and wall its converts in); 13 offers
     /// Possession and adds <see cref="Possession"/>, the possessed creature's view, with the steer, stop, attack and leave actions.
     /// 14 distinguishes a keeper's built traps from the blueprints visible in its map.</summary>
-    public const int SchemaVersion = 14;
+    public const int SchemaVersion = 15;
 
     public required PlayerStamp Stamp { get; init; }
     public PlayerPhase Phase { get; init; } = PlayerPhase.Playing;

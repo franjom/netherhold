@@ -51,6 +51,7 @@ public partial class CampaignPlayerTests
                     'H' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid, Me, RoomTypeId.DungeonHeart),
                     '#' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable, default, default),
                     '$' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable | PlayerTileFlags.GoldSeam, default, default),
+                    'S' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable | PlayerTileFlags.GoldSeam | PlayerTileFlags.Tagged, default, default),
                     'R' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid, default, default),
                     't' => new PlayerTile(PlayerTileFlags.Tagged, default, default),
                     'x' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable | PlayerTileFlags.Tagged, default, default),

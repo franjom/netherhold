@@ -300,7 +300,7 @@ rules:
     source: "owner, 2026-12-02, watching the bot play Level 6b seed 5 in the Godot game (feature/bot-defence cbd6ef36d, simulation hash 562): \"bot threw a single troll (a bad fighter) to fight a wizard instead of taking 3goblins with trolls and owerwhelm him. that's a bad tactic\". The run's log (player-thinking.tsv) shows t1257-1433 five single Trolls lifted one at a time, each 'against the attack ... (0 or 1 defenders, 1 attackers)'; the bot counts heads, sends one more whenever its defenders do not outnumber the attackers, and gathers a party only against PartyAttackers or more; R19, R67"
     status: proposed
     form: { kind: manual }
-    note: "Extends R19 and R67 (never feed a fight one creature at a time) from parties to a lone attacker. The owner calls a Troll a poor fighter; the party is sized by strength, not by heads."
+    note: "Step A remains parked. See docs/plans/2026-11-18-campaign-bot-level6.md, step 26 for coordinated defence and step 27 for the separate mining-hardening candidate."
     applies: always
 
   - id: R86

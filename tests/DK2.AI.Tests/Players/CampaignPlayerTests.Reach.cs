@@ -53,7 +53,7 @@ public partial class CampaignPlayerTests
     [Fact]
     public void UnseenGroundPastTheLastOwnTileGetsAnImpDroppedThereUnlessOneIsNearAlready()
     {
-        string[] map = EastCorridor('?');
+        string[] map = [.. EastCorridor('?').Select(row => row.Replace('$', '#'))];
         PlayerVisibleThing farImp = Creature(0, 3, 5, Imp);
         CampaignPlayer player = Reaching();
         PlayerDecision lift = player.Decide(Observe(map: map, things: [farImp], gold: 0, tick: 100));
@@ -73,7 +73,7 @@ public partial class CampaignPlayerTests
     public void OnlyAPlaceThePlaybookNamesIsReachedForAndNothingGoesPastRockOrIntoAFight()
     {
         // A room taken by type (TakeRooms) is the dig planner's: no Imp goes for it (Level 6a slowed with one).
-        string[] fog = EastCorridor('?');
+        string[] fog = [.. EastCorridor('?').Select(row => row.Replace('$', '#'))];
         PlayerVisibleThing imp = Creature(0, 3, 5, Imp);
         CampaignPlayer byType = Player();
         byType.Apply(byType.Strategy with { TakeAt = [], TakeRooms = [RoomTypeId.Prison] });
@@ -82,7 +82,8 @@ public partial class CampaignPlayerTests
         Assert.DoesNotContain(byType.Decide(Observe(map: prison, things: [imp], gold: 0, tick: 100)).Actions, a => a is PlayerAction.PickUp);
 
         // Rock past the last own tile: nothing to see or claim there.
-        Assert.DoesNotContain(Reaching().Decide(Observe(map: EastCorridor('#'), things: [imp], gold: 0, tick: 100)).Actions,
+        string[] rock = [.. EastCorridor('#').Select(row => row.Replace('$', '#'))];
+        Assert.DoesNotContain(Reaching().Decide(Observe(map: rock, things: [imp], gold: 0, tick: 100)).Actions,
             a => a is PlayerAction.PickUp);
 
         // An enemy beside the edge: no Imp is dropped into the fight.
@@ -94,7 +95,7 @@ public partial class CampaignPlayerTests
     [Fact]
     public void WhileADoorPartyHasItsTimeNoImpGoesDownAmongItAndNoSecondPartyIsSent()
     {
-        string[] map = EastCorridor('#');
+        string[] map = [.. EastCorridor('#').Select(row => row.Replace('$', '#'))];
         var door = new PlayerVisibleDoor(new TilePos(18, 3), 1, Heroes, Locked: true);
         PlayerVisibleThing[] three = [.. Enumerable.Range(0, 3).Select(i => Creature(i, 3 + i, 5, Goblin) with { Level = 1 })];
         CampaignPlayer player = Reaching();

@@ -213,12 +213,18 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below). At hash 562, Level 6a wins
-  3/3, Level 6b wins 10/10 and Levels 1-5 win 36/36. The bot implements R82's remote guard
-  base policy and opens a second visible gold field when it can work both. Level 6b median
-  mined gold at t5000 rose from 67,500 to 91,081.5. See the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
-  The owner's rules R83-R86 (closed dungeon layout, one-corridor entrance with the strongest door and two
-  Sentry traps, an overwhelming party against even a lone attacker; 2026-12-02; R86, carrying an unhappy creature to the Hatchery, a Lair or the Treasury, 2026-12-03) are proposed and not built; they are the next work on Level 6b.
+  diagnosis seeds there after the economy and assault work below). Historical hash 562 results
+  were Level 6a 3/3, Level 6b 10/10 and Levels 1-5 36/36 reported raw runs. R82's remote guard base policy and
+  second visible gold field were measured there; see the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
+  The fresh hash 574 base wins 6b 8/10, 6a 3/3 and 18 distinct Level 1-5 cases (step 27; Q898).
+  R85's coordinated-defence candidate is parked and not accepted: its historical hash 570
+  result exceeds the 6b defection gate; no full Step A hash 574 matrix was measured.
+  The restored frozen mining policy is accepted for the hardening commit under the owner's explained
+  non-persistent-stall exception: corpse-off remains a numerical 82.27% FAIL against 90%, with the
+  shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.
+  See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the diagnosis and current work.
+  R83 (closed dungeon layout), R84 (one-corridor entrance, strongest door and two Sentry traps)
+  and R86 (carrying an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
@@ -264,7 +270,8 @@ These are entry points, not a new priority order.
   Step 14 suppresses repeat surveys until local fog changes. Step 15 routes through the owner's eastern waypoint.
   Early western Portal recruitment remains open, as do plan steps 3-4. See the
   [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
-  The observation (schema 14) lists completed own traps. It also carries the briefing and all Mentor lines
+  The observation (schema 15) lists completed own traps and marks visible creature corpses with `IsCorpse`;
+  the bot excludes those corpses from threats. It also carries the briefing and all Mentor lines
   spoken so far, which the bot logs as "listen" thoughts (Level 6 plan, step 6). Doors in view carry their lock
   status, and `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
   a routine that leads a strike party by possession (A3, R35), D6 attack spells that never hit

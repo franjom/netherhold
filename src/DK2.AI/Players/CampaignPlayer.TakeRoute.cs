@@ -434,7 +434,8 @@ public sealed partial class CampaignPlayer
         {
             if (worker.Kind != PlayerThingKind.Creature || worker.Owner != observation.Stamp.Player || worker.CreatureType is not CreatureTypeId type
                 || !_options.IsWorker(type) || (worker.Actions & PlayerThingActions.PickUp) == 0 || worker.Tile == at || worker.Tile == step
-                || digging && Chebyshev(worker.Tile, step) <= 2 || DownOn(observation, worker.Tile))
+                || digging && Chebyshev(worker.Tile, step) <= 2 || DownOn(observation, worker.Tile)
+                || !CanSpareMiningWorker(observation, worker.Tile))
             {
                 continue;
             }
@@ -693,8 +694,8 @@ public sealed partial class CampaignPlayer
                 var at = new TilePos(x, y);
                 long distance = PlayerActionRoutines.DistanceSquared(at, goal);
                 if (distance <= distant || (grid[at].Flags & (PlayerTileFlags.Tagged | PlayerTileFlags.GoldSeam)) != PlayerTileFlags.Tagged
-                    || keep.Contains(at) || _takeRoute?.Steps.Contains(at) == true || at == _goldApproachMark
-                    || _guardExcavationMarks.Contains(at) || _secondGoldMarks.Contains(at)
+                    || keep.Contains(at) || _takeRoute?.Steps.Contains(at) == true
+                    || _guardExcavationMarks.Contains(at) || IsMiningMark(at)
                     || actions.Contains(new PlayerAction.TagArea(at, at, Untag: true))
                     || _site is Site site && x >= site.Corner.X && x < site.Corner.X + site.Side
                         && y >= site.Corner.Y && y < site.Corner.Y + site.Side)

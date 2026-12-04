@@ -325,7 +325,8 @@ public sealed class PlayerObservationBuilder
 
                 (int level, int petals) = Flower(creature, out _, out _);
                 return new PlayerVisibleThing(handle, PlayerThingKind.Creature, target.Tile, creature.OwnerPlayerId,
-                    creatureActions, creatureType: creature.CreatureTypeId) { Level = level, Petals = petals };
+                    creatureActions, creatureType: creature.CreatureTypeId)
+                    { Level = level, Petals = petals, IsCorpse = CreatureDeathRules.IsCorpse(creature) };
             case PlayerInputTargetKind.Object:
                 ObjectState thing = world.ObjectById(target.Id)!;
                 return new PlayerVisibleThing(handle, PlayerThingKind.Object, target.Tile, thing.OwnerPlayerId,

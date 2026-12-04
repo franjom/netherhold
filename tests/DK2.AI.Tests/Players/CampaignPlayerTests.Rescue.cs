@@ -49,9 +49,10 @@ public partial class CampaignPlayerTests
     [Fact]
     public void NoRescueWhileAnEnemyStandsByTheBodyOrWithoutALairOrWithAnImpThere()
     {
+        string[] withoutGold = [.. Dungeon.Select(row => row.Replace('$', '#'))];
         PlayerAction.PickUp? Lifted(IReadOnlyList<PlayerRoomSummary> owned, params PlayerVisibleThing[] things)
         {
-            return Player().Decide(Observe(map: Dungeon, rooms: [], owned: owned, things: things))
+            return Player().Decide(Observe(map: withoutGold, rooms: [], owned: owned, things: things))
                 .Actions.OfType<PlayerAction.PickUp>().FirstOrDefault();
         }
 
@@ -59,12 +60,12 @@ public partial class CampaignPlayerTests
         Assert.Null(Lifted([], OwnDown(new TilePos(3, 3)), OwnImp(new TilePos(7, 7))));                    // no Lair
         Assert.Null(Lifted([OwnLair], OwnDown(new TilePos(3, 3)), OwnImp(new TilePos(3, 3))));             // an Imp is there
         // Down on enemy ground: an Imp takes no body from a tile its keeper does not own (0x0046D810).
-        string[] enemyFloor = [.. Dungeon];
+        string[] enemyFloor = [.. withoutGold];
         enemyFloor[3] = "R#ee.....#R";
         Assert.Null(Player().Decide(Observe(map: enemyFloor, rooms: [], owned: [OwnLair], things: [OwnDown(new TilePos(2, 3)), OwnImp(new TilePos(7, 7))]))
             .Actions.OfType<PlayerAction.PickUp>().FirstOrDefault());
         // Not safe yet: a standing enemy two tiles off would catch the Imp (and the hand lifts no Imp toward it).
-        Assert.DoesNotContain("rescue", HandNote(Player().Decide(Observe(map: Dungeon, rooms: [], owned: [OwnLair],
+        Assert.DoesNotContain("rescue", HandNote(Player().Decide(Observe(map: withoutGold, rooms: [], owned: [OwnLair],
             things: [OwnDown(new TilePos(3, 3)), Raider(new TilePos(3, 2)), OwnImp(new TilePos(7, 7))]))));
     }
 
