@@ -199,6 +199,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         CheckRoadHold(observation);
         Cover(observation);
         ObserveDigRaids(observation);
+        PrepareMining(observation, home);
         _pendingRouteGain |= GainedTerrainOnTakeRoute(observation);
         PlanTakeRoute(observation);
         Believe(observation);
@@ -226,6 +227,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         bool hand = Think("hand", why, actions, () => Hand(observation, home, actions));
+        Think("mining", why, actions, () => MaintainMining(observation, home, actions));
         if (_guardExcavation is not null || _guardExcavationMarks.Count > 0)
         {
             Think("guard base", why, actions, () => WorkGuardExcavation(observation, actions));
@@ -251,11 +253,16 @@ public sealed partial class CampaignPlayer : IPlayerController
         bool reach = !hand && !capture && !bank && !scout && Think("reach", why, actions, () => Reach(observation, home, actions));
         bool possess = !hand && !capture && !bank && !scout && !reach && Think("possess", why, actions, () => Possess(observation, home, actions));
         bool assault = !hand && !capture && !bank && !scout && !reach && !possess && Think("assault", why, actions, () => Assault(observation, home, actions));
-        if (!hand && !capture && !bank && !scout && !reach && !possess && !assault && !Think("work", why, actions, () => Work(observation, home, actions))
+        bool miningWorker = !hand && !capture && !bank && !scout && !reach && !possess && !assault
+            && Think("mining workers", why, actions, () => SupplyMiningWorker(observation, home, actions));
+        bool goldSurvey = !hand && !capture && !miningWorker && !bank && !scout && !reach && !possess && !assault
+            && Think("gold survey", why, actions, () => Scout(observation, home, actions, frontier: true, goldSurvey: true)
+                || SupplyMiningWorker(observation, home, actions, allowSurvey: true));
+        if (!hand && !capture && !miningWorker && !bank && !scout && !reach && !possess && !assault && !goldSurvey
+            && !Think("work", why, actions, () => Work(observation, home, actions))
             && !Think("pit", why, actions, () => Pit(observation, home, actions)))
         {
-            Think("scout", why, actions, () => Scout(observation, home, actions, frontier: true, goldSurvey: true)
-                || Scout(observation, home, actions, frontier: false));
+            Think("scout", why, actions, () => Scout(observation, home, actions, frontier: false));
         }
 
         if (_strategy.UseSpecials)
@@ -2543,7 +2550,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 if (worker.Kind != PlayerThingKind.Creature || worker.Owner != self || worker.CreatureType is not CreatureTypeId type
                     || !_options.IsWorker(type) || (worker.Actions & PlayerThingActions.PickUp) == 0
                     // An Imp sharing its tile with a body carries it: lifting it would drop that body (0x004647D0).
-                    || DownOn(observation, worker.Tile))
+                    || DownOn(observation, worker.Tile) || !CanSpareMiningWorker(observation, worker.Tile))
                 {
                     continue;
                 }
@@ -3448,7 +3455,8 @@ public sealed partial class CampaignPlayer : IPlayerController
                 return false;   // one is there already
             }
 
-            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || DownOn(observation, thing.Tile))
+            if ((thing.Actions & PlayerThingActions.PickUp) == 0 || DownOn(observation, thing.Tile)
+                || !CanSpareMiningWorker(observation, thing.Tile))
             {
                 continue;
             }
@@ -4378,7 +4386,8 @@ public sealed partial class CampaignPlayer : IPlayerController
             workers++;
             // Only an unhurt Imp goes: one already scratched would be lifted home again at once.
             if ((thing.Actions & PlayerThingActions.PickUp) == 0 || petals.GetValueOrDefault(thing.Handle, 6) < 6
-                || frontier && (Chebyshev(thing.Tile, target) <= 1 || homeWorkers == MinImpsToScout - 1 && AtHome(thing)))
+                || !CanSpareMiningWorker(observation, thing.Tile)
+                || frontier && (Chebyshev(thing.Tile, target) <= 1 || !goldSurvey && homeWorkers == MinImpsToScout - 1 && AtHome(thing)))
             {
                 continue;
             }
@@ -4388,15 +4397,16 @@ public sealed partial class CampaignPlayer : IPlayerController
                 sent = thing;
             }
         }
-        if (workers < MinImpsToScout || sent is not PlayerVisibleThing chosen
-            || frontier && homeWorkers < MinImpsToScout - 1)
+        if (workers < (goldSurvey ? 1 : MinImpsToScout) || sent is not PlayerVisibleThing chosen
+            || frontier && !goldSurvey && homeWorkers < MinImpsToScout - 1)
         {
             _lastScoutTick = observation.Stamp.Tick;          // no Imp to spare now: look again after the interval
             return false;
         }
         if (order is FrontierScout plan)
         {
-            if (plan.Seam is TilePos seam && (observation.Tiles[seam].Flags & PlayerTileFlags.Tagged) == 0)
+            if (plan.Seam is TilePos seam && (observation.Tiles[seam].Flags & PlayerTileFlags.Tagged) == 0
+                && !actions.Contains(new PlayerAction.TagArea(seam, seam)))
             {
                 if (!Fits(actions, 2))
                 {
@@ -4408,6 +4418,10 @@ public sealed partial class CampaignPlayer : IPlayerController
             Note(plan.Seam is TilePos hint ? $"lift an Imp beside the one-tile seam at {hint}" : $"lift an Imp for the frontier at {target}");
         }
         actions.Add(new PlayerAction.PickUp(chosen.Handle));
+        if (goldSurvey && _miningSurvey is GoldApproach survey)
+        {
+            RememberMiningDelivery(observation, survey);
+        }
         if (!frontier)
         {
             _carryTo = target;
@@ -4619,14 +4633,11 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         int target = waiting && need < 2 * Math.Max(imps, 1) ? _strategy.MinImps : Math.Max(_strategy.MinImps, need);
-        TilePos? secondBirth = imps >= target ? SecondGoldBirth(observation) : null;
-        if (secondBirth is not null)
-        {
-            target += SecondGoldWorkers;
-        }
+        target = MiningWorkerTarget(observation, target);
+        TilePos? miningBirth = MiningBirth(observation);
         if (imps >= Math.Min(target, _strategy.MaxImps)) { Note($"{imps} Imps meet the target {target} ({marked} marks)"); return false; }
 
-        if ((secondBirth ?? PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles)) is not TilePos tile || RoadCastleClosed(tile))
+        if ((miningBirth ?? PlayerActionRoutines.NearestOwnFloor(observation, nearestMark ?? home, _refusedImpTiles)) is not TilePos tile || RoadCastleClosed(tile))
         {
             return false;
         }
@@ -4949,23 +4960,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         // A room site's marks are its own (Task 3a): they do not hold the frontier back.
         int pendingHint = _frontierScoutOrder?.Seam is TilePos hint && actions.Contains(new PlayerAction.TagArea(hint, hint)) ? 1 : 0;
-        int extraGold = MarkSecondGoldField(observation, actions);
-        int room = ActiveDigMarkLimit - Outstanding(observation) + SiteMarks(observation) + GuardSiteMarks(observation)
-            + SecondGoldMarks(observation) - pendingHint;
+        int room = _strategy.MaxOutstandingTags - Outstanding(observation) + SiteMarks(observation) + GuardSiteMarks(observation)
+            + MiningMarks(observation) - pendingHint;
         int added = 0, gold = 0, free = room;
         TilePos from = _strategy.Dig == DigMode.Toward && _strategy.DigTarget is TilePos target ? target : home;
         PlayerTileGrid grid = observation.Tiles;
         TilePos? take = TakeTarget(observation, home);
-        bool approachingGold = MarkGoldApproach(observation, take, actions, ref room);
-        if (approachingGold)
-        {
-            added++;
-            if (_goldApproachMark is TilePos mark && IsGold(grid[mark]))
-            {
-                gold++;
-            }
-        }
-        added += extraGold;
         // GoldFirst already puts a seam first when no room is competing for the marks.
         if (room > 0 && Short(observation) && (take.HasValue || _strategy.Dig != DigMode.GoldFirst))
         {
@@ -4975,7 +4975,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 {
                     break;
                 }
-                if (RoadCastleClosed(seam) || DigRaidPaused(seam) || approachingGold && seam == _goldApproachMark)
+                if (RoadCastleClosed(seam) || DigRaidPaused(seam) || actions.Contains(new PlayerAction.TagArea(seam, seam)))
                 {
                     continue;
                 }
@@ -5037,10 +5037,9 @@ public sealed partial class CampaignPlayer : IPlayerController
                 gold++;
             }
         }
-        string goldNote = approachingGold ? $", gold approach {_goldApproachMark} toward {_goldApproach?.Seam}" : "";
         string routeNote = routeMarks == 0 ? "" : $", {routeMarks} on the route to {_routedTake}";
         string takeNote = take is null ? routeNote : $", {took} toward the room to take at {take}{routeNote}";
-        Note(added > 0 ? $"mark {added} tiles ({gold} gold{takeNote}), {_strategy.Dig}{goldNote}"
+        Note(added > 0 ? $"mark {added} tiles ({gold} gold{takeNote}), {_strategy.Dig}"
             : free <= 0 ? $"{Outstanding(observation)} marks outstanding, at the limit{takeNote}" : $"no frontier tile to mark{takeNote}");
         return added > 0;
     }
@@ -5199,7 +5198,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             for (int x = 0; x < grid.Width; x++)
             {
                 var at = new TilePos(x, y);
-                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0)
+                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0 || IsMiningMark(at))
                 {
                     continue;
                 }
@@ -5214,7 +5213,10 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         for (int i = 0; i < frontier.Count && i < _strategy.MaxOutstandingTags; i++)
         {
-            _abandoned.Add(frontier[i]);
+            if (!IsMiningMark(frontier[i]))
+            {
+                _abandoned.Add(frontier[i]);
+            }
         }
 
         _gainTick = observation.Stamp.Tick;

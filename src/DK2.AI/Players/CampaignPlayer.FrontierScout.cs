@@ -165,11 +165,14 @@ public sealed partial class CampaignPlayer
     private FrontierScout? FindGoldSurvey(PlayerObservation observation, TilePos home, TilePos? goal, TilePos? corridorStart)
     {
         if (!_strategy.PlanGoldRoutes || !_strategy.FrontierScouting || _strategy.Dig != DigMode.GoldFirst
-            || TakeTarget(observation, home) is not null
-                && !WorkersForParallelDigging(observation)
-            || GoldApproachFor(observation, TakeTarget(observation, home)) is not null)
+            || _miningFronts.Count > 1 || _miningFronts.Count > 0 && _miningSurvey is null)
         {
             return null;
+        }
+        if (_miningSurvey is GoldApproach survey && MiningLanding(observation, survey) is TilePos ownLanding
+            && SafeScoutLanding(observation, ownLanding))
+        {
+            return new FrontierScout(ownLanding, survey.Dig);
         }
 
         PlayerTileGrid grid = observation.Tiles;
@@ -180,8 +183,8 @@ public sealed partial class CampaignPlayer
             for (int x = 1; x < grid.Width - 1; x++)
             {
                 var at = new TilePos(x, y);
-                long distance = PlayerActionRoutines.DistanceSquared(at, goal ?? home);
-                if (distance >= nearest || _scouted.Contains(at) || goal is TilePos toward && !InTakeCorridor(at, toward, corridorStart)
+                long distance = PlayerActionRoutines.DistanceSquared(at, home);
+                if (distance >= nearest || _scouted.Contains(at)
                     || PlayerActionRoutines.IsOwnFloor(grid[at], observation.Stamp.Player) || !SafeScoutLanding(observation, at))
                 {
                     continue;

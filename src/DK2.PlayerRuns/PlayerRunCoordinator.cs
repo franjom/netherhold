@@ -398,6 +398,7 @@ public sealed class PlayerRunCoordinator
         PlayerObservationCapture capture = _builder.Capture(world, stamp, _session.TakeReceipts());
         _session.Observe(capture);
         LastObservation = capture.Observation;
+        _diagnostics.Observe(capture.Observation);
         _options.Observed?.Invoke(world, capture.Observation);
 
         PlayerDecision? decision;

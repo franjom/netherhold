@@ -42,9 +42,10 @@ public partial class CampaignPlayerTests
     [Fact]
     public void NoImpGoesWithoutAPrisonOrToAStandingEnemyOrABodyOffOwnGround()
     {
+        string[] withoutGold = [.. Dungeon.Select(row => row.Replace('$', '#'))];
         PlayerAction.PickUp? Lifted(IReadOnlyList<PlayerRoomSummary> owned, PlayerVisibleThing body, string[]? map = null)
         {
-            return Player().Decide(Observe(map: map ?? Dungeon, rooms: [], owned: owned, things: [body, OwnImp(new TilePos(7, 7))]))
+            return Player().Decide(Observe(map: map ?? withoutGold, rooms: [], owned: owned, things: [body, OwnImp(new TilePos(7, 7))]))
                 .Actions.OfType<PlayerAction.PickUp>().FirstOrDefault();
         }
 
@@ -66,7 +67,8 @@ public partial class CampaignPlayerTests
     [Fact]
     public void NoImpGoesToAPrisonerInItsCellOrToABodyAnImpStandsOn()
     {
-        string[] withCell = [.. Dungeon];
+        string[] withoutGold = [.. Dungeon.Select(row => row.Replace('$', '#'))];
+        string[] withCell = [.. withoutGold];
         withCell[3] = "R#.PP....#R";
         PlayerAction.PickUp? Lifted(string[] map, params PlayerVisibleThing[] things)
         {
@@ -76,7 +78,22 @@ public partial class CampaignPlayerTests
 
         Assert.Null(Lifted(withCell, Body(new TilePos(3, 3)), OwnImp(new TilePos(7, 7))));          // dying in its cell
         // An Imp on the body's tile carries it (a carried body shows at its carrier) or was dropped there.
-        Assert.Null(Lifted(Dungeon, Body(new TilePos(3, 3)), OwnImp(new TilePos(3, 3))));
+        Assert.Null(Lifted(withoutGold, Body(new TilePos(3, 3)), OwnImp(new TilePos(3, 3))));
+    }
+
+    [Fact]
+    public void ARejectedCaptureLeavesAnImpFreeToMineWithoutDroppingItOnTheBody()
+    {
+        CampaignPlayer player = Player();
+        PlayerVisibleThing body = Body(new TilePos(3, 3));
+        PlayerDecision lift = player.Decide(Observe(map: Dungeon, rooms: [], owned: [], gold: 100,
+            things: [body, OwnImp(new TilePos(7, 7))]));
+        Assert.Equal(new PlayerAction.PickUp(Handle(2)), Assert.Single(lift.Actions.OfType<PlayerAction.PickUp>()));
+
+        PlayerDecision drop = player.Decide(Observe(revision: 2, map: Dungeon, rooms: [], owned: [], gold: 100, hand: 1,
+            things: [body]));
+        Assert.Equal(new PlayerAction.DropAt(new TilePos(5, 8)), Assert.Single(drop.Actions.OfType<PlayerAction.DropAt>()));
+        Assert.DoesNotContain(new PlayerAction.DropAt(body.Tile), drop.Actions);
     }
 
     [Fact]

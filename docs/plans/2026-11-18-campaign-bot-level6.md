@@ -1434,17 +1434,698 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     A clean Release rebuild and all six suites passed from the final source.
     Behavior had five skips. The rebuilt AI assembly matched the frozen run.
 
+26. **R85: coordinated defence (Step A; verified candidate, not accepted).**
+    **CONFIRMED from clone artifacts, not native DKII.EXE behaviour.** The archived
+    hash 562 seed 5 watch shows eight single lifts below the party threshold:
+    Trolls at t1257, 1301, 1345, 1389, 1433 and 1665; Goblins at t1533 and 1621.
+    The owner identified the initial attacker as a Wizard. Individual defender
+    levels and outcomes are UNKNOWN: the archive has no replay journal or
+    persistent-ID link to the Troll L3 trap death at t1848 or Goblin L2 at t1912.
+    The measured hash 570 baseline seed 5 replay matches all 9,717 hashes through
+    t9716. This is a new baseline replay, not a replay of the archived watch.
+    Every below-threshold defence lift in that replay follows. Attacker level and
+    petals are the bot's visible values at pickup.
+    | Tick | Defender (persistent ID, level) | Visible attacker (level, petals) |
+    |---:|---|---|
+    | 861 | Troll 21, L2 | Guard L1, 6 |
+    | 905 | Troll 21, L2 | Guard L1, 6 |
+    | 949 | Troll 20, L2 | Guard L1, 6 |
+    | 1245 | Troll 19, L3 | Wizard L2, 6 |
+    | 1381 | Goblin 15, L3 | Guard L0, 0 (body) |
+    | 1513 | Troll 19, L3 | Guard L0, 0 (body) |
+    | 1565 | Troll 19, L3 | Wizard L0, 0 (body) |
+    | 1693 | Troll 19, L3 | Wizard L0, 0 (body) |
+    | 2065 | Troll 19, L3 | Guard L0, 0 (body) |
+    | 4769 | Troll 21, L4 | Knight L4, 6 |
+    | 4813 | Troll 19, L4 | Knight L4, 3 |
+    Selected defenders 15, 19, 20 and 21 all survive to t9716. The corpse flag
+    separately committed in `b130f9cda` now excludes enemy corpses from threats;
+    it is observation schema 15, not part of this defence-party change.
+    **Candidate policy and this player's tuning.** Every attack requires a
+    coordinated party of at least two, sized by visible type, level and petals.
+    Trolls and Fireflies receive 75% of the ordinary strength estimate. The
+    default policy selects by weighted strength and requires 200% of estimated
+    attack strength. Level 6b alone selects fighting quality first at 190%
+    (`strategy.defence-quality-first: 1`, `strategy.defence-strength-percent: 190`).
+    These values fit this clone at hash 570, parent `9a4f4deb7` plus Step A,
+    seeds 1-10; they are not DK2 combat formulas.
+    Insufficient or partially gathered parties return safely home. Before the
+    first release, the bot rechecks the attack and local support, excluding own
+    corpses from both local-credit paths. A lone poor fighter never goes.
+    A group split into four plus its remainder keeps its landing; hungry
+    creatures gathered at home follow the same party policy.
+    Strength-first 200% with two defenders won 8/10. A minimum of three also won
+    8/10 with 32 defections; four won 10/10 but had 24 defections and median
+    t5000 gold of 78,272.5. Global quality-first 200% won 6b 10/10 but missed
+    t10000 gold (122,053.5) and gave 6a 24 defections. Restricting quality-first
+    to the 6b playbook keeps the ordinary policy for controls. Both 180% and
+    190% won 10/10; 180% reached the existing late Firefly care loop in seed 5
+    (2,445 actions, +57%). At 190%, seed 5 finished before that loop with 1,977
+    actions (+27%), alongside a 26.9% longer game.
+    **Measured comparison: hash/save 570 for both; observation 14 baseline, 15 candidate.**
+    The reviewer checked
+    all 49 raw cases and the source and manifest hashes. The selected candidate
+    combines 39 unchanged control cases from `final-a` with ten repository
+    playbook cases from `selected190`, all using the same AI binary and unchanged
+    control inputs. AI DLL SHA-256:
+    `6C5BB443B861D12AF2A5244034765D3C039A6F14FFD5E200219C6FBD519F4F60`.
+    Selected source patch SHA-256:
+    `98465E272F6DEFF66C378FEADA208AAD2A914CEF77B2E6C8B6B3E23AF67E7885`.
+    Defections mean leaving plus conversion. Gold after an early win carries
+    the final sample forward, consistently for baseline and candidate.
+    | Group | Wins baseline / candidate | Defections baseline / candidate | Admitted baseline / candidate |
+    |---|---:|---:|---:|
+    | 6b | 9/10 / 10/10 | 6 / 10 | 21,742 / 20,310 |
+    | 6a | 2/3 / 3/3 | 16 / 10 | 6,999 / 6,768 |
+    | Level 5 | 6/6 / 6/6 | 1 / 0 | 7,646 / 6,934 |
+    | Level 4 | 3/3 / 3/3 | 0 / 1 | 6,009 / 4,106 |
+    | Levels 1-3 | 27/27 / 27/27 | 0 / 0 | 12,954 / 10,551 |
+    | Total | 47/49 / 49/49 | 23 / 21 | 55,350 / 48,669 |
+    Baseline 6b seed 8 stalled at the controller; 6a seed 2 reached t57600
+    without a result. Both candidate cases win.
+    | Level 6b gold median | Baseline | Candidate | Retained | Acceptance floor |
+    |---|---:|---:|---:|---:|
+    | t5000 | 92,318 | 88,145 | 95.48% | 83,086.2 |
+    | t10000 | 136,545 | 123,226.5 | 90.25% | 122,890.5 |
+    Total admitted actions fell 12.1%; the all-level peak rose from 2,628 to
+    2,849 against the 4,096 cap. Level 6b's total fell 6.6%, its median fell
+    11.2%, and its peak was 2,513. Seed 8's +33.6% accompanies a stalled
+    baseline becoming a win. The reviewer found no action-count blocker.
+    The following table covers every game; seed is the manifest seed, and
+    scenario suffixes remain part of the scenario name.
+    | Scenario | Seed | Admitted baseline / candidate |
+    |---|---:|---:|
+    | campaign-player-level1 | 1 | 188 / 202 |
+    | campaign-player-level1 | 2 | 184 / 186 |
+    | campaign-player-level1 | 3 | 179 / 193 |
+    | campaign-player-level1-seed2 | 1 | 188 / 202 |
+    | campaign-player-level1-seed2 | 2 | 184 / 186 |
+    | campaign-player-level1-seed2 | 3 | 179 / 193 |
+    | campaign-player-level1-seed3 | 1 | 188 / 202 |
+    | campaign-player-level1-seed3 | 2 | 184 / 186 |
+    | campaign-player-level1-seed3 | 3 | 179 / 193 |
+    | campaign-player-level2-seed1 | 1 | 362 / 363 |
+    | campaign-player-level2-seed1 | 2 | 427 / 332 |
+    | campaign-player-level2-seed1 | 3 | 347 / 330 |
+    | campaign-player-level2-seed2 | 1 | 362 / 363 |
+    | campaign-player-level2-seed2 | 2 | 427 / 332 |
+    | campaign-player-level2-seed2 | 3 | 347 / 330 |
+    | campaign-player-level2-seed3 | 1 | 362 / 363 |
+    | campaign-player-level2-seed3 | 2 | 427 / 332 |
+    | campaign-player-level2-seed3 | 3 | 347 / 330 |
+    | campaign-player-level3-seed1 | 1 | 856 / 639 |
+    | campaign-player-level3-seed1 | 2 | 863 / 599 |
+    | campaign-player-level3-seed1 | 3 | 912 / 673 |
+    | campaign-player-level3-seed2 | 1 | 856 / 639 |
+    | campaign-player-level3-seed2 | 2 | 863 / 599 |
+    | campaign-player-level3-seed2 | 3 | 912 / 673 |
+    | campaign-player-level3-seed3 | 1 | 856 / 639 |
+    | campaign-player-level3-seed3 | 2 | 863 / 599 |
+    | campaign-player-level3-seed3 | 3 | 912 / 673 |
+    | campaign-ladder-level4 | 1 | 1,856 / 1,286 |
+    | campaign-ladder-level4 | 2 | 2,191 / 1,409 |
+    | campaign-ladder-level4 | 3 | 1,962 / 1,411 |
+    | campaign-ladder-level5 | 1 | 1,196 / 1,148 |
+    | campaign-ladder-level5 | 2 | 1,278 / 1,133 |
+    | campaign-ladder-level5 | 3 | 1,328 / 1,151 |
+    | campaign-ladder-level5 | 4 | 1,208 / 1,328 |
+    | campaign-ladder-level5 | 5 | 1,299 / 1,051 |
+    | campaign-ladder-level5 | 6 | 1,337 / 1,123 |
+    | campaign-ladder-level6a | 1 | 2,072 / 2,063 |
+    | campaign-ladder-level6a | 2 | 2,484 / 1,856 |
+    | campaign-ladder-level6a | 3 | 2,443 / 2,849 |
+    | campaign-ladder-level6b | 1 | 2,277 / 2,332 |
+    | campaign-ladder-level6b | 2 | 2,294 / 1,832 |
+    | campaign-ladder-level6b | 3 | 2,590 / 1,403 |
+    | campaign-ladder-level6b | 4 | 2,278 / 1,463 |
+    | campaign-ladder-level6b | 5 | 1,557 / 1,977 |
+    | campaign-ladder-level6b | 6 | 1,935 / 2,447 |
+    | campaign-ladder-level6b | 7 | 2,518 / 2,513 |
+    | campaign-ladder-level6b | 8 | 1,799 / 2,404 |
+    | campaign-ladder-level6b | 9 | 2,628 / 1,873 |
+    | campaign-ladder-level6b | 10 | 1,866 / 2,066 |
+    **Defence-selected creatures later killed.** The cohort contains creatures
+    ever selected for defence and subsequently killed, with levels at death.
+    It does not attribute those deaths to defence. The reviewer independently
+    reconstructed the hand-preparation cohort with zero mismatches.
+    | Type and level at death | Baseline | Candidate |
+    |---|---:|---:|
+    | Dark Elf L1 | 0 | 1 |
+    | Dark Elf L4 | 0 | 1 |
+    | Firefly L1 | 3 | 0 |
+    | Goblin L2 | 4 | 1 |
+    | Goblin L3 | 4 | 4 |
+    | Goblin L4 | 1 | 1 |
+    | Goblin L5 | 0 | 1 |
+    | Goblin L6 | 1 | 0 |
+    | Guard L3 | 1 | 0 |
+    | Mistress L2 | 1 | 0 |
+    | Mistress L3 | 2 | 0 |
+    | Skeleton L1 | 10 | 3 |
+    | Skeleton L2 | 7 | 2 |
+    | Skeleton L3 | 3 | 1 |
+    | Skeleton L4 | 22 | 18 |
+    | Skeleton L5 | 3 | 11 |
+    | Skeleton L6 | 0 | 1 |
+    | Troll L1 | 7 | 1 |
+    | Troll L2 | 1 | 0 |
+    | Troll L3 | 6 | 0 |
+    | Troll L4 | 6 | 2 |
+    | Troll L5 | 2 | 1 |
+    | Warlock L1 | 3 | 0 |
+    | Warlock L3 | 0 | 2 |
+    | Warlock L4 | 4 | 1 |
+    | Warlock L5 | 1 | 1 |
+    | Warlock L6 | 1 | 0 |
+    | Total | 93 | 53 |
+    By group, baseline / candidate deaths are 6b 27 / 27, 6a 35 / 11,
+    Level 5 13 / 11, Level 4 0 / 1, and Levels 1-3 18 / 3.
+    **Verification.** Release build: zero warnings or errors. All six suites
+    passed: AI 841; Behavior 778 with five skips; Simulation 6,377;
+    Presentation 3,497; Tools 241; Core 60. Reverting Step A produced 24 failures
+    and 809 passes. Without own-corpse defence exclusion, the two new tests
+    failed (833 passed); registering but ignoring the tuning knob produced two
+    failures and 839 passes. The reviewer found no remaining code or test issue.
+    **Not accepted: Level 6b exceeds the defection gate.** The owner clarified
+    the limits: 6b at most six, 6a at most sixteen, Levels 1-5 together at most
+    one. Candidate counts are ten (FAIL), ten (PASS) and one (PASS), respectively.
+    Level 4's increase is offset by Level 5's decrease within their shared gate;
+    the 49-game aggregate improvement does not excuse 6b's four extra losses.
+    R85 remains proposed/manual. No R83 or R84 work is included.
+    **Defection forensics: CONFIRMED clone artifacts.** `defection-audit.json`
+    in the OS-temp `dk2-l6b-step-a` folder records all sixteen actor histories,
+    lifts, thinking notes, pay and anger events. `defection-pre-draft-states.json`
+    contains seventeen exact states from four full journal replays, all matching
+    without divergence or truncation. Source and hash 570 are unchanged; these
+    probes ran outside the clone. The reviewer independently cleared the analysis
+    with the causal limits below. No new policy or game code was tested.
+    Times below are actual `anger.creature_defected` / `creature_left` event ticks;
+    loss-TSV observation ticks lag by one to three. D lists defence drafts only,
+    not every hand lift. Leading recorded grievances are evidence of distress,
+    not mutually exclusive causal explanations. Rebellions here change owner
+    from keeper 3 to Heroes 1; they are not prison conversions.
+    | Run / seed | Event tick | Actor / level | Mode | Leading grievance | D ticks |
+    |---|---:|---|---|---|---|
+    | Baseline / 3 | 7057 | #17 Warlock L4 | Rebel | Pay | 3225 |
+    | Baseline / 3 | 7081 | #27 Goblin L4 | Rebel | Pay | none |
+    | Baseline / 3 | 7133 | #16 Goblin L4 | Rebel | Pay | 2605 |
+    | Baseline / 4 | 17147 | #101 Mistress L1 | Left | Lair | none |
+    | Baseline / 7 | 14373 | #20 Troll L5 | Rebel | Hunger | 1777, 5309 |
+    | Baseline / 10 | 8281 | #21 Troll L5 | Rebel | Hunger | none |
+    | Candidate / 6 | 9551 | #83 Dark Elf L1 | Left | Lair | none |
+    | Candidate / 6 | 10575 | #85 Troll L1 | Left | Lair | none |
+    | Candidate / 7 | 7033 | #19 Troll L4 | Rebel | Pay | 1589 |
+    | Candidate / 7 | 7049 | #15 Goblin L4 | Rebel | Pay | 1249, 1481, 3409, 7041 |
+    | Candidate / 7 | 9481 | #27 Goblin L4 | Rebel | Pay | 1249, 1481 |
+    | Candidate / 7 | 9497 | #16 Goblin L4 | Rebel | Pay | 1589, 3409, 7041 |
+    | Candidate / 7 | 16857 | #20 Troll L3 | Rebel | Hunger | none |
+    | Candidate / 8 | 7105 | #18 Warlock L3 | Rebel | Pay | none |
+    | Candidate / 8 | 7213 | #16 Goblin L4 | Rebel | Pay | 2321, 6777 |
+    | Candidate / 8 | 15311 | #21 Troll L4 | Left | Hunger / saturated Lair | 2365 |
+    Seeds 1, 2, 5 and 9 have no defections in either run. Changed counts are
+    seed 3: 3 to 0; seed 4: 1 to 0; seed 6: 0 to 2; seed 7: 1 to 5;
+    seed 8: 0 to 3; seed 10: 1 to 0. Leading Pay grievances rise from three
+    to six, Lair from one to two, Hunger stays two; #21 also has Pay distress.
+    **What defence interrupted.** Six of ten candidate defectors were drafted
+    for defence; four never were. Work cutoffs include baseline seed 3 #17
+    Research at t3225; candidate seed 7 #27 assigned Train at t1249 / AtWork
+    at t1481, #19 Manufacture at t1589, #16 Train at t3409; candidate seed 8
+    #16 Train at t2321 and #21 Train at t2365. Candidate seed 7 #16 was
+    SeekingFood at t1589 (raw HungerNeed 1); #19 was manufacturing with raw
+    need 1. Both recovered to zero at t1761 and t1839, before the failed pay
+    cycle at t4800. Baseline seed 7 #20 was also lifted while FetchingChicken
+    at t1777 (raw need 3), recovering to zero at t1924.
+    Raw HungerNeed is not always the visible Hungry cue: the flower builder
+    uses the Eating category when Content and the largest Hunger grievance
+    when non-Happy. These diagnostic values are not proposed bot inputs.
+    Two drafts nevertheless show visible distress: candidate seed 7 #15 at
+    t7041 was Leaving, state 194, Angry, Hunger 0, WageOwed 575, with two pay
+    failures and a rebellion countdown already running since t7019; it defects
+    at t7049. Candidate seed 8 #16 at t6777 was Idle, state 6, Unhappy,
+    Hunger 0, WageOwed 575, with two pay failures. No sampled state was
+    CollectWages. Candidate seed 7 #16 at t7041 was Content, Hunger 0 and
+    owed zero wages, so not every creature in that party was distressed.
+    **Pay failures precede the distressed drafts.** All six candidate Pay rebels
+    encountered empty Treasuries. Seed 7 #19 sought pay at t4800, missed at
+    t4863 and found the Treasury empty at t4864 (baseline paid t4882); #15
+    sought t4823, missed t4863, empty t4864 (baseline paid t4847). #27 found
+    it empty at t7241/7287 (baseline paid t7780); #16 at t7222/7226 (baseline
+    paid t7393). Seed 8 #18 sought t4800, missed t4893, empty t4894 (baseline
+    paid t4873); #16 found it empty t4936/4940 (baseline paid t4900), ate at
+    t7180 with need zero, then began Pay rebellion at t7183 and defected t7213.
+    These misses were not caused by interrupting wage collection at those
+    later defence drafts. Baseline seed 3 also had an empty Treasury: #17 at
+    t4861/4865, #27 after partial payment at t4836 left 84 unpaid, then empty
+    t4837/4841, and #16 at t4856/4918. Their candidate counterparts were paid
+    at t5009, t5176 and t5146, before the baseline's approximately t7000
+    defections. Candidate #17 and #27 later died at t8248/8484, after payment.
+    **Other losses and timing limits.** Candidate seed 6 #83 sought a Lair at
+    t7823, interrupted by a road post at t7841, not defence. #85 sought a Lair
+    at t8190/8414, began leaving at t9231, was lifted for a door assault at
+    t9561, restarted leaving t9951 and left t10575. Neither was drafted for
+    defence. Their baseline IDs identify a Guard and Thief belonging to player
+    1, so these diverged spawn IDs must not be matched as the same individuals.
+    Candidate seed 7 #20 is the same Troll as the baseline Hunger rebel. It had
+    no candidate defence drafts; late trap-assault t16521 and reach t16765 lifts
+    were offensive. Food-sought steps stayed zero with distant Hatcheries.
+    Candidate seed 8 #21's only defence draft was t2365; no hand pickup occurred
+    from t6733 to t14401 while needs declined (reset t11199, Unhappy Lair
+    t11707, Angry Lair t12219). At t14931 Hunger and Lair were 65533 and Pay
+    54360; it left t15311. Late feed-labelled lifts at t14401/14489/14577 and
+    a door assault at t14821 were not defence. The thought "off rack" does not
+    prove torture: no Torture event was found. Baseline #21 was paid t14502
+    and ate t15035, recovering food need to zero.
+    Nine of ten candidate losses occur before the matching baseline run ends.
+    The exception, seed 6 #85, leaves 157 ticks after baseline end t10418,
+    but both its leaving intent and restart predate that end. Baseline seed 4's
+    Mistress leaves at t17147, after the candidate has won at t11274; this
+    comparison is duration-censored. The shared seed 7 Troll is an existing
+    Hunger failure. The overall difference cannot be dismissed as noise or
+    merely longer games.
+    **Step 2 diagnosis: CONFIRMED clone measurements, not DKII.EXE findings.**
+    Controls compare base `9a4f4deb7`, corpse-flag-only `e1d84b782`, and the
+    unchanged candidate patch identified above. Corpse-only and candidate use
+    observation 15; hash/save 570 is unchanged. Diagnostics live under OS-temp
+    `dk2-l6b-step-a/mining-audit`: `mining-summary.json`,
+    `worker-duration-summary.json`, `gold-graph-results.json` and
+    `gold-fallback-paths.json`. Each corpse-control extension to t5001 matches
+    its full t5000 prefix; NoResult is the expected diagnostic cutoff. Base,
+    candidate, controller and grid replays match all 5,002 hashes through t5001.
+    The reviewer cleared the diagnosis with the causal limits below. These are
+    diagnostics, not a new policy run; the earlier six-suite counts remain
+    historical verification, not fresh test results for this report.
+    | Seed / policy | Cash t4800 | Cash t5000 | Mined t5000 |
+    |---|---:|---:|---:|
+    | 7 / base | 55,263 | 49,953 | 97,236 |
+    | 7 / corpse only | 34,346 | 39,292 | 88,236 |
+    | 7 / candidate | 2,258 | 0 | 33,000 |
+    | 8 / base | 39,971 | 44,528 | 91,636 |
+    | 8 / corpse only | 26,124 | 27,000 | 78,000 |
+    | 8 / candidate | 1,644 | 0 | 33,000 |
+    Corpse-only seed 7 mines 33,000 from the starter, 12,000 west and 43,236
+    east; seed 8 mines 33,000 starter and 45,000 west. Both candidates mine
+    only the starter. The flag changes the trajectory but alone does not
+    reproduce the mining collapse.
+    **Mining work dries up.** The following window is 1200 <= t < 5000,
+    3,800 ticks. Assigned gold means a resolved MineGold entry or work state
+    25/26, excluding hand and possession. Work is actual state-26 occupancy,
+    not mining strikes. Durations are Imp-ticks unless stated otherwise.
+    | Seed / policy | Assigned gold | Work | Unique gold Imps | Peak | Ticks with any gold Imp | Gold mark tile-ticks | Non-gold mark tile-ticks |
+    |---|---:|---:|---:|---:|---:|---:|---:|
+    | 7 / base | 4,208 | 811 | 19 | 8 | 1,353 | 3,795 | 30,736 |
+    | 7 / candidate | 673 | 200 | 5 | 5 | 345 | 874 | 28,904 |
+    | 8 / base | 2,869 | 543 | 15 | 5 | 1,319 | 2,029 | 33,175 |
+    | 8 / candidate | 0 | 0 | 0 | 0 | 0 | 0 | 29,706 |
+    Base starts secondary fields at t3457 (3,81) and t3909 (4,81), seeds 7/8.
+    Candidate secondary-field cache is null throughout t5000; secondary opened
+    stays false, the mark limit stays eight, and neither the twelve-mark boost
+    nor its two extra Imp births occurs. Base first exceeds 33,000 mined at
+    t3526/t3356. Seed 7 exhausts the starter at t1599 candidate / t1657 base;
+    seed 8 exhausts it at t1108 in both, before the first defence divergence.
+    **Observed divergence and the later recovery gap.** First commands diverge
+    at t1249/t1237, seeds 7/8: base picks up Troll 19; candidate gathers Goblins
+    15 and 27. Exact journals first differ in world hash at t1250/t1238.
+    Seed 7's first non-hand tag drift is t1349: base tags (46,70) while the
+    candidate waits at the eight-mark cap; at t1353 candidate tags earth
+    (46,70), base gold (47,73). Seed 8's earliest economic-choice drift is
+    t1497: base Troll pickup plus mana spell, candidate Imp Reach (40,79);
+    candidate drops the Imp, casts and tags at t1501. This does not isolate
+    the complete causal chain from party identity to initial digging drift.
+    Independent review reproduced 160 minimum-cost graph checks with zero
+    mismatches. Candidate seed 7 has a known safe unblocked path from own
+    floor (10,79) to gold (3,80) at t4001/4401/4801: cost 40, seven earth tiles
+    plus gold. Seed 8 has one from (9,79) at t3201 through t4801: cost 35,
+    six earth plus gold. Every approached solid tile is known, neutral, diggable,
+    safe and unabandoned; the source is safe own floor. Relaxing GoldSafe, owner
+    or abandoned checks does not reduce
+    the minimum. `GoldRoutes` caps primary search at 30; `SecondGoldField`
+    allows 40 only with a primary. Thus primary stays null and the secondary
+    search is never reached. This establishes a later recovery gap, not the
+    initial causal chain or an accepted fix. Cache clearing is a code
+    possibility, not an observed cause.
+    **Hand service and expenditure do not explain it on their own.**
+    | Measure, base / candidate | Seed 7 | Seed 8 |
+    |---|---:|---:|
+    | Any item held, ticks | 282 / 196 | 295 / 369 |
+    | Defence party held, ticks | 28 / 16 | 28 / 28 |
+    | Defence service decisions skipping Bank/Reach/Work | 20 / 8 | 21 / 14 |
+    | Actual Imp drops | 79 / 53 | 80 / 118 |
+    | Gold-store pickups | 2 / 0 | 13 / 7 |
+    All candidate parties drop on the next four-tick decision, without an
+    extra gather decision; baseline seed 7 has one extra twelve-tick hold.
+    This is not general defence-hand starvation. Candidate seed 8 defers room
+    checks at t2321 (three pickups) and t2325 (three drops), then reports all
+    listed rooms owned and none outgrown at t2329. No missed build is proved;
+    room and digging work still runs beside defence, including Workshop t1337.
+    No eligible Imp drop or gold pickup is proved forgone because of defence;
+    these counts do not measure counterfactual profit.
+    | Spending, same window | Base 7 | Candidate 7 | Base 8 | Candidate 8 |
+    |---|---:|---:|---:|---:|
+    | Actual room charges | 19,000 | 14,100 | 24,500 | 19,600 |
+    | Blueprint charges | 6,000 | 4,000 | 5,000 | 5,000 |
+    | Wages | 8,625 | 5,553 | 9,300 | 6,234 |
+    | Displayed training bundles (four charges) | 5,460 | 5,020 | 4,140 | 2,300 |
+    | Gold-store transfers | 1,236 | 0 | 10,836 | 6,364 |
+    Training bundles are not exact expense because of counter resets and
+    window boundaries. Store pickups transfer gold, not spend it; Create Imp
+    costs mana. No actual increase in candidate expenditure is evidenced.
+    **Parked Step A.** The approved visible
+    Unhappy/Angry/Hungry guard, including near-home initial and subsequent
+    gathering, remains unimplemented; use observation fields, not hidden
+    HungerNeed/WageOwed. Retain the minimum two, full 190% strength and
+    none-goes fallback. It addresses distressed drafts, not a proved full
+    remedy for the four extra defections or Treasury shortfalls. Held parties
+    already return safely home when the enemy disappears.
+    The narrow cost-40 recovery proposal is superseded by step 27. Step A
+    remains outside production; mining hardening is a separate change, to be
+    committed and reported before resuming coordinated defence.
+
+27. **Frozen mining hardening: accepted under the owner's explanatory exception.**
+    The owner selected the first frozen policy under revised gates and permits
+    an explained non-persistent-stall exception. Canonical gates pass; the
+    corpse-filter-off perturbation still numerically fails 90%. Independent
+    review supports the exception on the verified accounting and worker evidence
+    below. The change is accepted for the hardening commit; no commit is claimed
+    here. This is keeper
+    policy, not a new claim about DKII.EXE. Hash/save 574 and observation schema
+    15 remain unchanged. Step A is proposed and parked.
+    **Source and reproduction.** The clean upstream merge is `d667ac773`.
+    `approved-574-restore-proof.json` verifies the 22-entry frozen snapshot,
+    review SHA-256 `eab8fbd4d67485f0189b4acf63eefcbb67f74c90562b426148e4d5583201a853`.
+    Every AI policy byte matches it. The only four diagnostic/test file deltas
+    remove two exploratory lifecycle expectations and add report-only marked
+    gold diagnostics; no bot reads those counters. Tested and restored review
+    SHA-256: `f7252d57aea9a3d425e0a1e552c745040e622b4fdebf97edd7b6c07ca56b0912`.
+    All 31 full reruns exactly match their earlier frozen-policy hash histories;
+    all 20 extended probes match the previous probe prefixes through t5000.
+    All 51 journals have hash 574 headers. The extended failure is new t10000
+    evidence, not a restoration mismatch. The later survey-lifecycle trial was
+    rejected and removed; its results do not describe this candidate.
+    **Policy.** One ranked gold-front planner has no route-cost cap, opening
+    deadline or primary-before-secondary dependency. Visibility, safety,
+    ownership, doors and terrain restrictions remain. Stalled fields are demoted
+    as a whole; stationary assigned workers do not prove progress. Visible cash
+    reserve, wage bill and recent cash-flow proxy scale workers and digging.
+    The bot does not observe cumulative mined income. Blind surveying and general
+    frontier recovery remain available; an occupied Hand is serviced first.
+    Timed survey recalls remain in this frozen policy.
+    **Coverage and metrics.** The old 49-row matrix contains 31 distinct
+    level/actual-seed cases; its 36 lower-level rows contain 18. Q898 owns the
+    alias/explicit-seed issue: duplicate alias cases have identical complete
+    hash histories in both frozen controls. The harness is unchanged.
+    Gold below is cumulative `gold_mined`, not wallet cash or floor overflow.
+    Defections include departures and enemy conversions. Post-opening idle
+    counts reachable gold with no known gold tag and no actual mining worker,
+    starting at the first actual mining tick. Independent read-only diagnostics
+    also count tagged gold with no actual mining worker: marked-unworked totals
+    and post-opening totals. They are reported, not acceptance gates; a tag can
+    suppress idle-gold despite poor throughput.
+    **Owner's revised gates.** In each Level 6b variant the worst t10000 mined
+    total must reach 90% of its median. Every game's post-opening idle-gold must
+    be at most 250 ticks. Canonical 6b wins and defections must not worsen from
+    base. The owner explicitly accepts the two known lower-level lair departures
+    and the Level 6a t10000 gold reduction, with follow-up rather than policy
+    changes here.
+    | Group | Wins base / candidate | Defections base / candidate | Actions base / candidate |
+    |---|---:|---:|---:|
+    | 6b | 8/10 / 9/10 | 8 / 3 | 21,702 / 28,544 |
+    | 6a | 3/3 / 3/3 | 0 / 0 | 4,769 / 5,737 |
+    | Levels 1-5, distinct | 18/18 / 18/18 | 0 / 2 | 16,415 / 17,818 |
+    Baseline 6b seed 3 includes six enemy conversions and two departures.
+    Candidate 6b seed 7 ends ControllerLimited; the baseline Lord-gate defeat
+    is a different failure mode. Its 101,582 terminal gold display is wallet
+    cash, not cumulative mining. Admitted 6b actions rise 31.5%; seed 10 rises
+    from 1,413 to 3,742. These remain reported costs, not cap-only acceptance.
+    **Every distinct full game.** Each paired value is base / candidate.
+    Marked-unworked is candidate total / post-opening; base did not record it.
+    Artifacts: `approved-574-measurements.json`, `approved-574-comparison.json`
+    and `approved-574-per-game.md` in OS-temp `dk2-l6b-fallback`.
+    | Level / seed | Result | Mined t5000 | Mined t10000 | Actions | Post-opening idle | Marked-unworked total / post |
+    |---|---|---:|---:|---:|---:|---:|
+    | 6b/1 | Won | 107,781 / 87,000 | 130,090 / 135,000 | 2,605 / 3,109 | 1,685 / 206 | 11,300 / 11,056 |
+    | 6b/2 | Won | 74,090 / 109,236 | 147,000 / 151,017 | 2,234 / 2,628 | 522 / 138 | 10,649 / 10,624 |
+    | 6b/3 | Won | 33,000 / 113,163 | 33,000 / 135,000 | 2,346 / 3,068 | 20,980 / 144 | 11,433 / 11,380 |
+    | 6b/4 | Won | 82,017 / 98,781 | 136,545 / 135,000 | 2,236 / 2,816 | 1,403 / 181 | 7,570 / 7,538 |
+    | 6b/5 | Won | 84,000 / 104,472 | 138,000 / 138,000 | 2,642 / 2,272 | 1,110 / 102 | 6,740 / 6,688 |
+    | 6b/6 | Won | 92,472 / 126,599 | 139,545 / 137,290 | 3,069 / 2,815 | 1,554 / 175 | 7,968 / 7,812 |
+    | 6b/7 | ControllerLimited | 79,672 / 93,272 | 127,363 / 143,945 | 2,212 / 3,432 | 4,604 / 186 | 9,105 / 8,842 |
+    | 6b/8 | Won | 61,909 / 105,000 | 143,726 / 144,000 | 1,640 / 2,177 | 462 / 189 | 10,162 / 10,052 |
+    | 6b/9 | Won | 84,000 / 106,854 | 119,290 / 135,000 | 1,305 / 2,485 | 1,180 / 140 | 8,104 / 8,073 |
+    | 6b/10 | Won | 79,545 / 87,000 | 139,471 / 150,000 | 1,413 / 3,742 | 757 / 188 | 9,434 / 9,409 |
+    | 6a/1 | Won | 105,435 / 89,187 | 156,435 / 107,187 | 1,649 / 1,862 | 354 / 85 | 3,262 / 3,245 |
+    | 6a/2 | Won | 100,657 / 106,836 | 121,657 / 130,836 | 1,544 / 2,071 | 386 / 201 | 7,332 / 7,315 |
+    | 6a/3 | Won | 101,900 / 103,312 | 158,900 / 121,221 | 1,576 / 1,804 | 1,218 / 152 | 5,850 / 5,833 |
+    | 5/1 | Won | 101,181 / 99,000 | 165,000 / 165,000 | 1,935 / 1,307 | 1,332 / 116 | 4,553 / 4,426 |
+    | 5/2 | Won | 96,000 / 96,272 | 165,000 / 165,000 | 1,225 / 1,421 | 1,053 / 188 | 3,714 / 3,678 |
+    | 5/3 | Won | 96,000 / 104,909 | 165,000 / 165,000 | 1,369 / 1,428 | 875 / 186 | 3,616 / 3,485 |
+    | 5/4 | Won | 105,818 / 120,000 | 165,000 / 165,000 | 1,256 / 1,240 | 976 / 117 | 3,658 / 3,595 |
+    | 5/5 | Won | 86,727 / 98,909 | 165,000 / 165,000 | 1,187 / 1,198 | 969 / 127 | 4,417 / 4,293 |
+    | 5/6 | Won | 103,090 / 103,962 | 165,000 / 165,000 | 1,118 / 1,830 | 735 / 162 | 3,706 / 3,575 |
+    | 4/1 | Won | 125,599 / 121,725 | 279,000 / 270,000 | 1,490 / 1,874 | 247 / 60 | 8,029 / 7,889 |
+    | 4/2 | Won | 118,090 / 160,635 | 221,163 / 279,000 | 1,657 / 1,607 | 256 / 86 | 6,924 / 6,775 |
+    | 4/3 | Won | 119,677 / 130,545 | 264,641 / 276,000 | 1,694 / 1,318 | 151 / 50 | 7,106 / 7,006 |
+    | 1/1 | Won | 23,360 / 24,717 | 23,360 / 24,717 | 183 / 254 | 937 / 37 | 876 / 871 |
+    | 1/2 | Won | 26,973 / 24,952 | 26,973 / 24,952 | 185 / 232 | 284 / 19 | 1,384 / 1,379 |
+    | 1/3 | Won | 22,989 / 26,792 | 22,989 / 26,792 | 177 / 311 | 336 / 62 | 1,136 / 1,131 |
+    | 2/1 | Won | 49,313 / 42,873 | 49,313 / 42,873 | 343 / 469 | 187 / 37 | 1,440 / 1,292 |
+    | 2/2 | Won | 52,244 / 23,822 | 52,244 / 23,822 | 344 / 471 | 199 / 58 | 1,657 / 1,499 |
+    | 2/3 | Won | 50,387 / 29,184 | 50,387 / 29,184 | 358 / 453 | 627 / 46 | 1,427 / 1,299 |
+    | 3/1 | Won | 55,144 / 46,106 | 55,144 / 46,106 | 663 / 819 | 715 / 33 | 1,626 / 1,351 |
+    | 3/2 | Won | 49,233 / 55,073 | 49,233 / 55,073 | 596 / 770 | 1,428 / 20 | 1,788 / 1,581 |
+    | 3/3 | Won | 47,400 / 48,905 | 47,400 / 48,905 | 635 / 816 | 1,187 / 48 | 1,212 / 1,038 |
+    Canonical marked-unworked totals range from 876 to 11,433 ticks;
+    these are diagnostic observations, not a new failure threshold.
+    **Extended perturbations.** Step A remains a temporary probe only.
+    Gold is measured by t10000 or the actual terminal tick. Step A seed 9
+    is Defeated at t8767 with terminal mined gold 138,000; it does not reach
+    t10000. The other nine Step A cases and all corpse-off cases end NoResult
+    at the deliberate t10001 cutoff. These are bounded probes, not full-game
+    wins. Actions, idle and marked-unworked counters stop at each listed tick.
+    **Step A probe.** Source: `approved-probe-step-a-574-measurements.json`.
+    | Seed | Stop / tick | Mined t5000 | Mined by t10000 or terminal | Actions | Post-opening idle | Marked-unworked total / post |
+    |---:|---|---:|---:|---:|---:|---:|
+    | 1 | NoResult / 10001 | 102,818 | 140,781 | 1,901 | 123 | 3,772 / 3,528 |
+    | 2 | NoResult / 10001 | 117,000 | 150,000 | 2,158 | 125 | 3,115 / 3,090 |
+    | 3 | NoResult / 10001 | 104,653 | 135,000 | 1,757 | 106 | 3,670 / 3,617 |
+    | 4 | NoResult / 10001 | 100,236 | 150,309 | 1,753 | 118 | 6,117 / 6,085 |
+    | 5 | NoResult / 10001 | 90,708 | 135,000 | 1,549 | 111 | 4,682 / 4,630 |
+    | 6 | NoResult / 10001 | 98,672 | 135,000 | 1,942 | 141 | 6,290 / 6,134 |
+    | 7 | NoResult / 10001 | 103,545 | 135,000 | 1,510 | 96 | 4,705 / 4,442 |
+    | 8 | NoResult / 10001 | 93,000 | 151,545 | 2,076 | 160 | 4,618 / 4,508 |
+    | 9 | Defeated / 8767 | 100,981 | 138,000 | 1,652 | 99 | 6,061 / 6,030 |
+    | 10 | NoResult / 10001 | 91,854 | 141,618 | 2,005 | 101 | 5,114 / 5,089 |
+    **Corpse-filter-off probe.** Source: `approved-probe-corpse-off-574-measurements.json`.
+    | Seed | Stop / tick | Mined t5000 | Mined by t10000 or terminal | Actions | Post-opening idle | Marked-unworked total / post |
+    |---:|---|---:|---:|---:|---:|---:|
+    | 1 | NoResult / 10001 | 105,399 | 162,000 | 2,002 | 132 | 6,735 / 6,491 |
+    | 2 | NoResult / 10001 | 87,000 | 140,290 | 2,147 | 200 | 5,528 / 5,503 |
+    | 3 | NoResult / 10001 | 99,000 | 142,545 | 1,909 | 113 | 6,471 / 6,418 |
+    | 4 | NoResult / 10001 | 102,309 | 136,545 | 1,940 | 106 | 4,853 / 4,821 |
+    | 5 | NoResult / 10001 | 113,163 | 150,000 | 2,084 | 137 | 4,702 / 4,650 |
+    | 6 | NoResult / 10001 | 87,000 | 127,684 | 2,217 | 63 | 8,225 / 8,069 |
+    | 7 | NoResult / 10001 | 122,508 | 136,545 | 1,804 | 100 | 2,705 / 2,442 |
+    | 8 | NoResult / 10001 | 102,309 | 135,000 | 1,965 | 138 | 3,867 / 3,757 |
+    | 9 | NoResult / 10001 | 98,883 | 112,338 | 1,561 | 112 | 3,376 / 3,345 |
+    | 10 | NoResult / 10001 | 94,981 | 135,000 | 2,181 | 111 | 3,258 / 3,233 |
+    | Variant | Minimum mined t10000 or terminal | Median | Minimum / median | 90% gate | Maximum post-opening idle | 250-tick gate |
+    |---|---:|---:|---:|---|---:|---|
+    | Canonical | 135,000 | 137,645 | 98.08% | PASS | 206 | PASS |
+    | Step A probe | 135,000 | 139,390.5 | 96.85% | PASS* | 160 | PASS |
+    | Corpse-filter-off probe | 112,338 | 136,545 | 82.27% | FAIL | 200 | PASS |
+    *Step A's early terminal seed does not set the minimum. Excluding that
+    row gives median 140,781 and 95.89%, still passing; it does not establish
+    a full-game outcome. Corpse-off seed 9 sets the failed gold minimum,
+    despite 112 post-opening idle ticks and 3,376/3,345 marked-unworked
+    total/post ticks. Its numerical 90% failure remains visible; the owner's
+    explained non-persistent-stall exception is supported below.
+    **Corpse-off seed 9: accepted explanation of the numerical failure.**
+    It alone falls below that variant's 122,890.5 threshold. The established
+    mined-event metric remains unchanged:
+    `112,338 = 135,000 canonical - 16,662 floor overflow - 6,000 unmined gold`.
+    Ticks in this audit are event/input ticks; the completed world tick is one higher.
+    | Field | Corpse-off gross / credited / slabs | Canonical gross / credited / slabs |
+    |---|---:|---:|
+    | Starter | 33,000 / 16,338 / 11 | 33,000 / 33,000 / 11 |
+    | Eastern | 48,000 / 48,000 / 16 | 54,000 / 54,000 / 18 |
+    | Western | 48,000 / 48,000 / 16 | 48,000 / 48,000 / 16 |
+    Full own Imps #2, #56 and #57 spill 16,662 freshly excavated gold onto the
+    floor at t1191-1348; it is not credited by `gold_mined`. The two remaining
+    3,000 eastern slabs, (64,59)/(64,60), are known from observation t1305 but
+    never tagged in corpse-off. Enemy trap (62,53), reach 7, appears in its
+    observation t3457 (event t3456), versus canonical t3889 (event t3888).
+    The slabs' squared distances 40/53 are below the existing conservative
+    7.5-tile exclusion squared, 56.25. Canonical tags them at t3729/t3785 and
+    mines both before learning of the trap; corpse-off already knows the trap
+    and excludes both under unchanged safety rules.
+    Corpse-off depletes 43 safe worked slabs by the last credited strike t5590;
+    canonical depletes 45 by t6434. After the two trailing mining-work animation
+    ticks, t5593-10000 has no actual miner, no observed marked gold and no
+    eligible known safe gold. The bot still acts: 106 Reach and 32 gold-survey
+    interventions after t5590; Hand occupancy is 7.7%, versus control 10.2%.
+    This tail is not a persistently stalled safe marked front.
+    | Seed 9 diagnostic through event t10000 | Corpse-off | Canonical control |
+    |---|---:|---:|
+    | Idle-gold total / post-opening | 116 / 112 | Not recomputed by the worker audit |
+    | Marked-unworked total / post-opening | 3,376 / 3,345 | 3,717 / 3,686 |
+    | Longest marked-unworked span | 198, t1435-1632 | 246, t4271-4516 |
+    | Last actual mining-work event | 5592 | 6437 |
+    These marked-unworked totals are real allocation delays, not absolutely
+    low counts or uninterrupted mining. The longest corpse-off pause is
+    198 ticks with the front visibly marked. Imp #57 delivers at t1435,
+    empties its cargo at t1458 and takes the return MineGold route at t1459.
+    At t1471, `claimed_on_the_way` preempts it with ClaimFreshlyDug, followed
+    by further Claim jobs. It is not a bot cancellation, flight or death.
+    At t1500 other workers dig an enemy wall, travel to attack/reinforce, or
+    claim; at t1600 there are three Claim workers, one Claim traveler, one
+    Dig traveler, two Idle and one FetchingGold. Imps #1/#4 retake the marked
+    front at t1627/1628, actual mining resumes t1633 and credited gold t1635.
+    The interval has 1,502 Imp-ticks: 608 moving to jobs, 646 doing other work,
+    79 delivering, 118 idle and 51 fetching gold. This is finite preemption
+    and recovery, not proof of optimal allocation or a persistent planner cliff.
+    **Imp population and actual mining, 500-event bins.** Mining columns are
+    ticks with any actual miner / summed actual-miner Imp-ticks.
+    | Events | Off Imps | Off mining ticks / Imp-ticks | Canonical Imps | Canonical mining ticks / Imp-ticks |
+    |---|---:|---:|---:|---:|
+    | 0-499 | 4 | 0 / 0 | 4 | 0 / 0 |
+    | 500-999 | 4 | 38 / 44 | 4 | 38 / 44 |
+    | 1000-1499 | 4-7 | 142 / 176 | 4-6 | 93 / 93 |
+    | 1500-1999 | 7-10 | 51 / 61 | 6-8 | 136 / 161 |
+    | 2000-2499 | 10-12 | 123 / 149 | 8-11 | 0 / 0 |
+    | 2500-2999 | 9-12 | 107 / 122 | 11-13 | 85 / 108 |
+    | 3000-3499 | 10-11 | 130 / 164 | 13-15 | 182 / 214 |
+    | 3500-3999 | 11-14 | 68 / 69 | 14-15 | 175 / 217 |
+    | 4000-4499 | 14-15 | 146 / 162 | 14-15 | 44 / 45 |
+    | 4500-4999 | 15 | 57 / 57 | 14-15 | 85 / 86 |
+    | 5000-5499 | 15 | 93 / 94 | 15 | 116 / 164 |
+    | 5500-5999 | 14-15 | 18 / 18 | 15 | 43 / 43 |
+    | 6000-6499 | 15 | 0 / 0 | 14-15 | 30 / 30 |
+    | 6500-6999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 7000-7499 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 7500-7999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 8000-8499 | 14-15 | 0 / 0 | 15 | 0 / 0 |
+    | 8500-8999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 9000-9499 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 9500-9999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    Corpse-off begins with four Imps, reaches 12 at t2301, falls to nine
+    after deaths at t2646/t2668/t2796, and reaches 15 at t4001. Later dips
+    to 14 last t5862-5864 and t8243-8244, with replacements at t5865/t8245.
+    Sixteen creations plus the initial four, minus five deaths, leave 15;
+    the late income gap is not a collapsed workforce.
+    Sources under OS-temp `dk2-l6b-fallback/step27-review/corpse-off-seed9`:
+    `gold-summary.json`, `workers/findings.md`, `workers/worker-summary.json`,
+    `workers/worker-activity-summary.json`, timing traces, and
+    `bot/worker57-gap-transition.json`. Both worker replays match all 10,002
+    hashes with no inspection mutation; separate timing replays match those
+    prefixes and verify unchanged hashes at every observation inspection.
+    Independent review supports the owner's explanatory exception on this
+    evidence. The 82.27% numeric failure remains; neither the metric nor the
+    frozen AI policy is changed.
+
+    **Frozen-policy forensics from the matching earlier runs.** These are
+    clone observations, with the causal limits below.
+    **The 87,000 plateaus.** Each case exhausts 33,000 starter plus 54,000
+    eastern gold, with no western mining by t5000. Idle ticks are exact counts
+    within the stated plateau windows, not the whole-game counter.
+    | Old variant / seed | Plateau window | Idle-gold ticks | First western tag | Next mining |
+    |---|---|---:|---:|---:|
+    | Frozen canonical / 1 | t3561-5000 | 12 | t4873 | t5232 |
+    | Frozen canonical / 10 | t3904-5000 | 16 | t4589 | t5144 |
+    | Corpse-filter-off / 2 | t3637-5000 | 4 | t4969 | Not recorded before probe ends t5001 |
+    | Corpse-filter-off / 6 | t4190-5000 | 4 | t4193 | Unworked through t5000 |
+    The controller keeps surveying, claiming and digging during these windows.
+    Counts below cover each window; pickups and drops are separate actions.
+    | Old variant / seed | Pickups / drops | Tags | Gold surveys | Scout interventions | Imp births | Mining-worker deliveries |
+    |---|---:|---:|---:|---:|---:|---:|
+    | Frozen canonical / 1 | 33 / 33 | 88 | 16 | 8 | 3 | 1 |
+    | Frozen canonical / 10 | 35 / 35 | 42 | 11 | 8 | 0 | 1 |
+    | Corpse-filter-off / 2 | 44 / 44 | 84 | 20 | 12 | 0 | 1 |
+    | Corpse-filter-off / 6 | 49 / 49 | 57 | 9 | 9 | 0 | 0 |
+    Corpse-off seed 6 also has 28 acted Reach interventions toward the northern
+    objective, including claims, trap withdrawal and enemy-door work. Three
+    cases tag western gold late; that fourth case tags it promptly but leaves
+    it unworked. Low idle-gold counts miss these transition gaps. Logs do not
+    isolate one cause or show whether another route was unseen, unsafe or
+    disconnected. In the older Step A probes, all ten exceed 87,000 by t5000:
+    their passages through 87,000 are transient, with 8-1,351 ticks to the next
+    increment. Source: OS-temp `step27-review/plateau/README.md` and its JSON
+    summaries, including `step-a-transients.json`.
+    **Level 6a t10000 gold.** Each pair is base / frozen candidate.
+    | Seed | `gold_mined` | Floor overflow | Gross extraction |
+    |---:|---:|---:|---:|
+    | 1 | 156,435 / 107,187 | 2,565 / 18,813 | 159,000 / 126,000 |
+    | 2 | 121,657 / 130,836 | 7,343 / 1,164 | 129,000 / 132,000 |
+    | 3 | 158,900 / 121,221 | 6,100 / 4,688 | 165,000 / 125,909 |
+    Gross adds only excavation overflow placed on the floor, excluding later
+    cargo drops; `gold_mined` remains the gate metric. By t10000, seed 1
+    misses the 30,000 eastern field and one 3,000 loner: gross falls 33,000,
+    while 16,248 extra overflow makes the mined-event reduction 49,248.
+    Seed 2 extracts 3,000 more gross and spills 6,179 less, raising its
+    mined-event total by 9,179. Seed 3 misses 30,000 eastern, 6,000 far
+    northwest, a 3,000 eastern loner and 91 from the final western slab:
+    gross falls 39,091, partly offset by 1,412 less overflow, leaving a
+    mined-event reduction of 37,679. It has no extraction between t3458 and
+    t9283; its sampled known-reachable-gold counter is unchanged from t3500
+    to t9200. These counters do not distinguish unseen, unsafe or disconnected
+    routes. Seed 1's survey drop at (11,13),
+    t3193, is recalled at t3229; western gold is tagged at t6785. Seed 3's
+    (13,13) drop at t3709 is recalled at t3741, with another dwell at (47,12);
+    western gold is tagged at t9261. Threat recalls also occur. These traces
+    document the accepted survey-recall follow-up; they do not prove known safe
+    gold was rejected. Sources: `step27-review/level6a/level6a-analysis.json` and
+    `survey-lifecycle-evidence.json` under `dk2-l6b-fallback`.
+    **Known lower-level lair departures.** Event ticks below precede the completed
+    world's tick by one. Counts include living owned creatures, excluding corpses.
+    | Case / departed creature | Event tick | Roster before / after | Imps | Needs bed before / after | Built lair / occupied beds |
+    |---|---:|---:|---:|---:|---:|
+    | Level 5 seed 3 / Dark Elf #46 L1 | 6391 | 25 / 24 | 10 | 12 / 11 | 18 / 11 |
+    | Level 4 seed 2 / Dark Elf #65 L1 | 11559 | 40 / 39 | 20 | 20 / 19 | 27 / 19 |
+    Both had free bed places but never acquired a bed. The initial lair journey
+    was reset by a Wooden Bridge build at t4502 (Level 5) or trap blueprint at
+    t8137 (Level 4); repeated recovery lifts later interrupted travel.
+    | Case | Actual miners immediately before / after departure | Mining Imp-ticks in preceding 100 ticks | Imp allocation immediately after departure |
+    |---|---:|---:|---|
+    | Level 5 seed 3 | 0 / 0 | 33 | 5 delivering gold; 2 moving to Claim; 1 moving to MineGold; 1 moving to AttackTile; 1 fleeing |
+    | Level 4 seed 2 | 0 / 0 | 0 | 6 moving to Claim; 1 moving to DigEnemyWall; 8 fleeing; 2 withdrawing; 2 idle; 1 delivering gold |
+    Immediately before each departure, one worker that subsequently moved to
+    AttackTile (Level 5) or Claim (Level 4) was Idle; other allocations match.
+    Level 5's preceding window has actual mining on 31 ticks, with at most
+    two miners together. Neither exact pre-departure snapshot has an Imp
+    targeting a built lair tile. Existing completed lairs already have spare
+    capacity; these counts do not establish mining allocation as the cause.
+    The owner explicitly accepts these Level 5 seed 3 and Level 4 seed 2
+    departures here; R86 is future work, not implemented in this change.
+    Exact replay prefixes match 6,395/11,563 hashes, respectively, with 208
+    inspected snapshots each and no inspection mutation. This is not an
+    executed counterfactual isolating one exclusive cause. Sources:
+    `step27-review/lair/report.md` and `exact-departure-summary.json` under
+    `dk2-l6b-fallback`.
+    **Verification and verdict.** Release build and canonical restoration
+    rebuild: zero warnings or errors. Six suites pass: AI 833; Behavior 805
+    with five skips; Simulation 6,390; Presentation 3,628; Tools 241; Core 60.
+    `approved-574-tests-*.log` records the suite results. The reviewer has no
+    current source objection and independently verifies exact restoration,
+    reproduction and the explained non-persistent-stall exception. The owner
+    accepts this candidate for the hardening commit under that condition,
+    while its corpse-off 82.27% remains a numerical FAIL against 90%. The
+    accepted lair cases and Level 6a follow-up are not additional gate failures.
+    No commit is claimed here; no lifecycle fix or Step A is delivered.
+    Docs and KB gates against the clean merge pass: no budget violations;
+    3,160 function records, no findings.
+
 ## Open
 
+- Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
+  Keep the restored frozen policy here; investigate the separate survey lifecycle change using step 27
+  and its seed 1/3 forensic evidence, without changing the established gold metric.
 - Next work, from the owner's 2026-12-02 Level 6b play and watch of the bot on seed 5 (hash 562): R83 (closed
   dungeon layout: exact walled rooms, one-tile corridors, narrow gold tunnels), R84 (rock between the dungeon and
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
-  an overwhelming party dropped together). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
+  an overwhelming party dropped together). R85's candidate is parked and not accepted (step 26).
+  Mining hardening precedes resuming it (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what
-  a creature dropped on a Treasury does for its pay is unresearched. All four are `proposed` in
-  `knowledge/rules.yaml` with `form: manual`; none is built and no step is numbered yet. R83 supersedes the
-  least-digging room site.
+  a creature dropped on a Treasury does for its pay is unresearched. R83, R84 and R86 remain proposed with
+  `form: manual`. R83 supersedes the least-digging room site.
 - Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
   Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
   call to arms or the Heart's alarm, state 135); the bot lifts it off either way.

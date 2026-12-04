@@ -1,6 +1,7 @@
 # Traps
 - A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
 - `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split verification batches into separate calls, or use `background: true` for long campaign watches and poll their log/status files. Check processes/TRX before retrying.
+- Before replacing an acceptance collector, reproduce its values on the recorded runs; keeping the field names while changing the data source can silently change the gate's measure.
 - `WorldState.SetAvailability` updates existing rows only; synthetic fixtures must add an availability row before changing its value.
 - Docker memory search returns entire matched entities, including large unrelated observations; filter entity names and observations before printing the result.
 - PowerShell 5 can encode native-program stdin as ASCII; keep piped Python source ASCII or set `$OutputEncoding` to UTF-8, or non-ASCII replacement patterns can silently miss.
