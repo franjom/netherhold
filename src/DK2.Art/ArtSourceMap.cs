@@ -40,6 +40,7 @@ public static class ArtSourceMap
     private const int CreatureWalk = 0;
     private const int CreatureMelee = 4;
     private const int CreatureDie = 6;
+    private const int CreatureHeld = 10;
     private const int CreatureSleeping = 11;
     private const int CreatureTortured = 16;
     private const int CreatureElectricChair = 24;
@@ -401,6 +402,9 @@ public static class ArtSourceMap
             "sleeping" => resources[CreatureSleeping],
             "dying" => resources[CreatureDie],
             "being_tortured" => resources[CreatureTortured],
+            // Art slot 11, the -Swing clips: what the hand shows hanging (0x0040D670). A missing slot
+            // resolves to slot 0 (0x00494880) and draws nothing, so no other clip stands in.
+            "held_in_hand" => resources[CreatureHeld].Type != 0 ? resources[CreatureHeld] : new Dk2ArtResource("", 0),
             // Art 25, or art 9 for a creature without it, as 0x00494880 resolves it (the chooser's chair arm, 0x0048C124).
             "electrocuted" => resources[CreatureElectricChair].Type != 0 ? resources[CreatureElectricChair] : resources[8],
             // The pulse: the creature's own art where its record names one (0x00494284), else the world's by variant.

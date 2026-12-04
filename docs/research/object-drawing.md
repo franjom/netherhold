@@ -70,9 +70,9 @@ Wheel) and 61 (Electric Chair) the floor art's name gets a `g_` prefix unless
   2000+; Heart: 0–332, 333–665, 666+. #7 `Gold Chest2` is not chosen here. **STRONGLY INFERRED.**
 - **In the hand:** the hand's pick-up visual `0x0040D670` installs def `+0x36` (file art #3)
   into the hand's own RenderInfo for an object without def flag `0x40`; a creature gets its
-  definition's art 11 instead (`0x00494860(0xB)`). The floor mesh is not what the hand
-  draws. **STRONGLY INFERRED.** An object *with* flag `0x40` (the three gold objects among them)
-  gets no art from this routine; what the hand shows for gold: not read.
+  definition's art 11 instead (`0x00494860(0xB)`), not the floor mesh. **STRONGLY INFERRED.** An object *with* flag `0x40` (the three gold objects among them)
+  gets no art from this routine; what the hand shows for gold: not read. Built for the creature
+  only, `HeldCreatureDangle` ([hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)); an object's art #3 is not built (Q897).
 - **Chicken, coop, egg, book case, training dummy, beds:** §8.
 - **Call To Arms (id 10):** `0x0049C6A0` and `0x0049BC00` test type 10 and install file art
   #7 or #5–#7 by process state; the process-state handlers `0x0049FBA0` and `0x0049FDC0`

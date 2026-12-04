@@ -24,6 +24,16 @@ public partial class WorldScene
             foreground.Build(_art, width, height, milliseconds, frame);
         }
     }
+
+    public void BuildHeldDangle(HeldCreatureDangle dangle, WorldState world, GameDatabase database, PlayerId viewer, float pointerX,
+        float pointerY, int width, long milliseconds, HudFrame frame)
+    {
+        if (_art != null)
+        {
+            dangle.Build(_art, world, database, viewer, pointerX, pointerY, width, milliseconds, frame);
+        }
+    }
+
     private TerrainCeilingScheduler? _roof;
     // The near plane the camera was last placed with: the ordinary one, or the possession cameras' own.
     private float _near = NearPlane;

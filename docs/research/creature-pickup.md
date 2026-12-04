@@ -99,7 +99,8 @@ Drop requests state76 without ending action18; floor contact ends the retained
 action. One-turn landing, physics and death adapters retain their
 [limits](hand-drop-landing.md); shared resource identity, Begin and chooser remain
 PARTIAL. `HeldInHand` maps raw78 to `held_in_hand`; held creatures stay hidden from
-world drawing. No native playtest or capture validates this implementation.
+world drawing, and the hand draws the top one hanging from the pointer
+([scope](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)). No native playtest or capture validates this implementation.
 
 ## Permission is the cursor's; a stored pick-up skips it (ADR-0616)
 
