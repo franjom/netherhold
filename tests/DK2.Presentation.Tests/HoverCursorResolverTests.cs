@@ -463,4 +463,27 @@ public sealed class HoverCursorResolverTests
         rig.World.Tile(new TilePos(0, 3)).TerrainId = rig.World.Tile(Dig).TerrainId;
         Assert.Null(rig.Resolve(TileHit(new TilePos(0, 3))).Placement.Cage);
     }
+
+    [InstallFact]
+    public void TheHeldThingHangsFromThePointerOnlyInTheOrdinaryHandOffTheGuiAndOffAPickupTarget()
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        CreatureState other = rig.World.SpawnCreature(rig.Database, goblin.CreatureTypeId, Keeper, new TilePos(1, 1));
+        var onTheOther = new WorldHoverHit(WorldHoverKind.Creature, new TilePos(1, 1), other.Id);
+
+        // An empty hand hangs nothing.
+        Assert.False(rig.Resolve(TileHit(Floor22)).Dangle);
+
+        Hold(rig.World, goblin);
+        Assert.True(rig.Resolve(TileHit(Floor22)).Dangle);
+        // Not over something the hand may pick up (0x0040C1E0, 0x0040CBC0).
+        Assert.False(rig.Resolve(onTheOther).Dangle);
+        // A dig tile clears the bit that shows the held icons too (+0x132E bit 0x08), and the GUI hides both.
+        Assert.False(rig.Resolve(TileHit(Dig)).Dangle);
+        Assert.False(rig.Resolve(TileHit(Floor22), overHud: true).Dangle);
+
+        // Only mode 0 of 0x0040CAE0 reaches the draw.
+        rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, PressFixture.Panel(rig.Database));
+        Assert.False(rig.Resolve(TileHit(Floor22)).Dangle);
+    }
 }

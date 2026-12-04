@@ -58,7 +58,8 @@ STRONGLY INFERRED: [005982A0](functions/005982A0.md)'s renderer vtable is
 [00579A10](functions/00579A10.md), constructing a screen animated-mesh node via
 [00577E60](functions/00577E60.md). [00577F10](functions/00577F10.md) transforms
 a sampled vertex by the stored rotation, then adds screen origin to scaledXY;
-Z has its own scale and is not used for perspective division.
+Z has its own scale and is not used for perspective division. The held creature in the hand
+is a second user of this arm, with a rotation and a pointer origin ([hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)).
 The foreground's rotation is identity, origin is integer half screen width/height,
 XY scale is integer `screenWidth*1000/640`, and layer is9. Therefore the ordinary
 world camera, possession warp and distance fade do not transform the streaks.

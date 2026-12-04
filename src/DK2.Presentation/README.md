@@ -14,7 +14,8 @@ choice, the query tool, the selected corner) and `HudActionRouter` (a HUD action
 `WorldClickCommands` (`IWorldClickHost`: the query click, cancels, door, trap and spell placement), `PickupFlow`
 (the pickup sequence), `BattleTabView.Click` and the navigation entries (`RoomNavigation.Entries`,
 `ThingNavigation.DoorEntries` and `TrapEntries`). World hover to the hand cursor: `HoverCursorResolver`
-(`Resolve`: cursor, placement, hovered creature, hover sound and tint; `FogHit`, `TryHandLightPoint`).
+(`Resolve`: cursor, placement, hovered creature, hover sound, tint and the `Dangle` gate; `FogHit`, `TryHandLightPoint`),
+and `HeldCreatureDangle` (the held creature's swing as a screen mesh at the pointer).
 The front end's stores and glue: `CampaignProfileStore` (`Load`, `Save`, `Track`, `Adopt`, `SecretFiveAvailable`),
 `HiScoreStore` (its own file, then the install's, then empty), `FrontEndHost` (`OpenCampaign`, `TypeName`,
 `FillPickSlots`, `CreatureFrame`, `MovieGallery`) and `FrontEndStartupGate`.
