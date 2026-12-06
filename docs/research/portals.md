@@ -9,7 +9,7 @@ systems: [creatures]
 | Confidence | Every *number* is STRONGLY INFERRED from the shipped data. The interval, its reset, the per-portal clock and the two rosters are CONFIRMED (binary plus owner). The pool's meaning is STRONGLY INFERRED; how attraction composes is STRONGLY INFERRED from the binary (§3) |
 | Implementation | `PortalRules`, `Systems/PortalSystem.cs`; `TileState.EntranceIdleTicks` and `TileState.EntranceCreaturesGenerated` on the centre tile; `PortalRules.OnOwnerChanged`, called from `TileWorkRules.Convert`. ADR-0042, ADR-0047, ADR-0086 |
 | Tests | `PortalTests` (38), `PortalOnRealDataTests` (16), `RoomConversionTests`, `RuinedHeartTests`; `scenarios/creatures/a_portal_fills_a_dungeon.yaml`, `scenarios/creatures/an_imp_claims_a_portal.yaml` |
-| Open questions | Q87 (what a `CreaturePool` entry is a quota of), Q89 (attraction below `RecommendedSize`), Q90 (weighting), Q91 (what players 1 and 2 do), Q98 (a deliberate capacity divergence) |
+| Open questions | Q89 (attraction below `RecommendedSize`), Q90 (weighting), Q91 (what players 1 and 2 do), Q98 (a deliberate capacity divergence) |
 
 Split by subject, because this note was three times its budget:
 
@@ -91,24 +91,20 @@ stopwatch refuted three ways at once (shape, slope and what `n` counts). Level
 > **Owner, 2026-09-04, unprompted:** *"goblin interval, seems to be prolonging
 > after each goblin arrives."*
 
-### 2. The pool is a standing limit, not a draining quota
+### 2. The pool drains with each arrival and refills when one is freed
 
-`CreaturePool` says `creature 7 = 15`. Under the implemented reading that means
-"no more than fifteen goblins at once", so sacking one lets another in. Under
-the alternative it means "fifteen goblins, ever".
-
-Three things point at the standing reading:
-
-- OpenKeeper compares the pool value against the keeper's *current* count.
-- The manual says a sacked creature *"[is] replaced by a new creature"*, which a
-  spent quota could not do.
-- The pool is stored as one value per type, with nowhere in the file to record
-  depletion.
-
-Against it: the manual's *"multiplayer pools are finite"*, which is about
-skirmish rather than campaign. **On level 1 the two readings are
-indistinguishable**, because the pool (15) and the first portal's capacity (15)
-coincide — two different fifteens. Q87.
+**Read from the binary 2026-12-06 (OpenKeeper #1537).** Each keeper holds a count
+per type (`player+0x1109`), set from `CreaturePool` at the start (`0x0050CA35`
+zeroes the row, `0x0050CA48` adds the count). The pick (`0x004DBF90`) admits a
+type while its count is not 0 (`0x00506400`). The creator `0x004DC9A0`, the only
+caller of the decrement, takes one at `0x004DCA6D` (nothing below 1), the
+action-28 arrival included, then marks the creature (`+0x3E6` bit 1). The death
+bookkeeping, run for every freed creature, gives a marked one back to whoever
+owns it then (`0x0048836A`-`0x0048838F`), so a converted arrival refills its new
+keeper's pool. Placed, captured, summoned and scripted creatures never draw.
+Ours: `PlayerState.CreaturePoolDrawn` and `PortalRules.PoolRemaining`,
+`DrawFromPool` and `ReturnToPool`, refilled in `CreatureHealthSystem.Die` (a body)
+and `WorldState.RemoveCreature` (any other removal). Answers Q87.
 
 ### 3. Two slots mean both — and the size is the keeper's total, not one room
 

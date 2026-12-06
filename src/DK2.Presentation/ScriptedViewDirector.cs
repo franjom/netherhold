@@ -177,6 +177,25 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
         }
     }
 
+    /// <summary>How far through its frames the path on screen is (<see cref="CameraPathPlayback.Progress"/>), or null.</summary>
+    public double? PathProgress
+    {
+        get
+        {
+            return _path?.Progress;
+        }
+    }
+
+    /// <summary>A path started with <c>plain</c> 0 is on screen: DK2 draws the possession roof (camera flag <c>0x20</c>,
+    /// <c>0x0044AB60</c>).</summary>
+    public bool RoofPathPlaying
+    {
+        get
+        {
+            return _path is { Plain: false };
+        }
+    }
+
     /// <summary>The path's camera this frame, or null when the ordinary camera has the view.</summary>
     public CameraPathPose? Pose
     {
@@ -334,7 +353,7 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
                     EndPath();
                 }
 
-                _path = new CameraPathPlayback(request.Value, frames, request.Tile, request.Tick);
+                _path = new CameraPathPlayback(request.Value, frames, request.Tile, request.Tick, plain: request.Flag);
                 _letterbox.ChangeMode(_mode, CameraModeId.ScriptedPath, _now);
                 // Every in-game start leaves camera flag 0x8 clear, so 0x0044A370 raises the letterbox.
                 _letterbox.Raise(_now);

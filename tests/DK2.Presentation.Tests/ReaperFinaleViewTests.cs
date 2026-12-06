@@ -49,6 +49,25 @@ public class ReaperFinaleViewTests
     }
 
     [InstallFact]
+    public void ContinuingKeepsThePickupClipRunningFromItsStartSoTheReaperFadesHoldingTheGem()
+    {
+        // State 242 leaves a running action 47 alone (0x00474CE5): the clip is not replayed from the departure's start.
+        (GameDatabase database, WorldState world, WorldView view, CreatureState reaper) = Level1Reaper();
+        CreatureDef horny = database.CreatureById(reaper.CreatureTypeId);
+        reaper.Dk2StateId = ReaperRules.DepartingState;
+        reaper.ReaperActionId = FinaleRules.PickupAction;
+        reaper.StateEnteredTick = 900;
+        reaper.ActionUntilTick = 400 + AnimationTimingRules.CountedHoldTicks(horny, FinaleRules.PickupArt, 1);
+
+        CreatureView drawn = view.Creatures(world).Single(c => c.Id == reaper.Id);
+
+        Assert.Equal(AssetRef.ForCreature(horny.Name, AssetKind.Animation,
+            AssetCatalogue.CreaturePreviewAnimation(AnimationTimingRules.ResolveArtSlot(horny, FinaleRules.PickupArt))), drawn.Animation);
+        Assert.False(drawn.AnimationLoops);
+        Assert.Equal(new GameTick(400), drawn.AnimationStartedAt);
+    }
+
+    [InstallFact]
     public void TheLordOfTheLandKilledMidSwingDrawsHisCorpseWithNoSwingAndNoGemDust()
     {
         // DK2's body is a new thing drawing LOL-DiePose (0x00487C70), which has no point 10001; ours keeps the creature,

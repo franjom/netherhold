@@ -343,6 +343,10 @@ public sealed class PlayerObservationBuilder
                     HandRules.CanPickUpStoreGold(world, _database, target.Origin, _player) ? PlayerThingActions.PickUp : PlayerThingActions.None);
             case PlayerInputTargetKind.Door:
                 return new PlayerVisibleThing(handle, PlayerThingKind.Door, target.Tile, default, PlayerThingActions.None);
+            case PlayerInputTargetKind.PrisonSwitch:
+                // The bar is listed as the object it is; the observation has no action for the switch yet.
+                return new PlayerVisibleThing(handle, PlayerThingKind.Object, target.Tile, _player, PlayerThingActions.None,
+                    objectType: target.TypeId);
             default:
                 throw new InvalidOperationException($"No observation for input target kind {target.Kind}.");
         }

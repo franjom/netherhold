@@ -61,6 +61,7 @@ public static class SimulationSystems
         // Graveyard decomposition tallies use the same persistent room identity.
         new GraveyardSystem(),
         new CasinoLeverSystem(), // the owner's lever command, with the frame's actions (0x00513E50)
+        new PrisonSwitchSystem(), // the owner's Prison switch, with the frame's actions (0x00514280)
     ];
     }
 

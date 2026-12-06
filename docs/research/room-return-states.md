@@ -28,8 +28,8 @@ from the room type's slots:
 Each handler: at `Age` 1 or less, 1; then on a tile of its own keeper's room of the type
 (`0x004539B0`), `SetState(back)` and 1; anywhere else 0, idle. 62 and 70 also end a running action
 every turn first (`0x00496D00`, `0x00496D20`); 154 does not. The Workshop's kick loops end the
-holder's action before the kick, the Library's do not; the Library's re-home books (`0x004E1590`)
-and the Workshop's crates (`0x004F5630`); the Casino's freed slot releases its effect. All three are
+holder's action before the kick, the Library's do not; the Library's re-home books (`0x004E1590`, built for the tile that left:
+`ResearchTreeRules.ReleaseShelvedOn`) and the Workshop's crates (`0x004F5630`); the Casino's freed slot releases its effect. All three are
 also kicked by `Room_NeighbourTerrainChanged` `0x004E44E0` (jump table `0x004E4560`: Library pushes
 `0x3E` at `0x004E4523`, Workshop `0x46` at `0x004E452B`, Casino `0x9A` at `0x004E453D`, to the shared
 kick at `0x004E4544`).

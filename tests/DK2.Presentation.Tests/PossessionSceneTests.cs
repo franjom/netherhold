@@ -89,4 +89,11 @@ public sealed class PossessionSceneTests
         Assert.False(PossessionScene.RoofShown(0));
         Assert.True(PossessionScene.RoofShown(12));
     }
+
+    [Fact]
+    public void ANonPlainCameraPathShowsTheRoofWithoutPossession()
+    {
+        Assert.True(PossessionScene.RoofShown(null, roofPath: true));
+        Assert.False(PossessionScene.RoofShown(null, roofPath: false));
+    }
 }

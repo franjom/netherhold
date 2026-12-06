@@ -84,6 +84,11 @@ public static class EggLaunchRules
             return true;
         }
 
+        if ((vx | vy) != 0)
+        {
+            context.Navigation.Refresh(); // the live Hearts Passable keeps the egg out of (ADR-0830)
+        }
+
         int steps = Math.Min(16, (norm >> 14) + 1);
         int baseX = egg.PosX, baseY = egg.PosY, baseZ = egg.PosZ;
         int lastX = baseX, lastY = baseY, lastZ = baseZ;
@@ -157,7 +162,9 @@ public static class EggLaunchRules
     private static bool Passable(SimulationContext context, Fp32 x, Fp32 y)
     {
         var tile = new TilePos(x.Raw >> 12, y.Raw >> 12);
-        return context.World.Contains(tile) && !context.Database.TerrainById(context.World.Tile(tile).TerrainId).IsSolid;
+        // A live Heart's keep-out disk bounces an egg like a wall; DK2's does not (ADR-0830).
+        return context.World.Contains(tile) && !context.Database.TerrainById(context.World.Tile(tile).TerrainId).IsSolid
+            && !context.Navigation.InsideHeartKeepOut(x.Raw, y.Raw);
     }
 
     /// <summary>The floor height under the egg (<c>0x004545C0</c>, <see cref="FloorHeightRules"/>).</summary>

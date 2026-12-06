@@ -26,7 +26,7 @@ public static class HeartSoundRules
             return false;
         }
 
-        if (amount > 0)
+        if (AsksDamageSound(amount, HeartIntroRules.Turn(context.Tick)))
         {
             Request(context, system, owner, ThingSoundEvent.HeartDamaged, voiced: true, height: null);
         }
@@ -38,6 +38,15 @@ public static class HeartSoundRules
         }
 
         return killed;
+    }
+
+    /// <summary>The two gates of <c>0x004DA200</c>'s <c>0x329</c> request (<c>0x004DA2AB</c>, <c>0x004DA2B3</c>-<c>0x004DA2BA</c>):
+    /// a loss (<paramref name="amount"/> positive here) and a non-zero game turn (<c>0x00517490</c>), so the
+    /// load-time callers, which run at turn 0, are silent. Only the sound has the turn gate; the health
+    /// change does not. Every executed tick is turn 1 or later (<see cref="HeartIntroRules.Turn"/>).</summary>
+    public static bool AsksDamageSound(int amount, uint gameTurn)
+    {
+        return amount > 0 && gameTurn != 0;
     }
 
     /// <summary>The local player's heart opening (<c>0x004D9E00</c>): <c>0xF1</c>, handle 0, at height

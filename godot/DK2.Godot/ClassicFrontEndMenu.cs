@@ -227,6 +227,12 @@ public partial class ClassicFrontEndMenu : Node
             if (!_atmosphereAsked)
             {
                 _mixer.Play(FrontEndAtmosphere.Request);
+                // The gem holder's stream (0x004DF7F0), asked once when the Hero Gate room first ticks, never retried.
+                if (_station != null && FrontEndGemHolderSound.Create(_station.BaseScenery, _station.Simulation.Database) is SoundRequest holder)
+                {
+                    _mixer.Play(holder);
+                }
+
                 _atmosphereAsked = true;
             }
 

@@ -92,6 +92,46 @@ public class EggCollisionTests
         Assert.Equal([2], rng.Bounds);
     }
 
+    /// <summary>Not DK2's (ADR-0830): a live Heart's keep-out disk is a wall to a flying egg, a
+    /// ruined Heart's is not.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALiveHeartsKeepOutDiskReflectsAnEgg(bool ruined)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [0, Keeper]);
+        for (int y = 1; y <= 9; y++)
+        {
+            for (int x = 1; x <= 13; x++)
+            {
+                world.Tile(x, y).TerrainId = Dk2TerrainFixture.ClaimedPath;
+                world.Tile(x, y).OwnerPlayerId = Keeper;
+            }
+        }
+
+        for (int y = 2; y <= 6; y++)
+        {
+            for (int x = 6; x <= 10; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.DungeonHeart), Keeper);
+            }
+        }
+
+        HeartRuin.Set(world, Keeper, ruined);
+        var rng = new CollisionRandom(1);
+        var sim = new GameSimulation(db, world, new SimRandom(rng), [new HatcherySystem(lays: false)]);
+        ObjectState egg = AddEgg(sim);
+        // The disk's west edge is x = 8.5 - 1.5 = 7 tiles; this step crosses it.
+        egg.PosX = (7 << 12) - 100;
+        egg.PosY = (4 << 12) + 2048;
+        egg.TileIndex = world.TileIndex(new TilePos(6, 4));
+
+        sim.Tick();
+
+        Assert.Equal(ruined ? 8000 : -4000, egg.PhysicalVelocityX);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

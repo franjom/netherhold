@@ -59,6 +59,9 @@ public enum PlayerInputTargetKind : byte
     /// <summary>A door under the pointer (hover kind 5), which the hand's press locks or unlocks
     /// (<c>Hand_Click</c> <c>0x004075E0</c>, game action 93).</summary>
     Door,
+    /// <summary>A Prison's Door Bar (object 116), a view decoration on the Prison's door, which the
+    /// hand's click locks or unlocks (<c>Hand_Click</c> <c>0x00407C92</c>, game action <c>0x7C</c>).</summary>
+    PrisonSwitch,
 }
 
 /// <summary>An entity the player's current view permits the pointer to target. <paramref name="Origin"/>
@@ -226,6 +229,13 @@ public sealed class PlayerInputSnapshot
                     && HandRules.CanPickUpStoreGold(world, database, pile.Tile, playerId))
                 {
                     targets.Add(new PlayerInputTarget(PlayerInputTargetKind.StoreGold, pile.Id, pile.Tile, pile.Tile));
+                }
+
+                // 0x0049C160 passes an object its keeper owns on that keeper's own tile; the bar is the room owner's.
+                if (pile.ObjectTypeId == WorldView.PrisonDoorBarObjectId && pile.OwnerPlayerId == playerId
+                    && world.Contains(pile.Tile) && world.Tile(pile.Tile).OwnerPlayerId == playerId)
+                {
+                    targets.Add(new PlayerInputTarget(PlayerInputTargetKind.PrisonSwitch, pile.Id, pile.Tile, pile.Tile, TypeId: pile.ObjectTypeId));
                 }
             }
         }
@@ -505,6 +515,12 @@ public sealed class PlayerInputTranslator
             if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.Door) is PlayerInputTarget door)
             {
                 return new LockDoorCommand(intent.PlayerId, door.Tile);
+            }
+
+            // Hand_Click's object arm: object 116, the Prison Door Bar, posts action 0x7C (0x00407C92).
+            if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.PrisonSwitch) is PlayerInputTarget bar)
+            {
+                return new TogglePrisonCommand(intent.PlayerId, bar.Tile);
             }
 
             PlayerInputTarget? instance = TargetAt(

@@ -42,6 +42,13 @@ public static class PossessionScene
         return session is { CameraHeld: true };
     }
 
+    /// <summary>As <see cref="RoofShown(PossessionSession)"/>, and also while a camera path started with <c>plain</c> 0 plays:
+    /// <c>0x0044AB60</c> answers camera flag <c>0x20</c> in the path mode 0x12 (kwd-terrain-rooms.md, <i>Ceiling</i>).</summary>
+    public static bool RoofShown(PossessionSession? session, bool roofPath)
+    {
+        return roofPath || RoofShown(session);
+    }
+
     /// <summary>The legacy model-only gate for hosts that do not supply their camera session.</summary>
     public static bool RoofShown(int hiddenCreatureId)
     {

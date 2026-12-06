@@ -107,14 +107,14 @@ guard rejects no step. This measured walk uses the platform corners without
 entering the Heart's central object.
 
 ADR-0505 reverts ADR-0452's square routing/movement exclusion, retaining the
-earlier object-width core guard and its target projection. That residual is
-still an explicit deviation from native arrival/escape exceptions; its original
-evidence is [structure-blocks.md §5.3](structure-blocks.md#53-the-hearts-obstacle-is-forwarded-by-the-room-not-found-on-its-tile-q355).
-A synthetic walker forced into escape mode every step can stall at that core.
-A separate safety test keeps escape active near the core and verifies exclusion;
-the arrival test starts with zero stuck history, so escape clears before the
-Heart. Recovery from a genuinely stuck near-core state is not established.
-No claim is made that the residual guard is native.
+earlier object-width core guard and its target projection. ADR-0830 (2026-12-06,
+owner's request) widens that guard to object 100's 1.5-tile disk without touching
+routing, and a blocked step now slides along the rim, so a walker forced into
+escape mode every step rounds the disk instead of stalling
+(`HeartPlatformMovementTests`). The native walk above keeps 1.548 tiles, outside
+that disk, so the wider guard should reject none of its steps; this control has
+not been re-run with it. Neither guard is native: DK2 keeps its arrival and escape
+exceptions ([structure-blocks.md §5.3](structure-blocks.md#53-the-hearts-obstacle-is-forwarded-by-the-room-not-found-on-its-tile-q355)).
 
 This boundary exposes neither a task-priority nor an RNG mismatch. It does not
 establish the cause of the later reinforcement streak or campaign timing.

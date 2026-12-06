@@ -80,6 +80,14 @@ public enum PlayerMessageKind : uint
     /// unexpired 65 stands for every rise in that minute. The name is ours.</summary>
     PrisonerRoseAsSkeleton = 65,
 
+    /// <summary>Type 62: the Prison's lock toggle (<c>0x004E3680</c>) shut it, to the Prison's owner
+    /// (<c>0x004E3705</c>); zero payload. Row <c>0x603C</c>: sixty seconds, tab, duplicates allowed.
+    /// The name is ours.</summary>
+    PrisonLocked = 62,
+
+    /// <summary>Type 63: the same toggle opened it (<c>0x004E375A</c>), as 62.</summary>
+    PrisonUnlocked = 63,
+
     /// <summary>Type 32: a room taken from a non-neutral owner, to the new owner; Data1 the room type,
     /// Data2 the room (subtable <c>0x006A0060</c>, <see cref="PlayerMessageQueue.OwnershipLifetimeSeconds"/>).</summary>
     RoomCaptured = 32,
@@ -302,7 +310,8 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.CasinoRowdy when data1 == CasinoStep.RowdyVariant => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.CreatureConverted => (uint)SimulationTiming.TicksFromSeconds(30),
-            PlayerMessageKind.PrisonerRoseAsSkeleton => (uint)SimulationTiming.TicksFromSeconds(60),
+            PlayerMessageKind.PrisonerRoseAsSkeleton or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked =>
+                (uint)SimulationTiming.TicksFromSeconds(60),
             PlayerMessageKind.InformationReveal or PlayerMessageKind.InformationUnlocked
                 or PlayerMessageKind.InformationLearned => (uint)SimulationTiming.TicksFromSeconds(30),
             // An unlisted room type would take the table's terminator row: discarded for 41 and 43,
@@ -335,6 +344,7 @@ public sealed partial class PlayerMessageQueue
         }
 
         if (kind is not (PlayerMessageKind.RoomLost or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
+            or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked
             or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)
         {

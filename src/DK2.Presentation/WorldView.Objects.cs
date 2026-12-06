@@ -116,6 +116,9 @@ public sealed partial class WorldView
         return objectId < 0 ? (-objectId - 1) / DecorSlots : -1;
     }
 
+    /// <summary>The Prison Door Bar (object 116), the decoration the hand clicks to lock or unlock a Prison.</summary>
+    public const byte PrisonDoorBarObjectId = PrisonDoorBarId;
+
     /// <summary>Whether a decoration id is a treasury or heart tile's store pile (<see cref="StorePiles"/>).</summary>
     public static bool IsStorePile(int objectId)
     {

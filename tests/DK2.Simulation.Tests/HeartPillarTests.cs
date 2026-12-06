@@ -40,8 +40,12 @@ public class HeartPillarTests
         ShotState shot = Assert.Single(world.Shots);
         Assert.Equal((target.X.Raw, target.Y.Raw), (shot.TargetX, shot.TargetY));
         Assert.Equal(HeartPillarId.For(world, target).Value, shot.TargetId);
-        Assert.Equal((target.X.Raw << 4, target.Y.Raw << 4),
-            (caster.Body.PathTargetPos.X, caster.Body.PathTargetPos.Y));
+        // The pillar stands inside the keep-out disk, so the walk ends on the rim beside it, within
+        // melee reach of a thing (half a tile plus the creature's own range; ADR-0830).
+        var centre = new DK2.Simulation.Steering.Fixed16Vector(CreatureState.CentreOf(12) << 4, CreatureState.CentreOf(5) << 4);
+        var pillar = new DK2.Simulation.Steering.Fixed16Vector(target.X.Raw << 4, target.Y.Raw << 4);
+        Assert.InRange((caster.Body.PathTargetPos - centre).Length(), 3 << 15, 7 << 14);
+        Assert.InRange((caster.Body.PathTargetPos - pillar).Length(), 0, 1 << 15);
     }
 
     [Fact]

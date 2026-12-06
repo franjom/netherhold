@@ -62,24 +62,26 @@ expect:
       (ADR-0067). Each Goblin's first meal; later ones find it full.
   - event: chicken_eaten
     detail: "need=0"
-    at_tick: 731
+    at_tick: 733
     because: >
       One bird pays off ONE helping for a free creature. A prisoner's single
       bird pays off the whole of HungerFill instead, which is the difference
       between the two routes (ADR-0074).
   - event: chicken_eaten
-    detail: "creature=1 type=Goblin player=3 chicken=9"
-    at_tick: 735
+    detail: "creature=1 type=Goblin player=3 chicken=11"
+    at_tick: 733
     because: >
       Native room ownership order in the shared wander selector changes the
-      Goblin's earlier routes and random draws. At hash542 it reaches bird 9 at
-      tick 735. This chosen bird and turn pin the remake run; nearest-bird walks
-      have EatingTests.
+      Goblin's earlier routes and random draws. An egg launched onto land its
+      keeper does not own is destroyed with its chicken (0x004A1CF0), which frees
+      the census for another launch and moves the draws; this run reaches bird 11
+      at tick 733. This chosen bird and turn pin the remake run; nearest-bird
+      walks have EatingTests.
   - event: chicken_eaten
-    detail: "creature=2 type=Goblin player=3 chicken=11"
-    at_tick: 731
+    detail: "creature=2 type=Goblin player=3 chicken=9"
+    at_tick: 733
     because: >
-      The same room-order correction gives the second Goblin bird 11 at tick 731.
+      The same room-order correction gives the second Goblin bird 9 at tick 733.
       It still eats after arrival and facing, and repays one helping with no
       change to the shipped healing or hunger values.
   - event: egg_laid

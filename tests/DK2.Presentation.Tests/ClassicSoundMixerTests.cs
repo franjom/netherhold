@@ -18,6 +18,9 @@ public sealed class ClassicSoundMixerTests
 {
     private static readonly SoundCategory Effects = new SoundCategory("effects");
     private static readonly SoundCategory Speech = new SoundCategory("speech_test");
+    private static readonly SoundCategory Raw = new SoundCategory("mask_none");
+    private static readonly SoundCategory VoiceTest = new SoundCategory("options_speech");
+    private static readonly SoundCategory MusicTest = new SoundCategory("options_music");
     private const uint Placed = 0x100, HeadRelative = 0x101, Looping = 0x102, Low = 0x103;
 
     private static FakeAssets Assets()
@@ -28,14 +31,46 @@ public sealed class ClassicSoundMixerTests
             new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(2, 1, 0)])),
             new SoundMapBytes.Group(Looping, 5, 0x08, new SoundMapBytes.Item(20f, [(3, 1, 0)])),
             new SoundMapBytes.Group(Low, 1, 0, new SoundMapBytes.Item(20f, [(4, 1, 0)]))))
-        .With(Speech, SoundMapBytes.Maps("Speech\\Test", new SoundMapBytes.Group(1, 1, 0, new SoundMapBytes.Item(2f, [(1, 1, 0)]))));
+        .With(Speech, SoundMapBytes.Maps("Speech\\Test", new SoundMapBytes.Group(1, 1, 0, new SoundMapBytes.Item(2f, [(1, 1, 0)]))))
+        .With(Raw, SoundMapBytes.Maps("Global\\Raw", 0x00, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))))
+        .With(VoiceTest, SoundMapBytes.Maps("Global\\Voice", 0x05, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))))
+        .With(MusicTest, SoundMapBytes.Maps("Global\\Music", 0x03, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))));
+    }
+
+    /// <summary>An event's mask picks the volumes a voice multiplies and the switches that refuse it: 0x09 master and effects,
+    /// 0x05 master and voice, 0x03 master and music, 0 none (<c>0x006196E0</c>, <c>0x0060ECE0</c>; OpenKeeper #1490, #1491).</summary>
+    [Theory]
+    [InlineData("effects", 0.5f * 0.4f)]
+    [InlineData("options_speech", 0.5f * 0.8f)]
+    [InlineData("options_music", 0.5f * 0.6f)]
+    [InlineData("mask_none", 1f)]
+    public async Task TheEventsMaskPicksTheVolumesAVoiceMultiplies(string category, float expected)
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        mixer.SetVolumes(master: 50, speech: 80, music: 60, effects: 40, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.Play(new SoundRequest(new SoundCategory(category), new SoundId(HeadRelative)));
+        Assert.Equal(expected, Assert.Single(output.Effects).Volume, 5);
+    }
+
+    [Theory]
+    [InlineData("effects", false, true, true, false)]
+    [InlineData("options_speech", true, false, true, false)]
+    [InlineData("options_speech", true, true, false, true)]
+    [InlineData("options_music", true, true, false, false)]
+    [InlineData("mask_none", false, false, false, true)]
+    public async Task ASwitchRefusesOnlyTheSoundsWhoseMaskNamesIt(string category, bool effectsOn, bool speechOn, bool musicOn, bool plays)
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn, musicOn, effectsOn);
+        mixer.Play(new SoundRequest(new SoundCategory(category), new SoundId(HeadRelative)));
+        Assert.Equal(plays, output.Effects.Any(e => e.Plays > 0));
     }
 
     private static async Task<(ClassicSoundMixer Mixer, FakeOutput Output)> Mixer()
     {
         var output = new FakeOutput();
         var mixer = new ClassicSoundMixer(output, Assets(), 0);
-        await mixer.Prefetch([Effects, Speech], 1);
+        await mixer.Prefetch([Effects, Speech, Raw, VoiceTest, MusicTest], 1);
         return (mixer, output);
     }
 

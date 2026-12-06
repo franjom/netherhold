@@ -15,8 +15,22 @@ public sealed record SoundLink(uint Target, ushort Unknown0x04, byte Minimum, by
 public sealed record SoundItem(IReadOnlyList<SoundSample> Sounds, IReadOnlyList<SoundLink> Links, byte[] Unknown0x08);
 /// <summary>Raw bytes+8..19 retain request priority, flags and parameter ids; the reader preserves their exact bytes.</summary>
 public sealed record SoundGroup(SoundId Id, IReadOnlyList<SoundItem> Items, byte[] Unknown0x08);
-/// <summary>Raw bytes+4..23 retain the event metadata; runtime UI resolution uses only its groups.</summary>
-public sealed record SoundEvent(IReadOnlyList<SoundGroup> Groups, byte[] Unknown0x04);
+/// <summary>Raw bytes+4..23 retain the event metadata: the group-list pointer the loader fixes up (0 on disk), the
+/// volume-class mask (<see cref="Mask"/>), an EAX environment word and three floats whose reader is unread.</summary>
+public sealed record SoundEvent(IReadOnlyList<SoundGroup> Groups, byte[] Unknown0x04)
+{
+    /// <summary>The event's volume-class mask, the byte at record <c>+8</c> that <c>0x00608C20</c> reads: bit 0 master,
+    /// 1 music, 2 voice, 3 effects. The selected volumes multiply a voice's level and bits 1 to 3 also refuse the
+    /// sound while their switch is off (<c>0x0060ECE0</c>, <c>0x006196E0</c>); 0 is raw volume and no switch. The
+    /// shipped maps carry 0x09, 0x05 (speech), 0x03 (music) and 0x00 (OpenKeeper #1490, #1491).</summary>
+    public byte Mask
+    {
+        get
+        {
+            return Unknown0x04.Length > 4 ? Unknown0x04[4] : (byte)0;
+        }
+    }
+}
 
 /// <summary>Sound events, groups, items, samples and links; front-end-assets.md section 5.3 (STRONGLY INFERRED).</summary>
 public sealed class SfxMap

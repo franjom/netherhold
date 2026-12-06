@@ -100,6 +100,35 @@ public sealed class WorldSoundTests
         Assert.Equal(plays, director.TryTake(out _));
     }
 
+    /// <summary>Horny's readiness voice goes through the manager's slot +0x24, which takes no position: no place, no volume anchor, no voice.</summary>
+    [Fact]
+    public void ANonpositionalRequestCarriesNoPlaceAnchorOrVoice()
+    {
+        var director = new WorldSoundDirector(null, new PlayerId(4));
+        director.Emit(new SimEvent(default, "test", "thing_sound", "")
+        {
+            ThingSound = new ThingSoundRequest(new SoundSourceId(SoundSourceKind.Player, 3), "SPEECH_HORNY", (ThingSoundEvent)1,
+                default, Voiced: false, Nonpositional: true),
+        });
+        Assert.True(director.TryTake(out SoundRequest sound));
+        Assert.Equal("speech_horny", sound.Category.Name);
+        Assert.Equal(1u, sound.Id.Value);
+        Assert.Null(sound.World);
+        Assert.Null(sound.VolumeAnchor);
+        Assert.Equal(SoundVoiceId.None, sound.Voice);
+    }
+
+    /// <summary>The flies voice is the body's own, apart from the creature's.</summary>
+    [Fact]
+    public void ACorpsesFliesVoiceIsTheBodysOwn()
+    {
+        var director = new WorldSoundDirector();
+        director.Emit(Sound(new SoundSourceId(SoundSourceKind.Corpse, 7), "OBJECT_FLIES", ThingSoundEvent.CorpseFlies));
+        Assert.True(director.TryTake(out SoundRequest flies));
+        Assert.Equal(0x8000_0000u | ((uint)SoundSourceKind.Corpse << 24) | 7u, flies.Voice.Value);
+        Assert.Equal(0x152u, flies.Id.Value);
+    }
+
     [Fact]
     public void ARequestWithoutACategoryPlaysNothing()
     {

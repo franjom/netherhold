@@ -9,7 +9,7 @@ systems: [rooms, creatures]
 | Implementation | `PrisonRules`, `Systems/PrisonSystem`, `Systems/PrisonerWanderSystem`, `Systems/PrisonerEatSystem`, the enemy branch of `CarryRules.TryDestinationFor`, the ownership exception in `HandRules.CanPickUp`, `CreatureState.PrisonOwnerPlayerId`, `EatingRules.EatInPrison`. Decisions: ADR-0064, ADR-0070 to ADR-0075 |
 | Tests | `PrisonTests`, `EatingTests`; `scenarios/creatures/an_imp_drags_an_enemy_to_prison.yaml`, `scenarios/creatures/a_keeper_drops_a_chicken_in_a_prison.yaml` |
 | Confidence | **CONFIRMED**: the drain and its hunger gate, the capacity rule, the arrival health, the wander loop, the food race, the jail-break trigger, that only an imp captures, that an available prison is preferred over a full one, and that a prison filling during the carry leaves the body on its rim. **STRONGLY INFERRED**: that with every prison already full no imp sets off (`0x0046D810`, ADR-0354; the owner recalls it, a recollection, not an observation), the Skeleton on death and a lost prison freeing its enemies — the manual states each. **UNKNOWN**: the pick-up handler's real ownership gate (Q161), tie-breaking among eligible prisons and what the two refused creature states are, which shipped field the occupancy byte is |
-| Known exceptions | Ours drains in single seconds without the accompanying anger, rolls the jail break once a second (Q168), frees prisoners where they stand rather than at the door, and has no keeper-set door bar, torture chamber or combat pit — §5 |
+| Known exceptions | Ours drains in single seconds without the accompanying anger, rolls the jail break once a second (Q168), frees prisoners where they stand rather than at the door, torture chamber or combat pit — §5 |
 | Open questions | Q161 (the pick-up handler's real ownership gate), Q164, Q166, Q168 (our jail-break cadence), Q171, Q184, Q185, Q186, Q188 |
 
 Milestone M8. The other branch of DK2's imp task **kind 13**, and the half of carrying that `creature-death.md` and ADR-0063 had to stop short of.
@@ -223,8 +223,9 @@ support (Q171).
   remains UNKNOWN; and an overcrowding event is raised on every over-capacity
   insertion regardless of the roll.
 - **A refused body waits for a free cell**: with every Prison full it has no destination, and once a cell frees an imp carries it in (ADR-0354; ADR-0148's guard is gone).
-- **No keeper-set door bar.** `SafeCreatureCapacity` has no interface here, so
-  overcrowding is only ever a keeper dropping a prisoner into a full prison.
+- **The Door Bar is the keeper's lock**: a click sends `TogglePrisonCommand` (`0x00514280`) to
+  `JailBreakRules.ToggleLock` (`0x004E3680`); the routed search (`0x004C6610`) skips a locked Prison.
+  `SafeCreatureCapacity` has no interface, so overcrowding is a keeper dropping into a full prison.
 - **Freed where they stand**, not at the door (§4).
 - **No torture chamber or combat pit.** DK2 permits both destinations, but here
   any non-prison drop frees the prisoner and a prison-tile drop imprisons it.

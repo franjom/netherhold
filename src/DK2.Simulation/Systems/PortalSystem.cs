@@ -244,8 +244,9 @@ public sealed class PortalSystem : IRoomTickStep
             // attraction and the capacity, never the creature table. Level 3 makes the Firefly,
             // Goblin and Warlock UNAVAILABLE at its start and its portal still produces them
             // (ADR-0316). Only creatures the level pools are worth naming when refused.
-            int limit = PortalRules.PoolLimit(database, playerId, creature.CreatureId);
-            if (limit <= PortalRules.CreatureCountOfType(world, playerId, creature.CreatureId))
+            // The pool drains with each arrival and refills when one of them is freed, so placed,
+            // converted and scripted creatures never use it up (0x00506400, OpenKeeper #1537).
+            if (PortalRules.PoolRemaining(world, database, playerId, creature.CreatureId) <= 0)
             {
                 if (!uniqueIndex)
                 {

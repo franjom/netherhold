@@ -87,12 +87,18 @@ public partial class InGameHud
         }
 
         UpdateWinBlackout();
-        string? text = _resultFlow.ResultRecorded ? _resultFlow.Prompt(_simulation.World, _viewer, _scriptedView.PathPlaying) : null;
+        string? text = _resultFlow.ResultRecorded ? _resultFlow.Prompt(_simulation.World, _viewer, _scriptedView.PathPlaying, ResultText) : null;
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
         DrawWinScreen(text != null, width, height);
         _resultPrompt.Show(text == null ? null : SubtitleFont(height), text, SubtitleLayout.ResultPromptBox(width, height),
             SubtitleLayout.ResultPromptScale);
+    }
+
+    /// <summary>Text.str by id for the result line, or null for the shipped English.</summary>
+    private string? ResultText(uint id)
+    {
+        return _sources?.Strings is { } strings && strings.TryResolve(id, out string text) ? text : null;
     }
 
     private void CloseResultPrompt()

@@ -314,6 +314,68 @@ public sealed class ResearchTreeTests
         Assert.True(world.IsUpgraded(Keeper, DoorKind, WoodenDoor));
     }
 
+    private static ObjectState Shelved(GameDatabase db, WorldState world, TilePos at)
+    {
+        ObjectState book = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, world.TileIndex(at));
+        book.ResearchKind = ResearchTreeRules.KindDoor;
+        book.ResearchTypeId = WoodenDoor;
+        Assert.True(ResearchTreeRules.Shelve(world, db, Keeper, book));
+        return book;
+    }
+
+    /// <summary>Selling a Library tile frees the old room (<c>0x004E17E0</c>), which hands the tile's book to
+    /// <c>0x004E1590</c>: the book goes neutral and, with no other of its kind held, its item researchable.</summary>
+    [Fact]
+    public void SellingTheTileABookLiesOnReleasesItAndMakesTheItemResearchableAgain()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState book = Shelved(db, world, new TilePos(1, 1));
+        world.SetUpgraded(Keeper, DoorKind, WoodenDoor, true);
+
+        SellLibraryTile(db, world, new TilePos(1, 1));
+
+        Assert.Equal(PlayerIds.Neutral, book.OwnerPlayerId);
+        Assert.Equal(Researchable, world.Availability(Keeper, DoorKind, WoodenDoor));
+        Assert.True(world.IsUpgraded(Keeper, DoorKind, WoodenDoor));
+    }
+
+    [Fact]
+    public void AnotherBookOfTheSameKindHeldKeepsTheItemAvailable()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState lost = Shelved(db, world, new TilePos(1, 1));
+        ObjectState kept = Shelved(db, world, new TilePos(3, 3));
+
+        SellLibraryTile(db, world, new TilePos(1, 1));
+
+        Assert.Equal(PlayerIds.Neutral, lost.OwnerPlayerId);
+        Assert.Equal(Keeper, kept.OwnerPlayerId);
+        Assert.Equal(Available, world.Availability(Keeper, DoorKind, WoodenDoor));
+    }
+
+    [Fact]
+    public void SellingAnotherTileLeavesTheBookShelved()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState book = Shelved(db, world, new TilePos(1, 1));
+
+        SellLibraryTile(db, world, new TilePos(3, 3));
+
+        Assert.Equal(Keeper, book.OwnerPlayerId);
+        Assert.Equal(Available, world.Availability(Keeper, DoorKind, WoodenDoor));
+    }
+
+    private static void SellLibraryTile(GameDatabase db, WorldState world, TilePos at)
+    {
+        ref TileState tile = ref world.Tile(at);
+        byte terrain = tile.TerrainId, owner = tile.OwnerPlayerId;
+        RoomRules.Unmake(world, db, ref tile);
+        SlabChain.Changed(world, db, world.TileIndex(at), terrain, owner, new SimRandom(1));
+    }
+
     // ---- what an upgrade changes -----------------------------------------
 
     [Fact]

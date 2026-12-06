@@ -591,6 +591,36 @@ public static class HatcheryRules
         return chicken;
     }
 
+    /// <summary>An egg's hatch with the ownership gate of <c>0x004A1CF0</c> (<c>0x004A1D62</c>-<c>0x004A1F26</c>):
+    /// the chicken is made first (so its draws are spent), then kept only when the tile under it is
+    /// owned by the egg's player and world slot <c>+0x208</c> (<c>0x00509200</c>, navigation bit 3, ours the
+    /// terrain's Solid) is clear. Otherwise the chicken and the egg are both destroyed and this returns
+    /// <see langword="null"/>: an egg hatching on land its keeper lost, on neutral or on solid ground
+    /// yields no chicken.</summary>
+    public static ObjectState? TryHatch(WorldState world, GameDatabase database, ObjectState egg)
+    {
+        ObjectState chicken = Hatch(world, database, egg);
+        if (StandsOnOwnOpenLand(world, database, chicken))
+        {
+            return chicken;
+        }
+
+        world.RemoveObject(chicken.Id);
+        return null;
+    }
+
+    private static bool StandsOnOwnOpenLand(WorldState world, GameDatabase database, ObjectState chicken)
+    {
+        TilePos tile = CreatureState.TileOf(chicken.PosX, chicken.PosY);
+        if (!world.Contains(tile))
+        {
+            return false;
+        }
+
+        ref TileState cell = ref world.Tile(tile.X, tile.Y);
+        return cell.OwnerPlayerId == chicken.OwnerPlayerId && !database.TerrainById(cell.TerrainId).IsSolid;
+    }
+
     /// <summary>Whether any object at all stands on this tile.</summary>
     public static bool AnythingOn(WorldState world, int tileIndex)
     {

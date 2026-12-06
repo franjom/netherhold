@@ -123,10 +123,10 @@ Two things follow that are worth keeping:
 
 - **the caller chooses the tile**, so "where does an overflowing refund land" is
   a property of the call site, not of the gold rules (ADR-0653, Q139);
-- **DK2 spreads a deposit across rooms**, where `GoldStore.Deposit` works in
-  tile-index order. Ours already says that order is ours and not DK2's; this is
-  what DK2's actually is, and closing the gap is a separate change because it
-  moves the state hash.
+- **DK2 spreads a deposit across rooms** when the caller names a tile
+  (`GoldStore.DepositRoomTransaction`): the Crypt's payout and, since `HashVersion`
+  578, the room sale's refund (`0x004C5EB8`, OpenKeeper #1487). Callers with no
+  tile still use `GoldStore.Deposit`, which works in tile-index order.
 
 The mirror image is the withdrawal path, which spreads the same way: an even
 share from each gold room, then another round for whatever is left.

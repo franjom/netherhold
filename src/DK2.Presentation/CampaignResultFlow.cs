@@ -145,11 +145,22 @@ public sealed class CampaignResultFlow
         return !ContinueRequested && frame.SpacePressed;
     }
 
-    /// <summary>The remake's placeholder line under the result (DK2's in-level result presentation is unread, front-end
-    /// plan F5), or null while none shows; the adapter draws the win screen with it.</summary>
-    public string? Prompt(WorldState world, PlayerId viewer, bool pathPlaying)
+    /// <summary>Text.str 1643, "Press SPACE to proceed": the won campaign level's line while a camera path plays, and on a
+    /// secret level.</summary>
+    public const uint ProceedTextId = 1643;
+
+    /// <summary>Text.str 2901, "Press Space to go to Debriefing Screen or Escape to continue.": the won level's line.</summary>
+    public const uint DebriefOrContinueTextId = 2901;
+
+    /// <summary>The line under the result, or null while none shows; the adapter draws the win screen with it. A win follows
+    /// <c>Interface_DrawOverlay</c> (<c>0x00404040</c>-<c>0x004041FB</c>): in the campaign (mode 1), <see cref="ProceedTextId"/>
+    /// while a camera path plays (camera mode 0x12), nothing once Escape has asked to continue (<c>+0x109E</c>), otherwise
+    /// <see cref="ProceedTextId"/> on a secret level (global <c>0x0075A661</c>) and <see cref="DebriefOrContinueTextId"/> on
+    /// any other. A loss keeps the remake's line: DK2 draws none in mode 1, and its lose flow is unread here.</summary>
+    /// <param name="text">Text.str by id; null, or a missing entry, gives the shipped English.</param>
+    public string? Prompt(WorldState world, PlayerId viewer, bool pathPlaying, Func<uint, string?>? text = null)
     {
-        if (!_context.LaunchedFromFrontEnd || !ResultRecorded || pathPlaying)
+        if (!_context.LaunchedFromFrontEnd || !ResultRecorded)
         {
             return null;
         }
@@ -160,8 +171,18 @@ public sealed class CampaignResultFlow
             return null;
         }
 
-        return status != PlayerStatus.Won || _profiles.Profile!.SecretLevelNumber != 0 ? "Press Space to leave"
-            : ContinueRequested ? "Continuing..." : "Press Space to leave, Escape to keep playing";
+        if (status != PlayerStatus.Won)
+        {
+            return pathPlaying ? null : "Press Space to leave";
+        }
+
+        if (pathPlaying || _profiles.Profile!.SecretLevelNumber != 0)
+        {
+            return text?.Invoke(ProceedTextId) ?? "Press SPACE to proceed";
+        }
+
+        return ContinueRequested ? null
+            : text?.Invoke(DebriefOrContinueTextId) ?? "Press Space to go to Debriefing Screen or Escape to continue.";
     }
 
     /// <summary>0x004BE630's shared tail for each player as its verdict is sampled, in verdict order (the turn it

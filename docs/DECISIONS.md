@@ -618,14 +618,14 @@ Under the GPL the per-file notice is what makes `LICENSE` apply to a file rather
   original question is no longer part of the project.
 
 ## ADR-0042 — The portal produces creatures, and three of its rules come from OpenKeeper
-**Date:** 2026-09-04 · **Status:** accepted · amended by ADR-0047: four gates were not enough, a creature's own flags are a fifth · interval half superseded 2026-09-07 by ADR-0086
+**Date:** 2026-09-04 · **Status:** accepted · amended by ADR-0047: four gates were not enough, a creature's own flags are a fifth · interval half superseded 2026-09-07 by ADR-0086 · pool half corrected 2026-12-06 from the binary (item 2)
 
 **Context.** The portal is the first room whose behaviour is implemented, chosen first for a structural reason: **nothing else could have occupants.** THINGS was unparsed so no level's creature roster loaded, and `ImpTaskSystem` skips anything without `IsWorker`, so a non-worker dropped into the world stood still forever. Every other room's behaviour needs creatures in it; the portal's behaviour *is* producing them, and it needs no creature health, hunger, mood or experience — none of which existed.
 **Decision.** A portal produces a creature when four gates all pass: the creature is unlocked for that keeper (`Availability` kind 2), the pool has room for another of its type (`CreaturePool`), something in the dungeon attracts it (`CreatureAttraction`), and the keeper is under their portals' capacity (`CreaturesSupportedByFirstPortal` + 5 each after). Every number is CONFIRMED from the shipped v1.70 data, and the 1999 manual states the capacity rule independently.
 
 **How they compose is STRONGLY INFERRED, and three of those inferences are OpenKeeper's rather than the data's.** Itemised in `docs/research/portals.md` and listed in `THIRD-PARTY-NOTICES.md`, a GPLv3 attribution obligation rather than a courtesy:
 1. **The interval grows with the dungeon** — `max(base, base × creatures ÷ 2)`. Nothing in the balance table expresses this and it was the highest-risk inference in the mechanic: the difference between fifteen goblins in four and a half minutes and fifteen in fifteen. Unfalsifiable from the files (Q86), and **superseded by ADR-0086**, where the owner's stopwatch established the interval as the square of the portal's own tally.
-2. **The pool is a standing per-type limit, not a draining quota**, so sacking a creature lets another in. Corroborated by the manual's "replaced by a new creature", and indistinguishable on level 1 where the pool and the capacity are both 15 (Q87).
+2. **The pool** was taken as a standing per-type limit on OpenKeeper's word. The binary says otherwise (read 2026-12-06 after OpenKeeper #1537): each keeper's count drains by one per Portal arrival (`0x004DCA6D`) and a freed arrival gives one back to whoever owns it then (`0x0048838F`). Built that way since `HashVersion` 576 (`PlayerState.CreaturePoolDrawn`, portals.md §2, Q87).
 3. **A two-slot creature needs both rooms, and the size means one room's tile count** rather than the keeper's total.
 
 **One quirk is reproduced rather than fixed** (fidelity priority 4): the keeper's creature count is read once per tick, so two portals ripe on the same tick both produce and a multi-portal keeper can end a tick over their stated maximum. OpenKeeper documents this as original behaviour and replicates it deliberately; ADR-0086 leaves it untouched.
@@ -5514,8 +5514,9 @@ not test it; the interface and the computer keeper do.
 
 **Consequences.** Hash/snapshot versions become 126. With the shipped data every
 level's first research target is Create Imp, if it is still researchable. The
-book-loss rule (`Unshelved`) is written but has no caller: nothing here takes a
-shelved book out of a Library yet. Also not modelled: the Library accept and lock
+book-loss rule (`Unshelved`) is called when a Library tile leaves its room
+(`ResearchTreeRules.ReleaseShelvedOn`); a captured Library and a book taken by a thief are not
+modelled. Also not modelled: the Library accept and lock
 tests, message 0x19, and the other upgraded spells' effects. Only Create Imp casts
 a spell here.
 
@@ -7082,7 +7083,7 @@ AVAILABLE, so only Level 3's three disables change behaviour. Each portal roll n
 seed 01 recording, with ADR-0315: arrivals 975/1327/1479/1667 (DK2 1002/1354/1506/1694),
 five creatures at 1480 (1506), the hero chain's timer at 1976 (1998), the final party at 3176
 (3198); the win at 3683 is not reached by 3704 because that party's two Thieves outlive DK2's.
-Open: DK2's pool is a draining count the creator decrements (Q474), and the portal tally fell
+Open: DK2's pool is a draining count the creator decrements (Q474, built at `HashVersion` 576), and the portal tally fell
 from 6 to 5 when the Firefly died at 1796 (Q508), which is why our later arrivals drift late.
 
 ## ADR-0323 — A withdrawal aims at the room's position word, and a heart's sits past its centre
@@ -8415,8 +8416,8 @@ which becomes water first, so the bridge spans water).
 **Decision.** `TriggerExecutor.AlterTerrain` sells (`RoomRules.Unmake`, the displaced gold a
 floor pile) and builds (`RoomRules.Place`, `SlabChain.Changed`). Deviates: for a room that is
 neither placeable on water nor lava DK2 first writes the room's terrain through `Tile_SetTerrain`
-with the player (`0x005195A2`), whose navigation, mana and bridge side effects ours skips; effect `0x146`,
-the map refresh brackets and a Combat Pit's reset are not modelled.
+with the player (`0x005195A2`), whose navigation, mana and bridge side effects ours skips; the map refresh brackets and a Combat Pit's reset
+are not modelled. Both changed paths request effect `0x146` at the tile centre, as DK2 does.
 
 ## ADR-0364 — A collapsing victim gives no victory
 **Date:** 2026-10-06 · **Status:** accepted
@@ -10115,7 +10116,7 @@ replace production playback. Frame caching quantizes motion and is diagnostic on
 ## ADR-0439 — Keep live Hearts closed during movement exceptions
 
 **Status:** accepted, 2026-10-11; narrowed by ADR-0755 (the edge move ends only a route
-that exists). Owner requests rim-only movement around live Hearts; destroyed Hearts
+that exists); its disk widened to object 100's by ADR-0830. Owner requests rim-only movement around live Hearts; destroyed Hearts
 remain walkable.
 
 **Decision.** Reject movement segments through the central object's small disk;
@@ -11757,7 +11758,7 @@ does not establish interrupted or other-art behavior. Keep that model isolated;
 ADR-0512 integrates the independently supported own-strike ordering correction.
 
 ## ADR-0505 — Restore native Heart routes and retain only the small core guard
-**Date:** 2026-10-17 · **Status:** accepted
+**Date:** 2026-10-17 · **Status:** accepted; its core guard widened by ADR-0830
 
 **Context.** The owner authorizes reverting ADR-0452 if it harms fidelity.
 The captured Level4 route and frozen-world movement controls isolate its
@@ -19738,3 +19739,31 @@ Other paths, including the level intros, play as authored.
 **Consequences.** A deliberate improvement over DK2 by the owner's choice, not a reading of it: the two
 paths no longer show what the original shows. The aim and clearance constants are tuned by eye.
 
+
+## ADR-0830 - keep a live Heart's raised platform off limits
+**Date:** 2026-12-06 | **Status:** accepted | **Systems:** navigation, keeper-spells, rooms, simulation-core
+
+**Context.** The owner wants the area under the Heart's arch off limits: no creature walking there, no
+chicken, no egg, no gold, nothing put down. DK2 only repels from it. The `Dungeon Heart Obstacle` (100,
+width 3.0) is a 1.5-tile disk on the centre tile, forwarded as a slide contact that arrival and escape
+mode switch off; an Imp crossed it at 0.64 tiles in the Level 7 capture
+([structure-blocks.md §5.3](research/structure-blocks.md#53-the-hearts-obstacle-is-forwarded-by-the-room-not-found-on-its-tile-q355)).
+A chicken may roam onto the eight raised tiles, an egg bounces only off solid terrain, and the Hand
+lands an Imp on the eight and any object but a Chicken or Call To Arms on all nine. ADR-0452's square
+routing mask changed the native Level 4 route, which crosses an edge tile of the 3x3
+([imp-boundary-route.md](research/imp-boundary-route.md)).
+
+**Decision.** Object 100's disk is a hard keep-out while the Heart is live; a ruined Heart keeps nothing out.
+- Steering: ADR-0439's guard takes object 100's radius instead of object 13's. A target inside moves to
+  the rim point nearest it (the approach side for the centre, or where that point leaves the room), so an
+  attacker stands by its pillar. A step into the disk slides along the rim at its own length instead of
+  stalling. Routing bytes and the mesh are unchanged.
+- Knock-back (`CreaturePhysicsRules`) commits no step into the disk; an egg bounces off it as off a wall.
+- A loose chicken refuses a side tile whose centre lies inside the disk, before its point draws.
+- The Hand refuses any object on the inner 3x3, and any creature on its eight raised tiles; the centre
+  still disposes of an Imp. Possession already stops at object 100 as DK2 does.
+
+**Consequences.** A deliberate departure from DK2 by the owner's choice. Native walks that stay outside the
+disk are unchanged (the Level 4 walk keeps 1.548 tiles), but a creature DK2 would cut across the
+platform now goes round it, which moved the Level 1 win and Level 18's first Imp. Hash/save 575.
+Supersedes the core radius of ADR-0439 and ADR-0505; their exceptions and ruin rule stand.

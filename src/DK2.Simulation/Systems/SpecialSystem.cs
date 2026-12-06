@@ -321,19 +321,53 @@ public sealed class SpecialSystem : ISimulationSystem
         return stunned;
     }
 
-    /// <summary>Special 121, <c>0x004A4710</c>: <c>SpecialIncreaseGoldAmount</c> into the keeper's
-    /// Treasuries and Heart up to their capacity (<c>Room_DepositGold</c>), the rest put down at the box
-    /// (<c>0x004510C0</c>). DK2 fills them room by room in its list order, each from the room's start
-    /// tile, with an unsigned space test (a room over capacity takes the rest), and a ruined Heart too;
-    /// ours fills <see cref="GoldStore"/>'s tiles in index order, so the split can differ, and puts the
-    /// rest down in the box's cell rather than at its point. Returns the gold stored.</summary>
+    /// <summary>Special 121, <c>0x004A4710</c>: <c>SpecialIncreaseGoldAmount</c> room by room over the keeper's room
+    /// list (player <c>+0x36</c>), Treasuries and Hearts alike, a ruined Heart included. A room's space is its capacity
+    /// (a Treasury's tiles times <c>MaxGoldPerTreasuryTile</c>, a Heart's sixteen <c>MaxGoldPerDungeonHeartTile</c>) less
+    /// what it holds (<c>+0x49</c>), taken unsigned, so a room over capacity takes all that is left. Each room is given
+    /// the smaller of its space and the rest through <c>Room_DepositGold</c> at its first slab (<c>+0x2D</c>), which
+    /// stores what its tiles take, puts the rest down there and takes nothing into a ruined Heart; the given amount
+    /// leaves the special either way. What no room was given goes down at the box (<c>0x004510C0</c>), ours in its cell.
+    /// Not the even spread of <c>Player_ChangeGold</c> (OpenKeeper #1487). Returns the gold stored.</summary>
     private static int AddGold(SimulationContext context, PlayerId playerId, ObjectState box)
     {
-        int amount = context.Database[VariableTypeId.SpecialIncreaseGoldAmount];
-        int stored = GoldStore.Deposit(context.World, context.Database, playerId, amount);
-        if (amount > stored)
+        WorldState world = context.World;
+        GameDatabase database = context.Database;
+        int remaining = context.Database[VariableTypeId.SpecialIncreaseGoldAmount];
+        int stored = 0;
+        foreach (RoomInstance room in RoomLists.Of(world, database, playerId))
         {
-            FloorGold.PutDown(context.World, context.Database, box.TileIndex, box.Cell, amount - stored);
+            if (remaining <= 0)
+            {
+                break;
+            }
+
+            int capacity = room.Definition.TypeId switch
+            {
+                RoomTypeId.Treasury => room.TileIndices.Count * database[VariableTypeId.MaxGoldPerTreasuryTile],
+                RoomTypeId.DungeonHeart => database[VariableTypeId.MaxGoldPerDungeonHeartTile] << 4,
+                _ => -1,
+            };
+            if (capacity < 0)
+            {
+                continue;
+            }
+
+            int held = 0;
+            foreach (int tile in room.TileIndices)
+            {
+                held += world.TileAtIndex(tile).GoldHeld;
+            }
+
+            uint space = unchecked((uint)(capacity - held));
+            int given = space < (uint)remaining ? (int)space : remaining;
+            stored += GoldStore.DepositFrom(context, room, SlabChain.FirstSlab(world, room), given);
+            remaining -= given;
+        }
+
+        if (remaining > 0)
+        {
+            FloorGold.PutDown(world, database, box.TileIndex, box.Cell, remaining);
         }
 
         return stored;

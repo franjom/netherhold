@@ -58,8 +58,11 @@ public sealed class CameraPathPlayback
     /// adds half a tile to each coordinate.</param>
     /// <param name="startTick">The tick action 31 ran on; the world drawn after it is at
     /// <c>startTick + 1</c>, where the path is on its first frame.</param>
-    public CameraPathPlayback(int pathId, IReadOnlyList<KcsFrame> frames, TilePos tile, long startTick = 0)
+    /// <param name="plain">The start's <c>plain</c> argument (<c>0x0044A370</c>): false sets camera flag <c>0x20</c>, which
+    /// draws the possession roof while the path plays (kwd-terrain-rooms.md, <i>Ceiling</i>).</param>
+    public CameraPathPlayback(int pathId, IReadOnlyList<KcsFrame> frames, TilePos tile, long startTick = 0, bool plain = true)
     {
+        Plain = plain;
         if (frames is null || frames.Count == 0)
         {
             throw new ArgumentException("A path needs a frame.", nameof(frames));
@@ -77,6 +80,19 @@ public sealed class CameraPathPlayback
     public int PathId { get; }
     public long StartTick { get; }
     public bool Finished { get; private set; }
+
+    /// <summary>Started plain: no roof while it plays.</summary>
+    public bool Plain { get; }
+
+    /// <summary>How far through its frames the path is, 0 on its first and 1 on its last.</summary>
+    public double Progress
+    {
+        get
+        {
+            int span = _frames.Count - 1 - _first;
+            return Finished || span <= 0 ? 1d : Math.Clamp((_frame + _remainder - _first) / span, 0d, 1d);
+        }
+    }
 
     /// <summary><c>Camera_Update</c> mode 0x12 with the elapsed time read off the drawn world:
     /// the frame is the first plus the remainder's 0.5 plus <see cref="FramesPerTick"/> a tick

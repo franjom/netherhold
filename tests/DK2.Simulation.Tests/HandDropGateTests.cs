@@ -157,13 +157,43 @@ public class HandDropGateTests
             for (int x = 9; x <= 11; x++)
             {
                 Assert.False(CanDrop(world, db, goblin, x, y));
-                // An Imp, evil and a worker, is refused only another keeper's inner 3x3.
-                Assert.True(CanDrop(world, db, imp, x, y));
+                // An Imp, evil and a worker, takes only the centre (DK2: all nine; ADR-0830).
+                Assert.Equal(x == 10 && y == 6, CanDrop(world, db, imp, x, y));
             }
         }
 
         Assert.True(CanDrop(world, db, goblin, 8, 4));
         Assert.True(CanDrop(world, db, goblin, 12, 6));
+        Assert.True(CanDrop(world, db, imp, 8, 4));
+    }
+
+    [Fact]
+    public void ALiveHeartsInnerThreeByThreeTakesNoObject_ARuinedOneDoes()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Set(world, 7, 3, 13, 9, Dk2TerrainFixture.ClaimedPath, Keeper);
+        Paint(db, world, RoomTypeId.DungeonHeart, 8, 4, 12, 8);
+        ObjectState gold = world.SpawnObject(db, FloorGold.FloorGoldObjectId, Keeper, world.TileIndex(new TilePos(2, 2)));
+
+        for (int y = 5; y <= 7; y++)
+        {
+            for (int x = 9; x <= 11; x++)
+            {
+                Assert.False(CanDrop(world, db, gold, x, y));
+            }
+        }
+
+        Assert.True(CanDrop(world, db, gold, 8, 4));
+        for (int y = 4; y <= 8; y++)
+        {
+            for (int x = 8; x <= 12; x++)
+            {
+                world.Tile(x, y).RoomRuined = true;
+            }
+        }
+
+        Assert.True(CanDrop(world, db, gold, 10, 6));
     }
 
     [Fact]
@@ -317,11 +347,10 @@ public class HandDropGateTests
     }
 
     [Fact]
-    public void AnImpLandsOnEachOfItsHeartsEightPlatformTiles_AndOnlyTheCentreDisposesOfIt()
+    public void AnImpIsRefusedItsHeartsEightPlatformTiles_AndTheCentreDisposesOfIt()
     {
-        // The owner's photos, 2026-10-23: a blue cage on all nine, the Imp staying on the eight
-        // and dying on the centre. DK2's 76 sends a keeper's worker to 71 on the centre only
-        // (cell byte 0x40, 0x0046F0BE); a platform tile goes to 11 (refused-states.md §3).
+        // DK2 lands an Imp on the eight (owner's photos, 2026-10-23); ours keeps them off limits
+        // (ADR-0830). The centre still sends a keeper's worker to 71 (0x0046F0BE).
         GameDatabase db = Db;
         WorldState world = World(db);
         Set(world, 7, 3, 13, 9, Dk2TerrainFixture.ClaimedPath, Keeper);
@@ -331,6 +360,7 @@ public class HandDropGateTests
         var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
         sim.ObserveWith(events);
 
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         for (int y = 5; y <= 7; y++)
         {
             for (int x = 9; x <= 11; x++)
@@ -340,20 +370,16 @@ public class HandDropGateTests
                     continue;
                 }
 
-                var tile = new TilePos(x, y);
-                sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
-                Assert.True(HandRules.DropLands(world, db, Keeper, HandItem.Of(imp), tile));
-                sim.Tick(InputFrame.Of(new DropCommand(Keeper, tile)));
+                Assert.False(CanDrop(world, db, imp, x, y));
+                sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(x, y))));
                 sim.Tick();
-                Assert.Same(imp, world.CreatureById(imp.Id));
-                Assert.False(imp.InHand);
-                Assert.Equal(tile, imp.Tile);
+                Assert.True(imp.InHand);
             }
         }
 
-        Assert.DoesNotContain(events.Events, e => e.Kind is "drop_refused" or "creature_left" or "worker_given_back");
+        Assert.Equal(8, events.Events.Count(e => e.Kind == "drop_refused"));
+        Assert.DoesNotContain(events.Events, e => e.Kind is "creature_left" or "worker_given_back");
 
-        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         Assert.True(HandRules.DropLands(world, db, Keeper, HandItem.Of(imp), new TilePos(10, 6)));
         world.Player(Keeper).Mana = 100;
         imp.GoldHeld = 75;

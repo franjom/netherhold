@@ -406,6 +406,13 @@ public static class SlabChain
             GraveyardRules.Unlink(world, [.. old, tileIndex]);
         }
 
+        if (room.TypeId == RoomTypeId.Library)
+        {
+            // Library_OnFreed (0x004E17E0): its shelved books and Specials leave the room, the book's item
+            // researchable again; only the leaving tile's are released here.
+            ResearchTreeRules.ReleaseShelvedOn(world, database, tileIndex, owner);
+        }
+
         if (room.TypeId == RoomTypeId.CombatPit && context is not null)
         {
             Systems.CombatPitSystem.ReleaseAttached(context, place => place.TileIndex == tileIndex || old.Contains(place.TileIndex));

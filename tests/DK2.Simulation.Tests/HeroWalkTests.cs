@@ -612,9 +612,10 @@ public class HeroWalkTests
         Assert.DoesNotContain(sink.Events, e => e.System == "CreatureJob" && e.Detail.Contains($"creature={hero.Id} "));
     }
 
-    /// <summary>Job 19 chooses a random Heart tile; only core destinations are moved.</summary>
+    /// <summary>Job 19 chooses a random Heart tile; destinations inside the keep-out disk move to
+    /// its rim, which on this 3x3 Heart lies just outside the room (ADR-0830).</summary>
     [Fact]
-    public void KillPlayer_KeepsRandomHeartDestinationsOutsideTheCore()
+    public void KillPlayer_KeepsRandomHeartDestinationsOutsideTheKeepOutDisk()
     {
         var aimed = new HashSet<TilePos>();
         for (ulong seed = 1; seed <= 24; seed++)
@@ -632,17 +633,17 @@ public class HeroWalkTests
 
             Assert.Equal(HeroJobRules.AtTheHeartState, hero.UtilityNewState);
             var centre = new DK2.Simulation.Steering.Fixed16Vector(CreatureState.CentreOf(11) << 4, CreatureState.CentreOf(5) << 4);
-            Assert.True((hero.Body.PathTargetPos - centre).Length() >= 1 << 15);
+            Assert.True((hero.Body.PathTargetPos - centre).Length() >= 3 << 15);
             aimed.Add(new TilePos(hero.Body.PathTargetPos.X >> 16, hero.Body.PathTargetPos.Y >> 16));
         }
 
-        Assert.All(aimed, p => Assert.True(p.X is >= 10 and <= 12 && p.Y is >= 4 and <= 6));
+        Assert.All(aimed, p => Assert.True(p.X is >= 9 and <= 13 && p.Y is >= 3 and <= 7));
         Assert.True(aimed.Count > 2, $"only {aimed.Count} tiles aimed at");
     }
 
     /// <summary>177's fallback (<c>0x004625F7</c>) walks to the <c>DungeonHeartPosition</c> tile
     /// itself, the heart's centre, when the target player has no creature left.
-    /// The core guard resolves that target outside the central object's disk; this world has no lava
+    /// The guard resolves that target onto the keep-out disk's rim (ADR-0830); this world has no lava
     /// byte on the centre, which DK2's Heart has, and with it a walker gets no route (ADR-0755).</summary>
     [Fact]
     public void KillCreatures_WithNoCreatureLeft_WalksToTheLiveHeartsEdge()
@@ -669,7 +670,7 @@ public class HeroWalkTests
 
         Assert.Equal(HeroJobRules.AtTheHeartState, hero.UtilityNewState);
         var centre = new DK2.Simulation.Steering.Fixed16Vector(CreatureState.CentreOf(11) << 4, CreatureState.CentreOf(5) << 4);
-        Assert.InRange((hero.Body.PathTargetPos - centre).Length(), 1 << 15, 3 << 14);
+        Assert.InRange((hero.Body.PathTargetPos - centre).Length(), 3 << 15, 7 << 14);
     }
 
     /// <summary>A 3x3 heart with its top-left at (x, y).</summary>

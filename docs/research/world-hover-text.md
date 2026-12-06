@@ -239,8 +239,8 @@ Bar-00 tiles at the texture's aspect (128x64 gives 176 wide), not DK2's virtual 
 The popup frame is nine pieces. Its physical-pixel panel keeps the approved font readable.
 Against the old Unity renderer (accepted 2026-11-15): text width is the glyph extents rather than the
 advance sum, 1 to 2 px narrower; glyph pixels left of x0 are clipped; the status line wraps through
-`BitmapTextLayout.Wrap`. The popup's placement covers the world arm only; the GUI arm is in
-[0x0042E590](functions/0042E590.md).
+`BitmapTextLayout.Wrap`. The popup's placement has both arms: a widget popup takes the GUI arm (38/640 nearer the
+pointer, centred on it), described in [0x0042E590](functions/0042E590.md).
 
 DK2's strip and popup share style 0x00741320, whose file DK2 picks by width through
 0x00553690 (base 10 at widths other than 400/512/800/1024; 14 at 1024). Ours is the

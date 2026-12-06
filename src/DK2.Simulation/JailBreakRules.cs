@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
@@ -14,9 +15,8 @@ namespace DK2.Simulation;
 /// walks to the door, faces the cell, unlocks and opens the door, and releases its side's
 /// prisoners (<c>0x004E2E70</c>). A released prisoner walks out in 121 and is free once it stands
 /// off the cell's floor.</summary>
-/// <remarks>Not built: the door's objects (109 and 116) and their animations, the keeper's lock
-/// toggle (<c>0x00514280</c>), the imps' door arms and the auto-close count they set, messages
-/// <c>0x3E</c>, <c>0x3F</c> and <c>0x42</c>, and the broken prison's redraw.</remarks>
+/// <remarks>Not built: the door objects' animations (the bar's states 46/47), the imps' door arms and
+/// the auto-close count they set, message <c>0x42</c>, and the broken prison's redraw.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/jail-break.md")]
 public static class JailBreakRules
 {
@@ -83,7 +83,7 @@ public static class JailBreakRules
         ref byte flags = ref DoorOf(context.World, room);
         if ((flags & Activated) == 0)
         {
-            flags = Unlocked(flags);
+            ToggleLock(context, "possession", room);
         }
 
         if ((flags & Open) == 0)
@@ -200,7 +200,7 @@ public static class JailBreakRules
         ref byte flags = ref DoorOf(world, room);
         if ((flags & Activated) == 0)
         {
-            flags = Unlocked(flags);
+            ToggleLock(context, system, room);
         }
 
         if ((flags & Open) == 0)
@@ -272,11 +272,77 @@ public static class JailBreakRules
         }
     }
 
-    /// <summary>The lock toggle <c>0x004E3680</c> as it unlocks: <see cref="Activated"/> on, and
-    /// <see cref="Broken"/> cleared, since the toggle starts with <c>0x004E2D40(0)</c>.</summary>
-    internal static byte Unlocked(byte flags)
+    /// <summary>The Prison's lock toggle, <c>Prison_ToggleDoor</c> (<c>0x004E3680</c>), shared by the
+    /// keeper's switch (action <c>0x7C</c>, <c>0x00514280</c>), the possessed Pick Lock
+    /// (<c>0x00514420</c>) and the jail-break states 121, 122 and 124. It needs the room's Door Bar
+    /// (object 116), which the door placement <c>0x004E32C0</c> puts on the door tile, so a Prison
+    /// with no door does nothing. It clears <see cref="Broken"/> (<c>0x004E2D40(0)</c>), then:
+    /// locked to unlocked, <see cref="Activated"/> on (bar state 46), message 63 and sound
+    /// <c>0xEA</c>; unlocked to locked, off (bar state 47), an open door shut (<c>0x004E35C0</c>),
+    /// message 62 and sound <c>0xE9</c>. The message goes to the room's owner; the sound is the
+    /// room's voice, in its terrain's category, at the bar (OpenKeeper #1524, #1527).</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E3680.md")]
+    public static bool ToggleLock(SimulationContext context, string system, RoomInstance room)
     {
-        return (byte)((flags | Activated) & ~Broken);
+        WorldState world = context.World;
+        int door = DoorTile(world, room);
+        if (door < 0)
+        {
+            return false;
+        }
+
+        ref byte flags = ref DoorOf(world, room);
+        flags = (byte)(flags & ~Broken);
+        bool locking = (flags & Activated) != 0;
+        if (locking)
+        {
+            flags = (byte)(flags & ~Activated);
+            if ((flags & Open) != 0)
+            {
+                flags = (byte)(flags & ~Open);
+                StampDoor(world, room, context.Tick);
+            }
+        }
+        else
+        {
+            flags |= Activated;
+        }
+
+        world.Messages.Post(world, room.OwnerPlayerId,
+            locking ? PlayerMessageKind.PrisonLocked : PlayerMessageKind.PrisonUnlocked, 0, 0);
+        int x = CreatureState.CentreOf(door % world.Width), y = CreatureState.CentreOf(door / world.Width);
+        ThingSoundRules.RequestTile(context, system, world.TileAtIndex(door).TerrainId, door,
+            locking ? ThingSoundEvent.DoorLocked : ThingSoundEvent.DoorUnlocked,
+            EggLaunchRules.FloorHeight(world, context.Database, new Fp32(x), new Fp32(y)),
+            SoundSourceKind.Room, voiced: true, source: new SoundSourceId(SoundSourceKind.Room, room.TileIndices[0]));
+        context.Emit(system, locking ? "prison_locked" : "prison_unlocked",
+            $"player={room.OwnerPlayerId} door=({door % world.Width},{door / world.Width})");
+        return true;
+    }
+
+    /// <summary>The keeper's switch, action <c>0x7C</c> (<c>0x00514280</c>): the thing must be an object
+    /// the sender owns that names a room; ours names the Prison by its Door Bar's tile. The hand
+    /// sends it for a click on object 116 (<c>Hand_Click</c>, <c>0x00407C92</c>-<c>0x00407CDF</c>).</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00514280.md")]
+    internal static void SwitchPrisons(SimulationContext context)
+    {
+        foreach (TogglePrisonCommand request in context.Commands<TogglePrisonCommand>())
+        {
+            WorldState world = context.World;
+            if (!world.Contains(request.Tile))
+            {
+                continue;
+            }
+
+            int tile = (request.Tile.Y * world.Width) + request.Tile.X;
+            if (RoomIndex.RoomAt(world, context.Database, tile) is not { Definition.TypeId: RoomTypeId.Prison } prison
+                || prison.OwnerPlayerId != request.PlayerId.Value || DoorTile(world, prison) != tile)
+            {
+                continue;
+            }
+
+            ToggleLock(context, "prison", prison);
+        }
     }
 
     /// <summary>121 (<c>0x004739E0</c>), once a turn. Off the cell's floor, the prisoner is free
@@ -320,7 +386,7 @@ public static class JailBreakRules
             ref byte flags = ref DoorOf(world, room);
             if ((flags & Activated) == 0)
             {
-                flags = Unlocked(flags);
+                ToggleLock(context, system, room);
             }
 
             if ((flags & Open) == 0)

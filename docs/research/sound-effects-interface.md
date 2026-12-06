@@ -128,9 +128,11 @@ The categories are loaded by name at the page's construction (front end `0x00535
 `0x00403016`, `0x0040302E`). The front end's other users of `0x00551F20` are multiplayer pages (not built); `0x00551FE0`, the same logic for a type 8
 widget, is called by two multiplayer callbacks. `options` itself has `0x31D` with no items, so a lookup there would be silent: the parchment is the
 category. Built in `OptionsPagesController.BeginSliderDrag` and `EndSliderDrag`. The callers begin a drag only for a press on the thumb: the front-end menu tests the
-pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. UNKNOWN: which volume class (speech, music, effects) the manager gives `OPTIONS_SPEECH` and
-`OPTIONS_MUSIC`; ours plays all three at the effects volume, so a speech test is silent with the effects switch off (the manager's request slot
-refuses while the SFX switch is off, [0x00567810](../research/functions/00567810.md)).
+pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. The volume class is the map's own: each `SFX.map` event's mask
+byte (record `+8`, [0x00608C20](functions/00608C20.md)) selects master (bit 0), music (1), voice (2) and effects (3), and
+bits 1-3 refuse the request while their switch is off ([0x0060ECE0](functions/0060ECE0.md)). `OPTIONS_SPEECH` is 0x05 and
+`OPTIONS_MUSIC` 0x03, so each test sound follows its own slider and switch; ours does since 2026-12-06
+(`SoundEvent.Mask`, `ClassicSoundMixer.EffectGain`; OpenKeeper #1490, #1491).
 
 ## 5. The campaign map's land sound `0x32A`
 
@@ -181,9 +183,9 @@ DK2 restores only when the line's handle is non-zero and dead, so a refused requ
   (loaded first, `0x0050A25A`) is `SPEECH_HORNY`, not an effects category, and `0x1` is its group 1 (one sample). It is asked once (latch: player flag
   `+0x76` bit `0x10000`) when, with no result on the player, world option bit 2 (mask 0x04) set (`+0x72A1`), the player's table of 0x11-byte records holds key 5 with
   value 3 (STRONGLY INFERRED: the availability of spell 5, the Horned Reaper) and the mana
-  affordability helper ([0x004C1740](../research/functions/004C1740.md)) passes for the spell's cost. No local-player test either. Waits: that function's body
-  is not mirrored (the Mentor hint posts of types 88 to 95 are the same function), and the flag's other readers and writers are unread, so a
-  presentation-side detector would fake the trigger.
+  affordability helper ([0x004C1740](../research/functions/004C1740.md)) passes for the spell's cost. No local-player, human or AI test (the block runs for every player). Built (hash/save 576, `ReaperReadinessVoice`): the latch is
+  `PlayerState.ReaperReadinessSpoken` and the request is nonpositional and handle-less (`ThingSoundRequest.Nonpositional`). The Mentor hint posts of types 88 to 95
+  in the same function stay unbuilt.
 - **Party pop `0x344`** (`0x004BA0A8`): already built in W3 (`PartyPopSound`, [sound-effects.md section 9](sound-effects.md#9-workshop-casino-prison-and-portal)).
 
 ## 9. The front end's atmosphere and music request: `0x2EA`, `0x155`
@@ -217,14 +219,13 @@ the tablet is done, the latch between them. The Battle tab's three buttons are b
 | options `0x33C`, `0x341` | waits: in-game Save and Load pages |
 | speech and music tests `0x345`, `0x346`, `0x31D` | built now (front end and in game), on a thumb grab; the slot-27 table press is silent |
 | mana `0xF` | silent: no group in any Global map; nothing to build |
-| `0x1` (`0x004B9BD6`) | waits: `Player_UpdateFlagNotifications`, Horny's category |
+| `0x1` (`0x004B9BD6`) | built now (`ReaperReadinessVoice`) |
 | effects `0x344` (`0x004BA0A8`) | already built (W3) |
 | one-shot atmosphere `0x2EA` (`0x005372B3`) | waits: the delay-chained player, unread |
 | speech-path site `0x00568531` | already built (C4); the duck built now |
 
 ## 12. Unknowns
 
-- Which volume class `OPTIONS_SPEECH` and `OPTIONS_MUSIC` use (section 4).
 - Whether ambience and terrain beds sit in the effects class the duck scales (section 7).
 - The delay-chained player of the one-shot atmosphere (section 9).
 - The latch `+0x4F0D` before the first flash, and the draw order of tabs and slots (section 2).

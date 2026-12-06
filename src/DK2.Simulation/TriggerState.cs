@@ -96,7 +96,7 @@ public sealed partial class TriggerState
     /// <summary>Bit <c>0x04</c> of the world options: on by default (world initialisation
     /// <c>0x005099A0</c> ORs in <c>0x07</c> at <c>0x00509CE5</c>), set or cleared by world action
     /// 51 (<c>0x0051986C</c>). <c>0x004B9740</c> does nothing while it is clear; of that function
-    /// ours mirrors only the time-limit countdown (<see cref="TimeLimitCountdown"/>).</summary>
+    /// ours mirrors the time-limit countdown (<see cref="TimeLimitCountdown"/>) and Horny's readiness voice (<see cref="ReaperReadinessVoice"/>).</summary>
     public bool TimerSpeechEnabled
     {
         get
