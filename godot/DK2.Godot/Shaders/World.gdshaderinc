@@ -30,8 +30,9 @@ uniform int animation_frames = 1;
 instance uniform float dk2_animation_phase = -1.0;
 uniform bool instance_look = false;
 uniform bool kmf_blended = false;
-// The environment pass DK2 draws after an environment-mapped material (structure-drawing.md section 5): additive, lit
-// without the added light, at the coordinates of 0x00582290 (the eye in camera space with z into the screen, the world
+// The environment pass DK2 draws after an environment-mapped material (structure-drawing.md section 5): additive, lit by
+// the draw's tint (item +0x3C..+0x44, RenderInfo +0x48: an object's terrain tint) plus its lights but not the material's
+// added light (0x00582290 through 0x0057C190, 00581BE0.md), at the coordinates of 0x00582290 (the eye in camera space with z into the screen, the world
 // normal in DK2's frame, halved).
 uniform bool environment_pass = false;
 uniform sampler2D environment_texture : filter_linear_mipmap, repeat_disable;
@@ -182,7 +183,7 @@ void vertex() {
     if (!full_light)
         dk2_diffuse = dk2_light(anchor, bounds, kind, VERTEX, NORMAL, MODEL_MATRIX, world, nws, added, CAMERA_POSITION_WORLD);
     if (environment_pass && dk2_environment > 0.5)
-        dk2_env_diffuse = dk2_light(anchor, bounds, kind, VERTEX, NORMAL, MODEL_MATRIX, world, nws, vec3(0.0), CAMERA_POSITION_WORLD);
+        dk2_env_diffuse = dk2_light(anchor, bounds, kind, VERTEX, NORMAL, MODEL_MATRIX, world, nws, instance_look ? dk2_tint : dk2_state_added, CAMERA_POSITION_WORLD);
 #endif
     if (environment_pass) dk2_env_uv = dk2_environment_uv(world, nws, VIEW_MATRIX);
     // Godot places the vertex after this step. The VERTEX write above (and the discard in fragment()) also keeps this
@@ -230,16 +231,16 @@ void fragment() {
     if (!full_light || environment) dk2_svis = dk2_shadow_all(dk2_world, normalize(dk2_nws), dk2_caster);
 #endif
 #endif
-    // The environment pass's colour, as DK2 draws it after the material: additive, lit without the added light.
+    // The environment pass's colour, as DK2 draws it after the material: additive, lit by the draw's tint and its lights.
     vec3 env = vec3(0.0);
     if (environment) {
         vec4 e = texture(environment_texture, dk2_env_uv) * environment_colour;
 #ifdef DK2_PER_PIXEL
 #ifdef DK2_TORCH_SHADOWS
-        vec3 dk2_env_px = dk2_light(dk2_anchor_kind.xy, dk2_bounds, dk2_anchor_kind.zw, dk2_vos, dk2_nos_px, dk2_model, dk2_world, dk2_nws_px, vec3(0.0), CAMERA_POSITION_WORLD, dk2_svis);
+        vec3 dk2_env_px = dk2_light(dk2_anchor_kind.xy, dk2_bounds, dk2_anchor_kind.zw, dk2_vos, dk2_nos_px, dk2_model, dk2_world, dk2_nws_px, instance_look ? dk2_tint : dk2_state_added, CAMERA_POSITION_WORLD, dk2_svis);
         dk2_env_px *= dk2_caster;
 #else
-        vec3 dk2_env_px = dk2_light(dk2_anchor_kind.xy, dk2_bounds, dk2_anchor_kind.zw, dk2_vos, dk2_nos_px, dk2_model, dk2_world, dk2_nws_px, vec3(0.0), CAMERA_POSITION_WORLD);
+        vec3 dk2_env_px = dk2_light(dk2_anchor_kind.xy, dk2_bounds, dk2_anchor_kind.zw, dk2_vos, dk2_nos_px, dk2_model, dk2_world, dk2_nws_px, instance_look ? dk2_tint : dk2_state_added, CAMERA_POSITION_WORLD);
 #endif
         e.rgb *= dk2_env_px;
 #else
