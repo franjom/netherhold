@@ -212,7 +212,7 @@ flags 0x40/0x42, shininess 0.2, `DefaultEnvMap`; his sword 0.5.
 inline, and `EnvironmentMapCoordinates` (DK2.Presentation) is only the tested C#
 reference of that formula; nothing calls it at run time. `ObjectMaterialLook.EnvironmentPass` (DK2.Presentation) is the shared choice of texture and light; `ClassicMeshes` appends each such material's triangles as an
 extra submesh drawn ONE/ONE with the environment texture, lit by the shader's own light
-sum plus the draw's tint (item +0x3C..+0x44 is RenderInfo +0x48 times 255, [00581BE0](functions/00581BE0.md); for an object its terrain tint, added 2026-12-06 for Q907: without it the Portal Gem drew dull grey wherever no point light faced it) times shininess. A creature's tint is not passed, so the gem in the Reaper's pickup clip stays dull. Approximated: our light sum includes the owner-tuned Unity fill
+sum plus the draw's tint (item +0x3C..+0x44 is RenderInfo +0x48 times 255, [00581BE0](functions/00581BE0.md); for an object its room tint, added 2026-12-06; it changes only tinted objects: a loose Portal Gem's tint is zero, and a creature's, thing +0x8C..+0x8E, is zeroed by 0x004F8360 with no writer found, [00583DC0](functions/00583DC0.md)) times shininess. Read in full for both gems (Q907), DK2's colour is ours term for term, so the gems' dull look in ours comes from the light reaching them, unmeasured. Approximated: our light sum includes the owner-tuned Unity fill
 (ADR-0522); DK2's camera space is assumed to be Direct3D's (HYPOTHESIS); animated meshes keep
 their first frame's normals; terrain pieces and effect frames get no pass; a fading
 object drops its pass, as DK2's blended gate does; the option is always on. Without the
