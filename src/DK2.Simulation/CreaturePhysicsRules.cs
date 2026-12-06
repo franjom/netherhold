@@ -103,7 +103,7 @@ public static class CreaturePhysicsRules
         // Set while the creature is inside a door body already: it may stay in one, but not enter another.
         bool insideDoor = DoorRules.BlocksAt(context, startX, startY, z, out _);
 
-        int steps = Math.Min(MaxSubSteps, (IntegerMath.Length(velocityX, velocityY, velocityZ) / SubStepLength) + 1);
+        int steps = SubStepCount(velocityX, velocityY, velocityZ);
         int baseX = startX, baseY = startY, lastX = startX, lastY = startY, baseZ = z, lastZ = z;
         int step = 1;
         do
@@ -170,6 +170,14 @@ public static class CreaturePhysicsRules
         creature.PhysicalVelocityY = creature.PhysicalVelocityY * kept / Fp32.One;
         // The pass writes the body's position from the entity's (+0x1A8/+0x1AC, 0x004B2702).
         WorldSteering.SyncBody(creature);
+    }
+
+    /// <summary>One sub-step per <see cref="SubStepLength"/> of the vector's length, plus one, at most
+    /// <see cref="MaxSubSteps"/>. The length is read unsigned (<c>SHR</c> at <c>0x004B211F</c>).</summary>
+    private static int SubStepCount(int velocityX, int velocityY, int velocityZ)
+    {
+        uint length = (uint)IntegerMath.Length(velocityX, velocityY, velocityZ);
+        return (int)Math.Min(MaxSubSteps, (length / SubStepLength) + 1);
     }
 
     /// <summary>Where sub-step <paramref name="step"/> of <paramref name="steps"/> lies along one component,

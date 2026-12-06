@@ -21,7 +21,8 @@ public readonly record struct ObjectMovePoint(Fp32 X, Fp32 Y);
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hatchery-roaming.md")]
 public static class ChickenMovementRules
 {
-    /// <summary>The eight neighbours clockwise from north; bit i of a <see cref="NeighbourMask"/> is entry i.</summary>
+    /// <summary>The eight neighbours clockwise from north (table <c>0x006BC370</c>); bit i of a
+    /// <see cref="NeighbourMask"/> is entry i, as in a room tile's byte <c>+0x0C</c> (<c>0x004EFF00</c>).</summary>
     private static readonly TilePos[] Neighbours =
     [
         new TilePos(0, -1), new TilePos(1, -1), new TilePos(1, 0), new TilePos(1, 1),
@@ -31,7 +32,8 @@ public static class ChickenMovementRules
     /// <summary>The four sides a walk tries in turn: north, east, south, west (table <c>0x006BC350</c>).</summary>
     private static readonly TilePos[] Sides = [new TilePos(0, -1), new TilePos(1, 0), new TilePos(0, 1), new TilePos(-1, 0)];
 
-    /// <summary>The tiles <c>0x0049CEC0</c> looks on for a creature to flee: the eight neighbours, then its own.</summary>
+    /// <summary>The tiles <c>0x0049CEC0</c> looks on for a creature to flee: the eight neighbours, then its own
+    /// (the nine entries of table <c>0x006BC3B0</c>).</summary>
     private static readonly TilePos[] AvoidanceTiles = [.. Neighbours, new TilePos(0, 0)];
 
     private static readonly HeartPillar[] HeartPillars = [HeartPillar.First, HeartPillar.Second, HeartPillar.Third];
@@ -47,8 +49,9 @@ public static class ChickenMovementRules
     private const NeighbourMask EastEdge = NeighbourMask.NorthEast | NeighbourMask.East | NeighbourMask.SouthEast;
     private const NeighbourMask SouthEdge = NeighbourMask.SouthEast | NeighbourMask.South | NeighbourMask.SouthWest;
 
-    /// <summary>The north edge's set as DK2 tests it (<c>0xC1</c>): north, west and north-west, not the three
-    /// northern neighbours the other edges mirror.</summary>
+    /// <summary>The north edge's set as DK2 tests it (<c>0xC1</c> at <c>0x004A1F30</c>): north, west and
+    /// north-west. Every other edge tests its own three neighbours, so the mirror would be <c>0x83</c> (north-west,
+    /// north, north-east); a west-only gap widens the north margin too. Built as DK2 has it (ADR-0783).</summary>
     private const NeighbourMask NorthEdge = NeighbourMask.North | NeighbourMask.West | NeighbourMask.NorthWest;
 
     /// <summary>A loose walk's point lies in the middle third of the tile on each axis (<c>0x555 + random(0x555)</c>).</summary>
