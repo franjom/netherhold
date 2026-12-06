@@ -21,9 +21,67 @@ public readonly record struct ObjectMovePoint(Fp32 X, Fp32 Y);
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hatchery-roaming.md")]
 public static class ChickenMovementRules
 {
-    public const int TurnRate = 0x100;
-    private static readonly int[] Dx8 = [0, 1, 1, 1, 0, -1, -1, -1];
-    private static readonly int[] Dy8 = [-1, -1, 0, 1, 1, 1, 0, -1];
+    /// <summary>The eight neighbours clockwise from north; bit i of a <see cref="NeighbourMask"/> is entry i.</summary>
+    private static readonly TilePos[] Neighbours =
+    [
+        new TilePos(0, -1), new TilePos(1, -1), new TilePos(1, 0), new TilePos(1, 1),
+        new TilePos(0, 1), new TilePos(-1, 1), new TilePos(-1, 0), new TilePos(-1, -1),
+    ];
+
+    /// <summary>The four sides a walk tries in turn: north, east, south, west (table <c>0x006BC350</c>).</summary>
+    private static readonly TilePos[] Sides = [new TilePos(0, -1), new TilePos(1, 0), new TilePos(0, 1), new TilePos(-1, 0)];
+
+    /// <summary>The tiles <c>0x0049CEC0</c> looks on for a creature to flee: the eight neighbours, then its own.</summary>
+    private static readonly TilePos[] AvoidanceTiles = [.. Neighbours, new TilePos(0, 0)];
+
+    private static readonly HeartPillar[] HeartPillars = [HeartPillar.First, HeartPillar.Second, HeartPillar.Third];
+
+    /// <summary>A Hatchery point keeps a sixteenth of a tile from every edge of its tile, and a quarter more
+    /// from an edge beside a neighbour of another room (hatchery-roaming.md §1).</summary>
+    private const int RoomPointInset = Fp32.One / 16;
+
+    /// <inheritdoc cref="RoomPointInset"/>
+    private const int RoomPointEdgeMargin = Fp32.One / 4;
+
+    private const NeighbourMask WestEdge = NeighbourMask.SouthWest | NeighbourMask.West | NeighbourMask.NorthWest;
+    private const NeighbourMask EastEdge = NeighbourMask.NorthEast | NeighbourMask.East | NeighbourMask.SouthEast;
+    private const NeighbourMask SouthEdge = NeighbourMask.SouthEast | NeighbourMask.South | NeighbourMask.SouthWest;
+
+    /// <summary>The north edge's set as DK2 tests it (<c>0xC1</c>): north, west and north-west, not the three
+    /// northern neighbours the other edges mirror.</summary>
+    private const NeighbourMask NorthEdge = NeighbourMask.North | NeighbourMask.West | NeighbourMask.NorthWest;
+
+    /// <summary>A loose walk's point lies in the middle third of the tile on each axis (<c>0x555 + random(0x555)</c>).</summary>
+    private const int RoamPointThird = Fp32.One / 3;
+
+    /// <summary>Process 8 waits <c>random(16) + 8</c> updates; a scared food bird waits 32.</summary>
+    private const int ReactionBaseTicks = 8;
+
+    /// <inheritdoc cref="ReactionBaseTicks"/>
+    private const int ReactionRandomTicks = 16;
+
+    /// <inheritdoc cref="ReactionBaseTicks"/>
+    private const int ScaredFoodReactionTicks = 32;
+
+    /// <summary>While it waits, the bird turns by its definition's reaction turn every fourth update.</summary>
+    private const int ReactionTurnIntervalTicks = 4;
+
+    /// <summary>The flight from a creature is half a tile straight away from it.</summary>
+    private const int EscapeDistance = Fp32.One / 2;
+
+    [Flags]
+    private enum NeighbourMask : byte
+    {
+        None = 0,
+        North = 1 << 0,
+        NorthEast = 1 << 1,
+        East = 1 << 2,
+        SouthEast = 1 << 3,
+        South = 1 << 4,
+        SouthWest = 1 << 5,
+        West = 1 << 6,
+        NorthWest = 1 << 7,
+    }
 
     public static void Tick(SimulationContext context, ObjectState chicken)
     {
@@ -33,7 +91,7 @@ public static class ChickenMovementRules
         }
 
         ReconcileMembership(context, chicken);
-        if (chicken.ProcessState == 0)
+        if ((ChickenProcess)chicken.ProcessState == ChickenProcess.None)
         {
             SetProcess(chicken, (ChickenProcess)context.Database.ObjectById(chicken.ObjectTypeId)!.StartState);
             Decay(context, chicken);
@@ -152,7 +210,7 @@ public static class ChickenMovementRules
         }
 
         Admit(context.World, context.Database, chicken,
-            RoomIndex.RoomAt(context.World, context.Database, tile.Y * context.World.Width + tile.X)!);
+            RoomIndex.RoomAt(context.World, context.Database, context.World.TileIndex(tile))!);
     }
 
     /// <summary><c>Room_AddObject</c> (<c>0x004E5FF0</c>) for a Chicken: admitted when the room's used capacity
@@ -258,7 +316,7 @@ public static class ChickenMovementRules
     private static void ChooseRoomPoint(SimulationContext context, ObjectState chicken)
     {
         WorldState world = context.World;
-        var current = new TilePos(chicken.PosX >> 12, chicken.PosY >> 12);
+        TilePos current = TileOf(chicken);
         if (!world.Contains(current))
         {
             throw new InvalidOperationException("Chicken movement position is outside the map.");
@@ -272,13 +330,12 @@ public static class ChickenMovementRules
         }
         RegisterHatchery(context, chicken, current);
         TilePos target = current;
-        int start = context.Rng.NextInt(4);
-        for (int i = 0; i < 4; i++)
+        int start = context.Rng.NextInt(Sides.Length);
+        for (int i = 0; i < Sides.Length; i++)
         {
-            int direction = ((start + i) & 3) * 2;
-            var neighbour = new TilePos(current.X + Dx8[direction], current.Y + Dy8[direction]);
+            TilePos neighbour = current + Sides[(start + i) % Sides.Length];
             if (!IsOwnedHatchery(context, chicken, neighbour)
-                || CasinoStep.HasObstacle(world, context.Database, neighbour.Y * world.Width + neighbour.X)
+                || CasinoStep.HasObstacle(world, context.Database, world.TileIndex(neighbour))
                 || HasHatcheryPillar(context, neighbour))
             {
                 continue;
@@ -287,18 +344,23 @@ public static class ChickenMovementRules
             target = neighbour;
             break;
         }
-        int mask = SameRoomMask(context, target);
-        int missing = (~mask) & 0xFF;
-        int lowerX = 0x100 + ((missing & 0xE0) != 0 ? 0x400 : 0);
-        int upperX = 0xF00 - ((missing & 0x0E) != 0 ? 0x400 : 0);
-        int lowerY = 0x100 + ((missing & 0xC1) != 0 ? 0x400 : 0);
-        int upperY = 0xF00 - ((missing & 0x38) != 0 ? 0x400 : 0);
-        var destination = new ObjectMovePoint(new Fp32((target.X << 12) + lowerX + context.Rng.NextInt(upperX - lowerX)),
-            new Fp32((target.Y << 12) + lowerY + context.Rng.NextInt(upperY - lowerY)));
+        NeighbourMask otherRoom = ~SameRoomMask(context, target);
+        int lowerX = RoomPointInset + EdgeMargin(otherRoom, WestEdge);
+        int upperX = Fp32.One - RoomPointInset - EdgeMargin(otherRoom, EastEdge);
+        int lowerY = RoomPointInset + EdgeMargin(otherRoom, NorthEdge);
+        int upperY = Fp32.One - RoomPointInset - EdgeMargin(otherRoom, SouthEdge);
+        var destination = new ObjectMovePoint(
+            new Fp32((target.X * Fp32.One) + lowerX + context.Rng.NextInt(upperX - lowerX)),
+            new Fp32((target.Y * Fp32.One) + lowerY + context.Rng.NextInt(upperY - lowerY)));
         if (!StartMove(context, chicken, destination, ChickenProcess.Reaction, default, interruptible: true))
         {
             SetProcess(chicken, ChickenProcess.None);
         }
+    }
+
+    private static int EdgeMargin(NeighbourMask otherRoom, NeighbourMask edge)
+    {
+        return (otherRoom & edge) != 0 ? RoomPointEdgeMargin : 0;
     }
 
     /// <summary>Process 10, <c>0x004A26D0</c>. A bird a Hatchery holds (<c>+0x14A</c> clear) off any Hatchery
@@ -314,7 +376,7 @@ public static class ChickenMovementRules
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
-        var current = new TilePos(chicken.PosX >> 12, chicken.PosY >> 12);
+        TilePos current = TileOf(chicken);
         if (!world.Contains(current))
         {
             throw new InvalidOperationException("Chicken movement position is outside the map.");
@@ -342,13 +404,12 @@ public static class ChickenMovementRules
             return false;
         }
 
-        int start = context.Rng.NextInt(4);
+        int start = context.Rng.NextInt(Sides.Length);
         context.Navigation.Refresh(); // one pass over the tiles when nothing changed
         byte navByte = context.Navigation.NavByte(current.X, current.Y);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < Sides.Length; i++)
         {
-            int direction = ((start + i) & 3) * 2;
-            var neighbour = new TilePos(current.X + Dx8[direction], current.Y + Dy8[direction]);
+            TilePos neighbour = current + Sides[(start + i) % Sides.Length];
             if (!world.Contains(neighbour))
             {
                 continue;
@@ -362,21 +423,21 @@ public static class ChickenMovementRules
                 continue;
             }
 
-            if (i < 3 && database.RoomByTerrain(tile.TerrainId) is not null)
+            bool lastSide = i == Sides.Length - 1;
+            if (!lastSide && database.RoomByTerrain(tile.TerrainId) is not null)
             {
                 continue;
             }
 
-            int index = neighbour.Y * world.Width + neighbour.X;
-            if (HasDoorOrTrap(world, neighbour) || CasinoStep.HasObstacle(world, database, index)
+            if (HasDoorOrTrap(world, neighbour) || CasinoStep.HasObstacle(world, database, world.TileIndex(neighbour))
                 || HasStorePile(database, tile) || HasHeartPillar(context, neighbour))
             {
                 continue;
             }
 
             var destination = new ObjectMovePoint(
-                new Fp32((neighbour.X << 12) | (context.Rng.NextInt(0x555) + 0x555)),
-                new Fp32((neighbour.Y << 12) | (context.Rng.NextInt(0x555) + 0x555)));
+                new Fp32((neighbour.X * Fp32.One) + RoamPointThird + context.Rng.NextInt(RoamPointThird)),
+                new Fp32((neighbour.Y * Fp32.One) + RoamPointThird + context.Rng.NextInt(RoamPointThird)));
             if (StartMove(context, chicken, destination, ChickenProcess.Loose, default, interruptible: true))
             {
                 return true;
@@ -392,7 +453,8 @@ public static class ChickenMovementRules
     {
         return tile.GoldHeld > 0
         && database.RoomByTerrain(tile.TerrainId)?.TypeId is RoomTypeId.Treasury or RoomTypeId.DungeonHeart
-        && ((database.ObjectById(FloorGold.TreasuryPileObjectId)?.Flags & ObjectFlags.Obstacle) == ObjectFlags.Obstacle) == true;
+        && database.ObjectById(FloorGold.TreasuryPileObjectId) is { } pile
+        && (pile.Flags & ObjectFlags.Obstacle) != 0;
     }
 
     // Heart pillars are virtual combat targets, absent from the object list that the obstacle scan walks.
@@ -407,9 +469,9 @@ public static class ChickenMovementRules
             return false;
         }
 
-        for (int ordinal = 0; ordinal < 3; ordinal++)
+        foreach (HeartPillar pillar in HeartPillars)
         {
-            var id = HeartPillarId.For(world, HeartPillarRules.At(tile, (HeartPillar)ordinal));
+            var id = HeartPillarId.For(world, HeartPillarRules.At(tile, pillar));
             if (HeartPillarRules.TryResolve(world, database, world.Tile(tile).OwnerPlayerId, id, out _))
             {
                 return true;
@@ -433,7 +495,7 @@ public static class ChickenMovementRules
             return false;
         }
 
-        int index = tile.Y * world.Width + tile.X;
+        int index = world.TileIndex(tile);
         RoomInstance? room = RoomIndex.RoomAt(world, database, index);
         if (room is null || room.Definition.TypeId != RoomTypeId.Hatchery)
         {
@@ -482,13 +544,14 @@ public static class ChickenMovementRules
         context.Emit("chicken", "loose_chicken_died", $"object={chicken.Id} reason={reason}");
     }
 
-    private static int SameRoomMask(SimulationContext context, TilePos position)
+    /// <summary>The neighbours of <paramref name="position"/> with its terrain and owner.</summary>
+    private static NeighbourMask SameRoomMask(SimulationContext context, TilePos position)
     {
-        int mask = 0;
+        NeighbourMask mask = NeighbourMask.None;
         TileState tile = context.World.Tile(position);
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < Neighbours.Length; i++)
         {
-            var neighbour = new TilePos(position.X + Dx8[i], position.Y + Dy8[i]);
+            TilePos neighbour = position + Neighbours[i];
             if (!context.World.Contains(neighbour))
             {
                 continue;
@@ -497,7 +560,7 @@ public static class ChickenMovementRules
             TileState other = context.World.Tile(neighbour);
             if (other.TerrainId == tile.TerrainId && other.OwnerPlayerId == tile.OwnerPlayerId)
             {
-                mask |= 1 << i;
+                mask |= (NeighbourMask)(1 << i);
             }
         }
         return mask;
@@ -521,20 +584,21 @@ public static class ChickenMovementRules
 
     private static void React(SimulationContext context, ObjectState chicken)
     {
-        if (chicken.ProcessAgeTicks == 1)
+        bool firstUpdate = chicken.ProcessAgeTicks == 1;
+        if (firstUpdate)
         {
-            chicken.ChickenReactionTicks = context.Rng.NextInt(16) + 8;
+            chicken.ChickenReactionTicks = context.Rng.NextInt(ReactionRandomTicks) + ReactionBaseTicks;
         }
 
         if (chicken.ChickenReactionTicks != 0)
         {
-            if (chicken.ChickenScared && chicken.ProcessAgeTicks == 1
+            if (chicken.ChickenScared && firstUpdate
                 && ((context.Database.ObjectById(chicken.ObjectTypeId)!.Flags & ObjectFlags.TypeFood) == ObjectFlags.TypeFood))
             {
-                chicken.ChickenReactionTicks = 32;
+                chicken.ChickenReactionTicks = ScaredFoodReactionTicks;
                 return;
             }
-            if ((chicken.ChickenReactionTicks & 3) == 0)
+            if (chicken.ChickenReactionTicks % ReactionTurnIntervalTicks == 0)
             {
                 int direction = context.Rng.NextInt(2) == 1 ? -1 : 1;
                 chicken.Heading = (chicken.Heading + direction * unchecked((short)context.Database.ObjectById(chicken.ObjectTypeId)!.ReactionTurn)) & Bearing.Mask;
@@ -547,7 +611,7 @@ public static class ChickenMovementRules
             return;
         }
         chicken.ChickenScared = false;
-        var tile = new TilePos(chicken.PosX >> 12, chicken.PosY >> 12);
+        TilePos tile = TileOf(chicken);
         ChickenProcess next = IsOwnedHatchery(context, chicken, tile) ? ChickenProcess.Hatchery
             : context.World.Tile(tile).OwnerPlayerId == chicken.OwnerPlayerId
               && context.Database.RoomByTerrain(context.World.Tile(tile).TerrainId)?.TypeId == RoomTypeId.Prison
@@ -564,19 +628,20 @@ public static class ChickenMovementRules
         }
 
         WorldState world = context.World;
-        int x = chicken.PosX >> 12, y = chicken.PosY >> 12;
-        for (int i = 0; i <= 8; i++)
+        TilePos here = TileOf(chicken);
+        foreach (TilePos offset in AvoidanceTiles)
         {
-            int tx = x + (i == 8 ? 0 : Dx8[i]), ty = y + (i == 8 ? 0 : Dy8[i]);
-            if (!world.Contains(tx, ty) || context.Database.TerrainById(world.Tile(tx, ty).TerrainId).IsSolid)
+            TilePos tile = here + offset;
+            if (!world.Contains(tile) || context.Database.TerrainById(world.Tile(tile).TerrainId).IsSolid)
             {
                 continue;
             }
 
+            int tileIndex = world.TileIndex(tile);
             CreatureState? first = null;
             foreach (CreatureState creature in world.Creatures)
             {
-                if (creature.Activity != CreatureActivity.Dead && creature.TileLink.TileIndex == ty * world.Width + tx
+                if (creature.Activity != CreatureActivity.Dead && creature.TileLink.TileIndex == tileIndex
                     && (first is null || creature.TileLink.Order > first.TileLink.Order))
                 {
                     first = creature;
@@ -600,9 +665,10 @@ public static class ChickenMovementRules
             }
 
             int heading = Bearing.Of(chicken.PosX - first.PosX, chicken.PosY - first.PosY);
-            var target = new ObjectMovePoint(new Fp32(chicken.PosX + (unchecked(TrapRules.Sine(heading) << 11) >> 16)),
-                new Fp32(chicken.PosY + (unchecked(TrapRules.Cosine(heading) * -0x800) >> 16)));
-            var destinationTile = new TilePos(target.X.Raw >> 12, target.Y.Raw >> 12);
+            var target = new ObjectMovePoint(
+                new Fp32(chicken.PosX + AlongHeading(TrapRules.Sine(heading), EscapeDistance)),
+                new Fp32(chicken.PosY + AlongHeading(-TrapRules.Cosine(heading), EscapeDistance)));
+            TilePos destinationTile = CreatureState.TileOf(target.X.Raw, target.Y.Raw);
             if (!world.Contains(destinationTile) || context.Database.TerrainById(world.Tile(destinationTile).TerrainId).IsSolid)
             {
                 continue;
@@ -613,5 +679,17 @@ public static class ChickenMovementRules
             return true;
         }
         return false;
+    }
+
+    private static TilePos TileOf(ObjectState chicken)
+    {
+        return CreatureState.TileOf(chicken.PosX, chicken.PosY);
+    }
+
+    /// <summary>A distance along one component of a heading. The sine table is in 65536ths, and the shift
+    /// rounds toward negative infinity, as DK2's does.</summary>
+    private static int AlongHeading(int unitComponent, int distance)
+    {
+        return (unitComponent * distance) >> TrapRules.SineFractionBits;
     }
 }
