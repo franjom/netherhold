@@ -59,7 +59,7 @@ public sealed class WorldSoundDirector : ISimulationEventSink
     {
         var place = new Vector3(sound.Position.X.Raw / 4096f, sound.Position.Z.Raw / 4096f, -sound.Position.Y.Raw / 4096f);
         return new SoundRequest(_categories.Of(sound.Category), new SoundId((uint)sound.Event),
-            sound.ListenerRelative ? null : place, sound.Voiced ? VoiceOf(sound.Source) : SoundVoiceId.None,
+            sound.ListenerRelative || sound.Nonpositional ? null : place, sound.Voiced ? VoiceOf(sound.Source) : SoundVoiceId.None,
             VolumeAnchor: sound.ListenerRelative ? place : null);
     }
 

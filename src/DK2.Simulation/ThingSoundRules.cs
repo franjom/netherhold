@@ -208,6 +208,8 @@ public enum ThingSoundEvent : ushort
     Forged = 0x112,
     /// <summary>A corpse is destroyed, in <c>OBJECT_FLIES</c> (<c>Corpse_Destroy</c> <c>0x004B10A0</c>).</summary>
     CorpseDestroyed = 0xF4,
+    /// <summary>The flies over a corpse while the local keeper possesses a creature (<c>DeadBody_Update</c> <c>0x004B1373</c>), in <c>OBJECT_FLIES</c>.</summary>
+    CorpseFlies = 0x152,
 }
 
 /// <summary>One positional request. <paramref name="Voiced"/> is false where DK2 passes handle 0 (the
@@ -218,10 +220,12 @@ public enum ThingSoundEvent : ushort
 /// <paramref name="Stop"/> marks the request that is not a sound: DK2's stop command on the thing's handle (slot <c>+0x38</c>, command <c>0x0066C77C</c>), which ends the voice the thing owns (<see cref="ThingSoundRules.Stop"/>); category and event are unused.
 /// <paramref name="Alternating"/> marks a request DK2 gates on a global counter that nothing else reads (the chicken's
 /// step, <c>0x006E4FD4</c>): the listener keeps the counter, tests bit 0 and then adds one, for every such request it is
-/// given, so the simulation keeps no state for it.</summary>
+/// given, so the simulation keeps no state for it.
+/// <paramref name="Nonpositional"/> marks a request DK2 makes through the manager's slot <c>+0x24</c>, which takes no position: the listener plays it
+/// unplaced and <paramref name="Position"/> is unused (Horny's readiness voice, <c>0x004B9BD6</c>).</summary>
 public readonly record struct ThingSoundRequest(
     SoundSourceId Source, string Category, ThingSoundEvent Event, FpPosition3 Position, bool Voiced = true,
-    PlayerId? ViewerOnlyFor = null, bool Alternating = false, bool Stop = false, bool ListenerRelative = false);
+    PlayerId? ViewerOnlyFor = null, bool Alternating = false, bool Stop = false, bool ListenerRelative = false, bool Nonpositional = false);
 
 /// <summary>A sound a thing requests at its position. Read for creatures (<c>0xD6</c>, <c>0xDF</c>,
 /// and the hand's <c>0xC3</c>/<c>0xC4</c>) and objects (the hand's <c>0xC3</c>/<c>0xC4</c>): positional
@@ -362,7 +366,8 @@ public static class ThingSoundRules
     }
 
     public static void Request(SimulationContext context, string system, SoundSourceId source, string category,
-        ThingSoundEvent sound, FpPosition3 position, bool voiced = true, PlayerId? viewerOnlyFor = null, bool alternating = false, bool listenerRelative = false)
+        ThingSoundEvent sound, FpPosition3 position, bool voiced = true, PlayerId? viewerOnlyFor = null, bool alternating = false, bool listenerRelative = false,
+        bool nonpositional = false)
     {
         if (ReferenceEquals(context.Events, NullEventSink.Instance))
         {
@@ -374,7 +379,8 @@ public static class ThingSoundRules
             category = category.Substring(0, 31);
         }
 
-        context.RequestSound(system, new ThingSoundRequest(source, category, sound, position, voiced, viewerOnlyFor, alternating, ListenerRelative: listenerRelative));
+        context.RequestSound(system, new ThingSoundRequest(source, category, sound, position, voiced, viewerOnlyFor, alternating, ListenerRelative: listenerRelative,
+            Nonpositional: nonpositional));
     }
 
     /// <summary>DK2's stop command on a thing's handle (slot <c>+0x38</c> with the command object <c>0x0066C77C</c>: the instance found by handle gets its stop method,
