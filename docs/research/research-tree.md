@@ -145,6 +145,10 @@ type among the keeper's objects. If there is none, the item goes back to
 mechanism behind the manual's *"researched spells are lost with the Library"*.
 `Upgraded` is not touched when a book is lost, so a re-researched spell comes
 back already upgraded. That consequence is read from the code, not observed.
+The callers of `0x004E1590` are the Library's freed, owner-changed and after-tiles methods (`0x004E17E0`,
+`0x004E1830`, `0x004E10D0`) and the stealing-booty state 162 (`0x00482880`). Ours calls it
+for the objects on a Library tile that leaves the room (`ResearchTreeRules.ReleaseShelvedOn`);
+the other callers and the re-shelving of the surviving tiles' objects (`0x004E1890`) are not built.
 
 ## 5. What an upgrade changes
 

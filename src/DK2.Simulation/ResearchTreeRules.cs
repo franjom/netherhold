@@ -323,9 +323,10 @@ public static class ResearchTreeRules
     /// <summary><c>0x004E1590</c>: a book has left <paramref name="ownerPlayerId"/>'s
     /// possession. With no other book of the same kind and type, the item goes back to
     /// RESEARCHABLE. <see cref="AvailabilityState.Upgraded"/> is left alone.</summary>
-    /// <remarks>Not yet called: nothing in this project takes a shelved book out of a Library
-    /// (a sold or captured Library, a book picked up). The rule is here so the first such path
-    /// has it to call.</remarks>
+    /// <remarks>Called by <see cref="ReleaseShelvedOn"/>. The binary's other callers are not built: a
+    /// Library's owner change (<c>0x004E1830</c>), its after-tiles pass (<c>0x004E10D0</c>), which
+    /// removes every shelved object and re-shelves the ones still on its floor, and state 162
+    /// "stealing booty" (<c>0x004828FE</c>).</remarks>
     public static void Unshelved(WorldState world, PlayerId ownerPlayerId, ObjectState book)
     {
         AvailabilityKind kind = AvailabilityKindOf(book.ResearchKind);
@@ -349,6 +350,32 @@ public static class ResearchTreeRules
         }
 
         world.SetAvailability(ownerPlayerId, kind, book.ResearchTypeId, Researchable);
+    }
+
+    /// <summary>A Library tile has left the room: its shelved books and Specials are taken out of the
+    /// room's object list. The old room is freed (<c>0x004E17E0</c>, Room_OnFreed), which hands each
+    /// object to <c>0x004E1590</c>: the object becomes the neutral player's and a book's item goes back
+    /// to researchable unless the keeper holds another of its kind (<see cref="Unshelved"/>).
+    /// <para>Only the objects lying on <paramref name="tileIndex"/>, the tile that left, are released.
+    /// DK2 releases every object of the old room and each new piece re-shelves those on its own floor
+    /// (<c>0x004E1890</c> through <c>0x004E10D0</c>, with a <c>0x004E1AC0</c> draw when a slot is
+    /// taken); that re-shelving is not built, so the objects on the surviving tiles stay shelved.</para></summary>
+    public static void ReleaseShelvedOn(WorldState world, GameDatabase database, int tileIndex, PlayerId ownerPlayerId)
+    {
+        foreach (ObjectState thing in world.Objects)
+        {
+            if (thing.TileIndex != tileIndex || thing.InHand || thing.CarriedByCreatureId >= 0
+                || thing.OwnerPlayerId != ownerPlayerId)
+            {
+                continue;
+            }
+
+            if (thing.ObjectTypeId == BookObjectTypeId || database.ObjectById(thing.ObjectTypeId)?.IsSpecial == true)
+            {
+                thing.OwnerPlayerId = PlayerIds.Neutral;
+                Unshelved(world, ownerPlayerId, thing);
+            }
+        }
     }
 
     /// <summary><c>0x004E1AC0</c>: a shelf in <paramref name="library"/> — a floor slot holding
