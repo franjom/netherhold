@@ -114,7 +114,9 @@ game ticks. `0x00510040`, `0x005100B0` and `0x005101C0` own the four-slot
 bank, its action-point rectangles and inclusive membership test; their records
 describe first-empty-or-matching selection and invalid-id behavior.
 
-`0x0050A450` decrements positive timers before triggers; reaching zero clears
+`0x0050A450` decrements positive timers once per world update while the leave
+flag (`0x00509850`) is zero, before triggers and outside the subsequent session
++0x284 gate; reaching zero clears
 the slot. Negative timers persist until the script clears them. Save/load
 `0x0050AA60`/`0x0050ADE0` preserve the bank. These rectangles give no dig orders
 and do not disappear automatically when the player tags a tile.
@@ -137,6 +139,112 @@ phase; `ScenePresenter` refreshes affected tiles even on a paused simulation.
 `TerrainTileBuilder` keys a red-highlighted tile to pure-red base light and the `AA_RedTexture` overlay, ahead of
 blue tags and behind creatures/flowers. Adjacent room-wall propagation beyond
 the selected tile is unconfirmed and is not added.
+
+### Action 16 visibility and observation boundary (R83)
+
+STRONGLY INFERRED by fresh binary reads (2026-12-06): the slot writer
+`0x005100B0` copies the resolved action point's four unsigned-short bounds
+unchanged into minimum/maximum tile coordinates. It performs no swap,
+one-based conversion or clamp; `0x005101C0` includes both endpoints. The upstream
+loader `0x005211A0`, factory `0x004B7F20` and constructor `0x004B0420` likewise
+transfer the low 16 bits of the four source dwords without normalization.
+The bank belongs to the world, not a keeper: neither function takes an owner
+or viewer, and `0x0043C310` queries membership without an ownership predicate.
+Reissuing enable rewrites the selected slot and duration; explicit disable
+clears only the first matching slot. There is no completion-by-digging test.
+
+The red mode is applied after `0x0043E320` builds the tile pieces. That builder
+substitutes terrain 27 for unexplored, unscanned terrain outside Sight and
+possession visibility (scanned terrain follows its existing substitution
+rules). Thus a red guidance mark can appear on emitted fog terrain: it neither
+reveals the underlying terrain nor implies that a tile is explored. The
+membership test alone does not guarantee a visible pixel; a terrain piece
+must be emitted and in the rendered view. `TileHighlightState` mirrors the
+bank, inclusive membership and simulation timer; its state is independent of
+the wall-clock flash phase and dig tags.
+
+Level1's AP20/AP21 trigger chains also require condition 72 in player
+context: the existing [camera gate](trigger-walkers.md)
+is freshly verified at `0x004C84B8`. Thus their authored timer and room tests
+alone do not establish an activation tick. Native non-room MAP loading
+(`0x0051EC60` through `0x0044FC40` and `0x00455B90`) preserves the requested
+terrain id, including reinforced walls; this bounded trace does not establish
+what every later startup callback does before the first playable frame.
+
+Proposed observation schema 16: a list of active inclusive tile rectangles,
+with coordinate bounds only, unioning duplicate rectangles. Project the
+viewing presentation's guidance, without an own-tile filter or an exploration
+side effect. Keep terrain, ownership and entities under their existing
+visibility rules; do not attach action-point ids, timers, room types or the
+wall-clock phase. The list expresses persistent guidance between flashes,
+not instantaneous red pixels. This is a proposed interface, not native data.
+
+## Level 1 authored guidance and starting ground (R83)
+
+STRONGLY INFERRED from the shipped Level1 records (2026-12-06): 85 action-16
+records address these 14 inclusive rectangles. All have authored Value 0;
+therefore enable persists until a clear under the native rules above. Record
+ids identify the branches, not fixed activation ticks.
+
+- AP4 (14,24)..(14,24): enable 65456,65357; clear 65520,65525,65418,65417,65332.
+- AP5 (18,28)..(18,28): enable 65486; clear 65361,65483,65215.
+- AP7 (14,23)..(14,23): enable 65443,65491,65384; clear 65500,65504,65442,65427,65426,65403,65402,65386,65385,65414,65408,65277.
+- AP10 (14,22)..(14,22): enable 65440,65413; clear 65499,65438,65437,65401,65400,65387,65415,65275.
+- AP11 (14,21)..(14,21): enable 65508,65492; clear 65503,65507,65444,65405,65404,65227.
+- AP12 (15,23)..(15,23): enable 65430; clear 65429,65428,65409,65380,65221.
+- AP13 (16,23)..(16,23): enable 65423; clear 65425,65424,65379,65220.
+- AP14 (17,23)..(17,23): enable 65489; clear 65490,65422,65219.
+- AP16 (19,28)..(19,28): enable 65485; clear 65360,65359,65214.
+- AP17 (20,28)..(20,28): enable 65394; clear 65481,65358,65213.
+- AP20 (8,26)..(10,30): enable 65351,65235; clear 65473,65466,65349,65333.
+- AP21 (13,32)..(15,34): enable 65461,65202; clear 65468,65334,65293.
+- AP9 (15,13)..(15,13): enable 65308; clear 65303,65284.
+- AP22 (15,12)..(15,12): enable 65313,65310,65304; clear 65314.
+
+AP20's main enable 65351 requires an owned Heart, timer 3 >= 25, no Lair slab,
+flags 14/53/54 clear, and native condition 72's camera gate
+([trigger-walkers.md](trigger-walkers.md)). Its GUI branch 65235 requires
+target type 1/id 2, flag 56 set and that camera gate. Clears
+65473/65466/65349/65333 follow flag 14, any Lair slab, flags 55/53,
+or any Lair room respectively, with their ancestor conditions still required.
+AP21's main enable 65461 requires an owned Heart, timer 3 >= 25,
+at least 15 Lair slabs, timer 13 >= 20, flags 16/17/57 clear, no Hatchery slab
+and the camera gate. GUI branch 65202
+uses target type 1/id 4, flag 82 and the camera gate. Clears 65468/65334/65293
+follow flag 17, any Hatchery slab, or flags 79/57 respectively. Other listed
+rectangles guide individual corridor steps; their authored flag/timer/UI
+branches likewise depend on what the player does. Full ancestor chains for
+all 85 records are retained in OS-temp `dk2-r83-step1/level-data/level1-highlight-condition-chains.json`;
+re-read those record ids in shipped Level1 triggers to reproduce them.
+
+AP20 exactly matches the owner's Lair (8,26)-(10,30); AP21 matches the Hatchery
+(13,32)-(15,34). Neither contains authored open floor: AP20 is 12 Rock and
+three Reinforced Wall tiles at (10,27..29); AP21 is six Rock and three
+Reinforced Wall tiles at (13..15,32). Level1's only keeper-3 non-room floor at
+map load is (14,25), (11,28), (17,28), (14,31), beside the 25-tile Heart
+(12,26)-(16,30). Clone `WorldState.FromMap` preserves every terrain id.
+The native loader boundary above also preserves terrain; whether later native
+startup callbacks alter it before the first turn remains Q912.
+
+The owner's studies `F:/DK2Evidence/studies/owner-play-l01-layout--2026-12-06--001`
+and `owner-play-l02-layout--2026-12-06--001` are Godot play, per each study's
+README (master 26f286519, hash 574; exact existing Debug
+build revision unverified), not original-game captures. At Level1 t206, seven
+AP20 tiles and all nine AP21 tiles are already open: that is excavation
+progress, not partly open starting terrain. At the final saves, own claimed
+floor outside rooms is 46 on Level1 t1566 and 78 on Level2 t3512, checked
+against the union of room tile indices. Glyph counts 40/64 miss occupied floor.
+The brief's later layout limits remain 80/130.
+
+Across all 23 shipped campaign maps, action-16 record counts are Level1 85,
+Level2 19, Level3 2, Level4 3, all others zero. Level2 guides AP3 (12,15),
+AP8 (13,15), AP5 (17,42)-(21,44), AP6 (23,37)-(25,39); Level3 guides
+AP11 (26,32). Level4 uses Value 4 over AP17 (18,30)-(30,43), AP20
+(1,46)-(12,58), AP21 (37,46)-(48,58), without authored clears. These broad
+areas are further reason not to encode a room type in the observation.
+Level2's owner room choices do not coincide with its highlighted rectangles.
+Parsed source, save and reader hashes (91 files), starting-tile arrays and
+room-membership checks are retained in OS-temp `dk2-r83-step1/level-data/`.
 
 ## 5. Open
 

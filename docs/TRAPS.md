@@ -1,4 +1,6 @@
 # Traps
+- Counting ASCII map glyphs misses floor hidden by creatures and objects; count saved tiles and exclude actual room membership instead.
+- CampaignPlayer intro-skip thinking repeats the preceding Dig note before thoughts are cleared; exclude those decisions when counting new dig marks.
 - A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
 - `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split verification batches into separate calls, or use `background: true` for long campaign watches and poll their log/status files. Check processes/TRX before retrying.
 - Before replacing an acceptance collector, reproduce its values on the recorded runs; keeping the field names while changing the data source can silently change the gate's measure.
@@ -189,6 +191,8 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - `WadArchive.TryGetEntry` returns the later of two same-named entries; FrontEnd.WAD has 31 duplicate names (loading screens, `2dLevelS*`, Cancel/Confirm), so look those up by entry index ([front-end-assets.md](research/front-end-assets.md) §1.3).
 
 - Decode Ghidra read_bytes hex as ASCII before naming a source-file draw site; reading near-spellings by eye can mislabel the verifier.
+
+- Campaign-run `--seeds` needs a range even for one seed (`1-1`, `6-6`); bare `1` or `6` fails option parsing before a game starts.
 
 ## Builds, tests and dk2tools
 

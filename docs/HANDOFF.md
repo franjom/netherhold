@@ -220,15 +220,26 @@ These are entry points, not a new priority order.
   diagnosis seeds there after the economy and assault work below). Historical hash 562 results
   were Level 6a 3/3, Level 6b 10/10 and Levels 1-5 36/36 reported raw runs. R82's remote guard base policy and
   second visible gold field were measured there; see the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
-  The fresh hash 574 base wins 6b 8/10, 6a 3/3 and 18 distinct Level 1-5 cases (step 27; Q909).
-  R85's coordinated-defence candidate is parked and not accepted: its historical hash 570
-  result exceeds the 6b defection gate; no full Step A hash 574 matrix was measured.
+  Step 27 records the accepted hash 574 mining hardening and its qualified baseline (Q909).
+  The hash 574 R85 trial remains rejected in Step A stash `8ce2ea7a8`.
+  On merged base `d85319e55` (master `26f286519`), the advance candidate also
+  failed campaign gates and independent review; all nine source/test files are
+  parked in stash `f810a75f9b888e6c41ecc9580f98be2fcb06f5cb`
+  (`park rejected advance hardening, step 30`). The docs-only parking commit is
+  `f72b6b851`. All six suites passed on the base integration;
+  candidate checks and the fresh 31-case comparison are recorded separately in
+  [Level 6 plan, step 30](plans/2026-11-18-campaign-bot-level6.md), with blockers,
+  qualified diagnosis and two restored overlay probes. Steps 28–29 retain the
+  earlier R85 evidence; old advance/report stash `9da4899` remains parked.
   The restored frozen mining policy is accepted for the hardening commit under the owner's explained
   non-persistent-stall exception: corpse-off remains a numerical 82.27% FAIL against 90%, with the
   shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.
-  See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the diagnosis and current work.
-  R83 (closed dungeon layout), R84 (one-corridor entrance, strongest door and two Sentry traps)
-  and R86 (carrying an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
+  See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
+  R83 step 1 investigation and proposed design are complete; see
+  [Level 6 plan, step 31](plans/2026-11-18-campaign-bot-level6.md). Next is owner review
+  of that proposal; steps 2/3 require separate authorization. R83 (closed dungeon layout),
+  R84 (one-corridor entrance, strongest door and two Sentry traps) and R86 (carrying
+  an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
