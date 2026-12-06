@@ -2456,7 +2456,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 
     Sources are OS-temp `r85-diagnosis/assault/report.md` and `timing.json`,
     and `r85-diagnosis/mining/level6a-seed3.md` and `.json`. Simulation
-    parity questions are recorded only as Q899/Q900; the simulation is unchanged.
+    parity questions are recorded only as Q910/Q911; the simulation is unchanged.
 
 ## Open
 
