@@ -2657,6 +2657,178 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     `step-a-probe26f-restored.json`; earlier red evidence is retained. Parking
     proof is OS-temp `dk2-r83-step1/parked-advance-proof.json`.
 
+31. **R83 closed layout, step 1: investigation and proposed design (2026-12-06).**
+    Base is `f72b6b851` on merged `d85319e55`; code remains the hardened base.
+    Advance is parked in `f810a75f9` (step 30); Step A remains parked.
+    Step 1 investigation is complete; next is owner review of this proposal.
+    This step changes documentation only. R83 remains proposed/manual.
+
+    **Guidance and starting ground.** The binary, shipped-script rectangles,
+    activation conditions, campaign scan, authored-floor check and owner-save
+    provenance are canonical in
+    [tag-highlight.md](../research/tag-highlight.md#level-1-authored-guidance-and-starting-ground-r83).
+    AP20/21 coincide with the owner's Lair/Hatchery; their partial excavation
+    at t206 does not describe the initial map. The native MAP loader preserves
+    terrain; later startup callbacks remain Q912. The owner saves are Godot
+    play, not a native capture. The proposed schema-16 boundary is coordinates
+    of active guidance rectangles only, with no terrain reveal or room meaning;
+    it is not implemented here.
+
+    **Exact final-loop marks, 31 distinct games.** These are the recorded
+    `base-26f` games on d853, whose bot source matches this docs-only HEAD.
+    Count only marks from Dig's final nearest-home loop, not all Dig notes or
+    all TagArea actions. Each placement here is one submitted/admitted tile
+    mark; repeated marks count again, while distinct tiles are per game.
+    Across the matrix: 7,407 placements on 7,049 distinct game/tile pairs,
+    comprising 522 gold and 6,885 non-gold placements. None of these placements
+    was filtered or rejected. All game endpoints are shown, including the
+    base's controller-limited 6b/7; these are not fixed-duration comparisons.
+
+    | Game | End tick / result | Filler marks | Distinct tiles | Gold marks |
+    |---|---|---:|---:|---:|
+    | 6b/1 | 22794 / Won | 27 | 27 | 4 |
+    | 6b/2 | 14651 / Won | 291 | 282 | 23 |
+    | 6b/3 | 21205 / Won | 67 | 67 | 17 |
+    | 6b/4 | 15548 / Won | 186 | 184 | 17 |
+    | 6b/5 | 11336 / Won | 151 | 147 | 6 |
+    | 6b/6 | 16744 / Won | 163 | 160 | 22 |
+    | 6b/7 | 29044 / ControllerLimited | 120 | 119 | 8 |
+    | 6b/8 | 14264 / Won | 118 | 117 | 7 |
+    | 6b/9 | 16128 / Won | 85 | 84 | 17 |
+    | 6b/10 | 18955 / Won | 291 | 279 | 34 |
+    | 6a/1 | 11913 / Won | 127 | 69 | 16 |
+    | 6a/2 | 17688 / Won | 135 | 84 | 14 |
+    | 6a/3 | 16683 / Won | 169 | 141 | 20 |
+    | 5/1 | 16041 / Won | 204 | 196 | 17 |
+    | 5/2 | 15468 / Won | 297 | 256 | 15 |
+    | 5/3 | 14344 / Won | 160 | 140 | 8 |
+    | 5/4 | 9868 / Won | 199 | 188 | 17 |
+    | 5/5 | 10882 / Won | 246 | 238 | 17 |
+    | 5/6 | 19128 / Won | 198 | 123 | 17 |
+    | 4/1 | 13893 / Won | 802 | 802 | 63 |
+    | 4/2 | 11814 / Won | 769 | 767 | 54 |
+    | 4/3 | 10379 / Won | 682 | 681 | 58 |
+    | 1/1 | 2403 / Won | 114 | 111 | 0 |
+    | 1/2 | 2256 / Won | 132 | 130 | 1 |
+    | 1/3 | 3089 / Won | 140 | 137 | 1 |
+    | 2/1 | 3481 / Won | 151 | 150 | 2 |
+    | 2/2 | 3674 / Won | 138 | 133 | 1 |
+    | 2/3 | 3009 / Won | 155 | 153 | 9 |
+    | 3/1 | 4062 / Won | 364 | 361 | 9 |
+    | 3/2 | 4452 / Won | 362 | 362 | 14 |
+    | 3/3 | 4204 / Won | 364 | 361 | 14 |
+
+    Attribution subtracts the route/take branches from genuine Dig notes and
+    matches the resulting ordered action suffix. Intro skips repeat an old
+    thinking note without calling Dig and are excluded. Six ambiguous Short
+    checks and two possible raid-filter cases were resolved by a TEMP-only
+    instrumented AI copy in five complete base reruns (6b/6,7,8,10 and 6a/3).
+    Every world hash, admitted action and decoded journal command/hash payload
+    matches the frozen base. Journal headers differ in run id, revision,
+    dirty flag and start time; no gameplay difference is claimed from those
+    bytes. All 52 original AI source files remain unchanged.
+
+    **Dependencies, not counterfactual necessity.** Room building scans own
+    roomless floor; RoomSite also requires at least one such tile plus rock
+    and minimizes rock before distance. Take/target routes can use opened
+    ground as approaches; their existing mark-only-solid behavior does not
+    reserve a surrounding wall. Defence and other hand drops may reuse any
+    legal own dry floor. The gold planner seeds all legal own floor at zero
+    search cost, so filler changes its search origins and reachable fronts.
+    These code paths can rely on the same tiles, but a recorded reuse does
+    not prove that removing filler alone would prevent the action.
+
+    Concrete reuse: Level1/1 (15,25) was filler-marked at t9, dug t112,
+    claimed t163 and built as room floor t925. In 6b/1, (34,53) was marked
+    t11989, dug t11994, claimed t12006 and used for the route Imp drop t12297.
+    In 5/2, (30,13) was marked t14509, dug t14536, claimed t14547 and used
+    for a four-creature attack response at t14733. Submitted drops establish
+    the command context, not independent proof that all creatures landed.
+    The gold planner's chosen-root lineage and a recovery reset caused only
+    by filler are not logged, so their per-game causal contributions remain
+    unmeasured; the source dependency is established, not its effect size.
+
+    Gains.Floor counts every known owned tile, including solid walls. It resets
+    the shared recovery clock on any new high; Stalled also treats any available
+    frontier as pending work even without a named objective. Mining marks are
+    protected from its untagging, but removing filler alone leaves these
+    progress/pending-work assumptions and the other floor consumers in place.
+
+    **Proposed step 2: marks have a purpose.** Keep the accepted step-27
+    front-selection, safety and survey policy unchanged. Its selected gold
+    tunnel/seam is one purpose; other purposes are an exact room site, its
+    single-width entrance/corridor, a Portal/take/plan-target route, and a
+    narrow scouting tunnel when no gold is visible. Remove the final home
+    frontier filler; the outstanding-tag count limits work, never creates
+    it. Preserve current visibility, ownership, terrain, doors, threat and
+    action-budget restrictions for every purpose. Name the purpose in thinking
+    notes and track its intended tiles, target and observed completion.
+
+    A purpose is pending only while an observed requirement remains. Track
+    excavation/claiming of its tiles and route progress; unrelated territory,
+    room, creature or cash gains must not indefinitely refresh that purpose.
+    No pending purpose means no dig recovery. Existing mining-mark protection
+    stays. Do not retry the rejected survey-lifecycle policy under this change.
+    Recompute or abandon an invalid/unsafe target using observation only;
+    cap retries when purpose progress stops. The precise recovery threshold
+    remains player tuning, to be measured with the same base and seeds.
+
+    **Proposed step 3: reserve rooms and their walls before digging.** Represent
+    a site as a width/height rectangle, one-tile rock ring and one-tile entrance,
+    with a narrow connection to the existing dungeon. Reserve these together
+    so another room or tunnel cannot erase the wall. Adjacent rooms share one
+    wall and one gap; use two rock tiles only when terrain requires it. Extend
+    an existing room's rectangle into rock while retaining its perimeter, or
+    reserve a second walled room. Existing roomless open floor is usable only
+    where the complete candidate still satisfies the wall invariant.
+
+    Rank valid sites: current highlight compatible with the visible room goal,
+    fitting partly open rectangle, then nearest Heart and least excavation,
+    with deterministic coordinate ties. Highlights are generic guidance: no
+    AP-number/level-name mapping or inferred room type enters the observation.
+    Unsafe, obstructed, foreign or inaccessible hints do not authorize a site.
+    A site wholly in rock needs its own entrance corridor; the current
+    RoomSite requirement for an existing own-floor tile inside it must go.
+
+    Size from observed capacity demand and the playbook's allowed recruitment,
+    storage and room targets. KeeperKnowledge currently measures squares only
+    (RoomSizeFacts.Side); extend its generated definition-knowledge table to
+    measured width/height rectangles before making rectangular capacity
+    claims. Do not extrapolate square furniture capacity by area or read hidden
+    world state from the bot. This knowledge/interface work needs the owner's
+    next-step authorization under BRIEF's scope rule.
+
+    Reject the smaller alternative of just deleting the filler loop: the current
+    build/site/drop/route policies reuse its open ground. A per-tile highlight
+    bit is also less suitable than rectangles: PlayerTileFlags already uses
+    all eight byte bits, while native guidance supplies bounds and can tint
+    fog without exposing terrain. Schema 16 would add immutable rectangle
+    bounds only; keep terrain fog and entity visibility unchanged. The native
+    boundary and limitations are in the linked highlight research, not a
+    claim that every active rectangle emits a visible pixel.
+
+    Later proof must include the brief's Level 1/2 layout-and-win checks,
+    purpose/wall/rectangle preference counterfactual tests, exact per-game dug
+    and claimed-outside-room counts, ring completeness, and the same 31-game
+    wins/defections/mining/action gates. Wins must not fall per level;
+    defections must not rise per level on 6b/6a or in total on Levels 1-5.
+    Use cumulative mined gold: 6b medians at t5000/t10000 within 10% of base,
+    t10000 worst seed at least 90% of the median, post-opening idle-gold
+    ticks at most 250 per game. Report admitted actions per seed, below 4,096
+    and without a sharp rise. Keep the explicit outside-floor limits 80 and
+    130; corrected owner floor counts do not silently loosen them.
+    No step-2/3 behavior, schema, harness or tests are implemented in step 1.
+
+    **Evidence and verdict.** Temporary read-only probes and source-copy audit
+    artifacts are under OS-temp `dk2-r83-step1/`: `level-data/`,
+    `highlight-binary/`, `filler-audit/` and `verification/`. The source data,
+    original owner evidence and existing full base runs were not changed.
+    Step 1 reports the design; it does not accept a layout implementation or
+    start steps 2/3. No product tests were added. The six base suites passed:
+    AI 833; Behavior 805 with five skips; Simulation 6,390; Presentation 3,628;
+    Tools 241; Core 60. Simulation/save remains 574 and observation schema 15.
+    Verification artifacts reside in `verification/`.
+
 ## Open
 
 - Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
@@ -2667,6 +2839,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
   an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
   the merged-base advance candidate is also rejected and parked (step 30).
+  R83 step 1 investigation is complete (step 31); next is owner review of its
+  proposal. Steps 2/3 require separate authorization.
   The accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what

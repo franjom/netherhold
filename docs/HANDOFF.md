@@ -225,8 +225,8 @@ These are entry points, not a new priority order.
   On merged base `d85319e55` (master `26f286519`), the advance candidate also
   failed campaign gates and independent review; all nine source/test files are
   parked in stash `f810a75f9b888e6c41ecc9580f98be2fcb06f5cb`
-  (`park rejected advance hardening, step 30`). Only the plan, HANDOFF and TRAPS
-  are restored for the authorized docs-only commit. All six suites passed on the base integration;
+  (`park rejected advance hardening, step 30`). The docs-only parking commit is
+  `f72b6b851`. All six suites passed on the base integration;
   candidate checks and the fresh 31-case comparison are recorded separately in
   [Level 6 plan, step 30](plans/2026-11-18-campaign-bot-level6.md), with blockers,
   qualified diagnosis and two restored overlay probes. Steps 28–29 retain the
@@ -235,8 +235,11 @@ These are entry points, not a new priority order.
   non-persistent-stall exception: corpse-off remains a numerical 82.27% FAIL against 90%, with the
   shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.
   See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
-  R83 (closed dungeon layout), R84 (one-corridor entrance, strongest door and two Sentry traps)
-  and R86 (carrying an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
+  R83 step 1 investigation and proposed design are complete; see
+  [Level 6 plan, step 31](plans/2026-11-18-campaign-bot-level6.md). Next is owner review
+  of that proposal; steps 2/3 require separate authorization. R83 (closed dungeon layout),
+  R84 (one-corridor entrance, strongest door and two Sentry traps) and R86 (carrying
+  an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
   Levels 7-10 remain open.
   Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
