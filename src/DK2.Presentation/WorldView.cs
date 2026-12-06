@@ -2148,7 +2148,7 @@ public sealed partial class WorldView
                     && !UsesRawActionAnimation(creature) && !reaperAction
                     && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
                 creationJump ? new GameTick(creature.StateEnteredTick + 1)
-                    : reaperAction && creature.StateEnteredTick >= 0 ? new GameTick(creature.StateEnteredTick)
+                    : reaperAction ? ReaperActionStart(creature, definition)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
                     : (entranceAnimation || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature)
@@ -2391,6 +2391,19 @@ public sealed partial class WorldView
             _ => 0,
         };
         return art == 0 ? null : AnimationTimingRules.ResolveArtSlot(definition, art);
+    }
+
+    /// <summary>When a Reaper's action clip started: its state's entry, but for the pickup's action 47 kept into the departure.
+    /// State 242 (<c>0x00474CE5</c>) leaves a running action 47 alone, so the clip goes on from the pickup's start and holds
+    /// its last frame, the gem raised, while the Reaper fades; the start is the action's end less its counted hold.</summary>
+    private static GameTick? ReaperActionStart(CreatureState creature, CreatureDef definition)
+    {
+        if (creature.Dk2StateId == ReaperRules.DepartingState && creature.ReaperActionId == FinaleRules.PickupAction)
+        {
+            return new GameTick(creature.ActionUntilTick - AnimationTimingRules.CountedHoldTicks(definition, FinaleRules.PickupArt, 1));
+        }
+
+        return creature.StateEnteredTick >= 0 ? new GameTick(creature.StateEnteredTick) : null;
     }
 
     /// <summary>A Reaper's fade (creature <c>+0x8F</c>) in the states that write it: the finale's vanish and landing

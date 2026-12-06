@@ -439,8 +439,9 @@ public static class SubtitleLayout
         return new HudRect(0f, screenHeight - 90f, screenWidth, 60f);
     }
 
-    /// <summary>The prompt's text scale: twice the subtitle's, since at 1 the owner missed it in the letterbox (Q907).</summary>
-    public const float ResultPromptScale = 2f;
+    /// <summary>The prompt's text scale: the subtitle's, as DK2 draws its result line in the subtitle font. Twice that was too
+    /// big for the owner once the line carried DK2's longer Text.str 2901 (Q907).</summary>
+    public const float ResultPromptScale = 1f;
 
     /// <summary>The cutscene title card: the whole screen, at <see cref="TitleScale"/>.</summary>
     public static HudRect TitleBox(int screenWidth, int screenHeight)
