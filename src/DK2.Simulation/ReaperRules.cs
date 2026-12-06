@@ -19,6 +19,8 @@ public static partial class ReaperRules
     public const int DepartingState = 242;
     /// <summary>Action 46's art, the roar (keeper-spell-reaper.md §1); a creature without it plays art 8.</summary>
     public const int RoarArt = 35;
+    /// <summary>Effect 122, Horny Smoke, made as state 242 starts (<c>0x00474D5D</c>).</summary>
+    public const ushort DepartSmokeEffect = 122;
 
     public static CreatureState? OwnedReaper(WorldState world, GameDatabase database, in PlayerState player)
     {
@@ -128,6 +130,14 @@ public static partial class ReaperRules
                 if (age == 1 && reaper.ReaperActionId != 47)
                 {
                     BeginAction(context, reaper);
+                }
+
+                // 0x00474D3B-0x00474D5F: at age 1, whether or not the pickup's action 47 still runs, effect 122 (Horny Smoke,
+                // then 125's sparkles) at the Reaper's point, its owner's, heading 0: the smoke it leaves in.
+                if (age == 1)
+                {
+                    context.RequestEffect("reaper", new ViewEffectRequest(new EffectId(DepartSmokeEffect), reaper.OwnerPlayerId,
+                        new FpPosition3(new Fp32(reaper.PosX), new Fp32(reaper.PosY), new Fp32(0)), default));
                 }
 
                 if (age >= 6 * SimulationTiming.OriginalTicksPerGameSecond)

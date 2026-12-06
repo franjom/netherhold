@@ -190,6 +190,24 @@ public sealed class SummonHornyTests
         Assert.Equal(0, reaper.Health);
     }
 
+    [Fact]
+    public void DepartureLeavesInSmokeOnItsFirstTurn_StronglyInferredFromBinary()
+    {
+        // 0x00474D5D: effect 122 at the Reaper's point on state 242's first turn, whatever action runs.
+        (GameDatabase? db, WorldState? world, TilePos at) = Setup();
+        CreatureState reaper = world.SpawnCreature(db, HornyType, Keeper, at);
+        reaper.Dk2StateId = 238;
+        var departure = new GameSimulation(db, world, 1, [new CallbackSystem(context => ReaperRules.Depart(context, reaper))]);
+        departure.Tick();
+        var sim = new GameSimulation(db, world, 1, [new ReaperSystem()]);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+        sim.Run(3);
+        ViewEffectRequest[] smoke = [.. events.Events.Where(e => e.EffectRequest is { EffectId.Value: 122 }).Select(e => e.EffectRequest!.Value)];
+        ViewEffectRequest only = Assert.Single(smoke);
+        Assert.Equal((reaper.PosX, reaper.PosY, Keeper), (only.Position.X.Raw, only.Position.Y.Raw, only.Owner));
+    }
+
     [Theory]
     [InlineData(235)]
     [InlineData(237)]

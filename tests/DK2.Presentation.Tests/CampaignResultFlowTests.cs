@@ -367,7 +367,9 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.Empty(_pending);
         Assert.True(rig.Flow.ResultRecorded);
         Assert.Equal(CampaignLevelStatus.Won, Saved().PlayerLevelStatus[0]);
-        Assert.Null(rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: true));
+        // Interface_DrawOverlay: a won campaign level shows Text.str 1643 while the camera is on a path.
+        Assert.Equal("Press SPACE to proceed", rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: true));
+        Assert.Equal("proceed", rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: true, id => id == 1643 ? "proceed" : null));
 
         Assert.True(Frame(rig, space: true));
     }
@@ -392,7 +394,8 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.False(Frame(rig, escape: true, now: 100));
         Assert.Equal(new PlayerCommand[] { new RevealMapCommand(Viewer) }, _pending);
         Assert.True(rig.Flow.ContinueRequested);
-        Assert.Equal("Continuing...", rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: false));
+        // +0x109E set: DK2 draws no line.
+        Assert.Null(rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: false));
         // Space does not leave while the continue is pending.
         Assert.False(Frame(rig, space: true, now: 200));
 
@@ -416,7 +419,7 @@ public sealed class CampaignResultFlowTests : IDisposable
         screen.Start(0);
         rig.Flow.WinScreen = screen;
         End(rig.Simulation, Keeper, PlayerStatus.Won);
-        Assert.Equal("Press Space to leave, Escape to keep playing", Prompt(rig, firstFrame: true));
+        Assert.Equal("Press Space to go to Debriefing Screen or Escape to continue.", Prompt(rig, firstFrame: true));
 
         // The done arm (0x004055E3): action 134 at 0x00405664, then action 75 at 0x00405697.
         Assert.False(Frame(rig, escape: true, space: true, now: 100));
@@ -448,7 +451,7 @@ public sealed class CampaignResultFlowTests : IDisposable
 
         Assert.False(Frame(rig, escape: true));
         Assert.Empty(_pending);
-        Assert.Equal("Press Space to leave", Prompt(rig, firstFrame: false));
+        Assert.Equal("Press SPACE to proceed", Prompt(rig, firstFrame: false));
         Assert.True(Frame(rig, space: true));
     }
 
