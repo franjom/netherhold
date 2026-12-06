@@ -99,6 +99,27 @@ public sealed class SoundResolver
     // The first group of each id, as a search of the map's groups in order finds it; built on first use, so a request
     // costs one lookup and allocates nothing (the frame's thread asks several times per sound).
     private Dictionary<SoundId, SoundGroup>? _groups;
+    private Dictionary<SoundId, byte>? _masks;
+
+    /// <summary>The volume-class mask of the event holding the group a request names (<see cref="SoundEvent.Mask"/>),
+    /// the first of its id as <see cref="GroupOf"/> finds it; 0 for none.</summary>
+    public byte MaskOf(SoundId id)
+    {
+        if (_masks == null)
+        {
+            var masks = new Dictionary<SoundId, byte>(_map.Groups.Count);
+            foreach (SoundEvent soundEvent in _map.Events)
+            {
+                foreach (SoundGroup group in soundEvent.Groups)
+                {
+                    masks.TryAdd(group.Id, soundEvent.Mask);
+                }
+            }
+
+            _masks = masks;
+        }
+        return _masks.TryGetValue(id, out byte mask) ? mask : (byte)0;
+    }
 
     /// <summary>The group a request names: the first of its id, as the map's search finds it. Null for none.</summary>
     public SoundGroup? GroupOf(SoundId id)

@@ -23,12 +23,25 @@ internal static class SoundMapBytes
         (uint Target, byte Minimum, byte Maximum)[]? Links = null, byte Volume = 127, ushort Threshold = 0xFFFF,
         ushort DelayMinimum = 0, ushort DelayMaximum = 0, sbyte PitchMinimum = 0, sbyte PitchMaximum = 0);
 
+    /// <summary>The shipped effects maps' event mask: master and effects (<see cref="SoundEvent.Mask"/>).</summary>
+    public const byte EffectsMask = 0x09;
+
     public static SoundMaps Maps(string archive, params Group[] groups)
     {
         return new SoundMaps(Bank(archive), Sfx(groups));
     }
 
+    public static SoundMaps Maps(string archive, byte mask, params Group[] groups)
+    {
+        return new SoundMaps(Bank(archive), Sfx(mask, groups));
+    }
+
     public static SfxMap Sfx(params Group[] groups)
+    {
+        return Sfx(EffectsMask, groups);
+    }
+
+    public static SfxMap Sfx(byte mask, params Group[] groups)
     {
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true))
@@ -36,7 +49,9 @@ internal static class SoundMapBytes
             Header(writer, 0xE9612C00, 0xB00009B4);
             writer.Write(1u);
             writer.Write((uint)groups.Length);
-            writer.Write(new byte[20]);
+            writer.Write(0u);              // the group-list pointer, fixed up at load
+            writer.Write((ushort)mask);    // record +8: the volume-class mask
+            writer.Write(new byte[14]);
             foreach (Group group in groups)
             {
                 writer.Write(group.Id);

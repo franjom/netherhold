@@ -128,9 +128,11 @@ The categories are loaded by name at the page's construction (front end `0x00535
 `0x00403016`, `0x0040302E`). The front end's other users of `0x00551F20` are multiplayer pages (not built); `0x00551FE0`, the same logic for a type 8
 widget, is called by two multiplayer callbacks. `options` itself has `0x31D` with no items, so a lookup there would be silent: the parchment is the
 category. Built in `OptionsPagesController.BeginSliderDrag` and `EndSliderDrag`. The callers begin a drag only for a press on the thumb: the front-end menu tests the
-pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. UNKNOWN: which volume class (speech, music, effects) the manager gives `OPTIONS_SPEECH` and
-`OPTIONS_MUSIC`; ours plays all three at the effects volume, so a speech test is silent with the effects switch off (the manager's request slot
-refuses while the SFX switch is off, [0x00567810](../research/functions/00567810.md)).
+pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. The volume class is the map's own: each `SFX.map` event's mask
+byte (record `+8`, [0x00608C20](functions/00608C20.md)) selects master (bit 0), music (1), voice (2) and effects (3), and
+bits 1-3 refuse the request while their switch is off ([0x0060ECE0](functions/0060ECE0.md)). `OPTIONS_SPEECH` is 0x05 and
+`OPTIONS_MUSIC` 0x03, so each test sound follows its own slider and switch; ours does since 2026-12-06
+(`SoundEvent.Mask`, `ClassicSoundMixer.EffectGain`; OpenKeeper #1490, #1491).
 
 ## 5. The campaign map's land sound `0x32A`
 
@@ -224,7 +226,6 @@ the tablet is done, the latch between them. The Battle tab's three buttons are b
 
 ## 12. Unknowns
 
-- Which volume class `OPTIONS_SPEECH` and `OPTIONS_MUSIC` use (section 4).
 - Whether ambience and terrain beds sit in the effects class the duck scales (section 7).
 - The delay-chained player of the one-shot atmosphere (section 9).
 - The latch `+0x4F0D` before the first flash, and the draw order of tabs and slots (section 2).

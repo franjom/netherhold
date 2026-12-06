@@ -331,10 +331,48 @@ public sealed class ClassicSoundMixer : IDisposable
         _ambience?.Stream.SetVolume(_effectsOn ? _master * EffectVolume : 0);
     }
 
+    /// <summary>A voice's level: its own gains times the volumes its event's mask selects, or 0 while a selected switch is
+    /// off (<see cref="SoundEvent.Mask"/>; <c>0x006196E0</c>, <c>0x0060ECE0</c>).</summary>
     private float EffectGain(Source source)
     {
-        return _effectsOn ? _master * EffectVolume * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
+        return Passes(source.Mask) ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
     }
+
+    /// <summary><c>0x0060ECE0</c>: bits 1 to 3 of the mask need the music, voice and effects switches; master is never a
+    /// switch.</summary>
+    private bool Passes(byte mask)
+    {
+        return ((mask & MaskMusic) == 0 || _musicOn) && ((mask & MaskVoice) == 0 || _speechOn)
+            && ((mask & MaskEffects) == 0 || _effectsOn);
+    }
+
+    private float ClassGain(byte mask)
+    {
+        float gain = 1f;
+        if ((mask & MaskMaster) != 0)
+        {
+            gain *= _master;
+        }
+
+        if ((mask & MaskMusic) != 0)
+        {
+            gain *= MusicVolume;
+        }
+
+        if ((mask & MaskVoice) != 0)
+        {
+            gain *= _speechVolume;
+        }
+
+        if ((mask & MaskEffects) != 0)
+        {
+            gain *= EffectVolume;
+        }
+
+        return gain;
+    }
+
+    private const byte MaskMaster = 1, MaskMusic = 2, MaskVoice = 4, MaskEffects = 8;
 
     /// <summary>Plays and clears <paramref name="requests"/>.</summary>
     public void Play(SoundRequests requests)
@@ -367,7 +405,7 @@ public sealed class ClassicSoundMixer : IDisposable
             }
             return;
         }
-        if (!_effectsOn || request.Category.IsNone)
+        if (request.Category.IsNone)
         {
             return;
         }
@@ -384,6 +422,12 @@ public sealed class ClassicSoundMixer : IDisposable
         }
 
         SoundResolver resolver = Resolver(request.Category);
+        // 0x00608C20 refuses a request whose event's mask names a switch that is off (0x0060ECE0).
+        if (!Passes(resolver.MaskOf(request.Id)))
+        {
+            return;
+        }
+
         SoundPriority? priority = resolver.PriorityOf(request.Id);
         if (!priority.HasValue || _voices.CanRetain(request.Voice, priority.Value, Playing))
         {
@@ -542,7 +586,7 @@ public sealed class ClassicSoundMixer : IDisposable
             }
 
             _decoding.RemoveAt(i--);
-            if (ready && !late && clip != null && _effectsOn)
+            if (ready && !late && clip != null && Passes(Resolver(waiting.Request.Category).MaskOf(waiting.Request.Id)))
             {
                 Start(waiting.Request, waiting.Plan, clip, Resolver(waiting.Request.Category), waiting.Priority);
             }
@@ -596,6 +640,7 @@ public sealed class ClassicSoundMixer : IDisposable
         // A request made at the camera's point with a distance volume (the Casino party's music, 0x004D63D0): nonspatial,
         // and its volume follows the camera while its voice plays.
         source.AnchorGain = request.VolumeAnchor is Vector3 near ? AnchoredVolume.Of(near, ListenerFocus) : 1f;
+        source.Mask = resolver.MaskOf(request.Id);
         source.FollowAnchor = request.Voice != SoundVoiceId.None ? request.VolumeAnchor : null;
         Place(source);
         source.SetVolume(EffectGain(source));
@@ -1037,6 +1082,8 @@ public sealed class ClassicSoundMixer : IDisposable
         public float AnchorGain { get; set; }
         public Vector3? FollowAnchor { get; set; }
         public float DistanceGain { get; set; }
+        /// <summary>The volume-class mask of the event its sound came from (<see cref="SoundEvent.Mask"/>).</summary>
+        public byte Mask { get; set; }
 
         public void SetVolume(float volume)
         {
