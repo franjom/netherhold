@@ -8,7 +8,7 @@ using DK2.Simulation;
 namespace DK2.Presentation;
 
 /// <summary>Where a world voice's thing is now. DK2 replays a thing's live handle at the thing's position on every update of the thing (slot
-/// <c>+0x30</c>: <c>Creature_Update</c> <c>0x0048A86E</c>, <c>Object_Update</c> <c>0x0049BE87</c>, <c>Shot_Update</c> <c>0x004AB7C3</c>; a door,
+/// <c>+0x30</c>: <c>Creature_Update</c> <c>0x0048A86E</c>, <c>Object_Update</c> <c>0x0049BE87</c>, <c>Shot_Update</c> <c>0x004AB7C3</c>, <c>DeadBody_Update</c> <c>0x004B137D</c>; a door,
 /// a trap and a room's tick replay a position that never changes), which moves the playing voice without restarting it. Ours keeps no per-update
 /// event for it: the listener asks where the voice's thing is when it draws a frame, so no work is done while nothing plays. Presentation only:
 /// it reads the world (docs/research/sound-effects-continuous.md section 3).</summary>
@@ -35,6 +35,7 @@ public static class VoiceLocator
         switch (kind)
         {
             case SoundSourceKind.Creature:
+            case SoundSourceKind.Corpse:
                 if (world.CreatureById(id) is not { } creature)
                 {
                     return Fate.Gone;
