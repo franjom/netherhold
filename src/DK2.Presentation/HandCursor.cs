@@ -191,12 +191,36 @@ public sealed class HandCursorFeedback
             return;
         }
 
+        // The accepted-drop event confirming a drop the click already animated does not restart it.
+        if (kind == HandCursorKind.DropThing && _transient == HandCursorKind.DropThing && _clickDropAt is long clicked
+            && milliseconds - clicked < ClickDropConfirmMilliseconds)
+        {
+            _clickDropAt = null;
+            return;
+        }
+
         _transient = kind;
         _startedAt = milliseconds;
         if (kind == HandCursorKind.Tag && pointer is FpPosition2 at)
         {
             Sounds.Add(HandSound(0xEC, at));
         }
+    }
+
+    /// <summary>How long a click's drop animation waits for the simulation's accepted-drop event before a later one
+    /// starts it afresh.</summary>
+    private const long ClickDropConfirmMilliseconds = 1000;
+
+    private long? _clickDropAt;
+
+    /// <summary>A creature drop the input gate passed (<c>0x0040D8F0</c>): DK2 requests DropThing as it submits the
+    /// drop (<c>0x0040DAB0</c> from the click arm of <c>0x00408EE0</c>), not when the drop executes, so the hand opens on
+    /// the click rather than up to a turn later (hand-cursor-rendering.md, "Refused drop feedback"; the owner's recording
+    /// of DK2, Q907).</summary>
+    public void PlayDropOnClick(long milliseconds)
+    {
+        Play(HandCursorKind.DropThing, milliseconds);
+        _clickDropAt = milliseconds;
     }
 
     /// <summary>The per-frame step of the cursor channel (<c>0x0040AAE0</c>): the slap's sound at frame 3,

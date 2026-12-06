@@ -86,6 +86,7 @@ public partial class InGameHud
             return;
         }
 
+        UpdateWinBlackout();
         string? text = _resultFlow.ResultRecorded ? _resultFlow.Prompt(_simulation.World, _viewer, _scriptedView.PathPlaying) : null;
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;

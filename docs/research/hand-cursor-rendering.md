@@ -393,6 +393,8 @@ hand commands emit no feedback. Gold/thing art is chosen from the released
 item rather than the pre-tick stack. `HandDropFeedbackTests` covers those
 cases, mixed stacks, other-player filtering and worker-thread delivery.
 
-**Timing limit:** our animation starts after command execution and the next
-render-thread drain. DK2 requests it at packet submission after its input gate;
-that submission phase remains unmodelled.
+**Click-time drop (2026-12-06, Q907):** a posted creature drop that passes `HandRules.CanDrop` (this gate) and `HandRules.CreatureLands` on the drawn world plays DropThing on the click
+(`HandCursorFeedback.PlayDropOnClick`, from `PickupFlow`), as DK2 requests it at submission; the accepted-drop
+event that follows within a second does not restart it. The owner's recording shows the hand opening on the
+click and the creature leaving the dangle 0-4 frames later. Gold and object drops still start on the
+accepted-drop event.

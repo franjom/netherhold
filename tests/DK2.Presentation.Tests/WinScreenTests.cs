@@ -48,6 +48,22 @@ public class WinScreenTests
     }
 
     [Fact]
+    public void AHeldScreenShowsAndSpeaksNothingUntilReleased()
+    {
+        var spoken = new List<uint>();
+        var screen = new WinScreen([12, 0, 0, 0, 0], _ => "x") { Held = true };
+        screen.SpeechRequested += spoken.Add;
+        screen.Start(0);
+        Run(screen, 0, 9000);
+        Assert.Empty(spoken);
+        Assert.False(screen.Tablet.Done);
+
+        screen.Held = false;
+        screen.Update(9010, false, false);
+        Assert.Equal(new uint[] { 1350 }, spoken);
+    }
+
+    [Fact]
     public void ARewardWaitsForTheAudioChannelEvenAfterItsSubtitleAndTabletEnd()
     {
         var spoken = new List<uint>();

@@ -214,6 +214,10 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// the off-centre projection as a frustum offset. Write the camera only
     /// when the pose changed. Allocation-free.</summary>
     public ScriptedViewDirector? ScriptedView { get; set; }
+
+    /// <summary>A reframing of the scripted path's pose before it is placed (the finale's, <see cref="FinaleCameraFraming"/>),
+    /// or null to place the path as authored.</summary>
+    public Func<CameraPathPose, CameraPathPose>? FramePath { get; set; }
     public float LetterboxBar
     {
         get
@@ -302,6 +306,11 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         ClassicCameraPose pose = held ?? ClassicCamera.Pose(Focus, drawnViewport);
         if (ScriptedView?.Pose is CameraPathPose path)
         {
+            if (FramePath != null)
+            {
+                path = FramePath(path);
+            }
+
             pose = new ClassicCameraPose(path.Position, path.Forward, path.Up,
                 path.VerticalFieldOfView(width, Math.Max(1, (int)(height * (1 - 2 * LetterboxBar)))),
                 path.ViewDistance, 0, 0);
