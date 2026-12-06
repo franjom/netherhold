@@ -5514,8 +5514,9 @@ not test it; the interface and the computer keeper do.
 
 **Consequences.** Hash/snapshot versions become 126. With the shipped data every
 level's first research target is Create Imp, if it is still researchable. The
-book-loss rule (`Unshelved`) is written but has no caller: nothing here takes a
-shelved book out of a Library yet. Also not modelled: the Library accept and lock
+book-loss rule (`Unshelved`) is called when a Library tile leaves its room
+(`ResearchTreeRules.ReleaseShelvedOn`); a captured Library and a book taken by a thief are not
+modelled. Also not modelled: the Library accept and lock
 tests, message 0x19, and the other upgraded spells' effects. Only Create Imp casts
 a spell here.
 
@@ -8415,8 +8416,8 @@ which becomes water first, so the bridge spans water).
 **Decision.** `TriggerExecutor.AlterTerrain` sells (`RoomRules.Unmake`, the displaced gold a
 floor pile) and builds (`RoomRules.Place`, `SlabChain.Changed`). Deviates: for a room that is
 neither placeable on water nor lava DK2 first writes the room's terrain through `Tile_SetTerrain`
-with the player (`0x005195A2`), whose navigation, mana and bridge side effects ours skips; effect `0x146`,
-the map refresh brackets and a Combat Pit's reset are not modelled.
+with the player (`0x005195A2`), whose navigation, mana and bridge side effects ours skips; the map refresh brackets and a Combat Pit's reset
+are not modelled. Both changed paths request effect `0x146` at the tile centre, as DK2 does.
 
 ## ADR-0364 — A collapsing victim gives no victory
 **Date:** 2026-10-06 · **Status:** accepted
