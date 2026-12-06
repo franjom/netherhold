@@ -2152,7 +2152,9 @@ public sealed partial class WorldView
                 animationDeferred: IsDeferredLanding(creature), previousHeight: previousHeight,
                 animationInitialMovementSpeed: !stationaryMovement && IsTravelAnimation(creature)
                     ? new Fp32(creature.Body.MaxSpeed >> 4) : null,
-                gemCarrier: creature.GemCarrier,
+                // DK2's body is a new thing (0x00487C70) without +0x92, and LOL-DiePose has no point 10001: a corpse
+                // gives off no gem dust, though our creature keeps the bit (Q907).
+                gemCarrier: creature.GemCarrier && creature.Activity != CreatureActivity.Dead,
                 burningRed: CreatureBurningVisual.ShowsRed(creature, definition.Flags),
                 footstepMarks: footstepSlot == 0 ? default : definition.FootstepMarksOf(footstepSlot),
                 soundCategory: definition.SoundCategory,
@@ -2533,6 +2535,13 @@ public sealed partial class WorldView
 
     private bool IsCastAnimation(CreatureState creature, GameTick tick)
     {
+        // A corpse keeps the swing it died in (Die skips EndAction), but DK2's body is a new thing drawing only its
+        // death pose (0x00487C70, art 41), so no swing clip plays on it (Q907: the Lord kept swinging after he died).
+        if (creature.Activity == CreatureActivity.Dead)
+        {
+            return false;
+        }
+
         if (creature.SwingInProgress)
         {
             return creature.SwingKind is DK2.Simulation.Combat.SpellRules.SpellCast
@@ -2563,7 +2572,8 @@ public sealed partial class WorldView
 
     private bool IsMeleeAnimation(CreatureState creature, GameTick tick)
     {
-        if (creature.SwingKind != DK2.Simulation.Combat.SpellRules.MeleeSwing)
+        // As IsCastAnimation: a corpse draws its death pose, never the swing it died in.
+        if (creature.Activity == CreatureActivity.Dead || creature.SwingKind != DK2.Simulation.Combat.SpellRules.MeleeSwing)
         {
             return false;
         }

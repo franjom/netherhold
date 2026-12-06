@@ -174,7 +174,9 @@ public sealed class SceneFrame
 
             _host.DrawCrackle(creature, tick);
             Heads.Set(creature, _host.TryGetControlPoint(creature, KmfControlPoint.Head, out Vector3 head)
-                ? RenderWorld.ToNative(head) : null);
+                ? RenderWorld.ToNative(head) : null,
+                _host.TryGetControlPoint(creature, KmfControlPoint.HeldGem, out Vector3 heldGem)
+                    ? RenderWorld.ToNative(heldGem) : null);
             // A gem carrier's sparkle at its point 10001, paced by GemSparkleGate.
             if (pose.GemCarrier && _host.TakesGemSparkles
                 && _host.TryGetControlPoint(creature, CreatureView.GemDustSparkle.ControlPoint, out Vector3 sparkle)

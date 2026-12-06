@@ -30,6 +30,24 @@ public class WinScreenTests
     }
 
     [Fact]
+    public void ARewardsLineWaitsForTheCameraPathAndStartsWithTheTabletsFirstFrame()
+    {
+        // 0x0042BE90 marks the line pending; 0x0042C390 queues it only past its camera-path gate (Q907: the owner heard
+        // the Library line about 12 s before its tablet while path 101 played).
+        var spoken = new List<uint>();
+        var screen = new WinScreen([12, 0, 0, 0, 0], _ => "x");
+        screen.SpeechRequested += spoken.Add;
+        screen.Start(0);
+        Assert.Empty(spoken);
+        Run(screen, 0, 12000, cameraOnPath: true);
+        Assert.Empty(spoken);
+        Assert.False(screen.Tablet.Done);
+
+        screen.Update(12010, false, false);
+        Assert.Equal(new uint[] { 1350 }, spoken);
+    }
+
+    [Fact]
     public void ARewardWaitsForTheAudioChannelEvenAfterItsSubtitleAndTabletEnd()
     {
         var spoken = new List<uint>();
@@ -45,6 +63,8 @@ public class WinScreenTests
         Assert.Equal(new uint[] { 1350 }, spoken);
         screen.Update(5010, false, false, speechPlaying: false);
         Assert.Equal(42, screen.Current!.Value.Id);
+        // The next line is queued by the next update (0x0042C390), as the first was.
+        screen.Update(5020, false, false, speechPlaying: false);
         Assert.Equal(new uint[] { 1350, 1351 }, spoken);
     }
 
