@@ -107,8 +107,11 @@ public static class PrisonRiseRules
                 }
 
                 if ((flags & JailBreakRules.Activated) == 0)
+
                 {
-                    flags = JailBreakRules.Unlocked(flags);
+
+                    JailBreakRules.ToggleLock(context, system, room);
+
                 }
 
                 if (door >= 0)

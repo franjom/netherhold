@@ -147,6 +147,9 @@ public sealed class JailBreakTests
         }
 
         Assert.Equal(JailBreakRules.Activated | JailBreakRules.Open, JailBreakRules.DoorOf(world, Prison(db, world)));
+        // The unlock is the keeper's own toggle (OpenKeeper #1527): message 63 to the Prison's owner and 0xEA at the bar.
+        Assert.Contains(world.Messages.Entries, m => m.PlayerId == Keeper && m.Kind == PlayerMessageKind.PrisonUnlocked);
+        Assert.Contains(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.DoorUnlocked, Category: "ROOM_PRISON" });
         for (int i = 0; i < 300 && PrisonRules.IsImprisoned(comrade); i++)
         {
             sim.Tick();

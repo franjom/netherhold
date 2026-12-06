@@ -37,7 +37,9 @@ NW and NE tests never decide for a rectangle, so a negative control that drops t
 ## 2. The room's door state — STRONGLY INFERRED
 
 - `Activation` (`+0x59`): toggled by `0x004E3680`. Off to on posts message `0x3F`; on to off
-  closes the door and posts `0x3E`. The keeper's toggle is `0x00514280`.
+  closes the door and posts `0x3E`. The keeper's toggle is `0x00514280`, sent by the Hand's click on
+  object 116 (`0x00407C92`). Ours: `JailBreakRules.ToggleLock`, used by every caller, with messages
+  62/63 and sounds `0xE9`/`0xEA` at the bar.
 - `DoorOpen` (`+0x5D`): toggled by `0x004E35C0`, which plays the door's sounds.
 - `DelayAutoCloseDoorCount` (`+0x61`): set to `var19 × 2` only by the imps' two door arms
   (`0x004E2940`, `0x004E29E0`), and counted down by `0x004E2AC0`, which closes the door at 0.
@@ -111,8 +113,8 @@ per creature it releases, and on the no-door path only when a rim tile is found.
 - A prisoner pushed past the door off the room is freed by the cell-gone check instead.
 - **Not built:**
   - the door objects and their frames;
-  - the keeper's toggle and the imps' arms, with their auto-close;
-  - messages `0x3E`, `0x3F` and `0x42`, and the redraw;
+  - the imps' door arms, with their auto-close;
+  - message `0x42`, the redraw, and the bar's states 46/47 (it is drawn static);
   - `0x004E2C30`'s path;
   - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile, unreachable) (it asked `0x80` until
     2026-12-03, which cannot cross a shipped Prison's cell edge; the fixture's Prison had no wall).

@@ -69,6 +69,8 @@ public static class HumanCommandPolicy
         [typeof(RevealMapCommand)] = HumanCommandClass.OutsidePlay,
         [typeof(ContinueAfterResultCommand)] = HumanCommandClass.OutsidePlay,
         [typeof(PullCasinoLeverCommand)] = HumanCommandClass.NoHumanPathYet,
+        // The Hand's click on the Prison Door Bar, object 116 (Hand_Click 0x00407C92, action 0x7C).
+        [typeof(TogglePrisonCommand)] = HumanCommandClass.Play,
         [typeof(SetAllianceCommand)] = HumanCommandClass.NoHumanPathYet,
         [typeof(AcknowledgePlayerMessageCommand)] = HumanCommandClass.NoHumanPathYet,
         [typeof(SetRescuePriorityCommand)] = HumanCommandClass.NoHumanPathYet,

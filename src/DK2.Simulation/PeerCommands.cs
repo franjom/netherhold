@@ -102,7 +102,7 @@ public static class PeerCommands
         or PickUpCreatureCommand or PickUpObjectCommand or PickUpStoreGoldCommand or DropCommand
         or SlapCreatureCommand or CastSpellAtPlaceCommand or CastSpellOnCreatureCommand
         or RemoveCallToArmsCommand or PlaceDoorCommand or PlaceTrapCommand or LockDoorCommand
-        or PullCasinoLeverCommand or SkipCameraPathCommand
+        or PullCasinoLeverCommand or TogglePrisonCommand or SkipCameraPathCommand
         or AcknowledgePlayerMessageCommand or LeavePossessionCommand or ActPossessedCreatureCommand
         or DismissFollowersCommand or ToggleSneakCommand or HypnotiseCommand or SetSniperModeCommand
         or SetCreepingCommand or TogglePossessionFormCommand or TogglePossessionPrayerCommand

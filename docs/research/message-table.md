@@ -104,8 +104,8 @@ What OpenKeeper adds, and what this census says of it:
 | 59 | `0x3B` | `0x201E` | 30 | 1 | speech 378 | Torture_RewardInformation`4F27C5` | InformationReveal |
 | 60 | `0x3C` | `0x20F0` | 240 | 1 | speech 383 | fn 0x00473130`4731D5` |  |
 | 61 | `0x3D` | `0x201E` | 30 | 1 | speech 388 | **none** |  |
-| 62 | `0x3E` | `0x603C` | 60 | 1 | speech 385 | Prison_ToggleDoor`4E3705` |  |
-| 63 | `0x3F` | `0x603C` | 60 | 1 | speech 384 | Prison_ToggleDoor`4E375A` |  |
+| 62 | `0x3E` | `0x603C` | 60 | 1 | speech 385 | Prison_ToggleDoor`4E3705` | `PrisonLocked` |
+| 63 | `0x3F` | `0x603C` | 60 | 1 | speech 384 | Prison_ToggleDoor`4E375A` | `PrisonUnlocked` |
 | 64 | `0x40` | `0x20F0` | 240 | 1 | speech 1346 | Prison_SeekFood`473711` |  |
 | 65 | `0x41` | `0x203C` | 60 | 1 | speech 387 | Prison_MakeSkeleton`4E3205` | PrisonerRoseAsSkeleton |
 | 66 | `0x42` | `0x203C` | 60 | 1 | speech 389 | Prison_ReleasePrisoners`4E2F93`; Prison_ReleasePrisoners`4E30CC` |  |

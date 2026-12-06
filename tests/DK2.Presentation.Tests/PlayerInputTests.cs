@@ -88,6 +88,21 @@ public class PlayerInputTests
         Assert.Empty(Translate(PlayerToolMode.Slap, tile, PointerButtonTransition.Pressed, snapshot).All);
     }
 
+    // Hand_Click's object arm (0x00407C92): a click on object 116, the Prison Door Bar, posts action 0x7C.
+    [Fact]
+    public void HandClickOnAPrisonsDoorBarTogglesItsLock_AndACreatureThereComesFirst()
+    {
+        var tile = new TilePos(5, 2);
+        var bar = new PlayerInputTarget(PlayerInputTargetKind.PrisonSwitch, -300, tile, tile, TypeId: 116);
+        TogglePrisonCommand command = Assert.IsType<TogglePrisonCommand>(Assert.Single(
+            Translate(PlayerToolMode.Hand, tile, PointerButtonTransition.Pressed, new PlayerInputSnapshot(false, [bar])).All));
+        Assert.Equal(tile, command.Tile);
+
+        var crowded = new PlayerInputSnapshot(false, [bar, new PlayerInputTarget(PlayerInputTargetKind.Creature, 40, tile)]);
+        Assert.IsType<PickUpCreatureCommand>(Assert.Single(
+            Translate(PlayerToolMode.Hand, tile, PointerButtonTransition.Pressed, crowded).All));
+    }
+
     [Fact]
     public void HandClickPrefersCreatureToObjectOnTheSameTile()
     {
