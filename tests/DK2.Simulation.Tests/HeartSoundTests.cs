@@ -139,6 +139,25 @@ public sealed class HeartSoundTests
         Assert.True(heard[1].Voiced);
     }
 
+    /// <summary>0x004DA200 asks 0x329 only for a loss at a non-zero game turn, so a heart damaged while the
+    /// level loads (turn 0) is silent; the first executed tick is turn 1 and sounds.</summary>
+    [Theory]
+    [InlineData(40, 1u, true)]
+    [InlineData(40, 0u, false)]
+    [InlineData(0, 1u, false)]
+    [InlineData(-10, 1u, false)]
+    public void TheDamageSoundNeedsALossAndANonZeroGameTurn(int amount, uint gameTurn, bool asks)
+    {
+        Assert.Equal(asks, HeartSoundRules.AsksDamageSound(amount, gameTurn));
+    }
+
+    [Fact]
+    public void TheFirstTickIsGameTurnOneSoItsBlowStillSounds()
+    {
+        Assert.Equal(1u, HeartIntroRules.Turn(new GameTick(0)));
+        Assert.Equal(0u, HeartIntroRules.Turn(new GameTick(-1)));
+    }
+
     [Fact]
     public void ADeadHeartAndAHealingMakeNoHeartSound()
     {
