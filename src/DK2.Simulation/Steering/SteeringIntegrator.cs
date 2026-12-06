@@ -110,6 +110,15 @@ public static class SteeringIntegrator
             return true;
         }
 
+        // Not DK2's (ADR-0830): round a live Heart's keep-out disk rather than stall against it.
+        Fixed16Vector slid = world.SlideAlongKeepOut(body.Pos, next);
+        (int sx, int sy) = slid.Tile();
+        if (slid != next && Open(own, new TilePos(sx, sy), body.Pos, slid, mover, world))
+        {
+            body.Pos = slid;
+            return true;
+        }
+
         if (Open(own, new TilePos(nx, oy), body.Pos, new Fixed16Vector(next.X, body.Pos.Y), mover, world))
         {
             body.Pos = new Fixed16Vector(next.X, body.Pos.Y);

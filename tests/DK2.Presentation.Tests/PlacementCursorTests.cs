@@ -283,7 +283,7 @@ public sealed class PlacementCursorTests
     }
 
     [InstallFact]
-    public void AnImpOverItsHeartCentreShowsTheBinWithoutNoGo_ThePlatformAroundItShowsTheImp()
+    public void AnImpOverItsHeartCentreShowsTheBinWithoutNoGo_ThePlatformAroundItIsNoGo()
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1();
         TilePos centre = HeartCentre(world, db, keeper);
@@ -292,7 +292,8 @@ public sealed class PlacementCursorTests
         PlacementFeedback bin = PlacementCursor.HandDrop(world, db, keeper, centre);
         Assert.Equal((PlacementIcon.Held, true, true, false), (bin.Icon, bin.Valid, bin.Dispose, bin.NoGo));
         PlacementFeedback platform = PlacementCursor.HandDrop(world, db, keeper, new TilePos(centre.X + 1, centre.Y));
-        Assert.Equal((PlacementIcon.Held, true, false, false), (platform.Icon, platform.Valid, platform.Dispose, platform.NoGo));
+        // DK2 shows the Imp there and lands it; ours keeps the raised tiles off limits (ADR-0830).
+        Assert.Equal((PlacementIcon.Held, false, false, true), (platform.Icon, platform.Valid, platform.Dispose, platform.NoGo));
     }
 
     [InstallFact]

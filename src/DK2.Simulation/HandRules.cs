@@ -239,10 +239,9 @@ public static class HandRules
 
     /// <summary>Past DK2's gate (ADR-0526): a creature must be able to stand on the tile
     /// (<see cref="WorldPathGrid.IsWalkable"/>) unless the tile disposes of it
-    /// (<see cref="DisposalRules"/>; never a prisoner) or is one of a Heart's eight platform tiles
-    /// around the centre, which only a creature the gate let onto the inner 3×3 reaches: an Imp
-    /// on its own Heart lands there and walks off (owner, 2026-10-23). So this refuses only a
-    /// Portal centre for a non-evil worker, and a prisoner on the Heart's centre.</summary>
+    /// (<see cref="DisposalRules"/>; never a prisoner). DK2 also lands an Imp on its own Heart's
+    /// eight raised tiles (owner, 2026-10-23); ours refuses that drop (ADR-0830). So this refuses
+    /// only a Portal centre for a non-evil worker, and a prisoner on the Heart's centre.</summary>
     public static bool CreatureLands(
         WorldState world, GameDatabase database, PlayerId playerId, CreatureState creature,
         TilePos tile, out bool disposed)
@@ -250,23 +249,7 @@ public static class HandRules
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
         disposed = (creature.OwnerPlayerId == playerId || !PrisonRules.HasKeeperBinding(creature))
             && DisposalRules.Disposes(world, database, definition, tile, playerId);
-        return disposed || IsHeartPlatformRing(world, database, tile)
-            || new WorldPathGrid(database, world, definition).IsWalkable(tile.X, tile.Y);
-    }
-
-    /// <summary>A Heart's inner 3×3 (<see cref="IsHeartInner"/>) less its centre: the eight raised
-    /// platform tiles <see cref="StructureBlocks"/> keeps out of the path grid.</summary>
-    private static bool IsHeartPlatformRing(WorldState world, GameDatabase database, TilePos tile)
-    {
-        if (!world.Contains(tile)
-            || database.RoomByTerrain(world.Tile(tile.X, tile.Y).TerrainId)?.TypeId != RoomTypeId.DungeonHeart
-            || RoomIndex.RoomAt(world, database, world.TileIndex(tile)) is not { } heart)
-        {
-            return false;
-        }
-
-        int dx = tile.X - heart.MinX, dy = tile.Y - heart.MinY;
-        return dx is >= 1 and <= 3 && dy is >= 1 and <= 3 && !(dx == 2 && dy == 2);
+        return disposed || new WorldPathGrid(database, world, definition).IsWalkable(tile.X, tile.Y);
     }
 
     /// <summary>DK2's drop gate <c>0x0040D8F0</c>: whether <paramref name="playerId"/> may put
@@ -375,6 +358,11 @@ public static class HandRules
                 return false;
             }
 
+            if (room == RoomTypeId.DungeonHeart && IsLiveHeartRing(world, database, tile))
+            {
+                return false;
+            }
+
             if (evil && room == RoomTypeId.Prison && IsFloorSlot(world, tile))
             {
                 return false;
@@ -422,18 +410,44 @@ public static class HandRules
         bool neutral = cell.OwnerPlayerId == PlayerIds.Neutral;
         bool allowed = ((database.ObjectById(objectTypeId)?.Flags & ObjectFlags.CanBeDroppedOnAnyLand) == ObjectFlags.CanBeDroppedOnAnyLand) == true
             || (!neutral && world.AreAllied(playerId, cell.OwnerPlayerId));
+        RoomTypeId? room = database.RoomByTerrain(cell.TerrainId)?.TypeId;
+        if (room == RoomTypeId.DungeonHeart && IsLiveHeartInner(world, database, tile))
+        {
+            return false;
+        }
+
         if (objectTypeId is not (HatcheryRules.ChickenObjectId or CallToArmsRules.ObjectTypeId))
         {
             return allowed;
         }
 
-        RoomTypeId? room = database.RoomByTerrain(cell.TerrainId)?.TypeId;
         if (room == RoomTypeId.Portal && IsPortalCentre(world, database, tile, heroPortalToo: false))
         {
             return false;
         }
 
         return allowed && !(room == RoomTypeId.DungeonHeart && IsHeartInner(world, database, tile));
+    }
+
+    /// <summary>Not DK2's (ADR-0830): a live Heart's eight raised tiles around the centre, which take
+    /// no creature; the centre still takes an Imp to dispose of. DK2 lands an Imp on them.</summary>
+    private static bool IsLiveHeartRing(WorldState world, GameDatabase database, TilePos tile)
+    {
+        if (world.Tile(tile.X, tile.Y).RoomRuined
+            || RoomIndex.RoomAt(world, database, world.TileIndex(tile)) is not { } heart)
+        {
+            return false;
+        }
+
+        bool centre = tile.X == (heart.MinX + heart.MaxX) / 2 && tile.Y == (heart.MinY + heart.MaxY) / 2;
+        return !centre && IsHeartInner(world, database, tile);
+    }
+
+    /// <summary>Not DK2's (ADR-0830): a live Heart's inner 3×3, which takes no object. DK2 puts any
+    /// object but a Chicken or a Call To Arms there.</summary>
+    private static bool IsLiveHeartInner(WorldState world, GameDatabase database, TilePos tile)
+    {
+        return !world.Tile(tile.X, tile.Y).RoomRuined && IsHeartInner(world, database, tile);
     }
 
     /// <summary>Navigation-grid bit 3 (solid) or a door (<c>0x004528E0</c>: the same byte's high

@@ -10115,7 +10115,7 @@ replace production playback. Frame caching quantizes motion and is diagnostic on
 ## ADR-0439 — Keep live Hearts closed during movement exceptions
 
 **Status:** accepted, 2026-10-11; narrowed by ADR-0755 (the edge move ends only a route
-that exists). Owner requests rim-only movement around live Hearts; destroyed Hearts
+that exists); its disk widened to object 100's by ADR-0830. Owner requests rim-only movement around live Hearts; destroyed Hearts
 remain walkable.
 
 **Decision.** Reject movement segments through the central object's small disk;
@@ -11757,7 +11757,7 @@ does not establish interrupted or other-art behavior. Keep that model isolated;
 ADR-0512 integrates the independently supported own-strike ordering correction.
 
 ## ADR-0505 — Restore native Heart routes and retain only the small core guard
-**Date:** 2026-10-17 · **Status:** accepted
+**Date:** 2026-10-17 · **Status:** accepted; its core guard widened by ADR-0830
 
 **Context.** The owner authorizes reverting ADR-0452 if it harms fidelity.
 The captured Level4 route and frozen-world movement controls isolate its
@@ -19738,3 +19738,31 @@ Other paths, including the level intros, play as authored.
 **Consequences.** A deliberate improvement over DK2 by the owner's choice, not a reading of it: the two
 paths no longer show what the original shows. The aim and clearance constants are tuned by eye.
 
+
+## ADR-0830 - keep a live Heart's raised platform off limits
+**Date:** 2026-12-06 | **Status:** accepted | **Systems:** navigation, keeper-spells, rooms, simulation-core
+
+**Context.** The owner wants the area under the Heart's arch off limits: no creature walking there, no
+chicken, no egg, no gold, nothing put down. DK2 only repels from it. The `Dungeon Heart Obstacle` (100,
+width 3.0) is a 1.5-tile disk on the centre tile, forwarded as a slide contact that arrival and escape
+mode switch off; an Imp crossed it at 0.64 tiles in the Level 7 capture
+([structure-blocks.md §5.3](research/structure-blocks.md#53-the-hearts-obstacle-is-forwarded-by-the-room-not-found-on-its-tile-q355)).
+A chicken may roam onto the eight raised tiles, an egg bounces only off solid terrain, and the Hand
+lands an Imp on the eight and any object but a Chicken or Call To Arms on all nine. ADR-0452's square
+routing mask changed the native Level 4 route, which crosses an edge tile of the 3x3
+([imp-boundary-route.md](research/imp-boundary-route.md)).
+
+**Decision.** Object 100's disk is a hard keep-out while the Heart is live; a ruined Heart keeps nothing out.
+- Steering: ADR-0439's guard takes object 100's radius instead of object 13's. A target inside moves to
+  the rim point nearest it (the approach side for the centre, or where that point leaves the room), so an
+  attacker stands by its pillar. A step into the disk slides along the rim at its own length instead of
+  stalling. Routing bytes and the mesh are unchanged.
+- Knock-back (`CreaturePhysicsRules`) commits no step into the disk; an egg bounces off it as off a wall.
+- A loose chicken refuses a side tile whose centre lies inside the disk, before its point draws.
+- The Hand refuses any object on the inner 3x3, and any creature on its eight raised tiles; the centre
+  still disposes of an Imp. Possession already stops at object 100 as DK2 does.
+
+**Consequences.** A deliberate departure from DK2 by the owner's choice. Native walks that stay outside the
+disk are unchanged (the Level 4 walk keeps 1.548 tiles), but a creature DK2 would cut across the
+platform now goes round it, which moved the Level 1 win and Level 18's first Imp. Hash/save 575.
+Supersedes the core radius of ADR-0439 and ADR-0505; their exceptions and ruin rule stand.

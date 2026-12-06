@@ -601,63 +601,158 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
         return NavBytes.Floor;
     }
 
+    /// <summary>The radius of a live Heart's keep-out disk in 16.16 units: half the width of the
+    /// <c>Dungeon Heart Obstacle</c> (100), 1.5 tiles, the disk DK2 only repels from (ADR-0830).
+    /// Zero when the database has no object 100.</summary>
+    private int KeepOutRadius
+    {
+        get
+        {
+            return _database.Objects.TryGetValue(DungeonHeartObstacleObjectId, out ObjectDef? obstacle)
+                ? (obstacle.Width.Raw >> 1) << 4 : 0;
+        }
+    }
+
+    /// <summary>Whether a point, in 1/4096 tile units, lies inside a live Heart's keep-out disk
+    /// (ADR-0830): where nothing walks, lands or is put down. Reads the structures of the last
+    /// <see cref="Refresh"/>.</summary>
+    public bool InsideHeartKeepOut(int x, int y)
+    {
+        if (_structures is null || _structures.HeartCentres.Count == 0)
+        {
+            return false;
+        }
+
+        long radius = KeepOutRadius >> 4;
+        foreach (int index in _structures.HeartCentres)
+        {
+            long dx = x - CreatureState.CentreOf(index % _world.Width);
+            long dy = y - CreatureState.CentreOf(index / _world.Width);
+            if (dx * dx + dy * dy < radius * radius)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public bool CanMove(Fixed16Vector from, Fixed16Vector to)
     {
-        if (_structures is null || !_database.Objects.TryGetValue(DungeonHeartObjectId, out ObjectDef? heart))
+        long radius = KeepOutRadius;
+        if (_structures is null || radius == 0)
         {
             return true;
         }
 
         to = new Fixed16Vector((to.X >> 4) << 4, (to.Y >> 4) << 4);
-        long radius = (heart.Width.Raw >> 1) << 4;
         IReadOnlyList<int> centres = _structures.HeartCentres;
         for (int i = 0; i < centres.Count; i++)
         {
-            int index = centres[i];
-            long dx = from.X - ((long)CreatureState.CentreOf(index % _world.Width) << 4);
-            long dy = from.Y - ((long)CreatureState.CentreOf(index / _world.Width) << 4);
-            long sx = (long)to.X - from.X, sy = (long)to.Y - from.Y;
-            long startSquared = dx * dx + dy * dy;
-            long dot = dx * sx + dy * sy;
-            // A loaded body inside the core may leave, but never move deeper into it.
-            if (startSquared < radius * radius)
+            if (Enters(HeartCentre(centres[i]), radius, from, to))
             {
-                if (dot < 0)
-                {
-                    return false;
-                }
-
-                continue;
-            }
-            long lengthSquared = sx * sx + sy * sy;
-            if (lengthSquared == 0 || dot >= 0)
-            {
-                continue;
-            }
-
-            if (-dot >= lengthSquared)
-            {
-                if ((dx + sx) * (dx + sx) + (dy + sy) * (dy + sy) < radius * radius)
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                long fraction = (-dot << 16) / lengthSquared;
-                long closestX = dx + ((sx * fraction) >> 16), closestY = dy + ((sy * fraction) >> 16);
-                if (closestX * closestX + closestY * closestY < (radius + 1) * (radius + 1))
-                {
-                    return false;
-                }
+                return false;
             }
         }
         return true;
     }
 
+    public Fixed16Vector SlideAlongKeepOut(Fixed16Vector from, Fixed16Vector to)
+    {
+        long radius = KeepOutRadius;
+        if (_structures is null || radius == 0)
+        {
+            return to;
+        }
+
+        foreach (int index in _structures.HeartCentres)
+        {
+            Fixed16Vector centre = HeartCentre(index);
+            Fixed16Vector offset = from - centre;
+            if ((long)offset.X * offset.X + (long)offset.Y * offset.Y < radius * radius || !Enters(centre, radius, from, to))
+            {
+                continue;
+            }
+
+            // The step's length along the tangent, on the side the step leans to; the result is put
+            // back on the rim, since Normalise is approximate and the tangent only nearly so.
+            Fixed16Vector normal = Fixed16.Normalise(offset);
+            var tangent = new Fixed16Vector(-normal.Y, normal.X);
+            Fixed16Vector step = to - from;
+            if (Fixed16.Mul(step.X, tangent.X) + Fixed16.Mul(step.Y, tangent.Y) < 0)
+            {
+                tangent = -tangent;
+            }
+
+            // 32: the entity position, the body shifted down four, truncates by up to 16.
+            return OntoRim(centre, from + tangent.Scale(step.Length()), radius + 32);
+        }
+
+        return to;
+    }
+
+    /// <summary>A point inside <paramref name="radius"/> moved straight out onto it; one already
+    /// outside unchanged. Exact integer arithmetic.</summary>
+    private static Fixed16Vector OntoRim(Fixed16Vector centre, Fixed16Vector point, long radius)
+    {
+        long dx = (long)point.X - centre.X, dy = (long)point.Y - centre.Y;
+        long squared = dx * dx + dy * dy;
+        if (squared >= radius * radius || squared == 0)
+        {
+            return point;
+        }
+
+        // The integer square root, by Newton's method from above.
+        long length = squared, next = (squared + 1) / 2;
+        while (next < length)
+        {
+            length = next;
+            next = (length + (squared / length)) / 2;
+        }
+
+        // Rounded away from the centre, so the result is never inside.
+        long x = dx >= 0 ? ((dx * radius) + length - 1) / length : -(((-dx * radius) + length - 1) / length);
+        long y = dy >= 0 ? ((dy * radius) + length - 1) / length : -(((-dy * radius) + length - 1) / length);
+        return new Fixed16Vector((int)(centre.X + x), (int)(centre.Y + y));
+    }
+
+    private Fixed16Vector HeartCentre(int index)
+    {
+        return new Fixed16Vector(CreatureState.CentreOf(index % _world.Width) << 4, CreatureState.CentreOf(index / _world.Width) << 4);
+    }
+
+    /// <summary>Whether the step enters the disk: deeper into it for a body already inside (which
+    /// may leave), or through it for one outside.</summary>
+    private static bool Enters(Fixed16Vector centre, long radius, Fixed16Vector from, Fixed16Vector to)
+    {
+        long dx = (long)from.X - centre.X, dy = (long)from.Y - centre.Y;
+        long sx = (long)to.X - from.X, sy = (long)to.Y - from.Y;
+        long dot = dx * sx + dy * sy;
+        if (dx * dx + dy * dy < radius * radius)
+        {
+            return dot < 0;
+        }
+
+        long lengthSquared = sx * sx + sy * sy;
+        if (lengthSquared == 0 || dot >= 0)
+        {
+            return false;
+        }
+
+        if (-dot >= lengthSquared)
+        {
+            return (dx + sx) * (dx + sx) + (dy + sy) * (dy + sy) < radius * radius;
+        }
+
+        long fraction = (-dot << 16) / lengthSquared;
+        long closestX = dx + ((sx * fraction) >> 16), closestY = dy + ((sy * fraction) >> 16);
+        return closestX * closestX + closestY * closestY < (radius + 1) * (radius + 1);
+    }
+
     public Fixed16Vector ConstrainTarget(Fixed16Vector from, Fixed16Vector target)
     {
-        if (!_database.Objects.TryGetValue(DungeonHeartObjectId, out ObjectDef? heart))
+        int radius = KeepOutRadius;
+        if (radius == 0)
         {
             return target;
         }
@@ -678,20 +773,31 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
 
         var centre = new Fixed16Vector(CreatureState.CentreOf((room.MinX + room.MaxX) / 2) << 4,
             CreatureState.CentreOf((room.MinY + room.MaxY) / 2) << 4);
-        int radius = (heart.Width.Raw >> 1) << 4;
         long dx = (long)target.X - centre.X, dy = (long)target.Y - centre.Y;
         if (dx * dx + dy * dy >= (long)radius * radius)
         {
             return target;
         }
 
-        Fixed16Vector direction = Fixed16.Normalise(from - centre);
-        if (direction == Fixed16Vector.Zero)
+        // The rim point nearest the target, so an attacker stands by the pillar it aims at. A target on
+        // the centre, or one whose rim point leaves the room (a Heart under 5x5), takes the approach side.
+        Fixed16Vector rim = RimPoint(centre, target, radius);
+        (int rx, int ry) = rim.Tile();
+        if (rim != centre && room.Contains(ry * _world.Width + rx))
         {
-            direction = new Fixed16Vector(Fixed16.One, 0);
+            return rim;
         }
 
-        return centre + direction.Scale(radius + (Fixed16.One >> 3));
+        rim = RimPoint(centre, from, radius);
+        return rim != centre ? rim : centre + new Fixed16Vector(radius + (Fixed16.One >> 3), 0);
+    }
+
+    /// <summary>The point an eighth of a tile outside the disk toward <paramref name="toward"/>; the
+    /// centre itself when the two coincide.</summary>
+    private static Fixed16Vector RimPoint(Fixed16Vector centre, Fixed16Vector toward, int radius)
+    {
+        Fixed16Vector direction = Fixed16.Normalise(toward - centre);
+        return direction == Fixed16Vector.Zero ? centre : centre + direction.Scale(radius + (Fixed16.One >> 3));
     }
 
     public byte NavByte(int x, int y)
@@ -803,7 +909,7 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
     }
 
     /// <summary>The route with the caller's point kind; combat queries measure funnel corners. A
-    /// point the router refuses is refused even where ADR-0439 would move it to a live core's edge.</summary>
+    /// point the router refuses is refused even where ADR-0439 would move it to a keep-out disk's rim.</summary>
     public bool Route(Fixed16Vector from, Fixed16Vector to, MoverProfile mover, List<Fixed16Vector> points, bool refresh,
         RoutePointKind pointKind)
     {
