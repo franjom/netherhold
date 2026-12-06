@@ -272,4 +272,19 @@ public sealed class HandCursorTests
             Depth = new Fp32(0),
         };
     }
+
+    [Fact]
+    public void ADropAnimatedOnTheClickIsNotRestartedByItsConfirmationButALaterDropIs()
+    {
+        // DK2 requests DropThing when the click passes its gate (0x0040DAB0); ours confirms it a turn later (Q907).
+        var feedback = new HandCursorFeedback();
+        feedback.PlayDropOnClick(1000);
+        feedback.Play(HandCursorKind.DropThing, 1200);
+        // 14 frames at 30 fps from the click: still dropping at 1450, done by 1500.
+        Assert.Equal(HandCursorKind.DropThing, feedback.Resolve(HandCursorKind.Point, false, false, false, 1450));
+        Assert.NotEqual(HandCursorKind.DropThing, feedback.Resolve(HandCursorKind.Point, false, false, false, 1480));
+
+        feedback.Play(HandCursorKind.DropThing, 5000);
+        Assert.Equal(HandCursorKind.DropThing, feedback.Resolve(HandCursorKind.Point, false, false, false, 5100));
+    }
 }

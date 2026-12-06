@@ -42,6 +42,21 @@ public partial class WorldScene : ISceneFrameHost
         return true;
     }
 
+    /// <summary>A creature's tracked mesh point (KMF point 5000, the head, or 8000, the held gem) as last drawn, in
+    /// rendering coordinates; false when its clip has none. It follows the body where a clip moves it away from the
+    /// creature's own point (the Reaper's pickup).</summary>
+    public bool TryGetCreaturePoint(int creatureId, uint point, out NVector3 drawn)
+    {
+        drawn = default;
+        if (_frame.Heads.Attachment(new CreatureId(creatureId), point).Point is not FpPosition3 at)
+        {
+            return false;
+        }
+
+        drawn = new NVector3(at.X.Raw / (float)Fp32.One, at.Z.Raw / (float)Fp32.One, -at.Y.Raw / (float)Fp32.One);
+        return true;
+    }
+
     public void CreateCreature(int creatureId, in CreatureView creature, in ResolvedAsset mesh, in ResolvedAsset animation)
     {
         long before = GC.GetAllocatedBytesForCurrentThread();

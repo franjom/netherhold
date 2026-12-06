@@ -601,6 +601,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _reportTicks = _world!.ProbeWithoutTorches || probeShift || Array.IndexOf(args, "--light-probe") >= 0;
         // The first frame's terrain, built whole; each frame's Present pushes the changes since.
         _world!.Open(install, level, _simulation!.World, _worldView!, _viewer, startFocus, _settings.ScrollSpeed);
+        _world!.FramePath = FrameFinalePath;
         TabletMesh? tabletMesh = _world!.LoadTabletMesh();
         OpenWinScreen(install, level.Database.Level, tabletMesh);
         OpenBattleFlyIn(tabletMesh);

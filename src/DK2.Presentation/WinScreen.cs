@@ -85,6 +85,11 @@ public sealed class WinScreen
     }
 
     public bool Started { get; private set; }
+
+    /// <summary>Set by the adapter while the finale's fade to black is not complete: <see cref="Update"/> then waits as it
+    /// does on a camera path, so no reward shows or speaks over the world (the owner's recording of DK2: black about six
+    /// seconds before the first tablet, Q907).</summary>
+    public bool Held { get; set; }
     /// <summary><c>+0x4CEA</c>: every reward announced.</summary>
     public bool Done { get; private set; }
     /// <summary>The item on screen, or null.</summary>
@@ -135,7 +140,7 @@ public sealed class WinScreen
     /// <returns>True on the frame the continue (action 134) is due.</returns>
     public bool Update(double now, bool cameraOnPath, bool continueRequested, bool? speechPlaying = null)
     {
-        if (!Started || cameraOnPath)
+        if (!Started || cameraOnPath || Held)
         {
             return false;
         }

@@ -19719,3 +19719,22 @@ frame rate: a measured DK2 scroll speed replaces the constant (Q890). Scroll dis
 longer follows the host frame rate. A direction counts at the next step if it was held at any time
 since the last, so a short tap coasts once; the release tail is five to six periods by phase.
 `Advance` remains the one-call native arithmetic.
+
+## ADR-0829 - frame the finale's Reaper paths on the Reaper, clear of rock
+**Date:** 2026-12-06 | **Status:** accepted | **Systems:** camera-lighting, presentation-godot
+
+**Context.** DK2 plays the finale's landing and pickup paths (100, 101) as authored, anchored on the
+tile (campaign-win-sequence.md §3). The owner's recording of the original shows path 101 looking at the
+Reaper's horns, a wall and the ceiling for a while; ours did the same and passed into the rock beside
+the gem, and the pickup clip carries the body away from the creature's point. The owner asked for the
+paths to match and do better: no clipping into walls, no zoom onto nothing (Q907).
+
+**Decision.** `FinaleCameraFraming` keeps each path's eye motion but aims at the drawn Reaper (its head
+less half a tile, else the held gem, point 8000, else the point above its feet) and places the eye at
+least 1.6 tiles from that point and 0.35 clear of rock, rising over the walls before moving in. The
+adapter eases the eye between frames and takes the clear point at once when the eased one is not clear.
+Other paths, including the level intros, play as authored.
+
+**Consequences.** A deliberate improvement over DK2 by the owner's choice, not a reading of it: the two
+paths no longer show what the original shows. The aim and clearance constants are tuned by eye.
+

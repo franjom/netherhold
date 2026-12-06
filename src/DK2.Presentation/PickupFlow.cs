@@ -105,7 +105,26 @@ public sealed class PickupFlow
             return false;
         }
 
+        if (command is DropCommand posted && ClickDropPasses(world, database, posted))
+        {
+            _cursor?.PlayDropOnClick(milliseconds);
+        }
+
         output.Add(command);
         return true;
+    }
+
+    /// <summary>Whether a posted creature drop passes the gate the click asks (<c>0x0040D8F0</c>, <see cref="HandRules.CanDrop"/>)
+    /// and the landing test the drop then makes (<see cref="HandRules.CreatureLands"/>), on the world as drawn.</summary>
+    private static bool ClickDropPasses(WorldState world, GameDatabase database, DropCommand drop)
+    {
+        List<HandItem> hand = world.Player(drop.PlayerId).Hand;
+        if (hand.Count == 0 || hand[^1].IsObject || world.CreatureById(hand[^1].Id) is not CreatureState creature)
+        {
+            return false;
+        }
+
+        return HandRules.CanDrop(world, database, drop.PlayerId, hand[^1], drop.Tile)
+            && HandRules.CreatureLands(world, database, drop.PlayerId, creature, drop.Tile, out _);
     }
 }

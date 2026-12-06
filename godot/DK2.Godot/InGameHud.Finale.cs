@@ -7,6 +7,7 @@ using DK2.Data.Media;
 using DK2.Data.Model;
 using DK2.Data.Text;
 using DK2.Presentation;
+using DK2.Simulation;
 using Godot;
 
 namespace DK2.GodotAdapter;
@@ -47,12 +48,131 @@ public partial class InGameHud
             GD.PushWarning("DK2.Godot: reward text unavailable: " + ex.Message);
         }
 
+        // Under the tablet (102) and the prompt (103), over the world and the HUD (100).
+        var blackoutLayer = new CanvasLayer { Name = "WinBlackoutLayer", Layer = SubtitleLayer - 2 };
+        AddChild(blackoutLayer);
+        _winBlackout = new ColorRect { Color = new Color(0, 0, 0, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _winBlackout.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        blackoutLayer.AddChild(_winBlackout);
+
         _winScreen = new WinScreen(WinScreen.RewardsOf(level),
             id => speech != null && speech.TryResolve(id, out string text) ? text : null, mesh?.Points);
         _winScreen.SpeechRequested += QueueRewardSpeech;
         _resultFlow.WinScreen = _winScreen;
         _scriptedView.WinScreenRequested += StartWinScreen;
     }
+
+    /// <summary>How long the world takes to go black after the pickup's camera path, measured from the owner's recording of
+    /// DK2's Level 1 win (2026-12-06): the mean brightness falls about linearly from 1:39.6 to 1:49 and stays black through
+    /// the rewards and the title card (Q907). What draws DK2's fade is unread.</summary>
+    private const double WinBlackoutSeconds = 9.5;
+
+    private ColorRect? _winBlackout;
+    private double? _winBlackoutStart;
+
+    /// <summary>Once the Reaper has taken the gem and no camera path plays, the world fades to black and stays black until
+    /// the player continues (action 134) or leaves; the tablet and the prompt draw above it.</summary>
+    private void UpdateWinBlackout()
+    {
+        if (_winBlackout == null || _simulation == null || _scriptedView == null)
+        {
+            return;
+        }
+
+        ref PlayerState player = ref _simulation.World.Player(_viewer);
+        bool active = player.Status == PlayerStatus.Won && player.Finale.PickupTick > 0
+            && (player.Finale.Flags & FinaleRules.Continued) == 0;
+        // It starts when the pickup's path ends or the win screen starts (a turn after effect 258), whichever is first: our
+        // path 101 can outlast effect 258, whose beams darken the view, and the world must not come back between the two.
+        if (!active || (_winBlackoutStart == null && _scriptedView.PathPlaying && _winScreen?.Started != true))
+        {
+            // Held already while the pickup's path plays, so the first frame after it cannot start a reward before the fade.
+            if (_winScreen != null)
+            {
+                _winScreen.Held = active;
+            }
+
+            _winBlackoutStart = null;
+            _winBlackout.Color = new Color(0, 0, 0, 0);
+            return;
+        }
+
+        if (_winBlackoutStart == null)
+        {
+            _winBlackoutStart = _elapsed;
+            GD.Print("DK2.Godot: the finale's blackout starts at tick ", _simulation.World.CurrentTick.Value);
+        }
+
+        _winBlackout.Position = Vector2.Zero;
+        _winBlackout.Size = GetViewport().GetVisibleRect().Size;
+        float alpha = (float)Math.Clamp((_elapsed - _winBlackoutStart.Value) / WinBlackoutSeconds, 0d, 1d);
+        _winBlackout.Color = new Color(0, 0, 0, alpha);
+        // DK2's world is black before the first reward shows (the owner's recording: black at 1:49, the tablet at 1:55).
+        if (_winScreen != null)
+        {
+            _winScreen.Held = alpha < 1f;
+        }
+    }
+
+    /// <summary>The finale's landing and pickup paths aimed at the drawn Reaper with the eye kept out of rock
+    /// (<see cref="FinaleCameraFraming"/>); any other path, or no drawn Reaper, plays as authored.</summary>
+    private CameraPathPose FrameFinalePath(CameraPathPose path)
+    {
+        if (_simulation == null || _world == null || !FinaleCameraFraming.Frames(_scriptedView?.PathId))
+        {
+            _finaleEye = null;
+            return path;
+        }
+
+        WorldState world = _simulation.World;
+        foreach (CreatureState creature in world.Creatures)
+        {
+            if (creature.OwnerPlayerId != _viewer || creature.ReaperHidden
+                || creature.Dk2StateId is < FinaleRules.VanishState or > FinaleRules.WalkState
+                || !_world.TryGetCreaturePosition(new CreatureQueryTarget(creature.Id), out System.Numerics.Vector3 feet))
+            {
+                continue;
+            }
+
+            GameDatabase database = _simulation.Database;
+            bool Solid(int x, int y)
+            {
+                var tile = new DK2.Core.TilePos(x, y);
+                return !world.Contains(tile) || database.TerrainById(world.Tile(tile).TerrainId).IsSolid;
+            }
+
+            // A drawn point follows the body where a clip carries it away from the creature's point (the pickup clip
+            // steps him forward and has no head point): the head less half a tile, else the gem in his hands (8000),
+            // else the point above the feet.
+            System.Numerics.Vector3 aim = _world.TryGetCreaturePoint(creature.Id, DK2.Art.Kmf.KmfControlPoint.Head, out System.Numerics.Vector3 head)
+                ? head - new System.Numerics.Vector3(0, FinaleCameraFraming.HeadToChest, 0)
+                : _world.TryGetCreaturePoint(creature.Id, DK2.Art.Kmf.KmfControlPoint.HeldGem, out System.Numerics.Vector3 gem)
+                    ? gem
+                    : FinaleCameraFraming.AimAt(feet);
+            System.Numerics.Vector3 target = FinaleCameraFraming.PlaceEye(path.Position, aim, Solid);
+            System.Numerics.Vector3 eye = target;
+            // Eased from the last frame's eye on the same path, so a changing obstruction does not make it jump; an eased
+            // point too near rock takes the clear one at once.
+            if (_finaleEye is System.Numerics.Vector3 previous && _finaleEyePath == _scriptedView!.PathId)
+            {
+                System.Numerics.Vector3 eased = FinaleCameraFraming.Ease(previous, target, (float)(_elapsed - _finaleEyeAt));
+                eye = FinaleCameraFraming.StandsClear(eased, Solid) ? eased : target;
+            }
+
+            _finaleEye = eye;
+            _finaleEyePath = _scriptedView!.PathId;
+            _finaleEyeAt = _elapsed;
+            CameraPathPose framed = FinaleCameraFraming.Aim(path, eye, aim);
+            return framed;
+        }
+
+        _finaleEye = null;
+        return path;
+    }
+
+    private System.Numerics.Vector3? _finaleEye;
+    private int? _finaleEyePath;
+    private double _finaleEyeAt;
 
     private void QueueRewardSpeech(uint id)
     {
