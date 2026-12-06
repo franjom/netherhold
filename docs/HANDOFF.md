@@ -221,9 +221,16 @@ These are entry points, not a new priority order.
   were Level 6a 3/3, Level 6b 10/10 and Levels 1-5 36/36 reported raw runs. R82's remote guard base policy and
   second visible gold field were measured there; see the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
   Step 27 records the accepted hash 574 mining hardening and its qualified baseline (Q909).
-  The hash 574 R85 trial remains rejected; its reviewed held-care fix and full candidate are parked in
-  named stash `8ce2ea7a8`. See [Level 6 plan, steps 28–29](plans/2026-11-18-campaign-bot-level6.md)
-  for the failed 31-case matrix, exact stash name, diagnosis and unimplemented landing-progression proposal.
+  The hash 574 R85 trial remains rejected in Step A stash `8ce2ea7a8`.
+  On merged base `d85319e55` (master `26f286519`), the advance candidate also
+  failed campaign gates and independent review; all nine source/test files are
+  parked in stash `f810a75f9b888e6c41ecc9580f98be2fcb06f5cb`
+  (`park rejected advance hardening, step 30`). Only the plan, HANDOFF and TRAPS
+  are restored for the authorized docs-only commit. All six suites passed on the base integration;
+  candidate checks and the fresh 31-case comparison are recorded separately in
+  [Level 6 plan, step 30](plans/2026-11-18-campaign-bot-level6.md), with blockers,
+  qualified diagnosis and two restored overlay probes. Steps 28–29 retain the
+  earlier R85 evidence; old advance/report stash `9da4899` remains parked.
   The restored frozen mining policy is accepted for the hardening commit under the owner's explained
   non-persistent-stall exception: corpse-off remains a numerical 82.27% FAIL against 90%, with the
   shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.

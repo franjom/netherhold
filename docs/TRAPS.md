@@ -190,6 +190,8 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 
 - Decode Ghidra read_bytes hex as ASCII before naming a source-file draw site; reading near-spellings by eye can mislabel the verifier.
 
+- Campaign-run `--seeds` needs a range even for one seed (`1-1`, `6-6`); bare `1` or `6` fails option parsing before a game starts.
+
 ## Builds, tests and dk2tools
 
 - `CancelKillsEveryRunningChild` observed three completions before cancellation during a 20-plus-job campaign run and passed after the watchers finished. Recheck this timing assertion with the watchers stopped.

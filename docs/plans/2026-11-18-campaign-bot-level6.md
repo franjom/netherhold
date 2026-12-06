@@ -2458,6 +2458,205 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     and `r85-diagnosis/mining/level6a-seed3.md` and `.json`. Simulation
     parity questions are recorded only as Q910/Q911; the simulation is unchanged.
 
+30. **Advance hardening on merged base: rejected, parked (2026-12-06).**
+    Current base is `d85319e55`, integrating master `26f286519`.
+    Step 0 diagnosis docs are `bdeb69195`; forward numbering correction
+    `da7917539` assigned Q910/Q911, with Q909 for seed aliases.
+    Step 27 remains accepted; steps 28–29 and Step A stash `8ce2ea7a8`
+    retain their provenance. The earlier advance candidate and first report
+    remain parked in stash `9da4899284451e2032f13a5886366ce24c93519d`.
+
+    The measured advance candidate is rejected by campaign gates and independent
+    review. All nine source/test files are parked in named stash
+    `park rejected advance hardening, step 30`
+    (`f810a75f9b888e6c41ecc9580f98be2fcb06f5cb`), including three untracked
+    files. All 12 stashed blobs were verified; only this plan, HANDOFF and TRAPS
+    were restored for the owner-authorized documentation-only commit.
+    The rejected code is absent from the working tree; advance work has stopped.
+    No policy fixes followed the first rejection. Hash/save 574 and observation
+    schema 15 are unchanged; this candidate changes no simulation behavior
+    and establishes no new native DK2 finding.
+
+    **Fresh canonical comparison.** The merged base and candidate each ran all
+    31 distinct cases, plus two separate Step A overlay probes. Against the
+    earlier round, all 64 complete world-hash traces, admitted-action sequences
+    and measured metrics match, with zero changed games. Raw journal bytes
+    differ; all journal headers retain hash 574. This validates reuse of the
+    earlier clone-run forensic tick evidence with its existing causal limits.
+    Independent review checked the nine source files, fresh gates and all 64
+    traces/action sequences and retained REJECT.
+
+    Level 6b wins fell 9/10 → 7/10, defections rose 3 → 42;
+    Level 6a stayed 3/3 with defections 0 → 7; Levels 1–5 stayed 18/18
+    distinct wins with defections 2 → 2. Level 6b seeds 3, 5 and 7 all ended
+    NoResult at 57,600. Level 6b median mined gold at t5000 was
+    104,736 → 108,045 and at t10000 137,645 → 135,000;
+    worst/median at t10000 was 135,000/135,000 (100%).
+    Maximum candidate post-opening idle was 185 and maximum admitted actions
+    3,057 < 4,096. Mining and the action cap pass; the campaign gates fail.
+    The inherited action-growth concern remains: Level 4 seed 3 rose
+    1,318 → 2,011 actions (+52.58%); the cap alone passes.
+
+    Gold below is cumulative player-3 `gold_mined` event credit, never cash.
+    Ticks are run-end ticks, including the finale; actual verdict ticks are
+    retained separately in `comparison26f.json`. All values are base → candidate.
+
+    | Game | Outcome @ end tick | Mined t5000 / t10000 | Defection events | Admitted actions | Post-opening idle | Marked-unworked total / post-opening | Advance-stall ticks | No-gain sends |
+    |---|---|---:|---:|---:|---:|---:|---:|---:|
+    | 6b/1 | Won@22794 → Won@20178 | 87000/135000 → 87000/135000 | 0 → 3 | 3109 → 3057 | 206 → 141 | 11300/11056 → 11066/10822 | 19097 → 14600 | 1 → 0 |
+    | 6b/2 | Won@14651 → Won@10517 | 109236/151017 → 109236/151236 | 1 → 0 | 2628 → 2000 | 138 → 118 | 10649/10624 → 7050/7025 | 12462 → 8343 | 14 → 0 |
+    | 6b/3 | Won@21205 → NoResult@57600 | 113163/135000 → 124545/135000 | 0 → 8 | 3068 → 2112 | 144 → 90 | 11433/11380 → 2636/2583 | 17728 → 54879 | 1 → 0 |
+    | 6b/4 | Won@15548 → Won@15548 | 98781/135000 → 98781/135000 | 0 → 0 | 2816 → 2816 | 181 → 181 | 7570/7538 → 7570/7538 | 12789 → 12789 | 0 → 0 |
+    | 6b/5 | Won@11336 → NoResult@57600 | 104472/138000 → 117000/135000 | 0 → 3 | 2272 → 2043 | 102 → 109 | 6740/6688 → 3584/3532 | 9322 → 55699 | 0 → 0 |
+    | 6b/6 | Won@16744 → Won@15350 | 126599/137290 → 126599/137290 | 1 → 1 | 2815 → 2457 | 175 → 157 | 7968/7812 → 7012/6856 | 14690 → 13286 | 7 → 0 |
+    | 6b/7 | ControllerLimited@29044 → NoResult@57600 | 93272/143945 → 93272/143945 | 0 → 27 | 3432 → 3044 | 186 → 169 | 9105/8842 → 9915/9652 | 24405 → 52961 | 66 → 2 |
+    | 6b/8 | Won@14264 → Won@20693 | 105000/144000 → 123309/135000 | 0 → 0 | 2177 → 2301 | 189 → 160 | 10162/10052 → 4882/4772 | 12642 → 19074 | 1 → 0 |
+    | 6b/9 | Won@16128 → Won@16172 | 106854/135000 → 106854/135000 | 0 → 0 | 2485 → 2804 | 140 → 144 | 8104/8073 → 6906/6875 | 12751 → 13760 | 1 → 0 |
+    | 6b/10 | Won@18955 → Won@12972 | 87000/150000 → 87000/135000 | 1 → 0 | 3742 → 3002 | 188 → 137 | 9434/9409 → 5279/5254 | 16459 → 10445 | 1 → 0 |
+    | 6a/1 | Won@11913 → Won@22101 | 89187/107187 → 90792/125028 | 0 → 5 | 1862 → 2281 | 85 → 185 | 3262/3245 → 9801/9784 | 9388 → 19729 | 5 → 1 |
+    | 6a/2 | Won@17688 → Won@14745 | 106836/130836 → 106718/147263 | 0 → 1 | 2071 → 1775 | 201 → 166 | 7332/7315 → 6786/6769 | 15235 → 11448 | 6 → 1 |
+    | 6a/3 | Won@16683 → Won@16241 | 103312/121221 → 103312/127312 | 0 → 1 | 1804 → 1816 | 152 → 160 | 5850/5833 → 6131/6114 | 11107 → 10853 | 1 → 1 |
+    | 5/1 | Won@16041 → Won@8947 | 99000/165000 → 99000/165000 | 0 → 0 | 1307 → 1100 | 116 → 122 | 4553/4426 → 4673/4546 | 13687 → 6700 | 11 → 3 |
+    | 5/2 | Won@15468 → Won@16635 | 96272/165000 → 100981/165000 | 0 → 0 | 1421 → 1305 | 188 → 138 | 3714/3678 → 3968/3932 | 13202 → 14318 | 16 → 6 |
+    | 5/3 | Won@14344 → Won@11241 | 104909/165000 → 101909/165000 | 1 → 1 | 1428 → 1269 | 186 → 142 | 3616/3485 → 3995/3864 | 11889 → 8853 | 15 → 4 |
+    | 5/4 | Won@9868 → Won@14910 | 120000/165000 → 121636/165000 | 0 → 0 | 1240 → 1230 | 117 → 131 | 3658/3595 → 3940/3877 | 7946 → 12972 | 7 → 1 |
+    | 5/5 | Won@10882 → Won@11736 | 98909/165000 → 91363/165000 | 0 → 0 | 1198 → 1175 | 127 → 106 | 4417/4293 → 4338/4214 | 8676 → 9637 | 12 → 4 |
+    | 5/6 | Won@19128 → Won@14759 | 103962/165000 → 103435/165000 | 0 → 0 | 1830 → 1371 | 162 → 152 | 3706/3575 → 3484/3353 | 16717 → 11780 | 59 → 4 |
+    | 4/1 | Won@13893 → Won@12908 | 121725/270000 → 121017/267000 | 0 → 0 | 1874 → 1682 | 60 → 42 | 8029/7889 → 7708/7568 | 4898 → 3680 | 5 → 2 |
+    | 4/2 | Won@11814 → Won@15035 | 160635/279000 → 160635/273000 | 1 → 1 | 1607 → 2110 | 86 → 102 | 6924/6775 → 8528/8379 | 4572 → 7295 | 0 → 2 |
+    | 4/3 | Won@10379 → Won@17854 | 130545/276000 → 130545/276000 | 0 → 0 | 1318 → 2011 | 50 → 49 | 7106/7006 → 6899/6799 | 2202 → 9646 | 0 → 2 |
+    | 1/1 | Won@2403 → Won@2196 | 24717/24717 → 24550/24550 | 0 → 0 | 254 → 270 | 37 → 42 | 876/871 → 1244/1239 | 0 → 0 | 0 → 0 |
+    | 1/2 | Won@2256 → Won@2237 | 24952/24952 → 25540/25540 | 0 → 0 | 232 → 237 | 19 → 28 | 1384/1379 → 1336/1331 | 0 → 0 | 0 → 0 |
+    | 1/3 | Won@3089 → Won@2375 | 26792/26792 → 25610/25610 | 0 → 0 | 311 → 260 | 62 → 62 | 1136/1131 → 1110/1105 | 0 → 0 | 0 → 0 |
+    | 2/1 | Won@3481 → Won@3481 | 42873/42873 → 42873/42873 | 0 → 0 | 469 → 469 | 37 → 37 | 1440/1292 → 1440/1292 | 15 → 15 | 0 → 0 |
+    | 2/2 | Won@3674 → Won@3674 | 23822/23822 → 23822/23822 | 0 → 0 | 471 → 471 | 58 → 58 | 1657/1499 → 1657/1499 | 374 → 374 | 0 → 0 |
+    | 2/3 | Won@3009 → Won@3009 | 29184/29184 → 29184/29184 | 0 → 0 | 453 → 453 | 46 → 46 | 1427/1299 → 1427/1299 | 473 → 473 | 0 → 0 |
+    | 3/1 | Won@4062 → Won@4171 | 46106/46106 → 33849/33849 | 0 → 0 | 819 → 785 | 33 → 22 | 1626/1351 → 1997/1772 | 269 → 2540 | 9 → 2 |
+    | 3/2 | Won@4452 → Won@4004 | 55073/55073 → 57231/57231 | 0 → 0 | 770 → 738 | 20 → 25 | 1788/1581 → 1413/1173 | 3052 → 2140 | 2 → 2 |
+    | 3/3 | Won@4204 → Won@4424 | 48905/48905 → 55891/55891 | 0 → 0 | 816 → 727 | 48 → 39 | 1212/1038 → 2022/1897 | 2728 → 3004 | 2 → 2 |
+
+    **First changed decisions.** The latest emitted thought at or before the
+    first changed admitted decision describes the choice; it is not a sole
+    cause of the later outcome. Identical cases are retained.
+
+    | Game | First changed tick | Routine base → candidate | Candidate thought |
+    |---|---:|---|---|
+    | 6b/1 | 12357 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 6b/2 | 9677 | assault → gold survey | acted |
+    | 6b/3 | 4009 | assault → work | lift a Skeleton at (54,73) to the TrainingRoom (2 working on 9 tiles) |
+    | 6b/4 | identical | no changed admitted action → no changed admitted action | identical admitted actions |
+    | 6b/5 | 3737 | assault → dig | mark 1 tiles (0 gold, 1 toward the room to take at (41,17)), GoldFirst |
+    | 6b/6 | 13634 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 6b/7 | 14596 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 6b/8 | 3661 | assault → dig | mark 1 tiles (0 gold, 0 toward the room to take at (41,17), 1 on the route to (36,49)), GoldFirst |
+    | 6b/9 | 5857 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 6b/10 | 7721 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 6a/1 | 2025 | wait: nothing offered to do → bridge | route to (40,62): WoodenBridge from (36,34) to (37,34) |
+    | 6a/2 | 2145 | wait: nothing offered to do → reach | route to (40,62): lift an Imp for (34,33) to claim toward (34,34) |
+    | 6a/3 | 5093 | wait: nothing offered to do → bridge, reach | no emitted candidate thought |
+    | 5/1 | 4397 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 5/2 | 3961 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 5/3 | 3689 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 5/4 | 4229 | assault → work | lift a Skeleton at (11,19) to the TrainingRoom (2 working on 9 tiles) |
+    | 5/5 | 4181 | assault → mining workers | acted |
+    | 5/6 | 4645 | assault → wait: nothing offered to do | no emitted candidate thought |
+    | 4/1 | 4369 | dig → assault, dig | no emitted candidate thought |
+    | 4/2 | 7021 | wait: nothing offered to do → scout | lift an Imp for the frontier at (13,36) |
+    | 4/3 | 7049 | wait: nothing offered to do → reach | route to (24,25): lift an Imp for (38,32) to claim toward (37,32) |
+    | 1/1 | 1041 | wait: nothing offered to do → dig | mark 1 tiles (0 gold, 0 toward the room to take at (21,28), 1 on the route to (21,28)), GoldFirst |
+    | 1/2 | 969 | dig → reach, dig | no emitted candidate thought |
+    | 1/3 | 1209 | mining workers, dig → reach, dig | no emitted candidate thought |
+    | 2/1 | identical | no changed admitted action → no changed admitted action | identical admitted actions |
+    | 2/2 | identical | no changed admitted action → no changed admitted action | identical admitted actions |
+    | 2/3 | identical | no changed admitted action → no changed admitted action | identical admitted actions |
+    | 3/1 | 5 | mining, gold survey, dig → mining, reach, dig | no emitted candidate thought |
+    | 3/2 | 5 | mining, gold survey, dig → mining, reach, dig | no emitted candidate thought |
+    | 3/3 | 5 | mining, gold survey, dig → mining, reach, dig | no emitted candidate thought |
+
+    **Forensic limits and findings.** In 6b/3 and /5 the mandatory-route trap
+    filter vetoed the Sentry at (56,53), which covered owned work; first changed
+    decisions were t4009/t3737. Both made zero assaults, with 425/426
+    withdraw/return loops, ended NoResult at 57,600 and had late Pay departures.
+    No bridge-refusal cause was proved. In 6b/7, five/six fighters exceeded the
+    four-action budget; bridge (35,10) refusals fell 14 → 1, the last Reach was
+    t9277 and route planning t7357. No new western claim followed t13577;
+    idle stalled-target handling bypassed Limited, ending NoResult at 57,600
+    with 27 Pay departures. The exact late selected goal was not logged;
+    the null-first-goal explanation for that runtime stall remains plausible.
+
+    In 6a/1, five departure events include Knight 82 twice. Wage/food hand
+    interruptions occurred with cash at least 41,516. Actual victory moved
+    t11792 → t21969; its longer duration has no isolated cause. Seeds 2/3 won
+    faster but had Hunger-initiated rebellion: a meal made them Content while
+    the committed countdown still completed. Endpoint treatment did not start
+    these rebellions; seed 2's defection occurred two ticks after victory.
+    In winning 6b/1, three new Lair departures followed interrupted first bed
+    walks (Treasury construction at t17778 and attack transports), with four/
+    three beds free and total Lair capacity 42; that is capacity, not tile count.
+    The candidate won sooner. 6b/6 had one Lair event in each version;
+    candidate Guard 79 rebelled during the finale, not from enemy prison.
+    These observations do not make route filtering the sole cause of departures.
+
+    **Independent review: REJECT.** Unbounded `BarrierParty` growth exceeds
+    the four-action budget (`CampaignPlayer.TakeRoute.cs:46`); the mandatory
+    route filter vetoes a trap threatening off-route owned work
+    (`CampaignPlayer.cs:3203`); null first-goal routing does not try later
+    goals (`TakeRoute.cs:79–110`, statically established, not proved as the
+    late seed-7 runtime branch); and the idle early return ignores visible
+    unresolved targets (`CampaignPlayer.cs:5186`). Tests cover three → four
+    fighters, not five or more; the existing Limited fixture already has a
+    route and misses null-route/later-goal behavior. Covered tests are meaningful.
+    Observation-only bot access passed; privileged world reads are diagnostic only.
+    No objections were fixed during this documentation pass.
+
+    **Isolated Step A overlay probes on the merged base.** These are two additional
+    diagnostics, excluded from the canonical 31. Values below are base →
+    advance-only → advance + Step A; end ticks include the finale.
+
+    | Game | Outcome @ end tick (actual victory tick) | Advance-stall ticks | No-gain sends | Party sends |
+    |---|---|---|---|---|
+    | 6a/1 | Won@11913 (11792) → Won@22101 (21969) → Won@25094 (24987) | 9388 → 19729 → 22532 | 5 → 1 → 1 | 19 → 13 → 9 |
+    | 6b/6 | Won@16744 (16631) → Won@15350 (15227) → NoResult@57600 | 14690 → 13286 → 55511 | 7 → 0 → 0 | 14 → 4 → 2 |
+
+    The overlay recorded 15/0 defection events on 6a/1 and 6b/6 respectively.
+    Its journals are hash 574. Step A remains parked.
+
+    **Verification supplied by the implementer.** All six suites passed on
+    the merged base: AI 833; Behavior 805 with five skips; Simulation 6,390;
+    Presentation 3,628; Tools 241; Core 60. The base integration build had
+    zero warnings/errors. These are base results, not candidate acceptance.
+
+    On the current candidate, Release AI passed 841 and focused Behavior
+    diagnostics 40. The merged needs-guard tests passed 9/9. The probe AI build
+    and restored full-solution build had zero warnings/errors. Six earlier
+    base-contract reds, three reviewer counterfactual cases, the target-gain red
+    and diagnostic/review/latency red evidence remain applicable because the
+    nine candidate source files are byte-identical to the earlier reviewed set.
+    No full six-suite candidate pass is claimed.
+
+    The overlay restored all 22 backed-up paths byte-for-byte, removed the two
+    probe-created files and left Step A stash/index unchanged. Before parking,
+    outputs were restored to advance-only. Measured source proof is `advance26f-source.json`,
+    SHA-256 `ff7a4cf6b87b07de6880e57ed9c046d674d1f269522a1bad06fa0a653a636ccd`.
+    The measured candidate AI SHA-256 is
+    `7684280455b67cf8fd14e9f7405a343ce5fd8db60d0ee759c7282574f749f893`;
+    the isolated probe AI is `06e5b62e`.
+
+    Sources are OS-temp `dk2-harden-advance/`: `comparison26f.json`,
+    `base-26f-measurements.json`, `candidate-26f-measurements.json`,
+    `probe-26f-measurements.json`, `per-game26f.md`,
+    `first-decisions26f.md`, `first-decision-notes26f.json`,
+    `probe-comparison26f.json`; complete reproduction evidence is
+    `base26f-full-repro.json`, `candidate26f-full-repro.json`,
+    `probe26f-full-repro.json`. Forensics retain their original paths under
+    `candidate-forensics/`: `seeds3-5/summary.json`, `seed7/summary.json`,
+    `6a/report.md`/`findings.json`, and
+    `6b-winning-defections/report.md`/`findings.json`.
+    Current build/test proof is `merge26f-test-results.json`,
+    `merge26f-*.log`, `candidate26f-unit-results.json` and
+    `step-a-probe26f-restored.json`; earlier red evidence is retained. Parking
+    proof is OS-temp `dk2-r83-step1/parked-advance-proof.json`.
+
 ## Open
 
 - Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
@@ -2467,7 +2666,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   dungeon layout: exact walled rooms, one-tile corridors, narrow gold tunnels), R84 (rock between the dungeon and
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
   an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
-  the accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
+  the merged-base advance candidate is also rejected and parked (step 30).
+  The accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what
   a creature dropped on a Treasury does for its pay is unresearched. R83, R84 and R86 remain proposed with
