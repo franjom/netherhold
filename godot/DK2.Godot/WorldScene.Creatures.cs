@@ -295,6 +295,22 @@ public partial class WorldScene : ISceneFrameHost
         return true;
     }
 
+    void ISceneFrameHost.CollectControlPoints(CreatureId creature, uint first, uint last, List<NVector3> render)
+    {
+        render.Clear();
+        ModelSlot slot = _drawn!.Slot;
+        if (slot.Animation?.Player is not { } player)
+        {
+            return;
+        }
+
+        player.CollectControlPoints(first, last, render);
+        for (int i = 0; i < render.Count; i++)
+        {
+            render[i] = slot.ToRender(render[i]);
+        }
+    }
+
     EffectTime ISceneFrameHost.EffectClock()
     {
         return new EffectTime(_frameMilliseconds);

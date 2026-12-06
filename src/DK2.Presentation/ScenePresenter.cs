@@ -149,6 +149,8 @@ public sealed class ScenePresenter
             AnimationPaused = creature.AnimationPaused;
             AnimationDeferred = creature.AnimationDeferred;
             Alpha = creature.Alpha;
+            FireFeet = creature.FireFeet;
+            FloorHeight = creature.FloorHeight;
         }
 
         public AssetRef Mesh { get; }
@@ -173,6 +175,9 @@ public sealed class ScenePresenter
         public bool AnimationDeferred { get; }
         /// <summary>The draw alpha: a Reaper fading in while it stands still changes nothing else (Q907).</summary>
         public byte Alpha { get; }
+        /// <summary>The burning feet's kind and floor (<see cref="HornyFireFeet"/>), read by the scene frame each draw.</summary>
+        public FireFeetKind FireFeet { get; }
+        public int FloorHeight { get; }
 
         public bool Equals(CreatureVisual other)
         {
@@ -195,7 +200,9 @@ public sealed class ScenePresenter
             && AnimationMovementSpeed == other.AnimationMovementSpeed
             && AnimationPaused == other.AnimationPaused
             && AnimationDeferred == other.AnimationDeferred
-            && Alpha == other.Alpha;
+            && Alpha == other.Alpha
+            && FireFeet == other.FireFeet
+            && FloorHeight == other.FloorHeight;
         }
 
         public override bool Equals(object? obj)
@@ -208,7 +215,8 @@ public sealed class ScenePresenter
             return HashCode.Combine(
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
-                HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)));
+                HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)),
+            HashCode.Combine(FireFeet, FloorHeight));
         }
     }
 

@@ -288,6 +288,14 @@ public readonly struct CreatureView
     /// lands, arrives or leaves; every other creature is opaque.</summary>
     public byte Alpha { get; init; } = byte.MaxValue;
 
+    /// <summary>What the creature's 6000-range mesh points give off on each draw (<see cref="HornyFireFeet"/>): fire,
+    /// steam on a Water tile, or nothing.</summary>
+    public FireFeetKind FireFeet { get; init; }
+
+    /// <summary>The floor height under the creature (<c>0x004545C0</c>, <see cref="FloorHeightRules.At"/>), native units with
+    /// the ordinary floor at <c>0x1000</c>: a fire-foot point this high leaves a footprint.</summary>
+    public int FloorHeight { get; init; }
+
     /// <summary>The footstep marks of the clip the creature walks or runs in: its definition's pair for the requested art slot
     /// (1 walking, 2 running, <c>0x0048C5D0</c>), frame indices of the drawn clip; zero when the clip is not a walk or run
     /// (sound-effects-continuous.md section 1).</summary>
@@ -2168,6 +2176,8 @@ public sealed partial class WorldView
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
                 Alpha = ReaperDrawAlpha(creature, definition),
+                FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
+                FloorHeight = FloorHeightRules.At(world, _database, creature.PosX, creature.PosY),
             };
         }
     }

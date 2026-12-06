@@ -340,6 +340,38 @@ public sealed class CreatureAnimationPlayer<TResources>
         }
     }
 
+    /// <summary>The drawn clip's tagged points with ids <paramref name="first"/> to <paramref name="last"/>, in file order,
+    /// model-local as last drawn (the bucket walk of 0x005A3AA0); <paramref name="points"/> is cleared first.</summary>
+    public void CollectControlPoints(uint first, uint last, List<Vector3> points)
+    {
+        if (points is null)
+        {
+            throw new ArgumentNullException(nameof(points));
+        }
+
+        points.Clear();
+        if (!_drawnSegment.HasValue || _clips == null)
+        {
+            return;
+        }
+
+        RenderAnimation? clip = _clips[(int)_drawnSegment.Value];
+        if (clip == null)
+        {
+            return;
+        }
+
+        IReadOnlyList<RenderControlPoint> tagged = clip.Mesh.TaggedPoints;
+        for (int i = 0; i < tagged.Count; i++)
+        {
+            RenderControlPoint control = tagged[i];
+            if (control.Id >= first && control.Id <= last && control.VertexIndex < clip.Mesh.Positions.Count)
+            {
+                points.Add(clip.SampleVertex(_drawnPhase, control.VertexIndex));
+            }
+        }
+    }
+
     /// <summary>Stops the clock and drops a waiting clip; the installed clips and their samples stay for a later
     /// <see cref="Configure"/>.</summary>
     public void Stop()

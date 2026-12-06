@@ -356,6 +356,12 @@ public partial class WorldScene : ISimulationEventSink
         _effectFrame?.RequestFromScene(new ViewEffectRequest(new EffectId(CreatureView.GemDustSparkle.EffectId), _effectViewer, point));
     }
 
+    // SceneFrame's step 9: the Reaper's burning feet (HornyFireFeet), as the sparkle is requested.
+    void ISceneFrameHost.RequestMeshPointEffect(ushort effect, FpPosition3 point)
+    {
+        _effectFrame?.RequestFromScene(new ViewEffectRequest(new EffectId(effect), _effectViewer, point));
+    }
+
     private void FreeEffects()
     {
         GD.Print("DK2.Godot effects: ", _effectBatches.Count, " sprite sheets, ", _effectMeshes.Count, " meshes, ",
