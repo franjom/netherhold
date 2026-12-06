@@ -2028,7 +2028,8 @@ public sealed class TriggerExecutor
     /// through <c>Tile_SetTerrain</c>, a non-ownable one to the neutral player. A room terrain
     /// lays water first for a room placeable on water, else lava for one placeable on lava,
     /// both neutral, then builds the room tile free and untested for the action's player.</para>
-    /// <para>Deviates: see ADR-0363 (a room placeable on neither, effect <c>0x146</c>, a Pit).</para>
+    /// <para>Both changed paths end by requesting effect <c>0x146</c> at the tile centre.</para>
+    /// <para>Deviates: see ADR-0363 (a room placeable on neither, a Pit).</para>
     /// </remarks>
     private bool AlterTerrain(
         TriggerRecord record, TriggerContext context,
@@ -2098,10 +2099,18 @@ public sealed class TriggerExecutor
                 _world, _world.CurrentTick.Value, player);
         }
 
+        // Both changed paths end at 0x0051965B, which asks world slot +0x38C for effect 0x146 at the
+        // tile centre (height 0, heading 0) for the action's player; an unchanged tile returned above.
+        EffectRequested?.Invoke(nameof(TriggerExecutor),
+            ViewEffectRequest.AtTileCentre(new EffectId(AlterTerrainEffectId), player, at, new Fp32(0)));
+
         // The map this run has already derived is now wrong about this tile.
         run.Rooms = null;
         return true;
     }
+
+    /// <summary>The effect Alter Terrain requests over the tile it changed (<c>0x005196A4</c>).</summary>
+    private const ushort AlterTerrainEffectId = 0x146;
 
     private void SetTerrain(ref TileState tile, TerrainDef terrain, PlayerId owner)
     {
