@@ -59,7 +59,7 @@ entry `0x15` gives jump slot 12). In order:
      `0x004E8D30` for the action's player (`blueprint-placement.md` §5).
 7. **Both paths end** with world slot `+0x38C(0x146, TagId, tile centre, …)` and
    return 1. That slot makes effects, as for `0x59`, `0x138` and action 41; that this
-   one is presentation only is inference.
+   one is presentation only is inference. An unchanged tile returns before it (`0x00519484`).
 
 **STRONGLY INFERRED** for the control flow and arguments. `0x004F04F0` and `0x004F09B0`, the closers, are read
 (`wall-torches.md` §6: torch recolour and room refresh); the opener `0x004F0390` is unread, and `0x004F0840`
@@ -68,8 +68,8 @@ same bracket (`bridge-placement.md` §3).
 
 **Built** as `TriggerExecutor.AlterTerrain` (ADR-0136, ADR-0363; the neutral owner ADR-0362).
 The campaign uses the room path for Wooden Bridges on Siege and Secret3. Deviates: a room
-placeable on neither water nor lava is placed straight over the old terrain; effect `0x146`,
-the map brackets and a sold Combat Pit's reset are not modelled. The room arm resets the player's
+placeable on neither water nor lava is placed straight over the old terrain; the map brackets and a sold Combat Pit's reset are not modelled.
+Both changed paths request effect `0x146` at the tile centre. The room arm resets the player's
 walkers after the tile is built (ADR-0654); the plain-terrain arm does not.
 
 ## Action 24's second dword: only its low byte, the message record (Q227)

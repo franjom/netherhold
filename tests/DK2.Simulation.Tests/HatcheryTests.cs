@@ -300,6 +300,55 @@ public class HatcheryTests
         Assert.True(tiles.Except(coopTiles).Any(), "the entire flock stayed beneath coops");
     }
 
+    // ---- the ownership gate of the hatch (0x004A1CF0, 0x004A1D62-0x004A1F26) ------
+
+    private static ObjectState EggAt(GameDatabase db, WorldState world, int x, int y, byte tileOwner)
+    {
+        world.Tile(x, y).OwnerPlayerId = tileOwner;
+        return world.SpawnObject(db, HatcheryRules.EggObjectId, new PlayerId(Keeper), world.TileIndex(new TilePos(x, y)));
+    }
+
+    [Fact]
+    public void AnEggOnItsKeepersOpenLandHatchesAChicken()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        ObjectState egg = EggAt(db, world, 2, 2, Keeper);
+
+        ObjectState? chicken = HatcheryRules.TryHatch(world, db, egg);
+
+        Assert.NotNull(chicken);
+        Assert.Equal(Keeper, chicken.OwnerPlayerId);
+        Assert.Single(world.Objects);
+    }
+
+    [Theory]
+    [InlineData(PlayerIds.Neutral)]
+    [InlineData(Rival)]
+    public void AnEggOnLandItsKeeperDoesNotOwnLeavesNeitherEggNorChicken(byte tileOwner)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        ObjectState egg = EggAt(db, world, 2, 2, tileOwner);
+
+        Assert.Null(HatcheryRules.TryHatch(world, db, egg));
+
+        Assert.Empty(world.Objects);
+    }
+
+    [Fact]
+    public void AnEggOnSolidGroundLeavesNeitherEggNorChicken()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        ObjectState egg = EggAt(db, world, 2, 2, Keeper);
+        world.Tile(2, 2).TerrainId = db.Terrain.Values.First(t => t.IsSolid).TerrainId;
+
+        Assert.Null(HatcheryRules.TryHatch(world, db, egg));
+
+        Assert.Empty(world.Objects);
+    }
+
     [Fact]
     public void WithNoCoopsTheEggGoesOnTheFloorInstead()
     {

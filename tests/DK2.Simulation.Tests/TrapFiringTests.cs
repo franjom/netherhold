@@ -268,6 +268,31 @@ public class TrapFiringTests
         Assert.Contains(sink.Events, e => e.Kind == "trap_owner_lost" && e.Detail.StartsWith($"trap={trigger.Id} "));
     }
 
+    /// <summary><c>0x004A84E0</c>'s owner test (<c>0x004A8500</c>-<c>0x004A857F</c>) runs for an unbuilt trap too:
+    /// its blueprint leaves the keeper's list (<c>0x005056E0</c>) and its health is set to 0, so the crate it was
+    /// waiting for is no longer asked for.</summary>
+    [Fact]
+    public void AnUnbuiltTrapOnATileItsKeeperHasLostIsUnregisteredAsABlueprint_AndOneOnKeptGroundIsNot()
+    {
+        (GameDatabase db, WorldState world) = Open();
+        TrapState lost = Place(db, world, Dk2TerrainFixture.SentryTrapId, 5, 5);
+        TrapState kept = Place(db, world, Dk2TerrainFixture.SentryTrapId, 8, 8);
+        lost.UnderConstruction = true;
+        kept.UnderConstruction = true;
+        var lostBlueprint = new BlueprintRef(CrateRules.TrapKind, lost.Id);
+        var keptBlueprint = new BlueprintRef(CrateRules.TrapKind, kept.Id);
+        CrateRules.Register(world, new PlayerId(Keeper), lostBlueprint);
+        CrateRules.Register(world, new PlayerId(Keeper), keptBlueprint);
+        world.Tile(5, 5).OwnerPlayerId = Rival;
+        GameSimulation sim = Sim(db, world, new ListEventSink());
+
+        sim.Run(1);
+
+        Assert.Equal([keptBlueprint], world.Player(Keeper).Blueprints);
+        Assert.DoesNotContain(lost, world.Traps);
+        Assert.Contains(kept, world.Traps);
+    }
+
     [Fact]
     public void ATrapRecoversItsGainEachGameSecond_UpToItsHealth()
     {

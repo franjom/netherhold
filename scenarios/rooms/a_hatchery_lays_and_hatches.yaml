@@ -39,11 +39,12 @@ expect:
       State32 waits for floor art0, installs hatch-end art5, then creates the
       chicken on the following turn (object-drawing.md section 8).
   - event: egg_laid
-    count: 58
+    count: 62
     because: >
       Registered room capacity is nine chickens. Full-room launches continue
-      until the free-range census reaches twelve (object-drawing.md section 8); this
-      fixed seed lays fifty-eight eggs at hash439. Chicken birth draws
+      until the free-range census reaches twelve (object-drawing.md section 8); an
+      egg that lands off the keeper's land hatches no chicken (0x004A1CF0), which
+      leaves the census short for another launch. This fixed seed lays sixty-two eggs. Chicken birth draws
       (ADR-0707) change the shared stream; pillar avoidance (ADR-0700),
       collision breaks (ADR-0699) and
       free-range bird decay (ADR-0650) free the census for another launch.

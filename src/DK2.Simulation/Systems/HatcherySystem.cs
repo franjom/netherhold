@@ -94,7 +94,13 @@ public sealed class HatcherySystem : ISimulationSystem
             thing.ProcessAgeTicks++;
             if (thing.ProcessCount != 0)
             {
-                ObjectState chicken = HatcheryRules.Hatch(world, context.Database, thing);
+                ObjectState? chicken = HatcheryRules.TryHatch(world, context.Database, thing);
+                if (chicken is null)
+                {
+                    EmitHatchLost(context, thing);
+                    return;
+                }
+
                 context.Emit(SystemName, "chicken_hatched",
                     $"player={chicken.OwnerPlayerId} egg={thing.Id} chicken={chicken.Id} " +
                     $"{Describe(world, chicken.TileIndex)} animation=complete");
@@ -210,13 +216,24 @@ public sealed class HatcherySystem : ISimulationSystem
                 continue;
             }
 
-            ObjectState chicken = HatcheryRules.Hatch(world, context.Database, thing);
+            ObjectState? chicken = HatcheryRules.TryHatch(world, context.Database, thing);
+            if (chicken is null)
+            {
+                EmitHatchLost(context, thing);
+                continue;
+            }
 
             context.Emit(SystemName, "chicken_hatched",
                 $"player={chicken.OwnerPlayerId} egg={thing.Id} chicken={chicken.Id} " +
                 $"{Describe(world, chicken.TileIndex)} " +
                 $"after={HatcheryRules.EggHatchSeconds}s");
         }
+    }
+
+    private static void EmitHatchLost(SimulationContext context, ObjectState egg)
+    {
+        context.Emit(SystemName, "hatch_lost",
+            $"player={egg.OwnerPlayerId} egg={egg.Id} {Describe(context.World, egg.TileIndex)}");
     }
 
     private static string Describe(WorldState world, int tileIndex)

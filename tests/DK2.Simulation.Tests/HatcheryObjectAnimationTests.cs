@@ -57,7 +57,7 @@ public class HatcheryObjectAnimationTests
         var database = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values, fixture.Creatures.Values,
             fixture.Variables, objects: fixture.Objects.Values.Select(o => o.ObjectId == HatcheryRules.EggObjectId ? o with { ArtSlots = art } : o));
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(), [0, 1, 3]);
-        ObjectState egg = world.SpawnObject(database, HatcheryRules.EggObjectId, 3, 40);
+        ObjectState egg = world.SpawnObject(database, HatcheryRules.EggObjectId, 3, 34);
         egg.ProcessState = 32;
         var simulation = new GameSimulation(database, world, 7, [new HatcherySystem()]);
         var events = new ListEventSink();
@@ -75,7 +75,7 @@ public class HatcheryObjectAnimationTests
         Assert.Equal(new GameTick(7).Value, egg.ProcessDeadline);
         simulation.Tick();
         Assert.DoesNotContain(egg, world.Objects);
-        Assert.Contains(world.Objects, thing => thing.ObjectTypeId == HatcheryRules.ChickenObjectId && thing.TileIndex == 40);
+        Assert.Contains(world.Objects, thing => thing.ObjectTypeId == HatcheryRules.ChickenObjectId && thing.TileIndex == 34);
         Assert.Contains(events.Events, e => e.Kind == "chicken_hatched" && e.Detail.Contains("animation=complete"));
     }
 
