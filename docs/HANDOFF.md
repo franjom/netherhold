@@ -53,6 +53,10 @@ questions live in their canonical documents; this file links to them.
   statistics and hi-score; check readability at 1024×768 and 2560×1440. Documented limits:
   credits, page 26's paragraph (Q686), native overwrite/disable policies (Q683),
   sensitivity mapping (Q687) and the distant full-map preview's lighting.
+  The owner's first Level 1 play-through in Godot (2026-12-06, `dc28f5026`, Debug build) reached
+  the briefing and won the level but is not acceptance: the findings are Q898–Q907 (Q907's Reaper
+  clips, fades and result prompt fixed; the stuck end was Escape's continue) and the windowed
+  launcher's clipping bug Q908 (fixed).
   Lighting rules: [classic lighting](research/classic-lighting.md).
   Not yet checked in Godot (2026-11-28): the environment pass over a plan, a faded
   plan and the cage key, the ambient keys live, a non-default brightness, and the

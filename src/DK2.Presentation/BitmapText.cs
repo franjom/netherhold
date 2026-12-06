@@ -432,12 +432,15 @@ public static class SubtitleLayout
         return new HudRect(0f, screenHeight * 0.70f, screenWidth, screenHeight / 8f);
     }
 
-    /// <summary>The level end's prompt (<see cref="CampaignResultFlow.Prompt"/>): a 30-pixel band, its top 60 pixels above
-    /// the screen's bottom, across its whole width.</summary>
+    /// <summary>The level end's prompt (<see cref="CampaignResultFlow.Prompt"/>): a 60-pixel band, its top 90 pixels above
+    /// the screen's bottom, across its whole width, drawn at <see cref="ResultPromptScale"/>.</summary>
     public static HudRect ResultPromptBox(int screenWidth, int screenHeight)
     {
-        return new HudRect(0f, screenHeight - 60f, screenWidth, 30f);
+        return new HudRect(0f, screenHeight - 90f, screenWidth, 60f);
     }
+
+    /// <summary>The prompt's text scale: twice the subtitle's, since at 1 the owner missed it in the letterbox (Q907).</summary>
+    public const float ResultPromptScale = 2f;
 
     /// <summary>The cutscene title card: the whole screen, at <see cref="TitleScale"/>.</summary>
     public static HudRect TitleBox(int screenWidth, int screenHeight)
