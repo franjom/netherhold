@@ -22,8 +22,8 @@ public static class RouteWindow
     /// <summary>Route from the body's position and load the window. True when a route exists.</summary>
     public static bool Request(SteeringBody body, ISteeringWorld world, MoverProfile mover, Fixed16Vector target, byte flags)
     {
-        // The route is asked for the point itself; ADR-0439 then moves a live-core destination of a
-        // route that exists to its edge. A refused one keeps the point asked for (0x004D5100).
+        // The route is asked for the point itself; ADR-0439 then moves a destination in a live Heart's
+        // keep-out disk (ADR-0830) of a route that exists to its rim. A refused one keeps the point asked for (0x004D5100).
         var points = new List<Fixed16Vector>();
         if (world.Route(body.Pos, target, mover, points))
         {

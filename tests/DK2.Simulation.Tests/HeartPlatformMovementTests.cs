@@ -27,7 +27,8 @@ public sealed class HeartPlatformMovementTests
     [InlineData(1.6, 0, 0.4, 0, false)]
     [InlineData(0, 1.6, 0, 0.4, false)]
     [InlineData(-1.6, 0, 1.6, 0, false)]
-    [InlineData(-1.6, -1.4, 1.6, -1.4, true)]
+    [InlineData(-1.6, 0, -1.45, 0, false)]
+    [InlineData(-1.6, -1.4, 1.6, -1.4, false)]
     [InlineData(-1.6, -1.6, -1.4, -1.4, true)]
     [InlineData(-1.6, -1.6, 1.6, -1.6, true)]
     [InlineData(-1.6, 1.6, 1.6, 1.6, true)]
@@ -37,7 +38,7 @@ public sealed class HeartPlatformMovementTests
     [InlineData(-1.4, 0, -1.6, 0, true)]
     [InlineData(-0.4, 0, -0.6, 0, true)]
     [InlineData(-0.4, 0, -0.2, 0, false)]
-    public void LiveCoreRejectsCrossingsAndLeavesTheOuterPlatformOpen(
+    public void LiveKeepOutDiskRejectsCrossingsAndLeavesThePlatformCornersOpen(
         double x0, double y0, double x1, double y1, bool allowed)
     {
         (GameDatabase? db, WorldState? world, WorldSteering? steering, CreatureState _) = Setup(new TilePos(2, 6));
@@ -48,16 +49,20 @@ public sealed class HeartPlatformMovementTests
     }
 
     [Theory]
-    [InlineData(0, 0, -0.625, 0)]
-    [InlineData(-0.4, 0, -0.625, 0)]
-    [InlineData(0, 0.4, -0.625, 0)]
+    [InlineData(0, 0, -1.625, 0)]
+    [InlineData(-0.4, 0, -1.625, 0)]
+    [InlineData(0, 0.4, 0, 1.625)]
+    [InlineData(1.2, 0, 1.625, 0)]
+    [InlineData(0, -1.2, 0, -1.625)]
     [InlineData(-1.4, -1.4, -1.4, -1.4)]
     [InlineData(1.4, 1.4, 1.4, 1.4)]
-    public void OnlyCoreDestinationsMoveTowardTheApproach(double x, double y, double rimX, double rimY)
+    public void DiskDestinationsMoveToTheRimNearestThem_TheCentreToTheApproachSide(double x, double y, double rimX, double rimY)
     {
         (GameDatabase _, WorldState? world, WorldSteering? steering, CreatureState _) = Setup(new TilePos(2, 6));
         Fixed16Vector target = steering.ConstrainTarget(Point(-4, 0), Point(x, y));
-        Assert.Equal(Point(rimX, rimY), target);
+        // Fixed16.Normalise is approximate: within 1/64 tile of the exact rim point.
+        Assert.InRange(target.X - Point(rimX, rimY).X, -1024, 1024);
+        Assert.InRange(target.Y - Point(rimX, rimY).Y, -1024, 1024);
         HeartRuin.Set(world, PlayerIds.FirstKeeper, true);
         Assert.Equal(Point(x, y), steering.ConstrainTarget(Point(-4, 0), Point(x, y)));
     }
@@ -79,7 +84,7 @@ public sealed class HeartPlatformMovementTests
             sim.Tick(InputFrame.Empty);
             long dx = goblin.PosX - CreatureState.CentreOf(6);
             long dy = goblin.PosY - CreatureState.CentreOf(6);
-            crossedCore |= dx * dx + dy * dy < (Fp32.One / 2L) * (Fp32.One / 2L);
+            crossedCore |= dx * dx + dy * dy < KeepOut * KeepOut;
             if (!ruined)
             {
                 Assert.False(crossedCore);
@@ -90,30 +95,28 @@ public sealed class HeartPlatformMovementTests
     }
 
     [Fact]
-    public void ForcedEscapeNearTheHeartStillCannotEnterItsCore()
+    public void ForcedEscapeNearTheHeartRoundsItsKeepOutDiskAndArrives()
     {
-        (GameDatabase? db, WorldState? world, WorldSteering? steering, CreatureState? goblin) = Setup(new TilePos(5, 6));
+        // DK2's escape mode walks across the platform; ours slides along the disk's rim (ADR-0830).
+        (GameDatabase? db, WorldState? world, WorldSteering? steering, CreatureState? goblin) = Setup(new TilePos(4, 6));
         Assert.True(steering.TryRoute(goblin, new TilePos(10, 6), MoveOptions.Loose));
         (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
         var sim = new GameSimulation(db, world, 5, [new CreatureMovementSystem()]);
-        for (int tick = 0; tick < 60; tick++)
+        for (int tick = 0; tick < 200 && goblin.Tile != new TilePos(10, 6); tick++)
         {
             goblin.Body.EscapeStuckMode = true;
             goblin.Body.PathStuckBuffer = 0x7FFF;
             sim.Tick();
-            Assert.True(goblin.Body.EscapeStuckMode);
             long dx = goblin.PosX - CreatureState.CentreOf(6);
             long dy = goblin.PosY - CreatureState.CentreOf(6);
-            Assert.True(dx * dx + dy * dy >= (Fp32.One / 2L) * (Fp32.One / 2L));
+            Assert.True(dx * dx + dy * dy >= KeepOut * KeepOut);
         }
+
+        Assert.Equal(new TilePos(10, 6), goblin.Tile);
     }
 
-    [Fact]
-    public void PlatformCornerDestinationsRemainAtTheirNativePosition()
-    {
-        (GameDatabase _, WorldState? world, WorldSteering? steering, CreatureState _) = Setup(new TilePos(2, 6));
-        Assert.Equal(Point(0, -1.2), steering.ConstrainTarget(Point(-4, 0), Point(0, -1.2)));
-    }
+    /// <summary>Object 100's half-width, 1.5 tiles, in 1/4096 units (ADR-0830).</summary>
+    private const long KeepOut = Fp32.One * 3L / 2;
 
     private static Fixed16Vector Point(double x, double y)
     {
@@ -139,16 +142,12 @@ public sealed class HeartPlatformMovementTests
     [InlineData(5, 5)]
     [InlineData(6, 5)]
     [InlineData(7, 7)]
-    public void AnImpDroppedOnAPlatformTileWalksOffIt(int x, int y)
+    public void ACreatureAlreadyOnAPlatformTileWalksOffIt(int x, int y)
     {
-        // The owner's photos, 2026-10-23: dropped on one of the eight, the Imp stays and walks away.
+        // The Hand no longer puts one there (ADR-0830); a body inside the disk may still leave it.
         (GameDatabase? db, WorldState? world, WorldSteering? steering, CreatureState _) = Setup(new TilePos(2, 6));
-        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, PlayerIds.FirstKeeper, new TilePos(2, 2));
-        var hand = new GameSimulation(db, world, 5, [new HandSystem()]);
-        hand.Tick(InputFrame.Of(new Commands.TakeCreatureCommand(PlayerIds.FirstKeeper, imp.Id)));
-        hand.Tick(InputFrame.Of(new Commands.DropCommand(PlayerIds.FirstKeeper, new TilePos(x, y))));
-        hand.Tick();
-        Assert.Equal(new TilePos(x, y), imp.Tile);
+        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, PlayerIds.FirstKeeper, new TilePos(x, y));
+        Assert.False(HandRules.CanDrop(world, db, PlayerIds.FirstKeeper, HandItem.Of(imp), new TilePos(x, y)));
 
         Assert.True(steering.TryRoute(imp, new TilePos(10, 6), MoveOptions.Loose));
         var sim = new GameSimulation(db, world, 5, [new CreatureMovementSystem()]);
@@ -160,6 +159,28 @@ public sealed class HeartPlatformMovementTests
         Assert.Equal(new TilePos(10, 6), imp.Tile);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AShoveTowardTheHeartStopsAtTheKeepOutDisk(bool ruined)
+    {
+        (GameDatabase? db, WorldState? world, WorldSteering? steering, CreatureState? goblin) = Setup(new TilePos(4, 6));
+        HeartRuin.Set(world, PlayerIds.FirstKeeper, ruined);
+        steering.Refresh();
+        goblin.PosX = CreatureState.CentreOf(4) + 1024;
+        var sim = new GameSimulation(db, world, 5, [new CreatureMovementSystem()]);
+        bool entered = false;
+        for (int tick = 0; tick < 20; tick++)
+        {
+            goblin.PhysicalVelocityX = 0x4000; // a sustained shove east, through the centre
+            sim.Tick();
+            long dx = goblin.PosX - CreatureState.CentreOf(6), dy = goblin.PosY - CreatureState.CentreOf(6);
+            entered |= dx * dx + dy * dy < KeepOut * KeepOut;
+        }
+
+        Assert.Equal(ruined, entered);
+    }
+
     [Fact]
     public void RuiningAHeartRemovesCoreProtectionWithoutChangingTheRoutingBytes()
     {
@@ -167,7 +188,7 @@ public sealed class HeartPlatformMovementTests
         byte[] nativeBytes = WorldSteering.CaptureNavigationBytes(db, world);
         Assert.True(steering.TryRoute(goblin, new TilePos(6, 6), MoveOptions.ExactSpot));
         (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
-        Assert.Equal(Point(-0.625, 0), goblin.Body.PathTargetPos);
+        Assert.Equal(Point(-1.625, 0), goblin.Body.PathTargetPos);
         int before = steering.Rebuilds;
         HeartRuin.Set(world, PlayerIds.FirstKeeper, true);
         steering.Refresh();

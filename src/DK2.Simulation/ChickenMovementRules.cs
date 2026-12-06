@@ -374,6 +374,13 @@ public static class ChickenMovementRules
                 continue;
             }
 
+            // Not DK2's, which lets a bird onto a Heart's raised tiles: none of their centres lies
+            // outside the keep-out disk, and no point of the outer tiles' draw reaches it (ADR-0830).
+            if (context.Navigation.InsideHeartKeepOut(CreatureState.CentreOf(neighbour.X), CreatureState.CentreOf(neighbour.Y)))
+            {
+                continue;
+            }
+
             var destination = new ObjectMovePoint(
                 new Fp32((neighbour.X << 12) | (context.Rng.NextInt(0x555) + 0x555)),
                 new Fp32((neighbour.Y << 12) | (context.Rng.NextInt(0x555) + 0x555)));

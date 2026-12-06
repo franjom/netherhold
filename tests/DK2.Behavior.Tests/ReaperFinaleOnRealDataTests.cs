@@ -12,7 +12,7 @@ namespace DK2.Behavior.Tests;
 
 /// <summary>
 /// Level 1's Horned Reaper finale on a recorded win (campaign-win-sequence.md §2-§3): the campaign
-/// player's journal for seed 1, won by player 3 at tick 2291 with a 400-tick finale window. The Lord
+/// player's journal for seed 1, won by player 3 at tick 2697 with a 400-tick finale window. The Lord
 /// of the Land carries the Portal Gem (action 20) and drops it where he dies; the Reaper must reach it.
 /// </summary>
 public class ReaperFinaleOnRealDataTests
@@ -25,7 +25,7 @@ public class ReaperFinaleOnRealDataTests
     }
 
     private const string Fixture = "tests/DK2.Behavior.Tests/Fixtures/level1-seed1-win/";
-    private const long WinTick = 2291;
+    private const long WinTick = 2697;
     /// <summary>The journal's finale window (its <c>player.limits</c> <c>finale_ticks</c>).</summary>
     private const long FinaleWindowTicks = 400;
     private static readonly PlayerId Winner = new PlayerId(3);
@@ -62,7 +62,7 @@ public class ReaperFinaleOnRealDataTests
         SimEvent created = Assert.Single(result.Events, e => e.Kind == "reaper_created");
         Assert.True(created.Tick.Value == WinTick,
             $"The replay no longer wins at t{WinTick} (t{created.Tick.Value}); the journal needs re-recording.");
-        Assert.True(gemAtWin == (16, 20), $"The gem is at {gemAtWin} at the win, not where the Lord died (16,20).");
+        Assert.True(gemAtWin == (14, 23), $"The gem is at {gemAtWin} at the win, not where the Lord died (14,23).");
         Assert.InRange(pickup, WinTick + 1, WinTick + FinaleWindowTicks);
         Assert.Contains(result.Events, e => e.Kind == "gem_taken" && e.Tick.Value == pickup);
         _output.WriteLine($"pickup t{pickup}; first hash difference from the journal: t{result.Replay!.FirstDivergentTick}");

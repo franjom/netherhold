@@ -6,6 +6,7 @@ using DK2.Core;
 using DK2.Data.Model;
 using DK2.Pathfinding;
 using DK2.Simulation.Navigation;
+using DK2.Simulation.Steering;
 
 namespace DK2.Simulation;
 
@@ -234,6 +235,12 @@ public static class CreaturePhysicsRules
     private static bool CommitAllowed(
         WorldSteering navigation, CreatureDef definition, CreatureState creature, byte startNav, int x, int y)
     {
+        // Not DK2's: no flight across a live Heart's keep-out disk either (ADR-0830).
+        if (!navigation.CanMove(new Fixed16Vector(creature.PosX << 4, creature.PosY << 4), new Fixed16Vector(x << 4, y << 4)))
+        {
+            return false;
+        }
+
         bool flies = WaterSpeedRules.IsFlying(definition, creature);
         MoverProfile profile = WorldSteering.ProfileOf(definition, creature.OwnerPlayerId, (MoveOptions)((int)creature.RouteOptions & 0x80));
         if (flies)

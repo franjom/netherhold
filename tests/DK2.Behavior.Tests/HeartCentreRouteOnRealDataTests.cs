@@ -31,12 +31,13 @@ public class HeartCentreRouteOnRealDataTests
         int cx = centre.Tile % world.Width, cy = centre.Tile / world.Width;
         Assert.False((db.CreatureById(DwarfCreatureId).Flags & CreatureFlags.CanWalkOnLava) == CreatureFlags.CanWalkOnLava);
 
-        // Due west: ADR-0439's edge point for the centre lies on the platform tile beside it.
+        // Due west: the keep-out disk's edge point for the centre, 1.625 tiles out, lies on the
+        // Heart's outer ring beyond the raised tiles (ADR-0830).
         CreatureState dwarf = world.SpawnCreature(db, DwarfCreatureId, new PlayerId(PlayerIds.Good), new TilePos(cx - 2, cy));
         var navigation = new WorldSteering(db, world);
         var raw = new Fixed16Vector(CreatureState.CentreOf(cx) << 4, CreatureState.CentreOf(cy) << 4);
         var from = new Fixed16Vector(dwarf.PosX << 4, dwarf.PosY << 4);
-        Assert.Equal(cx - 1, navigation.ConstrainTarget(from, raw).Tile().X);
+        Assert.Equal(cx - 2, navigation.ConstrainTarget(from, raw).Tile().X);
         Assert.False(navigation.TryRouteTo(dwarf, CreatureState.CentreOf(cx), CreatureState.CentreOf(cy), MoveOptions.Plain));
         Assert.True(navigation.TryRouteTo(dwarf, CreatureState.CentreOf(cx + 1), CreatureState.CentreOf(cy), MoveOptions.Plain));
     }

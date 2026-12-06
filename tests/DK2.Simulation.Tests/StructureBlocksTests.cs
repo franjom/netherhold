@@ -369,15 +369,13 @@ public sealed class StructureBlocksTests
         Assert.Contains(world.Creatures, c => c.Id == imp.Id);
         Assert.Contains(events.Events, e => e.Kind == "drop_refused");
 
-        // Not the raised 3x3, only its middle: a platform tile beside the centre
-        // takes the imp as a normal drop (owner's photos, 2026-10-23).
+        // Not the raised tiles around the middle: DK2 lands the imp there (owner's photos,
+        // 2026-10-23), ours keeps them off limits (ADR-0830).
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(9, 6))));
         sim.Tick();
-        Assert.Contains(world.Creatures, c => c.Id == imp.Id);
-        Assert.Equal(new TilePos(9, 6), imp.Tile);
-        Assert.False(imp.InHand);
+        Assert.True(imp.InHand);
+        Assert.Equal(2, events.Events.Count(e => e.Kind == "drop_refused"));
 
-        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, imp.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(10, 6))));
         sim.Tick();
 
@@ -495,9 +493,9 @@ public sealed class StructureBlocksTests
         (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
     }
 
-    /// <summary>The native cache retains floor; only targets inside the small core are moved.</summary>
+    /// <summary>The native cache retains floor; only targets inside the keep-out disk are moved.</summary>
     [Fact]
-    public void NativeHeartFloorIsPreservedWhileTheRouterAvoidsOnlyItsCore()
+    public void NativeHeartFloorIsPreservedWhileTheRouterAvoidsOnlyItsKeepOutDisk()
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -510,8 +508,9 @@ public sealed class StructureBlocksTests
         Assert.True(steering.TryRoute(goblin, new TilePos(6, 6), Navigation.MoveOptions.Loose));
         (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
         Assert.Equal(DK2.Pathfinding.NavBytes.Floor, steering.NavByte(6, 6));
-        Assert.Equal(new DK2.Simulation.Steering.Fixed16Vector((6 << 16) - (1 << 13),
-            (6 << 16) + (1 << 15)), goblin.Body.PathTargetPos);
+        // The approach-side rim of the keep-out disk, 1.625 tiles out (ADR-0830).
+        Assert.InRange(goblin.Body.PathTargetPos.X, (5 << 16) - (1 << 13), (5 << 16) - (1 << 13) + 1);
+        Assert.Equal((6 << 16) + (1 << 15), goblin.Body.PathTargetPos.Y);
         Assert.True(steering.TryRoute(goblin, new TilePos(4, 6), Navigation.MoveOptions.Loose));
         (goblin.Dk2StateId, goblin.UtilityNewState) = (6, 1); // walking (6), resuming idle
     }

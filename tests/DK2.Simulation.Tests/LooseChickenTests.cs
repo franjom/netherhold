@@ -164,10 +164,11 @@ public class LooseChickenTests
     [InlineData(4, 3, true, false, 100000, true)]
     [InlineData(3, 5, true, false, 100000, true)]
     [InlineData(5, 5, true, false, 100000, true)]
-    [InlineData(5, 5, false, false, 100000, false)]
+    // A live Heart's raised tiles are refused anyway: their centres lie in its keep-out disk (ADR-0830).
+    [InlineData(5, 5, false, false, 100000, true)]
+    [InlineData(5, 5, true, false, 0, true)]
+    [InlineData(4, 5, true, false, 100000, true)]
     [InlineData(5, 5, true, true, 100000, false)]
-    [InlineData(5, 5, true, false, 0, false)]
-    [InlineData(4, 5, true, false, 100000, false)]
     public void AHeartPillarSideIsRejectedOnlyWhileThePillarExistsAndIsAnObstacle(
         int sideX, int sideY, bool obstacle, bool ruined, int health, bool blocked)
     {
@@ -196,6 +197,10 @@ public class LooseChickenTests
         var sim = new GameSimulation(db, world, new SimRandom(new Dk2Lcg(seed)), [new ChickenMovementSystem()]);
         world.Player(Keeper).HeartRuined = ruined;
         world.Player(Keeper).HeartHealth = health;
+        if (ruined)
+        {
+            HeartRuin.Set(world, Keeper, true); // the keep-out disk goes with the room (ADR-0830)
+        }
         Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == HeartPillarRules.ArchPillarObjectId);
         var expected = new Dk2Lcg(seed);
         Assert.Equal(2, expected.NextInt(4)); // South, west, north, then the east side.

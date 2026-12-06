@@ -14,12 +14,20 @@ public interface ISteeringWorld
     /// <summary>The navigation byte of a tile (<c>0x004D16B0</c>); off the map it is solid.</summary>
     byte NavByte(int tileX, int tileY);
 
-    /// <summary>Whether a movement segment avoids live Heart cores (ADR-0439).</summary>
+    /// <summary>Whether a movement segment avoids live Hearts' keep-out disks (ADR-0439, ADR-0830).</summary>
     bool CanMove(Fixed16Vector from, Fixed16Vector to);
 
-    /// <summary>Moves a target inside a live Heart core onto its edge (ADR-0439); a route is asked for the
+    /// <summary>Moves a target inside a live Heart's keep-out disk onto the rim point nearest it (ADR-0439, ADR-0830); a route is asked for the
     /// point itself first and this applies only where it exists (ADR-0755).</summary>
     Fixed16Vector ConstrainTarget(Fixed16Vector from, Fixed16Vector target);
+
+    /// <summary>A step <see cref="CanMove"/> refuses, turned along the rim of the keep-out disk it
+    /// would enter at its own length (ADR-0830); <paramref name="to"/> unchanged when no disk is in
+    /// the way. Not DK2's: its escape mode walks across the platform.</summary>
+    Fixed16Vector SlideAlongKeepOut(Fixed16Vector from, Fixed16Vector to)
+    {
+        return to;
+    }
 
     /// <summary>Every <c>Obstacle</c> the gated enumerator (<c>0x004D12B0</c>) yields within
     /// <paramref name="range"/> of <paramref name="centre"/>, appended to <paramref name="into"/>.</summary>

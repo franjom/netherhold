@@ -40,8 +40,8 @@ public static class DisposalRules
     }
 
     /// <summary>Whether this tile is the <b>single centre tile</b> of a dungeon heart this
-    /// player owns — <b>the one tile that disposes of an imp</b>; the eight raised platform tiles
-    /// around it take one as a normal drop (<see cref="HandRules.CreatureLands"/>). CONFIRMED
+    /// player owns — <b>the one tile that disposes of an imp</b>; in DK2 the eight raised platform
+    /// tiles around it take one as a normal drop, which ours refuses (ADR-0830). CONFIRMED
     /// (owner, 2026-09-15 and 2026-10-23, screenshots and photos), which also settles that a heart
     /// is <b>always 5x5</b>, never smaller.</summary>
     public static bool IsHeartCentreTile(

@@ -91,8 +91,8 @@ eight take a held Imp as a **normal drop**: a blue cage with the ordinary held-I
 the Imp stays and walks off; on the centre the cage is blue with a red rubbish-bin icon and the
 Imp dies with the Imp death effect (owner, three photos, 2026-10-23). CONFIRMED by play and by the
 binary: the drop gate `0x0040D8F0` accepts all nine, and 76's keeper-worker arm sends only the
-centre (cell byte `0x40`) to 71 (refused-states.md §3). Ours lands it on the eight past the
-walkability test (`HandRules.CreatureLands`, ADR-0526 amendment). The imp's **gold vanishes with it**.
+centre (cell byte `0x40`) to 71 (refused-states.md §3). Ours refuses the eight, and any object on
+all nine, at the owner's request (ADR-0830); the centre still disposes. The imp's **gold vanishes with it**.
 A **goblin is refused** the heart outright, so the two tiles are exclusive both ways.
 And a dungeon heart is **always 5x5**, so the size guard is defensive, not a case.
 
@@ -180,13 +180,14 @@ peaks in the same 1.375–1.625 band and the closest approaches are 0.64 and
 0.02118 tiles from a live Heart centre at tick 1390, worker 67, state 6,
 stuck escape set, arrival clear, no obstacle contacts. The owner reports an Imp
 passing across that Heart. This proves our penetration, not original-game parity.
-The owner subsequently reported a Level1 Goblin on the glowing platform.
-The half-tile core guard excludes object 13's small disk, not the entire raised
-platform. ADR-0505 restores that boundary after the square exclusion added in
-ADR-0452 changed native routes and movement; the controls are in
-[imp-boundary-route.md](imp-boundary-route.md). The core guard remains an
-explicit deviation from native arrival/escape exceptions. Ruined Hearts lose
-this guard. Tests cover the core, corner movement, targets, arrival and ruin.
+The owner subsequently reported a Level1 Goblin on the glowing platform, and on 2026-12-06 asked for
+the area under the arch to be off limits. ADR-0830 makes object 100's whole 1.5-tile disk a hard
+keep-out for a live Heart: no step enters it (a blocked one slides along the rim), a target inside
+moves to the rim point nearest it, and chickens, eggs, knock-back and Hand drops stay out. It
+replaces object 13's half-tile core guard (ADR-0439, ADR-0505) and keeps the routing bytes, since
+ADR-0452's square mask changed native routes ([imp-boundary-route.md](imp-boundary-route.md)).
+An explicit deviation from DK2's arrival and escape exceptions; ruined Hearts lose it.
+Tests: `HeartPlatformMovementTests`, `HandDropGateTests`, `LooseChickenTests`, `EggCollisionTests`.
 
 **A route to a live Heart's centre is refused first (Q712, ADR-0755; STRONGLY INFERRED
 from a re-read, the outcome CONFIRMED in capture).** Object 13's disk, width 4096, is a
@@ -303,7 +304,7 @@ Tile-represented stored gold joins that stream through its
 [geometry and shared link-order adapter](store-gold-steering.md). The wheel's
 width is 3686; a first-in-query wheel supplies a slide contact despite
 its definition lacking `SolidObstacle`. Arrival, escape and zero-distance
-exceptions remain elsewhere; ADR-0505 retains a separate small core guard.
+exceptions remain elsewhere; ADR-0830 keeps a separate hard keep-out on object 100's disk.
 First-person-only obstacle classes are deferred. The virtual three-object
 Heart approximation remains separate; authored Heart/Arches objects can also qualify
 in the ordinary stream. On rectangular modern worlds upper Y uses height rather than
@@ -327,8 +328,8 @@ shoves inside it, three obstacles on the centre tile
 (`WorldSteering.CollectObstacles`). Off the heart's axis a walker rides
 the ring and arrives; aimed at the centre it stalls, and escape mode carries it
 across, as Level 7's imp 428 did. The owner's screenshot of 2026-09-17 marks the
-last half tile not entered in the recorded samples (§5.3); ADR-0505 retains
-only a small central-object guard in modern movement.
+last half tile not entered in the recorded samples (§5.3); ADR-0830 makes object 100's
+disk a hard keep-out in modern movement, a blocked step sliding along its rim.
 
 The mask costs one byte compare per tile plus a flood fill over portal and heart
 tiles only. `CreatureMovementSystem` builds a grid per creature per tick, so it
@@ -346,8 +347,9 @@ stuck.
 CONFIRMED, and BUILT — both tiles unwalkable; non-Imps, including converted goodly
 creatures, leave with their gold through a portal; Imps are refused there and go
 through the heart's single centre tile, gold and all, while a non-worker is refused
-that tile; an Imp dropped on the eight platform tiles around it lands (owner, 2026-09-07,
-2026-09-13, 2026-09-15 and 2026-10-23; ADR-0084, ADR-0148, ADR-0526 amendment).
+that tile; in DK2 an Imp dropped on the eight platform tiles around it lands (owner, 2026-09-07,
+2026-09-13, 2026-09-15 and 2026-10-23; ADR-0084, ADR-0148, ADR-0526 amendment), which ours
+refuses by the owner's choice (ADR-0830).
 Owner, 2026-10-31: Hero Portal does not change the cursor or accept a creature
 thrown into it. The earlier answer referred to an ordinary Portal and is void.
 The hand tests type 3 only at `0x0040AFF9..0x0040B00D`; Q704 retains the
