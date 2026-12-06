@@ -51,6 +51,8 @@ public sealed class WinScreen
     private readonly Func<uint, string?> _speech;
     private int _step;
     private double _speechEnds;
+    /// <summary><c>+0x4F1D</c>: the step's line waits for the update (<c>0x0042C390</c>) to queue it, past its camera-path gate.</summary>
+    private bool _speechPending;
     private double _deadline;
     private double _nextTabletFrame;
     private readonly Vector3[] _tabletPoints;
@@ -83,6 +85,11 @@ public sealed class WinScreen
     }
 
     public bool Started { get; private set; }
+
+    /// <summary>Set by the adapter while the finale's fade to black is not complete: <see cref="Update"/> then waits as it
+    /// does on a camera path, so no reward shows or speaks over the world (the owner's recording of DK2: black about six
+    /// seconds before the first tablet, Q907).</summary>
+    public bool Held { get; set; }
     /// <summary><c>+0x4CEA</c>: every reward announced.</summary>
     public bool Done { get; private set; }
     /// <summary>The item on screen, or null.</summary>
@@ -119,11 +126,8 @@ public sealed class WinScreen
             return;
         }
         Current = Items[id];
-        if (Items[id].SpeechTextId != 0)
-        {
-            SpeechRequested?.Invoke(Items[id].SpeechTextId);
-        }
-
+        // 0x0042BE90 only marks the line pending (+0x4F1D, id at +0x4F21); the update queues it (Q907).
+        _speechPending = Items[id].SpeechTextId != 0;
         Tablet.Restart();
         _nextTabletFrame = now;
         // With speech audio off the line lasts as a subtitle does (SubtitleQueue).
@@ -136,13 +140,22 @@ public sealed class WinScreen
     /// <returns>True on the frame the continue (action 134) is due.</returns>
     public bool Update(double now, bool cameraOnPath, bool continueRequested, bool? speechPlaying = null)
     {
-        if (!Started || cameraOnPath)
+        if (!Started || cameraOnPath || Held)
         {
             return false;
         }
 
         if (!Done)
         {
+            // The pending line is queued here, past the camera-path gate and before the tablet's frame, so it starts with
+            // the tablet's first frame (0x0042C390), not while path 101 still plays.
+            if (_speechPending && Current is { } item)
+            {
+                _speechPending = false;
+                SpeechRequested?.Invoke(item.SpeechTextId);
+                _speechEnds = now + (Text?.Length ?? 0) * SubtitleQueue.MillisecondsPerCharacter;
+            }
+
             // More than four frames late, the clock restarts; up to four late, the missed frames are drawn.
             if (now - _nextTabletFrame > 4 * TabletFrameMilliseconds)
             {

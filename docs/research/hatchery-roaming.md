@@ -29,6 +29,9 @@ to a byte from tile `+0x0C`, the exclusive random bounds on each axis are:
 | Y | `0x100 + ((missing & 0xC1) != 0 ? 0x400 : 0)` | `0xF00 - ((missing & 0x38) != 0 ? 0x400 : 0)` |
 
 Each coordinate is tile base plus lower bound plus `random(upper-lower)`.
+The mask's bit k is neighbour k of table `0x006BC370`, clockwise from north (`0x004EFF00`), so the north
+bound's `0xC1` tests north, west and north-west where the other three bounds test their own side's three
+neighbours (the mirror would be `0x83`); built as DK2 has it (ADR-0783).
 The handler starts movement with resume process 8, extra speed 0 and
 interruptible flag 1. Outside an owned Hatchery, a room tile routes to process
 10; otherwise it returns 0 to the process dispatcher.

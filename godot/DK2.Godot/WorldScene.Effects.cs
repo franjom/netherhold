@@ -51,8 +51,14 @@ public partial class WorldScene : ISimulationEventSink
             floorHeight: point => view.GroundHeightAt(world, point),
             captureEdges: request => CaptureEffectLayout.Boundary(world, database, request),
             groupParts: GroupParts,
-            attachment: (id, _) => EffectAttachment.AtPreviousBody(world.CreatureById(id),
-                world.CreatureById(id) is CreatureState creature ? view.CreatureEffectGround(world, creature) : default),
+            // A mesh point the effect asks for (the stun's head, 5000; the finale's held gem, 8000) as last drawn
+            // (CreatureHeadTable, 0x00434E80), else the creature's prior body point; the dazed stars sat at the floor
+            // and effect 258 at the Reaper's feet while this ignored the point (Q907).
+            attachment: (id, point) => point != 0 && world.CreatureById(id) is CreatureState tied && !CreatureDeathRules.IsCorpse(tied)
+                && _frame.Heads.Attachment(new CreatureId(id), point) is { Point: not null } drawn
+                ? drawn
+                : EffectAttachment.AtPreviousBody(world.CreatureById(id),
+                    world.CreatureById(id) is CreatureState creature ? view.CreatureEffectGround(world, creature) : default),
             shotAttachment: id => ShotEffectAttachment.Resolve(world, simulation.Navigation, id, _lightFraction),
             cameraVisible: EffectInPlacedCamera,
             terrainFlags: tile => world.Contains(tile) ? database.Terrain[world.Tile(tile).TerrainId].Flags : 0,
@@ -348,6 +354,12 @@ public partial class WorldScene : ISimulationEventSink
     void ISceneFrameHost.RequestGemSparkle(FpPosition3 point)
     {
         _effectFrame?.RequestFromScene(new ViewEffectRequest(new EffectId(CreatureView.GemDustSparkle.EffectId), _effectViewer, point));
+    }
+
+    // SceneFrame's step 9: the Reaper's burning feet (HornyFireFeet), as the sparkle is requested.
+    void ISceneFrameHost.RequestMeshPointEffect(ushort effect, FpPosition3 point)
+    {
+        _effectFrame?.RequestFromScene(new ViewEffectRequest(new EffectId(effect), _effectViewer, point));
     }
 
     private void FreeEffects()

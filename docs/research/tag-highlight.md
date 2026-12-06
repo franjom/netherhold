@@ -224,7 +224,7 @@ Reinforced Wall tiles at (13..15,32). Level1's only keeper-3 non-room floor at
 map load is (14,25), (11,28), (17,28), (14,31), beside the 25-tile Heart
 (12,26)-(16,30). Clone `WorldState.FromMap` preserves every terrain id.
 The native loader boundary above also preserves terrain; whether later native
-startup callbacks alter it before the first turn remains Q912.
+startup callbacks alter it before the first turn remains Q913.
 
 The owner's studies `F:/DK2Evidence/studies/owner-play-l01-layout--2026-12-06--001`
 and `owner-play-l02-layout--2026-12-06--001` are Godot play, per each study's

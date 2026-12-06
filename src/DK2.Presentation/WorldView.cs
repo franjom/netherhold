@@ -288,6 +288,14 @@ public readonly struct CreatureView
     /// lands, arrives or leaves; every other creature is opaque.</summary>
     public byte Alpha { get; init; } = byte.MaxValue;
 
+    /// <summary>What the creature's 6000-range mesh points give off on each draw (<see cref="HornyFireFeet"/>): fire,
+    /// steam on a Water tile, or nothing.</summary>
+    public FireFeetKind FireFeet { get; init; }
+
+    /// <summary>The floor height under the creature (<c>0x004545C0</c>, <see cref="FloorHeightRules.At"/>), native units with
+    /// the ordinary floor at <c>0x1000</c>: a fire-foot point this high leaves a footprint.</summary>
+    public int FloorHeight { get; init; }
+
     /// <summary>The footstep marks of the clip the creature walks or runs in: its definition's pair for the requested art slot
     /// (1 walking, 2 running, <c>0x0048C5D0</c>), frame indices of the drawn clip; zero when the clip is not a walk or run
     /// (sound-effects-continuous.md section 1).</summary>
@@ -2152,7 +2160,9 @@ public sealed partial class WorldView
                 animationDeferred: IsDeferredLanding(creature), previousHeight: previousHeight,
                 animationInitialMovementSpeed: !stationaryMovement && IsTravelAnimation(creature)
                     ? new Fp32(creature.Body.MaxSpeed >> 4) : null,
-                gemCarrier: creature.GemCarrier,
+                // DK2's body is a new thing (0x00487C70) without +0x92, and LOL-DiePose has no point 10001: a corpse
+                // gives off no gem dust, though our creature keeps the bit (Q907).
+                gemCarrier: creature.GemCarrier && creature.Activity != CreatureActivity.Dead,
                 burningRed: CreatureBurningVisual.ShowsRed(creature, definition.Flags),
                 footstepMarks: footstepSlot == 0 ? default : definition.FootstepMarksOf(footstepSlot),
                 soundCategory: definition.SoundCategory,
@@ -2166,6 +2176,8 @@ public sealed partial class WorldView
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
                 Alpha = ReaperDrawAlpha(creature, definition),
+                FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
+                FloorHeight = FloorHeightRules.At(world, _database, creature.PosX, creature.PosY),
             };
         }
     }
@@ -2533,6 +2545,13 @@ public sealed partial class WorldView
 
     private bool IsCastAnimation(CreatureState creature, GameTick tick)
     {
+        // A corpse keeps the swing it died in (Die skips EndAction), but DK2's body is a new thing drawing only its
+        // death pose (0x00487C70, art 41), so no swing clip plays on it (Q907: the Lord kept swinging after he died).
+        if (creature.Activity == CreatureActivity.Dead)
+        {
+            return false;
+        }
+
         if (creature.SwingInProgress)
         {
             return creature.SwingKind is DK2.Simulation.Combat.SpellRules.SpellCast
@@ -2563,7 +2582,8 @@ public sealed partial class WorldView
 
     private bool IsMeleeAnimation(CreatureState creature, GameTick tick)
     {
-        if (creature.SwingKind != DK2.Simulation.Combat.SpellRules.MeleeSwing)
+        // As IsCastAnimation: a corpse draws its death pose, never the swing it died in.
+        if (creature.Activity == CreatureActivity.Dead || creature.SwingKind != DK2.Simulation.Combat.SpellRules.MeleeSwing)
         {
             return false;
         }

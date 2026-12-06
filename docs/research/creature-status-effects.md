@@ -159,7 +159,7 @@ level-scaled Hp)` moved from target to caster.
 owner. The three caller durations and the truncated pre-hit health-percentage gate are
 in [shot-effects.md section5](shot-effects.md#5-the-inferno).
 **No routine that reads `+0x469` or `+0x46B` changes health**: the readers are the
-update above, the animation chooser, the effect follower (`0x00487C70`) and the
+update above, the animation chooser, death bookkeeping (`0x00487C70`) and the
 serialisers (STRONGLY INFERRED, negative: every reader of both words was walked). It is not
 display alone: each burning tick the update draws nine times on the simulation stream
 for its flames ([shot-effects.md](shot-effects.md) §5, Q658).

@@ -9,9 +9,9 @@ using DK2.Simulation;
 
 namespace DK2.Presentation;
 
-/// <summary>Each drawn creature's head (KMF point 5000) in native units, null while its clip has none. The scene
-/// writes it after each draw; the effects read it on the runner's worker thread (ADR-0458), so it is concurrent. A
-/// tracked creature's head is rewritten in its own slot, so a draw allocates nothing.</summary>
+/// <summary>Each drawn creature's head (KMF point 5000) and held gem (point 8000) in native units, null while its clip
+/// has none. The scene writes them after each draw; the effects read them on the runner's worker thread (ADR-0458), so
+/// it is concurrent. A tracked creature's points are rewritten in its own slot, so a draw allocates nothing.</summary>
 public sealed class CreatureHeadTable
 {
     private readonly ConcurrentDictionary<CreatureId, Slot> _heads = new ConcurrentDictionary<CreatureId, Slot>();
@@ -22,15 +22,15 @@ public sealed class CreatureHeadTable
         _heads.GetOrAdd(creature, static _ => new Slot(null));
     }
 
-    public void Set(CreatureId creature, FpPosition3? head)
+    public void Set(CreatureId creature, FpPosition3? head, FpPosition3? heldGem = null)
     {
         if (_heads.TryGetValue(creature, out Slot? slot))
         {
-            slot.Write(head);
+            slot.Write(head, heldGem);
         }
         else
         {
-            _heads[creature] = new Slot(head);
+            _heads[creature] = new Slot(head, heldGem);
         }
     }
 
@@ -44,8 +44,8 @@ public sealed class CreatureHeadTable
         _heads.Clear();
     }
 
-    /// <summary>An effect's tie to a creature (0x00434E80): gone with its object, else its head as last drawn, or not
-    /// found for a clip without one or another point.</summary>
+    /// <summary>An effect's tie to a creature (0x00434E80): gone with its object, else its head or held gem as last
+    /// drawn, or not found for a clip without that point or another point.</summary>
     public EffectAttachment Attachment(CreatureId creature, uint point)
     {
         if (!_heads.TryGetValue(creature, out Slot? slot))
@@ -53,33 +53,42 @@ public sealed class CreatureHeadTable
             return EffectAttachment.Gone;
         }
 
-        FpPosition3? head = slot.Read();
-        return point == KmfControlPoint.Head && head.HasValue ? EffectAttachment.At(head.Value) : EffectAttachment.NotFound;
+        (FpPosition3? head, FpPosition3? heldGem) = slot.Read();
+        FpPosition3? found = point switch
+        {
+            KmfControlPoint.Head => head,
+            KmfControlPoint.HeldGem => heldGem,
+            _ => null,
+        };
+        return found.HasValue ? EffectAttachment.At(found.Value) : EffectAttachment.NotFound;
     }
 
     /// <summary>One creature's head, read and written whole under a lock on the slot (private, so no one else takes it).</summary>
     private sealed class Slot
     {
-        public Slot(FpPosition3? head)
+        public Slot(FpPosition3? head, FpPosition3? heldGem = null)
         {
             _head = head;
+            _heldGem = heldGem;
         }
 
         private FpPosition3? _head;
+        private FpPosition3? _heldGem;
 
-        public FpPosition3? Read()
+        public (FpPosition3? Head, FpPosition3? HeldGem) Read()
         {
             lock (this)
             {
-                return _head;
+                return (_head, _heldGem);
             }
         }
 
-        public void Write(FpPosition3? head)
+        public void Write(FpPosition3? head, FpPosition3? heldGem)
         {
             lock (this)
             {
                 _head = head;
+                _heldGem = heldGem;
             }
         }
     }

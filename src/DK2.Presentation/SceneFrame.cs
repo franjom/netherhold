@@ -55,6 +55,18 @@ public interface ISceneFrameHost
     /// <summary>Step 8: a gem carrier's sparkle at its point 10001, in native units.</summary>
     void RequestGemSparkle(FpPosition3 point);
 
+    /// <summary>The drawn clip's tagged points with ids <paramref name="first"/> to <paramref name="last"/>, in file order, in
+    /// the renderers' frame; <paramref name="render"/> is cleared first and left empty without a clip.</summary>
+    void CollectControlPoints(CreatureId creature, uint first, uint last, List<Vector3> render)
+    {
+        render.Clear();
+    }
+
+    /// <summary>Step 9: an effect a mesh point gives off on this draw (<see cref="HornyFireFeet"/>), in native units.</summary>
+    void RequestMeshPointEffect(ushort effect, FpPosition3 point)
+    {
+    }
+
     /// <summary>After the creatures: each object's drawn pose, clip and Heart beat.</summary>
     void DrawObjects(GameTick tick, float fraction);
 
@@ -72,6 +84,8 @@ public sealed class SceneFrame
     private readonly ISceneFrameHost _host;
     private readonly Dictionary<CreatureId, CreatureView> _poses = new Dictionary<CreatureId, CreatureView>();
     private readonly GemSparkleGate _gemSparkles = new GemSparkleGate();
+    private readonly GemSparkleGate _fireFeet = new GemSparkleGate();
+    private readonly List<Vector3> _fireFeetPoints = new List<Vector3>();
 
     public SceneFrame(ISceneFrameHost host)
     {
@@ -125,6 +139,7 @@ public sealed class SceneFrame
         }
 
         _gemSparkles.Forget(creature);
+        _fireFeet.Forget(creature);
         _poses.Remove(creature);
     }
 
@@ -174,13 +189,21 @@ public sealed class SceneFrame
 
             _host.DrawCrackle(creature, tick);
             Heads.Set(creature, _host.TryGetControlPoint(creature, KmfControlPoint.Head, out Vector3 head)
-                ? RenderWorld.ToNative(head) : null);
+                ? RenderWorld.ToNative(head) : null,
+                _host.TryGetControlPoint(creature, KmfControlPoint.HeldGem, out Vector3 heldGem)
+                    ? RenderWorld.ToNative(heldGem) : null);
             // A gem carrier's sparkle at its point 10001, paced by GemSparkleGate.
             if (pose.GemCarrier && _host.TakesGemSparkles
                 && _host.TryGetControlPoint(creature, CreatureView.GemDustSparkle.ControlPoint, out Vector3 sparkle)
                 && _gemSparkles.TryPass(creature, _host.EffectClock()))
             {
                 _host.RequestGemSparkle(RenderWorld.ToNative(sparkle));
+            }
+
+            // The Reaper's burning feet, paced as the sparkle is (HornyFireFeet).
+            if (pose.FireFeet != FireFeetKind.None && _host.TakesGemSparkles && _fireFeet.TryPass(creature, _host.EffectClock()))
+            {
+                HornyFireFeet.Emit(_host, creature, pose, _fireFeetPoints);
             }
         }
         _host.DrawObjects(tick, fraction);

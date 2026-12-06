@@ -27,9 +27,30 @@ public static class CreaturePhysicsRules
     /// <summary>The navigation byte of a portal's centre hole, which the pass lets a creature leave but not enter.</summary>
     private const byte PortalHole = NavBytes.PortalHole;
 
+    /// <summary>The vector is kept in body units, a sixteenth of a position unit: the commit writes the body's
+    /// position as the entity's shifted left 4 (<c>0x004B2702</c>), and each sub-step spends a sixteenth.</summary>
+    private const int BodyUnitsPerPosition = 16;
+
     /// <summary>A vector whose |x| + |y| is below this, but not zero, stops the creature instead of moving it
-    /// (<c>0x004B25F0</c>–<c>0x004B2620</c>).</summary>
-    private const int MinimumMagnitude = 0x80;
+    /// (<c>0x004B25F0</c>–<c>0x004B2620</c>); in body units.</summary>
+    private const int MinimumMagnitude = 128;
+
+    /// <summary>The most sub-steps one pass splits the vector into.</summary>
+    private const int MaxSubSteps = 16;
+
+    /// <summary>One more sub-step for every quarter tile of travel the vector's length holds, in body units.</summary>
+    private const int SubStepLength = Fp32.One / 4 * BodyUnitsPerPosition;
+
+    /// <summary><see cref="VariableTypeId.GravityConstant"/> is in 256ths of the vertical vector's unit; the pass
+    /// shifts it left 8 (<c>0x004B2069</c>–<c>0x004B20A5</c>).</summary>
+    private const int GravityScale = 256;
+
+    /// <summary>The position setter (<c>0x004B5020</c>) drops a creature above three tiles (absolute) to two;
+    /// both are kept relative to the ordinary floor, as <see cref="CreatureState.PosZ"/> is.</summary>
+    private const int CeilingHeight = (3 * Fp32.One) - FloorHeightRules.Ordinary;
+
+    /// <inheritdoc cref="CeilingHeight"/>
+    private const int AboveCeilingHeight = (2 * Fp32.One) - FloorHeightRules.Ordinary;
 
     public static void Step(SimulationContext context, CreatureState creature)
     {
@@ -58,7 +79,8 @@ public static class CreaturePhysicsRules
 
             if (creature.PosZ > floor && !WaterSpeedRules.IsFlying(definition, creature))
             {
-                creature.CreationVelocityZ -= unchecked((byte)database[VariableTypeId.GravityConstant]) * 0x100;
+                int gravity = unchecked((byte)database[VariableTypeId.GravityConstant]);
+                creature.CreationVelocityZ -= gravity * GravityScale;
             }
             // 0x004B2740: on or below the floor the vertical vector is spent.
             if (creature.PosZ <= floor)
@@ -77,18 +99,18 @@ public static class CreaturePhysicsRules
 
         WorldSteering navigation = context.Navigation;
         int startX = creature.PosX, startY = creature.PosY, z = creature.PosZ;
-        byte startNav = navigation.NavByte(startX >> 12, startY >> 12);
+        byte startNav = NavByteAt(navigation, startX, startY);
         // Set while the creature is inside a door body already: it may stay in one, but not enter another.
         bool insideDoor = DoorRules.BlocksAt(context, startX, startY, z, out _);
 
-        int steps = Math.Min(16, (IntegerMath.Length(velocityX, velocityY, velocityZ) >> 14) + 1);
+        int steps = SubStepCount(velocityX, velocityY, velocityZ);
         int baseX = startX, baseY = startY, lastX = startX, lastY = startY, baseZ = z, lastZ = z;
         int step = 1;
         do
         {
-            int deltaX = (int)((long)step * velocityX / steps) / 16, deltaY = (int)((long)step * velocityY / steps) / 16;
+            int deltaX = SubStepOffset(velocityX, step, steps), deltaY = SubStepOffset(velocityY, step, steps);
             int nextX = baseX + deltaX, nextY = baseY + deltaY;
-            int nextZ = baseZ + ((int)((long)step * velocityZ / steps) / 16);
+            int nextZ = baseZ + SubStepOffset(velocityZ, step, steps);
             bool blocked = Blocked(context, navigation, startNav, nextX, nextY, nextZ, ref insideDoor);
             if (!blocked)
             {
@@ -143,20 +165,45 @@ public static class CreaturePhysicsRules
 
             SetHeight(world, database, creature, lastZ);
         }
-        int friction = 0x1000 - (ushort)definition.AirFriction;
-        if (friction < 0)
-        {
-            friction = 0x800;
-        }
-
-        creature.PhysicalVelocityX = creature.PhysicalVelocityX * friction / 0x1000;
-        creature.PhysicalVelocityY = creature.PhysicalVelocityY * friction / 0x1000;
+        int kept = KeptAfterFriction(definition);
+        creature.PhysicalVelocityX = creature.PhysicalVelocityX * kept / Fp32.One;
+        creature.PhysicalVelocityY = creature.PhysicalVelocityY * kept / Fp32.One;
         // The pass writes the body's position from the entity's (+0x1A8/+0x1AC, 0x004B2702).
         WorldSteering.SyncBody(creature);
     }
 
+    /// <summary>One sub-step per <see cref="SubStepLength"/> of the vector's length, plus one, at most
+    /// <see cref="MaxSubSteps"/>. The length is read unsigned (<c>SHR</c> at <c>0x004B211F</c>).</summary>
+    private static int SubStepCount(int velocityX, int velocityY, int velocityZ)
+    {
+        uint length = (uint)IntegerMath.Length(velocityX, velocityY, velocityZ);
+        return (int)Math.Min(MaxSubSteps, (length / SubStepLength) + 1);
+    }
+
+    /// <summary>Where sub-step <paramref name="step"/> of <paramref name="steps"/> lies along one component,
+    /// in position units: <c>(i · v / n) / 16</c>, each division rounded toward zero.</summary>
+    private static int SubStepOffset(int velocity, int step, int steps)
+    {
+        return (int)((long)step * velocity / steps) / BodyUnitsPerPosition;
+    }
+
+    /// <summary>The share of the horizontal vector a commit keeps, out of <see cref="Fp32.One"/>: one less the
+    /// definition's <see cref="CreatureDef.AirFriction"/>, or half when the friction is above one.</summary>
+    private static int KeptAfterFriction(CreatureDef definition)
+    {
+        int kept = Fp32.One - (ushort)definition.AirFriction;
+        return kept < 0 ? Fp32.One / 2 : kept;
+    }
+
+    private static byte NavByteAt(WorldSteering navigation, int x, int y)
+    {
+        TilePos tile = CreatureState.TileOf(x, y);
+        return navigation.NavByte(tile.X, tile.Y);
+    }
+
     /// <summary>The height half of the position setter (<c>0x004B5020</c>): below the floor it is raised to
-    /// it and the vertical vector is zeroed; above 0x3000 (absolute) it drops to 0x2000.</summary>
+    /// it and the vertical vector is zeroed; above <see cref="CeilingHeight"/> it drops to
+    /// <see cref="AboveCeilingHeight"/>.</summary>
     internal static void SetHeight(WorldState world, GameDatabase database, CreatureState creature, int z)
     {
         int floor = FloorHeightRules.RelativeAt(world, database, creature.PosX, creature.PosY);
@@ -170,9 +217,9 @@ public static class CreaturePhysicsRules
             z = floor;
             creature.CreationVelocityZ = 0;
         }
-        else if (z > 0x3000 - FloorHeightRules.Ordinary)
+        else if (z > CeilingHeight)
         {
-            z = 0x2000 - FloorHeightRules.Ordinary;
+            z = AboveCeilingHeight;
         }
         creature.PosZ = z;
     }
@@ -193,18 +240,18 @@ public static class CreaturePhysicsRules
         SimulationContext context, WorldSteering navigation, byte startNav, int x, int y, int z, ref bool insideDoor)
     {
         WorldState world = context.World;
-        int tileX = x >> 12, tileY = y >> 12;
-        if (!world.Contains(tileX, tileY))
+        TilePos tile = CreatureState.TileOf(x, y);
+        if (!world.Contains(tile))
         {
             return true;
         }
 
-        if (startNav != PortalHole && navigation.NavByte(tileX, tileY) == PortalHole)
+        if (startNav != PortalHole && navigation.NavByte(tile.X, tile.Y) == PortalHole)
         {
             return true;
         }
 
-        bool solid = context.Database.TerrainById(world.Tile(tileX, tileY).TerrainId).IsSolid;
+        bool solid = context.Database.TerrainById(world.Tile(tile).TerrainId).IsSolid;
         if (!DoorRules.BlocksAt(context, x, y, z, out DoorState? door))
         {
             insideDoor = false;
@@ -235,7 +282,7 @@ public static class CreaturePhysicsRules
         WorldSteering navigation, CreatureDef definition, CreatureState creature, byte startNav, int x, int y)
     {
         bool flies = WaterSpeedRules.IsFlying(definition, creature);
-        MoverProfile profile = WorldSteering.ProfileOf(definition, creature.OwnerPlayerId, (MoveOptions)((int)creature.RouteOptions & 0x80));
+        MoverProfile profile = WorldSteering.ProfileOf(definition, creature.OwnerPlayerId, creature.RouteOptions & MoveOptions.Loose);
         if (flies)
         {
             profile = profile with { CanWalkOnWater = true, CanWalkOnLava = true };
@@ -246,6 +293,6 @@ public static class CreaturePhysicsRules
             return true;
         }
 
-        return MeshRouter.TransitionCost(navigation.NavByte(x >> 12, y >> 12), startNav, profile) != 0;
+        return MeshRouter.TransitionCost(NavByteAt(navigation, x, y), startNav, profile) != 0;
     }
 }

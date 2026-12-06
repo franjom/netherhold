@@ -2456,12 +2456,12 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 
     Sources are OS-temp `r85-diagnosis/assault/report.md` and `timing.json`,
     and `r85-diagnosis/mining/level6a-seed3.md` and `.json`. Simulation
-    parity questions are recorded only as Q910/Q911; the simulation is unchanged.
+    parity questions are recorded only as Q911/Q912; the simulation is unchanged.
 
 30. **Advance hardening on merged base: rejected, parked (2026-12-06).**
     Current base is `d85319e55`, integrating master `26f286519`.
     Step 0 diagnosis docs are `bdeb69195`; forward numbering correction
-    `da7917539` assigned Q910/Q911, with Q909 for seed aliases.
+    `da7917539` assigned Q910/Q911 (now Q911/Q912, after master took Q910), with Q909 for seed aliases.
     Step 27 remains accepted; steps 28–29 and Step A stash `8ce2ea7a8`
     retain their provenance. The earlier advance candidate and first report
     remain parked in stash `9da4899284451e2032f13a5886366ce24c93519d`.
@@ -2669,7 +2669,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     [tag-highlight.md](../research/tag-highlight.md#level-1-authored-guidance-and-starting-ground-r83).
     AP20/21 coincide with the owner's Lair/Hatchery; their partial excavation
     at t206 does not describe the initial map. The native MAP loader preserves
-    terrain; later startup callbacks remain Q912. The owner saves are Godot
+    terrain; later startup callbacks remain Q913. The owner saves are Godot
     play, not a native capture. The proposed schema-16 boundary is coordinates
     of active guidance rectangles only, with no terrain reveal or room meaning;
     it is not implemented here.

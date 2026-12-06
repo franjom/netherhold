@@ -63,6 +63,9 @@ public static class TrapRules
     /// by the symmetry the binary's table has exactly, so no platform's last ulp can move it.</summary>
     private static readonly int[] SineTable = BuildSine();
 
+    /// <summary>The sine table's fraction bits: <see cref="Sine"/> of a quarter turn is <c>1 &lt;&lt; 16</c>.</summary>
+    public const int SineFractionBits = 16;
+
     private static int[] BuildSine()
     {
         int[] table = new int[2560];

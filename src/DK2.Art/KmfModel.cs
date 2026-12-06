@@ -164,4 +164,8 @@ public readonly record struct KmfControlPoint(uint Vertex, uint Id)
 {
     /// <summary>Point 5000, the head: where the stun's dazed effect is tied (<c>0x004810E0</c>).</summary>
     public const uint Head = 5000;
+
+    /// <summary>Point 8000, on the gem the Horned Reaper's pickup clips (PickUpGem2/4/5) hold: where the finale's
+    /// effect 258 stands (<c>0x00441AA0</c>, campaign-win-sequence.md §3).</summary>
+    public const uint HeldGem = 8000;
 }

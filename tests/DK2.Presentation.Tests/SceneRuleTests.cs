@@ -111,6 +111,22 @@ public sealed class SceneRuleTests
     }
 
     [Fact]
+    public void AnEffectTiedToTheReapersHeldGemFindsPoint8000AsLastDrawn()
+    {
+        // Effect 258 stands at the pickup clip's point 8000, on the gem in the Reaper's hands (0x00441AA0, Q907).
+        var heads = new CreatureHeadTable();
+        var reaper = new CreatureId(16);
+        var head = new FpPosition3(new Fp32(1), new Fp32(2), new Fp32(3));
+        var gem = new FpPosition3(new Fp32(4), new Fp32(5), new Fp32(6));
+        heads.Add(reaper);
+        heads.Set(reaper, head, gem);
+        Assert.Equal(EffectAttachment.At(gem), heads.Attachment(reaper, KmfControlPoint.HeldGem));
+        Assert.Equal(EffectAttachment.At(head), heads.Attachment(reaper, KmfControlPoint.Head));
+        heads.Set(reaper, head);
+        Assert.Equal(EffectAttachment.NotFound, heads.Attachment(reaper, KmfControlPoint.HeldGem));
+    }
+
+    [Fact]
     public void AHeadReadOnAnotherThreadIsNeverATornMix()
     {
         // The writer stores (n, n, n) or none; a read that mixes two writes has unequal axes.

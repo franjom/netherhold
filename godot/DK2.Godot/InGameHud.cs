@@ -601,6 +601,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _reportTicks = _world!.ProbeWithoutTorches || probeShift || Array.IndexOf(args, "--light-probe") >= 0;
         // The first frame's terrain, built whole; each frame's Present pushes the changes since.
         _world!.Open(install, level, _simulation!.World, _worldView!, _viewer, startFocus, _settings.ScrollSpeed);
+        _world!.FramePath = FrameFinalePath;
         TabletMesh? tabletMesh = _world!.LoadTabletMesh();
         OpenWinScreen(install, level.Database.Level, tabletMesh);
         OpenBattleFlyIn(tabletMesh);
@@ -1536,7 +1537,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (_scriptedView.FollowedCreatureId != 0 && !_glide.Active
             && _simulation.World.CreatureById(_scriptedView.FollowedCreatureId) is CreatureState followed)
         {
-            _world.Focus = CameraFocus.Over(new Fp32(followed.PosX), new Fp32(followed.PosY), _world.Focus.Y);
+            // Over the creature as drawn, which moves between turns, not its turn position, which steps four times a
+            // second and made the camera stutter while it followed the finale's Reaper (Q907).
+            _world.Focus = _world.TryGetCreaturePosition(new CreatureQueryTarget(followed.Id), out System.Numerics.Vector3 drawn)
+                ? new System.Numerics.Vector3(drawn.X, _world.Focus.Y, drawn.Z)
+                : CameraFocus.Over(new Fp32(followed.PosX), new Fp32(followed.PosY), _world.Focus.Y);
         }
 
         if (visibility.AllowOrdinaryInput && !_hudControls.Modal && !PossessionCameraHeld && width > 0 && height > 0)

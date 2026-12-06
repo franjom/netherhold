@@ -1,6 +1,7 @@
 # Traps
 - Counting ASCII map glyphs misses floor hidden by creatures and objects; count saved tiles and exclude actual room membership instead.
 - CampaignPlayer intro-skip thinking repeats the preceding Dig note before thoughts are cleared; exclude those decisions when counting new dig marks.
+- A Codex MCP entry pinned to a removed context-mode cache version hides its tools even when the plugin is enabled; point `args` at the installed `server.mjs` and reload the connection.
 - A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
 - `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split verification batches into separate calls, or use `background: true` for long campaign watches and poll their log/status files. Check processes/TRX before retrying.
 - Before replacing an acceptance collector, reproduce its values on the recorded runs; keeping the field names while changing the data source can silently change the gate's measure.
