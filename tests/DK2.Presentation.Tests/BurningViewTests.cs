@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
@@ -13,6 +14,46 @@ namespace DK2.Presentation.Tests;
 
 public class BurningViewTests
 {
+    [Theory]
+    [InlineData(CreatureActivity.Dying, true)]
+    [InlineData(CreatureActivity.Dead, false)]
+    public void BurningRedBelongsToTheCreatureRatherThanItsCorpse(CreatureActivity activity, bool expected)
+    {
+        var creature = new CreatureState { BurningTicks = 10 };
+        if (activity == CreatureActivity.Dead)
+        {
+            CreatureStateMachine.Release(creature);
+        }
+        else
+        {
+            creature.Dk2StateId = CreatureDeathRules.DyingState;
+        }
+        Assert.Equal(activity, creature.Activity);
+        Assert.Equal(expected, CreatureBurningVisual.ShowsRed(creature, default));
+        Assert.Equal(10, creature.BurningTicks);
+    }
+
+    [InstallFact]
+    public void Level2DwarfCorpseDropsTheCreatureBurnOverlayWithoutChangingSimulationState()
+    {
+        GameDatabase database = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "Level2");
+        var world = WorldState.FromMap(database,
+            GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level2")!, [PlayerIds.Good, (byte)3]);
+        CreatureState dwarf = world.SpawnCreature(database, database.CreatureByName("Dwarf")!.CreatureId,
+            PlayerIds.Good, new TilePos(15, 13));
+        dwarf.BurningTicks = 10;
+        dwarf.Dk2StateId = CreatureDeathRules.DyingState;
+        var view = new WorldView(database);
+        Assert.True(view.Creatures(world).Single(c => c.Id == dwarf.Id).BurningRed);
+
+        CreatureDeathRules.BecomeCorpse(world, database, dwarf);
+        var simulation = new GameSimulation(database, world, 1);
+        ulong hash = simulation.StateHash();
+        Assert.False(view.Creatures(world).Single(c => c.Id == dwarf.Id).BurningRed);
+        Assert.Equal(hash, simulation.StateHash());
+        Assert.Equal(10, dwarf.BurningTicks);
+    }
+
     [InstallFact]
     public void BurningBaseUsesTheCreatureFloorRatherThanThePortalHole()
     {

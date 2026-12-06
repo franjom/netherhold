@@ -271,18 +271,18 @@ reachable effect and element is in `Effects.kwd`/`EffectElements.kwd`.
     position less half the footprint `def+0x63A` plus `Random(footprint)`.
   - The flames are free-standing, not tied to the creature.
 - At zero it clears the overlay (`0x004B4610`) and `+0x46B`, and stops the sound.
-- The chooser `0x0048BE50` gives a burning creature the additive red material (world
-  `+0xA36B`, at `0x0048BEE8`). Frozen, poison and invisible take precedence.
+- Burning-red selection and status precedence: [the art chooser](functions/0048BE50.md).
 - Burning simulation is built (ADR-0595): the saved/hashed words, three ignition paths,
   countdown and ordered draws run inside each creature update before its action/fight, newest
   first. Corpse records and Horny skip the pass; the expiry tick still requests three flames.
   Both fire handlers ignite dying creatures before our existing health-change refusal.
-  ADR-0601 adds the red pass with the stated precedence and Horny suppression. Hover
+  ADR-0601 adds the red pass with the stated precedence and Horny suppression.
+  Corpses skip the red pass despite retained burning ticks; see [004B0F20](functions/004B0F20.md). Hover
   replaces the same override, so the adapter deduplicates red passes per frame. Effect 88
   requests carry above-ground height and resolve the flying/Portal-aware creature body
   base plane before visibility, with centre-ground fallback without a resolver. Simulation
   points/draws are unchanged. Native capture Z is 4096 where ordinary modern PosZ is 0.
-  Sound 0x340 is requested each burning tick ([sound-effects.md section 13](sound-effects.md#13-level-up-the-reaper-and-the-silent-rows)); its stop at the end of the fire is unbuilt: no per-creature loop API.
+  Sound 0x340 requests and expiry-stop: [sound-effects.md section 13](sound-effects.md#13-level-up-the-reaper-and-the-silent-rows).
 
 **Native comparison (2026-10-30, Q658).** The existing Level4 seed01 capture first records
 burning on slot419 (type18) at snapshot3940, with ten ticks falling to zero at3950.
