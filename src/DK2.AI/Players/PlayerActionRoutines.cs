@@ -30,7 +30,7 @@ public static class PlayerActionRoutines
     public static bool IsThreat(PlayerObservation observation, in PlayerVisibleThing thing)
     {
         PlayerId self = observation.Stamp.Player;
-        if (!IsEnemy(thing, self) || IsDown(thing))
+        if (!IsEnemy(thing, self) || thing.IsCorpse || IsDown(thing))
         {
             return false;
         }
@@ -238,7 +238,7 @@ public static class PlayerActionRoutines
     /// <summary>Where an Imp is dropped to carry a collapsed creature at <paramref name="body"/> to its bed: the own
     /// floor tile nearest the body, within <see cref="ImpDropScanTiles"/> (Manhattan) of it, that is not the Combat
     /// Pit's interior, where the hand refuses a worker drop; then Y, then X. Null without one.</summary>
-    public static TilePos? RescueDropTile(PlayerObservation observation, TilePos body)
+    public static TilePos? RescueDropTile(PlayerObservation observation, TilePos body, IReadOnlyCollection<TilePos>? avoid = null)
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
@@ -249,7 +249,7 @@ public static class PlayerActionRoutines
             {
                 var at = new TilePos(body.X + dx, body.Y + dy);
                 if (Math.Abs(dx) + Math.Abs(dy) > ImpDropScanTiles || !grid.Contains(at) || !IsOwnFloor(grid[at], self)
-                    || IsInterior(grid, at, RoomTypeId.CombatPit, self))
+                    || IsInterior(grid, at, RoomTypeId.CombatPit, self) || avoid is not null && avoid.Contains(at))
                 {
                     continue;
                 }
@@ -499,7 +499,7 @@ public static class PlayerActionRoutines
     /// (<paramref name="dropFor"/> its style); Blockers first, then Flankers and Blitzers, then Support, each nearest
     /// <paramref name="home"/> first. Null with none.</summary>
     public static PlayerVisibleThing? Defender(PlayerObservation observation, CampaignPlayerOptions options, TilePos enemy, int near, TilePos home,
-        Func<FightStyle, TilePos?> dropFor)
+        Func<FightStyle, TilePos?> dropFor, bool needy = true, Func<TilePos, bool>? reserved = null)
     {
         PlayerId self = observation.Stamp.Player;
         var petals = new Dictionary<PlayerThingHandle, int>();
@@ -507,7 +507,8 @@ public static class PlayerActionRoutines
         {
             if (creature.Handle is PlayerThingHandle seen && creature.FlowerKnown)
             {
-                petals[seen] = creature.Petals;
+                // Without needy, a hungry, unhappy or angry creature is left to eat and collect its wages (counts as unfit).
+                petals[seen] = needy || !creature.Hungry && creature.Mood is null or PlayerCreatureMood.Happy ? creature.Petals : 0;
             }
         }
 
@@ -519,7 +520,7 @@ public static class PlayerActionRoutines
             if (thing.Kind != PlayerThingKind.Creature || thing.Owner != self || (thing.Actions & PlayerThingActions.PickUp) == 0
                 || thing.CreatureType is not CreatureTypeId type || options.IsWorker(type)
                 || petals.GetValueOrDefault(thing.Handle, 6) < 5
-                || DistanceSquared(thing.Tile, enemy) <= (long)near * near)
+                || DistanceSquared(thing.Tile, enemy) <= (long)near * near || reserved?.Invoke(thing.Tile) == true)
             {
                 continue;
             }
@@ -537,7 +538,7 @@ public static class PlayerActionRoutines
                 drops[style] = drop = dropFor(style);
             }
 
-            if (rank < 0 || drop is TilePos placed && DistanceSquared(thing.Tile, placed) <= (long)near * near)
+            if (rank < 0 || drop is not TilePos placed || DistanceSquared(thing.Tile, placed) <= (long)near * near)
             {
                 continue;
             }

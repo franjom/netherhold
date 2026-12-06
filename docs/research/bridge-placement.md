@@ -34,7 +34,7 @@ is own floor for the next span (`kwd roomflags`, `kwd terrainflags`).
 thing list and refuses on any thing of class 3 or 4 (trap, built by `0x004A7940`, and door, built by `0x004A5070`), or a creature (class 0) whose kind byte `+0x36F` is not 1 (the Imp), whose owner
 `+0x28` is not the player and whose `+0x3E6` bit `0x200000` (dying, `payday.md`) is clear. Built as
 `RoomRules.IsObstructed` (ADR-0530, Q501; owner play 2026-10-23: a hero on a water tile refuses a single-tile bridge, an enemy corpse does not stop a room tile, a door blueprint or unbuilt trap does): the world overload of `CanBuild` returns `Obstructed`; a dragged span tests
-only its seed tiles, since the spread's tiles are laid with the test skipped (`0x004C7380`).
+only its seed tiles (the tiles the map marks first, section 2), since the spread's tiles are laid with the test skipped (`0x004C7380`); the map is rebuilt each turn, so a laid tile makes its neighbour a seed on the next.
 
 Every room build reaches this predicate: `0x004C5C30` unless told to skip it, the drag pre-check
 `0x004C5A20`, the span map `0x004C57F0`, keeper tasks 3 and 7, and `0x00442960` (instruction scan
@@ -49,7 +49,7 @@ tile with an orthogonal neighbour inside the rectangle already marked. The wave 
 `room-slab-chain.md` §2) rebuilds the map each turn and calls the builder for a marked tile with
 the predicate skipped. So a dragged span grows from whichever of its tiles touch own floor,
 through connected hazard inside the rectangle, whatever corner the wave starts from; the
-obstruction test is applied to the seed tiles only. For one tile the map is the plain predicate.
+obstruction test is applied to the seed tiles of each turn's map: a tile laid earlier in the drag is own floor, so its neighbour is a seed on the next map. For one tile the map is the plain predicate.
 
 ## 3. The builder and the keeper's wrapper, 0x004C5C30 and 0x004C5B40
 

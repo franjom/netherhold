@@ -90,6 +90,14 @@ public sealed record PlayerStrategy
     /// <summary>At most this many of the player's own dig marks stand at once.</summary>
     public int MaxOutstandingTags { get; init; } = 8;
 
+    /// <summary>A larger ordinary mark budget while a separate gold field has active work. Zero uses the ordinary budget.</summary>
+    public int SecondFieldMarkLimit { get; init; }
+
+    /// <summary>Whether the dig plans an approach to a visible gold seam that no own tile borders, cheapest gold for the
+    /// digging first, and scouts when none is in safe reach (R81, the owner's general rule, 2026-11-28; Level 6 plan step 18).
+    /// On by default on every level.</summary>
+    public bool PlanGoldRoutes { get; init; } = true;
+
     public FightMode Fight { get; init; } = FightMode.Engage;
 
     /// <summary>Under <see cref="FightMode.HoldHome"/>, how near home (tiles) an enemy must be to be answered.</summary>
@@ -109,6 +117,23 @@ public sealed record PlayerStrategy
     /// nothing.</summary>
     public TilePos? AttackAt { get; init; }
 
+    /// <summary>The objectives after <see cref="AttackAt"/>, in order: the player moves on to the next once it owns the
+    /// current objective's tile (Level 6b: the hero Guard Room that bars the road, then the Lord's castle door).</summary>
+    public IReadOnlyList<TilePos> AttackThen { get; init; } = [];
+
+    /// <summary>An enemy creature type to pursue when visible during a follow-up attack.</summary>
+    public CreatureTypeId? FollowUpPursuit { get; init; }
+
+    /// <summary>Rack drops permitted before the first follow-up attack lands. Zero means unlimited.</summary>
+    public int TortureLimit { get; init; }
+
+    /// <summary>First follow-up wave requirements. Zero reuses the ordinary attack value.</summary>
+    public int FollowUpAttackParty { get; init; }
+    public int FollowUpAttackLevels { get; init; }
+
+    /// <summary>Sets the minimum strength of the road post at the last take tile before a follow-up attack. Zero disables the post.</summary>
+    public int RoadHoldParty { get; init; }
+
     /// <summary>Fit fighters the first attack waits for (R20); 0 never attacks.</summary>
     public int AttackParty { get; init; } = 10;
 
@@ -117,13 +142,17 @@ public sealed record PlayerStrategy
     /// The approach to the objective waits for half of it, since taking ground beside it can wake its defenders.</summary>
     public int AttackLevels { get; init; }
 
-    /// <summary>Paydays of gold below which the army attacks with whatever is fit (at least four): it is paid for, and
-    /// would leave unpaid (R20: never wait while the gold wastes away).</summary>
+    /// <summary>Paydays of gold below which an ordinary first attack can waive the training target.
+    /// The selected wave still needs enough fighters and strength against the visible defenders.</summary>
     public int AttackPaydays { get; init; } = 3;
 
     /// <summary>Tiles of rooms to take that a player who knows the level knows of before seeing them (a level's
     /// playbook, R66), dug toward the same way until own floor touches them.</summary>
     public IReadOnlyList<TilePos> TakeAt { get; init; } = [];
+
+    /// <summary>The one-based final take index for step-by-step routing. Earlier named takes after the first are owned
+    /// in order as route waypoints. Zero uses the ordinary frontier.</summary>
+    public int RouteTake { get; init; }
 
     /// <summary>Rooms the panel offers that are not in <see cref="Rooms"/>, built once each in this
     /// order after every listed room stands and none has outgrown itself (stage 3 plan, Task 2).</summary>
@@ -185,10 +214,30 @@ public sealed record PlayerStrategy
     /// look at unknown ground from unowned or neutral floor at the edge of what the player knows; 0 (the default) does not.</summary>
     public int Scouts { get; init; }
 
+    /// <summary>Prioritize a visible narrow passage between solid rock.</summary>
+    public bool ReadMapHints { get; init; } = true;
+
+    /// <summary>Survey safe frontier tiles that advance toward a named place to take.</summary>
+    public bool FrontierScouting { get; init; } = true;
+
     /// <summary>The Imp creation routine (rule R8; owner direction, 2026-11-15): 1 casts Create Imp when the Imps are
     /// fewer than the work wants and the mana income pays the price back (the default; owner, 2026-11-17: "4 imps are never
     /// an optimal number, at least 10"); 0 never casts it.</summary>
     public int CreateImps { get; init; } = 1;
+
+    /// <summary>The door breaker (R35, R78): 1 possesses a party's strongest fighter at an enemy door the party has not
+    /// broken; 0 (the default) leaves the door to the party. Off by default because breaking doors sooner is not always
+    /// better: on Level 6a it changed the order the doors fell, and two seeds of three won near tick 19,000 instead of
+    /// 10,000 (2026-11-18).</summary>
+    public int PossessDoors { get; init; }
+
+    /// <summary>The fewest non-workers this keeper must have before a party goes to break an enemy door (R78); 0 (the
+    /// default) never waits. A door on the way to a place the playbook names is the reach routine's, which does not wait
+    /// (the owner broke both such doors on Level 6b with his three starting Goblins, at armies of 8 and 12). This player's
+    /// tuning, not the owner's: on Level 6b the bot's parties went at the hero outpost doors from tick ~1,500 with 7-8 and
+    /// lost them there, while the owner left that outpost alone until about tick 5,000, his army grown from 8 to 17
+    /// (2026-11-25, bot runs against the owner's capture).</summary>
+    public int DoorArmy { get; init; }
 
     /// <summary>R8: never more own Imps than this (owner: 15 to 20, so the bot does not spend everything on Imps).</summary>
     public int MaxImps { get; init; } = 16;
@@ -287,6 +336,16 @@ public sealed record PlayerStrategy
             problems.Add($"CreateImps {CreateImps} is not 0 or 1");
         }
 
+        if (PossessDoors is < 0 or > 1)
+        {
+            problems.Add($"PossessDoors {PossessDoors} is not 0 or 1");
+        }
+
+        if (DoorArmy < 0)
+        {
+            problems.Add($"DoorArmy {DoorArmy} is negative");
+        }
+
         if (MaxImps <= 0)
         {
             problems.Add($"MaxImps {MaxImps} is not positive");
@@ -345,6 +404,19 @@ public sealed record PlayerStrategy
         {
             problems.Add($"AttackParty {AttackParty} is negative");
         }
+        if (RoadHoldParty < 0)
+        {
+            problems.Add($"RoadHoldParty {RoadHoldParty} is negative");
+        }
+        if (RouteTake < 0)
+        {
+            problems.Add($"RouteTake {RouteTake} is negative");
+        }
+
+        if (TortureLimit < 0)
+        {
+            problems.Add($"TortureLimit {TortureLimit} is negative");
+        }
 
         if (AttackLevels < 0)
         {
@@ -362,6 +434,23 @@ public sealed record PlayerStrategy
             problems.Add("AttackAt is outside the map");
         }
 
+        if (AttackThen is null)
+        {
+            problems.Add("AttackThen is null");
+        }
+        else
+        {
+            if (AttackThen.Count > 0 && AttackAt is null)
+            {
+                problems.Add("AttackThen needs an AttackAt to follow");
+            }
+
+            if (mapWidth is int thenWidth && mapHeight is int thenHeight
+                && AttackThen.Any(t => t.X < 0 || t.Y < 0 || t.X >= thenWidth || t.Y >= thenHeight))
+            {
+                problems.Add("AttackThen has a tile outside the map");
+            }
+        }
         if (TakeRooms is null)
         {
             problems.Add("TakeRooms is null");

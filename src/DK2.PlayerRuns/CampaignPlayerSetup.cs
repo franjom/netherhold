@@ -124,7 +124,20 @@ public static class CampaignPlayerSetup
             TrainingMaxLevel = database.Variables.TryGet(VariableTypeId.TrainingRoomMaxExperienceLevel, out int trainingCap) ? trainingCap : 4,
             FreeImps = database[VariableTypeId.MinimumImpThreshold],
             FightStyles = database.Creatures.Values.ToDictionary(c => new CreatureTypeId(c.CreatureId), c => c.FightStyle),
+            CreatureNames = database.Creatures.Values.ToDictionary(c => new CreatureTypeId(c.CreatureId), c => c.Name),
             Fearless = database.Creatures.Values.Where(c => (c.Flags & CreatureFlags.IsFearless) != 0)
+                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
+            LairBeds = database.Creatures.Values.Where(LairRules.NeedsBed)
+                .ToDictionary(c => new CreatureTypeId(c.CreatureId), c => new ObjectTypeId(c.LairObjectId)),
+            HungryTypes = database.Creatures.Values.Where(CreatureHealthRules.CanGetHungry)
+                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
+            // The heroes worth converting (owner R10, rules R44): a player knows them by name.
+            Converts = database.Creatures.Values.Where(c => c.Name is "Guard" or "Knight" or "Fairy" or "Giant" or "Royal Guard" or "Monk")
+                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
+            Heroes = database.Creatures.Values.Where(c => (c.Flags & CreatureFlags.IsGood) != 0)
+                .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
+            // The heroes tortured for map information while the Prison has room (owner R72).
+            Informants = database.Creatures.Values.Where(c => c.Name is "Wizard" or "Thief" or "Elven Archer")
                 .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
             AdvanceTicks = spec.IntervalTicks,
             StallWindowTicks = spec.StallTicks,

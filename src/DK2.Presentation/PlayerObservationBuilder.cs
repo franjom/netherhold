@@ -81,12 +81,29 @@ public sealed class PlayerObservationBuilder
     private readonly List<PlayerCreatureSummary> _creatures = [];
     private readonly List<PlayerVisibleThing> _things = [];
     private readonly List<PlayerNotice> _notices = [];
+    private readonly List<PlayerSpeech> _speeches = [];
+
+    /// <summary>The level's briefing, shown on the start screen (schema 11); null for a level with none.</summary>
+    public PlayerBriefing? Briefing { get; set; }
+
+    /// <summary>Records a scripted Mentor line spoken to this player (schema 11), for every later observation.</summary>
+    public void Hear(PlayerSpeech speech)
+    {
+        _speeches.Add(speech);
+    }
+
     private readonly List<PlayerVisibleTrap> _enemyTraps = [];
+    private readonly List<PlayerVisibleTrap> _ownBuiltTraps = [];
+    private readonly List<PlayerVisibleDoor> _doors = [];
     private readonly List<PlayerRoomOffer> _roomOffers = [];
     private readonly List<PlayerSpellOffer> _spellOffers = [];
     private readonly List<PlayerWorkshopOffer> _workshopOffers = [];
     private readonly List<GuiButtonTarget> _panels = [];
     private PlayerTile[] _tiles = [];
+
+    /// <summary>The possessing client whose selected attack and camera landing the observation reports (schema 13);
+    /// null reads as a landed camera on melee.</summary>
+    public PlayerPossessionDriver? PossessionClient { get; set; }
 
     public PlayerObservationBuilder(GameDatabase database, PlayerId player)
     {
@@ -108,7 +125,10 @@ public sealed class PlayerObservationBuilder
     /// Phase Intro covers any scripted camera path, mid-level introductions included.</summary>
     public static IReadOnlyList<string> CoverageLimits { get; } =
     [
-        "Possession and the Reaper's spells are not offered, nor a spell's object targets",
+        "the Reaper's spells are not offered, nor a spell's object targets",
+        "possession offers steer, stop, attack and leave only; its followers, special abilities (sneak, throw, hypnotise, form) and digging are not offered",
+        "a possession attack aims level (raised only for a step in the floor) at a tile's centre; it does not lead a moving target",
+        "while possessing, the ordinary hand, panel and spell actions are not offered once the camera has landed; the observation still carries the whole fog-gated dungeon view, not only what the first-person camera shows (a human remembers the map; the minimap and creature panel are unread)",
         "a door or trap slot's manufacture progress wedge is not carried (the panel shows no stock count)",
         "a door or trap placement is not pre-tested at the tile as the click is; the simulation refuses what the click would not send",
         "a creature spell may name any visible creature, also one the hover pick passes over (dying, unpickable types)",
@@ -155,8 +175,10 @@ public sealed class PlayerObservationBuilder
         PlayerInputTarget[] targets = CaptureThings(world, stamp.Revision);
         CaptureCreatures(world);
         CaptureNotices(world, stamp.Tick);
-        _view.PlayerEnemyTraps(world, _enemyTraps);
-        PlayerOffers offers = CaptureOffers(world, phase, keeper.Hand.Count);
+        _view.PlayerTraps(world, _enemyTraps, _ownBuiltTraps);
+        _view.PlayerDoors(world, _doors);
+        PlayerPossession? possession = phase == PlayerPhase.Ended ? null : CapturePossession(world, keeper);
+        PlayerOffers offers = CaptureOffers(world, phase, keeper.Hand.Count, possession);
 
         var observation = new PlayerObservation
         {
@@ -175,7 +197,12 @@ public sealed class PlayerObservationBuilder
             Creatures = _creatures,
             Things = _things,
             EnemyTraps = _enemyTraps,
+            OwnBuiltTraps = _ownBuiltTraps,
+            Doors = _doors,
             Notices = _notices,
+            Briefing = Briefing,
+            Speeches = _speeches,
+            Possession = possession,
             Receipts = receipts,
             Offers = offers,
         };
@@ -298,7 +325,8 @@ public sealed class PlayerObservationBuilder
 
                 (int level, int petals) = Flower(creature, out _, out _);
                 return new PlayerVisibleThing(handle, PlayerThingKind.Creature, target.Tile, creature.OwnerPlayerId,
-                    creatureActions, creatureType: creature.CreatureTypeId) { Level = level, Petals = petals };
+                    creatureActions, creatureType: creature.CreatureTypeId)
+                    { Level = level, Petals = petals, IsCorpse = CreatureDeathRules.IsCorpse(creature) };
             case PlayerInputTargetKind.Object:
                 ObjectState thing = world.ObjectById(target.Id)!;
                 return new PlayerVisibleThing(handle, PlayerThingKind.Object, target.Tile, thing.OwnerPlayerId,
@@ -438,7 +466,37 @@ public sealed class PlayerObservationBuilder
         }
     }
 
-    private PlayerOffers CaptureOffers(WorldState world, PlayerPhase phase, int handCount)
+    /// <summary>The possessed creature as the first-person view and its HUD show it (schema 13), or null. The HUD's health
+    /// bar, melee and spell icons are <see cref="PossessionHudView"/>'s own figures; the selected attack and the camera's
+    /// landing are the client's.</summary>
+    private PlayerPossession? CapturePossession(WorldState world, in PlayerState keeper)
+    {
+        if (keeper.PossessedCreatureId == 0 || world.CreatureById(keeper.PossessedCreatureId) is not { } creature
+            || creature.OwnerPlayerId != _player || creature.Activity == CreatureActivity.Dead)
+        {
+            return null;
+        }
+
+        CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
+        PlayerPossessionDriver? client = PossessionClient;
+        bool melee = client?.MeleeSelected ?? true;
+        int selected = client?.SelectedSlot ?? 0;
+        var slots = new List<PlayerPossessionSlot>(3);
+        for (int slot = 0; slot < 3; slot++)
+        {
+            if (PossessionHudView.SlotRecharge(_database, world, creature, definition, slot, out byte spell, out int recharge))
+            {
+                slots.Add(new PlayerPossessionSlot(slot, spell, recharge, !melee && selected == slot));
+            }
+        }
+
+        return new PlayerPossession(creature.Id, creature.CreatureTypeId, CreatureLevelRules.Clamp(creature.Level), creature.Tile,
+            creature.PosX, creature.PosY, creature.Heading & 0x7FF, creature.Health,
+            CreatureHealthRules.MaxHealth(_database, definition, creature), new GoldAmount(creature.GoldHeld),
+            client?.Settled ?? true, melee, PossessionHudView.MeleeRecharge(_database, world, creature, definition)) { Slots = slots };
+    }
+
+    private PlayerOffers CaptureOffers(WorldState world, PlayerPhase phase, int handCount, PlayerPossession? possession)
     {
         if (phase == PlayerPhase.Ended)
         {
@@ -448,6 +506,16 @@ public sealed class PlayerObservationBuilder
         if (phase == PlayerPhase.Intro)
         {
             return new PlayerOffers { Actions = PlayerActionKinds.SkipIntro };
+        }
+        // First person: the hand, panel and spells are not on screen; the keys, Fire and the leave key are. During the
+        // camera's fly-in the ordinary HUD still shows and nothing of the possession acts yet.
+        if (possession is { Settled: true })
+        {
+            return new PlayerOffers
+            {
+                Actions = PlayerActionKinds.PossessedSteer | PlayerActionKinds.PossessedStop | PlayerActionKinds.PossessedAttack
+                    | PlayerActionKinds.LeavePossession,
+            };
         }
 
         _panel.Capture(world);
@@ -482,8 +550,8 @@ public sealed class PlayerObservationBuilder
                 {
                     createImp = new ManaAmount(choice.Cost);
                 }
-                // Possession needs an action to end it, which the player does not have (Task 4).
-                if (choice.Key.Value == PossessionRules.SpellId || _database.KeeperSpellById(choice.Key.Value) is not KeeperSpellDef spell)
+
+                if (_database.KeeperSpellById(choice.Key.Value) is not KeeperSpellDef spell)
                 {
                     continue;
                 }
@@ -539,6 +607,14 @@ public sealed class PlayerObservationBuilder
             if (!offer.NeedsWorkshop)
             {
                 actions |= offer.Kind == PlayerWorkshopKind.Door ? PlayerActionKinds.PlaceDoor : PlayerActionKinds.PlaceTrap;
+            }
+        }
+
+        foreach (PlayerVisibleDoor door in _doors)
+        {
+            if (door.Owner == _player)
+            {
+                actions |= PlayerActionKinds.ToggleLock;
             }
         }
 

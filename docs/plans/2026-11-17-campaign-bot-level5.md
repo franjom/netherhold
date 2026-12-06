@@ -59,8 +59,16 @@ a bridge under a hero who falls in water).
    (seeds 1-3, with the playbook): enemy bodies carried 11/7/7 of 15 (was 0-1), imprisoned 8/6/6, Skeletons raised 7/5/5
    (was 0). Level 5 is still lost (gold 0 by tick 24000-32000, the army of about 15 then leaves over pay); Level 4
    seeds 1-3 won, Levels 1-3 27 of 27. A down creature (flower level above 0, petals 1 or fewer) is no longer a threat.
-3. **Bridge under a hero in water (R65).** A collapsed enemy on a water tile beside own floor gets a Wooden Bridge under
-   it while its rescue window runs. Measure: captures from water.
+3. **Bridge under a hero in water (R65).** Built 2026-11-18 (`BodyBridge`, first in the bridge routine, before its
+   dig gate). A creature collapsed on unbridged water lies on nobody's ground, where no Imp takes it (0x0046D810 tests
+   the cell's owner). With a Prison (enemy) or Lair (own) to take it to, no standing enemy within two tiles, Wooden
+   Bridge offered and the gold budget standing, the shortest straight span of known water (at most 3 tiles) from own
+   floor ending on the body is laid in one drag, once per 60 ticks a body; a collapsed creature does not obstruct a
+   bridge (0x0044F800 skips a dying one). The capture or rescue takes the body from own ground next. Measured (seeds
+   1-6, hash 525): 6-17 bodies bridged a run; enemies imprisoned 11/8/8/8/6/8 (was 6/4/8/5/3/6), prisoners perished
+   28 (was 19); all won (ticks run 10024-15038, was 10035-18581); own fighters lost 37 (summed levels 94; 30 and 67
+   on the run before, within seed spread), Imps 44 (was 49). Level 4 seeds 1-3 won, Levels 1-3 27 of 27.
+   `DK2.AI.Tests` 675 pass.
 4. **Spend mana on the fight.** Built (`Strike`, between bridge and capture in the decide order). Thunderbolt (spell 6)
    on the highest-level standing enemy on the keeper's own ground (Thunderbolt's location selector 1,
    keeper-spell-casting.md section 1) that is in a fight or near home, while mana minus the price stays above
@@ -93,9 +101,22 @@ a bridge under a hero who falls in water).
    - **Not tested.** Gathering over several decisions, an enemy at the objective, the approach bridging, the playbook
      `attack` parse and the `Fearless` wiring have no unit test; only the Level 5 runs exercise them.
 
+## After the steps: creatures as assets (R69, R70, R67; owner, 2026-11-18)
+
+Built 2026-11-18. On a free hand, ahead of rally, attack and defence, the hand first rescues (`Rescue`): with a Lair
+owned, the highest-level own creature down on own ground (not the Combat Pit), with no standing enemy within two tiles
+and no own worker on its tile, gets the nearest liftable Imp not carrying a body, dropped the next decision on the own
+floor nearest it within the drop scan. Then it retreats (`Retreat`): the highest-level own fighter at two petals with a
+standing enemy within reach is healed when Heal is offered, else lifted to a Hatchery (else Lair, else home), each
+fighter at most once per 200 ticks. The capture routine no longer lifts an Imp sharing a tile with any collapsed
+creature (it carries it). Measured before the body bridge (Level 5 seeds 1-6, hash 525): all won (ticks run 10035-18581, was 10619-19550);
+own fighters lost 30 of summed level 67 (was 53 of 126); Imps lost 49 (was 45); 1-19 rescues and 69-173 retreats a run.
+Level 4 seeds 1-3 won, Levels 1-3 27 of 27. `DK2.AI.Tests` 672 pass. Not built: reinforcing as a whole army rather
+than in fours (R67), traps on the counter-attack's road (R68).
+
 ## Open
 
-- Not built: step 3 (bridge under a hero) and step 5 (live within the income). The Sentry traps (24,34), (25,36) on
+- Not built: step 5 (live within the income). The Sentry traps (24,34), (25,36) on
   the Prison route still make carrying Imps drop bodies (R66's ring and rock tagging).
 - Owner, from the reviewer on the attack: can Thunderbolt hit an enemy on hero ground in the real game (the bot casts it
   only on own ground); do players keep sending groups after a first wave dies; does the entourage reach the Heart's east

@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Follow AGENTS.md's reviewer/documenter passes before commits.
 
 **Status:** execution plan, 2026-11-14, revised the same day after two adversarial reviews;
-approved by the owner on 2026-11-14. Tasks 0a-3b are built; Task 4 is under way, one row per branch (built: each own creature's level, petals and mood; every offered spell and `CastSpell`).
+approved by the owner on 2026-11-14. Tasks 0a-3b are built; Task 4 is under way, one row per branch (built: each own creature's level, petals and mood; every offered spell and `CastSpell`; Possession).
 **Goal:** grow the Level 1 campaign player into a bot that needs no AI model and wins every
 campaign level the simulation can complete, level by level as each becomes playable, from
 player-visible observation and normal commands only.
@@ -114,7 +114,7 @@ the gate.
 **Produces:** `PlayerStrategy` (immutable record, `src/DK2.AI/Players/PlayerStrategy.cs`): `Rooms`
 (build order), `RoomSide`, `Dig` (`Off`, `GoldFirst`, `Frontier`, `Toward` with `DigTarget`),
 `MaxOutstandingTags`, `Fight` (`Engage`; `HoldHome`, which answers only an enemy within
-`HomeGuardTiles` of home; `Off`), `UseSpecials`, `AdvanceTicks` (1-40); defaults equal today's
+`HomeGuardTiles` of home; `Off`; a playbook's `strategy.fight-mode` and `strategy.home-guard-tiles`), `UseSpecials`, `AdvanceTicks` (1-40); defaults equal today's
 `CampaignPlayerOptions` (`CampaignPlayerOptions.Strategy`). `Validate()` returns every problem.
 `CampaignPlayer` gains `Strategy` and `Apply(PlayerStrategy next)`, called between decisions: a
 refused strategy leaves the current one; a pending room no longer listed is given up; turning
@@ -347,6 +347,7 @@ replay tests updated.
 | Door and Trap offers in `PlayerOffers` | the panel shows them | `BottomPanelChoiceKind.Door/Trap`. **Built 2026-11-15** |
 | Every offered spell, not only Create Imp | spells the level gives | the Spell panel. **Built 2026-11-15** |
 | `PlaceDoor`, `PlaceTrap` actions | defend a route | the panel's build intents. **Built 2026-11-15** |
+| Doors in view with their lock, `ToggleLock(tile)` | a locked own door walls in its owner's creatures | the lock drawn on the door; the Hand's click (action 93). **Built 2026-11-18**, schema 12; used by `CampaignPlayer.Doors` (Level 6 plan) |
 | `CastSpell(spell, target)` | offered spells | the existing spell intent path. **Built 2026-11-15** |
 | Each own creature's level (1-10), health in petals and mood (happy, unhappy, angry) | the status flower shows them (`status-flowers.md`: H-00..H-05, SL-01..SL-10, SM-*) | the creature's flower. **Built 2026-11-15** |
 | `CastSpell(Heal, creature)` | heal a creature in the Pit | the spell panel and the existing spell intent path. **Built 2026-11-15**, as a creature spell of `CastSpell`; the Pit routine that casts it is built below |
@@ -414,7 +415,7 @@ the set a human can select (`BottomPanelView.Select`). `Cost` is the spell's `Ma
 `ImpSupplyRules.CreateImpCost`), the value the simulation tests and charges; `Affordable` is the panel's cost
 within mana; `Ready` is the slot's recharge pie done (`BottomPanelProgress.RechargePercent`, `0x004BE430`,
 the cooldown `CanCast` tests); `OnCreature` is `KeeperSpellRules.TargetsAThing` of the target selector.
-Possession is not offered: the player has no action to end one, and a human possession ends only by the owner's key press, the creature dying or mana running out (Q821, owner-confirmed). The Reaper's spells are never on the
+Possession (spell 2) is offered on an own creature, with `PlayerAction.LeavePossession` to end one (schema 13; a human possession ends only by the owner's key press, the creature dying or mana running out, Q821, owner-confirmed). The Reaper's spells are never on the
 panel. `PlayerAction.CastSpell(Spell, Target, Tile)` takes exactly one target, and `PlayerActionAdapter.Cast`
 refuses Create Imp (its own action), an unoffered spell, the wrong target kind, an out-of-bounds tile, an
 unknown handle and a non-creature handle. A creature spell becomes `CastSpellOnCreatureCommand` (packet 55) on
@@ -422,7 +423,7 @@ a visible creature, a place spell `CastSpellAtPlaceCommand` (packet 54) at the t
 them (`PlacementCursor.Spell`); the simulation decides whether the cast lands. The cursor shows No Go for Thunderbolt
 or Heal at a dying creature because it asks the simulation's `CanCast`, so the bot's cast is refused the same way (Q823,
 owner-confirmed). Both commands were already in
-the journal and replay paths. `CoverageLimits` says Possession, the Reaper's spells and
+the journal and replay paths. `CoverageLimits` says the Reaper's spells and
 object targets are not offered, that a creature spell may name a creature the hover pick passes over (Q823),
 and that Sight of Evil is offered but reveals nothing to the observing view: a human sees the ground it reveals, so
 the offer is a mana sink until a later addition applies it to the observation (Q822, owner-confirmed).
@@ -531,11 +532,13 @@ even with the routine off (minor cost); the Behavior test compares `ManaRules` w
 proves the wiring, not the figures; the fight rule counts any enemy, including a rival keeper's creatures parked in view
 (owner-confirmed, Q840), and does not try another tile.
 
-Possession (`PossessionCommands`) is not added here; a level that needs it is recorded as a
-controller limitation until a later task.
+Possession is built as its own row (schema 13): `PlayerObservation.Possession`, the actions `PossessedSteer`, `PossessedStop`,
+`PossessedAttack` and `LeavePossession`, and `PlayerPossessionDriver`, which runs the real `PossessionSession` over synthetic input.
 
 Every row above is built; the routines that use them are separate: the Combat Pit, Imp scouting and Imp
-creation (R8) routines are built; defending a route with doors and traps is not, and moved to the
+creation (R8) routines are built, and so are a door breaker that possesses a fighter (`strategy.possess-doors`, off by default;
+[Level 6 plan](2026-11-18-campaign-bot-level6.md) step 7) and the reach routine for a playbook's `plan.take` place (R79; step 8),
+and the playbook knobs `strategy.door-army` (0 = no wait) and `strategy.fight-mode` (0 Engage, 1 HoldHome, 2 Off); defending a route with doors and traps is not, and moved to the
 [campaign bot defence plan](2026-11-15-campaign-bot-defence.md) (traps on the attack routes, task D4). Manufacturing doors and traps is a Task 2
 routine.
 

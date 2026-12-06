@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.AI.Players;
+using DK2.Core;
 using DK2.Data.Model;
 using DK2.Harness;
 using DK2.Simulation;
@@ -243,6 +244,25 @@ public class PlaybookFileTests
             File.AppendAllText(path, "events: [ { id: first-wave, source: trigger 7 } ]\n");
             Assert.Contains("event 1: id, when and expect are all required",
                 Assert.Throws<InvalidDataException>(() => PlaybookFile.Load(path, Hash)).Message, StringComparison.Ordinal);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void LaterAttackObjectivesFollowTheFirstInOrder()
+    {
+        string path = Temp("level: campaign:level1\navailable: { start: [], creatures: [], may-change: [] }\n"
+            + "plan: { attack: [41, 17], then-attack: [[33, 10], [54, 10]] }\n");
+        try
+        {
+            Playbook playbook = PlaybookFile.Load(path, Hash).Playbook;
+            Assert.Equal([new TilePos(33, 10), new TilePos(54, 10)], playbook.ThenAttack);
+            PlayerStrategy strategy = playbook.Apply(new PlayerStrategy());
+            Assert.Equal(new TilePos(41, 17), strategy.AttackAt);
+            Assert.Equal([new TilePos(33, 10), new TilePos(54, 10)], strategy.AttackThen);
+            File.WriteAllText(path, "level: campaign:level1\navailable: { start: [], creatures: [], may-change: [] }\nplan: { then-attack: [[33]] }\n");
+            Assert.Contains("plan then-attack: each entry is [x, y]",
+                Assert.Throws<FormatException>(() => PlaybookFile.Load(path, Hash)).Message, StringComparison.Ordinal);
         }
         finally { File.Delete(path); }
     }

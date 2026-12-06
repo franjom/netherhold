@@ -217,11 +217,24 @@ These are entry points, not a new priority order.
   bounded integer tunables, notes, events and caps; `level1.yaml` holds its available section alone
   and plays as without one, `level5.yaml` also names a room to take (`plan.take`, R66) and a tile to attack (`plan.attack`, R20). The bot wins Levels 1-3 on accept seeds 11-20 (10/10 each,
   hash 519); Level 4 stays out of the driver choice while Q710 is open (the bot won 3 of 3
-  diagnosis seeds there after the economy and assault work below), Levels 6-10 are not won, Level 5 is won with its playbook (below; [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
+  diagnosis seeds there after the economy and assault work below). Historical hash 562 results
+  were Level 6a 3/3, Level 6b 10/10 and Levels 1-5 36/36 reported raw runs. R82's remote guard base policy and
+  second visible gold field were measured there; see the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
+  The fresh hash 574 base wins 6b 8/10, 6a 3/3 and 18 distinct Level 1-5 cases (step 27; Q909).
+  R85's coordinated-defence candidate is parked and not accepted: its historical hash 570
+  result exceeds the 6b defection gate; no full Step A hash 574 matrix was measured.
+  The restored frozen mining policy is accepted for the hardening commit under the owner's explained
+  non-persistent-stall exception: corpse-off remains a numerical 82.27% FAIL against 90%, with the
+  shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.
+  See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the diagnosis and current work.
+  R83 (closed dungeon layout), R84 (one-corridor entrance, strongest door and two Sentry traps)
+  and R86 (carrying an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
+  Levels 7-10 remain open.
+  Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
   offers with `PlaceDoor` and `PlaceTrap` (Q819, Q820, Q825 and Q826 open, Q821-Q823
-  answered by the owner). Its observation and action rows are all built except Possession; the routines that
+  answered by the owner). Its observation and action rows are all built, Possession included (`PlayerPossessionDriver`); the routines that
   use them: the Combat Pit routine is built (`strategy.pit-fighters`, off by default; on Level 15a it never acts: the peaceful
   routines now stop only for a threat within `strategy.enemy-near-tiles` (8) of home or the room, but the bot's own
   Black Knights are prisoners, a level objective not built, Q843; Q827, Q828, Q831, Q836 and Q844-Q846 open) and so is Imp scouting (`strategy.scouts`, off by default; Level 6a
@@ -232,21 +245,41 @@ These are entry points, not a new priority order.
   Q848-Q850 answered by the owner). It also places traps on the corridors the
   attacks take (`strategy.max-traps`, 8; the trap for a site follows its kind, Q851; Q852 open). The
   [economy and assault plan](plans/2026-11-16-campaign-bot-economy-and-assault.md) is built through E3, A2, A4's push and recruiting
-  (observation schema 10; Q870-Q873 answered by the owner): payday, beds, hunger and enemy traps are observed, the bot
+  (Q870-Q873 answered by the owner): payday, beds, hunger and enemy traps are observed, the bot
   budgets gold, carries Heart gold to a dry Treasury, bridges water and lava when nothing is left to dig, grows the Lair
   by beds and the Hatchery by hunger (capped), builds the rooms that cap Portal creatures when nobody arrives while gold
   idles (`strategy.recruit-gold`), keeps out of enemy traps' reach, sends an assault party at them and, in a
   siege far from home, drops the army together instead of one fighter at a time (`strategy.rally-party`). Every run
   writes `player-*.tsv` diagnostics and a `player-map.txt` of its last observation ([harness README](../src/DK2.Harness/README.md)).
-  Levels 1-4 win 12 of 12 (Level 4 before 1 of 3). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1, 2, 4 and 6 built (dig to
+  Levels 1-4 win 12 of 12 (Level 4 before 1 of 3). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1 to 4 and 6 built (dig to
   a room to take, R66, from a playbook's `plan.take`; an Imp dropped on each enemy collapsed on own ground while a
-  Prison is owned, R16; Thunderbolt on the strongest enemy on own ground in a fight; an attack on a playbook's
-  `plan.attack` once the fit army's summed levels reach `strategy.attack-levels`, Skeletons first, R20). With
-  `--playbook knowledge/playbooks/level5.yaml` seeds 1-6 all win (the Lord killed at ticks 10481-19442; hash 525), Level 4
+  Prison is owned, R16; a Wooden Bridge of at most 3 tiles under a creature collapsed on water so that capture or rescue can take it, R65 (`BodyBridge`); Thunderbolt on the strongest enemy on own ground in a fight; an attack on a playbook's
+  `plan.attack` with a fit, free wave that meets `strategy.attack-party` and the readiness checks (Level 6 plan, step 9).
+  On a free hand, ahead of rally and attack, an Imp is dropped on an own creature down (R70). Hurt fighters are healed
+  or lifted out of the fight (R67). With
+  `--playbook knowledge/playbooks/level5.yaml` seeds 1-6 all win (the Lord killed at ticks 10024-15038; hash 525), Level 4
   seeds 1-3 still win and Levels 1-3 27 of 27; with no `plan.attack` the bot never attacks (Level 5 was 0 of 3: the wages
-  drain the gold to 0 by about tick 30000). Steps 3 (bridge under a hero, R65) and 5 (live within the income) are open, as is
-  the unit coverage of the attack's gathering, approach bridging and playbook parse (plan, step 6). Next: A3 possession, D6 attack spells that never hit
-  own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 6a, 7, 11a and 15a. Open owner questions: does DK2
+  drain the gold to 0 by about tick 30000). Step 5 (live within the income) is open, as is
+  the unit coverage of attack approach bridging and playbook parse (plan, step 6). The [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md)
+  has steps 1 and 2 built: against three or more attackers the hand lifts and drops a party that outnumbers them (R19, R67, R69),
+  hurt fighters go to a Hatchery or Lair out of the fight, and a `Torture` routine heals converts on the rack (and nurses
+  weak ones in the Prison with Heal or a chicken), converts heroes within 75% of the evil creatures while the gold pays six
+  paydays, and tortures informants for map information (owner R71-R73; R74 recorded, not built).
+  R75 keeps unhappy converts out of the shared Training Room, and R76 unlocks the Torture Chamber's locked doors.
+  Step 5 adds the Level 6b playbook with `plan.then-attack` and R78 door assaults. Step 8 adds the playbook's
+  home defence and R79 reach routine. Step 9 reserves wages and checks the first attack against the actual
+  wave. A follow-up objective gathers the full available fit group. Step 10 lets the 6b playbook pursue visible
+  Ironhelm from owned ground. Step 11 posts a road guard before opening the castle attack. Step 12 follows
+  the observed route to the western Portal. Step 13 adds visible seam hints and safe frontier scouting.
+  Step 14 suppresses repeat surveys until local fog changes. Step 15 routes through the owner's eastern waypoint.
+  Early western Portal recruitment remains open, as do plan steps 3-4. See the
+  [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
+  The observation (schema 15) lists completed own traps and marks visible creature corpses with `IsCorpse`;
+  the bot excludes those corpses from threats. It also carries the briefing and all Mentor lines
+  spoken so far, which the bot logs as "listen" thoughts (Level 6 plan, step 6). Doors in view carry their lock
+  status, and `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
+  a routine that leads a strike party by possession (A3, R35), D6 attack spells that never hit
+  own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.
   The Godot game can show the controller playing (`-- --campaign-player 3`, `DK2.PlayerRuns`; [guide](../godot/README.md#the-watched-campaign-player)): built and checked byte for byte against the harness on Levels 1 and 6b; Godot runs no computer keepers, so a level that has them differs.

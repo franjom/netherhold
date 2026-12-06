@@ -51,9 +51,38 @@ public sealed record CampaignPlayerOptions
     /// <see cref="FightStyle.Blocker"/>, so a host without the data still defends.</summary>
     public IReadOnlyDictionary<CreatureTypeId, FightStyle> FightStyles { get; init; } = new Dictionary<CreatureTypeId, FightStyle>();
 
+    /// <summary>Each creature type's name, as the creature panel shows it, for the player's thoughts; a type not listed
+    /// is written as its id.</summary>
+    public IReadOnlyDictionary<CreatureTypeId, string> CreatureNames { get; init; } = new Dictionary<CreatureTypeId, string>();
+
+    /// <summary>The name of <paramref name="type"/> for a thought: its <see cref="CreatureNames"/> entry, else its id.</summary>
+    public string NameOf(CreatureTypeId? type)
+    {
+        return type is not CreatureTypeId known ? "creature" : CreatureNames.TryGetValue(known, out string? name) ? name : $"type {known.Value}";
+    }
+
     /// <summary>Creature types that feel no fear (<c>CreatureFlags.IsFearless</c>): public data a player reads in the
     /// creature's description, supplied by the host; they go first at a Fear trap (R15).</summary>
     public IReadOnlyCollection<CreatureTypeId> Fearless { get; init; } = [];
+
+    /// <summary>Public creature definitions for the types that sleep, with the visible object type of each bed.</summary>
+    public IReadOnlyDictionary<CreatureTypeId, ObjectTypeId> LairBeds { get; init; } = new Dictionary<CreatureTypeId, ObjectTypeId>();
+
+    /// <summary>Public creature definitions for the types that get hungry.</summary>
+    public IReadOnlyCollection<CreatureTypeId> HungryTypes { get; init; } = [];
+
+    /// <summary>Enemy types worth converting in the Torture Chamber rather than leaving to starve into Skeletons (owner
+    /// R10: the melee heroes, Guard and Knight; R72 adds Fairy, R44 Giant, Royal Guard and Monk). Empty: the bot tortures no one.</summary>
+    public IReadOnlyCollection<CreatureTypeId> Converts { get; init; } = [];
+
+    /// <summary>Enemy types tortured for map information while the Prison has room (owner R72: Wizards, Thieves, Elven
+    /// Archers); the rest (Dwarves) are left to starve into Skeletons unless the Prison is full.</summary>
+    public IReadOnlyCollection<CreatureTypeId> Informants { get; init; } = [];
+
+    /// <summary>The hero side's types (<c>CreatureFlags.IsGood</c>, public data): an own creature of one is a converted
+    /// hero, counted against the cap of 75% of the evil creatures (owner R73). Empty: every own creature counts as
+    /// evil.</summary>
+    public IReadOnlyCollection<CreatureTypeId> Heroes { get; init; } = [];
 
     public FightStyle StyleOf(CreatureTypeId type)
     {

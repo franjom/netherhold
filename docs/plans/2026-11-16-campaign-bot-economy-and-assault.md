@@ -141,6 +141,10 @@ thinking and decision making")
   sight, as a human sees through its eyes.
 - Uses: snipe a lookout from range with a ranged creature (owner: a Dark Elf), and lead the trap assault. Leave as soon
   as the target is gone or the creature is hurt.
+- Built (the interface, schema 13: `PlayerAction.CastSpell` of spell 2, `PossessedSteer`, `PossessedAttack`, `LeavePossession`;
+  and one use, the door breaker `CampaignPlayer.Possess`, [Level 6 plan](2026-11-18-campaign-bot-level6.md) step 7). The
+  snipe and the lead of the trap assault are not built, and the bot's leave limit is a constant, not
+  `strategy.possession-max-ticks`.
 - Tests: enter, move, fire, leave; the bot never stays possessed past `strategy.possession-max-ticks`.
 
 ### A4: the final push (R14)

@@ -1,0 +1,2143 @@
+---
+systems: [tooling-process]
+---
+# Campaign bot: winning Level 6 (6a "Besieged", 6b "Rout")
+
+**Goal.** The campaign player wins shipped Levels 6a and 6b (`scenarios/campaign-ladder/level6a.yaml`, `level6b.yaml`,
+seeds 1-3 measured) and still wins Levels 1-5, playing only from what a human sees. Every step adds general behaviour
+backed by a rule in `knowledge/rules.yaml`; nothing keys on the level's name (a playbook may name places and knobs).
+
+## What the levels are (level files, 2026-11-18; `kwd triggers`, `kwd things`, the map and variables files, LEVEL6A.str
+and LEVEL6B.str; a static reading, not yet seen in DK2)
+
+Both: no Portal on 6a and none owned at the start of 6b; the army grows only from converted heroes (Torture Chamber),
+Skeletons (prisoners starving in the Prison) and neutral creatures. Heal comes by research (both runs: tick ~380).
+Traps Sentry and Fear, doors Wooden and Barricade (6b adds Alarm). Spells Possession, Create Imp, Thunderbolt.
+
+**6a.** Win: Lord Ironhelm (creature 29, level 4) killed; he starts at (40,43) and at tick 180 walks to the south hall
+(30..38,59..65). Lose: the Heart (30..34,19..23) destroyed. No time limit. Start: 7500 gold, 12 fighters (4 Mistresses,
+3 Goblins, 2 Trolls, 3 Warlocks, levels 1-3), 6 Imps, every room pre-built (Prison 25 and Torture Chamber 12 tiles among
+them), a Thief and a Guard in the Prison and a dying Guard on the rack (dead at tick 269). Hero parties come on a timer
+only, ticks 480 to 9200, from the west gate (10..11,41..42), the east gate (58..59,41..42), the NE (59,4) and the south
+hall: 57 attackers in all (Dwarves, Thieves, Wizards, Guards, Knights, levels 1-4) plus 9 garrison. Owning 12 of the 16
+tiles around the west or east gate (AP 22 (9..12,40..43), AP 21 (57..60,40..43)) collapses that gate and stops its
+waves (text 21: "A Hero Gate, surrounded by your claimed land, will cease to function"). Hurting Ironhelm below 75%
+sends the south garrison at the Heart. The south castle (y 50..65) has hero Barricades, Sentry and Fear traps; hero
+Prisons (26..28,62..64), (40..42,62..64) hold a neutral Mistress each. 68 gold seams (about 204k).
+
+**6b.** Win: Ironhelm killed. Lose: he reaches the Hero Gate (54..55,10..11), or the Heart (56..60,73..77) is
+destroyed. Start: 10000 gold, 8 fighters, 4 Imps, a pocket of 65 tiles sealed by two tiles of rock; a Wizard prisoner
+at 30% health (the Prison drains 5 health a second here). Torturing heroes counts: each one tortured reveals an area
+(the 1st his castle (16..32,6..14), the 3rd the gate's area (50..57,7..14)), and the 3rd starts a 2400 s timer after
+which he flees to the gate. He also flees at once when any own creature enters his castle, or when he is attacked.
+A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
+
+## What the bot did (baseline, 2026-11-18, hash 525)
+
+- 6a: seed 1 won at tick 46687; seeds 2 and 3 lost the Heart at ticks 6206 and 7948. The timed party of five at tick
+  ~2900 met single fighters dropped one at a time (0-2 defenders against 5) out in the field; fighters 18 to 6 by tick
+  3800. Traps placed: 0-1, with 40-70k gold idle.
+- 6b: no seed won by tick 57600. The bot never tortured (it had no torture routine), so the level's script never moved;
+  its map never reached north of row 47; the gold ran out on rooms and bridges and creatures left over pay.
+
+## Steps (each: tests, Levels 6a and 6b seeds 1-3 and Levels 1-5 measured, reviewer, documenter, commit)
+
+1. **Defence in parties (R19, R67, R69).** Built. Against three or more attackers at one fight the hand lifts enough fit
+   fighters to outnumber them (gathered over a few decisions when more than one decision's four actions) and drops
+   them together; far from home with too few free, none goes. A hurt fighter is lifted out only to a Hatchery or Lair
+   with no enemy within the engaged distance (6a: the Hatchery beside the Heart was the fight), else home when home is
+   not the fight, else it stays. Groups and lone defenders away from home leave
+   hungry, unhappy or angry creatures alone: lifted 2.5 times as often, they never ate or collected their wages
+   (creatures walk to a Treasury to be paid, payday.md section 4) and rebelled 5-14 times a run.
+2. **Torture (owner R10, R44, R71, R72).** Built. Owner policy R72: with room in the Prison, Dwarves and the like starve
+   into Skeletons, Wizards, Thieves and Elven Archers go to the rack for map information two at a time, and Guards,
+   Knights, Fairies (and Giants, Royal Guards, Monks) are converted at three petals or more while one more converted
+   hero stays within 75% of the keeper's own evil creatures (R73; Imps not counted); with the Prison full (capacity read
+   off its shape: interior tiles plus one per room) everyone goes but a convert type past that cap, which is never
+   lifted. A prisoner is dropped on a free Torture Wheel (object 8) before an Electric Chair (61); a convert strapped to
+   a device at two petals is healed. Also built:
+   - `Nurse`: a convert type below three petals in an own Prison, too weak for the rack, gets Heal when the mana stays at
+     or above `strategy.ManaReserve` after it, else a chicken (object 9) lifted from an own Hatchery and dropped on it
+     (the hand's drop delivers it to the creature under it, and heals only one that owes food), once per 60 ticks per
+     prisoner tile. It runs only when not crowded, a device is free and no enemy is near home.
+   - The R73 cap counts convert types strapped on devices; conversions also stop while the gold is under the wage bill
+     times six (`RecruitPaydays`).
+   - `Feed`: an own creature on an own device whose flower shows it hungry or unhappy (a Mistress torturing herself: no
+     health lost, owner 2026-11-18) is lifted to the Hatchery. It leaves the rack only for a call to arms or the Heart's
+     alarm (state 135). DKII.EXE skips need anger for the strapped states 130-133
+     ([state-category-hooks.md](../research/state-category-hooks.md)), and since ADR-0814 our simulation does too.
+
+   - `Work` leaves hungry, unhappy and angry creatures alone (R75): a convert walking to its Lair to sulk (Treatment
+     anger falls 550 a second there) was lifted back into the shared Training Room, where hated company
+     (`HatedCompanySystem`) angers mixed alignments on. The simulation matches the owner's play ("creatures did train
+     together, became unhappy, but never got to rebellion"); these rebellions were the bot's.
+   - `Doors` unlocks an own locked door beside an own Torture Chamber (R76; observation schema 12, `Doors` and
+     `PlayerAction.ToggleLock`, the Hand's action 93, offered for own doors in view). Level 6a's two Torture Chamber doors,
+     (37,18) and (35,16), are authored locked (lock mode 3), and a locked own door is impassable to the owner's
+     creatures under `MoveOptions.Loose` (`MeshRouter.DoorPassable`, mirroring `0x004C8BD0`); converts released on the
+     devices reached no Hatchery or Lair, starved and rebelled. Whether the original's converts are equally walled in is
+     plausible, not confirmed. A door is toggled once per 40 ticks at most.
+
+   Measured (AI only, with R75 and R76): 6a seeds 1-3 all won (ticks 16775, 18809, 18116), 6-9 hero conversions a run,
+   0 rebellions (before: 1-12 a run; both doors unlocked at tick 5); 6b seeds 1-3 none (Ironhelm flees after the third
+   torture, step 5), 0 rebellions; Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 685,
+   `DK2.Simulation.Tests` 5680, `DK2.Presentation.Tests` 2977 and `DK2.Behavior.Tests` 693 pass. Two earlier runs shaped
+   the gates: without the cap count and the wage gate one seed converted 60 times, went bankrupt (gold 0 by about tick
+   16000) and saw 66 rebellions; a nursing draft that healed freely spent the mana of about 345 Thunderbolts and lost
+   6a 0 of 3. R74 (a separate Lair and Hatchery for converts) is recorded, not built.
+3. **Traps where the parties come (R66, R68).** The trap routine places traps only on own plain corridor floor on a
+   route to the Heart; 6a's pre-built dungeon of rooms and open floor gave it no site all game, with 40-70k gold idle.
+4. **Collapse the Hero Gates (level text, both variants).** Claim the ring around a Hero Gate in reach to stop its
+   waves: a general rule, the gate's ring visible on the map.
+5. **6b: torture, find the gate, ambush, kill Ironhelm before he flees.** The third hero tortured starts his 2400 s
+   flight timer. Step 9 traces the two conditions that can start his flight sooner.
+   6a: attack Ironhelm in the south hall (R20; tried as a playbook and dropped, step 7). 6b, built, from the owner's recorded win
+   ([owner strategy](2026-11-18-campaign-bot-owner-strategy-6b.md)):
+   - `knowledge/playbooks/level6b.yaml` takes the west neutral rooms, the Portal and the ground before the gate
+     (`plan.take`), attacks the hero Guard Room (41,17), then Ironhelm's castle door (33,10) (`plan.then-attack`:
+     `PlaybookFile`, `Playbook.ThenAttack`, `PlayerStrategy.AttackThen`; `CampaignPlayer.NextObjective` moves on once the
+     player owns the current objective's tile and resets the wave state); Imps 15 to 23, `attack-party` 6,
+     `attack-levels` 20.
+   - R78, door breach (`CampaignPlayer.Assault`, `BarringDoor`): with a goal (the take target, else the attack objective)
+     the party, lowest-level fit fighters first, is dropped on own floor or an own bridge orthogonally beside an enemy
+     door nearer the goal, never one within 2 tiles of the attack objective (see step 9 for the flight conditions after a castle approach). Mechanism: `0x00481400`, [door-blocking.md](../research/door-blocking.md)
+     section 8, STRONGLY INFERRED. Trap assaults may drop on own bridges too.
+   - R75 extended: `Calm` lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop
+     to its Lair. Capture sends no Imp to a body with a standing enemy within `EngagedTiles` + 1 (was 2).
+   - The opt-in road hold in step 11 applies R77 to the castle approach.
+
+   Measured: 6a seeds 1-3 3 of 3 (rebellions 0-2, all from unpaid wages); 6b seeds 1-6 0 of 6 to 2 of 6 across runs
+   (0 of 3 before R78); Level 5 6 of 6, Level 4 3 of 3, Levels 1-3 27 of 27; `DK2.AI.Tests` 688, `DK2.Behavior.Tests` 702
+   (5 skipped), `DK2.Presentation.Tests` 2969 pass; `DK2.Simulation.Tests` 5720 with one failure that comes from master
+   (`SimulationSystemsOrderTests.TheDefaultSystemsRunInTheirDeclaredOrder`).
+6. **What the player is told (owner, 2026-11-18).** Built: observation schema 11 adds `Briefing` (`PlayerBriefing`: title, land
+   as the briefing's tagline, main objective, sub-objectives with blank ones dropped; from `LEVELnn_BRIEFING.str` through
+   `CampaignBriefingLoader`) and `Speeches` (each scripted Mentor line spoken to the player: tick, line, text). A line is a
+   Speech request's value minus one, as `ScriptedViewDirector`'s subtitles read it, its text from `LevelSubtitles` of the
+   level's `TextTableId`; `MentorSpeech` sounds and other players' speeches are not heard; lines play in full, one after
+   another (owner, 2026-11-18: a later line does not cut an earlier one off). `ScenarioRunner.Brief` sets them for a campaign level (a scenario map has none) and
+   `PlayerRunCoordinator.Hear` reads the tick's events before each `AfterTick`. `CampaignPlayer.Listen` logs the briefing once
+   and each new line as a "listen" thought in `player-thinking.tsv`; nothing acts on it yet, rules and playbooks will cite
+   the lines they rest on. Level 6a seed 1 logs "Besieged (Sweetwater)", its objectives and lines 13 (tick 0), 22 (270) and
+   9 (384), matching LEVEL6A.str. Observation only, no simulation hash change; `DK2.AI.Tests` 684, `DK2.Simulation.Tests`
+   5680 and `DK2.Behavior.Tests` 688 pass.
+7. **Door breaker by possession (R35, R78; this player's design, not the owner's).** Built: `CampaignPlayer.Possess`, between
+   `bank` and `assault` in the routine order, behind `strategy.possess-doors` (0-1, default 0; `level6b.yaml` sets 1).
+   - Trigger: an enemy door `Assault` sent a party at still stands 60 ticks later. The strongest fit fighter (five petals
+     or more, in no fight) within 2 tiles of the door is possessed with Possession (spell 2); the observation names no
+     creature from one decision to the next, so it need not be one the party lifted. Not cast with the hand holding
+     something, an enemy near home, enemies in view near the door, or mana that would fall below `ManaReserve`.
+   - While possessed, `Possessed` does only this: waits out the fly-in, steers to the own tile orthogonally beside the
+     door, strikes it (`PossessedAttack`, re-sent at most every 8 ticks), and leaves when the door is gone, health is
+     under half, an enemy comes near home or the door, or after 240 ticks.
+   - Why off by default: on Level 6a it changed the order the doors fell, and seeds 1 and 3 won near tick 19,000 instead
+     of 10,000. Without the near-door enemy check, seed 2 lost 18 creatures after a possessed Troll broke two doors with
+     heroes behind them.
+   - Known gaps, left: a failed cast uses up that door's chance for 400 ticks; `Stalled` is skipped while possessed;
+     nothing checks that the possessed creature is the planned one.
+   - Dropped: a Level 6a playbook attacking Ironhelm's south hall (34,62). The bot dug toward the hall instead of mining
+     gold, the treasury ran dry, and the runs had 9-11 rebellions with seed 2 never winning. Not in the tree.
+
+   Measured: 6a seeds 1-3 with the switch off match the runs before it exactly (won at ticks 10037, 10669 and 12144, 0
+   rebellions); Levels 1-5 all 39 runs pass; 6b seeds 1-6 0 of 6 before the review fixes and 1 of 6 after them (seed 4 won
+   at tick 18746; seed 3 held its Heart to the 57,600-tick limit), one possession a seed, each breaking its door, mostly
+   the hero outpost door (57,53); one win in six is too few to credit the routine; `DK2.AI.Tests` 691 pass, `DK2.Behavior.Tests` 712 (5 skipped;
+   run before the last fixes, which touch the AI only).
+8. **6b: keep up with the owner's economy and reach the west (R79; door-army and hold-home are this player's tuning).**
+   Built. Method: the bot's Level 6b runs against the owner's recorded win
+   ([owner strategy](2026-11-18-campaign-bot-owner-strategy-6b.md)), per tick, Imps, fighters and creatures lost from each
+   run's `player-metrics.tsv` and the capture's timeline. The owner had 15 Imps and 17 fighters by tick 4,000 and 23 and
+   35 by tick 10,000; the bot fell from 8 fighters to 1-6 by tick 4,000, losing 5-12 creatures. Three causes:
+   - Door assaults with a small army: its parties went at the hero outpost doors (around (57,53)) from tick ~1,500 with
+     7-8 fighters and died there; the owner left the outpost until about tick 5,000. `PlayerStrategy.DoorArmy`
+     (`strategy.door-army`, default 0 = no wait): no door assault until that many non-workers; trap assaults are
+     unaffected. `level6b.yaml` sets 15.
+   - Answering every enemy near the claimed land: parties of 4 dropped on the outpost doorstep against level-5 heroes.
+     `FightMode` is now a playbook knob (`strategy.fight-mode`: 0 Engage, 1 HoldHome, 2 Off); `level6b.yaml` sets 1 with
+     `strategy.home-guard-tiles` 14.
+   - Never reaching the neutral Trolls in the west: a hero Wooden Door at (29,79), at the west end of the hero bridge on
+     row 79, is unseen until a creature stands there, and a second is at (24,79); Imps claim no door tile
+     ([0x0046AB50](../research/functions/0046AB50.md); a read-only check found ours matches). The owner did it by hand
+     (R79). `CampaignPlayer.Reach` does the same, only for a place the playbook names (`plan.take`): the three
+     lowest-level fit fighters at an enemy door on the way, whatever `door-army` says, else an Imp dropped on the bridge
+     end or corridor tile nearest the place. Its first version also acted on rooms taken by type (`TakeRooms`) and slowed
+     Level 6a seeds to 13,000-35,000 ticks with 17 rebellions on one seed.
+
+   Also recorded: the owner's answer on his two possessions (the Goblin "to form a party and destroy a sentry trap", the
+   Skeleton "possibly the same"), in the owner-strategy note and `level6b.yaml`'s `possess-doors` source.
+
+   Measured (deterministic): 6b seeds 1-10 won 0-1 of 10 before this step, 1 with door-army and hold-home, 3 with `Reach`
+   before the playbook-only gate, 2 and then 1 of 10 in the final runs after the review fixes: noise at 10 seeds. Against
+   the owner: Imps match (13-15 by tick 4,000); fighters stay at 7-14 instead of falling to 1-6, and peak at about 14 (his
+   35); the door party goes at ticks ~1,950-2,980 (his 1,995). 6a seeds 1-3 unchanged (10037, 10669 and 12144 ticks, 0
+   rebellions), Level 5 6 of 6; Levels 1-4 have no `plan.take`, so `Reach` cannot fire there (30 of 30 with the ungated
+   version); `DK2.AI.Tests` 697 pass. Left from review: the edge scan and `TakeTarget` search cost; the hand's note for a
+   reach Imp reads "for the body there"; no "fighters already at the door" check after the 400-tick retry; the drop skips
+   `BarringDoor`'s objective-door exclusion (no 6b door is affected).
+   The Portal was reached late (ticks ~4,000-11,500, the owner ~7,000), and losses rose after tick 7,000.
+
+
+9. **Reserve wages and assemble the attack party (Level 6 follow-up, step 1).** In the 6b baseline
+   (76cbd817e), seed 10 spent 4,015 gold on wages and at least 2,100 on training between t2400 and t4800,
+   with no mining or delivery. At t4800 it had 1 stored gold against 4,145 billed. Seed 5 had 2,262 against
+   4,645 billed at t4800 and subsequently lost four fighters to Pay defections. The bot protects the next
+   wage bill when purchasing traps and optional rooms, shares discretionary spending across a decision,
+   pauses training while reserves are short, and gives visible reachable gold priority when the budget is short.
+   Reachable Treasury stock remains a separate problem from total stored gold. Across seeds 1-10 through
+   t10000 or an earlier finish, missed wage events fell from 18 to 5, empty-Treasury attempts from 53 to 2,
+   and Pay mood events from 68 to 10. Pay defections fell from 18 to 2 and fighter levels lost to them
+   from 65 to 8. Fighter levels lost in combat rose from 88 to 142.
+
+   The wage-only candidate exposed a launch error. In seed 5 the bot judged the fit army ready at t5529
+   and sent one Skeleton at t5533. Ironhelm escaped at t5785. Disabling either the pause on training or the
+   extra gold-seam priority removed that early escape in seed 5. Both experiments still lost seeds 1 and 6
+   sooner than baseline and each won only one seed overall.
+
+   Readiness now uses the count and levels of the free fighters the bot plans to lift. A fearless vanguard
+   must qualify on its own or the bot selects a mixed group. The first wave always needs the configured
+   party size, including when gold is short. A follow-up objective gathers the full fit, free group and
+   releases it onto one tile in consecutive ticks within the action limit. It confirms launch after the
+   hand drains and clears the attack state if defence takes over.
+
+   **STRONGLY INFERRED for the original from shipped level data. CONFIRMED in the remake.** In `Level6bThings.kld`, Ironhelm (creature type 29)
+   has root 88. Tag 214 labels action records in the trigger file. In `Level6bTriggers.kld`, condition 114
+   handles the Attacked event and action 65366
+   sets the destination to AP29. `CombatTargetRules` dispatches that event when a fight first acquires him
+   as a target. Condition 91 also sends him to AP29 when flag 1 is set. AP21, the castle rectangle
+   (16,6)-(32,14), sets that flag when a keeper creature is present. The fallback sets the same flag
+   2,400 game seconds (9,600 simulation ticks) after the third torture event starts timer 4. At AP29
+   (54,10)-(55,11), condition 92 sets flag 3 when Ironhelm arrives. Action 65353 then removes him as the
+   escape resolves.
+
+   Paired Level 6b runs use seeds 1-10, the unchanged playbook and the 57,600-tick cutoff. The candidate
+   wins seed 6 at t8680 and seed 9 at t6295. The baseline won seeds 8 and 9. Seed 7 hits the same cutoff
+   in both runs. The table records the earlier defeats. Release ticks are the first castle wave,
+   and engagement is the first recorded
+   hostile acquisition of Ironhelm by a keeper creature.
+
+   | Seed | First castle wave | First AP29 order | First engagement | Candidate escape | Baseline escape or win |
+   | --- | --- | ---: | ---: | ---: | --- |
+   | 1 | 8 at t7389-7390 | 8141 | 8151 | 8312 | escape t13332 |
+   | 2 | 12 at t7789-7791 | 8824 | 8840 | 9113 | escape t12784 |
+   | 3 | 7 at t9825-9826 | 10021 | 9990 | 10225 | escape t17903 |
+   | 4 | 8 at t6445-6446 | 7359 | 7496 | 7569 | escape t16697 |
+   | 5 | 7 at t5617-5618 | 6971 | 7016 | 7160 | escape t13551 |
+   | 8 | 7 at t7473-7474 | 7928 | 7959 | 8188 | win t13314 |
+   | 10 | 7 at t10437-10438 | 11732 | 11795 | 12026 | escape t16007 |
+
+   Seeds 1-5 had earlier flight after the castle advance. Their baseline AP29 orders were each 9,603
+   ticks after the third strap. Seed 8 had no baseline AP29 order. Seed 10 already had an early flight
+   path and its AP29 order moved from t15748 to t11732. **HYPOTHESIS.** Orders before first engagement
+   are consistent with AP21. Seed 3's order is consistent with either fast path. The logs do not isolate
+   the condition that first fired.
+
+   The Level 6a gate uses the current branch baseline. Seeds 1 and 3 win at t10833 and t15740.
+   Seed 2 hits the cutoff with ten defections (eight Pay, two Hunger). The candidate wins at t18497,
+   t16754 and t17317 with zero rebellions. The gate was taken as no worse: one more win and no rebellions,
+   against slower wins on seeds 1 and 3 (the reviewing agent's judgement, not the owner's). Levels 1-3 win 27 of 27, Level 4 wins 3 of 3, and Level 5 wins 6 of 6.
+   The Release build has zero warnings and errors. The AI suite passes 710 tests, Behavior passes 712
+   (five skipped), Simulation passes 5,822, and Presentation passes 3,392.
+
+
+10. **Pursue Ironhelm after the castle push (Level 6 follow-up, step 3).** **CONFIRMED in the native capture.** The
+    [owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md) show the third torture
+    at t1872 and timer 4 stamped t1871. At t10621 an Imp crossed into AP21 at (32,10) as flag 1 rose.
+    Ironhelm received the AP29 order at t10622, crossed the castle doorway at t10769, and died on the bridge
+    at (35,10) at t10868. A Reaper, a converted Knight, and two Dark Elves were nearby on the last live tick.
+    The owner held the road to the Hero Gate with ten Skeletons in the Guard Room and six traps at x40.
+    **STRONGLY INFERRED** from that capture and the shipped triggers in step 9. AP21 entry caused the
+    flight, with the fallback timer due at about t11471. The capture records the flag and job change.
+
+    The 24130d7b8 baseline already owned (44,11) when Ironhelm received the order on each seed that reached
+    the castle. AP21 entry on six seeds and combat acquisition on three are inferred from the paired traces. Seed 7
+    never reached the fight, and none of the nine orders matched the torture timer. The first castle wave
+    dropped at (34,10) or (35,10) with the ordinary 400-tick reinforcement cooldown. The owner had fighters
+    on the road before the pursuit.
+
+    The playbook opts in with `strategy.follow-up-pursuit: 29`. During a follow-up attack the bot uses the
+    visible hostile creature of that type when a legal landing on owned ground is within two tiles. Pursuit has a
+    24-tick cooldown and preserves the response to a home threat. Before releasing a held wave the bot
+    rechecks the visible escort against the strength gathered for the drop. It lands the assembled wave at
+    one tile across consecutive ticks. With no eligible pursuit target, it follows the ordinary objective.
+
+    **CONFIRMED in the remake.** Level 6b seeds 1-10 improved from two wins (6 and 9) to three (3, 6 and 9).
+    AP29 assignment ticks and inferred causes, and the first castle waves, match the baseline on all seeds.
+    Seed 3 went from escape at t10225 to a kill at (35,10) at t10107. The bot began lifting seven reserves
+    at t9994 and landed them at (34,9) from t10002. Seed 9 killed at (38,10) at t5733, down from t6295.
+    Seed 2 escaped later (t9113 to t9524), and castle fighter deaths rose from three to seven. The other
+    outcomes and ticks match the baseline, including the 57,600-tick cutoff on seed 7.
+
+    The Release build was clean. Four attack regressions failed before their respective fixes and passed with
+    them. AI passed 714 tests, Behavior passed 712 (five skipped), Simulation passed 5,822, and Presentation
+    passed 3,392. Level 6a retained three wins at t18497, t16754 and t17317 with zero rebellions.
+    Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
+11. **Hold the road to the Hero Gate before attacking the castle (Level 6 follow-up, step 3b).**
+    **CONFIRMED in the native capture and command journal.** The owner built the Guard Room at
+    (44..47,9..12) at t9862 and dropped 11 Skeletons there at t9886-9893. The six traps at x40,
+    y8..13 covered the road. This was in place before the Imp entered the castle and Ironhelm fled
+    (step 10).
+
+    The 6b playbook uses its last `take` tile (44,11) as the post. The bot keeps fit fighters on
+    that ground, waits up to 400 ticks for funds after the wage reserve, and can post on owned
+    floor if the Guard Room cannot be built. It clears and blocks castle-side marks and holds
+    castle-side drops, bridge commands and pursuit until the post is ready. It checks staffing
+    until it observes the first castle drop take a creature out of the Hand. The attack then stays
+    open while creatures at the post can still move on their own. The first-wave and pursuit policy follows
+    step 10. `strategy.road-hold-party: 2` and `strategy.max-traps: 10` are this player's tuning
+    on seeds 1-10. The latter preserves the eight ordinary trap slots and reserves two for the road.
+
+    **CONFIRMED in the remake.** The fresh `f64c55350` baseline reproduced step 10. Every seed
+    with an AP29 order first reported a ready post with a Guard Room, two fit fighters, and
+    trap blueprints. At the order, six seeds had at least one built road trap, five had two or
+    more guards, three had one, and seed 4 had none. The command journal contained no castle-side
+    marks, drops or bridge commands before first readiness. Five orders match entry from
+    (33,10) to (32,10) in the paired traces, and four match combat acquisition (inferred
+    from the traces and the script in step 9). One entering creature was an Imp, in seed 10
+    after readiness. No order matched the fallback timer.
+
+
+    | Seed | First ready tick (guard levels) | AP29 tick | Baseline ? candidate | Castle fighter deaths |
+    |---|---|---|---|---|
+    | 1 | 7233 (3, 2) | 10095 | Escape 8312 ? 10497 | 0 ? 4 |
+    | 2 | 7797 (5, 2) | 8914 | Escape 9524 ? win 9569 | 7 ? 3 |
+    | 3 | 9225 (4, 4) | 9965 | Win 10107 ? 10034 | 0 ? 0 |
+    | 4 | 6197 (6, 2) | 12225 | Escape 7569 ? win 12266 | 0 ? 0 |
+    | 5 | 5581 (4, 1) | 7869 | Escape 7160 ? 8229 | 0 ? 4 |
+    | 6 | 8289 (1, 3) | 9466 | Win 8680 ? escape 9854 | 0 ? 1 |
+    | 7 | ? | ? | Limit 57600, identical hashes | 0 ? 0 |
+    | 8 | 7249 (4, 1) | 8036 | Escape 8188 ? 8669 | 3 ? 2 |
+    | 9 | 5313 (5, 5) | 6403 | Win 5733 ? 6515 | 1 ? 1 |
+    | 10 | 10093 (5, 5) | 10671 | Escape 12026 ? 11132 | 2 ? 3 |
+
+    Wins rose from three to four. Seed 6's first castle wave fell from nine fighters and 30
+    levels to seven fighters and 25 levels. One guard was at the post at AP29. The weaker
+    wave and depleted post coincided with the escape. Their individual contributions are
+    unknown. In seed 10 the Imp crossed after readiness and the AP29 order came 1,059 ticks
+    earlier than baseline, with three guards present and two traps still blueprints.
+
+    The Release build had zero warnings or errors. Nine focused tests failed before their
+    respective fixes and passed afterward. AI passed 723 tests, Behavior passed 712 (five
+    skipped), Simulation passed 5,822, and Presentation passed 3,392. Level 6a retained
+    three wins at t18497, t16754 and t17317 with zero rebellions. Level 5 retained 6/6,
+    Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
+12. **Follow the visible route to the western Portal (Level 6 follow-up, step 2).**
+    **CONFIRMED in the native capture and command journal.** The owner held the Troll-room
+    waypoint by t3180, cleared doors at (7,51) and (5,46) around t6118-6361, and tagged across
+    the last bend at t6639-6650. All nine Portal tiles became his at t6881, the first recruit
+    arrived at t6981, and ten had arrived by t10000.
+    [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    **CONFIRMED in the remake.** A fresh baseline at `64fea4307` matched the step 11 game hashes
+    for all ten seeds. A second pass recorded where `Reach`, `Dig` and `Bridge` declined and
+    produced the same hashes. The Portal centre was still under fog at every stop. The leading
+    stalls in the decision journal were:
+
+    | Seed | First Portal evaluation | Observed western stalls |
+    |---|---|---|
+    | 1 | 5189 | No forward step at (10,60) and later (13,38), home threat, full dig budget |
+    | 2 | 6041 | Solid ahead at (9,63), Imp already near, Imp retry, full dig budget |
+    | 3 | 3485 | Solid ahead at (9,64) and (9,63), home threat, full dig budget |
+    | 4 | 3057 | Solid ahead or threat near the edge at (7,42) |
+    | 5 | 4529 | Solid ahead or threat near the edge around (9,62), ordinary marking continued |
+    | 6 | 6173 | Solid ahead or threat near the edge at (7,42), full dig budget |
+    | 7 | 4105 | No forward step at (7,59) and (2,58), home threat, no frontier to tag at t10453 |
+    | 8 | 5593 | Solid ahead, local threat or Imp already near (10,60), full dig budget |
+    | 9 | 4313 | Solid ahead or threat near the edge at (9,62), won at t6515 |
+    | 10 | 8705 | Solid ahead at (8,59) and (9,63), Imp already near (21,40) in the last Reach note |
+
+    The ordinary bridge gate delayed bridging while dig marks or diggable frontier remained.
+    Only the attack objective had a priority override. **STRONGLY INFERRED for the bot.**
+    Together with nearest-edge selection and the mark limit, that explains the repeated
+    stalls. The journal establishes individual refusals. The effect of altering each
+    limit on its own was unmeasured.
+
+    `strategy.route-take: 2` selects the second `plan.take` entry (7,36). The bot plans over its
+    observed map and surveys from owned ground that can reveal more of the way when no
+    usable route is visible. It revalidates the next action and assigns three fit fighters
+    to a visible blocking door. An Imp can work already-tagged rock or be dropped on
+    connected, visible, neutral dry ground without a room to extend the claim. A bridge on
+    the route can proceed while unrelated dig marks remain. If the tag budget is full
+    and two actions fit, the bot can exchange one distant ordinary tag for a route tag.
+    It preserves gold, planned room and route work.
+
+    **CONFIRMED in the remake.** The new route revealed, claimed and recruited from the
+    western Portal in two seeds. Both used three-fighter parties at the observed (7,51)
+    door. The sight tick comes from the bot's decision journal. The claim and recruit
+    ticks come from simulation events.
+
+    | Seed | First sight | Claim | First recruit | Recruits by t10000 | Recruits at stop | First ready road hold |
+    |---|---|---|---|---|---|---|
+    | 6 | 10941 | 11005 | 11104 | 0 | 11 | 7437 |
+    | 10 | 13337 | 13412 | 13511 | 0 | 9 | 10497 |
+
+    Across seeds 1-10 the baseline won 2, 3, 4 and 9. The new route won 1, 2, 3, 5 and 10
+    at t11308, t11766, t8774, t8016 and t15369. Seeds 4, 6, 8 and 9 lost at t15313,
+    t13806, t9053 and t11344.
+    Seed 7 reached t57600 in both sets. Four of the five candidate wins had no Portal
+    recruits. Seeds 6 and 10 had 10 and 7 fighters at the last metric sample before
+    their first road holds and 17 and 18 at their last samples, respectively. Both holds
+    preceded the first Portal recruit. The western timing remains open against the
+    owner's t6881 claim and ten recruits by t10000.
+
+    The three-guard experiment kept the same route and changed only the required road party
+    from two to three. It won seeds 2, 3, 8 and 9 at t12696, t13127, t12284 and t10681.
+    Compared with the two-guard route, seeds 8 and 9 became wins and seeds 1, 5 and 10
+    became losses. Seed 7 reached t57600 with the same game hashes as the two-guard
+    route. All Portal recruits came after t10000 and first road readiness.
+    The Level 6b playbook keeps two guards.
+
+    | Seed | First sight with three guards | Claim | First recruit | Recruits at stop |
+    |---|---|---|---|---|
+    | 6 | 10165 | 12300 | 12399 | 7 |
+    | 8 | 10157 | 10226 | 10325 | 10 |
+    | 10 | 17861 | 18035 | 18134 | 5 |
+
+    The Release build had zero warnings or errors. Sixteen focused tests failed before the
+    respective fixes and passed afterward. AI passed 739 tests, Behavior passed 712 (five
+    skipped), Simulation passed 5,822 and Presentation passed 3,392. Level 6a retained
+    three wins at t18497, t16754 and t17317 with zero rebellions. Level 5 retained 6/6,
+    Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
+13. **Read visible passage hints and scout with Imps (Level 6 follow-up, step 2b).** On
+    2026-11-27 the owner described looking for a single diggable tile between impenetrable
+    walls, and dropping Imps on dirt to see farther. **CONFIRMED in the native capture.**
+    The seam at (9,64) first became explored at t3112. The owner dropped an Imp on his
+    ground at (9,65) beside it at t4471, and owned the two opened tiles by t4682. The
+    Portal centre and southwest tile first became explored at t5806. He took all nine
+    tiles at t6881 and recruited the first creature at t6981, with ten by t10000.
+    [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    Matching pickups and drops to each captured creature accounted for eight Imp drops
+    on neutral, roomless Dirt Path through t7000. The last column counts newly explored
+    tiles within eight tiles by 200 ticks after the drop. Other simultaneous exploration
+    can contribute to that count.
+
+    | Tick | Landing | Adjacent impenetrable rock | Newly explored |
+    |---|---|---|---|
+    | 995 | (46,75) | None | 124 |
+    | 1140 | (52,82) | None | 2 |
+    | 2273 | (28,79) | None | 23 |
+    | 2555 | (16,74) | None | 73 |
+    | 2562 | (20,75) | West and north | 52 |
+    | 4927 | (29,59) | West and south | 47 |
+    | 4937 | (26,58) | None | 41 |
+    | 4951 | (33,60) | South | 11 |
+
+    **STRONGLY INFERRED from DKII.EXE and shipped terrain.** In the overview, the explored
+    bit admits terrain, and a scan alone does so for reveal-through-fog terrain. Impenetrable
+    rock has that flag and ordinary diggable Rock and Dirt Path lack it. The Hand rejects
+    solid terrain and doors, and a worker can land on eligible own or neutral dry floor.
+    The owner's outside drops used the open Dirt Path. [Overview classifier](../research/functions/00451C90.md),
+    [Hand landing check](../research/functions/00450910.md), [Fog sources](../research/fog-reveal-sources.md)
+
+    **CONFIRMED in the remake.** The player's view distinguishes known diggable and known
+    impenetrable terrain. R6b uses those observed flags to prefer a visible non-gold opening
+    between two impenetrable walls when ground beyond can open farther. The scout marks the
+    seam within the dig cap and wage reserve, then lands beside it. R6's frontier drop uses
+    a safe known landing that can expose ground ahead of a named objective. The scout keeps
+    two workers at home and requires at least three overall. The bot checks threats, trap
+    reach, and landing eligibility again before release, recalls a threatened Imp when
+    pickup is offered, and otherwise recalls it after 32 ticks. It returns the Imp to safe
+    owned ground. Both `strategy.read-map-hints` and `strategy.frontier-scouting` default to on.
+
+    The fresh `b4f463dfb` baseline repeated step 12. The accepted revision won six seeds
+    (1, 2, 4, 5, 6 and 10), up from five (1, 2, 3, 5 and 10), and seed 7 went from the
+    tick limit to a defeat at t10815. The Portal was visible but unclaimed in seed 3 at
+    t12989. The table gives all claimed instances. There were zero recruits by t10000 and
+    before first road readiness in either revision.
+
+    | Revision and seed | First sight | Claim | First recruit | Total recruits |
+    |---|---|---|---|---|
+    | Baseline 6 | 10941 | 11005 | 11104 | 11 |
+    | Baseline 10 | 13337 | 13412 | 13511 | 9 |
+    | Accepted 4 | 11409 | 11482 | 11581 | 12 |
+    | Accepted 5 | 12237 | 12516 | 12615 | 6 |
+
+    The log records 28 seam landings, 13 new frontier landings, and 113 route surveys.
+    No identified scout died in the first 32 ticks or before an earlier pickup.
+    The baseline had 94 route surveys and zero deaths in the same window. A stricter seam
+    test with Imps left at the frontier claimed the Portal in seed 10 at t8893 and recruited
+    seven by t10000. It won four seeds against the baseline's five. The accepted scouting
+    policy improved overall wins, and the owner's Portal timing still stands as the target.
+
+    Three guards won seeds 1, 2, 5, 6 and 9. Compared with two guards, it lost 4 and 10
+    and gained 9. It recruited only in seed 4 (claim t10831, first arrival t10930, seven
+    total). No recruits arrived before first road readiness at either party size, and
+    the playbook keeps two guards.
+
+    The Release build finished with zero warnings and errors. Two scouting regressions
+    failed against baseline and three tightening cases failed before their corrections.
+    All 13 focused tests passed in the accepted revision. AI passed 743, Behavior passed
+    712 (five skipped), Simulation passed 5,822, and Presentation passed 3,392. Level 6a
+    won all three at t18497, t21885 and t17317 with zero rebellions or defections.
+    Seed 2 took 5,131 ticks longer than baseline.
+    Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
+14. **Stop repeating western surveys until the observed fog changes (Level 6 follow-up, step 2c).**
+    **CONFIRMED in the native capture and command journal.** A t2500 owned path along row 80
+    already went around the still-intact (24,79) door. The first neutral Trolls joined after
+    the (16,74) Imp drop at t2555, and (15,73) became the owner's at t3180. He tagged the seam
+    at t3926 and dropped an Imp beside it at t4471. He also used the eastern approach, through
+    the (35,60) door at t4623 and the Wooden Bridge at (36,60) at t4735. He dropped Imps
+    on neutral (29,59), (26,58) and (33,60) at t4927-4951. The (36,49) door fell at t5044.
+    He owned (25,50) at t5602 and dropped an Imp there at t5630. Later the (7,51) and (5,46)
+    doors fell at t6172 and t6361. He tagged around the last bend at t6639-6650 and created
+    five Imps nearby at t6761-6769. [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    The native timeline samples the westernmost and nearest-to-Portal owned tiles, healthy Imp
+    positions, gold and explored landmarks every 250 ticks at t1500-7000. At t6000 the owner held
+    (1,79) furthest west and (13,38) closest to the Portal, with 14 of 15 Imps in the west and
+    61,239 in the native displayed gold field. The remake journals give dated Imp job
+    targets, claim event anchors and sampled totals. Exact tile ownership, live Imp positions and
+    fog are **UNKNOWN** from those journals. At t6000 the latest closest western claim was
+    (7,59) or (2,58) in all ten baseline and retry seeds. The preceding 250 ticks gave zero
+    or one western last-job target in each case. Baseline totals were 10-15 Imps. Eight
+    baseline seeds had 4,646-11,134 gold and two were at zero.
+
+    **CONFIRMED in the remake journals.** The fresh baseline at `4ece0a8d6` reproduced step 13.
+    Each cell shows baseline → retry, or one value for a match. A dash means no matching event
+    by stop. The two door ticks are disappearance at (29,79) and (24,79). They are landmarks
+    because worker drops and owned paths can bypass a door that is still present.
+
+    | Run | Bridge (30,79) owned | Row 79 doors | Troll tile (15,73) | Seam (9,64) | Spur (10,59) | North (13,38) |
+    |---|---|---|---|---|---|---|
+    | Owner | 1597 | 2036/2798 | 3180 | 4549 | 4622 | 5833 |
+    | 1 | 1225 | 1563/1749 | 3124 | 2669 | 3342 | — |
+    | 2 | 1680 | 1967/2155 | 4098 | 3953 | 4189 | — |
+    | 3 | 1691 | 2040/— → 2040/13443 | 4330 | 3794 | 4436 | 12329 → 10805 |
+    | 4 | 1375 | 1767/12663 → 1767/— | 3339 | 2897 | 3428 | 8709 → 11465 |
+    | 5 | 2188 | 2476/2701 | 3719 | 3512 | 3797 | 10961 → 11326 |
+    | 6 | 1530 | 1944/2205 | 3632 | 3632 | 3725 | — |
+    | 7 | 1384 | 1701/— | 3712 | 3259 | 3780 | — |
+    | 8 | 1611 | 1879/2076 | 3237 | 3188 | 3415 | — |
+    | 9 | 1326 | 1656/1871 | 3349 | 3244 | 3532 | — → 11377 |
+    | 10 | 1417 | 1683/6528 → 1683/— | 4137 | 3989 | 4283 | — → 10535 |
+
+    Seed 2 also built a separate western bridge at t7569 in the retry. The Troll, seam and spur
+    ticks were the same in every pair. The north tile appeared in three baseline claim records
+    and five retry records.
+
+    | Run | Portal sight/claim/first recruit | Recruits by t10000 | Outcome |
+    |---|---|---|---|
+    | Owner | 5806/6881/6981 | 10 | Win |
+    | 1 | —/—/— | 0 | Win 11412 → Loss 11751 |
+    | 2 | —/—/— | 0 | Win 8629 → Win 8823 |
+    | 3 | 12989/—/— → 11593/11666/11765 | 0 | Loss 13915 → Loss 13655 |
+    | 4 | 11409/11482/11581 → —/—/— | 0 | Win 14995 → Win 17648 |
+    | 5 | 12237/12516/12615 → 11721/—/— | 0 | Win 13258 → Loss 13822 |
+    | 6 | —/—/— | 0 | Win 8861 → Win 9350 |
+    | 7 | —/—/— | 0 | Loss 10815 → Win 14713 |
+    | 8 | —/—/— | 0 | Loss 8812 → Win 8988 |
+    | 9 | —/—/— → 14133/14204/14303 | 0 | Loss 9919 → Win 16903 |
+    | 10 | —/—/— | 0 | Win 9204 → Win 14232 |
+
+    The Troll tile was the first target more than 500 ticks late in seeds 2, 3, 7 and 10,
+    by 918, 1,150, 532 and 957 ticks. The journal reported solid forward ground against
+    (19,70) at t3229, (18,77) at t3425, (17,70) at t3181 and (18,69) at t3725, respectively.
+    Seed 5 first trailed at the owned bridge landmark, by 591 ticks, and later at the Troll
+    tile, by 539. Its `Bridge` routine waited for outstanding dig marks at t2061 and t2165
+    (lines 549 and 596), then sent a bridge toward the attack at (58,53) at t2181 (line 603).
+    Those competing bridge decisions are **CONFIRMED**. Their contribution to the western
+    delay is a **HYPOTHESIS**. All ten claimed the spur before the owner. The persistent north gap
+    affected all ten. Baseline seeds 3, 4 and 5 claimed (13,38) 6,496, 2,876 and 5,128
+    ticks after the owner. Seven seeds have no matching claim event.
+
+    In the northern window, seed 1 surveyed (5,76) at t5705 and waited at t5713. Seed 4
+    surveyed (3,74) at t5845 and waited at t5853. Seed 6 checked a liquid edge toward (44,11)
+    at t6165, then surveyed (6,75) at t6337 and waited at t6345. Seed 8 surveyed (5,76) at
+    t5833 and waited at t5841. Seed 9 surveyed (2,58) at t6269 and waited at t6277.
+    Those five seeds already met the Troll benchmark within 500 ticks. Combat, home
+    defence, the bank and mining sometimes overlapped with survey decisions. Their separate
+    tick costs are **UNKNOWN**.
+
+    **STRONGLY INFERRED from the bot code and journals.** Unchanged southern survey landings
+    became eligible again after 1,200 ticks. Seed 1 ordered the same landing and target
+    ((6,77) toward (5,76)) at t4505, t5705, t6905 and t8105. The journals record the repeated
+    order and do not record the private fog count. The temporary Troll gap affected five
+    seeds, and seed 5 first fell behind at the bridge. All recovered by the spur, so the
+    repeated surveys were the change tested.
+
+    **CONFIRMED in the remake.** The first alternative-planning-only variant reproduced
+    SHA-256 hashes for all 30 baseline journals. The accepted retry also registers a survey
+    only after the Hand count confirms release at its intended landing. An unchanged local
+    fog count no longer makes a previously surveyed landing eligible again when time passes.
+    Planning checks placement eligibility before choosing a route with a fogged next step.
+    Between t4500 and t9000, orders fell from 57 to 20, repeated landing-target pairs from
+    29 to one, and repetitions appeared in one seed instead of all ten.
+
+    The retry won seven seeds against six. Seeds 7, 8 and 9 became wins and seeds 1 and 5
+    became losses. All ten reached two-person road readiness in both runs. Portal sights
+    remained three and claims remained two. Relative to their own baseline, seeds 3 and 5
+    saw the Portal 1,396 and 516 ticks earlier. The earliest sight across all seeds was
+    184 ticks later. Retry seed 3 recruited nine and seed 9 recruited 11, all after
+    t10000. Seed 3's first recruit came 308 ticks after the first road hold. Seed 9's
+    came 1,875 ticks before it. The owner's Portal timing remains open.
+
+    The Release build had zero warnings and errors. Two focused regressions failed before
+    the retry change. Restoring lift-time survey bookkeeping reproduced the failure with
+    the final t125 fallback fixture. All seven focused cases passed with the accepted retry.
+    AI passed 745 tests, Behavior passed 712 (five skipped), Simulation passed 5,822,
+    Presentation passed 3,392, and Tools passed 241. Level 6a won all three without rebellions
+    or defections.
+    Level 5 retained 6/6, Level 4 retained 3/3, and Levels 1-3 retained 27/27.
+
+15. **Route through the eastern approach to the Portal (Level 6 follow-up, step 2d).**
+    **CONFIRMED in the native capture and command journal.** After claiming the southern
+    spur at t4622, the owner worked east and north. The door at (35,60) fell at t4623,
+    the bridge at (36,60) was his at t4735, and the door at (36,49) fell at t5044. He
+    scouted from neutral Dirt Path at t4927 and t4937 and owned the (36,49) tile at
+    t5309. See step 14 for the rest of the original route.
+    [Owner's Level 6b capture and commands](2026-11-18-campaign-bot-owner-strategy-6b.md#evidence)
+
+    **CONFIRMED in remake source and observation traces.** The fresh base at `711b56970`
+    (simulation hash 538) won seven seeds. The instrumented replay reproduced all ten
+    baseline action prefixes through t5000. Across 314 replans at t4500-5000, every
+    observation showed the (35,60) hero door and water at (36,60). The route's search box
+    from (15,73) to (7,36), including its 12-tile margin, ended at x27. It excluded both
+    eastern landmarks before fitting a door party, checking bridge funds, or scoring a
+    path. The (36,49) door, (25,50) and (13,38) were unknown to the bot. There was no
+    second eligible candidate on any replan. Of the 314 replans, 308 found no usable
+    option and six chose a western survey. The hash-537 probe gave the same early result.
+    The samples count Imps at x37 or farther west and y33 or farther south as western.
+
+    | Seed | Own Imps / in west at first sample | Survey at t4500-5000 and its score |
+    |---|---|---|
+    | 1 | 14/4 | t4505 (6,77) toward (5,76), 82 |
+    | 2 | 15/3 | t4501 (3,59) toward (2,58), 52 |
+    | 3 | 15/3 | t4633 and t4761 (3,59) toward (2,58), 51 and 52 |
+    | 4 | 13/3 | t4533 (4,75) toward (3,74), 82 |
+    | 5 | 13/1 | None |
+    | 6 | 15/4 | None |
+    | 7 | 15/3 | t4745 (5,77) toward (4,76), 84 |
+    | 8 | 14/0 | None |
+    | 9 | 15/1 | None |
+    | 10 | 15/2 | None |
+
+    The route can already use three fit fighters against a visible blocking door, build
+    an offered bridge within the wage reserve, and drop an Imp along a visible neutral
+    dry path. Those decisions require a selected, eligible route. The general assault
+    uses the 15-fighter door threshold. Its eligibility at the eastern doors and the
+    affordability of the exact (36,60) span in that window remain **UNKNOWN**. Each
+    `route-plan` thought records the current goal and origin, the best two distinct first-step
+    path candidates and their costs when available, or the two best lateral survey
+    candidates with their own scores. It also logs own Imp positions and the row-major
+    `IsKnown` bitmap from the player observation, including known terrain visible through fog.
+
+    The playbook adds (36,49) from the owner's recorded route. `strategy.route-take: 3`
+    designates the Portal as the routed goal. The route first requires ownership of
+    the preceding eastern waypoint, then searches onward from that waypoint toward
+    the Portal. The first Troll target still permits starting beside it on owned
+    floor, and the final (44,11) take remains the road hold. The coordinate is a
+    playbook choice. Terrain, door and landing decisions still use observations.
+
+    The exploratory 24-tile margin at hash 537 won five. Its best Portal claim was
+    t9727 with two recruits by t10000. At hash 538, the adaptive fallback and the
+    (36,60) bridge waypoint each won five, and the (25,50) floor waypoint won six.
+    None recruited by t10000. The (10,59) spur waypoint brought 31 recruits by
+    t10000 and won two. The (36,49) waypoint was selected for Portal timing.
+
+    **CONFIRMED in the accepted hash-538 replay.** The table gives baseline → accepted,
+    or one value for a match. A dash means no matching event by stop. Door ticks are
+    disappearance, bridge and floor ticks are first recorded ownership, and Portal
+    ticks are first sight, claim and first recruit. Worker/non-worker deaths use
+    x2..37, y33..60 from t4500 through t10000.
+
+    | Run | Door (35,60) / bridge (36,60) | Door (36,49) | Own (25,50) | Own (13,38) | Portal sight/claim/recruit | Recruits by t10000 | Imp / other deaths | Outcome |
+    |---|---|---|---|---|---|---|---|---|
+    | Owner | 4623/4735 | 5044 | 5602 | 5833 | 5806/6881/6981 | 10 | Unmeasured | Win |
+    | 1 | —/— | — → 5684 | — → 7052 | — → 6389 | —/—/— → 8637/8710/8809 | 0 → 7 | 0/0 → 2/0 | Loss 11751 → Loss 11208 |
+    | 2 | —/— | — → 5399 | — → 6819 | — → 6056 | —/—/— → 9513/9586/9685 | 0 → 3 | 0/0 → 2/3 | Win 8823 → Win 12890 |
+    | 3 | —/— | 11886 → 4879 | 11841 → 5991 | 10805 → 5411 | 11593/11666/11765 → 9811/9881/9980 | 0 → 1 | 0/0 → 1/1 | Loss 13655 → Loss 13825 |
+    | 4 | —/— | 14313 → 5087 | 11602 → 6737 | 11465 → 5797 | —/—/— | 0 | 0/0 → 1/0 | Win 17648 → Loss 15931 |
+    | 5 | —/— → 8265/— | 12378 → 4856 | 12087 → 5537 | 11326 → 5341 | 11721/—/— → 7613/7683/7782 | 0 → 11 | 0/0 → 0/4 | Loss 13822 → Loss 13542 |
+    | 6 | —/— | — → 4960 | — → 5789 | — → 5333 | —/—/— → 7325/7396/7495 | 0 → 10 | 0/0 → 0/3 | Win 9350 → Win 9716 |
+    | 7 | —/— | — → 5154 | — → 6731 | — → 6505 | —/—/— | 0 | 0/0 → 1/0 | Win 14713 → Loss 13276 |
+    | 8 | —/— | — → 4700 | — → 5703 | — → 5098 | —/—/— → 6989/7084/7183 | 0 → 11 | 0/0 | Win 8988 → Loss 9785 |
+    | 9 | —/— → 9412/— | 11058 → 4504 | 12265 → 5389 | 11377 → 5043 | 14133/14204/14303 → 9189/9259/9358 | 0 → 5 | 0/0 → 3/3 | Win 16903 → Win 14857 |
+    | 10 | 9879/— → —/— | 9806 → 4614 | 9962 → 6149 | 10535 → 5275 | —/—/— | 0 | 0/0 → 0/1 | Win 14232 → Win 15108 |
+
+    Seven seeds recruited from the Portal by t10000, for 48 arrivals in all. The baseline
+    had zero arrivals by that tick. The fastest accepted claim and first recruit (seed 8)
+    were at t7084 and t7183, 203 and 202 ticks after the owner. No accepted seed recorded
+    an owned bridge at (36,60). The corridor cost was ten Imps and 15 other creatures,
+    compared with zero in the baseline. Overall wins fell from seven to four. Seeds 4, 7
+    and 8 became losses. The selected waypoint improves the requested Portal measure
+    and leaves the castle outcome tradeoff open.
+
+    The waypoint and invalid-index tests failed before their respective fixes. The
+    accepted Release build had zero warnings and errors, and all 24 focused tests passed.
+    AI passed 747 tests, Behavior passed 712 (five skipped), Simulation passed 5,826,
+    Presentation passed 3,392, and Tools passed 241. Level 6a won 3/3 without rebellions
+    or defections. Level 5 won 6/6, Level 4 won 3/3,
+    and Levels 1-3 won 27/27.
+
+16. **Keep a road guard and finish the castle attack on Level 6b.**
+
+    **CONFIRMED in the remake.** After step 15, seeds 4 and 7 repeatedly met the road-hold
+    condition with at most four fit, free castle fighters against the six-fighter minimum.
+    Their torture timers sent Ironhelm away before a castle wave could launch. In seed 8,
+    a Troll entered AP21 at (32,10) and started the flight. The bot gathered six of nine
+    fighters for pursuit. The hash-matched replay showed Ironhelm and a legal landing
+    still visible, with no additional eligible pickups. The incomplete-party branch
+    returned all six to the Heart. Separately, the western Sentry Trap was already visible
+    when four Imps walked into range on autonomous claim jobs.
+
+    The 6b playbook limits rack placements to two until the first castle wave lands.
+    The limit is off by default. The third placement starts the level's escape timer
+    (step 9). The owner's third torture was observed at t1872, with the timer stamped
+    t1871. His Imp's entry into AP21 started the flight, and he killed Ironhelm about
+    600 ticks before the timer would have expired (step 10).
+
+    The castle wave has its own tuned minimum of four fighters and 18 levels. It gathers
+    the whole fit, free group and still checks strength against the visible escort. The
+    bot recalls fighters approaching the closed castle until the hold is ready, using
+    the then-attack objective and observed ground. Once a castle wave has landed, an
+    incomplete pursuit can release at least four fighters whose confirmed levels match
+    the visible escort. The bot estimates held strength from the pickups it observed
+    and the later hand count.
+
+    The bot now posts three guards together, giving fresh fighters near its western
+    Portal priority. The three-guard trial recovered seeds 7 and 8. The final post moved
+    from (44,11) onto the escape road at (44,10). Safe claim drops avoid visible trap
+    reach, and the bot can withdraw an exposed Imp on the active route. Seed 4 landed
+    ten fighters at t8917–8919 and won. Seed 7 still never launched its castle wave
+    in the hash-538 run.
+
+    **Hash 538, seeds 1–10.** Portal milestones refer to the western Portal at (7,36).
+    End ticks are the journal lengths, and a dash means no milestone was recorded.
+
+    | Seed | Result | Journal ticks | Portal sight | Portal claim | First recruit | Recruits by t10000 |
+    |---:|---|---:|---:|---:|---:|---:|
+    | 1 | Win | 15620 | 9505 | 9578 | 9677 | 3 |
+    | 2 | Win | 7864 | 7369 | 7440 | 7539 | 3 |
+    | 3 | Win | 32861 | 29413 | 29491 | 29590 | 0 |
+    | 4 | Win | 10314 | 7221 | 7296 | 7395 | 11 |
+    | 5 | Win | 33004 | 26429 | 26506 | 26605 | 0 |
+    | 6 | Win | 16623 | 11385 | 11463 | 11562 | 0 |
+    | 7 | Controller stall | 34245 | — | — | — | 0 |
+    | 8 | Win | 11522 | — | — | — | 0 |
+    | 9 | Win | 9786 | 6113 | 6183 | 6282 | 12 |
+    | 10 | Win | 14511 | 7333 | 7406 | 7505 | 11 |
+
+    Seed 7 stopped after 1,200 ticks without progress and three recovery attempts.
+    No escape action was recorded. The result was nine wins and 40 recruits by t10000
+    across five seeds.
+
+    **Hash 539, seeds 1–10.** Rerunning against `a600d472a` (Imp teleport to work)
+    gave eight wins, with the same five early Portal seeds, first arrival ticks and
+    40 recruits by t10000. The table lists seeds whose journal results or Portal
+    milestones changed. Ironhelm escaped in both losses.
+
+    | Seed | Hash 538 result | Hash 539 result | Hash 539 journal ticks | Hash 539 sight / claim / first recruit |
+    |---:|---|---|---:|---|
+    | 3 | Win | Win | 20045 | — / — / — |
+    | 5 | Win | Escape t30885 | 30886 | — / — / — |
+    | 6 | Win | Win | 15712 | 11385 / 11463 / 11562 |
+    | 7 | Controller stall | Escape t34693 | 34694 | 31189 / 31263 / 31362 |
+
+    At hash 539 seed 7 dropped a nine-fighter castle wave at t34021–34023.
+    Ironhelm still reached the escape point.
+
+    The reviewer accepted the castle results and waived the Portal shortfall for
+    this step. The waiver is the reviewer's judgment and sets no owner precedent.
+    A majority of seeds recruiting by t10000 remains the target.
+
+    All five hash-539 suites passed. AI passed 753 tests, Behavior 712 (five skipped),
+    Simulation 5,852, Presentation 3,392 and Tools 241. The lower ladder won 39/39,
+    matching hash 538. Level 6a won 3/3, Level 5 won 6/6, Level 4 won 3/3
+    and Levels 1–3 won 27/27. Level 6a seed 1 recorded 16 player-3 rebellion events
+    and 16 defections at hash 539. Neither other seed had any, and the hash-538 run
+    had none. Upstream `a600d472a` reproduced all 32 event lines, the win at
+    36,471 journal ticks and the final state hash `d97a50fc34c3346e`.
+
+17. **Budget reachable Treasury stock and back pay (tried and rejected).**
+    The hash-539 trial started at `c7e440360`. It reserved the next wage bill and
+    estimated back pay before training, traps, optional rooms or bridges. When
+    funding ran short, it prioritised visible safe gold seams, suspended training
+    and banked gold near the main army. Reach used visible walkable routes, with
+    locked and hostile doors treated as barriers. The observation exposes total
+    Treasury stock but gives no amounts per visible store. The trial subtracted
+    the maximum capacity outside the known reachable area to bound Treasury
+    funding from below. Actual wage debt and payments are unavailable to the
+    bot. The estimate can retain a Treasury shortfall when some creatures
+    collect from an eligible Heart.
+
+    **Level 6a, hash 539.** Each entry gives the result and journal ticks,
+    followed by missed collections / empty-Treasury attempts / pay defections.
+    The counts come from player-3 `wages_missed`, `wages_unreachable` with
+    `treasury_empty`, and converted losses with grievance `Pay`.
+
+    | Trial | Seed 1 | Seed 2 | Seed 3 |
+    |---|---|---|---|
+    | `c7e440360` | Win 36471, 18/13/15 | Win 13593, 11/0/0 | Win 19119, 7/0/0 |
+    | Strict reserve | Tick limit 57600, 37/28/15 | Win 19201, 7/0/0 | Win 11525, 0/0/0 |
+    | Original purchase margins and all reached groups | Win 33739, 19/8/12 | Win 17908, 4/0/0 | Win 11525, 0/0/0 |
+    | Faster transfers everywhere | Win 29532, 0/0/0 | Win 33065, 11/28/14 | Win 40864, 14/8/9 |
+    | Faster transfers with estimated back pay | Win 32859, 21/11/2 | Win 21553, 6/11/2 | Win 15022, 17/0/0 |
+    | Separate reserve for the main army (final) | Tick limit 57600, 31/20/10 | Win 28000, 11/26/13 | Win 15022, 17/0/0 |
+
+    **Level 6b, hash 539, seeds 1–10.** Recruitment counts are seeds with at
+    least one recruit from the western Portal at (7,36).
+
+    | Trial | Wins | Recruited by t10000 | Recruited by game end |
+    |---|---:|---:|---:|
+    | `c7e440360` | 8/10 | 5/10 | 7/10 |
+    | Strict reserve | 5/10 | 4/10 | 6/10 |
+    | Retain original purchase margins | 5/10 | 2/10 | 6/10 |
+    | Count every known reachable group | 5/10 | 2/10 | 5/10 |
+    | Faster transfers everywhere | 6/10 | 2/10 | 4/10 |
+    | Reserve principal without additional purchase margin | 3/10 | 1/10 | 4/10 |
+    | Prioritise the active Portal route over faster banking | 4/10 | 1/10 | 3/10 |
+    | Faster transfers with estimated back pay | 6/10 | 1/10 | — |
+    | Separate reserve for the main army (final) | 5/10 | 3/10 | 5/10 |
+
+    The final candidate won seeds 1, 4, 8, 9 and 10. Seeds 7, 8 and 10 recruited
+    by t10000, and seeds 5 and 9 recruited later. It passed 36/36 Level 1–5 runs
+    and five suites (AI 761, Behavior 712 with five skipped, Simulation 5852,
+    Presentation 3392, Tools 241). A separate Core license-header check reported
+    four inherited Imp-teleport files. The final trial's eight new behavioural
+    cases had red–green evidence.
+
+    No trial met the campaign gates of zero Level 6a pay defections with an
+    earlier seed 1 win, and at least eight Level 6b wins with five early Portal
+    seeds. Step 17 is closed. The bot files were restored to `c7e440360`.
+    Trial results and the rejected patch are in
+    `reverse-engineering/codex-briefs/l6b-midgame/out/next-pay/`.
+
+18. **Plan gold routes by default (R81).** `CampaignPlayer`'s `GoldFirst`
+    mode uses the same terrain costs as the take planner to reach visible seams.
+    The search favours routes that help the current take, then ranks seams by
+    visible gold slabs per route cost as a proxy for yield. It keeps one safe
+    approach mark, preserves the last slot for immediately useful playbook
+    work, and leaves adjacent seams to the existing dig priority. If no safe
+    gold approach is available, a fallback frontier scout can act after Reach,
+    Assault, Work and Pit. The default applies across levels. Simulation hash
+    remains 539.
+
+    **Level 6b, hash 539.** Eight of ten seeds won, matching the baseline count.
+    Journal ticks include post-win processing. Gold is cumulative mined gold.
+
+    | Seed | Result | Journal ticks | Gold at t5000 | Gold at t10000 | North-west gold by end |
+    |---|---|---:|---:|---:|---:|
+    | 1 | Win | 30,262 | 33,000 | 36,000 | 57,000 |
+    | 2 | Win | 14,025 | 66,000 | 97,363 | 0 |
+    | 3 | Win | 19,261 | 73,545 | 93,000 | 0 |
+    | 4 | Escape | 11,188 | 48,000 | 84,000 | 0 |
+    | 5 | Win | 12,079 | 61,236 | 134,636 | 0 |
+    | 6 | Win | 27,719 | 33,000 | 42,000 | 63,000 |
+    | 7 | Win | 13,843 | 45,309 | 78,927 | 0 |
+    | 8 | Win | 14,259 | 33,000 | 88,363 | 0 |
+    | 9 | Escape | 13,963 | 92,327 | 135,000 | 0 |
+    | 10 | Win | 21,492 | 41,909 | 66,000 | 0 |
+
+    Median gold rose from 43,500 to 46,654.5 at t5000 and from 78,663 to
+    86,181.5 at t10000. The baseline uses totals at the earlier win for games
+    that ended before the sample. The owner's native run mined 135,000 and
+    207,000 at the two ticks. All ten seeds placed their first gold approach
+    marks between t401 and t1685. The t2501–3000 mining gap persisted in every
+    seed. The bot mined zero in the north-west field by t10000, compared with
+    the owner's 72,000. Seeds 1 and 6 later mined 57,000 and 63,000 there.
+    Seeds 4 and 9 lost to escapes recorded by tag 214 at t11187 and t13962.
+
+    **Level 6a, hash 539.** All three seeds won. None of the three defections
+    was attributed to pay.
+
+    | Seed | Win tick | Journal ticks | Defections | Gold at t5000 | Gold at t10000 |
+    |---|---:|---:|---:|---:|---:|
+    | 1 | 15,480 | 15,622 | 1 | 108,000 | 166,635 |
+    | 2 | 19,196 | 19,315 | 0 | 108,000 | 129,000 |
+    | 3 | 18,521 | 18,648 | 2 | 108,000 | 111,000 |
+
+    **Levels 1–5, hash 539.** The bot won all 36 runs with zero defections.
+    Gold totals sum the runs at each level through game end.
+
+    | Level | Wins | Baseline gold | Gold with R81 |
+    |---|---:|---:|---:|
+    | 1 | 9/9 | 243,000 | 243,000 |
+    | 2 | 9/9 | 600,651 | 621,000 |
+    | 3 | 9/9 | 540,000 | 567,000 |
+    | 4 | 3/3 | 825,000 | 831,000 |
+    | 5 | 6/6 | 990,000 | 990,000 |
+
+    All five suites passed (AI 762, Behavior 712 with five skipped, Simulation
+    5852, Presentation 3392, Tools 241).
+
+19. **Hold Ironhelm's road, clear dig raids and protect defence landings.**
+    The hash 557 baseline won four of ten Level 6b seeds. Four escapes started
+    after creatures entered the castle trigger area (1, 5, 6 and 9). Seed 10
+    started in combat. The third-torture timer did not start any of the five
+    escapes. Seed 7 ran out of actions before it could post its road guard,
+    after losing 167 Imps. Level 6a seed 2 stalled and stopped at t35505
+    with four fighters left.
+
+    **First replay divergence.** Fixed-input replays from hash 539 agreed
+    at 540 and 541. The first tested differences appeared at hash 542
+    (`6958cf12c`, ordinary Imp job enumeration by room chain). The first
+    position difference was already at t4 in Level 6a seed 2 (Imp 27) and
+    Level 6b seed 5 (Imp 1), before the later action lifecycle changes.
+    This establishes where these replay states first diverged.
+
+    The castle gate now compares the post's fit guards by visible level and
+    health against Ironhelm's last seen level. Only completed traps count.
+    The bot checks the road before opening the castle and again before each
+    castle wave lands, and keeps three fit fighters free for pursuit. The
+    owner reference is eleven Skeletons at levels 6 and 7 and six traps on the road.
+
+    The owner accepted schema 14's distinction between completed own traps
+    and blueprints because the player can see which own traps are complete.
+    Stop and report to the owner before changing the player interface again.
+
+    Two observed Imp casualties near marked digging and a visible enemy
+    suspend local dig orders and Imp rescues. A fit party deals with the
+    raiders before digging resumes. Defence parties land on owned tiles
+    with a buffer from visible enemies and beyond visible trap reach, with
+    a fresh safety check before each drop. In levels without a road post,
+    the existing withdrawal of an unhappy fighter from a workroom sends a
+    visibly hungry fighter to the Hatchery when the landing is safe.
+
+    **Level 6a, hash 557.** Three wins, zero rebellions and zero defections.
+
+    | Seed | Win tick | Journal ticks |
+    |---|---:|---:|
+    | 1 | 19,528 | 19,653 |
+    | 2 | 14,855 | 14,961 |
+    | 3 | 19,088 | 19,193 |
+
+
+    **Level 6b, hash 557.** Eight wins in ten runs.
+
+    | Seed | Result | Win tick | Journal ticks |
+    |---|---|---:|---:|
+    | 1 | Win | 11,726 | 11,883 |
+    | 2 | Win | 33,383 | 33,480 |
+    | 3 | Win | 29,524 | 29,645 |
+    | 4 | Controller limit | | 38,801 |
+    | 5 | Win | 21,986 | 22,097 |
+    | 6 | Win | 9,933 | 10,047 |
+    | 7 | Tick limit | | 57,600 |
+    | 8 | Win | 15,833 | 15,931 |
+    | 9 | Win | 15,466 | 15,578 |
+    | 10 | Win | 10,135 | 10,259 |
+
+    Seed 4 had no gain for 1,200 ticks after three recoveries. In seed 7,
+    Imp deaths fell from 167 to 13. One western Thief starved in prison at
+    t14234 and the other died at (38,60) at t19769. At t13895 the road met
+    the readiness threshold and the bot lifted four fighters. The next
+    check sent them home when the post no longer held. The bot gathered
+    again later, but no castle wave landed.
+
+    **Regression.** Levels 1 through 5 won 36/36. All six suites passed, with
+    AI 779, Behavior 718 and five skipped, Simulation 6130,
+    Presentation 3477, Tools 241 and Core 60.
+
+20. **Keep a gold approach open at the dig-mark limit (R81).** Compare the
+    owner's native capture and commands with the hash 561 baseline
+    (`5d37f4d0b`, Level 6b seeds 1-10). Cumulative gold is the capture's
+    mined counter for the owner and credited mining events for the bot.
+    Job counts include travel to assigned jobs.
+
+    **CONFIRMED.** All ten baseline seeds emptied the 33,000-gold western
+    starter field. The shortfalls at t5000, ranked by gold:
+
+    | Field | Owner first strike / empty | Owner t5000 | Baseline median t5000 | Candidate median t5000 |
+    |---|---:|---:|---:|---:|
+    | Southwest | 3670 / 4790 | 48,000 | 0 | 0 |
+    | East | 2188 / 4813 | 54,000 | 18,000 | 34,500 |
+    | West starter | 743 / 960 | 33,000 | 33,000 | 33,000 |
+
+    **STRONGLY INFERRED.** The missing owned approach matters most. The bot
+    saw 158 of 160 southwest seed-and-slab combinations by t5000, with no
+    known owned walkable neighbor. In the east the 36,000 median shortfall
+    includes a median 28,500 visible but without owned walkable adjacency.
+    Already adjacent and unmarked accounts for a median 3,000, and adjacent
+    with marks but no work for zero. Adjacency is an access indicator.
+
+    **CONFIRMED.** At t2501-3000 the owner mined 10,909 in the east with
+    seven Imps. Only two baseline seeds mined in that interval. Seed 2 saw
+    (66,68) at t320 and first marked it at t3041. The bot repeatedly reached
+    its eight-mark limit while Imps dug and claimed on the Troll-room route.
+    The owner first struck the southwest at t3670, then bought five Imps
+    there at t3765-3779. These observations support opening the route earlier.
+    The independent contribution of increasing worker count is **UNKNOWN**.
+
+    With the tag cap exactly full, GoldFirst can exchange one distant
+    ordinary mark for a safe gold approach even if a take is competing.
+    That case requires more than one tag slot and the existing worker
+    threshold. The exchange preserves marks on live gold, the planned
+    gold path, the cached take route and room sites. The existing take
+    priority for a single free slot still applies. This is general
+    strategy with existing settings. The player interface and simulation
+    are unchanged. The new regression fails before the exchange change.
+
+    **Level 6b, hash 561.** All ten seeds again mined the full starter
+    field by t5000. The t5000 median rose 32.35%, 500 gold short of an exact
+    one-third gain. Three candidate seeds mined at t2501-3000. The southwest
+    remains unmined through t5000.
+    At t3001-5000 the median of each seed's mean Imp counts was
+    14.536 before and 14.516 after the change. Imps working or travelling
+    to a gold seam rose from 0.336 to 0.761, and Imps carrying gold from
+    3.841 to 5.253.
+
+    | Seed | Baseline t5000 | Candidate t5000 | Baseline t10000 | Candidate t10000 | Candidate result | Defections before / after |
+    |---|---:|---:|---:|---:|---|---:|
+    | 1 | 54,000 | 51,000 | 94,363 | 87,000 | Win | 0 / 0 |
+    | 2 | 63,000 | 69,000 | 87,000 | 99,727 | Win | 0 / 0 |
+    | 3 | 48,000 | 81,000 | 104,909 | 129,000 | Win | 5 / 0 |
+    | 4 | 87,000 | 66,000 | 88,363 | 101,745 | Win | 1 / 0 |
+    | 5 | 33,000 | 33,000 | 33,000 | 33,000 | Win | 4 / 3 |
+    | 6 | 42,000 | 72,000 | 93,000 | 99,000 | Controller limit t31209 | 0 / 0 |
+    | 7 | 60,000 | 51,000 | 136,636 | 98,909 | Win | 0 / 0 |
+    | 8 | 69,545 | 66,000 | 93,000 | 66,000 | Win | 0 / 0 |
+    | 9 | 48,000 | 72,000 | 90,000 | 72,000 | Win | 0 / 0 |
+    | 10 | 46,363 | 72,000 | 95,326 | 93,000 | Win | 0 / 0 |
+    | Median | 51,000 | 67,500 | 93,000 | 95,954.5 | | |
+
+    The owner mined 135,000 by t5000 and 207,000 by t10000.
+
+    Level 6b rose from 8/10 to 9/10, with seeds 4 and 7 recovered, and
+    defections fell from ten to three. Level 6a stayed 3/3 with two
+    defections, winning at t17823, t16237 and t11335. Levels 1-5 won 36/36
+    with zero defections.
+
+21. **Trace southwest gold and fix the Level 6b seed 6 stall (STEP-GOLD-SW-SEED6).**
+    **Gold gate unmet, stall repairs verified separately.** All runs used
+    simulation hash 561. Ten baseline opening replays matched the recorded
+    hashes through t5000.
+
+    **CONFIRMED.** Each field cell shows gold mined by t5000, first credited
+    strike tick, and Imp count. The owner count is the number assigned to
+    mining at the first strike, including travel to the seam. The bot count
+    is the number of distinct Imps that credited gold in the field through
+    t5000. A dash means no strike.
+
+    | Run | West starter (gold / tick / Imps) | East (gold / tick / Imps) | Southwest (gold / tick / Imps) |
+    |---|---:|---:|---:|
+    | Owner | 33,000 / 743 / 3 | 54,000 / 2188 / 3 | 48,000 / 3670 / 1 |
+    | 1 | 33,000 / 644 / 6 | 18,000 / 2906 / 6 | 0 / - / 0 |
+    | 2 | 33,000 / 718 / 7 | 36,000 / 3056 / 9 | 0 / - / 0 |
+    | 3 | 33,000 / 466 / 6 | 48,000 / 4037 / 13 | 0 / - / 0 |
+    | 4 | 33,000 / 795 / 5 | 33,000 / 3879 / 10 | 0 / - / 0 |
+    | 5 | 33,000 / 452 / 4 | 0 / - / 0 | 0 / - / 0 |
+    | 6 | 33,000 / 1175 / 5 | 39,000 / 3778 / 13 | 0 / - / 0 |
+    | 7 | 33,000 / 688 / 6 | 18,000 / 2885 / 7 | 0 / - / 0 |
+    | 8 | 33,000 / 540 / 6 | 33,000 / 3171 / 9 | 0 / - / 0 |
+    | 9 | 33,000 / 793 / 6 | 39,000 / 3295 / 8 | 0 / - / 0 |
+    | 10 | 33,000 / 670 / 5 | 39,000 / 2933 / 13 | 0 / - / 0 |
+
+    The 67,500 median shortfall at t5000 consists of 48,000 southwest and
+    19,500 east. The owner tagged the southwest approach at (7..9,79) and
+    (7,80) at t3051-3052, tagged the earth and gold strip along y80 at t3056,
+    dropped fighters nearby at t3146-3167, and dropped Imps at (11,79) and
+    (19,81) at t3190-3367. The floor at (4,80) became owned at t3535. An Imp
+    dropped at (19,81) first credited gold at t3670. Five Create Imp casts
+    followed at t3765-3779, and the field emptied at t4790.
+
+    Every baseline seed saw all 16 owner-worked southwest slabs by t5000.
+    None marked a slab, reached an adjacent gold face or struck it. Only
+    seeds 3 and 4 tagged approach dirt. Seed 4 claimed two approach tiles by
+    t3864, then marked its third at t4753 and left it undug at t5000.
+    **STRONGLY INFERRED.** Late access to viable gold faces explains the
+    largest loss. A local search through known terrain, excluding liquid,
+    enemy ground and undiggable solids, priced solid at 5, neutral or unowned
+    floor at 2 and owned floor at 1. Four seeds had an approach within cost
+    30 by t5000. Eight had one within cost 40 by t3850. These costs omit
+    doors, threats and availability of dig marks. All seeds hit the dig-mark
+    cap after first sight while marking the room route, and two of the four
+    seeds with cost at most 30 already had accessible eastern gold tagged.
+    **UNKNOWN.** The gold cost of local threats, Imp travel, worker numbers
+    and Treasury placement was not isolated. Credited gold reconciled to
+    seam depletion, with no separate 10,000 loss attributed to those factors.
+
+    **CONFIRMED.** Seed 6 repeatedly rescued and returned Imps from the
+    Sentry-covered route at (34,60), with 380 requests of each kind between
+    t22000 and t27004. The controller admitted its 4,096th command at t26997
+    and refused all 545 requests from t29000 onward. The Sentry stayed at
+    3,000 HP and the closest owned landing was three tiles away, beyond
+    Assault's two-tile limit. The bot stopped at t31209 with Ironhelm at full
+    health and the Portal unseen. **CONFIRMED.** The road post also blocked
+    the castle landing. Six traps supplied strength 36 against required 32,
+    but landing required a live fighter. Once the guard left, the posting
+    routine saw no numerical shortfall and sent nobody.
+
+    The isolated repairs apply the existing route retry interval to repeated
+    withdrawals and post a fighter at an empty road position even when traps
+    meet the strength requirement. Seed 6 killed Ironhelm and won at t12539.
+    Its journal ended at t12641 with 2,073 admitted actions and zero refusals.
+    Level 6b stayed
+    9/10 with three defections. Seed 6 replaced seed 5 among the wins. The
+    t5000 gold median stayed at 67,500 with zero southwest gold. The t10000
+    median rose from 95,954.5 to 102,136. Level 6a stayed 3/3 with two
+    defections, and Levels 1-5 stayed 36/36 with zero defections.
+
+    **CONFIRMED from the thinking log.** In seed 5 the road guard repeatedly
+    drifted off (44,10) from t16725. The bot re-posted a fighter at t16793,
+    t16893 and t16993, about 100 ticks apart. The castle attack at (33,10)
+    kept reporting "waiting for the road guard" through t18333, when
+    Ironhelm escaped and seed 5 lost.
+
+    The gold trials were reverted. No trial met both the 85,000 median and
+    southwest mining in a majority of seeds by t5000.
+
+    | Gold trial | Median gold at t5000 | Seeds mining southwest by t5000 |
+    |---|---:|---:|
+    | Wider cost limit | 58,500 | 1/10 |
+    | Wider limit and alternate approach during mining | 54,463.5 | 1/10 |
+    | Keep the chosen corridor | 60,000 | 2/10 |
+    | Queue a second rock cut | 59,427 | 3/10 |
+    | Prefer gold near a named take | 57,000 | 3/10 |
+    | Prefer dense gold clusters | 60,618 | 6/10 |
+    | Separate supplementary approach | 66,000 | 5/10 |
+    | Supplement with worker staging | 63,000 | 6/10 |
+    | Staging with a known cut before fog | 63,000 | 6/10 |
+
+22. **Keep the road staffed and count nearby allies in an active pursuit (STEP-ROAD-GUARD).**
+    **CONFIRMED from the hash 562 seed 5 replay.** All 18,335 journal checks matched through
+    t18334. The Guard Room built at t16685 covered (43..44,10..11), so (44,11) counted.
+    The t16811 guard-leg entry named a destination. Goblin 15 reached (44,11) at t16823
+    on its way to sleep and left the room a tick later. It left to sleep after the first
+    two drops and to eat after the third, ate at (49,72) at t17364 and later slept and
+    collected wages near home. It retried the dropped Guard job at t17464 and took
+    the home post at (63,79) at t17555.
+
+    **STRONGLY INFERRED from DKII.EXE.** A direct room drop
+    ([0x004E8DA0](../research/functions/004E8DA0.md), branches at `0x004E9035` and
+    `0x004E906F`) sets Guard state 97 and dropped job 6. The Guard enter hook
+    ([0x0047AFB0](../research/functions/0047AFB0.md)) claims the room underfoot.
+    Idle ([0x004778E0](../research/functions/004778E0.md)) later retries the dropped
+    job through `0x00478800`. The [Guard starter at 0x00462850](../research/functions/00462850.md)
+    tries the remembered room if valid, then the [room finder at 0x004C6AE0](../research/functions/004C6AE0.md).
+    A guard can therefore resume the job near home after leaving the road to eat or sleep.
+
+    The remake's Guard job search ranks by bounding-box centre and tile order, then tries
+    routes. The native finder uses the room centre and checks capacity, occupant alignment
+    and a floor-slot route. The remake also ran state 97 on the successful road drop's
+    recovery tick in this replay. Native state 257 calls room-drop at `0x00481351` and
+    returns at `0x0048135C`; the dispatcher at `0x004772AA` runs the new state's
+    handler on the following tick. [Guard state 97 record](../research/functions/00462930.md)
+    Neither difference explains the trip home. The simulation stays at hash 562.
+
+    **CONFIRMED from the replay and thinking log.** The road held at a strength score of 39 against a requirement of 32 from t16994 through t17879. The first
+    castle wave lifted 11 from t17441 and landed at t17453-17455. The script set
+    Ironhelm's AP29 objective at t17756 and he took the job at t17758. The bot
+    recorded two prisoner placement orders, at t13 and t3733. The timing of a third torture
+    is unknown from those orders. The pursuit saw Ironhelm at (32,10) at t17831 with 13 free
+    levels against 17 visible enemy levels. At t17873 the combat alarm pulled
+    Skeletons 85, 86 and 88 from Guard. Post strength fell to 27/32 at t17880.
+    The renewed road wait ended when the bot saw Ironhelm at (39,10) by t17904.
+    A later wave landed nine at (43,9) at t18023-18025. The bot counted only six free
+    levels against 13 at t18144 and four against 14 at t18313. Ironhelm went out of
+    sight before the escape at (54,10) at t18333. Step 21 recorded the recurring
+    road guard note. The replay shows when the attack and pursuit landed.
+    The owner's eleven Skeletons and six traps at the road are recorded in step 11.
+    Step 10 records Ironhelm's death at t10868.
+
+    Road staffing now prefers fearless candidates before ranking their strength.
+    Once the attack has launched, a pursuit can count fit allies already close to
+    its visible landing. Those allies stay on the ground. Before the first drop the
+    bot checks its confirmed lifts and local allies again. A wave assembled with
+    their support aborts the release if the pursuit target goes out of sight.
+    In seed 5, three Skeletons took the post at t16693 and needed no re-posting.
+    The first castle wave landed at t18193-18195 and Ironhelm died at (40,11) at t20402.
+
+    **Hash 562, Level 6b seeds 1-10.** Paired with the `a93aee6b9` baseline.
+    Ticks are when the result was recorded, before the finale.
+
+    | Seed | Baseline result | Candidate win tick | Baseline admitted | Candidate admitted |
+    |---:|---|---:|---:|---:|
+    | 1 | win t22203 | 20879 | 2069 | 1896 |
+    | 2 | win t14480 | 14621 | 2157 | 2084 |
+    | 3 | win t15048 | 14630 | 2535 | 2247 |
+    | 4 | win t11144 | 11128 | 1977 | 2033 |
+    | 5 | escape t18333 | 20402 | 2336 | 2604 |
+    | 6 | win t12539 | 14811 | 2073 | 2115 |
+    | 7 | win t12915 | 16620 | 1765 | 1850 |
+    | 8 | win t17349 | 19658 | 2557 | 3128 |
+    | 9 | win t10166 | 11503 | 1729 | 1945 |
+    | 10 | win t11364 | 10827 | 1704 | 1530 |
+
+    Level 6b rose from 9/10 to 10/10 with three defections, all in seed 5.
+    Admitted actions rose from 20,902 to 21,432. The largest count was seed 8
+    at 3,128 of the 4,096 cap. Level 6a stayed 3/3 with two defections in seed 3.
+    Its three win ticks and admitted action counts stayed at t17823/1,851,
+    t16237/1,547 and t11335/1,847. Levels 1-5 stayed 36/36 with zero defections
+    and unchanged admitted actions (27,298 total). The Release rebuild and all
+    six suites passed, with five Behavior skips.
+
+23. **Provide a remote Lair and Hatchery for guards who sleep and eat (R82).**
+    The campaign setup passes bed object types and hunger eligibility from the public creature
+    definitions. A guard who needs both services can get a 3x3 Hatchery and a 3x3 Lair beside
+    a distant post. The bot stages one guard in the new Lair and waits for one more visible
+    bed of the guard's type before posting it. Guards without both needs go straight to
+    the post. It uses visible terrain, objects and offers, plus the public creature definitions.
+
+    **This player's tuning, hash 562, Level 6b seeds 1-10.** Nearby services are within
+    24 visible open steps. If two safe squares are unavailable on owned floor, the bot can
+    look for two reachable squares in earth. Site approaches are at most eight actual safe
+    steps on owned floor. The two sites together can cost up to 40, counting earth at five,
+    unclaimed floor at two and the walks. Excavation has 400 ticks and at most three active
+    base dig marks. It yields to castle approach or gathering. The bot checks both room
+    offers and reserves payday before ordering excavation or buying either room. A provisional
+    guard can hold during excavation and stays posted while the hold passes. Bed relocation
+    waits for the next staffing decision. At 300 gold per tile on Level 6b each room costs
+    2,700 and the pair costs 5,400.
+
+    An earlier trial withheld living guards until the base was ready. It still won 10/10
+    on Level 6b but added 203 admitted actions and one pay defection. Seed 2's hold moved
+    from t8509 to t9113, its win moved from t14621 to t25481, and the extra pay defection
+    occurred at t23820. The accepted version lets these guards cover the road provisionally.
+
+    **CONFIRMED from the paired hash 562 runs.** All 49 games matched the road staffing
+    and pursuit commit (`22118fe7d`) on outcome, result tick, defections and admitted
+    actions. Level 6b stayed 10/10 with 21,432 admitted actions, a peak of 3,128 and three
+    defections. Level 6a stayed 3/3 with 5,245 actions and two defections. Levels 1-5
+    stayed 36/36 with 27,298 actions and zero defections. No Level 6b seed planned or
+    completed a base, spent gold on one or posted a guard after confirming a new bed.
+    Seeds 1, 5, 7 and 10 posted only Skeletons. Seeds 2, 3 and 9 found no safe reachable
+    pair. Seed 4 encountered both the site search and the room-offer or payday gate.
+    Seed 6 encountered the offer or payday gate. Seed 8 encountered both the site search
+    and the castle priority gate. Focused tests exercised excavation, the room and bed
+    sequence, the excavation timeout and cancellation after buying one room. The live
+    comparison exercised the fallback.
+    The clean Release rebuild and all six suites passed, with five Behavior skips.
+
+24. **Open a second gold field with independent marks and local Imps (STEP-GOLD-OWNER-OPENING).**
+    **Tried and rejected at hash 562.** Step 21 records the owner's southwest approach marks,
+    Imp and fighter drops, and t3670 first strike. The owner's east field yielded 54,000 with
+    three Imps. The southwest strip yielded 48,000 by t4790.
+
+    **CONFIRMED from the owner's capture and the baseline metrics.** The owner had 181,926
+    mana and seven Imps at t3750. He cast Create Imp five times from t3765 to t3779.
+    The preceding bot sample at t3700 across seeds 1-10 shows 10,523 to 67,273 mana and
+    13 to 15 Imps. With the existing [Q54 cost rule](../research/imps-and-mana.md#buying-the-rest),
+    1,500 times the number of Imps above the free four plus one, five casts from those
+    counts cost 90,000 to 105,000 before the bot's 15,000 mana reserve. The sampled
+    balance could not fund that burst. The median baseline submitted 37 Thunderbolt
+    requests by t5000. These are submitted commands. The count alone gives no successful
+    cast total or mana expenditure.
+
+    The bot sizes the mark-based Imp target at one Imp per three marks, rounded up,
+    with a floor of 15 on this playbook. It takes 46 outstanding marks to exceed that
+    floor by mark count alone. Raising the cap from eight to 12 or 16 therefore did
+    not itself raise the floor. In those controls the median number of east mark
+    submissions rose from 13.5 to 15.5 and 19.5 respectively. The southwest median
+    stayed at zero. The controls had 15, 15 and 13.5 Imps at the t5000 sample.
+
+    **This player's tuning, Level 6b seeds 1-10 at hash 562.** The general second-field
+    trial used three separately tracked approach marks, a maximum route cost of 40,
+    separation of at least 10 tiles and up to two local Imp births beyond the normal
+    target. It used visible safe terrain and retained the mana reserve. Existing Imps
+    were never deliberately moved out of the first field for this trial. They could
+    still take the new work. Both regression checks failed before implementation, then
+    all nine focused cases passed.
+
+    | Opening policy | Median gold t5000 | Median east t5000 | SW mining by t5000 | Median gold through t10000 | Median Imps t5000 |
+    |---|---:|---:|---:|---:|---:|
+    | Cap 8 baseline | 67,500 | 34,500 | 0/10 | 100,880.5 | 15 |
+    | Cap 12 only | 72,000 | 39,000 | 2/10 | 91,654.5 | 15 |
+    | Cap 16 only | 84,772.5 | 51,772.5 | 0/10 | 111,681.5 | 13.5 |
+    | Cap 8 + field | 82,963.5 | 34,500 | 9/10 | 126,000* | 16.5 |
+    | Cap 12 + field | 92,954 | 40,145 | 8/10 | 138,272 | 16 |
+    | Cap 16 + field | 87,000 | 54,000 | 6/10 | 128,063.5 | 13 |
+
+    These opening runs stopped at t10001 or an earlier result and cannot establish win
+    rates. The starred cap-eight total includes seed 6 only through its escape at
+    t9106. Its value is a median of observed totals, with that seed censored before
+    t10000. Cap 12 and cap 16 with the second field met the opening targets of
+    85,000 median, east at or above 34,500, and southwest mining in a majority.
+
+    **Gold mined by field, hash 562.** Each field cell lists west starter / east /
+    southwest. Totals include all fields. The owner additionally mined 72,000 in the
+    northwest by t10000. The baseline and cap 12 trial mined zero there by t10000.
+
+    | Run | Fields t5000 | Total t5000 | Fields t10000 | Total t10000 |
+    |---|---:|---:|---:|---:|
+    | Owner | 33,000 / 54,000 / 48,000 | 135,000 | 33,000 / 54,000 / 48,000 | 207,000 |
+    | Baseline 1 | 33,000 / 18,927 / 0 | 51,927 | 33,000 / 48,000 / 0 | 81,000 |
+    | Baseline 2 | 33,000 / 36,000 / 0 | 69,000 | 33,000 / 54,000 / 0 | 111,000 |
+    | Baseline 3 | 33,000 / 48,000 / 0 | 81,000 | 33,000 / 54,000 / 0 | 93,000 |
+    | Baseline 4 | 33,000 / 33,000 / 0 | 66,000 | 33,000 / 54,000 / 14,163 | 106,944 |
+    | Baseline 5 | 33,000 / 0 / 0 | 33,000 | 33,000 / 10,818 / 0 | 43,818 |
+    | Baseline 6 | 33,000 / 39,000 / 0 | 72,000 | 33,000 / 54,000 / 0 | 94,817 |
+    | Baseline 7 | 33,000 / 18,000 / 0 | 51,000 | 33,000 / 54,000 / 48,000 | 136,545 |
+    | Baseline 8 | 33,000 / 33,000 / 0 | 66,000 | 33,000 / 54,000 / 0 | 87,000 |
+    | Baseline 9 | 33,000 / 39,000 / 0 | 72,000 | 33,000 / 54,000 / 0 | 114,000 |
+    | Baseline 10 | 33,000 / 48,000 / 0 | 81,000 | 33,000 / 54,000 / 0 | 108,000 |
+    | Cap 12 + field 1 | 33,000 / 54,000 / 0 | 87,000 | 33,000 / 54,000 / 48,000 | 150,000 |
+    | Cap 12 + field 2 | 33,000 / 15,000 / 23,163 | 71,163 | 33,000 / 54,000 / 48,000 | 141,000 |
+    | Cap 12 + field 3 | 33,000 / 34,236 / 22,672 | 89,908 | 33,000 / 54,000 / 48,000 | 142,090 |
+    | Cap 12 + field 4 | 33,000 / 48,000 / 36,000 | 117,000 | 33,000 / 54,000 / 48,000 | 135,000 |
+    | Cap 12 + field 5 | 33,000 / 18,000 / 22,236 | 73,236 | 33,000 / 54,000 / 48,000 | 137,181 |
+    | Cap 12 + field 6 | 33,000 / 39,000 / 36,000 | 108,000 | 33,000 / 54,000 / 48,000 | 149,163 |
+    | Cap 12 + field 7 | 33,000 / 0 / 0 | 33,000 | 33,000 / 0 / 28,236 | 61,236 |
+    | Cap 12 + field 8 | 33,000 / 54,000 / 9,000 | 96,000 | 33,000 / 54,000 / 21,000 | 109,545 |
+    | Cap 12 + field 9 | 33,000 / 41,290 / 30,000 | 104,290 | 33,000 / 54,000 / 48,000 | 139,363 |
+    | Cap 12 + field 10 | 33,000 / 44,163 / 27,000 | 104,163 | 33,000 / 54,000 / 30,000 | 117,000 |
+
+    **Worker and mana samples for those runs.** Field activity is the highest number
+    of distinct Imps recorded striking each field in a 250-tick window ending by t5000,
+    in west / east / southwest order. These peaks can come from different windows.
+    Imp count and mana are the last bot metrics at or before t5000. The owner's t5000
+    capture records 15 Imps and 200,000 mana.
+
+    | Seed | Baseline field strikers | Cap 12 + field strikers | Baseline Imps / mana | Cap 12 + field Imps / mana |
+    |---:|---:|---:|---:|---:|
+    | 1 | 4 / 5 / 0 | 4 / 10 / 0 | 15 / 16,036 | 14 / 17,016 |
+    | 2 | 5 / 7 / 0 | 7 / 4 / 5 | 12 / 20,257 | 16 / 34,154 |
+    | 3 | 4 / 8 / 0 | 6 / 7 / 6 | 15 / 144,811 | 17 / 95,965 |
+    | 4 | 5 / 6 / 0 | 4 / 9 / 10 | 15 / 60,855 | 16 / 143,622 |
+    | 5 | 4 / 0 / 0 | 4 / 3 / 4 | 11 / 61,617 | 17 / 52,092 |
+    | 6 | 4 / 7 / 0 | 4 / 5 / 11 | 15 / 25,740 | 16 / 16,550 |
+    | 7 | 4 / 6 / 0 | 4 / 0 / 0 | 15 / 23,109 | 15 / 21,527 |
+    | 8 | 5 / 8 / 0 | 4 / 9 / 3 | 14 / 50,246 | 13 / 18,737 |
+    | 9 | 5 / 6 / 0 | 3 / 5 / 4 | 15 / 20,648 | 14 / 31,860 |
+    | 10 | 4 / 7 / 0 | 6 / 6 / 8 | 14 / 18,809 | 17 / 40,115 |
+
+    **CONFIRMED from full campaign runs.** Level 6b dropped from 10/10 with three
+    defections to 8/10 with four defections for each of the cap 12 and cap 16 variants.
+    In cap 12, seed 7 alternated between an unstaffed road and too few fit fighters.
+    No castle or pursuit wave landed. Ironhelm escaped at t31133 (tag 214), and the
+    seed had three defections. Seed 10 recovered at t16969, t18169 and t19369 and
+    stalled at t20569 after another 1,200 ticks without a gain, working toward the
+    take at (7,36). It had 2,355 admitted actions and one defection. In cap 16,
+    seed 2 lost when Ironhelm escaped at t11384. Seed 3 stopped at t18889 after
+    three recoveries and a further 1,200 ticks without a gain, with 1,902 admitted
+    actions. **UNKNOWN** which particular change in gold orders, Imp activity or
+    later spending caused those outcomes.
+
+    With cap 12 and the second field applied generally, Level 6a fell from 3/3 with
+    two defections to 1/3 with 21. Seeds 1 and 3 reached the t57600 cap without a
+    result and had 11 and 10 defections. Seed 2 won at t17541 with zero. The cap-eight
+    trial with the second field won all three 6a seeds with three defections and
+    missed the Level 6b opening median. Levels 1-5 stayed 36/36 with zero defections
+    under the general cap 12 trial. The trial was reverted. The restored source rebuilt
+    cleanly and passed all six suites, with five Behavior skips.
+
+25. **Keep the second field without widening ordinary digging on every level (STEP-GOLD-KEEP).**
+    **CONFIRMED from the hash 562 Level 6a logs.** Cap 12 and cap 8 with the same second-field
+    policy first split at t17 in seeds 1 and 3. Cap 12 added two own reinforced wall tags
+    around the Heart, Prison and Lair, then a third at t21. In seed 1 both policies dug
+    those walls on the same ticks. By t5000 cap 12 seed 3 had dug ten sites that cap 8 had
+    yet to mark, including the east water flank. Cap 12 had ten Imps at t2500 in both seeds
+    against nine under cap 8. At t5000 it had eight and ten against ten and ten. In seed 3
+    through t5000 the cap 12 Imps began 177 AttackTile and 318 Claim jobs against 24 and 586
+    under cap 8. These counts include repeat orders. Cap 12 converted no hero rooms in
+    either run. The winning cap 8 runs converted three and six rooms or bridges.
+
+    Cap 12 seed 1 delivered 153,235 gold by t24000, where the cap 8 game had already
+    delivered 197,841 by t18000. Seed 3 at t9600 delivered 107,998 against 150,374.
+    The following cap 12 snapshots use the Treasury balance recorded at payday and gross
+    collections until the next payday, which can include earlier debt.
+
+    | Seed | Payday | Wages billed | Gold collected | Treasury | Empty attempts |
+    |---:|---:|---:|---:|---:|---:|
+    | 1 | t24000 | 10,157 | 3,013 | 3,193 | 8 |
+    | 1 | t26400 | 7,550 | 0 | 0 | 13 |
+    | 3 | t19200 | 10,912 | 3,436 | 3,766 | 12 |
+    | 3 | t21600 | 7,990 | 0 | 0 | 11 |
+
+    In seed 1 Pay started all 11 rebellions. In seed 3 Hunger started the first two at
+    t17335 and t17399. They ate before defecting, so the loss rows name Pay. Pay started
+    the other eight. Keeping cap 8 returned both games to wins with zero and two
+    defections respectively, matching the original baseline. The cap 8 second-field
+    trial's one extra defection was instead seed 2's level 3 Knight at t14505, reported
+    at t14508. At the t14400 payday the Treasury held 79,076. The logs show the bot
+    lifted him repeatedly from the Library to the Lair, interrupting his path to funded
+    Treasury tiles without a completed collection. **STRONGLY INFERRED.** The higher
+    general cap changed early work and later delivery. **UNKNOWN.** Which individual
+    dig order, if any, would be sufficient to recover both games.
+
+    **CONFIRMED from Level 6b seed 7.** Cap 12 alone and cap 12 with the second field
+    produced 275,097 byte-identical events through t10000. Both began mining the west
+    starter at t863, compared with t688 under the baseline. The cap 12 trial's Imps first
+    worked on own walls. At t10000 the combined trial had five fighters and seven Imps
+    against the baseline's eleven and fifteen. Its post first held at t13859. The bot's
+    elective Work routine lifted five guards while they patrolled the apron outside the
+    Guard Room, including a Skeleton at (45,10) at t13883 for training. A Goblin left to
+    eat at t14104. The castle had zero fit free fighters at t14187. The routine also
+    repeatedly took a hungry level 6 Warlock from Training to the Lair before his t16401
+    defection. No castle or pursuit wave landed before Ironhelm escaped at t31133.
+    Cap 12 alone later won at t18415, establishing a later difference with the combined
+    trial. The order that decided the loss is **UNKNOWN**.
+
+    **CONFIRMED from the Level 6b seed 10 replay.** The selected Portal route used
+    owned (42,34) to claim neutral Dirt Path at (42,33). An Imp drop was accepted at
+    t18221. The Imp took the one-step Claim job at t18223, then fled a hero at t18229.
+    Seven subsequent attempts on the same edge returned the Imp to safety. At t18425
+    and t20457 the hero was absent near the pickup decision and appeared by the release
+    decision. Backoff in isolation let the bot claim (42,33) at t18797 and (41,33) at
+    t19447. The whole-map peak measure missed both gains and the bot stopped at t20569
+    after three recoveries. Cap 12 alone won at t20684. The repeated retry and missed
+    progress were reproduced. No particular second-field order is established as the
+    cause of the hero reaching that edge.
+
+    The candidate protects the road patrol apron from elective room work and sends
+    hungry fighters from other workrooms to a safe Hatchery. After two actual safety
+    returns from the same claim edge, the route pauses that edge for 240 ticks.
+    New owned route ground counts once toward progress, including on the decision
+    path used for possession. These changes use the existing observation and offers.
+
+    **This player's tuning, seeds 1-10 at hash 562.** The general second-field policy
+    retains the ordinary eight-mark limit and adds up to three separately tracked marks
+    for a safe route costing at most 40 to a field at least ten tiles away. It can summon
+    up to two Imps on owned floor at that approach above normal demand. Level 6b uses
+    `second-field-mark-limit: 12` only with active secondary marks. A new secondary
+    field needs a first extra mark before t5000. Once the opening has done that, the
+    routine can resume secondary work later.
+
+    All three interim policies met the opening targets and missed a campaign gate.
+
+    | Trial | Median t5000 | Median east t5000 | SW by t5000 | Level 6b wins |
+    |---|---:|---:|---:|---:|
+    | Unconditional cap 12 with repairs | 92,954 | 40,145 | 8/10 | 9/10 |
+    | Conditional cap and claim retries | 91,081.5 | 37,500 | 9/10 | 10/10 |
+    | Strict t5000 end to new secondary marks | 91,081.5 | 37,500 | 9/10 | 9/10 |
+
+    The unconditional cap left seed 10 stalled at t20569. The conditional cap and
+    claim retries had four defections, all in seed 5. The strict t5000 cutoff had three
+    defections and seed 6 escaped at t13417. Its first changed order was a missing east
+    mark at t5009, after the southwest field already had work. That comparison motivated
+    permitting resumption after an early mark.
+
+    **CONFIRMED from the final paired hash 562 runs.** Level 6b stayed 10/10 with three
+    defections. The t5000 median rose from 67,500 to 91,081.5 and median east gold from
+    34,500 to 37,500. Southwest mining rose from 0/10 to 9/10 by t5000. The t10000
+    median was 138,690.5, compared with 100,880.5 before the change and the owner's
+    207,000. Every candidate mined 33,000 from the west starter by t5000. Northwest
+    gold remained zero by t10000. Totals include all mined gold.
+
+    | Seed | Candidate t5000 total (east / SW) | Candidate t10000 total (east / SW) | Win ticks baseline / candidate | Admitted baseline / candidate | Defections |
+    |---:|---:|---:|---:|---:|---:|
+    | 1 | 90,000 (54,000 / 3,000) | 141,000 (54,000 / 42,000) | t20879 / t17590 | 1,896 / 1,949 | 0 |
+    | 2 | 81,000 (39,000 / 9,000) | 146,290 (54,000 / 48,000) | t14621 / t17461 | 2,084 / 2,844 | 0 |
+    | 3 | 94,762 (36,000 / 25,762) | 136,636 (54,000 / 48,000) | t14630 / t15018 | 2,247 / 2,242 | 0 |
+    | 4 | 92,163 (24,000 / 35,163) | 143,163 (54,000 / 48,000) | t11128 / t15662 | 2,033 / 2,402 | 0 |
+    | 5 | 33,000 (0 / 0) | 43,818 (10,818 / 0) | t20402 / t20195 | 2,604 / 2,589 | 3 |
+    | 6 | 77,781 (27,000 / 17,781) | 155,781 (54,000 / 47,781) | t14811 / t12141 | 2,115 / 1,971 | 0 |
+    | 7 | 97,236 (52,236 / 12,000) | 131,454 (54,000 / 29,454) | t16620 / t19437 | 1,850 / 2,589 | 0 |
+    | 8 | 69,618 (33,000 / 3,618) | 93,000 (54,000 / 6,000) | t19658 / t21121 | 3,128 / 2,749 | 0 |
+    | 9 | 108,000 (39,000 / 36,000) | 140,745 (54,000 / 48,000) | t11503 / t14289 | 1,945 / 2,136 | 0 |
+    | 10 | 102,000 (54,000 / 15,000) | 135,000 (54,000 / 48,000) | t10827 / t12029 | 1,530 / 2,026 | 0 |
+
+    Admitted actions rose 9.6% in total, from 21,432 to 23,497. The peak fell from
+    3,128 to 2,844 against the 4,096 cap. Seed 2 admitted 760 more actions (+36%)
+    and seed 7 admitted 739 more (+40%). Of those increases, 412 and 405 actions
+    came after the corresponding baseline run had ended. Seed 10 admitted 496
+    more (+32%), including 201 after the baseline run ended. The reviewing agent
+    accepted the action gate because the peak fell, the total rose 9.6%, and the
+    two biggest increases came mostly from the longer games. The three seed 5
+    defections matched the baseline count. Level 6a stayed 3/3 with identical win
+    ticks and action counts and two defections. Levels 1-5 stayed 36/36 with zero
+    defections and admitted 27,104 actions against 27,298.
+
+    A clean Release rebuild and all six suites passed from the final source.
+    Behavior had five skips. The rebuilt AI assembly matched the frozen run.
+
+26. **R85: coordinated defence (Step A; verified candidate, not accepted).**
+    **CONFIRMED from clone artifacts, not native DKII.EXE behaviour.** The archived
+    hash 562 seed 5 watch shows eight single lifts below the party threshold:
+    Trolls at t1257, 1301, 1345, 1389, 1433 and 1665; Goblins at t1533 and 1621.
+    The owner identified the initial attacker as a Wizard. Individual defender
+    levels and outcomes are UNKNOWN: the archive has no replay journal or
+    persistent-ID link to the Troll L3 trap death at t1848 or Goblin L2 at t1912.
+    The measured hash 570 baseline seed 5 replay matches all 9,717 hashes through
+    t9716. This is a new baseline replay, not a replay of the archived watch.
+    Every below-threshold defence lift in that replay follows. Attacker level and
+    petals are the bot's visible values at pickup.
+    | Tick | Defender (persistent ID, level) | Visible attacker (level, petals) |
+    |---:|---|---|
+    | 861 | Troll 21, L2 | Guard L1, 6 |
+    | 905 | Troll 21, L2 | Guard L1, 6 |
+    | 949 | Troll 20, L2 | Guard L1, 6 |
+    | 1245 | Troll 19, L3 | Wizard L2, 6 |
+    | 1381 | Goblin 15, L3 | Guard L0, 0 (body) |
+    | 1513 | Troll 19, L3 | Guard L0, 0 (body) |
+    | 1565 | Troll 19, L3 | Wizard L0, 0 (body) |
+    | 1693 | Troll 19, L3 | Wizard L0, 0 (body) |
+    | 2065 | Troll 19, L3 | Guard L0, 0 (body) |
+    | 4769 | Troll 21, L4 | Knight L4, 6 |
+    | 4813 | Troll 19, L4 | Knight L4, 3 |
+    Selected defenders 15, 19, 20 and 21 all survive to t9716. The corpse flag
+    separately committed in `b130f9cda` now excludes enemy corpses from threats;
+    it is observation schema 15, not part of this defence-party change.
+    **Candidate policy and this player's tuning.** Every attack requires a
+    coordinated party of at least two, sized by visible type, level and petals.
+    Trolls and Fireflies receive 75% of the ordinary strength estimate. The
+    default policy selects by weighted strength and requires 200% of estimated
+    attack strength. Level 6b alone selects fighting quality first at 190%
+    (`strategy.defence-quality-first: 1`, `strategy.defence-strength-percent: 190`).
+    These values fit this clone at hash 570, parent `9a4f4deb7` plus Step A,
+    seeds 1-10; they are not DK2 combat formulas.
+    Insufficient or partially gathered parties return safely home. Before the
+    first release, the bot rechecks the attack and local support, excluding own
+    corpses from both local-credit paths. A lone poor fighter never goes.
+    A group split into four plus its remainder keeps its landing; hungry
+    creatures gathered at home follow the same party policy.
+    Strength-first 200% with two defenders won 8/10. A minimum of three also won
+    8/10 with 32 defections; four won 10/10 but had 24 defections and median
+    t5000 gold of 78,272.5. Global quality-first 200% won 6b 10/10 but missed
+    t10000 gold (122,053.5) and gave 6a 24 defections. Restricting quality-first
+    to the 6b playbook keeps the ordinary policy for controls. Both 180% and
+    190% won 10/10; 180% reached the existing late Firefly care loop in seed 5
+    (2,445 actions, +57%). At 190%, seed 5 finished before that loop with 1,977
+    actions (+27%), alongside a 26.9% longer game.
+    **Measured comparison: hash/save 570 for both; observation 14 baseline, 15 candidate.**
+    The reviewer checked
+    all 49 raw cases and the source and manifest hashes. The selected candidate
+    combines 39 unchanged control cases from `final-a` with ten repository
+    playbook cases from `selected190`, all using the same AI binary and unchanged
+    control inputs. AI DLL SHA-256:
+    `6C5BB443B861D12AF2A5244034765D3C039A6F14FFD5E200219C6FBD519F4F60`.
+    Selected source patch SHA-256:
+    `98465E272F6DEFF66C378FEADA208AAD2A914CEF77B2E6C8B6B3E23AF67E7885`.
+    Defections mean leaving plus conversion. Gold after an early win carries
+    the final sample forward, consistently for baseline and candidate.
+    | Group | Wins baseline / candidate | Defections baseline / candidate | Admitted baseline / candidate |
+    |---|---:|---:|---:|
+    | 6b | 9/10 / 10/10 | 6 / 10 | 21,742 / 20,310 |
+    | 6a | 2/3 / 3/3 | 16 / 10 | 6,999 / 6,768 |
+    | Level 5 | 6/6 / 6/6 | 1 / 0 | 7,646 / 6,934 |
+    | Level 4 | 3/3 / 3/3 | 0 / 1 | 6,009 / 4,106 |
+    | Levels 1-3 | 27/27 / 27/27 | 0 / 0 | 12,954 / 10,551 |
+    | Total | 47/49 / 49/49 | 23 / 21 | 55,350 / 48,669 |
+    Baseline 6b seed 8 stalled at the controller; 6a seed 2 reached t57600
+    without a result. Both candidate cases win.
+    | Level 6b gold median | Baseline | Candidate | Retained | Acceptance floor |
+    |---|---:|---:|---:|---:|
+    | t5000 | 92,318 | 88,145 | 95.48% | 83,086.2 |
+    | t10000 | 136,545 | 123,226.5 | 90.25% | 122,890.5 |
+    Total admitted actions fell 12.1%; the all-level peak rose from 2,628 to
+    2,849 against the 4,096 cap. Level 6b's total fell 6.6%, its median fell
+    11.2%, and its peak was 2,513. Seed 8's +33.6% accompanies a stalled
+    baseline becoming a win. The reviewer found no action-count blocker.
+    The following table covers every game; seed is the manifest seed, and
+    scenario suffixes remain part of the scenario name.
+    | Scenario | Seed | Admitted baseline / candidate |
+    |---|---:|---:|
+    | campaign-player-level1 | 1 | 188 / 202 |
+    | campaign-player-level1 | 2 | 184 / 186 |
+    | campaign-player-level1 | 3 | 179 / 193 |
+    | campaign-player-level1-seed2 | 1 | 188 / 202 |
+    | campaign-player-level1-seed2 | 2 | 184 / 186 |
+    | campaign-player-level1-seed2 | 3 | 179 / 193 |
+    | campaign-player-level1-seed3 | 1 | 188 / 202 |
+    | campaign-player-level1-seed3 | 2 | 184 / 186 |
+    | campaign-player-level1-seed3 | 3 | 179 / 193 |
+    | campaign-player-level2-seed1 | 1 | 362 / 363 |
+    | campaign-player-level2-seed1 | 2 | 427 / 332 |
+    | campaign-player-level2-seed1 | 3 | 347 / 330 |
+    | campaign-player-level2-seed2 | 1 | 362 / 363 |
+    | campaign-player-level2-seed2 | 2 | 427 / 332 |
+    | campaign-player-level2-seed2 | 3 | 347 / 330 |
+    | campaign-player-level2-seed3 | 1 | 362 / 363 |
+    | campaign-player-level2-seed3 | 2 | 427 / 332 |
+    | campaign-player-level2-seed3 | 3 | 347 / 330 |
+    | campaign-player-level3-seed1 | 1 | 856 / 639 |
+    | campaign-player-level3-seed1 | 2 | 863 / 599 |
+    | campaign-player-level3-seed1 | 3 | 912 / 673 |
+    | campaign-player-level3-seed2 | 1 | 856 / 639 |
+    | campaign-player-level3-seed2 | 2 | 863 / 599 |
+    | campaign-player-level3-seed2 | 3 | 912 / 673 |
+    | campaign-player-level3-seed3 | 1 | 856 / 639 |
+    | campaign-player-level3-seed3 | 2 | 863 / 599 |
+    | campaign-player-level3-seed3 | 3 | 912 / 673 |
+    | campaign-ladder-level4 | 1 | 1,856 / 1,286 |
+    | campaign-ladder-level4 | 2 | 2,191 / 1,409 |
+    | campaign-ladder-level4 | 3 | 1,962 / 1,411 |
+    | campaign-ladder-level5 | 1 | 1,196 / 1,148 |
+    | campaign-ladder-level5 | 2 | 1,278 / 1,133 |
+    | campaign-ladder-level5 | 3 | 1,328 / 1,151 |
+    | campaign-ladder-level5 | 4 | 1,208 / 1,328 |
+    | campaign-ladder-level5 | 5 | 1,299 / 1,051 |
+    | campaign-ladder-level5 | 6 | 1,337 / 1,123 |
+    | campaign-ladder-level6a | 1 | 2,072 / 2,063 |
+    | campaign-ladder-level6a | 2 | 2,484 / 1,856 |
+    | campaign-ladder-level6a | 3 | 2,443 / 2,849 |
+    | campaign-ladder-level6b | 1 | 2,277 / 2,332 |
+    | campaign-ladder-level6b | 2 | 2,294 / 1,832 |
+    | campaign-ladder-level6b | 3 | 2,590 / 1,403 |
+    | campaign-ladder-level6b | 4 | 2,278 / 1,463 |
+    | campaign-ladder-level6b | 5 | 1,557 / 1,977 |
+    | campaign-ladder-level6b | 6 | 1,935 / 2,447 |
+    | campaign-ladder-level6b | 7 | 2,518 / 2,513 |
+    | campaign-ladder-level6b | 8 | 1,799 / 2,404 |
+    | campaign-ladder-level6b | 9 | 2,628 / 1,873 |
+    | campaign-ladder-level6b | 10 | 1,866 / 2,066 |
+    **Defence-selected creatures later killed.** The cohort contains creatures
+    ever selected for defence and subsequently killed, with levels at death.
+    It does not attribute those deaths to defence. The reviewer independently
+    reconstructed the hand-preparation cohort with zero mismatches.
+    | Type and level at death | Baseline | Candidate |
+    |---|---:|---:|
+    | Dark Elf L1 | 0 | 1 |
+    | Dark Elf L4 | 0 | 1 |
+    | Firefly L1 | 3 | 0 |
+    | Goblin L2 | 4 | 1 |
+    | Goblin L3 | 4 | 4 |
+    | Goblin L4 | 1 | 1 |
+    | Goblin L5 | 0 | 1 |
+    | Goblin L6 | 1 | 0 |
+    | Guard L3 | 1 | 0 |
+    | Mistress L2 | 1 | 0 |
+    | Mistress L3 | 2 | 0 |
+    | Skeleton L1 | 10 | 3 |
+    | Skeleton L2 | 7 | 2 |
+    | Skeleton L3 | 3 | 1 |
+    | Skeleton L4 | 22 | 18 |
+    | Skeleton L5 | 3 | 11 |
+    | Skeleton L6 | 0 | 1 |
+    | Troll L1 | 7 | 1 |
+    | Troll L2 | 1 | 0 |
+    | Troll L3 | 6 | 0 |
+    | Troll L4 | 6 | 2 |
+    | Troll L5 | 2 | 1 |
+    | Warlock L1 | 3 | 0 |
+    | Warlock L3 | 0 | 2 |
+    | Warlock L4 | 4 | 1 |
+    | Warlock L5 | 1 | 1 |
+    | Warlock L6 | 1 | 0 |
+    | Total | 93 | 53 |
+    By group, baseline / candidate deaths are 6b 27 / 27, 6a 35 / 11,
+    Level 5 13 / 11, Level 4 0 / 1, and Levels 1-3 18 / 3.
+    **Verification.** Release build: zero warnings or errors. All six suites
+    passed: AI 841; Behavior 778 with five skips; Simulation 6,377;
+    Presentation 3,497; Tools 241; Core 60. Reverting Step A produced 24 failures
+    and 809 passes. Without own-corpse defence exclusion, the two new tests
+    failed (833 passed); registering but ignoring the tuning knob produced two
+    failures and 839 passes. The reviewer found no remaining code or test issue.
+    **Not accepted: Level 6b exceeds the defection gate.** The owner clarified
+    the limits: 6b at most six, 6a at most sixteen, Levels 1-5 together at most
+    one. Candidate counts are ten (FAIL), ten (PASS) and one (PASS), respectively.
+    Level 4's increase is offset by Level 5's decrease within their shared gate;
+    the 49-game aggregate improvement does not excuse 6b's four extra losses.
+    R85 remains proposed/manual. No R83 or R84 work is included.
+    **Defection forensics: CONFIRMED clone artifacts.** `defection-audit.json`
+    in the OS-temp `dk2-l6b-step-a` folder records all sixteen actor histories,
+    lifts, thinking notes, pay and anger events. `defection-pre-draft-states.json`
+    contains seventeen exact states from four full journal replays, all matching
+    without divergence or truncation. Source and hash 570 are unchanged; these
+    probes ran outside the clone. The reviewer independently cleared the analysis
+    with the causal limits below. No new policy or game code was tested.
+    Times below are actual `anger.creature_defected` / `creature_left` event ticks;
+    loss-TSV observation ticks lag by one to three. D lists defence drafts only,
+    not every hand lift. Leading recorded grievances are evidence of distress,
+    not mutually exclusive causal explanations. Rebellions here change owner
+    from keeper 3 to Heroes 1; they are not prison conversions.
+    | Run / seed | Event tick | Actor / level | Mode | Leading grievance | D ticks |
+    |---|---:|---|---|---|---|
+    | Baseline / 3 | 7057 | #17 Warlock L4 | Rebel | Pay | 3225 |
+    | Baseline / 3 | 7081 | #27 Goblin L4 | Rebel | Pay | none |
+    | Baseline / 3 | 7133 | #16 Goblin L4 | Rebel | Pay | 2605 |
+    | Baseline / 4 | 17147 | #101 Mistress L1 | Left | Lair | none |
+    | Baseline / 7 | 14373 | #20 Troll L5 | Rebel | Hunger | 1777, 5309 |
+    | Baseline / 10 | 8281 | #21 Troll L5 | Rebel | Hunger | none |
+    | Candidate / 6 | 9551 | #83 Dark Elf L1 | Left | Lair | none |
+    | Candidate / 6 | 10575 | #85 Troll L1 | Left | Lair | none |
+    | Candidate / 7 | 7033 | #19 Troll L4 | Rebel | Pay | 1589 |
+    | Candidate / 7 | 7049 | #15 Goblin L4 | Rebel | Pay | 1249, 1481, 3409, 7041 |
+    | Candidate / 7 | 9481 | #27 Goblin L4 | Rebel | Pay | 1249, 1481 |
+    | Candidate / 7 | 9497 | #16 Goblin L4 | Rebel | Pay | 1589, 3409, 7041 |
+    | Candidate / 7 | 16857 | #20 Troll L3 | Rebel | Hunger | none |
+    | Candidate / 8 | 7105 | #18 Warlock L3 | Rebel | Pay | none |
+    | Candidate / 8 | 7213 | #16 Goblin L4 | Rebel | Pay | 2321, 6777 |
+    | Candidate / 8 | 15311 | #21 Troll L4 | Left | Hunger / saturated Lair | 2365 |
+    Seeds 1, 2, 5 and 9 have no defections in either run. Changed counts are
+    seed 3: 3 to 0; seed 4: 1 to 0; seed 6: 0 to 2; seed 7: 1 to 5;
+    seed 8: 0 to 3; seed 10: 1 to 0. Leading Pay grievances rise from three
+    to six, Lair from one to two, Hunger stays two; #21 also has Pay distress.
+    **What defence interrupted.** Six of ten candidate defectors were drafted
+    for defence; four never were. Work cutoffs include baseline seed 3 #17
+    Research at t3225; candidate seed 7 #27 assigned Train at t1249 / AtWork
+    at t1481, #19 Manufacture at t1589, #16 Train at t3409; candidate seed 8
+    #16 Train at t2321 and #21 Train at t2365. Candidate seed 7 #16 was
+    SeekingFood at t1589 (raw HungerNeed 1); #19 was manufacturing with raw
+    need 1. Both recovered to zero at t1761 and t1839, before the failed pay
+    cycle at t4800. Baseline seed 7 #20 was also lifted while FetchingChicken
+    at t1777 (raw need 3), recovering to zero at t1924.
+    Raw HungerNeed is not always the visible Hungry cue: the flower builder
+    uses the Eating category when Content and the largest Hunger grievance
+    when non-Happy. These diagnostic values are not proposed bot inputs.
+    Two drafts nevertheless show visible distress: candidate seed 7 #15 at
+    t7041 was Leaving, state 194, Angry, Hunger 0, WageOwed 575, with two pay
+    failures and a rebellion countdown already running since t7019; it defects
+    at t7049. Candidate seed 8 #16 at t6777 was Idle, state 6, Unhappy,
+    Hunger 0, WageOwed 575, with two pay failures. No sampled state was
+    CollectWages. Candidate seed 7 #16 at t7041 was Content, Hunger 0 and
+    owed zero wages, so not every creature in that party was distressed.
+    **Pay failures precede the distressed drafts.** All six candidate Pay rebels
+    encountered empty Treasuries. Seed 7 #19 sought pay at t4800, missed at
+    t4863 and found the Treasury empty at t4864 (baseline paid t4882); #15
+    sought t4823, missed t4863, empty t4864 (baseline paid t4847). #27 found
+    it empty at t7241/7287 (baseline paid t7780); #16 at t7222/7226 (baseline
+    paid t7393). Seed 8 #18 sought t4800, missed t4893, empty t4894 (baseline
+    paid t4873); #16 found it empty t4936/4940 (baseline paid t4900), ate at
+    t7180 with need zero, then began Pay rebellion at t7183 and defected t7213.
+    These misses were not caused by interrupting wage collection at those
+    later defence drafts. Baseline seed 3 also had an empty Treasury: #17 at
+    t4861/4865, #27 after partial payment at t4836 left 84 unpaid, then empty
+    t4837/4841, and #16 at t4856/4918. Their candidate counterparts were paid
+    at t5009, t5176 and t5146, before the baseline's approximately t7000
+    defections. Candidate #17 and #27 later died at t8248/8484, after payment.
+    **Other losses and timing limits.** Candidate seed 6 #83 sought a Lair at
+    t7823, interrupted by a road post at t7841, not defence. #85 sought a Lair
+    at t8190/8414, began leaving at t9231, was lifted for a door assault at
+    t9561, restarted leaving t9951 and left t10575. Neither was drafted for
+    defence. Their baseline IDs identify a Guard and Thief belonging to player
+    1, so these diverged spawn IDs must not be matched as the same individuals.
+    Candidate seed 7 #20 is the same Troll as the baseline Hunger rebel. It had
+    no candidate defence drafts; late trap-assault t16521 and reach t16765 lifts
+    were offensive. Food-sought steps stayed zero with distant Hatcheries.
+    Candidate seed 8 #21's only defence draft was t2365; no hand pickup occurred
+    from t6733 to t14401 while needs declined (reset t11199, Unhappy Lair
+    t11707, Angry Lair t12219). At t14931 Hunger and Lair were 65533 and Pay
+    54360; it left t15311. Late feed-labelled lifts at t14401/14489/14577 and
+    a door assault at t14821 were not defence. The thought "off rack" does not
+    prove torture: no Torture event was found. Baseline #21 was paid t14502
+    and ate t15035, recovering food need to zero.
+    Nine of ten candidate losses occur before the matching baseline run ends.
+    The exception, seed 6 #85, leaves 157 ticks after baseline end t10418,
+    but both its leaving intent and restart predate that end. Baseline seed 4's
+    Mistress leaves at t17147, after the candidate has won at t11274; this
+    comparison is duration-censored. The shared seed 7 Troll is an existing
+    Hunger failure. The overall difference cannot be dismissed as noise or
+    merely longer games.
+    **Step 2 diagnosis: CONFIRMED clone measurements, not DKII.EXE findings.**
+    Controls compare base `9a4f4deb7`, corpse-flag-only `e1d84b782`, and the
+    unchanged candidate patch identified above. Corpse-only and candidate use
+    observation 15; hash/save 570 is unchanged. Diagnostics live under OS-temp
+    `dk2-l6b-step-a/mining-audit`: `mining-summary.json`,
+    `worker-duration-summary.json`, `gold-graph-results.json` and
+    `gold-fallback-paths.json`. Each corpse-control extension to t5001 matches
+    its full t5000 prefix; NoResult is the expected diagnostic cutoff. Base,
+    candidate, controller and grid replays match all 5,002 hashes through t5001.
+    The reviewer cleared the diagnosis with the causal limits below. These are
+    diagnostics, not a new policy run; the earlier six-suite counts remain
+    historical verification, not fresh test results for this report.
+    | Seed / policy | Cash t4800 | Cash t5000 | Mined t5000 |
+    |---|---:|---:|---:|
+    | 7 / base | 55,263 | 49,953 | 97,236 |
+    | 7 / corpse only | 34,346 | 39,292 | 88,236 |
+    | 7 / candidate | 2,258 | 0 | 33,000 |
+    | 8 / base | 39,971 | 44,528 | 91,636 |
+    | 8 / corpse only | 26,124 | 27,000 | 78,000 |
+    | 8 / candidate | 1,644 | 0 | 33,000 |
+    Corpse-only seed 7 mines 33,000 from the starter, 12,000 west and 43,236
+    east; seed 8 mines 33,000 starter and 45,000 west. Both candidates mine
+    only the starter. The flag changes the trajectory but alone does not
+    reproduce the mining collapse.
+    **Mining work dries up.** The following window is 1200 <= t < 5000,
+    3,800 ticks. Assigned gold means a resolved MineGold entry or work state
+    25/26, excluding hand and possession. Work is actual state-26 occupancy,
+    not mining strikes. Durations are Imp-ticks unless stated otherwise.
+    | Seed / policy | Assigned gold | Work | Unique gold Imps | Peak | Ticks with any gold Imp | Gold mark tile-ticks | Non-gold mark tile-ticks |
+    |---|---:|---:|---:|---:|---:|---:|---:|
+    | 7 / base | 4,208 | 811 | 19 | 8 | 1,353 | 3,795 | 30,736 |
+    | 7 / candidate | 673 | 200 | 5 | 5 | 345 | 874 | 28,904 |
+    | 8 / base | 2,869 | 543 | 15 | 5 | 1,319 | 2,029 | 33,175 |
+    | 8 / candidate | 0 | 0 | 0 | 0 | 0 | 0 | 29,706 |
+    Base starts secondary fields at t3457 (3,81) and t3909 (4,81), seeds 7/8.
+    Candidate secondary-field cache is null throughout t5000; secondary opened
+    stays false, the mark limit stays eight, and neither the twelve-mark boost
+    nor its two extra Imp births occurs. Base first exceeds 33,000 mined at
+    t3526/t3356. Seed 7 exhausts the starter at t1599 candidate / t1657 base;
+    seed 8 exhausts it at t1108 in both, before the first defence divergence.
+    **Observed divergence and the later recovery gap.** First commands diverge
+    at t1249/t1237, seeds 7/8: base picks up Troll 19; candidate gathers Goblins
+    15 and 27. Exact journals first differ in world hash at t1250/t1238.
+    Seed 7's first non-hand tag drift is t1349: base tags (46,70) while the
+    candidate waits at the eight-mark cap; at t1353 candidate tags earth
+    (46,70), base gold (47,73). Seed 8's earliest economic-choice drift is
+    t1497: base Troll pickup plus mana spell, candidate Imp Reach (40,79);
+    candidate drops the Imp, casts and tags at t1501. This does not isolate
+    the complete causal chain from party identity to initial digging drift.
+    Independent review reproduced 160 minimum-cost graph checks with zero
+    mismatches. Candidate seed 7 has a known safe unblocked path from own
+    floor (10,79) to gold (3,80) at t4001/4401/4801: cost 40, seven earth tiles
+    plus gold. Seed 8 has one from (9,79) at t3201 through t4801: cost 35,
+    six earth plus gold. Every approached solid tile is known, neutral, diggable,
+    safe and unabandoned; the source is safe own floor. Relaxing GoldSafe, owner
+    or abandoned checks does not reduce
+    the minimum. `GoldRoutes` caps primary search at 30; `SecondGoldField`
+    allows 40 only with a primary. Thus primary stays null and the secondary
+    search is never reached. This establishes a later recovery gap, not the
+    initial causal chain or an accepted fix. Cache clearing is a code
+    possibility, not an observed cause.
+    **Hand service and expenditure do not explain it on their own.**
+    | Measure, base / candidate | Seed 7 | Seed 8 |
+    |---|---:|---:|
+    | Any item held, ticks | 282 / 196 | 295 / 369 |
+    | Defence party held, ticks | 28 / 16 | 28 / 28 |
+    | Defence service decisions skipping Bank/Reach/Work | 20 / 8 | 21 / 14 |
+    | Actual Imp drops | 79 / 53 | 80 / 118 |
+    | Gold-store pickups | 2 / 0 | 13 / 7 |
+    All candidate parties drop on the next four-tick decision, without an
+    extra gather decision; baseline seed 7 has one extra twelve-tick hold.
+    This is not general defence-hand starvation. Candidate seed 8 defers room
+    checks at t2321 (three pickups) and t2325 (three drops), then reports all
+    listed rooms owned and none outgrown at t2329. No missed build is proved;
+    room and digging work still runs beside defence, including Workshop t1337.
+    No eligible Imp drop or gold pickup is proved forgone because of defence;
+    these counts do not measure counterfactual profit.
+    | Spending, same window | Base 7 | Candidate 7 | Base 8 | Candidate 8 |
+    |---|---:|---:|---:|---:|
+    | Actual room charges | 19,000 | 14,100 | 24,500 | 19,600 |
+    | Blueprint charges | 6,000 | 4,000 | 5,000 | 5,000 |
+    | Wages | 8,625 | 5,553 | 9,300 | 6,234 |
+    | Displayed training bundles (four charges) | 5,460 | 5,020 | 4,140 | 2,300 |
+    | Gold-store transfers | 1,236 | 0 | 10,836 | 6,364 |
+    Training bundles are not exact expense because of counter resets and
+    window boundaries. Store pickups transfer gold, not spend it; Create Imp
+    costs mana. No actual increase in candidate expenditure is evidenced.
+    **Parked Step A.** The approved visible
+    Unhappy/Angry/Hungry guard, including near-home initial and subsequent
+    gathering, remains unimplemented; use observation fields, not hidden
+    HungerNeed/WageOwed. Retain the minimum two, full 190% strength and
+    none-goes fallback. It addresses distressed drafts, not a proved full
+    remedy for the four extra defections or Treasury shortfalls. Held parties
+    already return safely home when the enemy disappears.
+    The narrow cost-40 recovery proposal is superseded by step 27. Step A
+    remains outside production; mining hardening is a separate change, to be
+    committed and reported before resuming coordinated defence.
+
+27. **Frozen mining hardening: accepted under the owner's explanatory exception.**
+    The owner selected the first frozen policy under revised gates and permits
+    an explained non-persistent-stall exception. Canonical gates pass; the
+    corpse-filter-off perturbation still numerically fails 90%. Independent
+    review supports the exception on the verified accounting and worker evidence
+    below. The change is accepted for the hardening commit; no commit is claimed
+    here. This is keeper
+    policy, not a new claim about DKII.EXE. Hash/save 574 and observation schema
+    15 remain unchanged. Step A is proposed and parked.
+    **Source and reproduction.** The clean upstream merge is `d667ac773`.
+    `approved-574-restore-proof.json` verifies the 22-entry frozen snapshot,
+    review SHA-256 `eab8fbd4d67485f0189b4acf63eefcbb67f74c90562b426148e4d5583201a853`.
+    Every AI policy byte matches it. The only four diagnostic/test file deltas
+    remove two exploratory lifecycle expectations and add report-only marked
+    gold diagnostics; no bot reads those counters. Tested and restored review
+    SHA-256: `f7252d57aea9a3d425e0a1e552c745040e622b4fdebf97edd7b6c07ca56b0912`.
+    All 31 full reruns exactly match their earlier frozen-policy hash histories;
+    all 20 extended probes match the previous probe prefixes through t5000.
+    All 51 journals have hash 574 headers. The extended failure is new t10000
+    evidence, not a restoration mismatch. The later survey-lifecycle trial was
+    rejected and removed; its results do not describe this candidate.
+    **Policy.** One ranked gold-front planner has no route-cost cap, opening
+    deadline or primary-before-secondary dependency. Visibility, safety,
+    ownership, doors and terrain restrictions remain. Stalled fields are demoted
+    as a whole; stationary assigned workers do not prove progress. Visible cash
+    reserve, wage bill and recent cash-flow proxy scale workers and digging.
+    The bot does not observe cumulative mined income. Blind surveying and general
+    frontier recovery remain available; an occupied Hand is serviced first.
+    Timed survey recalls remain in this frozen policy.
+    **Coverage and metrics.** The old 49-row matrix contains 31 distinct
+    level/actual-seed cases; its 36 lower-level rows contain 18. Q909 owns the
+    alias/explicit-seed issue: duplicate alias cases have identical complete
+    hash histories in both frozen controls. The harness is unchanged.
+    Gold below is cumulative `gold_mined`, not wallet cash or floor overflow.
+    Defections include departures and enemy conversions. Post-opening idle
+    counts reachable gold with no known gold tag and no actual mining worker,
+    starting at the first actual mining tick. Independent read-only diagnostics
+    also count tagged gold with no actual mining worker: marked-unworked totals
+    and post-opening totals. They are reported, not acceptance gates; a tag can
+    suppress idle-gold despite poor throughput.
+    **Owner's revised gates.** In each Level 6b variant the worst t10000 mined
+    total must reach 90% of its median. Every game's post-opening idle-gold must
+    be at most 250 ticks. Canonical 6b wins and defections must not worsen from
+    base. The owner explicitly accepts the two known lower-level lair departures
+    and the Level 6a t10000 gold reduction, with follow-up rather than policy
+    changes here.
+    | Group | Wins base / candidate | Defections base / candidate | Actions base / candidate |
+    |---|---:|---:|---:|
+    | 6b | 8/10 / 9/10 | 8 / 3 | 21,702 / 28,544 |
+    | 6a | 3/3 / 3/3 | 0 / 0 | 4,769 / 5,737 |
+    | Levels 1-5, distinct | 18/18 / 18/18 | 0 / 2 | 16,415 / 17,818 |
+    Baseline 6b seed 3 includes six enemy conversions and two departures.
+    Candidate 6b seed 7 ends ControllerLimited; the baseline Lord-gate defeat
+    is a different failure mode. Its 101,582 terminal gold display is wallet
+    cash, not cumulative mining. Admitted 6b actions rise 31.5%; seed 10 rises
+    from 1,413 to 3,742. These remain reported costs, not cap-only acceptance.
+    **Every distinct full game.** Each paired value is base / candidate.
+    Marked-unworked is candidate total / post-opening; base did not record it.
+    Artifacts: `approved-574-measurements.json`, `approved-574-comparison.json`
+    and `approved-574-per-game.md` in OS-temp `dk2-l6b-fallback`.
+    | Level / seed | Result | Mined t5000 | Mined t10000 | Actions | Post-opening idle | Marked-unworked total / post |
+    |---|---|---:|---:|---:|---:|---:|
+    | 6b/1 | Won | 107,781 / 87,000 | 130,090 / 135,000 | 2,605 / 3,109 | 1,685 / 206 | 11,300 / 11,056 |
+    | 6b/2 | Won | 74,090 / 109,236 | 147,000 / 151,017 | 2,234 / 2,628 | 522 / 138 | 10,649 / 10,624 |
+    | 6b/3 | Won | 33,000 / 113,163 | 33,000 / 135,000 | 2,346 / 3,068 | 20,980 / 144 | 11,433 / 11,380 |
+    | 6b/4 | Won | 82,017 / 98,781 | 136,545 / 135,000 | 2,236 / 2,816 | 1,403 / 181 | 7,570 / 7,538 |
+    | 6b/5 | Won | 84,000 / 104,472 | 138,000 / 138,000 | 2,642 / 2,272 | 1,110 / 102 | 6,740 / 6,688 |
+    | 6b/6 | Won | 92,472 / 126,599 | 139,545 / 137,290 | 3,069 / 2,815 | 1,554 / 175 | 7,968 / 7,812 |
+    | 6b/7 | ControllerLimited | 79,672 / 93,272 | 127,363 / 143,945 | 2,212 / 3,432 | 4,604 / 186 | 9,105 / 8,842 |
+    | 6b/8 | Won | 61,909 / 105,000 | 143,726 / 144,000 | 1,640 / 2,177 | 462 / 189 | 10,162 / 10,052 |
+    | 6b/9 | Won | 84,000 / 106,854 | 119,290 / 135,000 | 1,305 / 2,485 | 1,180 / 140 | 8,104 / 8,073 |
+    | 6b/10 | Won | 79,545 / 87,000 | 139,471 / 150,000 | 1,413 / 3,742 | 757 / 188 | 9,434 / 9,409 |
+    | 6a/1 | Won | 105,435 / 89,187 | 156,435 / 107,187 | 1,649 / 1,862 | 354 / 85 | 3,262 / 3,245 |
+    | 6a/2 | Won | 100,657 / 106,836 | 121,657 / 130,836 | 1,544 / 2,071 | 386 / 201 | 7,332 / 7,315 |
+    | 6a/3 | Won | 101,900 / 103,312 | 158,900 / 121,221 | 1,576 / 1,804 | 1,218 / 152 | 5,850 / 5,833 |
+    | 5/1 | Won | 101,181 / 99,000 | 165,000 / 165,000 | 1,935 / 1,307 | 1,332 / 116 | 4,553 / 4,426 |
+    | 5/2 | Won | 96,000 / 96,272 | 165,000 / 165,000 | 1,225 / 1,421 | 1,053 / 188 | 3,714 / 3,678 |
+    | 5/3 | Won | 96,000 / 104,909 | 165,000 / 165,000 | 1,369 / 1,428 | 875 / 186 | 3,616 / 3,485 |
+    | 5/4 | Won | 105,818 / 120,000 | 165,000 / 165,000 | 1,256 / 1,240 | 976 / 117 | 3,658 / 3,595 |
+    | 5/5 | Won | 86,727 / 98,909 | 165,000 / 165,000 | 1,187 / 1,198 | 969 / 127 | 4,417 / 4,293 |
+    | 5/6 | Won | 103,090 / 103,962 | 165,000 / 165,000 | 1,118 / 1,830 | 735 / 162 | 3,706 / 3,575 |
+    | 4/1 | Won | 125,599 / 121,725 | 279,000 / 270,000 | 1,490 / 1,874 | 247 / 60 | 8,029 / 7,889 |
+    | 4/2 | Won | 118,090 / 160,635 | 221,163 / 279,000 | 1,657 / 1,607 | 256 / 86 | 6,924 / 6,775 |
+    | 4/3 | Won | 119,677 / 130,545 | 264,641 / 276,000 | 1,694 / 1,318 | 151 / 50 | 7,106 / 7,006 |
+    | 1/1 | Won | 23,360 / 24,717 | 23,360 / 24,717 | 183 / 254 | 937 / 37 | 876 / 871 |
+    | 1/2 | Won | 26,973 / 24,952 | 26,973 / 24,952 | 185 / 232 | 284 / 19 | 1,384 / 1,379 |
+    | 1/3 | Won | 22,989 / 26,792 | 22,989 / 26,792 | 177 / 311 | 336 / 62 | 1,136 / 1,131 |
+    | 2/1 | Won | 49,313 / 42,873 | 49,313 / 42,873 | 343 / 469 | 187 / 37 | 1,440 / 1,292 |
+    | 2/2 | Won | 52,244 / 23,822 | 52,244 / 23,822 | 344 / 471 | 199 / 58 | 1,657 / 1,499 |
+    | 2/3 | Won | 50,387 / 29,184 | 50,387 / 29,184 | 358 / 453 | 627 / 46 | 1,427 / 1,299 |
+    | 3/1 | Won | 55,144 / 46,106 | 55,144 / 46,106 | 663 / 819 | 715 / 33 | 1,626 / 1,351 |
+    | 3/2 | Won | 49,233 / 55,073 | 49,233 / 55,073 | 596 / 770 | 1,428 / 20 | 1,788 / 1,581 |
+    | 3/3 | Won | 47,400 / 48,905 | 47,400 / 48,905 | 635 / 816 | 1,187 / 48 | 1,212 / 1,038 |
+    Canonical marked-unworked totals range from 876 to 11,433 ticks;
+    these are diagnostic observations, not a new failure threshold.
+    **Extended perturbations.** Step A remains a temporary probe only.
+    Gold is measured by t10000 or the actual terminal tick. Step A seed 9
+    is Defeated at t8767 with terminal mined gold 138,000; it does not reach
+    t10000. The other nine Step A cases and all corpse-off cases end NoResult
+    at the deliberate t10001 cutoff. These are bounded probes, not full-game
+    wins. Actions, idle and marked-unworked counters stop at each listed tick.
+    **Step A probe.** Source: `approved-probe-step-a-574-measurements.json`.
+    | Seed | Stop / tick | Mined t5000 | Mined by t10000 or terminal | Actions | Post-opening idle | Marked-unworked total / post |
+    |---:|---|---:|---:|---:|---:|---:|
+    | 1 | NoResult / 10001 | 102,818 | 140,781 | 1,901 | 123 | 3,772 / 3,528 |
+    | 2 | NoResult / 10001 | 117,000 | 150,000 | 2,158 | 125 | 3,115 / 3,090 |
+    | 3 | NoResult / 10001 | 104,653 | 135,000 | 1,757 | 106 | 3,670 / 3,617 |
+    | 4 | NoResult / 10001 | 100,236 | 150,309 | 1,753 | 118 | 6,117 / 6,085 |
+    | 5 | NoResult / 10001 | 90,708 | 135,000 | 1,549 | 111 | 4,682 / 4,630 |
+    | 6 | NoResult / 10001 | 98,672 | 135,000 | 1,942 | 141 | 6,290 / 6,134 |
+    | 7 | NoResult / 10001 | 103,545 | 135,000 | 1,510 | 96 | 4,705 / 4,442 |
+    | 8 | NoResult / 10001 | 93,000 | 151,545 | 2,076 | 160 | 4,618 / 4,508 |
+    | 9 | Defeated / 8767 | 100,981 | 138,000 | 1,652 | 99 | 6,061 / 6,030 |
+    | 10 | NoResult / 10001 | 91,854 | 141,618 | 2,005 | 101 | 5,114 / 5,089 |
+    **Corpse-filter-off probe.** Source: `approved-probe-corpse-off-574-measurements.json`.
+    | Seed | Stop / tick | Mined t5000 | Mined by t10000 or terminal | Actions | Post-opening idle | Marked-unworked total / post |
+    |---:|---|---:|---:|---:|---:|---:|
+    | 1 | NoResult / 10001 | 105,399 | 162,000 | 2,002 | 132 | 6,735 / 6,491 |
+    | 2 | NoResult / 10001 | 87,000 | 140,290 | 2,147 | 200 | 5,528 / 5,503 |
+    | 3 | NoResult / 10001 | 99,000 | 142,545 | 1,909 | 113 | 6,471 / 6,418 |
+    | 4 | NoResult / 10001 | 102,309 | 136,545 | 1,940 | 106 | 4,853 / 4,821 |
+    | 5 | NoResult / 10001 | 113,163 | 150,000 | 2,084 | 137 | 4,702 / 4,650 |
+    | 6 | NoResult / 10001 | 87,000 | 127,684 | 2,217 | 63 | 8,225 / 8,069 |
+    | 7 | NoResult / 10001 | 122,508 | 136,545 | 1,804 | 100 | 2,705 / 2,442 |
+    | 8 | NoResult / 10001 | 102,309 | 135,000 | 1,965 | 138 | 3,867 / 3,757 |
+    | 9 | NoResult / 10001 | 98,883 | 112,338 | 1,561 | 112 | 3,376 / 3,345 |
+    | 10 | NoResult / 10001 | 94,981 | 135,000 | 2,181 | 111 | 3,258 / 3,233 |
+    | Variant | Minimum mined t10000 or terminal | Median | Minimum / median | 90% gate | Maximum post-opening idle | 250-tick gate |
+    |---|---:|---:|---:|---|---:|---|
+    | Canonical | 135,000 | 137,645 | 98.08% | PASS | 206 | PASS |
+    | Step A probe | 135,000 | 139,390.5 | 96.85% | PASS* | 160 | PASS |
+    | Corpse-filter-off probe | 112,338 | 136,545 | 82.27% | FAIL | 200 | PASS |
+    *Step A's early terminal seed does not set the minimum. Excluding that
+    row gives median 140,781 and 95.89%, still passing; it does not establish
+    a full-game outcome. Corpse-off seed 9 sets the failed gold minimum,
+    despite 112 post-opening idle ticks and 3,376/3,345 marked-unworked
+    total/post ticks. Its numerical 90% failure remains visible; the owner's
+    explained non-persistent-stall exception is supported below.
+    **Corpse-off seed 9: accepted explanation of the numerical failure.**
+    It alone falls below that variant's 122,890.5 threshold. The established
+    mined-event metric remains unchanged:
+    `112,338 = 135,000 canonical - 16,662 floor overflow - 6,000 unmined gold`.
+    Ticks in this audit are event/input ticks; the completed world tick is one higher.
+    | Field | Corpse-off gross / credited / slabs | Canonical gross / credited / slabs |
+    |---|---:|---:|
+    | Starter | 33,000 / 16,338 / 11 | 33,000 / 33,000 / 11 |
+    | Eastern | 48,000 / 48,000 / 16 | 54,000 / 54,000 / 18 |
+    | Western | 48,000 / 48,000 / 16 | 48,000 / 48,000 / 16 |
+    Full own Imps #2, #56 and #57 spill 16,662 freshly excavated gold onto the
+    floor at t1191-1348; it is not credited by `gold_mined`. The two remaining
+    3,000 eastern slabs, (64,59)/(64,60), are known from observation t1305 but
+    never tagged in corpse-off. Enemy trap (62,53), reach 7, appears in its
+    observation t3457 (event t3456), versus canonical t3889 (event t3888).
+    The slabs' squared distances 40/53 are below the existing conservative
+    7.5-tile exclusion squared, 56.25. Canonical tags them at t3729/t3785 and
+    mines both before learning of the trap; corpse-off already knows the trap
+    and excludes both under unchanged safety rules.
+    Corpse-off depletes 43 safe worked slabs by the last credited strike t5590;
+    canonical depletes 45 by t6434. After the two trailing mining-work animation
+    ticks, t5593-10000 has no actual miner, no observed marked gold and no
+    eligible known safe gold. The bot still acts: 106 Reach and 32 gold-survey
+    interventions after t5590; Hand occupancy is 7.7%, versus control 10.2%.
+    This tail is not a persistently stalled safe marked front.
+    | Seed 9 diagnostic through event t10000 | Corpse-off | Canonical control |
+    |---|---:|---:|
+    | Idle-gold total / post-opening | 116 / 112 | Not recomputed by the worker audit |
+    | Marked-unworked total / post-opening | 3,376 / 3,345 | 3,717 / 3,686 |
+    | Longest marked-unworked span | 198, t1435-1632 | 246, t4271-4516 |
+    | Last actual mining-work event | 5592 | 6437 |
+    These marked-unworked totals are real allocation delays, not absolutely
+    low counts or uninterrupted mining. The longest corpse-off pause is
+    198 ticks with the front visibly marked. Imp #57 delivers at t1435,
+    empties its cargo at t1458 and takes the return MineGold route at t1459.
+    At t1471, `claimed_on_the_way` preempts it with ClaimFreshlyDug, followed
+    by further Claim jobs. It is not a bot cancellation, flight or death.
+    At t1500 other workers dig an enemy wall, travel to attack/reinforce, or
+    claim; at t1600 there are three Claim workers, one Claim traveler, one
+    Dig traveler, two Idle and one FetchingGold. Imps #1/#4 retake the marked
+    front at t1627/1628, actual mining resumes t1633 and credited gold t1635.
+    The interval has 1,502 Imp-ticks: 608 moving to jobs, 646 doing other work,
+    79 delivering, 118 idle and 51 fetching gold. This is finite preemption
+    and recovery, not proof of optimal allocation or a persistent planner cliff.
+    **Imp population and actual mining, 500-event bins.** Mining columns are
+    ticks with any actual miner / summed actual-miner Imp-ticks.
+    | Events | Off Imps | Off mining ticks / Imp-ticks | Canonical Imps | Canonical mining ticks / Imp-ticks |
+    |---|---:|---:|---:|---:|
+    | 0-499 | 4 | 0 / 0 | 4 | 0 / 0 |
+    | 500-999 | 4 | 38 / 44 | 4 | 38 / 44 |
+    | 1000-1499 | 4-7 | 142 / 176 | 4-6 | 93 / 93 |
+    | 1500-1999 | 7-10 | 51 / 61 | 6-8 | 136 / 161 |
+    | 2000-2499 | 10-12 | 123 / 149 | 8-11 | 0 / 0 |
+    | 2500-2999 | 9-12 | 107 / 122 | 11-13 | 85 / 108 |
+    | 3000-3499 | 10-11 | 130 / 164 | 13-15 | 182 / 214 |
+    | 3500-3999 | 11-14 | 68 / 69 | 14-15 | 175 / 217 |
+    | 4000-4499 | 14-15 | 146 / 162 | 14-15 | 44 / 45 |
+    | 4500-4999 | 15 | 57 / 57 | 14-15 | 85 / 86 |
+    | 5000-5499 | 15 | 93 / 94 | 15 | 116 / 164 |
+    | 5500-5999 | 14-15 | 18 / 18 | 15 | 43 / 43 |
+    | 6000-6499 | 15 | 0 / 0 | 14-15 | 30 / 30 |
+    | 6500-6999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 7000-7499 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 7500-7999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 8000-8499 | 14-15 | 0 / 0 | 15 | 0 / 0 |
+    | 8500-8999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 9000-9499 | 15 | 0 / 0 | 15 | 0 / 0 |
+    | 9500-9999 | 15 | 0 / 0 | 15 | 0 / 0 |
+    Corpse-off begins with four Imps, reaches 12 at t2301, falls to nine
+    after deaths at t2646/t2668/t2796, and reaches 15 at t4001. Later dips
+    to 14 last t5862-5864 and t8243-8244, with replacements at t5865/t8245.
+    Sixteen creations plus the initial four, minus five deaths, leave 15;
+    the late income gap is not a collapsed workforce.
+    Sources under OS-temp `dk2-l6b-fallback/step27-review/corpse-off-seed9`:
+    `gold-summary.json`, `workers/findings.md`, `workers/worker-summary.json`,
+    `workers/worker-activity-summary.json`, timing traces, and
+    `bot/worker57-gap-transition.json`. Both worker replays match all 10,002
+    hashes with no inspection mutation; separate timing replays match those
+    prefixes and verify unchanged hashes at every observation inspection.
+    Independent review supports the owner's explanatory exception on this
+    evidence. The 82.27% numeric failure remains; neither the metric nor the
+    frozen AI policy is changed.
+
+    **Frozen-policy forensics from the matching earlier runs.** These are
+    clone observations, with the causal limits below.
+    **The 87,000 plateaus.** Each case exhausts 33,000 starter plus 54,000
+    eastern gold, with no western mining by t5000. Idle ticks are exact counts
+    within the stated plateau windows, not the whole-game counter.
+    | Old variant / seed | Plateau window | Idle-gold ticks | First western tag | Next mining |
+    |---|---|---:|---:|---:|
+    | Frozen canonical / 1 | t3561-5000 | 12 | t4873 | t5232 |
+    | Frozen canonical / 10 | t3904-5000 | 16 | t4589 | t5144 |
+    | Corpse-filter-off / 2 | t3637-5000 | 4 | t4969 | Not recorded before probe ends t5001 |
+    | Corpse-filter-off / 6 | t4190-5000 | 4 | t4193 | Unworked through t5000 |
+    The controller keeps surveying, claiming and digging during these windows.
+    Counts below cover each window; pickups and drops are separate actions.
+    | Old variant / seed | Pickups / drops | Tags | Gold surveys | Scout interventions | Imp births | Mining-worker deliveries |
+    |---|---:|---:|---:|---:|---:|---:|
+    | Frozen canonical / 1 | 33 / 33 | 88 | 16 | 8 | 3 | 1 |
+    | Frozen canonical / 10 | 35 / 35 | 42 | 11 | 8 | 0 | 1 |
+    | Corpse-filter-off / 2 | 44 / 44 | 84 | 20 | 12 | 0 | 1 |
+    | Corpse-filter-off / 6 | 49 / 49 | 57 | 9 | 9 | 0 | 0 |
+    Corpse-off seed 6 also has 28 acted Reach interventions toward the northern
+    objective, including claims, trap withdrawal and enemy-door work. Three
+    cases tag western gold late; that fourth case tags it promptly but leaves
+    it unworked. Low idle-gold counts miss these transition gaps. Logs do not
+    isolate one cause or show whether another route was unseen, unsafe or
+    disconnected. In the older Step A probes, all ten exceed 87,000 by t5000:
+    their passages through 87,000 are transient, with 8-1,351 ticks to the next
+    increment. Source: OS-temp `step27-review/plateau/README.md` and its JSON
+    summaries, including `step-a-transients.json`.
+    **Level 6a t10000 gold.** Each pair is base / frozen candidate.
+    | Seed | `gold_mined` | Floor overflow | Gross extraction |
+    |---:|---:|---:|---:|
+    | 1 | 156,435 / 107,187 | 2,565 / 18,813 | 159,000 / 126,000 |
+    | 2 | 121,657 / 130,836 | 7,343 / 1,164 | 129,000 / 132,000 |
+    | 3 | 158,900 / 121,221 | 6,100 / 4,688 | 165,000 / 125,909 |
+    Gross adds only excavation overflow placed on the floor, excluding later
+    cargo drops; `gold_mined` remains the gate metric. By t10000, seed 1
+    misses the 30,000 eastern field and one 3,000 loner: gross falls 33,000,
+    while 16,248 extra overflow makes the mined-event reduction 49,248.
+    Seed 2 extracts 3,000 more gross and spills 6,179 less, raising its
+    mined-event total by 9,179. Seed 3 misses 30,000 eastern, 6,000 far
+    northwest, a 3,000 eastern loner and 91 from the final western slab:
+    gross falls 39,091, partly offset by 1,412 less overflow, leaving a
+    mined-event reduction of 37,679. It has no extraction between t3458 and
+    t9283; its sampled known-reachable-gold counter is unchanged from t3500
+    to t9200. These counters do not distinguish unseen, unsafe or disconnected
+    routes. Seed 1's survey drop at (11,13),
+    t3193, is recalled at t3229; western gold is tagged at t6785. Seed 3's
+    (13,13) drop at t3709 is recalled at t3741, with another dwell at (47,12);
+    western gold is tagged at t9261. Threat recalls also occur. These traces
+    document the accepted survey-recall follow-up; they do not prove known safe
+    gold was rejected. Sources: `step27-review/level6a/level6a-analysis.json` and
+    `survey-lifecycle-evidence.json` under `dk2-l6b-fallback`.
+    **Known lower-level lair departures.** Event ticks below precede the completed
+    world's tick by one. Counts include living owned creatures, excluding corpses.
+    | Case / departed creature | Event tick | Roster before / after | Imps | Needs bed before / after | Built lair / occupied beds |
+    |---|---:|---:|---:|---:|---:|
+    | Level 5 seed 3 / Dark Elf #46 L1 | 6391 | 25 / 24 | 10 | 12 / 11 | 18 / 11 |
+    | Level 4 seed 2 / Dark Elf #65 L1 | 11559 | 40 / 39 | 20 | 20 / 19 | 27 / 19 |
+    Both had free bed places but never acquired a bed. The initial lair journey
+    was reset by a Wooden Bridge build at t4502 (Level 5) or trap blueprint at
+    t8137 (Level 4); repeated recovery lifts later interrupted travel.
+    | Case | Actual miners immediately before / after departure | Mining Imp-ticks in preceding 100 ticks | Imp allocation immediately after departure |
+    |---|---:|---:|---|
+    | Level 5 seed 3 | 0 / 0 | 33 | 5 delivering gold; 2 moving to Claim; 1 moving to MineGold; 1 moving to AttackTile; 1 fleeing |
+    | Level 4 seed 2 | 0 / 0 | 0 | 6 moving to Claim; 1 moving to DigEnemyWall; 8 fleeing; 2 withdrawing; 2 idle; 1 delivering gold |
+    Immediately before each departure, one worker that subsequently moved to
+    AttackTile (Level 5) or Claim (Level 4) was Idle; other allocations match.
+    Level 5's preceding window has actual mining on 31 ticks, with at most
+    two miners together. Neither exact pre-departure snapshot has an Imp
+    targeting a built lair tile. Existing completed lairs already have spare
+    capacity; these counts do not establish mining allocation as the cause.
+    The owner explicitly accepts these Level 5 seed 3 and Level 4 seed 2
+    departures here; R86 is future work, not implemented in this change.
+    Exact replay prefixes match 6,395/11,563 hashes, respectively, with 208
+    inspected snapshots each and no inspection mutation. This is not an
+    executed counterfactual isolating one exclusive cause. Sources:
+    `step27-review/lair/report.md` and `exact-departure-summary.json` under
+    `dk2-l6b-fallback`.
+    **Verification and verdict.** Release build and canonical restoration
+    rebuild: zero warnings or errors. Six suites pass: AI 833; Behavior 805
+    with five skips; Simulation 6,390; Presentation 3,628; Tools 241; Core 60.
+    `approved-574-tests-*.log` records the suite results. The reviewer has no
+    current source objection and independently verifies exact restoration,
+    reproduction and the explained non-persistent-stall exception. The owner
+    accepts this candidate for the hardening commit under that condition,
+    while its corpse-off 82.27% remains a numerical FAIL against 90%. The
+    accepted lair cases and Level 6a follow-up are not additional gate failures.
+    No commit is claimed here; no lifecycle fix or Step A is delivered.
+    Docs and KB gates against the clean merge pass: no budget violations;
+    3,160 function records, no findings.
+
+## Open
+
+- Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
+  Keep the restored frozen policy here; investigate the separate survey lifecycle change using step 27
+  and its seed 1/3 forensic evidence, without changing the established gold metric.
+- Next work, from the owner's 2026-12-02 Level 6b play and watch of the bot on seed 5 (hash 562): R83 (closed
+  dungeon layout: exact walled rooms, one-tile corridors, narrow gold tunnels), R84 (rock between the dungeon and
+  the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
+  an overwhelming party dropped together). R85's candidate is parked and not accepted (step 26).
+  Mining hardening precedes resuming it (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
+  hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
+  needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what
+  a creature dropped on a Treasury does for its pay is unresearched. R83, R84 and R86 remain proposed with
+  `form: manual`. R83 supersedes the least-digging room site.
+- Does DK2 pull a creature torturing itself off the rack when it grows hungry? The owner remembers a self-strapped
+  Mistress getting up on her own; no binary source is found (state-category-hooks.md). Our simulation does not (only a
+  call to arms or the Heart's alarm, state 135); the bot lifts it off either way.
+- The Level 6 wage reserve is built (step 9). Reachable Treasury funding and separate facilities for converted
+  heroes (R74) remain open. Step 17 records the rejected reachable payroll trial.
+- The western Portal recruitment target is a recruit by t10000 in a majority of Level 6b seeds.
+- Answered by the owner (2026-11-26), from step 8's review: an Imp left at the bridge end would have claimed past the
+  broken door unaided (his drop past it 237 ticks after it fell was not needed), so `Reach`'s Imp on the last own tile is
+  enough; and the Hand can drop a creature onto an own tile holding a trap and onto a half-built bridge, so `Reach` need
+  not avoid either (it avoids only enemy trap reach and refused drops).
+- `level6b.yaml`'s `attack-party` 6, `attack-levels` 20 and `door-army` 15 are fits to our runs although labelled
+  researched.
+  `BarringDoor`'s "door between the party and the goal" is a straight line, not a path.
+- `Work` can leave a hungry creature untrained when nothing else lifts it to the Hatchery. The router treats any
+  non-zero lock mode as locked while `PlayerVisibleDoor.Locked` is mode 3 only (only modes 0 and 3 occur today).

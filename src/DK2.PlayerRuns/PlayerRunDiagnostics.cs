@@ -17,7 +17,18 @@ namespace DK2.PlayerRuns;
 /// <summary>One ground-truth sample of the controlled player's dungeon, read from the world (privileged).</summary>
 public sealed record PlayerMetricSample(int Tick, int Gold, int Mana, int Fighters, int Imps, int Hungry, int Unhappy, int Angry,
     int LairBeds, int LairUsed, int HatcheryTiles, int Chickens, int TreasuryTiles, int WageBill, int TicksToPayday,
-    int EnemyCreatures, int EnemyTraps, int OwnTraps, int Losses, int Kills);
+    int EnemyCreatures, int EnemyTraps, int OwnTraps, int Losses, int Kills)
+{
+    public long TotalReachableGoldTicks { get; init; }
+    public long IdleGoldTicks { get; init; }
+    public long MarkedUnworkedGoldTicks { get; init; }
+    public long PostOpeningMarkedUnworkedGoldTicks { get; init; }
+    public long LongestIdleGoldSpan { get; init; }
+    public long PostOpeningReachableGoldTicks { get; init; }
+    public long PostOpeningIdleGoldTicks { get; init; }
+    public long LongestPostOpeningIdleGoldSpan { get; init; }
+    public bool NeverStartedMining { get; init; } = true;
+}
 
 /// <summary>An own creature that died or left: what it was, where, and what was near (privileged). <paramref name="Source"/>
 /// is the player that last changed its health; <paramref name="TrapTiles"/> and <paramref name="EnemyTiles"/> the
@@ -41,6 +52,7 @@ public sealed class PlayerRunDiagnostics
 
     private readonly GameDatabase _database;
     private readonly PlayerId _player;
+    private readonly PlayerMiningDiagnostics _mining;
     private readonly Dictionary<int, (CreatureState Creature, TilePos Tile)> _alive = [];
     private readonly HashSet<int> _enemiesSeen = [];
     private readonly List<PlayerMetricSample> _samples = [];
@@ -70,6 +82,7 @@ public sealed class PlayerRunDiagnostics
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _player = player;
+        _mining = new PlayerMiningDiagnostics(database, player);
         if (sampleEveryTicks <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(sampleEveryTicks));
@@ -103,9 +116,21 @@ public sealed class PlayerRunDiagnostics
         }
     }
 
+    /// <summary>Caches the exact observation delivered to the controller for subsequent completed ticks.</summary>
+    public void Observe(PlayerObservation observation)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
+        if (observation.Stamp.Player != _player)
+        {
+            throw new ArgumentException("The observation must belong to the diagnosed player.", nameof(observation));
+        }
+        _mining.Observe(observation);
+    }
+
     /// <summary>Called after every completed tick.</summary>
     public void AfterTick(WorldState world, GameTick tick)
     {
+        _mining.AfterTick(world, tick);
         if (tick.Value % ScanEveryTicks == 0)
         {
             Scan(world, tick);
@@ -331,7 +356,18 @@ public sealed class PlayerRunDiagnostics
         ref readonly PlayerState keeper = ref world.Player(_player);
         _samples.Add(new PlayerMetricSample((int)tick.Value, GoldStore.Total(world, _player), keeper.Mana, fighters, imps, hungry, unhappy, angry,
             beds, used, hatchery, chickens, treasury, CasinoJackpotRules.WageBill(world, _database, _player),
-            (int)Math.Max(0, keeper.NextPaydayTick.Value - tick.Value), enemyCreatures, enemyTraps, ownTraps, _losses.Count, _kills));
+            (int)Math.Max(0, keeper.NextPaydayTick.Value - tick.Value), enemyCreatures, enemyTraps, ownTraps, _losses.Count, _kills)
+        {
+            TotalReachableGoldTicks = _mining.TotalReachableGoldTicks,
+            IdleGoldTicks = _mining.IdleGoldTicks,
+            MarkedUnworkedGoldTicks = _mining.MarkedUnworkedGoldTicks,
+            PostOpeningMarkedUnworkedGoldTicks = _mining.PostOpeningMarkedUnworkedGoldTicks,
+            LongestIdleGoldSpan = _mining.LongestIdleGoldSpan,
+            PostOpeningReachableGoldTicks = _mining.PostOpeningReachableGoldTicks,
+            PostOpeningIdleGoldTicks = _mining.PostOpeningIdleGoldTicks,
+            LongestPostOpeningIdleGoldSpan = _mining.LongestPostOpeningIdleGoldSpan,
+            NeverStartedMining = _mining.NeverStartedMining,
+        });
     }
 
     /// <summary>Writes the diagnostics and the controller's own account (<paramref name="decisions"/>) into
@@ -340,11 +376,17 @@ public sealed class PlayerRunDiagnostics
     {
         CultureInfo inv = CultureInfo.InvariantCulture;
         var metrics = new StringBuilder("tick\tgold\tmana\tfighters\timps\thungry\tunhappy\tangry\tlair_beds\tlair_used\thatchery_tiles\tchickens\t" +
-            "treasury_tiles\twage_bill\tticks_to_payday\tenemy_creatures\tenemy_traps\town_traps\tlosses\tkills\n");
+            "treasury_tiles\twage_bill\tticks_to_payday\tenemy_creatures\tenemy_traps\town_traps\tlosses\tkills\t" +
+            "total_reachable_gold_ticks\tidle_gold_ticks\tlongest_idle_gold_span\tpost_opening_reachable_gold_ticks\t" +
+            "post_opening_idle_gold_ticks\tlongest_post_opening_idle_gold_span\tnever_started_mining\t" +
+            "marked_unworked_gold_ticks\tpost_opening_marked_unworked_gold_ticks\n");
         foreach (PlayerMetricSample s in _samples)
         {
             metrics.Append(inv, $"{s.Tick}\t{s.Gold}\t{s.Mana}\t{s.Fighters}\t{s.Imps}\t{s.Hungry}\t{s.Unhappy}\t{s.Angry}\t{s.LairBeds}\t{s.LairUsed}\t" +
-                $"{s.HatcheryTiles}\t{s.Chickens}\t{s.TreasuryTiles}\t{s.WageBill}\t{s.TicksToPayday}\t{s.EnemyCreatures}\t{s.EnemyTraps}\t{s.OwnTraps}\t{s.Losses}\t{s.Kills}\n");
+                $"{s.HatcheryTiles}\t{s.Chickens}\t{s.TreasuryTiles}\t{s.WageBill}\t{s.TicksToPayday}\t{s.EnemyCreatures}\t{s.EnemyTraps}\t{s.OwnTraps}\t{s.Losses}\t{s.Kills}\t" +
+                $"{s.TotalReachableGoldTicks}\t{s.IdleGoldTicks}\t{s.LongestIdleGoldSpan}\t{s.PostOpeningReachableGoldTicks}\t" +
+                $"{s.PostOpeningIdleGoldTicks}\t{s.LongestPostOpeningIdleGoldSpan}\t{(s.NeverStartedMining ? 1 : 0)}\t" +
+                $"{s.MarkedUnworkedGoldTicks}\t{s.PostOpeningMarkedUnworkedGoldTicks}\n");
         }
 
         PlayerRunTables.WriteNew(Path.Combine(directory, MetricsFile), Encoding.UTF8.GetBytes(metrics.ToString()));
@@ -546,6 +588,25 @@ public sealed class PlayerRunDiagnostics
             samples_with_hungry = hungrySamples,
             samples_gold_below_wage_bill = shortSamples,
             samples_gold_idle_20k = idleGoldSamples,
+            mining = new
+            {
+                definition = "each completed tick against the latest delivered observation; no eligible ticks before the first observation",
+                reachability = "unbounded cardinal paths from known own dry floor through known dry own/neutral/unowned floor or diggable solid; excludes locked/enemy doors, visible threats and visible trap reach; no planner history",
+                threat_clearance_tiles = PlayerMiningDiagnostics.VisibleThreatClearanceTiles,
+                opening = "first completed tick with a living own unheld unpossessed worker in the gold work state; post-opening includes that tick",
+                idle = "reachable gold, no known gold tile tagged, no actual mining worker",
+                marked_unworked = "a known gold tile is tagged, no own living unheld unpossessed worker is in actual gold mining work; diagnostic only",
+                marked_unworked_gold_ticks = _mining.MarkedUnworkedGoldTicks,
+                post_opening_marked_unworked_gold_ticks = _mining.PostOpeningMarkedUnworkedGoldTicks,
+                total_reachable_gold_ticks = _mining.TotalReachableGoldTicks,
+                idle_gold_ticks = _mining.IdleGoldTicks,
+                longest_idle_gold_span = _mining.LongestIdleGoldSpan,
+                never_started_mining = _mining.NeverStartedMining,
+                first_mining_tick = _mining.FirstMiningTick,
+                post_opening_reachable_gold_ticks = _mining.PostOpeningReachableGoldTicks,
+                post_opening_idle_gold_ticks = _mining.PostOpeningIdleGoldTicks,
+                longest_post_opening_idle_gold_span = _mining.LongestPostOpeningIdleGoldSpan,
+            },
             samples_lair_full = bedsShortSamples,
             enemy_traps_firing = _enemyTraps.Values.Where(t => t.Fires > 0).OrderByDescending(t => t.Fires)
                 .Select(t => new { type = t.Type, owner = t.Owner, x = t.Tile.X, y = t.Tile.Y, fires = t.Fires, destroyed = t.Gone }),

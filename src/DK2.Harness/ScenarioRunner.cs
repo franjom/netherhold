@@ -7,10 +7,12 @@ using DK2.AI;
 using DK2.Assets;
 using DK2.Core;
 using DK2.Data;
+using DK2.Data.Campaign;
 using DK2.Data.Model;
 using DK2.Presentation;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Players;
 using DK2.Simulation.Systems;
 
 namespace DK2.Harness;
@@ -172,6 +174,28 @@ public sealed class ScenarioRunner
             ? RunAgainstThisDatabase(scenario, null, mode)
             : new ScenarioRunner(_database.ForLevel(levelVariables, level), _installDir)
                 .RunAgainstThisDatabase(scenario, levelVariables is null ? null : levelName, mode);
+    }
+
+    /// <summary>A campaign level's briefing (the start screen's title, land and objectives) and the level string table its
+    /// Mentor lines are read from, for the controlled player's observation (schema 11); a scenario map or a missing table
+    /// gives none.</summary>
+    private void Brief(PlayerRunCoordinator player, Scenario scenario)
+    {
+        if (_installDir is null || LevelNameOf(scenario.Map) is not string name)
+        {
+            return;
+        }
+
+        PlayerBriefing? briefing = null;
+        try
+        {
+            CampaignBriefing loaded = CampaignBriefingLoader.Load(_installDir, CampaignSlot.ForLevel(name));
+            briefing = new PlayerBriefing(loaded.Name, loaded.Tagline, loaded.MainObjective,
+                [.. loaded.SubObjectives.Where(o => !string.IsNullOrWhiteSpace(o))]);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentOutOfRangeException) { }
+        var lines = LevelSubtitles.Open(_installDir, _database.Level?.TextTableId ?? 0);
+        player.Brief(briefing, lines.Line);
     }
 
     /// <summary>Where a run's input comes from besides the scenario, and where it is journalled.</summary>
@@ -352,6 +376,11 @@ public sealed class ScenarioRunner
         PlayerRunOptions? playerRun = replay is null ? mode.Options.PlayerRun : null;
         CheckControllers(controllers, world, keepers, playerRun);
         PlayerRunCoordinator? player = playerRun is null ? null : new PlayerRunCoordinator(_database, playerRun);
+        if (player is not null)
+        {
+            Brief(player, scenario);
+        }
+
         string playerName = player is null ? "" : $"player:{player.Options.ControllerName}";
         IReadOnlyList<PlayerCommand> pending = [];
         int ticks = replay is not null ? JournalHeader.ReplayTicks(scenario, replay)
@@ -425,6 +454,7 @@ public sealed class ScenarioRunner
                 keeperFailure?.Throw();
                 if (last)
                 {
+                    player?.Hear(sink.Events);
                     player?.AfterTick(world, new GameTick(t), anotherTick: false);
                     clock.EndTick();
                     break;
@@ -465,6 +495,7 @@ public sealed class ScenarioRunner
                 // The controlled player last, through its own observation; its commands ride the same frame.
                 if (player is not null)
                 {
+                    player.Hear(sink.Events);
                     foreach (PlayerCommand command in player.AfterTick(world, new GameTick(t)))
                     {
                         next.Add(command);

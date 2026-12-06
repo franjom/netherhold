@@ -84,11 +84,11 @@ public class PlayerSpellTests
     }
 
     [InstallFact]
-    public void PossessionIsNotOfferedAndAJustCastSpellIsNotReady()
+    public void PossessionIsOfferedAsACreatureSpellAndAJustCastSpellIsNotReady()
     {
         Setup s = Level1();
         s.World.SetAvailability(Keeper.Value, AvailabilityKind.Spell, PossessionRules.SpellId, 3);
-        Assert.DoesNotContain(Capture(s).Observation.Offers.Spells, o => o.Spell == PossessionRules.SpellId);   // no action ends one
+        Assert.True(Assert.Single(Capture(s).Observation.Offers.Spells, o => o.Spell == PossessionRules.SpellId).OnCreature);
 
         // A shipped spell with a recharge, cast a tick ago: its slot's pie is not done.
         byte recharging = (byte)s.Database.KeeperSpells.Values.First(k => k.CooldownRaw > 0

@@ -132,6 +132,13 @@ public enum PlayerThingKind : byte { Creature, Object, Special, StoreGold, Door 
 /// fires or a revealing creature stands beside it, traps.md section 11).</summary>
 public readonly record struct PlayerVisibleTrap(TilePos Tile, byte Type, PlayerId Owner, int ReachTiles);
 
+/// <summary>A built door as the viewer sees it on screen (schema 12): its tile, door id, owner, and whether it shows the
+/// lock (<c>WorldView.Structures</c> draws it on a standing, shut door in lock mode 3 with no picked lock forcing it,
+/// never on a Barricade or Secret door). A locked door
+/// stops every creature, its owner's too, from walking through it (door-blocking.md); the owner's Hand toggles it
+/// (action 93, <see cref="PlayerAction.ToggleLock"/>).</summary>
+public readonly record struct PlayerVisibleDoor(TilePos Tile, byte Type, PlayerId Owner, bool Locked);
+
 /// <summary>What the hand may currently do to one visible thing.</summary>
 [Flags]
 public enum PlayerThingActions : byte
@@ -189,6 +196,9 @@ public readonly record struct PlayerVisibleThing
 
     /// <summary>See <see cref="Level"/>.</summary>
     public int Petals { get; init; }
+    /// <summary>A visible creature in CreatureActivity.Dead, as CreatureDeathRules.IsCorpse defines it (schema 15).
+    /// Dying, knocked-out and joining creatures are not corpses. Non-creatures leave this false.</summary>
+    public bool IsCorpse { get; init; }
 }
 
 /// <summary>A message the player received: the tick it was first observed, its ordinal among this
@@ -196,9 +206,19 @@ public readonly record struct PlayerVisibleThing
 /// its kind, and its resolved text when known. No payload naming another object crosses here.</summary>
 public readonly record struct PlayerNotice(GameTick Tick, int Ordinal, PlayerMessageKind Kind, string? Text = null);
 
+/// <summary>The level's briefing as the start screen shows it before play (schema 11): the level's name, the land's name
+/// (the briefing's tagline), the main objective and up to three more, read from the level's briefing string table
+/// (<c>LEVELnn_BRIEFING.str</c> entries 0-5, <c>CampaignBriefingLoader</c>; blank ones dropped). Empty text where the table
+/// has none.</summary>
+public sealed record PlayerBriefing(string Title, string Land, string MainObjective, IReadOnlyList<string> SubObjectives);
+
+/// <summary>A scripted Mentor line the player heard (schema 11): the tick it was spoken, its line in the level's string
+/// table (a Speech request's value minus one, as the subtitles take it) and its text, null when the table has none.</summary>
+public readonly record struct PlayerSpeech(GameTick Tick, int Line, string? Text);
+
 /// <summary>Action families the player may request now.</summary>
 [Flags]
-public enum PlayerActionKinds : ushort
+public enum PlayerActionKinds : uint
 {
     None = 0,
     TagArea = 1 << 0,
@@ -213,6 +233,15 @@ public enum PlayerActionKinds : ushort
     CastSpell = 1 << 9,
     PlaceDoor = 1 << 10,
     PlaceTrap = 1 << 11,
+    ToggleLock = 1 << 12,
+    /// <summary>Holds the possessed creature's keys toward a tile (schema 13).</summary>
+    PossessedSteer = 1 << 13,
+    /// <summary>Releases the possessed creature's keys (schema 13).</summary>
+    PossessedStop = 1 << 14,
+    /// <summary>The possessed creature strikes or casts toward a tile (schema 13).</summary>
+    PossessedAttack = 1 << 15,
+    /// <summary>Ends the possession (schema 13).</summary>
+    LeavePossession = 1 << 16,
 }
 
 /// <summary>A Workshop panel item: a door or a trap.</summary>
@@ -231,11 +260,41 @@ public readonly record struct PlayerRoomOffer(RoomTypeId Room, GoldAmount Cost, 
 /// panel's and the cast packets' spell id), its name, its displayed mana price and whether the keeper
 /// can pay it, whether its slot's recharge pie is done (<see cref="Ready"/>), and whether it is cast on a
 /// creature (<see cref="OnCreature"/>, the spell definition's target selector) or at a place. Create Imp
-/// is listed too; it is cast with <see cref="PlayerAction.CreateImpAt"/>. Possession is not offered: the
-/// player has no action to end one. <see cref="Upgraded"/> is whether the Library has upgraded it, which the
+/// is listed too; it is cast with <see cref="PlayerAction.CreateImpAt"/>. Possession (spell 2, schema 13) is a
+/// creature spell cast on an own creature like Heal; the possession actions then drive and end it. <see cref="Upgraded"/> is whether the Library has upgraded it, which the
 /// slot shows as the spell's second icon (panel-indicators.md; schema 5).</summary>
 public readonly record struct PlayerSpellOffer(byte Spell, string Name, ManaAmount Cost, bool Affordable, bool OnCreature, bool Ready = true,
     bool Upgraded = false);
+
+/// <summary>One of the possessed creature's three spell slots as its HUD shows them (schema 13): <paramref name="Slot"/>
+/// (0-2, the slot a <see cref="PlayerAction.PossessedAttack"/> names), the creature spell's id (public definition data),
+/// its recharge pie (100 when ready) and whether it is the selected attack. Only unlocked slots are listed.</summary>
+public readonly record struct PlayerPossessionSlot(int Slot, int SpellId, int RechargePercent, bool Selected)
+{
+    public bool Ready
+    {
+        get
+        {
+            return RechargePercent >= 100;
+        }
+    }
+}
+
+/// <summary>The creature the player possesses, as the first-person view and its HUD show it (schema 13).
+/// <paramref name="CreatureId"/> only tells one possession's creature from another's (it is no handle).
+/// <paramref name="X"/>, <paramref name="Y"/> are the creature's place in 1/4096 tile and <paramref name="Heading"/> its
+/// facing in 2048ths of a turn (0 is north, 512 east), as the last pose the view sent set them. <paramref name="Health"/>
+/// and <paramref name="MaxHealth"/> are the health bar's figures. <paramref name="Settled"/> is false while the camera
+/// still flies into the creature (2 seconds, ADR-0805's client): the keys and Fire do nothing until it lands, and no
+/// possession action is offered. <paramref name="MeleeSelected"/> and <paramref name="Slots"/> are the HUD's selected
+/// attack and spell icons; a possession starts on melee.</summary>
+public sealed record PlayerPossession(
+    int CreatureId, CreatureTypeId Type, int Level, TilePos Tile, int X, int Y, int Heading, int Health, int MaxHealth,
+    GoldAmount GoldHeld, bool Settled, bool MeleeSelected, int MeleeRechargePercent)
+{
+    /// <summary>The unlocked spell slots, by slot.</summary>
+    public IReadOnlyList<PlayerPossessionSlot> Slots { get; init { field = ReadOnly.Copy(value); } } = [];
+}
 
 /// <summary>What the player may do now, as the HUD offers it.</summary>
 public sealed class PlayerOffers
@@ -273,8 +332,13 @@ public sealed class PlayerObservation
     /// view (economy and assault plan E1, A1); 8 the prisoners in the keeper's own Prisons, every visible creature's flower
     /// level and petals, and the Portal's creature cap (R20 groundwork); 9 drops the Portal's arrivals held, which no
     /// screen shows (owner, 2026-11-17); 10 drops the prisoners, whom the creature panel lists only once converted
-    /// (owner, 2026-11-17): a captive is seen as another player's creature in <see cref="Things"/>.</summary>
-    public const int SchemaVersion = 10;
+    /// (owner, 2026-11-17): a captive is seen as another player's creature in <see cref="Things"/>; 11 adds the level's
+    /// <see cref="Briefing"/> and every Mentor line heard so far, <see cref="Speeches"/> (owner, 2026-11-18: a player is
+    /// told these); 12 adds every built door in view and whether it is locked, <see cref="Doors"/>, and the Hand's lock
+    /// toggle on an own door (owner, 2026-11-18: Level 6a's Torture Chamber doors start locked and wall its converts in); 13 offers
+    /// Possession and adds <see cref="Possession"/>, the possessed creature's view, with the steer, stop, attack and leave actions.
+    /// 14 distinguishes a keeper's built traps from the blueprints visible in its map.</summary>
+    public const int SchemaVersion = 15;
 
     public required PlayerStamp Stamp { get; init; }
     public PlayerPhase Phase { get; init; } = PlayerPhase.Playing;
@@ -301,7 +365,17 @@ public sealed class PlayerObservation
     public IReadOnlyList<PlayerVisibleThing> Things { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleThing>();
     /// <summary>Other players' traps in view (schema 7).</summary>
     public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
+    /// <summary>The keeper's completed, live traps in view (schema 14).</summary>
+    public IReadOnlyList<PlayerVisibleTrap> OwnBuiltTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
+    /// <summary>Every built door in view, own and others' (schema 12).</summary>
+    public IReadOnlyList<PlayerVisibleDoor> Doors { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleDoor>();
+    /// <summary>The possessed creature's view, or null when the player is not possessing (schema 13).</summary>
+    public PlayerPossession? Possession { get; init; }
     public IReadOnlyList<PlayerNotice> Notices { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerNotice>();
+    /// <summary>The level's briefing, or null when the level has none (a scenario map; schema 11).</summary>
+    public PlayerBriefing? Briefing { get; init; }
+    /// <summary>Every scripted Mentor line spoken to this player so far, oldest first (schema 11).</summary>
+    public IReadOnlyList<PlayerSpeech> Speeches { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerSpeech>();
     public IReadOnlyList<PlayerReceipt> Receipts { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerReceipt>();
 #pragma warning restore IDE0301
     public PlayerOffers Offers { get; init { field = value ?? throw new ArgumentNullException(nameof(value)); } } = PlayerOffers.None;

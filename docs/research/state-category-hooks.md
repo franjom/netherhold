@@ -196,7 +196,7 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   setting `+0x3EA` bit 14. A walk's arrival (6, `0x00470DE6`-`0x00470E18`) runs no handler, so 128 and 130 first run
   the turn after (ADR-0797). **134** (`0x00484950`) walks to the nearest category-15
   creature nearby. Owner (2026-09-24): only the Mistress tortures, going to the chamber to
-  whip victims on the devices. The two Mistress definitions list it at 50% in their happy preferences.
+  whip victims on the devices. The two Mistress definitions list it at 50% in their happy preferences. Her voluntary session on a device: `torture-voluntary-session.md`.
 - **The whip:** [state128](functions/00483E90.md), [state129](functions/00483FF0.md)
   and [action63](functions/00499C20.md) own the caller, target and completion contracts.
   The [runtime implementation and limits](creature-action-table.md#whip-action63-implementation)

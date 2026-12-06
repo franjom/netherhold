@@ -105,7 +105,7 @@ public partial class CampaignPlayerTests
         PlayerVisibleThing far = Raider(0, new TilePos(21, 2)), near = Raider(2, new TilePos(8, 4));
         player.Decide(DefenceView(1, 0, far, near, Defender(1, new TilePos(1, 1))));
         TilePos drop = Assert.Single(player.Decide(DefenceView(2, 1, far, near)).Actions.OfType<PlayerAction.DropAt>()).Tile;
-        Assert.True(Math.Abs(drop.X - 8) <= 2, $"dropped at {drop}, not at the attack nearest the Heart");
+        Assert.Equal(new TilePos(5, 4), drop);
     }
 
     private static readonly CreatureTypeId Flier = new CreatureTypeId(8), Healer = new CreatureTypeId(9);
@@ -160,10 +160,10 @@ public partial class CampaignPlayerTests
     }
 
     [Theory]
-    [InlineData(7, 11, 4)]   // Blocker (Goblin): in front of the raider, toward the Heart
-    [InlineData(8, 13, 4)]   // Flanker: behind it
-    [InlineData(9, 9, 4)]    // Support: two tiles behind the Blockers
-    public void EachRoleGoesDownInItsPlaceInTheFormation(int type, int x, int y)
+    [InlineData(7, 9, 4)]    // Blocker (Goblin): in front of the raider, toward the Heart
+    [InlineData(8, 15, 4)]   // Flanker: behind it
+    [InlineData(9, 9, 4)]    // Support: as close as the corridor allows outside reach
+    public void EachRoleLandsOnItsSideOfTheFormationOutsideReach(int type, int x, int y)
     {
         PlayerVisibleThing raider = Raider(0, new TilePos(12, 4)), own = Own(1, new TilePos(2, 1), new CreatureTypeId((byte)type));
         CampaignPlayer player = Styled();
@@ -180,7 +180,7 @@ public partial class CampaignPlayerTests
         PlayerVisibleThing raider = Raider(0, new TilePos(12, 4)), flier = Own(1, new TilePos(2, 1), Flier);
         CampaignPlayer player = Styled();
         player.Decide(Observe(1, map: map, rooms: [], gold: 0, things: [raider, flier]));
-        Assert.Equal(new TilePos(11, 4), Assert.Single(player.Decide(Observe(2, map: map, hand: 1, rooms: [], gold: 0, things: [raider]))
+        Assert.Equal(new TilePos(9, 4), Assert.Single(player.Decide(Observe(2, map: map, hand: 1, rooms: [], gold: 0, things: [raider]))
             .Actions.OfType<PlayerAction.DropAt>()).Tile);
     }
 

@@ -72,9 +72,11 @@ public class PlayerObservationTrapTests
             new TrapThing(new byte[16]) { X = 2, Y = 0, TrapId = OnTile, PlayerId = 4, NumberOfShots = 1 },
             new TrapThing(new byte[16]) { X = 3, Y = 0, TrapId = Plain, PlayerId = 4, NumberOfShots = 1 },
             new TrapThing(new byte[16]) { X = 1, Y = 2, TrapId = Turning, PlayerId = 3, NumberOfShots = 1 },   // the viewer's own
+            new TrapThing(new byte[16]) { X = 2, Y = 2, TrapId = Turning, PlayerId = 3, NumberOfShots = 1 },
             new TrapThing(new byte[16]) { X = 6, Y = 1, TrapId = Turning, PlayerId = 4, NumberOfShots = 1 },   // on unexplored ground
         ]);
 
+        world.Traps.Single(t => t.X == 2 && t.Y == 2).UnderConstruction = true;
         PlayerObservation observation = new PlayerObservationBuilder(database, PlayerObservationTests.Viewer)
             .Capture(world, PlayerObservationTests.Stamp(world), []).Observation;
 
@@ -84,6 +86,8 @@ public class PlayerObservationTrapTests
             new PlayerVisibleTrap(new TilePos(2, 0), OnTile, new PlayerId(4), 0),    // fires at its own tile
             new PlayerVisibleTrap(new TilePos(3, 0), Plain, new PlayerId(4), 6),
         ], observation.EnemyTraps.OrderBy(t => t.Tile.X));
+
+        Assert.Equal(new PlayerVisibleTrap(new TilePos(1, 2), Turning, new PlayerId(3), 7), Assert.Single(observation.OwnBuiltTraps));
 
         // Once fired, the hidden one shows.
         world.Traps.Single(t => t.TrapId == Hidden).Hidden = false;

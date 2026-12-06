@@ -141,6 +141,86 @@ public partial class CampaignPlayerTests
         var capped = new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 4, Petals: 6, Mood: PlayerCreatureMood.Happy);
         Assert.DoesNotContain(Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [capped], gold: 40000, tick: 100)).Actions,
             a => a is PlayerAction.PickUp);
+        // Unhappy, angry or hungry, it is left to sulk in its Lair or eat: never lifted back to train.
+        foreach (PlayerCreatureSummary unfit in new PlayerCreatureSummary[]
+        {
+            new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Unhappy),
+            new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Angry),
+            new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy, Hungry: true),
+        })
+        {
+            Assert.DoesNotContain(Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [unfit], gold: 40000, tick: 100)).Actions,
+                a => a is PlayerAction.PickUp);
+        }
+        // Content and fed, below the cap, it goes.
+        var content = new PlayerCreatureSummary(Goblin, new TilePos(7, 7), false, Handle(0), Level: 2, Petals: 6, Mood: PlayerCreatureMood.Happy);
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)),
+            Player().Decide(Observe(map: WithTraining, owned: owned, things: things, creatures: [content], gold: 40000, tick: 100)).Actions);
+    }
+
+    [Fact]
+    public void ADoorBarringTheWayToTheObjectiveGetsTheLeastOfTheArmyButTheObjectivesOwnDoorDoesNot()
+    {
+        // R78: a hero door at (5,1), in the wall between own floor (5,2) and the objective (5,0) beyond it.
+        var door = new PlayerVisibleDoor(new TilePos(5, 1), 1, Heroes, Locked: true);
+        PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 2 + i, 6, Goblin))];
+        PlayerCreatureSummary[] fit = [.. five.Select((t, i) => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 5 - i, Petals: 6,
+            Mood: PlayerCreatureMood.Happy))];
+        CampaignPlayer player = Player();
+        player.Apply(player.Strategy with { AttackAt = new TilePos(5, 0), AttackThen = [new TilePos(9, 9)] });
+        // The objective's own door (within two tiles of it) is the wave's: no party breaks it early.
+        Assert.DoesNotContain(player.Decide(Observe(things: five, creatures: fit, doors: [door], gold: 0)).Actions, a => a is PlayerAction.PickUp);
+
+        CampaignPlayer breacher = Player();
+        breacher.Apply(breacher.Strategy with { AttackAt = new TilePos(9, 0) });
+        var between = new PlayerVisibleDoor(new TilePos(9, 3), 1, Heroes, Locked: true);   // in the east wall, own floor (8,3) beside it
+        PlayerDecision lift = breacher.Decide(Observe(things: five, creatures: fit, doors: [between], gold: 0));
+        // The four lowest of the five (levels 1-4, ordinals 1-4) go; the level 5 Goblin stays.
+        Assert.Equal([Handle(4), Handle(3), Handle(2), Handle(1)], lift.Actions.OfType<PlayerAction.PickUp>().Select(p => p.Thing));
+        Assert.StartsWith("lift 4 fighters against the enemy door at (9,3) (drop at (8,3)", lift.Thoughts.Single(t => t.Routine == "assault").Note);
+    }
+
+    [Fact]
+    public void NoPartyGoesToBreakADoorUntilTheArmyIsAsBigAsTheStrategyWants()
+    {
+        var between = new PlayerVisibleDoor(new TilePos(9, 3), 1, Heroes, Locked: true);   // own floor (8,3) beside it
+        PlayerVisibleThing[] five = [.. Enumerable.Range(0, 5).Select(i => Creature(i, 2 + i, 6, Goblin))];
+        PlayerCreatureSummary[] fit = [.. five.Select((t, i) => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 5 - i, Petals: 6,
+            Mood: PlayerCreatureMood.Happy))];
+        CampaignPlayer Waiting(int army)
+        {
+            CampaignPlayer player = Player();
+            player.Apply(player.Strategy with { AttackAt = new TilePos(9, 0), DoorArmy = army });
+            return player;
+        }
+        PlayerDecision held = Waiting(6).Decide(Observe(things: five, creatures: fit, doors: [between], gold: 0));
+        Assert.DoesNotContain(held.Actions, a => a is PlayerAction.PickUp);
+        Assert.Equal("no door assault: 5 non-workers, 6 wanted first", held.Thoughts.Single(t => t.Routine == "assault").Note);
+        Assert.Contains(Waiting(5).Decide(Observe(things: five, creatures: fit, doors: [between], gold: 0)).Actions, a => a is PlayerAction.PickUp);
+    }
+
+    [Fact]
+    public void AnUnhappyCreatureInAWorkroomIsLiftedToItsLair()
+    {
+        // R75: a Goblin training at (3,3), its flower unhappy, goes to the Lair at (6..7,2); content, it trains on.
+        string[] map = [.. WithTraining];
+        map[2] = "R#GGG.LL.#R";
+        PlayerRoomSummary[] owned = CoreOwned(more: new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9));
+        PlayerVisibleThing[] things = [Creature(0, 3, 3, Goblin)];
+        PlayerCreatureSummary Flower(PlayerCreatureMood mood)
+        {
+            return new PlayerCreatureSummary(Goblin, new TilePos(3, 3), false, Handle(0), Level: 2, Petals: 6, Mood: mood);
+        }
+
+        CampaignPlayer player = Player();
+        PlayerDecision lift = player.Decide(Observe(map: map, owned: owned, things: things, creatures: [Flower(PlayerCreatureMood.Unhappy)], gold: 0, tick: 100));
+        Assert.Contains(new PlayerAction.PickUp(Handle(0)), lift.Actions);
+        Assert.Contains("lift the unhappy", lift.Thoughts.Single(t => t.Routine == "work").Note);
+        PlayerDecision drop = player.Decide(Observe(2, map: map, owned: owned, hand: 1, gold: 0, tick: 104));
+        Assert.Contains(drop.Actions, a => a is PlayerAction.DropAt { Tile.Y: 2, Tile.X: 6 or 7 });
+
+        Assert.DoesNotContain(Player().Decide(Observe(map: map, owned: owned, things: things, creatures: [Flower(PlayerCreatureMood.Happy)], gold: 0, tick: 100)).Actions,
+            a => a is PlayerAction.PickUp);
     }
 
     [Fact]

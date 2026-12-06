@@ -1,6 +1,7 @@
 # Traps
 - A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
-- `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split long verification batches into separate calls and check processes/TRX before retrying.
+- `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split verification batches into separate calls, or use `background: true` for long campaign watches and poll their log/status files. Check processes/TRX before retrying.
+- Before replacing an acceptance collector, reproduce its values on the recorded runs; keeping the field names while changing the data source can silently change the gate's measure.
 - `WorldState.SetAvailability` updates existing rows only; synthetic fixtures must add an availability row before changing its value.
 - Docker memory search returns entire matched entities, including large unrelated observations; filter entity names and observations before printing the result.
 - PowerShell 5 can encode native-program stdin as ASCII; keep piped Python source ASCII or set `$OutputEncoding` to UTF-8, or non-ASCII replacement patterns can silently miss.
@@ -96,6 +97,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Concurrent commits in one checkout share both the index and COMMIT_EDITMSG; serialize staging and commits across sessions, including while hooks run.
 - Committed unmerged branches can already allocate ADR/hash numbers absent from master; inspect their version and ADR headers before allocating a new number.
 - Do not rebuild a project while its tests run: Windows testhost locks copied assemblies and MSBuild exhausts its copy retries.
+- Behavior's `WatchdogTests.CancelKillsEveryRunningChild` can miss its cancellation boundary during concurrent campaign watches. Finish those runs before rechecking the suite.
 
 - KLD content offsets depend on each chunk's headerBlockSize; validate record tags and the final boundary before treating a trigger file as empty (Frosty's Lair TRIGGERS starts at60, THINGS at56).
 
@@ -190,6 +192,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 
 ## Builds, tests and dk2tools
 
+- `CancelKillsEveryRunningChild` observed three completions before cancellation during a 20-plus-job campaign run and passed after the watchers finished. Recheck this timing assertion with the watchers stopped.
 - A function-record body line beginning `status:` is parsed as metadata; avoid that prose line wrap.
 
 - With SDK 10.0.401, a bare relative folder passed to `dotnet format style --include` produced empty reports. Use an isolated whole-project pass and repeat until `--verify-no-changes` passes.

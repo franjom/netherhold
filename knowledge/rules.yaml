@@ -57,12 +57,20 @@ rules:
     applies: playbook
 
   - id: R6
-    rule: "Scout unknown ground with an Imp: drop it on unowned or neutral roomless floor at the edge of what you know, away from enemies and their ground, let it look for a moment, lift it again; never let it die."
-    source: "owner, 2026-11-14 (first aimed at Level 6a); the drop is legal on neutral roomless dry floor (0x00450910, HandRules); owner, 2026-11-15: an Imp left on dirt path stands 1-2 s, then returns to own ground"
+    rule: "Scout unknown ground with an Imp. Use known, roomless dry floor at the edge of what you know, away from visible traps and enemies. For a named destination prefer a landing that exposes the way ahead. Keep spare Imps at home and retrieve the scout after a look or at the first sign of danger."
+    source: "owner, 2026-11-14 and 2026-11-15 (Imp scouting on dirt path); owner, 2026-11-27 (dirt drops to find the Portal); Level 6b capture, eight neutral Dirt Path landings through t7000 (Level 6 plan, step 13); Map_CreatureDropAllowed (0x00450910)"
     status: proposed
     form: { kind: manual }
-    note: "built as CampaignPlayer's scouting routine, switched on by a playbook's strategy.scouts (Task 4)"
-    applies: playbook
+    note: "The general survey is enabled by strategy.scouts (Task 4). The destination-directed survey defaults on via strategy.frontier-scouting and requires a named take destination (Level 6 plan, step 13)."
+    applies: always
+
+  - id: R6b
+    rule: "Treat an observed diggable tile with impenetrable rock on both sides as a possible passage when ground beyond can open farther. With an Imp to spare and a safe landing, mark it and scout from beside it."
+    source: "owner, 2026-11-27 (single dirt tile between solid rock often leads to a hallway); Level 6b capture, Imp landing at (9,65) beside the seam at (9,64) at t4471 (Level 6 plan, step 13)"
+    status: proposed
+    form: { kind: manual }
+    note: "CampaignPlayer checks observed terrain and uses ordinary dig, wage and scouting safeguards. strategy.read-map-hints defaults on."
+    applies: always
 
   - id: R7
     rule: "Train in the Combat Pit to its level cap: send in happy, healthy creatures in pairs (content counts as happy); heal a fighter at two petals or feed it; send an Imp to a beaten one; take the capped and a lone victor to their Lair (a hurt happy one to a Hatchery)."
@@ -93,7 +101,7 @@ rules:
     source: "owner, 2026-11-17 (Level 5: the Fear traps before the Lord are meant for Skeletons; creatures attack enemy traps on their own if they can, Q873); the fact is the creature definition's IsFearless flag, which FearRules reads"
     status: proposed
     form: { kind: built-in, path: "CampaignPlayerOptions.Fearless, the attack's first wave" }
-    note: "Built as the vanguard of the attack (Level 5 plan step 6): the fearless go first, then everyone. Level 5 seeds 1-6 won with 1-4 Skeletons; no run isolates the vanguard, so the status stays proposed."
+    note: "Built as the vanguard of the attack (Level 5 plan step 6): the fearless go first, then everyone. Level 5 seeds 1-6 won with 1-4 Skeletons; no run isolates the vanguard, so the status stays proposed. A player is told a Skeleton is fearless: the mentor's line when the first one joins (LEVEL5.str 11: \"The Skeleton - this fearless set of bones needs neither sleep nor nourishment\"; LEVEL5.str 3: \"Only the fearless are equipped to combat fear\"; owner, 2026-11-18). The bot is given the fearless types as knowledge (CreatureFlags.IsFearless)."
     applies: always
 
   - id: R16
@@ -140,7 +148,7 @@ rules:
     source: "owner, 2026-11-17 (\"a legit strategy\")"
     status: proposed
     form: { kind: manual }
-    note: "Serves R16 (Skeletons from prisoners). Whether the simulation lifts a collapsed body onto a bridge built under it, and whether the 60 s rescue window allows it, is to be checked against the binary before the bot relies on it. Numbered after the guide rules R21-R64 because they took those ids."
+    note: "Serves R16 (Skeletons from prisoners). Numbered after the guide rules R21-R64 because they took those ids. Binary: a bridge on water needs an own Ownable non-Solid tile orthogonally beside it, and the obstruction test 0x0044F800 refuses a foreign creature only while its dying bit is clear, so a collapsed hero does not stop it (bridge-placement.md section 1); a worker takes a body only from its keeper's own cell (0x0046D810), which the bridge makes. Built 2026-11-18 (CampaignPlayer.BodyBridge, first in the bridge routine): with a Prison (enemy) or a Lair (own) to take it to, no standing enemy within two tiles and the gold, the shortest straight span of known water, at most 3 tiles, from own floor to the body. Level 5 seeds 1-6 (hash 525): 6-17 bodies bridged a run; enemies imprisoned 49 (was 32), prisoners perished 28 (was 19); all won (ticks run 10024-15038). Owner, 2026-11-18: a hero collapsed in water stays there until it dies; a bridge laid under it raises the body onto the bridge surface and it stays on that tile."
     applies: always
 
   - id: R66
@@ -149,6 +157,166 @@ rules:
     status: proposed
     form: { kind: built-in, path: strategy.TakeRooms and a playbook's plan take }
     note: "Digging toward the room is built (Level 5 plan step 1); the Sentry ring and the bridging are not yet."
+    applies: always
+
+  - id: R67
+    rule: "Never let creatures die in waves: lift any creature at two petals or fewer out of the fight, heal it with whatever is at hand (spell, Lair, Hatchery), and send it back; the army fights together or is pulled back together, never fed in one group at a time."
+    source: "owner, 2026-11-18 (\"I never let my creatures die in waves, I pick them up, save them, heal them, whatever is available at the moment\"); R19, R28"
+    status: proposed
+    form: { kind: manual }
+    note: "Partly built (2026-11-18): CampaignPlayer.Retreat, on a free hand before rally, attack and defence, heals (Heal offered) or lifts to a Hatchery (else Lair, else home) the highest-level own fighter at two petals with a standing enemy within reach, anywhere but the Combat Pit, once per 200 ticks each. Level 5 seeds 1-6 (hash 525): own fighters lost 30 (summed levels 67), was 53 (126); all six still won. Not built: the attack still reinforces in groups of four every 400 ticks, and no army is pulled back together when a fight turns."
+    applies: always
+
+  - id: R69
+    rule: "Creatures are expensive assets, not throwaway resources: every one cost gold to attract and pay and time to train, a high-level one most of all; spend them only where the gain is worth what their loss would cost, and count every loss, by level, against the plan."
+    source: "owner, 2026-11-18 (\"loosing creatures, especially a high level creatures, is expensive, it costs gold and time to train them and level them up... so bot should behave towards creatures as (expensive) assets, not throwaway resources\")"
+    status: proposed
+    form: { kind: manual }
+    note: "The principle behind R67 (never die in waves) and R19 (never feed the boss one creature at a time). The harness counts losses (player-losses.tsv, by type and level); no routine yet weighs a creature's worth before risking it."
+    applies: always
+
+  - id: R70
+    rule: "Rescue your own downed creatures first: as soon as it is safe (no standing enemy beside the body), drop an Imp on top of each one so it is carried to its Lair within the rescue window; an own creature comes before an enemy body to capture."
+    source: "owner, 2026-11-18 (\"bot should prioritize rescuing downed creatures by dropping imp on top of them, once it is safe to drop them, giving them best chance of surviving\"); R69 (creatures are expensive assets)"
+    status: proposed
+    form: { kind: manual }
+    note: "The capture routine (Level 5 plan step 2) already drops an Imp on an enemy collapsed on own ground with no threat within two tiles: a hand-dropped Imp scans its landing ring first, where carrying a collapsed creature (0x0046D810, own to a Lair, enemy to a Prison) outranks most work. Built 2026-11-18 (CampaignPlayer.Rescue, on a free hand ahead of rally, attack, defence and capture): with a Lair owned, the highest-level own creature down on own ground outside the Combat Pit, no standing enemy within two tiles and no own worker on it, gets the nearest liftable Imp not carrying a body, dropped on the own floor out of enemy trap reach nearest it within the drop scan. Level 5 seeds 1-6: 1-19 rescues a run. A body with no bed is carried only to a Lair with a place and a route (0x0046D810 result 4); the bot does not yet test the Lair's free beds. A body on ground the keeper does not own is not taken by its Imps (0x0046D810 tests the owner), so creatures down in the Lord's hall are not rescued. Imps never collapse: they die at once (owner, 2026-11-18; our simulation logs no Imp collapse in Level 5 seeds 1-6), so no rescue or body bridge is ever for an Imp."
+    applies: always
+
+  - id: R71
+    rule: "Torture enemy creatures not worth converting to death for map information, and never heal them on the rack (which ones, and how many at a time, R72 says)."
+    source: "owner, 2026-11-18 (\"bot can also torture enemy creatures to death to reveal map information\"); R47; LEVEL6B.str 31 (screams of pain, useful information arises)"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 in CampaignPlayer.Torture (Level 6 plan step 2): converts (Guard, Knight, Fairy, Giant, Royal Guard, Monk; R10, R44, R72) first and healed on the rack; any other prisoner next, unhealed. Prisoners left waiting still starve into Skeletons (R16). Our simulation builds the torture sight (TortureInformationRules, torture-information.md)."
+    applies: always
+
+  - id: R72
+    rule: "Fighting force first, so Skeletons: while the Prison has room, leave Dwarves (and others of little worth) to starve into Skeletons, torture Wizards, Thieves and Elven Archers for map information one or two at a time, and convert Guards, Knights and Fairies, but never so many that converted heroes crowd and anger your own creatures; once the Prison is full, everyone goes to the Torture Chamber."
+    source: "owner, 2026-11-18 (\"to me, fighting force is a priority, that means skeletons, also prison has skeleton capacity... if my prison is at capacity, everyone goes to torture chamber. if it is not at capacity then I use wizards, thieves and elfs for map information (1-2 at a time) and leave dwarfs to die for skeletons. higher value targets (guards, knights, fairies) get converted, but not so they overcrowd my dungeon and annoy my creatures\")"
+    status: proposed
+    form: { kind: manual }
+    note: "Refines R71 and R44. Built 2026-11-18 in CampaignPlayer.Torture: the Prison's capacity is read off its shape (each room's interior tiles plus one, PrisonRules.Capacity; the Skeleton cap is their sum); informants at most two on the racks; converts within R73's cap (75% of the evil creatures) and only while the gold pays six paydays of the wage bill (a convert type past the cap is never lifted, even with the Prison full); a convert below three petals is nursed in its cell first (Heal above the mana reserve, else a Hatchery chicken dropped on it), only with a device free and no enemy near home. Prison interior counted with four orthogonal neighbours, as the simulation's room index."
+    applies: always
+
+  - id: R73
+    rule: "Converted heroes never make up more than 75% of the number of your evil creatures; converted creatures of other evil keepers do not count as heroes."
+    source: "owner, 2026-11-18 (\"converted heroes (this doesn't count converted creatures of other evil keepers) should never take more than 75% of total number of evil creatures\")"
+    status: proposed
+    form: { kind: manual }
+    note: "Replaces R72's 'not so they overcrowd' first guess. Built 2026-11-18 in CampaignPlayer.Torture: a convert goes to the rack only while one more converted hero (an own creature of a CreatureFlags.IsGood type) stays within 75% of the own evil non-workers (Imps not counted); converts strapped on devices count as heroes."
+    applies: always
+
+  - id: R74
+    rule: "Where the map allows it, keep converted heroes apart from your own creatures: give them their own Lair with a Hatchery beside it, so the two sides overlap as little as possible."
+    source: "owner, 2026-11-18 (\"Bot should, if the map allows it, use separate lairs and set up hatcheries adjacent to those lairs so converted creatures and keeper's creatures overlap as little as possible. but only if the map allows it\"); creature-anger.md (hated company: mixed rooms anger)"
+    status: proposed
+    form: { kind: manual }
+    note: "Not built (Level 6 plan): needs room planning for a second Lair and Hatchery away from the first, and a way to steer converts to them."
+    applies: always
+
+  - id: R75
+    rule: "Never lift an unhappy, angry or hungry creature back to work: let it walk to its Lair to sulk or sleep, or to the Hatchery to eat, until its flower shows it content and fed again."
+    source: "owner, 2026-11-18 (\"in my playthrough, creatures did train together, became unhappy, but never got to rebellion\"); Level 6a run logs: unhappy converts walking to their Lair calmed back to content there (Sulk, sleep), and only those the bot lifted back to the Training Room went on to rebel"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 in CampaignPlayer.Work, as FreeFighters and the Pit routine already did; and CampaignPlayer.Calm lifts an unhappy or angry creature out of an own Training Room, Library, Guard Room or Workshop to its Lair (Level 6a: a convert trained on 700 ticks while unhappy until it rebelled). Mixed-alignment company in a Training Room, Library, Guard Room or Workshop angers both sides (HatedCompanySystem), and the Lair calms it (ModifyAngerOfCreatureInLairPerSecond -550/s); the simulation matches the owner's play, the rebellions were the bot's. R86 (owner, 2026-12-03) carries such a creature to the Hatchery, Lair or Treasury for hunger, lair and pay instead of waiting for it to walk."
+    applies: always
+
+  - id: R76
+    rule: "Unlock your own locked doors around the Torture Chamber, so a hero converted there can walk out to eat, sleep and work."
+    source: "Level 6a run logs, 2026-11-18: the level's two Torture Chamber doors are authored locked (lock mode 3), a locked door stops its owner's creatures too (MeshRouter.DoorPassable, door-blocking.md), and in our simulation converts left on the devices could reach no Hatchery, Lair or room, starved and rebelled (the original's cost function 0x004C8BD0 refuses a locked own door the same way; that a convert in the original stays walled in is plausible, not confirmed)"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 as CampaignPlayer.Doors on schema 12 (the doors in view with their lock, PlayerAction.ToggleLock = the Hand's action 93). Only doors beside an own Torture Chamber; a door elsewhere may be locked on purpose, to keep enemies out."
+    applies: always
+
+  - id: R77
+    rule: "Put fighters with no work, Skeletons above all, in a Guard Room to guard an area: they stay there instead of wandering off into enemy traps."
+    source: "owner, 2026-11-18 (\"skeletons can be placed in guard room to guard an area, that should prevent them from wandering off\"); Level 6a run logs, 2026-11-18: Skeletons at the Training Room's cap with no other work died one after another to Hero Sentry traps on the road to the castle (x 27-37, y 40-51)"
+    status: proposed
+    form: { kind: manual }
+    note: "CampaignPlayer applies this to the Level 6b road hold before the castle attack (Level 6 plan, step 11). General placement of idle fighters in Guard Rooms remains proposed."
+    applies: always
+
+  - id: R78
+    rule: "When an enemy door bars the way to where you must go, drop a small party of your least valuable fighters on your own ground right beside it: they break it down and push the heroes out, and your Imps claim on past it."
+    source: "owner, 2026-11-18 (\"I was using those starting 3 goblins to push heroes out and break doors, dropping them next to enemy doors to destroy them\"); Level 6b run logs, 2026-11-18: the bot's ground stopped at y 53 all game, digging into a gold pocket sealed by impenetrable rock, while every way north ran through hero outposts behind locked doors (the nearest, (59,52), at the end of a bridge the bot owned); door-blocking.md section 8: a dropped creature, once up from the landing stun and with no victim to fight, attacks a hostile door beside it (0x00481400, STRONGLY INFERRED; owner, 2026-11-18, on his Goblins at doors: \"after getting up\")"
+    status: proposed
+    form: { kind: manual }
+    note: "Built 2026-11-18 in CampaignPlayer.Assault (BarringDoor): only with a place to go (the playbook's room to take or attack objective), a door nearer that goal than the own floor or own bridge tile beside it; the party is the lowest-level fit fighters; never the attack objective's own door, which is the whole wave's (Level 6b: a party breaking Ironhelm's castle door sent him fleeing at once)."
+    applies: always
+
+  - id: R79
+    rule: "To reach a place a hero door hides the way to, reveal the end of the way with an Imp, break a door on the way with your three least valuable fighters, and drop an Imp past it so the claiming goes on."
+    source: "owner's recorded Level 6b win, 2026-11-18 (F:/DK2Evidence/studies/l6b-owner-20261118-1531-live--2026-11-18--001): an Imp dropped at the west end of the hero bridge on row 79 at tick 1813; his three starting Goblins dropped beside the hero Wooden Door (29,79) at ticks 1988-1995, the door gone by 2036; an Imp dropped past it at 2273 and claiming followed; the same again at (24,79). The way led to the neutral Trolls in the west"
+    status: proposed
+    form: { kind: manual }
+    note: "The default CampaignPlayer.Reach serves places named in plan.take. The optional route planner uses observed terrain and lateral scouting to reach a named target along any preceding playbook waypoints (Level 6 plan steps 12 and 15). The default approach starts from the nearest eligible own corridor or bridge tile. A door beside that tile on the target's side gets the three lowest-level fit fighters dropped there, whatever strategy.door-army says (R78); else unseen or claimable ground there, with no own Imp within 2 tiles, no enemy near and no door party at work, gets an Imp dropped on the tile; a 400-tick retry each way. The edge, the 2-tile test and the retry are this player's. No simulation difference: an Imp claims no door tile in DK2 or in ours (0x0046AB50), and a door nobody has stood beside is unseen. A version that also acted on rooms taken by type (TakeRooms) slowed Level 6a seeds to 13,000-35,000 ticks with 17 rebellions on one seed, hence the playbook-only gate. Level 6 plan step 8."
+    applies: playbook
+
+  - id: R80
+    rule: "When the playbook identifies a torture count that starts an enemy escape timer, hold the placement that reaches that count until the first follow-up attack has landed."
+    source: "This player's design based on the shipped Level 6b triggers and the Level 6 plan, steps 9 and 16."
+    status: proposed
+    form: { kind: manual }
+    note: "CampaignPlayer applies the optional strategy.torture-limit in Level 6b. The default leaves placements unlimited."
+    applies: playbook
+
+  - id: R81
+    rule: "Gold is income, on every level: plan the digging toward the gold seams you can see, cheapest gold for the digging first, and keep a gold front open whenever one is in reach; when none is in sight, scout to find more."
+    source: "owner, 2026-11-28 (\"that is the general rule, and common sense... this should be general strategy\"); the owner's Level 6b capture: 207,000 gold mined by tick 10,000; the baseline bot on seeds 1-10 at simulation hash 539 mined 110,000-174,000 less at the same tick (two seeds compared at their earlier win), the gap being seams the bot never saw or never owned ground beside, the north-west field by the Portal untouched in every seed (bot runs against the owner's capture, 2026-11-28)"
+    status: tested
+    form: { kind: built-in, path: strategy.PlanGoldRoutes }
+    note: "GoldFirst plans a safe approach to visible seams and scouts when none are in reach. At the ordinary cap it can exchange a distant mark for gold alongside a take while keeping a lone free slot for the take. A separate field can use three extra approach marks and summon up to two Imps at its safe face above normal demand. It must start before t5000 and may resume later. The ordinary cap stays eight by default. Level 6b allows 12 only with active separate-field marks. This player's tuning and paired seed measurements are in Level 6 plan step 25 at hash 562."
+    applies: always
+
+  - id: R82
+    rule: "A guard post far from the core dungeon gets its own small base: build a 3x3 Hatchery and a 3x3 Lair near the post, drop the creatures meant to guard it into the new Lair, wait until each has moved its bed there, then put them on the post. They then eat and sleep beside the post instead of walking back to the dungeon. How far is far is the player's eye; a post the guards cannot reach from their beds and food in a short walk qualifies. The base is only for guards that sleep and eat: creatures without a Lair bed or hunger, such as Skeletons, go straight to the post, and a post held only by them needs no base."
+    source: "owner, 2026-12-02 (\"if there is a need for a guard spot 'far' from core dungeon ... build a small hatchery (3x3) near it and a small lair (also 3x3) near it. then drop creatures that are to guard that spot into the new lair, wait for them to transfer their bed and then assign them to guard post. that way they don't have to walk long way to dungeon\"; and: \"that rule applies only to creatures that need to sleep and feed, on creatures like skeletons it doesnt apply\"); the owner's own Level 6b win held the road with 11 Skeletons in a Guard Room at (44..47,9..12) and no base; the moving of a bed on a drop into another Lair is the game's (state 79, ADR-0450, docs/research/lair-acquisition.md); Level 6b seed 5 at simulation hash 562: the road guard at (44,10), about 30 tiles from the home rooms, left for the home Guard Room and the level was lost when Ironhelm escaped"
+    status: tested
+    form: { kind: built-in, path: "src/DK2.AI/Players/CampaignPlayer.GuardBase.cs and CampaignPlayer.GuardExcavation.cs" }
+    note: "Stage one guard at a time and wait for an additional visible bed of its type in the new Lair. Guards can hold provisionally while safe earth is excavated. If no pair of sites is feasible or the castle push takes priority, use the provisional hold. Level 6 plan step 23 records the hash 562 tests and live fallback results."
+    applies: always
+
+  - id: R83
+    rule: "Keep the dungeon closed: dig each room as an exact rectangle in rock with one tile of rock left round it (two only where the terrain forces it), which the Imps reinforce into wall; neighbouring rooms may share that one wall, with a one-tile gap in it as the way through. Join rooms further apart with one-tile corridors, sometimes with a door. Reach gold by a narrow tunnel and then follow the seam; do not clear the ground round it. Never open the dungeon into one large dug-out area with rooms built side by side on open floor."
+    source: "owner, 2026-12-02, watching the bot play Level 6b seed 5 in the Godot game (feature/bot-defence cbd6ef36d, simulation hash 562): \"bot is digging out a massive area, opening up the entire dungeon leaving it exposed to attacks, there are no rooms with walls only open terrain and rooms built one next to another\"; asked how the owner lays a dungeon out: between rooms \"usually one tile, really rarely 2, that has to be terrain issue\"; connections \"mostly one tile corridors, someties with doors\"; room shape \"I tag an exact shape, rarely I need to trim\"; gold \"mostly narrow tunnel, then I follow the seam\". The bot's room site (PlayerActionRoutines.RoomSite) takes the square with the least rock to dig that already contains some own floor (at least one tile of each), so each room lands on or against open floor; rooms.yaml: wall furniture needs a wall, so a room on open ground can draw less (R18). The owner's own play of Level 6b, 2026-12-02 (recording and four saves at ticks 1139-3669, F:/DK2Evidence/studies/l6b-owner-20261202-1927--2026-12-02--001 and its -saves folder): by t3669 the rooms form one block round the Heart at (45..66,68..82), Treasury 5x5, Lair 4x5, Hatchery 5x5, Prison 5x4, Library 4x4, Training Room 4x4, Torture Chamber 4x4, Workshop 4x3, each walled by Reinforced Wall or by solid rock on most sides, neighbours mostly sharing a single wall tile with one-tile openings (the Workshop sits two tiles from the Treasury and the Training Room); the rest of the dungeon is mostly undug rock crossed by narrow corridors. The bot at t2457 on the same level (seed 5) had nine rooms of 3x3 or 3x6 (Treasury and Lair each two stacked squares) packed on one open floor of about 22x17 tiles with no wall between them; only the Hatchery at (62..64,74..76) was walled"
+    status: proposed
+    form: { kind: manual }
+    note: "Supersedes the least-digging room site. A room's rock ring is also what the room's wall furniture and attraction need (rooms.yaml, R18, R54)."
+    applies: always
+
+  - id: R84
+    rule: "Keep rock between the dungeon and wherever heroes or enemies come from, with a single corridor as the way in. Put the strongest door available on it to buy time against an invasion, and where the terrain allows, two Sentry traps in front of the door to guard the entrance."
+    source: "owner, 2026-12-02 (asked whether the owner keeps rock between the dungeon and where heroes come from, entered only by one corridor: \"yes, and I always put the strongest available door to buy time in case of invasion. sometimes if the terrain allows it I put 2 sentry traps in front of doors to guard the entrance\"); R41 (guide: Steel Doors at the entrances); the owner's Level 6b play, 2026-12-02 (same recording): the room block's ways in got Wooden Doors at (43,78) and (44,73) from the west at stamps 2530-2535 and at (66,71) from the north at stamp 3096, with Sentry traps in front at (42,78), (42,80), (42,74) and (43,74) at stamps 2517-2554; later three Barricades at (2..4,70) behind three Sentry traps at (3..5,69) (stamps 3834-3872), beside hero floor at (2..4,71)"
+    status: proposed
+    form: { kind: manual }
+    note: "The owner's own practice; it confirms R41's door at the way out and adds the two Sentry traps outside it."
+    applies: always
+
+  - id: R85
+    rule: "Meet even a single attacker with enough force to overwhelm it at once: drop several fighters together (for a Wizard, three Goblins with Trolls), never one poor fighter alone and then another after it."
+    source: "owner, 2026-12-02, watching the bot play Level 6b seed 5 in the Godot game (feature/bot-defence cbd6ef36d, simulation hash 562): \"bot threw a single troll (a bad fighter) to fight a wizard instead of taking 3goblins with trolls and owerwhelm him. that's a bad tactic\". The run's log (player-thinking.tsv) shows t1257-1433 five single Trolls lifted one at a time, each 'against the attack ... (0 or 1 defenders, 1 attackers)'; the bot counts heads, sends one more whenever its defenders do not outnumber the attackers, and gathers a party only against PartyAttackers or more; R19, R67"
+    status: proposed
+    form: { kind: manual }
+    note: "Step A remains parked. See docs/plans/2026-11-18-campaign-bot-level6.md, step 26 for coordinated defence and step 27 for the separate mining-hardening candidate."
+    applies: always
+
+  - id: R86
+    rule: "When the game shows a creature unhappy for a need the dungeon can meet, carry it there at once: hungry to the Hatchery, without a lair onto the Lair, unpaid onto the Treasury."
+    source: "owner, 2026-12-03: \"if game informs it that a creature is unhappy because of lack of food, pick it up and throw it to hatchery. if a creature is unhappy because it has no lair, pick it up and throw it to onto a lair. if it is unhappy because it hasn't been paid, pick it up and throw it to treasury\""
+    status: proposed
+    form: { kind: manual }
+    note: "Refines R75: carrying a creature to the room that meets its need is not lifting it back to work; for these three needs it replaces waiting for the creature to walk there. A human sees the reason on an unhappy or angry creature's status flower: its centre cycles level, mood and then the largest grievance's icon (SJ-Hungry, SJ-Rest, SJ-PayDay; StatusFlowers.cs AngerReason mode). The bot's observation carries only Hungry (the chicken) in PlayerCreatureSummary, so the lair and pay reasons must be added there first. Partly built: CampaignPlayer.Feed lifts a hungry, unhappy or angry creature off a torture rack (only there) to the Hatchery, and DefenceLanding.SendToFood brings a hungry defender to the Hatchery. Unbuilt questions: the drop needs a free hand, a free spot in a Lair, and gold in the Treasury. What dropping a creature onto a Treasury does for its pay is not researched (AngerComplaint.Money's 'delivered drop' is gold or a chicken dropped onto a creature, DropDeliveryRules.cs); it is to be read in the binary before it is relied on."
+    applies: always
+
+  - id: R68
+    rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
+    source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"
+    status: proposed
+    form: { kind: manual }
+    note: "The trap routine (defence plan D4) places traps on the routes from entries it sees; it does not yet place them on a counter-attack's road before an attack."
     applies: always
 
   # ================================================================================================================
@@ -281,7 +449,7 @@ rules:
     source: "L d-first-person-mode https://www.ludo.guide/guide/dungeon-keeper-2/d-first-person-mode; L d-snipers-shadygrove (hold 7 and click to group); L s-angelic-moonshrine; H level 4, 8, 20"
     status: proposed
     form: { kind: manual }
-    note: "Confirms the owner's R14 (possess one, attack the traps together). Built in the simulation, missing from the bot's interface. Tied to Levels 4, 17, 20; H level 5 says possession also 'enhances attacking ability' (fact to verify)."
+    note: "Confirms the owner's R14 (possess one, attack the traps together). Possession is built in the simulation and in the bot's interface (schema 13); the bot uses it only to break an enemy door a party has not broken (CampaignPlayer.Possess, R78; strategy.possess-doors, off by default, on in level6b.yaml). Leading a strike party and grouping the rest is not built. Tied to Levels 4, 17, 20; H level 5 says possession also 'enhances attacking ability' (fact to verify)."
     applies: always
 
   - id: R36
@@ -355,7 +523,7 @@ rules:
     source: "L b-hero-comparison-table (Guards, Giants, Knights bolster the line; others best as Skeletons; Monk is the exception) https://www.ludo.guide/guide/dungeon-keeper-2/b-hero-comparison-table; L a-hero-list https://www.ludo.guide/guide/dungeon-keeper-2/a-hero-list; L h-caverns-emberglow, i-aftermath-snapdragon, f-beseiged-sweetwater-a"
     status: proposed
     form: { kind: manual }
-    note: "Confirms the owner's R10 (melee heroes the army lacks go to the Torture Chamber, Dwarf, Wizard, Thief stay in the Prison and starve). The guides add Giants and Monks to the converts and say Wizards are not worth converting when Warlocks are held. Tied to Levels 6a, 7, 8, 10, 13."
+    note: "Confirms the owner's R10 (melee heroes the army lacks go to the Torture Chamber, Dwarf, Wizard, Thief stay in the Prison and starve). The guides add Giants and Monks to the converts and say Wizards are not worth converting when Warlocks are held. The owner's R72 (2026-11-18) overrides it for Fairies (converted) and Wizards, Thieves and Elven Archers (tortured for map information). Tied to Levels 6a, 7, 8, 10, 13."
     applies: always
 
   - id: R45

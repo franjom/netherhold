@@ -152,23 +152,24 @@ public partial class CampaignPlayerTests
     [Fact]
     public void AnIdleFighterIsCarriedToTheTrainingRoomNeverAWorkerNorOneAlreadyThere()
     {
+        string[] trainingOnly = [.. WithTraining.Select(row => row.Replace('$', '#'))];
         PlayerRoomSummary[] owned = CoreOwned(more: new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9));
         PlayerVisibleThing[] things = [Creature(0, 6, 6, Imp), Creature(1, 3, 3, Goblin), Creature(2, 7, 7, Goblin)];
         CampaignPlayer player = Trainer();
 
-        PlayerDecision lift = player.Decide(Observe(map: WithTraining, owned: owned, things: things, tick: 100));
+        PlayerDecision lift = player.Decide(Observe(map: trainingOnly, owned: owned, things: things, tick: 100));
         Assert.Contains(new PlayerAction.PickUp(Handle(2)), lift.Actions);
         Assert.DoesNotContain(lift.Actions, a => a is PlayerAction.PickUp up && up.Thing != Handle(2));
 
-        PlayerDecision drop = player.Decide(Observe(2, map: WithTraining, owned: owned, hand: 1, tick: 104));
+        PlayerDecision drop = player.Decide(Observe(2, map: trainingOnly, owned: owned, hand: 1, tick: 104));
         Assert.Contains(new PlayerAction.DropAt(new TilePos(4, 4)), drop.Actions);   // the room's tile nearest the heart
 
         // Another idle fighter waits out the interval.
         PlayerVisibleThing[] again = [Creature(0, 7, 7, Goblin, null)];
-        Assert.DoesNotContain(player.Decide(Observe(3, map: WithTraining, owned: owned, things: again, tick: 200)).Actions,
+        Assert.DoesNotContain(player.Decide(Observe(3, map: trainingOnly, owned: owned, things: again, tick: 200)).Actions,
             a => a is PlayerAction.PickUp);
         Assert.Contains(new PlayerAction.PickUp(Handle(0, 4)),
-            player.Decide(Observe(4, map: WithTraining, owned: owned, things: [new PlayerVisibleThing(Handle(0, 4), PlayerThingKind.Creature,
+            player.Decide(Observe(4, map: trainingOnly, owned: owned, things: [new PlayerVisibleThing(Handle(0, 4), PlayerThingKind.Creature,
                 new TilePos(7, 7), Me, PlayerThingActions.PickUp, Goblin)], tick: 300)).Actions);
     }
 
@@ -197,7 +198,7 @@ public partial class CampaignPlayerTests
         Assert.Contains(new PlayerAction.PickUp(Handle(0)), player.Decide(Observe(map: WithTraining, owned: owned, things: [Creature(0, 7, 7, Goblin)])).Actions);
 
         PlayerDecision drop = player.Decide(Observe(2, map: WithTraining, owned: owned, hand: 1, things: [Creature(0, 8, 2, Goblin, Heroes)]));
-        Assert.Contains(new PlayerAction.DropAt(new TilePos(7, 3)), drop.Actions);    // in front of the enemy, toward the Heart, not the room
+        Assert.Contains(new PlayerAction.DropAt(new TilePos(5, 3)), drop.Actions);    // in front of the enemy and outside its reach
     }
 
     [Fact]

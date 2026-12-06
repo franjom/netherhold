@@ -1,0 +1,182 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.Core;
+using DK2.Data.Model;
+using DK2.Simulation.Players;
+
+namespace DK2.AI.Players;
+
+public sealed partial class CampaignPlayer
+{
+    private const int GoldApproachRefreshTicks = 24;
+    private sealed class GoldApproach
+    {
+        public GoldApproach(TilePos seam, TilePos dig, IReadOnlyList<TilePos> path, int cost)
+        {
+            Seam = seam;
+            Dig = dig;
+            Path = path;
+            Cost = cost;
+        }
+
+        public TilePos Seam { get; }
+        public TilePos Dig { get; }
+        public IReadOnlyList<TilePos> Path { get; }
+        public int Cost { get; }
+    }
+
+    private GameTick? _goldApproachAt;
+    private readonly List<GoldApproach> _rankedGold = [];
+    private readonly List<GoldApproach> _rankedSurveys = [];
+    private GoldApproach? _miningSurvey;
+
+    private void RefreshGoldRoutes(PlayerObservation observation)
+    {
+        if (!_strategy.PlanGoldRoutes || _strategy.Dig != DigMode.GoldFirst)
+        {
+            _rankedGold.Clear();
+            _rankedSurveys.Clear();
+            _miningSurvey = null;
+            return;
+        }
+
+        bool invalid = _miningFronts.Any(front => !IsGold(observation.Tiles[front.Seam])
+            || !GoldPathClear(observation, front.Path))
+            || _miningSurvey is GoldApproach survey && (!GoldPathClear(observation, survey.Path)
+                || (observation.Tiles[survey.Seam].Flags & PlayerTileFlags.Solid) == 0);
+        if (!invalid && _goldApproachAt is GameTick searched
+            && observation.Stamp.Tick.Value - searched.Value < GoldApproachRefreshTicks)
+        {
+            return;
+        }
+        _goldApproachAt = observation.Stamp.Tick;
+        FindGoldRoutes(observation);
+    }
+
+    private void FindGoldRoutes(PlayerObservation observation)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        HashSet<TilePos> blocked = [.. observation.Doors.Where(door => door.Owner != self || door.Locked).Select(door => door.Tile)];
+        var costs = new Dictionary<TilePos, int>();
+        var previous = new Dictionary<TilePos, TilePos>();
+        var firstDig = new Dictionary<TilePos, TilePos?>();
+        var search = new PriorityQueue<TilePos, (int Cost, int Order)>();
+        _rankedGold.Clear();
+        _rankedSurveys.Clear();
+        _miningSurvey = null;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var at = new TilePos(x, y);
+                if (PlayerActionRoutines.IsOwnFloor(grid[at], self) && !blocked.Contains(at) && GoldTerrainAllowed(observation, at))
+                {
+                    costs[at] = 0;
+                    firstDig[at] = null;
+                    search.Enqueue(at, (0, y * grid.Width + x));
+                }
+            }
+        }
+
+        while (search.TryDequeue(out TilePos at, out (int Cost, int Order) priority))
+        {
+            if (costs[at] != priority.Cost)
+            {
+                continue;
+            }
+            if (firstDig[at] is TilePos dig)
+            {
+                bool gold = IsGold(grid[at]);
+                bool survey = _strategy.FrontierScouting && !gold
+                    && RouteDirections.Any(d => grid.Contains(new TilePos(at.X + d.X, at.Y + d.Y))
+                        && !grid[new TilePos(at.X + d.X, at.Y + d.Y)].IsKnown);
+                if (gold || survey)
+                {
+                    List<TilePos> path = [at];
+                    TilePos step = at;
+                    while (previous.TryGetValue(step, out TilePos parent))
+                    {
+                        path.Add(parent);
+                        step = parent;
+                    }
+                    var route = new GoldApproach(at, dig, path, priority.Cost);
+                    if (gold)
+                    {
+                        _rankedGold.Add(route);
+                    }
+                    else if (survey)
+                    {
+                        _rankedSurveys.Add(route);
+                    }
+                }
+            }
+
+            foreach ((int dx, int dy) in RouteDirections)
+            {
+                var next = new TilePos(at.X + dx, at.Y + dy);
+                if (!grid.Contains(next) || blocked.Contains(next) || !GoldTerrainAllowed(observation, next))
+                {
+                    continue;
+                }
+                int cost = priority.Cost + TakeTerrainTravelCost(grid[next], self);
+                if (costs.TryGetValue(next, out int oldCost) && oldCost <= cost)
+                {
+                    continue;
+                }
+                costs[next] = cost;
+                previous[next] = at;
+                firstDig[next] = firstDig[at] ?? ((grid[next].Flags & PlayerTileFlags.Solid) != 0 ? next : null);
+                search.Enqueue(next, (cost, next.Y * grid.Width + next.X));
+            }
+        }
+        _rankedGold.Sort((left, right) =>
+        {
+            int cost = left.Cost.CompareTo(right.Cost);
+            if (cost != 0) { return cost; }
+            bool activeLeft = _miningFronts.Any(front => front.Seam == left.Seam);
+            bool activeRight = _miningFronts.Any(front => front.Seam == right.Seam);
+            if (activeLeft != activeRight) { return activeLeft ? -1 : 1; }
+            int row = left.Seam.Y.CompareTo(right.Seam.Y);
+            return row != 0 ? row : left.Seam.X.CompareTo(right.Seam.X);
+        });
+    }
+
+    private bool GoldTerrainAllowed(PlayerObservation observation, TilePos at)
+    {
+        PlayerTile tile = observation.Tiles[at];
+        bool solid = (tile.Flags & PlayerTileFlags.Solid) != 0;
+        return tile.IsKnown && GoldSafe(observation, at)
+            && (tile.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0
+            && (tile.Owner == observation.Stamp.Player || tile.Owner.Value is PlayerIds.Neutral or PlayerIds.Unowned)
+            && (!solid || (tile.Flags & PlayerTileFlags.Diggable) != 0 && !_abandoned.Contains(at));
+    }
+
+    private bool GoldPathClear(PlayerObservation observation, IReadOnlyList<TilePos> path)
+    {
+        PlayerId self = observation.Stamp.Player;
+        return PlayerActionRoutines.IsOwnFloor(observation.Tiles[path[^1]], self)
+            && path.All(at => GoldTerrainAllowed(observation, at)
+                && !observation.Doors.Any(door => door.Tile == at && (door.Locked || door.Owner != self)));
+    }
+
+    private bool GoldSafe(PlayerObservation observation, TilePos at)
+    {
+        return !_covered.Contains(at) && !RoadCastleClosed(at) && !DigRaidPaused(at)
+            && !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1);
+    }
+
+    private static bool IsGold(PlayerTile tile)
+    {
+        return (tile.Flags & (PlayerTileFlags.GoldSeam | PlayerTileFlags.Diggable))
+            == (PlayerTileFlags.GoldSeam | PlayerTileFlags.Diggable);
+    }
+
+    private bool WorkersForParallelDigging(PlayerObservation observation)
+    {
+        return MiningWorkers(observation).Count() >= Math.Max(3, (_strategy.MinImps + 1) / 2);
+    }
+
+}

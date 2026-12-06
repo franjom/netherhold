@@ -83,6 +83,7 @@ public sealed record Playbook
     {
         ["strategy.room-side"] = new Knob(1, 15, (s, v) => s with { RoomSide = v }),
         ["strategy.max-outstanding-tags"] = new Knob(1, 64, (s, v) => s with { MaxOutstandingTags = v }),
+        ["strategy.second-field-mark-limit"] = new Knob(0, 64, (s, v) => s with { SecondFieldMarkLimit = v }),
         ["strategy.home-guard-tiles"] = new Knob(0, 64, (s, v) => s with { HomeGuardTiles = v }),
         ["strategy.lair-tiles-per-creature"] = new Knob(1, 9, (s, v) => s with { LairTilesPerCreature = v }),
         ["strategy.creatures-per-hatchery-tile"] = new Knob(1, 9, (s, v) => s with { CreaturesPerHatcheryTile = v }),
@@ -94,7 +95,13 @@ public sealed record Playbook
         ["strategy.enemy-near-tiles"] = new Knob(0, 255, (s, v) => s with { EnemyNearTiles = v }),
         ["strategy.pit-fighters"] = new Knob(0, 16, (s, v) => s with { PitFighters = v }),
         ["strategy.scouts"] = new Knob(0, 1, (s, v) => s with { Scouts = v }),
+        ["strategy.read-map-hints"] = new Knob(0, 1, (s, v) => s with { ReadMapHints = v != 0 }),
+        ["strategy.frontier-scouting"] = new Knob(0, 1, (s, v) => s with { FrontierScouting = v != 0 }),
         ["strategy.create-imps"] = new Knob(0, 1, (s, v) => s with { CreateImps = v }),
+        ["strategy.possess-doors"] = new Knob(0, 1, (s, v) => s with { PossessDoors = v }),
+        ["strategy.door-army"] = new Knob(0, 100, (s, v) => s with { DoorArmy = v }),
+        // 0 Engage, 1 HoldHome, 2 Off (FightMode's order).
+        ["strategy.fight-mode"] = new Knob(0, 2, (s, v) => s with { Fight = (FightMode)v }),
         ["strategy.max-imps"] = new Knob(1, 40, (s, v) => s with { MaxImps = v }),
         ["strategy.max-traps"] = new Knob(0, 64, (s, v) => s with { MaxTraps = v }),
         ["strategy.min-imps"] = new Knob(0, 40, (s, v) => s with { MinImps = v }),
@@ -113,6 +120,13 @@ public sealed record Playbook
         ["strategy.attack-party"] = new Knob(0, 40, (s, v) => s with { AttackParty = v }),
         ["strategy.attack-levels"] = new Knob(0, 400, (s, v) => s with { AttackLevels = v }),
         ["strategy.attack-paydays"] = new Knob(0, 24, (s, v) => s with { AttackPaydays = v }),
+        ["strategy.follow-up-pursuit"] = new Knob(0, byte.MaxValue, (s, v) => s with { FollowUpPursuit = v == 0 ? null : new CreatureTypeId((byte)v) }),
+        ["strategy.follow-up-attack-party"] = new Knob(0, 40, (s, v) => s with { FollowUpAttackParty = v }),
+        ["strategy.follow-up-attack-levels"] = new Knob(0, 400, (s, v) => s with { FollowUpAttackLevels = v }),
+        ["strategy.torture-limit"] = new Knob(0, 32, (s, v) => s with { TortureLimit = v }),
+        ["strategy.road-hold-party"] = new Knob(0, 40, (s, v) => s with { RoadHoldParty = v }),
+        ["strategy.max-traps"] = new Knob(0, 100, (s, v) => s with { MaxTraps = v }),
+        ["strategy.route-take"] = new Knob(0, 32, (s, v) => s with { RouteTake = v }),
     };
 
     /// <summary>The paths a tunable may name, in order.</summary>
@@ -130,6 +144,9 @@ public sealed record Playbook
     public IReadOnlyList<TilePos>? Take { get; init; }
     /// <summary>The tile the army goes for on this level (R20); null keeps the player's default (none).</summary>
     public TilePos? Attack { get; init; }
+    /// <summary>The objectives the army goes for after <see cref="Attack"/>, in order: each once the player owns the one
+    /// before (Level 6b: the hero Guard Room on the road, then Ironhelm's castle door); null keeps none.</summary>
+    public IReadOnlyList<TilePos>? ThenAttack { get; init; }
     /// <summary>Knowledge rules (<c>applies: playbook</c>) that act on this level.</summary>
     public IReadOnlyList<string> Rules { get; init; } = [];
     public IReadOnlyList<PlaybookTunable> Tunables { get; init; } = [];
@@ -304,6 +321,11 @@ public sealed record Playbook
         if (Attack is not null)
         {
             strategy = strategy with { AttackAt = Attack };
+        }
+
+        if (ThenAttack is not null)
+        {
+            strategy = strategy with { AttackThen = ThenAttack };
         }
 
         foreach (PlaybookTunable t in Tunables)
