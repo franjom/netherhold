@@ -17,6 +17,8 @@ public static partial class ReaperRules
     public const int MaterializingState = 236;
     public const int GreetingState = 237;
     public const int DepartingState = 242;
+    /// <summary>Action 46's art, the roar (keeper-spell-reaper.md §1); a creature without it plays art 8.</summary>
+    public const int RoarArt = 35;
 
     public static CreatureState? OwnedReaper(WorldState world, GameDatabase database, in PlayerState player)
     {

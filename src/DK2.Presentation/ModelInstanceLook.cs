@@ -25,6 +25,12 @@ public readonly record struct ModelInstanceLook(Vector3 Tint, float Alpha)
         return new ModelInstanceLook(ObjectMaterialLook.TintLight(tint), ObjectMaterialLook.FadeAlpha(alpha));
     }
 
+    /// <summary>A creature at its draw alpha (<see cref="CreatureView.Alpha"/>): untinted, faded below 255.</summary>
+    public static ModelInstanceLook Creature(byte alpha)
+    {
+        return alpha == byte.MaxValue ? None : new ModelInstanceLook(Vector3.Zero, ObjectMaterialLook.FadeAlpha(alpha));
+    }
+
     /// <summary>A structure at its RenderInfo tint, or nothing when its plan replaces its looks.</summary>
     public static ModelInstanceLook Structure(byte instanceTint, bool plan)
     {

@@ -259,6 +259,10 @@ the reward announcements; the level ends when the player presses Space. `0x0042F
 listed here as a possible fade, is the reward tablet's draw (§5); where a fade is drawn is
 unread.
 
+**Owner's Level 1 play, 2026-12-06 (Q907).** The level could not be ended after the win. The game's log shows Status back to Playing at tick 2688, which only the continue command (action 134) does; it also sends the Reaper away, matching his effectless exit. Escape posts it per the table above. A headless seed-1 win at the same commit reaches the win-screen step 53 ticks after the pickup, with the Reaper still in state 233, so the simulation's chain is intact. The owner confirmed pressing Escape. The prompt (`CampaignResultFlow.Prompt`, the remake's placeholder) is now drawn at twice the subtitle scale; at 1 it was missed in the letterbox.
+
+**The Reaper's clips (2026-12-06).** Every finale state maps to one activity, whose clip resolved to the walk art and played only while travelling, so the Reaper slid in one pose. `WorldView` now draws state 234 as a walk paced by its movement, and in 230, 231, 233, 237 and 242 the art its action names (59: 3, 46: 35, 47: 23, each resolved through `AnimationTimingRules.ResolveArtSlot`) once from the state's start; its alpha in 228, 230, 236 and 242 reaches the renderer (`CreatureView.Alpha`). A watched seed-1 run showed the roar and the held pickup pose. Still different, from the owner's watch of that run: the gem in his hands lacks its shine and the sparkles stay on the floor; he holds the pickup's last pose; the screen darkens after the pickup and then shows him again, where DK2 stays dark until the reward announcements end and then fades him out. Unread: what draws the darkness and when it lifts, and what the held gem is drawn from.
+
 ## 7. The celebration `0x004BF9E0` (secret levels and MPD)
 
 Read whole 2026-10-26. Returns in game mode 3. Sets player `+0x76 |= 0x40`; view action
