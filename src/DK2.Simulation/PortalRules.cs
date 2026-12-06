@@ -81,7 +81,8 @@ public static class PortalRules
             FloorHeightRules.RelativeAt(world, database, creature.PosX, creature.PosY));
         creature.LastPosZ = creature.PosZ;   // 0x004872A0 copies the set position into +0xF6 after the setter
         creature.Heading = 0x400;
-        creature.CameThroughPortal = true;
+        creature.CameThroughPortal = true;   // 0x004DCA7B, after the draw at 0x004DCA6D
+        DrawFromPool(world, database, new PlayerId(portal.OwnerPlayerId), creatureTypeId);
         world.TileAtIndex(entrance).EntranceCreaturesGenerated++;
         creature.PortalEntranceTile = entrance;
         NotifyArrival(hooks, creature);
@@ -495,10 +496,11 @@ public static class PortalRules
             (AvailabilityKind)a.Kind == AvailabilityKind.Creature && a.TypeId == creatureTypeId && a.Value is Available or Researchable);
     }
 
-    /// <summary>The most of this creature type the keeper's pool allows at once, or 0
-    /// if the pool does not mention it — a standing limit, not a draining quota
-    /// (STRONGLY INFERRED; <c>docs/research/portals.md</c> §2 has both cases and Q87).
-    /// Last entry wins on a duplicate type, which no shipped level has.</summary>
+    /// <summary>The level's pool count of this creature type for the keeper, or 0 if the pool
+    /// does not mention it: what <c>World_ApplyModeStartupRules</c> writes into the player's table
+    /// (<c>0x0050CA35</c> zeroes the type's row, <c>0x0050CA48</c> adds the count). The pool then
+    /// drains and refills (<see cref="PoolRemaining"/>). Last entry wins on a duplicate type,
+    /// which no shipped level has.</summary>
     public static int PoolLimit(GameDatabase database, PlayerId playerId, byte creatureTypeId)
     {
         int limit = 0;
@@ -510,6 +512,83 @@ public static class PortalRules
             }
         }
         return limit;
+    }
+
+    /// <summary>What is left of this type in the keeper's pool, <c>player+0x1109</c>: the level's
+    /// count less what Portal arrivals drew, plus what came back. The pick's gate
+    /// (<c>0x00506400</c>) admits the type while this is not 0 (OpenKeeper #1537,
+    /// openkeeper-pr-audit-1481-1544.md).</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00506400.md")]
+    public static int PoolRemaining(WorldState world, GameDatabase database, PlayerId playerId, byte creatureTypeId)
+    {
+        List<CreaturePoolDraw> drawn = world.Player(playerId).CreaturePoolDrawn;
+        int row = FindDraw(drawn, creatureTypeId);
+        return PoolLimit(database, playerId, creatureTypeId) - (row >= 0 ? drawn[row].Drawn : 0);
+    }
+
+    /// <summary>The creator's draw, <c>0x004DC9A0</c> at <c>0x004DCA6D</c>: <c>0x005064B0(type, 1)</c>
+    /// takes one only while one is left, else nothing. Every Portal arrival draws, the action-28
+    /// one included, though that one passed no pool gate.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004DC9A0.md")]
+    internal static void DrawFromPool(WorldState world, GameDatabase database, PlayerId playerId, byte creatureTypeId)
+    {
+        if (PoolRemaining(world, database, playerId, creatureTypeId) >= 1)
+        {
+            AddDrawn(world.Player(playerId).CreaturePoolDrawn, creatureTypeId, 1);
+        }
+    }
+
+    /// <summary>The death bookkeeping's refill, <c>0x0048836A</c>-<c>0x0048838F</c>: a creature that
+    /// came through a Portal (<c>+0x3E6</c> bit 1) adds one to its type in the pool of the player who
+    /// owns it now (<c>0x00506460</c>, no upper bound), so a converted one refills its new keeper's.
+    /// The <c>+0x110D</c> test is the table being there, and its row exists for every type. DK2 runs
+    /// this for every freed creature; the caller passes a creature once, before it is a corpse.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00487C70.md")]
+    public static void ReturnToPool(WorldState world, CreatureState creature)
+    {
+        if (!creature.CameThroughPortal || !world.HasPlayer(creature.OwnerPlayerId))
+        {
+            return;
+        }
+
+        AddDrawn(world.Player(creature.OwnerPlayerId).CreaturePoolDrawn, creature.CreatureTypeId, -1);
+    }
+
+    private static int FindDraw(List<CreaturePoolDraw> drawn, byte creatureTypeId)
+    {
+        for (int i = 0; i < drawn.Count; i++)
+        {
+            if (drawn[i].CreatureTypeId == creatureTypeId)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void AddDrawn(List<CreaturePoolDraw> drawn, byte creatureTypeId, int delta)
+    {
+        int row = FindDraw(drawn, creatureTypeId);
+        if (row < 0)
+        {
+            int at = 0;
+            while (at < drawn.Count && drawn[at].CreatureTypeId < creatureTypeId)
+            {
+                at++;
+            }
+            drawn.Insert(at, new CreaturePoolDraw(creatureTypeId, delta));
+            return;
+        }
+
+        int next = drawn[row].Drawn + delta;
+        if (next == 0)
+        {
+            drawn.RemoveAt(row);
+        }
+        else
+        {
+            drawn[row] = drawn[row] with { Drawn = next };
+        }
     }
 
     /// <summary>Whether this keeper's dungeon holds what this creature wants, <c>0x004DC810</c>:

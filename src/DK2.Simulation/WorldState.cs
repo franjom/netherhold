@@ -582,6 +582,12 @@ public struct PlayerState
     /// <summary>CreatureEntranceInfo row +1 (player +0xB58): types already introduced by a Portal arrival.</summary>
     public List<byte> IntroducedCreatureTypes;
 
+    /// <summary>How far each type's creature pool (<c>player+0x1109</c>) has moved from the level's
+    /// count: a Portal arrival draws one, the death bookkeeping of a creature that came through a
+    /// Portal gives one back to whoever owns it then (<see cref="PortalRules.PoolRemaining"/>).
+    /// Sorted by type, no zero rows; empty is the level's pool untouched.</summary>
+    public List<CreaturePoolDraw> CreaturePoolDrawn;
+
     /// <summary>DK2's manufacture points, <c>player+0x217</c>, a word (ADR-0203).</summary>
     public int ManufacturePoints;
 
@@ -775,6 +781,13 @@ public struct PlayerState
             hash.Add(creatureType);
         }
 
+        hash.Add(CreaturePoolDrawn.Count);
+        foreach (CreaturePoolDraw draw in CreaturePoolDrawn)
+        {
+            hash.Add(draw.CreatureTypeId);
+            hash.Add(draw.Drawn);
+        }
+
         hash.Add(ManufacturePoints);
         hash.Add(ManufacturingCreatures);
         hash.Add(InformationGiven);
@@ -820,6 +833,10 @@ public readonly record struct EntranceInfoState(byte CreatureTypeId, int Boost, 
         hash.Add(Block);
     }
 }
+
+/// <summary>One row of <see cref="PlayerState.CreaturePoolDrawn"/>: a positive count drawn by
+/// Portal arrivals, negative where more came back than went out.</summary>
+public readonly record struct CreaturePoolDraw(byte CreatureTypeId, int Drawn);
 
 public readonly record struct AvailabilityState(AvailabilityKind Kind, int TypeId, int Value, bool Upgraded = false,
     long LastCastTick = 0, long LastCheckedTick = 0)
@@ -980,6 +997,7 @@ public sealed partial class WorldState
             _players[i].Availabilities ??= [];
             _players[i].EntranceInfo ??= [];
             _players[i].IntroducedCreatureTypes ??= [];
+            _players[i].CreaturePoolDrawn ??= [];
             _players[i].ManufactureQueue ??= [];
             _players[i].Blueprints ??= [];
         }
@@ -1590,6 +1608,11 @@ public sealed partial class WorldState
             // The death bookkeeping runs for every freed creature (0x004B7A36), so a follower that
             // leaves, is sacrificed or is removed any other way lowers its leader's count.
             PossessionRules.CreatureFreed(this, _creatures[i]);
+            // The pool refill (0x0048836A): a corpse gave its row back when it died (CreatureHealthSystem.Die).
+            if (!CreatureDeathRules.IsCorpse(_creatures[i]))
+            {
+                PortalRules.ReturnToPool(this, _creatures[i]);
+            }
             // Creature_DeathBookkeeping clears the first world slot holding it (0x00488396..0x004883CC).
             for (int s = 0; s < HeroSlotCount; s++)
             {

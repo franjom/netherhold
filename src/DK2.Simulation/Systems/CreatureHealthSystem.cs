@@ -398,6 +398,9 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         // spot -- the Imp is "dead right away" and a Vampire reincarnates.
         if (leavesBody)
         {
+            // DK2's body is a new thing; the creature is freed here, so its pool row refills now.
+            // A creature removed outright refills in WorldState.RemoveCreature.
+            PortalRules.ReturnToPool(context.World, state);
             CarryRules.DropWhatever(context.World, state);
             ObjectCarryRules.DropWhatever(context.World, state);
             CreatureDeathRules.BecomeCorpse(context.World, context.Database, state);

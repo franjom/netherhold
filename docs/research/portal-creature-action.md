@@ -26,7 +26,7 @@ enable. Its complete body contains no ordinary attraction, availability,
 keeper-capacity or pool-quantity eligibility check. Those belong to the
 ordinary selector `0x004DBF90`. The creator calls `0x005064B0` on player
 `+0x1109` to subtract one from the type's pool when possible, ignoring failure.
-The simulation's immutable pool remains a standing limit; see Q474.
+Ours draws there too (`PortalRules.DrawFromPool`, portals.md §2).
 
 STRONGLY INFERRED: creation uses room coordinate bytes `+0x2D/+0x2E`, each converted
 to fixed point with an added `0x1800` (`0x004DC9F5`–`0x004DCA43`). For a

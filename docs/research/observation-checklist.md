@@ -80,7 +80,7 @@ possessed, **Q57** mana spent down to nothing on a small dungeon.
 ### Sitting E — anywhere with a fight, for §6
 
 **Q335, Q337, Q325** share one setup and one rule: **count blows to kill, never
-seconds**. **Q223** is a single look on Level 13; **Q87** needs two portals.
+seconds**. **Q223** is a single look on Level 13.
 
 ### Waiting on tooling, not on you
 
@@ -341,11 +341,6 @@ The swing adds up to **+51%** off the compass bearing between the two things,
 reading neither one's facing (arithmetic STRONGLY INFERRED). **Do:** attack along an
 axis, then diagonally. **Means:** fewer blows one way → the reading holds; no
 difference → a gate was missed.
-
-### Q87 — is a level's `CreaturePool` a quota or a standing limit?
-Capacity is CONFIRMED (15, +5 a portal); whether the pool *drains* is not.
-**Do:** count arrivals past 15 on a level with two portals claimed.
-**Means:** more than the pool's own number ever arrives → a standing limit.
 
 ---
 

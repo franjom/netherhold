@@ -618,14 +618,14 @@ Under the GPL the per-file notice is what makes `LICENSE` apply to a file rather
   original question is no longer part of the project.
 
 ## ADR-0042 — The portal produces creatures, and three of its rules come from OpenKeeper
-**Date:** 2026-09-04 · **Status:** accepted · amended by ADR-0047: four gates were not enough, a creature's own flags are a fifth · interval half superseded 2026-09-07 by ADR-0086
+**Date:** 2026-09-04 · **Status:** accepted · amended by ADR-0047: four gates were not enough, a creature's own flags are a fifth · interval half superseded 2026-09-07 by ADR-0086 · pool half corrected 2026-12-06 from the binary (item 2)
 
 **Context.** The portal is the first room whose behaviour is implemented, chosen first for a structural reason: **nothing else could have occupants.** THINGS was unparsed so no level's creature roster loaded, and `ImpTaskSystem` skips anything without `IsWorker`, so a non-worker dropped into the world stood still forever. Every other room's behaviour needs creatures in it; the portal's behaviour *is* producing them, and it needs no creature health, hunger, mood or experience — none of which existed.
 **Decision.** A portal produces a creature when four gates all pass: the creature is unlocked for that keeper (`Availability` kind 2), the pool has room for another of its type (`CreaturePool`), something in the dungeon attracts it (`CreatureAttraction`), and the keeper is under their portals' capacity (`CreaturesSupportedByFirstPortal` + 5 each after). Every number is CONFIRMED from the shipped v1.70 data, and the 1999 manual states the capacity rule independently.
 
 **How they compose is STRONGLY INFERRED, and three of those inferences are OpenKeeper's rather than the data's.** Itemised in `docs/research/portals.md` and listed in `THIRD-PARTY-NOTICES.md`, a GPLv3 attribution obligation rather than a courtesy:
 1. **The interval grows with the dungeon** — `max(base, base × creatures ÷ 2)`. Nothing in the balance table expresses this and it was the highest-risk inference in the mechanic: the difference between fifteen goblins in four and a half minutes and fifteen in fifteen. Unfalsifiable from the files (Q86), and **superseded by ADR-0086**, where the owner's stopwatch established the interval as the square of the portal's own tally.
-2. **The pool is a standing per-type limit, not a draining quota**, so sacking a creature lets another in. Corroborated by the manual's "replaced by a new creature", and indistinguishable on level 1 where the pool and the capacity are both 15 (Q87).
+2. **The pool** was taken as a standing per-type limit on OpenKeeper's word. The binary says otherwise (read 2026-12-06 after OpenKeeper #1537): each keeper's count drains by one per Portal arrival (`0x004DCA6D`) and a freed arrival gives one back to whoever owns it then (`0x0048838F`). Built that way since `HashVersion` 576 (`PlayerState.CreaturePoolDrawn`, portals.md §2, Q87).
 3. **A two-slot creature needs both rooms, and the size means one room's tile count** rather than the keeper's total.
 
 **One quirk is reproduced rather than fixed** (fidelity priority 4): the keeper's creature count is read once per tick, so two portals ripe on the same tick both produce and a multi-portal keeper can end a tick over their stated maximum. OpenKeeper documents this as original behaviour and replicates it deliberately; ADR-0086 leaves it untouched.
@@ -7082,7 +7082,7 @@ AVAILABLE, so only Level 3's three disables change behaviour. Each portal roll n
 seed 01 recording, with ADR-0315: arrivals 975/1327/1479/1667 (DK2 1002/1354/1506/1694),
 five creatures at 1480 (1506), the hero chain's timer at 1976 (1998), the final party at 3176
 (3198); the win at 3683 is not reached by 3704 because that party's two Thieves outlive DK2's.
-Open: DK2's pool is a draining count the creator decrements (Q474), and the portal tally fell
+Open: DK2's pool is a draining count the creator decrements (Q474, built at `HashVersion` 576), and the portal tally fell
 from 6 to 5 when the Firefly died at 1796 (Q508), which is why our later arrivals drift late.
 
 ## ADR-0323 — A withdrawal aims at the room's position word, and a heart's sits past its centre

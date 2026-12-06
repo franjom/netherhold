@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 575;
+    private const int FormatVersion = 576;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -348,6 +348,12 @@ public static class WorldSnapshot
             foreach (byte creatureType in p.IntroducedCreatureTypes)
             {
                 w.Write(creatureType);
+            }
+            w.Write(p.CreaturePoolDrawn.Count);
+            foreach (CreaturePoolDraw draw in p.CreaturePoolDrawn)
+            {
+                w.Write(draw.CreatureTypeId);
+                w.Write(draw.Drawn);
             }
 
             w.Write(p.ManufacturePoints);
@@ -1384,6 +1390,7 @@ public static class WorldSnapshot
                 Availabilities = [],
                 EntranceInfo = [],
                 IntroducedCreatureTypes = [],
+                CreaturePoolDrawn = [],
                 ManufactureQueue = [],
                 Blueprints = [],
                 Hand = [],
@@ -1407,6 +1414,12 @@ public static class WorldSnapshot
             for (int a = 0; a < introducedCount; a++)
             {
                 players[i].IntroducedCreatureTypes.Add(r.ReadByte());
+            }
+
+            int drawnCount = SaveReader.Count(r, "creaturePoolDrawnCount", 5, byte.MaxValue + 1);
+            for (int a = 0; a < drawnCount; a++)
+            {
+                players[i].CreaturePoolDrawn.Add(new CreaturePoolDraw(r.ReadByte(), r.ReadInt32()));
             }
 
             players[i].ManufacturePoints = r.ReadInt32();

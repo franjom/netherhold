@@ -1071,11 +1071,11 @@ public class PortalTests
     }
 
     [Fact]
-    public void APoolIsAStandingLimitSoAVacancyIsFilled()
+    public void AFreedPortalArrivalRefillsThePoolSoAVacancyIsFilled()
     {
-        // The reading this rests on: fifteen in the pool means fifteen at a
-        // time, not fifteen ever (Q87). Remove one of three and a fourth
-        // arrives; under the draining reading it never would.
+        // The pool drains with each arrival (0x004DCA6D) and the death bookkeeping of one that
+        // came through a Portal gives its row back (0x0048838F). Remove one of three and a
+        // fourth arrives.
         GameDatabase db = Database(poolSize: 3);
         WorldState world = World(db);
         Portal(db, world, 5, 5);
@@ -1091,6 +1091,74 @@ public class PortalTests
 
         sim.Run(25 * SimulationTiming.TicksPerSecond * 4);
         Assert.Equal(3, Goblins(world));
+    }
+
+    [Fact]
+    public void APlacedCreatureDoesNotUseUpThePool()
+    {
+        // OpenKeeper #1537: only Portal arrivals draw. The old standing limit counted this
+        // placed Goblin and let only two more in.
+        GameDatabase db = Database(poolSize: 3);
+        WorldState world = World(db);
+        Portal(db, world, 5, 5);
+        Paint(db, world, RoomTypeId.Lair, 9, 5, 2, 2);
+        CreatureState placed = world.TrySpawnCreature(db, GoblinId, new PlayerId(Keeper), new TilePos(10, 6))!;
+        Assert.False(placed.CameThroughPortal);
+
+        Simulation(db, world).Run(25 * SimulationTiming.TicksPerSecond * 20 * 4);
+
+        Assert.Equal(4, Goblins(world));
+        Assert.Equal(0, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
+    }
+
+    [Fact]
+    public void RemovingACreatureThatDidNotComeThroughAPortalGivesNothingBack()
+    {
+        GameDatabase db = Database(poolSize: 3);
+        WorldState world = World(db);
+        CreatureState placed = world.TrySpawnCreature(db, GoblinId, new PlayerId(Keeper), new TilePos(10, 6))!;
+
+        world.RemoveCreature(placed.Id);
+
+        Assert.Equal(3, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
+    }
+
+    [Fact]
+    public void AConvertedPortalArrivalRefillsItsNewKeepersPool()
+    {
+        // 0x0048836A reads the owner at the time of death (+0x2A), so the pool it came out of
+        // stays drawn and the new keeper's rises above its level count.
+        GameDatabase db = Database(poolSize: 3);
+        WorldState world = World(db);
+        Portal(db, world, 5, 5);
+        Paint(db, world, RoomTypeId.Lair, 9, 5, 2, 2);
+        Simulation(db, world).Run(25 * SimulationTiming.TicksPerSecond * 20 * 4);
+        CreatureState arrival = world.Creatures.First(c => c.CreatureTypeId == GoblinId);
+        Assert.True(arrival.CameThroughPortal);
+
+        world.ChangeCreatureOwner(db, arrival, new PlayerId(Rival));
+        world.RemoveCreature(arrival.Id);
+
+        Assert.Equal(0, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
+        Assert.Equal(1, PortalRules.PoolRemaining(world, db, new PlayerId(Rival), GoblinId));
+    }
+
+    [Fact]
+    public void ACorpseGaveItsRowBackWhenItDiedSoItsRotGivesNothingMore()
+    {
+        GameDatabase db = Database(poolSize: 3);
+        WorldState world = World(db);
+        Portal(db, world, 5, 5);
+        Paint(db, world, RoomTypeId.Lair, 9, 5, 2, 2);
+        Simulation(db, world).Run(25 * SimulationTiming.TicksPerSecond * 20 * 4);
+        CreatureState arrival = world.Creatures.First(c => c.CreatureTypeId == GoblinId);
+
+        // What Die does for a creature that leaves a body, then the rot's removal.
+        PortalRules.ReturnToPool(world, arrival);
+        CreatureDeathRules.BecomeCorpse(world, db, arrival);
+        world.RemoveCreature(arrival.Id);
+
+        Assert.Equal(1, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
     }
 
     // ---- gate 4: the cap -------------------------------------------------

@@ -25,6 +25,7 @@ public sealed partial class WorldState
             players[i].Availabilities = [];
             players[i].EntranceInfo = [];
             players[i].IntroducedCreatureTypes = [];
+            players[i].CreaturePoolDrawn = [];
             players[i].ManufactureQueue = [];
             players[i].Blueprints = [];
         }
@@ -120,6 +121,7 @@ public sealed partial class WorldState
         List<AvailabilityState> availabilities = target.Availabilities;
         List<EntranceInfoState> entrances = target.EntranceInfo;
         List<byte> introduced = target.IntroducedCreatureTypes;
+        List<CreaturePoolDraw> drawn = target.CreaturePoolDrawn;
         List<ManufactureOrder> queue = target.ManufactureQueue;
         List<BlueprintRef> blueprints = target.Blueprints;
         target = source;
@@ -127,6 +129,7 @@ public sealed partial class WorldState
         target.Availabilities = Refill(availabilities, source.Availabilities);
         target.EntranceInfo = Refill(entrances, source.EntranceInfo);
         target.IntroducedCreatureTypes = Refill(introduced, source.IntroducedCreatureTypes);
+        target.CreaturePoolDrawn = Refill(drawn, source.CreaturePoolDrawn);
         target.ManufactureQueue = Refill(queue, source.ManufactureQueue);
         target.Blueprints = Refill(blueprints, source.Blueprints);
 
