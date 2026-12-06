@@ -148,6 +148,7 @@ public sealed class ScenePresenter
             AnimationMovementSpeed = creature.AnimationMovementSpeed;
             AnimationPaused = creature.AnimationPaused;
             AnimationDeferred = creature.AnimationDeferred;
+            Alpha = creature.Alpha;
         }
 
         public AssetRef Mesh { get; }
@@ -170,6 +171,8 @@ public sealed class ScenePresenter
         public Fp32? AnimationMovementSpeed { get; }
         public bool AnimationPaused { get; }
         public bool AnimationDeferred { get; }
+        /// <summary>The draw alpha: a Reaper fading in while it stands still changes nothing else (Q907).</summary>
+        public byte Alpha { get; }
 
         public bool Equals(CreatureVisual other)
         {
@@ -191,7 +194,8 @@ public sealed class ScenePresenter
             && AnimationStartedAt == other.AnimationStartedAt
             && AnimationMovementSpeed == other.AnimationMovementSpeed
             && AnimationPaused == other.AnimationPaused
-            && AnimationDeferred == other.AnimationDeferred;
+            && AnimationDeferred == other.AnimationDeferred
+            && Alpha == other.Alpha;
         }
 
         public override bool Equals(object? obj)
@@ -204,7 +208,7 @@ public sealed class ScenePresenter
             return HashCode.Combine(
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
-                HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight)));
+                HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)));
         }
     }
 

@@ -156,7 +156,9 @@ public class SceneFrameTests
 
                 _host.DrawCrackle(new CreatureId(entry.Key), tick);
                 Heads.Set(new CreatureId(entry.Key), _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.Head,
-                    out Vector3 head) ? RenderWorld.ToNative(head) : null);
+                    out Vector3 head) ? RenderWorld.ToNative(head) : null,
+                    _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.HeldGem, out Vector3 heldGem)
+                        ? RenderWorld.ToNative(heldGem) : null);
                 if (pose.GemCarrier && _host.TakesGemSparkles
                     && _host.TryGetControlPoint(new CreatureId(entry.Key), CreatureView.GemDustSparkle.ControlPoint, out Vector3 sparkle)
                     && _gemSparkles.TryPass(new CreatureId(entry.Key), _host.EffectClock()))
@@ -240,7 +242,7 @@ public class SceneFrameTests
         Assert.Equal(
         [
             "begin", "hearts", "place 4 2.5 5 0.5", "clip 4 2.125", "hide 4", "marks 4", "footstep 4 2", "red 4", "crackle 4 8",
-            "point 4 5000", "point 4 10001", "clock 0", "sparkle 16384 24576 4096", "objects 8 0.5", "torches",
+            "point 4 5000", "point 4 8000", "point 4 10001", "clock 0", "sparkle 16384 24576 4096", "objects 8 0.5", "torches",
         ], host.Calls);
         Assert.Equal(2.125, frame.DrawSeconds);
     }

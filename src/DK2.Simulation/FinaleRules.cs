@@ -138,6 +138,8 @@ public static class FinaleRules
     private const int GemPath = 102, ArrivalPath = 100, PickupPath = 101;
     private const int SmokeEffect = 122, BirthTrailEffect = 30, GrandEntranceEffect = 126, EndOfLevelEffect = 258;
     private const int FireworksEffect = 320;
+    /// <summary>The pickup clip's control point on the held gem, where effect 258 stands (0x00441AA0).</summary>
+    private const uint GemPoint = 8000;
     /// <summary>The Horny's creature actions in the finale (§3): 59 at the landing, 46 the roar, 47 the pickup.</summary>
     public const int ArrivalAction = 59, RoarAction = 46, PickupAction = 47;
     private const int CelebrationAction = 0x39;
@@ -645,9 +647,14 @@ public static class FinaleRules
             {
                 return;
             }
-            // The effect stands at the mesh's point 8000 when the renderer has one (0x00441AA0);
-            // ours at the Reaper (HYPOTHESIS: the point lies on the Reaper's mesh).
-            Effect(context, reaper, EndOfLevelEffect);
+            // The effect stands at the mesh's point 8000 when the renderer has one (0x00441AA0). Only the pickup
+            // clips PickUpGem2/4/5 carry it, on the gem modelled in the Reaper's hands (art 23's primitive 6), so the
+            // gem's beams and sparkles (258 -> 259 -> 298) start there (Q907). The view finds the point through the
+            // attachment and starts at the Reaper's point without it. DK2 places it once (HYPOTHESIS: not tied); the
+            // Reaper holds the clip's last pose by then, so following the point draws the same.
+            context.RequestEffect(SystemName, new ViewEffectRequest(new EffectId(EndOfLevelEffect), reaper.OwnerPlayerId,
+                new FpPosition3(new Fp32(reaper.PosX), new Fp32(reaper.PosY), new Fp32(0)), default,
+                AttachedCreatureId: reaper.Id, AttachPoint: GemPoint));
             player.Finale.PickupStage = 1;
             return;
         }

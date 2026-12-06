@@ -51,6 +51,8 @@ public sealed class WinScreen
     private readonly Func<uint, string?> _speech;
     private int _step;
     private double _speechEnds;
+    /// <summary><c>+0x4F1D</c>: the step's line waits for the update (<c>0x0042C390</c>) to queue it, past its camera-path gate.</summary>
+    private bool _speechPending;
     private double _deadline;
     private double _nextTabletFrame;
     private readonly Vector3[] _tabletPoints;
@@ -119,11 +121,8 @@ public sealed class WinScreen
             return;
         }
         Current = Items[id];
-        if (Items[id].SpeechTextId != 0)
-        {
-            SpeechRequested?.Invoke(Items[id].SpeechTextId);
-        }
-
+        // 0x0042BE90 only marks the line pending (+0x4F1D, id at +0x4F21); the update queues it (Q907).
+        _speechPending = Items[id].SpeechTextId != 0;
         Tablet.Restart();
         _nextTabletFrame = now;
         // With speech audio off the line lasts as a subtitle does (SubtitleQueue).
@@ -143,6 +142,15 @@ public sealed class WinScreen
 
         if (!Done)
         {
+            // The pending line is queued here, past the camera-path gate and before the tablet's frame, so it starts with
+            // the tablet's first frame (0x0042C390), not while path 101 still plays.
+            if (_speechPending && Current is { } item)
+            {
+                _speechPending = false;
+                SpeechRequested?.Invoke(item.SpeechTextId);
+                _speechEnds = now + (Text?.Length ?? 0) * SubtitleQueue.MillisecondsPerCharacter;
+            }
+
             // More than four frames late, the clock restarts; up to four late, the missed frames are drawn.
             if (now - _nextTabletFrame > 4 * TabletFrameMilliseconds)
             {

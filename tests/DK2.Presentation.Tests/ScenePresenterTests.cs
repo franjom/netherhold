@@ -124,6 +124,27 @@ public class ScenePresenterTests
     /// artefact: order is part of the contract, so a recorded sequence is
     /// testable rather than impressionistic.
     /// </summary>
+    [InstallFact]
+    public void AReaperFadingInWhileItStandsStillIsPushedEachTurn()
+    {
+        // The finale's state 230 raises only the alpha while the Reaper stands; a presenter that ignored it drew him
+        // at the first push's alpha 0 until his clip changed (Q907).
+        GameDatabase db = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "Level1");
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [1, 3]);
+        CreatureState reaper = world.SpawnCreature(db, db.CreatureByName("Horny")!.CreatureId, 3, new TilePos(15, 13));
+        reaper.Dk2StateId = FinaleRules.AppearState;
+        reaper.ReaperAlpha = 0;
+        var target = new RecordingTarget();
+        var presenter = new ScenePresenter(new WorldView(db), AssetProviderChain.Standard(), target);
+        presenter.Present(world);
+        int before = target.CreatureUpdates;
+
+        reaper.ReaperAlpha = 16;
+        presenter.Present(world);
+
+        Assert.Equal(before + 1, target.CreatureUpdates);
+    }
+
     private sealed class RecordingTarget : IRenderTarget
     {
         public readonly List<string> Calls = [];
