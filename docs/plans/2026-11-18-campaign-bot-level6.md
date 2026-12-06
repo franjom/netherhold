@@ -1789,17 +1789,11 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     Training bundles are not exact expense because of counter resets and
     window boundaries. Store pickups transfer gold, not spend it; Create Imp
     costs mana. No actual increase in candidate expenditure is evidenced.
-    **Parked Step A.** The approved visible
-    Unhappy/Angry/Hungry guard, including near-home initial and subsequent
-    gathering, remains unimplemented; use observation fields, not hidden
-    HungerNeed/WageOwed. Retain the minimum two, full 190% strength and
-    none-goes fallback. It addresses distressed drafts, not a proved full
-    remedy for the four extra defections or Treasury shortfalls. Held parties
-    already return safely home when the enemy disappears.
-    The narrow cost-40 recovery proposal is superseded by step 27. Step A
-    remains outside production; mining hardening is a separate change, to be
-    committed and reported before resuming coordinated defence.
-
+    **Historical Step A and later retry.** The visible-needs guard and restored
+    coordinated-defence trial are measured in step 28; the guard covers initial
+    and subsequent gathering but not every retained transport/care path.
+    The trial is rejected and uncommitted. The narrow cost-40 recovery proposal
+    is superseded by the separate accepted mining hardening in step 27.
 27. **Frozen mining hardening: accepted under the owner's explanatory exception.**
     The owner selected the first frozen policy under revised gates and permits
     an explained non-persistent-stall exception. Canonical gates pass; the
@@ -2112,6 +2106,358 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     Docs and KB gates against the clean merge pass: no budget violations;
     3,160 function records, no findings.
 
+28. **R85 restored on `9280d9c0`: rejected candidate, no commit.**
+    **CONFIRMED clone measurements, not DKII.EXE evidence.** This trial restores
+    the thirteen-file Step A delta and adds the visible-needs guard for initial
+    and subsequent gathering, including near home. The private `needy` bypass
+    is removed. It does not guard the entire retained Hand/care flow: a held
+    fighter can still be diverted as an unsized single defender, as shown below.
+    The strength/quality values in step 26 remain historical tuning on `9a4f4deb7`
+    at hash 570; this failed trial does not establish them as proven on `9280d9c0`.
+    Hash/save is 574, observation 15. The exact committed base was verified by
+    `r85-9280-base-proof.json`; the separate `529d9c106` merge is not in this base.
+    The restored patch SHA-256 is
+    `98465e272f6deff66c378feada208aad2a914cef77b2e6c8b6b3e23af67e7885`;
+    the frozen thirteen-file source snapshot, unchanged after measurement, is
+    `51c23b880ebd87372ff139906c5d1fb1b4927477c78d7f1636ecdb2a272dda67`.
+    The 31 distinct cases comprise 6b seeds 1-10, 6a seeds 1-3, Levels 1-4
+    seeds 1-3 and Level 5 seeds 1-6. They are not the older 49-case matrix.
+    Canonical run artifacts are `r85-9280-{source,measurements,comparison,first-changes}.json`,
+    `approved-574-measurements.json`, `r85-9280-base-proof.json` and the test logs
+    under OS-temp `dk2-l6b-fallback`. Gold uses step 27's cumulative mined measure.
+    **Gate verdict: REJECTED.** The reviewer finds two independent failures:
+    6a defections rise from zero to fifteen, and the sole 6b loss moves from
+    baseline seed 7 to candidate seed 6. The latter was not shown unrelated
+    to Step A. Neither unchanged 9/10 aggregate wins nor the action cap waives it.
+    | Group | Wins base / candidate | Defections base / candidate | Admitted base / candidate |
+    |---|---:|---:|---:|
+    | 6b | 9/10 / 9/10 | 3 / 2 | 28,544 / 28,302 |
+    | 6a | 3/3 / 3/3 | 0 / 15 | 5,737 / 6,287 |
+    | Levels 1-5 | 18/18 / 18/18 | 2 / 1 | 17,818 / 17,436 |
+    | Total | 30/31 / 30/31 | 5 / 18 | 52,099 / 52,025 |
+    | 6b mined-gold median | Base | Candidate | Retained |
+    |---|---:|---:|---:|
+    | t5000 | 104,736 | 100,299.5 | 95.764% |
+    | t10000 | 137,645 | 135,772.5 | 98.640% |
+    Candidate 6b's worst t10000 mined gold is 127,688, 94.046% of its median;
+    the maximum per-game post-opening idle total is 214 ticks. These mining gates pass.
+    Admitted actions rise 43.2% in 6a seed 1 and 42.3% in 6b seed 6 alongside
+    longer games; the per-game action gate is not cleared merely by the 4,096 cap.
+    **Every game's result and mining diagnostics.** Each cell is base → candidate.
+    Marks are marked-but-unworked gold ticks, total/post-opening; they are
+    diagnostics, not strikes or a causal gate. Idle is post-opening idle ticks /
+    longest span: visible reachable gold, no known gold tag and no mining worker.
+    Reachability uses unbounded known dry cardinal paths, excludes locked/enemy
+    doors, visible threats and trap reach, and has no planner-history constraint.
+    Opening is the first living unheld unpossessed own worker in mining state;
+    post-opening includes that tick. No eligible tick precedes the first observation.
+    | Level / seed | Stop / tick | Actions | Marks total/post | Idle post/max | Mined t5000/t10000 |
+    |---|---|---:|---|---|---|
+    | 1 / 1 | Won 2403 → Won 2296 | 254 → 251 | 876/871 → 891/886 | 37/12 → 53/24 | 24717/24717 → 26224/26224 |
+    | 1 / 2 | Won 2256 → Won 2321 | 232 → 231 | 1384/1379 → 1346/1341 | 19/8 → 19/8 | 24952/24952 → 26316/26316 |
+    | 1 / 3 | Won 3089 → Won 2522 | 311 → 265 | 1136/1131 → 1050/1045 | 62/24 → 58/20 | 26792/26792 → 25540/25540 |
+    | 2 / 1 | Won 3481 → Won 3102 | 469 → 451 | 1440/1292 → 1594/1446 | 37/4 → 41/4 | 42873/42873 → 37930/37930 |
+    | 2 / 2 | Won 3674 → Won 3501 | 471 → 427 | 1657/1499 → 1551/1393 | 58/12 → 42/4 | 23822/23822 → 23262/23262 |
+    | 2 / 3 | Won 3009 → Won 3280 | 453 → 494 | 1427/1299 → 1523/1395 | 46/12 → 48/12 | 29184/29184 → 27940/27940 |
+    | 3 / 1 | Won 4062 → Won 4242 | 819 → 811 | 1626/1351 → 1647/1372 | 33/8 → 24/4 | 46106/46106 → 46106/46106 |
+    | 3 / 2 | Won 4452 → Won 4634 | 770 → 758 | 1788/1581 → 1772/1565 | 20/4 → 26/4 | 55073/55073 → 55073/55073 |
+    | 3 / 3 | Won 4204 → Won 3842 | 816 → 753 | 1212/1038 → 1181/1007 | 48/20 → 28/4 | 48905/48905 → 51881/51881 |
+    | 4 / 1 | Won 13893 → Won 11276 | 1874 → 1485 | 8029/7889 → 6091/5951 | 60/4 → 40/4 | 121725/270000 → 119689/276000 |
+    | 4 / 2 | Won 11814 → Won 13824 | 1607 → 1582 | 6924/6775 → 8587/8438 | 86/4 → 66/4 | 160635/279000 → 142198/270000 |
+    | 4 / 3 | Won 10379 → Won 12342 | 1318 → 1498 | 7106/7006 → 7735/7635 | 50/4 → 59/4 | 130545/276000 → 146381/270000 |
+    | 5 / 1 | Won 16041 → Won 11602 | 1307 → 1425 | 4553/4426 → 4173/4046 | 116/8 → 165/24 | 99000/165000 → 99000/165000 |
+    | 5 / 2 | Won 15468 → Won 12545 | 1421 → 1419 | 3714/3678 → 4723/4687 | 188/24 → 153/20 | 96272/165000 → 101945/165000 |
+    | 5 / 3 | Won 14344 → Won 14160 | 1428 → 1651 | 3616/3485 → 4812/4681 | 186/24 → 180/24 | 104909/165000 → 95600/165000 |
+    | 5 / 4 | Won 9868 → Won 15028 | 1240 → 1284 | 3658/3595 → 4082/4019 | 117/16 → 152/24 | 120000/165000 → 106363/165000 |
+    | 5 / 5 | Won 10882 → Won 10450 | 1198 → 1253 | 4417/4293 → 4001/3877 | 127/24 → 180/20 | 98909/165000 → 117000/165000 |
+    | 5 / 6 | Won 19128 → Won 13645 | 1830 → 1398 | 3706/3575 → 4286/4155 | 162/16 → 154/20 | 103962/165000 → 93272/165000 |
+    | 6a / 1 | Won 11913 → Won 30202 | 1862 → 2666 | 3262/3245 → 5198/5181 | 85/24 → 140/20 | 89187/107187 → 100100/166463 |
+    | 6a / 2 | Won 17688 → Won 13330 | 2071 → 1726 | 7332/7315 → 5092/5075 | 201/24 → 134/20 | 106836/130836 → 107010/179010 |
+    | 6a / 3 | Won 16683 → Won 23241 | 1804 → 1895 | 5850/5833 → 6122/6105 | 152/24 → 127/24 | 103312/121221 → 92130/92130 |
+    | 6b / 1 | Won 22794 → Won 20870 | 3109 → 2871 | 11300/11056 → 12540/12296 | 206/24 → 118/4 | 87000/135000 → 112854/147000 |
+    | 6b / 2 | Won 14651 → Won 10674 | 2628 → 2088 | 10649/10624 → 6635/6610 | 138/12 → 152/16 | 109236/151017 → 124090/158909 |
+    | 6b / 3 | Won 21205 → Won 20682 | 3068 → 3104 | 11433/11380 → 7986/7933 | 144/10 → 170/4 | 113163/135000 → 92636/135000 |
+    | 6b / 4 | Won 15548 → Won 14568 | 2816 → 3099 | 7570/7538 → 6155/6123 | 181/24 → 148/12 | 98781/135000 → 107781/135000 |
+    | 6b / 5 | Won 11336 → Won 17285 | 2272 → 2975 | 6740/6688 → 11694/11642 | 102/4 → 86/12 | 104472/138000 → 95472/127688 |
+    | 6b / 6 | Won 16744 → ControllerLimited 42037 | 2815 → 4007 | 7968/7812 → 19049/18893 | 175/24 → 214/20 | 126599/137290 → 92327/135000 |
+    | 6b / 7 | ControllerLimited 29044 → Won 14906 | 3432 → 2449 | 9105/8842 → 7540/7277 | 186/12 → 163/12 | 93272/143945 → 87927/135000 |
+    | 6b / 8 | Won 14264 → Won 14528 | 2177 → 2533 | 10162/10052 → 5645/5535 | 189/20 → 182/20 | 105000/144000 → 104600/150000 |
+    | 6b / 9 | Won 16128 → Won 14669 | 2485 → 2495 | 8104/8073 → 8955/8924 | 140/8 → 130/4 | 106854/135000 → 100981/136545 |
+    | 6b / 10 | Won 18955 → Won 18148 | 3742 → 2681 | 9434/9409 → 13182/13157 | 188/16 → 128/16 | 87000/150000 → 99618/163854 |
+    **First changed decision in every seed.** A first divergence establishes
+    timing, not the cause of the eventual outcome. Only differing thought notes
+    are shown; the artifact keeps the complete admitted action lists.
+    | Level / seed | Decision / first world-hash difference | Base → candidate |
+    |---|---:|---|
+    | 1 / 1 | 1853 / 1854 | hand: lift a Goblin at (19,28) against the attack at (14,18) (0 defenders, 1 attackers) → hand: attack at (14,18): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+32 of 32; drop at (14,21)) |
+    | 1 / 2 | 1557 / 1558 | hand: lift a Goblin at (16,30) against the attack at (14,20) (0 defenders, 2 attackers) → (no differing thought) |
+    | 1 / 3 | 1865 / 1866 | hand: lift a Goblin at (11,28) against the attack at (15,21) (0 defenders, 2 attackers) → attack at (15,21): 0 defenders, 2 attackers, strength 0+48 of 64, 3 free: none goes alone |
+    | 2 / 1 | 1989 / 1990 | hand: lift a Goblin at (20,36) against the attack at (15,23) (0 defenders, 1 attackers) → hand: attack at (15,23): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+64 of 32; drop at (15,26)) |
+    | 2 / 2 | 1925 / 1926 | hand: attack at (15,25): lift a defence party of 1 of 1 (3 defenders, 3 attackers; drop at (15,28)) → gold survey: acted |
+    | 2 / 3 | 2421 / 2422 | hand: attack at (13,13): lift a defence party of 4 of 5 (0 defenders, 4 attackers; drop at (11,16)) → dig: mark 1 tiles (1 gold), GoldFirst |
+    | 3 / 1 | 869 / 870 | hand: lift a Goblin at (26,32) against the attack at (34,17) (0 defenders, 1 attackers) → attack at (34,17): 0 defenders, 1 attackers, strength 0+16 of 64, 1 free: none goes alone |
+    | 3 / 2 | 1153 / 1154 | hand: lift a Goblin at (26,32) against the attack at (12,15) (0 defenders, 1 attackers) → hand: attack at (12,15): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+32 of 32; drop at (16,21)) |
+    | 3 / 3 | 957 / 958 | hand: lift a Firefly at (30,38) against the attack at (10,14) (0 defenders, 1 attackers) → hand: attack at (10,14): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+32 of 32; drop at (16,19)) |
+    | 4 / 1 | 2369 / 2370 | hand: lift a Troll at (27,54) against the attack at (16,30) (0 defenders, 2 attackers) → hand: attack at (16,30): lift a defence party of 3 of 3 (0 defenders, 2 attackers; strength 0+96 of 96; drop at (21,34)) |
+    | 4 / 2 | 3141 / 3142 | hand: lift a Troll at (27,51) against the attack at (15,29) (0 defenders, 2 attackers); dig: mark 1 tiles (1 gold), GoldFirst → hand: attack at (15,29): lift a defence party of 4 of 4 (0 defenders, 2 attackers; strength 0+104 of 96; drop at (16,34)) |
+    | 4 / 3 | 3569 / 3570 | hand: lift a Troll at (20,51) against the attack at (15,29) (1 defenders, 2 attackers) → hand: attack at (15,29): lift a defence party of 3 of 3 (1 defenders, 2 attackers; strength 24+80 of 96; drop at (16,34)) |
+    | 5 / 1 | 1725 / 1726 | hand: lift a Warlock at (19,24) against the attack at (13,15) (0 defenders, 2 attackers) → (no differing thought) |
+    | 5 / 2 | 1629 / 1630 | hand: lift a Warlock at (20,30) against the attack at (8,19) (0 defenders, 2 attackers) → attack at (8,19): 0 defenders, 2 attackers, strength 0+32 of 64, 2 free: none goes alone |
+    | 5 / 3 | 1641 / 1642 | hand: lift a Warlock at (18,25) against the attack at (9,19) (0 defenders, 2 attackers) → attack at (9,19): 0 defenders, 2 attackers, strength 0+16 of 64, 1 free: none goes alone |
+    | 5 / 4 | 1697 / 1698 | hand: lift a Warlock at (16,30) against the attack at (12,15) (0 defenders, 1 attackers) → (no differing thought) |
+    | 5 / 5 | 1689 / 1690 | hand: lift a Troll at (19,24) against the attack at (12,16) (0 defenders, 1 attackers) → hand: attack at (12,16): lift a defence party of 3 of 3 (0 defenders, 1 attackers; strength 0+40 of 32; drop at (15,17)) |
+    | 5 / 6 | 1653 / 1654 | hand: lift a Warlock at (19,20) against the attack at (10,19) (0 defenders, 2 attackers) → attack at (10,19): 0 defenders, 2 attackers, strength 0+16 of 64, 1 free: none goes alone |
+    | 6a / 1 | 705 / 706 | hand: attack at (20,30): lift a defence party of 4 of 4 (0 defenders, 3 attackers; drop at (23,29)) → hand: attack at (20,30): lift a defence party of 3 of 3 (0 defenders, 3 attackers; strength 0+160 of 128; drop at (23,29)); dig: mark 1 tiles (1 gold), GoldFirst |
+    | 6a / 2 | 701 / 702 | hand: attack at (20,29): lift a defence party of 4 of 4 (0 defenders, 3 attackers; drop at (23,28)) → hand: attack at (20,29): lift a defence party of 3 of 3 (0 defenders, 3 attackers; strength 0+160 of 128; drop at (23,28)); dig: mark 1 tiles (1 gold), GoldFirst |
+    | 6a / 3 | 705 / 706 | hand: lift a Troll at (31,27) against the attack at (20,30) (0 defenders, 1 attackers) → hand: attack at (20,30): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+112 of 64; drop at (23,29)) |
+    | 6b / 1 | 1337 / 1338 | hand: lift a Troll at (55,72) against the attack at (55,62) (1 defenders, 1 attackers) → attack at (55,62): defence strength 24 covers 0 required |
+    | 6b / 2 | 973 / 974 | hand: lift a Troll at (62,75) against the attack at (57,65) (1 defenders, 2 attackers) → hand: attack at (57,65): lift a defence party of 2 of 2 (1 defenders, 2 attackers; strength 32+96 of 61; drop at (57,68)) |
+    | 6b / 3 | 905 / 906 | hand: attack at (57,67): lift a defence party of 3 of 3 (1 defenders, 3 attackers; drop at (56,70)) → hand: attack at (57,67): lift a defence party of 2 of 2 (1 defenders, 3 attackers; strength 36+80 of 84; drop at (56,70)) |
+    | 6b / 4 | 745 / 746 | hand: lift a Troll at (56,74) against the attack at (55,63) (0 defenders, 1 attackers) → hand: attack at (55,63): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+80 of 61; drop at (54,66)) |
+    | 6b / 5 | 945 / 946 | hand: lift a Troll at (59,74) against the attack at (59,66) (2 defenders, 2 attackers) → hand: attack at (59,66): lift a defence party of 2 of 2 (2 defenders, 2 attackers; strength 36+80 of 61; drop at (60,69)) |
+    | 6b / 6 | 805 / 806 | attack at (54,64): 2 defenders outnumber 1 attackers → hand: attack at (54,64): lift a defence party of 2 of 2 (2 defenders, 1 attackers; strength 42+96 of 61; drop at (56,69)) |
+    | 6b / 7 | 1473 / 1474 | hand: lift a Troll at (53,76) against the attack at (51,63) (0 defenders, 1 attackers) → hand: attack at (51,63): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+96 of 31; drop at (54,65)) |
+    | 6b / 8 | 805 / 806 | hand: lift a Troll at (58,73) against the attack at (59,65) (1 defenders, 1 attackers) → hand: attack at (59,65): lift a defence party of 2 of 2 (1 defenders, 1 attackers; strength 24+80 of 61; drop at (57,68)) |
+    | 6b / 9 | 861 / 862 | hand: lift a Troll at (63,74) against the attack at (52,63) (0 defenders, 2 attackers) → hand: attack at (52,63): lift a defence party of 2 of 2 (0 defenders, 2 attackers; strength 0+96 of 61; drop at (57,66)) |
+    | 6b / 10 | 1249 / 1250 | hand: lift a Troll at (56,71) against the attack at (53,63) (0 defenders, 1 attackers) → hand: attack at (53,63): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+96 of 61; drop at (57,66)) |
+    **Every departure/rebellion and its recorded grievance.** All IDs and
+    event times below belong to this simulation, not native-game captures.
+    Actual event and loss-notice ticks differ by one for portal exits and three
+    for these rebellions. The generic converted label and last damage source
+    do not classify a cause. All seventeen candidate ownership changes are
+    explicit anger rebellions from player 3 to Heroes 1, not prison conversions;
+    the eighteenth is a portal exit. Candidate causes are Pay 14, Hunger 2,
+    Lair 2. All five baseline losses are Lair portal exits.
+    Grievance components are H hunger, L lair, W work, P pay and T treatment;
+    zeros (and zero Company) are omitted. Trigger and latest logged values
+    carry their own ticks; neither is asserted exact at ownership change.
+    They describe overlapping grievances, not exclusive causal mechanisms.
+    | Run / level / seed | Actual / notice | Creature ID, type, level | Mode / leading grievance | Trigger components | Latest components before loss |
+    |---|---:|---|---|---|---|
+    | base / 4 / 2 | 11559 / 11560 | #65 Dark Elf L1 | Left / Lair | t11515: H34700, L56592, P19800 | t11515: H34700, L56592, P19800 |
+    | base / 5 / 3 | 6391 / 6392 | #46 Dark Elf L1 | Left / Lair | t6295: L32832, W84 | t6295: L32832, W84 |
+    | base / 6b / 2 | 14327 / 14328 | #95 Dark Elf L1 | Left / Lair | t13871: H15000, L36072 | t13871: H15000, L36072 |
+    | base / 6b / 6 | 16175 / 16176 | #79 Guard L4 | Left / Lair | t15279: L32832, P18240 | t15279: L32832, P18240 |
+    | base / 6b / 10 | 16963 / 16964 | #101 Mistress L1 | Left / Lair | t16611: L32880 | t16611: L32880 |
+    | candidate / 4 / 3 | 11395 / 11396 | #63 Dark Elf L1 | Left / Lair | t11359: L32832 | t11359: L32832 |
+    | candidate / 6a / 1 | 16933 / 16936 | #54 Guard L4 | Rebel / Pay | t16903: P32820 | t16903: P32820 |
+    | candidate / 6a / 1 | 21417 / 21420 | #22 Troll L5 | Rebel / Pay | t21387: W2640, P32820 | t21407: W2650, P33120 |
+    | candidate / 6a / 1 | 21477 / 21480 | #72 Guard L5 | Rebel / Pay | t21447: P32820 | t21447: P32820 |
+    | candidate / 6a / 1 | 21481 / 21484 | #71 Guard L5 | Rebel / Pay | t21451: P32820 | t21451: P32820 |
+    | candidate / 6a / 1 | 21565 / 21568 | #48 Guard L4 | Rebel / Pay | t21535: P32820 | t21535: P32820 |
+    | candidate / 6a / 1 | 21637 / 21640 | #7 Guard L4 | Rebel / Pay | t21607: P32820 | t21607: P32820 |
+    | candidate / 6a / 1 | 21673 / 21676 | #45 Guard L4 | Rebel / Pay | t21643: P32820 | t21643: P32820 |
+    | candidate / 6a / 1 | 24041 / 24044 | #19 Goblin L6 | Rebel / Pay | t24011: W3948, P32820 | t24031: W3948, P33120 |
+    | candidate / 6a / 1 | 24089 / 24092 | #83 Knight L4 | Rebel / Pay | t24059: P32820, T5350 | t24059: P32820, T5350 |
+    | candidate / 6a / 1 | 24117 / 24120 | #75 Knight L4 | Rebel / Pay | t24087: P32820 | t24087: P32820 |
+    | candidate / 6a / 1 | 24121 / 24124 | #39 Warlock L5 | Rebel / Pay | t23831: W4358, P32820 | t23831: W4358, P32820 |
+    | candidate / 6a / 1 | 24289 / 24292 | #15 Mistress L6 | Rebel / Pay | t24259: P32820 | t24259: P32820 |
+    | candidate / 6a / 1 | 24373 / 24376 | #20 Goblin L6 | Rebel / Pay | t24219: H100, W3660, P32820 | t24219: H100, W3660, P32820 |
+    | candidate / 6a / 1 | 28497 / 28500 | #16 Mistress L5 | Rebel / Pay | t28467: P32820 | t28487: P33120 |
+    | candidate / 6a / 3 | 17901 / 17904 | #87 Knight L4 | Rebel / Hunger | t17871: H32856 | t17887: H148 |
+    | candidate / 6b / 1 | 6665 / 6668 | #43 Guard L2 | Rebel / Lair | t6615: H10476, L32832 | t6615: H10476, L32832 |
+    | candidate / 6b / 10 | 14449 / 14452 | #19 Troll L5 | Rebel / Hunger | t14419: H32832, P300 | t14439: H33372, P600 |
+    **What the defence transport was doing at each loss.** No classified
+    defence transport was open at any of the 23 actual event ticks. A completed
+    drop does not establish that its fighters had stopped fighting. Actor
+    membership below requires a defence-classified request, admitted pickup,
+    matching simulation creature ID in preparation, and actual pickup. Last
+    party drop can concern other creatures; prior-100-tick notes are decisions,
+    not a complete current combat-state reconstruction. Assault/care-only lifts
+    and the care redirect below are excluded from this strict pickup cohort.
+    | Variant | Case | Actual tick | Actor / level | Grievance | Prior defence pickups | Actor last defence drop | Latest party drop | Defence notes in prior 100 ticks |
+    |---|---|---:|---|---|---:|---:|---:|---|
+    | base | 4/2 | 11559 | Dark Elf #65 L1 | Lair | 0 | — | 11477 | 11465: attack at (24,4): lift a defence party of 4 of 5 (0 defenders, 4 attackers; drop at (15,5)); 11469: defence party: gathering, 5 of 5 in hand; 11473: drop a defence party of 4 at (15,5); 11477: drop a defence party of 1 at (15,5) |
+    | base | 5/3 | 6391 | Dark Elf #46 L1 | Lair | 0 | — | 4045 | none |
+    | base | 6b/2 | 14327 | Dark Elf #95 L1 | Lair | 0 | — | 11241 | none |
+    | base | 6b/6 | 16175 | Guard #79 L4 | Lair | 0 | — | 12582 | none |
+    | base | 6b/10 | 16963 | Mistress #101 L1 | Lair | 0 | — | 11493 | none |
+    | r85 | 4/3 | 11395 | Dark Elf #63 L1 | Lair | 0 | — | 11309 | 11305: attack at (23,4): lift a defence party of 2 of 2 (0 defenders, 3 attackers; strength 0+144 of 96; drop at (14,15)); 11309: drop a defence party of 2 at (14,15) |
+    | r85 | 6a/1 | 16933 | Guard #54 L4 | Pay | 0 | — | 16517 | none |
+    | r85 | 6a/1 | 21417 | Troll #22 L5 | Pay | 3 | 4393 | 16517 | none |
+    | r85 | 6a/1 | 21477 | Guard #72 L5 | Pay | 4 | 9217 | 16517 | none |
+    | r85 | 6a/1 | 21481 | Guard #71 L5 | Pay | 3 | 9217 | 16517 | 21481: drop a Blocker at (27,24) against the enemy at (27,28) |
+    | r85 | 6a/1 | 21565 | Guard #48 L4 | Pay | 1 | 3765 | 16517 | 21481: drop a Blocker at (27,24) against the enemy at (27,28) |
+    | r85 | 6a/1 | 21637 | Guard #7 L4 | Pay | 0 | — | 21597 | 21593: attack at (6,22): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+192 of 64; drop at (10,22)); 21597: drop a defence party of 2 at (10,22) |
+    | r85 | 6a/1 | 21673 | Guard #45 L4 | Pay | 0 | — | 21597 | 21593: attack at (6,22): lift a defence party of 2 of 2 (0 defenders, 1 attackers; strength 0+192 of 64; drop at (10,22)); 21597: drop a defence party of 2 at (10,22) |
+    | r85 | 6a/1 | 24041 | Goblin #19 L6 | Pay | 14 | 21877 | 21877 | none |
+    | r85 | 6a/1 | 24089 | Knight #83 L4 | Pay | 0 | — | 21877 | none |
+    | r85 | 6a/1 | 24117 | Knight #75 L4 | Pay | 0 | — | 21877 | none |
+    | r85 | 6a/1 | 24121 | Warlock #39 L5 | Pay | 6 | 5853 | 21877 | none |
+    | r85 | 6a/1 | 24289 | Mistress #15 L6 | Pay | 14 | 21877 | 21877 | none |
+    | r85 | 6a/1 | 24373 | Goblin #20 L6 | Pay | 11 | 21833 | 21877 | none |
+    | r85 | 6a/1 | 28497 | Mistress #16 L5 | Pay | 5 | 26225 | 27609 | none |
+    | r85 | 6a/3 | 17901 | Knight #87 L4 | Hunger | 0 | — | 9261 | none |
+    | r85 | 6b/1 | 6665 | Guard #43 L2 | Lair | 3 | 5825 | 5873 | none |
+    | r85 | 6b/10 | 14449 | Troll #19 L5 | Hunger | 1 | 12001 | 12001 | none |
+    Sources: `grievances-final.json` and `report.md` under OS-temp
+    `r85-9280-forensics/grievances`; `party-forensics.json` and `report.md` under
+    `dk2-l6b-fallback/r85-9280-forensics/party`. All 62 run cases are closed;
+    the strict defence-request associations have zero unmatched admitted pickups.
+    None of the five baseline defectors has a verified defence pickup. Candidate
+    Guard 43 was dropped for defence at t5621/5825 before rebelling at t6665;
+    Troll 19's defence drop was t12001, before rebellion at t14449. Knight 87
+    has no verified defence transport; the last t9249-9261 party excludes it.
+    **Retained held-fighter bypass.** In 6a seed 1, Work chose unhappy Guard 45
+    for its Lair at t21477, actual pickup t21479. The held-fighter path instead
+    dropped it as a Blocker at t21481 against the enemy at (27,28), without a
+    sized party. Guard 71 defected at that tick; Guard 45 defected over Pay at
+    t21673. This demonstrates incomplete path coverage by the needs guard,
+    not that the diversion caused the existing wage debt. The frozen measured source has this bypass; the later parked fix and its
+    separate unit evidence are recorded in step 29.
+    **Cause and duration qualifications.** All fourteen 6a seed 1 Pay losses
+    (t16933-28497) occur after baseline victory t11913; the seed 3 Hunger loss
+    t17901 is after baseline victory t16683. None occurs within its matched
+    baseline horizon. This limits direct pickup attribution but does not waive
+    the hard zero-to-fifteen gate or prove unrelatedness: longer trajectories
+    are themselves observed changes.
+    Pay is not uniformly simple global bankruptcy. Guard 54 defects t16933:
+    at t16900 the player has 31,782 gold against 14,384 wages, but the actor
+    has missed/unreached pay (misses t14693/14775; owed 1,380 and searching at
+    t16839/16904). Later seed 1 gold is zero at t21000/21400; Knight 83 has
+    explicit empty-Treasury events t21600/21601 and owes 1,724 at t24009/24060.
+    Knight 87's Hunger 32,856 triggers rebellion t17871 with a thirty-tick
+    countdown. It eats t17887, becomes Content with Hunger 148, and still
+    changes owner t17901. It was not still Angry when it defected. Troll 19
+    searches for food t14304 after a non-defence drop t14289; Hunger 32,832
+    plus Pay 300 triggers rebellion t14419. A failed Leave choice t14439
+    does not cancel the earlier rebellion, which completes t14449. Guard 43
+    is later recaptured and dies in prison t7350; that later history does not
+    turn its t6665 rebellion into a prison conversion.
+    **Prior-defence cohort deaths, by type and level at death.** Counts are
+    deaths after a verified defence-classified pickup, not causal combat deaths.
+    Changed cohorts, game lengths and later assaults prevent interpreting
+    73 → 64 as a causal mortality reduction. The redirected-care exception is
+    separate; dig-raid defence is included, assault/care-only lifts are excluded.
+    | Type | Baseline counts by level | Candidate counts by level |
+    |---|---|---|
+    | Dark Elf | L3: 1 | L1: 3, L2: 1, L3: 2, L4: 1 |
+    | Firefly | L1: 2 | — |
+    | Goblin | L4: 3 | L3: 1, L4: 4, L5: 3, L6: 1 |
+    | Guard | L1: 1 | L4: 2 |
+    | Mistress | L4: 4 | L4: 2, L6: 1 |
+    | Skeleton | L1: 1, L2: 6, L3: 4, L4: 10, L5: 4, L6: 1 | L1: 1, L2: 2, L3: 1, L4: 18, L5: 6 |
+    | Troll | L1: 7, L2: 8, L3: 6, L4: 8, L5: 1 | L3: 3, L4: 6, L5: 2 |
+    | Warlock | L2: 1, L3: 2, L4: 3 | L2: 1, L3: 1, L5: 1, L6: 1 |
+    | Total | 73 | 64 |
+    **6b seed 6 progression failure.** Baseline wins at t16744; candidate stops
+    ControllerLimited at t42037 after three 1,200-tick no-gain recoveries. It
+    has one pending room, no marks, frontier or held item, 143,774 gold,
+    26 fighters and fifteen Imps. Its 4,007 admitted actions are below the cap.
+    It takes (41,17) earlier (t7245 versus t8769), then fails to establish an
+    owned landing within two tiles of castle goal (33,10). In the final 5,000
+    ticks it makes 48 trap-assault acts, 212 admitted pickups and 212 drops,
+    with no Reach act; late landings include (48,12), (49,11), (48,9).
+    This establishes a progression stall, not its causal dependence on party
+    sizing. Baseline seed 7's controller stall becoming a win does not explain
+    away the newly failing seed 6.
+    **Verification and delivery limit.** The final six visible-needs regression
+    cases fail against the valid counterfactual and pass with the guard (RED 6,
+    GREEN 6). Use `r85-9280-needs-counterfactual-red.log`, `needs-green.log`
+    and `needs-proof.json`; the earlier invalid gathering-fixture log is not
+    proof. Six suites pass: AI 868; Behavior 805 with five skips; Simulation
+    6,390; Presentation 3,628; Tools 241; Core 60. These passing tests do not
+    override the reviewer's matrix rejection or demonstrate full transport
+    coverage. These measurements precede the bounded held-care fix in step 29; no
+    campaign result is attributed to that fix. R85 remains proposed/manual,
+    this trial remains uncommitted, and Step 27
+    remains the separate accepted mining-hardening change.
+29. **Rejected R85 diagnosis and parked held-care fix (2026-12-06).**
+    Step A remains rejected and uncommitted on `9280d9c0c`. Its complete
+    fourteen-path implementation, including the only newly authorized fix,
+    is parked as `park rejected step A with held-needs guard for diagnosis`
+    (`8ce2ea7a847761a0e39c00536f8212ed29a0fa9b`); every saved Git blob was
+    checked. The OS-temp `dk2-l6b-fallback/r85-held-needs-source.json`
+    snapshot SHA-256 is `488f0d83fb40deae3bd2b3849df87e54d8d71682747c276c859a66f6815c98c9`.
+    The working implementation is the hardened base again; the diagnosis
+    below uses step 28's frozen, pre-fix candidate, not a new measurement.
+
+    **Held needs.** A care lift now remembers visible Unhappy, Angry or Hungry
+    status and retains its care destination through unavailable or refused
+    drops until an empty hand confirms delivery. This covers the Guard 45
+    redirect in step 28 without adding assault policy. The initial missing-fix
+    counterfactual fails five cases; retry counterfactual fails four while
+    two immediate-drop cases pass. The final AI suite passes 877/877.
+    Reviewer clearance covers this bounded fix only. Logs are
+    `r85-held-needs-red.log`, `r85-held-needs-retry-red.log` and
+    `r85-held-needs-final-green.log` under `dk2-l6b-fallback` in OS temp.
+    No matrix or other five suites were rerun, and no acceptance is inferred.
+
+    **Assault timing.** Trap/door `Assault` transport is distinct from
+    strategic `Offence` gathering. Neither 6a case has a strategic wave.
+    All 188 recorded trap-Assault launches across these six runs deliver
+    their actors to the intended landing; no defence actor is concurrently
+    held at those actual launches. Unlogged attempted dispatches and autonomous
+    fighting after a drop cannot be reconstructed from transport logs.
+
+    | Case | First changed decision | Base assault gather → final drop | Candidate gather → final drop |
+    |---|---|---|---|
+    | 6a/1, win 11913 → 30202 | t705: four defenders → three; both drop t709 | First trap t3701 → 3705, four actors | First trap t3845 → 3849, four actors |
+    | 6a/2, win 17688 → 13330 | t701: four defenders → three; both drop t705 | First trap t3909 → 3913, three actors | First trap t3421 → 3425, four actors |
+    | 6b/6, win 16744 → ControllerLimited 42037 | t805: base waits; candidate lifts two, drops t809 | Strategic t8189 → 8209, ten fighters, level sum 45 against 8 | Strategic t6197 → 6209, six fighters, level sum 23 against 9 |
+
+    At the 6a/1 first trap gather, all four base actors and three of four
+    candidate actors have earlier verified defence drops. Candidate assignments
+    precede gathering by 356–360 ticks; base by 60–1,524. In 6a/2 the cohorts
+    are one of three base actors (868 ticks earlier) and zero of four candidate.
+    At the 6b/6 strategic gather they are six of ten base (632–4,440 ticks)
+    and four of six candidate (1,424–5,192 ticks). These are assignment ages,
+    not continuous time away. Actual pickup origins are retained in the
+    forensic JSON; post-drop absence between those observations is unknown.
+
+    The large 6a/1 gap is t4313–25849: 22 defence transports involve sixteen
+    distinct actors, but observed pickup-to-drop intervals occupy only 120
+    ticks in union. Recorded dispatch failures are no owned landing within
+    two tiles at t4321 near (56,36), eight observations t5905–24413 near
+    (13,36), and seven home-threat rejections t21485–24377. These are sampled
+    verdicts, not continuous durations. They occur before an assault is
+    gathered. The candidate makes nine trap assaults versus nineteen.
+    The faster 6a/2 also makes nine versus eighteen and has a t4817–13137 gap;
+    a gap alone does not demonstrate cancellation.
+
+    The 6b/6 candidate completes reinforcement drops t6613 and t7161 and
+    captures (41,17) at t7245 versus t8769. Its later failure is approach
+    progression toward (33,10), not a late first launch: 123 trap assaults
+    versus ten all deliver, while the final 5,000 ticks have 48 trap assaults,
+    212 pickups and 212 drops with no acted Reach. See step 28 for the final
+    controller state and resource totals. The missing owned landing within
+    two tiles prevents the later strategic dispatch. Baseline does gather the
+    castle wave at t9873 and finishes its drops t9882.
+
+    **Cancellation mechanism checked.** Hand fallthrough from Offence to
+    defence can clear strategic gathering/drop state; loss of local support,
+    loss of sufficient strength, or loss of a valid landing can invalidate it. No such
+    strategic wave exists in the 6a traces. Pending defence transport precedes
+    trap-Assault drops, but every recorded launch here completes. Stalled
+    recovery abandons excavation and pending rooms without directly clearing
+    either assault state. The saved evidence therefore does not identify a
+    party return or recovery repeatedly cancelling the assault, nor isolate
+    which changed deployment prolongs 6a/1.
+
+    **6a/3 mining, (5000,10000].** Credited mining remains 92,130. Eligible
+    known-gold ticks remain 2,288; post-opening idle remains 68 (all-time 92);
+    marked-but-unworked remains 1,409 (post-opening 1,392). Every window delta
+    is zero, including idle and marked-but-unworked. All 51 samples show ten
+    Imps with no logged own Imp creation/death; no mining strike or MineGold
+    assignment occurs. The next credit is t13421 after frontier drop t13297;
+    base resumes at t9284. Three generic survey acts and 112 tile tags show
+    frontier activity, not total bot inactivity. No gold satisfies the
+    diagnostic observation graph during the plateau. Without full observation
+    archives this cannot distinguish unseen gold from unsafe or disconnected
+    visible gold; it is not evidence of an eligible marked seam left idle.
+
+    **Proposed follow-up, unimplemented HYPOTHESIS.** When no owned landing
+    within two tiles permits Assault/Offence, progress safe approach claiming
+    toward that landing rather than repeating trap transports without territory
+    gain. First validate dispatch eligibility and territorial progress against
+    6b/6's no-gain loop and 6a/1's recorded landing blocks. Keep existing safety
+    and needs restrictions. This is a bounded proposal, not a proven R85
+    causal fix or permission to build it. No additional policy was implemented.
+
+    Sources are OS-temp `r85-diagnosis/assault/report.md` and `timing.json`,
+    and `r85-diagnosis/mining/level6a-seed3.md` and `.json`. Simulation
+    parity questions are recorded only as Q899/Q900; the simulation is unchanged.
+
 ## Open
 
 - Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
@@ -2120,8 +2466,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 - Next work, from the owner's 2026-12-02 Level 6b play and watch of the bot on seed 5 (hash 562): R83 (closed
   dungeon layout: exact walled rooms, one-tile corridors, narrow gold tunnels), R84 (rock between the dungeon and
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
-  an overwhelming party dropped together). R85's candidate is parked and not accepted (step 26).
-  Mining hardening precedes resuming it (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
+  an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
+  the accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what
   a creature dropped on a Treasury does for its pay is unresearched. R83, R84 and R86 remain proposed with

@@ -216,13 +216,14 @@ These are entry points, not a new priority order.
   diagnosis seeds there after the economy and assault work below). Historical hash 562 results
   were Level 6a 3/3, Level 6b 10/10 and Levels 1-5 36/36 reported raw runs. R82's remote guard base policy and
   second visible gold field were measured there; see the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
-  The fresh hash 574 base wins 6b 8/10, 6a 3/3 and 18 distinct Level 1-5 cases (step 27; Q898).
-  R85's coordinated-defence candidate is parked and not accepted: its historical hash 570
-  result exceeds the 6b defection gate; no full Step A hash 574 matrix was measured.
+  Step 27 records the accepted hash 574 mining hardening and its qualified baseline (Q898).
+  The hash 574 R85 trial remains rejected; its reviewed held-care fix and full candidate are parked in
+  named stash `8ce2ea7a8`. See [Level 6 plan, steps 28–29](plans/2026-11-18-campaign-bot-level6.md)
+  for the failed 31-case matrix, exact stash name, diagnosis and unimplemented landing-progression proposal.
   The restored frozen mining policy is accepted for the hardening commit under the owner's explained
   non-persistent-stall exception: corpse-off remains a numerical 82.27% FAIL against 90%, with the
   shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.
-  See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the diagnosis and current work.
+  See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
   R83 (closed dungeon layout), R84 (one-corridor entrance, strongest door and two Sentry traps)
   and R86 (carrying an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
   Levels 7-10 remain open.
