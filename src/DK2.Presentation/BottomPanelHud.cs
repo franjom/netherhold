@@ -71,7 +71,7 @@ public sealed class BottomPanelHud
     private string _descriptionText = "";
     private int _hovered = -1, _hoverCost;
     private BottomPanelChoice? _hoverChoice;
-    private bool _hoverUnknown;
+    private bool _hoverUnknown, _hoverUpgraded;
     private HoverTextSnapshot _widgetHover = HoverTextSnapshot.Empty;
 
     public BottomPanelHud(IBottomPanelArt art, BottomPanelView view)
@@ -873,7 +873,15 @@ public sealed class BottomPanelHud
         }
         else if (action == ReaperAction)
         {
-            SetDescription(_art.Text(_view.Reaper?.Selectable != true ? 0x8C4u : _view.ReaperOneShotReady ? 0x8BFu : 0x8BEu));
+            uint id = _view.Reaper?.Selectable != true ? 0x8C4u : _view.ReaperOneShotReady ? 0x8BFu : 0x8BEu;
+            SetDescription(_art.Text(id));
+            // Interface_FormatCostPopup (0x0042EA70): popup id 0x8BE formats 0x6F8 "%1.  Mana Cost %2".
+            if (id == 0x8BEu && _view.Reaper is { } reaper)
+            {
+                _widgetHover = new HoverTextSnapshot(_descriptionText,
+                    BottomPanelCostPopup.Format(_art.Text, BottomPanelCostPopup.ManaCost, reaper.Name, reaper.Cost),
+                    new WorldHoverHit(WorldHoverKind.Widget, default, (int)id));
+            }
         }
         else
         {
@@ -910,16 +918,21 @@ public sealed class BottomPanelHud
         }
 
         BottomPanelChoice? choice = _slots[_hovered];
-        if (choice == null) { _hoverChoice = null; SetDescription(""); return; }
-        if (_hoverChoice == choice && _hoverCost == choice.Cost && _hoverUnknown == choice.Unknown)
+        if (choice == null) { _hoverChoice = null; _widgetHover = HoverTextSnapshot.Empty; SetDescription(""); return; }
+        if (_hoverChoice == choice && _hoverCost == choice.Cost && _hoverUnknown == choice.Unknown
+            && _hoverUpgraded == choice.Upgraded)
         {
             return;
         }
 
-        _hoverChoice = choice; _hoverCost = choice.Cost; _hoverUnknown = choice.Unknown;
+        _hoverChoice = choice; _hoverCost = choice.Cost; _hoverUnknown = choice.Unknown; _hoverUpgraded = choice.Upgraded;
         // Interface_FormatCostPopup (0x0042EA70): a stored special shows its plain name.
         SetDescription(choice.Unknown ? "?" : choice.Kind == BottomPanelChoiceKind.Special ? choice.Name
             : choice.Name + "  " + choice.Cost.ToString(CultureInfo.InvariantCulture));
+        // The same function's popup beside the pointer; an unknown slot gets none (ours: the formatter has no such arm).
+        _widgetHover = choice.Unknown ? HoverTextSnapshot.Empty
+            : new HoverTextSnapshot(_descriptionText, BottomPanelCostPopup.Format(_art.Text, choice),
+                new WorldHoverHit(WorldHoverKind.Widget, default, BottomPanelCostPopup.SlotIdentity + _hovered));
     }
 
     /// <summary>The element an action belongs to, or null for an action no element carries.</summary>

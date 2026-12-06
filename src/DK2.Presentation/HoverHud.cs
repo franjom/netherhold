@@ -24,6 +24,8 @@ public sealed class HoverHud
 
     private readonly Func<string, BitmapFont> _font;
     private readonly (int Width, int Height) _barSize;
+    /// <summary>0x0042E590's GUI popup offset (60/640) is this much nearer the pointer than its world one (98/640).</summary>
+    private const float GuiOffsetSaving = 98 - 60;
     private readonly HoverTooltipDelay _delay = new HoverTooltipDelay();
     private BitmapFont? _statusFont, _tooltipFont;
     private int _fontHeight;
@@ -140,7 +142,7 @@ public sealed class HoverHud
         BuildStatus(screen, seconds, top);
         if (_delay.Visible(snapshot, ms, ShowCreatureTooltip))
         {
-            BuildTooltip(screen, bottom, pointer, cursorReach, top);
+            BuildTooltip(screen, bottom, pointer, cursorReach, snapshot.Hit.Kind == WorldHoverKind.Widget, top);
         }
     }
 
@@ -199,12 +201,14 @@ public sealed class HoverHud
         HudQuads.Clipped(frame, HudImage.Of(_status), text, clip, HudColor.White);
     }
 
-    /// <summary>0x0042E590's popup in a nine-piece text box, laid out in local pixels. This is its world arm
-    /// only (interface +0x12B2 clear); over the GUI DK2 offsets it 60 units and centres it on the pointer,
-    /// and a flipped popup is centred too, which this does not do yet. In the world arm DK2 offsets it 98 units
-    /// right of the pointer at width 640 and scales the Hand by that width; ours scales the Hand by height/480,
-    /// so the offsets follow it. It flips left of the pointer near the right edge.</summary>
-    private void BuildTooltip(HudScreen screen, float bottom, (float X, float Y) pointer, float cursorReach, HudFrame frame)
+    /// <summary>0x0042E590's popup in a nine-piece text box, laid out in local pixels. In the world arm
+    /// (interface +0x12B2 clear) DK2 offsets it 98 units right of the pointer at width 640 and scales the Hand by
+    /// that width; ours scales the Hand by height/480, so the offsets follow it. Over the GUI (+0x12B2 set,
+    /// <paramref name="overGui"/>: a widget popup) the offset is 60 units, 38 nearer, and the popup is centred
+    /// on the pointer. It flips left of the pointer near the right edge; DK2 centres a flipped world popup too,
+    /// which this does not do yet.</summary>
+    private void BuildTooltip(HudScreen screen, float bottom, (float X, float Y) pointer, float cursorReach, bool overGui,
+        HudFrame frame)
     {
         if (_tooltip!.Text.Length == 0)
         {
@@ -216,14 +220,14 @@ public sealed class HoverHud
         float padding = Math.Max(4, InterfaceFonts.HudTooltipPixels(screen.Height));
         float width = Math.Min(screenWidth, textWidth + padding * 2), height = textHeight + padding * 2;
         float unit = screen.Height / 480f, cursorX = pointer.X * scale, cursorY = pointer.Y * scale;
-        float x = cursorX + (cursorReach + 18) * unit;
+        float x = cursorX + (cursorReach + (overGui ? 18 - GuiOffsetSaving : 18)) * unit;
         if (x + width > screenWidth - 40 * unit)
         {
             x = cursorX - width - 30 * unit;
         }
 
         x = Math.Clamp(x, 0, Math.Max(0, screenWidth - width));
-        float y = Math.Clamp(cursorY - _tooltipFont!.LineHeight, statusHeight, Math.Max(statusHeight, bottom * scale - height - 10));
+        float y = Math.Clamp(overGui ? cursorY - height / 2 : cursorY - _tooltipFont!.LineHeight, statusHeight, Math.Max(statusHeight, bottom * scale - height - 10));
         float border = Math.Min(padding, Math.Min(width, height) / 2);
         for (int row = 0; row < 3; row++)
         {
