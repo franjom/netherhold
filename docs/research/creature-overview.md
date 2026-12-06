@@ -174,7 +174,10 @@ identity check passes, and `0x0042E590` takes its non-0..3 branch at `0x0042E76B
 (text lookup through `0x00553A60`): a name-only box, with no cost unless the id is
 2238. That is the mechanism behind the Moods "Happy" case below. Whether room,
 spell, trap and door buttons carry text ids, and so get a name-only box, is not
-checked. Actual portrait and button-box appearance remain play checks Q645/Q646;
+checked. Native play (owner screenshot, 2026-12-06) shows a full cost box,
+"Lair. Gold Cost 300", over a Rooms slot, so the category 0..3 route does reach
+`0x0042EA70` in play; the reset reading above misses how, which is not yet
+re-read. The remake builds that box (`BottomPanelCostPopup`). Actual portrait and button-box appearance remain play checks Q645/Q646;
 no new popup or preview was built. The existing `WorldHoverTextTests` expectation is retained.
 
 **Mood row anomaly — UNKNOWN effect (Q647).** Of the eleven count-widget templates
