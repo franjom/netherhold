@@ -69,6 +69,8 @@ public partial class InGameHud
 
     private ColorRect? _winBlackout;
     private double? _winBlackoutStart;
+    /// <summary>The pickup path's progress when the blackout started under it, or null when no path played then.</summary>
+    private double? _winBlackoutPathFrom;
 
     /// <summary>Once the Reaper has taken the gem and no camera path plays, the world fades to black and stays black until
     /// the player continues (action 134) or leaves; the tablet and the prompt draw above it.</summary>
@@ -93,6 +95,7 @@ public partial class InGameHud
             }
 
             _winBlackoutStart = null;
+            _winBlackoutPathFrom = null;
             _winBlackout.Color = new Color(0, 0, 0, 0);
             return;
         }
@@ -100,12 +103,23 @@ public partial class InGameHud
         if (_winBlackoutStart == null)
         {
             _winBlackoutStart = _elapsed;
+            _winBlackoutPathFrom = _scriptedView.PathProgress;
             GD.Print("DK2.Godot: the finale's blackout starts at tick ", _simulation.World.CurrentTick.Value);
         }
 
         _winBlackout.Position = Vector2.Zero;
         _winBlackout.Size = GetViewport().GetVisibleRect().Size;
         float alpha = (float)Math.Clamp((_elapsed - _winBlackoutStart.Value) / WinBlackoutSeconds, 0d, 1d);
+        // Started while the pickup's path still plays: black by the path's end, which then cuts to the keeper camera, so the
+        // world the path's own falling view distance has darkened never comes back (the owner's choice; DK2 starts its fade
+        // after the cut, Q907). Once black it stays black.
+        if (_winBlackoutPathFrom is double from)
+        {
+            double progress = _scriptedView.PathProgress ?? 1d;
+            alpha = Math.Max(alpha, from >= 1d ? 1f : (float)Math.Clamp((progress - from) / (1d - from), 0d, 1d));
+        }
+
+        alpha = Math.Max(alpha, _winBlackout.Color.A);
         _winBlackout.Color = new Color(0, 0, 0, alpha);
         // DK2's world is black before the first reward shows (the owner's recording: black at 1:49, the tablet at 1:55).
         if (_winScreen != null)

@@ -157,6 +157,20 @@ public class CameraPathPlaybackTests
     }
 
     [Fact]
+    public void ProgressRunsFromTheFirstFrameToTheLastAndAPathIsPlainUnlessStartedOtherwise()
+    {
+        var path = new CameraPathPlayback(56, Frames(120), new TilePos(0, 0), startTick: 100);
+        Assert.True(path.Plain);
+        Assert.InRange(path.Progress, 0d, 0.01d);
+        path.Seek(100 + 1 + CameraPathRules.DurationTicks(56, 120) / 2d);
+        Assert.InRange(path.Progress, 0.4d, 0.6d);
+        path.Seek(100 + 2 + CameraPathRules.DurationTicks(56, 120));
+        Assert.Equal(1d, path.Progress);
+
+        Assert.False(new CameraPathPlayback(101, Frames(120), new TilePos(0, 0), plain: false).Plain);
+    }
+
+    [Fact]
     public void ASlowFrameDoesNotSkipThePathsOpening()
     {
         KcsFrame[] frames = [.. Enumerable.Range(0, 399).Select(i => new KcsFrame(i, 0, -3, Identity, 1, 1))];

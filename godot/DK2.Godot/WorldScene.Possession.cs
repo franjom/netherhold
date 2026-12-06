@@ -87,7 +87,7 @@ public partial class WorldScene
     /// (<see cref="PossessionScene.RoofShown(PossessionSession)"/>), its changed chunks built again; the world is read once a turn.</summary>
     public void PresentRoof(WorldState world, GameDatabase database)
     {
-        if (!PossessionScene.RoofShown(Possession))
+        if (!PossessionScene.RoofShown(Possession, ScriptedView?.RoofPathPlaying == true))
         {
             if (_roofRoot is { Visible: true })
             {
