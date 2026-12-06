@@ -43,6 +43,10 @@ public static class LauncherDisplay
         root.Borderless = false;
         root.Unresizable = !resizable;
         root.Size = size;
+        // Godot 4.8 RC1 on Windows keeps a window region of an earlier size after this resize, so only that corner of
+        // the window is drawn (Q908); an empty passthrough polygon only resets it to the client size from the outer
+        // corner, which still clips the frame. Remove it.
+        LauncherSystem.ClearWindowRegion(root);
         root.MoveToCenter();
     }
 }

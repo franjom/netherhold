@@ -1830,7 +1830,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     frontier recovery remain available; an occupied Hand is serviced first.
     Timed survey recalls remain in this frozen policy.
     **Coverage and metrics.** The old 49-row matrix contains 31 distinct
-    level/actual-seed cases; its 36 lower-level rows contain 18. Q898 owns the
+    level/actual-seed cases; its 36 lower-level rows contain 18. Q909 owns the
     alias/explicit-seed issue: duplicate alias cases have identical complete
     hash histories in both frozen controls. The harness is unchanged.
     Gold below is cumulative `gold_mined`, not wallet cash or floor overflow.

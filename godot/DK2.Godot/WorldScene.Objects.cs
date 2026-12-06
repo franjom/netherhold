@@ -858,6 +858,9 @@ public partial class WorldScene
 
         /// <summary>The fade distance per shadowed torch slot last given its instance (<see cref="PrepareShadows"/>).</summary>
         public Vector4 ShadowFades;
+
+        /// <summary>A creature slot's draw alpha (<see cref="CreatureView.Alpha"/>), which <see cref="ApplyLooks"/> fades it by.</summary>
+        public byte CreatureAlpha = byte.MaxValue;
         /// <summary>The shown static model's tagged points, model-local (<see cref="RenderMesh.StaticPoints"/>).</summary>
         public IReadOnlyList<AnimationPoint> StaticPoints
         {
@@ -1002,7 +1005,7 @@ public partial class WorldScene
             ObjectView pose = Pose;
             bool phased = Kind == SlotKind.Object && (Animation?.ShowsMain ?? true);
             ObjectModelPasses.Build(_shown.Model.Materials, _shown.SubmeshCount, phased ? pose.DrawnTexturePhase : null, _scene._passes);
-            byte alpha = Kind == SlotKind.Object ? pose.Alpha : byte.MaxValue;
+            byte alpha = Kind == SlotKind.Object ? pose.Alpha : Kind == SlotKind.Creature ? CreatureAlpha : byte.MaxValue;
             Node.Visible = ObjectMaterialLook.IsDrawn(alpha);
             bool plan = Kind == SlotKind.Structure && Structure.Plan != BlueprintTint.None;
             ObjectMaterialLook?[] environment = _scene.EnvironmentPasses(_shown.SubmeshCount);
@@ -1019,6 +1022,7 @@ public partial class WorldScene
             ModelInstanceLook instance = Kind == SlotKind.Object ? ModelInstanceLook.Object(pose.AddedLight, alpha)
                 : Kind == SlotKind.Structure ? ModelInstanceLook.Structure(Structure.InstanceTint, plan)
                 : Kind == SlotKind.Effect ? new ModelInstanceLook(_effectTint, 1f)
+                : Kind == SlotKind.Creature ? ModelInstanceLook.Creature(alpha)
                 : ModelInstanceLook.None;
             _alphaBlended = false;
             bool transparent = false;

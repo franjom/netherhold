@@ -46,8 +46,30 @@ public static class LauncherSystem
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
     }
 
+    /// <summary>Removes the window region Godot 4.8 RC1 leaves on a window it resized from the launcher's size, which
+    /// clips the window to that size, measured from its outer corner (Q908). A no-op off Windows.</summary>
+    public static void ClearWindowRegion(Window window)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        IntPtr handle = (IntPtr)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId());
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        try { SetWindowRgn(handle, IntPtr.Zero, true); }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
+    }
+
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int key);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowRgn(IntPtr window, IntPtr region, [MarshalAs(UnmanagedType.Bool)] bool redraw);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
