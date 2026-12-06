@@ -26,7 +26,7 @@ nonzero first object id.
   first three are floor choices; index 3 begins the overlapping wall list.
 - Guard Room, Workshop, and Casino keep one checkerboard parity. The phase is
   the parity of the eligible tile with the lowest x coordinate
-  (`FUN_004EF5E0`).
+  (`FUN_004EF5E0`); on equal x the first such tile in room chain order wins (a later tile replaces it only with a strictly smaller x).
 - The chosen object type depends only on tile coordinates, not simulation RNG.
 
 The selector advances a 32-bit value with

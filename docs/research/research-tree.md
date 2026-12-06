@@ -146,7 +146,7 @@ mechanism behind the manual's *"researched spells are lost with the Library"*.
 `Upgraded` is not touched when a book is lost, so a re-researched spell comes
 back already upgraded. That consequence is read from the code, not observed.
 The callers of `0x004E1590` are the Library's freed, owner-changed and after-tiles methods (`0x004E17E0`,
-`0x004E1830`, `0x004E10D0`) and the stealing-booty state 162 (`0x00482880`). Ours calls it
+`0x004E1830`, `0x004E10D0`) and the stealing-booty state 162 (`0x00482880`, which calls it for any object whose definition has the book flag `0x8`, then lifts the object; [record](functions/00482880.md)). The routine also writes the object's `+0x99`, `+0x95`, `+0x97`, calls process state `0x35` for a type-4 object and resets a Special's `+0x48`, `+0x4C`, `+0x58`, `+0x5C` ([record](functions/004E1590.md)); ours does none of those. Ours calls it
 for the objects on a Library tile that leaves the room (`ResearchTreeRules.ReleaseShelvedOn`);
 the other callers and the re-shelving of the surviving tiles' objects (`0x004E1890`) are not built.
 
