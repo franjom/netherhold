@@ -53,6 +53,10 @@ questions live in their canonical documents; this file links to them.
   statistics and hi-score; check readability at 1024×768 and 2560×1440. Documented limits:
   credits, page 26's paragraph (Q686), native overwrite/disable policies (Q683),
   sensitivity mapping (Q687) and the distant full-map preview's lighting.
+  The owner's first Level 1 play-through in Godot (2026-12-06, `dc28f5026`, Debug build) reached
+  the briefing and won the level but is not acceptance: the findings are Q898–Q907 (Q907's Reaper
+  clips, fades and result prompt fixed; the stuck end was Escape's continue) and the windowed
+  launcher's clipping bug Q908 (fixed).
   Lighting rules: [classic lighting](research/classic-lighting.md).
   Not yet checked in Godot (2026-11-28): the environment pass over a plan, a faded
   plan and the cage key, the ambient keys live, a non-default brightness, and the
@@ -216,7 +220,7 @@ These are entry points, not a new priority order.
   diagnosis seeds there after the economy and assault work below). Historical hash 562 results
   were Level 6a 3/3, Level 6b 10/10 and Levels 1-5 36/36 reported raw runs. R82's remote guard base policy and
   second visible gold field were measured there; see the [Level 6 plan, steps 23-25](plans/2026-11-18-campaign-bot-level6.md).
-  Step 27 records the accepted hash 574 mining hardening and its qualified baseline (Q898).
+  Step 27 records the accepted hash 574 mining hardening and its qualified baseline (Q909).
   The hash 574 R85 trial remains rejected; its reviewed held-care fix and full candidate are parked in
   named stash `8ce2ea7a8`. See [Level 6 plan, steps 28–29](plans/2026-11-18-campaign-bot-level6.md)
   for the failed 31-case matrix, exact stash name, diagnosis and unimplemented landing-progression proposal.

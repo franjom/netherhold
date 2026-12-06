@@ -97,8 +97,9 @@ public static class AssetCatalogue
     }
 
 
-    /// <summary>Raw resolved slots used by the MPD preview, counted actions and their one-step fallbacks.</summary>
-    public static readonly int[] CreaturePreviewSlots = [0, 1, 5, 8, 9, 14, 19, 20, 28, 29, 31, 37];
+    /// <summary>Raw resolved slots used by the MPD preview, counted actions and their one-step fallbacks, and the Reaper's
+    /// own actions: the landing's art 3 (fallback 10), the pickup's 23 and the roar's 35 (fallback 8).</summary>
+    public static readonly int[] CreaturePreviewSlots = [0, 1, 3, 5, 8, 9, 10, 14, 19, 20, 23, 28, 29, 31, 35, 37];
 
     public static string CreaturePreviewAnimation(int slot)
     {

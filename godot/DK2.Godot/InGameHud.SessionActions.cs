@@ -90,7 +90,8 @@ public partial class InGameHud
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
         DrawWinScreen(text != null, width, height);
-        _resultPrompt.Show(text == null ? null : SubtitleFont(height), text, SubtitleLayout.ResultPromptBox(width, height), 1f);
+        _resultPrompt.Show(text == null ? null : SubtitleFont(height), text, SubtitleLayout.ResultPromptBox(width, height),
+            SubtitleLayout.ResultPromptScale);
     }
 
     private void CloseResultPrompt()

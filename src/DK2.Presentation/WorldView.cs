@@ -284,6 +284,10 @@ public readonly struct CreatureView
     /// <summary>An authoritative pose override while a supported simulation action owns the clip; null uses ordinary playback.</summary>
     public CreatureAnimationPose? AnimationPose { get; init; }
 
+    /// <summary>The draw alpha, 255 drawn as it is and 0 not drawn: a Reaper's fade (creature <c>+0x8F</c>) while it
+    /// lands, arrives or leaves; every other creature is opaque.</summary>
+    public byte Alpha { get; init; } = byte.MaxValue;
+
     /// <summary>The footstep marks of the clip the creature walks or runs in: its definition's pair for the requested art slot
     /// (1 walking, 2 running, <c>0x0048C5D0</c>), frame indices of the drawn clip; zero when the clip is not a walk or run
     /// (sound-effects-continuous.md section 1).</summary>
@@ -2085,7 +2089,8 @@ public sealed partial class WorldView
                 && !stationaryMovement && IsTravelAnimation(creature);
             int footstepSlot = travelling ? (animation == _creatureAnimations[creature.CreatureTypeId]["running"] ? 2 : 1) : 0;
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
-            if (stationaryMovement || bedExitPose || UsesRawActionAnimation(creature)
+            bool reaperAction = ReaperActionArt(creature, definition) is not null;
+            if (stationaryMovement || bedExitPose || UsesRawActionAnimation(creature) || reaperAction
                 || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
             {
                 mesh = animation;
@@ -2132,8 +2137,10 @@ public sealed partial class WorldView
                 playsAnimation || creationJump, creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
                     && !IsDeferredLanding(creature) && !trainingAnimation && !entranceAnimation
                     && !IsDropRecoveryAnimation(creature) && !creationJump
-                    && !UsesRawActionAnimation(creature) && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
+                    && !UsesRawActionAnimation(creature) && !reaperAction
+                    && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
                 creationJump ? new GameTick(creature.StateEnteredTick + 1)
+                    : reaperAction && creature.StateEnteredTick >= 0 ? new GameTick(creature.StateEnteredTick)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
                     : (entranceAnimation || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature)
@@ -2158,6 +2165,7 @@ public sealed partial class WorldView
                 AnimationPose = UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
+                Alpha = ReaperDrawAlpha(creature, definition),
             };
         }
     }
@@ -2229,6 +2237,10 @@ public sealed partial class WorldView
                 ? "preview_alternate"
                 : AssetCatalogue.CreaturePreviewAnimation(AnimationTimingRules.ResolveArtSlot(definition, creature.ActionArtSlot));
             return AssetRef.ForCreature(definition.Name, AssetKind.Animation, role);
+        }
+        if (ReaperActionArt(creature, definition) is int reaperArt)
+        {
+            return AssetRef.ForCreature(definition.Name, AssetKind.Animation, AssetCatalogue.CreaturePreviewAnimation(reaperArt));
         }
         if (creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown)
         {
@@ -2333,6 +2345,7 @@ public sealed partial class WorldView
     public bool PlaysMappedAnimation(CreatureState creature, GameTick tick)
     {
         return UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        || ReaperActionArt(creature, _database.CreatureById(creature.CreatureTypeId)) is not null
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)
         || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature) || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
@@ -2343,6 +2356,39 @@ public sealed partial class WorldView
                 or ImpTaskKind.Claim or ImpTaskKind.Reinforce or ImpTaskKind.Fix,
             _ => IsTravelAnimation(creature),
         };
+    }
+
+    /// <summary>The resolved art a Reaper's own action plays (campaign-win-sequence.md §3, keeper-spell-reaper.md): the
+    /// landing's 59 (art 3), the roar's 46 (art 35) and the pickup's 47 (art 23), in the states that start them and in
+    /// the departure that keeps 47 or starts 46; null for any other creature or state. The simulation keeps these
+    /// actions in <see cref="CreatureState.ReaperActionId"/>, not in the shared action clock.</summary>
+    private static int? ReaperActionArt(CreatureState creature, CreatureDef definition)
+    {
+        if ((definition.Flags & CreatureFlags.IsHorny) != CreatureFlags.IsHorny || creature.ReaperActionId == 0
+            || creature.Dk2StateId is not (FinaleRules.AppearState or FinaleRules.RoarState or FinaleRules.PickUpGemState
+                or ReaperRules.GreetingState or ReaperRules.DepartingState))
+        {
+            return null;
+        }
+
+        int art = creature.ReaperActionId switch
+        {
+            FinaleRules.ArrivalAction => FinaleRules.ArrivalArt,
+            FinaleRules.RoarAction => ReaperRules.RoarArt,
+            FinaleRules.PickupAction => FinaleRules.PickupArt,
+            _ => 0,
+        };
+        return art == 0 ? null : AnimationTimingRules.ResolveArtSlot(definition, art);
+    }
+
+    /// <summary>A Reaper's fade (creature <c>+0x8F</c>) in the states that write it: the finale's vanish and landing
+    /// (228, 230) and the summoned Reaper's materializing and departure (236, 242); opaque otherwise.</summary>
+    private static byte ReaperDrawAlpha(CreatureState creature, CreatureDef definition)
+    {
+        return (definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny
+            && creature.Dk2StateId is FinaleRules.VanishState or FinaleRules.AppearState
+                or ReaperRules.MaterializingState or ReaperRules.DepartingState
+            ? creature.ReaperAlpha : byte.MaxValue;
     }
 
     private static bool UsesRawActionAnimation(CreatureState creature)
@@ -2560,6 +2606,8 @@ public sealed partial class WorldView
                 or CreatureActivity.SeekingWages or CreatureActivity.GoingToJob or CreatureActivity.Fleeing
                 or CreatureActivity.Withdrawing or CreatureActivity.GoingToBody or CreatureActivity.Rescuing
                 or CreatureActivity.HeedingCallToArms or CreatureActivity.Imprisoned => creature.HasRoute,
+            // The finale Reaper's walk to the gem (state 234) walks like any route (campaign-win-sequence.md §3).
+            CreatureActivity.ReaperArriving => creature.HasRoute && creature.Dk2StateId == FinaleRules.WalkState,
             _ => false,
         };
     }

@@ -138,8 +138,12 @@ public static class FinaleRules
     private const int GemPath = 102, ArrivalPath = 100, PickupPath = 101;
     private const int SmokeEffect = 122, BirthTrailEffect = 30, GrandEntranceEffect = 126, EndOfLevelEffect = 258;
     private const int FireworksEffect = 320;
-    private const int ArrivalAction = 59, RoarAction = 46, PickupAction = 47, CelebrationAction = 0x39;
-    private const int ArrivalArt = 3, PickupArt = 23, CelebrationArt = 28;
+    /// <summary>The Horny's creature actions in the finale (§3): 59 at the landing, 46 the roar, 47 the pickup.</summary>
+    public const int ArrivalAction = 59, RoarAction = 46, PickupAction = 47;
+    private const int CelebrationAction = 0x39;
+    /// <summary>The art each of those actions plays: 3 for 59 and 23 for 47; 46's is <see cref="ReaperRules.RoarArt"/>.</summary>
+    public const int ArrivalArt = 3, PickupArt = 23;
+    private const int CelebrationArt = 28;
 
     /// <summary>The end of <c>0x004BE630</c> for a win (§1): the local campaign keeper runs the
     /// finale, or on a LEVEL with flag <c>0x20</c> or <c>0x40</c> the celebration; in My Pet Dungeon
