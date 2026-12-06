@@ -60,6 +60,33 @@ public class AutoFurnitureTests
         });
     }
 
+    /// <summary><c>0x004EF5E0</c> anchors a checkerboard room's phase on the interior cell with the smallest
+    /// x, the first on a tie, and stores (x + y) &amp; 1 of that cell: an interior cell takes furniture when
+    /// x + y has the anchor's parity. The room is two rectangles, the upper one narrower, so the cell
+    /// first in tile order (6, 3) is not the leftmost interior cell, and the leftmost column (x = 4) holds
+    /// two cells of opposite parity, (4, 6) first.</summary>
+    [Fact]
+    public void ACheckerboardRoomAnchorsOnTheInteriorCellWithTheSmallestX_TheFirstOnATie()
+    {
+        GameDatabase database = Database();
+        WorldState world = World(database);
+        PaintRectangle(database, world, RoomTypeId.GuardRoom, 5, 2, 5, 3);
+        PaintRectangle(database, world, RoomTypeId.GuardRoom, 3, 5, 7, 4);
+        RoomInstance room = Assert.Single(RoomIndex.Build(world, database), r => r.Definition.TypeId == RoomTypeId.GuardRoom);
+
+        HashSet<int> slots = AutoFurnitureRules.FloorSlotSet(world, room);
+
+        int[] interior =
+        [
+            .. new[] { 6, 7, 8 }.SelectMany(x => new[] { 3, 4, 5 }.Select(y => Index(world, x, y))),
+            .. new[] { 4, 5, 6, 7, 8 }.SelectMany(x => new[] { 6, 7 }.Select(y => Index(world, x, y))),
+        ];
+        int[] expected = [.. interior.Where(t => (((t % world.Width) + (t / world.Width)) & 1) == 0)];
+        Assert.Equal(expected.Order(), slots.Order());
+        Assert.Contains(Index(world, 4, 6), slots);
+        Assert.DoesNotContain(Index(world, 4, 7), slots);
+    }
+
     [Fact]
     public void FurnitureIsReconciledAfterTheRoomShapeChanges()
     {
