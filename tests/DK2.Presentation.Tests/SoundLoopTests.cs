@@ -130,6 +130,22 @@ public sealed class SoundLoopTests
         Assert.Equal(VoiceLocator.Fate.Gone, VoiceLocator.Locate(world, WorldSoundDirector.CreatureVoice(9999), out _, out _, out _));
     }
 
+    /// <summary>A body is a creature record that stays: the flies' voice moves with it (a carried body's position follows its carrier) and is gone with it.</summary>
+    [InstallFact]
+    public void AVoiceFollowsACorpseAndEndsWhenTheBodyIsGone()
+    {
+        (GameDatabase database, WorldState world) = Dk2Fixture();
+        CreatureState body = world.SpawnCreature(database, 7, PlayerIds.FirstKeeper, new TilePos(3, 3));
+        CreatureDeathRules.BecomeCorpse(world, database, body);
+        body.PosX = 20000;
+        body.PosY = 30000;
+        var voice = new SoundVoiceId(0x80000000u | ((uint)SoundSourceKind.Corpse << 24) | (uint)body.Id);
+        Assert.Equal(VoiceLocator.Fate.Moves, VoiceLocator.Locate(world, voice, out float x, out _, out float z));
+        Assert.Equal((20000 / 4096f, -30000 / 4096f), (x, z));
+        world.RemoveCreature(body.Id);
+        Assert.Equal(VoiceLocator.Fate.Gone, VoiceLocator.Locate(world, voice, out _, out _, out _));
+    }
+
     [InstallFact]
     public void AVoiceFollowsAShotAtItsViewPositionAndAnObjectAtItsTileWithoutAHeight()
     {
@@ -155,7 +171,7 @@ public sealed class SoundLoopTests
     {
         (GameDatabase database, WorldState world) = Dk2Fixture();
         foreach (SoundSourceKind kind in new[] { SoundSourceKind.Door, SoundSourceKind.Trap, SoundSourceKind.Room, SoundSourceKind.Terrain,
-            SoundSourceKind.Player, SoundSourceKind.Tremor, SoundSourceKind.Corpse })
+            SoundSourceKind.Player, SoundSourceKind.Tremor })
         {
             Assert.Equal(VoiceLocator.Fate.Static,
                 VoiceLocator.Locate(world, new SoundVoiceId(0x80000000u | ((uint)kind << 24) | 5), out _, out _, out _));

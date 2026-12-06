@@ -30,7 +30,7 @@ An object's category is its definition's `+0x10E` (ours `ObjectDef.SoundCategory
 | `0x80`, `0x8B`, `0x8F` | the arms for specials 117, 124 and 129: [0x004A42C0](functions/004A42C0.md), [0x004A4980](functions/004A4980.md), [0x004A4F70](functions/004A4F70.md), their last act before returning 1, with no gate | STRONGLY INFERRED | `SpecialSystem` |
 | `0x84`, `0x85`, `0x86`, `0x88`, `0x89`, `0x8A`, `0x8C`, `0x8D`, `0x8E` | the arms of the other specials ([0x004A3FC0](functions/004A3FC0.md) holds 118 and 122 inline; the rest from [specials.md](specials.md#5-what-every-arm-also-does)) | STRONGLY INFERRED for 118 and 122, the rest read earlier | `SpecialSystem`; Kill Creatures (`0x8E`) asks it only when it kills |
 | `0x310` | the Heal All arm | silent | `SpecialSystem` asks it; no shipped category has it |
-| `0x2EA`, `0x33F` | [0x004DF6E0](functions/004DF6E0.md) at `0x004DF7F0`, `0x004DF860`: the hero gate room's tick, `0x2EA` at its age 1 for its object of id 131, `0x33F` at one in 24 turns for each of eight slots | STRONGLY INFERRED sites; `0x33F` silent | waits: that tick handler is unbuilt |
+| `0x2EA`, `0x33F` | [0x004DF6E0](functions/004DF6E0.md) at `0x004DF7F0`, `0x004DF860`: the hero gate room's tick, `0x2EA` at its age 1 for its object of id 131, `0x33F` at one in 24 turns for each of eight slots | STRONGLY INFERRED sites; `0x33F` silent | `0x2EA`: built in the front end as `FrontEndGemHolderSound` (once, the holder's own voice stays bound); `0x33F` waits with the unbuilt tick handler |
 
 `0xF1` has 7 samples in `OBJECT_CHICKEN`, one in `OBJECT_BED`; `0xF2` 6 in `OBJECT_BAT`, 2 in `OBJECT_RAT`; `0xF4` 9 in
 `OBJECT_CHICKEN`, one in `TRAP_BOULDER` (object 74's category); `0x110` 10 and `0x111` 11 in `OBJECT_CHICKEN`; `0x112`

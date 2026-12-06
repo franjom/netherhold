@@ -39,12 +39,12 @@ checked by playing the game.
 | [#1525](https://github.com/tonihele/OpenKeeper/pull/1525) | Nifty briefing UI. **Binary check:** [0053AC60](functions/0053AC60.md) treats a missing `Obj_Shots` picture as a cleared flag, with no message. |
 | [#1526](https://github.com/tonihele/OpenKeeper/pull/1526) | Nifty screen-binding warning only. |
 | [#1527](https://github.com/tonihele/OpenKeeper/pull/1527) | **Built since (HashVersion 577), in the same toggle as #1524** (`JailBreakRules.ToggleLock`). 0xE9 at `0x004E3729` and 0xEA at `0x004E377E` are slot `+0x20` requests with the room's handle, category `+0x449`, at object 116. They sit in the toggle itself, so the jail-break opening (states 121/124, `JailBreakRules`) plays them too. OpenKeeper leaves that case silent. |
-| [#1528](https://github.com/tonihele/OpenKeeper/pull/1528) | **Gap (front end).** [004DF6E0](functions/004DF6E0.md) at `0x004DF7F0` asks 0x2EA once for the gem holder (object 131) when room `+0x60 == 1`, and stores the handle. The group is a stream, so it keeps playing. OpenKeeper's retry is its own addition. |
+| [#1528](https://github.com/tonihele/OpenKeeper/pull/1528) | **Built (front end, `FrontEndGemHolderSound`).** [004DF6E0](functions/004DF6E0.md) at `0x004DF7F0` asks 0x2EA once for the gem holder (object 131) when room `+0x60 == 1`, and stores the handle. The group is a stream, so it keeps playing. OpenKeeper's retry is its own addition. |
 | [#1529](https://github.com/tonihele/OpenKeeper/pull/1529) | `TremorRules.Start` asks 0xFB at height 0x2000 for every player (`SpellSoundTests`). **Binary check:** [00510290](functions/00510290.md) at `0x00510355`, with no owner test. Matches. |
 | [#1530](https://github.com/tonihele/OpenKeeper/pull/1530) | `FightRules.RequestCastSound` (`CreatureSpellSoundTests`, [00498870](functions/00498870.md)). **Binary check:** `0x00498A8D` asks only after `Shot_Create` returns a shot, and plays at the caster's `+0x1A`. OpenKeeper places the sound at the shot's release point, which is wrong. |
 | [#1531](https://github.com/tonihele/OpenKeeper/pull/1531) | `HeartSoundRules.Damage` asks 0x329 (`HeartSoundTests`). **Binary check:** [004DA200](functions/004DA200.md) also requires the game turn to be non-zero (`0x00517490`), so the load-time callers are silent. OpenKeeper is right. Built as `HeartSoundRules.AsksDamageSound`; no path of ours damages a heart at turn 0. |
-| [#1534](https://github.com/tonihele/OpenKeeper/pull/1534) | **Gap.** Horny's readiness voice. [004B9740](functions/004B9740.md), `0x004B9B25`-`0x004B9BD6`: shared gates (world `+0x72A1` bit 2, player `+0x19A == 0`), the latch `+0x76 & 0x10000`, spell-5 row value 3, and cost ≤ mana (`0x004C1740`). It then asks event 1 in SPEECH_HORNY, nonpositional, through slot `+0x24`. No AI test was found, so OpenKeeper's human-only rule differs (INFERRED). |
-| [#1535](https://github.com/tonihele/OpenKeeper/pull/1535) | **Gap.** Corpse flies. [004B12D0](functions/004B12D0.md) asks 0x152 at `0x004B1373` while the local player is possessing (`+0x134`). It replays the stored handle at `+0x12E` and re-asks once the sample ends. OpenKeeper stops the sound on fog and on pickup; the binary has neither rule. |
+| [#1534](https://github.com/tonihele/OpenKeeper/pull/1534) | **Built (`ReaperReadinessVoice`, hash/save 576).** Horny's readiness voice. [004B9740](functions/004B9740.md), `0x004B9B25`-`0x004B9BD6`: shared gates (world `+0x72A1` bit 2, player `+0x19A == 0`), the latch `+0x76 & 0x10000`, spell-5 row value 3, and cost ≤ mana (`0x004C1740`). It then asks event 1 in SPEECH_HORNY, nonpositional, through slot `+0x24`. No AI test was found, so OpenKeeper's human-only rule differs (INFERRED). |
+| [#1535](https://github.com/tonihele/OpenKeeper/pull/1535) | **Built (`CorpseFliesRules`).** Corpse flies. [004B12D0](functions/004B12D0.md) asks 0x152 at `0x004B1373` while the local player is possessing (`+0x134`). It replays the stored handle at `+0x12E` and re-asks once the sample ends. OpenKeeper stops the sound on fog and on pickup; the binary has neither rule. |
 | [#1536](https://github.com/tonihele/OpenKeeper/pull/1536) | `AttractionBudget.Contribution` (`PortalTests`, [004DCE70](functions/004DCE70.md), [00454110](functions/00454110.md)). **Binary check:** types 11 and 16 count chain slabs with `+0x0C == 0xFF` (all eight neighbours alike), so a 3x3 room gives 1. Matches. |
 | [#1537](https://github.com/tonihele/OpenKeeper/pull/1537) | **Built since (HashVersion 576); OpenKeeper is right.** `PortalSystem.Pick` used to compare `PoolLimit` with every creature of the type; it now reads `PortalRules.PoolRemaining`. **Binary check:** `0x004DC9A0` takes 1 from the owner's `+0x1109` pool (`0x005064B0`) and sets creature `+0x3E6` bit 1. `Creature_DeathBookkeeping` (`0x0048836A`-`0x0048838F`, [00487C70](functions/00487C70.md)) adds 1 back to the keeper that owns the creature at death. Script action 28 shares `0x004DC9A0`. [portals.md](portals.md) §2 and Q87 are rewritten. [00506400](functions/00506400.md) is corrected. |
 | [#1542](https://github.com/tonihele/OpenKeeper/pull/1542) | `WorkshopStep.AskAnvilSound` (`ForgeSoundTests`, [00498D20](functions/00498D20.md)). **Binary check:** `0x00498E08` asks 0x112 at the first definition-15 object on the tile once turn ≥ stamp + delay. Matches. |
@@ -52,13 +52,19 @@ checked by playing the game.
 
 ## Gaps to build
 
-Highest value first:
+All built on 2026-12-06 (`HashVersion` 576-580): the Portal pool (#1537), the
+Prison switch and its sounds (#1524, #1527), the SFX event mask (#1490, #1491),
+the sale refund's spread and Increase Gold's room walk (#1487), eggs off the
+keeper's land (#1483), Alter Terrain's effect (#1488), the Library book release
+(#1502, one caller of four), the Heart blow's turn gate (#1531), Horny's
+readiness voice (#1534), the corpse flies (#1535), the gem holder (#1528), and
+the tests for #1482 and #1521. Still open:
 
-1. **Portal pool (#1537).** Take 1 from a per-keeper, per-type pool on each Portal arrival (`PortalRules.CreateArrival`, which also covers script action 28). Add 1 back to the keeper that owns the creature at its death (`CreatureDeathRules`), and gate `PortalSystem.Pick` on that pool. Fix portals.md §2, Q87 and Q474.
-2. **Prison switch (#1524, #1527).** Add a keeper command for action 0x7C, and put the toggle in `PrisonRules`: `Activation`, object states 46/47, messages 0x3E/0x3F, and sounds 0xE9/0xEA. The jail-break opening plays the sounds too. The closed bar draws at phase 0xFFF. Read the sender of 0x7C first.
-3. **SFX mask (#1490, #1491).** Parse the mask and EAX fields in `SfxMap.Read`, and build each voice's volume as the product of the classes its mask selects, with the switch gate. Mask-0 banks (`creature_maiden`, `creature_jackinbox`, `trap_jackinbox`, `object_bed`) play at raw volume. This also answers the open question in [sound-effects-interface.md](sound-effects-interface.md) §4.
-4. **Gold spread callers (#1487).** Route the `RoomSellSystem` refund through `GoldStore.DepositRoomTransaction`, and make `SpecialSystem.AddGold` deposit room by room in list order.
-5. **Sounds:** Horny's readiness voice (#1534), the corpse flies while possessing (#1535), and the front-end gem holder (#1528).
+- The Temple gold reward (case 3 of [004F1780](functions/004F1780.md)), which no
+  shipped level uses.
+- The Prison Door Bar's states 46/47 (it is drawn static).
+- `Library_OnOwnerChanged`, `Library_AfterTilesChanged` and the booty state 162,
+  the other callers of [004E1590](functions/004E1590.md).
 
 ## KB records
 

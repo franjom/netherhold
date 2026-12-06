@@ -689,6 +689,11 @@ public struct PlayerState
     /// code initialises it; ours starts at false, the heap's usual zero (HYPOTHESIS, Q544). Saved.</summary>
     public bool GraveyardWantedPosted;
 
+    /// <summary>Player <c>+0x76</c> bit <c>0x10000</c>, the latch of Horny's readiness voice
+    /// (<see cref="ReaperReadinessVoice"/>, <c>0x004B9B3E</c>, set at <c>0x004B9BBB</c>); nothing clears it
+    /// in <c>0x004B9740</c>. Saved.</summary>
+    public bool ReaperReadinessSpoken;
+
     /// <summary>
     /// The Hand of Evil: the <b>things</b> this keeper is holding, in pick-up order.
     /// Things, not creatures (ADR-0075) — DK2 keeps one array of thing ids on the
@@ -762,6 +767,7 @@ public struct PlayerState
         hash.Add(CameraPathEndTick);
         hash.Add(CasinoParties);
         hash.Add(GraveyardWantedPosted ? (byte)1 : (byte)0);
+        hash.Add(ReaperReadinessSpoken ? (byte)1 : (byte)0);
         hash.Add(Availabilities.Count);
         foreach (AvailabilityState availability in Availabilities)
         {

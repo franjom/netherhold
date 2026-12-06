@@ -183,9 +183,9 @@ DK2 restores only when the line's handle is non-zero and dead, so a refused requ
   (loaded first, `0x0050A25A`) is `SPEECH_HORNY`, not an effects category, and `0x1` is its group 1 (one sample). It is asked once (latch: player flag
   `+0x76` bit `0x10000`) when, with no result on the player, world option bit 2 (mask 0x04) set (`+0x72A1`), the player's table of 0x11-byte records holds key 5 with
   value 3 (STRONGLY INFERRED: the availability of spell 5, the Horned Reaper) and the mana
-  affordability helper ([0x004C1740](../research/functions/004C1740.md)) passes for the spell's cost. No local-player test either. Waits: that function's body
-  is not mirrored (the Mentor hint posts of types 88 to 95 are the same function), and the flag's other readers and writers are unread, so a
-  presentation-side detector would fake the trigger.
+  affordability helper ([0x004C1740](../research/functions/004C1740.md)) passes for the spell's cost. No local-player, human or AI test (the block runs for every player). Built (hash/save 576, `ReaperReadinessVoice`): the latch is
+  `PlayerState.ReaperReadinessSpoken` and the request is nonpositional and handle-less (`ThingSoundRequest.Nonpositional`). The Mentor hint posts of types 88 to 95
+  in the same function stay unbuilt.
 - **Party pop `0x344`** (`0x004BA0A8`): already built in W3 (`PartyPopSound`, [sound-effects.md section 9](sound-effects.md#9-workshop-casino-prison-and-portal)).
 
 ## 9. The front end's atmosphere and music request: `0x2EA`, `0x155`
@@ -219,7 +219,7 @@ the tablet is done, the latch between them. The Battle tab's three buttons are b
 | options `0x33C`, `0x341` | waits: in-game Save and Load pages |
 | speech and music tests `0x345`, `0x346`, `0x31D` | built now (front end and in game), on a thumb grab; the slot-27 table press is silent |
 | mana `0xF` | silent: no group in any Global map; nothing to build |
-| `0x1` (`0x004B9BD6`) | waits: `Player_UpdateFlagNotifications`, Horny's category |
+| `0x1` (`0x004B9BD6`) | built now (`ReaperReadinessVoice`) |
 | effects `0x344` (`0x004BA0A8`) | already built (W3) |
 | one-shot atmosphere `0x2EA` (`0x005372B3`) | waits: the delay-chained player, unread |
 | speech-path site `0x00568531` | already built (C4); the duck built now |
