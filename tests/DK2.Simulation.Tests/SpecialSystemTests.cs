@@ -306,6 +306,39 @@ public sealed class SpecialSystemTests
         Assert.Null(world.ObjectById(special.Id));
     }
 
+    /// <summary>Special 121 has no ruined-Heart test (<c>0x004A4710</c>, OpenKeeper #1487): a ruined Heart is given its
+    /// space like any store, <c>Room_DepositGold</c> takes nothing into it, and that share is gone; only what no room was
+    /// given goes down at the box.</summary>
+    [Fact]
+    public void IncreaseGold_004A4710_GivesARuinedHeartItsShareWhichIsLost()
+    {
+        (GameDatabase? db, WorldState? world, GameSimulation? sim) = World();
+        RoomDef heart = db.Room(RoomTypeId.DungeonHeart);
+        for (int y = 3; y < 8; y++)
+        {
+            for (int x = 3; x < 8; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), heart, PlayerIds.FirstKeeper);
+            }
+        }
+
+        RoomRules.Ruin(world, RoomIndex.RoomAt(world, db, (5 * world.Width) + 5)!);
+        int box = 1 + world.Width;
+        ObjectState special = world.SpawnObject(db, Dk2TerrainFixture.IncreaseGoldSpecialObjectId, PlayerIds.Neutral, box);
+
+        sim.Tick(InputFrame.Of(new ActivateSpecialCommand(PlayerIds.FirstKeeper, special.Id)));
+
+        int stored = 0;
+        for (int i = 0; i < world.TileCount; i++)
+        {
+            stored += world.TileAtIndex(i).GoldHeld;
+        }
+
+        // 10,000 is under the Heart's 16,000 space: all of it is given to the ruin, and none reaches the box.
+        int floor = world.Objects.Where(o => o.ObjectTypeId == FloorGold.FloorGoldObjectId).Sum(o => o.GoldHeld);
+        Assert.Equal((0, 0), (stored, floor));
+    }
+
     /// <summary>Special 127 (<c>0x004A4D80</c>): another's creature dies; the activator's own is refused
     /// and the box is used up all the same.</summary>
     [Fact]

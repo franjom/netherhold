@@ -113,6 +113,23 @@ public class RoomSellTests
         Assert.Contains(run.Of("sold"), e => e.Detail.Contains("tiles=1") && e.Detail.Contains("refund=100"));
     }
 
+    /// <summary>The refund is <c>Player_ChangeGold</c> with flag 0 and the sold tile (<c>0x004C5EB8</c>), so it is spread in
+    /// rounds of amount / (Treasuries + 1) over the keeper's stores, not banked first-fit (OpenKeeper #1487). 150 over two
+    /// Treasuries: 50 each, then 16, 6, 2, and the last 2 to the first in list order.</summary>
+    [Fact]
+    public void TheRefundIsSharedOutOverTheKeepersTreasuries()
+    {
+        Run run = Start();
+        Give(run, RoomTypeId.Treasury, Keeper, new TilePos(1, 1));
+        Give(run, RoomTypeId.Treasury, Keeper, new TilePos(1, 3));
+        Give(run, RoomTypeId.Lair, Keeper, new TilePos(3, 1));
+
+        run.Tick(SellRoomCommand.At(Keeper, new TilePos(3, 1)));
+
+        int[] held = [run.World.Tile(new TilePos(1, 1)).GoldHeld, run.World.Tile(new TilePos(1, 3)).GoldHeld];
+        Assert.Equal([74, 76], held.Order());
+    }
+
     /// <summary>The paid sale's opening test (0x004C5DD0 -> 0x0044F770): a room type whose availability is 1
     /// or 4 is not sold at all, by hand or by a drag (no unmake, refund or floating number); 2 and 3 sell.</summary>
     [Theory]

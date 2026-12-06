@@ -132,8 +132,8 @@ public sealed class RoomSellSystem : ISimulationSystem
 
     /// <summary>One tile, in <c>0x004C5DB0</c>'s order: unmake it, leave its stored gold on its floor, bank the
     /// refund and sound the sale. For a <paramref name="wave"/> tile the Combat Pit it cut is reset with the unmake
-    /// (inside <c>0x004ED440</c>) and a refund no store takes lands on this tile (<c>0x004BA420</c>); the immediate
-    /// path does both once for the whole command.</summary>
+    /// (inside <c>0x004ED440</c>). A refund no store takes lands on this tile (<c>0x004BA420</c>), for the immediate
+    /// path too.</summary>
     private static TileSale SellOne(SimulationContext context, PlayerId playerId, TilePos pos, bool wave = false)
     {
         WorldState world = context.World;
@@ -178,16 +178,12 @@ public sealed class RoomSellSystem : ISimulationSystem
         // (gold-on-the-floor.md section 4), dropped before the refund is banked.
         FloorGold.Drop(world, context.Database, index, displaced);
 
-        int banked = GoldStore.Deposit(world, context.Database, playerId, refund);
-        // What no store takes asks for a Treasury (0x004BA420).
+        // 0x004C5EB8 pays it through Player_ChangeGold with flag 0 and the sold tile, so it is the room
+        // transaction: even shares over the keeper's Treasuries and Heart in list order, and what none takes
+        // asks for a Treasury and lands on this tile (0x004BA420; OpenKeeper #1487).
+        int banked = GoldStore.DepositRoomTransaction(context, playerId, pos, refund);
         if (banked < refund)
         {
-            RoomNeedRules.GoldLeftOver(context, playerId);
-        }
-
-        if (wave && banked < refund)
-        {
-            FloorGold.Drop(world, context.Database, index, refund - banked);
             context.Emit(SystemName, "refund_overflowed",
                 $"player={playerId} amount={refund - banked} reason=nowhere_to_store (now a pile on the floor at tile {index})");
         }
@@ -208,10 +204,8 @@ public sealed class RoomSellSystem : ISimulationSystem
 
         int sold = 0;
         int refunded = 0;
-        int lostRefund = 0;
         int displacedGold = 0;
         int bridges = 0;
-        int lastSold = -1;
         var refusals = new Dictionary<RoomSale, int>();
 
         foreach (TilePos pos in command.Tiles)
@@ -230,23 +224,11 @@ public sealed class RoomSellSystem : ISimulationSystem
 
             displacedGold += sale.Displaced;
             refunded += sale.Banked;
-            lostRefund += sale.Lost;
-            lastSold = (pos.Y * world.Width) + pos.X;
         }
 
         context.Emit(SystemName, "sold",
             $"player={command.PlayerId} tiles={sold} refund={refunded} " +
             $"refused={Describe(refusals)}");
-
-        // A refund with nowhere to go lands on the floor rather than vanishing (gold-on-the-floor.md section 5).
-        // An immediate multi-tile sale has no single tile of DK2's to use, so the last tile sold is a choice (Q139).
-        if (lostRefund > 0 && lastSold >= 0)
-        {
-            FloorGold.Drop(world, context.Database, lastSold, lostRefund);
-            context.Emit(SystemName, "refund_overflowed",
-                $"player={command.PlayerId} amount={lostRefund} " +
-                $"reason=nowhere_to_store (now a pile on the floor at tile {lastSold})");
-        }
 
         if (displacedGold > 0)
         {
