@@ -132,8 +132,10 @@ pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel register
 `[manager+0x5C]` ([0x00567810](../research/functions/00567810.md), [0x00567DE0](../research/functions/00567DE0.md) is the setter), then the frequent-event throttle, then the per-category
 mask gate ([0x0060ECE0](functions/0060ECE0.md)). With the Effects switch off every request is refused at the first step, so the Options speech test `0x345` (requested
 through manager slot `+0x24`, `0x0042B97F`..`0x0042B98C`) is silent with Effects off even though its mask is 0x05. Switching Effects off
-also stops the playing voices whose mask has the effects bit, and only those ([0x006171B0](functions/006171B0.md) through command `0x0066F98C`):
-a mask-0, speech or music voice plays on (`ClassicSoundMixer.StopEffectsClass`). The volume class is the map's own: each `SFX.map` event's mask
+also stops the playing voices whose mask has the effects bit ([0x006171B0](functions/006171B0.md) through command `0x0066F98C`, whose target slot `+0x14` is
+[0x00608800](functions/00608800.md) on the derived service): a mask-0, speech or music voice plays on. The same slot also releases the terrain-ambience
+emitter list ([0x006099B0](functions/006099B0.md)), so the ambience beds are not kept: their sounds are asked again from the start when Effects comes back
+(`ClassicSoundMixer.StopEffectsClass`, changed on 2026-12-07 to release the ambience beds too). The volume class is the map's own: each `SFX.map` event's mask
 byte (record `+8`, [0x00608C20](functions/00608C20.md)) names master (bit 0), music (1), voice (2) and effects (3); that the voice volume is the product of the scalars those bits select is HYPOTHESIS
 (setter array `container+0x50` against BindVoice's `[0x007A53B4]+0x60`, [0x0060EC60](functions/0060EC60.md)). The gate refuses when the switch byte `container+0x4C+bit` is zero, and it tests bits 1..4 (not 1..3):
 bit 4 reads the master float's low byte, a suspected original off-by-one that is inert because no shipped map sets `0x10`. `OPTIONS_SPEECH` is 0x05 and
