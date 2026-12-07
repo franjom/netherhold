@@ -38,13 +38,15 @@ public sealed class ClassicSoundMixerTests
     }
 
     /// <summary>An event's mask picks the volumes a voice multiplies and the switches that refuse it: 0x09 master and effects,
-    /// 0x05 master and voice, 0x03 master and music, 0 none (<c>0x006196E0</c>, <c>0x0060ECE0</c>; OpenKeeper #1490, #1491).</summary>
+    /// 0x05 master and voice, 0x03 master and music, 0 none (<c>0x006196E0</c>, <c>0x0060ECE0</c>; OpenKeeper #1490, #1491).
+    /// The product is a HYPOTHESIS: the link from the event's mask byte to the voice's multiply, and from the volume setter's
+    /// array to the one the voice reads, is unread.</summary>
     [Theory]
     [InlineData("effects", 0.5f * 0.4f)]
     [InlineData("options_speech", 0.5f * 0.8f)]
     [InlineData("options_music", 0.5f * 0.6f)]
     [InlineData("mask_none", 1f)]
-    public async Task TheEventsMaskPicksTheVolumesAVoiceMultiplies(string category, float expected)
+    public async Task TheEventsMaskPicksTheVolumesAVoiceMultiplies_AsTheUnprovenProductReadsIt(string category, float expected)
     {
         (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
         mixer.SetVolumes(master: 50, speech: 80, music: 60, effects: 40, speechOn: true, musicOn: true, effectsOn: true);
@@ -52,18 +54,41 @@ public sealed class ClassicSoundMixerTests
         Assert.Equal(expected, Assert.Single(output.Effects).Volume, 5);
     }
 
+    /// <summary>The Effects switch refuses every request first (<c>0x00567810</c>, <c>0x005678F0</c>, <c>0x00567730</c> test
+    /// the manager's +0x5C), whatever the mask; past it, the music and speech switches refuse only the sounds whose mask names
+    /// them (<c>0x0060ECE0</c>).</summary>
     [Theory]
     [InlineData("effects", false, true, true, false)]
     [InlineData("options_speech", true, false, true, false)]
     [InlineData("options_speech", true, true, false, true)]
+    [InlineData("options_speech", false, true, true, false)]
     [InlineData("options_music", true, true, false, false)]
-    [InlineData("mask_none", false, false, false, true)]
-    public async Task ASwitchRefusesOnlyTheSoundsWhoseMaskNamesIt(string category, bool effectsOn, bool speechOn, bool musicOn, bool plays)
+    [InlineData("options_music", false, true, true, false)]
+    [InlineData("mask_none", true, false, false, true)]
+    [InlineData("mask_none", false, true, true, false)]
+    public async Task TheEffectsSwitchRefusesEverySound_TheOthersOnlyTheSoundsWhoseMaskNamesThem(string category, bool effectsOn, bool speechOn, bool musicOn, bool plays)
     {
         (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
         mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn, musicOn, effectsOn);
         mixer.Play(new SoundRequest(new SoundCategory(category), new SoundId(HeadRelative)));
         Assert.Equal(plays, output.Effects.Any(e => e.Plays > 0));
+    }
+
+    /// <summary>Turning Effects off stops the playing voices whose mask has the effects bit (<c>0x006171B0</c> with flags
+    /// 0x41, <c>0x00619660</c>); a mask-0 voice plays on at its level.</summary>
+    [Fact]
+    public async Task EffectsOffStopsOnlyTheEffectsClassVoicesAlreadyPlaying()
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.Play(new SoundRequest(Effects, new SoundId(HeadRelative)));
+        mixer.Play(new SoundRequest(Raw, new SoundId(HeadRelative)));
+        Assert.Equal(2, output.Effects.Count(e => e.IsPlaying));
+
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+
+        FakeSource raw = Assert.Single(output.Effects, e => e.IsPlaying);
+        Assert.Equal(1f, raw.Volume, 5);
     }
 
     private static async Task<(ClassicSoundMixer Mixer, FakeOutput Output)> Mixer()

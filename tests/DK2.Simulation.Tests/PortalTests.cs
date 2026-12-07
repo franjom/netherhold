@@ -1152,13 +1152,19 @@ public class PortalTests
         Paint(db, world, RoomTypeId.Lair, 9, 5, 2, 2);
         Simulation(db, world).Run(25 * SimulationTiming.TicksPerSecond * 20 * 4);
         CreatureState arrival = world.Creatures.First(c => c.CreatureTypeId == GoblinId);
+        int before = PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId);
 
-        // What Die does for a creature that leaves a body, then the rot's removal.
-        PortalRules.ReturnToPool(world, arrival);
-        CreatureDeathRules.BecomeCorpse(world, db, arrival);
+        // Its dying window runs out, so CreatureHealthSystem.Die leaves the body.
+        arrival.Health = 0;
+        Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), arrival));
+        arrival.DyingTicks = CreatureDeathRules.DyingWindowTicks(db);
+        new GameSimulation(db, world, 42, [new CreatureHealthSystem()]).Run(SimulationTiming.TicksPerSecond);
+        Assert.True(CreatureDeathRules.IsCorpse(arrival));
+        Assert.Equal(before + 1, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
+
+        // The rot's removal gives nothing more.
         world.RemoveCreature(arrival.Id);
-
-        Assert.Equal(1, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
+        Assert.Equal(before + 1, PortalRules.PoolRemaining(world, db, new PlayerId(Keeper), GoblinId));
     }
 
     // ---- gate 4: the cap -------------------------------------------------

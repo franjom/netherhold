@@ -66,7 +66,7 @@ public class AutoFurnitureTests
     /// first in tile order (6, 3) is not the leftmost interior cell, and the leftmost column (x = 4) holds
     /// two cells of opposite parity, (4, 6) first.</summary>
     [Fact]
-    public void ACheckerboardRoomAnchorsOnTheInteriorCellWithTheSmallestX_TheFirstOnATie()
+    public void ACheckerboardRoomAnchorsOnTheInteriorCellWithTheSmallestX_TheFirstInChainOrderOnATie()
     {
         GameDatabase database = Database();
         WorldState world = World(database);
@@ -85,6 +85,30 @@ public class AutoFurnitureTests
         Assert.Equal(expected.Order(), slots.Order());
         Assert.Contains(Index(world, 4, 6), slots);
         Assert.DoesNotContain(Index(world, 4, 7), slots);
+    }
+
+    /// <summary>A keeper-built room's chain is build order (<c>SlabOrder</c>), not index order: with (4, 7) built before
+    /// (4, 6) the tie on the leftmost column goes to (4, 7) and the checkerboard takes the other parity
+    /// (<c>0x004EF5E0</c> walks the chain from room+0x2D).</summary>
+    [Fact]
+    public void TheLeftmostTieGoesToTheTileBuiltFirst_NotTheLowerIndex()
+    {
+        GameDatabase database = Database();
+        WorldState world = World(database);
+        PaintRectangle(database, world, RoomTypeId.GuardRoom, 5, 2, 5, 3);
+        PaintRectangle(database, world, RoomTypeId.GuardRoom, 3, 5, 7, 4);
+        RoomInstance room = Assert.Single(RoomIndex.Build(world, database), r => r.Definition.TypeId == RoomTypeId.GuardRoom);
+        foreach (int tile in room.TileIndices)
+        {
+            world.TileAtIndex(tile).SlabOrder = 2;
+        }
+
+        world.TileAtIndex(Index(world, 4, 7)).SlabOrder = 1;
+
+        HashSet<int> slots = AutoFurnitureRules.FloorSlotSet(world, room);
+
+        Assert.Contains(Index(world, 4, 7), slots);
+        Assert.DoesNotContain(Index(world, 4, 6), slots);
     }
 
     [Fact]

@@ -153,15 +153,28 @@ public sealed class GoldRoomTransactionTests
         Assert.Equal(0, GoldStore.Total(world, Keeper));
     }
 
-    [Theory]
-    [InlineData(0, 2, 1)]
-    [InlineData(2, 0, 1)]
-    [InlineData(2, 2, -1)]
-    public void UnsupportedDirectBalanceInputsAreExplicitlyRejected(int x, int y, int amount)
+    [Fact]
+    public void ANegativeTransactionIsExplicitlyRejected()
     {
         (GameDatabase db, WorldState world) = Setup();
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            Run(db, world, context => GoldStore.DepositRoomTransaction(context, Keeper, new TilePos(x, y), amount)));
+            Run(db, world, context => GoldStore.DepositRoomTransaction(context, Keeper, new TilePos(2, 2), -1)));
+        Assert.Empty(world.Objects);
+    }
+
+    /// <summary>DK2 credits a zero coordinate straight to the player's money (<c>0x004BA420</c>); ours, with money only in
+    /// stores, stores it and drops nothing.</summary>
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(2, 0)]
+    public void AZeroCoordinateIsACreditWithNoFloorPile(int x, int y)
+    {
+        (GameDatabase db, WorldState world) = Setup();
+        Store(db, world, new TilePos(5, 5), 1);
+        int stored = -1;
+        Run(db, world, context => stored = GoldStore.DepositRoomTransaction(context, Keeper, new TilePos(x, y), 10));
+        Assert.Equal(10, stored);
+        Assert.Equal(10, GoldStore.Total(world, Keeper));
         Assert.Empty(world.Objects);
     }
 

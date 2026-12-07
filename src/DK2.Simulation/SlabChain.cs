@@ -649,7 +649,8 @@ public static class SlabChain
         return stamp;
     }
 
-    private static bool Before(WorldState world, int a, int b)
+    /// <summary>Whether tile <paramref name="a"/> comes before <paramref name="b"/> in a room's chain.</summary>
+    internal static bool Before(WorldState world, int a, int b)
     {
         int oa = world.TileAtIndex(a).SlabOrder, ob = world.TileAtIndex(b).SlabOrder;
         return oa != ob ? oa < ob : a < b;

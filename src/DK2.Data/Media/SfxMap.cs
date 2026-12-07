@@ -20,8 +20,9 @@ public sealed record SoundGroup(SoundId Id, IReadOnlyList<SoundItem> Items, byte
 public sealed record SoundEvent(IReadOnlyList<SoundGroup> Groups, byte[] Unknown0x04)
 {
     /// <summary>The event's volume-class mask, the byte at record <c>+8</c> that <c>0x00608C20</c> reads: bit 0 master,
-    /// 1 music, 2 voice, 3 effects. The selected volumes multiply a voice's level and bits 1 to 3 also refuse the
-    /// sound while their switch is off (<c>0x0060ECE0</c>, <c>0x006196E0</c>); 0 is raw volume and no switch. The
+    /// 1 music, 2 voice, 3 effects. Bits 1 to 4 refuse the sound while their switch is off (<c>0x0060ECE0</c>; bit 4 reads
+    /// past the switches and no shipped map sets it); that the selected volumes multiply a voice's level
+    /// (<c>0x006196E0</c>) is a HYPOTHESIS, as the byte's path to that multiply is unread. 0 is no switch. The
     /// shipped maps carry 0x09, 0x05 (speech), 0x03 (music) and 0x00 (OpenKeeper #1490, #1491).</summary>
     public byte Mask
     {

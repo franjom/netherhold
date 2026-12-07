@@ -128,9 +128,15 @@ The categories are loaded by name at the page's construction (front end `0x00535
 `0x00403016`, `0x0040302E`). The front end's other users of `0x00551F20` are multiplayer pages (not built); `0x00551FE0`, the same logic for a type 8
 widget, is called by two multiplayer callbacks. `options` itself has `0x31D` with no items, so a lookup there would be silent: the parchment is the
 category. Built in `OptionsPagesController.BeginSliderDrag` and `EndSliderDrag`. The callers begin a drag only for a press on the thumb: the front-end menu tests the
-pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. The volume class is the map's own: each `SFX.map` event's mask
-byte (record `+8`, [0x00608C20](functions/00608C20.md)) selects master (bit 0), music (1), voice (2) and effects (3), and
-bits 1-3 refuse the request while their switch is off ([0x0060ECE0](functions/0060ECE0.md)). `OPTIONS_SPEECH` is 0x05 and
+pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. The request is admitted in this order (STRONGLY INFERRED, disassembly): the manager's SFX switch
+`[manager+0x5C]` ([0x00567810](../research/functions/00567810.md), [0x00567DE0](../research/functions/00567DE0.md) is the setter), then the frequent-event throttle, then the per-category
+mask gate ([0x0060ECE0](functions/0060ECE0.md)). With the Effects switch off every request is refused at the first step, so the Options speech test `0x345` (requested
+through manager slot `+0x24`, `0x0042B97F`..`0x0042B98C`) is silent with Effects off even though its mask is 0x05. Switching Effects off
+also stops the playing voices whose mask has the effects bit, and only those ([0x006171B0](functions/006171B0.md) through command `0x0066F98C`):
+a mask-0, speech or music voice plays on (`ClassicSoundMixer.StopEffectsClass`). The volume class is the map's own: each `SFX.map` event's mask
+byte (record `+8`, [0x00608C20](functions/00608C20.md)) names master (bit 0), music (1), voice (2) and effects (3); that the voice volume is the product of the scalars those bits select is HYPOTHESIS
+(setter array `container+0x50` against BindVoice's `[0x007A53B4]+0x60`, [0x0060EC60](functions/0060EC60.md)). The gate refuses when the switch byte `container+0x4C+bit` is zero, and it tests bits 1..4 (not 1..3):
+bit 4 reads the master float's low byte, a suspected original off-by-one that is inert because no shipped map sets `0x10`. `OPTIONS_SPEECH` is 0x05 and
 `OPTIONS_MUSIC` 0x03, so each test sound follows its own slider and switch; ours does since 2026-12-06
 (`SoundEvent.Mask`, `ClassicSoundMixer.EffectGain`; OpenKeeper #1490, #1491).
 
@@ -183,7 +189,7 @@ DK2 restores only when the line's handle is non-zero and dead, so a refused requ
   (loaded first, `0x0050A25A`) is `SPEECH_HORNY`, not an effects category, and `0x1` is its group 1 (one sample). It is asked once (latch: player flag
   `+0x76` bit `0x10000`) when, with no result on the player, world option bit 2 (mask 0x04) set (`+0x72A1`), the player's table of 0x11-byte records holds key 5 with
   value 3 (STRONGLY INFERRED: the availability of spell 5, the Horned Reaper) and the mana
-  affordability helper ([0x004C1740](../research/functions/004C1740.md)) passes for the spell's cost. No local-player, human or AI test (the block runs for every player). Built (hash/save 576, `ReaperReadinessVoice`): the latch is
+  affordability helper ([0x004C1740](../research/functions/004C1740.md)) passes for the spell's cost. No local-player, human or AI test (the block runs for every player), so every keeper's readiness would make the local listener hear Horny; that rests on the unread body of manager slot `+0x24` and is INFERRED. The flag's other readers and writers are unread (literal searches found only this function setting it; byte-wise accesses are not excluded). Built (hash/save 576, `ReaperReadinessVoice`): the latch is
   `PlayerState.ReaperReadinessSpoken` and the request is nonpositional and handle-less (`ThingSoundRequest.Nonpositional`). The Mentor hint posts of types 88 to 95
   in the same function stay unbuilt.
 - **Party pop `0x344`** (`0x004BA0A8`): already built in W3 (`PartyPopSound`, [sound-effects.md section 9](sound-effects.md#9-workshop-casino-prison-and-portal)).

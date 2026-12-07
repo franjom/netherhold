@@ -15,7 +15,9 @@ namespace DK2.Simulation;
 /// manager is asked for group 1 of <c>SPEECH_HORNY</c> through slot <c>+0x24</c>: nonpositional, handle 0.
 /// The function sits behind world option bit 2 (<c>+0x72A1</c>) and a playing player (<c>+0x19A == 0</c>),
 /// the same two gates as <see cref="TimeLimitCountdown"/>. The block has no human, AI or local-player test,
-/// so any playing keeper that meets the rule makes the local listener hear it.
+/// so any playing keeper that meets the rule asks. That the local listener then hears a rival's request is
+/// INFERRED: the manager's slot <c>+0x24</c> body is unread and may filter. What the record leaves unread
+/// (the latch's other readers, the call at <c>0x004B9B2B</c>) is not mirrored.
 /// </summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004B9740.md")]
 public static class ReaperReadinessVoice

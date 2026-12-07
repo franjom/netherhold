@@ -94,12 +94,17 @@ stopwatch refuted three ways at once (shape, slope and what `n` counts). Level
 ### 2. The pool drains with each arrival and refills when one is freed
 
 **Read from the binary 2026-12-06 (OpenKeeper #1537).** Each keeper holds a count
-per type (`player+0x1109`), set from `CreaturePool` at the start (`0x0050CA35`
-zeroes the row, `0x0050CA48` adds the count). The pick (`0x004DBF90`) admits a
+per type (`player+0x1109`). The table starts zeroed (`0x00506150`); a campaign
+level's `CreaturePool` records ADD to it through the kind-1 variables handler
+[`0x0051C9C0`](functions/0051C9C0.md) (per entry: creature, value, player; player 0 would mean every
+keeper, and no shipped level uses it: all 1285 entries of the 66 levels name players 3 to 7). It is
+**not** seeded by `World_ApplyModeStartupRules` (`0x0050CA35`, `0x0050CA48`): that block is skipped
+unless the game mode is 2 or 3 (`0x0050C9C2`), the campaign being mode 1, and it reads the
+skirmish/multiplayer setup profile list. `+0x110D` is the table's own initialised flag. The pick (`0x004DBF90`) admits a
 type while its count is not 0 (`0x00506400`). The creator `0x004DC9A0`, the only
 caller of the decrement, takes one at `0x004DCA6D` (nothing below 1), the
 action-28 arrival included, then marks the creature (`+0x3E6` bit 1). The death
-bookkeeping, run for every freed creature, gives a marked one back to whoever
+bookkeeping, run for every freed creature (INFERRED: the leaving, sacrifice and thrown-in paths were not each read), gives a marked one back to whoever
 owns it then (`0x0048836A`-`0x0048838F`), so a converted arrival refills its new
 keeper's pool. Placed, captured, summoned and scripted creatures never draw.
 Ours: `PlayerState.CreaturePoolDrawn` and `PortalRules.PoolRemaining`,
