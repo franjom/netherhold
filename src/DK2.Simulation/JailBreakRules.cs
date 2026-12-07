@@ -93,7 +93,7 @@ public static class JailBreakRules
         }
 
         // DK2's order (0x0051444D, 0x0051445B): 0xEA, the open's 0xE7 at once, then the bar's state 46 echo 0xE7 at its
-        // next update.
+        // next update. The two 0xE7 requests are identical, so the order is kept for fidelity, not for anything observable.
         if (unlocking)
         {
             BarEcho(context, "possession", room, locking: false);

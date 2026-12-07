@@ -370,9 +370,10 @@ public sealed class ClassicSoundMixer : IDisposable
             }
         }
 
-        // A sound of the effects class still waiting for its clip is stopped with the rest: DK2 binds and starts a voice
-        // in the request itself (0x00608C20), so the class stop would have caught it. Without this, Effects switched off
-        // and back on inside the wait would start it.
+        // A sound of the effects class still waiting for its clip is stopped with the rest. HYPOTHESIS: 0x00608C20 binds
+        // and starts the voice in the request only for a group whose flag word +0x10 has bit 0 clear, so the class stop
+        // catches it; a group with the bit set is queued for the worker thread (0x0060DA40, 0x0060D7C0) and would start
+        // after Effects came back on. Which shipped effects groups set the bit is not established (00608800.md).
         for (int i = _decoding.Count - 1; i >= 0; i--)
         {
             SoundRequest waiting = _decoding[i].Request;
