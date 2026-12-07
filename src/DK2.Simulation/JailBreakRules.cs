@@ -392,7 +392,8 @@ public static class JailBreakRules
     /// <summary><c>0x004E35C0</c>, the Prison door's open/shut toggle: with the door open, shut it (door object
     /// state 45) and ask for <c>0xE8</c>; otherwise open it (state 44) and ask for <c>0xE7</c>; the room's voice, in
     /// the room terrain's category, at the door object (on the door tile, or tile (0, 0) with none). DK2 does
-    /// nothing for a room with no door object 109, which the placement always makes.</summary>
+    /// nothing for a room with no door object 109; ours assumes the placement made it (its failure is not modelled).
+    /// Ours also stamps the door's animation, which DK2 starts from the door object's own state.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E35C0.md")]
     internal static void OpenOrShut(SimulationContext context, string system, RoomInstance room)
     {
@@ -405,8 +406,10 @@ public static class JailBreakRules
             shutting ? ThingSoundEvent.DoorClosed : ThingSoundEvent.DoorOpened);
     }
 
-    /// <summary>A Prison door sound: the room's voice (<c>room+0x14</c>), the room terrain's category
-    /// (<c>[room def+0x449]</c>), at the door tile's centre at floor height, where the door and bar objects stand.</summary>
+    /// <summary>A Prison door sound: the room's voice (<c>room+0x14</c>) in the room terrain's category, at the door tile's
+    /// centre at floor height, where the door and bar objects stand. The lock sounds read the room's copy of it
+    /// (<c>[room def+0x449]</c>), the open/shut sounds the terrain itself (<c>+0x44E</c>, then <c>+0x195</c>); the two
+    /// agree while world <c>+0xA3C7</c> is 0, which ours assumes.</summary>
     private static void RequestAtDoor(SimulationContext context, string system, RoomInstance room, int door, ThingSoundEvent sound)
     {
         WorldState world = context.World;

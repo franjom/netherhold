@@ -91,6 +91,31 @@ public sealed class ClassicSoundMixerTests
         Assert.Equal(1f, raw.Volume, 5);
     }
 
+    /// <summary>Turning Effects off also releases the terrain-ambience emitters (<c>0x00608800</c> calls <c>0x006099B0</c> before
+    /// the class stop), whatever their mask; once Effects is back the ambient pass asks each again from the start.</summary>
+    [Fact]
+    public async Task EffectsOffReleasesTheTerrainBeds_AndTheNextPassAsksThemAgainOnceItIsBack()
+    {
+        var water = new SoundCategory("terrain_water");
+        FakeAssets assets = Assets().With(water, SoundMapBytes.Maps("Terrain\\Water", 0x00,
+            new SoundMapBytes.Group(0x2EA, 5, 0, new SoundMapBytes.Item(20f, [(1, 1, 0)]))));
+        var output = new FakeOutput();
+        var mixer = new ClassicSoundMixer(output, assets, 0);
+        await mixer.Prefetch([water], 1);
+        List<AmbienceGrid.Emitter> emitters = [new AmbienceGrid.Emitter("terrain_water", new Vector3(1f, 0f, 1f))];
+        mixer.UpdateAmbience(emitters);
+        Assert.Equal(1, output.Effects.Count(e => e.IsPlaying));
+
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+        mixer.UpdateAmbience(emitters);
+        Assert.Equal(0, output.Effects.Count(e => e.IsPlaying));
+
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.UpdateAmbience(emitters);
+        Assert.Equal(1, output.Effects.Count(e => e.IsPlaying));
+        Assert.Equal(2, output.Effects.Sum(e => e.Plays));
+    }
+
     private static async Task<(ClassicSoundMixer Mixer, FakeOutput Output)> Mixer()
     {
         var output = new FakeOutput();

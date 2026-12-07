@@ -497,19 +497,20 @@ public static class PortalRules
     }
 
     /// <summary>The level's pool count of this creature type for the keeper, or 0 if the pool
-    /// does not mention it. The table starts zeroed (<c>0x00506150</c>) and each level entry adds its
-    /// count through the CreaturePool handler <c>0x0051C9C0</c> (<c>0x00506460</c>); an entry for player 0
-    /// adds to every keeper (DK2's test, player <c>+0x10FC</c> above 2, read as a keeper id). The skirmish
-    /// block <c>0x0050CA35</c> does not run in the campaign. Every shipped pool entry names one keeper
-    /// once, so the sum is that entry. The pool then drains and refills (<see cref="PoolRemaining"/>).</summary>
-    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/0051C9C0.md")]
+    /// does not mention it. The table starts zeroed (<c>0x00506150</c>) and the CreaturePool handler
+    /// <c>0x0051C9C0</c> adds each entry's count (<c>0x00506460</c>) for a player whose <c>+0x10FC</c> is 3
+    /// or more, a keeper; an entry for player 0 adds to every such player of the active list, which ours
+    /// takes to be every keeper. HYPOTHESIS for those two arms: no shipped entry names player 0 or a
+    /// non-keeper, and each names one keeper once. The skirmish block <c>0x0050CA35</c> does not run in
+    /// the campaign. The pool then drains and refills (<see cref="PoolRemaining"/>).</summary>
+    [Dk2Behavior(Confidence.Hypothesis, "docs/research/functions/0051C9C0.md")]
     public static int PoolLimit(GameDatabase database, PlayerId playerId, byte creatureTypeId)
     {
         int limit = 0;
         foreach (CreaturePoolEntry entry in database.Variables.CreaturePool)
         {
-            if (entry.CreatureId == creatureTypeId
-                && (entry.PlayerId == playerId.Value || (entry.PlayerId == 0 && PlayerIds.IsKeeper(playerId.Value))))
+            if (entry.CreatureId == creatureTypeId && PlayerIds.IsKeeper(playerId.Value)
+                && (entry.PlayerId == playerId.Value || entry.PlayerId == 0))
             {
                 limit += entry.Value;
             }

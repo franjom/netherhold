@@ -344,12 +344,22 @@ public sealed class ClassicSoundMixer : IDisposable
         return Passes(source.Mask) ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
     }
 
-    /// <summary>Effects switched off (<c>0x00567DE0</c>'s command <c>0x0066F98C</c>, container slot +0x14 =
-    /// <c>0x00608FB0</c>, <c>0x0060ECA0(3)</c>, pool <c>0x006171B0(1 &lt;&lt; 3, 0x41)</c>): every voice whose mask has the
-    /// effects bit (voice <c>+0x90</c>) is stopped and freed (<c>0x00616F60</c>, <c>0x00619660</c>). Mask-0, speech and
+    /// <summary>Effects switched off (<c>0x00567DE0</c>'s command <c>0x0066F98C</c>, the service's slot +0x14 =
+    /// <c>0x00608800</c>): first the terrain-ambience emitters are released (<c>0x006099B0</c>), so each is asked again from
+    /// the start once Effects is back; then every voice whose mask has the effects bit (voice <c>+0x90</c>) is stopped and
+    /// freed (<c>0x00608FB0</c>, <c>0x0060ECA0(3)</c>, pool <c>0x006171B0(1 &lt;&lt; 3, 0x41)</c>). Other mask-0, speech and
     /// music voices play on; only new requests are refused.</summary>
     private void StopEffectsClass()
     {
+        foreach (SoundVoiceId bed in _terrainBeds.Values)
+        {
+            DropDecoding(bed);
+            if (_voices.Release(bed) is Source source && StopPlayer(source))
+            {
+                source.Engine.Stop();
+            }
+        }
+
         _voices.Voices(_live);
         for (int i = 0; i < _live.Count; i++)
         {
@@ -626,7 +636,7 @@ public sealed class ClassicSoundMixer : IDisposable
             }
 
             _decoding.RemoveAt(i--);
-            if (ready && !late && clip != null && _effectsOn && Passes(Resolver(waiting.Request.Category).MaskOf(waiting.Request.Id)))
+            if (ready && !late && clip != null && Passes(Resolver(waiting.Request.Category).MaskOf(waiting.Request.Id)))
             {
                 Start(waiting.Request, waiting.Plan, clip, Resolver(waiting.Request.Category), waiting.Priority);
             }
