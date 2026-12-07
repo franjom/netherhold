@@ -308,6 +308,11 @@ public sealed class ClassicSoundMixer : IDisposable
             StopSpeech(Now);
         }
 
+        if (!effectsOn && _effectsOn)
+        {
+            StopEffectsClass();
+        }
+
         _speechOn = speechOn;
         _musicOn = musicOn;
         _effectsOn = effectsOn;
@@ -331,15 +336,43 @@ public sealed class ClassicSoundMixer : IDisposable
         _ambience?.Stream.SetVolume(_effectsOn ? _master * EffectVolume : 0);
     }
 
-    /// <summary>A voice's level: its own gains times the volumes its event's mask selects, or 0 while the Effects switch or a
-    /// selected switch is off (<see cref="SoundEvent.Mask"/>; <c>0x006196E0</c>, <c>0x0060ECE0</c>). Turning Effects off
-    /// queues a container command (<c>0x00567DE0</c>, handler slot +0x14) whose effect on playing voices is unread; every
-    /// playing effect voice goes silent, as every new request is refused.</summary>
+    /// <summary>A voice's level: its own gains times the volumes its event's mask selects, or 0 while a selected switch is
+    /// off (<see cref="SoundEvent.Mask"/>; <c>0x006196E0</c>, <c>0x0060ECE0</c>). A voice outside the effects class plays
+    /// on when Effects goes off (<see cref="StopEffectsClass"/>).</summary>
     private float EffectGain(Source source)
     {
-        return _effectsOn && Passes(source.Mask)
-            ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain
-            : 0;
+        return Passes(source.Mask) ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
+    }
+
+    /// <summary>Effects switched off (<c>0x00567DE0</c>'s command <c>0x0066F98C</c>, container slot +0x14 =
+    /// <c>0x00608FB0</c>, <c>0x0060ECA0(3)</c>, pool <c>0x006171B0(1 &lt;&lt; 3, 0x41)</c>): every voice whose mask has the
+    /// effects bit (voice <c>+0x90</c>) is stopped and freed (<c>0x00616F60</c>, <c>0x00619660</c>). Mask-0, speech and
+    /// music voices play on; only new requests are refused.</summary>
+    private void StopEffectsClass()
+    {
+        _voices.Voices(_live);
+        for (int i = 0; i < _live.Count; i++)
+        {
+            if (_voices.TryGet(_live[i], out _, out Source? bound) && bound != null && (bound.Mask & MaskEffects) != 0)
+            {
+                _voices.Release(_live[i]);
+                DropDecoding(_live[i]);
+            }
+        }
+
+        for (int i = 0; i < _effects.Count; i++)
+        {
+            Source source = _effects[i];
+            if ((source.Mask & MaskEffects) != 0 && (source.Engine.IsPlaying || source.Player != null))
+            {
+                if (StopPlayer(source))
+                {
+                    source.Engine.Stop();
+                }
+
+                source.FollowAnchor = null;
+            }
+        }
     }
 
     /// <summary><c>0x0060ECE0</c>: bits 1 to 3 of the mask need the music, voice and effects switches; master is never a

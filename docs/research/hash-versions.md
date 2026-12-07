@@ -19,6 +19,8 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**582** — `0xE3A277E8B75A4B46`. FormatVersion also 582. Behaviour only: the Prison door opens and shuts through `JailBreakRules.OpenOrShut`, DK2's `0x004E35C0` ([004E35C0](functions/004E35C0.md)), at every caller ours has (the lock toggle, Pick Lock, states 121, 122, 124, 125), asking for `0xE7` or `0xE8` at the door and stamping the door's animation tick, which state 125's shut did not do before. No new fields. `PrisonSwitchTests` covers the sounds.
+
 **581** — `0xDE91C56818D8C952`. FormatVersion also 581. Behaviour only, from the review of the [OpenKeeper audit 1481-1544](openkeeper-pr-audit-1481-1544.md) fixes: a Prison with no door tile still toggles its lock, the bar and its sound at tile (0, 0) ([004E3680](functions/004E3680.md)), and the lock sound takes the room terrain's category; the checkerboard anchor's tie on the leftmost column goes to the tile first in chain order ([004EF5E0](functions/004EF5E0.md)); a creature pool's level entries add, an entry for player 0 adding to every keeper ([0051C9C0](functions/0051C9C0.md), no shipped level has one); a room transaction at a zero coordinate is stored, not refused. No new fields. `PrisonSwitchTests`, `AutoFurnitureTests` and `GoldRoomTransactionTests` cover them.
 
 **580** — `0xC0092647FFE1C35D`. FormatVersion also 580. `PlayerState.ReaperReadinessSpoken` is player `+0x76` bit `0x10000`, the latch of Horny's readiness voice ([004B9740](functions/004B9740.md)): saved, hashed after `GraveyardWantedPosted`, set the turn spell 5 is AVAILABLE and its cost is zero or within the mana. Room knowledge changes only its version line; the Level 1 winning journal is re-recorded with unchanged commands (the win holds).
@@ -398,6 +400,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **313** — `0xC84A9341D87683EF`. FormatVersion also 313. The F5 branch (311, 312: ADR-0548, ADR-0549) merged with 310: the composition of both, with the branch's own `GameMode` byte dropped for 310's enum. `VerdictRules.End` now takes the database so each ended player's statistics are sampled. No other change.
 
-**312** — `0xECE45FDBEDAA605E`. FormatVersion also 312. `PlayerState.Finale` (the win sequence's player fields: `+0x76` bits `0x40`, `0x800`, `0x40000`, `0x80000`, `0x400000`, the landing point `+0xB29..+0xB31`, the gem tile and id `+0xB35..+0xB3D`, FireworksTime `+0x111D`, the camera glide hold and state 233's pickup tick and flags), `WorldState.LocalPlayerId` (world `+0x264`) and `CreatureState.ReaperHidden` (`+0xF3` bit 0) (ADR-0549, `campaign-win-sequence.md`). The pin fixture ends no game; `FinaleTests` cover sensitivity and snapshot restore.
-
-Versions 300–311, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–312, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

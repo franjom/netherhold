@@ -93,11 +93,14 @@ public sealed class PrisonSwitchTests
     {
         (GameDatabase db, WorldState world) = World();
         JailBreakRules.DoorOf(world, Prison(db, world)) |= (byte)(JailBreakRules.Open | JailBreakRules.Broken);
-        (GameSimulation sim, ListEventSink _) = Simulation(db, world);
+        (GameSimulation sim, ListEventSink sink) = Simulation(db, world);
 
         sim.Tick(InputFrame.Of(new TogglePrisonCommand(Keeper, Door)));
 
         Assert.Equal(0, JailBreakRules.DoorOf(world, Prison(db, world)));
+        // 0x004E35C0 shuts the door (0xE8) before the lock's own sound (0xE9).
+        Assert.Equal([ThingSoundEvent.DoorClosed, ThingSoundEvent.DoorLocked], Sounds(sink).Select(r => r.Event));
+        Assert.All(Sounds(sink), r => Assert.Equal("ROOM_PRISON", r.Category));
     }
 
     [Fact]
@@ -129,8 +132,9 @@ public sealed class PrisonSwitchTests
 
         Assert.True(PrisonRules.IsActivated(world, small));
         Assert.Equal([PlayerMessageKind.PrisonUnlocked], Messages(world));
-        ThingSoundRequest unlocked = Assert.Single(Sounds(sink), r => r.Event == ThingSoundEvent.DoorUnlocked);
-        Assert.Equal((CreatureState.CentreOf(0), CreatureState.CentreOf(0)), (unlocked.Position.X.Raw, unlocked.Position.Y.Raw));
+        // 0x00514444: unlock (0xEA), then open (0xE7), both at the bar and door objects on tile (0, 0).
+        Assert.Equal([ThingSoundEvent.DoorUnlocked, ThingSoundEvent.DoorOpened], Sounds(sink).Select(r => r.Event));
+        Assert.All(Sounds(sink), r => Assert.Equal((CreatureState.CentreOf(0), CreatureState.CentreOf(0)), (r.Position.X.Raw, r.Position.Y.Raw)));
     }
 
     [Fact]

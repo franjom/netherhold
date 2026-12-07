@@ -74,6 +74,23 @@ public sealed class ClassicSoundMixerTests
         Assert.Equal(plays, output.Effects.Any(e => e.Plays > 0));
     }
 
+    /// <summary>Turning Effects off stops the playing voices whose mask has the effects bit (<c>0x006171B0</c> with flags
+    /// 0x41, <c>0x00619660</c>); a mask-0 voice plays on at its level.</summary>
+    [Fact]
+    public async Task EffectsOffStopsOnlyTheEffectsClassVoicesAlreadyPlaying()
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.Play(new SoundRequest(Effects, new SoundId(HeadRelative)));
+        mixer.Play(new SoundRequest(Raw, new SoundId(HeadRelative)));
+        Assert.Equal(2, output.Effects.Count(e => e.IsPlaying));
+
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+
+        FakeSource raw = Assert.Single(output.Effects, e => e.IsPlaying);
+        Assert.Equal(1f, raw.Volume, 5);
+    }
+
     private static async Task<(ClassicSoundMixer Mixer, FakeOutput Output)> Mixer()
     {
         var output = new FakeOutput();

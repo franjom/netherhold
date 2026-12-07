@@ -11,8 +11,8 @@ namespace DK2.Simulation;
 /// <summary>The walk a creature raised in a Prison makes out of the cell: states 123, 124 and 125,
 /// which <c>0x004E30F0</c> starts by setting 1 and then 123 on the creature it made. The three are in
 /// the Prison category, so 123's entry claims a place in the room and 125's move to 1 gives it back.</summary>
-/// <remarks>Not built: the door objects' own states and their sounds (<c>0x004E35C0</c>), and the
-/// messages and sound of the lock toggle (<c>0x004E3680</c>).</remarks>
+/// <remarks>The door opens and shuts through <see cref="JailBreakRules.OpenOrShut"/> (<c>0x004E35C0</c>) and
+/// unlocks through <see cref="JailBreakRules.ToggleLock"/> (<c>0x004E3680</c>), each with its sound.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/prison.md")]
 public static class PrisonRiseRules
 {
@@ -102,8 +102,7 @@ public static class PrisonRiseRules
                 ref byte flags = ref JailBreakRules.DoorOf(world, room);
                 if ((flags & JailBreakRules.Open) == 0)
                 {
-                    JailBreakRules.StampDoor(world, room, context.Tick);
-                    flags |= JailBreakRules.Open;
+                    JailBreakRules.OpenOrShut(context, system, room);
                 }
 
                 if ((flags & JailBreakRules.Activated) == 0)
@@ -118,9 +117,9 @@ public static class PrisonRiseRules
 
                 break;
             case OutsideState:
-                if (room is not null)
+                if (room is not null && (JailBreakRules.DoorOf(world, room) & JailBreakRules.Open) != 0)
                 {
-                    JailBreakRules.DoorOf(world, room) &= unchecked((byte)~JailBreakRules.Open);
+                    JailBreakRules.OpenOrShut(context, system, room);
                 }
 
                 StateShadow.ToIdle(context, system, creature);

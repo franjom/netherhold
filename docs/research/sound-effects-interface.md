@@ -131,7 +131,9 @@ category. Built in `OptionsPagesController.BeginSliderDrag` and `EndSliderDrag`.
 pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. The request is admitted in this order (STRONGLY INFERRED, disassembly): the manager's SFX switch
 `[manager+0x5C]` ([0x00567810](../research/functions/00567810.md), [0x00567DE0](../research/functions/00567DE0.md) is the setter), then the frequent-event throttle, then the per-category
 mask gate ([0x0060ECE0](functions/0060ECE0.md)). With the Effects switch off every request is refused at the first step, so the Options speech test `0x345` (requested
-through manager slot `+0x24`, `0x0042B97F`..`0x0042B98C`) is silent with Effects off even though its mask is 0x05. The volume class is the map's own: each `SFX.map` event's mask
+through manager slot `+0x24`, `0x0042B97F`..`0x0042B98C`) is silent with Effects off even though its mask is 0x05. Switching Effects off
+also stops the playing voices whose mask has the effects bit, and only those ([0x006171B0](functions/006171B0.md) through command `0x0066F98C`):
+a mask-0, speech or music voice plays on (`ClassicSoundMixer.StopEffectsClass`). The volume class is the map's own: each `SFX.map` event's mask
 byte (record `+8`, [0x00608C20](functions/00608C20.md)) names master (bit 0), music (1), voice (2) and effects (3); that the voice volume is the product of the scalars those bits select is HYPOTHESIS
 (setter array `container+0x50` against BindVoice's `[0x007A53B4]+0x60`, [0x0060EC60](functions/0060EC60.md)). The gate refuses when the switch byte `container+0x4C+bit` is zero, and it tests bits 1..4 (not 1..3):
 bit 4 reads the master float's low byte, a suspected original off-by-one that is inert because no shipped map sets `0x10`. `OPTIONS_SPEECH` is 0x05 and

@@ -88,8 +88,7 @@ public static class JailBreakRules
 
         if ((flags & Open) == 0)
         {
-            flags |= Open;
-            StampDoor(context.World, room, context.Tick);
+            OpenOrShut(context, "possession", room);
         }
         Release(context, "possession", room, player: default, all: true);
     }
@@ -205,8 +204,7 @@ public static class JailBreakRules
 
         if ((flags & Open) == 0)
         {
-            flags |= Open;
-            StampDoor(world, room, context.Tick);
+            OpenOrShut(context, system, room);
             context.Emit(system, "prison_door_opened", $"creature={rescuer.Id} player={room.OwnerPlayerId} door=({door % world.Width},{door / world.Width})");
             return true;
         }
@@ -279,8 +277,8 @@ public static class JailBreakRules
     /// tile it puts the bar at tile (0, 0), and the toggle works the same with its sound there. It
     /// clears <see cref="Broken"/> (<c>0x004E2D40(0)</c>), then: locked to unlocked,
     /// <see cref="Activated"/> on (bar state 46), message 63 and sound <c>0xEA</c>; unlocked to
-    /// locked, off (bar state 47), an open door shut (<c>0x004E35C0</c>, whose door-shut sound
-    /// <c>0xE8</c> ours does not ask for), message 62 and sound <c>0xE9</c>. The message goes to the
+    /// locked, off (bar state 47), an open door shut (<see cref="OpenOrShut"/>, sound <c>0xE8</c>),
+    /// message 62 and sound <c>0xE9</c>. The message goes to the
     /// room's owner; the sound is the room's voice, in the room terrain's category, at the bar
     /// (OpenKeeper #1524, #1527).</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E3680.md")]
@@ -296,8 +294,7 @@ public static class JailBreakRules
             flags = (byte)(flags & ~Activated);
             if ((flags & Open) != 0)
             {
-                flags = (byte)(flags & ~Open);
-                StampDoor(world, room, context.Tick);
+                OpenOrShut(context, system, room);
             }
         }
         else
@@ -307,11 +304,7 @@ public static class JailBreakRules
 
         world.Messages.Post(world, room.OwnerPlayerId,
             locking ? PlayerMessageKind.PrisonLocked : PlayerMessageKind.PrisonUnlocked, 0, 0);
-        int x = CreatureState.CentreOf(door % world.Width), y = CreatureState.CentreOf(door / world.Width);
-        ThingSoundRules.RequestTile(context, system, room.Definition.TerrainId, door,
-            locking ? ThingSoundEvent.DoorLocked : ThingSoundEvent.DoorUnlocked,
-            EggLaunchRules.FloorHeight(world, context.Database, new Fp32(x), new Fp32(y)),
-            SoundSourceKind.Room, voiced: true, source: new SoundSourceId(SoundSourceKind.Room, room.TileIndices[0]));
+        RequestAtDoor(context, system, room, door, locking ? ThingSoundEvent.DoorLocked : ThingSoundEvent.DoorUnlocked);
         context.Emit(system, locking ? "prison_locked" : "prison_unlocked",
             $"player={room.OwnerPlayerId} door=({door % world.Width},{door / world.Width})");
     }
@@ -387,14 +380,40 @@ public static class JailBreakRules
 
             if ((flags & Open) == 0)
             {
-                StampDoor(world, room, context.Tick);
+                OpenOrShut(context, system, room);
             }
 
-            flags |= Open;
             return;
         }
 
         Walk(context, prisoner, (dx << 12) | context.Rng.NextInt(0x1000), ((dy + 1) << 12) | context.Rng.NextInt(0x1000));
+    }
+
+    /// <summary><c>0x004E35C0</c>, the Prison door's open/shut toggle: with the door open, shut it (door object
+    /// state 45) and ask for <c>0xE8</c>; otherwise open it (state 44) and ask for <c>0xE7</c>; the room's voice, in
+    /// the room terrain's category, at the door object (on the door tile, or tile (0, 0) with none). DK2 does
+    /// nothing for a room with no door object 109, which the placement always makes.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E35C0.md")]
+    internal static void OpenOrShut(SimulationContext context, string system, RoomInstance room)
+    {
+        WorldState world = context.World;
+        ref byte flags = ref DoorOf(world, room);
+        bool shutting = (flags & Open) != 0;
+        flags = shutting ? (byte)(flags & ~Open) : (byte)(flags | Open);
+        StampDoor(world, room, context.Tick);
+        RequestAtDoor(context, system, room, Math.Max(DoorTile(world, room), 0),
+            shutting ? ThingSoundEvent.DoorClosed : ThingSoundEvent.DoorOpened);
+    }
+
+    /// <summary>A Prison door sound: the room's voice (<c>room+0x14</c>), the room terrain's category
+    /// (<c>[room def+0x449]</c>), at the door tile's centre at floor height, where the door and bar objects stand.</summary>
+    private static void RequestAtDoor(SimulationContext context, string system, RoomInstance room, int door, ThingSoundEvent sound)
+    {
+        WorldState world = context.World;
+        int x = CreatureState.CentreOf(door % world.Width), y = CreatureState.CentreOf(door / world.Width);
+        ThingSoundRules.RequestTile(context, system, room.Definition.TerrainId, door, sound,
+            EggLaunchRules.FloorHeight(world, context.Database, new Fp32(x), new Fp32(y)),
+            SoundSourceKind.Room, voiced: true, source: new SoundSourceId(SoundSourceKind.Room, room.TileIndices[0]));
     }
 
     internal static void StampDoor(WorldState world, RoomInstance room, GameTick tick)

@@ -40,7 +40,8 @@ NW and NE tests never decide for a rectangle, so a negative control that drops t
   closes the door and posts `0x3E`. The keeper's toggle is `0x00514280`, sent by the Hand's click on
   object 116 (`0x00407C92`). The toggle needs no door tile: a Prison with none keeps its bar at (0, 0)
   (`0x004E32EB`..`0x004E32F1`) and the toggle still works. Turning it off first closes an open door
-  through `0x004E35C0`, which requests sound `0xE8` before message `0x3E`; ours does not request `0xE8`.
+  through `0x004E35C0`, which requests sound `0xE8` before message `0x3E`. `0x004E35C0` opens a shut
+  door (`0xE7`) and shuts an open one (`0xE8`); ours is `JailBreakRules.OpenOrShut`, at every caller ours has.
   Ours: `JailBreakRules.ToggleLock`, used by every caller, with messages
   62/63 and sounds `0xE9`/`0xEA` at the bar.
 - `DoorOpen` (`+0x5D`): toggled by `0x004E35C0`, which plays the door's sounds.
