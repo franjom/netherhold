@@ -292,6 +292,12 @@ public readonly struct CreatureView
     /// steam on a Water tile, or nothing.</summary>
     public FireFeetKind FireFeet { get; init; }
 
+    /// <summary>Drawn with a white tint (RenderInfo <c>+0x48..+0x4A</c> = 255): <c>Creature_Construct</c> (<c>0x0048797B</c>) gives
+    /// every creature white and <c>Creature_UpdateTimedEffects</c> sets it to black each turn (<c>0x0048E649</c>), but skips
+    /// an IsHorny kind (<c>0x0048E187</c>), so only the Horned Reaper keeps it: its draw words start at full light
+    /// (measured, campaign-win-sequence.md §6).</summary>
+    public bool WhiteTint { get; init; }
+
     /// <summary>The floor height under the creature (<c>0x004545C0</c>, <see cref="FloorHeightRules.At"/>), native units with
     /// the ordinary floor at <c>0x1000</c>: a fire-foot point this high leaves a footprint.</summary>
     public int FloorHeight { get; init; }
@@ -2176,6 +2182,7 @@ public sealed partial class WorldView
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
                 Alpha = ReaperDrawAlpha(creature, definition),
+                WhiteTint = (definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny,
                 FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
                 FloorHeight = FloorHeightRules.At(world, _database, creature.PosX, creature.PosY),
             };

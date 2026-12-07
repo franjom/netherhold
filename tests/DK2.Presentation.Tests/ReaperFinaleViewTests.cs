@@ -103,4 +103,17 @@ public class ReaperFinaleViewTests
         reaper.Dk2StateId = FinaleRules.PickUpGemState;
         Assert.Equal(byte.MaxValue, view.Creatures(world).Single(c => c.Id == reaper.Id).Alpha);
     }
+
+    [InstallFact]
+    public void OnlyTheReaperKeepsTheWhiteTintEveryCreatureIsBuiltWith()
+    {
+        // Creature_Construct paints white (0x0048797B); Creature_UpdateTimedEffects blacks it out each turn but skips IsHorny.
+        (GameDatabase database, WorldState world, WorldView view, CreatureState reaper) = Level1Reaper();
+        CreatureState imp = world.SpawnCreature(database, database.CreatureByName("Imp")!.CreatureId, 3, new TilePos(16, 13));
+
+        Assert.True(view.Creatures(world).Single(c => c.Id == reaper.Id).WhiteTint);
+        Assert.False(view.Creatures(world).Single(c => c.Id == imp.Id).WhiteTint);
+        Assert.Equal(new ModelInstanceLook(System.Numerics.Vector3.One, 1f), ModelInstanceLook.Creature(byte.MaxValue, whiteTint: true));
+        Assert.Equal(ModelInstanceLook.None, ModelInstanceLook.Creature(byte.MaxValue));
+    }
 }
