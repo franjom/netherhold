@@ -21,7 +21,7 @@ public sealed class ClassicSoundMixerTests
     private static readonly SoundCategory Raw = new SoundCategory("mask_none");
     private static readonly SoundCategory VoiceTest = new SoundCategory("options_speech");
     private static readonly SoundCategory MusicTest = new SoundCategory("options_music");
-    private const uint Placed = 0x100, HeadRelative = 0x101, Looping = 0x102, Low = 0x103;
+    private const uint Placed = 0x100, HeadRelative = 0x101, Looping = 0x102, Low = 0x103, Deferred = 0x104;
 
     private static FakeAssets Assets()
     {
@@ -30,7 +30,8 @@ public sealed class ClassicSoundMixerTests
             new SoundMapBytes.Group(Placed, 5, 0, new SoundMapBytes.Item(20f, [(1, 1, 0)])),
             new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(2, 1, 0)])),
             new SoundMapBytes.Group(Looping, 5, 0x08, new SoundMapBytes.Item(20f, [(3, 1, 0)])),
-            new SoundMapBytes.Group(Low, 1, 0, new SoundMapBytes.Item(20f, [(4, 1, 0)]))))
+            new SoundMapBytes.Group(Low, 1, 0, new SoundMapBytes.Item(20f, [(4, 1, 0)])),
+            new SoundMapBytes.Group(Deferred, 5, 0x201, new SoundMapBytes.Item(20f, [(2, 1, 0)]))))
         .With(Speech, SoundMapBytes.Maps("Speech\\Test", new SoundMapBytes.Group(1, 1, 0, new SoundMapBytes.Item(2f, [(1, 1, 0)]))))
         .With(Raw, SoundMapBytes.Maps("Global\\Raw", 0x00, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))))
         .With(VoiceTest, SoundMapBytes.Maps("Global\\Voice", 0x05, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))))
@@ -262,6 +263,24 @@ public sealed class ClassicSoundMixerTests
 
         FakeSource raw = Assert.Single(output.Effects, e => e.IsPlaying);
         Assert.Equal(1f, raw.Volume, 5);
+    }
+
+    /// <summary>A group with flag bit 0 is queued for DK2's worker thread (<c>0x0060DA40</c>, <c>0x0060D7C0</c>), which the
+    /// class stop misses, so its pending sound is kept and starts once Effects is back.</summary>
+    [Fact]
+    public void ADeferredGroupsDecodeSurvivesTheClassStop_HypothesisThatDk2StartsItFromTheQueue()
+    {
+        var output = new FakeOutput();
+        var assets = new HeldAssets(Assets());
+        var mixer = new ClassicSoundMixer(output, assets, 0);
+        mixer.PlayDecoded(0);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred)));
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        assets.Release.Set();
+        LandEveryDecode(mixer);
+
+        Assert.Single(output.Effects, e => e.IsPlaying);
     }
 
     /// <summary>Runs frames until no sound waits for its clip, so a test sees every decode's outcome.</summary>
