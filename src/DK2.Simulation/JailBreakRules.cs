@@ -280,7 +280,8 @@ public static class JailBreakRules
     /// locked, off (bar state 47), an open door shut (<see cref="OpenOrShut"/>, sound <c>0xE8</c>),
     /// message 62 and sound <c>0xE9</c>. The message goes to the
     /// room's owner; the sound is the room's voice, in the room terrain's category, at the bar
-    /// (OpenKeeper #1524, #1527).</summary>
+    /// (OpenKeeper #1524, #1527). The bar's new state then asks for <c>0xE8</c> (locked) or <c>0xE7</c>
+    /// on the same voice.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E3680.md")]
     public static void ToggleLock(SimulationContext context, string system, RoomInstance room)
     {
@@ -305,6 +306,10 @@ public static class JailBreakRules
         world.Messages.Post(world, room.OwnerPlayerId,
             locking ? PlayerMessageKind.PrisonLocked : PlayerMessageKind.PrisonUnlocked, 0, 0);
         RequestAtDoor(context, system, room, door, locking ? ThingSoundEvent.DoorLocked : ThingSoundEvent.DoorUnlocked);
+        // The bar's new state (47 locked, 0x004A3840; 46 unlocked, 0x004A3760) asks again on the room's voice at its
+        // first update: 0xE8 or 0xE7 (0x004A38E9, 0x004A3819). DK2 makes it on the bar's next update, ours in the same
+        // tick; the voice's live-handle priority rule decides whether it is heard.
+        RequestAtDoor(context, system, room, door, locking ? ThingSoundEvent.DoorClosed : ThingSoundEvent.DoorOpened);
         context.Emit(system, locking ? "prison_locked" : "prison_unlocked",
             $"player={room.OwnerPlayerId} door=({door % world.Width},{door / world.Width})");
     }

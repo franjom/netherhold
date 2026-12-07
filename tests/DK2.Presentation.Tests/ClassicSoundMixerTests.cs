@@ -227,6 +227,33 @@ public sealed class ClassicSoundMixerTests
         Assert.True(mixer.SpeechBusy);
     }
 
+    /// <summary>A sound asked before Effects went off and still decoding is judged by its mask alone when it lands: DK2 started
+    /// it at the request, so a mask-0 voice plays on, and the class stop would have cut an effects-class one.</summary>
+    [Fact]
+    public void ADecodeThatLandsAfterEffectsWentOffStartsOnlyOutsideTheEffectsClass()
+    {
+        var output = new FakeOutput();
+        var assets = new HeldAssets(Assets());
+        var mixer = new ClassicSoundMixer(output, assets, 0);
+        mixer.PlayDecoded(0);
+        mixer.Play(new SoundRequest(Raw, new SoundId(HeadRelative)));
+        mixer.Play(new SoundRequest(Effects, new SoundId(HeadRelative)));
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+        assets.Release.Set();
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (!output.Effects.Any(e => e.IsPlaying) && clock.ElapsedMilliseconds < 5_000)
+        {
+            Thread.Sleep(10);
+            mixer.PlayDecoded(10);
+        }
+
+        Thread.Sleep(50);
+        mixer.PlayDecoded(20);
+        FakeSource raw = Assert.Single(output.Effects, e => e.IsPlaying);
+        Assert.Equal(1f, raw.Volume, 5);
+    }
+
     /// <summary>Clips whose decode waits for <see cref="Release"/>, so a test sees the frame before a decode lands.</summary>
     private sealed class HeldAssets : IClassicSoundAssets
     {
