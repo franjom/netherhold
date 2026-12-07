@@ -122,7 +122,7 @@ These run in cursor and hand code, so they are emitted in `DK2.Presentation` (`H
 | `0x150`, `0x2F9` | room | `0x0043CE85`, `0x004A32F9` | heart presentation |
 | `0x2E8`, `0x2E9` | room | `0x004F4F03`, `0x004F4C27`, `0x004F4DC7` (`Workshop_Tick_LIKELY`) | workshop; the timers landed (ADR-0634, hash 385) and the sounds are built in W6 |
 | `0x316`, `0x33E`, `0x344` | room/effects | `0x004D63D0`, `0x004D6727`, `0x004D6610` (`Casino_RoomUpdate`) | casino |
-| `0xE7`–`0xEA` | room | `0x004E3669`, `0x004E3729`, `0x004E377E`, `0x004A3819`, `0x004A38E9` | prison doors |
+| `0xE7`–`0xEA` | room | `0x004E3669`, `0x004E3729`, `0x004E377E`, `0x004A3819`, `0x004A38E9` | prison door and bar (`0x004A3819` and `0x004A38E9` are the bar's echo, not the door's) |
 | `0x3F` | room | `0x004E2DBD` | (*silent?*) |
 
 **Result (2026-11-02, [sound-effects.md sections 7 to 9](../research/sound-effects.md#7-terrain-digging-claiming-and-rooms)):**
