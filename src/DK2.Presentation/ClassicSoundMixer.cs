@@ -370,6 +370,18 @@ public sealed class ClassicSoundMixer : IDisposable
             }
         }
 
+        // A sound of the effects class still waiting for its clip is stopped with the rest: DK2 binds and starts a voice
+        // in the request itself (0x00608C20), so the class stop would have caught it. Without this, Effects switched off
+        // and back on inside the wait would start it.
+        for (int i = _decoding.Count - 1; i >= 0; i--)
+        {
+            SoundRequest waiting = _decoding[i].Request;
+            if ((Resolver(waiting.Category).MaskOf(waiting.Id) & MaskEffects) != 0)
+            {
+                _decoding.RemoveAt(i);
+            }
+        }
+
         for (int i = 0; i < _effects.Count; i++)
         {
             Source source = _effects[i];
@@ -563,6 +575,15 @@ public sealed class ClassicSoundMixer : IDisposable
 
         public SoundPriority Priority { get; }
         public uint Since { get; }
+    }
+
+    /// <summary>How many sounds wait for their clips; tests use it to know every decode has landed.</summary>
+    internal int DecodingCount
+    {
+        get
+        {
+            return _decoding.Count;
+        }
     }
 
     private bool IsDecoding(SoundVoiceId voice, SoundId id)

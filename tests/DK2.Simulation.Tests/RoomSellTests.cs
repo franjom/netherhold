@@ -450,6 +450,23 @@ public class RoomSellTests
         Assert.Contains(run.Of("refund_overflowed"), e => e.Detail.Contains("amount=100"));
     }
 
+    /// <summary>A tile in column 0 or row 0 is <c>0x004BA420</c>'s direct credit (<c>0x004BA447</c>-<c>0x004BA45F</c>): the
+    /// amount goes straight onto the keeper's books, nothing lands on the floor, and the sale (<c>0x004C5EB8</c>) ignores the
+    /// return. So even with no store at all it is not an overflow.</summary>
+    [Fact]
+    public void ARefundAtColumnZeroIsADirectCredit_NeverAnOverflow()
+    {
+        Run run = Start();
+        GameDatabase database = Dk2TerrainFixture.Database();
+        Give(run, RoomTypeId.Lair, Keeper, new TilePos(0, 1));
+
+        run.Tick(SellRoomCommand.At(Keeper, new TilePos(0, 1)));
+
+        Assert.Contains(run.Of("sold"), e => e.Detail.Contains("refund=150"));
+        Assert.Empty(run.Of("refund_overflowed"));
+        Assert.Equal(0, FloorGold.Total(run.World, database));
+    }
+
     /// <summary>
     /// The same sale with somewhere else to put the money keeps all of it: a
     /// lair sold beside a treasury that survives. This is the case that shows

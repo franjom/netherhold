@@ -134,7 +134,7 @@ public sealed class PrisonSwitchTests
 
         Assert.True(PrisonRules.IsActivated(world, small));
         Assert.Equal([PlayerMessageKind.PrisonUnlocked], Messages(world));
-        // 0x00514444: unlock (0xEA) and the bar's state 46 asking 0xE7, then the open (0xE7), all at tile (0, 0).
+        // 0x00514444: unlock (0xEA), the open (0xE7), then the bar's state 46 asking 0xE7, all at tile (0, 0).
         Assert.Equal([ThingSoundEvent.DoorUnlocked, ThingSoundEvent.DoorOpened, ThingSoundEvent.DoorOpened], Sounds(sink).Select(r => r.Event));
         Assert.All(Sounds(sink), r => Assert.Equal((CreatureState.CentreOf(0), CreatureState.CentreOf(0)), (r.Position.X.Raw, r.Position.Y.Raw)));
     }
