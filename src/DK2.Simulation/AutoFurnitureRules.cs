@@ -463,7 +463,8 @@ public static class AutoFurnitureRules
     }
 
     /// <summary>The floor-furniture slots: interior tiles, and for the checkerboard rooms only
-    /// those of the parity of the leftmost one (<c>FUN_004EF5E0</c>). In index order.</summary>
+    /// those of the parity of the leftmost one, first in chain order on a tie (<c>FUN_004EF5E0</c>). In index
+    /// order.</summary>
     // One room's scratch, per thread as RoomIndex keeps its visited array: a set and a list per
     // room per tick were the pass's garbage. Neither outlives the DesiredFurniture call.
     [ThreadStatic] private static HashSet<int>? s_roomTiles;
@@ -498,10 +499,13 @@ public static class AutoFurnitureRules
             return;
         }
 
+        // 0x004EF5E0 walks the room's chain and keeps only a strictly smaller x, so a tie goes to the
+        // tile first in chain order (SlabOrder, then index), not in index order.
         int anchor = slots[0];
         foreach (int tile in slots)
         {
-            if ((tile % world.Width) < (anchor % world.Width))
+            int x = tile % world.Width, best = anchor % world.Width;
+            if (x < best || (x == best && SlabChain.Before(world, tile, anchor)))
             {
                 anchor = tile;
             }

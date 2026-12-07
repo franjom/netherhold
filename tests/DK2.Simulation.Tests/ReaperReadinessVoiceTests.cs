@@ -71,9 +71,10 @@ public sealed class ReaperReadinessVoiceTests
         return [.. events.Events.Where(e => e.ThingSound is { Category: ReaperReadinessVoice.Category }).Select(e => e.ThingSound!.Value)];
     }
 
-    /// <summary>Every player that meets the rule asks, with no human, AI or local-player test, and each asks once.</summary>
+    /// <summary>Every player that meets the rule asks, with no human, AI or local-player test, and each asks once. Whether
+    /// the manager plays a rival's request to the local listener is unread (slot <c>+0x24</c>).</summary>
     [Fact]
-    public void EveryPlayerThatMeetsTheRuleAsksOnceForGroupOneUnplacedAndHandleless()
+    public void EveryPlayerThatMeetsTheRuleAsksOnceForGroupOneUnplacedAndHandleless_WhetherARivalsIsHeardUnread()
     {
         (GameSimulation simulation, ListEventSink events) = Simulation();
 

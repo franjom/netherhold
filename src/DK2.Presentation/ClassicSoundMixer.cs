@@ -331,15 +331,20 @@ public sealed class ClassicSoundMixer : IDisposable
         _ambience?.Stream.SetVolume(_effectsOn ? _master * EffectVolume : 0);
     }
 
-    /// <summary>A voice's level: its own gains times the volumes its event's mask selects, or 0 while a selected switch is
-    /// off (<see cref="SoundEvent.Mask"/>; <c>0x006196E0</c>, <c>0x0060ECE0</c>).</summary>
+    /// <summary>A voice's level: its own gains times the volumes its event's mask selects, or 0 while the Effects switch or a
+    /// selected switch is off (<see cref="SoundEvent.Mask"/>; <c>0x006196E0</c>, <c>0x0060ECE0</c>). Turning Effects off
+    /// queues a container command (<c>0x00567DE0</c>, handler slot +0x14) whose effect on playing voices is unread; every
+    /// playing effect voice goes silent, as every new request is refused.</summary>
     private float EffectGain(Source source)
     {
-        return Passes(source.Mask) ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
+        return _effectsOn && Passes(source.Mask)
+            ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain
+            : 0;
     }
 
     /// <summary><c>0x0060ECE0</c>: bits 1 to 3 of the mask need the music, voice and effects switches; master is never a
-    /// switch.</summary>
+    /// switch. DK2 also tests bit 4, which reads the low byte of the master volume (a probable original off-by-one); no
+    /// shipped sound map sets it, so ours ignores it.</summary>
     private bool Passes(byte mask)
     {
         return ((mask & MaskMusic) == 0 || _musicOn) && ((mask & MaskVoice) == 0 || _speechOn)
@@ -405,7 +410,9 @@ public sealed class ClassicSoundMixer : IDisposable
             }
             return;
         }
-        if (request.Category.IsNone)
+        // Every request slot of DK2's sound manager (0x00567810, 0x005678F0, 0x00567730) refuses while its Effects switch
+        // (+0x5C, written by 0x00567DE0) is off, before the throttle and before the event's mask is read.
+        if (!_effectsOn || request.Category.IsNone)
         {
             return;
         }
@@ -586,7 +593,7 @@ public sealed class ClassicSoundMixer : IDisposable
             }
 
             _decoding.RemoveAt(i--);
-            if (ready && !late && clip != null && Passes(Resolver(waiting.Request.Category).MaskOf(waiting.Request.Id)))
+            if (ready && !late && clip != null && _effectsOn && Passes(Resolver(waiting.Request.Category).MaskOf(waiting.Request.Id)))
             {
                 Start(waiting.Request, waiting.Plan, clip, Resolver(waiting.Request.Category), waiting.Priority);
             }

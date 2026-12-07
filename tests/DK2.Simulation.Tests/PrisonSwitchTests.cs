@@ -20,7 +20,7 @@ public sealed class PrisonSwitchTests
     private static readonly TilePos Door = new TilePos(5, 2);
     private static readonly TilePos Cell = new TilePos(6, 4);
 
-    private static (GameDatabase, WorldState) World()
+    private static (GameDatabase, WorldState) World(int size = 5)
     {
         GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
@@ -34,9 +34,9 @@ public sealed class PrisonSwitchTests
             }
         }
 
-        for (int y = 2; y < 7; y++)
+        for (int y = 2; y < 2 + size; y++)
         {
-            for (int x = 4; x < 9; x++)
+            for (int x = 4; x < 4 + size; x++)
             {
                 RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Prison), Keeper);
             }
@@ -98,6 +98,39 @@ public sealed class PrisonSwitchTests
         sim.Tick(InputFrame.Of(new TogglePrisonCommand(Keeper, Door)));
 
         Assert.Equal(0, JailBreakRules.DoorOf(world, Prison(db, world)));
+    }
+
+    [Fact]
+    public void UnlockingALockedDoorAlsoClearsTheBrokenMark_AndLeavesItShut()
+    {
+        (GameDatabase db, WorldState world) = World();
+        JailBreakRules.DoorOf(world, Prison(db, world)) = JailBreakRules.Broken;
+        (GameSimulation sim, ListEventSink _) = Simulation(db, world);
+
+        sim.Tick(InputFrame.Of(new TogglePrisonCommand(Keeper, Door)));
+
+        Assert.Equal(JailBreakRules.Activated, JailBreakRules.DoorOf(world, Prison(db, world)));
+    }
+
+    /// <summary>With no door tile <c>0x004E32C0</c> leaves the Door Bar at tile (0, 0) (<c>0x004E32EB</c>-<c>0x004E32F1</c>),
+    /// so the possessed Pick Lock still unlocks the room, its sound at that tile.</summary>
+    [Fact]
+    public void APrisonWithNoDoorStillUnlocks_ItsBarAtTheMapsFirstTile()
+    {
+        (GameDatabase db, WorldState world) = World(size: 2);
+        RoomInstance small = RoomIndex.RoomAt(world, db, (2 * world.Width) + 4)!;
+        Assert.Equal(-1, JailBreakRules.DoorTile(world, small));
+        JailBreakRules.DoorOf(world, small) = 0;
+        var sim = new GameSimulation(db, world, seed: 42, [new PossessionSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Tick(InputFrame.Of(new OpenPossessedPrisonCommand(Keeper, new TilePos(4, 2))));
+
+        Assert.True(PrisonRules.IsActivated(world, small));
+        Assert.Equal([PlayerMessageKind.PrisonUnlocked], Messages(world));
+        ThingSoundRequest unlocked = Assert.Single(Sounds(sink), r => r.Event == ThingSoundEvent.DoorUnlocked);
+        Assert.Equal((CreatureState.CentreOf(0), CreatureState.CentreOf(0)), (unlocked.Position.X.Raw, unlocked.Position.Y.Raw));
     }
 
     [Fact]

@@ -497,18 +497,21 @@ public static class PortalRules
     }
 
     /// <summary>The level's pool count of this creature type for the keeper, or 0 if the pool
-    /// does not mention it: what <c>World_ApplyModeStartupRules</c> writes into the player's table
-    /// (<c>0x0050CA35</c> zeroes the type's row, <c>0x0050CA48</c> adds the count). The pool then
-    /// drains and refills (<see cref="PoolRemaining"/>). Last entry wins on a duplicate type,
-    /// which no shipped level has.</summary>
+    /// does not mention it. The table starts zeroed (<c>0x00506150</c>) and each level entry adds its
+    /// count (<c>0x00506460</c>); an entry for player 0 adds to every keeper. That seeder is read as
+    /// the variable handler <c>0x0051C9C0</c>, a HYPOTHESIS: the skirmish block <c>0x0050CA35</c> does
+    /// not run in the campaign. Every shipped pool entry names one keeper once, so the sum is that
+    /// entry. The pool then drains and refills (<see cref="PoolRemaining"/>).</summary>
+    [Dk2Behavior(Confidence.Hypothesis, "docs/research/functions/0051C9C0.md")]
     public static int PoolLimit(GameDatabase database, PlayerId playerId, byte creatureTypeId)
     {
         int limit = 0;
         foreach (CreaturePoolEntry entry in database.Variables.CreaturePool)
         {
-            if (entry.PlayerId == playerId.Value && entry.CreatureId == creatureTypeId)
+            if (entry.CreatureId == creatureTypeId
+                && (entry.PlayerId == playerId.Value || (entry.PlayerId == 0 && PlayerIds.IsKeeper(playerId.Value))))
             {
-                limit = entry.Value;
+                limit += entry.Value;
             }
         }
         return limit;
@@ -518,7 +521,7 @@ public static class PortalRules
     /// count less what Portal arrivals drew, plus what came back. The pick's gate
     /// (<c>0x00506400</c>) admits the type while this is not 0 (OpenKeeper #1537,
     /// openkeeper-pr-audit-1481-1544.md).</summary>
-    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00506400.md")]
+    [Dk2Behavior(Confidence.Hypothesis, "docs/research/functions/00506400.md")]
     public static int PoolRemaining(WorldState world, GameDatabase database, PlayerId playerId, byte creatureTypeId)
     {
         List<CreaturePoolDraw> drawn = world.Player(playerId).CreaturePoolDrawn;
@@ -541,9 +544,10 @@ public static class PortalRules
     /// <summary>The death bookkeeping's refill, <c>0x0048836A</c>-<c>0x0048838F</c>: a creature that
     /// came through a Portal (<c>+0x3E6</c> bit 1) adds one to its type in the pool of the player who
     /// owns it now (<c>0x00506460</c>, no upper bound), so a converted one refills its new keeper's.
-    /// The <c>+0x110D</c> test is the table being there, and its row exists for every type. DK2 runs
-    /// this for every freed creature; the caller passes a creature once, before it is a corpse.</summary>
-    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00487C70.md")]
+    /// The <c>+0x110D</c> test is the table being there, and its row exists for every type. That DK2
+    /// runs this for every freed creature (leaving, sacrificed, thrown in) is inferred from its one
+    /// entry point; the caller passes a creature once, before it is a corpse.</summary>
+    [Dk2Behavior(Confidence.Hypothesis, "docs/research/functions/00487C70.md")]
     public static void ReturnToPool(WorldState world, CreatureState creature)
     {
         if (!creature.CameThroughPortal || !world.HasPlayer(creature.OwnerPlayerId))

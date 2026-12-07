@@ -359,7 +359,10 @@ public static class ResearchTreeRules
     /// <para>Only the objects lying on <paramref name="tileIndex"/>, the tile that left, are released.
     /// DK2 releases every object of the old room and each new piece re-shelves those on its own floor
     /// (<c>0x004E1890</c> through <c>0x004E10D0</c>, with a <c>0x004E1AC0</c> draw when a slot is
-    /// taken); that re-shelving is not built, so the objects on the surviving tiles stay shelved.</para></summary>
+    /// taken); that re-shelving is not built, so the objects on the surviving tiles stay shelved.</para>
+    /// <para>Not built either: <c>0x004E1590</c>'s field resets (+0x99 = 0x2AA, +0x95 and +0x97 zeroed), a
+    /// type-4 object's process state 0x35 (<c>0x0049EF60</c>; what it does to a released book is unread),
+    /// and a Special's (definition +0xF4 value 0x4) +0x48 = +0x4C = 0x1000 with +0x58 and +0x5C zeroed.</para></summary>
     public static void ReleaseShelvedOn(WorldState world, GameDatabase database, int tileIndex, PlayerId ownerPlayerId)
     {
         foreach (ObjectState thing in world.Objects)

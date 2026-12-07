@@ -275,22 +275,19 @@ public static class JailBreakRules
     /// <summary>The Prison's lock toggle, <c>Prison_ToggleDoor</c> (<c>0x004E3680</c>), shared by the
     /// keeper's switch (action <c>0x7C</c>, <c>0x00514280</c>), the possessed Pick Lock
     /// (<c>0x00514420</c>) and the jail-break states 121, 122 and 124. It needs the room's Door Bar
-    /// (object 116), which the door placement <c>0x004E32C0</c> puts on the door tile, so a Prison
-    /// with no door does nothing. It clears <see cref="Broken"/> (<c>0x004E2D40(0)</c>), then:
-    /// locked to unlocked, <see cref="Activated"/> on (bar state 46), message 63 and sound
-    /// <c>0xEA</c>; unlocked to locked, off (bar state 47), an open door shut (<c>0x004E35C0</c>),
-    /// message 62 and sound <c>0xE9</c>. The message goes to the room's owner; the sound is the
-    /// room's voice, in its terrain's category, at the bar (OpenKeeper #1524, #1527).</summary>
+    /// (object 116), which the door placement <c>0x004E32C0</c> puts on the door tile; with no door
+    /// tile it puts the bar at tile (0, 0), and the toggle works the same with its sound there. It
+    /// clears <see cref="Broken"/> (<c>0x004E2D40(0)</c>), then: locked to unlocked,
+    /// <see cref="Activated"/> on (bar state 46), message 63 and sound <c>0xEA</c>; unlocked to
+    /// locked, off (bar state 47), an open door shut (<c>0x004E35C0</c>, whose door-shut sound
+    /// <c>0xE8</c> ours does not ask for), message 62 and sound <c>0xE9</c>. The message goes to the
+    /// room's owner; the sound is the room's voice, in the room terrain's category, at the bar
+    /// (OpenKeeper #1524, #1527).</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E3680.md")]
-    public static bool ToggleLock(SimulationContext context, string system, RoomInstance room)
+    public static void ToggleLock(SimulationContext context, string system, RoomInstance room)
     {
         WorldState world = context.World;
-        int door = DoorTile(world, room);
-        if (door < 0)
-        {
-            return false;
-        }
-
+        int door = Math.Max(DoorTile(world, room), 0);
         ref byte flags = ref DoorOf(world, room);
         flags = (byte)(flags & ~Broken);
         bool locking = (flags & Activated) != 0;
@@ -311,13 +308,12 @@ public static class JailBreakRules
         world.Messages.Post(world, room.OwnerPlayerId,
             locking ? PlayerMessageKind.PrisonLocked : PlayerMessageKind.PrisonUnlocked, 0, 0);
         int x = CreatureState.CentreOf(door % world.Width), y = CreatureState.CentreOf(door / world.Width);
-        ThingSoundRules.RequestTile(context, system, world.TileAtIndex(door).TerrainId, door,
+        ThingSoundRules.RequestTile(context, system, room.Definition.TerrainId, door,
             locking ? ThingSoundEvent.DoorLocked : ThingSoundEvent.DoorUnlocked,
             EggLaunchRules.FloorHeight(world, context.Database, new Fp32(x), new Fp32(y)),
             SoundSourceKind.Room, voiced: true, source: new SoundSourceId(SoundSourceKind.Room, room.TileIndices[0]));
         context.Emit(system, locking ? "prison_locked" : "prison_unlocked",
             $"player={room.OwnerPlayerId} door=({door % world.Width},{door / world.Width})");
-        return true;
     }
 
     /// <summary>The keeper's switch, action <c>0x7C</c> (<c>0x00514280</c>): the thing must be an object

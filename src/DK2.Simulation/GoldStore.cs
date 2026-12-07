@@ -290,8 +290,8 @@ public static class GoldStore
 
     /// <summary>The positive, flag-zero room transaction at a nonzero tile in <c>0x004BA420</c>:
     /// fixed shares over the native player room list, then one neutral floor pile for the remainder.
-    /// Returns only what the rooms accepted; zero is a no-op. Zero-coordinate origins use a separate
-    /// live-credit path; negative transactions are also outside this helper. DK2-059 is deliberately mirrored:
+    /// Returns only what the rooms accepted; zero is a no-op. A zero-coordinate origin is DK2's direct
+    /// money credit, which ours stores first-fit (<see cref="Deposit"/>); negative transactions are outside this helper. DK2-059 is deliberately mirrored:
     /// every room receives the pass offer, even after an earlier room accepted part (ADR-0783).</summary>
     /// <remarks>Store piles use the existing tile representation; native object-allocation refusal is not modelled.</remarks>
     public static int DepositRoomTransaction(SimulationContext context, PlayerId playerId, TilePos origin, int amount)
@@ -305,9 +305,16 @@ public static class GoldStore
             throw new ArgumentOutOfRangeException(nameof(amount), amount, "Only positive room transactions are supported.");
         }
         WorldState world = context.World;
-        if (origin.X == 0 || origin.Y == 0 || !world.Contains(origin))
+        if (!world.Contains(origin))
         {
-            throw new ArgumentOutOfRangeException(nameof(origin), origin, "Room transactions require a nonzero tile inside the map.");
+            throw new ArgumentOutOfRangeException(nameof(origin), origin, "Room transactions require a tile inside the map.");
+        }
+
+        if (origin.X == 0 || origin.Y == 0)
+        {
+            // DK2 credits a zero coordinate to the player's money (+0x7E) with no store. Ours keeps money only in stores,
+            // so it stores what fits; the edge rows are rock in every shipped map, so no room tile is sold there.
+            return Deposit(world, context.Database, playerId, amount);
         }
         IReadOnlyList<RoomInstance> rooms = RoomLists.Of(world, context.Database, playerId);
         // The native byte increment wraps at 255 Treasuries, bypassing every store, including the Heart.
