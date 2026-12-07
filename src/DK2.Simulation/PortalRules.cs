@@ -498,11 +498,11 @@ public static class PortalRules
 
     /// <summary>The level's pool count of this creature type for the keeper, or 0 if the pool
     /// does not mention it. The table starts zeroed (<c>0x00506150</c>) and each level entry adds its
-    /// count (<c>0x00506460</c>); an entry for player 0 adds to every keeper. That seeder is read as
-    /// the variable handler <c>0x0051C9C0</c>, a HYPOTHESIS: the skirmish block <c>0x0050CA35</c> does
-    /// not run in the campaign. Every shipped pool entry names one keeper once, so the sum is that
-    /// entry. The pool then drains and refills (<see cref="PoolRemaining"/>).</summary>
-    [Dk2Behavior(Confidence.Hypothesis, "docs/research/functions/0051C9C0.md")]
+    /// count through the CreaturePool handler <c>0x0051C9C0</c> (<c>0x00506460</c>); an entry for player 0
+    /// adds to every keeper (DK2's test, player <c>+0x10FC</c> above 2, read as a keeper id). The skirmish
+    /// block <c>0x0050CA35</c> does not run in the campaign. Every shipped pool entry names one keeper
+    /// once, so the sum is that entry. The pool then drains and refills (<see cref="PoolRemaining"/>).</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/0051C9C0.md")]
     public static int PoolLimit(GameDatabase database, PlayerId playerId, byte creatureTypeId)
     {
         int limit = 0;
