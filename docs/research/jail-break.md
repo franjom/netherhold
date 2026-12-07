@@ -42,8 +42,16 @@ NW and NE tests never decide for a rectangle, so a negative control that drops t
   (`0x004E32EB`..`0x004E32F1`) and the toggle still works. Turning it off first closes an open door
   through `0x004E35C0`, which requests sound `0xE8` before message `0x3E`. `0x004E35C0` opens a shut
   door (`0xE7`) and shuts an open one (`0xE8`); ours is `JailBreakRules.OpenOrShut`, at every caller ours has.
+  The toggle also sets the bar's own process state, 46 on unlock (`0x004E3732`) and 47 on lock (`0x004E36CF`);
+  at its first update (`0x004A3760`, `0x004A3840`) the state asks the bar's echo, `0xE7` on unlock (`0x004A3819`)
+  and `0xE8` on lock (`0x004A38E9`), on the room's handle `+0x14` in the room definition's category (`+0x449`)
+  at the bar, while the bar's room word `[obj+0x138]` names a live room. The door object's own states 44/45
+  (`0x004A3640`, `0x004A36D0`) only start its animation and are silent. A Prison's bar is created with no
+  state (Objects.kwd StartState 0; `0x004E32C0` writes none), so building asks no `0xE7`.
   Ours: `JailBreakRules.ToggleLock`, used by every caller, with messages
-  62/63 and sounds `0xE9`/`0xEA` at the bar.
+  62/63, sounds `0xE9`/`0xEA` at the bar and, right after them on the same room voice and in the same tick
+  (DK2: the bar's next update, the same or the next turn), the bar's echo `0xE7`/`0xE8`; the voice rule
+  (`SoundVoiceBindings.CanRetain`, mirroring `0x00608C20`'s live-handle priority test) refuses or replaces it.
 - `DoorOpen` (`+0x5D`): toggled by `0x004E35C0`, which plays the door's sounds.
 - `DelayAutoCloseDoorCount` (`+0x61`): set to `var19 × 2` only by the imps' two door arms
   (`0x004E2940`, `0x004E29E0`), and counted down by `0x004E2AC0`, which closes the door at 0.
