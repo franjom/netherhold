@@ -126,7 +126,7 @@ point biased to the listener), adds an emitter for each category new to the list
 player, `+0x10`), replays it at the emitter's point (`0x00608D50` is the replay `0x0060D950`), and asks `0x2EB` the same way only when `0x00608EA0` is at least 2; a handle that has died (the sample ended) is dropped, and an emitter with neither handle is removed
 until the next grid builds it again. So the beds are the categories of terrain and rooms in view, not a per-thing sound. The plan's `0x319` is in no code as a literal (the push scan finds none) though every terrain category has it with four samples: its requester is UNKNOWN.
 
-Samples: `0x2EA` is a single item in `terrain_water`, `terrain_lava` and their `_1st_person` variants (four samples), `room_graveyard` (three), `room_torture` and `room_workshop` (one), and a multi-item group (18 items in `room_library`, 14 in `room_portal`, 10 in `room_temple`, 3 in `room_prison`, 26 and 27 in the Hero Gate's; flags `0x04` or `0x0400`) elsewhere, which are delay chains
+Samples: `0x2EA` is a single item in `terrain_water`, `terrain_lava` and their `_1st_person` variants (four samples), `room_graveyard` (three), `room_torture` and `room_workshop` (one), and a multi-item group (18 items in `room_library`, 14 in `room_portal`, 10 in `room_temple`, 3 in `room_prison`, 26 and 27 in the Hero Gate's; flags `0x0004` (class A) or `0x0406` (class D); the terrain beds are class C, `0x0006`) elsewhere, which are delay chains
 (sound-playback.md, player classes) and play since the sound-player build (2026-12-03); `0x2EB` is in 9 categories with items.
 
 | Request | Where it runs | Verdict | Built as |

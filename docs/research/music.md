@@ -282,8 +282,9 @@ binary and data, read 2026-10-28:
   MPEG boundary is in [music-segment-length.md](music-segment-length.md) (Q703).
 - **Every other call on `CSoundSystem`** (RTTI of vtable `0x0066F7FC`), found by a capstone scan
   of all calls made through `[0x0075B468]` (the 8 raise and 3 set sites as control):
-  - `+0x64` `0x00567E70`, from `World_LoadLevelKwd` only: `StopSFX`, then `StopHandle` on
-    the music, ambience and atmosphere instances (`+0x30/+0x34/+0x38`). At level load.
+  - `+0x64` `0x00567E70`, from the restore-from-file function `0x0050E920` only (the fifth review
+    moved it out of `World_LoadLevelKwd`, so a fresh load sends no stop): `StopSFX`, then `StopHandle` on
+    the music, ambience and atmosphere instances (`+0x30/+0x34/+0x38`). At every restore from a file.
   - `+0x60` `0x00567440`: `FlushCatagory` on four categories, the three background ones and the
     hand's (`+0x3C` MUSIC, `+0x40` AMBIENCE, `+0x44` ONE_SHOT_ATMOS, `+0x48` HAND, named by init).
     From `GameAction_LoadLevel`, and from `Portal_CreateArrival` (`0x004DCADC`) when a creature

@@ -452,7 +452,9 @@ public class RoomSellTests
 
     /// <summary>A tile in column 0 or row 0 is <c>0x004BA420</c>'s direct credit (<c>0x004BA447</c>-<c>0x004BA45F</c>): the
     /// amount goes straight onto the keeper's books, nothing lands on the floor, and the sale (<c>0x004C5EB8</c>) ignores the
-    /// return. So even with no store at all it is not an overflow.</summary>
+    /// return. So even with no store at all it is not an overflow. Known deviation: DK2 adds it to the keeper's balance
+    /// (<c>+0x7E</c>); ours has no balance outside the stores (ADR-0015), so with no store space it is lost. Unreachable in
+    /// shipped maps, whose edge rows are rock.</summary>
     [Fact]
     public void ARefundAtColumnZeroIsADirectCredit_NeverAnOverflow()
     {
@@ -463,6 +465,22 @@ public class RoomSellTests
         run.Tick(SellRoomCommand.At(Keeper, new TilePos(0, 1)));
 
         Assert.Contains(run.Of("sold"), e => e.Detail.Contains("refund=150"));
+        Assert.Empty(run.Of("refund_overflowed"));
+        Assert.Equal(0, FloorGold.Total(run.World, database));
+    }
+
+    /// <summary>With a store to take it, the column-0 refund is all credited to the keeper.</summary>
+    [Fact]
+    public void ARefundAtColumnZeroIsCreditedToTheKeepersStore()
+    {
+        Run run = Start();
+        GameDatabase database = Dk2TerrainFixture.Database();
+        Give(run, RoomTypeId.Treasury, Keeper, new TilePos(2, 2));
+        Give(run, RoomTypeId.Lair, Keeper, new TilePos(0, 1));
+
+        run.Tick(SellRoomCommand.At(Keeper, new TilePos(0, 1)));
+
+        Assert.Equal(150, GoldStore.Total(run.World, Keeper));
         Assert.Empty(run.Of("refund_overflowed"));
         Assert.Equal(0, FloorGold.Total(run.World, database));
     }
