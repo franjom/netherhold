@@ -1868,17 +1868,20 @@ public sealed partial class WorldView
         return !world.Contains(nx, ny) || IsSolid(world, nx, ny);
     }
 
-    /// <summary>A wall top's live scan: bit k set where neighbour k is on the map and open.
-    /// HYPOTHESIS: DK2's scan (<c>0x00440001..0x00440068</c>) also needs the neighbour clear of
-    /// <c>0x004434F0</c>'s grid bit 15, and explored or a flag set; those are not built, and
-    /// terrain solidity stands in for vtable <c>+0x208</c> (nav-solid).</summary>
+    /// <summary>A wall top's live scan: bit k set where neighbour k is on the map, seen by the viewer and open.
+    /// DK2's scan (<c>0x0043FFC8..0x00440088</c>, floor-and-terrain-pieces.md "The quarters") needs the neighbour
+    /// explored or the possession-view flag (<c>[ESP+0x38]</c>, from <c>0x0044DB70</c>); the remake reads that as
+    /// <see cref="IsVisible"/>, which also admits a Sight region (ours: the scan has no Sight test), so a tile dug in the fog does not change a visible wall's top
+    /// (owner, 2026-12-08: Level 2's Dwarves digging toward the player's wall drew its trim through the fog). The
+    /// neighbour's grid bit 15 test of <c>0x004434F0</c> is not built, and terrain solidity stands in for vtable
+    /// <c>+0x208</c> (nav-solid).</summary>
     private int TopEdges(WorldState world, int x, int y)
     {
         int mask = 0;
         for (int k = 0; k < 8; k++)
         {
             int nx = x + Dx8[k], ny = y + Dy8[k];
-            if (world.Contains(nx, ny) && !IsSolid(world, nx, ny))
+            if (world.Contains(nx, ny) && IsVisible(world, new TilePos(nx, ny)) && !IsSolid(world, nx, ny))
             {
                 mask |= 1 << k;
             }
