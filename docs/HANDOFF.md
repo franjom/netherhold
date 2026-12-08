@@ -236,11 +236,13 @@ These are entry points, not a new priority order.
   shortfall reconciled to floor overflow and trap-excluded gold. All six suites pass; see step 27.
   See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
   R83's closed layout is built as an opt-in (`layout: closed` in a playbook; Levels 1 and 2 use it,
-  [Level 6 plan, step 33](plans/2026-11-18-campaign-bot-level6.md)), uncommitted on hash 584 and observation
-  schema 16. Levels 3, 4, 5, 6a and 6b seed 1 replay byte-identical to the base. Level 1 seeds 1-3 and
-  Level 2 seeds 1-3 win. Rules R87-R93 (owner's Level 2 play) are proposed. The all-levels candidate of step 32
-  (hash 582) failed the Level 2 outside-floor cap and the idle-gold limit; those two gates are not re-measured
-  on the opt-in build.
+  [Level 6 plan, step 33](plans/2026-11-18-campaign-bot-level6.md)), on hash 584 and observation
+  schema 16 (R94-R97 and the Presentation wall-top fix on top). Levels 3-6b are unaffected, byte-identical
+  hashes and commands. Level 1 seeds 1-3 win at 2141, 1987 and 2159, Level 2 seeds 1-3 at 4967, 4197 and 5537
+  with trained armies and no creature lost. Rules R87-R97 (owner's Level 2 play) are proposed. The all-levels
+  candidate of step 32 (hash 582) failed the Level 2 outside-floor cap and the idle-gold limit; those two gates are
+  not re-measured on the opt-in build. Next (owner approved): the closed layout becomes the default for every level
+  (a playbook may still say `layout: base`), then a Level 3 pass (the old bot chips lone rock posts around its Heart).
   R83 (closed dungeon layout, opt-in as above),
   R84 (one-corridor entrance, strongest door and two Sentry traps) and R86 (carrying
   an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.

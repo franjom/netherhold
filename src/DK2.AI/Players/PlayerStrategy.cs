@@ -88,9 +88,10 @@ public sealed record PlayerStrategy
     /// <summary>Rooms to keep, in the order they are built.</summary>
     public IReadOnlyList<RoomTypeId> Rooms { get; init; } = [RoomTypeId.Treasury, RoomTypeId.Lair, RoomTypeId.Hatchery];
 
-    /// <summary>R90: the level every own fighter must reach before the bot digs toward a highlighted way to the enemy
-    /// (closed layout); 0 means the Training Room's cap (<see cref="CampaignPlayerOptions.TrainingMaxLevel"/>) on a level
-    /// with a Training Room, and no wait on one without.</summary>
+    /// <summary>R90: the level at least three quarters of the front line must reach (every fighter reaches 2) before the bot
+    /// digs toward a highlighted way to the enemy (closed layout); 0 means the Training Room's cap
+    /// (<see cref="CampaignPlayerOptions.TrainingMaxLevel"/>) on a level with a Training Room, and no wait on one without;
+    /// a value above the cap is clamped to it.</summary>
     public int ReadyLevel { get; init; }
 
     /// <summary>Closed layout: ticks to wait at the start for the game to highlight a room's spot before siting the first

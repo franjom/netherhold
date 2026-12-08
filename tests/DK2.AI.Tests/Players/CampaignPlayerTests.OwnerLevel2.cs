@@ -51,10 +51,11 @@ public sealed partial class CampaignPlayerTests
     }
 
     [Theory]
-    [InlineData(1, true)]
-    [InlineData(2, true)]
-    [InlineData(3, false)]
-    public void TheArmyGoesOnceMostOfItIsTrained(int lagging, bool goes)
+    [InlineData(1, 2, true)]
+    [InlineData(2, 3, true)]
+    [InlineData(3, 3, false)]
+    [InlineData(1, 1, false)]
+    public void TheArmyGoesOnceThreeQuartersOfTheFrontLineAreTrainedAndAllAreAtLeastLevelTwo(int lagging, int laggardLevel, bool goes)
     {
         string[] map = [.. HeartAndFloor];
         map[2] = "R...HHH................#R";
@@ -62,12 +63,211 @@ public sealed partial class CampaignPlayerTests
         CampaignPlayer player = ClosedPlayer();
         player.Apply(player.Strategy with { ReadyLevel = 4, PlanGoldRoutes = false, TakeRooms = [] });
         PlayerCreatureSummary[] goblins = [.. Enumerable.Range(0, 8).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(8 + i, 1), false,
-            Handle(60 + i), Level: i < lagging ? 1 : 4, Petals: 6))];
+            Handle(60 + i), Level: i < lagging ? laggardLevel : 4, Petals: 6))];
 
         PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: goblins, tick: 3000,
             guidance: [new PlayerGuidanceRectangle(way, way)]));
 
         Assert.Equal(goes, decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag && Covers(mark, way)));
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    public void ASupportCreatureNeedsOnlyLevelTwo(int warlockLevel, bool goes)
+    {
+        // R90 (owner, 2026-12-08): the front line trains to the cap, everyone to at least level 2; a Warlock is Support.
+        string[] map = [.. HeartAndFloor];
+        map[2] = "R...HHH................#R";
+        var way = new TilePos(23, 2);
+        CampaignPlayer player = ClosedPlayer(options => options with
+        {
+            FightStyles = new Dictionary<CreatureTypeId, FightStyle> { [Goblin] = FightStyle.Flanker, [Warlock] = FightStyle.Support },
+        });
+        player.Apply(player.Strategy with { ReadyLevel = 4, PlanGoldRoutes = false, TakeRooms = [] });
+        // Two Goblins and a Warlock: the old rule (a quarter of all fighters may lag) would hold the army for the Warlock.
+        PlayerCreatureSummary[] army =
+        [
+            .. Enumerable.Range(0, 2).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(8 + i, 1), false, Handle(60 + i), Level: 4, Petals: 6)),
+            new PlayerCreatureSummary(Warlock, new TilePos(14, 1), false, Handle(70), Level: warlockLevel, Petals: 6),
+        ];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: army, tick: 3000,
+            guidance: [new PlayerGuidanceRectangle(way, way)]));
+
+        Assert.Equal(goes, decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag && Covers(mark, way)));
+    }
+
+    [Theory]
+    [InlineData(240, 1000, 1000, true, true)]
+    [InlineData(200, 1000, 1000, true, false)]
+    [InlineData(240, 1000, 1500, true, false)]
+    [InlineData(240, 3000, 1000, true, false)]
+    [InlineData(240, 1000, 1000, false, false)]
+    [InlineData(240, 500, 800, true, false)]
+    [InlineData(240, 800, 600, true, true)]
+    public void TheArmyGoesUntrainedOnceTrainingIsStuckForGold(int ticks, int middleGold, int lastGold, bool trainingRoom, bool goes)
+    {
+        // R90 (owner, 2026-12-08): training pauses while gold is short, so once gold has stayed below the payday budget a
+        // game minute without rising, the army goes with what it has. Gold that is rising (mining after a payday), a look
+        // with enough gold, or no Training Room yet keeps it waiting.
+        string[] map = [.. HeartAndFloor];
+        map[1] = "R...HHH...GGG...........R";
+        map[2] = "R...HHH...GGG..........#R";
+        map[3] = "R...HHH...GGG...........R";
+        var way = new TilePos(23, 2);
+        if (!trainingRoom) { for (int y = 1; y <= 3; y++) { map[y] = map[y].Replace('G', '.'); } }
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { ReadyLevel = 4, GoldBudget = 1, PlanGoldRoutes = false, TakeRooms = [] });
+        PlayerCreatureSummary[] goblins = [.. Enumerable.Range(0, 4).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(16 + i, 1), false,
+            Handle(60 + i), Level: 1, Petals: 6))];
+        PlayerGuidanceRectangle[] lit = [new PlayerGuidanceRectangle(way, way)];
+        PlayerRoomSummary[] owned = trainingRoom ? [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9)] : [];
+
+        player.Decide(Observe(map: map, rooms: [], creatures: goblins, tick: 3000, gold: 1000, wageBill: 2000, guidance: lit, owned: owned));
+        player.Decide(Observe(2, map: map, rooms: [], creatures: goblins, tick: 3100, gold: middleGold, wageBill: 2000, guidance: lit, owned: owned));
+        PlayerDecision decision = player.Decide(Observe(3, map: map, rooms: [], creatures: goblins, tick: 3000 + ticks, gold: lastGold,
+            wageBill: 2000, guidance: lit, owned: owned));
+
+        Assert.True(goes == decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag && Covers(mark, way)),
+            string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 1)]
+    public void ALoneIntruderAtHomeMeetsAPartyOfThree(bool closed, int lifted)
+    {
+        // R96 (owner, 2026-12-08: "let them reach dungeon heart, instead of throwing creatures on top of them"): in the
+        // closed layout an enemy inside the home guard is met by twice the intruders and one more, lifted together.
+        var dwarf = new PlayerVisibleThing(Handle(41), PlayerThingKind.Creature, new TilePos(10, 2), Heroes, PlayerThingActions.None, Dwarf);
+        PlayerVisibleThing[] goblins = [.. Enumerable.Range(0, 4).Select(i =>
+            new PlayerVisibleThing(Handle(60 + i), PlayerThingKind.Creature, new TilePos(18 + i, 1), Me, PlayerThingActions.PickUp, Goblin))];
+        PlayerCreatureSummary[] flowers = [.. goblins.Select(goblin => new PlayerCreatureSummary(Goblin, goblin.Tile, false, goblin.Handle, Level: 2, Petals: 6))];
+        CampaignPlayer player = closed ? ClosedPlayer(options => options with { Heroes = [Dwarf] }) : Player(options => options with { Heroes = [Dwarf] });
+
+        PlayerDecision decision = player.Decide(Observe(map: HeartAndFloor, rooms: [], things: [dwarf, .. goblins], creatures: flowers, tick: 2000));
+
+        Assert.True(lifted == decision.Actions.OfType<PlayerAction.PickUp>().Count(),
+            string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Fact]
+    public void AnOrdinaryDropDoesNotDelayTheDefence()
+    {
+        // R96: only a drop into a fight starts the drop cooldown in the closed layout (Level 2 seed 1, 2026-12-08: work
+        // drops kept restarting it while the Dwarves walked to the Heart).
+        var dwarf = new PlayerVisibleThing(Handle(41), PlayerThingKind.Creature, new TilePos(10, 2), Heroes, PlayerThingActions.None, Dwarf);
+        PlayerVisibleThing[] goblins = [.. Enumerable.Range(0, 4).Select(i =>
+            new PlayerVisibleThing(Handle(60 + i), PlayerThingKind.Creature, new TilePos(18 + i, 1), Me, PlayerThingActions.PickUp, Goblin))];
+        PlayerCreatureSummary[] flowers = [.. goblins.Select(goblin => new PlayerCreatureSummary(Goblin, goblin.Tile, false, goblin.Handle, Level: 2, Petals: 6))];
+        CampaignPlayer player = ClosedPlayer(options => options with { Heroes = [Dwarf] });
+
+        PlayerDecision drop = player.Decide(Observe(map: HeartAndFloor, rooms: [], hand: 1, things: goblins, creatures: flowers, tick: 2000));
+        PlayerDecision answer = player.Decide(Observe(2, map: HeartAndFloor, rooms: [], things: [dwarf, .. goblins], creatures: flowers, tick: 2004));
+
+        Assert.Contains(drop.Actions, action => action is PlayerAction.DropAt);
+        Assert.True(answer.Actions.OfType<PlayerAction.PickUp>().Count() == 3,
+            string.Join(" | ", answer.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Fact]
+    public void ADropIntoTheFightStartsTheCooldown()
+    {
+        // R96's positive control: the party dropped on an intruder is followed by no second party within the cooldown.
+        var dwarf = new PlayerVisibleThing(Handle(41), PlayerThingKind.Creature, new TilePos(10, 2), Heroes, PlayerThingActions.None, Dwarf);
+        PlayerVisibleThing[] goblins = [.. Enumerable.Range(0, 6).Select(i =>
+            new PlayerVisibleThing(Handle(60 + i), PlayerThingKind.Creature, new TilePos(15 + i, 1), Me, PlayerThingActions.PickUp, Goblin))];
+        PlayerCreatureSummary[] flowers = [.. goblins.Select(goblin => new PlayerCreatureSummary(Goblin, goblin.Tile, false, goblin.Handle, Level: 2, Petals: 6))];
+        CampaignPlayer player = ClosedPlayer(options => options with { Heroes = [Dwarf] });
+
+        PlayerDecision lift = player.Decide(Observe(map: HeartAndFloor, rooms: [], things: [dwarf, .. goblins], creatures: flowers, tick: 2000));
+        PlayerDecision drop = player.Decide(Observe(2, map: HeartAndFloor, rooms: [], hand: 3, things: [dwarf, .. goblins.Skip(3)], creatures: flowers, tick: 2004));
+        PlayerDecision after = player.Decide(Observe(3, map: HeartAndFloor, rooms: [], things: [dwarf, .. goblins.Skip(3)], creatures: flowers, tick: 2008));
+
+        Assert.Equal(3, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.Contains(drop.Actions, action => action is PlayerAction.DropAt);
+        Assert.True(!after.Actions.OfType<PlayerAction.PickUp>().Any(),
+            string.Join(" | ", after.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Theory]
+    [InlineData('%', false)]
+    [InlineData('#', true)]
+    public void TheBotNeverBreaksItsOwnWallToLookIntoTheFog(char wall, bool surveys)
+    {
+        // R95 (owner, 2026-12-08: "why TF did it dig this tile???"): fog behind a fortified own wall is no reason to
+        // break the wall; fog behind plain rock may be surveyed.
+        string[] map = ["RRRRRRRRRR", "R....R???R", "R.H.." + wall + "???R", "R....R???R", "RRRRRRRRRR"];
+        CampaignPlayer player = WithClosedLayout(Scouter());
+        player.Apply(player.Strategy with { Dig = DigMode.GoldFirst, MaxOutstandingTags = 1, PlanGoldRoutes = true });
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], tick: 1000, things: [HomeImp, .. Crew]));
+
+        string thoughts = string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note));
+        Assert.True(surveys == thoughts.Contains("gold survey tunnel", StringComparison.Ordinal), thoughts);
+    }
+
+    [Theory]
+    [InlineData(true, 4)]
+    [InlineData(false, 1)]
+    public void OnceTheArmyHasGoneEveryFightTakesTheWholeArmy(bool gone, int lifted)
+    {
+        // R97 (owner, 2026-12-08: "why didn't it throw its entire army at the lord of the land when he appeared?"): a lone
+        // hero far from home meets every free fighter once the army has gone, one fighter before.
+        string[] map = [.. HeartAndFloor];
+        map[2] = "R...HHH................#R";
+        var way = new TilePos(23, 2);
+        var lord = new PlayerVisibleThing(Handle(41), PlayerThingKind.Creature, new TilePos(21, 3), Heroes, PlayerThingActions.None, Dwarf);
+        PlayerVisibleThing[] goblins = [.. Enumerable.Range(0, 5).Select(i =>
+            new PlayerVisibleThing(Handle(60 + i), PlayerThingKind.Creature, new TilePos(8 + i, 1), Me, PlayerThingActions.PickUp, Goblin))];
+        PlayerCreatureSummary[] flowers = [.. goblins.Select(goblin => new PlayerCreatureSummary(Goblin, goblin.Tile, false, goblin.Handle, Level: 4, Petals: 6))];
+        CampaignPlayer player = ClosedPlayer(options => options with { Heroes = [Dwarf] });
+        player.Apply(player.Strategy with { ReadyLevel = 4, PlanGoldRoutes = false, TakeRooms = [] });
+        PlayerGuidanceRectangle[] lit = gone ? [new PlayerGuidanceRectangle(way, way)] : [];
+        player.Decide(Observe(map: map, rooms: [], things: goblins, creatures: flowers, tick: 3000, guidance: lit));
+
+        PlayerDecision decision = player.Decide(Observe(2, map: map, rooms: [], things: [lord, .. goblins], creatures: flowers, tick: 3004));
+
+        Assert.True(lifted == decision.Actions.OfType<PlayerAction.PickUp>().Count(),
+            string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Fact]
+    public void APlaybookLevelAboveTheTrainingRoomCapIsTheCap()
+    {
+        string[] map = [.. HeartAndFloor];
+        map[2] = "R...HHH................#R";
+        var way = new TilePos(23, 2);
+        CampaignPlayer player = ClosedPlayer(options => options with { TrainingMaxLevel = 4 });
+        player.Apply(player.Strategy with { ReadyLevel = 6, PlanGoldRoutes = false, TakeRooms = [] });
+        PlayerCreatureSummary[] goblins = [.. Enumerable.Range(0, 4).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(8 + i, 1), false,
+            Handle(60 + i), Level: 4, Petals: 6))];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: goblins, tick: 3000,
+            guidance: [new PlayerGuidanceRectangle(way, way)]));
+
+        Assert.Contains(decision.Actions.OfType<PlayerAction.TagArea>(), mark => !mark.Untag && Covers(mark, way));
+    }
+
+    [Fact]
+    public void AnArmyWithNoFrontLineGoesOnceAllAreLevelTwo()
+    {
+        string[] map = [.. HeartAndFloor];
+        map[2] = "R...HHH................#R";
+        var way = new TilePos(23, 2);
+        CampaignPlayer player = ClosedPlayer(options => options with
+        {
+            FightStyles = new Dictionary<CreatureTypeId, FightStyle> { [Goblin] = FightStyle.Flanker, [Warlock] = FightStyle.Support },
+        });
+        player.Apply(player.Strategy with { ReadyLevel = 4, PlanGoldRoutes = false, TakeRooms = [] });
+        PlayerCreatureSummary[] warlocks = [.. Enumerable.Range(0, 3).Select(i => new PlayerCreatureSummary(Warlock, new TilePos(8 + i, 1), false,
+            Handle(60 + i), Level: 2, Petals: 6))];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: warlocks, tick: 3000,
+            guidance: [new PlayerGuidanceRectangle(way, way)]));
+
+        Assert.Contains(decision.Actions.OfType<PlayerAction.TagArea>(), mark => !mark.Untag && Covers(mark, way));
     }
 
     [Theory]

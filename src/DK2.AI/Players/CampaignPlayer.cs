@@ -212,6 +212,8 @@ public sealed partial class CampaignPlayer : IPlayerController
         var actions = new List<PlayerAction>(_options.MaxActionsPerDecision);
         var why = new List<string>(4);
         _thoughts.Clear();
+        WatchTrainingCrowd(observation);
+        WatchGold(observation);
         if (ClosedLayout)
         {
             _digCandidates.Clear();
@@ -899,6 +901,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             Note($"drop a defence party of {released} at {at}");
             _lastDrop = (at, observation.HandCount);
             _lastDropTick = observation.Stamp.Tick;
+            _lastFightDropTick = observation.Stamp.Tick;
             _defenceDropping = released < observation.HandCount;
             _defenceDrop = _defenceDropping ? at : null;
             return true;
@@ -976,6 +979,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             actions.Add(new PlayerAction.DropAt(drop));
             _lastDrop = (drop, observation.HandCount);
             _lastDropTick = observation.Stamp.Tick;
+            if (fight is not null && work is null && !retreat) { _lastFightDropTick = observation.Stamp.Tick; }
             return true;
         }
         if ((enemy is not PlayerVisibleThing urgent || Chebyshev(urgent.Tile, home) > _strategy.HomeGuardTiles)
@@ -984,7 +988,11 @@ public sealed partial class CampaignPlayer : IPlayerController
             return true;
         }
         if (enemy is not PlayerVisibleThing target) { Note("no attack to answer" + _attackNote); return false; }
-        if (_lastDropTick is GameTick dropped && observation.Stamp.Tick.Value - dropped.Value < _options.DropCooldownTicks)
+        // R96: in the closed layout only a drop into the fight starts the cooldown; an Imp dropped to work or a hurt
+        // defender taken out must not hold the next fighter back (Level 2 seed 1, 2026-12-08: one Goblin went, the
+        // Dwarves walked to the Heart while every work drop reset the cooldown).
+        if ((ClosedLayout ? _lastFightDropTick : _lastDropTick) is GameTick dropped
+            && observation.Stamp.Tick.Value - dropped.Value < _options.DropCooldownTicks)
         {
             Note($"attack at {target.Tile}; drop cooling down");
             return false;
@@ -1028,6 +1036,23 @@ public sealed partial class CampaignPlayer : IPlayerController
                 }
             }
         }
+        // R96 (owner, 2026-12-08: "let them reach dungeon heart, instead of throwing creatures on top of them"): in the
+        // closed layout an enemy inside the home guard is met by every intruder counted, not only those beside the
+        // first one seen, and with twice their number and one more.
+        bool closedHome = ClosedLayout
+            && PlayerActionRoutines.DistanceSquared(target.Tile, home) <= (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
+        if (closedHome)
+        {
+            long homeGuard = (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
+            attackers = Math.Max(attackers, observation.Things.Count(thing => PlayerActionRoutines.IsThreat(observation, thing)
+                && PlayerActionRoutines.DistanceSquared(thing.Tile, home) <= homeGuard));
+        }
+        int enough = closedHome ? 2 * attackers + 1 : attackers + 1;
+        // R97 (owner, 2026-12-08: "why didn't it throw its entire army at the lord of the land when he appeared?"): once
+        // the army is committed to the way to the enemy, a fight against an enemy fighter takes the whole army, never one
+        // fighter at a time; an enemy Imp alone does not call it (fifth review, 2026-12-08).
+        bool armyOut = ClosedLayout && _wayCommitted && target.CreatureType is CreatureTypeId foeType
+            && !_options.IsWorker(foeType) && _options.StyleOf(foeType) != FightStyle.NonFighter;
         if (hurt is PlayerVisibleThing low && HealOffered(observation))
         {
             actions.Add(new PlayerAction.CastSpell(HealSpell, Target: low.Handle));
@@ -1042,23 +1067,29 @@ public sealed partial class CampaignPlayer : IPlayerController
             return true;
         }
         // Enough already: the defenders at the fight outnumber the attackers.
-        if (defenders > attackers) { Note($"attack at {target.Tile}: {defenders} defenders outnumber {attackers} attackers"); return false; }
+        if (!armyOut && defenders >= enough) { Note($"attack at {target.Tile}: {defenders} defenders outnumber {attackers} attackers"); return false; }
         if (_holdDefenders) { Note($"siege at {target.Tile}: gathering a party, none goes alone"); return false; }
         // Outnumbered by a party (R19, R67, R69): never one fighter at a time into it. Enough fit fighters to outnumber
         // it are lifted together and dropped together; far from home, with too few free, none goes and the attack is met
         // nearer home (Level 6a, 2026-11-18: single Mistresses dropped 0 against 5 died one by one, and with no Portal the
         // dungeon fell).
-        if (attackers >= PartyAttackers)
+        if (attackers >= PartyAttackers || closedHome || armyOut)
         {
-            int need = attackers + 1 - defenders;
+            int need = armyOut ? int.MaxValue : enough - defenders;
             TilePos? meet = DefenceFormationDrop(observation, target.Tile, home, FightStyle.Blocker);
             bool nearHome = PlayerActionRoutines.DistanceSquared(target.Tile, home) <= (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
             // At home everyone fights, hungry or not (as the lone defender's choice does).
             List<PlayerVisibleThing> free = meet is TilePos m ? FreeFighters(observation, home, m, needy: nearHome) : [];
-            if (meet is not TilePos party || free.Count == 0 || free.Count < need && !nearHome
+            // R96: a researcher stays at its desk while research is left (owner, 2026-12-08: research first).
+            if ((closedHome || armyOut) && ResearchLeft(observation))
+            {
+                free.RemoveAll(thing => observation.Tiles.Contains(thing.Tile) && observation.Tiles[thing.Tile].Room == RoomTypeId.Library
+                    && observation.Tiles[thing.Tile].Owner == observation.Stamp.Player);
+            }
+            if (meet is not TilePos party || free.Count == 0 || free.Count < need && !nearHome && !armyOut
                 || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0)
             {
-                Note($"attack at {target.Tile}: {defenders} defenders, {attackers} attackers, {free.Count} fit and free of {need} needed: none goes alone");
+                Note($"attack at {target.Tile}: {defenders} defenders, {attackers} attackers, {free.Count} fit and free of {(armyOut ? "all" : need.ToString(System.Globalization.CultureInfo.InvariantCulture))} needed: none goes alone");
                 return false;
             }
             int lifted = 0;
@@ -1095,6 +1126,9 @@ public sealed partial class CampaignPlayer : IPlayerController
     private GameTick _defenceLift;
     private bool _defenceDropping;
 
+    /// <summary>R96: when the last drop into a fight went down (closed layout; other drops do not count).</summary>
+    private GameTick? _lastFightDropTick;
+
     /// <summary>Attackers at one fight from which defence sends a party, never a lone fighter (R19).</summary>
     private const int PartyAttackers = 3;
 
@@ -1117,7 +1151,11 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         AgeSite(observation);
         CountArrivals(observation);
-        if (_pendingRooms.Count > 0) { Note("waiting for " + string.Join(", ", _pendingRooms.Keys) + " to be laid"); return false; }
+        if (_pendingRooms.Count > 0)
+        {
+            Note("waiting for " + string.Join(", ", _pendingRooms.Keys) + " to be laid");
+            return PreDigPlannedRooms(observation, actions);
+        }
         if (!Fits(actions, 2)) { Note("no room left in this decision's actions"); return false; }
         if (_repairs.Count > 0 && Finish(observation, actions)) { NoteMore("finish a short square"); return true; }
         if (ClosedLayout && _site is Site active && active.Use != RoomSiteUse.Road)
@@ -1130,7 +1168,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 Note("recruiting construction waits for its gold and six-payday budget");
                 return false;
             }
-            return Build(observation, home, active.Room, active.Growth, actions, reserve);
+            return Build(observation, home, active.Room, active.Growth, actions, reserve) || PreDigPlannedRooms(observation, actions);
         }
         if (ClosedLayout && _site is null && _plannedRooms.TryGetValue(RoomTypeId.Treasury, out Site treasury) && treasury.Use == RoomSiteUse.TreasuryGrowth
             && !Short(observation) && Build(observation, home, RoomTypeId.Treasury, grow: true, actions, _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0))
@@ -1603,8 +1641,10 @@ public sealed partial class CampaignPlayer : IPlayerController
                 return Grow(TreasuryGrowthNeeded(capacity, projected),
                     $"Treasury and Heart hold {observation.Gold.Value} of {capacity}, projected {projected}");
             case RoomTypeId.TrainingRoom when ClosedLayout && _options.Knowledge.Room(RoomTypeId.TrainingRoom) is not null:
-                int places = TrainingPlaces(observation), trainees = TraineesWanted(observation);
-                return Grow(places < trainees, $"Training Room {places} places for {trainees} trainees");
+                int places = TrainingPlaces(observation), wanted = FirstTrainingPlaces(observation);
+                if (places < wanted) { return Grow(true, $"Training Room {places} places for {wanted} (trainees and spare)"); }
+                return Grow(_trainingGrowth is not null, _trainingGrowth is (int was, int need)
+                    ? $"Training Room {was} places was full for {TrainingFullTicks} ticks with trainees waiting; {need} wanted" : "");
             default:
                 return false;
         }
@@ -4104,9 +4144,10 @@ public sealed partial class CampaignPlayer : IPlayerController
         return false;
     }
 
-    /// <summary>R90: in the closed layout, lifts the calm, fed own non-worker below <see cref="ReadyLevel"/> and under
-    /// the Training Room's cap, wherever it works (a Warlock in the Library included),
-    /// nearest home first, to the Training Room; the drop follows next decision. Same pacing and threat checks as
+    /// <summary>R90: in the closed layout, lifts the calm, fed own non-worker below the level it trains to
+    /// (<see cref="TrainTo"/>) and under the Training Room's cap, wherever it works (a Warlock in the Library included
+    /// once research is done), nearest home first, to the Training Room; the drop follows next decision. A full room
+    /// takes nobody: the creature would only walk out again (R91). Same pacing and threat checks as
     /// <see cref="Work"/>.</summary>
     private bool TrainLaggard(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
@@ -4119,13 +4160,15 @@ public sealed partial class CampaignPlayer : IPlayerController
         {
             return false;
         }
+        int places = TrainingPlaces(observation);
+        if (places > 0 && TrainingCrowd(observation).InRoom >= places) { return false; }
         var lagging = new HashSet<PlayerThingHandle>();
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
             if (creature.Handle is not PlayerThingHandle handle || !creature.FlowerKnown || _options.IsWorker(creature.Type)
                 || creature.Hungry || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry
                 || creature.Level >= _options.TrainingMaxLevel) { continue; }
-            if (creature.Level < ready) { lagging.Add(handle); }
+            if (creature.Level < TrainTo(creature.Type, ready)) { lagging.Add(handle); }
         }
         PlayerVisibleThing? chosen = null;
         foreach (PlayerVisibleThing thing in observation.Things)
@@ -4146,7 +4189,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             return false;
         }
         actions.Add(new PlayerAction.PickUp(lifted.Handle));
-        Note($"lift a {_options.NameOf(lifted.CreatureType)} at {lifted.Tile} to the Training Room: below its readiness level (R90)");
+        Note($"lift a {_options.NameOf(lifted.CreatureType)} at {lifted.Tile} to the Training Room: below the level it trains to (R90)");
         _carryTo = target;
         _lastWorkTick = observation.Stamp.Tick;
         return true;
@@ -5284,7 +5327,13 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         _rememberedWay.RemoveWhere(at => observation.Tiles[at].IsKnown && (observation.Tiles[at].Flags & PlayerTileFlags.Solid) == 0);
         // The decision to go is taken once: a creature in the hand hides its flower, and that is no reason to turn back.
-        _wayCommitted |= _rememberedWay.Count > 0 && ArmyReady(observation);
+        if (!_wayCommitted && _rememberedWay.Count > 0 && ArmyReady(observation))
+        {
+            _wayCommitted = true;
+            _thoughts.Add(new PlayerThought("highlight", false, !ArmyTrained(observation)
+                ? $"the army goes: gold below the payday budget ({observation.Gold.Value} of {GoldNeed(observation)}) for {GoldStarvedTicks} ticks without rising, training is stuck (R90)"
+                : "the army goes: trained (R90)"));
+        }
         return _wayCommitted ? _rememberedWay : [];
     }
 
@@ -5293,30 +5342,89 @@ public sealed partial class CampaignPlayer : IPlayerController
     /// else 0 (no wait).</summary>
     private int ReadyLevel(PlayerObservation observation)
     {
-        if (_strategy.ReadyLevel > 0) { return _strategy.ReadyLevel; }
+        // A level above the room's cap could never be reached by training.
+        if (_strategy.ReadyLevel > 0) { return _options.TrainingMaxLevel > 0 ? Math.Min(_strategy.ReadyLevel, _options.TrainingMaxLevel) : _strategy.ReadyLevel; }
         bool training = Owns(observation, RoomTypeId.TrainingRoom)
             || (_strategy.Rooms.Contains(RoomTypeId.TrainingRoom) || _strategy.ExtraRooms.Contains(RoomTypeId.TrainingRoom))
                 && observation.Offers.Rooms.Any(offer => offer.Room == RoomTypeId.TrainingRoom);
         return training ? _options.TrainingMaxLevel : 0;
     }
 
-    /// <summary>R90: most own fighters have reached <see cref="ReadyLevel"/>, as their flowers show; there is at least one
-    /// fighter.</summary>
+    /// <summary>R90 (owner, 2026-12-08): the level every fighter reaches before the army goes, and the level a Support
+    /// creature (a Warlock) trains to.</summary>
+    private const int SupportReadyLevel = 2;
+
+    /// <summary>R90: a front-line fighter, by its fight style in the creature data (Blitzer, Blocker or Flanker; the
+    /// Goblin is a Flanker), not a Support creature such as the Warlock.</summary>
+    private bool FrontLine(CreatureTypeId type)
+    {
+        return _options.StyleOf(type) is FightStyle.Blitzer or FightStyle.Blocker or FightStyle.Flanker;
+    }
+
+    /// <summary>R90: the level a creature of <paramref name="type"/> trains to when the army's level is
+    /// <paramref name="ready"/>: all of it for the front line, at most <see cref="SupportReadyLevel"/> for the rest.</summary>
+    private int TrainTo(CreatureTypeId type, int ready)
+    {
+        return FrontLine(type) ? ready : Math.Min(ready, SupportReadyLevel);
+    }
+
+    /// <summary>R90: the army goes when it is trained (<see cref="ArmyTrained"/>), or, whatever the levels, once training
+    /// is stuck for gold (<see cref="GoldStarved"/>); there is at least one fighter.</summary>
     private bool ArmyReady(PlayerObservation observation)
+    {
+        return ArmyTrained(observation) || GoldStarved(observation) && NonWorkers(observation) > 0;
+    }
+
+    /// <summary>R90: every own fighter whose flower shows shows at least <see cref="SupportReadyLevel"/>, and at least
+    /// three quarters of the front line show <see cref="ReadyLevel"/> (a front-line fighter whose flower is hidden counts
+    /// as still training); there is at least one fighter.</summary>
+    private bool ArmyTrained(PlayerObservation observation)
     {
         int ready = ReadyLevel(observation);
         if (ready == 0) { return true; }
-        int fighters = 0, lagging = 0;
+        int fighters = 0, front = 0, lagging = 0;
+        bool belowSupport = false;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
             // A researcher stays in the Library while research is left (owner, 2026-12-08): it is not the army.
             if (_options.IsWorker(creature.Type) || Researching(observation, creature)) { continue; }
             fighters++;
+            belowSupport |= creature.FlowerKnown && creature.Level < Math.Min(ready, SupportReadyLevel);
+            if (!FrontLine(creature.Type)) { continue; }
+            front++;
             if (!creature.FlowerKnown || creature.Level < ready) { lagging++; }
         }
-        // The army goes when most of it is trained: a late arrival does not hold seven trained Goblins back
-        // (owner, 2026-12-08). At most a quarter, rounded down, may still be training.
-        return fighters > 0 && lagging <= fighters / 4;
+        // A late arrival does not hold seven trained Goblins back (owner, 2026-12-08): at most a quarter of the front
+        // line, rounded down, may still be training.
+        return fighters > 0 && !belowSupport && lagging <= front / 4;
+    }
+
+    /// <summary>R90: how long gold must stay below the payday budget without rising before the army stops waiting for
+    /// training (one game minute): training pauses while gold is short, so waiting on would spend wages for nothing.</summary>
+    private const int GoldStarvedTicks = 240;
+
+    /// <summary>When gold went below the payday budget, the least gold seen since, and whether gold has risen above that
+    /// low on any look since.</summary>
+    private (GameTick Since, long Low, bool Rose)? _short;
+
+    /// <summary>R90 (owner, 2026-12-08: the army goes when training is stuck for gold): with a Training Room owned, gold
+    /// has been below the payday budget (<see cref="Short"/>) on every look for <see cref="GoldStarvedTicks"/> and has
+    /// never risen from its lowest point since it went below. The dip after a payday, which mining refills, is not starvation. Level 2 seed 3 with a
+    /// 5x3 Training Room: gold stayed at 6,460 against a 9,195 wage bill, training paused for good and the army never
+    /// went.</summary>
+    private bool GoldStarved(PlayerObservation observation)
+    {
+        return _short is (GameTick since, _, false) && observation.Stamp.Tick.Value - since.Value >= GoldStarvedTicks
+            && Owns(observation, RoomTypeId.TrainingRoom);
+    }
+
+    /// <summary>Notes when gold went below the payday budget and how much there was (closed layout); a look with enough
+    /// gold clears it.</summary>
+    private void WatchGold(PlayerObservation observation)
+    {
+        _short = !ClosedLayout || !Short(observation) ? null
+            : _short is (GameTick since, long low, bool rose) ? (since, Math.Min(low, observation.Gold.Value), rose || observation.Gold.Value > low)
+            : (observation.Stamp.Tick, observation.Gold.Value, false);
     }
 
     /// <summary>R2 and the owner (2026-12-08: "it should prioritize research, only then training"): a creature in the

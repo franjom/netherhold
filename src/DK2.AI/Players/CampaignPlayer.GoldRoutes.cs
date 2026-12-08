@@ -107,7 +107,10 @@ public sealed partial class CampaignPlayer
                     {
                         _rankedGold.Add(route);
                     }
-                    else if (survey && !path.Any(step => BuiltRoomWall(observation, step)))
+                    else if (survey && !path.Any(step => BuiltRoomWall(observation, step))
+                        // R95 (owner, 2026-12-08: "why TF did it dig this tile???"): a look into the fog never breaks
+                        // the player's own wall; Level 2 seed 1 dug one-tile pockets into its walls at (16,36) and (15,39).
+                        && !(ClosedLayout && path.Any(step => grid[step].Owner == self && (grid[step].Flags & PlayerTileFlags.Solid) != 0)))
                     {
                         // A survey never opens a built room's wall: that gap is for a known vein (R83).
                         _rankedSurveys.Add(route);

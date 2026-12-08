@@ -675,9 +675,12 @@ public sealed partial class CampaignPlayer
             {
                 int otherPlaces = additional ? TrainingPlaces(observation)
                     : grow && original is Site replaced ? Math.Max(0, TrainingPlaces(observation) - TrainingShapePlaces(replaced.Width, replaced.Height)) : 0;
-                // The first build meets today's trainees; a growth goes straight to every fighter the dungeon can have,
-                // rather than one strip per arrival (each tile costs).
-                int needed = grow ? Math.Max(TraineesWanted(observation), ExpectedPopulation(observation) - Researchers(observation)) : TraineesWanted(observation);
+                // The first room: places for every trainee there is and two spare (owner, 2026-12-08: "bot has 6
+                // goblins and it still builds a 3x3 training room... makes no sense"). A growth: places for the
+                // creatures seen waiting at once, not one each, as they take turns (owner, 2026-12-08).
+                (int inRoom, int waiting) = TrainingCrowd(observation);
+                int needed = Math.Max(FirstTrainingPlaces(observation),
+                    grow || additional ? Math.Max(inRoom + waiting, grow && _trainingGrowth is (_, int need) ? need : 0) : 0);
                 if (candidate.Capacity + otherPlaces < needed) { return false; }
             }
             if (candidate.Attraction < attraction || candidate.FloorSlots < slots || facts!.CapsCreatures && candidate.Attraction == 0) { return false; }
@@ -709,18 +712,50 @@ public sealed partial class CampaignPlayer
             ? measured.Capacity : 0;
     }
 
-    /// <summary>R91: the Training Room places wanted, like the Lair's beds (R93): the fighters still below the Training
-    /// Room's cap (researchers kept in the Library while research is left are not), and <see cref="PlayerStrategy.FreeBeds"/>
-    /// spare up to the creatures the dungeon can have.</summary>
-    private int TraineesWanted(PlayerObservation observation)
+    /// <summary>R91: how long the Training Room must be seen full with awake trainees waiting before it grows (30 game
+    /// seconds): creatures take turns, so a moment's crowd is no reason to spend gold.</summary>
+    private const int TrainingFullTicks = 120;
+
+    private GameTick? _trainingFullSince;
+
+    /// <summary>R91: a growth decided once the room was seen full long enough: the places it had then and the places
+    /// wanted then. It holds until the room has more places, so a crowd that thins while the site is dug does not drop
+    /// the growth.</summary>
+    private (int Places, int Need)? _trainingGrowth;
+
+    /// <summary>R91: who wants a Training Room place now, as a player sees it: <c>inRoom</c>, the own non-workers standing
+    /// in an own Training Room, and <c>waiting</c>, the trainees idle outside: standing on own floor that is no room
+    /// (not asleep in the Lair, eating, or at work in another room), fed, calm, its flower showing a level below the one it
+    /// trains to (<see cref="TrainTo"/>), and not kept for research (<see cref="Researching"/>). One in the hand is not
+    /// counted.</summary>
+    private (int InRoom, int Waiting) TrainingCrowd(PlayerObservation observation)
     {
-        int trainees = 0;
+        int ready = ReadyLevel(observation) is int level and > 0 ? level : _options.TrainingMaxLevel;
+        int inRoom = 0, waiting = 0;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
-            if (!_options.IsWorker(creature.Type) && !Researching(observation, creature)
-                && !(creature.FlowerKnown && creature.Level >= _options.TrainingMaxLevel)) { trainees++; }
+            if (_options.IsWorker(creature.Type) || creature.InHand || creature.Tile is not TilePos tile || !observation.Tiles.Contains(tile)) { continue; }
+            PlayerTile at = observation.Tiles[tile];
+            if (at.Owner != observation.Stamp.Player) { continue; }
+            if (at.Room == RoomTypeId.TrainingRoom) { inRoom++; continue; }
+            if (at.Room != default || !creature.FlowerKnown || creature.Hungry
+                || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry || Researching(observation, creature)
+                || creature.Level >= Math.Min(TrainTo(creature.Type, ready), _options.TrainingMaxLevel)) { continue; }
+            waiting++;
         }
-        int expected = ExpectedPopulation(observation);
+        return (inRoom, waiting);
+    }
+
+    /// <summary>R91: the places the Training Room keeps, as the Lair keeps beds: the own trainees (non-workers below the level they
+    /// train to, <see cref="TrainTo"/>, not kept for research; a hidden flower counts) and <see cref="PlayerStrategy.FreeBeds"/>
+    /// spare, the spare stopping at the creatures the dungeon can have (<see cref="ExpectedPopulation"/>), as the Lair's
+    /// beds do (R93).</summary>
+    private int FirstTrainingPlaces(PlayerObservation observation)
+    {
+        int ready = ReadyLevel(observation) is int level and > 0 ? level : _options.TrainingMaxLevel;
+        int trainees = observation.Creatures.Count(creature => !_options.IsWorker(creature.Type) && !Researching(observation, creature)
+            && !(creature.FlowerKnown && creature.Level >= Math.Min(TrainTo(creature.Type, ready), _options.TrainingMaxLevel)));
+        int expected = ExpectedPopulation(observation) - Researchers(observation);
         return expected > 0 ? Math.Max(trainees, Math.Min(trainees + _strategy.FreeBeds, expected)) : trainees + _strategy.FreeBeds;
     }
 
@@ -728,6 +763,27 @@ public sealed partial class CampaignPlayer
     private int Researchers(PlayerObservation observation)
     {
         return observation.Creatures.Count(creature => !_options.IsWorker(creature.Type) && Researching(observation, creature));
+    }
+
+    /// <summary>R91: notes since when the own Training Room has been full, every place taken, with a trainee waiting
+    /// outside (any look that is not clears it), and decides the growth once that has lasted
+    /// <see cref="TrainingFullTicks"/>.</summary>
+    private void WatchTrainingCrowd(PlayerObservation observation)
+    {
+        if (!ClosedLayout || !Owns(observation, RoomTypeId.TrainingRoom))
+        {
+            _trainingFullSince = null;
+            _trainingGrowth = null;
+            return;
+        }
+        int places = TrainingPlaces(observation);
+        if (_trainingGrowth is (int before, _) && places > before) { _trainingGrowth = null; }
+        (int inRoom, int waiting) = TrainingCrowd(observation);
+        _trainingFullSince = places > 0 && inRoom >= places && waiting > 0 ? _trainingFullSince ?? observation.Stamp.Tick : null;
+        if (_trainingGrowth is null && _trainingFullSince is GameTick since && observation.Stamp.Tick.Value - since.Value >= TrainingFullTicks)
+        {
+            _trainingGrowth = (places, inRoom + waiting);
+        }
     }
 
     /// <summary>The beds the Lair should have: the non-workers and <see cref="PlayerStrategy.FreeBeds"/> spare. In the
@@ -1030,6 +1086,63 @@ public sealed partial class CampaignPlayer
             }
         }
         return actions.Count > before;
+    }
+
+    /// <summary>R94 (owner, 2026-12-08: "it can tag the planned tiles so imps dig while it waits for tiles to be claimed"):
+    /// in the closed layout, once the room being made is dug out (its tiles wait to be claimed) or waits to be laid, the
+    /// next planned room of the strategy (a site already reserved, not suspended, still valid and offered; one room ahead
+    /// only) is tagged as well: first the way in from own floor, then the whole square, as the owner drags it. It runs
+    /// after the room being made has had its turn, and each room is still bought in turn once its tiles are claimed. The
+    /// room being made counts only when it is a listed room built new, not a growth or a road post.</summary>
+    private bool PreDigPlannedRooms(PlayerObservation observation, List<PlayerAction> actions)
+    {
+        if (!ClosedLayout || _strategy.Dig == DigMode.Off || _strategy.Sites == RoomSites.None
+            || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0 || !Fits(actions, 3)) { return false; }
+        // Only once the room being made is dug out and waits for its tiles to be claimed: the Imps finish it first.
+        // With no room under way (a site just rejected, the next not chosen yet) nothing is tagged ahead either.
+        bool dugOut = _site is Site current && current.Use is RoomSiteUse.Required or RoomSiteUse.Extra && !current.Growth && !current.Revealing
+            && current.Connector.Concat(RoomInterior(current))
+            .All(at => observation.Tiles[at].IsKnown && (observation.Tiles[at].Flags & PlayerTileFlags.Solid) == 0);
+        if (!dugOut && _pendingRooms.Count == 0) { return false; }
+        foreach (RoomTypeId room in _strategy.Rooms)
+        {
+            if (!_plannedRooms.TryGetValue(room, out Site plan) || plan.SuspendedAt is not null || plan.Use == RoomSiteUse.TreasuryGrowth
+                || _site is Site active && active.Room == room || Owns(observation, room) || Price(observation, room) is null
+                || !RoomPlanValid(observation, plan)) { continue; }
+            if (plan.Connector.Count == 0)
+            {
+                bool vertical = plan.Entrance.Y < plan.Corner.Y || plan.Entrance.Y >= plan.Corner.Y + plan.Height;
+                TilePos inward = vertical ? new TilePos(0, plan.Entrance.Y < plan.Corner.Y ? 1 : -1)
+                    : new TilePos(plan.Entrance.X < plan.Corner.X ? 1 : -1, 0);
+                var exterior = new TilePos(plan.Entrance.X - inward.X, plan.Entrance.Y - inward.Y);
+                if (FindRoomConnection(observation, plan, exterior, plan.ExtendedFrom) is not List<TilePos> connection) { continue; }
+                connection.Add(plan.Entrance);
+                plan = plan with { Connector = connection };
+                _plannedRooms[room] = plan;
+                ReserveRoom(plan);
+            }
+            var purpose = new DigPurpose(DigPurposeKind.RoomSite, plan.Corner, room);
+            TilePos[] way = [.. plan.Connector.Where(at => observation.Tiles[at].IsKnown
+                && (observation.Tiles[at].Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Tagged)) == PlayerTileFlags.Solid)];
+            if (way.Length > 0)
+            {
+                return MarkRuns(observation, actions, way, purpose, plan.Connector, way.Length).Count > 0;
+            }
+            TilePos[] work = [.. plan.Connector.Concat(RoomInterior(plan)).Distinct()];
+            bool dragged = _squaresTagged.Contains((room, plan.Corner, plan.Width, plan.Height)) && _digPurposes.ContainsKey(purpose);
+            if (!dragged && RoomInterior(plan).Any(at => (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) == 0
+                    && (!observation.Tiles[at].IsKnown || (observation.Tiles[at].Flags & PlayerTileFlags.Solid) != 0))
+                && !actions.Contains(new PlayerAction.TagArea(plan.Corner, SiteEnd(plan)))
+                && MarkForPurpose(observation, actions, plan.Corner, SiteEnd(plan), purpose, work))
+            {
+                _squaresTagged.Add((room, plan.Corner, plan.Width, plan.Height));
+                NoteMore($"tag the planned {room} {plan.Width}x{plan.Height} at {plan.Corner} while another room is dug (R94)");
+                return true;
+            }
+            // One room ahead: the rooms after it wait, so the Imps are not spread thin.
+            return false;
+        }
+        return false;
     }
 
     private bool RevealRoomSite(PlayerObservation observation, Site plan, List<PlayerAction> actions)

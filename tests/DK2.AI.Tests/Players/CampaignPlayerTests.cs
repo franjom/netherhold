@@ -59,6 +59,7 @@ public partial class CampaignPlayerTests
                     'k' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.OwnTrap, Me, default),   // own floor holding an own trap
                     'w' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Water, default, default),
                     'l' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Lava, default, default),
+                    '%' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable, Me, default),   // own wall
                     _ => default,
                 };
             }

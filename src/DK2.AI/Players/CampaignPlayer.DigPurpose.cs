@@ -226,7 +226,9 @@ public sealed partial class CampaignPlayer
         }
         return purpose.Kind switch
         {
-            DigPurposeKind.RoomSite => _site is Site site && site.Corner == purpose.Target && site.Room == purpose.Room,
+            DigPurposeKind.RoomSite => _site is Site site && site.Corner == purpose.Target && site.Room == purpose.Room
+                || ClosedLayout && _plannedRooms.TryGetValue(purpose.Room, out Site planned) && planned.Corner == purpose.Target
+                    && planned.SuspendedAt is null && planned.Use != RoomSiteUse.TreasuryGrowth,
             DigPurposeKind.GuardRoomSite => _guardExcavation is GuardExcavation guard && guard.Site.Post == purpose.Target,
             DigPurposeKind.TakeConnector => _routedTake == purpose.Target
                 || _digObservation is PlayerObservation current && TakeTarget(current, PlayerActionRoutines.Home(current)) == purpose.Target
@@ -329,6 +331,12 @@ public sealed partial class CampaignPlayer
                 progress.Since = observation.Stamp.Tick;
                 progress.Recoveries = 0;
                 _abandoned.ExceptWith(progress.Tiles.Keys);
+            }
+            // R94: a room tagged ahead waits its turn; its stall clock starts when it becomes the room being made.
+            if (purpose.Kind == DigPurposeKind.RoomSite && !(_site is Site making && making.Corner == purpose.Target && making.Room == purpose.Room))
+            {
+                progress.Since = observation.Stamp.Tick;
+                continue;
             }
             if (observation.Stamp.Tick.Value - progress.Since.Value < _options.StallWindowTicks)
             {
