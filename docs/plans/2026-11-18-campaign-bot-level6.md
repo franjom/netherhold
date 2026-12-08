@@ -2660,7 +2660,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
 31. **R83 closed layout, step 1: investigation and proposed design (2026-12-06).**
     Base is `f72b6b851` on merged `d85319e55`; code remains the hardened base.
     Advance is parked in `f810a75f9` (step 30); Step A remains parked.
-    Step 1 investigation is complete; next is owner review of this proposal.
+    The owner approved this design. Step 32 records the combined rejection.
     This step changes documentation only. R83 remains proposed/manual.
 
     **Guidance and starting ground.** The binary, shipped-script rectangles,
@@ -2812,9 +2812,10 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     and claimed-outside-room counts, ring completeness, and the same 31-game
     wins/defections/mining/action gates. Wins must not fall per level;
     defections must not rise per level on 6b/6a or in total on Levels 1-5.
-    Use cumulative mined gold: 6b medians at t5000/t10000 within 10% of base,
-    t10000 worst seed at least 90% of the median, post-opening idle-gold
-    ticks at most 250 per game. Report admitted actions per seed, below 4,096
+    Use mining carry for the gold gate ([collector convention](../TRAPS.md)).
+    Level 6b medians at t5000/t10000 must be within 10% of base and its
+    t10000 worst seed at least 90% of the median. Post-opening idle-gold
+    ticks must stay at or below 250 per game. Report admitted actions per seed, below 4,096
     and without a sharp rise. Keep the explicit outside-floor limits 80 and
     130; corrected owner floor counts do not silently loosen them.
     No step-2/3 behavior, schema, harness or tests are implemented in step 1.
@@ -2829,6 +2830,176 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     Tools 241; Core 60. Simulation/save remains 574 and observation schema 15.
     Verification artifacts reside in `verification/`.
 
+32. **R83 purpose digging and room layout repairs, rejected (2026-12-07).**
+    The owner authorized merging current master `8f4ba07a8`. The repaired
+    candidate is uncommitted on simulation hash 582 with observation schema
+    16 (clipped, deduplicated guidance bounds) and uses the base simulation
+    rules. The 735 measured room rectangles and portal capacities of 15 and
+    5 reproduce the existing knowledge byte for byte. R83 remains proposed
+    with `form: manual`. Step A and advance stay parked.
+
+    The candidate distinguishes issued excavation from future route
+    dependencies. It reserves need-sized room rectangles, rock walls and
+    narrow access before digging. Positive non-gold survey and approach
+    work checks for known-open 2x2s using visible tags and pending marks.
+    The gold-seam exception still applies.
+
+    **Ordered repairs and independent review.** Preserve purchased room
+    provenance through cancelled extensions. Allow safe narrow gold access
+    at prebuilt rooms while retaining the planned-room wall and door
+    restrictions. Use increases in Treasury occupancy and wallet history to queue
+    affordable growth ahead of demand, even if the combined balance is flat
+    or falling. Hold the bot's own gold-purpose ore orders when known storage
+    is full, including a known Heart-only capacity. Apply the hold to survey
+    ore admission and cancellation, and pause the mining stall clock until
+    space returns. Resume the same eligible work under the existing route
+    and safety checks.
+
+    Suspend valid room reservations during a temporary connector threat and
+    resume the exact geometry when it clears. Guided retry excludes refused
+    corners and stalled sites. Room revalidation and mark issuance honor the
+    footprint's gold restriction as ore comes into view. Partial recruiting
+    purchases require the same recruitment and six-payday budget as a new
+    purchase. The compactness test accepts the owner Level 2 layout and
+    rejects a remote walled room.
+
+    The scoped independent review verified that all six follow-up findings
+    were addressed. Its proof index binds 14 TRX files to hashes and records
+    test and AI assembly fingerprints where captured. Two early failing runs
+    (owner-layout geometry and Heart-only storage) lack separate DLL
+    fingerprints.
+
+    **Binding layout gate.** The AI suite passed 962/962. The layout cohort
+    passed three of four cases. Level 1 won with its authored rooms and 57
+    outside-room floor tiles against 80. Level 2 won with 140 against 130.
+    Its measured rooms all passed the Heart-rooted wall-envelope and
+    cardinal owned-walkable access checks. The envelope permits overlap or
+    cardinal contact between one-tile wall bands, including the owner's
+    close diagonal room placement and short two-wall spans. The outside-floor
+    assertion failed before the later wall and bed assertions. Last Playing
+    demand was 14 beds with a 15-tile Lair.
+
+    **Probe gate.** The six fresh base watches replayed all 76,474 recorded
+    hashes exactly. All six candidate replays matched 133,865 checkpoints
+    including the initial checkpoints. Verification covered 2,212 source,
+    27 runtime and six knowledge files, all unchanged during the probes.
+
+    | Game | Base / candidate outcome (ticks) | Base / candidate post-opening idle-gold ticks |
+    |---|---|---:|
+    | 6a/1 | ControllerLimited (32,701) / NoResult (57,600) | 149 / 1,265 |
+    | 6b/1 | Won (11,764) / NoResult (57,600) | 113 / 2,774 |
+    | 5/2 | Won (11,578) / Won (9,368) | 126 / 3,151 |
+    | 4/1 | Won (14,115) / Defeated (3,717) | 80 / 2,265 |
+    | 2/1 | Won (3,696) / Won (3,711) | 47 / 523 |
+    | 1/1 | Won (2,614) / Won (1,863) | 34 / 522 |
+
+    Every candidate exceeds 250 idle ticks. All stay below 4,096 admitted
+    actions, peaking at 3,877 in 6b/1. That game also rises from one to 21
+    defections and loses its base win. At the first simulation win, Level 1
+    outside-room floor falls from 170 to 57 and Level 2 from 263 to 140.
+    The probe and layout failures block the full 31-game comparison, final
+    six-suite verification and source commits.
+
+    The paired report uses the historical mining carry gate
+    ([collector convention](../TRAPS.md)) and marks values carried forward
+    after a game ends. In 5/2, carry at the two cutoffs falls from
+    95,781 / 165,000 to 51,000 / 57,000, with the second candidate value
+    carried forward from its tick-9,368 stop. Both early layout wins had
+    Heart-only storage and explicit ore holds. The candidate recorded 599
+    full Heart ticks in 1/1 and 1,300 in 2/1. Their idle totals include those
+    intervals. All 1,768 full-storage ticks in 5/2 occurred with only Heart
+    storage, before the first Treasury tile at tick 4617. The Treasury had
+    space throughout the rest of the run. In 6b/1, the 6,339 full-storage
+    ticks split into 715 before the Treasury opened and 5,624 with both stores full.
+    The Treasury was also full for 91 ticks while the Heart had space.
+
+    **Candidate clone traces.** The Level 4/1 Heart first took damage at event
+    tick 1999. Creature 22 dealt the final hit for player 1 at tick 3716.
+    Near the loss, there was one fighter, 19 visible enemies, three Imps
+    and 52,000 stored gold. The defence controller recorded zero fit and
+    free responders against eight attackers. The last 200 ticks include five
+    Imp creation and three Hatchery connector submissions. The trace leaves
+    open which changes contributed to the defeat.
+
+    In 6a/1, all 26 excavated tiles were gold seams dug between ticks 110
+    and 5087. The only successful builds were three Wooden Bridge tiles in
+    response to bodies in water. The existing rooms stayed the same size
+    from t5000 to the stop. Repeated Treasury and Hatchery searches logged
+    no fitting rectangle among the sites they considered. Late checks
+    yielded no attack or trap site. In 6b/1, the
+    attack target at (33,10) lacked owned floor within two tiles. Near the
+    timeout a Skeleton held the road at (44,10), where six traps were built.
+    The causes of the full timeouts remain open.
+
+    **Earlier hash 574 evidence.** The original combined trial remains
+    frozen under OS-temp `dk2-r83-combined/`, with its 31 paired watches and
+    933,957 exact candidate replay hashes. The 43 pre-merge source files were
+    preserved and the rejected candidate was parked in stash `d2e0e381`. Its
+    four original review findings
+    are addressed by the repairs above. See `combined-measurement-report.md`,
+    `combined-paired-evidence.json` and `combined-review-report.md` for the
+    earlier gates, outcomes and review, and `combined-6b-mining-stalls.md`
+    for the Level 6b plateau traces.
+
+    The older hash 574 Level 4/1 stall was traced to storage saturation,
+    spill and depletion of safe seams. Base destroyed 92 ore seams with a
+    carry event on each. The candidate destroyed 90, including 50 with no
+    carry event, mostly while both stores were full. The clone replay measured
+    163,016 loose floor gold at completed tick 5000. Safe seams were gone
+    when space returned around t5900. At t10000 the three remaining dry
+    reachable seams lay in Sentry coverage and ten others were water-isolated.
+    The separate hash 574 Level 5/2 stall occurred with Treasury space
+    available. The earlier room and gold timelines are in
+    `old-v2-plateau-analysis.md` and `old-v2-defeat-room-consequences.json`.
+
+    OS-temp `dk2-r83-repair-580/` contains the hash 582 receipts despite the
+    directory name. `execution-ledger.json` and `candidate-frozen.json`
+    identify the inputs, `implementation-report.md` records the ordered
+    regressions and knowledge measurements, and `repair-review-final.json`
+    and `review-wave-proof-index.json` record the follow-up verdict and proof.
+    Base and released-gold replay results are in `base-probes-report.md`
+    and `baseline-released-report.md`. Full candidate measurements are in
+    `candidate-probe-comparison.md` and its JSON, with replay conventions in
+    `candidate-probe-report.md` and its JSON. See
+    `candidate-probe-final-receipt.json` for hashes and
+    `candidate-probe-diagnostics.json` and `extra-diagnostics.json` for
+    clone trace excerpts, room purchases and storage timing.
+
+33. **R83 closed layout as a playbook opt-in, Levels 1 and 2 (2026-12-08).**
+    Base `e1b2dba34`, simulation hash 584 unchanged, observation schema 16,
+    uncommitted. The base is step 32's work (purpose-named dig marks, walled
+    room sites, `RoomRectangleFacts`, `PlayerGuidanceRectangle` in the
+    observation, an idle-mining metric); every new behaviour is gated by
+    `layout: closed` in the playbook (`knowledge/playbooks/level1.yaml` and
+    the new `level2.yaml`); a level without the line plays as before. Levels
+    3, 4, 5, 6a and 6b seed 1 are byte-identical to the base (state hashes and
+    controller commands). Level 1 seeds 1-3 won at ticks 3356, 2144 and 3076;
+    Level 2 seeds 1-3 won at 4525, 4894 and 5105, each with one Lair. The step
+    32 cohort and probe gates were not re-run on this build. All six suites
+    pass (AI 989, Behavior 837 with 5 skipped, Simulation 6448, Presentation
+    3682, Tools 241, Core 60).
+
+    The owner's Level 2 complaints, watching the bot (2026-12-07/08), became
+    rules R87-R93 in `knowledge/rules.yaml` (all proposed, `form: manual`
+    except the tile targets): plan room squares over visible gold first
+    (R87); no gold survey or scout tunnel while any gold is in view (R88);
+    do not dig toward the heroes early, the Level 2 highlighted tiles
+    (12,15) and (13,15) are remembered between flashes and dug only once the
+    army is ready (R89); ready means non-workers at level 2, Goblins at
+    level 4, at most a quarter lagging, Library researchers kept while
+    research is left (R90; Goblins come from `CampaignPlayerOptions.Goblins`,
+    filled by name from the creature data); Training Room and Library
+    16 tiles on Level 2 (R91, R92); the Lair's spare beds stop at the placed
+    creatures plus the owned Portals' capacity (R93). Also in the build: loose
+    gold is picked up and dropped on the Treasury or the Heart even when
+    full; marks are dragged as straight runs and a whole hinted room square
+    at once; Level 1 waits up to 800 ticks (`strategy.room-hint-wait`,
+    provenance tuned) for the game's room highlight. Open from review, left
+    by design and flagged to the owner: a highlighted way is committed once
+    started and Level 1 commits instantly. R88's "in view" counts any known
+    gold tile, so a map whose visible gold no route reaches would end the
+    search for good (not seen on Levels 1 and 2).
+
 ## Open
 
 - Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
@@ -2839,8 +3010,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
   an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
   the merged-base advance candidate is also rejected and parked (step 30).
-  R83 step 1 investigation is complete (step 31); next is owner review of its
-  proposal. Steps 2/3 require separate authorization.
+  R83 is built as an opt-in for Levels 1 and 2 and uncommitted (step 33);
+  the all-levels candidate was rejected (step 32).
   The accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what

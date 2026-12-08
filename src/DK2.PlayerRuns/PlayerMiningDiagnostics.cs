@@ -27,6 +27,9 @@ internal sealed class PlayerMiningDiagnostics
 
     public long TotalReachableGoldTicks { get; private set; }
     public long IdleGoldTicks { get; private set; }
+    public long FullStorageGoldTicks { get; private set; }
+    public long PostOpeningFullStorageGoldTicks { get; private set; }
+    public int GoldReleased { get; private set; }
     public long MarkedUnworkedGoldTicks { get; private set; }
     public long PostOpeningMarkedUnworkedGoldTicks { get; private set; }
     public long LongestIdleGoldSpan { get; private set; }
@@ -57,6 +60,9 @@ internal sealed class PlayerMiningDiagnostics
 
     public void AfterTick(WorldState world, GameTick tick)
     {
+        GoldReleased = world.Player(_player).GoldMined;
+        bool storageHasRoom = GoldStore.SpaceFor(world, _database, _player) > 0;
+        if (!storageHasRoom) { FullStorageGoldTicks++; }
         bool mining = false;
         foreach (CreatureState creature in world.Creatures)
         {
@@ -71,12 +77,13 @@ internal sealed class PlayerMiningDiagnostics
         if (mining) { FirstMiningTick ??= tick.Value; }
         bool markedUnworked = _markedGold && !mining;
         if (markedUnworked) { MarkedUnworkedGoldTicks++; }
-        bool idle = _reachableGold && !_markedGold && !mining;
+        bool idle = storageHasRoom && _reachableGold && !_markedGold && !mining;
         if (_reachableGold) { TotalReachableGoldTicks++; }
         if (idle) { IdleGoldTicks++; }
         _idleSpan = idle ? _idleSpan + 1 : 0;
         LongestIdleGoldSpan = Math.Max(LongestIdleGoldSpan, _idleSpan);
         if (NeverStartedMining) { return; }
+        if (!storageHasRoom) { PostOpeningFullStorageGoldTicks++; }
         if (markedUnworked) { PostOpeningMarkedUnworkedGoldTicks++; }
         if (_reachableGold) { PostOpeningReachableGoldTicks++; }
         if (idle) { PostOpeningIdleGoldTicks++; }

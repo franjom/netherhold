@@ -24,6 +24,14 @@ public sealed record RoomFacts
         CapsCreatures = capsCreatures;
     }
 
+    public RoomFacts(RoomTypeId room, int costPerTile, IEnumerable<RoomSizeFacts> sizes, bool capsCreatures,
+        IEnumerable<RoomRectangleFacts> rectangles) : this(room, costPerTile, sizes, capsCreatures)
+    {
+        Rectangles = new ReadOnlyCollection<RoomRectangleFacts>([.. (rectangles ?? throw new ArgumentNullException(nameof(rectangles)))
+            .OrderBy(r => r.Width).ThenBy(r => r.Height)]);
+    }
+
+    public IReadOnlyList<RoomRectangleFacts> Rectangles { get; } = new ReadOnlyCollection<RoomRectangleFacts>([]);
     public RoomTypeId Room { get; }
     public int CostPerTile { get; }
     public IReadOnlyList<RoomSizeFacts> Sizes { get; }
@@ -84,9 +92,19 @@ public sealed class KeeperKnowledge
     public static readonly KeeperKnowledge None = new KeeperKnowledge([]);
 
     private readonly Dictionary<RoomTypeId, RoomFacts> _rooms;
+    private readonly int _firstPortalCapacity;
+    private readonly int _additionalPortalCapacity;
 
-    public KeeperKnowledge(IEnumerable<RoomFacts> rooms)
+    public KeeperKnowledge(IEnumerable<RoomFacts> rooms) : this(rooms, firstPortalCapacity: 0, additionalPortalCapacity: 0)
     {
+    }
+
+    public KeeperKnowledge(IEnumerable<RoomFacts> rooms, int firstPortalCapacity, int additionalPortalCapacity)
+    {
+        if (firstPortalCapacity < 0) { throw new ArgumentOutOfRangeException(nameof(firstPortalCapacity)); }
+        if (additionalPortalCapacity < 0) { throw new ArgumentOutOfRangeException(nameof(additionalPortalCapacity)); }
+        _firstPortalCapacity = firstPortalCapacity;
+        _additionalPortalCapacity = additionalPortalCapacity;
         _rooms = [];
         foreach (RoomFacts room in rooms ?? throw new ArgumentNullException(nameof(rooms)))
         {
@@ -94,6 +112,24 @@ public sealed class KeeperKnowledge
             {
                 throw new ArgumentException($"{room.Room} is described twice.", nameof(rooms));
             }
+        }
+    }
+
+    /// <summary>The definition's first Portal creature capacity, or zero when legacy knowledge omits it.</summary>
+    public int FirstPortalCapacity
+    {
+        get
+        {
+            return _firstPortalCapacity;
+        }
+    }
+
+    /// <summary>The definition's extra creature capacity per additional Portal, or zero when omitted.</summary>
+    public int AdditionalPortalCapacity
+    {
+        get
+        {
+            return _additionalPortalCapacity;
         }
     }
 

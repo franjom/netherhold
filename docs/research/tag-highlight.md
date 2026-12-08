@@ -171,13 +171,13 @@ alone do not establish an activation tick. Native non-room MAP loading
 terrain id, including reinforced walls; this bounded trace does not establish
 what every later startup callback does before the first playable frame.
 
-Proposed observation schema 16: a list of active inclusive tile rectangles,
+Observation schema 16 (built as `PlayerObservation.GuidanceRectangles`): a list of active inclusive tile rectangles,
 with coordinate bounds only, unioning duplicate rectangles. Project the
 viewing presentation's guidance, without an own-tile filter or an exploration
 side effect. Keep terrain, ownership and entities under their existing
 visibility rules; do not attach action-point ids, timers, room types or the
 wall-clock phase. The list expresses persistent guidance between flashes,
-not instantaneous red pixels. This is a proposed interface, not native data.
+not instantaneous red pixels. This is our interface, not native data.
 
 ## Level 1 authored guidance and starting ground (R83)
 

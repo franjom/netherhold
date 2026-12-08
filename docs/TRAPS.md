@@ -1,12 +1,16 @@
 # Traps
+- Resolve diagnostic log paths and assert they stay under the OS temp run directory before opening them; a positional argument mix-up can otherwise write into the main checkout.
+- A frozen campaign runtime can still resolve live keeper knowledge from its working directory. Pass `--player-knowledge` with the frozen copy's path and record its hash.
+- On Windows, Python `Path.resolve()` can retain an extended path prefix when a nonexistent leaf's parent is created concurrently, causing a false `is_relative_to` failure. Resolve the existing TEMP output parent with `strict=True` and validate literal filenames before starting workers.
 - Counting ASCII map glyphs misses floor hidden by creatures and objects; count saved tiles and exclude actual room membership instead.
 - CampaignPlayer intro-skip thinking repeats the preceding Dig note before thoughts are cleared; exclude those decisions when counting new dig marks.
 - A Codex MCP entry pinned to a removed context-mode cache version hides its tools even when the plugin is enabled; point `args` at the installed `server.mjs` and reload the connection.
 - A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
 - `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split verification batches into separate calls, or use `background: true` for long campaign watches and poll their log/status files. Check processes/TRX before retrying.
-- Before replacing an acceptance collector, reproduce its values on the recorded runs; keeping the field names while changing the data source can silently change the gate's measure.
+- Before replacing an acceptance collector, reproduce its recorded values. The campaign gold gate sums amounts carried in `gold_mined` events through the historical event-tick cutoffs. The clone's `World.Player.GoldMined` also counts ore released onto the floor and serves as a separate diagnostic from both the carry total and the wallet.
 - `WorldState.SetAvailability` updates existing rows only; synthetic fixtures must add an availability row before changing its value.
 - Docker memory search returns entire matched entities, including large unrelated observations; filter entity names and observations before printing the result.
+- Docker memory `add_observations` takes `observations[].contents` and `delete_observations` takes `deletions[].observations`.
 - PowerShell 5 can encode native-program stdin as ASCII; keep piped Python source ASCII or set `$OutputEncoding` to UTF-8, or non-ASCII replacement patterns can silently miss.
 - `ctx_execute` accepts `timeoutMs`, not `timeout` or `queries`; its unknown-field suggestion can incorrectly recommend `queries`.
 - Windows `ctx_execute` with `language: "shell"` runs Git Bash; use `language: "powershell"` for PowerShell commands and set the intended worktree explicitly.

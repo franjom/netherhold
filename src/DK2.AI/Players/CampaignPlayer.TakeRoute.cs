@@ -117,7 +117,7 @@ public sealed partial class CampaignPlayer
     /// <summary>Search backward from a named goal through the player's map. A known obstacle can be detoured;
     /// costs favour known open ground over work and fog. The bot orders only the next step from owned ground.</summary>
     private TakeRoute? FindTakeRoute(PlayerObservation observation, TilePos goal, TilePos? corridorStart,
-        List<(TakeRoute Route, long Cost)> options)
+        List<(TakeRoute Route, long Cost)> options, bool allowNativeRoomRoot = false)
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
@@ -137,12 +137,17 @@ public sealed partial class CampaignPlayer
             {
                 continue;
             }
-            if (next.TryGetValue(at, out TilePos step) && grid[step].Owner != self && CanLandOnRoute(observation, at)
+            // In the closed layout the way out may start through the dungeon's own reinforced wall, as the owner's Level 2
+            // Portal corridor did at (15,38).
+            if (next.TryGetValue(at, out TilePos step) && (grid[step].Owner != self || ClosedLayout && (grid[step].Flags & PlayerTileFlags.Solid) != 0) && (CanLandOnRoute(observation, at) || ClosedLayout && allowNativeRoomRoot && PlayerActionRoutines.IsOwnFloor(grid[at], self)
+                    && grid[at].Room is RoomTypeId.DungeonHeart or RoomTypeId.Portal && RoomConnectionAllowed(observation, at))
                 && (!_unsafeClaimSteps.TryGetValue(step, out (int Failures, GameTick Last) rejected) || rejected.Failures < 2
                     || observation.Stamp.Tick.Value - rejected.Last.Value >= UnsafeClaimRetryTicks)
                 && !DigRaidPaused(step)
                 && (doors.ContainsKey(step) || !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1))
-                && (grid[step].IsKnown || RouteScoutLanding(observation, step, goal) is not null))
+                // A fogged tile beside own floor can be tagged as a human does (the Level 2 Portal corridor, R87).
+                && (grid[step].IsKnown || ClosedLayout && FogBesideOwnFloor(grid, step, self)
+                    || RouteScoutLanding(observation, step, goal) is not null))
             {
                 var steps = new List<TilePos> { step };
                 while (next.TryGetValue(step, out step))
@@ -179,7 +184,7 @@ public sealed partial class CampaignPlayer
 
         int TerrainCost(TilePos at)
         {
-            if (RoadCastleClosed(at) || _covered.Contains(at))
+            if (RoadCastleClosed(at) || _covered.Contains(at) || ClosedLayout && !RoomPathAllowed(observation, at, connection: new DigPurpose(DigPurposeKind.TakeConnector, goal)))
             {
                 return int.MaxValue;
             }
@@ -335,6 +340,12 @@ public sealed partial class CampaignPlayer
             }
         }
         return (count, nearest, fog);
+    }
+
+    private static bool FogBesideOwnFloor(PlayerTileGrid grid, TilePos fog, PlayerId self)
+    {
+        return RouteDirections.Any(direction => grid.Contains(new TilePos(fog.X + direction.X, fog.Y + direction.Y))
+            && PlayerActionRoutines.IsOwnFloor(grid[new TilePos(fog.X + direction.X, fog.Y + direction.Y)], self));
     }
 
     private TilePos? RouteScoutLanding(PlayerObservation observation, TilePos fog, TilePos goal)
@@ -640,7 +651,12 @@ public sealed partial class CampaignPlayer
 
     private int MarkTakeRoute(PlayerObservation observation, List<PlayerAction> actions, ref int remainingMarks)
     {
-        if (_takeRoute is not TakeRoute route)
+        TakeRoute? planned = _takeRoute;
+        if (ClosedLayout && planned is null && TakeTarget(observation, PlayerActionRoutines.Home(observation)) is TilePos target)
+        {
+            planned = FindTakeRoute(observation, target, null, []);
+        }
+        if (planned is not TakeRoute route)
         {
             return 0;
         }
@@ -648,9 +664,20 @@ public sealed partial class CampaignPlayer
         foreach (TilePos tile in route.Steps.Take(TakeRouteDigAheadTiles))
         {
             PlayerTile ground = observation.Tiles[tile];
-            if (!ground.IsKnown || RoadCastleClosed(tile) || DigRaidPaused(tile) || _covered.Contains(tile) || _abandoned.Contains(tile)
+            if (RoadCastleClosed(tile) || DigRaidPaused(tile) || _covered.Contains(tile) || _abandoned.Contains(tile)
                 || (ground.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) != 0 || observation.Doors.Any(d => d.Tile == tile))
             {
+                break;
+            }
+            if (!ground.IsKnown)
+            {
+                if (ClosedLayout && _takeRoute is null && remainingMarks > 0 && Fits(actions, 1)
+                    && PlayerActionRoutines.BesideOwnFloor(observation.Tiles, tile, observation.Stamp.Player))
+                {
+                    if (!MarkForPurpose(observation, actions, tile, tile, new DigPurpose(DigPurposeKind.TakeConnector, route.Goal), route.Steps)) { break; }
+                    remainingMarks--;
+                    marked++;
+                }
                 break;
             }
             if ((ground.Flags & PlayerTileFlags.Solid) == 0)
@@ -672,7 +699,7 @@ public sealed partial class CampaignPlayer
                 {
                     break;
                 }
-                actions.Add(new PlayerAction.TagArea(tile, tile));
+                if (!MarkForPurpose(observation, actions, tile, tile, new DigPurpose(DigPurposeKind.TakeConnector, route.Goal), route.Steps)) { break; }
                 remainingMarks--;
                 marked++;
             }
@@ -697,8 +724,7 @@ public sealed partial class CampaignPlayer
                     || keep.Contains(at) || _takeRoute?.Steps.Contains(at) == true
                     || _guardExcavationMarks.Contains(at) || IsMiningMark(at)
                     || actions.Contains(new PlayerAction.TagArea(at, at, Untag: true))
-                    || _site is Site site && x >= site.Corner.X && x < site.Corner.X + site.Side
-                        && y >= site.Corner.Y && y < site.Corner.Y + site.Side)
+                    || _site is Site site && (InsideRoom(at, site) || ClosedLayout && (site.Connector.Contains(at) || at == site.Entrance)))
                 {
                     continue;
                 }

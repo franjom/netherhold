@@ -31,16 +31,20 @@ public sealed partial class CampaignPlayer : IPlayerController
     private readonly Dictionary<PlayerActionId, PlayerAction> _sent = [];
     private readonly HashSet<TilePos> _abandoned = [], _failedDrops = [];
     private long _nextActionId = 1;
-    private Gains _best;
+    private Gains _best = new Gains(-1, -1, -1, -1);
     private GameTick _gainTick;
     private int _recoveries;
+    private bool ClosedLayout
+    {
+        get { return _strategy.Layout == PlayerLayout.Closed; }
+    }
     private (TilePos Tile, int Hand)? _lastDrop;
     private GameTick? _lastDropTick;
     private TilePos? _carryTo, _workDrop;
     /// <summary>Whether the carry under way (<see cref="_carryTo"/>, then <see cref="_workDrop"/>) is the Pit routine's
     /// or the scouting routine's (refusals kept apart), holds a worker (dropped near home, never toward an enemy),
     /// or is a scout going out.</summary>
-    private bool _carryForPit, _workDropForPit, _carryWorker, _carryScout;
+    private bool _carryForPit, _workDropForPit, _carryWorker, _carryScout, _carryMiningSurvey;
     /// <summary>Whether the Pit's floor held two fighters or more when the Pit routine last looked (Task 4).</summary>
     private bool _pitPaired;
     /// <summary>The scouting Imp's drop tile and when it landed (Task 4); null while none is out.</summary>
@@ -60,15 +64,43 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     /// <summary>A build of a <paramref name="Side"/> square sent at <paramref name="Since"/> while the player
     /// owned <paramref name="Tiles"/> of its type.</summary>
-    private readonly record struct PendingRoom(TilePos Corner, int Side, GameTick Since, int Tiles, bool Grew = false);
+    private enum RoomSiteUse { Required, Extra, Recruiting, Road, TreasuryGrowth }
+
+    private readonly record struct PendingRoom(TilePos Corner, int Side, GameTick Since, int Tiles, bool Grew = false)
+    {
+        public RoomSiteUse Use { get; init; }
+        public int Width { get; init; } = Side;
+        public int Height { get; init; } = Side;
+    }
 
     /// <summary>A square a build left short of whole, to be finished (Task 3a), and the tries left.</summary>
-    private readonly record struct Repair(TilePos Corner, int Side, int Tries);
+    private readonly record struct Repair(TilePos Corner, int Side, int Tries)
+    {
+        public RoomSiteUse Use { get; init; }
+        public int Width { get; init; } = Side;
+        public int Height { get; init; } = Side;
+    }
 
     private readonly Dictionary<RoomTypeId, Repair> _repairs = [];
 
     /// <summary>A square being dug out for a room (Task 3a), marked at <paramref name="Since"/>.</summary>
-    private readonly record struct Site(RoomTypeId Room, TilePos Corner, int Side, GameTick Since);
+    private readonly record struct Site(RoomTypeId Room, TilePos Corner, int Side, GameTick Since)
+    {
+        public RoomSiteUse Use { get; init; }
+        public int Width { get; init; } = Side;
+        public int Height { get; init; } = Side;
+        public TilePos Entrance { get; init; }
+        public bool ObservedExisting { get; init; }
+        public IReadOnlyList<TilePos> ExistingOpenings { get; init; } = [];
+        public IReadOnlyList<TilePos> Connector { get; init; } = [];
+        public TilePos? ExtendedFrom { get; init; }
+        public bool Growth { get; init; }
+        public bool WorkStarted { get; init; }
+        public GameTick? SuspendedAt { get; init; }
+        public bool Revealing { get; init; }
+        public int RemainingWork { get; init; } = int.MaxValue;
+        public GameTick ProgressAt { get; init; } = Since;
+    }
 
     private Site? _site;
     private readonly HashSet<TilePos> _failedSites = [];
@@ -79,21 +111,6 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     private enum SiteState { None, Marked, Waiting }
     private const int RepairTries = 3;
-
-    /// <summary>What counts as progress: each only when it rises.</summary>
-    private readonly record struct Gains(int Floor, int RoomTiles, int Creatures, int Gold)
-    {
-        public bool Beats(in Gains best)
-        {
-            return Floor > best.Floor || RoomTiles > best.RoomTiles || Creatures > best.Creatures || Gold > best.Gold;
-        }
-
-        public Gains Max(in Gains other)
-        {
-            return new Gains(Math.Max(Floor, other.Floor), Math.Max(RoomTiles, other.RoomTiles),
-                    Math.Max(Creatures, other.Creatures), Math.Max(Gold, other.Gold));
-        }
-    }
 
     public CampaignPlayer(CampaignPlayerOptions options)
     {
@@ -106,7 +123,6 @@ public sealed partial class CampaignPlayer : IPlayerController
             throw new ArgumentException("The options' strategy is refused: " + string.Join("; ", problems), nameof(options));
         }
 
-        _best = new Gains(-1, -1, -1, -1);
     }
 
     public CampaignPlayerOptions Options
@@ -179,6 +195,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         _map = (observation.Tiles.Width, observation.Tiles.Height);
+        _firstOfferCount ??= observation.Offers.Spells.Count + observation.Offers.Workshop.Count;
         Learn(observation);
         if (observation.Phase == PlayerPhase.Ended)
         {
@@ -195,10 +212,20 @@ public sealed partial class CampaignPlayer : IPlayerController
         var actions = new List<PlayerAction>(_options.MaxActionsPerDecision);
         var why = new List<string>(4);
         _thoughts.Clear();
+        if (ClosedLayout)
+        {
+            _digCandidates.Clear();
+            _digObservation = observation;
+        }
         NextObjective(observation);
         CheckRoadHold(observation);
         Cover(observation);
         ObserveDigRaids(observation);
+        if (ClosedLayout)
+        {
+            AgeSite(observation);
+            ObserveRoomReservations(observation);
+        }
         PrepareMining(observation, home);
         _pendingRouteGain |= GainedTerrainOnTakeRoute(observation);
         PlanTakeRoute(observation);
@@ -211,7 +238,8 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         bool routeGain = _pendingRouteGain;
         _pendingRouteGain = false;
-        if (Stalled(observation, home, actions, routeGain) is PlayerDecision limited)
+        PlayerDecision? stalled = ClosedLayout ? Stalled(observation, actions) : Stalled(observation, home, actions, routeGain);
+        if (stalled is PlayerDecision limited)
         {
             return limited;
         }
@@ -236,6 +264,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         if (!guardBaseBuild)
         {
             Think("room", why, actions, () => Room(observation, home, actions));
+            if (ClosedLayout) { hand |= actions.Any(action => action is PlayerAction.PickUp); }
             Think("trap", why, actions, () => Trap(observation, actions));
             Think("door", why, actions, () => Doors(observation, actions));
         }
@@ -374,7 +403,9 @@ public sealed partial class CampaignPlayer : IPlayerController
     {
         foreach (PlayerAction action in actions)
         {
-            _sent[new PlayerActionId(_nextActionId++)] = action;
+            var id = new PlayerActionId(_nextActionId++);
+            _sent[id] = action;
+            if (ClosedLayout) { RememberDigOrder(action, id); }
         }
 
         int advance = _followUpAttack && _attackDropping && _lastDrop is { Hand: int held }
@@ -585,6 +616,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 continue;
             }
 
+            if (ClosedLayout) { LearnDigReceipt(action, receipt); }
             if (action is PlayerAction.BuildRoom build && receipt.Status is PlayerReceiptStatus.Refused or PlayerReceiptStatus.Cancelled
                 && _pendingRooms.Remove(build.Room) && receipt.Reason is PlayerRefusalReason.NotOffered or PlayerRefusalReason.OutOfBounds)
             {
@@ -613,18 +645,26 @@ public sealed partial class CampaignPlayer : IPlayerController
         {
             int owned = OwnedTiles(observation, room);
             bool stale = observation.Stamp.Tick.Value - pending.Since.Value >= _options.PendingRoomTicks;
-            if (_options.Knowledge.Room(room) is not { CapsCreatures: true })
+            if (!ClosedLayout && _options.Knowledge.Room(room) is not { CapsCreatures: true })
             {
-                // An area room: done when the type owns more tiles than when it was sent (this square or another).
-                if (owned > pending.Tiles)
-                {
-                    done.Add(room);
-                }
+                if (owned > pending.Tiles) { done.Add(room); }
                 else if (stale) { Tried(room).Add(pending.Corner); done.Add(room); }
+                continue;
             }
+
             // A room that draws creatures works by its furniture, which needs the whole square (Task 3a):
             // pending while DK2's wave lays it; one that stops short is finished later.
-            else if (PlayerActionRoutines.RoomCovers(observation, pending.Corner, pending.Side, room)) { done.Add(room); _repairs.Remove(room); }
+            bool built = ClosedLayout
+                ? RectangleCovers(observation, pending.Corner, pending.Width, pending.Height, room)
+                : PlayerActionRoutines.RoomCovers(observation, pending.Corner, pending.Side, room);
+            if (built)
+            {
+                if (ClosedLayout) { RememberPurchasedRoom(room, pending, observation.Stamp.Tick); }
+                done.Add(room);
+                _repairs.Remove(room);
+                if (ClosedLayout && room == RoomTypeId.Hatchery) { _hungerGrowth = observation.Stamp.Tick; }
+                if (ClosedLayout && pending.Use == RoomSiteUse.Recruiting) { _lastRecruit = observation.Stamp.Tick; }
+            }
             else if (owned > pending.Tiles)
             {
                 building.Add(new KeyValuePair<RoomTypeId, PendingRoom>(room, pending with { Tiles = owned, Since = observation.Stamp.Tick, Grew = true }));
@@ -639,7 +679,8 @@ public sealed partial class CampaignPlayer : IPlayerController
                 else
                 {
                     _repairs[room] = new Repair(pending.Corner, pending.Side,
-                    _repairs.TryGetValue(room, out Repair before) && before.Corner == pending.Corner ? before.Tries : RepairTries);
+                    _repairs.TryGetValue(room, out Repair before) && before.Corner == pending.Corner ? before.Tries : RepairTries)
+                    { Width = pending.Width, Height = pending.Height, Use = pending.Use };
                 }
             }
         }
@@ -704,7 +745,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             RefreshNoDrop();
             // A lift that never landed leaves nothing held: its carry plan must not steer the next one.
             _carryTo = null;
-            _carryForPit = _carryWorker = _carryScout = _carryRetreat = false;
+            _carryForPit = _carryWorker = _carryScout = _carryRetreat = _carryMiningSurvey = false;
             _carryStyle = null;
             _assaultDrop = null;
             _defenceDrop = null;
@@ -892,7 +933,8 @@ public sealed partial class CampaignPlayer : IPlayerController
             _carryScout = false;
             // A creature lifted to work goes to its room unless an enemy near home, or near that room, needs it, or a
             // drop there failed. An enemy merely in sight further off does not turn it back (Q843).
-            TilePos? work = _carryTo is TilePos room && !(_carryForPit ? _refusedPit : _refusedWork).Contains(room)
+            TilePos? work = !(_carryMiningSurvey && _holdGoldProspecting)
+                && _carryTo is TilePos room && !(_carryForPit ? _refusedPit : _refusedWork).Contains(room)
                 && observation.Tiles.Contains(room)
                 && !RoadCastleClosed(room)
                 && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
@@ -900,6 +942,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 && (observation.Tiles[room].Room != RoomTypeId.TrainingRoom || !Short(observation)) ? room : null;
             TilePos? carriedTo = _carryTo;
             _carryTo = null;
+            _carryMiningSurvey = false;
             _workDrop = work;
             _workDropForPit = _carryForPit;
             _carryForPit = false;
@@ -1077,6 +1120,23 @@ public sealed partial class CampaignPlayer : IPlayerController
         if (_pendingRooms.Count > 0) { Note("waiting for " + string.Join(", ", _pendingRooms.Keys) + " to be laid"); return false; }
         if (!Fits(actions, 2)) { Note("no room left in this decision's actions"); return false; }
         if (_repairs.Count > 0 && Finish(observation, actions)) { NoteMore("finish a short square"); return true; }
+        if (ClosedLayout && _site is Site active && active.Use != RoomSiteUse.Road)
+        {
+            long reserve = active.Use == RoomSiteUse.Recruiting ? (_strategy.GoldBudget == 1 ? GoldNeed(observation) : 0)
+                : Owns(observation, active.Room) ? (_strategy.GoldBudget == 1 ? GoldNeed(observation) : 0) : InitialRoomReserve(observation, active.Room);
+            if (Short(observation)) { Note($"keeping {GoldNeed(observation)} gold for payday (gold {observation.Gold.Value})"); return false; }
+            if (active.Use == RoomSiteUse.Recruiting && !RecruitingBudgetReady(observation, reserve))
+            {
+                Note("recruiting construction waits for its gold and six-payday budget");
+                return false;
+            }
+            return Build(observation, home, active.Room, active.Growth, actions, reserve);
+        }
+        if (ClosedLayout && _site is null && _plannedRooms.TryGetValue(RoomTypeId.Treasury, out Site treasury) && treasury.Use == RoomSiteUse.TreasuryGrowth
+            && !Short(observation) && Build(observation, home, RoomTypeId.Treasury, grow: true, actions, _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0))
+        {
+            return true;
+        }
         bool waiting = false;
         var saving = new List<RoomTypeId>();
         foreach (RoomTypeId room in _strategy.Rooms)
@@ -1101,16 +1161,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
         foreach (RoomTypeId room in _strategy.Rooms)
         {
-            _hungerAsked = false;
+            if (!ClosedLayout) { _hungerAsked = false; }
             if (Outgrown(observation, room) && (Build(observation, home, room, grow: true, actions, keep)
                 // A room that cannot grow beside itself gets a second one (E3, owner R12: "expand it, create a second one").
                 || _strategy.SecondRooms == 1 && room != RoomTypeId.Treasury && Build(observation, home, room, grow: false, actions, keep)))
             {
-                if (_hungerAsked)
-                {
-                    _hungerGrowth = observation.Stamp.Tick;
-                }
-
+                if (!ClosedLayout && _hungerAsked) { _hungerGrowth = observation.Stamp.Tick; }
                 return true;
             }
         }
@@ -1140,6 +1196,11 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     /// <summary>Recruiting adds wages: it builds only while the gold pays this many paydays at the current bill.</summary>
     private const int RecruitPaydays = 6;
+    private bool RecruitingBudgetReady(PlayerObservation observation, long keep)
+    {
+        return _strategy.RecruitGold > 0 && observation.Gold.Value - keep >= _strategy.RecruitGold
+            && observation.Gold.Value >= (long)observation.WageBill.Value * RecruitPaydays;
+    }
 
     /// <summary>Ticks after a recruiting pass that built nothing before the next looks again.</summary>
     private const int RecruitRetryTicks = 200;
@@ -1187,8 +1248,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         int held = NonWorkers(observation) - (_placedNonWorkers ?? 0);
         if (portal.Capacity > 0 && held >= portal.Capacity) { Note($"the portals hold their {portal.Capacity} creatures (about {held} came)"); return false; }
         long tick = observation.Stamp.Tick.Value;
-        long gold = observation.Gold.Value;
-        if (gold - keep < _strategy.RecruitGold || gold < (long)observation.WageBill.Value * RecruitPaydays
+        if (!RecruitingBudgetReady(observation, keep)
             || tick - _lastArrival.Value < RecruitWaitTicks
             || _lastRecruit is GameTick last && tick - last.Value < RecruitWaitTicks
             || _recruitTried is GameTick tried && tick - tried.Value < RecruitRetryTicks)
@@ -1222,7 +1282,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 continue;
             }
 
-            _lastRecruit = observation.Stamp.Tick;
+            if (!ClosedLayout) { _lastRecruit = observation.Stamp.Tick; }
             NoteMore($"recruiting: no new creature for {tick - _lastArrival.Value} ticks, {room} had {tiles} tiles");
             return true;
         }
@@ -1235,23 +1295,27 @@ public sealed partial class CampaignPlayer : IPlayerController
         _note = _note is null ? more : _note + "; " + more;
     }
 
-    /// <summary>Whether a missing listed room is offered but costs more than the gold: priced at the side
-    /// <see cref="Build"/> waits for (its target, while a free square of it exists), else its smallest.</summary>
+    /// <summary>Whether the offered room's planned rectangle, or its smallest measured feasible
+    /// rectangle, costs more than the gold left above the reserve.</summary>
     private bool Unaffordable(PlayerObservation observation, RoomTypeId room, long keep)
     {
-        int target = TargetSide(room);
-        int side = target > SmallestSide(room)
-            && PlayerActionRoutines.RoomSquares(observation, PlayerActionRoutines.Home(observation), target).Exists(c => !Tried(room).Contains(c))
-            ? target : SmallestSide(room);
-        foreach (PlayerRoomOffer offer in observation.Offers.Rooms)
+        if (!ClosedLayout) { return BaseRoomUnaffordable(observation, room, keep); }
+        if (Price(observation, room) is not long price) { return false; }
+        int tiles = _strategy.RoomSide * _strategy.RoomSide;
+        if (_site is Site site && site.Room == room)
         {
-            if (offer.Room == room)
-            {
-                return (long)offer.Cost.Value * side * side > observation.Gold.Value - keep;
-            }
+            tiles = RoomInterior(site).Count(at => observation.Tiles[at].Room != room);
         }
-
-        return false;
+        else if (_options.Knowledge.Room(room) is RoomFacts facts)
+        {
+            int[] rectangles = [.. facts.Rectangles.Where(size => ShapeMeetsDemand(observation, room, size.Width, size.Height, grow: false))
+                .Select(size => size.Width * size.Height)];
+            int[] squares = [.. facts.Sizes.Where(size => ShapeMeetsDemand(observation, room, size.Side, size.Side, grow: false))
+                .Select(size => size.Side * size.Side)];
+            if (rectangles.Length > 0) { tiles = rectangles.Min(); }
+            else if (squares.Length > 0) { tiles = squares.Min(); }
+        }
+        return price * tiles > observation.Gold.Value - keep;
     }
 
     /// <summary>The side a new room of this type is built at (Task 3a): the strategy's square, raised to the
@@ -1285,11 +1349,33 @@ public sealed partial class CampaignPlayer : IPlayerController
         return Math.Max(_strategy.RoomSide, _options.Knowledge.Room(room)?.SmallestUsefulSide ?? 0);
     }
 
+    /// <summary>Whether a missing listed room is offered but costs more than the gold: priced at the side
+    /// <see cref="Build"/> waits for (its target, while a free square of it exists), else its smallest.</summary>
+    private bool BaseRoomUnaffordable(PlayerObservation observation, RoomTypeId room, long keep)
+    {
+        int target = TargetSide(room);
+        int side = target > SmallestSide(room)
+            && PlayerActionRoutines.RoomSquares(observation, PlayerActionRoutines.Home(observation), target).Exists(c => !Tried(room).Contains(c))
+            ? target : SmallestSide(room);
+        foreach (PlayerRoomOffer offer in observation.Offers.Rooms)
+        {
+            if (offer.Room == room)
+            {
+                return (long)offer.Cost.Value * side * side > observation.Gold.Value - keep;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Builds <paramref name="room"/> at its target side, or, only with no free square that big, the
     /// largest smaller side down to its smallest useful one; a free square it cannot yet pay for is waited
-    /// for, not swapped for a smaller room. Growth uses the smallest side.</summary>
+    /// for, not swapped for a smaller room. Growth uses the smallest side. The closed layout (R83) builds walled
+    /// rectangles instead.</summary>
     private bool Build(PlayerObservation observation, TilePos home, RoomTypeId room, bool grow, List<PlayerAction> actions, long keep = 0)
     {
+        if (ClosedLayout) { return BuildWalledRoom(observation, home, room, grow, actions, keep); }
+
         int largest = grow ? SmallestSide(room) : TargetSide(room);
         for (int side = largest; side >= SmallestSide(room); side--)
         {
@@ -1338,9 +1424,12 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     /// <summary>Gives up an open site that has had its time, or whose room the strategy no longer builds or
     /// the player already owns, so one forgotten site cannot hold every later one back. A site dug out in time
-    /// whose room still waits for gold is closed without settling: the free square stays for the build.</summary>
+    /// whose room still waits for gold is closed without settling: the free square stays for the build. The closed
+    /// layout (R83) ages its walled sites instead.</summary>
     private void AgeSite(PlayerObservation observation)
     {
+        if (ClosedLayout) { AgeWalledSite(observation); return; }
+
         if (_site is not Site open)
         {
             return;
@@ -1413,8 +1502,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         foreach (RoomTypeId room in _repairs.Keys.OrderBy(r => r).ToList())
         {
             Repair repair = _repairs[room];
-            int missing = PlayerActionRoutines.MissingRoomTiles(observation, repair.Corner, repair.Side, room);
+            int missing = ClosedLayout
+                ? MissingRectangleTiles(observation, repair.Corner, repair.Width, repair.Height, room)
+                : PlayerActionRoutines.MissingRoomTiles(observation, repair.Corner, repair.Side, room);
             if (missing <= 0 || repair.Tries <= 0) { _repairs.Remove(room); continue; }
+            long keep = ClosedLayout && repair.Use == RoomSiteUse.Recruiting ? (_strategy.GoldBudget == 1 ? GoldNeed(observation) : 0) : InitialRoomReserve(observation, room);
+            if (ClosedLayout && repair.Use == RoomSiteUse.Recruiting && !RecruitingBudgetReady(observation, keep)) { continue; }
             PlayerRoomOffer? offer = null;
             foreach (PlayerRoomOffer candidate in observation.Offers.Rooms)
             {
@@ -1425,7 +1518,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
 
             if ((observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0 || offer is not PlayerRoomOffer priced
-                || (long)priced.Cost.Value * missing > observation.Gold.Value - InitialRoomReserve(observation, room))
+                || (long)priced.Cost.Value * missing > observation.Gold.Value - keep)
             {
                 continue;
             }
@@ -1435,9 +1528,10 @@ public sealed partial class CampaignPlayer : IPlayerController
                 actions.Add(press);
             }
 
-            actions.Add(new PlayerAction.BuildRoom(room, repair.Corner, new TilePos(repair.Corner.X + repair.Side - 1, repair.Corner.Y + repair.Side - 1)));
+            actions.Add(new PlayerAction.BuildRoom(room, repair.Corner, new TilePos(repair.Corner.X + repair.Width - 1, repair.Corner.Y + repair.Height - 1)));
             _repairs[room] = repair with { Tries = repair.Tries - 1 };
-            _pendingRooms[room] = new PendingRoom(repair.Corner, repair.Side, observation.Stamp.Tick, OwnedTiles(observation, room), Grew: true);
+            _pendingRooms[room] = new PendingRoom(repair.Corner, repair.Side, observation.Stamp.Tick, OwnedTiles(observation, room), Grew: true)
+                { Width = repair.Width, Height = repair.Height, Use = repair.Use };
             return true;
         }
         return false;
@@ -1464,7 +1558,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 // The beds the Lair's hover shows (E3); without that fill, its tiles per non-worker.
                 if (_strategy.FreeBeds > 0 && Summary(observation, RoomTypeId.Lair) is { Capacity: > 0 } lair)
                 {
-                    return Grow(lair.Capacity - NonWorkers(observation) < _strategy.FreeBeds,
+                    return Grow(lair.Capacity < LairBedsWanted(observation),
                         $"Lair {lair.Capacity} beds for {NonWorkers(observation)} non-workers");
                 }
 
@@ -1487,20 +1581,27 @@ public sealed partial class CampaignPlayer : IPlayerController
                     && hungry >= Math.Max(2, nonWorkers * _strategy.HungryPercent / 100)
                     && !(_hungerGrowth is GameTick grew && observation.Stamp.Tick.Value - grew.Value < HungerGrowthTicks))
                 {
-                    _hungerAsked = true;
+                    if (!ClosedLayout) { _hungerAsked = true; }
                     return Grow(true, $"{hungry} of {nonWorkers} non-workers hungry with {tiles} Hatchery tiles");
                 }
                 return Grow((long)tiles * _strategy.CreaturesPerHatcheryTile < nonWorkers,
                     $"Hatchery {tiles} tiles for {nonWorkers} non-workers");
             case RoomTypeId.Treasury:
-                if (_options.GoldPerTreasuryTile is not int perTile)
+                if (!ClosedLayout)
                 {
-                    return false;
+                    if (_options.GoldPerTreasuryTile is not int perTile)
+                    {
+                        return false;
+                    }
+
+                    long baseCapacity = (long)tiles * perTile + (Owns(observation, RoomTypeId.DungeonHeart) ? _options.HeartGold ?? 0 : 0);
+                    return Grow((long)observation.Gold.Value * 100 >= baseCapacity * _strategy.TreasuryFullPercent,
+                        $"Treasury holds {observation.Gold.Value} of {baseCapacity}");
                 }
 
-                long capacity = (long)tiles * perTile + (Owns(observation, RoomTypeId.DungeonHeart) ? _options.HeartGold ?? 0 : 0);
-                return Grow((long)observation.Gold.Value * 100 >= capacity * _strategy.TreasuryFullPercent,
-                    $"Treasury holds {observation.Gold.Value} of {capacity}");
+                (long capacity, long projected) = TreasuryGrowthEstimate(observation);
+                return Grow(TreasuryGrowthNeeded(capacity, projected),
+                    $"Treasury and Heart hold {observation.Gold.Value} of {capacity}, projected {projected}");
             default:
                 return false;
         }
@@ -1523,6 +1624,7 @@ public sealed partial class CampaignPlayer : IPlayerController
     /// the owner did on Level 6a (two gold pick-ups). Off with the gold budget.</summary>
     private bool Bank(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
+        if (CollectGold(observation, home, actions)) { return true; }
         if (_strategy.GoldBudget == 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
             || Summary(observation, RoomTypeId.Treasury) is not PlayerRoomSummary treasury)
@@ -1568,6 +1670,43 @@ public sealed partial class CampaignPlayer : IPlayerController
         _carryTo = to;
         _carryWorker = true;   // goes down at the Treasury, never toward an enemy
         Note($"Treasury holds {treasury.Used} of {need} needed: carry the gold at {gold.Tile} to {to}");
+        return true;
+    }
+
+    /// <summary>Closed layout (owner, 2026-12-08: "bot should pick up any loose gold and throw it at hearts rim or treasury,
+    /// whichever is available, no matter if it overflows, as it gets spent it should be added to available gold
+    /// automatically"): with the hand free and no enemy near home or in view, the loose gold nearest home is lifted and
+    /// dropped on the Treasury, or on the Heart where there is none, before a creature scoops it up.</summary>
+    private bool CollectGold(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (!ClosedLayout || _options.GoldObjects.Count == 0 || observation.HandCount > 0 || !Fits(actions, 1)
+            || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
+            // The hand is for the fight while an enemy creature is in view (Level 1: carrying gold slowed the Lord's fight).
+            || observation.Things.Any(thing => thing.Kind == PlayerThingKind.Creature && thing.Owner != observation.Stamp.Player
+                && thing.CreatureType is CreatureTypeId type && _options.Heroes.Contains(type)))
+        {
+            return false;
+        }
+        PlayerVisibleThing? loose = null;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind == PlayerThingKind.Object && thing.ObjectType is ObjectTypeId type && _options.GoldObjects.Contains(type)
+                && (thing.Actions & PlayerThingActions.PickUp) != 0 && observation.Tiles.Contains(thing.Tile)
+                && observation.Tiles[thing.Tile].Room is not (RoomTypeId.Treasury or RoomTypeId.DungeonHeart)
+                && !PlayerActionRoutines.ThreatNear(observation, thing.Tile, _strategy.EnemyNearTiles)
+                && (loose is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(loose.Value.Tile, home)))
+            {
+                loose = thing;
+            }
+        }
+        if (loose is not PlayerVisibleThing gold) { return false; }
+        RoomTypeId store = Owns(observation, RoomTypeId.Treasury) ? RoomTypeId.Treasury : RoomTypeId.DungeonHeart;
+        if (PlayerActionRoutines.NearestRoomTile(observation, store, gold.Tile, _refusedWork) is not TilePos to) { return false; }
+        actions.Add(new PlayerAction.PickUp(gold.Handle));
+        _carryTo = to;
+        _carryWorker = true;
+        Note($"pick up the gold at {gold.Tile} and drop it on the {store} at {to}");
         return true;
     }
 
@@ -3855,6 +3994,11 @@ public sealed partial class CampaignPlayer : IPlayerController
             return true;
         }
 
+        if (TrainLaggard(observation, home, actions))
+        {
+            return true;
+        }
+
         IReadOnlyList<RoomTypeId> use = UsedRooms(observation);
         if (use.Count == 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0
@@ -3955,6 +4099,54 @@ public sealed partial class CampaignPlayer : IPlayerController
             return true;
         }
         return false;
+    }
+
+    /// <summary>R90: while <see cref="PlayerStrategy.ReadyLevel"/> is set (closed layout), lifts the calm, fed own non-worker
+    /// below its readiness level and under the Training Room's cap, wherever it works (a Warlock in the Library included),
+    /// nearest home first, to the Training Room; the drop follows next decision. Same pacing and threat checks as
+    /// <see cref="Work"/>.</summary>
+    private bool TrainLaggard(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
+    {
+        if (!ClosedLayout || _strategy.ReadyLevel <= 0 || observation.HandCount > 0 || !Fits(actions, 1)
+            || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || Short(observation)
+            || _lastWorkTick is GameTick last && observation.Stamp.Tick.Value - last.Value < _strategy.UseRoomEveryTicks
+            || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
+            || !Owns(observation, RoomTypeId.TrainingRoom))
+        {
+            return false;
+        }
+        var lagging = new HashSet<PlayerThingHandle>();
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
+            if (creature.Handle is not PlayerThingHandle handle || !creature.FlowerKnown || _options.IsWorker(creature.Type)
+                || creature.Hungry || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry
+                || creature.Level >= _options.TrainingMaxLevel) { continue; }
+            int wanted = _options.Goblins.Contains(creature.Type) ? Math.Max(_strategy.ReadyLevel, _strategy.ReadyGoblinLevel) : _strategy.ReadyLevel;
+            if (creature.Level < wanted) { lagging.Add(handle); }
+        }
+        PlayerVisibleThing? chosen = null;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (thing.Kind != PlayerThingKind.Creature || thing.Owner != observation.Stamp.Player || !lagging.Contains(thing.Handle)
+                || (thing.Actions & PlayerThingActions.PickUp) == 0 || !observation.Tiles.Contains(thing.Tile)
+                || observation.Tiles[thing.Tile].Room == RoomTypeId.TrainingRoom
+                || observation.Tiles[thing.Tile].Room == RoomTypeId.Library && ResearchLeft(observation)) { continue; }
+            if (chosen is null || PlayerActionRoutines.DistanceSquared(thing.Tile, home) < PlayerActionRoutines.DistanceSquared(chosen.Value.Tile, home))
+            {
+                chosen = thing;
+            }
+        }
+        if (chosen is not PlayerVisibleThing lifted
+            || PlayerActionRoutines.NearestRoomTile(observation, RoomTypeId.TrainingRoom, home, _refusedWork) is not TilePos target
+            || PlayerActionRoutines.ThreatNear(observation, target, _strategy.EnemyNearTiles))
+        {
+            return false;
+        }
+        actions.Add(new PlayerAction.PickUp(lifted.Handle));
+        Note($"lift a {_options.NameOf(lifted.CreatureType)} at {lifted.Tile} to the Training Room: below its readiness level (R90)");
+        _carryTo = target;
+        _lastWorkTick = observation.Stamp.Tick;
+        return true;
     }
 
     /// <summary>Ticks between two lifts of an unhappy creature out of a workroom (10 game seconds).</summary>
@@ -4346,6 +4538,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             return false;
         }
 
+        if (goldSurvey && _holdGoldProspecting) { return false; }
         FrontierScout? order = goldSurvey ? FindGoldSurvey(observation, home, _routedTake ?? TakeTarget(observation, home), _takeRouteFrom)
             : frontier ? FindFrontierScout(observation, home) : null;
         if ((frontier ? order?.Landing : ScoutTarget(observation, home)) is not TilePos target)
@@ -4412,7 +4605,10 @@ public sealed partial class CampaignPlayer : IPlayerController
                 {
                     return false;
                 }
-                actions.Add(new PlayerAction.TagArea(seam, seam));
+                if (!MarkForPurpose(observation, actions, seam, seam,
+                    goldSurvey && _miningSurvey is GoldApproach approach
+                        ? new DigPurpose(DigPurposeKind.GoldSurvey, approach.Seam) : new DigPurpose(DigPurposeKind.ScoutTunnel, seam),
+                    goldSurvey ? _miningSurvey?.Path : null)) { return false; }
             }
             _frontierScoutOrder = plan;
             Note(plan.Seam is TilePos hint ? $"lift an Imp beside the one-tile seam at {hint}" : $"lift an Imp for the frontier at {target}");
@@ -4743,7 +4939,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         foreach (TilePos site in PlayerTrapRoutines.Sites(observation, entries, TrapSpacingTiles, _refusedTrapTiles))
         {
             // A blueprint under an enemy's feet is only carried into the fight.
-            if (PlayerActionRoutines.ThreatNear(observation, site, 1))
+            if (RoomConstructionReserved(observation, site) || PlayerActionRoutines.ThreatNear(observation, site, 1))
             {
                 continue;
             }
@@ -4950,7 +5146,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         return true;
     }
 
-    /// <summary>Dig marks up to the outstanding bound, skipping abandoned tiles.</summary>
+    /// <summary>Marks explicit routes and gold seams within the outstanding bound.</summary>
     private bool Dig(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         if (_strategy.Dig == DigMode.Off || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0)
@@ -4980,7 +5176,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                     continue;
                 }
 
-                actions.Add(new PlayerAction.TagArea(seam, seam));
+                if (!MarkForPurpose(observation, actions, seam, seam, new DigPurpose(DigPurposeKind.GoldSeam, seam))) { continue; }
                 room--;
                 added++;
                 gold++;
@@ -4992,6 +5188,27 @@ public sealed partial class CampaignPlayer : IPlayerController
         int took = 0;
         int routeMarks = MarkTakeRoute(observation, actions, ref room);
         added += routeMarks;
+        if (ClosedLayout)
+        {
+            routeMarks += MarkHighlightedWay(observation, actions, ref room);
+            added = gold + routeMarks;
+            int smallHints = observation.GuidanceRectangles.Count(hint => hint.Max.X - hint.Min.X + 1 < _strategy.RoomSide
+                || hint.Max.Y - hint.Min.Y + 1 < _strategy.RoomSide);
+            if (smallHints > 0)
+            {
+                _thoughts.Add(new PlayerThought("highlight", false, ArmyReady(observation)
+                    ? $"highlighted way: {HighlightedWay(observation).Count()} rock tiles, take target {take?.ToString() ?? "none"}"
+                    : "highlighted way waits for the army's training (R90)"));
+            }
+            int planMarks = MarkPlanConnector(observation, actions, ref room);
+            added += planMarks;
+            string connectorNote = routeMarks == 0 ? "" : $", {routeMarks} on the take connector toward the room to take at {_routedTake ?? take}";
+            string connectorTakeNote = connectorNote + (planMarks > 0 ? $", {planMarks} on the plan connector to {_strategy.DigTarget}" : "");
+            Note(added > 0 ? $"mark {added} tiles ({gold} gold{connectorTakeNote}), {_strategy.Dig}"
+                : free <= 0 ? $"{Outstanding(observation)} marks outstanding, at the limit{connectorTakeNote}" : $"no dig purpose to mark{connectorTakeNote}");
+            return added > 0;
+        }
+
         if (take is TilePos toward)
         {
             foreach (TilePos tile in PlayerActionRoutines.Frontier(observation, toward, preferGold: false, _abandoned, breach: true, avoid: _covered))
@@ -5044,7 +5261,90 @@ public sealed partial class CampaignPlayer : IPlayerController
         return added > 0;
     }
 
-    /// <summary>Marks a decision gives the way to a room to take (R66), the rest going to the ordinary frontier.</summary>
+    /// <summary>R89/R90: in the closed layout, the rock the game highlights in tiles too small for a room (Level 2's
+    /// (12,15) and (13,15)) is the way to the enemy, dug only once the army is trained; empty until then.</summary>
+    private IEnumerable<TilePos> HighlightedWay(PlayerObservation observation)
+    {
+        if (!ClosedLayout) { return []; }
+        // The game flashes these tiles on and off ("Tag the flashing tiles"); a human remembers them between flashes.
+        foreach (PlayerGuidanceRectangle hint in observation.GuidanceRectangles)
+        {
+            int width = hint.Max.X - hint.Min.X + 1, height = hint.Max.Y - hint.Min.Y + 1;
+            if (width >= _strategy.RoomSide && height >= _strategy.RoomSide) { continue; }
+            for (int y = hint.Min.Y; y <= hint.Max.Y; y++)
+            {
+                for (int x = hint.Min.X; x <= hint.Max.X; x++)
+                {
+                    if (observation.Tiles.Contains(new TilePos(x, y))) { _rememberedWay.Add(new TilePos(x, y)); }
+                }
+            }
+        }
+        _rememberedWay.RemoveWhere(at => observation.Tiles[at].IsKnown && (observation.Tiles[at].Flags & PlayerTileFlags.Solid) == 0);
+        // The decision to go is taken once: a creature in the hand hides its flower, and that is no reason to turn back.
+        _wayCommitted |= _rememberedWay.Count > 0 && ArmyReady(observation);
+        return _wayCommitted ? _rememberedWay : [];
+    }
+
+    /// <summary>R90: every own non-worker has reached <see cref="PlayerStrategy.ReadyLevel"/> and every Goblin
+    /// <see cref="PlayerStrategy.ReadyGoblinLevel"/>, as their flowers show; there is at least one fighter.</summary>
+    private bool ArmyReady(PlayerObservation observation)
+    {
+        if (_strategy.ReadyLevel == 0 && _strategy.ReadyGoblinLevel == 0) { return true; }
+        int fighters = 0, lagging = 0;
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
+            // A researcher stays in the Library while research is left (owner, 2026-12-08): it is not the army.
+            if (_options.IsWorker(creature.Type) || Researching(observation, creature)) { continue; }
+            fighters++;
+            int wanted = _options.Goblins.Contains(creature.Type) ? Math.Max(_strategy.ReadyLevel, _strategy.ReadyGoblinLevel) : _strategy.ReadyLevel;
+            if (wanted > 0 && (!creature.FlowerKnown || creature.Level < wanted)) { lagging++; }
+        }
+        // The army goes when most of it is trained: a late arrival does not hold seven trained Goblins back
+        // (owner, 2026-12-08). At most a quarter, rounded down, may still be training.
+        return fighters > 0 && lagging <= fighters / 4;
+    }
+
+    /// <summary>R2 and the owner (2026-12-08: "it should prioritize research, only then training"): a creature in the
+    /// Library while the level's research is not all offered yet.</summary>
+    private bool Researching(PlayerObservation observation, PlayerCreatureSummary creature)
+    {
+        return ResearchLeft(observation) && creature.Tile is TilePos at && observation.Tiles.Contains(at)
+            && observation.Tiles[at].Room == RoomTypeId.Library;
+    }
+
+    private int? _firstOfferCount;
+
+    /// <summary>Whether the level's research is unfinished: fewer spells, doors and traps offered than at the first look
+    /// (<see cref="Decide"/> notes that count) plus the research count (<see cref="CampaignPlayerOptions.ResearchItems"/>).</summary>
+    private bool ResearchLeft(PlayerObservation observation)
+    {
+        int offered = observation.Offers.Spells.Count + observation.Offers.Workshop.Count;
+        return _options.ResearchItems > 0 && offered - (_firstOfferCount ?? offered) < _options.ResearchItems;
+    }
+
+    private bool _wayCommitted;
+    private readonly HashSet<TilePos> _rememberedWay = [];
+
+    /// <summary>Marks highlighted way tiles that are already beside own floor (the route planner stops one tile short).</summary>
+    private int MarkHighlightedWay(PlayerObservation observation, List<PlayerAction> actions, ref int room)
+    {
+        int marked = 0;
+        foreach (TilePos at in HighlightedWay(observation))
+        {
+            if (room <= 0 || !Fits(actions, 1)) { break; }
+            if ((observation.Tiles[at].Flags & (PlayerTileFlags.Tagged | PlayerTileFlags.Diggable)) != PlayerTileFlags.Diggable
+                || actions.Contains(new PlayerAction.TagArea(at, at))
+                || !PlayerActionRoutines.BesideOwnFloor(observation.Tiles, at, observation.Stamp.Player)) { continue; }
+            if (MarkForPurpose(observation, actions, at, at, new DigPurpose(DigPurposeKind.HighlightedWay, at)))
+            {
+                room--;
+                marked++;
+            }
+        }
+        return marked;
+    }
+
+    /// <summary>Maximum narrow route marks toward a room to take in one decision.</summary>
     private const int TakeMarks = 4;
 
     /// <summary>The room tile to take (R66) nearest home: a tile of a <see cref="PlayerStrategy.TakeRooms"/> room in view
@@ -5076,6 +5376,11 @@ public sealed partial class CampaignPlayer : IPlayerController
         if (_attackApproach && _strategy.AttackAt is TilePos objective)
         {
             Consider(objective);
+        }
+
+        foreach (TilePos way in HighlightedWay(observation))
+        {
+            Consider(way);
         }
 
         if (_strategy.TakeRooms.Count > 0)
@@ -5149,78 +5454,6 @@ public sealed partial class CampaignPlayer : IPlayerController
             return tile.IsKnown
             && (tile.Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0;
         }
-    }
-
-    /// <summary>Without a gain for the stall window while work is pending: give up pending squares,
-    /// untag and skip the standing marks and the frontier's head, and count a recovery; a gain resets
-    /// all of it. Past the recovery attempts, a limitation naming what the player saw.</summary>
-    private PlayerDecision? Stalled(PlayerObservation observation, TilePos home, List<PlayerAction> actions, bool routeGain)
-    {
-        Gains now = Measure(observation);
-        if (routeGain || now.Beats(_best))
-        {
-            _best = now.Max(_best);
-            _gainTick = observation.Stamp.Tick;
-            _recoveries = 0;
-            _abandoned.Clear();
-            _failedDrops.Clear();
-            RefreshNoDrop();
-            return null;
-        }
-        if (observation.Stamp.Tick.Value - _gainTick.Value < _options.StallWindowTicks)
-        {
-            return null;
-        }
-        // With digging off the frontier is no pending work: an idle, non-digging player is not stalled.
-        List<TilePos> frontier = _strategy.Dig == DigMode.Off ? [] : Frontier(observation, home, preferGold: false);
-        int marks = Outstanding(observation);
-        if (_pendingRooms.Count == 0 && marks == 0 && frontier.Count == 0)
-        {
-            return null;
-        }
-
-        if (_recoveries >= _options.RecoveryAttempts)
-        {
-            return PlayerDecision.Limited($"no gain for {_options.StallWindowTicks} ticks after {_recoveries} recoveries: " +
-                $"pending rooms {_pendingRooms.Count}, marks {marks}, frontier {frontier.Count}, hand {observation.HandCount}, gold {observation.Gold.Value}");
-        }
-
-        _recoveries++;
-        foreach (KeyValuePair<RoomTypeId, PendingRoom> pending in _pendingRooms)
-        {
-            Tried(pending.Key).Add(pending.Value.Corner);
-        }
-
-        _pendingRooms.Clear();
-        PlayerTileGrid grid = observation.Tiles;
-        for (int y = 0; y < grid.Height; y++)
-        {
-            for (int x = 0; x < grid.Width; x++)
-            {
-                var at = new TilePos(x, y);
-                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0 || IsMiningMark(at))
-                {
-                    continue;
-                }
-
-                _abandoned.Add(at);
-                if (Fits(actions, 1))
-                {
-                    actions.Add(new PlayerAction.TagArea(at, at, Untag: true));
-                }
-            }
-        }
-
-        for (int i = 0; i < frontier.Count && i < _strategy.MaxOutstandingTags; i++)
-        {
-            if (!IsMiningMark(frontier[i]))
-            {
-                _abandoned.Add(frontier[i]);
-            }
-        }
-
-        _gainTick = observation.Stamp.Tick;
-        return null;
     }
 
     /// <summary>Takes back the player's standing marks, within the action bound and skipping any this
@@ -5327,31 +5560,6 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
     }
 
-    private static Gains Measure(PlayerObservation observation)
-    {
-        PlayerTileGrid grid = observation.Tiles;
-        PlayerId self = observation.Stamp.Player;
-        int floor = 0;
-        for (int y = 0; y < grid.Height; y++)
-        {
-            for (int x = 0; x < grid.Width; x++)
-            {
-                if (grid[new TilePos(x, y)] is { IsKnown: true } tile && tile.Owner == self)
-                {
-                    floor++;
-                }
-            }
-        }
-
-        int rooms = 0;
-        foreach (PlayerRoomSummary room in observation.Rooms)
-        {
-            rooms += room.TileCount;
-        }
-
-        return new Gains(floor, rooms, observation.Creatures.Count, observation.Gold.Value);
-    }
-
     /// <summary>The open room site's tiles that still carry a dig mark.</summary>
     private int SiteMarks(PlayerObservation observation)
     {
@@ -5361,16 +5569,25 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
 
         int marks = 0;
-        for (int dy = 0; dy < site.Side; dy++)
+        if (!ClosedLayout)
         {
-            for (int dx = 0; dx < site.Side; dx++)
+            for (int dy = 0; dy < site.Side; dy++)
             {
-                var at = new TilePos(site.Corner.X + dx, site.Corner.Y + dy);
-                if (observation.Tiles.Contains(at) && (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0)
+                for (int dx = 0; dx < site.Side; dx++)
                 {
-                    marks++;
+                    var at = new TilePos(site.Corner.X + dx, site.Corner.Y + dy);
+                    if (observation.Tiles.Contains(at) && (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0)
+                    {
+                        marks++;
+                    }
                 }
             }
+            return marks;
+        }
+
+        foreach (TilePos at in RoomInterior(site).Concat(site.Connector).Distinct())
+        {
+            if (observation.Tiles.Contains(at) && (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0) { marks++; }
         }
 
         return marks;
@@ -5426,5 +5643,118 @@ public sealed partial class CampaignPlayer : IPlayerController
     private bool Fits(List<PlayerAction> actions, int more)
     {
         return actions.Count + more <= _options.MaxActionsPerDecision;
+    }
+
+    /// <summary>Without a gain for the stall window while work is pending: give up pending squares,
+    /// untag and skip the standing marks and the frontier's head, and count a recovery; a gain resets
+    /// all of it. Past the recovery attempts, a limitation naming what the player saw.</summary>
+    private PlayerDecision? Stalled(PlayerObservation observation, TilePos home, List<PlayerAction> actions, bool routeGain)
+    {
+        Gains now = Measure(observation);
+        if (routeGain || now.Beats(_best))
+        {
+            _best = now.Max(_best);
+            _gainTick = observation.Stamp.Tick;
+            _recoveries = 0;
+            _abandoned.Clear();
+            _failedDrops.Clear();
+            RefreshNoDrop();
+            return null;
+        }
+        if (observation.Stamp.Tick.Value - _gainTick.Value < _options.StallWindowTicks)
+        {
+            return null;
+        }
+        // With digging off the frontier is no pending work: an idle, non-digging player is not stalled.
+        List<TilePos> frontier = _strategy.Dig == DigMode.Off ? [] : Frontier(observation, home, preferGold: false);
+        int marks = Outstanding(observation);
+        if (_pendingRooms.Count == 0 && marks == 0 && frontier.Count == 0)
+        {
+            return null;
+        }
+
+        if (_recoveries >= _options.RecoveryAttempts)
+        {
+            return PlayerDecision.Limited($"no gain for {_options.StallWindowTicks} ticks after {_recoveries} recoveries: " +
+                $"pending rooms {_pendingRooms.Count}, marks {marks}, frontier {frontier.Count}, hand {observation.HandCount}, gold {observation.Gold.Value}");
+        }
+
+        _recoveries++;
+        foreach (KeyValuePair<RoomTypeId, PendingRoom> pending in _pendingRooms)
+        {
+            Tried(pending.Key).Add(pending.Value.Corner);
+        }
+
+        _pendingRooms.Clear();
+        PlayerTileGrid grid = observation.Tiles;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var at = new TilePos(x, y);
+                if ((grid[at].Flags & PlayerTileFlags.Tagged) == 0 || IsMiningMark(at))
+                {
+                    continue;
+                }
+
+                _abandoned.Add(at);
+                if (Fits(actions, 1))
+                {
+                    actions.Add(new PlayerAction.TagArea(at, at, Untag: true));
+                }
+            }
+        }
+
+        for (int i = 0; i < frontier.Count && i < _strategy.MaxOutstandingTags; i++)
+        {
+            if (!IsMiningMark(frontier[i]))
+            {
+                _abandoned.Add(frontier[i]);
+            }
+        }
+
+        _gainTick = observation.Stamp.Tick;
+        return null;
+    }
+
+    /// <summary>The progress counts of <paramref name="observation"/>: own floor, own room tiles, creatures and gold.</summary>
+    private static Gains Measure(PlayerObservation observation)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        int floor = 0;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                if (grid[new TilePos(x, y)] is { IsKnown: true } tile && tile.Owner == self)
+                {
+                    floor++;
+                }
+            }
+        }
+
+        int rooms = 0;
+        foreach (PlayerRoomSummary room in observation.Rooms)
+        {
+            rooms += room.TileCount;
+        }
+
+        return new Gains(floor, rooms, observation.Creatures.Count, observation.Gold.Value);
+    }
+
+    /// <summary>What counts as progress: each only when it rises.</summary>
+    private readonly record struct Gains(int Floor, int RoomTiles, int Creatures, int Gold)
+    {
+        public bool Beats(in Gains best)
+        {
+            return Floor > best.Floor || RoomTiles > best.RoomTiles || Creatures > best.Creatures || Gold > best.Gold;
+        }
+
+        public Gains Max(in Gains other)
+        {
+            return new Gains(Math.Max(Floor, other.Floor), Math.Max(RoomTiles, other.RoomTiles),
+                    Math.Max(Creatures, other.Creatures), Math.Max(Gold, other.Gold));
+        }
     }
 }
