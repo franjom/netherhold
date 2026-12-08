@@ -2966,53 +2966,97 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     clone trace excerpts, room purchases and storage timing.
 
 33. **R83 closed layout as a playbook opt-in, Levels 1 and 2 (2026-12-08).**
-    Base `e1b2dba34`, simulation hash 584 unchanged, observation schema 16,
-    uncommitted. The base is step 32's work (purpose-named dig marks, walled
+    Base `e1b2dba34` (the Training Room cap and sizing are in `fad84c875`;
+    R94-R97 and the Presentation fix below follow it on `feature/bot-midgame`),
+    simulation hash 584 unchanged, observation schema 16.
+    The base is step 32's work (purpose-named dig marks, walled
     room sites, `RoomRectangleFacts`, `PlayerGuidanceRectangle` in the
     observation, an idle-mining metric); every new behaviour is gated by
     `layout: closed` in the playbook (`knowledge/playbooks/level1.yaml` and
     the new `level2.yaml`); a level without the line plays as before. Levels
-    3, 4, 5, 6a and 6b seed 1 are byte-identical to the base (state hashes and
-    controller commands). Level 1 seeds 1-3 won at ticks 3356, 2144 and 3076;
-    Level 2 seeds 1-3 won at 6779, 6417 and 8476 (4525, 4894 and 5105 before
-    the Training Room cap below; the wait is the army training to 4), each
-    with one Lair. The step
+    3, 4, 5, 6a and 6b are unaffected: byte-identical hashes and commands
+    (R94-R97 are gated by `ClosedLayout` too). Level 1 seeds 1-3
+    won at ticks 2141, 1987 and 2159; Level 2 seeds 1-3 won at 4967, 4197 and
+    5537 with the army going trained and no creature lost. The step
     32 cohort and probe gates were not re-run on this build. All six suites
-    pass (AI 995, Behavior 837 with 5 skipped, Simulation 6448, Presentation
-    3682, Tools 241, Core 60).
+    pass (AI 1026, Behavior 837 with 5 skipped, Simulation 6448, Presentation
+    3684, Tools 241, Core 60). Five reviewer rounds, no blockers.
 
     The owner's Level 2 complaints, watching the bot (2026-12-07/08), became
-    rules R87-R93 in `knowledge/rules.yaml` (all proposed, `form: manual`
+    rules R87-R97 in `knowledge/rules.yaml` (all proposed, `form: manual`
     except the tile targets): plan room squares over visible gold first
     (R87); no gold survey or scout tunnel while any gold is in view (R88);
     do not dig toward the heroes early, highlighted tiles (Level 2's (12,15)
     and (13,15)) are remembered between flashes and dug only once the army
-    is ready (R89); ready means the Training Room's cap
-    (`CampaignPlayerOptions.TrainingMaxLevel`, variable 126, 4 as shipped)
-    once a Training Room is owned, or offered and among the bot's rooms, at
-    most a quarter lagging, Library researchers kept while research is left
-    (R90; `PlayerStrategy.ReadyLevel` 0 means the cap; the Level 2 Goblin
-    level 4 and `CampaignPlayerOptions.Goblins` are gone, owner 2026-12-08:
-    "training room cap per level"); the Training Room grows when its places
-    (`rooms.yaml` capacity per rectangle) are fewer than the trainees
-    wanted, once for every fighter to come (R91, general; Level 2 seeds 1-3
-    build 3x3 and grow once to 6x4); R92 (Library 16 tiles) is superseded by
-    R2 and no longer listed, `level2.yaml` has no `rules:` or `tunable:`
-    block; the Lair's spare beds stop at the placed creatures plus the owned
-    Portals' capacity (R93). Gold surveys no longer open a wall of a room the
-    player built (closed layout; native rooms keep their gateway): on Level
-    2 seed 1 they had opened the Lair's ring. Also in the build: loose
-    gold is picked up and dropped on the Treasury or the Heart even when
-    full; marks are dragged as straight runs and a whole hinted room square
-    at once; Level 1 waits up to 800 ticks (`strategy.room-hint-wait`,
-    provenance tuned) for the game's room highlight. Open from review, left
-    by design and flagged to the owner: a highlighted way is committed once
-    started and Level 1 commits instantly. R88's "in view" counts any known
-    gold tile, so a map whose visible gold no route reaches would end the
-    search for good (not seen on Levels 1 and 2). Unanswered for the owner:
-    whether a walled Training Room's capacity holds with an entrance gap in
-    its ring, and whether sizing a growth for the whole Portal capacity
-    (12,000 gold on Level 2) is wanted.
+    is ready (R89). Ready (R90; `PlayerStrategy.ReadyLevel` 0 means the
+    Training Room's cap, `CampaignPlayerOptions.TrainingMaxLevel`, variable
+    126, 4 as shipped; a playbook level is clamped to the cap; the Level 2
+    Goblin level 4 and `CampaignPlayerOptions.Goblins` are gone, owner
+    2026-12-08: "training room cap per level"): every fighter whose flower
+    shows is at least level 2 and at least 75% of the front line
+    (`FrontLine`: FightStyle Blitzer, Blocker or Flanker from the creature
+    data; the Goblin is a Flanker, the Warlock Support) is at the cap;
+    Support trains only to 2 (`TrainTo`); Library researchers stay while
+    research is left. Gold rule: with a Training Room owned, gold below the
+    payday budget for 240 ticks (`GoldStarvedTicks`) without rising from its
+    low sends the army as it is; it fixed a Level 2 5x3 experiment that
+    stalled. Training Room size (R91, general): places (`rooms.yaml`
+    capacity per rectangle) are the trainees plus two spare, capped by the
+    expected population (`FirstTrainingPlaces`); the room is grown as
+    creatures arrive (Level 2 seeds 1-3: 3x3, 4x3, 5x3, 5x4), and also after
+    it has been seen full for 30 s with trainees waiting (`TrainingCrowd`,
+    `WatchTrainingCrowd`; the growth is latched until the room has more
+    places); nobody is lifted into a full room. The owner's experiment with
+    a forced 4x4 or 5x3 first room gave no reliable gain. R92 (Library 16
+    tiles) is superseded by R2 and no longer listed, `level2.yaml` has no
+    `rules:` or `tunable:` block; the Lair's spare beds stop at the placed
+    creatures plus the owned Portals' capacity (R93).
+    R94 (`PreDigPlannedRooms`): once the room being made is dug out or
+    bought and waiting to be laid, the next planned room's way in and
+    square are tagged, one room ahead; a room tagged ahead keeps no stall
+    clock until it becomes the room being made. R95: an exploring (gold
+    survey) dig never breaks the bot's own wall (own walls (15,39) and
+    (16,36) beside fog on Level 2); a probe showed screen and bot agree, the
+    neighbours are scanned-not-explored Rock drawn as Claim Scan
+    ([fog-reveal-sources.md](../research/fog-reveal-sources.md)). R96:
+    enemies within the home guard (8 tiles) are met by a party of 2n+1
+    counting every intruder near home; only fight drops start the drop
+    cooldown (`_lastFightDropTick`; work, training and hurt-out drops do
+    not); Library researchers stay while research is left. R97: once the
+    army is committed to the way, a fight against an enemy fighter takes
+    every free fighter; enemy Imps alone do not call it. Gold surveys no
+    longer open a wall of a room the player built (closed layout; native
+    rooms keep their gateway): on Level 2 seed 1 they had opened the Lair's
+    ring. Also in the build: loose gold is picked up and dropped on the
+    Treasury or the Heart even when full; marks are dragged as straight runs
+    and a whole hinted room square at once; Level 1 waits up to 800 ticks
+    (`strategy.room-hint-wait`, provenance tuned) for the game's room
+    highlight.
+
+    Presentation (separate commit): `WorldView.TopEdges` requires the
+    neighbour to be visible, so a tile dug in the fog no longer changes a
+    visible own wall's top trim (owner screenshot, Level 2 Dwarves digging
+    toward the wall); see
+    [floor-and-terrain-pieces.md](../research/floor-and-terrain-pieces.md)
+    "The quarters".
+
+    Open from review, left by design and flagged to the owner: a highlighted
+    way is committed once started and Level 1 commits instantly. R88's "in
+    view" counts any known gold tile, so a map whose visible gold no route
+    reaches would end the search for good (not seen on Levels 1 and 2).
+    Open from the fifth review (R97): no repeat or strength guard beyond the
+    40-tick drop cooldown; sleeping or eating fighters near home can be
+    lifted; researchers can still go through the lone-defender path before
+    the army is committed; the party gather continuation uses `needy: false`
+    (pre-existing). Unanswered for the owner: whether a walled Training
+    Room's capacity holds with an entrance gap in its ring, and whether
+    sizing a growth for the whole Portal capacity (12,000 gold on Level 2)
+    is wanted.
+
+    Next (owner approved, 2026-12-08): make the closed layout the default
+    for every level (in the run setup; a playbook may still say
+    `layout: base`), then a Level 3 pass: the old bot chips lone rock posts
+    around Level 3's Heart in GoldFirst mode.
 
 ## Open
 
@@ -3024,8 +3068,8 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
   an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
   the merged-base advance candidate is also rejected and parked (step 30).
-  R83 is built as an opt-in for Levels 1 and 2 and uncommitted (step 33);
-  the all-levels candidate was rejected (step 32).
+  R83 is built as an opt-in for Levels 1 and 2 (step 33; the owner approved making it the default
+  for every level next); the all-levels candidate was rejected (step 32).
   The accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what

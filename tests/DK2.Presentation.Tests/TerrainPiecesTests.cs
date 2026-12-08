@@ -223,6 +223,41 @@ public class TerrainPiecesTests
         Assert.True(patch.View.TileAt(world, X0 + 4, Y0 + 3).Walls.HasWall(W));
     }
 
+    /// <summary>A tile dug in the fog beside a visible own wall leaves the wall's top as it was until the viewer explores
+    /// that tile (owner, 2026-12-08: Level 2's Dwarves digging toward the wall drew its trim through the fog).</summary>
+    [InstallTheory]
+    [InlineData(1, 0)]
+    [InlineData(1, 1)]
+    public void ATileDugInTheFogLeavesAVisibleWallTopAlone(int dx, int dy)
+    {
+        string dir = Dk2InstallGate.Path;
+        GameDatabase db = GameDatabaseLoader.Load(dir);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(dir, "Level1")!,
+            [0, 1, 2, Keeper], fogOfWarEnabled: true);
+        var patch = new Patch(db, world, new WorldView(db, new PlayerId(Keeper)));
+        for (int y = Y0; y < Y0 + 7; y++)
+        {
+            for (int x = X0; x < X0 + 7; x++)
+            {
+                patch.Set(x, y, "Rock");
+                world.Tile(x, y).SetExploredBy(Keeper);
+            }
+        }
+
+        int wx = X0 + 3, wy = Y0 + 3;
+        patch.Set(wx, wy, "Reinforced Wall", Keeper);
+        patch.Set(wx - 1, wy, "Claimed Path", Keeper);
+        var dug = new TilePos(wx + dx, wy + dy);
+        TerrainPieces whole = patch.View.TileAt(world, wx, wy).Pieces;
+
+        patch.Set(dug.X, dug.Y, "Dirt Path");
+        world.Tile(dug).ClearExploredBy(Keeper);
+        Assert.Equal(whole, patch.View.TileAt(world, wx, wy).Pieces);
+
+        world.Tile(dug).SetExploredBy(Keeper);
+        Assert.NotEqual(whole, patch.View.TileAt(world, wx, wy).Pieces);
+    }
+
     /// <summary>The Heart (5×5 rotated) does not draw its own walls, so a Reinforced Wall beside it
     /// keeps its face; the Lair test above shows a room that does take it.</summary>
     [InstallFact]

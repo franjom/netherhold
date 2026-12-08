@@ -170,7 +170,10 @@ Matched native coverage and the earlier Level 2 report remain open.
   an open tile of another terrain, or for a solid tile not nav-solid). PlayerColouredWall, or a
   tile drawn as fog, scans live instead (`0x0043FFC8..0x00440088`): bit k when neighbour k is on
   the map, clear of `0x004434F0`'s grid bit 15, not nav-solid (vtable `+0x208`), and explored or
-  a flag set.
+  a flag set. The remake (`WorldView.TopEdges`, 2026-12-08) sets bit k only for a neighbour the viewer
+  sees (`IsVisible`: explored, possession view, and also a Sight region, which is ours, the scan has
+  no Sight test), so a tile dug in the fog does not change a visible own wall's top trim. Grid bit 15
+  of `0x004434F0` is not built; terrain solidity stands in for vtable `+0x208`.
 - Each quadrant reads three bits, (first, diagonal, last) as bits 2, 1, 0, and takes its piece from
   table `0x0066DA08` = 3, 0, 2, 0, 4, 1, 4, 1: 3 the interior, 0 and 4 the two straight edges, 1 an
   outer corner, 2 an inner corner. **The rotation is fixed per quadrant**, not added to a table

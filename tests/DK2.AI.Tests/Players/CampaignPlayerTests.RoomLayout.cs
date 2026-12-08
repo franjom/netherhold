@@ -258,11 +258,15 @@ public partial class CampaignPlayerTests
     }
 
     [Theory]
-    [InlineData(4, false)]
-    [InlineData(8, true)]
-    public void AWalledTrainingRoomGrowsWhenItsPlacesAreFewerThanTheTrainees(int goblins, bool grows)
+    [InlineData(6, 2, 120, true)]
+    [InlineData(6, 2, 119, false)]
+    [InlineData(6, 0, 120, false)]
+    [InlineData(5, 2, 120, false)]
+    public void ATrainingRoomGrowsOnlyAfterItIsSeenFullWithTraineesWaiting(int inRoom, int waiting, int ticks, bool grows)
     {
-        // R91: a 3x3 trains six at once (rooms.yaml); the trainees are the fighters below the cap.
+        // R91 (owner, 2026-12-08: creatures take turns): a 3x3 trains six at once (rooms.yaml); it grows once all six
+        // places have been taken for 30 game seconds while trainees wait outside, to places for them all. The six in the
+        // room are trained already, so the trainees and their spare (two waiting, four places) fit the room.
         var knowledge = new KeeperKnowledge(rooms:
         [
             new RoomFacts(room: RoomTypeId.TrainingRoom, costPerTile: 50, sizes: [], capsCreatures: false, rectangles:
@@ -281,11 +285,143 @@ public partial class CampaignPlayerTests
         CampaignPlayer player = ClosedPlayer(options => options with { Knowledge = knowledge });
         player.Apply(player.Strategy with { Rooms = [RoomTypeId.TrainingRoom], ExtraRooms = [], Sites = RoomSites.All });
 
-        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.TrainingRoom)],
-            owned: [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9)], creatures: Goblins(goblins)));
+        PlayerCreatureSummary[] goblins =
+        [
+            .. Enumerable.Range(0, inRoom).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(3 + i % 3, 2 + i / 3), false, Handle(60 + i), Level: 4, Petals: 6)),
+            .. Enumerable.Range(0, waiting).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(7 + i, 3), false, Handle(70 + i), Level: 1, Petals: 6)),
+        ];
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9)];
+        player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.TrainingRoom)], owned: owned, creatures: goblins, tick: 4));
+
+        PlayerDecision decision = player.Decide(Observe(2, map: map, rooms: [Offer(RoomTypeId.TrainingRoom)], owned: owned, creatures: goblins, tick: 4 + ticks));
+
+        PlayerAction.TagArea[] marks = [.. decision.Actions.OfType<PlayerAction.TagArea>().Where(mark => !mark.Untag)];
+        Assert.True(grows == marks.Length > 0, string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+        if (grows)
+        {
+            // Eight want a place: the grown room is at least 4x4 (9), not 3x4 (7).
+            int width = Math.Max(5, marks.Max(mark => Math.Max(mark.From.X, mark.To.X))) - Math.Min(3, marks.Min(mark => Math.Min(mark.From.X, mark.To.X))) + 1;
+            int height = Math.Max(4, marks.Max(mark => Math.Max(mark.From.Y, mark.To.Y))) - Math.Min(2, marks.Min(mark => Math.Min(mark.From.Y, mark.To.Y))) + 1;
+            Assert.True(width * height >= 16, $"{width}x{height}");
+        }
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void ASleepingOrWorkingTraineeDoesNotWaitForATrainingPlace(bool waitersInRooms, bool grows)
+    {
+        // R91: only trainees idle on plain floor wait; one in the Lair is asleep, one in another room is at work.
+        string[] map = [.. RoomRock];
+        map[2] = "R##GGG##########R";
+        map[3] = "R##GGG...#######R";
+        map[4] = "R##GGG##LL######R";
+        map[5] = "R#######.#######R";
+        CampaignPlayer player = ClosedPlayer(options => options with { Knowledge = TrainingKnowledge() });
+        player.Apply(player.Strategy with { Rooms = [RoomTypeId.TrainingRoom], ExtraRooms = [], Sites = RoomSites.All });
+        PlayerCreatureSummary[] goblins =
+        [
+            .. Enumerable.Range(0, 6).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(3 + i % 3, 2 + i / 3), false, Handle(60 + i), Level: 4, Petals: 6)),
+            .. Enumerable.Range(0, 2).Select(i => new PlayerCreatureSummary(Goblin, waitersInRooms ? new TilePos(8 + i, 4) : new TilePos(6 + i, 3), false,
+                Handle(70 + i), Level: 1, Petals: 6)),
+        ];
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9), new PlayerRoomSummary(RoomTypeId.Lair, 2)];
+        player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.TrainingRoom)], owned: owned, creatures: goblins, tick: 4));
+
+        PlayerDecision decision = player.Decide(Observe(2, map: map, rooms: [Offer(RoomTypeId.TrainingRoom)], owned: owned, creatures: goblins, tick: 200));
 
         Assert.True(grows == decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag),
             string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    public void ATrainingRoomGrowsForItsTraineesAndTwoSpare(int goblins, bool grows)
+    {
+        // R91 (owner, 2026-12-08: "bot has 6 goblins and it still builds a 3x3 training room... makes no sense"): like the
+        // Lair's beds, the places are the trainees and two spare; a 3x3 trains six.
+        string[] map = [.. RoomRock];
+        map[2] = "R##GGG##########R";
+        map[3] = "R##GGG...#######R";
+        map[4] = "R##GGG##.#######R";
+        map[5] = "R#######.#######R";
+        CampaignPlayer player = ClosedPlayer(options => options with { Knowledge = TrainingKnowledge() });
+        player.Apply(player.Strategy with { Rooms = [RoomTypeId.TrainingRoom], ExtraRooms = [], Sites = RoomSites.All });
+        PlayerCreatureSummary[] trainees = [.. Enumerable.Range(0, goblins).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(8, 5), false,
+            Handle(60 + i), Level: 1, Petals: 6))];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.TrainingRoom)],
+            owned: [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9), new PlayerRoomSummary(RoomTypeId.Portal, 9, Capacity: 10)], creatures: trainees));
+
+        Assert.True(grows == decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag),
+            string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    [Theory]
+    [InlineData('.', true)]
+    [InlineData('d', true)]
+    [InlineData('#', false)]
+    public void ThePlannedRoomIsTaggedWhileTheLastWaitsToBeLaid(char lair, bool tagsAhead)
+    {
+        // R94 (owner, 2026-12-08): once the room being made is dug out (its floor waits to be claimed, 'd') or bought
+        // (claimed floor, '.', so it is bought at once and waits to be laid), the next planned room is tagged too, so the
+        // Imps dig it meanwhile; a Lair still in rock ('#') keeps the Imps on it.
+        string[] map = [.. RoomRock];
+        // The square the bot picks for its Lair, (3,6) to (5,8), with its way in at (6,6) already own floor.
+        map[6] = $"R##{lair}{lair}{lair}....######R";
+        map[7] = $"R##{lair}{lair}{lair}#.H.######R";
+        map[8] = $"R##{lair}{lair}{lair}#...######R";
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [RoomTypeId.Lair, RoomTypeId.Hatchery], ExtraRooms = [], Sites = RoomSites.All, RoomHintWaitTicks = 0 });
+        PlayerRoomOffer[] offers = [Offer(RoomTypeId.Lair), Offer(RoomTypeId.Hatchery)];
+
+        PlayerDecision first = player.Decide(Observe(map: map, rooms: offers, gold: 20000));
+        PlayerDecision second = player.Decide(Observe(2, map: map, rooms: offers, gold: 20000, tick: 8));
+
+        string thoughts = string.Join(" | ", first.Thoughts.Concat(second.Thoughts).Select(thought => thought.Routine + ": " + thought.Note));
+        Assert.True(tagsAhead == first.Thoughts.Concat(second.Thoughts)
+            .Any(thought => thought.Routine == "dig purpose" && thought.Note.StartsWith("Hatchery room site", StringComparison.Ordinal)), thoughts);
+    }
+
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(5, true)]
+    public void ATraineeIsNotLiftedIntoAFullTrainingRoom(int inRoom, bool lifted)
+    {
+        string[] map = [.. RoomRock];
+        map[2] = "R##GGG##########R";
+        map[3] = "R##GGG...#######R";
+        map[4] = "R##GGG##.#######R";
+        map[5] = "R#######.#######R";
+        CampaignPlayer player = ClosedPlayer(options => options with { Knowledge = TrainingKnowledge() });
+        player.Apply(player.Strategy with { ReadyLevel = 4, Rooms = [RoomTypeId.TrainingRoom], ExtraRooms = [], Sites = RoomSites.All });
+        var outside = new PlayerVisibleThing(Handle(70), PlayerThingKind.Creature, new TilePos(7, 3), Me, PlayerThingActions.PickUp, Goblin);
+        PlayerCreatureSummary[] goblins =
+        [
+            .. Enumerable.Range(0, inRoom).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(3 + i % 3, 2 + i / 3), false, Handle(60 + i), Level: 1, Petals: 6)),
+            new PlayerCreatureSummary(Goblin, outside.Tile, false, outside.Handle, Level: 1, Petals: 6),
+        ];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.TrainingRoom)], things: [outside],
+            owned: [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9)], creatures: goblins, tick: 4));
+
+        Assert.True(lifted == decision.Actions.Contains(new PlayerAction.PickUp(outside.Handle)),
+            string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
+    private static KeeperKnowledge TrainingKnowledge()
+    {
+        return new KeeperKnowledge(rooms:
+        [
+            new RoomFacts(room: RoomTypeId.TrainingRoom, costPerTile: 50, sizes: [], capsCreatures: false, rectangles:
+            [
+                new RoomRectangleFacts(width: 3, height: 3, floorSlots: 1, capacity: 6, attraction: 6, gold: 0),
+                new RoomRectangleFacts(width: 4, height: 3, floorSlots: 2, capacity: 7, attraction: 7, gold: 0),
+                new RoomRectangleFacts(width: 3, height: 4, floorSlots: 2, capacity: 7, attraction: 7, gold: 0),
+                new RoomRectangleFacts(width: 4, height: 4, floorSlots: 4, capacity: 9, attraction: 9, gold: 0),
+            ]),
+        ]);
     }
 
     [Fact]
