@@ -133,7 +133,6 @@ public static class CampaignPlayerSetup
                 .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
             GoldObjects = database.Objects.Values.Where(o => o.IsGold).Select(o => new ObjectTypeId(o.ObjectId)).ToHashSet(),
             ResearchItems = spec.Researchable ?? 0,
-            Goblins = database.Creatures.Values.Where(c => c.Name == "Goblin").Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),
             // The heroes worth converting (owner R10, rules R44): a player knows them by name.
             Converts = database.Creatures.Values.Where(c => c.Name is "Guard" or "Knight" or "Fairy" or "Giant" or "Royal Guard" or "Monk")
                 .Select(c => new CreatureTypeId(c.CreatureId)).ToHashSet(),

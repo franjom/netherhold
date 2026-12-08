@@ -77,10 +77,6 @@ public sealed record CampaignPlayerOptions
     /// <summary>The level's research count at its start (spells, doors and traps), as R2 reads it; 0 when unknown.</summary>
     public int ResearchItems { get; init; }
 
-    /// <summary>The types the owner's R90 trains further (<see cref="PlayerStrategy.ReadyGoblinLevel"/>): the Goblin, which a
-    /// player knows by name. Empty: no type is held to the higher level.</summary>
-    public IReadOnlyCollection<CreatureTypeId> Goblins { get; init; } = [];
-
     /// <summary>Enemy types worth converting in the Torture Chamber rather than leaving to starve into Skeletons (owner
     /// R10: the melee heroes, Guard and Knight; R72 adds Fairy, R44 Giant, Royal Guard and Monk). Empty: the bot tortures no one.</summary>
     public IReadOnlyCollection<CreatureTypeId> Converts { get; init; } = [];

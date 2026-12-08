@@ -107,8 +107,9 @@ public sealed partial class CampaignPlayer
                     {
                         _rankedGold.Add(route);
                     }
-                    else if (survey)
+                    else if (survey && !path.Any(step => BuiltRoomWall(observation, step)))
                     {
+                        // A survey never opens a built room's wall: that gap is for a known vein (R83).
                         _rankedSurveys.Add(route);
                     }
                 }

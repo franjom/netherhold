@@ -2974,23 +2974,34 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     the new `level2.yaml`); a level without the line plays as before. Levels
     3, 4, 5, 6a and 6b seed 1 are byte-identical to the base (state hashes and
     controller commands). Level 1 seeds 1-3 won at ticks 3356, 2144 and 3076;
-    Level 2 seeds 1-3 won at 4525, 4894 and 5105, each with one Lair. The step
+    Level 2 seeds 1-3 won at 6779, 6417 and 8476 (4525, 4894 and 5105 before
+    the Training Room cap below; the wait is the army training to 4), each
+    with one Lair. The step
     32 cohort and probe gates were not re-run on this build. All six suites
-    pass (AI 989, Behavior 837 with 5 skipped, Simulation 6448, Presentation
+    pass (AI 995, Behavior 837 with 5 skipped, Simulation 6448, Presentation
     3682, Tools 241, Core 60).
 
     The owner's Level 2 complaints, watching the bot (2026-12-07/08), became
     rules R87-R93 in `knowledge/rules.yaml` (all proposed, `form: manual`
     except the tile targets): plan room squares over visible gold first
     (R87); no gold survey or scout tunnel while any gold is in view (R88);
-    do not dig toward the heroes early, the Level 2 highlighted tiles
-    (12,15) and (13,15) are remembered between flashes and dug only once the
-    army is ready (R89); ready means non-workers at level 2, Goblins at
-    level 4, at most a quarter lagging, Library researchers kept while
-    research is left (R90; Goblins come from `CampaignPlayerOptions.Goblins`,
-    filled by name from the creature data); Training Room and Library
-    16 tiles on Level 2 (R91, R92); the Lair's spare beds stop at the placed
-    creatures plus the owned Portals' capacity (R93). Also in the build: loose
+    do not dig toward the heroes early, highlighted tiles (Level 2's (12,15)
+    and (13,15)) are remembered between flashes and dug only once the army
+    is ready (R89); ready means the Training Room's cap
+    (`CampaignPlayerOptions.TrainingMaxLevel`, variable 126, 4 as shipped)
+    once a Training Room is owned, or offered and among the bot's rooms, at
+    most a quarter lagging, Library researchers kept while research is left
+    (R90; `PlayerStrategy.ReadyLevel` 0 means the cap; the Level 2 Goblin
+    level 4 and `CampaignPlayerOptions.Goblins` are gone, owner 2026-12-08:
+    "training room cap per level"); the Training Room grows when its places
+    (`rooms.yaml` capacity per rectangle) are fewer than the trainees
+    wanted, once for every fighter to come (R91, general; Level 2 seeds 1-3
+    build 3x3 and grow once to 6x4); R92 (Library 16 tiles) is superseded by
+    R2 and no longer listed, `level2.yaml` has no `rules:` or `tunable:`
+    block; the Lair's spare beds stop at the placed creatures plus the owned
+    Portals' capacity (R93). Gold surveys no longer open a wall of a room the
+    player built (closed layout; native rooms keep their gateway): on Level
+    2 seed 1 they had opened the Lair's ring. Also in the build: loose
     gold is picked up and dropped on the Treasury or the Heart even when
     full; marks are dragged as straight runs and a whole hinted room square
     at once; Level 1 waits up to 800 ticks (`strategy.room-hint-wait`,
@@ -2998,7 +3009,10 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     by design and flagged to the owner: a highlighted way is committed once
     started and Level 1 commits instantly. R88's "in view" counts any known
     gold tile, so a map whose visible gold no route reaches would end the
-    search for good (not seen on Levels 1 and 2).
+    search for good (not seen on Levels 1 and 2). Unanswered for the owner:
+    whether a walled Training Room's capacity holds with an entrance gap in
+    its ring, and whether sizing a growth for the whole Portal capacity
+    (12,000 gold on Level 2) is wanted.
 
 ## Open
 

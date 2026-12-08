@@ -328,33 +328,35 @@ rules:
     applies: always
 
   - id: R89
-    rule: "Do not dig toward the heroes early. Build and train behind rock and let them come; on Level 2 the middle Dwarves dig into the dungeon once Thunderbolt is researched, so build the Library early, have creatures trained before the research completes, and fight them at home. A tile the game highlights as the way to the enemy is a hint of where, not a sign the army is ready: dig it only once R90's training is done. Then go for their stronghold and strike the heroes with Thunderbolt as they fight."
+    rule: "Do not dig toward the heroes early. Build and train behind rock and let them come to you. A tile the game highlights as the way to the enemy is a hint of where, not a sign the army is ready: remember it, and dig it only once R90's training is done. Then go for their stronghold and strike the heroes with Thunderbolt as they fight."
     source: "owner's Level 2 recording (R87): the owner never dug toward the middle cave; hero Dwarves (capture owner 1, type 14) stood at (13,23)-(13,24) from tick 1844 and dug rock (13,25) open between 1859 and 1865 (decoded from the level.dk2cap R87 names with reverse-engineering/dk2capture.py), beside the owner's Hatchery at (13..15,27..29); the owner's first tags toward the heroes were (12,15) and (13,15) at stamps 2471-2473 (the wall at action point 3 that releases hero party 1, docs/research/level2-party-release.md), then 12 Thunderbolt casts on heroes from 2591 to 2965; the owner won (killed the Lord, Horny collected the gem). Those two tiles are the ones Level 2's script highlights (trigger action 16 on action points 3 and 8 together, level2Triggers.kld). The owner, 2026-12-07: \"the game highlights 2 tiles when it decides you are ready to dig towards lord of the land, I should have ignored it until my creatures leveled up\"; and \"level 2 has a scripted event, if you don't find them sooner, dwarfs from the middle terrain dig in and crash into dungeon\". What starts it (research/l2-digin, docs/research/level2-dig-in.md, 2026-12-07): the four middle Dwarves turn to KillPlayer when flag 1 is set, which trigger 2 does once keeper spell 6 (Thunderbolt) is available (type 29, 0x004C83C8); the doc confirms from two captures that they then tunnel to the Heart (state 186), and holds the route failure behind it as a hypothesis; that attacking one first turns all four to KillCreatures instead is strongly inferred (flag 20 shared by the four chains). Ours builds the chain; the owner's Library was built at 905 and the Dwarves were at the owner's ground by 1859"
     status: proposed
     form: { kind: manual }
-    note: "The bot's Level 2 run (closed-layout candidate, 2026-12-07) built its Library only at 3629 and never researched Thunderbolt, so the Dwarves never came and it waited to the 14,400-tick limit: an early Library is what starts Level 2's middle game."
+    note: "Level 2: the middle Dwarves dig into the dungeon once Thunderbolt is researched, so build the Library early, have creatures trained before the research completes, and fight them at home. The bot's Level 2 run (closed-layout candidate, 2026-12-07) built its Library only at 3629 and never researched Thunderbolt, so the Dwarves never came and it waited to the 14,400-tick limit: an early Library is what starts Level 2's middle game. The owner, 2026-12-08: with no training target (Level 1) the highlighted way is dug at once, with no threat check; remembered highlighted tiles are dug even after the game stops flashing them, and forgotten only once dug out; the bot may see every active highlight, not only those near the camera."
     applies: always
 
   - id: R90
-    rule: "Train before the fight: bring every creature to at least level 2, and Goblins to level 4, before going for the heroes."
-    source: "owner, 2026-12-07, after recording Level 2 (R87): \"I should have leveled all my creatures to at least level 2, and goblins to level 4, I was impatient and had to struggle\""
+    rule: "Train before the fight: on a level with a Training Room, bring the fighters to its cap (the level's TrainingRoomMaxExperienceLevel, 4 as shipped) before going for the heroes. Researchers stay in the Library while research is left. Go once at most a quarter of the fighters are still training; a late arrival does not hold the rest back. A playbook may set another level where a level needs one."
+    source: "owner, 2026-12-07, after recording Level 2 (R87): \"I should have leveled all my creatures to at least level 2, and goblins to level 4, I was impatient and had to struggle\"; owner, 2026-12-08, generalising it: \"training room cap per level\"; and on the bot's play: \"it can push with its forces\" (seven of eight Goblins trained) and \"it should prioritize research, only then training\""
     status: proposed
     form: { kind: manual }
-    note: "The owner's own correction of the recorded game: the recording breached at 2471 with less trained creatures and had to fight hard."
+    note: "Carries R21's Training Room cap for the bot (closed layout: strategy.ready-level 0 means the cap once a Training Room is owned, or offered and among the bot's rooms). Level 2 seeds 1-3 (2026-12-08) won at 6779, 6417 and 8476 training everyone to 4, against 4525, 4894 and 5105 with level 2 for all and 4 for Goblins: the highlight came at 3577, 3641 and 5053 and the army went at 6489, 6009 and 8157; on seed 3 training was paused 35 times to keep gold for payday."
     applies: always
 
   - id: R91
-    rule: "Where the level asks for it, build the Training Room at least 4x4 (16 tiles), not the 3x3 minimum: six Goblins and more train together there."
-    source: "owner, 2026-12-07, watching the bot play Level 2 seed 1 in the Godot game: \"bot had 6 goblins and only 3x3 training room? why didn't it expand to 4x4?\"; the owner's own Level 2 recording (R87) built the Training Room 4x4 at (23..26,36..39); guides.yaml: Level 2 Library and Training Room at least 4x4 (guide text, consistent with the owner's play, not checked in the binary)"
+    rule: "Size the Training Room for the creatures that train in it: its places (rooms.yaml capacity for its shape) at least the fighters below its cap, with two spare up to the creatures the dungeon can have (R93). Build the first for the trainees there are; when it is outgrown, grow it once for every fighter to come, not a strip per arrival."
+    source: "owner, 2026-12-07, watching the bot play Level 2 seed 1 in the Godot game: \"bot had 6 goblins and only 3x3 training room? why didn't it expand to 4x4?\"; the owner's own Level 2 recording (R87) built the Training Room 4x4 at (23..26,36..39); guides.yaml: Level 2 Library and Training Room at least 4x4 (guide text, consistent with the owner's play, not checked in the binary); owner, 2026-12-08: the capacity is in the data (rooms.yaml: 3x3 trains 6, 4x4 9, 5x5 18)"
     status: proposed
-    form: { kind: tile-target, room: TrainingRoom, tiles: 16 }
-    applies: playbook
+    form: { kind: manual }
+    note: "Was a 16-tile target for Level 2. Closed layout: the bot grows a Training Room whose places are fewer than the trainees; on Level 2 seeds 1-3 (2026-12-08) it built 3x3 and grew once to 6x4."
+    applies: always
 
   - id: R92
     rule: "Where the level asks for it, build the Library at least 4x4 (16 tiles)."
     source: "the owner's Level 2 recording (R87): Library 4x4 at (13..16,31..34); guides.yaml: Level 2 Library at least 4x4 (guide text, consistent with the owner's play, not checked in the binary)"
     status: proposed
     form: { kind: tile-target, room: Library, tiles: 16 }
+    note: "Superseded by R2 and no longer listed by level2.yaml: R2 sizes the Library for the level's research, and Level 2's two research items need two shelf slots, which a 3x3 lacks (one) and a 4x3 has; on Level 2 seeds 1-3 (2026-12-08, candidate on bot-midgame) the bot built a 4x3 Library without R92 and won all three."
     applies: playbook
 
   - id: R93

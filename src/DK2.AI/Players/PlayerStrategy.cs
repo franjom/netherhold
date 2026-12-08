@@ -88,12 +88,10 @@ public sealed record PlayerStrategy
     /// <summary>Rooms to keep, in the order they are built.</summary>
     public IReadOnlyList<RoomTypeId> Rooms { get; init; } = [RoomTypeId.Treasury, RoomTypeId.Lair, RoomTypeId.Hatchery];
 
-    /// <summary>R90: the level every own non-worker must reach before the bot digs toward a highlighted way to the enemy
-    /// (closed layout); 0 does not wait.</summary>
+    /// <summary>R90: the level every own fighter must reach before the bot digs toward a highlighted way to the enemy
+    /// (closed layout); 0 means the Training Room's cap (<see cref="CampaignPlayerOptions.TrainingMaxLevel"/>) on a level
+    /// with a Training Room, and no wait on one without.</summary>
     public int ReadyLevel { get; init; }
-
-    /// <summary>R90: the level the Goblins must reach as well; 0 does not wait.</summary>
-    public int ReadyGoblinLevel { get; init; }
 
     /// <summary>Closed layout: ticks to wait at the start for the game to highlight a room's spot before siting the first
     /// room elsewhere (Level 1 lights the Lair's once its timer passes 25 seconds, tag-highlight.md); 0 does not wait.</summary>

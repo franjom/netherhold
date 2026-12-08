@@ -60,12 +60,34 @@ public sealed partial class CampaignPlayerTests
         map[2] = "R...HHH................#R";
         var way = new TilePos(23, 2);
         CampaignPlayer player = ClosedPlayer();
-        player.Apply(player.Strategy with { ReadyLevel = 2, ReadyGoblinLevel = 4, PlanGoldRoutes = false, TakeRooms = [] });
+        player.Apply(player.Strategy with { ReadyLevel = 4, PlanGoldRoutes = false, TakeRooms = [] });
         PlayerCreatureSummary[] goblins = [.. Enumerable.Range(0, 8).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(8 + i, 1), false,
             Handle(60 + i), Level: i < lagging ? 1 : 4, Petals: 6))];
 
         PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: goblins, tick: 3000,
             guidance: [new PlayerGuidanceRectangle(way, way)]));
+
+        Assert.Equal(goes, decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag && Covers(mark, way)));
+    }
+
+    [Theory]
+    [InlineData(true, true, 3, false)]
+    [InlineData(true, true, 4, true)]
+    [InlineData(true, false, 1, true)]
+    [InlineData(false, true, 1, true)]
+    public void TheArmyTrainsToTheTrainingRoomCapWhereTheLevelHasOne(bool trainingRoom, bool planned, int level, bool goes)
+    {
+        // R90: with no playbook level, an offered Training Room the bot's rooms include sets the wait to its cap (4); a
+        // level without one, or one the bot will not build, does not wait.
+        string[] map = [.. HeartAndFloor];
+        map[2] = "R...HHH................#R";
+        var way = new TilePos(23, 2);
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { PlanGoldRoutes = false, TakeRooms = [], Rooms = planned ? [RoomTypeId.TrainingRoom] : [], ExtraRooms = [] });
+        PlayerCreatureSummary[] goblins = [new PlayerCreatureSummary(Goblin, new TilePos(8, 1), false, Handle(60), Level: level, Petals: 6)];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: trainingRoom ? [Offer(RoomTypeId.TrainingRoom)] : [], creatures: goblins,
+            tick: 3000, guidance: [new PlayerGuidanceRectangle(way, way)]));
 
         Assert.Equal(goes, decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag && Covers(mark, way)));
     }

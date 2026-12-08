@@ -334,7 +334,7 @@ public sealed partial class CampaignPlayer
     {
         if (purpose.Kind is DigPurposeKind.GoldSeam or DigPurposeKind.GoldFront or DigPurposeKind.GoldSurvey or DigPurposeKind.ScoutTunnel)
         {
-            return NativeRoomMiningAllowed(observation, at, site);
+            return NativeRoomMiningAllowed(observation, at, site, purpose.Kind is DigPurposeKind.GoldSeam or DigPurposeKind.GoldFront);
         }
         if (site.Room is not (RoomTypeId.DungeonHeart or RoomTypeId.Portal) || !AdditionalRoomOpening(at, site)
             || !RoomConnectionAllowed(observation, at)) { return false; }
@@ -343,18 +343,32 @@ public sealed partial class CampaignPlayer
             && plan.Corner == purpose.Target && plan.Connector.Contains(at) && !InsideRoom(at, plan)));
     }
 
-    private bool NativeRoomMiningAllowed(PlayerObservation observation, TilePos at, Site site)
+    private bool NativeRoomMiningAllowed(PlayerObservation observation, TilePos at, Site site, bool knownVein)
     {
         // Existing ore at a native boundary is a mining target. Earth still needs a narrow side gateway. In the closed layout
         // a built room's side wall may take the same one-tile gap toward a vein it shuts off (R83's one-tile gap; the
         // Level 2 vein at (13..15,28..29) lay behind the Library's wall until the Dwarves opened the cave).
-        bool built = ClosedLayout && observation.Tiles.Contains(site.Corner) && observation.Tiles[site.Corner].Room == site.Room
-            && observation.Tiles[site.Corner].Owner == observation.Stamp.Player;
-        // A built room's own wall is never mined for the gold in it: the gap is plain rock leading to a vein beyond. The
-        // gold-survey and scout purposes may use the gap too. Gold on the ring of an existing native room (Heart, Portal)
-        // stays a mining target, as in the base layout.
+        bool built = knownVein && Built(observation, site);
+        // A built room's own wall is never mined for the gold in it: the gap is plain rock leading to a known vein beyond;
+        // a gold survey or scout tunnel never opens it (Level 2, 2026-12-08: surveys opened the Lair's ring on both sides).
+        // Gold on the ring of an existing native room (Heart, Portal) stays a mining target, as in the base layout.
         return (site.ObservedExisting || built) && OnRoomRing(at, site) && RoomConnectionAllowed(observation, at)
             && (site.ObservedExisting && IsGold(observation.Tiles[at]) || AdditionalRoomOpening(at, site) && !(built && IsGold(observation.Tiles[at])));
+    }
+
+    /// <summary>Closed layout: <paramref name="site"/> is an own room standing at its corner.</summary>
+    private bool Built(PlayerObservation observation, Site site)
+    {
+        return ClosedLayout && observation.Tiles.Contains(site.Corner) && observation.Tiles[site.Corner].Room == site.Room
+            && observation.Tiles[site.Corner].Owner == observation.Stamp.Player;
+    }
+
+    /// <summary>Closed layout: <paramref name="at"/> is solid ring of a room the player built (<see cref="Built"/>); a
+    /// native room the level placed keeps its mining gateway.</summary>
+    private bool BuiltRoomWall(PlayerObservation observation, TilePos at)
+    {
+        return (observation.Tiles[at].Flags & PlayerTileFlags.Solid) != 0
+            && _roomReservations.Any(site => !site.ObservedExisting && OnRoomRing(at, site) && Built(observation, site));
     }
 
     private void RememberNativeRoomOpening(PlayerObservation observation, TilePos from, TilePos to, DigPurpose purpose)
@@ -384,7 +398,7 @@ public sealed partial class CampaignPlayer
         if ((observation.Tiles[at].Flags & PlayerTileFlags.Solid) == 0) { return true; }
         return !_roomReservations.Any(site => site.Corner != extending
             && (InsideRoom(at, site) || OnRoomRing(at, site) && !RoomOpening(at, site)
-                && !(miningAccess && NativeRoomMiningAllowed(observation, at, site))
+                && !(miningAccess && NativeRoomMiningAllowed(observation, at, site, knownVein: true))
                 && !(connection is DigPurpose purpose && NativeRoomSideAllowed(observation, at, site, purpose, selected: false))));
     }
 
@@ -657,6 +671,15 @@ public sealed partial class CampaignPlayer
         if (measured is RoomRectangleFacts candidate && candidate.Width > 0)
         {
             if (room == RoomTypeId.Lair && candidate.Capacity + otherBeds < Math.Max(NonWorkers(observation) + _strategy.FreeBeds, ExpectedPopulation(observation))) { return false; }
+            if (room == RoomTypeId.TrainingRoom && ClosedLayout)
+            {
+                int otherPlaces = additional ? TrainingPlaces(observation)
+                    : grow && original is Site replaced ? Math.Max(0, TrainingPlaces(observation) - TrainingShapePlaces(replaced.Width, replaced.Height)) : 0;
+                // The first build meets today's trainees; a growth goes straight to every fighter the dungeon can have,
+                // rather than one strip per arrival (each tile costs).
+                int needed = grow ? Math.Max(TraineesWanted(observation), ExpectedPopulation(observation) - Researchers(observation)) : TraineesWanted(observation);
+                if (candidate.Capacity + otherPlaces < needed) { return false; }
+            }
             if (candidate.Attraction < attraction || candidate.FloorSlots < slots || facts!.CapsCreatures && candidate.Attraction == 0) { return false; }
             if (room == RoomTypeId.Treasury && (grow || additional) && _strategy.TreasuryFullPercent > 0)
             {
@@ -669,6 +692,42 @@ public sealed partial class CampaignPlayer
         if (width != height || width < (facts.SmallestUsefulSide ?? 0)) { return false; }
         RoomSizeFacts legacy = facts.Sizes.FirstOrDefault(value => value.Side == width);
         return legacy.Side > 0 && legacy.Attraction >= attraction && legacy.FloorSlots >= slots;
+    }
+
+    /// <summary>R91: the creatures the own Training Room rectangles train at once, from the room facts for each shape.</summary>
+    private int TrainingPlaces(PlayerObservation observation)
+    {
+        return ObservedRoomRectangles(observation, RoomTypeId.TrainingRoom).Sum(site => TrainingShapePlaces(site.Width, site.Height));
+    }
+
+    /// <summary>The creatures a <paramref name="width"/> by <paramref name="height"/> Training Room trains at once: its
+    /// measured rectangle's capacity (walled ring; an entrance gap may cost a place or two), else 0.</summary>
+    private int TrainingShapePlaces(int width, int height)
+    {
+        return _options.Knowledge.Room(RoomTypeId.TrainingRoom)?.Rectangles
+            .FirstOrDefault(value => value.Width == width && value.Height == height) is RoomRectangleFacts measured && measured.Width > 0
+            ? measured.Capacity : 0;
+    }
+
+    /// <summary>R91: the Training Room places wanted, like the Lair's beds (R93): the fighters still below the Training
+    /// Room's cap (researchers kept in the Library while research is left are not), and <see cref="PlayerStrategy.FreeBeds"/>
+    /// spare up to the creatures the dungeon can have.</summary>
+    private int TraineesWanted(PlayerObservation observation)
+    {
+        int trainees = 0;
+        foreach (PlayerCreatureSummary creature in observation.Creatures)
+        {
+            if (!_options.IsWorker(creature.Type) && !Researching(observation, creature)
+                && !(creature.FlowerKnown && creature.Level >= _options.TrainingMaxLevel)) { trainees++; }
+        }
+        int expected = ExpectedPopulation(observation);
+        return expected > 0 ? Math.Max(trainees, Math.Min(trainees + _strategy.FreeBeds, expected)) : trainees + _strategy.FreeBeds;
+    }
+
+    /// <summary>Own non-workers kept in the Library while research is left (<see cref="Researching"/>).</summary>
+    private int Researchers(PlayerObservation observation)
+    {
+        return observation.Creatures.Count(creature => !_options.IsWorker(creature.Type) && Researching(observation, creature));
     }
 
     /// <summary>The beds the Lair should have: the non-workers and <see cref="PlayerStrategy.FreeBeds"/> spare. In the

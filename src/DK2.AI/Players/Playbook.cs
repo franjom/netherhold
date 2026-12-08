@@ -83,7 +83,6 @@ public sealed record Playbook
     {
         ["strategy.room-side"] = new Knob(1, 15, (s, v) => s with { RoomSide = v }),
         ["strategy.ready-level"] = new Knob(0, 10, (s, v) => s with { ReadyLevel = v }),
-        ["strategy.ready-goblin-level"] = new Knob(0, 10, (s, v) => s with { ReadyGoblinLevel = v }),
         ["strategy.room-hint-wait"] = new Knob(0, 2000, (s, v) => s with { RoomHintWaitTicks = v }),
         ["strategy.max-outstanding-tags"] = new Knob(1, 64, (s, v) => s with { MaxOutstandingTags = v }),
         ["strategy.second-field-mark-limit"] = new Knob(0, 64, (s, v) => s with { SecondFieldMarkLimit = v }),

@@ -1602,6 +1602,9 @@ public sealed partial class CampaignPlayer : IPlayerController
                 (long capacity, long projected) = TreasuryGrowthEstimate(observation);
                 return Grow(TreasuryGrowthNeeded(capacity, projected),
                     $"Treasury and Heart hold {observation.Gold.Value} of {capacity}, projected {projected}");
+            case RoomTypeId.TrainingRoom when ClosedLayout && _options.Knowledge.Room(RoomTypeId.TrainingRoom) is not null:
+                int places = TrainingPlaces(observation), trainees = TraineesWanted(observation);
+                return Grow(places < trainees, $"Training Room {places} places for {trainees} trainees");
             default:
                 return false;
         }
@@ -4101,13 +4104,14 @@ public sealed partial class CampaignPlayer : IPlayerController
         return false;
     }
 
-    /// <summary>R90: while <see cref="PlayerStrategy.ReadyLevel"/> is set (closed layout), lifts the calm, fed own non-worker
-    /// below its readiness level and under the Training Room's cap, wherever it works (a Warlock in the Library included),
+    /// <summary>R90: in the closed layout, lifts the calm, fed own non-worker below <see cref="ReadyLevel"/> and under
+    /// the Training Room's cap, wherever it works (a Warlock in the Library included),
     /// nearest home first, to the Training Room; the drop follows next decision. Same pacing and threat checks as
     /// <see cref="Work"/>.</summary>
     private bool TrainLaggard(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
-        if (!ClosedLayout || _strategy.ReadyLevel <= 0 || observation.HandCount > 0 || !Fits(actions, 1)
+        int ready = ClosedLayout ? ReadyLevel(observation) : 0;
+        if (ready <= 0 || observation.HandCount > 0 || !Fits(actions, 1)
             || (observation.Offers.Actions & PlayerActionKinds.PickUp) == 0 || Short(observation)
             || _lastWorkTick is GameTick last && observation.Stamp.Tick.Value - last.Value < _strategy.UseRoomEveryTicks
             || PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles)
@@ -4121,8 +4125,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             if (creature.Handle is not PlayerThingHandle handle || !creature.FlowerKnown || _options.IsWorker(creature.Type)
                 || creature.Hungry || creature.Mood is PlayerCreatureMood.Unhappy or PlayerCreatureMood.Angry
                 || creature.Level >= _options.TrainingMaxLevel) { continue; }
-            int wanted = _options.Goblins.Contains(creature.Type) ? Math.Max(_strategy.ReadyLevel, _strategy.ReadyGoblinLevel) : _strategy.ReadyLevel;
-            if (creature.Level < wanted) { lagging.Add(handle); }
+            if (creature.Level < ready) { lagging.Add(handle); }
         }
         PlayerVisibleThing? chosen = null;
         foreach (PlayerVisibleThing thing in observation.Things)
@@ -5285,19 +5288,31 @@ public sealed partial class CampaignPlayer : IPlayerController
         return _wayCommitted ? _rememberedWay : [];
     }
 
-    /// <summary>R90: every own non-worker has reached <see cref="PlayerStrategy.ReadyLevel"/> and every Goblin
-    /// <see cref="PlayerStrategy.ReadyGoblinLevel"/>, as their flowers show; there is at least one fighter.</summary>
+    /// <summary>R90: the level a fighter trains to before the army goes: <see cref="PlayerStrategy.ReadyLevel"/> when a
+    /// playbook sets it, else the Training Room's cap once the player owns one, or is offered one its rooms include;
+    /// else 0 (no wait).</summary>
+    private int ReadyLevel(PlayerObservation observation)
+    {
+        if (_strategy.ReadyLevel > 0) { return _strategy.ReadyLevel; }
+        bool training = Owns(observation, RoomTypeId.TrainingRoom)
+            || (_strategy.Rooms.Contains(RoomTypeId.TrainingRoom) || _strategy.ExtraRooms.Contains(RoomTypeId.TrainingRoom))
+                && observation.Offers.Rooms.Any(offer => offer.Room == RoomTypeId.TrainingRoom);
+        return training ? _options.TrainingMaxLevel : 0;
+    }
+
+    /// <summary>R90: most own fighters have reached <see cref="ReadyLevel"/>, as their flowers show; there is at least one
+    /// fighter.</summary>
     private bool ArmyReady(PlayerObservation observation)
     {
-        if (_strategy.ReadyLevel == 0 && _strategy.ReadyGoblinLevel == 0) { return true; }
+        int ready = ReadyLevel(observation);
+        if (ready == 0) { return true; }
         int fighters = 0, lagging = 0;
         foreach (PlayerCreatureSummary creature in observation.Creatures)
         {
             // A researcher stays in the Library while research is left (owner, 2026-12-08): it is not the army.
             if (_options.IsWorker(creature.Type) || Researching(observation, creature)) { continue; }
             fighters++;
-            int wanted = _options.Goblins.Contains(creature.Type) ? Math.Max(_strategy.ReadyLevel, _strategy.ReadyGoblinLevel) : _strategy.ReadyLevel;
-            if (wanted > 0 && (!creature.FlowerKnown || creature.Level < wanted)) { lagging++; }
+            if (!creature.FlowerKnown || creature.Level < ready) { lagging++; }
         }
         // The army goes when most of it is trained: a late arrival does not hold seven trained Goblins back
         // (owner, 2026-12-08). At most a quarter, rounded down, may still be training.

@@ -257,6 +257,37 @@ public partial class CampaignPlayerTests
         Assert.True(grows == extends, string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
     }
 
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(8, true)]
+    public void AWalledTrainingRoomGrowsWhenItsPlacesAreFewerThanTheTrainees(int goblins, bool grows)
+    {
+        // R91: a 3x3 trains six at once (rooms.yaml); the trainees are the fighters below the cap.
+        var knowledge = new KeeperKnowledge(rooms:
+        [
+            new RoomFacts(room: RoomTypeId.TrainingRoom, costPerTile: 50, sizes: [], capsCreatures: false, rectangles:
+            [
+                new RoomRectangleFacts(width: 3, height: 3, floorSlots: 1, capacity: 6, attraction: 6, gold: 0),
+                new RoomRectangleFacts(width: 4, height: 3, floorSlots: 2, capacity: 7, attraction: 7, gold: 0),
+                new RoomRectangleFacts(width: 3, height: 4, floorSlots: 2, capacity: 7, attraction: 7, gold: 0),
+                new RoomRectangleFacts(width: 4, height: 4, floorSlots: 4, capacity: 9, attraction: 9, gold: 0),
+            ]),
+        ]);
+        string[] map = [.. RoomRock];
+        map[2] = "R##GGG##########R";
+        map[3] = "R##GGG...#######R";
+        map[4] = "R##GGG##.#######R";
+        map[5] = "R#######.#######R";
+        CampaignPlayer player = ClosedPlayer(options => options with { Knowledge = knowledge });
+        player.Apply(player.Strategy with { Rooms = [RoomTypeId.TrainingRoom], ExtraRooms = [], Sites = RoomSites.All });
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.TrainingRoom)],
+            owned: [new PlayerRoomSummary(RoomTypeId.TrainingRoom, 9)], creatures: Goblins(goblins)));
+
+        Assert.True(grows == decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => !mark.Untag),
+            string.Join(" | ", decision.Thoughts.Select(thought => thought.Routine + ": " + thought.Note)));
+    }
+
     [Fact]
     public void AFoggedHintIsDraggedBeforeAnotherRoomSite()
     {
@@ -1241,7 +1272,7 @@ public partial class CampaignPlayerTests
 
     private static CampaignPlayer ClosedPlayer(Func<CampaignPlayerOptions, CampaignPlayerOptions>? tune = null)
     {
-        return WithClosedLayout(Player(options => (tune?.Invoke(options) ?? options) with { Goblins = [Goblin] }));
+        return WithClosedLayout(Player(tune));
     }
 
     private static CampaignPlayer WithClosedLayout(CampaignPlayer player)
