@@ -861,6 +861,8 @@ public partial class WorldScene
 
         /// <summary>A creature slot's draw alpha (<see cref="CreatureView.Alpha"/>), which <see cref="ApplyLooks"/> fades it by.</summary>
         public byte CreatureAlpha = byte.MaxValue;
+        /// <summary>A creature drawn white-tinted (<see cref="CreatureView.WhiteTint"/>).</summary>
+        public bool CreatureWhite;
         /// <summary>The shown static model's tagged points, model-local (<see cref="RenderMesh.StaticPoints"/>).</summary>
         public IReadOnlyList<AnimationPoint> StaticPoints
         {
@@ -1022,7 +1024,7 @@ public partial class WorldScene
             ModelInstanceLook instance = Kind == SlotKind.Object ? ModelInstanceLook.Object(pose.AddedLight, alpha)
                 : Kind == SlotKind.Structure ? ModelInstanceLook.Structure(Structure.InstanceTint, plan)
                 : Kind == SlotKind.Effect ? new ModelInstanceLook(_effectTint, 1f)
-                : Kind == SlotKind.Creature ? ModelInstanceLook.Creature(alpha)
+                : Kind == SlotKind.Creature ? ModelInstanceLook.Creature(alpha, CreatureWhite)
                 : ModelInstanceLook.None;
             _alphaBlended = false;
             bool transparent = false;

@@ -81,15 +81,24 @@ public static class JailBreakRules
     public static void OpenByPossession(SimulationContext context, RoomInstance room)
     {
         ref byte flags = ref DoorOf(context.World, room);
-        if ((flags & Activated) == 0)
+        bool unlocking = (flags & Activated) == 0;
+        if (unlocking)
         {
-            ToggleLock(context, "possession", room);
+            ToggleLock(context, "possession", room, barEcho: false);
         }
 
         if ((flags & Open) == 0)
         {
             OpenOrShut(context, "possession", room);
         }
+
+        // DK2's order (0x0051444D, 0x0051445B): 0xEA, the open's 0xE7 at once, then the bar's state 46 echo 0xE7 at its
+        // next update.
+        if (unlocking)
+        {
+            BarEcho(context, "possession", room, locking: false);
+        }
+
         Release(context, "possession", room, player: default, all: true);
     }
 
@@ -278,11 +287,11 @@ public static class JailBreakRules
     /// clears <see cref="Broken"/> (<c>0x004E2D40(0)</c>), then: locked to unlocked,
     /// <see cref="Activated"/> on (bar state 46), message 63 and sound <c>0xEA</c>; unlocked to
     /// locked, off (bar state 47), an open door shut (<see cref="OpenOrShut"/>, sound <c>0xE8</c>),
-    /// message 62 and sound <c>0xE9</c>. The message goes to the
-    /// room's owner; the sound is the room's voice, in the room terrain's category, at the bar
-    /// (OpenKeeper #1524, #1527).</summary>
+    /// message 62 and sound <c>0xE9</c>. The message goes to the room's owner; the sound is the room's voice, in the
+    /// room terrain's category, at the bar (OpenKeeper #1524, #1527). Then <see cref="BarEcho"/>, unless
+    /// <paramref name="barEcho"/> is false for a caller that does more in the same turn and asks it last.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E3680.md")]
-    public static void ToggleLock(SimulationContext context, string system, RoomInstance room)
+    public static void ToggleLock(SimulationContext context, string system, RoomInstance room, bool barEcho = true)
     {
         WorldState world = context.World;
         int door = Math.Max(DoorTile(world, room), 0);
@@ -305,8 +314,26 @@ public static class JailBreakRules
         world.Messages.Post(world, room.OwnerPlayerId,
             locking ? PlayerMessageKind.PrisonLocked : PlayerMessageKind.PrisonUnlocked, 0, 0);
         RequestAtDoor(context, system, room, door, locking ? ThingSoundEvent.DoorLocked : ThingSoundEvent.DoorUnlocked);
+        if (barEcho)
+        {
+            BarEcho(context, system, room, locking);
+        }
+
         context.Emit(system, locking ? "prison_locked" : "prison_unlocked",
             $"player={room.OwnerPlayerId} door=({door % world.Width},{door / world.Width})");
+    }
+
+    /// <summary>The bar's new state (47 locked, <c>0x004A3840</c>; 46 unlocked, <c>0x004A3760</c>) asks again on the room's
+    /// voice at its first update: <c>0xE8</c> or <c>0xE7</c> (<c>0x004A38E9</c>, <c>0x004A3819</c>). DK2 makes it on the
+    /// bar's next update, ours in the same tick; the voice's live-handle priority rule decides whether it is heard. Known
+    /// deviation: DK2 asks only while the bar is one update into its state, so two toggles before that update give one
+    /// echo, the final state's; ours asks one per toggle.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004A3760.md")]
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004A3840.md")]
+    internal static void BarEcho(SimulationContext context, string system, RoomInstance room, bool locking)
+    {
+        int door = Math.Max(DoorTile(context.World, room), 0);
+        RequestAtDoor(context, system, room, door, locking ? ThingSoundEvent.DoorClosed : ThingSoundEvent.DoorOpened);
     }
 
     /// <summary>The keeper's switch, action <c>0x7C</c> (<c>0x00514280</c>): the thing must be an object
@@ -392,7 +419,8 @@ public static class JailBreakRules
     /// <summary><c>0x004E35C0</c>, the Prison door's open/shut toggle: with the door open, shut it (door object
     /// state 45) and ask for <c>0xE8</c>; otherwise open it (state 44) and ask for <c>0xE7</c>; the room's voice, in
     /// the room terrain's category, at the door object (on the door tile, or tile (0, 0) with none). DK2 does
-    /// nothing for a room with no door object 109, which the placement always makes.</summary>
+    /// nothing for a room with no door object 109; ours assumes the placement made it (its failure is not modelled).
+    /// Ours also stamps the door's animation, which DK2 starts from the door object's own state.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E35C0.md")]
     internal static void OpenOrShut(SimulationContext context, string system, RoomInstance room)
     {
@@ -405,8 +433,10 @@ public static class JailBreakRules
             shutting ? ThingSoundEvent.DoorClosed : ThingSoundEvent.DoorOpened);
     }
 
-    /// <summary>A Prison door sound: the room's voice (<c>room+0x14</c>), the room terrain's category
-    /// (<c>[room def+0x449]</c>), at the door tile's centre at floor height, where the door and bar objects stand.</summary>
+    /// <summary>A Prison door sound: the room's voice (<c>room+0x14</c>) in the room terrain's category, at the door tile's
+    /// centre at floor height, where the door and bar objects stand. The lock sounds read the room's copy of it
+    /// (<c>[room def+0x449]</c>), the open/shut sounds the terrain itself (<c>+0x44E</c>, then <c>+0x195</c>); the two
+    /// agree while world <c>+0xA3C7</c> is 0, which ours assumes.</summary>
     private static void RequestAtDoor(SimulationContext context, string system, RoomInstance room, int door, ThingSoundEvent sound)
     {
         WorldState world = context.World;

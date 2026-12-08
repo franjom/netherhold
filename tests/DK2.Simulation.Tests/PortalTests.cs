@@ -44,6 +44,22 @@ public class PortalTests
         return Dk2TerrainFixture.Database().ForLevel(level);
     }
 
+    /// <summary><c>0x0051C9C0</c> adds each entry for a player whose <c>+0x10FC</c> is 3 or more, and an entry for player 0 to
+    /// every such player; ours reads that as the keeper ids (HYPOTHESIS: no shipped entry names player 0 or a non-keeper).</summary>
+    [Fact]
+    public void PoolEntriesAdd_PlayerZeroForEveryKeeper_NoneForANonKeeper_AsTheUnreadPlayerNumberReadingHasIt()
+    {
+        var level = new GlobalVariables();
+        level.CreaturePool.Add(new CreaturePoolEntry(GoblinId, 4, Keeper));
+        level.CreaturePool.Add(new CreaturePoolEntry(GoblinId, 2, 0));
+        level.CreaturePool.Add(new CreaturePoolEntry(GoblinId, 9, PlayerIds.Neutral));
+        GameDatabase db = Dk2TerrainFixture.Database().ForLevel(level);
+
+        Assert.Equal(6, PortalRules.PoolLimit(db, new PlayerId(Keeper), GoblinId));
+        Assert.Equal(2, PortalRules.PoolLimit(db, new PlayerId(Rival), GoblinId));
+        Assert.Equal(0, PortalRules.PoolLimit(db, new PlayerId(PlayerIds.Neutral), GoblinId));
+    }
+
     private static WorldState World(GameDatabase database)
     {
         return WorldState.FromMap(database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Rival]);

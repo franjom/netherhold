@@ -82,6 +82,8 @@ public sealed record Playbook
     private static readonly IReadOnlyDictionary<string, Knob> Knobs = new Dictionary<string, Knob>(StringComparer.Ordinal)
     {
         ["strategy.room-side"] = new Knob(1, 15, (s, v) => s with { RoomSide = v }),
+        ["strategy.ready-level"] = new Knob(0, 10, (s, v) => s with { ReadyLevel = v }),
+        ["strategy.room-hint-wait"] = new Knob(0, 2000, (s, v) => s with { RoomHintWaitTicks = v }),
         ["strategy.max-outstanding-tags"] = new Knob(1, 64, (s, v) => s with { MaxOutstandingTags = v }),
         ["strategy.second-field-mark-limit"] = new Knob(0, 64, (s, v) => s with { SecondFieldMarkLimit = v }),
         ["strategy.home-guard-tiles"] = new Knob(0, 64, (s, v) => s with { HomeGuardTiles = v }),
@@ -133,6 +135,7 @@ public sealed record Playbook
     public static IReadOnlyList<string> TunablePaths { get; } = new ReadOnlyCollection<string>([.. Knobs.Keys.OrderBy(k => k, StringComparer.Ordinal)]);
 
     public required string Level { get; init; }
+    public PlayerLayout? Layout { get; init; }
     public IReadOnlyList<PlaybookItem> Start { get; init; } = [];
     public IReadOnlyList<PlaybookItem> Creatures { get; init; } = [];
     public IReadOnlyList<PlaybookChange> MayChange { get; init; } = [];
@@ -294,13 +297,18 @@ public sealed record Playbook
         }
     }
 
-    /// <summary>The strategy this playbook makes of <paramref name="strategy"/>: its rooms, extra rooms
-    /// and tunable values; everything else unchanged. Call on a playbook whose review found no problems.</summary>
+    /// <summary>Applies this playbook's layout, rooms, objectives and tunable values to the strategy.
+    /// Call on a playbook whose review found no problems.</summary>
     public PlayerStrategy Apply(PlayerStrategy strategy)
     {
         if (strategy is null)
         {
             throw new ArgumentNullException(nameof(strategy));
+        }
+
+        if (Layout is PlayerLayout layout)
+        {
+            strategy = strategy with { Layout = layout };
         }
 
         if (Rooms is not null)

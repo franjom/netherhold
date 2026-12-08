@@ -313,4 +313,51 @@ public partial class CampaignPlayerTests
     {
         return new PlayerVisibleThing(Handle(100 + at.X, revision), PlayerThingKind.Object, at, Me, PlayerThingActions.None, objectType: type);
     }
+
+    private static string[] ClosedGuardEarthMap(char earth = '#')
+    {
+        string[] map = ClosedGuardBaseMap();
+        map[1] = map[1][..32] + new string(earth, 3) + map[1][35..];
+        for (int y = 5; y <= 7; y++) { map[y] = map[y][..31] + "AAA" + map[y][34..]; }
+        return map;
+    }
+
+    private static string[] ClosedGuardBaseMap()
+    {
+        char[][] cells = [.. Enumerable.Range(0, 10).Select(_ => new string('R', 44).ToCharArray())];
+        for (int y = 0; y < 10; y++)
+        {
+            for (int x = 0; x < 10; x++) { cells[y][x] = '.'; }
+        }
+        for (int x = 0; x <= 29; x++) { cells[4][x] = '.'; }
+        for (int y = 4; y <= 9; y++) { cells[y][29] = '.'; }
+        for (int x = 29; x <= 36; x++) { cells[9][x] = '.'; }
+        for (int y = 2; y <= 9; y++) { cells[y][36] = '.'; }
+        cells[3][2] = 'H'; cells[3][3] = 'L'; cells[3][5] = 'A';
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 32; x <= 34; x++) { cells[y][x] = '.'; }
+        }
+        cells[2][35] = '.';
+        for (int y = 5; y <= 7; y++)
+        {
+            for (int x = 31; x <= 33; x++) { cells[y][x] = '.'; }
+        }
+        cells[6][34] = '.'; cells[6][35] = '.';
+        return [.. cells.Select(row => new string(row))];
+    }
+
+    [Fact]
+    public void GuardExcavationReusesAnExistingHatcheryEvenWhenItsRingIsOpen()
+    {
+        string[] map = ClosedGuardEarthMap();
+        map[8] = map[8][..31] + "..." + map[8][34..];
+        CampaignPlayer player = GuardBaseKeeper(hasBed: true, getsHungry: true);
+        player.Apply(player.Strategy with { Layout = PlayerLayout.Closed });
+        (PlayerVisibleThing[] guard, PlayerCreatureSummary[] panel) = Army(Goblin);
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: GuardBaseOffers, things: guard, creatures: panel, tick: 101));
+
+        Assert.Contains(decision.Actions, action => action is PlayerAction.TagArea { Untag: false });
+        Assert.Contains(decision.Thoughts, note => note.Note.Contains("excavate a guard base", StringComparison.Ordinal));
+    }
 }

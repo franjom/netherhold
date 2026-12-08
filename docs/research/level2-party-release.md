@@ -6,6 +6,7 @@ systems: [heroes, campaign-triggers, imps-tile-work]
 2026-11-14. Shipped data (`kwd triggers level2Triggers.kld`, `kwd things level2`, `kwd parties`), DK2's packet run
 `level2-live2/seed01` (`F:/DK2Evidence/captures/native/native-dk2runs--unknown-date--001/payload/level2-live2/seed01/level2.dk2cap`)
 and ours' replay of the same packet through the frozen rig `F:/DK2Evidence/rigs/rig-hash328--2026-10-29--001` at hash 516.
+The four middle Dwarves' own dig-in, set off by Thunderbolt research, is [level2-dig-in.md](level2-dig-in.md).
 
 ## 1. The patrol and its release
 

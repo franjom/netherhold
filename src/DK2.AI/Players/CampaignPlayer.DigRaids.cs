@@ -185,7 +185,7 @@ public sealed partial class CampaignPlayer
             && RaidIntersectsMark(site, tag)) > 0;
         if (ordered && _site is Site open && open.Since == observation.Stamp.Tick
             && RaidIntersectsMark(site, new PlayerAction.TagArea(open.Corner,
-                new TilePos(open.Corner.X + open.Side - 1, open.Corner.Y + open.Side - 1))))
+                SiteEnd(open))))
         {
             _site = null;
         }

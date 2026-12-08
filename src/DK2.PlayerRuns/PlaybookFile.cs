@@ -67,6 +67,14 @@ public static class PlaybookFile
 
     private static Playbook Read(Document d, List<string> problems)
     {
+        PlayerLayout? layout = d.Layout switch
+        {
+            "base" => PlayerLayout.Base,
+            "closed" => PlayerLayout.Closed,
+            _ => null,
+        };
+        if (d.Layout is not null && layout is null) { problems.Add($"layout: '{d.Layout}' is not base or closed"); }
+
         List<PlaybookItem> Items(string what, List<string>? names)
         {
             var items = new List<PlaybookItem>();
@@ -132,6 +140,7 @@ public static class PlaybookFile
         return new Playbook
         {
             Level = d.Level ?? "",
+            Layout = layout,
             Start = Items("available start", d.Available?.Start),
             Creatures = Items("available creatures", d.Available?.Creatures),
             MayChange = changes,
@@ -196,6 +205,7 @@ public static class PlaybookFile
     private sealed class Document
     {
         public string? Level { get; set; }
+        public string? Layout { get; set; }
         public AvailableEntry? Available { get; set; }
         public PlanEntry? Plan { get; set; }
         public List<NoteEntry>? Notes { get; set; }

@@ -182,6 +182,12 @@ public sealed class RoomSellSystem : ISimulationSystem
         // transaction: even shares over the keeper's Treasuries and Heart in list order, and what none takes
         // asks for a Treasury and lands on this tile (0x004BA420; OpenKeeper #1487).
         int banked = GoldStore.DepositRoomTransaction(context, playerId, pos, refund);
+        // A zero coordinate is DK2's direct credit, which returns 0 with nothing on the floor: all of it is banked.
+        if (pos.X == 0 || pos.Y == 0)
+        {
+            banked = refund;
+        }
+
         if (banked < refund)
         {
             context.Emit(SystemName, "refund_overflowed",

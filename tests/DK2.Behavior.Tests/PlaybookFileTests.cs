@@ -13,8 +13,7 @@ using DK2.TestSupport;
 namespace DK2.Behavior.Tests;
 
 /// <summary>Playbooks on shipped levels (campaign bot stage 3 plan, Task 3b): <c>playbook-available</c>
-/// reads what a level offers, the loader refuses a plan the level cannot carry, and Level 1's playbook
-/// plays exactly as the player does without one.</summary>
+/// reads what a level offers and the loader refuses a plan the level cannot carry.</summary>
 public class PlaybookFileTests
 {
     private static readonly PlayerId Keeper = new PlayerId(3);
@@ -81,33 +80,82 @@ public class PlaybookFileTests
         string fresh = PlaybookAvailableCommand.Yaml(Generate("campaign-player/level1.yaml"));
         Assert.Equal(committed, PlaybookAvailableCommand.Replace(committed, "campaign:level1", fresh));
         Assert.Empty(PlaybookFile.Load(Path.Combine(PlaybookDirectory, "level1.yaml"), GameSimulation.CurrentHashVersion).Warnings);
+        string committedLevel2 = File.ReadAllText(Path.Combine(PlaybookDirectory, "level2.yaml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Equal(committedLevel2, PlaybookAvailableCommand.Replace(committedLevel2, "campaign:level2", PlaybookAvailableCommand.Yaml(Level2.Value)));
     }
 
-    /// <summary>One Level 1 seed-1 attempt as <c>run --campaign-player 3</c> plays it, with or without a playbook.</summary>
-    private static (ScenarioResult Result, IReadOnlyList<(long, string)> Decisions) Play(PlaybookFile.Loaded? playbook)
+    private static (ScenarioResult Result, IReadOnlyList<(long, string)> Decisions) Play(string scenarioFile, string? playbook)
     {
-        const string scenario = "campaign-player/level1.yaml";
-        var spec = new CampaignPlayerSpec(Keeper, Knowledge: KeeperKnowledgeFile.DefaultDirectory(ScenarioCorpus.PathOf(scenario)))
+        Scenario scenario = ScenarioCorpus.Load(scenarioFile);
+        var spec = new CampaignPlayerSpec(Keeper, Knowledge: KeeperKnowledgeFile.DefaultDirectory(ScenarioCorpus.PathOf(scenarioFile)))
         {
-            Playbook = playbook is null ? null : "level1.yaml",
-            LoadedPlaybook = playbook,
+            Playbook = playbook,
         };
-        ScenarioResult result = new ScenarioRunner(ScenarioCorpus.Database, Dk2InstallGate.Path).Run(ScenarioCorpus.Load(scenario), new RunOptions
+        spec = CampaignPlayerSetup.Prepare(spec, scenario.Map, scenario.SourcePath, Dk2InstallGate.Path, scenario.DurationTicks, _ => { });
+        ScenarioResult result = new ScenarioRunner(ScenarioCorpus.Database, Dk2InstallGate.Path).Run(scenario, new RunOptions
         {
-            PlayerRun = PlayerRunCommand.PlayerRunFor(ScenarioCorpus.Database, spec, new PlayerRunId("level1-seed1"), null),
+            PlayerRun = PlayerRunCommand.PlayerRunFor(ScenarioCorpus.Database, spec, new PlayerRunId("playbook-base-test"), null),
         });
         return (result, [.. result.PlayerRun!.Decisions.Select(d => (d.Tick.Value, d.Reason))]);
     }
 
-    [InstallFact]
-    public void Level1sPlaybookPlaysAsThePlayerDoesWithoutOne()
+    [InstallTheory]
+    [InlineData("level1", "campaign-player/level1.yaml")]
+    [InlineData("level2", "campaign-player/level2/level2-seed1.yaml")]
+    public void PlaybookAvailabilityWithoutALayoutLeavesTheBasePlayerUnchanged(string level, string scenarioFile)
     {
-        PlaybookFile.Loaded playbook = PlaybookFile.Load(Path.Combine(PlaybookDirectory, "level1.yaml"), GameSimulation.CurrentHashVersion);
-        (ScenarioResult plain, IReadOnlyList<(long, string)> plainDecisions) = Play(null);
-        (ScenarioResult played, IReadOnlyList<(long, string)> playedDecisions) = Play(playbook);
-        Assert.Equal(PlayerRunStop.Won, played.PlayerRun!.Stop);
-        Assert.Equal(plain.FinalStateHash, played.FinalStateHash);
-        Assert.Equal(plainDecisions, playedDecisions);
+        string committed = Path.Combine(PlaybookDirectory, level + ".yaml");
+        string withoutLayout = Temp(string.Join('\n', AvailabilityOnly(File.ReadLines(committed))));
+        try
+        {
+            PlaybookFile.Loaded playbook = PlaybookFile.Load(withoutLayout, GameSimulation.CurrentHashVersion);
+            var strategy = new PlayerStrategy();
+            Assert.Same(strategy, playbook.Playbook.Apply(strategy));
+            (ScenarioResult plain, IReadOnlyList<(long, string)> plainDecisions) = Play(scenarioFile, null);
+            (ScenarioResult played, IReadOnlyList<(long, string)> playedDecisions) = Play(scenarioFile, withoutLayout);
+            Assert.Equal(PlayerRunStop.Won, played.PlayerRun!.Stop);
+            Assert.Equal(plain.FinalStateHash, played.FinalStateHash);
+            Assert.Equal(plainDecisions, playedDecisions);
+        }
+        finally { File.Delete(withoutLayout); }
+    }
+
+    /// <summary>The level line and the generated availability block: what a playbook says without a layout, plan or
+    /// tunable of its own (Levels 1 and 2 add closed-layout settings beside their layout line).</summary>
+    private static IEnumerable<string> AvailabilityOnly(IEnumerable<string> lines)
+    {
+        bool keep = false;
+        foreach (string line in lines)
+        {
+            bool topLevel = line.Length > 0 && !char.IsWhiteSpace(line[0]) && line[0] != '#';
+            if (topLevel) { keep = line.StartsWith("level:", StringComparison.Ordinal) || line.StartsWith("available:", StringComparison.Ordinal); }
+            if (keep) { yield return line; }
+        }
+    }
+
+    [Fact]
+    public void ClosedLayoutIsAcceptedAsAnExplicitPlaybookOptIn()
+    {
+        string path = Temp("level: campaign:level1\navailable: { start: [], creatures: [], may-change: [] }\nlayout: closed\n");
+        try
+        {
+            PlaybookFile.Loaded loaded = PlaybookFile.Load(path, Hash);
+            Assert.Empty(loaded.Warnings);
+            Assert.Equal(PlayerLayout.Closed, loaded.Playbook.Apply(new PlayerStrategy()).Layout);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void AnUnrecognizedLayoutNamesTheAllowedValues()
+    {
+        string path = Temp("level: campaign:level1\navailable: { start: [], creatures: [], may-change: [] }\nlayout: open\n");
+        try
+        {
+            InvalidDataException refused = Assert.Throws<InvalidDataException>(() => PlaybookFile.Load(path, Hash));
+            Assert.Contains("layout: 'open' is not base or closed", refused.Message, StringComparison.Ordinal);
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]

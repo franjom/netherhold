@@ -21,6 +21,9 @@ public sealed record PlayerMetricSample(int Tick, int Gold, int Mana, int Fighte
 {
     public long TotalReachableGoldTicks { get; init; }
     public long IdleGoldTicks { get; init; }
+    public long FullStorageGoldTicks { get; init; }
+    public long PostOpeningFullStorageGoldTicks { get; init; }
+    public int GoldReleased { get; init; }
     public long MarkedUnworkedGoldTicks { get; init; }
     public long PostOpeningMarkedUnworkedGoldTicks { get; init; }
     public long LongestIdleGoldSpan { get; init; }
@@ -360,6 +363,9 @@ public sealed class PlayerRunDiagnostics
         {
             TotalReachableGoldTicks = _mining.TotalReachableGoldTicks,
             IdleGoldTicks = _mining.IdleGoldTicks,
+            FullStorageGoldTicks = _mining.FullStorageGoldTicks,
+            PostOpeningFullStorageGoldTicks = _mining.PostOpeningFullStorageGoldTicks,
+            GoldReleased = _mining.GoldReleased,
             MarkedUnworkedGoldTicks = _mining.MarkedUnworkedGoldTicks,
             PostOpeningMarkedUnworkedGoldTicks = _mining.PostOpeningMarkedUnworkedGoldTicks,
             LongestIdleGoldSpan = _mining.LongestIdleGoldSpan,
@@ -379,14 +385,16 @@ public sealed class PlayerRunDiagnostics
             "treasury_tiles\twage_bill\tticks_to_payday\tenemy_creatures\tenemy_traps\town_traps\tlosses\tkills\t" +
             "total_reachable_gold_ticks\tidle_gold_ticks\tlongest_idle_gold_span\tpost_opening_reachable_gold_ticks\t" +
             "post_opening_idle_gold_ticks\tlongest_post_opening_idle_gold_span\tnever_started_mining\t" +
-            "marked_unworked_gold_ticks\tpost_opening_marked_unworked_gold_ticks\n");
+            "marked_unworked_gold_ticks\tpost_opening_marked_unworked_gold_ticks\t" +
+            "full_storage_gold_ticks\tpost_opening_full_storage_gold_ticks\tgold_released\n");
         foreach (PlayerMetricSample s in _samples)
         {
             metrics.Append(inv, $"{s.Tick}\t{s.Gold}\t{s.Mana}\t{s.Fighters}\t{s.Imps}\t{s.Hungry}\t{s.Unhappy}\t{s.Angry}\t{s.LairBeds}\t{s.LairUsed}\t" +
                 $"{s.HatcheryTiles}\t{s.Chickens}\t{s.TreasuryTiles}\t{s.WageBill}\t{s.TicksToPayday}\t{s.EnemyCreatures}\t{s.EnemyTraps}\t{s.OwnTraps}\t{s.Losses}\t{s.Kills}\t" +
                 $"{s.TotalReachableGoldTicks}\t{s.IdleGoldTicks}\t{s.LongestIdleGoldSpan}\t{s.PostOpeningReachableGoldTicks}\t" +
                 $"{s.PostOpeningIdleGoldTicks}\t{s.LongestPostOpeningIdleGoldSpan}\t{(s.NeverStartedMining ? 1 : 0)}\t" +
-                $"{s.MarkedUnworkedGoldTicks}\t{s.PostOpeningMarkedUnworkedGoldTicks}\n");
+                $"{s.MarkedUnworkedGoldTicks}\t{s.PostOpeningMarkedUnworkedGoldTicks}\t" +
+                $"{s.FullStorageGoldTicks}\t{s.PostOpeningFullStorageGoldTicks}\t{s.GoldReleased}\n");
         }
 
         PlayerRunTables.WriteNew(Path.Combine(directory, MetricsFile), Encoding.UTF8.GetBytes(metrics.ToString()));
@@ -590,11 +598,15 @@ public sealed class PlayerRunDiagnostics
             samples_gold_idle_20k = idleGoldSamples,
             mining = new
             {
-                definition = "each completed tick against the latest delivered observation; no eligible ticks before the first observation",
+                definition = "storage and worker state use each completed tick; reachability and tags use the latest delivered observation",
                 reachability = "unbounded cardinal paths from known own dry floor through known dry own/neutral/unowned floor or diggable solid; excludes locked/enemy doors, visible threats and visible trap reach; no planner history",
                 threat_clearance_tiles = PlayerMiningDiagnostics.VisibleThreatClearanceTiles,
                 opening = "first completed tick with a living own unheld unpossessed worker in the gold work state; post-opening includes that tick",
-                idle = "reachable gold, no known gold tile tagged, no actual mining worker",
+                idle = "reachable gold, no known gold tile tagged, no actual mining worker, and free gold store capacity",
+                full_storage = "completed ticks without any free gold store capacity, including when there is no store",
+                full_storage_gold_ticks = _mining.FullStorageGoldTicks,
+                post_opening_full_storage_gold_ticks = _mining.PostOpeningFullStorageGoldTicks,
+                gold_released = _mining.GoldReleased,
                 marked_unworked = "a known gold tile is tagged, no own living unheld unpossessed worker is in actual gold mining work; diagnostic only",
                 marked_unworked_gold_ticks = _mining.MarkedUnworkedGoldTicks,
                 post_opening_marked_unworked_gold_ticks = _mining.PostOpeningMarkedUnworkedGoldTicks,

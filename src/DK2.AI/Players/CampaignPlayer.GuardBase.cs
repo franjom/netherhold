@@ -234,6 +234,8 @@ public sealed partial class CampaignPlayer
     {
         return GuardSquareBuilt(observation, from, room)
             || PlayerActionRoutines.SquareFree(observation, from, GuardBaseSide)
+            && (!ClosedLayout || TryCreateWalledSite(observation, room, from, GuardBaseSide, GuardBaseSide,
+                ReservedRoom(room, from), out _))
             && GuardSquare(from).All(at => !AtRoadPost(at) && (observation.Tiles[at].Flags & PlayerTileFlags.OwnTrap) == 0
                 && IsSafeDefenceLanding(observation, at));
     }

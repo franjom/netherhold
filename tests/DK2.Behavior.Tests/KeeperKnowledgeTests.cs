@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.AI.Players;
 using DK2.Data;
 using DK2.Data.Model;
 using DK2.Harness;
@@ -37,6 +38,139 @@ public class KeeperKnowledgeTests
         {
             return Path.Combine(ScenarioCorpus.RepositoryRoot(), KeeperKnowledgeFile.DirectoryName);
         }
+    }
+
+    [InstallFact]
+    public void GeneratedKnowledgeMeasuresRectangularLibraryAndTreasuryGeometry()
+    {
+        foreach (KeeperKnowledgeCommand.RoomFacts room in Generated.Value)
+        {
+            Assert.Equal(49, room.Rectangles.Count);
+            Assert.Equal(49, room.Rectangles.Select(r => (r.Width, r.Height)).Distinct().Count());
+            Assert.All(room.Rectangles, r =>
+            {
+                Assert.InRange(r.Width, 1, 7);
+                Assert.InRange(r.Height, 1, 7);
+            });
+        }
+        KeeperKnowledgeCommand.RoomFacts library = Generated.Value.Single(r => r.Room == RoomTypeId.Library);
+        KeeperKnowledgeCommand.RectangleFacts shelves = library.Rectangles.Single(r => r.Width == 3 && r.Height == 4);
+        Assert.Equal(2, shelves.FloorSlots);
+        Assert.True(shelves.Capacity > shelves.OpenCapacity);
+        KeeperKnowledgeCommand.RoomFacts treasury = Generated.Value.Single(r => r.Room == RoomTypeId.Treasury);
+        Assert.Equal(12 * 3000, treasury.Rectangles.Single(r => r.Width == 3 && r.Height == 4).Gold);
+        string yaml = KeeperKnowledgeCommand.Yaml(Generated.Value, ScenarioCorpus.Database);
+        Assert.Contains("    rectangles:\n", yaml, StringComparison.Ordinal);
+        Assert.Contains("{ width: 3, height: 4, tiles: 12, floor_slots: 2,", yaml, StringComparison.Ordinal);
+        Assert.Contains("{ width: 4, height: 3, tiles: 12, floor_slots: 2,", yaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PortalCapacityKnowledgePreservesTheLegacyConstructor()
+    {
+        var legacy = new KeeperKnowledge([]);
+        Assert.Equal(0, legacy.FirstPortalCapacity);
+        Assert.Equal(0, legacy.AdditionalPortalCapacity);
+        Assert.Equal(0, KeeperKnowledge.None.FirstPortalCapacity);
+        var explicitFacts = new KeeperKnowledge([], firstPortalCapacity: 23, additionalPortalCapacity: 7);
+        Assert.Equal(23, explicitFacts.FirstPortalCapacity);
+        Assert.Equal(7, explicitFacts.AdditionalPortalCapacity);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new KeeperKnowledge([], firstPortalCapacity: -1, additionalPortalCapacity: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new KeeperKnowledge([], firstPortalCapacity: 0, additionalPortalCapacity: -1));
+    }
+
+    [Fact]
+    public void GeneratedPortalCapacityUsesTheCurrentDefinitions()
+    {
+        GameDatabase database = ScenarioTests.SyntheticDatabase();
+        database.Variables.Misc[VariableTypeId.CreaturesSupportedByFirstPortal] = new MiscVariable(Id: VariableTypeId.CreaturesSupportedByFirstPortal, Value: 23, Unk1: 0, Unk2: 0);
+        database.Variables.Misc[VariableTypeId.CreaturesSupportedPerAdditionalPortal] = new MiscVariable(Id: VariableTypeId.CreaturesSupportedPerAdditionalPortal, Value: 7, Unk1: 0, Unk2: 0);
+        string yaml = KeeperKnowledgeCommand.Yaml([], database);
+        Assert.Contains("portal_capacity: { first: 23, additional: 7 }\n", yaml, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(23, 7)]
+    public void OptionalPortalCapacityLoadsAndLegacyOmissionStaysUnknown(int first, int additional)
+    {
+        string rooms = OneLibrary.Replace("rooms:", $"portal_capacity: {{ first: {first}, additional: {additional} }}\nrooms:", StringComparison.Ordinal);
+        KeeperKnowledge loaded = KeeperKnowledgeFile.Load(Folder(rooms, "rules: []")).Knowledge;
+        Assert.Equal(first, loaded.FirstPortalCapacity);
+        Assert.Equal(additional, loaded.AdditionalPortalCapacity);
+        Assert.Equal(3, Assert.Single(loaded.Room(RoomTypeId.Library)!.Sizes).Side);
+        KeeperKnowledge legacy = KeeperKnowledgeFile.Load(Folder(OneLibrary, "rules: []")).Knowledge;
+        Assert.Equal(0, legacy.FirstPortalCapacity);
+        Assert.Equal(0, legacy.AdditionalPortalCapacity);
+    }
+
+    [Theory]
+    [InlineData("first: -1, additional: 2")]
+    [InlineData("first: 2, additional: -1")]
+    [InlineData("first: 2")]
+    [InlineData("additional: 2")]
+    public void InvalidPortalCapacityDefinitionsAreRefused(string fields)
+    {
+        string rooms = OneLibrary.Replace("rooms:", $"portal_capacity: {{ {fields} }}\nrooms:", StringComparison.Ordinal);
+        InvalidDataException refused = Assert.Throws<InvalidDataException>(() => KeeperKnowledgeFile.Load(Folder(rooms, "rules: []")));
+        Assert.Contains("portal_capacity", refused.Message, StringComparison.Ordinal);
+    }
+
+    [InstallFact]
+    public void GeneratedPortalCapacityMatchesTheShippedDefinitionVariables()
+    {
+        GameDatabase database = ScenarioCorpus.Database;
+        string yaml = KeeperKnowledgeCommand.Yaml(Generated.Value, database);
+        KeeperKnowledge loaded = KeeperKnowledgeFile.Load(Folder(yaml, "rules: []")).Knowledge;
+        Assert.Equal(database[VariableTypeId.CreaturesSupportedByFirstPortal], loaded.FirstPortalCapacity);
+        Assert.Equal(database[VariableTypeId.CreaturesSupportedPerAdditionalPortal], loaded.AdditionalPortalCapacity);
+    }
+
+    [Fact]
+    public void RectangularKnowledgeLoadsMeasuredMetricsAndKeepsLegacySquares()
+    {
+        string rooms = OneLibrary.Replace("    sizes:", "    rectangles: [ { width: 3, height: 4, tiles: 12, floor_slots: 2, capacity: 4, attraction: 4, gold: 0, furniture: 2, open_capacity: 4, open_attraction: 4, open_furniture: 2 } ]\n    sizes:", StringComparison.Ordinal);
+        string dir = Folder(rooms, "rules: []");
+        RoomFacts library = KeeperKnowledgeFile.Load(dir).Knowledge.Room(RoomTypeId.Library)!;
+        Assert.Equal(new RoomRectangleFacts(width: 3, height: 4, floorSlots: 2, capacity: 4, attraction: 4, gold: 0), Assert.Single(library.Rectangles));
+        Assert.Equal(3, Assert.Single(library.Sizes).Side);
+        Assert.Empty(KeeperKnowledgeFile.Load(Folder(OneLibrary, "rules: []")).Knowledge.Room(RoomTypeId.Library)!.Rectangles);
+    }
+
+    [Theory]
+    [InlineData("width: 0, height: 4, tiles: 0, floor_slots: 2, capacity: 4, attraction: 4, gold: 0, furniture: 2, open_capacity: 4, open_attraction: 4, open_furniture: 2")]
+    [InlineData("width: 3, height: 4, tiles: 9, floor_slots: 2, capacity: 4, attraction: 4, gold: 0, furniture: 2, open_capacity: 4, open_attraction: 4, open_furniture: 2")]
+    [InlineData("width: 3, height: 4, tiles: 12, floor_slots: -1, capacity: 4, attraction: 4, gold: 0, furniture: 2, open_capacity: 4, open_attraction: 4, open_furniture: 2")]
+    [InlineData("width: 3, height: 4, tiles: 12, floor_slots: 2, capacity: -2, attraction: 4, gold: 0, furniture: 2, open_capacity: 4, open_attraction: 4, open_furniture: 2")]
+    [InlineData("width: 3, height: 4, tiles: 12, floor_slots: 2, capacity: 4, attraction: 4, gold: 0, furniture: 2, open_capacity: 4, open_attraction: 4")]
+    public void InvalidRectangleMeasurementsAreRefused(string fields)
+    {
+        string rooms = OneLibrary.Replace("    sizes:", $"    rectangles: [ {{ {fields} }} ]\n    sizes:", StringComparison.Ordinal);
+        InvalidDataException refused = Assert.Throws<InvalidDataException>(() => KeeperKnowledgeFile.Load(Folder(rooms, "rules: []")));
+        Assert.Contains("rectangle", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DuplicateRectangleDimensionsAreRefused()
+    {
+        const string entry = "{ width: 3, height: 4, tiles: 12, floor_slots: 2, capacity: -1, attraction: 4, gold: 0, furniture: 2, open_capacity: -1, open_attraction: 4, open_furniture: 2 }";
+        string one = OneLibrary.Replace("    sizes:", $"    rectangles: [ {entry} ]\n    sizes:", StringComparison.Ordinal);
+        Assert.Equal(-1, Assert.Single(KeeperKnowledgeFile.Load(Folder(one, "rules: []")).Knowledge.Room(RoomTypeId.Library)!.Rectangles).Capacity);
+        string repeated = OneLibrary.Replace("    sizes:", $"    rectangles: [ {entry}, {entry} ]\n    sizes:", StringComparison.Ordinal);
+        InvalidDataException refused = Assert.Throws<InvalidDataException>(() => KeeperKnowledgeFile.Load(Folder(repeated, "rules: []")));
+        Assert.Contains("rectangle", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RoomFactsKeepsOldConstructorAndCopiesRectangles()
+    {
+        RoomSizeFacts[] sizes = [new RoomSizeFacts(3, 1, 2, 0)];
+        Assert.Empty(new RoomFacts(RoomTypeId.Library, 600, sizes, true).Rectangles);
+        RoomRectangleFacts[] rectangles = [new RoomRectangleFacts(width: 3, height: 4, floorSlots: 2, capacity: 4, attraction: 4, gold: 0)];
+        var facts = new RoomFacts(RoomTypeId.Library, 600, sizes, true, rectangles);
+        rectangles[0] = default;
+        Assert.Equal(new RoomRectangleFacts(width: 3, height: 4, floorSlots: 2, capacity: 4, attraction: 4, gold: 0), Assert.Single(facts.Rectangles));
+        Assert.Throws<NotSupportedException>(() => ((IList<RoomRectangleFacts>)facts.Rectangles)[0] = default);
     }
 
     [InstallFact]

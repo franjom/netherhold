@@ -19,6 +19,10 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**584** — `0x4B313AB95ABD9A4E`. FormatVersion also 584. Behaviour only: the Prison lock toggle also asks for the bar's state echo on the room's voice, `0xE8` on lock and `0xE7` on unlock ([004A3840](functions/004A3840.md), [004A3760](functions/004A3760.md)), in the same tick where DK2 makes it at the bar's next update; a sale at a zero coordinate counts its refund banked (DK2's direct credit), so it reports no overflow. No new fields. `PrisonSwitchTests` covers the echo.
+
+**583** — `0xDCA7F33A0F7588ED`. FormatVersion also 583. Behaviour only, on paths no shipped data reaches: a creature-pool entry counts only for a keeper (`+0x10FC` of 3 or more in [0051C9C0](functions/0051C9C0.md)), player 0 still adding to every keeper; a room transaction at a zero coordinate returns 0, as DK2's direct credit does ([004BA420](functions/004BA420.md)). No new fields. `GoldRoomTransactionTests` covers the return.
+
 **582** — `0xE3A277E8B75A4B46`. FormatVersion also 582. Behaviour only: the Prison door opens and shuts through `JailBreakRules.OpenOrShut`, DK2's `0x004E35C0` ([004E35C0](functions/004E35C0.md)), at every caller ours has (the lock toggle, Pick Lock, states 121, 122, 124, 125), asking for `0xE7` or `0xE8` at the door and stamping the door's animation tick, which state 125's shut did not do before. No new fields. `PrisonSwitchTests` covers the sounds.
 
 **581** — `0xDE91C56818D8C952`. FormatVersion also 581. Behaviour only, from the review of the [OpenKeeper audit 1481-1544](openkeeper-pr-audit-1481-1544.md) fixes: a Prison with no door tile still toggles its lock, the bar and its sound at tile (0, 0) ([004E3680](functions/004E3680.md)), and the lock sound takes the room terrain's category; the checkerboard anchor's tie on the leftmost column goes to the tile first in chain order ([004EF5E0](functions/004EF5E0.md)); a creature pool's level entries add, an entry for player 0 adding to every keeper ([0051C9C0](functions/0051C9C0.md), no shipped level has one); a room transaction at a zero coordinate is stored, not refused. No new fields. `PrisonSwitchTests`, `AutoFurnitureTests` and `GoldRoomTransactionTests` cover them.
@@ -396,8 +400,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **315** — `0x6D517264B5EC57B9`. FormatVersion also 315. Behaviour only: one creature's whole update before the next one's, newest first (`CreatureUpdateSystem`, ADR-0554): the fight, the needs routine, the anger ladder and angry chooser, the state handlers, the mover, then a worker's handler; an imp sent walking during its update steps from the next; payday's clock runs before the creatures and sets a credited creature off whatever its retry stamp; the manufacture loss moves into the player frame. No new fields; the pin fixture's run is unchanged and the pin moves by the version only. `CreatureUpdateSystemTests`, `PaydayTests.TheClockSetsACreditedCreatureOffAtOnce_WhateverTheNeedsRoutinesRetryStamp` and `ImpWalkEndTests` cover it.
 
-**314** — `0xABEF4268245B9904`. FormatVersion also 314. Behaviour only: a Bile Demon's idle shot takes its first update the turn it is made, as a list-0 shot does in `0x004B7830` (ADR-0551). No new fields; the pin fixture has no Bile Demon. `RefusedStateTests` covers it.
-
-**313** — `0xC84A9341D87683EF`. FormatVersion also 313. The F5 branch (311, 312: ADR-0548, ADR-0549) merged with 310: the composition of both, with the branch's own `GameMode` byte dropped for 310's enum. `VerdictRules.End` now takes the database so each ended player's statistics are sampled. No other change.
-
-Versions 300–312, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–314, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

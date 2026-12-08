@@ -75,7 +75,14 @@ public sealed partial class CampaignPlayer
             }
             foreach ((TilePos lair, (int _, int bed)) in costs)
             {
-                if (bed >= best - food || Math.Abs(hatchery.X - lair.X) < GuardBaseSide && Math.Abs(hatchery.Y - lair.Y) < GuardBaseSide)
+                int separation = ClosedLayout ? GuardBaseSide + 1 : GuardBaseSide;
+                if (bed >= best - food || Math.Abs(hatchery.X - lair.X) < separation && Math.Abs(hatchery.Y - lair.Y) < separation
+                    || ClosedLayout && (!TryGuardPartnerSite(observation, RoomTypeId.Hatchery, hatchery, out Site foodSite)
+                    || !TryGuardPartnerSite(observation, RoomTypeId.Lair, lair, out Site bedSite)
+                    || foodSite.Connector.Any(at => (observation.Tiles[at].Flags & PlayerTileFlags.Solid) != 0
+                        && (InsideRoom(at, bedSite) || OnRoomRing(at, bedSite) && at != bedSite.Entrance))
+                    || bedSite.Connector.Any(at => (observation.Tiles[at].Flags & PlayerTileFlags.Solid) != 0
+                        && (InsideRoom(at, foodSite) || OnRoomRing(at, foodSite) && at != foodSite.Entrance))))
                 {
                     continue;
                 }
@@ -91,9 +98,21 @@ public sealed partial class CampaignPlayer
             return;
         }
         _guardBase = plan;
+        if (ClosedLayout && !GuardSquareBuilt(observation, plan.Hatchery, RoomTypeId.Hatchery) && TryCreateWalledSite(observation, RoomTypeId.Hatchery, plan.Hatchery, GuardBaseSide, GuardBaseSide, ReservedRoom(RoomTypeId.Hatchery, plan.Hatchery), out Site foodRoom)) { ReserveRoom(foodRoom); }
+        if (ClosedLayout && !GuardSquareBuilt(observation, plan.Lair, RoomTypeId.Lair) && TryCreateWalledSite(observation, RoomTypeId.Lair, plan.Lair, GuardBaseSide, GuardBaseSide, ReservedRoom(RoomTypeId.Lair, plan.Lair), out Site bedRoom)) { ReserveRoom(bedRoom); }
         _guardExcavation = new GuardExcavation(plan, observation.Stamp.Tick);
         _guardRoomOrdered = null;
         NoteMore($"excavate a guard base at {post}: Hatchery {plan.Hatchery}, Lair {plan.Lair}, digging and walk cost {best}");
+    }
+
+    private bool TryGuardPartnerSite(PlayerObservation observation, RoomTypeId room, TilePos corner, out Site site)
+    {
+        if (GuardSquareBuilt(observation, corner, room))
+        {
+            site = new Site(room, corner, GuardBaseSide, observation.Stamp.Tick);
+            return true;
+        }
+        return TryCreateWalledSite(observation, room, corner, GuardBaseSide, GuardBaseSide, ReservedRoom(room, corner), out site);
     }
 
     private static int SquareApproach(TilePos anchor, TilePos corner)
@@ -105,8 +124,14 @@ public sealed partial class CampaignPlayer
 
     private int GuardSquareEarthCost(PlayerObservation observation, TilePos corner)
     {
+        IEnumerable<TilePos> tiles = GuardSquare(corner);
+        if (ClosedLayout)
+        {
+            if (!TryCreateWalledSite(observation, RoomTypeId.Hatchery, corner, GuardBaseSide, GuardBaseSide, null, out Site site)) { return int.MaxValue; }
+            tiles = tiles.Concat(site.Connector).Distinct();
+        }
         int cost = 0;
-        foreach (TilePos at in GuardSquare(corner))
+        foreach (TilePos at in tiles)
         {
             if (!GuardEarthSiteTile(observation, at))
             {
@@ -189,7 +214,14 @@ public sealed partial class CampaignPlayer
         }
         HashSet<TilePos> reached = [.. GuardExcavationWalk(observation, plan.Post, GuardEarthWalk + GuardBaseSide * 2)
             .Select(step => step.Tile)];
-        foreach (TilePos at in GuardSquare(plan.Hatchery).Concat(GuardSquare(plan.Lair)))
+        IEnumerable<TilePos> tiles = GuardSquare(plan.Hatchery).Concat(GuardSquare(plan.Lair));
+        if (ClosedLayout)
+        {
+            IEnumerable<TilePos> connectors = _roomReservations.Where(site => site.Corner == plan.Hatchery || site.Corner == plan.Lair)
+                .SelectMany(site => site.Connector);
+            tiles = connectors.Concat(tiles).Distinct();
+        }
+        foreach (TilePos at in tiles)
         {
             if (!GuardEarthSiteTile(observation, at)
                 || (observation.Tiles[at].Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Tagged)) != PlayerTileFlags.Solid
@@ -197,7 +229,7 @@ public sealed partial class CampaignPlayer
             {
                 continue;
             }
-            actions.Add(new PlayerAction.TagArea(at, at));
+            if (!MarkForPurpose(observation, actions, at, at, new DigPurpose(DigPurposeKind.GuardRoomSite, plan.Post))) { continue; }
             _guardExcavationMarks.Add(at);
             Note($"guard base excavation: mark earth at {at} for {plan.Post}");
             return true;
@@ -207,7 +239,7 @@ public sealed partial class CampaignPlayer
 
     private bool GuardExcavationMustYield(PlayerObservation observation)
     {
-        return _strategy.Dig == DigMode.Off || _attackApproach || _attackGathering || _roadOpened || CastleTargetInFlight(observation);
+        return _strategy.Dig == DigMode.Off || ClosedLayout && _strategy.Sites == RoomSites.None || _attackApproach || _attackGathering || _roadOpened || CastleTargetInFlight(observation);
     }
 
     private IEnumerable<(TilePos Tile, int Distance)> GuardExcavationWalk(PlayerObservation observation, TilePos post, int steps)
@@ -225,7 +257,7 @@ public sealed partial class CampaignPlayer
     private int GuardSiteMarks(PlayerObservation observation)
     {
         return _guardExcavationMarks.Count(at => (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0
-            && !(_site is Site ordinary && at.X >= ordinary.Corner.X && at.X < ordinary.Corner.X + ordinary.Side
-                && at.Y >= ordinary.Corner.Y && at.Y < ordinary.Corner.Y + ordinary.Side));
+            && !(_site is Site ordinary && at.X >= ordinary.Corner.X && at.X < ordinary.Corner.X + ordinary.Width
+                && at.Y >= ordinary.Corner.Y && at.Y < ordinary.Corner.Y + ordinary.Height));
     }
 }

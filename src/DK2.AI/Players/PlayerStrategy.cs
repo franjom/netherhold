@@ -23,6 +23,13 @@ public enum DigMode
     Toward,
 }
 
+/// <summary>Which dungeon layout policy the controller uses.</summary>
+public enum PlayerLayout
+{
+    Base,
+    Closed,
+}
+
 /// <summary>What the campaign player does about visible enemies.</summary>
 public enum FightMode
 {
@@ -72,12 +79,23 @@ public enum BreachMode
 /// </summary>
 public sealed record PlayerStrategy
 {
+    public PlayerLayout Layout { get; init; }
+
     /// <summary>The harness's default bound on a decision's advance (<c>--player-interval-ticks</c> takes
     /// 1 to 40); a strategy keeps within it whatever the run's own bound.</summary>
     public const int MaxAdvanceTicks = 40;
 
     /// <summary>Rooms to keep, in the order they are built.</summary>
     public IReadOnlyList<RoomTypeId> Rooms { get; init; } = [RoomTypeId.Treasury, RoomTypeId.Lair, RoomTypeId.Hatchery];
+
+    /// <summary>R90: the level every own fighter must reach before the bot digs toward a highlighted way to the enemy
+    /// (closed layout); 0 means the Training Room's cap (<see cref="CampaignPlayerOptions.TrainingMaxLevel"/>) on a level
+    /// with a Training Room, and no wait on one without.</summary>
+    public int ReadyLevel { get; init; }
+
+    /// <summary>Closed layout: ticks to wait at the start for the game to highlight a room's spot before siting the first
+    /// room elsewhere (Level 1 lights the Lair's once its timer passes 25 seconds, tag-highlight.md); 0 does not wait.</summary>
+    public int RoomHintWaitTicks { get; init; }
 
     /// <summary>A room is built as a square of at least this side; <see cref="KeeperKnowledge"/> and the targets raise it (Task 3a).</summary>
     public int RoomSide { get; init; } = 3;
@@ -87,7 +105,7 @@ public sealed record PlayerStrategy
     /// <summary>The tile <see cref="DigMode.Toward"/> digs toward; null for every other mode.</summary>
     public TilePos? DigTarget { get; init; }
 
-    /// <summary>At most this many of the player's own dig marks stand at once.</summary>
+    /// <summary>The ordinary dig queue limit; room sites, guard excavation and mining use their separate budgets.</summary>
     public int MaxOutstandingTags { get; init; } = 8;
 
     /// <summary>A larger ordinary mark budget while a separate gold field has active work. Zero uses the ordinary budget.</summary>
@@ -320,6 +338,7 @@ public sealed record PlayerStrategy
     public IReadOnlyList<string> Validate(int? mapWidth = null, int? mapHeight = null)
     {
         var problems = new List<string>();
+        if (Layout is not (PlayerLayout.Base or PlayerLayout.Closed)) { problems.Add($"Layout {Layout} is not Base or Closed"); }
         // One fighter has no one to pair with and would be lifted straight out again (the lone-victor rule).
         if (PitFighters is < 0 or 1)
         {

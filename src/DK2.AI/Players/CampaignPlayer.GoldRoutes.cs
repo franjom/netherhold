@@ -107,8 +107,9 @@ public sealed partial class CampaignPlayer
                     {
                         _rankedGold.Add(route);
                     }
-                    else if (survey)
+                    else if (survey && !path.Any(step => BuiltRoomWall(observation, step)))
                     {
+                        // A survey never opens a built room's wall: that gap is for a known vein (R83).
                         _rankedSurveys.Add(route);
                     }
                 }
@@ -148,10 +149,54 @@ public sealed partial class CampaignPlayer
     {
         PlayerTile tile = observation.Tiles[at];
         bool solid = (tile.Flags & PlayerTileFlags.Solid) != 0;
-        return tile.IsKnown && GoldSafe(observation, at)
+        return tile.IsKnown && GoldSafe(observation, at) && (!ClosedLayout || RoomPathAllowed(observation, at, miningAccess: true))
             && (tile.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) == 0
             && (tile.Owner == observation.Stamp.Player || tile.Owner.Value is PlayerIds.Neutral or PlayerIds.Unowned)
-            && (!solid || (tile.Flags & PlayerTileFlags.Diggable) != 0 && !_abandoned.Contains(at));
+            && (!solid || (tile.Flags & PlayerTileFlags.Diggable) != 0 && !_abandoned.Contains(at))
+            && (!ClosedLayout || !WouldWidenMiningTunnel(observation, at));
+    }
+
+    private static bool WouldWidenMiningTunnel(PlayerObservation observation, TilePos at, IReadOnlyList<PlayerAction>? actions = null)
+    {
+        PlayerTile target = observation.Tiles[at];
+        if (!target.IsKnown || (target.Flags & PlayerTileFlags.Solid) == 0 || IsGold(target)) { return false; }
+        for (int offsetY = -1; offsetY <= 0; offsetY++)
+        {
+            for (int offsetX = -1; offsetX <= 0; offsetX++)
+            {
+                bool openSquare = true;
+                for (int y = at.Y + offsetY; y <= at.Y + offsetY + 1; y++)
+                {
+                    for (int x = at.X + offsetX; x <= at.X + offsetX + 1; x++)
+                    {
+                        var other = new TilePos(x, y);
+                        if (other == at) { continue; }
+                        if (!observation.Tiles.Contains(other)) { openSquare = false; continue; }
+                        PlayerTile tile = observation.Tiles[other];
+                        bool opening = (tile.Flags & PlayerTileFlags.Tagged) != 0
+                            || IsPendingDig(actions, other);
+                        if (!tile.IsKnown || (tile.Flags & (PlayerTileFlags.Water | PlayerTileFlags.Lava)) != 0
+                            || (tile.Flags & PlayerTileFlags.Solid) != 0 && (!opening || (tile.Flags & PlayerTileFlags.Diggable) == 0))
+                        {
+                            openSquare = false;
+                        }
+                    }
+                }
+                if (openSquare) { return true; }
+            }
+        }
+        return false;
+    }
+
+    private static bool IsPendingDig(IReadOnlyList<PlayerAction>? actions, TilePos at)
+    {
+        if (actions is null) { return false; }
+        foreach (PlayerAction action in actions)
+        {
+            if (action is PlayerAction.TagArea { Untag: false } mark
+                && at.X >= mark.From.X && at.X <= mark.To.X && at.Y >= mark.From.Y && at.Y <= mark.To.Y) { return true; }
+        }
+        return false;
     }
 
     private bool GoldPathClear(PlayerObservation observation, IReadOnlyList<TilePos> path)

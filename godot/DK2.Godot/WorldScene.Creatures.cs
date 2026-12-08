@@ -81,9 +81,10 @@ public partial class WorldScene : ISceneFrameHost
             PlaceCreature(slot.Slot, creature);
             _frame.Set(new CreatureId(creatureId), creature);
             ConfigureCreatureClip(slot, creature, mesh, animation);
-            if (slot.Slot.CreatureAlpha != creature.Alpha)
+            if (slot.Slot.CreatureAlpha != creature.Alpha || slot.Slot.CreatureWhite != creature.WhiteTint)
             {
                 slot.Slot.CreatureAlpha = creature.Alpha;
+                slot.Slot.CreatureWhite = creature.WhiteTint;
                 slot.Slot.ApplyLooks();
             }
         }
@@ -107,6 +108,7 @@ public partial class WorldScene : ISceneFrameHost
         ConfigureCreatureClip(slot, creature, mesh, animation);
         PlaceCreature(slot.Slot, creature);
         slot.Slot.CreatureAlpha = creature.Alpha;
+        slot.Slot.CreatureWhite = creature.WhiteTint;
         slot.Slot.ApplyLooks();
     }
 
@@ -140,6 +142,7 @@ public partial class WorldScene : ISceneFrameHost
         ConfigureCreatureClip(slot, creature, mesh, animation);
         PlaceCreature(slot.Slot, creature);
         slot.Slot.CreatureAlpha = creature.Alpha;
+        slot.Slot.CreatureWhite = creature.WhiteTint;
         slot.Slot.ApplyLooks();
     }
 

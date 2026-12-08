@@ -71,6 +71,12 @@ public sealed record CampaignPlayerOptions
     /// <summary>Public creature definitions for the types that get hungry.</summary>
     public IReadOnlyCollection<CreatureTypeId> HungryTypes { get; init; } = [];
 
+    /// <summary>The object types that are gold on the floor (definition data: the gold type flag); the Hand picks them up.</summary>
+    public IReadOnlyCollection<ObjectTypeId> GoldObjects { get; init; } = [];
+
+    /// <summary>The level's research count at its start (spells, doors and traps), as R2 reads it; 0 when unknown.</summary>
+    public int ResearchItems { get; init; }
+
     /// <summary>Enemy types worth converting in the Torture Chamber rather than leaving to starve into Skeletons (owner
     /// R10: the melee heroes, Guard and Knight; R72 adds Fairy, R44 Giant, Royal Guard and Monk). Empty: the bot tortures no one.</summary>
     public IReadOnlyCollection<CreatureTypeId> Converts { get; init; } = [];
@@ -155,7 +161,7 @@ public sealed record CampaignPlayerOptions
     /// <summary>A build the observation still does not show after this long is given up for another square.</summary>
     public int PendingRoomTicks { get; init; } = 400;
 
-    /// <summary>At most this many of the player's own dig marks stand at once.</summary>
+    /// <summary>The ordinary dig queue limit; room sites, guard excavation and mining use their separate budgets.</summary>
     public int MaxOutstandingTags { get; init; } = 8;
 
     /// <summary>After a drop, no fighter is lifted again for this long.</summary>

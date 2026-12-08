@@ -162,18 +162,18 @@ public sealed class GoldRoomTransactionTests
         Assert.Empty(world.Objects);
     }
 
-    /// <summary>DK2 credits a zero coordinate straight to the player's money (<c>0x004BA420</c>); ours, with money only in
-    /// stores, stores it and drops nothing.</summary>
+    /// <summary>DK2 credits a zero coordinate straight to the player's money and returns 0 (<c>0x004BA618</c>); ours, with
+    /// money only in stores, stores it, drops nothing and returns 0 too.</summary>
     [Theory]
     [InlineData(0, 2)]
     [InlineData(2, 0)]
-    public void AZeroCoordinateIsACreditWithNoFloorPile(int x, int y)
+    public void AZeroCoordinateIsACreditWithNoFloorPile_ReturningZeroAsDk2Does(int x, int y)
     {
         (GameDatabase db, WorldState world) = Setup();
         Store(db, world, new TilePos(5, 5), 1);
         int stored = -1;
         Run(db, world, context => stored = GoldStore.DepositRoomTransaction(context, Keeper, new TilePos(x, y), 10));
-        Assert.Equal(10, stored);
+        Assert.Equal(0, stored);
         Assert.Equal(10, GoldStore.Total(world, Keeper));
         Assert.Empty(world.Objects);
     }

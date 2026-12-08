@@ -351,4 +351,51 @@ public partial class CampaignPlayerTests
         // Without the sighting (9,5) is among the first marks.
         Assert.Contains(seen, Marks(Player(o => o with { MaxActionsPerDecision = 8 }).Decide(Observe())));
     }
+
+    [Fact]
+    public void AnOutgrownHatcheryWaitsForProgressThenFinishesItsCommittedRectangle()
+    {
+        CampaignPlayer player = ClosedPlayer();
+        PlayerDecision grow = player.Decide(Observe(map: KnowledgeChamber(4, 3, 'A'), rooms: CoreOffers, owned: CoreOwned(lair: 20), creatures: Goblins(20), tick: 4));
+        PlayerAction.BuildRoom build = Assert.IsType<PlayerAction.BuildRoom>(grow.Actions[1]);
+        Assert.Equal((RoomTypeId.Hatchery, new TilePos(3, 3)), (build.Room, build.From));     // 9 tiles feed 18 of 20
+
+        // Two new tiles stand: progress keeps the buy pending, while eleven tiles feed only 22 of 24.
+        PlayerRoomSummary[] part = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Treasury, 9), new PlayerRoomSummary(RoomTypeId.Lair, 24), new PlayerRoomSummary(RoomTypeId.Hatchery, 11)];
+        string[] partial = KnowledgeChamber(4, 3, 'A');
+        partial[3] = partial[3].Remove(6, 1).Insert(6, "A");
+        partial[4] = partial[4].Remove(6, 1).Insert(6, "A");
+        Assert.Null(Built(player.Decide(Observe(2, map: partial, rooms: CoreOffers, owned: part, creatures: Goblins(24), tick: 100)), RoomTypeId.Hatchery));
+        Assert.Null(Built(player.Decide(Observe(3, map: partial, rooms: CoreOffers, owned: part, creatures: Goblins(24), tick: 300)), RoomTypeId.Hatchery));
+        PlayerAction.BuildRoom finish = Built(player.Decide(Observe(4, map: partial, rooms: CoreOffers, owned: part, creatures: Goblins(24), tick: 520)), RoomTypeId.Hatchery)!;
+        Assert.Equal((build.From, build.To), (finish.From, finish.To));
+        string[] complete = PaintKnowledgeRoom(partial, finish, 'A');
+        PlayerRoomSummary[] full = [.. part.Where(room => room.Type != RoomTypeId.Hatchery), new PlayerRoomSummary(RoomTypeId.Hatchery, 12)];
+        Assert.Null(Built(player.Decide(Observe(5, map: complete, rooms: CoreOffers, owned: full, creatures: Goblins(24), tick: 600)), RoomTypeId.Hatchery));
+    }
+
+    [Fact]
+    public void AClosedCorridorNeedsANamedPurposeEvenWhenBreachingIsAllowed()
+    {
+        string[] corridor = [.. Corridor];
+        corridor[2] = "RH.#eeR";
+        PlayerObservation observation = Observe(map: corridor, rooms: []);
+        Assert.Empty(Marks(ClosedPlayer().Decide(observation)));
+        Assert.Empty(Marks(WithClosedLayout(Breaching(BreachMode.Never)).Decide(observation)));
+        CampaignPlayer bold = WithClosedLayout(Breaching(BreachMode.Always));
+        bold.Apply(bold.Strategy with { Dig = DigMode.Toward, DigTarget = new TilePos(3, 1) });
+        Assert.Equal([new TilePos(3, 1)], Marks(bold.Decide(observation)));
+    }
+
+    [Fact]
+    public void WithNoPurposeASealedDungeonDoesNotInventABreach()
+    {
+        string[] sealedIn = ["RRRRRRR", "R..#eeR", "R.H#eeR", "R..#eeR", "RRRRRRR"];
+        Assert.Empty(Marks(ClosedPlayer().Decide(Observe(map: sealedIn, rooms: []))));
+        CampaignPlayer player = WithClosedLayout(Breaching(BreachMode.Never));
+        Assert.Empty(player.Decide(Observe(map: sealedIn, rooms: [], tick: 0)).Actions);
+        PlayerDecision later = player.Decide(Observe(2, map: sealedIn, rooms: [], tick: 5000));
+        Assert.Empty(later.Actions);
+        Assert.StartsWith("wait", later.Reason, StringComparison.Ordinal);
+    }
 }

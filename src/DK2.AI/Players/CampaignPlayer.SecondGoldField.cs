@@ -17,11 +17,13 @@ public sealed partial class CampaignPlayer
     private readonly HashSet<TilePos> _miningMarks = [];
     private readonly List<GoldApproach> _miningFronts = [];
     private readonly Dictionary<TilePos, MiningProgress> _miningProgress = [];
-    private readonly Queue<(long Tick, int Gold)> _miningCash = [];
+    private readonly Queue<(long Tick, int Gold, int TreasuryUsed, int TreasuryCapacity)> _miningCash = [];
     private PlayerStamp? _miningPreparedStamp;
     private GameTick? _lastMiningSupply;
     private int _miningPressure, _miningMarkAllowance;
     private bool _miningCashRising, _miningWorkerAvailable;
+    private bool _miningStorageFull;
+    private bool _holdGoldProspecting;
 
     private sealed class MiningProgress
     {
@@ -32,6 +34,7 @@ public sealed partial class CampaignPlayer
         }
 
         public GameTick LastProgressTick { get; set; }
+        public GameTick? LastStorageHold { get; set; }
         public GameTick? DemotedUntilTick { get; set; }
         public GameTick? LastSupplyTick { get; set; }
         public GoldApproach? DeliveredFront { get; set; }
@@ -77,12 +80,26 @@ public sealed partial class CampaignPlayer
         {
             return;
         }
+        GameTick? previousLook = _miningPreparedStamp?.Tick;
         _miningPreparedStamp = observation.Stamp;
         _miningWorkerAvailable = MiningWorkers(observation).Any()
             || observation.Things.Any(thing => !thing.IsCorpse && IsOwnScoutWorker(observation, thing))
             || CanCreateMiningWorker(observation);
         long now = observation.Stamp.Tick.Value;
-        _miningCash.Enqueue((now, observation.Gold.Value));
+        PlayerRoomSummary? treasury = ClosedLayout ? Summary(observation, RoomTypeId.Treasury) : null;
+        _miningCash.Enqueue((now, observation.Gold.Value, treasury?.Used ?? 0, treasury?.Capacity ?? 0));
+        bool wasFull = _miningStorageFull;
+        _miningStorageFull = false;
+        if (ClosedLayout)
+        {
+            long storage = TreasuryStorageCapacity(observation, treasury);
+            int? heart = Owns(observation, RoomTypeId.DungeonHeart) ? _options.HeartGold : 0;
+            long capacity = storage + (heart ?? 0);
+            // A full store stays full until a tenth of it is spent: a store at its brim otherwise flips every payday and
+            // wage, and each flip untags and retags the gold marks one tile at a time (owner, 2026-12-08).
+            long threshold = wasFull ? capacity - capacity / 10 : capacity;
+            _miningStorageFull = (storage > 0 || treasury is null) && heart.HasValue && capacity > 0 && observation.Gold.Value >= threshold;
+        }
         while (_miningCash.Count > 1 && now - _miningCash.Peek().Tick > MiningCashWindowTicks)
         {
             _miningCash.Dequeue();
@@ -91,7 +108,10 @@ public sealed partial class CampaignPlayer
         _miningCashRising = _miningCash.Zip(_miningCash.Skip(1), (left, right) => right.Gold > left.Gold).Any(rise => rise);
         long reserve = Math.Max(2000L, Math.Max(GoldNeed(observation), observation.WageBill.Value) * 3);
         _miningPressure = observation.Gold.Value < reserve ? 2 : _miningCashRising ? 0 : 1;
+        // A full store cannot meet a higher reserve. Prospecting at the ordinary pressure can still open terrain.
+        _holdGoldProspecting = _miningStorageFull && observation.Gold.Value < reserve;
         _miningMarkAllowance = 4 + 2 * _miningPressure;
+        GoldApproach? previousSurvey = _miningSurvey;
         RefreshGoldRoutes(observation);
         foreach (MiningProgress delivered in _miningProgress.Values.Where(progress => progress.DeliveredGoldField.Count > 0))
         {
@@ -103,15 +123,26 @@ public sealed partial class CampaignPlayer
             (PlayerTileFlags Flags, PlayerId Owner)[] terrain = MiningTerrain(observation, front);
             if (!_miningProgress.TryGetValue(front.Seam, out MiningProgress? progress))
             {
-                _miningProgress[front.Seam] = new MiningProgress(observation.Stamp.Tick, terrain);
-                continue;
+                progress = new MiningProgress(observation.Stamp.Tick, terrain);
+                _miningProgress[front.Seam] = progress;
+                if (!ClosedLayout) { continue; }
+            }
+            bool held = false;
+            if (ClosedLayout)
+            {
+                held = StorageBlocksMiningFront(observation, front);
+                if (progress.LastStorageHold is GameTick heldAt && previousLook == heldAt)
+                {
+                    progress.LastProgressTick = new GameTick(progress.LastProgressTick.Value + (now - heldAt.Value));
+                }
+                progress.LastStorageHold = held ? observation.Stamp.Tick : null;
             }
             if (!progress.Terrain.SequenceEqual(terrain) || _miningCashRising)
             {
                 progress.Terrain = terrain;
                 progress.LastProgressTick = observation.Stamp.Tick;
             }
-            else if (now - progress.LastProgressTick.Value >= MiningProgressWindowTicks
+            else if (!held && now - progress.LastProgressTick.Value >= MiningProgressWindowTicks
                 && _rankedGold.Any(candidate => !SameMiningField(observation, candidate, front)))
             {
                 progress.DemotedUntilTick = new GameTick(now + MiningProgressWindowTicks);
@@ -126,7 +157,7 @@ public sealed partial class CampaignPlayer
             && GoldPathClear(observation, front.Path) && !demoted.Any(stalled => SameMiningField(observation, front, stalled)));
         int frontsWanted = Math.Max(committedFronts, _miningPressure > 0 ? Math.Clamp(workers, 1, 2) : 1);
         GoldApproach[] ranked = [.. _rankedGold.Where(front => IsGold(observation.Tiles[front.Seam])
-                && GoldPathClear(observation, front.Path))
+                && GoldPathClear(observation, front.Path) && !InPlannedRoom(front.Seam))
             .OrderBy(front => demoted.Any(stalled => SameMiningField(observation, front, stalled)) ? 1 : 0)
             .ThenBy(front => front.Cost)
             .ThenBy(front => _miningFronts.Any(active => active.Seam == front.Seam) ? 0 : 1)];
@@ -139,9 +170,42 @@ public sealed partial class CampaignPlayer
                 if (_miningFronts.Count >= frontsWanted) { break; }
             }
         }
-        _miningSurvey = _miningFronts.Count == 0 || _miningFronts.Count == 1 && workers > _miningFronts.Count && _miningPressure > 0
+        if (_holdGoldProspecting)
+        {
+            _miningSurvey = previousSurvey is GoldApproach issued && SurveyEarthInProgress(observation, issued) ? issued : null;
+            return;
+        }
+
+        // R88: in the closed layout, look for new gold only while no gold is in view (a room square's vein included).
+        bool knownVein = ClosedLayout && HasVisibleGold(observation);
+        _miningSurvey = !knownVein && _miningFronts.Count == 0 || !ClosedLayout && _miningFronts.Count == 1 && workers > _miningFronts.Count && _miningPressure > 0
             ? _rankedSurveys.FirstOrDefault(survey => GoldPathClear(observation, survey.Path)
                 && _miningFronts.All(front => survey.Dig != front.Dig && !survey.Path.Contains(front.Seam))) : null;
+    }
+
+    /// <summary>R87: a seam inside a reserved or active closed-layout room square is mined by digging the room.</summary>
+    private bool InPlannedRoom(TilePos seam)
+    {
+        return ClosedLayout && (_site is Site active && InsideRoom(seam, active) || _roomReservations.Any(site => InsideRoom(seam, site)));
+    }
+
+    private bool SurveyEarthInProgress(PlayerObservation observation, GoldApproach survey)
+    {
+        return _strategy.PlanGoldRoutes && _strategy.Dig == DigMode.GoldFirst
+            && GoldPathClear(observation, survey.Path)
+            && _digPurposes.TryGetValue(new DigPurpose(DigPurposeKind.GoldSurvey, survey.Seam), out DigProgress? progress)
+            && progress.Tiles.Keys.Any(at => !IsGold(observation.Tiles[at]) && (observation.Tiles[at].Flags & PlayerTileFlags.Tagged) != 0);
+    }
+
+    private bool StorageBlocksMiningFront(PlayerObservation observation, GoldApproach front)
+    {
+        if (!_miningStorageFull || !GoldPathClear(observation, front.Path)) { return false; }
+        for (int step = front.Path.Count - 1; step >= 0; step--)
+        {
+            PlayerTile tile = observation.Tiles[front.Path[step]];
+            if ((tile.Flags & PlayerTileFlags.Solid) != 0) { return IsGold(tile); }
+        }
+        return false;
     }
 
     private static (PlayerTileFlags Flags, PlayerId Owner)[] MiningTerrain(PlayerObservation observation, GoldApproach front)
@@ -189,11 +253,14 @@ public sealed partial class CampaignPlayer
                 _miningMarks.Remove(mark);
                 continue;
             }
-            if (!orders.Any(front => front.Path.Contains(mark)) || !GoldTerrainAllowed(observation, mark))
+            bool inVein = ClosedLayout && IsGold(tile) && GoldSafe(observation, mark)
+                && orders.Any(front => VisibleVein(observation, front.Seam).Contains(mark));
+            if (!inVein && (!orders.Any(front => front.Path.Contains(mark)) || !GoldTerrainAllowed(observation, mark)))
             {
-                if (cleared < 1 && Fits(actions, 1))
+                var untag = new PlayerAction.TagArea(mark, mark, Untag: true);
+                if (cleared < 1 && Fits(actions, 1) && (!ClosedLayout || !actions.Contains(untag)))
                 {
-                    actions.Add(new PlayerAction.TagArea(mark, mark, Untag: true));
+                    actions.Add(untag);
                     _miningMarks.Remove(mark);
                     cleared++;
                 }
@@ -205,6 +272,29 @@ public sealed partial class CampaignPlayer
             {
                 _miningMarks.Add(mark);
             }
+        }
+
+        if (ClosedLayout)
+        {
+            // R87/R88: the owner tags the whole way to a vein and the vein in view at once, not a tile per decision.
+            foreach (GoldApproach front in orders)
+            {
+                if (!Fits(actions, 1)) { break; }
+                var wanted = new List<TilePos>();
+                for (int step = front.Path.Count - 1; step >= 0; step--) { wanted.Add(front.Path[step]); }
+                // Row by row, so each row of the vein is one drag.
+                wanted.AddRange(VisibleVein(observation, front.Seam).Where(at => !wanted.Contains(at)).OrderBy(at => at.Y).ThenBy(at => at.X));
+                TilePos[] open = [.. wanted.Where(at => (observation.Tiles[at].Flags & (PlayerTileFlags.Solid | PlayerTileFlags.Diggable | PlayerTileFlags.Tagged))
+                        == (PlayerTileFlags.Solid | PlayerTileFlags.Diggable)
+                    && (GoldTerrainAllowed(observation, at) || IsGold(observation.Tiles[at]) && GoldSafe(observation, at))
+                    && !actions.Contains(new PlayerAction.TagArea(at, at)))];
+                List<TilePos> done = MarkRuns(observation, actions, open,
+                    new DigPurpose(front == _miningSurvey ? DigPurposeKind.GoldSurvey : DigPurposeKind.GoldFront, front.Seam), front.Path,
+                    open.Length);
+                _miningMarks.UnionWith(done);
+                marked += done.Count;
+            }
+            return cleared + marked > 0;
         }
 
         // Reserve actual target slabs before the narrow approach so intent survives ordinary excavation quotas.
@@ -219,11 +309,40 @@ public sealed partial class CampaignPlayer
             {
                 continue;
             }
-            actions.Add(new PlayerAction.TagArea(mark, mark));
+            if (ClosedLayout)
+            {
+                GoldApproach chosen = orders.First(front => front.Path.Contains(mark));
+                if (!MarkForPurpose(observation, actions, mark, mark,
+                    new DigPurpose(chosen == _miningSurvey ? DigPurposeKind.GoldSurvey : DigPurposeKind.GoldFront, chosen.Seam), chosen.Path)) { continue; }
+            }
+            else
+            {
+                actions.Add(new PlayerAction.TagArea(mark, mark));
+            }
             _miningMarks.Add(mark);
             marked++;
         }
         return cleared + marked > 0;
+    }
+
+    /// <summary>The known gold joined to <paramref name="seam"/> (at most 25 slabs): the vein a human sees and tags.</summary>
+    private static List<TilePos> VisibleVein(PlayerObservation observation, TilePos seam)
+    {
+        var vein = new List<TilePos>();
+        var pending = new Queue<TilePos>();
+        var seen = new HashSet<TilePos> { seam };
+        pending.Enqueue(seam);
+        while (pending.TryDequeue(out TilePos at) && vein.Count < 25)
+        {
+            if (!observation.Tiles.Contains(at) || !IsGold(observation.Tiles[at])) { continue; }
+            vein.Add(at);
+            foreach ((int dx, int dy) in RouteDirections)
+            {
+                var next = new TilePos(at.X + dx, at.Y + dy);
+                if (seen.Add(next)) { pending.Enqueue(next); }
+            }
+        }
+        return vein;
     }
 
     private int MiningMarks(PlayerObservation observation)
@@ -281,7 +400,7 @@ public sealed partial class CampaignPlayer
 
     private GoldApproach? MiningStaffingFront(PlayerObservation observation, bool allowSurvey, bool forDelivery = false)
     {
-        IEnumerable<GoldApproach> orders = allowSurvey ? MiningOrders() : _miningFronts;
+        IEnumerable<GoldApproach> orders = allowSurvey && !_holdGoldProspecting ? MiningOrders() : _miningFronts;
         // A supplied Imp may be carrying gold home. Let a delivery work for a local progress window
         // before treating a worker walking away from its landing as a fresh staffing deficit.
         return orders.Select(front => (Front: front, Landing: MiningLanding(observation, front)))
@@ -308,9 +427,10 @@ public sealed partial class CampaignPlayer
 
     private int MiningWorkerTarget(PlayerObservation observation, int ordinaryTarget)
     {
-        int deficit = MiningOrders().Sum(front => MiningLanding(observation, front) is TilePos at
+        IEnumerable<GoldApproach> orders = _holdGoldProspecting ? _miningFronts : MiningOrders();
+        int deficit = orders.Sum(front => MiningLanding(observation, front) is TilePos at
             ? Math.Max(0, DesiredMiningWorkers(front) - WorkersNearMining(observation, at)) : 0);
-        int wanted = MiningOrders().Sum(DesiredMiningWorkers) + 2;
+        int wanted = orders.Sum(DesiredMiningWorkers) + 2;
         return deficit > 0 ? Math.Max(ordinaryTarget, Math.Min(ordinaryTarget + 6, wanted)) : ordinaryTarget;
     }
 
@@ -354,6 +474,7 @@ public sealed partial class CampaignPlayer
         _carryWorker = true;
         _carryForPit = false;
         _carryScout = false;
+        _carryMiningSurvey = ClosedLayout && front == _miningSurvey;
         RememberMiningDelivery(observation, front);
         return true;
     }

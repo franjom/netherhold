@@ -82,6 +82,7 @@ public sealed class PlayerObservationBuilder
     private readonly List<PlayerVisibleThing> _things = [];
     private readonly List<PlayerNotice> _notices = [];
     private readonly List<PlayerSpeech> _speeches = [];
+    private readonly List<PlayerGuidanceRectangle> _guidanceRectangles = [];
 
     /// <summary>The level's briefing, shown on the start screen (schema 11); null for a level with none.</summary>
     public PlayerBriefing? Briefing { get; set; }
@@ -193,6 +194,7 @@ public sealed class PlayerObservationBuilder
             TicksToPayday = (int)Math.Clamp(keeper.NextPaydayTick.Value - world.CurrentTick.Value, 0, int.MaxValue),
             WageBill = new GoldAmount(CasinoJackpotRules.WageBill(world, _database, _player)),
             Tiles = grid,
+            GuidanceRectangles = CaptureGuidance(world),
             Rooms = _rooms,
             Creatures = _creatures,
             Things = _things,
@@ -207,6 +209,34 @@ public sealed class PlayerObservationBuilder
             Offers = offers,
         };
         return new PlayerObservationCapture(observation, targets);
+    }
+
+    private IReadOnlyList<PlayerGuidanceRectangle> CaptureGuidance(WorldState world)
+    {
+        _guidanceRectangles.Clear();
+        foreach (TileHighlightSlot slot in world.TileHighlights.Slots)
+        {
+            if (slot.ActionPoint == ActionPointId.None)
+            {
+                continue;
+            }
+
+            // Only map tiles can carry rendered guidance; fog does not suppress its geometry.
+            var min = new TilePos(Math.Max(0, slot.Min.X), Math.Max(0, slot.Min.Y));
+            var max = new TilePos(Math.Min(world.Width - 1, slot.Max.X), Math.Min(world.Height - 1, slot.Max.Y));
+            if (min.X > max.X || min.Y > max.Y)
+            {
+                continue;
+            }
+
+            var rectangle = new PlayerGuidanceRectangle(min, max);
+            if (!_guidanceRectangles.Contains(rectangle))
+            {
+                _guidanceRectangles.Add(rectangle);
+            }
+        }
+
+        return _guidanceRectangles;
     }
 
     private PlayerTileGrid CaptureTiles(WorldState world)

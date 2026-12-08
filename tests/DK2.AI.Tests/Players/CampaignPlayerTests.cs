@@ -90,7 +90,7 @@ public partial class CampaignPlayerTests
         int mana = 0, int income = 0, int upkeep = 0, int? impCost = null, IReadOnlyList<PlayerWorkshopOffer>? workshop = null,
         IReadOnlyList<PlayerVisibleTrap>? enemyTraps = null, int wageBill = 0, PlayerBriefing? briefing = null,
         IReadOnlyList<PlayerSpeech>? speeches = null, IReadOnlyList<PlayerVisibleDoor>? doors = null, PlayerPossession? possession = null,
-        IReadOnlyList<PlayerVisibleTrap>? ownBuiltTraps = null)
+        IReadOnlyList<PlayerVisibleTrap>? ownBuiltTraps = null, IReadOnlyList<PlayerGuidanceRectangle>? guidance = null)
     {
         rooms ??= [new PlayerRoomOffer(RoomTypeId.Treasury, new GoldAmount(50), true), new PlayerRoomOffer(RoomTypeId.Lair, new GoldAmount(50), true)];
         things ??= [];
@@ -138,6 +138,7 @@ public partial class CampaignPlayerTests
             Things = things,
             EnemyTraps = enemyTraps ?? [],
             OwnBuiltTraps = ownBuiltTraps ?? [],
+            GuidanceRectangles = guidance ?? [],
             Doors = doors ?? [],
             Rooms = owned ?? [],
             Creatures = creatures ?? [],
@@ -598,5 +599,41 @@ public partial class CampaignPlayerTests
         Assert.Contains("AdvanceTicks", refused.Message, StringComparison.Ordinal);
         Assert.False(player.Strategy.UseSpecials); // the refused strategy left the current one in place
         Assert.Throws<ArgumentException>(() => player.Apply(player.Strategy with { Dig = DigMode.Toward, DigTarget = new TilePos(30, 30) }));
+    }
+
+    [Fact]
+    public void RecoveryUntagsOnlyItsStalledPurposeAndGoldDoesNotResetIt()
+    {
+        CampaignPlayer player = ClosedPlayer(o => o with { StallWindowTicks = 100, RecoveryAttempts = 1 });
+        var goal = new TilePos(9, 5);
+        player.Apply(player.Strategy with { Dig = DigMode.Toward, DigTarget = goal });
+        string[] initial = NoGoldDungeon();
+        player.Decide(Observe(map: initial, rooms: [], gold: 1000, tick: 0));
+        string[] marked = [.. initial];
+        marked[5] = "R#...H...xR";
+        marked[1] = "R#x#######R";
+        PlayerDecision recovered = player.Decide(Observe(2, map: marked, rooms: [], gold: 2000, tick: 100));
+        Assert.Contains(new PlayerAction.TagArea(goal, goal, Untag: true), recovered.Actions);
+        Assert.DoesNotContain(new PlayerAction.TagArea(new TilePos(2, 1), new TilePos(2, 1), Untag: true), recovered.Actions);
+        Assert.False(recovered.IsLimitation);
+        Assert.True(player.Decide(Observe(3, map: marked, rooms: [], gold: 3000, tick: 200)).IsLimitation);
+    }
+
+    [Fact]
+    public void FrontierModeDoesNotFillAnUnrequestedHomeArea()
+    {
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Dig = DigMode.Frontier });
+        Assert.DoesNotContain(player.Decide(Observe(map: NoGoldDungeon(), gold: 0, rooms: [])).Actions,
+            action => action is PlayerAction.TagArea { Untag: false });
+    }
+
+    [Fact]
+    public void TowardMarksTheNamedConnectorInsteadOfTheGoldFrontier()
+    {
+        Assert.Empty(ClosedPlayer().Decide(Observe(map: NoGoldDungeon(), gold: 1000, rooms: [])).Actions);
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Dig = DigMode.Toward, DigTarget = new TilePos(9, 5) });
+        Assert.Equal(new PlayerAction.TagArea(new TilePos(9, 5), new TilePos(9, 5)), player.Decide(Observe(map: NoGoldDungeon(), gold: 1000, rooms: [])).Actions[0]);
     }
 }

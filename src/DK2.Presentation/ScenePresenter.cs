@@ -150,6 +150,7 @@ public sealed class ScenePresenter
             AnimationDeferred = creature.AnimationDeferred;
             Alpha = creature.Alpha;
             FireFeet = creature.FireFeet;
+            WhiteTint = creature.WhiteTint;
             FloorHeight = creature.FloorHeight;
         }
 
@@ -178,6 +179,7 @@ public sealed class ScenePresenter
         /// <summary>The burning feet's kind and floor (<see cref="HornyFireFeet"/>), read by the scene frame each draw.</summary>
         public FireFeetKind FireFeet { get; }
         public int FloorHeight { get; }
+        public bool WhiteTint { get; }
 
         public bool Equals(CreatureVisual other)
         {
@@ -202,7 +204,8 @@ public sealed class ScenePresenter
             && AnimationDeferred == other.AnimationDeferred
             && Alpha == other.Alpha
             && FireFeet == other.FireFeet
-            && FloorHeight == other.FloorHeight;
+            && FloorHeight == other.FloorHeight
+            && WhiteTint == other.WhiteTint;
         }
 
         public override bool Equals(object? obj)
@@ -216,7 +219,7 @@ public sealed class ScenePresenter
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
                 HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)),
-            HashCode.Combine(FireFeet, FloorHeight));
+            HashCode.Combine(FireFeet, FloorHeight, WhiteTint));
         }
     }
 

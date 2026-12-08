@@ -11,7 +11,7 @@ namespace DK2.AI.Players;
 public sealed partial class CampaignPlayer
 {
     private const int FrontierScoutDwellTicks = 32;
-    private readonly record struct FrontierScout(TilePos Landing, TilePos? Seam = null);
+    private readonly record struct FrontierScout(TilePos Landing, TilePos? Seam = null, bool GoldSurvey = false);
     private FrontierScout? _frontierScoutOrder;
     private GameTick? _frontierScoutSentAt;
     private bool _returningFrontierScout;
@@ -49,7 +49,8 @@ public sealed partial class CampaignPlayer
         }
 
         _frontierScoutSentAt = null;
-        if (_frontierScoutOrder is FrontierScout order && SafeScoutLanding(observation, order.Landing)
+        if (_frontierScoutOrder is FrontierScout order && !(order.GoldSurvey && _holdGoldProspecting)
+            && SafeScoutLanding(observation, order.Landing)
             && !PlayerActionRoutines.ThreatNear(observation, home, _strategy.EnemyNearTiles) && !ScoutTrapNear(observation, home))
         {
             _frontierScoutSentAt = observation.Stamp.Tick;
@@ -59,7 +60,7 @@ public sealed partial class CampaignPlayer
             return true;
         }
 
-        // When the intended landing becomes unsafe, keep the worker's order until it can be returned to safe ground.
+        // A cancelled or unsafe scout trip keeps its return order until safe ground is available.
         _frontierScoutOrder = null;
         _returningFrontierScout = true;
         if (SafeScoutReturn(observation, home) is TilePos safe)
@@ -119,7 +120,7 @@ public sealed partial class CampaignPlayer
         }
 
         TilePos? corridorStart = _routedTake is not null ? _takeRouteFrom : null;
-        bool canDig = _strategy.ReadMapHints && _strategy.Dig != DigMode.Off
+        bool canDig = (!ClosedLayout || !HasVisibleGold(observation)) && _strategy.ReadMapHints && _strategy.Dig != DigMode.Off
             && !Short(observation) && (observation.Offers.Actions & PlayerActionKinds.TagArea) != 0
             && Outstanding(observation) - SiteMarks(observation) < _strategy.MaxOutstandingTags;
 
@@ -172,7 +173,7 @@ public sealed partial class CampaignPlayer
         if (_miningSurvey is GoldApproach survey && MiningLanding(observation, survey) is TilePos ownLanding
             && SafeScoutLanding(observation, ownLanding))
         {
-            return new FrontierScout(ownLanding, survey.Dig);
+            return new FrontierScout(ownLanding, survey.Dig, GoldSurvey: true);
         }
 
         PlayerTileGrid grid = observation.Tiles;
@@ -198,7 +199,7 @@ public sealed partial class CampaignPlayer
             }
         }
 
-        return best is TilePos landing ? new FrontierScout(landing) : null;
+        return best is TilePos landing ? new FrontierScout(landing, GoldSurvey: true) : null;
     }
 
     private TilePos? ScoutSeam(PlayerObservation observation, TilePos landing)

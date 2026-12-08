@@ -368,34 +368,51 @@ public sealed partial class CampaignPlayer
 
     private bool BuildRoadRoom(PlayerObservation observation, List<PlayerAction> actions)
     {
-        if (_roadReady || RoadPost is not TilePos post || !RoadPostOwned(observation, post) || !RoadRoomAvailable(observation, post)
+        if (_roadReady || ClosedLayout && _pendingRooms.ContainsKey(RoomTypeId.GuardRoom) || RoadPost is not TilePos post || !RoadPostOwned(observation, post) || !RoadRoomAvailable(observation, post)
             || !Fits(actions, 1) || (observation.Offers.Actions & PlayerActionKinds.BuildRoom) == 0
             || _lastRoadRoom is GameTick last && observation.Stamp.Tick.Value - last.Value < RoadRoomRetryTicks)
         {
             return false;
         }
+        if (ClosedLayout && _site is Site pending && pending.Room == RoomTypeId.GuardRoom)
+        {
+            return BuildWalledRoom(observation, post, RoomTypeId.GuardRoom, grow: false, actions, RoadGoldReserve(observation));
+        }
+        if (ClosedLayout && _site is not null) { return false; }
         long price = Price(observation, RoomTypeId.GuardRoom)!.Value;
         for (int side = RoadRoomSide; side >= 1; side--)
         {
-            if (observation.Gold.Value - price * side * side < RoadGoldReserve(observation))
-            {
-                continue;
-            }
+            if (observation.Gold.Value - price * side * side < RoadGoldReserve(observation)) { continue; }
             for (int y = post.Y; y > post.Y - side; y--)
             {
                 for (int x = post.X; x > post.X - side; x--)
                 {
                     var from = new TilePos(x, y);
-                    var to = new TilePos(x + side - 1, y + side - 1);
-                    if (!observation.Tiles.Contains(from) || !observation.Tiles.Contains(to)
-                        || !PlayerActionRoutines.SquareFree(observation, from, side))
+                    if (!ClosedLayout)
                     {
-                        continue;
+                        var to = new TilePos(x + side - 1, y + side - 1);
+                        if (!observation.Tiles.Contains(from) || !observation.Tiles.Contains(to)
+                            || !PlayerActionRoutines.SquareFree(observation, from, side))
+                        {
+                            continue;
+                        }
+                        actions.Add(new PlayerAction.BuildRoom(RoomTypeId.GuardRoom, from, to));
+                        _lastRoadRoom = observation.Stamp.Tick;
+                        Note($"build a {side}x{side} Guard Room for the road at {post}");
+                        return true;
                     }
-                    actions.Add(new PlayerAction.BuildRoom(RoomTypeId.GuardRoom, from, to));
-                    _lastRoadRoom = observation.Stamp.Tick;
-                    Note($"build a {side}x{side} Guard Room for the road at {post}");
-                    return true;
+
+                    if (!TryCreateWalledSite(observation, RoomTypeId.GuardRoom, from, side, side, null, out Site site)) { continue; }
+                    if ((_strategy.Dig == DigMode.Off || _strategy.Sites == RoomSites.None) && NeedsRoomExcavation(observation, site)) { continue; }
+                    site = site with { Use = RoomSiteUse.Road };
+                    _site = site;
+                    ReserveRoom(site);
+                    bool acted = BuildWalledRoom(observation, post, RoomTypeId.GuardRoom, grow: false, actions, RoadGoldReserve(observation));
+                    if (actions.Any(action => action is PlayerAction.BuildRoom { Room: RoomTypeId.GuardRoom }))
+                    {
+                        _lastRoadRoom = observation.Stamp.Tick;
+                    }
+                    return acted;
                 }
             }
         }
@@ -438,7 +455,7 @@ public sealed partial class CampaignPlayer
         }
         foreach (TilePos site in RoadTrapTiles())
         {
-            if (!observation.Tiles.Contains(site) || RoadCastleClosed(site) || _refusedTrapTiles.Contains(site)
+            if (!observation.Tiles.Contains(site) || RoomConstructionReserved(observation, site) || RoadCastleClosed(site) || _refusedTrapTiles.Contains(site)
                 || !PlayerActionRoutines.IsOwnFloor(observation.Tiles[site], observation.Stamp.Player)
                 || observation.Tiles[site].Room != default || (observation.Tiles[site].Flags & PlayerTileFlags.OwnTrap) != 0
                 || PlayerActionRoutines.ThreatNear(observation, site, 1))

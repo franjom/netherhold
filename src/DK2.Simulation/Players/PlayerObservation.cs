@@ -337,8 +337,8 @@ public sealed class PlayerObservation
     /// told these); 12 adds every built door in view and whether it is locked, <see cref="Doors"/>, and the Hand's lock
     /// toggle on an own door (owner, 2026-11-18: Level 6a's Torture Chamber doors start locked and wall its converts in); 13 offers
     /// Possession and adds <see cref="Possession"/>, the possessed creature's view, with the steer, stop, attack and leave actions.
-    /// 14 distinguishes a keeper's built traps from the blueprints visible in its map.</summary>
-    public const int SchemaVersion = 15;
+    /// 14 distinguishes a keeper's built traps from the blueprints visible in its map; 16 adds inclusive guidance rectangles.</summary>
+    public const int SchemaVersion = 16;
 
     public required PlayerStamp Stamp { get; init; }
     public PlayerPhase Phase { get; init; } = PlayerPhase.Playing;
@@ -360,6 +360,8 @@ public sealed class PlayerObservation
     public GoldAmount WageBill { get; init; }
     public PlayerTileGrid Tiles { get; init { field = value ?? throw new ArgumentNullException(nameof(value)); } } = PlayerTileGrid.Empty;
 #pragma warning disable IDE0301 // Preserve the cached read-only wrapper used by the init setter.
+    /// <summary>Active world guidance clipped to the map, independent of fog and flash phase (schema 16).</summary>
+    public IReadOnlyList<PlayerGuidanceRectangle> GuidanceRectangles { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerGuidanceRectangle>();
     public IReadOnlyList<PlayerRoomSummary> Rooms { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerRoomSummary>();
     public IReadOnlyList<PlayerCreatureSummary> Creatures { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerCreatureSummary>();
     public IReadOnlyList<PlayerVisibleThing> Things { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleThing>();

@@ -108,6 +108,12 @@ public static class KeeperKnowledgeFile
             problems.Add($"{RoomsFile} was generated at hash {rooms.HashVersion}, this build is {GameSimulation.CurrentHashVersion}: regenerate it with `keeper-knowledge --out {DirectoryName}/{RoomsFile}`");
         }
 
+        if (rooms.PortalCapacity is { } portalCapacity
+            && (portalCapacity.First is null or < 0 || portalCapacity.Additional is null or < 0))
+        {
+            problems.Add($"{RoomsFile}: portal_capacity requires nonnegative first and additional values");
+        }
+
         var facts = new List<RoomFacts>();
         foreach (RoomEntry room in rooms.Rooms ?? [])
         {
@@ -116,10 +122,14 @@ public static class KeeperKnowledgeFile
             if (room.CostPerTile < 0) { problems.Add($"{RoomsFile}: {type} has a negative cost_per_tile"); continue; }
             if (room.Sizes.Any(s => s.Side <= 0 || s.FloorSlots < 0 || s.Attraction < 0 || s.Gold < 0) || room.Sizes.Select(s => s.Side).Distinct().Count() != room.Sizes.Count)
             { problems.Add($"{RoomsFile}: {type} has a size with a bad or repeated side or a negative value"); continue; }
+            List<RectangleEntry> rectangles = room.Rectangles ?? [];
+            if (rectangles.Any(BadRectangle) || rectangles.Select(r => (r.Width, r.Height)).Distinct().Count() != rectangles.Count)
+            { problems.Add($"{RoomsFile}: {type} has a rectangle with missing, bad or repeated dimensions or metrics"); continue; }
             if (room.Attracts is null) { problems.Add($"{RoomsFile}: {type} has no attracts list"); continue; }
             facts.Add(new RoomFacts(type, room.CostPerTile,
                 room.Sizes.Select(s => new RoomSizeFacts(s.Side, s.FloorSlots, s.Attraction, s.Gold)),
-                capsCreatures: room.Attracts.Any(a => a.CappedByThisRoom && a.Portal)));
+                capsCreatures: room.Attracts.Any(a => a.CappedByThisRoom && a.Portal),
+                rectangles: rectangles.Select(r => new RoomRectangleFacts(width: r.Width!.Value, height: r.Height!.Value, floorSlots: r.FloorSlots!.Value, capacity: r.Capacity!.Value, attraction: r.Attraction!.Value, gold: r.Gold!.Value))));
         }
         if (facts.Select(f => f.Room).Distinct().Count() != facts.Count)
         {
@@ -229,7 +239,21 @@ public static class KeeperKnowledgeFile
             && (rule.Applies == "always" || (rule.Applies == "playbook" && playbookRules?.Contains(rule.Id!) == true));
         }
 
-        return new Loaded(new KeeperKnowledge(facts), attraction, tiles, acting, Sha256(roomsPath), Sha256(rulesPath)) { SlotTargets = slots };
+        KeeperKnowledge knowledge = rooms.PortalCapacity is { } capacities
+            ? new KeeperKnowledge(facts, firstPortalCapacity: capacities.First!.Value, additionalPortalCapacity: capacities.Additional!.Value)
+            : new KeeperKnowledge(facts);
+        return new Loaded(knowledge, attraction, tiles, acting, Sha256(roomsPath), Sha256(rulesPath)) { SlotTargets = slots };
+    }
+
+    private static bool BadRectangle(RectangleEntry rectangle)
+    {
+        return rectangle.Width is not > 0 || rectangle.Height is not > 0
+            || rectangle.Tiles != (long)rectangle.Width * rectangle.Height
+            || rectangle.FloorSlots is null or < 0 || rectangle.FloorSlots > rectangle.Tiles
+            || rectangle.Capacity is null or < -1 || rectangle.Attraction is null or < 0
+            || rectangle.Gold is null or < 0 || rectangle.Furniture is null or < 0
+            || rectangle.OpenCapacity is null or < -1 || rectangle.OpenAttraction is null or < 0
+            || rectangle.OpenFurniture is null or < 0;
     }
 
     /// <summary>An exact room type name: no number, no comma list, no padding (<see cref="Enum.TryParse{TEnum}(string?, out TEnum)"/> takes all three).</summary>
@@ -247,7 +271,18 @@ public static class KeeperKnowledgeFile
     private sealed class RoomsDocument
     {
         public ulong HashVersion { get; set; }
+        public PortalCapacityEntry? PortalCapacity { get; set; }
         public List<RoomEntry>? Rooms { get; set; }
+    }
+
+    private sealed class PortalCapacityEntry
+    {
+        public PortalCapacityEntry()
+        {
+        }
+
+        public int? First { get; set; }
+        public int? Additional { get; set; }
     }
 
     private sealed class RoomEntry
@@ -255,6 +290,7 @@ public static class KeeperKnowledgeFile
         public string Room { get; set; } = "";
         public int CostPerTile { get; set; }
         public List<SizeEntry>? Sizes { get; set; }
+        public List<RectangleEntry>? Rectangles { get; set; }
         public List<AttractEntry>? Attracts { get; set; }
     }
 
@@ -266,6 +302,20 @@ public static class KeeperKnowledgeFile
         public int Gold { get; set; }
     }
 
+    private sealed class RectangleEntry
+    {
+        public int? Width { get; set; }
+        public int? Height { get; set; }
+        public int? Tiles { get; set; }
+        public int? FloorSlots { get; set; }
+        public int? Capacity { get; set; }
+        public int? Attraction { get; set; }
+        public int? Gold { get; set; }
+        public int? Furniture { get; set; }
+        public int? OpenCapacity { get; set; }
+        public int? OpenAttraction { get; set; }
+        public int? OpenFurniture { get; set; }
+    }
     private sealed class AttractEntry
     {
         public bool CappedByThisRoom { get; set; }

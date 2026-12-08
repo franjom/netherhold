@@ -44,8 +44,19 @@ public sealed class PlayerMiningDiagnosticsTests
 
     private static (WorldState World, PlayerRunDiagnostics Diagnostics) Fixture()
     {
-        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        (GameDatabase database, WorldState world) = WorldWithStorage();
         return (world, new PlayerRunDiagnostics(database, Self, sampleEveryTicks: 1));
+    }
+
+    private static (GameDatabase Database, WorldState World) WorldWithStorage()
+    {
+        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        RoomDef treasury = database.Room(RoomTypeId.Treasury);
+        RoomDef lair = treasury with { RoomId = (byte)RoomTypeId.Lair, TerrainId = 9 };
+        database = new GameDatabase(database.Terrain.Values, [treasury, lair], database.Creatures.Values,
+            database.Variables, database.KeeperSpells.Values, database.Objects.Values);
+        world.Tile(PlayerObservationTests.OwnFloor).TerrainId = PlayerObservationTests.Treasury;
+        return (database, world);
     }
 
     private static JsonElement Mining(PlayerRunDiagnostics diagnostics)
@@ -98,6 +109,53 @@ public sealed class PlayerMiningDiagnosticsTests
         Assert.True(mining.GetProperty("never_started_mining").GetBoolean());
         Assert.Equal(0, mining.GetProperty("post_opening_idle_gold_ticks").GetInt64());
         Assert.Equal(7, diagnostics.Samples[^1].IdleGoldTicks);
+    }
+
+    [Fact]
+    public void FullStorageBreaksIdleSpansAndSpendingReopensIdleWithoutASecondObservation()
+    {
+        (GameDatabase database, WorldState world) = WorldWithStorage();
+        var diagnostics = new PlayerRunDiagnostics(database, Self, sampleEveryTicks: 1);
+        TilePos treasury = PlayerObservationTests.OwnFloor;
+        int capacity = GoldStore.Capacity(database, world.Tile(treasury));
+        Assert.True(capacity > 1);
+        world.Tile(PlayerObservationTests.HiddenRoom).TerrainId = PlayerObservationTests.Treasury;
+        world.Tile(treasury).GoldHeld = capacity - 1;
+        CreatureState imp = world.SpawnCreature(database, PlayerObservationTests.Imp, Self, treasury);
+        diagnostics.Observe(View(Tile(Floor, Self.Value), Tile(Gold)));
+        diagnostics.AfterTick(world, new GameTick(1));
+        world.Tile(treasury).GoldHeld = capacity;
+        diagnostics.AfterTick(world, new GameTick(2));
+        imp.Dk2StateId = ImpStates.For(TileWorkKind.MineGold).Work;
+        diagnostics.AfterTick(world, new GameTick(3));
+        imp.Dk2StateId = 1;
+        diagnostics.AfterTick(world, new GameTick(4));
+        world.Tile(treasury).GoldHeld = capacity - 1;
+        diagnostics.AfterTick(world, new GameTick(5));
+
+        JsonElement mining = Mining(diagnostics);
+        Assert.Equal(5, mining.GetProperty("total_reachable_gold_ticks").GetInt64());
+        Assert.Equal(2, mining.GetProperty("idle_gold_ticks").GetInt64());
+        Assert.Equal(1, mining.GetProperty("longest_idle_gold_span").GetInt64());
+        Assert.Equal(3, mining.GetProperty("full_storage_gold_ticks").GetInt64());
+        Assert.Equal(2, mining.GetProperty("post_opening_full_storage_gold_ticks").GetInt64());
+        Assert.Equal(1, mining.GetProperty("post_opening_idle_gold_ticks").GetInt64());
+        Assert.Equal(1, mining.GetProperty("longest_post_opening_idle_gold_span").GetInt64());
+    }
+
+    [Fact]
+    public void ReachableUnmarkedGoldWithNoStorageDoesNotCountAsIdle()
+    {
+        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        var diagnostics = new PlayerRunDiagnostics(database, Self, sampleEveryTicks: 1);
+        diagnostics.AfterTick(world, new GameTick(1));
+        diagnostics.Observe(View(Tile(Floor, Self.Value), Tile(Gold)));
+        diagnostics.AfterTick(world, new GameTick(2));
+
+        JsonElement mining = Mining(diagnostics);
+        Assert.Equal(1, mining.GetProperty("total_reachable_gold_ticks").GetInt64());
+        Assert.Equal(0, mining.GetProperty("idle_gold_ticks").GetInt64());
+        Assert.Equal(2, mining.GetProperty("full_storage_gold_ticks").GetInt64());
     }
 
     [Theory]
@@ -208,7 +266,7 @@ public sealed class PlayerMiningDiagnosticsTests
     [Fact]
     public void CoordinatorAccountsForTheDeliveredObservationUntilTheNextDecision()
     {
-        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        (GameDatabase database, WorldState world) = WorldWithStorage();
         var seam = new TilePos(2, 1);
         world.Tile(seam).TerrainId = PlayerObservationTests.Gold;
         var coordinator = new PlayerRunCoordinator(database,
@@ -225,7 +283,7 @@ public sealed class PlayerMiningDiagnosticsTests
     [Fact]
     public void ActualMiningStartsOpeningAndBreaksIdleSpansWithoutReobserving()
     {
-        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        (GameDatabase database, WorldState world) = WorldWithStorage();
         var diagnostics = new PlayerRunDiagnostics(database, Self, sampleEveryTicks: 1);
         diagnostics.Observe(View(Tile(Floor, Self.Value), Tile(Gold)));
         CreatureState imp = world.SpawnCreature(database, PlayerObservationTests.Imp, Self, new TilePos(1, 1));
@@ -259,7 +317,7 @@ public sealed class PlayerMiningDiagnosticsTests
     [InlineData("turning")]
     public void OnlyAnOwnLivingUnheldUnpossessedWorkerInMiningWorkCounts(string other)
     {
-        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        (GameDatabase database, WorldState world) = WorldWithStorage();
         var diagnostics = new PlayerRunDiagnostics(database, Self, sampleEveryTicks: 1);
         CreatureState creature = world.SpawnCreature(database,
             other == "fighter" ? PlayerObservationTests.Fighter : PlayerObservationTests.Imp,
@@ -277,7 +335,8 @@ public sealed class PlayerMiningDiagnosticsTests
     [Fact]
     public void ObservationAndTickAccountingDoNotMutateTheWorldAndWriteCumulativeTsv()
     {
-        (GameDatabase database, WorldState world) = PlayerObservationTests.World();
+        (GameDatabase database, WorldState world) = WorldWithStorage();
+        world.Player(Self).GoldMined = 123;
         var simulation = new GameSimulation(database, world, 1, []);
         ulong before = simulation.StateHash();
         var diagnostics = new PlayerRunDiagnostics(database, Self, sampleEveryTicks: 1);
@@ -298,5 +357,9 @@ public sealed class PlayerMiningDiagnosticsTests
         Assert.Equal("2", values[Array.IndexOf(headings, "total_reachable_gold_ticks")]);
         Assert.Equal("1", values[Array.IndexOf(headings, "never_started_mining")]);
         Assert.Equal("0", values[Array.IndexOf(headings, "post_opening_idle_gold_ticks")]);
+        Assert.Equal("0", values[Array.IndexOf(headings, "full_storage_gold_ticks")]);
+        Assert.Equal("0", values[Array.IndexOf(headings, "post_opening_full_storage_gold_ticks")]);
+        Assert.Equal("123", values[Array.IndexOf(headings, "gold_released")]);
+        Assert.Equal(123, Mining(diagnostics).GetProperty("gold_released").GetInt32());
     }
 }
