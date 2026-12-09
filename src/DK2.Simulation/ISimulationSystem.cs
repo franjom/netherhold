@@ -147,7 +147,8 @@ public sealed class SimulationContext
 
     public void RequestEffect(string system, ViewEffectRequest request)
     {
-        if (request.EffectId == EffectId.None)
+        // Nobody listening: skip the detail string and the event, as RequestSound does.
+        if (request.EffectId == EffectId.None || ReferenceEquals(Events, NullEventSink.Instance))
         {
             return;
         }

@@ -267,12 +267,13 @@ public static class CreatureDeathRules
         return ((creature.Flags & CreatureFlags.GenerateDeadBody) == CreatureFlags.GenerateDeadBody);
     }
 
-    /// <summary>The death bookkeeping's gate (<c>0x00487C70</c>): the definition flag and its
-    /// runtime copy, which mana-removal selection clears (<see cref="CreatureState.CorpseSuppressed"/>).
-    /// <see cref="HasDyingState"/> reads the definition alone, as <c>ModifyHealth</c> does.</summary>
+    /// <summary>The death bookkeeping's body gate (<c>0x00487C70</c>, <c>0x00487F0B</c>-<c>0x00487F30</c>): the definition flag, its runtime
+    /// copy, which mana-removal selection clears (<see cref="CreatureState.CorpseSuppressed"/>), and the removal counting (+0x3E6 bit 0x40,
+    /// <see cref="CreatureState.DeathUncounted"/>, which skips the body as it skips the effects). <see cref="HasDyingState"/> reads the
+    /// definition alone, as <c>ModifyHealth</c> does.</summary>
     public static bool LeavesBody(CreatureDef creature, CreatureState state)
     {
-        return LeavesBody(creature) && !state.CorpseSuppressed;
+        return LeavesBody(creature) && !state.CorpseSuppressed && !state.DeathUncounted;
     }
 
     /// <summary>Drops a creature to the ground at zero health, starting the rescue window. Returns

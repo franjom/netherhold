@@ -136,12 +136,15 @@ public static class WorkshopTimerRules
             {
                 int pick = context.Rng.NextInt(buckets);
                 if (pick < furniture.Count
+                    && furniture[pick].ObjectTypeId == SteelBucketObjectId
                     && context.Database.ObjectById(furniture[pick].ObjectTypeId) is { IdleEffectId: not 0 } picked)
                 {
-                    // DK2 asks the object's mesh point 0x2712 (0x0059D380) for a three-dimensional point, owns the
-                    // effect by the object's own owner word (0x004F4D7B) and heads it along (point - the object's
-                    // position) & 0x7FF (0x004F4D4C..0x004F4D6B). Marked deviation: the simulation has no mesh
-                    // point, so ours sits at the object's floor position at height 0 with heading 0 (Q733a).
+                    // DK2 asks the object's mesh point 0x2712 (0x0059D380) for a three-dimensional point and skips the
+                    // effect and the sound when there is none (0x004F4D3D); only the Steel Bucket's mesh has one, so the
+                    // walk's landing on another object (the Anvil included) does nothing. It owns the effect by the
+                    // object's own owner word (0x004F4D7B) and heads it along (point - the object's position) & 0x7FF
+                    // (0x004F4D4C..0x004F4D6B). Marked deviation: the simulation has no mesh point, so ours sits at the
+                    // object's floor position at height 0 with heading 0 (Q733a).
                     (int x, int y) = AutoFurnitureRules.FurniturePosition(world, context.Database, room, furniture[pick]);
                     context.RequestEffect(SystemName, new ViewEffectRequest(new EffectId(picked.IdleEffectId), furniture[pick].OwnerPlayerId,
                         new FpPosition3(new Fp32(x), new Fp32(y), new Fp32(0)), default));

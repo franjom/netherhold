@@ -325,6 +325,55 @@ public class CreatureStatusEffectTests
         Assert.Equal(new CreatureId(target.Id), hit.ElectrifiedCreature);
     }
 
+    /// <summary>0x004AF1E0 tests only the target's thing slot (and the Lightning-immune bit), and the keeper's cast gate (0x00517930)
+    /// admits a dying creature, so the strike lands on one: the electrified flag is stored (the presentation event), the health call
+    /// refuses the damage (0x004B2DE7) and the stun is refused for the dying category. Nothing changes but the stamped source.</summary>
+    [Fact]
+    public void LightningStillStrikesACollapsedCreatureButItsHealthAndStateDoNotChange()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState target = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 10);
+        target.Health = 0;
+        Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), target));
+        Assert.True(CreatureDeathRules.IsDown(target));
+        target.HealthSourcePlayerId = Rival;
+        GameSimulation sim = Sim(db, world);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+        ShotRules.Spawn(world, db.Shots[Dk2TerrainFixture.LightningShotId], Keeper,
+            CreatureState.CentreOf(5), CreatureState.CentreOf(10), 300, 0, 0,
+            FightTargetKind.Creature, target.Id, 0, -1, target.PosX, target.PosY);
+
+        sim.Tick();
+
+        SimEvent hit = Assert.Single(events.Events, e => e.Kind == "lightning");
+        Assert.Equal(new CreatureId(target.Id), hit.ElectrifiedCreature);
+        Assert.Equal(0, target.Health);
+        Assert.True(CreatureDeathRules.IsDying(target));
+        Assert.Equal(0, target.StunTicks);
+        Assert.Equal(Keeper, target.HealthSourcePlayerId);
+        Assert.DoesNotContain(events.Events, e => e.Kind == "stunned");
+    }
+
+    /// <summary>A body is a new thing in DK2 and the shot's target slot no longer names a live creature, so nothing is struck.</summary>
+    [Fact]
+    public void LightningDoesNotStrikeACorpse()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState target = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Rival, 8, 10);
+        CreatureDeathRules.BecomeCorpse(world, db, target);
+        GameSimulation sim = Sim(db, world);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+        ShotRules.Spawn(world, db.Shots[Dk2TerrainFixture.LightningShotId], Keeper,
+            CreatureState.CentreOf(5), CreatureState.CentreOf(10), 300, 0, 0,
+            FightTargetKind.Creature, target.Id, 0, -1, target.PosX, target.PosY);
+
+        sim.Tick();
+
+        Assert.DoesNotContain(events.Events, e => e.Kind == "lightning");
+    }
+
     [Fact]
     public void PoisonBleedsItsAmountATickForItsTicks_AndPausesWhileFrozen()
     {

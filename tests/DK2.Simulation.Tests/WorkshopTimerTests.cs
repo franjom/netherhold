@@ -298,12 +298,14 @@ public sealed class WorkshopTimerTests
     }
 
     [Fact]
-    public void AssumingTheMeshPointExistsTheLavaSpillTimerWalksTheWholeListSoItCanLandOnAnotherObjectNotTheBucketDrawn_Q733a()
+    public void TheLavaSpillTimerWalksTheWholeListSoItCanLandOnAnotherObjectButOnlyASteelBucketPlaysAnEffect_Q733a()
     {
         // 0x004F4C9E..0x004F4CEF walks from the list's head by the drawn index over every object, where
         // the last timer (0x004F4FC0) skips the objects that are not Steel Buckets. One bucket among
-        // three objects draws random(1) = 0, which is the newest object whatever it is.
-        foreach ((byte newest, ushort expected) in new (byte, ushort)[] { (WorkBench, 0), (Bucket, BucketSpill), (Anvil, AnvilSparks) })
+        // three objects draws random(1) = 0, which is the newest object whatever it is. Only the bucket's mesh
+        // has point 10002, so a lookup on any other object fails and skips the effect and the sound
+        // (0x004F4D3D), the Anvil with its idle effect Sparks (42) included.
+        foreach ((byte newest, ushort expected) in new (byte, ushort)[] { (WorkBench, 0), (Bucket, BucketSpill), (Anvil, 0) })
         {
             GameDatabase db = Db();
             WorldState world = World(db, furnish: false);

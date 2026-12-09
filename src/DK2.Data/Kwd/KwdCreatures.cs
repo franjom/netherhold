@@ -374,6 +374,7 @@ public static partial class KwdCreatures
             SoundCategory = Str(0xF56, 32),
             ImpactKind = U8(0xF76),
             EntranceEffectId = U16(0xF36),
+            DeathEffectId = U16(0xF40),
         };
     }
 }

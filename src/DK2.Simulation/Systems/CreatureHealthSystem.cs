@@ -370,6 +370,9 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         // keeps it in the creature list with no state id (ADR-0206). The runtime
         // copy of the flag counts here, as in 0x00487C70 (ADR-0277).
         bool leavesBody = CreatureDeathRules.LeavesBody(creature, state);
+        bool frozen = state.FrozenTicks != 0;
+        AskDeathEffect(context, system, creature, state, frozen);
+        leavesBody &= !frozen;
 
         // What it was carrying falls where it fell -- in one, two or three
         // piles, and the original's integer division destroys the remainder
@@ -411,6 +414,33 @@ public sealed class CreatureHealthSystem : ISimulationSystem
 
         Remove(context, system, state);
     }
+
+    /// <summary>The effects of the death bookkeeping (<c>0x00487E94</c>-<c>0x00487F05</c>, KB 00487C70), only when the removal counts
+    /// (+0x3E6 bit 0x40 clear, <see cref="CreatureState.DeathUncounted"/>): a frozen creature (word +0x447, <see cref="CreatureState.FrozenTicks"/>)
+    /// asks effect 260 (Frozen Body Explode) and clears the runtime body bit (+0x3E6 bit 0x20), so it leaves no body, and skips the
+    /// definition's death effect; any other asks that (<see cref="CreatureDef.DeathEffectId"/>, +0x778) when it is nonzero. Both sit at the
+    /// creature's position, heading and owner, once, tied to nothing. The body, when there is one, is made after them. The z is
+    /// the creature's, one tile over its floor-relative height, as other creature effects.</summary>
+    private static void AskDeathEffect(SimulationContext context, string system, CreatureDef creature, CreatureState state, bool frozen)
+    {
+        if (state.DeathUncounted)
+        {
+            return;
+        }
+
+        ushort effect = frozen ? FrozenBodyExplodeEffect : creature.DeathEffectId;
+        if (effect == 0)
+        {
+            return;
+        }
+
+        context.RequestEffect(system, new ViewEffectRequest(new EffectId(effect), state.OwnerPlayerId,
+            new FpPosition3(new Fp32(state.PosX), new Fp32(state.PosY), new Fp32(state.PosZ + FloorHeightRules.Ordinary)),
+            new Dk2Angle((ushort)state.Heading)));
+    }
+
+    /// <summary>Effect 260, Frozen Body Explode (<c>0x00487EBA</c>).</summary>
+    public const ushort FrozenBodyExplodeEffect = 260;
 
     /// <summary>The hero count of the death bookkeeping (<c>0x0048822F</c>–<c>0x004882DC</c>,
     /// STRONGLY INFERRED): at health 0 or below, the credited player is the victim's health source
