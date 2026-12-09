@@ -67,8 +67,8 @@ control points and lightning sample individual CPU vertices, and picking lazily 
 Clip-wide bounds cover every frame while blended ordering keeps the first-frame centre. Measurements and capture scope:
 [modern-rendering audit item 8](../docs/plans/2026-11-18-godot-modern-rendering-audit.md). The scene hosts the shared `SceneFrame` (`ISceneFrameHost`), whose creature steps are
 each creature's place from `PoseInterpolator` (through `RightHandedFrame`), its clip, then its head point. A creature that dies
-or leaves is removed, and an idle creature's clip swap keeps the node and restarts the clip. A gem carrier's sparkle is
-requested from the frame (3k); crackle uses the shared `LightningDrawList` in that order (3l). Footsteps sound through the level's sound driver (step 4);
+or leaves is removed, and an idle creature's clip swap keeps the node and restarts the clip. A gem carrier's sparkle and a burning creature's head fire are
+requested from the frame (3k), the rolling Boulder's over lava from the object pass; crackle, a seated chair victim's included, uses the shared `LightningDrawList` in that order (3l). Footsteps sound through the level's sound driver (step 4);
 the possessed model's hide is 3m's (`WorldScene.Possession.cs`). Entity hover
 (`WorldScene.Hover.cs`, step 3h) offers the creatures, hover-target objects, doors and traps to the shared `WorldHoverPicker`
 (the 3x3 sweep as its fallback); the Hand's red pass, and the burning red, is the model's `dk2_red` instance uniform, added in the
@@ -160,7 +160,7 @@ the one current-action target reuses [the hover pass](../docs/research/possessio
 simulation's effect and shot requests (with the Hand's local pickup dust, `LocalPickupEffectSink`), the
 KMF group parts an effect flings, one model update before the first frame, and each frame, in the runner's order
 through the shared `EffectFrame` (which decides how the seeded generator's numbers fall), the loose level gems' idle
-effects after the present, the Heart's mana effect on a beat and a gem carrier's sparkle from the scene frame, then the
+effects after the present, the Heart's mana effect on a beat and a gem carrier's sparkle and head fire from the scene frame, then the
 shots' bodies and the advance. This includes possession shot 32's
 creation effect102, triggered by the shot update. Entry-star visibility, staging and
 native-parity limits are recorded in [Q749](../docs/research/possession-entry-effect.md).

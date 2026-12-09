@@ -260,6 +260,13 @@ public sealed class LightningDrawList
         _animationRevisions[id] = installationRevision;
         return _effects.ChooseCreatureCrackle(id, tick, installed);
     }
+
+    /// <summary>Whether this draw of the creature crackles: a lightning strike's choice (the overload above, kept current
+    /// every draw) or a seated chair victim's flag (<see cref="ChairVictimArcs"/>), the same thing <c>+0x92</c> bit 1.</summary>
+    public bool NeedsCreatureCrackle(CreatureId id, GameTick tick, int installationRevision, bool seatedOnChair)
+    {
+        return NeedsCreatureCrackle(id, tick, installationRevision) | seatedOnChair;
+    }
     public void DrawCrackle(IReadOnlyList<LightningControlPoint> controls)
     {
         _pairs.ChooseInto(controls, _segments);

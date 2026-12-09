@@ -34,7 +34,7 @@ public class HornyFireFeetTests
 
         public void RequestFootstep(CreatureId creature, in CreatureView pose, int crossing) { }
         public void DrawBurningRed(CreatureId creature, in CreatureView pose) { }
-        public void DrawCrackle(CreatureId creature, GameTick tick) { }
+        public void DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick) { }
         public bool TryGetControlPoint(CreatureId creature, uint point, out Vector3 render)
         {
             render = default;

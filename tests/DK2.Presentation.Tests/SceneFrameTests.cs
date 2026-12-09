@@ -71,7 +71,7 @@ public class SceneFrameTests
             Log($"red {creature.Value}");
         }
 
-        public void DrawCrackle(CreatureId creature, GameTick tick)
+        public void DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick)
         {
             Log($"crackle {creature.Value} {tick.Value}");
         }
@@ -154,7 +154,7 @@ public class SceneFrameTests
                     _host.DrawBurningRed(new CreatureId(entry.Key), pose);
                 }
 
-                _host.DrawCrackle(new CreatureId(entry.Key), tick);
+                _host.DrawCrackle(new CreatureId(entry.Key), pose, tick);
                 Heads.Set(new CreatureId(entry.Key), _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.Head,
                     out Vector3 head) ? RenderWorld.ToNative(head) : null,
                     _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.HeldGem, out Vector3 heldGem)
@@ -350,7 +350,7 @@ public class SceneFrameTests
 
         public void RequestFootstep(CreatureId creature, in CreatureView pose, int crossing) { }
         public void DrawBurningRed(CreatureId creature, in CreatureView pose) { }
-        public void DrawCrackle(CreatureId creature, GameTick tick) { }
+        public void DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick) { }
 
         public bool TryGetControlPoint(CreatureId creature, uint point, out Vector3 render)
         {
