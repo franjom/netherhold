@@ -268,7 +268,7 @@ public sealed class ClassicSoundMixerTests
     /// <summary>A group with flag bit 0 is queued for DK2's worker thread (<c>0x0060DA40</c>, <c>0x0060D7C0</c>), which the
     /// class stop misses, so its pending sound is kept and starts once Effects is back.</summary>
     [Fact]
-    public void ADeferredGroupsDecodeSurvivesTheClassStop_HypothesisThatDk2StartsItFromTheQueue()
+    public void ADeferredGroupsDecodeSurvivesTheClassStop()
     {
         var output = new FakeOutput();
         var assets = new HeldAssets(Assets());
@@ -281,6 +281,41 @@ public sealed class ClassicSoundMixerTests
         LandEveryDecode(mixer);
 
         Assert.Single(output.Effects, e => e.IsPlaying);
+    }
+
+    /// <summary>The worker starts a queued sound with no switch test and the switch byte is not part of its volume
+    /// (<c>0x0060D7C0</c>, <c>0x0060CDB0</c>, <c>0x006196E0</c>), so one asked for while Effects was on plays at its level
+    /// even with Effects off. What is heard is a HYPOTHESIS: the code was read, not run.</summary>
+    [Fact]
+    public void ADeferredSoundAdmittedBeforeEffectsWentOffStillPlaysAtItsLevel()
+    {
+        var output = new FakeOutput();
+        var assets = new HeldAssets(Assets());
+        var mixer = new ClassicSoundMixer(output, assets, 0);
+        mixer.PlayDecoded(0);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred)));
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+        assets.Release.Set();
+        LandEveryDecode(mixer);
+
+        Assert.Equal(1f, Assert.Single(output.Effects, e => e.IsPlaying).Volume, 5);
+    }
+
+    /// <summary>A sound asked for after Effects went off is refused at the request, queued kind or not
+    /// (<c>0x00567810</c>).</summary>
+    [Fact]
+    public void ADeferredSoundAskedForWhileEffectsIsOffIsRefused()
+    {
+        var output = new FakeOutput();
+        var assets = new HeldAssets(Assets());
+        var mixer = new ClassicSoundMixer(output, assets, 0);
+        mixer.PlayDecoded(0);
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 100, speechOn: true, musicOn: true, effectsOn: false);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred)));
+        assets.Release.Set();
+        LandEveryDecode(mixer);
+
+        Assert.DoesNotContain(output.Effects, e => e.IsPlaying);
     }
 
     /// <summary>Runs frames until no sound waits for its clip, so a test sees every decode's outcome.</summary>
