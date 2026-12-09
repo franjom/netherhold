@@ -111,7 +111,7 @@ It remembers its position. While the action runs, 1; ended, `SetState(63)` and i
   from its machine and turned to it.
 - **The Anvil's sparks** are `WorkshopStep.AskAnvilSparks` (hash 585, `AnvilSparksTests`): the effect sits at
   `AutoFurnitureRules.FurniturePosition` (a wall Anvil is inset toward its wall), z the floor height there (DK2
-  reads the object's `+0x22`). Suspected DK2 defect (unfiled): the second lookup is on the worker's own
+  reads the object's `+0x22`). Suspected DK2 defect (DK2-061, issue #2): the second lookup is on the worker's own
   tile, so a worker standing beside the Anvil, as the finder places it, rarely sparks it.
 - **The Steel Bucket's spill** is the same `WorkshopStep` hook (`AskMachineEffects`, `AnvilSparksTests`), through
   `WorkshopTimerRules.AskSpill`: placed once at the bucket's point 10002 by the view, `HYPOTHESIS` for the lookup's

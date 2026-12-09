@@ -300,7 +300,7 @@ public static class WorkshopStep
     /// is inset toward its wall, <see cref="AutoFurnitureRules.FurniturePosition"/>), heading 0, owner the Anvil's own word (<c>+0x28</c>); marked
     /// deviation: the z is the floor height there, where DK2 reads the object's <c>+0x22</c>. A Steel Bucket: the found machine itself asks its
     /// idle effect at its mesh point 10002, heading from it to the point, owner its own, and nothing without a point
-    /// (<see cref="WorkshopTimerRules.AskSpill"/>). No sound, no draw. Suspected DK2 defect, unfiled: the Anvil's second lookup is on the maker's own
+    /// (<see cref="WorkshopTimerRules.AskSpill"/>). No sound, no draw. Suspected DK2 defect DK2-061: the Anvil's second lookup is on the maker's own
     /// tile, not the target's, and makers stand beside the machine, so natural layouts rarely spark; built as DK2 does it (ADR-0783).</summary>
     private static void AskMachineEffects(SimulationContext context, string system, CreatureState creature, long age)
     {
