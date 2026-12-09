@@ -225,6 +225,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - A sandbox restore can fail NU1900 when NuGet audit is unreachable; use cached packages with a per-command `-p:NuGetAudit=false`, without changing repository audit settings.
 
 - LIKELY and GUESS are retired (ADR-0642): `kb check` rejects them. A branch cut before 2026-11-03 runs `python tools/kb/rescale_confidence.py` after merging master.
+- Godot `CanvasLayer`s with the same `Layer` number are ordered by their index in their own parents, so two layers under different parents draw in an order the numbers do not set (the held creature's layer drew over the hand cursor's); put both on one layer and order them by child index (`ClassicHandCursor.AddUnderlay`).
 
 - `kb_upsert` with `evidence` replaces the whole list, and `name`/`role` overwrite an existing record's; `kb_get` first and pass the union, or pass only `note`.
 

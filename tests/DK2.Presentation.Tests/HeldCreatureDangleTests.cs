@@ -31,13 +31,28 @@ public sealed class HeldCreatureDangleTests
     }
 
     [Theory]
-    [InlineData(640, 200)]
-    [InlineData(1024, 320)]
-    [InlineData(1600, 500)]
-    [InlineData(1000, 312)]
-    public void TheScaleIsTwoHundredPixelsOnASixFortyWideScreenInWholePixels(int width, int expected)
+    [InlineData(480, 1f, 200f)]
+    [InlineData(768, 1f, 320f)]
+    [InlineData(1080, 1f, 450f)]
+    [InlineData(1080, 1.5f, 675f)]
+    public void TheScaleIsTwoHundredPixelsForEachPixelTheHandIsScaledBy(int height, float hudFactor, float expected)
     {
-        Assert.Equal(expected, HeldCreatureDangle.Scale(width));
+        Assert.Equal(expected, HeldCreatureDangle.Scale(height, hudFactor), 3);
+    }
+
+    [Theory]
+    [InlineData(1920, 1080, 100)]
+    [InlineData(1024, 768, 100)]
+    [InlineData(2560, 1440, 150)]
+    public void TheCreatureIsTwoHundredPixelsPerHandPixelOnAnyScreenAsDk2sIsAcross(int width, int height, int uiScale)
+    {
+        // DK2 scales the mesh by width x 200 / 640 (0x0040D7B2) and the hand by width / 640 across and height / 480 down
+        // (0x0040C710): 200 mesh pixels per hand pixel across, more down on a wide screen. Ours scales the hand uniformly
+        // by height / 480 and the HUD factor, and the mesh keeps DK2's across ratio to it on any screen.
+        float hudFactor = new HudScaleLayout(width, height, uiScale).Factor;
+        HandCursorPlacement hand = HandCursor.Place(HandCursorKind.HoldThing, 0, Vector2.Zero, height);
+        float handPixel = hand.Size.X * hudFactor / HandCursor.Sprite(HandCursorKind.HoldThing).FrameSize.X;
+        Assert.Equal(200f, HeldCreatureDangle.Scale(height, hudFactor) / handPixel, 3);
     }
 
     [Fact]
@@ -45,13 +60,13 @@ public sealed class HeldCreatureDangleTests
     {
         float half = MathF.Sqrt(.5f);
         // The origin stays on the pointer.
-        Near(new Vector3(300, 200, 0), HeldCreatureDangle.Project(Vector3.Zero, 300, 200, 640));
+        Near(new Vector3(300, 200, 0), HeldCreatureDangle.Project(Vector3.Zero, 300, 200, 200));
         // One unit up (the renderer's +Y, DK2's -z) rises on the screen and comes nearer.
-        Near(new Vector3(300, 200 - 200 * half, -half), HeldCreatureDangle.Project(Vector3.UnitY, 300, 200, 640));
+        Near(new Vector3(300, 200 - 200 * half, -half), HeldCreatureDangle.Project(Vector3.UnitY, 300, 200, 200));
         // DK2's +x goes right and down an eighth of a turn, then the tip halves its drop.
-        Near(new Vector3(300 + 200 * half, 200 + 100, -.5f), HeldCreatureDangle.Project(Vector3.UnitX, 300, 200, 640));
+        Near(new Vector3(300 + 200 * half, 200 + 100, -.5f), HeldCreatureDangle.Project(Vector3.UnitX, 300, 200, 200));
         // DK2's +y (the renderer's -Z).
-        Near(new Vector3(300 - 200 * half, 200 + 100, -.5f), HeldCreatureDangle.Project(-Vector3.UnitZ, 300, 200, 640));
+        Near(new Vector3(300 - 200 * half, 200 + 100, -.5f), HeldCreatureDangle.Project(-Vector3.UnitZ, 300, 200, 200));
     }
 
     [InstallFact]
@@ -90,12 +105,12 @@ public sealed class HeldCreatureDangleTests
         using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
         var dangle = new HeldCreatureDangle();
         var frame = new HudFrame();
-        dangle.Build(art, world, db, Keeper, 800, 600, 1600, 0, frame);
+        dangle.Build(art, world, db, Keeper, 800, 600, 1200, 1f, 0, frame);
         Assert.Empty(frame.Draws.ToArray());
 
         goblin.InHand = true;
         world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
-        dangle.Build(art, world, db, Keeper, 800, 600, 1600, 0, frame);
+        dangle.Build(art, world, db, Keeper, 800, 600, 1200, 1f, 0, frame);
         HudDraw[] draws = frame.Draws.ToArray();
         Assert.NotEmpty(draws);
         float left = float.MaxValue, right = float.MinValue, top = float.MaxValue, bottom = float.MinValue;
@@ -117,8 +132,41 @@ public sealed class HeldCreatureDangleTests
 
         // Another moment of the loop moves the mesh.
         var later = new HudFrame();
-        dangle.Build(art, world, db, Keeper, 800, 600, 1600, 500, later);
+        dangle.Build(art, world, db, Keeper, 800, 600, 1200, 1f, 500, later);
         Assert.NotEqual(frame.Vertices(draws[0]).ToArray(), later.Vertices(later.Draws.ToArray()[0]).ToArray());
+    }
+
+    [InstallFact]
+    public void TheImpHangsFromThePointerWithItsBodyBelowThePinch()
+    {
+        // Imp_Swing's origin is where it is gripped: the pointer, which is HoldThing's pinch (hotspot 8,42). The mesh
+        // has no other anchor (0x00577F10 adds only the screen origin), so its body hangs below the pointer and its
+        // head and shoulders rise a little above it, where the hand drawn over them grips.
+        (GameDatabase? db, WorldState? world, _) = PressFixture.Goblin();
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, db);
+        CreatureState imp = world.SpawnCreature(db, db.CreatureByName("Imp")!.CreatureId, Keeper, new TilePos(1, 1));
+        imp.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(imp));
+        var dangle = new HeldCreatureDangle();
+        foreach (long milliseconds in new long[] { 0, 250, 500, 750 })
+        {
+            var frame = new HudFrame();
+            dangle.Build(art, world, db, Keeper, 400, 300, 480, 1f, milliseconds, frame);
+            float left = float.MaxValue, right = float.MinValue, top = float.MaxValue, bottom = float.MinValue;
+            foreach (HudDraw draw in frame.Draws.ToArray())
+            {
+                foreach (HudVertex vertex in frame.Vertices(draw))
+                {
+                    left = Math.Min(left, vertex.X); right = Math.Max(right, vertex.X);
+                    top = Math.Min(top, vertex.Y); bottom = Math.Max(bottom, vertex.Y);
+                }
+            }
+
+            // 200 pixels to the unit at 480 rows: the Imp is about 80 pixels tall, 50 of them below the pinch.
+            Assert.InRange(bottom - 300, 45, 65);
+            Assert.InRange(300 - top, 10, 30);
+            Assert.True(left < 400 && right > 400, $"the pinch is inside the Imp's width at {milliseconds} ms");
+        }
     }
 
     private static void Near(Vector3 expected, Vector3 actual)

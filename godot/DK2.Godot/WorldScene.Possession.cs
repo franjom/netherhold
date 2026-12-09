@@ -26,11 +26,11 @@ public partial class WorldScene
     }
 
     public void BuildHeldDangle(HeldCreatureDangle dangle, WorldState world, GameDatabase database, PlayerId viewer, float pointerX,
-        float pointerY, int width, long milliseconds, HudFrame frame)
+        float pointerY, int height, float hudFactor, long milliseconds, HudFrame frame)
     {
         if (_art != null)
         {
-            dangle.Build(_art, world, database, viewer, pointerX, pointerY, width, milliseconds, frame);
+            dangle.Build(_art, world, database, viewer, pointerX, pointerY, height, hudFactor, milliseconds, frame);
         }
     }
 

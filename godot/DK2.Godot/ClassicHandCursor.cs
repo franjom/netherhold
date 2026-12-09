@@ -15,6 +15,7 @@ public partial class ClassicHandCursor : Node
 
     private readonly HudFrame _frame = new HudFrame();
     private readonly HandCursorAnimation _animation = new HandCursorAnimation();
+    private CanvasLayer? _layer;
     private HudCanvas? _canvas;
     private HandCursorKind _kind;
     private int _sheetFrame;
@@ -55,7 +56,22 @@ public partial class ClassicHandCursor : Node
         }
         catch { layer.Free(); throw; }
         _canvas = canvas;
+        _layer = layer;
         AddChild(layer);
+    }
+
+    /// <summary>Puts <paramref name="item"/> on the hand's own layer, drawn before the hand so the hand covers it (the held
+    /// creature under DK2's software cursor, see HeldCreatureDangle). A CanvasLayer of the same number elsewhere would not do: Godot orders
+    /// equal layer numbers by each CanvasLayer's index in its own parent, so a sibling of this node can land over the hand.</summary>
+    public void AddUnderlay(CanvasItem item)
+    {
+        if (_layer == null)
+        {
+            throw new InvalidOperationException("The hand cursor is not open.");
+        }
+
+        _layer.AddChild(item);
+        _layer.MoveChild(item, 0);
     }
 
     /// <summary>Shows <paramref name="kind"/> at its animation frame, or hides the hand (and gives the
@@ -132,5 +148,6 @@ public partial class ClassicHandCursor : Node
 
         RestorePointer();
         _canvas = null;
+        _layer = null;
     }
 }
