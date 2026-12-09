@@ -98,7 +98,7 @@ public sealed class SceneFrame
     /// <summary>The draw clock in game seconds as last set (<see cref="SetFrameTime"/>, <see cref="Draw"/>).</summary>
     public double DrawSeconds { get; private set; }
 
-    /// <summary>Each drawn creature's head, written by every <see cref="Draw"/>.</summary>
+    /// <summary>Each drawn creature's head, held gem and strike point, written by every <see cref="Draw"/>.</summary>
     public CreatureHeadTable Heads { get; } = new CreatureHeadTable();
 
     /// <summary>The creature whose model is hidden, <see cref="CreatureId.None"/> for none.</summary>
@@ -195,7 +195,9 @@ public sealed class SceneFrame
             Heads.Set(creature, _host.TryGetControlPoint(creature, KmfControlPoint.Head, out Vector3 head)
                 ? RenderWorld.ToNative(head) : null,
                 _host.TryGetControlPoint(creature, KmfControlPoint.HeldGem, out Vector3 heldGem)
-                    ? RenderWorld.ToNative(heldGem) : null);
+                    ? RenderWorld.ToNative(heldGem) : null,
+                _host.TryGetControlPoint(creature, KmfControlPoint.Strike, out Vector3 strike)
+                    ? RenderWorld.ToNative(strike) : null);
             // The burning creature's fire at its 2000-range points, paced as the sparkle is (FireyHead). DK2's bucket walk
             // reaches the 2000s before the 6000s and 10001.
             if (pose.HeadFire && _host.TakesGemSparkles && _headFire.TryPass(creature, _host.EffectClock()))

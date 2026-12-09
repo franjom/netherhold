@@ -40,6 +40,7 @@ public partial class WorldScene : ISimulationEventSink
     public ISimulationEventSink OpenEffects(GameSimulation simulation, WorldView view, PlayerId viewer, ulong seed)
     {
         _effectSimulation = simulation;
+        _effectThread = System.Environment.CurrentManagedThreadId;
         _effectDownstream = simulation.Events;
         _effectViewer = viewer;
         WorldState world = simulation.World;
@@ -66,7 +67,8 @@ public partial class WorldScene : ISimulationEventSink
             shotVisible: shot => WorldEffectVisibility.Shot(world, view, shot),
             creatureGroundHeight: id => world.CreatureById(id.Value) is CreatureState creature
                 ? view.CreatureEffectGround(world, creature) : null,
-            viewer: viewer);
+            viewer: viewer,
+            placement: ResolveEffectPoint);
         // Show dust for the local pickup immediately and skip the matching simulation event.
         RoomConstructionParticles model = _effects.Model;
         OpenLightning(model, view, unchecked((uint)seed));
@@ -74,6 +76,49 @@ public partial class WorldScene : ISimulationEventSink
         _effectSink = new LocalPickupEffectSink(view.LocalPickups, model);
         _effectFrame = new EffectFrame(_effects, new LevelGemIdleEffects(database));
         return new VisibilityEventSink(view, world, viewer, this);
+    }
+
+    private readonly List<NVector3> _placementPoints = new List<NVector3>();
+    // The thread that opened the effects: Godot ticks the simulation synchronously on it (InGameHud), which is what lets the object
+    // resolver read _objects unlocked.
+    private int _effectThread;
+
+    /// <summary>The point of a one-shot placement (<see cref="EffectPlacement"/>) as last drawn, which the effect model asks as a request is made
+    /// (world slot <c>+0x10C</c>, <c>0x0059D380</c>): a creature's from <see cref="CreatureHeadTable"/> (the clip as last drawn), an object's the
+    /// first of its drawn model's points with that id (the playing clip's, else the static mesh's) moved by its drawn placement. The tick that
+    /// asks runs on the main thread here (asserted in debug), so the object table is read directly; nothing allocates once the scratch list has grown.</summary>
+    private bool ResolveEffectPoint(in EffectPlacement placement, out FpPosition3 point)
+    {
+        point = default;
+        System.Diagnostics.Debug.Assert(System.Environment.CurrentManagedThreadId == _effectThread,
+            "ResolveEffectPoint reads the object table unlocked: the tick that asks must run on the thread that opened the effects.");
+        switch (placement.Kind)
+        {
+            case EffectPlacementKind.CreaturePoint:
+                if (_frame.Heads.Attachment(new CreatureId(placement.ThingId), placement.Point).Point is FpPosition3 head)
+                {
+                    point = head;
+                    return true;
+                }
+
+                return false;
+            case EffectPlacementKind.ObjectPoint:
+                if (!_objects.TryGetValue(placement.ThingId, out ModelSlot? slot))
+                {
+                    return false;
+                }
+
+                slot.CollectDrawnPoints(placement.Point, placement.Point, _placementPoints);
+                if (_placementPoints.Count == 0)
+                {
+                    return false;
+                }
+
+                point = RenderWorld.ToNative(slot.ToRender(_placementPoints[0]));
+                return true;
+            default:
+                return false;
+        }
     }
 
     /// <summary>The level's sound (plan step 4): the Heart's beat and the creatures' steps the frame lets through, and the

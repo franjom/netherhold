@@ -86,8 +86,9 @@ takes object state `0x1A` through `0x0049EF60` and every type the `+0x146` bit `
 `0x004A1A00` clears each turn; who reads state `0x1A` was not traced). When the machine found at the
 target is an Anvil (`0x00470A15`) and the state's age is a multiple of four game seconds, the first
 Anvil on the creature's own tile asks its idle effect (42, Sparks) at its position, heading 0, with
-no sound ([00470860](functions/00470860.md)). The Steel Bucket arm (`0x0047094E`, effect 69 at mesh
-point 10002) is not built. After `Age` 1, a creature that moved while the action runs ends it (`0x00496D20`).
+no sound ([00470860](functions/00470860.md)). When the machine is a Steel Bucket (`0x0047094E`) on the same period, that bucket itself
+asks its idle effect (69) at mesh point 10002, heading toward the point, with no sound, and nothing
+without the point (see [workshop-timers.md](workshop-timers.md) §3). After `Age` 1, a creature that moved while the action runs ends it (`0x00496D20`).
 It remembers its position. While the action runs, 1; ended, `SetState(63)` and its result.
 
 ## 6. Ours
@@ -112,7 +113,10 @@ It remembers its position. While the action runs, 1; ended, `SetState(63)` and i
   `AutoFurnitureRules.FurniturePosition` (a wall Anvil is inset toward its wall), z the floor height there (DK2
   reads the object's `+0x22`). Suspected DK2 defect (unfiled): the second lookup is on the worker's own
   tile, so a worker standing beside the Anvil, as the finder places it, rarely sparks it.
-- The machine's process states, the Steel Bucket arm's effect, sounds and object flags are presentation and not kept
+- **The Steel Bucket's spill** is the same `WorkshopStep` hook (`AskMachineEffects`, `AnvilSparksTests`), through
+  `WorkshopTimerRules.AskSpill`: placed once at the bucket's point 10002 by the view, `HYPOTHESIS` for the lookup's
+  slot link ([0059D380](functions/0059D380.md)), not seen in game.
+- The machine's process states, sounds and object flags are presentation and not kept
   (STRONGLY INFERRED: who reads object state `0x1A` and the `+0x146` bit `0x20` was not traced, §5).
 - The finder's endless search (§3, step 3) is ours returning none, which leaves 63 standing.
 - Ties go to the first object in `world.Objects` order; DK2 walks the room's object list.

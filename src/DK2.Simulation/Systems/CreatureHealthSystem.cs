@@ -373,6 +373,10 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         bool frozen = state.FrozenTicks != 0;
         AskDeathEffect(context, system, creature, state, frozen);
         leavesBody &= !frozen;
+        if (leavesBody)
+        {
+            AskBloodPool(context, system, state);
+        }
 
         // What it was carrying falls where it fell -- in one, two or three
         // piles, and the original's integer division destroys the remainder
@@ -438,6 +442,23 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             new FpPosition3(new Fp32(state.PosX), new Fp32(state.PosY), new Fp32(state.PosZ + FloorHeightRules.Ordinary)),
             new Dk2Angle((ushort)state.Heading)));
     }
+
+    /// <summary>The blood pool (<c>0x00487F97</c>-<c>0x00487FFD</c>, KB 00487C70): once the body is made, effect 140 at the x and y of the
+    /// dying creature's mesh point 5000 (its head, as last drawn), else its position, with the z of the floor under that point
+    /// (<c>0x004545C0</c>), heading the creature's, owner its keeper's, tied to nothing. The view finds the point
+    /// (<see cref="EffectPlacement"/>); the request's own position, the creature's with its floor, stands without one.</summary>
+    private static void AskBloodPool(SimulationContext context, string system, CreatureState state)
+    {
+        var floor = new Fp32(FloorHeightRules.At(context.World, context.Database, state.PosX, state.PosY));
+        context.RequestEffect(system, new ViewEffectRequest(new EffectId(BloodPoolEffect), state.OwnerPlayerId,
+            new FpPosition3(new Fp32(state.PosX), new Fp32(state.PosY), floor), new Dk2Angle((ushort)state.Heading))
+        {
+            Placement = EffectPlacement.OnCreature(state.Id, EffectPlacement.HeadPoint, EffectPlacementFlags.FloorUnderPoint),
+        });
+    }
+
+    /// <summary>Effect 140, Blood Pool Effect (<c>0x00487FF8</c>).</summary>
+    public const ushort BloodPoolEffect = 140;
 
     /// <summary>Effect 260, Frozen Body Explode (<c>0x00487EBA</c>).</summary>
     public const ushort FrozenBodyExplodeEffect = 260;

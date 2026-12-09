@@ -354,6 +354,26 @@ public sealed class WorkshopTimerTests
         Assert.Equal(PlayerIds.Neutral, spill.Owner.Value);
     }
 
+    /// <summary>0x004F4D31 asks the object's mesh point 0x2712 and skips the effect when it is not found; 0x004F4D4C..0x004F4D6B heads the
+    /// effect (point - the object's position) &amp; 0x7FF. The view finds the point and the heading (<see cref="EffectPlacement"/>).</summary>
+    [Fact]
+    public void TheLavaSpillEffectIsPlacedAtTheBucketsPoint10002HeadedFromTheBucketAndDroppedWithoutIt()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, furnish: false);
+        ObjectState bucket = world.SpawnObject(db, Bucket, Keeper, (4 * world.Width) + 4);
+        bucket.AutoPlaced = true;
+        GameSimulation sim = TimerSim(db, world, out ListEventSink sink);
+
+        sim.Tick();
+
+        ViewEffectRequest spill = Assert.Single(Requests(sink), r => r.EffectId.Value == BucketSpill);
+        Assert.Equal(EffectPlacement.OnObject(bucket.Id, 10002, EffectPlacementFlags.HeadingFromPosition | EffectPlacementFlags.RequirePoint), spill.Placement);
+        (int x, int y) = AutoFurnitureRules.FurniturePosition(world, db, Workshop(db, world, (3 * world.Width) + 3), bucket);
+        Assert.Equal((x, y), (spill.Position.X.Raw, spill.Position.Y.Raw));
+        Assert.Equal(0, spill.AttachedCreatureId);
+    }
+
     [Fact]
     public void RoomsTickNewestFirstAsTheRoomManagersListRunsThem()
     {

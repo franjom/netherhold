@@ -158,7 +158,9 @@ public class SceneFrameTests
                 Heads.Set(new CreatureId(entry.Key), _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.Head,
                     out Vector3 head) ? RenderWorld.ToNative(head) : null,
                     _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.HeldGem, out Vector3 heldGem)
-                        ? RenderWorld.ToNative(heldGem) : null);
+                        ? RenderWorld.ToNative(heldGem) : null,
+                    _host.TryGetControlPoint(new CreatureId(entry.Key), KmfControlPoint.Strike, out Vector3 strike)
+                        ? RenderWorld.ToNative(strike) : null);
                 if (pose.GemCarrier && _host.TakesGemSparkles
                     && _host.TryGetControlPoint(new CreatureId(entry.Key), CreatureView.GemDustSparkle.ControlPoint, out Vector3 sparkle)
                     && _gemSparkles.TryPass(new CreatureId(entry.Key), _host.EffectClock()))
@@ -242,7 +244,7 @@ public class SceneFrameTests
         Assert.Equal(
         [
             "begin", "hearts", "place 4 2.5 5 0.5", "clip 4 2.125", "hide 4", "marks 4", "footstep 4 2", "red 4", "crackle 4 8",
-            "point 4 5000", "point 4 8000", "point 4 10001", "clock 0", "sparkle 16384 24576 4096", "objects 8 0.5", "torches",
+            "point 4 5000", "point 4 8000", "point 4 0", "point 4 10001", "clock 0", "sparkle 16384 24576 4096", "objects 8 0.5", "torches",
         ], host.Calls);
         Assert.Equal(2.125, frame.DrawSeconds);
     }
@@ -269,6 +271,21 @@ public class SceneFrameTests
         Assert.Equal(EffectAttachment.At(new FpPosition3(new Fp32(5120), new Fp32(10240), new Fp32(3072))),
             frame.Heads.Attachment(new CreatureId(3), KmfControlPoint.Head));
         Assert.Equal(EffectAttachment.NotFound, frame.Heads.Attachment(new CreatureId(4), KmfControlPoint.Head));
+    }
+
+    /// <summary>The strike point (id 0, 0x00498F08) is read every drawn frame beside the head, so a melee effect finds it as last drawn.</summary>
+    [Fact]
+    public void TheStrikePointIsTheDrawnPointZeroInNativeUnitsOrNone()
+    {
+        RecordingHost host = Staged();
+        host.Points[(3, KmfControlPoint.Strike)] = new Vector3(2f, 1f, -3f);
+        var frame = new SceneFrame(host);
+        frame.Add(new CreatureId(3), Creature(3));
+        frame.Add(new CreatureId(4), Creature(4));
+        frame.Draw(new GameTick(1), 0f);
+        Assert.Equal(EffectAttachment.At(new FpPosition3(new Fp32(8192), new Fp32(12288), new Fp32(4096))),
+            frame.Heads.Attachment(new CreatureId(3), KmfControlPoint.Strike));
+        Assert.Equal(EffectAttachment.NotFound, frame.Heads.Attachment(new CreatureId(4), KmfControlPoint.Strike));
     }
 
     [Fact]

@@ -11,7 +11,8 @@ namespace DK2.Simulation.Tests;
 /// <summary>State 65's Anvil arm (<c>0x00470A15</c>, KB 00470860): when the machine found at the target is an Anvil and the
 /// state's age is a multiple of four game seconds, the first Anvil on the creature's OWN tile asks its definition's idle effect
 /// (<c>+0x117</c>, Sparks for Forge) at its position, heading 0, owner the Anvil's own. No sound, no draw. The age is 1 on the
-/// first update, so the first spark is at age 16, and it restarts at each entry of state 65.</summary>
+/// first update, so the first spark is at age 16, and it restarts at each entry of state 65. The Steel Bucket arm (<c>0x0047094E</c>) has the same
+/// period and gate: the bucket found at the target itself asks its idle effect at mesh point 10002, no sound, nothing without the point.</summary>
 public sealed class AnvilSparksTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
@@ -19,7 +20,7 @@ public sealed class AnvilSparksTests
     private const ushort Sparks = 42;
     private const int Period = 4 * SimulationTiming.OriginalTicksPerGameSecond;
 
-    private static GameDatabase Db(ushort anvilEffect = Sparks, bool wallAnvils = false)
+    private static GameDatabase Db(ushort anvilEffect = Sparks, bool wallAnvils = false, ushort bucketEffect = 0)
     {
         GameDatabase basis = Dk2TerrainFixture.Database();
         TerrainDef rock = basis.TerrainById(Dk2TerrainFixture.Rock);
@@ -40,7 +41,8 @@ public sealed class AnvilSparksTests
         return new GameDatabase(terrain, rooms,
             basis.Creatures.Values.Select(c => c.CreatureId == Vampire ? c with { ArtSlots = slots, ManufacturePerSecond = 40 } : c),
             basis.Variables, basis.KeeperSpells.Values,
-            objects: basis.Objects.Values.Select(o => o.ObjectId == WorkshopStep.Anvil ? o with { IdleEffectId = anvilEffect } : o),
+            objects: basis.Objects.Values.Select(o => o.ObjectId == WorkshopStep.Anvil ? o with { IdleEffectId = anvilEffect }
+                : o.ObjectId == WorkshopStep.Machine16 ? o with { IdleEffectId = bucketEffect } : o),
             shots: basis.Shots.Values);
     }
 
@@ -187,5 +189,70 @@ public sealed class AnvilSparksTests
 
         Assert.True(entered >= 0);
         Assert.DoesNotContain(events.Events, e => e.EffectRequest is { EffectId.Value: Sparks });
+    }
+
+    private const ushort Spill = 69;
+
+    private static List<(long Tick, ViewEffectRequest Request)> Spills(ListEventSink events)
+    {
+        return [.. events.Events.Where(e => e.EffectRequest?.EffectId == new EffectId(Spill)).Select(e => (e.Tick.Value, e.EffectRequest!.Value))];
+    }
+
+    private static ObjectState TargetOf(WorldState world, CreatureState it, byte type)
+    {
+        int tile = ((it.StateTargetY >> 12) * world.Width) + (it.StateTargetX >> 12);
+        return world.Objects.First(o => o.ObjectTypeId == type && o.TileIndex == tile);
+    }
+
+    [Fact]
+    public void ASteelBucketTargetAsksItsIdleEffectAtPoint10002OwnedByTheBucketEverySixteenTicksFromAgeSixteenWithNoSound()
+    {
+        GameDatabase db = Db(bucketEffect: Spill);
+        (WorldState world, CreatureState it, _) = Setup(db, WorkshopStep.Machine16, ownTileAnvil: false);
+        ObjectState bucket = TargetOf(world, it, WorkshopStep.Machine16);
+        bucket.OwnerPlayerId = PlayerIds.Neutral;
+        (_, long entered, ListEventSink events) = Run(db, world, it);
+
+        List<(long Tick, ViewEffectRequest Request)> spills = Spills(events);
+        Assert.True(entered >= 0);
+        Assert.True(spills.Count >= 2, "the action runs long enough for two spills");
+        Assert.Equal(entered + Period, spills[0].Tick);
+        Assert.Equal(entered + (2 * Period), spills[1].Tick);
+        Assert.All(spills, s =>
+        {
+            Assert.Equal(PlayerIds.Neutral, s.Request.Owner.Value);
+            Assert.Equal(EffectPlacement.OnObject(bucket.Id, 10002, EffectPlacementFlags.HeadingFromPosition | EffectPlacementFlags.RequirePoint), s.Request.Placement);
+            Assert.Equal(0, s.Request.AttachedCreatureId);
+        });
+        Assert.DoesNotContain(events.Events, e => e.ThingSound is { Event: ThingSoundEvent.WorkshopSteamOrSpill });
+    }
+
+    [Fact]
+    public void TheSpillStartsFromTheBucketsOwnPositionSoTheViewCanHeadItToThePoint()
+    {
+        GameDatabase db = Db(bucketEffect: Spill);
+        (WorldState world, CreatureState it, _) = Setup(db, WorkshopStep.Machine16, ownTileAnvil: false);
+        ObjectState bucket = TargetOf(world, it, WorkshopStep.Machine16);
+        RoomInstance room = RoomIndex.RoomAt(world, db, bucket.TileIndex)!;
+        (int x, int y) = AutoFurnitureRules.FurniturePosition(world, db, room, bucket);
+        (_, _, ListEventSink events) = Run(db, world, it);
+
+        Assert.NotEmpty(Spills(events));
+        Assert.All(Spills(events), s => Assert.Equal((x, y), (s.Request.Position.X.Raw, s.Request.Position.Y.Raw)));
+    }
+
+    [Fact]
+    public void ABucketWhoseDefinitionHasNoIdleEffectAndAnAnvilTargetAskNoSpill()
+    {
+        GameDatabase none = Db(bucketEffect: 0);
+        (WorldState world, CreatureState it, _) = Setup(none, WorkshopStep.Machine16, ownTileAnvil: false);
+        (_, long entered, ListEventSink events) = Run(none, world, it);
+        Assert.True(entered >= 0);
+        Assert.DoesNotContain(events.Events, e => e.EffectRequest is { EffectId.Value: Spill });
+
+        GameDatabase db = Db(bucketEffect: Spill);
+        (WorldState world2, CreatureState it2, _) = Setup(db, WorkshopStep.Anvil, ownTileAnvil: true);
+        (_, _, ListEventSink events2) = Run(db, world2, it2);
+        Assert.Empty(Spills(events2));
     }
 }

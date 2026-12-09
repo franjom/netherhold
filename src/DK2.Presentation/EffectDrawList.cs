@@ -163,8 +163,8 @@ public sealed class EffectQuadBuffer
 
 /// <summary>The effects' draw list: the effect model and the shot bodies with the adapters' styles, the frame's
 /// particle stream and lights, and each particle's drawn colour, frame and quad. Render only: it reads particles and
-/// light tables, never the world. The model's Emit runs on the runner's worker thread (ADR-0458), so the default
-/// clock is a stopwatch, not an engine's main-thread time; everything else runs on the drawing thread.</summary>
+/// light tables, never the world. The model's Emit runs on the thread that ticks: the main thread in the Godot adapter, a worker in the
+/// Unity-era runner (ADR-0458), so the default clock is a stopwatch, not an engine's main-thread time; everything else runs on the drawing thread.</summary>
 public sealed class EffectDrawList
 {
     /// <summary>The styles both adapters draw with (<see cref="RoomConstructionParticles"/>).</summary>
@@ -191,7 +191,8 @@ public sealed class EffectDrawList
         Func<TilePos, bool>? solidTile = null,
         Func<ShotState, bool>? shotVisible = null,
         Func<CreatureId, Fp32?>? creatureGroundHeight = null,
-        PlayerId? viewer = null)
+        PlayerId? viewer = null,
+        EffectPointResolver? placement = null)
     {
         ShotBodies = new ShotBodyParticles(database, ShotSeed(seed), shotVisible);
         Model = new RoomConstructionParticles(database, seed, clock ?? ReadClock, visible, effectVisible, floorHeight,
@@ -201,7 +202,7 @@ public sealed class EffectDrawList
             groupParts: groupParts, attachment: attachment,
             shotAttachment: shotAttachment, cameraVisible: cameraVisible,
             terrainFlags: terrainFlags, solidTile: solidTile, creatureGroundHeight: creatureGroundHeight,
-            viewer: viewer);
+            viewer: viewer, placement: placement);
     }
 
     public RoomConstructionParticles Model { get; }

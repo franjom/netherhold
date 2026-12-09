@@ -17,8 +17,8 @@ public readonly record struct WorkshopTimers(int Steam, int Smoke, int LavaBubbl
 /// matter here: a reload draws, and so do a slot pick and a Steel Bucket count, whether or not an effect
 /// or a sound follows. The effects are requests, and so are the sounds (<c>0x2E9</c>, <c>0x2E8</c>, section 9 of sound-effects.md).</summary>
 /// <remarks>Ours differs in two ways. The room's furniture list leaves out the Workshop Pillars (object 80),
-/// which only the picks of the second timer could land on. And the mesh point the second timer's effect sits at
-/// (<c>0x2712</c>, unread) is taken to be there, at the object's own floor position. The rooms are ticked in
+/// which only the picks of the second timer could land on. And the second timer's sound sits at the bucket's own floor position,
+/// not its mesh point 10002, where the effect stands. The rooms are ticked in
 /// DK2's order by <see cref="Systems.RoomTickSystem"/>.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/workshop-timers.md")]
 public static class WorkshopTimerRules
@@ -139,16 +139,15 @@ public static class WorkshopTimerRules
                     && furniture[pick].ObjectTypeId == SteelBucketObjectId
                     && context.Database.ObjectById(furniture[pick].ObjectTypeId) is { IdleEffectId: not 0 } picked)
                 {
-                    // DK2 asks the object's mesh point 0x2712 (0x0059D380) for a three-dimensional point and skips the
-                    // effect and the sound when there is none (0x004F4D3D); only the Steel Bucket's mesh has one, so the
-                    // walk's landing on another object (the Anvil included) does nothing. It owns the effect by the
-                    // object's own owner word (0x004F4D7B) and heads it along (point - the object's position) & 0x7FF
-                    // (0x004F4D4C..0x004F4D6B). Marked deviation: the simulation has no mesh point, so ours sits at the
-                    // object's floor position at height 0 with heading 0 (Q733a).
+                    // DK2 asks the object's mesh point 0x2712 (0x0059D380) and skips the effect and the sound when there is
+                    // none (0x004F4D3D); only the Steel Bucket's mesh has one, so the walk's landing on another object (the
+                    // Anvil included) does nothing. The effect stands at the point, owned by the object's own owner word
+                    // (0x004F4D7B) and headed (point - the object's position) & 0x7FF (0x004F4D4C..0x004F4D6B): the view finds the point
+                    // and the heading (Placement). Marked deviation: the sound is asked at the object's own floor position, not the point,
+                    // which a request carries no mesh point for (Q733a).
                     (int x, int y) = AutoFurnitureRules.FurniturePosition(world, context.Database, room, furniture[pick]);
-                    context.RequestEffect(SystemName, new ViewEffectRequest(new EffectId(picked.IdleEffectId), furniture[pick].OwnerPlayerId,
-                        new FpPosition3(new Fp32(x), new Fp32(y), new Fp32(0)), default));
-                    RequestSound(context, room, ThingSoundEvent.WorkshopSteamOrSpill, x, y, 0);   // 0x004F4DC7, at the effect's point (the mesh point in DK2)
+                    AskSpill(context, SystemName, furniture[pick], picked.IdleEffectId, x, y);
+                    RequestSound(context, room, ThingSoundEvent.WorkshopSteamOrSpill, x, y, 0);   // 0x004F4DC7
                 }
             }
         }
@@ -192,6 +191,19 @@ public static class WorkshopTimerRules
                 }
             }
         }
+    }
+
+    /// <summary>A Steel Bucket's spill (<c>0x004F4D94</c>, <c>0x00470A0D</c>): the idle effect <paramref name="effect"/> at the bucket's mesh
+    /// point 10002, headed from the bucket at (<paramref name="x"/>, <paramref name="y"/>) to it, owned by the bucket's owner and dropped
+    /// when the view finds no point (<see cref="EffectPlacement"/>).</summary>
+    internal static void AskSpill(SimulationContext context, string system, ObjectState bucket, ushort effect, int x, int y)
+    {
+        context.RequestEffect(system, new ViewEffectRequest(new EffectId(effect), bucket.OwnerPlayerId,
+            new FpPosition3(new Fp32(x), new Fp32(y), new Fp32(FloorHeightRules.At(context.World, context.Database, x, y))))
+        {
+            Placement = EffectPlacement.OnObject(bucket.Id, EffectPlacement.BucketSpillPoint,
+                EffectPlacementFlags.HeadingFromPosition | EffectPlacementFlags.RequirePoint),
+        });
     }
 
     /// <summary>A reload: <c>random(16 x ticks a second) + 8 x ticks a second</c>.</summary>

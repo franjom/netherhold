@@ -14798,8 +14798,8 @@ does, so a second ripe portal sees the first's arrival. Mapping: workshop-timers
 takes a new list position, where DK2's manager list does not move it; coops are placed once a second by
 ours, with no draw, where Room_Rebuild places them at room change with one draw each (`0x004DE220`); the
 furniture list lacks the Workshop
-Pillars; the lava-spill effect sits at the object's floor position, not its unread mesh point (the owner is the
-object's, as DK2's); the map's Workshops draw before its creatures, which DK2's loader may not (Q733). The Torture
+Pillars; the lava-spill sound sits at the object's floor position, not its mesh point, where the effect now stands
+(`EffectPlacement`; the owner is the object's, as DK2's); the map's Workshops draw before its creatures, which DK2's loader may not (Q733). The Torture
 Chamber, Temple, Graveyard and hero gate handlers draw the world stream too and are not built. The Combat Pit handler is built; see `combat-pit.md` section 9.
 Hash/save 385: sixteen bytes a tile. No scenario moved and no fixture holds a Workshop, so the pin moved only
 with the version.

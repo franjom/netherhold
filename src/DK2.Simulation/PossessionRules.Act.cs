@@ -237,7 +237,7 @@ public static partial class PossessionRules
             case AnvilObjectId or SteelBucketObjectId or WorkBenchObjectId:
                 context.Emit(ActSystem, "possessed_impact", $"creature={me.Id} object={thing.Id}");
                 // 0x00514C8B: the impact lookup, the possessed creature as this, its attack type and the object definition's surface byte.
-                WeaponImpactRules.OnObject(context, ActSystem, me, mine, thing.ObjectTypeId);
+                WeaponImpactRules.OnObject(context, ActSystem, me, mine, thing);
                 break;
             default:
                 Attack(context, me, FightTargetKind.Object, thing.Id, now);

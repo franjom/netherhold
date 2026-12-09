@@ -129,4 +129,43 @@ public sealed class DeathEffectTests
         Assert.Empty(Asked(events, FrozenBodyExplode));
         Assert.DoesNotContain(sim.World.Creatures, c => c.Id == goblin.Id);
     }
+
+    private const ushort BloodPool = 140;
+
+    /// <summary>The pool (<c>0x00487F97</c>-<c>0x00487FFD</c>) is asked after the body is made: effect 140 at the head's point 5000 with
+    /// the floor's z under it, else the creature's position, heading and owner the creature's, tied to nothing, once.</summary>
+    [Fact]
+    public void ADeathThatLeavesABodyAsksTheBloodPoolOnceAtItsHeadPointWithTheFloorsHeightAfterTheDeathEffect()
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState goblin) = Open(GoblinDeathEffect, frozenTicks: 0);
+
+        sim.Run(8);
+
+        Assert.Contains(sim.World.Creatures, c => c.Id == goblin.Id && CreatureDeathRules.IsCorpse(c));
+        ViewEffectRequest pool = Assert.Single(Asked(events, BloodPool));
+        Assert.Equal(Keeper, pool.Owner.Value);
+        Assert.Equal(new Dk2Angle(0x234), pool.Heading);
+        Assert.Equal(EffectPlacement.OnCreature(goblin.Id, 5000, EffectPlacementFlags.FloorUnderPoint), pool.Placement);
+        // Without a head point the request keeps the creature's x and y and the floor under it.
+        Assert.Equal(new FpPosition3(new Fp32(goblin.PosX), new Fp32(goblin.PosY),
+            new Fp32(FloorHeightRules.At(sim.World, sim.Database, goblin.PosX, goblin.PosY))), pool.Position);
+        Assert.Equal(0, pool.AttachedCreatureId);
+        List<SimEvent> all = [.. events.Events];
+        Assert.True(all.FindIndex(e => e.EffectRequest?.EffectId == new EffectId(GoblinDeathEffect))
+            < all.FindIndex(e => e.EffectRequest?.EffectId == new EffectId(BloodPool)));
+    }
+
+    [Fact]
+    public void ADeathThatLeavesNoBodyAsksNoBloodPool()
+    {
+        (GameSimulation frozen, ListEventSink frozenEvents, _) = Open(GoblinDeathEffect, frozenTicks: 20);
+        frozen.Run(8);
+        (GameSimulation uncounted, ListEventSink uncountedEvents, _) = Open(GoblinDeathEffect, frozenTicks: 0, uncounted: true);
+        uncounted.Run(8);
+
+        Assert.Contains(frozenEvents.Events, e => e.Kind == "creature_died");
+        Assert.Empty(Asked(frozenEvents, BloodPool));
+        Assert.Contains(uncountedEvents.Events, e => e.Kind == "creature_died");
+        Assert.Empty(Asked(uncountedEvents, BloodPool));
+    }
 }

@@ -76,9 +76,11 @@ order, each `if (timer != 0) timer--; else { reload; act }`. A reload is
    only (vertex 18 of `WorkShop Steel Bucket`); the Anvil's mesh (`WorkShop Anvil`), the Work Bench's
    (`Spin.kmf`) and the Pillar's have no control points, so a walk that lands on one of those plays nothing
    (STRONGLY INFERRED; the assumption left is that the lookup reads the thing's art slot 0 mesh). **Ours:** the
-   effect and sound come only from a Steel Bucket pick, as above (hash 585); the owner is the object's; the point is the
-   object's floor position at height 0 and the heading 0, because the simulation has no mesh point (marked
-   deviation, Q733a).
+   effect and sound come only from a Steel Bucket pick, as above (hash 585); the owner is the object's. The effect is
+   placed once at the bucket's point 10002 with the heading toward it, found by the view
+   (`WorkshopTimerRules.AskSpill`, `EffectPlacement`; the lookup's slot link is HYPOTHESIS,
+   [0059D380](functions/0059D380.md)). The sound stays at the bucket's floor position, where DK2 asks it at the
+   point: a request carries no mesh point (marked deviation, Q733a).
 3. **Smoke** (`+0x4D`, kept to 16 bits). With the effect `+0x427` (file `0x388`; 51, Workshop Smoke) it asks
    `0x004E8210(0, 1)` for a wall slot and its side `s`; the point is the tile centre moved `0x700` toward the
    wall (north `y-`, east `x+`, south `y+`, west `x-`), height `0x1000`, heading `(s & 3) << 9`; then sound
@@ -125,8 +127,8 @@ room. Within a Workshop the order is the hated-company step (it draws nothing), 
   first turn.
 - The furniture list leaves out the Workshop Pillars (object 80, one per convex corner, pushed by
   `0x004F5650`), which our simulation does not hold. Only the lava-spill pick's landing object depends on it.
-- The lava-spill effect is asked for at the bucket's own floor position, height 0, heading 0, owned by the
-  object; where the mesh point `0x2712` (vertex 18 of the bucket mesh) lies is UNKNOWN (section 3, Q733a).
+- The lava-spill sound is asked at the bucket's own floor position, not at mesh point `0x2712` (vertex 18 of the
+  bucket mesh), which the effect uses (section 3, Q733a).
 - The wall-slot phases (room `+0x92`, `+0x96`, `0x00454230`) are written once per room, when first met
   (`0x004544B1..0x00454507`), and the checkerboard's `room+0x80` by `0x004EF5E0`; ours recomputes both from the
   room's current chain on each call, so after a room grows or merges the bound of a slot pick can differ. The
