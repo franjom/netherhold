@@ -237,13 +237,15 @@ These are entry points, not a new priority order.
   See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
   R83's closed layout is every level's default for campaign runs (`CampaignPlayerSetup.DefaultLayout`; a playbook may say
   `layout: base`; `CampaignPlayerOptions.DefaultLayout` stays Base for unit tests), with the rooms Lair, Hatchery, Workshop,
-  Treasury (R99), on hash 585 (trigger condition 68 starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
+  Treasury (R99), on hash 586 (trigger condition 68 starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
   Trap 3, lights action point 11 at (26,32)) and observation schema 16
   ([Level 6 plan, steps 33-34](plans/2026-11-18-campaign-bot-level6.md)). The owner chose (2026-12-09) to accept that
   Levels 4, 5 and 6b stop winning until their own passes (base-layout results: Level 4 won 14005, Level 5 12325, Level 6b
-  11665; Level 6a had no result either way). Level 1 seeds 1-3 win at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3
+  11665; Level 6a had no result either way). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
+  this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3
   seeds 1-3 at 2619, 2683 and 3416 (no result with the closed layout before R98-R102, 4073 on seed 1 with the base
-  layout). Rules R87-R102 (owner's Level 2 and Level 3 play) are proposed. The all-levels candidate of step 32 (hash 582)
+  layout). On master at hash 585 (ADR-0831, before this work's Level 3 changes), Level 1 and Level 2 seeds 1-3 all won,
+  ending at 2251, 2091 and 2264, then 5089, 4318 and 5647. Rules R87-R102 (owner's Level 2 and Level 3 play) are proposed. The all-levels candidate of step 32 (hash 582)
   failed the Level 2 outside-floor cap and the idle-gold limit; those two gates are not re-measured. Open: R100 (a
   Hatchery sized by creature count, 5x5 for Bile Demons) is not built; passes for Levels 4, 5, 6a and 6b; the door and
   trap budgets are untested on Levels 4-6. R83 (closed dungeon layout, default as above),

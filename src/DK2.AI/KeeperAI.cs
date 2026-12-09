@@ -318,7 +318,7 @@ public sealed class KeeperAI
                 continue;
             }
 
-            commands.Add(new SlapCreatureCommand(PlayerId, c.Id));
+            commands.Add(SlapCreatureCommand.ByComputerKeeper(PlayerId, c.Id));
             budget--;
         }
     }

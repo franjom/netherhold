@@ -14,8 +14,8 @@ namespace DK2.AI.Tests.Players;
 /// Wooden Doors beside the traps on the way the enemy comes (R102).</summary>
 public sealed partial class CampaignPlayerTests
 {
-    private static readonly PlayerWorkshopOffer SentryTrap = new(PlayerWorkshopKind.Trap, 3, "Sentry Trap", new GoldAmount(500), true, false);
-    private static readonly PlayerWorkshopOffer WoodenDoor = new(PlayerWorkshopKind.Door, 1, "Wooden Door", new GoldAmount(250), true, false);
+    private static readonly PlayerWorkshopOffer SentryTrap = new PlayerWorkshopOffer(PlayerWorkshopKind.Trap, 3, "Sentry Trap", new GoldAmount(500), true, false);
+    private static readonly PlayerWorkshopOffer WoodenDoor = new PlayerWorkshopOffer(PlayerWorkshopKind.Door, 1, "Wooden Door", new GoldAmount(250), true, false);
 
     // A corridor from the Heart to hero ground, rock on both sides.
     private static readonly string[] HeroCorridor =

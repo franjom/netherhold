@@ -4,7 +4,8 @@ systems: [keeper-spells, creatures]
 # The slap's states: 67, 77, 120
 
 - `DKII.EXE` v1.70 (GOG), read with Ghidra 12.1.4 on 2026-10-07.
-- **Built:** ADR-0401, `SlapRules` (Q569, owner 2026-10-07: build the slap's state moves).
+- **Built:** ADR-0401, `SlapRules` (Q569, owner 2026-10-07: build the slap's state moves); the angle, knock-back,
+  effect and cry of section 4 in ADR-0831 (Q902), not watched against DK2.
 - The slap is `Hand_SlapCreature` `0x0048B8A0`; its arms before the move are ADR-0373
   (`HandSystem.OutcomeOf`). The reaction is `0x0046F1F0`, the handler of 77 and, through the thunk
   `0x00470C00`, of 67 and 120 (`creature-state-table.md`).
@@ -57,12 +58,84 @@ idles, and 1 sends it to 10 on its next turn.
 - `CreatureStatusSystem` runs the reaction for every creature in 67, 77 or 120 (activity `Slapped`),
   as it runs the get-up; the prisoner systems leave a captive in 120 to it.
 - Action 19's length is `AnimationTimingRules.CountedHoldTicks` for art slot 4, count 0, HYPOTHESIS as for
-  the other actions; it starts at the first turn after the slap (ours' `Age` 1).
-- **Not modelled:** the knock-back's velocity (ADR-0373), so the door-tile stop in §2 step 2; a
-  a slapped Horny departs in 242 before the move (ADR-0776), so the Horny arm to 238 here is not reached.
+  the other actions. `SlapRules.React` asks the action's sound (the cry) at ours' `Age` 0 and starts the hold
+  at `Age` 1. The §2 step 2 door loop runs on every call while the hold runs, and the vector is zeroed when
+  it ends.
+- The knock-back, effect, cry and recoil clip of section 4 are built (ADR-0831); the shared action clock
+  is not: the hold is a counted timer. A slapped Horny departs in 242 before the move (ADR-0776), so
+  the Horny arm to 238 here is not reached.
 - The move stops the creature's walk (`StopMoving`): DK2 moves only a walking state and the
   reaction zeroes the velocity, where ours' mover would follow a loaded route.
 - A slapped Imp now pays the reaction and a fresh task choice before its faster swings: in the
   fixture it comes out ahead only on a wall 400 times as hard
   (`HandTests.ASlappedImpFlinchesThenDigsFaster_…`). The owner confirmed from play (2026-10-07) that
   a slapped Imp flinches, then digs on faster.
+
+## 4. What the slap shows and sounds - STRONGLY INFERRED (binary and shipped data, 2026-12-09)
+
+Read for Q902. Nothing here was watched in the running game.
+
+**The hand.** A right press over a slappable creature posts action `0x3E` with the creature's id and
+the camera's first angle word (`+0xD84`, `0x004092CF`), then requests cursor state 11
+([00408EE0](functions/00408EE0.md)): Slap.png, 15 frames at 30 a second, with the hand's sound
+`HAND/0xC5` at frame 3 ([0040E520](functions/0040E520.md), built). The angle reaches
+[Hand_SlapCreature](functions/0048B8A0.md) as its first argument through hand state 5
+([00513690](functions/00513690.md), [004C0F80](functions/004C0F80.md)).
+
+**The main path**, after the move of section 1 is taken:
+
+1. **Knock-back** (`0x0048BB00`..`0x0048BB55`), skipped while `+0x3E6` bit 15 is set or within variable
+   19 (4) turns of the last slap. The persistent velocity `+0x104/+0x108/+0x10C` becomes
+   (`sin a` x `F`, `-cos a` x `F`, 0), with `a` the packet's angle, the 16.16 sine table at
+   `0x006C1488` (its cosine `0x800` further on) and `F` variable 79, `ForceAppliedToSlappedCreature`
+   (1024, `0x006F28C0`), shifted left 4: a vector of length 16384 pointing where the camera looks.
+2. **Heading.** After the anger, `+0xF4` becomes the angle less `0x400`, masked to 11 bits
+   (`0x0048BBA2`): the creature is turned to face the camera, so it slides backwards.
+3. The damage, the speed-up and the work timer (section 1, hand-of-evil.md section 4).
+4. **The effect.** When the definition's word `+0x772` is nonzero it is created through world slot
+   `+0x38C` ([00509580](functions/00509580.md)) with the creature's owner, its position and its heading
+   (`0x0048BC51`..`0x0048BC94`). The loader copies it from file `+0xF3E`
+   ([00492320](functions/00492320.md), `0x0049371A`). Shipped: **19 for 42 of the 46 records, 238 for
+   the Imp, 0 for the Skeleton, the Unique Skeleton and Jack.** Effect 19 is "Slapping a Creature":
+   two turns, 12 elements a turn of element 15, "Blood" (art `nblood`). Effect 238 is "Slapping an
+   imp": two turns, 8 a turn of element 412 (art `gsparkle`).
+5. The count and the two trigger events. The events play nothing themselves.
+
+**The short path** (states 209 and 255) creates the same effect after its damage and events and before
+`0x004813C0`. It writes no velocity and no heading.
+
+**The reaction** (section 2). Action 19 plays art slot 4, the `-Recoil(hff)` clip of every shipped
+creature but Horny and Jack (`Imp_Recoil_hff` 11 frames at 20 a second, `Warlock-Recoil(hff)` 52 at
+30, `Knight-Recoil(hff)` 26, `Bile_Demon-recoil(hff)` 46). Its table record carries sound `0xC5`
+([creature-action-table.md](creature-action-table.md)), which the action starter requests in the
+creature's own category at its position ([00496700](functions/00496700.md)): **the cry**. It is the
+same group number as the hand's, in a different category. **One cry a slap:** the dispatcher
+increments the state's age before the handler runs, so after the slap's `SetState` the first call
+sees age 1 and the action begins once. **None for a slap during the recoil:** the state is entered
+again and the action begun again, but the starter keeps a matching clip that is still running
+(`0x004967BA`) and its sound gate stays shut (`0x004968AC`), so the clip plays on and ends when it
+would have. The damage call requests no sound for an ordinary creature
+([004B2CE0](functions/004B2CE0.md)).
+
+**The slide.** The physical pass moves a sixteenth of the vector a turn and then scales x and y by
+(`0x1000` - 327) / `0x1000` ([004B2030](functions/004B2030.md)). That gives 1024 units, a quarter tile,
+on the first turn and about 8 percent less each turn after, until the reaction zeroes the velocity
+when the clip ends, or on any call of the reaction that finds a foreign or locked door on its tile. Over a Warlock's 52-frame recoil
+that is about a tile and a half. The distances are derived, not captured.
+
+**Ours (ADR-0831).** `HandSystem.Slap` and `SlapRules` make the move, the damage, the anger, the
+speed-up, the count and the events, and:
+
+- **Angle.** `SlapCreatureCommand.Angle` is optional: the hand posts the camera's heading
+  (`IWorldPointerHost.ViewHeading`), the computer keeper 0, a packet replay the packet's second word.
+  With an angle, `SlapRules.KnockBack` writes the persistent vector (`CreaturePhysicsRules` carries it) and
+  the heading is the angle less `0x400`. Without one (scenario files, the campaign player, journal
+  record 9) the slap neither pushes nor turns the creature.
+- **Effect.** `SlapRules.RequestEffect` on the main and short paths, from `CreatureDef.SlapEffectId`
+  (file `+0xF3E`).
+- **Cry.** `SlapRules.React` begins action 19 through `CreatureActionSounds.Begin` at ours' age 0.
+  A slap during a running recoil keeps the reaction's entry turn and hold (`SlapRules.Move`): no second
+  cry, no clip restart.
+- **Clip.** The `slapped` clip key maps to art slot 4 (`ArtSourceMap`) and plays once from the slap's turn.
+- **Not built:** the recoil through the shared action clock (the hold is a counted timer started a turn
+  after the cry), and the campaign player's angle.

@@ -19,7 +19,9 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
-**585** — `0xD5096E0B9882C15E`. FormatVersion also 585. Behaviour only: trigger condition type 68 sums the keeper's rooms' `TotalCapacity` ([room-conditions.md](room-conditions.md), [004C7B20](functions/004C7B20.md)).
+**586** — `0x6ADCAE2B943D4673`. FormatVersion also 586. Behaviour only: trigger condition type 68 sums the keeper's rooms' `TotalCapacity` ([room-conditions.md](room-conditions.md), [004C7B20](functions/004C7B20.md)).
+
+**585** — `0xD5096E0B9882C15E`. FormatVersion also 585. Behaviour only, [ADR-0831](../DECISIONS.md): a slap with an angle knocks the creature back along it (variable 79 shifted left 4 into the persistent vector, [0048B8A0](functions/0048B8A0.md)), turns it to face the other way, and the reaction zeroes the vector when its action ends; a slap asks the definition's `SlapEffectId` (file `+0xF3E`) and the reaction's cry `0xC5`; a hand drop keeps `LastPosZ` at the drop's height on its turn and at the fall's on the landing's ([hand-drop-presentation.md](hand-drop-presentation.md)). `SlapCreatureCommand.Angle` joins the command hash; journal record 43 carries it and record 9 stays the angle-less form. No new persistent fields. Room knowledge changes only its version line; the Level 1 winning journal is refreshed with its commands unchanged. `SlapShowTests` and `DropLandingTests` cover the behaviour.
 
 **584** — `0x4B313AB95ABD9A4E`. FormatVersion also 584. Behaviour only: the Prison lock toggle also asks for the bar's state echo on the room's voice, `0xE8` on lock and `0xE7` on unlock ([004A3840](functions/004A3840.md), [004A3760](functions/004A3760.md)), in the same tick where DK2 makes it at the bar's next update; a sale at a zero coordinate counts its refund banked (DK2's direct credit), so it reports no overflow. No new fields. `PrisonSwitchTests` covers the echo.
 
@@ -394,10 +396,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **319** — `0x1070AB7A291DA881`. FormatVersion also 319. Behaviour only: state 26 asks the hands test and the store chooser on its first update, before the strike timer, so a miner that reaches its seam full leaves on its first tick in 26 (`0x00465870`, ADR-0562). No new fields; the pin fixture moves by the version only. `GoldCarryingTests.AnImpThatReachesTheSeamFull_LeavesOnItsFirstTickInStateTwentySix` and `AnImpThatReachesTheSeamFullWithNowhereToStore_StrikesOnTheUsualTick` cover it.
 
-**318** — `0x13D94E8C07770596`. FormatVersion also 318. Behaviour only: the fear accumulator returns for a stunned creature (209, 255, 256, 257; `0x0048F350`) before its handover, so an attacked creature's `TempFear` piles up through a stun and it radiates nothing (ADR-0559). No new fields; the pin fixture stuns no creature and moves by the version only. `CombatFearTests.AStunnedCreatureNeitherHandsOverNorRadiates_ItsIntakePilesUp` covers it.
-
-**317** — `0x8718652BBA69C08B`. FormatVersion also 317. `PlayerState.ManufactureRingTail` (the ring's tail `+0x802`) and `ManufactureSlotZeroCost` (the cost word at ring slot 0): the adder pays at slot 0's cost, not the head's (`0x00506B50`, Q618, ADR-0557); the panel's percent divides by it. Enqueues go through `ManufactureRules.Enqueue`. The pin fixture makes no crate. `CrateTests.TheNextCrateIsPaidAtSlotZerosCostNotTheHeadsOwn_Q618`, `SnapshotTests.TheManufactureRingsTailAndSlotZeroCostChangeTheHashAndSurviveRestore` and `BottomPanelIndicatorsTests` cover it.
-
-**316** — `0x962BD3492ED4F056`. FormatVersion also 316. The combat states' handlers run as a step after the needs routine, so a creature the scan engages runs its fight state in that update (ADR-0555); the scan no longer posts the battle notice; never-used melee and spell stamps are `CreatureState.NeverUsed` (−1), which also moves the pin fixture's creatures' hashed stamps. `CombatAttackerScanTests`, `CombatNonFighterTests`, `CombatFearTests` and `CombatTests` cover it.
-
-Versions 300–315, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–318, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

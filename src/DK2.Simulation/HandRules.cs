@@ -34,7 +34,7 @@ public static class HandRules
 
     /// <summary><b>There is no slap cooldown.</b> The original's <c>now &lt; LastSlapTick +</c>
     /// variable 19 test guards only the knock-back impulse; anger, damage, raised Efficiency and
-    /// the speed boost land however recent the last slap was (hand-of-evil.md §4). Not implemented: the knock-back, there being no physics, so nothing reads this.</summary>
+    /// the speed boost land however recent the last slap was (hand-of-evil.md §4). <see cref="SlapRules.KnockBack"/> reads it.</summary>
     public const int KnockBackWindowSeconds = 1;
 
     /// <summary>State 75: what the pick-up preparation <c>0x004BFBD0</c> enters, through idle when

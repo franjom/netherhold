@@ -138,6 +138,11 @@ public sealed record CreatureDef
     /// 3894): the creature's own Portal Entrance effect, chained to the Portal Beams. Zero for none.</summary>
     public ushort EntranceEffectId { get; init; }
 
+    /// <summary>The effect a slap creates at the creature (<c>Hand_SlapCreature</c> <c>0x0048B8A0</c>, runtime
+    /// <c>+0x772</c>, file <c>+0xF3E</c>): 19, "Slapping a Creature", for most shipped records, 238 for the Imp,
+    /// zero for none (the Skeleton, Jack).</summary>
+    public ushort SlapEffectId { get; init; }
+
     /// <summary>The Getup animation's frame count and rate (animation block 27, the one action 53
     /// plays while state 257 waits for it). Zero when the creature has none, as the Horny.</summary>
     public int GetUpFrames { get; init; }

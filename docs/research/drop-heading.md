@@ -62,7 +62,8 @@ systems: [keeper-spells, creatures, combat]
 
 ## Built (ADR-0733, ADR-0736, hash/save 463)
 
-`DropCommand.Heading` carries the angle; `PacketLog` fills it from the packet.
+`DropCommand.Heading` carries the angle; `PacketLog` fills it from the packet and the hand's
+`WorldPointerInput` with the camera's heading (`IWorldPointerHost.ViewHeading`, ADR-0831), as DK2's drop does.
 `HandSystem.Drop` sets the heading and, for a creature that is not an Imp,
 turns it once toward 0 by the creature's rate, standing in for the fall turn's
 path step, which a falling creature does not take in ours. An Imp keeps the

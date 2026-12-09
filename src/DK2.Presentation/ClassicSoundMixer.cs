@@ -338,10 +338,11 @@ public sealed class ClassicSoundMixer : IDisposable
 
     /// <summary>A voice's level: its own gains times the volumes its event's mask selects, or 0 while a selected switch is
     /// off (<see cref="SoundEvent.Mask"/>; <c>0x006196E0</c>, <c>0x0060ECE0</c>). A voice outside the effects class plays
-    /// on when Effects goes off (<see cref="StopEffectsClass"/>).</summary>
+    /// on when Effects goes off (<see cref="StopEffectsClass"/>). A queued sound started after its switch went off plays at
+    /// its level (<see cref="Source.Admitted"/>).</summary>
     private float EffectGain(Source source)
     {
-        return Passes(source.Mask) ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
+        return Passes(source.Mask) || source.Admitted ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
     }
 
     /// <summary>Effects switched off (<c>0x00567DE0</c>'s command <c>0x0066F98C</c>, the service's slot +0x14 =
@@ -373,8 +374,8 @@ public sealed class ClassicSoundMixer : IDisposable
         // A sound of the effects class still waiting for its clip is stopped with the rest when its group starts in the
         // request: 0x00608C20 creates the player there for a group whose flag word +0x10 has bit 0 clear, so the class
         // stop catches it. A group with the bit set (266 of the shipped effects groups, the Prison door sounds among them)
-        // is queued for the worker thread (0x0060DA40, 0x0060D7C0), which the class stop misses; it is kept
-        // (HYPOTHESIS that DK2 then starts it, 00608800.md).
+        // is queued for the worker thread (0x0060DA40, 0x0060D7C0), which the class stop misses; it is kept and starts
+        // when its clip lands (PlayDecoded).
         for (int i = _decoding.Count - 1; i >= 0; i--)
         {
             SoundRequest waiting = _decoding[i].Request;
@@ -523,7 +524,7 @@ public sealed class ClassicSoundMixer : IDisposable
         }
         if (clip != null)
         {
-            Start(request, plan, clip, resolver, priority.Value);
+            Start(request, plan, clip, resolver, priority.Value, admitted: false);
         }
     }
 
@@ -665,9 +666,20 @@ public sealed class ClassicSoundMixer : IDisposable
             }
 
             _decoding.RemoveAt(i--);
-            if (ready && !late && clip != null && Passes(Resolver(waiting.Request.Category).MaskOf(waiting.Request.Id)))
+            if (!ready || late || clip == null)
             {
-                Start(waiting.Request, waiting.Plan, clip, Resolver(waiting.Request.Category), waiting.Priority);
+                continue;
+            }
+
+            // A sound asked for while its switches were on was admitted (0x00608C20). A group with flag bit 0 is DK2's queued
+            // kind (0x0060DA40): the worker 0x0060D7C0 starts it through BindVoice 0x0060CDB0 with no switch test, and the
+            // switch byte is not part of its volume (0x006196E0), so it plays even if Effects went off meanwhile. Any other
+            // group was started in the request, and a switch turned off since stopped it (StopEffectsClass).
+            SoundResolver resolver = Resolver(waiting.Request.Category);
+            bool queued = (SoundPlayers.FlagsOf(waiting.Plan.Group) & DeferredStart) != 0;
+            if (queued || Passes(resolver.MaskOf(waiting.Request.Id)))
+            {
+                Start(waiting.Request, waiting.Plan, clip, resolver, waiting.Priority, admitted: queued);
             }
         }
     }
@@ -704,7 +716,8 @@ public sealed class ClassicSoundMixer : IDisposable
         }
     }
 
-    private void Start(in SoundRequest request, in SoundPlan plan, PcmClip clip, SoundResolver resolver, SoundPriority priority)
+    private void Start(in SoundRequest request, in SoundPlan plan, PcmClip clip, SoundResolver resolver, SoundPriority priority,
+        bool admitted)
     {
         _voices.TryGet(request.Voice, out _, out Source? source);
         source ??= IdleEffect() ?? NewEffect() ?? _effects[0];
@@ -720,6 +733,7 @@ public sealed class ClassicSoundMixer : IDisposable
         // and its volume follows the camera while its voice plays.
         source.AnchorGain = request.VolumeAnchor is Vector3 near ? AnchoredVolume.Of(near, ListenerFocus) : 1f;
         source.Mask = resolver.MaskOf(request.Id);
+        source.Admitted = admitted;
         source.FollowAnchor = request.Voice != SoundVoiceId.None ? request.VolumeAnchor : null;
         Place(source);
         source.SetVolume(EffectGain(source));
@@ -1163,6 +1177,9 @@ public sealed class ClassicSoundMixer : IDisposable
         public float DistanceGain { get; set; }
         /// <summary>The volume-class mask of the event its sound came from (<see cref="SoundEvent.Mask"/>).</summary>
         public byte Mask { get; set; }
+        /// <summary>A queued sound (group flag bit 0) started from its decode: admitted when asked for, it plays at its level
+        /// whatever the switches say until the class stop catches it.</summary>
+        public bool Admitted { get; set; }
 
         public void SetVolume(float volume)
         {

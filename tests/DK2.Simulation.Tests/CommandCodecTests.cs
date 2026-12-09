@@ -43,6 +43,7 @@ public class CommandCodecTests
         new DropCommand(P, T),
         new DropCommand(P, T, 0, F2, new Dk2Angle(1000)),
         new SlapCreatureCommand(P, 44),
+        new SlapCreatureCommand(P, 44, new Dk2Angle(1500)),
         new MintWageCommand(P, 45),
         new TakeCreatureCommand(P, 46),
         new CastSpellAtPlaceCommand(P, 9, 1_000, 2_000, 0x0102),

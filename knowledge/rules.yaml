@@ -428,7 +428,7 @@ rules:
     source: "owner, 2026-12-09: \"once the workshop is built, there is a flashing tile where game wants us to place a first sentry trap, just shy of the heart toward the portal\"; the owner's first trap at (26,32) in both Level 3 wins"
     status: proposed
     form: { kind: manual }
-    note: "Level 3: trigger 21 (condition 68, built at HashVersion 585) makes the Sentry trap available; selecting it (GUI button Trap 3, event 53) lights action point 11 with speech 8. The bot's first trap now goes on (26,32), the owner's tile."
+    note: "Level 3: trigger 21 (condition 68, built at HashVersion 586) makes the Sentry trap available; selecting it (GUI button Trap 3, event 53) lights action point 11 with speech 8. The bot's first trap now goes on (26,32), the owner's tile."
     applies: always
 
   - id: R102

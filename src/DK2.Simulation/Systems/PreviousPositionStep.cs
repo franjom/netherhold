@@ -39,6 +39,11 @@ public sealed class PreviousPositionStep : ICreatureUpdateStep
         creature.LastPosBeforeCopy = (creature.LastPosX, creature.LastPosY);
         creature.LastPosX = creature.PosX;
         creature.LastPosY = creature.PosY;
-        creature.LastPosZ = creature.PosZ;
+        // A hand drop keeps its own previous height on its two turns: the drop's 0x2000 on the first (Hand_Drop writes
+        // +0xFE itself, and the copy precedes the fall), the fall's height on the landing's (HandSystem).
+        if (!creature.LandingPending && !context.LandedThisTick.Contains(creature))
+        {
+            creature.LastPosZ = creature.PosZ;
+        }
     }
 }

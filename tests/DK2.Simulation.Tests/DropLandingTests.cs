@@ -386,6 +386,30 @@ public class DropLandingTests
         }
     }
 
+    /// <summary>The fall's two previous heights (hand-drop-presentation.md section 3): Hand_Drop writes the previous
+    /// position with its point, 0x2000 high (0x004BC7DC), and the landing turn's copy is the fall's height. The
+    /// update's position copy leaves both alone, and takes the height again the turn after.</summary>
+    [Fact]
+    public void ADropKeepsThePreviousHeightOfEachFallTurnThroughTheUpdatesPositionCopy()
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
+        var sim = new GameSimulation(db, world, 7, [new HandSystem { LandsInCreatureUpdate = true },
+            new CreatureUpdateSystem(new PreviousPositionStep(), new CreatureStatusSystem())]);
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, goblin.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
+        Assert.True(goblin.LandingPending);
+        Assert.Equal((DropLandingRules.FallingHeight, DropLandingRules.DropHeight - FloorHeightRules.Ordinary), (goblin.PosZ, goblin.LastPosZ));
+
+        sim.Tick();
+        Assert.False(goblin.LandingPending);
+        Assert.Equal((0, DropLandingRules.FallingHeight), (goblin.PosZ, goblin.LastPosZ));
+
+        sim.Tick();
+        Assert.Equal((0, 0), (goblin.PosZ, goblin.LastPosZ));
+    }
+
     private static (GameDatabase, WorldState) World()
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];

@@ -48,4 +48,4 @@ furniture counts, floor/rim slots, slab counts and special values are separate
 arms. Gameplay storage capacity is not a substitute for this field.
 
 `AutoFurnitureRules.TryTotalCapacity` implements the established arms
-(`auto-placed-furniture.md`). `TriggerExecutor.PlayerCounter` sums it for trigger condition type 68 (HashVersion 585); a room whose arm is not yet built here (Portal, Prison, Graveyard; DK2 stores 0, 0xFFFF and the floor-slot count) leaves the condition unevaluated. Level 3's Sentry tutorial starts there (trigger 21: Workshop capacity at least 1).
+(`auto-placed-furniture.md`). `TriggerExecutor.PlayerCounter` sums it for trigger condition type 68 (HashVersion 586); a room whose arm is not yet built here (Portal, Prison, Graveyard; DK2 stores 0, 0xFFFF and the floor-slot count) leaves the condition unevaluated. Level 3's Sentry tutorial starts there (trigger 21: Workshop capacity at least 1).
