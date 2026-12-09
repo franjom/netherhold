@@ -65,8 +65,8 @@ the computer keeper state 76. Ours requests state76 at release and retains the
 action until contact ([held-action scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547)); a flyer's descent has no capture and ours falls it like any
 other. Deviations: the Temple pool's sacrifice is still immediate (DK2's arm waits
 for the floor); the arms below are not built, among them the Torture Chamber
-tile's snap to its centre in the air; the view shows no landing pose for the
-fall turn. The computer keeper's tile drops (ten call sites of
+tile's snap to its centre in the air. The view draws the fall from the release height to the ground
+(ADR-0831; [hand-drop-presentation.md](hand-drop-presentation.md) section 7). The computer keeper's tile drops (ten call sites of
 [004BC710](functions/004BC710.md) read) pass
 height 0, angle 0 and the tile's centre plus `0x100` on each axis
 (disassembly). `0x004B5020` raises a below-floor Z to the floor, so state 76
@@ -150,9 +150,10 @@ Heart push; who sets bit 21 while a creature is in 76, so when the dying branch
 is reached in play.
 
 The evil worker's landing art is already correct in our view: its `idle`
-key resolves to catalogue index 19 (native slot 20). Other creatures use
-slot 24 deferred; see animation-transitions.md section 1. No presentation
-correction follows from the key's name.
+key resolves to catalogue index 19 (native slot 20). Other creatures get
+slot 24, `-Fallback`, installed at once and played once. What is drawn and
+heard through the fall, and where ours differs, is in
+[hand-drop-presentation.md](hand-drop-presentation.md).
 
 After its landing work (the pit scatter, the fall, and the sound gate above), it:
 1. **Sets 1**, and a dying creature stops there (`0x00459560`).

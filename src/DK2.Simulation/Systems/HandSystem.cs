@@ -624,7 +624,10 @@ public sealed class HandSystem : ISimulationSystem
         }
 
         // State 76 falls for the rest of this turn and lands on the next (hand-drop-landing.md section 2).
-        creature.PosZ = creature.LastPosZ = DropLandingRules.FallingHeight;
+        // Hand_Drop copies its point, height 0x2000 included, into the previous position (0x004BC7DC); the
+        // creature's update then falls a turn of gravity. The view draws the fall between the two.
+        creature.PosZ = DropLandingRules.FallingHeight;
+        creature.LastPosZ = DropLandingRules.DropHeight - FloorHeightRules.Ordinary;
         creature.LandingPending = true;
         context.LandingDueThisTick.Remove(creature);   // a re-drop this turn lands on the next
         creature.LandingDropperPlayerId = command.PlayerId.Value;
@@ -654,7 +657,10 @@ public sealed class HandSystem : ISimulationSystem
             ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.DropLanded);
         }
 
-        creature.PosZ = creature.LastPosZ = 0;
+        // The landing turn's previous height is the fall's (the update's copy precedes 76's handler, 0x00489FE6).
+        creature.PosZ = 0;
+        creature.LastPosZ = DropLandingRules.FallingHeight;
+        context.LandedThisTick.Add(creature);
         // State 76 attempts idle, then ends the retained action before every landing branch.
         CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
         CreatureStateMachine.EndAction(creature);
@@ -1073,6 +1079,12 @@ public sealed class HandSystem : ISimulationSystem
         }
         else
         {
+            // The knock-back's gate reads the last slap before this one stamps it (0x0048BAE2, 0x0048BB6B).
+            if (outcome == SlapOutcome.Full && command.Angle is Dk2Angle pushed)
+            {
+                SlapRules.KnockBack(context, creature, pushed);
+            }
+
             creature.LastSlapTick = context.Tick.Value;
             if (outcome == SlapOutcome.Full)
             {
@@ -1082,12 +1094,18 @@ public sealed class HandSystem : ISimulationSystem
                 anger = creature.JackpotDeadlineTicks != 0
                     ? SlapRules.SlapCasinoWinner(context, creature)
                     : CreatureAngerRules.Slap(world, definition, creature);
+                // 0x0048BBA2, outside the knock-back's gate: turned to face the camera, so it slides backwards.
+                if (command.Angle is Dk2Angle from)
+                {
+                    creature.Heading = (from.Value - 0x400) & Steering.Bearing.Mask;
+                }
             }
             hurt = CreatureHealthRules.Apply(context.Database, definition, creature, -definition.SlapDamage, command.PlayerId.Value);
             CollapseInTheDamageCall(context, creature, definition);
             if (outcome == SlapOutcome.Full)
             {
                 StatusEffectRules.ModifySpeed(context, creature, SlapRules.SpeedPercent, SlapRules.SpeedSeconds);
+                SlapRules.RequestEffect(context, SystemName, creature, definition);   // 0x0048BC51, before the count
             }
             // Creature event 5 on the slapped creature, then player event 60 to its owner: the main
             // path after its count (0x0048BCAA, 0x0048BCB2), the short path before it (0x0048BD08,
@@ -1095,6 +1113,7 @@ public sealed class HandSystem : ISimulationSystem
             if (outcome == SlapOutcome.Short)
             {
                 FireSlapped(context, creature);
+                SlapRules.RequestEffect(context, SystemName, creature, definition);   // 0x0048BD21, after the events
                 // The short arm's tail wakes a stunned creature (0x0048BD6F) before the count (0x0048BD77).
                 GetUpActionRules.AfterSlap(context, creature);
             }

@@ -16,6 +16,8 @@ public interface IWorldPointerHost : IWorldClickHost
     void MinimapPress(in HudPress press);
     /// <summary>The pointer's point on <paramref name="tile"/>, map coordinates, or null where the host cannot pick one.</summary>
     FpPosition2? PointerPosition(TilePos tile);
+    /// <summary>The camera's heading, the angle word DK2's hand posts with a drop and a slap (<c>+0xD84</c>).</summary>
+    Dk2Angle ViewHeading();
 }
 
 /// <summary>The input a frame's world pointer step reads: whether ordinary input reaches the world, the possession and
@@ -175,8 +177,15 @@ public sealed class WorldPointerInput
             _cursor?.Play(HandCursorKind.Tag, nowMs, pointed);
         }
 
-        foreach (PlayerCommand command in translated.All)
+        foreach (PlayerCommand translatedCommand in translated.All)
         {
+            // The hand posts the camera's angle with a creature's drop (0x0040DAB0) and with a slap (0x004092CF).
+            PlayerCommand command = translatedCommand switch
+            {
+                SlapCreatureCommand { Angle: null } slap => slap with { Angle = _host.ViewHeading() },
+                DropCommand { Heading: null } drop => drop with { Heading = _host.ViewHeading() },
+                _ => translatedCommand,
+            };
             // A refused pickup is skipped and a drop deferred onto a pending pickup; a posted pickup gets its held
             // cursor first and its minimap preview after (PickupFlow).
             if (!_pickups.PostWorldCommand(world, database, command, nowMs, pointed, pending))

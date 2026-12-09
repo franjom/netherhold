@@ -19767,3 +19767,36 @@ routing mask changed the native Level 4 route, which crosses an edge tile of the
 disk are unchanged (the Level 4 walk keeps 1.548 tiles), but a creature DK2 would cut across the
 platform now goes round it, which moved the Level 1 win and Level 18's first Imp. Hash/save 575.
 Supersedes the core radius of ADR-0439 and ADR-0505; their exceptions and ruin rule stand.
+
+## ADR-0831 - draw the hand drop's fall and give the slap its knock-back, effect and cry
+**Date:** 2026-12-09 | **Status:** accepted | **Systems:** keeper-spells, creatures, presentation-godot, simulation-core
+
+**Context.** The owner reported (2026-12-09) that a dropped Imp appears on the ground with no descent and that a
+slap shows no effect, slide or cry (Q902, Q916). The binary read is in
+[hand-drop-presentation.md](research/hand-drop-presentation.md) and
+[slap-states.md section 4](research/slap-states.md).
+
+**Decision.**
+- **The fall.** `HandSystem.Drop` keeps the end-of-turn height in `PosZ` and writes the drop's height into
+  `LastPosZ`, as Hand_Drop writes the previous position; the landing writes the fall's height there.
+  `PreviousPositionStep` leaves `LastPosZ` alone on those two turns (`LandingPending`, and the per-tick
+  `SimulationContext.LandedThisTick`). `WorldView` draws a falling creature at the ordinary floor plus those
+  heights, and the landing turn from the fall's height to the ground.
+- **The clip.** State 76's `-Fallback` is immediate and plays once from the drop's turn; a stun entered the
+  turn after the drop keeps that clip and its start, so it does not restart.
+- **The slap's angle.** `SlapCreatureCommand.Angle` is optional. The hand posts the camera's heading
+  (`IWorldPointerHost.ViewHeading`), the computer keeper 0, a packet replay the packet's word. Without an
+  angle the slap neither pushes nor turns the creature: scenario files, the campaign player and old journals
+  keep their behaviour. The hand's drop posts the same heading, as DK2's does.
+- **Knock-back, effect, cry.** `SlapRules.KnockBack`, `SlapRules.RequestEffect` and the reaction's
+  `CreatureActionSounds.Begin` at age 0; `CreatureDef.SlapEffectId` is file `+0xF3E`.
+- **The recoil.** The `slapped` clip key maps to art slot 4 and plays once from the slap's turn; it had no
+  mapping and fell through to the walk clip.
+
+**Consequences.** Hash/save 585. Journal record 43 is the slap with an angle; record 9 still reads. Not
+built: the Temple slot's longer fall, a flyer's two even steps, the blended turn toward 0 during the fall,
+and the recoil through the shared action clock: its hold is still the counted timer started at ours' age 1,
+a turn after the cry. A slap during a running recoil keeps the reaction's entry turn and hold, as DK2's
+starter keeps the clip. The campaign player's slaps carry no angle. Not watched
+against DK2. The Godot build reads the install's art as it runs; a converted asset set needs converting again
+for the recoil clip.

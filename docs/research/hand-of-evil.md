@@ -163,8 +163,9 @@ that way. So **a keeper who can click fast angers a creature as fast as they can
 click** — the six countable slaps that pinned the anger ceiling (Q114) were six
 because a human hand is slow, not because the game rationed them.
 
-This project has no physics for a creature to be thrown by, so
-`HandRules.KnockBackWindowSeconds` is recorded and read by nothing. **Nothing in
+The knock-back is `SlapRules.KnockBack` (ADR-0831): when the command carries an angle it reads
+`HandRules.KnockBackWindowSeconds` and the Combat Pit gate, then writes the persistent velocity
+([slap-states.md](slap-states.md) section 4). **Nothing in
 `DK2.Simulation` paces a slap**; the only slap interval in the repository is AI
 pacing in `src/DK2.AI/KeeperAI.cs`, which is not a game rule.
 `HandRules.CanSlap` also asks `CreatureFlags.CanBeSlapped` and refuses a held
@@ -376,7 +377,6 @@ ADR-0226, ADR-0227); which rooms' states idle here is in `hand-drop-landing.md`.
 
 **Not built:**
 
-- **The knock-back** and every other physical consequence of a slap.
 - **Dropping onto enemy ground.** The original's drop handler changes the
   creature's owner under a condition, and that branch proves only that the
   *handler* does not refuse — the gate is the input layer's (Q196), so whatever

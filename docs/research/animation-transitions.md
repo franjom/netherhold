@@ -22,9 +22,11 @@ between different resources. Segment carries within one resource remain as
 [kmf-animation-playback.md](kmf-animation-playback.md) describes.
 
 `0x0048BE50` normally passes immediate installation for ordinary movement
-and active actions. Its state-76 landing arm selects slot 20 immediately for
-an evil worker (`IsWorker` and `IsEvil`), or slot 24 deferred otherwise, and
-clears the loop bit for slot 24. These are catalogue indices 19 and 23.
+and active actions. Its state-76 landing arm selects slot 20 for an evil
+worker (`IsWorker` and `IsEvil`) or slot 24 otherwise, installs either at
+once (fourth argument 1, `0x0048C2A2`; re-read 2026-12-09) and clears the
+loop bit for slot 24. These are catalogue indices 19 and 23
+([hand-drop-presentation.md](hand-drop-presentation.md) section 4).
 Death is a separate chooser arm; landing does not authorize deferred death.
 The chooser compares the pending resource/slot when a queue exists, avoiding
 repeated identical requests. A new action with identical art must use its

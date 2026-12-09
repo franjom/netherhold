@@ -421,7 +421,7 @@ public class WorldViewTests
     [InstallTheory]
     [InlineData("Imp", false, "idle")]
     [InlineData("Dwarf", true, "landing")]
-    public void LandingQueuesTheAuthoredClipExceptForEvilWorkers(string name, bool deferred, string clip)
+    public void LandingInstallsTheFallbackClipAtOnceExceptForEvilWorkers(string name, bool fallsBack, string clip)
     {
         if (RealLevel() is not var (database, world))
         {
@@ -432,8 +432,8 @@ public class WorldViewTests
             1, FirstWalkableTile(database, world));
         creature.Dk2StateId = DropLandingRules.LandingState;
         CreatureView rendered = new WorldView(database).Creatures(world).Single(c => c.Id == creature.Id);
-        Assert.Equal(deferred, rendered.AnimationDeferred);
-        Assert.Equal(!deferred, rendered.AnimationLoops);
+        Assert.False(rendered.AnimationDeferred);   // 0x0048C2A2: the installer's immediate flag, either slot
+        Assert.Equal(!fallsBack, rendered.AnimationLoops);
         Assert.Equal(AssetRef.ForCreature(name, AssetKind.Animation, clip), rendered.Animation);
     }
 

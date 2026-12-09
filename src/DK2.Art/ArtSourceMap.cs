@@ -390,6 +390,8 @@ public static class ArtSourceMap
             // Slot 32 (catalogue 31), which the chooser 0x0048BE50 installs for a worker in state 214: the Imp's imp-jump(iw).
             "creation_jump" => resources.Count > 31 && resources[31].Type != 0 ? resources[31] : resources[CreatureIdle],
             "stunned" => resources[23].Type != 0 ? resources[23] : resources[3],
+            // Art slot 4, the -Recoil(hff) clip action 19 plays for a slap (0x0046F1F0); Horny and Jack have none.
+            "slapped" => resources[3].Type != 0 ? resources[3] : resources[CreatureWalk],
             "getting_up" => resources[26].Type != 0 ? resources[26] : resources[0],
             "whipping" => resources[CreatureWhipping].Type != 0 ? resources[CreatureWhipping] : resources[CreatureWalk],
             "running" => resources[1].Type != 0 ? resources[1] : resources[CreatureWalk],
