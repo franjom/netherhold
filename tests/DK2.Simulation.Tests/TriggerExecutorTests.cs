@@ -371,6 +371,66 @@ public class TriggerExecutorTests
     }
 
     [Fact]
+    public void Type68SumsTheRoomsTotalCapacity()
+    {
+        // room-conditions.md: the default arm stores the slab count, so a two-tile Treasury holds 2.
+        GameDatabase database = Dk2TerrainFixture.Database();
+        WorldState world = RoomWorld(database);
+        PlaceRoom(world, database, 1, RoomTypeId.Treasury, new TilePos(3, 3), new TilePos(4, 3));
+
+        Assert.True(RoomConditionHolds(world, database, 68, 1, RoomTypeId.Treasury, 3, 2));
+        Assert.False(RoomConditionHolds(RoomWorldWith(database, RoomTypeId.Treasury), database, 68, 1, RoomTypeId.Treasury, 3, 2));
+    }
+
+    [Fact]
+    public void Type68RoomIdZeroSumsEveryOwnedRoom()
+    {
+        // The arm 0x004C8073 keeps every room when RoomId is 0: a two-tile Treasury and a one-tile Lair sum to 3.
+        GameDatabase database = Dk2TerrainFixture.Database();
+
+        Assert.True(RoomConditionHolds(TreasuryAndLair(database), database, 68, 1, 0, 5, 3));
+        Assert.False(RoomConditionHolds(TreasuryAndLair(database), database, 68, 1, 0, 5, 4));
+    }
+
+    private static WorldState TreasuryAndLair(GameDatabase database)
+    {
+        WorldState world = RoomWorld(database);
+        PlaceRoom(world, database, 1, RoomTypeId.Treasury, new TilePos(3, 3), new TilePos(4, 3));
+        PlaceRoom(world, database, 1, RoomTypeId.Lair, new TilePos(7, 3));
+        return world;
+    }
+
+    [Fact]
+    public void Type68ReadsAWorkshopWithoutFurnitureAsZero()
+    {
+        // The Workshop's arm counts its auto-placed furniture plus one, and 0 with none (AutoFurnitureRules); Level 3's
+        // tutorial (trigger 21, at least 1) waits for the furniture a built Workshop gets.
+        GameDatabase database = Dk2TerrainFixture.Database();
+        WorldState world = RoomWorld(database);
+        PlaceRoom(world, database, 1, RoomTypeId.Workshop, new TilePos(3, 3));
+
+        Assert.False(RoomConditionHolds(world, database, 68, 1, RoomTypeId.Workshop, 5, 1));
+        Assert.True(RoomConditionHolds(RoomWorldWith(database, RoomTypeId.Workshop), database, 68, 1, RoomTypeId.Workshop, 3, 0));
+    }
+
+    [Fact]
+    public void Type68IsNotEvaluatedForARoomWhoseCapacityArmIsUnknown()
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        WorldState world = RoomWorld(database);
+        PlaceRoom(world, database, 1, RoomTypeId.Portal, new TilePos(3, 3));
+
+        Assert.False(RoomConditionHolds(world, database, 68, 1, RoomTypeId.Portal, 5, 0));
+    }
+
+    private static WorldState RoomWorldWith(GameDatabase database, RoomTypeId room)
+    {
+        WorldState world = RoomWorld(database);
+        PlaceRoom(world, database, 1, room, new TilePos(3, 3));
+        return world;
+    }
+
+    [Fact]
     public void Type25CountsRoomInstancesNotTiles()
     {
         GameDatabase database = Dk2TerrainFixture.Database();

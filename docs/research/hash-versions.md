@@ -19,6 +19,8 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**585** — `0xD5096E0B9882C15E`. FormatVersion also 585. Behaviour only: trigger condition type 68 sums the keeper's rooms' `TotalCapacity` ([room-conditions.md](room-conditions.md), [004C7B20](functions/004C7B20.md)).
+
 **584** — `0x4B313AB95ABD9A4E`. FormatVersion also 584. Behaviour only: the Prison lock toggle also asks for the bar's state echo on the room's voice, `0xE8` on lock and `0xE7` on unlock ([004A3840](functions/004A3840.md), [004A3760](functions/004A3760.md)), in the same tick where DK2 makes it at the bar's next update; a sale at a zero coordinate counts its refund banked (DK2's direct credit), so it reports no overflow. No new fields. `PrisonSwitchTests` covers the echo.
 
 **583** — `0xDCA7F33A0F7588ED`. FormatVersion also 583. Behaviour only, on paths no shipped data reaches: a creature-pool entry counts only for a keeper (`+0x10FC` of 3 or more in [0051C9C0](functions/0051C9C0.md)), player 0 still adding to every keeper; a room transaction at a zero coordinate returns 0, as DK2's direct credit does ([004BA420](functions/004BA420.md)). No new fields. `GoldRoomTransactionTests` covers the return.
@@ -398,6 +400,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **316** — `0x962BD3492ED4F056`. FormatVersion also 316. The combat states' handlers run as a step after the needs routine, so a creature the scan engages runs its fight state in that update (ADR-0555); the scan no longer posts the battle notice; never-used melee and spell stamps are `CreatureState.NeverUsed` (−1), which also moves the pin fixture's creatures' hashed stamps. `CombatAttackerScanTests`, `CombatNonFighterTests`, `CombatFearTests` and `CombatTests` cover it.
 
-**315** — `0x6D517264B5EC57B9`. FormatVersion also 315. Behaviour only: one creature's whole update before the next one's, newest first (`CreatureUpdateSystem`, ADR-0554): the fight, the needs routine, the anger ladder and angry chooser, the state handlers, the mover, then a worker's handler; an imp sent walking during its update steps from the next; payday's clock runs before the creatures and sets a credited creature off whatever its retry stamp; the manufacture loss moves into the player frame. No new fields; the pin fixture's run is unchanged and the pin moves by the version only. `CreatureUpdateSystemTests`, `PaydayTests.TheClockSetsACreditedCreatureOffAtOnce_WhateverTheNeedsRoutinesRetryStamp` and `ImpWalkEndTests` cover it.
-
-Versions 300–314, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–315, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

@@ -969,6 +969,7 @@ public sealed class TriggerExecutor
                 Rooms(parameters, world, database, playerId, run).Count(),
             27 when Byte(parameters, "Comparison") != 0 => DoorCount(parameters, world, playerId),
             28 when Byte(parameters, "Comparison") != 0 => TrapCount(parameters, world, database, playerId),
+            68 => TotalCapacity(parameters, world, database, playerId, run),
             30 => GoldStore.Total(world, playerId),        // +0x7E "Money"
             31 => world.Player(playerId).GoldMined,        // +0x15A "GoldMined"
             32 => world.Player(playerId).Mana,             // +0x82 "CurrentMana"
@@ -1008,6 +1009,34 @@ public sealed class TriggerExecutor
         }
 
         return of < KillTally.Length ? stats.KillsByVictimOwner[of] : 0;
+    }
+
+    /// <summary>Type 68 (room-conditions.md): the summed <c>TotalCapacity</c> of the keeper's rooms of
+    /// <c>RoomId</c> (every owned room when zero), each from <see cref="AutoFurnitureRules.TryTotalCapacity"/>
+    /// (<c>0x004E3ED0</c>; the arm <c>0x004C8073</c>). Null, so the condition is not evaluated, when a matching room's
+    /// capacity arm is not yet built here (the Portal, Prison and Graveyard, which DK2 stores as 0, 0xFFFF and the
+    /// floor-slot count). Level 3's Sentry tutorial starts here: a Workshop's
+    /// capacity of at least 1.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/room-conditions.md")]
+    private static int? TotalCapacity(
+        IReadOnlyDictionary<string, long> parameters,
+        WorldState world,
+        GameDatabase database,
+        PlayerId playerId,
+        TriggerRun run)
+    {
+        int total = 0;
+        foreach (RoomInstance room in Rooms(parameters, world, database, playerId, run))
+        {
+            if (!AutoFurnitureRules.TryTotalCapacity(world, room, out int capacity))
+            {
+                return null;
+            }
+
+            total += capacity;
+        }
+
+        return total;
     }
 
     private static int DoorCount(
