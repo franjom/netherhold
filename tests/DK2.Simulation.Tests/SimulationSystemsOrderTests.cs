@@ -71,6 +71,7 @@ public class SimulationSystemsOrderTests
             "CollapseSystem",
             "DoorHealthSystem",
             "ActionPointTriggerSystem",
+            "DeadBodySystem",
             "EffectGeneratorSystem",
             "CreatureRemovalSystem",
             "TrapRemovalSystem",

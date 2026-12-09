@@ -71,7 +71,8 @@ The binary carries the RTTI name `.?AVCDeadBody@@`, the creature flag
 the flag set, makes a dead-body thing. A corpse is neither an object record
 (`objects.md` §4) nor a creature in a state. Ours keeps the corpse as the same
 creature in `CreatureActivity.Dead`, holding no state id, the one creature that has
-none.
+none. A body on a Prison or Combat Pit floor slot sinks and rises in `DeadBody_Update`
+(`CorpseSinkRules`; [combat-pit.md](combat-pit.md) section 4).
 
 **The corpse clock stops while the body is carried** (Q164, read 2026-10-04,
 STRONGLY INFERRED). The countdown is the body's `+0x40`. `DeadBody_Construct` `0x004B0F20` sets it

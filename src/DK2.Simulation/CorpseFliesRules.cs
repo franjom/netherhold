@@ -56,15 +56,13 @@ public static class CorpseFliesRules
     /// <summary>The settled arm's effect (<c>0x004B160D</c>-<c>0x004B1643</c>, KB 004B12D0): off water (terrain <c>+0x17B</c> bit <c>0x80</c>
     /// under the body) and when <c>(turn - 6 x thing id) &amp; 0xF</c> is 0, effect 52 at the body's position, heading 0, owner the body's
     /// owner word. It sits before the carried test, so a carried body asks too, and has no possession gate. It is reached only while the body's
-    /// <c>+0x134</c> is 0 and it is not on a Prison or Combat Pit floor slot (<c>0x00454110</c>): there DK2 asks effect 329 (Sinking/rising body
-    /// effect), sets <c>+0x134</c> to 1, sinks the body 0x400 a turn, at the bottom relocates it to a random tile of the room that is neither a floor
-    /// nor a wall slot (<c>0x004E8430</c>, one world-stream draw) and raises it again (state 2), skipping the lifetime count all the while
-    /// (<c>0x004B13CF</c>-<c>0x004B14A5</c>, <c>0x004B14E1</c>-<c>0x004B1527</c>). That sink and relocation are not modelled: ours asks no effect 52
-    /// for such a body and neither sinks nor moves it. The phase uses ours' creature id where DK2 has the body's own thing id. The z is the creature's,
-    /// one tile over its floor-relative height, as other creature effects.</summary>
+    /// <c>+0x134</c> is 0 and it is not on a Prison or Combat Pit floor slot (<c>0x00454110</c>): there DK2 sinks and raises the body instead
+    /// (<see cref="CorpseSinkRules"/>, run earlier in the tick by <c>DeadBodySystem</c>), so a body whose turn that was asks nothing here, and one
+    /// still in state 0 on such a slot (no body system running) asks nothing either. The phase uses ours' creature id where DK2 has the body's own
+    /// thing id. The z is the creature's, one tile over its floor-relative height, as other creature effects.</summary>
     private static void AskEffect(SimulationContext context, CreatureState body)
     {
-        if (((context.Tick.Value - (6L * body.Id)) & 0xF) != 0)
+        if (((context.Tick.Value - (6L * body.Id)) & 0xF) != 0 || body.BodySinkState != 0 || context.CorpseSinkTurnThisTick.Contains(body))
         {
             return;
         }

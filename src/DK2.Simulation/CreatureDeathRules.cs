@@ -249,11 +249,30 @@ public static class CreatureDeathRules
         // The dead body is the neutral player's (0x004B0F20), and lies in no room.
         creature.BodyOwnerPlayerId = PlayerIds.Neutral;
         creature.GraveyardSlot = -1;
+        // 0x004B0FD4 starts the body's +0x134 at 0.
+        creature.BodySinkState = 0;
+        creature.BodyLifetimeTurnsSkipped = 0;
+        creature.CorpseSequence = NextCorpseSequence(world);
 
         creature.TargetTileIndex = -1;
         creature.TargetWork = default;
         creature.TimerTicks = 0;
         creature.StopMoving();
+    }
+
+    /// <summary>One above the highest sequence among the world's bodies: a body made now is newer than every body there is.</summary>
+    private static int NextCorpseSequence(WorldState world)
+    {
+        int highest = 0;
+        foreach (CreatureState other in world.Creatures)
+        {
+            if (IsCorpse(other) && other.CorpseSequence > highest)
+            {
+                highest = other.CorpseSequence;
+            }
+        }
+
+        return highest + 1;
     }
 
     /// <summary>Whether this creature leaves a corpse behind —

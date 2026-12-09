@@ -15869,7 +15869,6 @@ obstacle after the draw and moves on to the next room. `ImpTaskSystem.RoomPoint`
 - The wander's room branch and a Prison break draw as many as DK2 does for the same room.
 - Not mirrored:
   - state 217's Graveyard point;
-  - the dead body's `+0x134` move on a Prison or Torture floor slot (`0x004B1422`);
   - the one Level 3 draw at turn 1985, whose caller is unattributed.
 
 STRONGLY INFERRED from the disassembly. Records `00480A00` and `004E2E70` hold the detail.

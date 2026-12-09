@@ -193,12 +193,15 @@ public sealed class CreatureHealthSystem : ISimulationSystem
     private static void Rotting(
         SimulationContext context, CreatureDef creature, CreatureState state)
     {
+        // The sink arms returned before the lifetime count on the turns they took (0x004B16C0, CorpseSinkRules).
+        int counted = SimulationTiming.TicksPerSecond - state.BodyLifetimeTurnsSkipped;
+        state.BodyLifetimeTurnsSkipped = 0;
         if (state.CarriedByCreatureId >= 0)
         {
             return;
         }
 
-        state.DyingTicks += SimulationTiming.TicksPerSecond;
+        state.DyingTicks += counted;
 
         if (!CreatureDeathRules.BodyWindowElapsed(context.Database, state))
         {

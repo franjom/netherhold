@@ -101,6 +101,7 @@ public static class SimulationSystems
         new CollapseSystem(), // boulders and traps
         new DoorHealthSystem(), // doors (4), including deaths caused by this turn's shots and traps
         new ActionPointTriggerSystem(), // list 5, after creature work and before the player frame
+        new DeadBodySystem(), // list 6, the bodies' sink arm (its relocation draws the world stream), between the action points and the generators
         new EffectGeneratorSystem(), // list 7, the last of the thing pass's update walk (ADR-0648)
         // The thing pass's second walk: whatever is dead now is removed this turn (0x004B7830).
         new CreatureRemovalSystem(),

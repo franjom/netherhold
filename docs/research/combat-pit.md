@@ -229,6 +229,11 @@ The action-running test still uses `ActionUntilTick`; its inherited collapse tim
 a hypothesis (`death-fall-heading.md`). Native capture resync does not import these
 phase/deadline/floor fields; exact continuation is tested with our own snapshots.
 
+**A dead body on the pit sinks the same way.** A body (not the knocked-out fighter) on a Combat Pit or Prison
+floor slot takes `DeadBody_Update`'s own arm (`0x004B12D0`): effect `0x149`, Z down `0x400` a turn, the
+`0x004E8430` relocation to a rim tile, then the rise, skipping the flies and the lifetime count meanwhile.
+Built as `CorpseSinkRules` ([004B12D0](functions/004B12D0.md)); the owner check is Q918 (b).
+
 ## 5. The floor, and where a waiting fighter walks
 
 `0x004545C0(tile, position)` is the floor height. For a room tile `0x00454110` accepts it
