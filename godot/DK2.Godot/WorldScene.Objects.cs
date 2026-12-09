@@ -25,6 +25,8 @@ namespace DK2.GodotAdapter;
 public partial class WorldScene
 {
     private readonly Dictionary<int, ModelSlot> _objects = new Dictionary<int, ModelSlot>();
+    private readonly EffectQuantumGate<int> _objectHeadFire = new EffectQuantumGate<int>();
+    private readonly List<NVector3> _objectHeadFirePoints = new List<NVector3>();
     private readonly Dictionary<int, AssetRef> _artless = new Dictionary<int, AssetRef>();
     private readonly Dictionary<StructureId, ModelSlot> _structures = new Dictionary<StructureId, ModelSlot>();
     private readonly Dictionary<StructureId, StructureView> _structureViews = new Dictionary<StructureId, StructureView>();
@@ -114,6 +116,8 @@ public partial class WorldScene
         {
             slot.Free();
         }
+
+        _objectHeadFire.Forget(objectId);
 
         _artless.Remove(objectId);
     }
@@ -426,6 +430,7 @@ public partial class WorldScene
 
             if (!slot.Moving && slot.Animation == null)
             {
+                RequestObjectHeadFire(entry.Key, slot);
                 continue;
             }
 
@@ -437,10 +442,12 @@ public partial class WorldScene
 
             if (slot.Animation is not AnimatedModel animated)
             {
+                RequestObjectHeadFire(entry.Key, slot);
                 continue;
             }
 
             animated.Player.Draw(_frame.DrawSeconds, phaseStepOverride: pose.HeartVisual?.PhaseStep);
+            RequestObjectHeadFire(entry.Key, slot);
             if (!pose.HeartVisual.HasValue || !animated.Player.BeatPending)
             {
                 continue;
@@ -462,6 +469,24 @@ public partial class WorldScene
             }
         }
         Mark(DrawPhase.Objects);
+    }
+
+    /// <summary>The rolling Boulder's fire over lava (<see cref="FireyHead"/>) for this drawn frame: effect 262 at its drawn
+    /// 2000-range points, paced as the creatures' is.</summary>
+    private void RequestObjectHeadFire(int objectId, ModelSlot slot)
+    {
+        if (!slot.HeadFire || _effects == null || !_objectHeadFire.TryPass(objectId, new EffectTime(_frameMilliseconds)))
+        {
+            return;
+        }
+
+        slot.CollectDrawnPoints(FireyHead.FirstPoint, FireyHead.LastPoint, _objectHeadFirePoints);
+        for (int i = 0; i < _objectHeadFirePoints.Count; i++)
+        {
+            _objectHeadFirePoints[i] = slot.ToRender(_objectHeadFirePoints[i]);
+        }
+
+        FireyHead.Request(this, _objectHeadFirePoints);
     }
 
     void ISceneFrameHost.RefreshTorches()
@@ -689,7 +714,7 @@ public partial class WorldScene
             slot.Free();
         }
 
-        _objects.Clear(); _structures.Clear(); _torches.Clear();
+        _objects.Clear(); _objectHeadFire.Clear(); _structures.Clear(); _torches.Clear();
         _flames?.Free();
         _flames = null;
         _vertexClips.Clear();
@@ -863,6 +888,19 @@ public partial class WorldScene
         public byte CreatureAlpha = byte.MaxValue;
         /// <summary>A creature drawn white-tinted (<see cref="CreatureView.WhiteTint"/>).</summary>
         public bool CreatureWhite;
+        /// <summary>The drawn model's tagged points with ids <paramref name="first"/> to <paramref name="last"/>, model-local:
+        /// the playing clip's as last drawn, else the shown model's (<see cref="RenderMesh.CollectPoints"/>).</summary>
+        public void CollectDrawnPoints(uint first, uint last, List<NVector3> points)
+        {
+            if (Animation is { } animated && animated.Player.Clock != null)
+            {
+                animated.Player.CollectControlPoints(first, last, points);
+                return;
+            }
+
+            _shown.Source.CollectPoints(first, last, points);
+        }
+
         /// <summary>The shown static model's tagged points, model-local (<see cref="RenderMesh.StaticPoints"/>).</summary>
         public IReadOnlyList<AnimationPoint> StaticPoints
         {
@@ -907,11 +945,14 @@ public partial class WorldScene
             set
             {
                 _pose = value;
+                HeadFire = value.HeadFire;
                 Moving = Kind == SlotKind.Object && (value.PreviousPosX != value.PosX || value.PreviousPosY != value.PosY
                     || value.PreviousHeight != value.Height || value.PreviousHeading != value.Heading
                     || value.PreviousPitch != value.Pitch || value.PreviousRoll != value.Roll);
             }
         }
+        /// <summary>The pose's <see cref="ObjectView.HeadFire"/>, read once here so the draw does not copy the pose.</summary>
+        public bool HeadFire { get; private set; }
         public bool HasClip { get; set; }
         public ObjectClipIdentity Clip { get; set; }
         public AnimatedModel? Animation { get; set; }

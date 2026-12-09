@@ -222,7 +222,7 @@ Get-up53 uses the [counted clock](hand-drop-landing.md#get-up-action53-implement
 Knight's blow path and other status display, the unread words. The fear timer, amount and
 source are built; see [special abilities](possession-special-abilities.md#simulation-arms).
 Burning simulation is built (ADR-0595); presentation and native stream acceptance:
-[shot-effects.md section5](shot-effects.md#5-the-inferno). Ours lets the
+[shot-effects.md section5](shot-effects.md#5-the-inferno). The burning creature's head fire (effect 262 at its 2000-range mesh points) is built as `FireyHead`: [005A3AA0](functions/005A3AA0.md), and Q917 for when it starts. Ours lets the
 engagement go on freeze and stun where DK2 only changes the state, and scales the
 cap every tick where DK2 writes the body speed once and the next speed-mode change
 replaces it (§2). The hit's lengthening of the stun, `0x00481360`, is built (ADR-0348).

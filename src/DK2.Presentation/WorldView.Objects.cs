@@ -509,7 +509,8 @@ public sealed partial class WorldView
             addedLight: thing.AutoPlaced ? RoomObjectAddedLight(world, tileIndex) : default)
         {
             HoverTexture = HoverTexture(thing.ObjectTypeId),
-            SparksShow = ChairSparks.Shows(thing.TortureChairPulse, world.TortureDetails)
+            SparksShow = ChairSparks.Shows(thing.TortureChairPulse, world.TortureDetails),
+            HeadFire = FireyHead.BoulderBurns(world, _database, thing),
         };
     }
 

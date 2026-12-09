@@ -75,6 +75,35 @@ public class LightningDrawListTests
         Assert.False(draws.NeedsCreatureCrackle(new CreatureId(5), new GameTick(12), 3));
     }
 
+    [Fact]
+    public void ASeatedChairVictimCracklesEveryDrawUnderTheHypothesisTheFlagPersistsWhileSeated()
+    {
+        RoomConstructionParticles effects = Effects();
+        var draws = new LightningDrawList(effects, 1);
+        draws.BeginFrame(Matrix4x4.Identity, Matrix4x4.Identity);
+        Assert.True(draws.NeedsCreatureCrackle(new CreatureId(5), new GameTick(10), 2, seatedOnChair: true));
+        Assert.True(draws.NeedsCreatureCrackle(new CreatureId(5), new GameTick(11), 2, seatedOnChair: true));
+        Assert.False(draws.NeedsCreatureCrackle(new CreatureId(5), new GameTick(12), 2, seatedOnChair: false));
+
+        // The revision seen while seated counts: a strike on the same clip finds no new install.
+        effects.Emit(new SimEvent(new GameTick(12), "status", "lightning", "") { ElectrifiedCreature = new CreatureId(5) });
+        Assert.True(draws.NeedsCreatureCrackle(new CreatureId(5), new GameTick(13), 3, seatedOnChair: true));
+        Assert.True(draws.NeedsCreatureCrackle(new CreatureId(5), new GameTick(13), 3, seatedOnChair: false));
+    }
+
+    [Fact]
+    public void OnlyALivingCreatureOnTheChairCarriesTheArcFlagUnderTheHypothesisTheFlagPersistsWhileSeated()
+    {
+        var creature = new CreatureState { IdleAction = IdleActionId.TortureChair };
+        Assert.True(ChairVictimArcs.Shows(creature));
+        creature.IdleAction = IdleActionId.TortureWheel;
+        Assert.False(ChairVictimArcs.Shows(creature));
+        creature.IdleAction = IdleActionId.TortureChair;
+        CreatureStateMachine.Release(creature);
+        creature.IdleAction = IdleActionId.TortureChair;
+        Assert.False(ChairVictimArcs.Shows(creature));
+    }
+
     private static RoomConstructionParticles Effects()
     {
         return new RoomConstructionParticles(new GameDatabase([], [], [], new GlobalVariables()), 1, () => default);

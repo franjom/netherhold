@@ -39,8 +39,9 @@ public interface ISceneFrameHost
     /// <summary>Step 5: the burning creature's red overlay.</summary>
     void DrawBurningRed(CreatureId creature, in CreatureView pose);
 
-    /// <summary>Step 6: the creature's lightning crackle.</summary>
-    void DrawCrackle(CreatureId creature, GameTick tick);
+    /// <summary>Step 6: the creature's lightning crackle: a strike's (<see cref="CreatureLightningVisual"/>) or the seated
+    /// chair victim's (<see cref="CreatureView.ChairCrackle"/>).</summary>
+    void DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick);
 
     /// <summary>The drawn clip's tagged point in the renderers' frame (<see cref="RenderWorld"/>); false without a clip
     /// or without that point.</summary>
@@ -62,7 +63,8 @@ public interface ISceneFrameHost
         render.Clear();
     }
 
-    /// <summary>Step 9: an effect a mesh point gives off on this draw (<see cref="HornyFireFeet"/>), in native units.</summary>
+    /// <summary>Steps 8a and 9: an effect a mesh point gives off on this draw (<see cref="FireyHead"/>,
+    /// <see cref="HornyFireFeet"/>), in native units.</summary>
     void RequestMeshPointEffect(ushort effect, FpPosition3 point)
     {
     }
@@ -77,15 +79,16 @@ public interface ISceneFrameHost
 /// <summary>The drawn creatures and the order a frame draws them in:
 /// the hover overlay's frame, the Hearts' health, then per creature its drawn place (<see cref="PoseInterpolator"/>),
 /// its clip, the possessed model hidden, its footstep, the burning red, the crackle, its head point
-/// (<see cref="Heads"/>) and a gem carrier's sparkle (<see cref="GemSparkleGate"/>), then the objects and the torches.
+/// (<see cref="Heads"/>), a burning creature's head fire (<see cref="FireyHead"/>) and a gem carrier's sparkle (<see cref="GemSparkleGate"/>), then the objects and the torches.
 /// Render only; a drawn frame allocates nothing once each creature's sparkle pace is known.</summary>
 public sealed class SceneFrame
 {
     private readonly ISceneFrameHost _host;
     private readonly Dictionary<CreatureId, CreatureView> _poses = new Dictionary<CreatureId, CreatureView>();
     private readonly GemSparkleGate _gemSparkles = new GemSparkleGate();
-    private readonly GemSparkleGate _fireFeet = new GemSparkleGate();
+    private readonly EffectQuantumGate<CreatureId> _fireFeet = new EffectQuantumGate<CreatureId>();
     private readonly List<Vector3> _fireFeetPoints = new List<Vector3>();
+    private readonly EffectQuantumGate<CreatureId> _headFire = new EffectQuantumGate<CreatureId>();
 
     public SceneFrame(ISceneFrameHost host)
     {
@@ -140,6 +143,7 @@ public sealed class SceneFrame
 
         _gemSparkles.Forget(creature);
         _fireFeet.Forget(creature);
+        _headFire.Forget(creature);
         _poses.Remove(creature);
     }
 
@@ -187,11 +191,19 @@ public sealed class SceneFrame
                 _host.DrawBurningRed(creature, pose);
             }
 
-            _host.DrawCrackle(creature, tick);
+            _host.DrawCrackle(creature, pose, tick);
             Heads.Set(creature, _host.TryGetControlPoint(creature, KmfControlPoint.Head, out Vector3 head)
                 ? RenderWorld.ToNative(head) : null,
                 _host.TryGetControlPoint(creature, KmfControlPoint.HeldGem, out Vector3 heldGem)
                     ? RenderWorld.ToNative(heldGem) : null);
+            // The burning creature's fire at its 2000-range points, paced as the sparkle is (FireyHead). DK2's bucket walk
+            // reaches the 2000s before the 6000s and 10001.
+            if (pose.HeadFire && _host.TakesGemSparkles && _headFire.TryPass(creature, _host.EffectClock()))
+            {
+                _host.CollectControlPoints(creature, FireyHead.FirstPoint, FireyHead.LastPoint, _fireFeetPoints);
+                FireyHead.Request(_host, _fireFeetPoints);
+            }
+
             // A gem carrier's sparkle at its point 10001, paced by GemSparkleGate.
             if (pose.GemCarrier && _host.TakesGemSparkles
                 && _host.TryGetControlPoint(creature, CreatureView.GemDustSparkle.ControlPoint, out Vector3 sparkle)
