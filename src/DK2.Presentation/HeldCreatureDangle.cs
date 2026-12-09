@@ -14,8 +14,10 @@ namespace DK2.Presentation;
 
 /// <summary>The creature on top of the hand, drawn hanging from the pointer (<c>0x0040D670</c>, drawn by
 /// <c>0x0059B0C0</c>'s animated arm): its picked-up swing, art slot 11, as a screen mesh at the pointer.
-/// The mesh is turned about its own Z and then X, scaled by the screen's width and looped once a second
-/// of wall clock. DK2 computes a depth for each vertex; whether and how it is tested is unread. Ours
+/// The mesh is turned about its own Z and then X, scaled with the hand sprite (<see cref="Scale"/>) and looped once a
+/// second of wall clock. The hand is drawn over it (HYPOTHESIS): DK2's hand is a save-under software cursor
+/// (<c>0x005DC120</c>) drawn by <c>0x005DBB10</c> on events 0 and 2 of <c>0x005DBCD0</c> and restored on 1 and 3, taken to
+/// be before and after the present; what raises those events, and so whether the mesh list is flushed first, is not traced. DK2 computes a depth for each vertex; whether and how it is tested is unread. Ours
 /// sorts the triangles far to near, taking the smaller depth as nearer (HYPOTHESIS). Not drawn: a held object's art, and the
 /// unique creature's texture variant.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hand-cursor-rendering.md")]
@@ -32,10 +34,16 @@ public sealed class HeldCreatureDangle
     private int[] _order = [];
     private HudVertex[] _run = [];
 
-    /// <summary>Screen pixels to the model unit: 200 on a 640-wide screen, in whole pixels.</summary>
-    public static int Scale(int screenWidth)
+    /// <summary>Screen pixels to the model unit. DK2 stores screen width x 200 / 640 in whole pixels
+    /// (<c>0x0040D7B2..0x0040D7CC</c>) and scales the hand sprite by width / 640 across and height / 480 down
+    /// (<c>0x0040C710</c>): 200 mesh pixels per hand pixel across, and on a 16:9 screen about 267 per hand pixel down. Ours
+    /// scales the hand uniformly by height / 480 and the HUD factor about the pointer (ART_DIRECTION section 13,
+    /// <see cref="HandCursorHud"/>), and the creature by 200 per hand pixel: DK2's ratio across, on any screen, and both
+    /// ways at 4:3. Width x 200 / 640 against our uniform hand would make the creature a third too big at 16:9. The
+    /// integer truncation is dropped.</summary>
+    public static float Scale(int screenHeight, float hudFactor)
     {
-        return screenWidth * 200 / 640;
+        return screenHeight * 200f / 480f * hudFactor;
     }
 
     /// <summary>The swing's place in its loop: the millisecond clock in 4096ths of a second, wrapped to
@@ -70,22 +78,23 @@ public sealed class HeldCreatureDangle
     }
 
     /// <summary>A model point in the renderer's frame to screen pixels and a depth: turned about DK2's Z,
-    /// then about X, as row vectors, then scaled from the pointer. Depth is in model units.</summary>
-    public static Vector3 Project(Vector3 render, float pointerX, float pointerY, int screenWidth)
+    /// then about X, as row vectors, then scaled by <paramref name="scale"/> pixels to the unit from the pointer. Depth is
+    /// in model units.</summary>
+    public static Vector3 Project(Vector3 render, float pointerX, float pointerY, float scale)
     {
         // The renderer's frame is DK2's (x, -z, -y); back to DK2's, where z points down.
         float x = render.X, y = -render.Z, z = -render.Y;
         (float sinZ, float cosZ) = MathF.SinCos(AngleZ * MathF.PI / -1024f);
         (float sinX, float cosX) = MathF.SinCos(AngleX * MathF.PI / -1024f);
         float turnedX = x * cosZ + y * sinZ, turnedY = y * cosZ - x * sinZ;
-        float scale = Scale(screenWidth);
         return new Vector3(pointerX + turnedX * scale, pointerY + (turnedY * cosX + z * sinX) * scale, z * cosX - turnedY * sinX);
     }
 
     /// <summary>Adds the held creature's triangles to <paramref name="frame"/>; nothing when the hand's
-    /// top is no creature or its swing art is missing.</summary>
+    /// top is no creature or its swing art is missing. <paramref name="screenHeight"/> and <paramref name="hudFactor"/> are
+    /// the hand cursor's (<see cref="Scale"/>).</summary>
     public void Build(InstallArtProvider art, WorldState world, GameDatabase database, PlayerId player, float pointerX,
-        float pointerY, int screenWidth, long milliseconds, HudFrame frame)
+        float pointerY, int screenHeight, float hudFactor, long milliseconds, HudFrame frame)
     {
         if (art is null)
         {
@@ -115,9 +124,10 @@ public sealed class HeldCreatureDangle
         }
 
         clip.Animation.Sample(Phase(milliseconds), loop: false, clip.Positions);
+        float scale = Scale(screenHeight, hudFactor);
         for (int i = 0; i < clip.Positions.Length; i++)
         {
-            clip.Positions[i] = Project(clip.Positions[i], pointerX, pointerY, screenWidth);
+            clip.Positions[i] = Project(clip.Positions[i], pointerX, pointerY, scale);
         }
 
         int count = Order(clip);
