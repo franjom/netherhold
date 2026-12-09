@@ -268,6 +268,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             Think("room", why, actions, () => Room(observation, home, actions));
             if (ClosedLayout) { hand |= actions.Any(action => action is PlayerAction.PickUp); }
             Think("trap", why, actions, () => Trap(observation, actions));
+            Think("door place", why, actions, () => PlaceDoors(observation, actions));
             Think("door", why, actions, () => Doors(observation, actions));
         }
         Think("imp", why, actions, () => CreateImp(observation, home, actions));
@@ -771,6 +772,21 @@ public sealed partial class CampaignPlayer : IPlayerController
         {
             enemy = null;
         }
+        // R98: with no other gold to mine, or a trained army, the enemy fighter guarding known gold is the one to answer
+        // (Level 3, 2026-12-08: the last gold sat beside wandering heroes the defence never chose); an attack near the
+        // Heart still comes first.
+        long guardSquared = (long)_strategy.HomeGuardTiles * _strategy.HomeGuardTiles;
+        if (ClosedLayout && _strategy.Fight == FightMode.Engage
+            && !(enemy is PlayerVisibleThing atHome && PlayerActionRoutines.DistanceSquared(atHome.Tile, home) <= guardSquared)
+            && (ArmyTrained(observation) || !SafeGoldKnown(observation))
+            && observation.Things.Where(thing => PlayerActionRoutines.IsThreat(observation, thing) && thing.CreatureType is CreatureTypeId kind
+                    && !_options.IsWorker(kind) && _options.StyleOf(kind) != FightStyle.NonFighter && !_covered.Contains(thing.Tile)
+                    && OwnFloorNear(observation, thing.Tile, _strategy.EnemyNearTiles) && GoldBlockedBy(observation, thing.Tile))
+                .OrderBy(thing => PlayerActionRoutines.DistanceSquared(thing.Tile, home)).Select(thing => (PlayerVisibleThing?)thing).FirstOrDefault()
+                is PlayerVisibleThing goldGuard)
+        {
+            enemy = goldGuard;
+        }
 
         if (DropDefenceCare(observation, home, actions) || DropDigRaidParty(observation, actions) || DropFrontierScout(observation, home, actions)
             || DropRouteImp(observation, home, actions))
@@ -1047,12 +1063,18 @@ public sealed partial class CampaignPlayer : IPlayerController
             attackers = Math.Max(attackers, observation.Things.Count(thing => PlayerActionRoutines.IsThreat(observation, thing)
                 && PlayerActionRoutines.DistanceSquared(thing.Tile, home) <= homeGuard));
         }
-        int enough = closedHome ? 2 * attackers + 1 : attackers + 1;
+        // R98: in the closed layout no fighter goes alone anywhere (Level 3: single Goblins, Fireflies and Trolls fed one
+        // at a time to two heroes, the army fell from 8 to 4 and never trained); a fight away from home takes a party of
+        // twice the attackers and one more, or none goes.
+        int enough = ClosedLayout ? 2 * attackers + 1 : attackers + 1;
         // R97 (owner, 2026-12-08: "why didn't it throw its entire army at the lord of the land when he appeared?"): once
         // the army is committed to the way to the enemy, a fight against an enemy fighter takes the whole army, never one
         // fighter at a time; an enemy Imp alone does not call it (fifth review, 2026-12-08).
-        bool armyOut = ClosedLayout && _wayCommitted && target.CreatureType is CreatureTypeId foeType
-            && !_options.IsWorker(foeType) && _options.StyleOf(foeType) != FightStyle.NonFighter;
+        bool foeFighter = target.CreatureType is CreatureTypeId foeType && !_options.IsWorker(foeType) && _options.StyleOf(foeType) != FightStyle.NonFighter;
+        // R98 (owner, 2026-12-08): a trained army also goes, whole, at an enemy fighter that keeps it from known gold
+        // (Level 3: a hero beside the gold the level asks to mine out stopped the mining for good).
+        // A gold guard (R98) is met by the closed layout's party of twice the attackers and one more, not the whole army.
+        bool armyOut = ClosedLayout && foeFighter && _wayCommitted;
         if (hurt is PlayerVisibleThing low && HealOffered(observation))
         {
             actions.Add(new PlayerAction.CastSpell(HealSpell, Target: low.Handle));
@@ -1073,7 +1095,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         // it are lifted together and dropped together; far from home, with too few free, none goes and the attack is met
         // nearer home (Level 6a, 2026-11-18: single Mistresses dropped 0 against 5 died one by one, and with no Portal the
         // dungeon fell).
-        if (attackers >= PartyAttackers || closedHome || armyOut)
+        if (attackers >= PartyAttackers || ClosedLayout)
         {
             int need = armyOut ? int.MaxValue : enough - defenders;
             TilePos? meet = DefenceFormationDrop(observation, target.Tile, home, FightStyle.Blocker);
@@ -1126,6 +1148,55 @@ public sealed partial class CampaignPlayer : IPlayerController
     private GameTick _defenceLift;
     private bool _defenceDropping;
 
+    /// <summary>R98: known gold the bot may dig lies within reach of an enemy at <paramref name="at"/>, where the mining
+    /// gives way to the threat (<see cref="GoldSafe"/>'s reach).</summary>
+    private bool GoldBlockedBy(PlayerObservation observation, TilePos at)
+    {
+        int reach = _options.EngagedTiles + 1;
+        for (int dy = -reach; dy <= reach; dy++)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                var near = new TilePos(at.X + dx, at.Y + dy);
+                if ((long)dx * dx + (long)dy * dy <= (long)reach * reach && observation.Tiles.Contains(near)
+                    && observation.Tiles[near].IsKnown && IsGold(observation.Tiles[near])) { return true; }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>R98: some known gold is safe to mine now (<see cref="GoldSafe"/>); without any, waiting to train would wait
+    /// on the guarded gold itself.</summary>
+    private bool SafeGoldKnown(PlayerObservation observation)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var at = new TilePos(x, y);
+                if (grid[at].IsKnown && IsGold(grid[at]) && GoldSafe(observation, at)) { return true; }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Own floor within <paramref name="tiles"/> (Chebyshev) of <paramref name="at"/>, as the attack selector asks.</summary>
+    private static bool OwnFloorNear(PlayerObservation observation, TilePos at, int tiles)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        for (int dy = -tiles; dy <= tiles; dy++)
+        {
+            for (int dx = -tiles; dx <= tiles; dx++)
+            {
+                var near = new TilePos(at.X + dx, at.Y + dy);
+                if (grid.Contains(near) && PlayerActionRoutines.IsOwnFloor(grid[near], self)) { return true; }
+            }
+        }
+        return false;
+    }
+
     /// <summary>R96: when the last drop into a fight went down (closed layout; other drops do not count).</summary>
     private GameTick? _lastFightDropTick;
 
@@ -1170,7 +1241,11 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
             return Build(observation, home, active.Room, active.Growth, actions, reserve) || PreDigPlannedRooms(observation, actions);
         }
-        if (ClosedLayout && _site is null && _plannedRooms.TryGetValue(RoomTypeId.Treasury, out Site treasury) && treasury.Use == RoomSiteUse.TreasuryGrowth
+        // A missing listed room comes before a growing Treasury (Level 3, 2026-12-08: the Treasury grew to 4x7 while the
+        // rejected Hatchery waited and the creatures left hungry).
+        bool missing = _strategy.Rooms.Any(room => room != RoomTypeId.Treasury && !Owns(observation, room) && Price(observation, room) is not null
+            && (_plannedRooms.ContainsKey(room) || _site is Site making && making.Room == room));
+        if (ClosedLayout && _site is null && !missing && _plannedRooms.TryGetValue(RoomTypeId.Treasury, out Site treasury) && treasury.Use == RoomSiteUse.TreasuryGrowth
             && !Short(observation) && Build(observation, home, RoomTypeId.Treasury, grow: true, actions, _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0))
         {
             return true;
@@ -4966,19 +5041,67 @@ public sealed partial class CampaignPlayer : IPlayerController
             return false;
         }
         PlayerId self = observation.Stamp.Player;
-        var entries = new List<TilePos>(_sightings);
-        for (int y = 0; y < grid.Height; y++)
+        // R101 (owner, 2026-12-09): selecting a trap in the Workshop panel can make the game flash one tile of own floor
+        // for it (Level 3: trigger 67, GUI button Trap 3, lights action point 11 just shy of the Heart toward the Portal).
+        // The trap goes on a highlighted tile; the first trap of the game selects its button and waits for the hint.
+        foreach (PlayerGuidanceRectangle hint in observation.GuidanceRectangles)
         {
-            for (int x = 0; x < grid.Width; x++)
+            if (hint.Min != hint.Max || !grid.Contains(hint.Min)) { continue; }
+            PlayerTile spot = grid[hint.Min];
+            if (!PlayerActionRoutines.IsOwnFloor(spot, self) || spot.Room != default || (spot.Flags & PlayerTileFlags.OwnTrap) != 0
+                || _refusedTrapTiles.Contains(hint.Min) || RoomConstructionReserved(observation, hint.Min)
+                || PlayerActionRoutines.ThreatNear(observation, hint.Min, 1) || observation.Doors.Any(door => door.Tile == hint.Min)
+                || PlayerTrapRoutines.Choose(observation, hint.Min, keep) is not PlayerWorkshopOffer hinted
+                || !Fits(actions, 2)) { continue; }
+            if (SelectTrap(observation, hinted.Id) is PlayerAction hintPress) { actions.Add(hintPress); }
+            actions.Add(new PlayerAction.PlaceTrap(hinted.Id, hint.Min));
+            _placedTrap = (hint.Min, observation.Stamp.Tick);
+            Note($"place {hinted.Name} at {hint.Min}, the tile the game highlights (R101)");
+            return true;
+        }
+        // With an enemy in view the first trap does not wait for a hint: it is wanted now (fifth review, 2026-12-09).
+        if (ClosedLayout && PlayerTrapRoutines.OwnTraps(grid) == 0 && !observation.Things.Any(thing => PlayerActionRoutines.IsThreat(observation, thing)))
+        {
+            // A press before the level's tutorial is ready shows nothing (Level 3: the Sentry hint needs speech 7 first),
+            // so the button is selected again every TrapHintTicks, for at most TrapHintTries presses.
+            if (_trapHintAsked is GameTick asked && observation.Stamp.Tick.Value - asked.Value >= TrapHintTicks && _trapHintTries < TrapHintTries)
             {
-                var at = new TilePos(x, y);
-                PlayerTile tile = grid[at];
-                if (PlayerTrapRoutines.IsEntryRoom(tile, self) || PlayerTrapRoutines.IsEnemyGround(tile, self))
+                _trapHintAsked = null;
+            }
+            if (_trapHintAsked is null && _trapHintTries < TrapHintTries)
+            {
+                foreach (PlayerWorkshopOffer first in observation.Offers.Workshop)
                 {
-                    entries.Add(at);
+                    // The tutorial hint is the Sentry Trap's (Level 3: GUI button Trap 3); other traps do not wait.
+                    if (first.Kind != PlayerWorkshopKind.Trap || first.NeedsWorkshop || !first.Affordable
+                        || !first.Name.StartsWith("Sentry", StringComparison.Ordinal)
+                        || SelectTrap(observation, first.Id) is not PlayerAction firstPress) { continue; }
+                    actions.Add(firstPress);
+                    _trapHintAsked = observation.Stamp.Tick;
+                    _trapHintTries++;
+                    _lastTrapTick = null;
+                    Note($"select {first.Name} and look for the game's hint tile (R101)");
+                    return true;
                 }
             }
+            else if (_trapHintAsked is GameTick waiting && observation.Stamp.Tick.Value - waiting.Value < TrapHintTicks)
+            {
+                _lastTrapTick = null;
+                Note("waiting for the game's hint tile for the first trap (R101)");
+                return false;
+            }
         }
+        // R102 (owner's Level 3 wins: traps at (24..27,22) and (31..32,20..22) beside the last gold the heroes walk past,
+        // then the gold mined): known gold that enemies make unsafe gets a trap on own floor within two tiles of it.
+        if (ClosedLayout && GuardedGoldTrapSite(observation, keep) is (TilePos guardSite, PlayerWorkshopOffer guardTrap) && Fits(actions, 2))
+        {
+            if (SelectTrap(observation, guardTrap.Id) is PlayerAction guardPress) { actions.Add(guardPress); }
+            actions.Add(new PlayerAction.PlaceTrap(guardTrap.Id, guardSite));
+            _placedTrap = (guardSite, observation.Stamp.Tick);
+            Note($"place {guardTrap.Name} at {guardSite} beside gold the enemy walks past (R102)");
+            return true;
+        }
+        List<TilePos> entries = TrapEntries(observation);
 
         if (entries.Count == 0) { Note("no entry seen to guard"); return false; }
         entries.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));   // _sightings is a set: fix the order
@@ -4995,6 +5118,7 @@ public sealed partial class CampaignPlayer : IPlayerController
                 continue;
             }
 
+            if (ClosedLayout && Fits(actions, 2) && SelectTrap(observation, trap.Id) is PlayerAction press) { actions.Add(press); }
             actions.Add(new PlayerAction.PlaceTrap(trap.Id, site));
             _placedTrap = (site, observation.Stamp.Tick);
             Note($"place {trap.Name} at {site} ({PlayerTrapRoutines.SiteKind(observation.Tiles, site)})");
@@ -5006,6 +5130,160 @@ public sealed partial class CampaignPlayer : IPlayerController
 
     private GameTick? _lastTrapTick;
     private (TilePos Tile, GameTick Since)? _placedTrap;
+
+    /// <summary>R102 (owner's Level 3 wins, 2026-12-08 and 12-09: Wooden Doors at (26,31) and (26,26) on the corridor
+    /// toward the heroes, beside the traps): in the closed layout, one door every <see cref="DoorGapTicks"/>, up to
+    /// <see cref="MaxDoors"/>, on a free choke point of the routes the trap routine guards (<see cref="TrapEntries"/>),
+    /// never beside another door, the door's button selected first as a player does.</summary>
+    private bool PlaceDoors(PlayerObservation observation, List<PlayerAction> actions)
+    {
+        if (!ClosedLayout) { return false; }
+        if ((observation.Offers.Actions & PlayerActionKinds.PlaceDoor) == 0) { Note("no door offered"); return false; }
+        if (!Fits(actions, 2) || _lastDoorTick is GameTick last && observation.Stamp.Tick.Value - last.Value < DoorGapTicks) { return false; }
+        if (Short(observation)) { Note($"keeping {GoldNeed(observation)} gold for payday"); return false; }
+        if (actions.Any(queued => queued is PlayerAction.BuildRoom or PlayerAction.PlaceTrap)) { return false; }
+        // A placement accepted but never shown on its tile was refused by the world: that tile is not tried again.
+        if (_placedDoor is (TilePos sent, GameTick when) && observation.Stamp.Tick.Value - when.Value >= DoorGapTicks)
+        {
+            if (!observation.Doors.Any(door => door.Tile == sent)) { _refusedDoorTiles.Add(sent); }
+            _placedDoor = null;
+        }
+        PlayerId self = observation.Stamp.Player;
+        if (observation.Doors.Count(door => door.Owner == self) >= MaxDoors) { return false; }
+        long keep = Math.Max(_strategy.UseRoomMinGold, _strategy.GoldBudget == 1 ? observation.WageBill.Value : 0);
+        PlayerWorkshopOffer? offer = null;
+        foreach (PlayerWorkshopOffer candidate in observation.Offers.Workshop)
+        {
+            if (candidate.Kind == PlayerWorkshopKind.Door && !candidate.NeedsWorkshop && candidate.Affordable
+                && (long)observation.Gold.Value - candidate.Cost.Value >= keep
+                && (offer is not PlayerWorkshopOffer cheaper || candidate.Cost.Value < cheaper.Cost.Value)) { offer = candidate; }
+        }
+        if (offer is not PlayerWorkshopOffer door) { Note($"no door affordable while keeping {keep} gold (or no Workshop)"); return false; }
+        _lastDoorTick = observation.Stamp.Tick;
+        List<TilePos> entries = TrapEntries(observation);
+        if (entries.Count == 0) { return false; }
+        PlayerTileGrid grid = observation.Tiles;
+        // The route's free choke points first, then a corridor tile beside an own trap (the owner's (26,31) beside the
+        // trap at (26,32)): the traps usually hold the choke points already.
+        var sites = new List<TilePos>(PlayerTrapRoutines.Sites(observation, entries, TrapSpacingTiles, _refusedDoorTiles));
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                if ((grid[new TilePos(x, y)].Flags & PlayerTileFlags.OwnTrap) == 0) { continue; }
+                foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
+                {
+                    var beside = new TilePos(x + dx, y + dy);
+                    if (grid.Contains(beside) && !_refusedDoorTiles.Contains(beside) && !sites.Contains(beside)
+                        && PlayerActionRoutines.IsOwnFloor(grid[beside], self) && grid[beside].Room == default
+                        && PlayerTrapRoutines.IsCorridor(grid, beside)) { sites.Add(beside); }
+                }
+            }
+        }
+        foreach (TilePos site in sites)
+        {
+            if ((grid[site].Flags & PlayerTileFlags.OwnTrap) != 0 || RoomConstructionReserved(observation, site)
+                || PlayerActionRoutines.ThreatNear(observation, site, 1)
+                || observation.Doors.Any(other => Chebyshev(other.Tile, site) <= 1)
+                || observation.GuidanceRectangles.Any(hint => hint.Min == hint.Max && hint.Min == site)) { continue; }
+            if (SelectDoor(observation, door.Id) is PlayerAction press) { actions.Add(press); }
+            actions.Add(new PlayerAction.PlaceDoor(door.Id, site));
+            _placedDoor = (site, observation.Stamp.Tick);
+            Note($"place {door.Name} at {site} on the way the enemy comes (R102)");
+            return true;
+        }
+        Note($"no free door site on the routes from {entries.Count} entries");
+        return false;
+    }
+
+    /// <summary>R102: a free own-floor tile within two tiles of known gold an enemy makes unsafe (<see cref="GoldSafe"/>),
+    /// nearest that gold, and the trap for it; null with none.</summary>
+    private (TilePos Site, PlayerWorkshopOffer Trap)? GuardedGoldTrapSite(PlayerObservation observation, long keep)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        (TilePos Site, int Distance)? best = null;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var gold = new TilePos(x, y);
+                if (!grid[gold].IsKnown || !IsGold(grid[gold]) || GoldSafe(observation, gold)
+                    || !PlayerActionRoutines.ThreatNear(observation, gold, _options.EngagedTiles + 1)) { continue; }
+                for (int dy = -2; dy <= 2; dy++)
+                {
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        var at = new TilePos(x + dx, y + dy);
+                        if (!grid.Contains(at)) { continue; }
+                        PlayerTile tile = grid[at];
+                        if (!PlayerActionRoutines.IsOwnFloor(tile, self) || tile.Room != default || (tile.Flags & PlayerTileFlags.OwnTrap) != 0
+                            || _refusedTrapTiles.Contains(at) || PlayerActionRoutines.ThreatNear(observation, at, 1)
+                            || observation.Doors.Any(door => door.Tile == at)) { continue; }
+                        int distance = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                        if (best is not (_, int near) || distance < near) { best = (at, distance); }
+                    }
+                }
+            }
+        }
+        return best is (TilePos site, _) && PlayerTrapRoutines.Choose(observation, site, keep) is PlayerWorkshopOffer trap ? (site, trap) : null;
+    }
+
+    private GameTick? _lastDoorTick;
+    private (TilePos Tile, GameTick Since)? _placedDoor;
+    private readonly HashSet<TilePos> _refusedDoorTiles = [];
+
+    /// <summary>R102: game ticks between two door placements (50 game seconds).</summary>
+    private const int DoorGapTicks = 200;
+
+    /// <summary>R102: the most own doors the routine places (the owner placed 3 and 5 on Level 3).</summary>
+    private const int MaxDoors = 3;
+
+    /// <summary>The Workshop panel button of door <paramref name="doorId"/>, or null when the panel does not offer it.</summary>
+    private static PlayerAction? SelectDoor(PlayerObservation observation, byte doorId)
+    {
+        var button = DK2.Simulation.Commands.GuiButtonTarget.Door(doorId);
+        return observation.Offers.Panels.Contains(button) ? new PlayerAction.SelectPanel(button) : null;
+    }
+
+    /// <summary>Where attackers come in (the trap routine's D4 entries): every enemy ever seen, hero gates and portals,
+    /// enemy ground; sorted so the routes are stable.</summary>
+    private List<TilePos> TrapEntries(PlayerObservation observation)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        var entries = new List<TilePos>(_sightings);
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var at = new TilePos(x, y);
+                PlayerTile tile = grid[at];
+                if (PlayerTrapRoutines.IsEntryRoom(tile, self) || PlayerTrapRoutines.IsEnemyGround(tile, self)) { entries.Add(at); }
+            }
+        }
+        entries.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+        return entries;
+    }
+
+    /// <summary>R101: when the first trap's button was selected to see whether the game shows its tile.</summary>
+    private GameTick? _trapHintAsked;
+
+    /// <summary>R101: how long the first trap waits for the game's hint tile after each press (25 game seconds).</summary>
+    private const int TrapHintTicks = 100;
+
+    /// <summary>R101: how many times the first trap's button is selected before it goes to a route site instead.</summary>
+    private const int TrapHintTries = 4;
+
+    private int _trapHintTries;
+
+    /// <summary>The Workshop panel button of trap <paramref name="trapId"/>, as a player selects it before placing, or
+    /// null when the panel does not offer it.</summary>
+    private static PlayerAction? SelectTrap(PlayerObservation observation, byte trapId)
+    {
+        var button = DK2.Simulation.Commands.GuiButtonTarget.Trap(trapId);
+        return observation.Offers.Panels.Contains(button) ? new PlayerAction.SelectPanel(button) : null;
+    }
     /// <summary>Tiles a trap placement was refused at: not chosen again.</summary>
     private readonly HashSet<TilePos> _refusedTrapTiles = [];
 

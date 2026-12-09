@@ -210,11 +210,12 @@ public sealed partial class CampaignPlayerTests
 
     [Theory]
     [InlineData(true, 4)]
-    [InlineData(false, 1)]
+    [InlineData(false, 3)]
     public void OnceTheArmyHasGoneEveryFightTakesTheWholeArmy(bool gone, int lifted)
     {
         // R97 (owner, 2026-12-08: "why didn't it throw its entire army at the lord of the land when he appeared?"): a lone
-        // hero far from home meets every free fighter once the army has gone, one fighter before.
+        // hero far from home meets every free fighter once the army has gone (four, the decision's action slots), and a
+        // party of three before (R98: never one alone).
         string[] map = [.. HeartAndFloor];
         map[2] = "R...HHH................#R";
         var way = new TilePos(23, 2);

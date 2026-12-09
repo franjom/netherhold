@@ -195,10 +195,16 @@ public sealed record CampaignPlayerOptions
                 AttractionTargets = AttractionTargets,
                 SlotTargets = SlotTargets,
                 TileTargets = TileTargets,
+                Layout = DefaultLayout,
             };
             return Playbook?.Apply(strategy) ?? strategy;
         }
     }
+
+    /// <summary>The layout a level plays without a playbook's <c>layout:</c> line. <see cref="PlayerLayout.Base"/> here;
+    /// the campaign runs set <see cref="PlayerLayout.Closed"/> (owner, 2026-12-08: the closed layout is every level's
+    /// default), and a playbook may still say <c>layout: base</c>.</summary>
+    public PlayerLayout DefaultLayout { get; init; }
 
     /// <summary>The level's playbook (stage 3 plan, Task 3b), applied over these options' strategy; null for none.
     /// Definition data, loaded and reviewed by the host before tick 0.</summary>

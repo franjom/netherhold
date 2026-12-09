@@ -145,6 +145,12 @@ public static class CampaignPlayerSetup
             StallWindowTicks = spec.StallTicks,
             RecoveryAttempts = spec.Retries,
             Playbook = spec.LoadedPlaybook?.Playbook,
+            // The closed layout is every level's default (owner, 2026-12-08); a playbook may say `layout: base`.
+            DefaultLayout = PlayerLayout.Closed,
+            // Sleep, food and the Workshop before the Treasury (owner's Level 3 wins, 2026-12-08 and 12-09: Lair, Hatchery,
+            // Workshop by turn 707, Treasury about 1000; was: Lair at turn 217, Hatchery 335,
+            // Treasury 1014; the Heart holds 16,000 meanwhile). A playbook's rooms still replace these.
+            Rooms = [RoomTypeId.Lair, RoomTypeId.Hatchery, RoomTypeId.Workshop, RoomTypeId.Treasury],
         });
         return new PlayerRunOptions(controller, spec.Player, id)
         {
