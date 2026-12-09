@@ -5118,10 +5118,16 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         if (entries.Count == 0) { Note("no entry seen to guard"); return false; }
         entries.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));   // _sightings is a set: fix the order
+        bool doorWanted = DoorWanted(observation);
         foreach (TilePos site in PlayerTrapRoutines.Sites(observation, entries, TrapSpacingTiles, _refusedTrapTiles))
         {
-            // A blueprint under an enemy's feet is only carried into the fight.
-            if (RoomConstructionReserved(observation, site) || PlayerActionRoutines.ThreatNear(observation, site, 1))
+            // A blueprint under an enemy's feet is only carried into the fight. A door's tile is not a trap's, and a corridor
+            // choke point on the way in is the door's while one is wanted (owner, Level 4, 2026-12-09: "instead of a sentry
+            // trap in that position, a door fits better"; the owner's own door stood on that tile, (24,46)).
+            if (RoomConstructionReserved(observation, site) || PlayerActionRoutines.ThreatNear(observation, site, 1)
+                || observation.Doors.Any(door => door.Tile == site) || (_placedDoor is (TilePos doorSent, _) && doorSent == site)
+                || (doorWanted && !_refusedDoorTiles.Contains(site) && PlayerTrapRoutines.IsCorridor(observation.Tiles, site)
+                    && PlayerTrapRoutines.DoorSiteSound(observation.Tiles, site)))
             {
                 continue;
             }
@@ -5163,7 +5169,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         }
         PlayerId self = observation.Stamp.Player;
         if (observation.Doors.Count(door => door.Owner == self) >= MaxDoors) { return false; }
-        long keep = Math.Max(_strategy.UseRoomMinGold, _strategy.GoldBudget == 1 ? observation.WageBill.Value : 0);
+        long keep = DoorGoldKeep(observation);
         PlayerWorkshopOffer? offer = null;
         foreach (PlayerWorkshopOffer candidate in observation.Offers.Workshop)
         {
@@ -5196,7 +5202,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         foreach (TilePos site in sites)
         {
             if ((grid[site].Flags & PlayerTileFlags.OwnTrap) != 0 || RoomConstructionReserved(observation, site)
-                || PlayerActionRoutines.ThreatNear(observation, site, 1)
+                || PlayerActionRoutines.ThreatNear(observation, site, 1) || !PlayerTrapRoutines.DoorSiteSound(grid, site)
                 || observation.Doors.Any(other => Chebyshev(other.Tile, site) <= 1)
                 || observation.GuidanceRectangles.Any(hint => hint.Min == hint.Max && hint.Min == site)) { continue; }
             if (SelectDoor(observation, door.Id) is PlayerAction press) { actions.Add(press); }
@@ -5240,6 +5246,28 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
         }
         return best is (TilePos site, _) && PlayerTrapRoutines.Choose(observation, site, keep) is PlayerWorkshopOffer trap ? (site, trap) : null;
+    }
+
+    /// <summary>Whether the door routine can place a door now (<see cref="PlaceDoors"/>'s gates): the closed layout, a door
+    /// offered, gold not short, a door the Workshop can make that leaves the kept gold, and fewer than <see cref="MaxDoors"/>
+    /// own doors, blueprints included. While it holds, the trap routine leaves corridor choke points to the door.</summary>
+    private bool DoorWanted(PlayerObservation observation)
+    {
+        if (!ClosedLayout || (observation.Offers.Actions & PlayerActionKinds.PlaceDoor) == 0 || Short(observation))
+        {
+            return false;
+        }
+        PlayerId self = observation.Stamp.Player;
+        long keep = DoorGoldKeep(observation);
+        return observation.Offers.Workshop.Any(offer => offer.Kind == PlayerWorkshopKind.Door && !offer.NeedsWorkshop && offer.Affordable
+                && (long)observation.Gold.Value - offer.Cost.Value >= keep)
+            && observation.Doors.Count(door => door.Owner == self) < MaxDoors;
+    }
+
+    /// <summary>The gold <see cref="PlaceDoors"/> keeps after buying a door.</summary>
+    private long DoorGoldKeep(PlayerObservation observation)
+    {
+        return Math.Max(_strategy.UseRoomMinGold, _strategy.GoldBudget == 1 ? observation.WageBill.Value : 0);
     }
 
     private GameTick? _lastDoorTick;

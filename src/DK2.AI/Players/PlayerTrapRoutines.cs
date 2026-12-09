@@ -43,6 +43,27 @@ public static class PlayerTrapRoutines
         return tile.IsKnown && tile.Owner != self && tile.Owner != PlayerIds.Neutral && tile.Owner != PlayerIds.Unowned;
     }
 
+    /// <summary>A door does not lean on gold or on a tile marked for digging (owner, Level 4, 2026-12-09: "no doors
+    /// leaning on gold tiles"; the bot's Wooden Door at (29,34) stood beside the gold it was mining): no orthogonal
+    /// neighbour of <paramref name="site"/> is a known gold seam or marked for digging.</summary>
+    public static bool DoorSiteSound(PlayerTileGrid grid, TilePos site)
+    {
+        foreach (TilePos beside in (ReadOnlySpan<TilePos>)[new TilePos(site.X + 1, site.Y), new TilePos(site.X - 1, site.Y),
+                     new TilePos(site.X, site.Y + 1), new TilePos(site.X, site.Y - 1)])
+        {
+            if (!grid.Contains(beside))
+            {
+                continue;
+            }
+            PlayerTile tile = grid[beside];
+            if ((tile.IsKnown && (tile.Flags & PlayerTileFlags.GoldSeam) != 0) || (tile.Flags & PlayerTileFlags.Tagged) != 0)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// <summary>A corridor tile: open floor, not on the map's border, with solid ground on two opposite sides, neither
     /// side marked for digging (a marked wall will open). Modelled on DK2's own keeper test (<c>004FFA50</c>), which
     /// tries the left and right pair alone and uses the navigation solid test; the bot tries either pair.</summary>

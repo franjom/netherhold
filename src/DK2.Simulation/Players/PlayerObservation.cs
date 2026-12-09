@@ -132,12 +132,13 @@ public enum PlayerThingKind : byte { Creature, Object, Special, StoreGold, Door 
 /// fires or a revealing creature stands beside it, traps.md section 11).</summary>
 public readonly record struct PlayerVisibleTrap(TilePos Tile, byte Type, PlayerId Owner, int ReachTiles);
 
-/// <summary>A built door as the viewer sees it on screen (schema 12): its tile, door id, owner, and whether it shows the
+/// <summary>A door as the viewer sees it on screen (schema 12): its tile, door id, owner, and whether it shows the
 /// lock (<c>WorldView.Structures</c> draws it on a standing, shut door in lock mode 3 with no picked lock forcing it,
 /// never on a Barricade or Secret door). A locked door
 /// stops every creature, its owner's too, from walking through it (door-blocking.md); the owner's Hand toggles it
-/// (action 93, <see cref="PlayerAction.ToggleLock"/>).</summary>
-public readonly record struct PlayerVisibleDoor(TilePos Tile, byte Type, PlayerId Owner, bool Locked);
+/// (action 93, <see cref="PlayerAction.ToggleLock"/>). <paramref name="Blueprint"/> (schema 17) marks the viewer's own door
+/// not yet built, which its screen shows; another keeper's blueprint is not in view, and a blueprint shows no lock.</summary>
+public readonly record struct PlayerVisibleDoor(TilePos Tile, byte Type, PlayerId Owner, bool Locked, bool Blueprint = false);
 
 /// <summary>What the hand may currently do to one visible thing.</summary>
 [Flags]
@@ -336,9 +337,9 @@ public sealed class PlayerObservation
     /// <see cref="Briefing"/> and every Mentor line heard so far, <see cref="Speeches"/> (owner, 2026-11-18: a player is
     /// told these); 12 adds every built door in view and whether it is locked, <see cref="Doors"/>, and the Hand's lock
     /// toggle on an own door (owner, 2026-11-18: Level 6a's Torture Chamber doors start locked and wall its converts in); 13 offers
-    /// Possession and adds <see cref="Possession"/>, the possessed creature's view, with the steer, stop, attack and leave actions.
-    /// 14 distinguishes a keeper's built traps from the blueprints visible in its map; 16 adds inclusive guidance rectangles.</summary>
-    public const int SchemaVersion = 16;
+    /// Possession and adds <see cref="Possession"/>, the possessed creature's view, with the steer, stop, attack and leave actions;
+    /// 14 splits built traps from blueprints; 16 adds inclusive guidance rectangles; 17 adds the keeper's own door blueprints to <see cref="Doors"/>.</summary>
+    public const int SchemaVersion = 17;
 
     public required PlayerStamp Stamp { get; init; }
     public PlayerPhase Phase { get; init; } = PlayerPhase.Playing;
@@ -369,7 +370,7 @@ public sealed class PlayerObservation
     public IReadOnlyList<PlayerVisibleTrap> EnemyTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
     /// <summary>The keeper's completed, live traps in view (schema 14).</summary>
     public IReadOnlyList<PlayerVisibleTrap> OwnBuiltTraps { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleTrap>();
-    /// <summary>Every built door in view, own and others' (schema 12).</summary>
+    /// <summary>Every built door in view, own and others' (schema 12), and the keeper's own door blueprints (schema 17).</summary>
     public IReadOnlyList<PlayerVisibleDoor> Doors { get; init { field = ReadOnly.Copy(value); } } = ReadOnly.Empty<PlayerVisibleDoor>();
     /// <summary>The possessed creature's view, or null when the player is not possessing (schema 13).</summary>
     public PlayerPossession? Possession { get; init; }

@@ -93,7 +93,7 @@ public class PlayerGuidanceObservationTests
         };
         string json = JsonSerializer.Serialize(new { Schema = PlayerObservation.SchemaVersion, observation.GuidanceRectangles });
         using var document = JsonDocument.Parse(json);
-        Assert.Equal(16, document.RootElement.GetProperty("Schema").GetInt32());
+        Assert.Equal(17, document.RootElement.GetProperty("Schema").GetInt32());   // guidance since 16; own door blueprints since 17
         PlayerGuidanceRectangle[] restored = JsonSerializer.Deserialize<PlayerGuidanceRectangle[]>(
             document.RootElement.GetProperty("GuidanceRectangles").GetRawText())!;
         Assert.Equal(new PlayerGuidanceRectangle(new TilePos(5, 1), new TilePos(7, 2)), Assert.Single(restored));

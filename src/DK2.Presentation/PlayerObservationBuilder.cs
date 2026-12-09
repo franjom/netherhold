@@ -652,7 +652,8 @@ public sealed class PlayerObservationBuilder
 
         foreach (PlayerVisibleDoor door in _doors)
         {
-            if (door.Owner == _player)
+            // A blueprint has no lock to toggle until it is built.
+            if (door.Owner == _player && !door.Blueprint)
             {
                 actions |= PlayerActionKinds.ToggleLock;
             }

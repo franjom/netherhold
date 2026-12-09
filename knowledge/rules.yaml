@@ -436,7 +436,7 @@ rules:
     source: "the owner's Level 3 wins: doors at (26,31) and (26,26), traps at (26,32), (25..27,25) and beside the last gold at (24..27,22) and (31..32,20..22), that gold mined after the traps stood (l3-owner-20261208-2052, l3-owner-20261209-1520)"
     status: proposed
     form: { kind: manual }
-    note: "Closed layout. With R98-R102 and condition 68, Level 3 seeds 1-3 win at 2619, 2683 and 3416 after the review's tightening (2311, 2547 and 2501 before it) (the owner won at 3099 and 4591; the open-layout bot at 4073 on seed 1), every gold tile mined, 1, 2 and 10 creatures lost. The closed default leaves Levels 4, 5 and 6b without a result until their own passes (owner, 2026-12-09)."
+    note: "Closed layout. With R98-R102 and condition 68, Level 3 seeds 1-3 win at 2619, 2683 and 3416 after the review's tightening (2311, 2547 and 2501 before it) (the owner won at 3099 and 4591; the open-layout bot at 4073 on seed 1), every gold tile mined, 1, 2 and 10 creatures lost. The closed default leaves Levels 5 and 6b without a result until their own passes (owner, 2026-12-09). Level 4 (owner, 2026-12-09, watching the bot): no door beside a known gold seam or a tile marked for digging, and a sound corridor choke point goes to a door, not a Sentry trap, while one more door is wanted (the owner's own game put a Wooden Door on (24,46)); a trap never takes a door's tile or a pending door blueprint's."
     applies: always
 
   - id: R103

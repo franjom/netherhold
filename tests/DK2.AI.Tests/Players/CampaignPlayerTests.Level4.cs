@@ -88,4 +88,35 @@ public sealed partial class CampaignPlayerTests
         Assert.Equal(4, lift.Actions.OfType<PlayerAction.PickUp>().Count());
         Assert.StartsWith("lift 4 fighters against the 14 trap at (10,4)", lift.Thoughts.Single(t => t.Routine == "assault").Note);
     }
+
+    [Fact]
+    public void ADoorNeverLeansOnGoldOrOnATileMarkedForDigging()
+    {
+        var site = new TilePos(1, 1);
+        Assert.True(PlayerTrapRoutines.DoorSiteSound(Map("RRR", "R.R", "R.R"), site));
+        Assert.False(PlayerTrapRoutines.DoorSiteSound(Map("R$R", "R.R", "R.R"), site));   // a gold seam above
+        Assert.False(PlayerTrapRoutines.DoorSiteSound(Map("RRR", "x.R", "R.R"), site));   // rock marked for digging beside
+        Assert.False(PlayerTrapRoutines.DoorSiteSound(Map("RRR", "R.R", "RSR"), site));   // marked gold below
+        Assert.True(PlayerTrapRoutines.DoorSiteSound(Map("$RR", "R.R", "R.R"), site));    // a diagonal seam is no wall of it
+    }
+
+    [Fact]
+    public void ACorridorChokePointIsLeftForTheDoorWhileOneIsWanted()
+    {
+        string[] map = [.. HeroCorridor];
+        map[1] = "R...HHH.....k.hhR";
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], PlanGoldRoutes = false, TakeRooms = [] });
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], workshop: [SentryTrap, WoodenDoor], gold: 20_000, tick: 1000));
+
+        Assert.DoesNotContain(decision.Actions, action => action is PlayerAction.PlaceTrap);
+        Assert.Single(decision.Actions.OfType<PlayerAction.PlaceDoor>());
+
+        // With no door offered the choke point is the trap's.
+        CampaignPlayer trapsOnly = ClosedPlayer();
+        trapsOnly.Apply(trapsOnly.Strategy with { Rooms = [], PlanGoldRoutes = false, TakeRooms = [] });
+        PlayerDecision control = trapsOnly.Decide(Observe(map: map, rooms: [], workshop: [SentryTrap], gold: 20_000, tick: 1000));
+        Assert.Single(control.Actions.OfType<PlayerAction.PlaceTrap>());
+    }
 }

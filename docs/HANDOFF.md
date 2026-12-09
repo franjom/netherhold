@@ -237,17 +237,21 @@ These are entry points, not a new priority order.
   See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
   R83's closed layout is every level's default for campaign runs (`CampaignPlayerSetup.DefaultLayout`; a playbook may say
   `layout: base`; `CampaignPlayerOptions.DefaultLayout` stays Base for unit tests), with the rooms Lair, Hatchery, Workshop,
-  Treasury (R99), on hash 586 (trigger condition 68 starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
-  Trap 3, lights action point 11 at (26,32)) and observation schema 16
-  ([Level 6 plan, steps 33-34](plans/2026-11-18-campaign-bot-level6.md)). The owner chose (2026-12-09) to accept that
+  Treasury (R99), on hash 587 (trigger condition 68 starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
+  Trap 3, lights action point 11 at (26,32)) and observation schema 17
+  ([Level 6 plan, steps 33-35](plans/2026-11-18-campaign-bot-level6.md)). The owner chose (2026-12-09) to accept that
   Levels 5 and 6b stop winning until their own passes (base-layout results: Level 5 won 12325, Level 6b
   11665; Level 6a had no result either way). Level 4's pass is built (R104, "find the fort": with nothing left
   to take or attack and the army ready, `CampaignPlayer.ExploreGoal` sends the narrow take route to the fogged tile
   beside another keeper's known ground, else toward the largest fogged region; an enemy door on the way is a door
-  assault; a blocking trap the party can land beside is assaulted first). At hash 586 Level 4 seeds 1-3 win with
-  the closed layout at 6304, 6883 and 7149 (no result in 57600 ticks before; base layout seed 1 won 12707), from the
+  assault; a blocking trap the party can land beside is assaulted first). A door pass follows (owner's watch of
+  the bot, 2026-12-09): no door beside gold or a tile marked for digging, a sound corridor choke point goes to a door
+  while one more is wanted, and schema 17 shows the bot its own door blueprints (`PlayerVisibleDoor.Blueprint`; it
+  placed a fourth door and trapped a blueprint's tile before). At hash 587 Level 4 seeds 1-3 win with
+  the closed layout at 6761, 7018 and 10964 (6304, 6883 and 7149 before the door pass; no result in 57600 ticks before
+  R104; base layout seed 1 won 12707), from the
   owner's won recording `l4-owner-20261209-1730` (turn 8913; the run was long only because no Goblins came for a long
-  time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 4911, 3974 and 5829, Level 3 2740, 2792 and 3516; Level 5
+  time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 4911, 3974 and 5829, Level 3 2711, 3007 and 2833; Level 5
   and 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated at 6261 (identical without the trap
   change), seed 2 won at 31405, seed 3 no result ([Level 6 plan, step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
   this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3
@@ -305,10 +309,10 @@ These are entry points, not a new priority order.
   Step 14 suppresses repeat surveys until local fog changes. Step 15 routes through the owner's eastern waypoint.
   Early western Portal recruitment remains open, as do plan steps 3-4. See the
   [Level 6 plan](plans/2026-11-18-campaign-bot-level6.md) for the comparisons.
-  The observation (schema 16, `GuidanceRectangles` since 16) lists completed own traps and marks visible creature corpses with `IsCorpse`;
+  The observation (schema 17; `GuidanceRectangles` since 16, own door blueprints in `Doors` since 17) lists completed own traps and marks visible creature corpses with `IsCorpse`;
   the bot excludes those corpses from threats. It also carries the briefing and all Mentor lines
   spoken so far, which the bot logs as "listen" thoughts (Level 6 plan, step 6). Doors in view carry their lock
-  status, and `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
+  status (an own blueprint is marked `Blueprint` and never locked), and `ToggleLock` is the Hand's lock click. Reachable Treasury funding and R74 remain open. Later work includes
   a routine that leads a strike party by possession (A3, R35), D6 attack spells that never hit
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.

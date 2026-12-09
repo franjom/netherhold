@@ -3157,6 +3157,36 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     duration (Q919). Passes for Levels 5, 6a and 6b, and the 6b seed 1
     defeat.
 
+    Door pass (owner, 2026-12-09, watching the bot on Level 4; base hash
+    587, no simulation change, uncommitted on `feature/bot-defence`).
+    Two complaints: a Wooden Door blueprint at (29,34) beside the gold the
+    bot was mining and had tagged, and a Sentry trap at the corridor choke
+    point (24,46), where his own Level 4 game had a Wooden Door. Built:
+    `PlayerTrapRoutines.DoorSiteSound` (no orthogonal neighbour of a door
+    site is a known gold seam or marked for digging; `PlaceDoors` applies
+    it) and `CampaignPlayer.DoorWanted` (`PlaceDoors`' gates: closed layout,
+    door offered, gold not short, an affordable door leaving the kept gold,
+    fewer than `MaxDoors` 3 own doors with blueprints). While it holds, the
+    trap routine leaves sound choke points not in the refused-door list to
+    the door, and it never places on a door's tile or the pending
+    blueprint's (R102's note). Observation schema 17: `Doors` includes the
+    viewing keeper's own door blueprints, `PlayerVisibleDoor.Blueprint`
+    (a human sees them on screen; another keeper's stay hidden; a
+    blueprint never reports `Locked`; `ToggleLock` is offered only for a
+    built own door). Before, the bot never saw its blueprint, judged it
+    refused after 200 ticks, placed a fourth door past `MaxDoors` and let a
+    trap take its tile (seed 1: door (24,28) at 4217, trap there at 4441).
+    Results: Levels 1-4 seeds 1-3 all win: Level 1 at 1830, 1706 and 1860,
+    Level 2 4911, 3974 and 5829, Level 3 2711, 3007 and 2833, Level 4 6761,
+    7018 and 10964 (6304, 6883 and 7149 before; seed 3 is slower). Level 4
+    seed 1 places doors at (24,39), (24,46) and (24,51), no fourth door, no
+    trap on a door tile, no door beside gold. All six suites pass (AI 1033,
+    Behavior 838 with 5 skipped, Simulation 6540, Presentation 3714,
+    Tools 241, Core 60). New tests: `DoorSiteSound` on a grid (gold, marked
+    rock, marked gold, diagonal seam), the choke-point door against a
+    no-door control, and `PlayerObservationDoorTests` (blueprint reported,
+    never locked, no `ToggleLock` from a blueprint alone).
+
 ## Open
 
 - Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.
