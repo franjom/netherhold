@@ -142,6 +142,10 @@ public sealed record CreatureDef
     /// <c>+0x772</c>, file <c>+0xF3E</c>): 19, "Slapping a Creature", for most shipped records, 238 for the Imp,
     /// zero for none (the Skeleton, Jack).</summary>
     public ushort SlapEffectId { get; init; }
+    /// <summary>The effect the death bookkeeping asks for at the dying creature's position, heading and owner when it counts (<c>Creature_DeathBookkeeping</c>
+    /// <c>0x00487C70</c> at <c>0x00487F05</c>, runtime <c>+0x778</c>, file byte 3904): Imp 226, Skeleton 200, Vampire 202, Stone Knight 290. A frozen death asks
+    /// effect 260 instead. Zero for none.</summary>
+    public ushort DeathEffectId { get; init; }
 
     /// <summary>The Getup animation's frame count and rate (animation block 27, the one action 53
     /// plays while state 257 waits for it). Zero when the creature has none, as the Horny.</summary>

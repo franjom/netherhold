@@ -116,6 +116,20 @@ public class KwdCreaturesTests
         Assert.Equal(42, all.Count(c => c.SlapEffectId == 19));
     }
 
+    /// <summary>The death effect at file byte 3904 (loader 0x00492320, staging +0x1330 to def+0x778, asked at 0x00487F05 of the death bookkeeping).</summary>
+    [InstallFact]
+    public void DeathEffectIds_AreTheShippedDeathEffects()
+    {
+        List<CreatureDef> all = Load();
+        Assert.Equal(226, By(all, "Imp").DeathEffectId);
+        Assert.Equal(200, By(all, "Skeleton").DeathEffectId);
+        Assert.Equal(200, By(all, "Unique Skeleton").DeathEffectId);
+        Assert.Equal(202, By(all, "Vampire").DeathEffectId);
+        Assert.Equal(202, By(all, "Unique Vampire").DeathEffectId);
+        Assert.Equal(290, By(all, "Stone Knight").DeathEffectId);
+        Assert.Equal(0, By(all, "Goblin").DeathEffectId);
+    }
+
     [InstallFact]
     public void UniqueBaseCreatureIds_MapToOrdinaryArchetypes()
     {

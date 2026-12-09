@@ -375,6 +375,7 @@ public static partial class KwdCreatures
             ImpactKind = U8(0xF76),
             EntranceEffectId = U16(0xF36),
             SlapEffectId = U16(0xF3E),
+            DeathEffectId = U16(0xF40),
         };
     }
 }

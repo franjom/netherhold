@@ -196,9 +196,10 @@ public class EffectGeneratorTests
     }
 
     [Fact]
-    public void GeneratorsRunAfterTheActionPointsAsTheThingPassesLastList()
+    public void GeneratorsRunAfterTheActionPointsAndTheBodiesAsTheThingPassesLastList()
     {
         List<ISimulationSystem> systems = [.. SimulationSystems.Default()];
-        Assert.Equal(systems.FindIndex(s => s is ActionPointTriggerSystem) + 1, systems.FindIndex(s => s is EffectGeneratorSystem));
+        Assert.Equal(systems.FindIndex(s => s is ActionPointTriggerSystem) + 2, systems.FindIndex(s => s is EffectGeneratorSystem));
+        Assert.Equal(systems.FindIndex(s => s is ActionPointTriggerSystem) + 1, systems.FindIndex(s => s is DeadBodySystem));
     }
 }

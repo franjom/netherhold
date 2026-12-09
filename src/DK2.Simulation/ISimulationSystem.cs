@@ -93,6 +93,9 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> CreaturesUpdatedThisTick { get; } = [];
     internal HashSet<CreatureState> DyingStatesUpdatedThisTick { get; } = [];
 
+    /// <summary>Bodies whose update this tick was a sink arm, which returns before the flies (<see cref="CorpseSinkRules"/>).</summary>
+    internal HashSet<CreatureState> CorpseSinkTurnThisTick { get; } = [];
+
     /// <summary>The mesh, the router and the steering probes over <see cref="World"/>. Systems
     /// request routes through it; the movement system steps bodies against it.</summary>
     public Navigation.WorldSteering Navigation { get; }
@@ -151,7 +154,8 @@ public sealed class SimulationContext
 
     public void RequestEffect(string system, ViewEffectRequest request)
     {
-        if (request.EffectId == EffectId.None)
+        // Nobody listening: skip the detail string and the event, as RequestSound does.
+        if (request.EffectId == EffectId.None || ReferenceEquals(Events, NullEventSink.Instance))
         {
             return;
         }

@@ -298,7 +298,7 @@ public static class FightRules
             int blow = MeleeDamageRules.ApplyPlayerModifiers(
                 -MeleeDamageRules.Swing(database, mine, me.Level, MeleeDamageRules.StanceOf(me)), 0, 0);
             // A pillar is an object (class 2): its definition's surface byte, looked up at 0x004991C0 before the blow-of-zero test.
-            WeaponImpactRules.OnObject(context, SystemName, me, mine, HeartPillarRules.ArchPillarObjectId);
+            WeaponImpactRules.OnPillar(context, SystemName, me, mine, pillar);
             if (blow == 0)
             {
                 return true;
@@ -405,7 +405,7 @@ public static class FightRules
                     return false;
                 }
 
-                WeaponImpactRules.OnObject(context, SystemName, me, mine, thing.ObjectTypeId);   // 0x004991C0
+                WeaponImpactRules.OnObject(context, SystemName, me, mine, thing);   // 0x004991C0
                 bool damageable = context.Database.ObjectById(thing.ObjectTypeId) is { } def && ((def.Flags & ObjectFlags.Damageable) == ObjectFlags.Damageable);
                 // Only a Book Case reaches here, and it is not Damageable; a Damageable one would take
                 // the blow on its health, which no shipped object the pick allows needs.

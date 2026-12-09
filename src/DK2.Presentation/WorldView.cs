@@ -292,6 +292,14 @@ public readonly struct CreatureView
     /// steam on a Water tile, or nothing.</summary>
     public FireFeetKind FireFeet { get; init; }
 
+    /// <summary>Whether each draw gives off effect 262 at the creature's 2000-range mesh points (<see cref="FireyHead"/>):
+    /// it burns.</summary>
+    public bool HeadFire { get; init; }
+
+    /// <summary>Whether each draw crackles over the creature's points below 2000 because it sits on an Electric Chair
+    /// (<see cref="ChairVictimArcs"/>), beside any lightning strike's crackle.</summary>
+    public bool ChairCrackle { get; init; }
+
     /// <summary>Drawn with a white tint (RenderInfo <c>+0x48..+0x4A</c> = 255): <c>Creature_Construct</c> (<c>0x0048797B</c>) gives
     /// every creature white and <c>Creature_UpdateTimedEffects</c> sets it to black each turn (<c>0x0048E649</c>), but skips
     /// an IsHorny kind (<c>0x0048E187</c>), so only the Horned Reaper keeps it: its draw words start at full light
@@ -485,6 +493,10 @@ public readonly struct ObjectView
 
     /// <summary>Whether an Electric Chair's pulse is on and its sparks show (<see cref="ChairSparks.Shows"/>).</summary>
     public bool SparksShow { get; init; }
+
+    /// <summary>Whether each draw gives off effect 262 at the object's 2000-range mesh points (<see cref="FireyHead"/>): the
+    /// rolling Boulder over lava.</summary>
+    public bool HeadFire { get; init; }
 
     /// <summary>Whose it is. A bed belongs to its sleeper's keeper; a floor pile to nobody.</summary>
     public byte OwnerPlayerId { get; }
@@ -2092,7 +2104,8 @@ public sealed partial class WorldView
                 previousHeight += IsWorker(creature) && IsCreationTurn(creature) ? CreationPreviousHeight : creature.LastPosZ;
             }
             int yaw = (creature.Heading + 1024) & 2047, pitch = 0, roll = 0;
-            if (creature.Dk2StateId == CreatureDeathRules.DyingState)
+            // A body sinking into a Prison or Combat Pit floor slot, or rising from its rim, is drawn at its own height.
+            if (creature.Dk2StateId == CreatureDeathRules.DyingState || creature.BodySinkState != 0)
             {
                 height = FloorZ + creature.PosZ;
                 previousHeight = FloorZ + creature.LastPosZ;
@@ -2201,6 +2214,8 @@ public sealed partial class WorldView
                 Alpha = ReaperDrawAlpha(creature, definition),
                 WhiteTint = (definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny,
                 FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
+                HeadFire = FireyHead.CreatureBurns(creature),
+                ChairCrackle = ChairVictimArcs.Shows(creature),
                 FloorHeight = FloorHeightRules.At(world, _database, creature.PosX, creature.PosY),
             };
         }

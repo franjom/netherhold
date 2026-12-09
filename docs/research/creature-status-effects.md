@@ -84,9 +84,11 @@ while already frozen. `+0x447` = `ShotData1` × ticks-a-second (Mistress Freeze 
 → 40 ticks, Fairy Freeze 15 s → 60); the current action is ended (`0x00496D00` /
 `0x00496D20`); `SetState(218)` "frozen", whose handler (`0x00481950`) **returns 1
 while `+0x447` is nonzero and then `SetState(1)`**: the creature stands. While
-frozen it takes five quarters damage (§3), its poison pauses, an effect 0x104
-follows it (`0x00487C70`), and the fight's target gate `0x0045A6D0` reads the word
-(STRONGLY INFERRED: a frozen creature is not a fighter while it stands).
+frozen it takes five quarters damage (§3), its poison pauses, and the fight's target
+gate `0x0045A6D0` reads the word (STRONGLY INFERRED: a frozen creature is not a fighter
+while it stands). Effect 0x104 is asked once, when a creature dies still frozen, and it
+leaves no body (`0x00487C70`); the timer keeps counting through the dying window
+(`0x0048E160`), so a kill that outlasts the window dies frozen.
 
 **Cast Armour** (type 5). `+0x443` = `ShotData1` (80 ticks, 20 s) — **a duration,
 not an amount**. While set, every negative health change through the health
@@ -222,7 +224,7 @@ Get-up53 uses the [counted clock](hand-drop-landing.md#get-up-action53-implement
 Knight's blow path and other status display, the unread words. The fear timer, amount and
 source are built; see [special abilities](possession-special-abilities.md#simulation-arms).
 Burning simulation is built (ADR-0595); presentation and native stream acceptance:
-[shot-effects.md section5](shot-effects.md#5-the-inferno). Ours lets the
+[shot-effects.md section5](shot-effects.md#5-the-inferno). The burning creature's head fire (effect 262 at its 2000-range mesh points) is built as `FireyHead`: [005A3AA0](functions/005A3AA0.md), and Q917 for when it starts. Ours lets the
 engagement go on freeze and stun where DK2 only changes the state, and scales the
 cap every tick where DK2 writes the body speed once and the next speed-mode change
 replaces it (§2). The hit's lengthening of the stun, `0x00481360`, is built (ADR-0348).

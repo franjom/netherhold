@@ -298,12 +298,14 @@ public sealed class WorkshopTimerTests
     }
 
     [Fact]
-    public void AssumingTheMeshPointExistsTheLavaSpillTimerWalksTheWholeListSoItCanLandOnAnotherObjectNotTheBucketDrawn_Q733a()
+    public void TheLavaSpillTimerWalksTheWholeListSoItCanLandOnAnotherObjectButOnlyASteelBucketPlaysAnEffect_Q733a()
     {
         // 0x004F4C9E..0x004F4CEF walks from the list's head by the drawn index over every object, where
         // the last timer (0x004F4FC0) skips the objects that are not Steel Buckets. One bucket among
-        // three objects draws random(1) = 0, which is the newest object whatever it is.
-        foreach ((byte newest, ushort expected) in new (byte, ushort)[] { (WorkBench, 0), (Bucket, BucketSpill), (Anvil, AnvilSparks) })
+        // three objects draws random(1) = 0, which is the newest object whatever it is. Only the bucket's mesh
+        // has point 10002, so a lookup on any other object fails and skips the effect and the sound
+        // (0x004F4D3D), the Anvil with its idle effect Sparks (42) included.
+        foreach ((byte newest, ushort expected) in new (byte, ushort)[] { (WorkBench, 0), (Bucket, BucketSpill), (Anvil, 0) })
         {
             GameDatabase db = Db();
             WorldState world = World(db, furnish: false);
@@ -350,6 +352,26 @@ public sealed class WorkshopTimerTests
 
         ViewEffectRequest spill = Assert.Single(Requests(sink), r => r.EffectId.Value == BucketSpill);
         Assert.Equal(PlayerIds.Neutral, spill.Owner.Value);
+    }
+
+    /// <summary>0x004F4D31 asks the object's mesh point 0x2712 and skips the effect when it is not found; 0x004F4D4C..0x004F4D6B heads the
+    /// effect (point - the object's position) &amp; 0x7FF. The view finds the point and the heading (<see cref="EffectPlacement"/>).</summary>
+    [Fact]
+    public void TheLavaSpillEffectIsPlacedAtTheBucketsPoint10002HeadedFromTheBucketAndDroppedWithoutIt()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, furnish: false);
+        ObjectState bucket = world.SpawnObject(db, Bucket, Keeper, (4 * world.Width) + 4);
+        bucket.AutoPlaced = true;
+        GameSimulation sim = TimerSim(db, world, out ListEventSink sink);
+
+        sim.Tick();
+
+        ViewEffectRequest spill = Assert.Single(Requests(sink), r => r.EffectId.Value == BucketSpill);
+        Assert.Equal(EffectPlacement.OnObject(bucket.Id, 10002, EffectPlacementFlags.HeadingFromPosition | EffectPlacementFlags.RequirePoint), spill.Placement);
+        (int x, int y) = AutoFurnitureRules.FurniturePosition(world, db, Workshop(db, world, (3 * world.Width) + 3), bucket);
+        Assert.Equal((x, y), (spill.Position.X.Raw, spill.Position.Y.Raw));
+        Assert.Equal(0, spill.AttachedCreatureId);
     }
 
     [Fact]

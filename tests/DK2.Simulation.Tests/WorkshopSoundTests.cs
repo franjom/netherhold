@@ -63,10 +63,12 @@ public sealed class WorkshopSoundTests
         return [.. events.Events.Where(e => e.EffectRequest?.EffectId == new EffectId(id)).Select(e => e.EffectRequest!.Value)];
     }
 
-    /// <summary>The lava-spill timer plays the idle effect of whichever furniture its pick walks to: the Steel Bucket's or the Anvil's.</summary>
+    /// <summary>The lava-spill timer plays an effect only when its pick walks to a Steel Bucket, the one object with mesh point 10002
+    /// (0x004F4D3D); a pick that reaches an Anvil asks neither its Sparks nor the sound.</summary>
     private static ViewEffectRequest[] Spills(ListEventSink events)
     {
-        return [.. Effects(events, BucketSpill), .. Effects(events, AnvilSparks)];
+        Assert.Empty(Effects(events, AnvilSparks));
+        return Effects(events, BucketSpill);
     }
 
     private static ThingSoundRequest[] Heard(ListEventSink events, int word)
@@ -126,5 +128,33 @@ public sealed class WorkshopSoundTests
 
         Assert.Empty(Effects(events, Steam));
         Assert.Equal(Spills(events).Length, Heard(events, 0x2E9).Length);
+    }
+
+    /// <summary>The spill's sound follows its effect inside the mesh-point guard (0x004F4D3D skips both): with one bucket among two objects the
+    /// pick is the newest object, and 0x2E9 is asked when that is the bucket and not when it is the Anvil.</summary>
+    [Theory]
+    [InlineData(Bucket, 1)]
+    [InlineData(Anvil, 0)]
+    public void TheLavaSpillAsks2e9OnlyWhenItsPickIsASteelBucket(byte newest, int heard)
+    {
+        (GameSimulation sim, WorldState world, RoomInstance room, ListEventSink events) = Setup();
+        foreach (ObjectState thing in world.Objects.Where(o => o.AutoPlaced).ToList())
+        {
+            world.RemoveObject(thing.Id);
+        }
+
+        int tile = (4 * world.Width) + 4;
+        foreach (byte type in new[] { Bucket, Anvil }.Where(t => t != newest).Append(newest))
+        {
+            world.SpawnObject(sim.Database, type, Keeper, tile++).AutoPlaced = true;
+        }
+
+        ref TileState timers = ref world.TileAtIndex(room.TileIndices[0]);
+        (timers.WorkshopSteamTimer, timers.WorkshopSmokeTimer, timers.WorkshopLavaBubblingTimer, timers.WorkshopLavaSpillTimer) = (50, 50, 50, 0);
+
+        sim.Tick();
+
+        Assert.Equal(heard, Heard(events, 0x2E9).Length);
+        Assert.Equal(heard, Spills(events).Length);
     }
 }

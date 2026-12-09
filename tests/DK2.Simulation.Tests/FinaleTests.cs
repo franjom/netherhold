@@ -117,7 +117,11 @@ public sealed class FinaleTests
         Assert.False(reaper.ReaperHidden);
         Assert.Equal(byte.MaxValue, reaper.ReaperAlpha);
         Assert.Equal(new TilePos(12, 12), reaper.Tile);
-        Assert.Contains(events.Events, e => e.EffectRequest?.EffectId == new EffectId(258));
+        // 0x004746CC looks the held gem's point 8000 up once and leaves the effect there (0x00509580 gets no creature id), asking nothing
+        // without it (0x004746D4).
+        ViewEffectRequest beam = Assert.Single(events.Events, e => e.EffectRequest?.EffectId == new EffectId(258)).EffectRequest!.Value;
+        Assert.Equal(EffectPlacement.OnCreature(reaper.Id, 8000, EffectPlacementFlags.RequirePoint), beam.Placement);
+        Assert.Equal((0, 0u), (beam.AttachedCreatureId, beam.AttachPoint));
         Assert.Contains(events.Events, e => e.ScriptedView is { Kind: ScriptedViewKind.CameraFollow, Value: 0 });
         long pickup = sim.World.Player(Keeper).Finale.PickupTick;
         Assert.Equal(pickup + 13 * 4 + 2, events.Events.First(e => e.ScriptedView?.Kind == ScriptedViewKind.WinScreen).Tick.Value);

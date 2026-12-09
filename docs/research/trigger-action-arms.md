@@ -112,8 +112,8 @@ byte 0.
 Ours performs byte 0 (ADR-0744): `TriggerExecutor` sets `CorpseSuppressed`,
 `DeathUncounted` and health 0, and `CreatureRemovalSystem` runs first of the thing pass's
 second-walk removals and takes the creature through `CreatureHealthSystem.Die`, standing or
-already down. `Die` skips the killed event and the gold drop for it (`0x00487CCB` jumps past
-`0x00487CF5`); the portal tally, bed release, possession and follower steps still run, as
+already down. `Die` skips the killed event, the gold drop and the death effects for it (`0x00487CCB` jumps past
+`0x00487CF5`; the effects and body sit behind the same bit, `0x00487E90`, `0x00487F0B`); the portal tally, bed release, possession and follower steps still run, as
 natively. DK2's collapsed creature holds its dying countdown in health (`0x0048B770`), so the
 zero write removes it too; ours keeps a collapsed creature at 0, so the flag decides. Byte 1
 is unperformed. One deviation: with the bit set DK2 writes the carried thing's health to 0

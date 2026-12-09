@@ -51,6 +51,46 @@ public sealed class RenderMeshTests
             new AnimationPoint(4002, new Vector3(4, -6, -5)) }, rendered.StaticPoints);
     }
 
+    /// <summary>A range of tagged points as the mesh stands: an animation frame's resolved vertices or a static mesh's
+    /// geometry points, in file order with repeats, ids outside the range left out.</summary>
+    [Fact]
+    public void CollectPointsTakesTheRangeFromAFramesTaggedPointsOrAStaticMeshsPoints()
+    {
+        var primitive = new KmfPrimitive(0, 0,
+            [new KmfVertex(new Vector3(1, 2, 3), Vector3.UnitZ, Vector2.Zero),
+                new KmfVertex(new Vector3(4, 5, 6), Vector3.UnitZ, Vector2.Zero)], []);
+        var mesh = new KmfMesh("test", Vector3.Zero, 1, [primitive]);
+        var animated = RenderMesh.FromModel(new KmfModel(1, KmfKind.Animation, [], mesh, new KmfAnimation(1, [mesh]))
+        {
+            ControlPoints = [new KmfControlPoint(0x10000, 2001), new KmfControlPoint(0, 1000), new KmfControlPoint(0, 2000),
+                new KmfControlPoint(0x10000, 3000)],
+        });
+        var points = new List<Vector3>();
+        animated.CollectPoints(2000, 2999, points);
+        Assert.Equal(new[] { new Vector3(4, -6, -5), new Vector3(1, -3, -2) }, points);
+
+        var still = RenderMesh.FromModel(new KmfModel(1, KmfKind.Mesh, [], mesh)
+        {
+            ControlPoints = [new KmfControlPoint(1, 2002), new KmfControlPoint(0, 6000)],
+            Geometry = [new Vector3(1, 2, 3), new Vector3(4, 5, 6)],
+        });
+        still.CollectPoints(2000, 2999, points);
+        Assert.Equal(new[] { new Vector3(4, -6, -5) }, points);
+    }
+
+    /// <summary>The rolling Boulder's mesh carries the fire points 2000-2018 (the presentation's FireyHead,
+    /// <c>0x005A3AA0</c>), resolved on the still frame its unplayed clip shows.</summary>
+    [InstallFact]
+    public void TheRollingBoulderCarriesNineteenFirePoints()
+    {
+        string install = Dk2InstallGate.Path;
+        using var wad = WadArchive.Open(Path.Combine(install, "Data", "Meshes.WAD"));
+        var boulder = RenderMesh.FromModel(KmfReader.Read(wad.Extract("TRAP_BOULDER(Rolling).kmf")));
+        var points = new List<Vector3>();
+        boulder.CollectPoints(2000, 2999, points);
+        Assert.Equal(19, points.Count);
+    }
+
     /// <summary>The Electric Chair's mesh carries eight points, all in the 4000 range that its pulse's sparks link
     /// (<c>Render_MeshEffectPoints</c>, <c>0x005A3AA0</c>); the <c>G_</c> mesh Torture Details 0 draws carries none.</summary>
     [InstallFact]

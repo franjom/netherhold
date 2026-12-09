@@ -125,7 +125,7 @@ public sealed class ScenePresenter
     }
 
     /// <summary>The part of a creature a renderer can see.</summary>
-    private readonly struct CreatureVisual : IEquatable<CreatureVisual>
+    internal readonly struct CreatureVisual : IEquatable<CreatureVisual>
     {
         public CreatureVisual(in CreatureView creature)
         {
@@ -150,6 +150,8 @@ public sealed class ScenePresenter
             AnimationDeferred = creature.AnimationDeferred;
             Alpha = creature.Alpha;
             FireFeet = creature.FireFeet;
+            HeadFire = creature.HeadFire;
+            ChairCrackle = creature.ChairCrackle;
             WhiteTint = creature.WhiteTint;
             FloorHeight = creature.FloorHeight;
         }
@@ -178,6 +180,10 @@ public sealed class ScenePresenter
         public byte Alpha { get; }
         /// <summary>The burning feet's kind and floor (<see cref="HornyFireFeet"/>), read by the scene frame each draw.</summary>
         public FireFeetKind FireFeet { get; }
+        /// <summary>The burning fire at the 2000-range points (<see cref="FireyHead"/>), read by the scene frame each draw.</summary>
+        public bool HeadFire { get; }
+        /// <summary>The seated chair victim's crackle (<see cref="ChairVictimArcs"/>), read by the scene frame each draw.</summary>
+        public bool ChairCrackle { get; }
         public int FloorHeight { get; }
         public bool WhiteTint { get; }
 
@@ -204,6 +210,8 @@ public sealed class ScenePresenter
             && AnimationDeferred == other.AnimationDeferred
             && Alpha == other.Alpha
             && FireFeet == other.FireFeet
+            && HeadFire == other.HeadFire
+            && ChairCrackle == other.ChairCrackle
             && FloorHeight == other.FloorHeight
             && WhiteTint == other.WhiteTint;
         }
@@ -219,12 +227,12 @@ public sealed class ScenePresenter
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
                 HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)),
-            HashCode.Combine(FireFeet, FloorHeight, WhiteTint));
+            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle));
         }
     }
 
     /// <summary>The part of an object a renderer can see.</summary>
-    private readonly struct ObjectVisual : IEquatable<ObjectVisual>
+    internal readonly struct ObjectVisual : IEquatable<ObjectVisual>
     {
         public ObjectVisual(in ObjectView instance)
         {
@@ -254,9 +262,11 @@ public sealed class ScenePresenter
             Alpha = instance.Alpha;
             AddedLight = instance.AddedLight;
             SparksShow = instance.SparksShow;
+            HeadFire = instance.HeadFire;
         }
 
         public bool SparksShow { get; }
+        public bool HeadFire { get; }
         public Fp32 AnimationInitialPhase { get; }
         public Fp32? TexturePhase { get; }
         public TerrainLightColour AddedLight { get; }
@@ -305,7 +315,7 @@ public sealed class ScenePresenter
             && AnimationStartedAt == other.AnimationStartedAt && AnimationLoops == other.AnimationLoops
             && HeartVisual == other.HeartVisual && Alpha == other.Alpha && AddedLight == other.AddedLight
             && AnimationInitialPhase == other.AnimationInitialPhase && TexturePhase == other.TexturePhase
-            && SparksShow == other.SparksShow;
+            && SparksShow == other.SparksShow && HeadFire == other.HeadFire;
         }
 
         public override bool Equals(object? obj)
@@ -319,7 +329,7 @@ public sealed class ScenePresenter
             Mesh, Tile, OwnerPlayerId, GoldHeld, HashCode.Combine(PosX, PosY, Height, Heading, Scale, Pitch, Roll),
             HashCode.Combine(PreviousPosX, PreviousPosY, PreviousHeading, PlaysAnimation, AnimationStartedAt, AnimationLoops,
                 HashCode.Combine(PreviousHeight, PreviousPitch, PreviousRoll, HeartVisual, Alpha, AddedLight, AnimationInitialPhase,
-                    HashCode.Combine(TexturePhase, SparksShow))));
+                    HashCode.Combine(TexturePhase, SparksShow, HeadFire))));
         }
     }
 

@@ -226,10 +226,11 @@ public static class CreaturePhysicsRules
     }
 
     /// <summary>Whether the generic height rules own this creature's height: not while the imp's creation
-    /// fall, a party's arrival, a hand drop's landing, the hand or possession move it by their own rules.</summary>
+    /// fall, a party's arrival, a hand drop's landing, the hand or possession move it by their own rules; nor a body's sink and rise
+    /// (<see cref="CorpseSinkRules"/>), whose z leaves the floor.</summary>
     public static bool OwnsHeight(CreatureState creature)
     {
-        return !creature.ArrivalHeightActive && !creature.LandingPending && !creature.InHand && !creature.Possessed
+        return creature.BodySinkState == 0 && !creature.ArrivalHeightActive && !creature.LandingPending && !creature.InHand && !creature.Possessed
         && creature.Dk2StateId != ImpCreationRules.FallingState;
     }
 

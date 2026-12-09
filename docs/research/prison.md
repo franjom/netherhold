@@ -222,7 +222,7 @@ support (Q171).
   than by one, so "extra" is in those units and which shipped field that byte is
   remains UNKNOWN; and an overcrowding event is raised on every over-capacity
   insertion regardless of the roll.
-- **A refused body waits for a free cell**: with every Prison full it has no destination, and once a cell frees an imp carries it in (ADR-0354; ADR-0148's guard is gone).
+- **A refused body waits for a free cell**: with every Prison full it has no destination, and once a cell frees an imp carries it in (ADR-0354; ADR-0148's guard is gone). A body lying on a Prison floor slot sinks and rises on a rim tile, as in a Combat Pit ([combat-pit.md](combat-pit.md) section 4; `CorpseSinkRules`).
 - **The Door Bar is the keeper's lock**: a click sends `TogglePrisonCommand` (`0x00514280`) to
   `JailBreakRules.ToggleLock` (`0x004E3680`); the routed search (`0x004C6610`) skips a locked Prison.
   `SafeCreatureCapacity` has no interface, so overcrowding is a keeper dropping into a full prison.

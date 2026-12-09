@@ -294,6 +294,58 @@ public static class WorkshopStep
         }
     }
 
+    /// <summary>State 65's two idle-effect arms (<c>0x00470A15</c>, <c>0x0047094E</c>, KB 00470860): the machine found at the target (type 46 first,
+    /// then 15, then 16) and the state's age a multiple of four game seconds (DK2's age is 1 on the first update, as ours). An Anvil: the first
+    /// Anvil on the creature's OWN tile asks its definition's idle effect (<c>+0x117</c>) at its own position (<c>+0x1A</c>, <c>0x00470A7F</c>: a wall Anvil's
+    /// is inset toward its wall, <see cref="AutoFurnitureRules.FurniturePosition"/>), heading 0, owner the Anvil's own word (<c>+0x28</c>); marked
+    /// deviation: the z is the floor height there, where DK2 reads the object's <c>+0x22</c>. A Steel Bucket: the found machine itself asks its
+    /// idle effect at its mesh point 10002, heading from it to the point, owner its own, and nothing without a point
+    /// (<see cref="WorkshopTimerRules.AskSpill"/>). No sound, no draw. Suspected DK2 defect DK2-061: the Anvil's second lookup is on the maker's own
+    /// tile, not the target's, and makers stand beside the machine, so natural layouts rarely spark; built as DK2 does it (ADR-0783).</summary>
+    private static void AskMachineEffects(SimulationContext context, string system, CreatureState creature, long age)
+    {
+        if (age % (SimulationTiming.OriginalTicksPerGameSecond * 4) != 0)
+        {
+            return;
+        }
+
+        WorldState world = context.World;
+        int target = ((creature.StateTargetY >> 12) * world.Width) + (creature.StateTargetX >> 12);
+        ObjectState? machine = OnTile(world, target, Machine46) ?? OnTile(world, target, Anvil) ?? OnTile(world, target, Machine16);
+        if (machine?.ObjectTypeId == Anvil)
+        {
+            AskAnvilSparks(context, system, creature);
+        }
+        else if (machine?.ObjectTypeId == Machine16 && context.Database.ObjectById(Machine16)?.IdleEffectId is ushort spill and not 0)
+        {
+            (int x, int y) = MachinePosition(world, context.Database, target, machine);
+            WorkshopTimerRules.AskSpill(context, system, machine, spill, x, y);
+        }
+    }
+
+    private static void AskAnvilSparks(SimulationContext context, string system, CreatureState creature)
+    {
+        WorldState world = context.World;
+        ushort effect = context.Database.ObjectById(Anvil)?.IdleEffectId ?? 0;
+        int own = (creature.Tile.Y * world.Width) + creature.Tile.X;
+        if (effect == 0 || OnTile(world, own, Anvil) is not { } anvil)
+        {
+            return;
+        }
+
+        (int x, int y) = MachinePosition(world, context.Database, own, anvil);
+        context.RequestEffect(system, new ViewEffectRequest(new EffectId(effect), anvil.OwnerPlayerId,
+            new FpPosition3(new Fp32(x), new Fp32(y), new Fp32(FloorHeightRules.At(world, context.Database, x, y)))));
+    }
+
+    /// <summary>A machine's own position (<c>+0x1A</c>): its tile's centre, inset toward the wall in a Workshop.</summary>
+    private static (int X, int Y) MachinePosition(WorldState world, GameDatabase database, int tile, ObjectState machine)
+    {
+        return RoomIndex.RoomAt(world, database, tile) is { } room
+            ? AutoFurnitureRules.FurniturePosition(world, database, room, machine)
+            : (CreatureState.CentreOf(tile % world.Width), CreatureState.CentreOf(tile / world.Width));
+    }
+
     /// <summary>65: it turns to the machine; moved, the work ends; while it runs, it waits; then 63.</summary>
     private static bool Work(SimulationContext context, string system, CreatureState creature, long age)
     {
@@ -304,6 +356,7 @@ public static class WorkshopStep
         }
 
         CasinoStep.TurnTo(context, creature, creature.StateTargetX, creature.StateTargetY);
+        AskMachineEffects(context, system, creature, age);
         bool moved = creature.WaitPosX != creature.PosX || creature.WaitPosY != creature.PosY;
         if (age > 1 && moved && now < creature.ActionUntilTick)
         {

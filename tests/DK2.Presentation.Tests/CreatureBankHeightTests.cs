@@ -37,6 +37,29 @@ public sealed class CreatureBankHeightTests
         Assert.Equal((currentHeight, previousHeight), (rendered.Height, rendered.PreviousHeight));
     }
 
+    [InstallTheory]
+    [InlineData(-0x1000, -0xC00, 0, 0x400, 2)]
+    [InlineData(-0x400, -0x800, 0xC00, 0x800, 1)]
+    public void ASinkingOrRisingBodyIsDrawnAtItsOwnHeightInsteadOfBeingPinnedToTheFloor(
+        int previousZ, int currentZ, int previousHeight, int currentHeight, int sinkState)
+    {
+        (GameDatabase? database, WorldState? world, CreatureState? creature) = WaterPatch();
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                world.Tile(x, y).TerrainId = database.Room(RoomTypeId.Prison).TerrainId;
+            }
+        }
+
+        CreatureDeathRules.BecomeCorpse(world, database, creature);
+        creature.BodySinkState = (byte)sinkState;
+        creature.LastPosZ = previousZ;
+        creature.PosZ = currentZ;
+        CreatureView rendered = new WorldView(database).Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((currentHeight, previousHeight), (rendered.Height, rendered.PreviousHeight));
+    }
+
     // A created worker rises from just above its floor over the creation turn in its ordinary pose (HYPOTHESIS:
     // construction leaves the previous height there), then plays its slot-32 jump for the one update the chooser
     // sees it in 214, the one whose physical pass drops it (0x0048BE50's 214 arm, imp-create-position.md).

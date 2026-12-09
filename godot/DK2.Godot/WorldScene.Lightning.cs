@@ -85,10 +85,10 @@ public partial class WorldScene
         }
     }
 
-    private void DrawCreatureLightning(CreatureId creature, GameTick tick)
+    private void DrawCreatureLightning(CreatureId creature, GameTick tick, bool seatedOnChair)
     {
         if (_lightning == null || _drawn?.Slot.Animation?.Player is not { } player
-            || !_lightning.NeedsCreatureCrackle(creature, tick, player.InstallationRevision))
+            || !_lightning.NeedsCreatureCrackle(creature, tick, player.InstallationRevision, seatedOnChair))
         {
             return;
         }

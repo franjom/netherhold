@@ -249,11 +249,30 @@ public static class CreatureDeathRules
         // The dead body is the neutral player's (0x004B0F20), and lies in no room.
         creature.BodyOwnerPlayerId = PlayerIds.Neutral;
         creature.GraveyardSlot = -1;
+        // 0x004B0FD4 starts the body's +0x134 at 0.
+        creature.BodySinkState = 0;
+        creature.BodyLifetimeTurnsSkipped = 0;
+        creature.CorpseSequence = NextCorpseSequence(world);
 
         creature.TargetTileIndex = -1;
         creature.TargetWork = default;
         creature.TimerTicks = 0;
         creature.StopMoving();
+    }
+
+    /// <summary>One above the highest sequence among the world's bodies: a body made now is newer than every body there is.</summary>
+    private static int NextCorpseSequence(WorldState world)
+    {
+        int highest = 0;
+        foreach (CreatureState other in world.Creatures)
+        {
+            if (IsCorpse(other) && other.CorpseSequence > highest)
+            {
+                highest = other.CorpseSequence;
+            }
+        }
+
+        return highest + 1;
     }
 
     /// <summary>Whether this creature leaves a corpse behind —
@@ -267,12 +286,13 @@ public static class CreatureDeathRules
         return ((creature.Flags & CreatureFlags.GenerateDeadBody) == CreatureFlags.GenerateDeadBody);
     }
 
-    /// <summary>The death bookkeeping's gate (<c>0x00487C70</c>): the definition flag and its
-    /// runtime copy, which mana-removal selection clears (<see cref="CreatureState.CorpseSuppressed"/>).
-    /// <see cref="HasDyingState"/> reads the definition alone, as <c>ModifyHealth</c> does.</summary>
+    /// <summary>The death bookkeeping's body gate (<c>0x00487C70</c>, <c>0x00487F0B</c>-<c>0x00487F30</c>): the definition flag, its runtime
+    /// copy, which mana-removal selection clears (<see cref="CreatureState.CorpseSuppressed"/>), and the removal counting (+0x3E6 bit 0x40,
+    /// <see cref="CreatureState.DeathUncounted"/>, which skips the body as it skips the effects). <see cref="HasDyingState"/> reads the
+    /// definition alone, as <c>ModifyHealth</c> does.</summary>
     public static bool LeavesBody(CreatureDef creature, CreatureState state)
     {
-        return LeavesBody(creature) && !state.CorpseSuppressed;
+        return LeavesBody(creature) && !state.CorpseSuppressed && !state.DeathUncounted;
     }
 
     /// <summary>Drops a creature to the ground at zero health, starting the rescue window. Returns

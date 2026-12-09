@@ -126,4 +126,92 @@ public sealed class CorpseFliesTests
         Assert.Single(Flies(events));
         Assert.DoesNotContain(events.Events.Skip(before), e => e.ThingSound is { Stop: true });
     }
+
+    private static List<(long Tick, ViewEffectRequest Request)> FliesEffects(ListEventSink events)
+    {
+        return [.. events.Events.Where(e => e.EffectRequest is { EffectId.Value: 52 }).Select(e => (e.Tick.Value, e.EffectRequest!.Value))];
+    }
+
+    /// <summary>The settled arm (<c>0x004B160D</c>-<c>0x004B1643</c>) asks effect 52 at the body's position every sixteen turns, phased by the
+    /// body's own id, owned by the body's owner word (the neutral player's) with heading 0, whether or not anyone possesses.</summary>
+    [Fact]
+    public void ABodyAsksEffect52EverySixteenTurnsPhasedByItsIdAtItsPositionWithNoPossessionGate()
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState body, _) = Open();
+
+        sim.Run(48);
+
+        List<(long Tick, ViewEffectRequest Request)> asked = FliesEffects(events);
+        Assert.Equal(3, asked.Count);
+        Assert.All(asked, a =>
+        {
+            Assert.Equal(0, (int)((a.Tick - (6L * body.Id)) & 0xF));
+            Assert.Equal(PlayerIds.Neutral, a.Request.Owner.Value);
+            Assert.Equal(new FpPosition3(new Fp32(body.PosX), new Fp32(body.PosY), new Fp32(body.PosZ + FloorHeightRules.Ordinary)), a.Request.Position);
+            Assert.Equal(new Dk2Angle(0), a.Request.Heading);
+        });
+        Assert.Equal(16, asked[1].Tick - asked[0].Tick);
+    }
+
+    /// <summary>The terrain test (<c>0x004B15F4</c>, <c>+0x17B</c> bit <c>0x80</c>) is the cell the body lies on; water gets no flies.</summary>
+    [Fact]
+    public void ABodyOnWaterAsksNoEffect52()
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState body, _) = Open();
+        sim.World.Tile(body.Tile).TerrainId = Dk2TerrainFixture.Water;
+
+        sim.Run(48);
+
+        Assert.Empty(FliesEffects(events));
+    }
+
+    /// <summary>The effect sits before the carried test (<c>0x004B164B</c>), so a carried body still asks it.</summary>
+    [Fact]
+    public void ACarriedBodyStillAsksEffect52()
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState body, CreatureState living) = Open();
+        body.CarriedByCreatureId = living.Id;
+
+        sim.Run(16);
+
+        Assert.Single(FliesEffects(events));
+    }
+
+    /// <summary>Living creatures have no body to fly over.</summary>
+    [Fact]
+    public void ALivingCreatureAsksNoEffect52()
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState body, _) = Open();
+        sim.World.RemoveCreature(body.Id);
+
+        sim.Run(48);
+
+        Assert.Empty(FliesEffects(events));
+    }
+
+    /// <summary>The effect is skipped for a body on a Prison or Combat Pit floor slot (the sinking arm of 0x004B14E1 takes it); a rim tile or
+    /// another room's floor still asks.</summary>
+    [Theory]
+    [InlineData(RoomTypeId.Prison, 3, 3, false)]
+    [InlineData(RoomTypeId.CombatPit, 3, 3, false)]
+    [InlineData(RoomTypeId.Prison, 1, 1, true)]
+    [InlineData(RoomTypeId.Graveyard, 3, 3, true)]
+    public void ABodyOnAPrisonOrPitFloorSlotAsksNoEffect52(RoomTypeId type, int x, int y, bool asks)
+    {
+        (GameSimulation sim, ListEventSink events, CreatureState body, _) = Open();
+        for (int ty = 1; ty <= 5; ty++)
+        {
+            for (int tx = 1; tx <= 5; tx++)
+            {
+                RoomRules.Place(sim.Database, ref sim.World.Tile(tx, ty), sim.Database.Room(type), Keeper);
+            }
+        }
+
+        body.PosX = CreatureState.CentreOf(x);
+        body.PosY = CreatureState.CentreOf(y);
+
+        sim.Run(48);
+
+        Assert.Equal(asks, FliesEffects(events).Count > 0);
+    }
 }

@@ -44,6 +44,37 @@ public sealed class RenderMesh
     /// <summary>A static mesh's tagged points in file order, model-local in this frame: each CTRL entry's vertex index
     /// into the GEOM positions (<c>0x00580E40</c>, STRONGLY INFERRED), repeats kept; empty for an animation.</summary>
     public IReadOnlyList<AnimationPoint> StaticPoints { get; }
+
+    /// <summary>The tagged points with ids <paramref name="first"/> to <paramref name="last"/> as this mesh stands, in file
+    /// order with repeats, model-local: an animation frame's resolved points, or a static mesh's
+    /// (<see cref="StaticPoints"/>). <paramref name="points"/> is cleared first; nothing is allocated past its capacity.</summary>
+    public void CollectPoints(uint first, uint last, List<Vector3> points)
+    {
+        if (points is null)
+        {
+            throw new ArgumentNullException(nameof(points));
+        }
+
+        points.Clear();
+        for (int i = 0; i < TaggedPoints.Count; i++)
+        {
+            RenderControlPoint control = TaggedPoints[i];
+            if (control.Id >= first && control.Id <= last && control.VertexIndex < Positions.Count)
+            {
+                points.Add(Positions[control.VertexIndex]);
+            }
+        }
+
+        for (int i = 0; i < StaticPoints.Count; i++)
+        {
+            AnimationPoint point = StaticPoints[i];
+            if (point.Id >= first && point.Id <= last)
+            {
+                points.Add(point.Local);
+            }
+        }
+    }
+
     public IReadOnlyList<Vector3> Normals { get; }
     public IReadOnlyList<Vector2> Uvs { get; }
 

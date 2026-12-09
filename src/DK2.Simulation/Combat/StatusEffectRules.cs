@@ -462,11 +462,14 @@ public static class StatusEffectRules
         context.Emit(SystemName, "drained", $"target={target.Id} amount={amount} landed={landed} caster={caster?.Id ?? 0} gained={gained}");
     }
 
-    /// <summary>Lightning (<c>0x004AF1E0</c>, type 9): nothing for a target down or immune; the data
-    /// word, doubled on a water tile, through the health routine; then the stun.</summary>
+    /// <summary>Lightning (<c>0x004AF1E0</c>, type 9): nothing for a target that is gone (a body is a new thing in DK2) or immune; the
+    /// data word, doubled on a water tile, through the health routine; then the stun. The binary tests only the target's thing slot, and
+    /// the keeper's cast gate (<c>0x00517930</c>) admits a dying creature, so a creature that is down is struck too: the health routine
+    /// refuses it (<c>0x004B2DE7</c>, source stamped), the electrified flag is still stored and the stun is refused for its category
+    /// (KB 004AF1E0).</summary>
     public static void Lightning(SimulationContext context, CreatureState target, CreatureDef targetDef, int damage, int casterId, byte source)
     {
-        if (CreatureDeathRules.IsDown(target) || (targetDef.Flags2 & LightningImmune) != 0)
+        if (CreatureDeathRules.IsCorpse(target) || (targetDef.Flags2 & LightningImmune) != 0)
         {
             return;
         }
@@ -476,13 +479,16 @@ public static class StatusEffectRules
         TilePos at = target.Tile;
         bool water = world.Contains(at) && database.TerrainById(world.Tile(at.X, at.Y).TerrainId).IsWater;
         int dealt = water ? damage * 2 : damage;
-        int landed = Hurt(world, database, targetDef, target, dealt, source); // 0x004AF2D1: the shot's owner
+        bool down = CreatureDeathRules.IsDown(target);
+        int landed = down
+            ? CreatureHealthRules.RefuseForTheDying(target, source)
+            : Hurt(world, database, targetDef, target, dealt, source); // 0x004AF2D1: the shot's owner
         context.Events.Emit(new SimEvent(context.Tick, SystemName, "lightning",
             $"target={target.Id} caster={casterId} damage={dealt} landed={landed} health={target.Health}")
         {
             ElectrifiedCreature = new CreatureId(target.Id),
         });
-        if (target.PrisonOwnerPlayerId != PrisonRules.NoPrison
+        if (down || target.PrisonOwnerPlayerId != PrisonRules.NoPrison
             || NeedRules.ResolvedCategory(target) == CreatureStateCategory.Dying)
         {
             return;

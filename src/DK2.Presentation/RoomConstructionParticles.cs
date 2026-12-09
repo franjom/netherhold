@@ -6,6 +6,7 @@ using DK2.Assets;
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
+using DK2.Simulation.Steering;
 using DK2.Simulation.Systems;
 
 namespace DK2.Presentation;
@@ -38,6 +39,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     private readonly bool _pillarHeightHeartSparkles;
     private readonly Func<string, IReadOnlyList<EffectGroupPart>?>? _groupParts;
     private readonly Func<int, uint, EffectAttachment>? _attachment;
+    private readonly EffectPointResolver? _placement;
     private readonly Func<ShotId, ShotEffectAttachment>? _shotAttachment;
     private readonly Func<ViewEffectRequest, bool>? _cameraVisible;
     private readonly Func<TilePos, TerrainFlags>? _terrainFlags;
@@ -81,8 +83,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         Func<TilePos, TerrainFlags>? terrainFlags = null,
         Func<TilePos, bool>? solidTile = null,
         Func<CreatureId, Fp32?>? creatureGroundHeight = null,
-        PlayerId? viewer = null)
+        PlayerId? viewer = null,
+        EffectPointResolver? placement = null)
     {
+        _placement = placement;
         TerrainDebris = terrainDebrisStyle;
         CaptureEffects = captureEffectStyle;
         HeartSparkles = heartSparkleStyle;
@@ -171,6 +175,11 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             ? incoming with { Position = incoming.Position with { Z = new Fp32(incoming.Position.Z.Raw
                 + (_creatureGroundHeight?.Invoke(incoming.GroundCreatureId) ?? _floorHeight(incoming.GroundAnchor ?? incoming.Position)).Raw) },
                 HeightSpace = EffectHeightSpace.Absolute } : incoming;
+        if (request.Placement.Kind != EffectPlacementKind.None && !TryPlace(ref request))
+        {
+            return;
+        }
+
         // 0x00441060 floats an amount for the local viewer only; a null viewer shows every player's.
         if (request.Amount.HasValue && _viewer is PlayerId viewer && request.Owner != viewer)
         {
@@ -203,6 +212,30 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
 
         AddEmitterChain(definition, request);
     }
+    /// <summary>The one-shot placement (<see cref="EffectPlacement"/>): the effect takes the point's x and y and its z, or the floor's
+    /// under it, and a heading from its own position to the point, once, as it is requested. False when the point is not found and the
+    /// request requires it (DK2 asks nothing then); otherwise a request with no point stays where the simulation put it.</summary>
+    private bool TryPlace(ref ViewEffectRequest request)
+    {
+        EffectPlacement placement = request.Placement;
+        if (_placement != null && _placement(in placement, out FpPosition3 point))
+        {
+            Fp32 z = (placement.Flags & EffectPlacementFlags.FloorUnderPoint) != 0 ? _floorHeight(point) : point.Z;
+            Dk2Angle heading = (placement.Flags & EffectPlacementFlags.HeadingFromPosition) == 0 ? request.Heading
+                : new Dk2Angle((ushort)(Bearing.Of(point.X.Raw - request.Position.X.Raw, point.Y.Raw - request.Position.Y.Raw) & Bearing.Mask));
+            request = request with { Position = new FpPosition3(point.X, point.Y, z), Heading = heading, Placement = default };
+            return true;
+        }
+
+        if ((placement.Flags & EffectPlacementFlags.RequirePoint) != 0)
+        {
+            return false;
+        }
+
+        request = request with { Placement = default };
+        return true;
+    }
+
     /// <summary>Shows local pickup feedback on the click frame, before the next effect-clock step.</summary>
     public void RequestPickupDust(in ViewEffectRequest request)
     {
@@ -1050,6 +1083,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         ? minimum : _random.NextInt(minimum, maximum);
     }
 }
+
+/// <summary>Finds the point of a one-shot placement as last drawn, in native position units (<see cref="EffectPlacement"/>); false
+/// when its thing is not drawn or its model has no such point.</summary>
+public delegate bool EffectPointResolver(in EffectPlacement placement, out FpPosition3 point);
 
 /// <summary>What the view knows of an effect's tied creature this update: whether it still exists,
 /// and its tagged point in native position units when found.</summary>

@@ -305,7 +305,7 @@ public static class ThingSoundRules
             AtTile(context, trap.X, trap.Y), viewerOnlyFor: viewerOnlyFor);
     }
 
-    private static FpPosition3 AtTile(SimulationContext context, int x, int y)
+    internal static FpPosition3 AtTile(SimulationContext context, int x, int y)
     {
         var px = new Fp32(CreatureState.CentreOf(x));
         var py = new Fp32(CreatureState.CentreOf(y));

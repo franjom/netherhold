@@ -162,6 +162,9 @@ public sealed record KmfModel(uint Version, KmfKind Kind,
 /// (INFERRED: Tablet.kmf's 16 points then ring its edge).</summary>
 public readonly record struct KmfControlPoint(uint Vertex, uint Id)
 {
+    /// <summary>Point 0, the melee strike point: where the swing's hit effects stand (<c>0x00498F08</c>).</summary>
+    public const uint Strike = 0;
+
     /// <summary>Point 5000, the head: where the stun's dazed effect is tied (<c>0x004810E0</c>).</summary>
     public const uint Head = 5000;
 

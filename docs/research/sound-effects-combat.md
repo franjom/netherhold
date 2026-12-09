@@ -110,16 +110,16 @@ a blow of zero sounds) and by the possessed act (`0x00514C8B`, the Anvil, Steel 
 pure lookup for presentation. It looks the attacker's attack type (definition `+0x77A`, ours `CreatureDef.MeleeAttackType`) up in the table at
 `0x0069DA38` (four 37-byte records, types 1, 2, 3 and `0xF`: `WEAPON_METAL`, `_WOOD`, `_FLESH` and `_SCYTHE`, whose category dword at `+1` the
 level start fills from the name pointer at `+5`), picks one of seven `(sound, effect)` word pairs at `+9` by the struck thing's surface byte
-(1 to 7), asks effect `0xED` and the pair's effect (`0x139`, in the Metal's and the Scythe's arms 4 and 5 only), then the pair's sound in the
-weapon's category with the attacker's handle `+0x2E` at the attacker's `+0x1A` (`0x004999F9`). The sounds by surface are `0x114`, `0x1BC`,
-`0x113`, `0x1BB`, `0x112`, `0x112`, `0x1BD` (the jump table `0x00499A24` sends surface 6 to the pair at `+0x21` and 7 to `+0x1D`; `0x1BD` and `0x112` sit there in every record). A type outside the table or a surface outside 1 to 7 asks nothing. Samples by bank
+(1 to 7), asks effect `0xED` once a record exists, for any surface byte (`0x004999BA`), the pair's effect (`0x139`, in the Metal's and the
+Scythe's arms 4 and 5 only, `0x004999E2`), then, for surfaces 1 to 7, the pair's sound in the weapon's category with the attacker's handle `+0x2E` at the attacker's `+0x1A` (`0x004999F9`). The sounds by surface are `0x114`, `0x1BC`,
+`0x113`, `0x1BB`, `0x112`, `0x112`, `0x1BD` (the jump table `0x00499A24` sends surface 6 to the pair at `+0x21` and 7 to `+0x1D`; `0x1BD` and `0x112` sit there in every record). A type outside the table asks nothing; a surface outside 1 to 7 asks the sound nothing. Samples by bank
 (`METAL`, `WOOD`, `FLESH`, `SCYTHE`): `0x114` 3, 3, 4, 3; `0x113` and `0x1BB` 3 each; `0x1BC` 2, 3, 2, none; `0x112` only in `OBJECT_FORGE` and
 `0x1BD` nowhere, so surfaces 1, 3 and 4 sound in all four banks, 2 in three and 5 to 7 are silent. The surface byte is the struck
 definition's: creature `+0x685` (loader `0x00492320`, intermediate `+0x1366`, file `0xF76`), door `+0xB3` (file `0x226`), trap `+0xBF` (loader
 `0x004AA440`, intermediate `+0x2D7`, file `0x22F`), object `+0x11C` (loader `0x0049DD60`, intermediate `+0x3C0`, file `0x340`); ours
 `ImpactKind` on `CreatureDef`, `DoorDef`, `TrapDef` and `ObjectDef`. Each loader copies the byte only when a presence dword is nonzero (staging `+0x21C` for the creature, `+0x94` for the trap, `+0x78` for the object); our parsers read it unconditionally, which is harmless for the shipped records. The table's arm order is STRONGLY INFERRED from the jump table and the record bytes (not a whole read of each arm). Shipped creatures are 1 (flesh and most), 4 (the knights, the King, the
 princes, the guards), 2 (the Stone Knight) and 3 (the Jack in the Box); traps 4, 2 (the Boulder, the Jack) and 3 (the Trigger); objects 1 to
-7. The effects are presentation and are not asked; a shot or a body struck by the swing has no arm and no lookup. Marked: the
+7. The effects are built (`WeaponImpactRules`, `MeleeHitEffectTests`, no hash change): untied, owned by the attacker's keeper, heading the attacker's, at the attacker's mesh point 0 as last drawn, else the target's position (the swing `0x00498F08`, the possessed arm `0x00514C31`-`0x00514C8B`), which the view finds through `EffectPlacement` ([0059D380](functions/0059D380.md), slot link HYPOTHESIS). A shot or a body struck by the swing has no arm and no lookup. Marked: the
 heart arm uses the Arch Pillar's (object 94) surface byte, as an object arm.
 
 ## 6. The torture devices

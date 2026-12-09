@@ -280,9 +280,9 @@ public partial class WorldScene : ISceneFrameHost
         }
     }
 
-    void ISceneFrameHost.DrawCrackle(CreatureId creature, GameTick tick)
+    void ISceneFrameHost.DrawCrackle(CreatureId creature, in CreatureView pose, GameTick tick)
     {
-        DrawCreatureLightning(creature, tick);
+        DrawCreatureLightning(creature, tick, pose.ChairCrackle);
     }
 
     bool ISceneFrameHost.TryGetControlPoint(CreatureId creature, uint point, out NVector3 render)
