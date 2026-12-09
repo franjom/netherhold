@@ -310,6 +310,7 @@ public sealed class GameSimulation
         _context.WorkerPreludeProcessedThisTick.Clear();
         _context.CreaturesUpdatedThisTick.Clear();
         _context.DyingStatesUpdatedThisTick.Clear();
+        _context.CorpseSinkTurnThisTick.Clear();
         _context.WorkerPreludeClaimedThisTick.Clear();
         _context.TremorRebellionStartedThisTick.Clear();
 

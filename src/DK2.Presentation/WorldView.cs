@@ -2092,7 +2092,8 @@ public sealed partial class WorldView
                 previousHeight += IsWorker(creature) && IsCreationTurn(creature) ? CreationPreviousHeight : creature.LastPosZ;
             }
             int yaw = (creature.Heading + 1024) & 2047, pitch = 0, roll = 0;
-            if (creature.Dk2StateId == CreatureDeathRules.DyingState)
+            // A body sinking into a Prison or Combat Pit floor slot, or rising from its rim, is drawn at its own height.
+            if (creature.Dk2StateId == CreatureDeathRules.DyingState || creature.BodySinkState != 0)
             {
                 height = FloorZ + creature.PosZ;
                 previousHeight = FloorZ + creature.LastPosZ;

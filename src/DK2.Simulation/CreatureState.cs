@@ -1371,6 +1371,19 @@ public sealed partial class CreatureState
     /// Meaningless for the living; the creature's <see cref="OwnerPlayerId"/> is kept for its kind.</summary>
     public PlayerId BodyOwnerPlayerId = PlayerIds.Neutral;
 
+    /// <summary>The dead body's sink state, word <c>+0x134</c> of <c>DeadBody_Update</c> (<c>0x004B12D0</c>): 0 none, 1 sinking, 2 rising.
+    /// A body on a Prison or Combat Pit floor slot starts at 1, and the states run in <see cref="CorpseSinkRules"/>.</summary>
+    public byte BodySinkState;
+
+    /// <summary>How many turns of the current game second the sink arms took the body's update, which returns before the lifetime count
+    /// (<c>0x004B16C0</c>). <see cref="Systems.CreatureHealthSystem"/>'s once-a-second count leaves that many of its four out and clears this.</summary>
+    public byte BodyLifetimeTurnsSkipped;
+
+    /// <summary>The order bodies were made in, set when the creature becomes a corpse (<see cref="CreatureDeathRules.BecomeCorpse"/>): one
+    /// above the highest of the world's bodies. DK2 makes a new body (<c>0x004B0F20</c>) and its linker <c>0x004B4A10</c> puts it at the head of
+    /// the body list, which the thing pass walks head first, so the newest body updates first (<see cref="Systems.DeadBodySystem"/>).</summary>
+    public int CorpseSequence;
+
     /// <summary>The turn each of the three spell slots was last cast at — DK2's <c>+0x41B + 4i</c>;
     /// <see cref="NeverUsed"/> means never (DK2's zero), and a cast stamps it when the action starts,
     /// not when the shot leaves (combat-spells.md §4, §6).</summary>
@@ -1919,6 +1932,9 @@ public sealed partial class CreatureState
         hash.Add(CasinoBigWinnerSlappedCount);
         hash.Add(GraveyardSlot);
         hash.Add((byte)BodyOwnerPlayerId);
+        hash.Add(BodySinkState);
+        hash.Add(BodyLifetimeTurnsSkipped);
+        hash.Add(CorpseSequence);
         for (int i = 0; i < SpellStamps.Length; i++)
         {
             hash.Add(SpellStamps[i]);

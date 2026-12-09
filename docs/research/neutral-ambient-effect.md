@@ -144,7 +144,7 @@ Level 4 nor the Level 5 log draws, read in the binary (STRONGLY INFERRED where n
   draw, Room.cpp 1563; ADR-0677, hash 421);
 - partial: Room.cpp 3994 (`0x004E8430`, 27 draws): 25 inside the wander's run (StateUtils 325, 367, 3994, 338), whose
   room branch and the Prison release and escape now draw with DK2's count (ADR-0676, hash 420); the one at
-  turn 1985 is unattributed, and state 217's Graveyard point and the dead body's `+0x134` move are unbuilt.
+  turn 1985 is unattributed, and state 217's Graveyard point is unbuilt. The dead body's relocation draw (`0x004B1422`) is built ([004B12D0](functions/004B12D0.md), `CorpseSinkRules`).
 
 ## Native draw log: Level 5 seed 1, turns 1901-3400
 
