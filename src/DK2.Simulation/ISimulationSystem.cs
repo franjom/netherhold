@@ -48,6 +48,10 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> IdledByEatHandlerThisTick { get; } = [];
     // Cleared before every turn; last turn's drops the creature sweep lands in their own slots.
     internal HashSet<CreatureState> LandingDueThisTick { get; } = [];
+
+    /// <summary>The creatures a hand drop landed this tick: <see cref="Systems.PreviousPositionStep"/> keeps the
+    /// previous height the landing wrote. Cleared each tick; not saved or hashed.</summary>
+    internal HashSet<CreatureState> LandedThisTick { get; } = [];
     internal HashSet<CreatureState> ReinforcementActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> ClaimActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> ClaimActionsAdvancedThisTick { get; } = [];

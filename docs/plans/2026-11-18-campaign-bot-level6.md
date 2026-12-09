@@ -3053,10 +3053,60 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     sizing a growth for the whole Portal capacity (12,000 gold on Level 2)
     is wanted.
 
-    Next (owner approved, 2026-12-08): make the closed layout the default
-    for every level (in the run setup; a playbook may still say
-    `layout: base`), then a Level 3 pass: the old bot chips lone rock posts
-    around Level 3's Heart in GoldFirst mode.
+    The closed layout became every level's default in step 34; the
+    statements above that Levels 3-6b are unaffected hold for this step's
+    build only.
+
+34. **Closed layout by default, Level 3 pass (2026-12-09).**
+    Base `409e69a66` (trigger condition 68, simulation hash 585); the
+    change below is uncommitted on `feature/bot-defence`, observation
+    schema 16 unchanged.
+
+    Default. The closed layout is every level's default for campaign runs
+    (`CampaignPlayerSetup.DefaultLayout`; a playbook may say
+    `layout: base`; `CampaignPlayerOptions.DefaultLayout` stays Base so
+    unit tests keep the base behaviour). Default rooms for runs are Lair,
+    Hatchery, Workshop, Treasury (R99; a playbook's rooms replace them).
+    The owner chose (2026-12-09, option 1) to accept that Levels 4, 5 and
+    6b stop winning until their own passes. Old base-layout results: Level
+    4 won at 14005, Level 5 at 12325, Level 6b at 11665; Level 6a had no
+    result either way.
+
+    Level 3. Trigger condition 68 (committed in `409e69a66`) starts the
+    Sentry tutorial; selecting the Sentry trap (GUI button Trap 3) lights
+    action point 11 at (26,32). Owner recordings used:
+    `F:/DK2Evidence/studies/l3-owner-20261208-2052--2026-12-08--001` and
+    `l3-owner-20261209-1520--2026-12-09--001` (both won, turns 3099 and
+    4591). Rules R98-R102 are in `knowledge/rules.yaml`:
+    - R98: no lone drops in the closed layout, parties of 2a+1; the gold
+      guard target uses `NearestAttacker`'s filters when the army is
+      trained or no safe gold is known; R97's whole army is sent only after
+      the way is committed.
+    - R99: the default rooms above; the Treasury's growth waits for
+      planned rooms still missing; a room site whose way in is another
+      room's wall is abandoned at once.
+    - R101: trap and door buttons are in `Offers.Panels`
+      (`PlayerObservationBuilder`); the Sentry hint wait allows up to 4
+      presses 100 ticks apart and is skipped with an enemy in view.
+    - R102: doors (at route choke points or beside own traps, at most 3),
+      traps beside gold that is unsafe from threats; gold counts as safe
+      with own fighters outnumbering the threat or an own trap within 2
+      tiles; gold under enemy trap cover is mined only while all known
+      gold is covered (re-read each refresh).
+
+    Results. Level 3 seeds 1-3 win at 2619, 2683 and 3416 (no result
+    with the closed layout before this change; 4073 on seed 1 with the
+    base layout). Level 1 seeds 1-3 win at 2141, 2005 and 2104 (the
+    `strategy.room-hint-wait` proof in `level1.yaml` is re-stamped on
+    hash 585), Level 2 seed 1 at 4802. All six suites pass (AI 1028 with
+    two new tests, Behavior 837 with 5 skipped, Simulation 6453,
+    Presentation 3685, Tools 241, Core 60).
+
+    Open. R100 (a Hatchery sized by creature count, 5x5 for Bile Demons)
+    is not built. Passes for Levels 4, 5, 6a and 6b. Left by review: Imps
+    may mine beside fights when own fighters outnumber the threat or an
+    own trap is near; the door and trap budget heuristics are untested on
+    Levels 4-6.
 
 ## Open
 
@@ -3068,8 +3118,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
   an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
   the merged-base advance candidate is also rejected and parked (step 30).
-  R83 is built as an opt-in for Levels 1 and 2 (step 33; the owner approved making it the default
-  for every level next); the all-levels candidate was rejected (step 32).
+  R83 is every level's default for campaign runs (steps 33-34); the all-levels candidate of step 32 was rejected.
   The accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what

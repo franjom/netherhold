@@ -2085,6 +2085,18 @@ public sealed partial class WorldView
                 height = previousHeight = 0x2000;
             }
 
+            // A hand drop's fall (hand-drop-presentation.md section 3): released a tile above the ordinary floor,
+            // drawn down to the fall's height over the drop's turn and onto the ground over the landing's.
+            if (creature.LandingPending)
+            {
+                height = FloorZ + creature.PosZ;
+                previousHeight = FloorZ + creature.LastPosZ;
+            }
+            else if (IsLandingTurn(creature, world.CurrentTick))
+            {
+                previousHeight = FloorZ + creature.LastPosZ;
+            }
+
             bool creationJump = IsCreationJump(creature, world.CurrentTick);
             if (creature.Dk2StateId == ImpCreationRules.FallingState)
             {
@@ -2165,21 +2177,23 @@ public sealed partial class WorldView
                 animation,
                 creature.GoldHeld, height, yaw, pitch, roll, previousX, previousY,
                 playsAnimation || creationJump, creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
-                    && !IsDeferredLanding(creature) && !trainingAnimation && !entranceAnimation
-                    && !IsDropRecoveryAnimation(creature) && !creationJump
+                    && !IsFallbackLanding(creature) && !trainingAnimation && !entranceAnimation
+                    && !IsDropRecoveryAnimation(creature) && !creationJump && !SlapRules.IsReaction(creature.Dk2StateId)
                     && !UsesRawActionAnimation(creature) && !reaperAction
                     && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
                 creationJump ? new GameTick(creature.StateEnteredTick + 1)
                     : reaperAction ? ReaperActionStart(creature, definition)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
+                    : IsFallbackLanding(creature) || IsDropStun(creature) ? new GameTick(creature.DroppedTick)
                     : (entranceAnimation || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature)
+                        || SlapRules.IsReaction(creature.Dk2StateId)
                         || IsWorkshopWorkAnimation(creature, world.CurrentTick)) && creature.StateEnteredTick >= 0
                     ? new GameTick(creature.StateEnteredTick) : null,
                 !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation && !stationaryMovement
                     && IsTravelAnimation(creature) ? MovementAnimationSpeed(creature) : null,
                 animationPaused: creature.FrozenTicks > 0,
-                animationDeferred: IsDeferredLanding(creature), previousHeight: previousHeight,
+                previousHeight: previousHeight,
                 animationInitialMovementSpeed: !stationaryMovement && IsTravelAnimation(creature)
                     ? new Fp32(creature.Body.MaxSpeed >> 4) : null,
                 // DK2's body is a new thing (0x00487C70) without +0x92, and LOL-DiePose has no point 10001: a corpse
@@ -2314,8 +2328,13 @@ public sealed partial class WorldView
         }
         else if (IsDropRecoveryAnimation(creature))
         {
+            // The drop's -Fallback runs on into the stun: action 52 keeps a matching clip still playing (0x004967B7).
             clip = creature.Dk2StateId == DropLandingRules.GettingUpState
-            ? "getting_up" : "stunned";
+            ? "getting_up" : IsDropStun(creature) ? "landing" : "stunned";
+        }
+        else if (SlapRules.IsReaction(creature.Dk2StateId))
+        {
+            clip = "slapped";   // action 19, the -Recoil clip (0x0046F1F0)
         }
         else if (IsTrainingAnimation(creature))
         {
@@ -2323,7 +2342,7 @@ public sealed partial class WorldView
         }
         else if (creature.Dk2StateId == DropLandingRules.LandingState)
         {
-            clip = IsDeferredLanding(creature) ? "landing" : "idle";
+            clip = IsFallbackLanding(creature) ? "landing" : "idle";
         }
         else if (IsMeleeAnimation(creature, tick))
         {
@@ -2385,7 +2404,8 @@ public sealed partial class WorldView
         || ReaperActionArt(creature, _database.CreatureById(creature.CreatureTypeId)) is not null
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)
-        || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature) || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
+        || IsEatingAnimation(creature) || IsDropRecoveryAnimation(creature) || SlapRules.IsReaction(creature.Dk2StateId)
+        || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
         {
             CreatureActivity.Idle or CreatureActivity.Sleeping or CreatureActivity.Dying or CreatureActivity.Fighting
                 or CreatureActivity.BeingTortured => true,
@@ -2529,11 +2549,31 @@ public sealed partial class WorldView
             && CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Training;
     }
 
-    private bool IsDeferredLanding(CreatureState creature)
+    /// <summary>State 76's chooser arm (<c>0x0048C256</c>): anyone but an evil worker gets art slot 24, the
+    /// <c>-Fallback</c> clip, installed at once and played once; an evil worker loops slot 20.</summary>
+    private bool IsFallbackLanding(CreatureState creature)
     {
-        return creature.Dk2StateId == DropLandingRules.LandingState
-            && (_database.CreatureById(creature.CreatureTypeId).Flags & (CreatureFlags.IsWorker | CreatureFlags.IsEvil))
-                != (CreatureFlags.IsWorker | CreatureFlags.IsEvil);
+        return creature.Dk2StateId == DropLandingRules.LandingState && FallsBackOnLanding(creature);
+    }
+
+    private bool FallsBackOnLanding(CreatureState creature)
+    {
+        return (_database.CreatureById(creature.CreatureTypeId).Flags & (CreatureFlags.IsWorker | CreatureFlags.IsEvil))
+            != (CreatureFlags.IsWorker | CreatureFlags.IsEvil);
+    }
+
+    /// <summary>The stun a hand drop's landing set, the turn after the drop: its art is the clip the fall started.</summary>
+    private bool IsDropStun(CreatureState creature)
+    {
+        return creature.Dk2StateId == DropLandingRules.StunnedState && creature.StateEnteredTick == creature.DroppedTick + 1
+            && FallsBackOnLanding(creature);
+    }
+
+    /// <summary>The turn a hand drop landed: the previous height is still the fall's (<c>HandSystem</c>'s landing).</summary>
+    private static bool IsLandingTurn(CreatureState creature, GameTick tick)
+    {
+        return creature.LastPosZ == DropLandingRules.FallingHeight && creature.PosZ == 0
+            && tick.Value == creature.DroppedTick + 2;
     }
 
     /// <summary>Action 32 runs in state 65 (<c>0x00470860</c>): the manufacturer plays art slot 22, or the melee swing

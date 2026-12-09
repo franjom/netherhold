@@ -576,6 +576,12 @@ public sealed class PlayerObservationBuilder
                 _workshopOffers.Add(new PlayerWorkshopOffer(
                     choice.Kind == BottomPanelChoiceKind.Door ? PlayerWorkshopKind.Door : PlayerWorkshopKind.Trap,
                     choice.Key.Value, choice.Name, new GoldAmount(choice.Cost), choice.Affordable, choice.NeedsWorkshop));
+                // A door or trap a player can select (a Workshop stands) is a button the player can press, as a room
+                // or spell is; selecting the Sentry Trap is what lights Level 3's first trap tile (trigger 67, R101).
+                if (!choice.NeedsWorkshop)
+                {
+                    _panels.Add(choice.Kind == BottomPanelChoiceKind.Door ? GuiButtonTarget.Door(choice.Key.Value) : GuiButtonTarget.Trap(choice.Key.Value));
+                }
             }
             else if (choice.Kind == BottomPanelChoiceKind.Spell)
             {

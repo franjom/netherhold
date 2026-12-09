@@ -268,7 +268,9 @@ public sealed class PacketLog
                         : new DropCommand(player, landing, Heading: new Dk2Angle((ushort)((a.Third >> 16) & 0x7FF))));
                     break;
                 case 62:
-                    commands.Add(new SlapCreatureCommand(player, Resolve(a.First, PacketEntityKind.Creature)));
+                    // The second word is the angle Hand_SlapCreature 0x0048B8A0 takes (hand state +0x192).
+                    commands.Add(new SlapCreatureCommand(player, Resolve(a.First, PacketEntityKind.Creature),
+                        new Dk2Angle((ushort)(a.Second & 0x7FF))));
                     break;
                 case 88:
                     // 0x00513760 reads the target as the word at +0x4: the creature's tag from the hand's

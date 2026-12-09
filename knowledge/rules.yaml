@@ -399,6 +399,54 @@ rules:
     note: "Closed layout. Before: the Lord and one guard counted as 2 attackers, under the 3 that make a party (R19), so single Goblins went in at 4613, 4657, 4705, 4781 and 4833. After, with enemy Imps not calling the army (fifth review): Level 2 seeds 1-3 win at 4967, 4197 and 5537 with 10, 12 and 7 party drops after the army goes (one lone drop on seed 3, against an Imp) and no creature lost; Level 1 at 2141, 1987 and 2159. Before that limit, seed 2 lost one creature. Open (fifth review): the army is pulled again for every enemy fighter in reach, sleeping or eating fighters near home included, with only the 40-tick drop cooldown between."
     applies: always
 
+  - id: R98
+    rule: "Never send a fighter alone: a fight away from home takes a party of twice the attackers and one more, or none goes (at home the party may be short). An enemy fighter near own floor and not under enemy trap cover that keeps the bot from known gold is attacked so, once the army is trained or no known gold is safe to mine. Known gold counts as safe to mine while own fighters there outnumber the enemy."
+    source: "owner, 2026-12-08, approving the rule after the Level 3 diagnosis (\"yes, build R98\"); the owner's Level 3 wins (l3-owner-20261208-2052, l3-owner-20261209-1520)"
+    status: proposed
+    form: { kind: manual }
+    note: "Closed layout. Level 3 before: single Goblins, Fireflies and Trolls fed one at a time to wandering heroes, the army fell from 8 to 4, and the last gold beside the heroes' route was never mined."
+    applies: always
+
+  - id: R99
+    rule: "Build where creatures sleep and eat first, then the Workshop, then the Treasury: Lair, Hatchery, Workshop, Treasury, while the Heart holds the gold. A missing listed room comes before growing the Treasury, and a room site whose only way in is another room's wall is given up at once."
+    source: "the owner's Level 3 wins: Lair at turns 217 and 416, Hatchery 335 and 430, Workshop 660 and 707, Treasury 1014 and 948 (l3-owner-20261208-2052, l3-owner-20261209-1520)"
+    status: proposed
+    form: { kind: manual }
+    note: "The closed layout is every level's default since 2026-12-09 (owner); a playbook's rooms still replace this order. Level 3 before: Treasury first and grown to 4x7 while a Hatchery behind the Portal's wall waited 2,400 ticks, and the creatures left hungry."
+    applies: always
+
+  - id: R100
+    rule: "Size the Hatchery for the creatures it feeds; build it 5x5 when Bile Demons are to be attracted."
+    source: "owner, 2026-12-09: \"hatchery size depends on the number of creatures, and also later if you want to attract bile demons you build a 5x5 hatchery\""
+    status: proposed
+    form: { kind: manual }
+    note: "Not yet built: the bot grows the Hatchery on hunger and creature count; the 5x5 for Bile Demons is open."
+    applies: always
+
+  - id: R101
+    rule: "Select a trap in the Workshop panel before placing it, as a player does; where the game then flashes a tile of own floor for it, the trap goes there. The first trap of a level waits a little for that hint."
+    source: "owner, 2026-12-09: \"once the workshop is built, there is a flashing tile where game wants us to place a first sentry trap, just shy of the heart toward the portal\"; the owner's first trap at (26,32) in both Level 3 wins"
+    status: proposed
+    form: { kind: manual }
+    note: "Level 3: trigger 21 (condition 68, built at HashVersion 586) makes the Sentry trap available; selecting it (GUI button Trap 3, event 53) lights action point 11 with speech 8. The bot's first trap now goes on (26,32), the owner's tile."
+    applies: always
+
+  - id: R102
+    rule: "Guard the way the enemy comes: Wooden Doors on the corridor toward it, beside the traps on its choke points, and traps on own floor beside known gold the enemy walks past. Gold with an own trap within two tiles counts as safe to mine, and while every known gold tile lies under enemy trap cover, mine it anyway. Select a door, as a trap, before placing it."
+    source: "the owner's Level 3 wins: doors at (26,31) and (26,26), traps at (26,32), (25..27,25) and beside the last gold at (24..27,22) and (31..32,20..22), that gold mined after the traps stood (l3-owner-20261208-2052, l3-owner-20261209-1520)"
+    status: proposed
+    form: { kind: manual }
+    note: "Closed layout. With R98-R102 and condition 68, Level 3 seeds 1-3 win at 2619, 2683 and 3416 after the review's tightening (2311, 2547 and 2501 before it) (the owner won at 3099 and 4591; the open-layout bot at 4073 on seed 1), every gold tile mined, 1, 2 and 10 creatures lost. The closed default leaves Levels 4, 5 and 6b without a result until their own passes (owner, 2026-12-09)."
+    applies: always
+
+  - id: R103
+    rule: "Recommendation, not a rule: place the Hatchery, Lair and Training Room close together, and the Library too where the ground allows, so creatures lose the least time walking between eating, sleeping, training and research."
+    source: "owner, 2026-12-09: \"it is generally a good idea to connect hatchery, lair and training room, if possible also library, that way you loose the least amount of time when creatures walk between rooms. treat this as a recommendation, and not a rule\""
+    status: proposed
+    form: { kind: manual }
+    note: "A preference for the room-site chooser (ranking nearer sites higher), never a reason to refuse a site or wait; not built yet."
+    applies: always
+
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."
     source: "owner, 2026-11-18 (Level 5: \"I set up traps along the escort's way in case I need to get all my creatures to safety\"); in the owner's play the Lord's escort never reached the Heart's east side"

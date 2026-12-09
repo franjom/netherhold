@@ -29,6 +29,9 @@ public sealed partial class CampaignPlayer
 
     private GameTick? _goldApproachAt;
     private readonly List<GoldApproach> _rankedGold = [];
+
+    /// <summary>R102: every known gold tile lies under enemy trap cover, so covered gold is mined too.</summary>
+    private bool _onlyCoveredGoldLeft;
     private readonly List<GoldApproach> _rankedSurveys = [];
     private GoldApproach? _miningSurvey;
 
@@ -136,6 +139,22 @@ public sealed partial class CampaignPlayer
                 search.Enqueue(next, (cost, next.Y * grid.Width + next.X));
             }
         }
+        // R102: when every known gold tile lies under enemy trap cover, the Imps mine it anyway (the owner mined Level 3's
+        // last gold within a Hero Sentry Trap's reach); re-read at every refresh, so new uncovered gold ends it.
+        if (ClosedLayout)
+        {
+            bool covered = false, open = false;
+            for (int y = 0; y < grid.Height && !open; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var gold = new TilePos(x, y);
+                    if (!grid[gold].IsKnown || !IsGold(grid[gold])) { continue; }
+                    if (_covered.Contains(gold)) { covered = true; } else { open = true; break; }
+                }
+            }
+            _onlyCoveredGoldLeft = covered && !open;
+        }
         _rankedGold.Sort((left, right) =>
         {
             int cost = left.Cost.CompareTo(right.Cost);
@@ -212,8 +231,42 @@ public sealed partial class CampaignPlayer
 
     private bool GoldSafe(PlayerObservation observation, TilePos at)
     {
-        return !_covered.Contains(at) && !RoadCastleClosed(at) && !DigRaidPaused(at)
-            && !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1);
+        return (!_covered.Contains(at) || _onlyCoveredGoldLeft) && !RoadCastleClosed(at) && !DigRaidPaused(at)
+            && (!PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1)
+                || ClosedLayout && (HeldByOwnFighters(observation, at) || TrapCovered(observation, at)));
+    }
+
+    /// <summary>R102: an own trap stands within two tiles of <paramref name="at"/>, so the Imps may mine there with heroes
+    /// passing (the owner mined Level 3's last gold once traps stood beside it).</summary>
+    private static bool TrapCovered(PlayerObservation observation, TilePos at)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                var near = new TilePos(at.X + dx, at.Y + dy);
+                if (grid.Contains(near) && (grid[near].Flags & PlayerTileFlags.OwnTrap) != 0) { return true; }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>R98: own fighters within reach of <paramref name="at"/> outnumber the enemies there, so the Imps may work
+    /// beside the fight (Level 3, 2026-12-08: heroes kept walking past the last gold while five own fighters held it, and
+    /// the Imps never went back; the owner mined it with heroes about).</summary>
+    private bool HeldByOwnFighters(PlayerObservation observation, TilePos at)
+    {
+        long reach = (long)(_options.EngagedTiles + 1) * (_options.EngagedTiles + 1);
+        int enemies = 0, own = 0;
+        foreach (PlayerVisibleThing thing in observation.Things)
+        {
+            if (PlayerActionRoutines.DistanceSquared(thing.Tile, at) > reach) { continue; }
+            if (PlayerActionRoutines.IsThreat(observation, thing)) { enemies++; }
+            else if (thing.Kind == PlayerThingKind.Creature && thing.Owner == observation.Stamp.Player && thing.CreatureType is CreatureTypeId kind
+                && !_options.IsWorker(kind) && _options.StyleOf(kind) != FightStyle.NonFighter) { own++; }
+        }
+        return own > enemies;
     }
 
     private static bool IsGold(PlayerTile tile)

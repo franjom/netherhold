@@ -215,6 +215,7 @@ public static partial class KwdCreatures
         U16(0xD07, row.AngrySpeechId);
         U16(0xD09, row.LeftSpeechId);
         U16(0xF36, row.EntranceEffectId);
+        U16(0xF3E, row.SlapEffectId);
         U16(0xF40, row.DeathEffectId);
         U32(0xEA8, ((uint)row.SizeClass << 12) | (ReadU32(0xEA8) & 0xFFF));
         U8(AngryBlock + 0x50, row.AngryArtType);

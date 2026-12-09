@@ -17,7 +17,7 @@ public partial class CampaignPlayerTests
     public void EveryRoutineThatRanLeavesAVerdictInOrder()
     {
         PlayerDecision decision = Player().Decide(Observe());
-        List<string> expected = ["hand", "mining", "room", "trap", "door", "imp", "bridge", "strike", "capture", "torture", "bank", "reach", "possess", "assault", "mining workers", "gold survey", "work", "pit", "scout", "special", "dig"];
+        List<string> expected = ["hand", "mining", "room", "trap", "door place", "door", "imp", "bridge", "strike", "capture", "torture", "bank", "reach", "possess", "assault", "mining workers", "gold survey", "work", "pit", "scout", "special", "dig"];
         var strategy = new PlayerStrategy();
         if (strategy.ReadMapHints || strategy.FrontierScouting)
         {

@@ -138,12 +138,26 @@ public sealed record MintWageCommand(PlayerId PlayerId, int CreatureId)
 /// slap counts however fast they come, because the original's <c>LastSlapTick</c> window guards
 /// only its knock-back impulse (<see cref="HandRules.KnockBackWindowSeconds"/>). The work bonus
 /// does not compound: a second slap rewrites it rather than adding to it (Q114).</summary>
-public sealed record SlapCreatureCommand(PlayerId PlayerId, int CreatureId)
+/// <param name="Angle">The action's second word: the camera's first angle (<c>+0xD84</c>) for the hand
+/// (<c>0x004092CF</c>), 0 for the computer keeper (<c>0x00502F00</c>). The slap knocks the creature back along it
+/// and turns it to face the other way (slap-states.md section 4). Without one the slap does neither.</param>
+public sealed record SlapCreatureCommand(PlayerId PlayerId, int CreatureId, Dk2Angle? Angle = null)
     : PlayerCommand(PlayerId)
 {
+    /// <summary>The computer keeper's slap step (<c>0x00502F00</c>) posts action <c>0x3E</c> with a zero angle.</summary>
+    public static SlapCreatureCommand ByComputerKeeper(PlayerId player, int creatureId)
+    {
+        return new SlapCreatureCommand(player, creatureId, new Dk2Angle(0));
+    }
+
     public override void HashInto(ref Hash64 hash)
     {
         base.HashInto(ref hash);
         hash.Add(CreatureId);
+        hash.Add(Angle.HasValue);
+        if (Angle is Dk2Angle angle)
+        {
+            hash.Add(angle.Raw);
+        }
     }
 }

@@ -102,6 +102,20 @@ public class KwdCreaturesTests
         Assert.Equal(0, By(all, "Imp").EntranceEffectId);
     }
 
+    /// <summary>The slap's effect at file <c>+0xF3E</c> (loader 0x00492320, staging +0x132E to def+0x772;
+    /// slap-states.md section 4): blood for a creature, sparkles for the Imp, none for the Skeleton and Jack.</summary>
+    [InstallFact]
+    public void SlapEffectIds_AreTheShippedSlapEffects()
+    {
+        List<CreatureDef> all = Load();
+        Assert.Equal(238, By(all, "Imp").SlapEffectId);
+        Assert.Equal(19, By(all, "Goblin").SlapEffectId);
+        Assert.Equal(19, By(all, "Horny").SlapEffectId);
+        Assert.Equal(0, By(all, "Skeleton").SlapEffectId);
+        Assert.Equal(0, By(all, "Jack").SlapEffectId);
+        Assert.Equal(42, all.Count(c => c.SlapEffectId == 19));
+    }
+
     /// <summary>The death effect at file byte 3904 (loader 0x00492320, staging +0x1330 to def+0x778, asked at 0x00487F05 of the death bookkeeping).</summary>
     [InstallFact]
     public void DeathEffectIds_AreTheShippedDeathEffects()

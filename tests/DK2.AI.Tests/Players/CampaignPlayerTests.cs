@@ -101,7 +101,8 @@ public partial class CampaignPlayerTests
             PlayerPhase.Intro => PlayerActionKinds.SkipIntro,
             _ => PlayerActionKinds.TagArea | (rooms.Count > 0 ? PlayerActionKinds.BuildRoom | PlayerActionKinds.SelectPanel : 0)
                  | (hand > 0 ? PlayerActionKinds.DropAt : 0) | (spells is { Count: > 0 } ? PlayerActionKinds.CastSpell : 0)
-                 | (impCost is not null ? PlayerActionKinds.CreateImpAt : 0) | (workshop is { Count: > 0 } ? PlayerActionKinds.PlaceTrap : 0),
+                 | (impCost is not null ? PlayerActionKinds.CreateImpAt : 0) | (workshop is { Count: > 0 } ? PlayerActionKinds.PlaceTrap : 0)
+                 | (workshop is not null && workshop.Any(offer => offer.Kind == PlayerWorkshopKind.Door) ? PlayerActionKinds.PlaceDoor : 0),
         };
         if (phase == PlayerPhase.Playing && doors is not null && doors.Any(d => d.Owner == Me))
         {
@@ -151,7 +152,10 @@ public partial class CampaignPlayerTests
             {
                 Actions = actions,
                 Rooms = rooms,
-                Panels = [.. rooms.Select(r => GuiButtonTarget.Room(r.Room))],
+                // As PlayerObservationBuilder: a room's button, and a door's or trap's once a Workshop makes it available.
+                Panels = [.. rooms.Select(r => GuiButtonTarget.Room(r.Room)),
+                    .. (workshop ?? []).Where(offer => !offer.NeedsWorkshop).Select(offer => offer.Kind == PlayerWorkshopKind.Door
+                        ? GuiButtonTarget.Door(offer.Id) : GuiButtonTarget.Trap(offer.Id))],
                 Spells = spells ?? [],
                 Workshop = workshop ?? [],
                 CreateImpCost = impCost is int cost ? new ManaAmount(cost) : null,

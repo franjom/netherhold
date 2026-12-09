@@ -1754,6 +1754,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         return PointerPosition(_pressPointer, tile);
     }
 
+    Dk2Angle IWorldPointerHost.ViewHeading()
+    {
+        return _world!.View?.Heading ?? ClassicCamera.LevelStartYaw;
+    }
+
     /// <summary>The tile under a screen pixel (top-left origin) by <see cref="TilePicker"/>, which
     /// meets the columns at the heights the scene draws; null over the HUD, off the map or before the camera is placed.</summary>
     private TilePos? PointerTile(Vector2 at, HudVisibility visibility)

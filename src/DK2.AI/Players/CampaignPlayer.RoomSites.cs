@@ -388,6 +388,14 @@ public sealed partial class CampaignPlayer
 
     private bool RefuseReservedDig(DigPurpose purpose, TilePos at, Site reservation, string part)
     {
+        // A site whose own way in is another room's wall can never be reached: give it up at once rather than wait out
+        // the stall window (Level 3, 2026-12-08: a Hatchery behind the Portal's wall waited 2,400 ticks while the
+        // creatures left hungry).
+        if (ClosedLayout && purpose.Kind == DigPurposeKind.RoomSite && _site is Site making && making.Corner == purpose.Target
+            && making.Room == purpose.Room && (reservation.Room != making.Room || reservation.Corner != making.Corner))
+        {
+            _blockedSite = (making.Room, making.Corner);
+        }
         _thoughts.Add(new PlayerThought("room site", false,
             $"{purpose.Name} at {at} blocked by {reservation.Room} {reservation.Width}x{reservation.Height} at {reservation.Corner}: reserved {part}"));
         return false;
@@ -1257,9 +1265,25 @@ public sealed partial class CampaignPlayer
             || RoomRing(site).Any(at => !observation.Tiles[at].IsKnown && !OccludedRoomCorner(observation, site, at));
     }
 
+    private (RoomTypeId Room, TilePos Corner)? _blockedSite;
+
     private void AgeWalledSite(PlayerObservation observation)
     {
         if (_site is not Site site) { return; }
+        // A mark left by another site (the plan moved on) is stale.
+        if (_blockedSite is (RoomTypeId staleRoom, TilePos staleCorner) && (staleRoom != site.Room || staleCorner != site.Corner))
+        {
+            _blockedSite = null;
+        }
+        if (_blockedSite is not null)
+        {
+            _blockedSite = null;
+            _thoughts.Add(new PlayerThought("room site", false, $"abandon {site.Room} {site.Width}x{site.Height} at {site.Corner}: its way in is another room's wall"));
+            _failedSites.Add(site.Corner);
+            _roomReservations.RemoveAll(reservation => reservation.Corner == site.Corner && reservation.Room == site.Room);
+            _site = null;
+            return;
+        }
         if (!site.WorkStarted && _digPurposes.TryGetValue(new DigPurpose(DigPurposeKind.RoomSite, site.Corner, site.Room), out DigProgress? progress)
             && progress.Tiles.Count > 0)
         {

@@ -34,9 +34,12 @@ public sealed class WorldPointerInputTests
         }
 
         public FpPosition2? PointerPosition(TilePos tile) { Calls.Add("position"); return null; }
+        public Dk2Angle Heading = new Dk2Angle(300);
+        public Dk2Angle ViewHeading() { return Heading; }
         public bool PointerOverHud() { Calls.Add("over hud"); return false; }
         public TilePos? PointerTile() { Calls.Add("tile"); return Tile; }
-        public WorldHoverHit Hover(TilePos tile) { Calls.Add("hover"); return new WorldHoverHit(WorldHoverKind.Tile, tile); }
+        public WorldHoverHit? Hit;
+        public WorldHoverHit Hover(TilePos tile) { Calls.Add("hover"); return Hit ?? new WorldHoverHit(WorldHoverKind.Tile, tile); }
         public void FollowQueriedCreature()
         {
             Calls.Add("follow");
@@ -121,6 +124,39 @@ public sealed class WorldPointerInputTests
             Pointer.Queue(new WorldPointerFrame(Keeper, ordinary, possessing, modal, new HudPress(primary, secondary), primaryUp,
                 false, 0, watching), World, Database, Pending);
         }
+    }
+
+    /// <summary>DK2's hand posts the camera's angle word with a slap (0x004092CF): the knock-back's direction.</summary>
+    [Fact]
+    public void ASlapCarriesTheCamerasHeading()
+    {
+        var rig = new Rig();
+        CreatureState creature = rig.World.SpawnCreature(rig.Database, rig.Database.Creatures.Values.First().CreatureId, Keeper, Tile);
+        rig.Host.Tile = Tile;
+        rig.Host.Heading = new Dk2Angle(1234);
+        rig.Host.Hit = new WorldHoverHit(WorldHoverKind.Creature, Tile, creature.Id);
+
+        rig.Queue(secondary: true);
+
+        DK2.Simulation.Commands.SlapCreatureCommand slap = Assert.IsType<DK2.Simulation.Commands.SlapCreatureCommand>(Assert.Single(rig.Pending));
+        Assert.Equal((creature.Id, new Dk2Angle(1234)), (slap.CreatureId, slap.Angle));
+    }
+
+    /// <summary>And with a drop (0x0040DAB0): the dropped thing's heading.</summary>
+    [Fact]
+    public void ADropCarriesTheCamerasHeading()
+    {
+        var rig = new Rig();
+        CreatureState creature = rig.World.SpawnCreature(rig.Database, rig.Database.Creatures.Values.First().CreatureId, Keeper, Tile);
+        creature.InHand = true;
+        rig.World.Player(Keeper).Hand.Add(HandItem.Of(creature));
+        rig.Host.Tile = Tile;
+        rig.Host.Heading = new Dk2Angle(77);
+
+        rig.Queue(secondary: true);
+
+        DK2.Simulation.Commands.DropCommand drop = Assert.IsType<DK2.Simulation.Commands.DropCommand>(Assert.Single(rig.Pending));
+        Assert.Equal((Tile, new Dk2Angle(77)), (drop.Tile, drop.Heading));
     }
 
     [Fact]

@@ -157,6 +157,71 @@ public sealed class CreatureBankHeightTests
         Assert.Equal(0xA66, new WorldView(database).Creatures(world).Single(c => c.Id == creature.Id).Height);
     }
 
+    // A hand drop (hand-drop-presentation.md section 3): released a tile above the ordinary floor and drawn down to
+    // the fall's height over the drop's turn, then onto the ground over the landing's.
+    [InstallFact]
+    public void ADroppedCreatureIsDrawnFallingFromATileUpThenSettling()
+    {
+        (GameDatabase? database, WorldState? world, CreatureState? creature) = WaterPatch();
+        world.Tile(1, 1).TerrainId = database.Room(RoomTypeId.Lair).TerrainId;
+        var view = new WorldView(database);
+        var sim = new GameSimulation(database, world, 1, Array.Empty<ISimulationSystem>());
+        sim.Tick();
+        creature.DroppedTick = world.CurrentTick.Value;
+        creature.LandingPending = true;
+        creature.PosZ = DropLandingRules.FallingHeight;
+        creature.LastPosZ = DropLandingRules.DropHeight - FloorHeightRules.Ordinary;
+        sim.Tick();
+        CreatureView falling = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((0x1100, 0x2000), (falling.Height, falling.PreviousHeight));
+
+        creature.LandingPending = false;
+        creature.PosZ = 0;
+        creature.LastPosZ = DropLandingRules.FallingHeight;
+        sim.Tick();
+        CreatureView landed = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((Fp32.One, 0x1100), (landed.Height, landed.PreviousHeight));
+
+        // A turn later the stale copy no longer reads as a landing.
+        sim.Tick();
+        CreatureView after = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((Fp32.One, Fp32.One), (after.Height, after.PreviousHeight));
+    }
+
+    // The stun a drop's landing sets keeps the clip the fall started, from the drop's turn (0x004967B7); a slapped
+    // creature plays its recoil once from the slap's turn.
+    [InstallFact]
+    public void TheFallbackClipRunsFromTheDropIntoTheStunAndASlapPlaysTheRecoilOnce()
+    {
+        (GameDatabase? database, WorldState? world, CreatureState? creature) = WaterPatch("Goblin");
+        world.Tile(1, 1).TerrainId = database.Room(RoomTypeId.Lair).TerrainId;
+        var view = new WorldView(database);
+        var fallback = AssetRef.ForCreature("Goblin", AssetKind.Animation, "landing");
+        creature.DroppedTick = 40;
+        creature.Dk2StateId = DropLandingRules.LandingState;
+        creature.StateEnteredTick = 40;
+        CreatureView falling = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((fallback, new GameTick(40), false, false),
+            (falling.Animation, falling.AnimationStartedAt, falling.AnimationLoops, falling.AnimationDeferred));
+
+        creature.Dk2StateId = DropLandingRules.StunnedState;
+        creature.StateEnteredTick = 41;
+        CreatureView stunned = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((fallback, new GameTick(40), false), (stunned.Animation, stunned.AnimationStartedAt, stunned.AnimationLoops));
+
+        // A stun from anything else starts the clip itself.
+        creature.StateEnteredTick = 90;
+        CreatureView shot = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((AssetRef.ForCreature("Goblin", AssetKind.Animation, "stunned"), new GameTick(90)),
+            (shot.Animation, shot.AnimationStartedAt));
+
+        creature.Dk2StateId = SlapRules.ReactionState;
+        creature.StateEnteredTick = 95;
+        CreatureView slapped = view.Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.Equal((AssetRef.ForCreature("Goblin", AssetKind.Animation, "slapped"), new GameTick(95), false, true),
+            (slapped.Animation, slapped.AnimationStartedAt, slapped.AnimationLoops, slapped.PlaysAnimation));
+    }
+
     private static (GameDatabase, WorldState, CreatureState) WaterPatch(string creatureName = "Dwarf")
     {
         string install = Dk2InstallGate.Path;
