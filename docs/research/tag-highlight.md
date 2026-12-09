@@ -246,6 +246,21 @@ Level2's owner room choices do not coincide with its highlighted rectangles.
 Parsed source, save and reader hashes (91 files), starting-tile arrays and
 room-membership checks are retained in OS-temp `dk2-r83-step1/level-data/`.
 
+## Level 4's Guard Room area highlight (Q919, 2026-12-09)
+
+The owner, playing DK2 Level 4 (`l4-owner-20261209-1730`), saw the area a claimed Guard Room guards flash for a long
+time; ours flashes once. Our trigger dump reads triggers 22, 46 and 61 (timer 1, 2 or 3; repeat 1) as running action 16
+on AP17 (18,30)-(30,43), AP20 (1,46)-(12,58) or AP21 (37,46)-(48,58) with Value 4, after the first Guard Room claim
+(central AP1, west AP18, east AP19).
+
+Binary read: the action-16 arm (`0x005191F8`) passes the short at action+4 to [00510040](functions/00510040.md);
+[0050A450](functions/0050A450.md) counts each positive slot word at world+0x7289 down once per turn while
+`[world+0x723B]` reads 0 (`0x00509850`, vtable +0x4C). Read that way, Value 4 is 4 turns, as ours.
+
+Not established: that the dump's Value lands at action+4 (if not, DK2's highlight is persistent), what sets +0x723B
+(`0x00510E90` is a hypothesis), and whether anything re-arms the slot. Next: capture the slot bytes +0x7285/+0x7289
+live after a Guard Room claim.
+
 ## 5. Open
 
 - Other producers of tile/piece bit1; the scripted red path is resolved below.

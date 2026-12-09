@@ -240,15 +240,24 @@ These are entry points, not a new priority order.
   Treasury (R99), on hash 586 (trigger condition 68 starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
   Trap 3, lights action point 11 at (26,32)) and observation schema 16
   ([Level 6 plan, steps 33-34](plans/2026-11-18-campaign-bot-level6.md)). The owner chose (2026-12-09) to accept that
-  Levels 4, 5 and 6b stop winning until their own passes (base-layout results: Level 4 won 14005, Level 5 12325, Level 6b
-  11665; Level 6a had no result either way). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
+  Levels 5 and 6b stop winning until their own passes (base-layout results: Level 5 won 12325, Level 6b
+  11665; Level 6a had no result either way). Level 4's pass is built (R104, "find the fort": with nothing left
+  to take or attack and the army ready, `CampaignPlayer.ExploreGoal` sends the narrow take route to the fogged tile
+  beside another keeper's known ground, else toward the largest fogged region; an enemy door on the way is a door
+  assault; a blocking trap the party can land beside is assaulted first). At hash 586 Level 4 seeds 1-3 win with
+  the closed layout at 6304, 6883 and 7149 (no result in 57600 ticks before; base layout seed 1 won 12707), from the
+  owner's won recording `l4-owner-20261209-1730` (turn 8913; the run was long only because no Goblins came for a long
+  time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 4911, 3974 and 5829, Level 3 2740, 2792 and 3516; Level 5
+  and 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated at 6261 (identical without the trap
+  change), seed 2 won at 31405, seed 3 no result ([Level 6 plan, step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
   this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3
   seeds 1-3 at 2619, 2683 and 3416 (no result with the closed layout before R98-R102, 4073 on seed 1 with the base
   layout). On master at hash 585 (ADR-0831, before this work's Level 3 changes), Level 1 and Level 2 seeds 1-3 all won,
   ending at 2251, 2091 and 2264, then 5089, 4318 and 5647. Rules R87-R102 (owner's Level 2 and Level 3 play) are proposed. The all-levels candidate of step 32 (hash 582)
   failed the Level 2 outside-floor cap and the idle-gold limit; those two gates are not re-measured. Open: R100 (a
-  Hatchery sized by creature count, 5x5 for Bile Demons) is not built; passes for Levels 4, 5, 6a and 6b; the door and
-  trap budgets are untested on Levels 4-6. R83 (closed dungeon layout, default as above),
+  Hatchery sized by creature count, 5x5 for Bile Demons) is not built; passes for Levels 5, 6a and 6b; the door and
+  trap budgets are untested on Levels 5 and 6; the Level 4 Dwarf lookout (the owner sniped it with a possessed
+  Dark Elf; a possession task, not built) and the Guard Room highlight's duration (Q919) are open. R83 (closed dungeon layout, default as above),
   R84 (one-corridor entrance, strongest door and two Sentry traps) and R86 (carrying
   an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
   Levels 7-10 remain open.
@@ -273,7 +282,7 @@ These are entry points, not a new priority order.
   idles (`strategy.recruit-gold`), keeps out of enemy traps' reach, sends an assault party at them and, in a
   siege far from home, drops the army together instead of one fighter at a time (`strategy.rally-party`). Every run
   writes `player-*.tsv` diagnostics and a `player-map.txt` of its last observation ([harness README](../src/DK2.Harness/README.md)).
-  Levels 1-4 win 12 of 12 (Level 4 before 1 of 3). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1 to 4 and 6 built (dig to
+  Levels 1-4 win 12 of 12 (Level 4 before 1 of 3; with the closed default again since the Level 6 plan's step 35). The [Level 5 plan](plans/2026-11-17-campaign-bot-level5.md) has steps 1 to 4 and 6 built (dig to
   a room to take, R66, from a playbook's `plan.take`; an Imp dropped on each enemy collapsed on own ground while a
   Prison is owned, R16; a Wooden Bridge of at most 3 tiles under a creature collapsed on water so that capture or rescue can take it, R65 (`BodyBridge`); Thunderbolt on the strongest enemy on own ground in a fight; an attack on a playbook's
   `plan.attack` with a fit, free wave that meets `strategy.attack-party` and the readiness checks (Level 6 plan, step 9).

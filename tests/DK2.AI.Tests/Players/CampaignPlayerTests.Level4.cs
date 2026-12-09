@@ -1,0 +1,91 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.AI.Players;
+using DK2.Core;
+using DK2.Simulation.Players;
+using Xunit;
+
+namespace DK2.AI.Tests.Players;
+
+/// <summary>The owner's Level 4 win (2026-12-09): with nothing in view to go for, the ready army's dungeon tunnels toward the
+/// unseen enemy (R104), and a trap the party can land beside is fought before a nearer one across the moat.</summary>
+public sealed partial class CampaignPlayerTests
+{
+    [Fact]
+    public void AReadyClosedDungeonTunnelsTowardTheFogBesideEnemyGround()
+    {
+        string[] map =
+        [
+            "????????????",
+            "??????????e?",
+            "????????????",
+            "????????????",
+            "############",
+            "#....H.....#",
+            "RRRRRRRRRRRR",
+        ];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], PlanGoldRoutes = false, TakeRooms = [] });
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], creatures: OneFighter, gold: 20_000, tick: 100));
+
+        Assert.Contains(decision.Thoughts, thought => thought.Routine == "explore");
+        PlayerAction.TagArea mark = Assert.Single(decision.Actions.OfType<PlayerAction.TagArea>());
+        // The rock under the fog beside the enemy's floor at (10,1), not under the fog's middle near x 5.
+        Assert.Equal(4, mark.From.Y);
+        Assert.InRange(mark.From.X, 9, 11);
+    }
+
+    private static readonly PlayerCreatureSummary[] OneFighter = [new PlayerCreatureSummary(Goblin, new TilePos(3, 5), false, null, Level: 2, Petals: 6)];
+
+    [Fact]
+    public void ADungeonWithoutAFighterDoesNotGoLooking()
+    {
+        string[] map =
+        [
+            "????????????",
+            "????????????",
+            "????????????",
+            "????????????",
+            "############",
+            "#....H.....#",
+            "RRRRRRRRRRRR",
+        ];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], PlanGoldRoutes = false, TakeRooms = [] });
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [], gold: 20_000, tick: 100));
+
+        Assert.DoesNotContain(decision.Thoughts, thought => thought.Routine == "explore");
+        Assert.DoesNotContain(decision.Actions, action => action is PlayerAction.TagArea tag && tag.From.Y == 4);
+    }
+
+    [Fact]
+    public void TheTrapAssaultGoesForATrapItCanLandBesideBeforeANearerOneAcrossTheMoat()
+    {
+        string[] map =
+        [
+            "RRRRRRRRRRRR",
+            "R..........R",
+            "R.H........R",
+            "Rwwwwwwwww.R",
+            "Rwwwwwwwww#R",
+            "Rwwwwwwwww#R",
+            "R##########R",
+            "RRRRRRRRRRRR",
+        ];
+        // Both cover own floor; the one at (3,6) is nearer the Heart but four tiles of water from any own floor.
+        var acrossTheMoat = new PlayerVisibleTrap(new TilePos(3, 6), 14, Heroes, ReachTiles: 4);
+        var besideTheTunnel = new PlayerVisibleTrap(new TilePos(10, 4), 14, Heroes, ReachTiles: 3);
+        PlayerVisibleThing[] four = [Creature(0, 4, 1, Goblin), Creature(1, 5, 1, Goblin), Creature(2, 6, 1, Goblin), Creature(3, 7, 1, Goblin)];
+        PlayerCreatureSummary[] fit = [.. four.Select(t => new PlayerCreatureSummary(Goblin, t.Tile, false, t.Handle, Level: 2, Petals: 6,
+            Mood: PlayerCreatureMood.Happy))];
+
+        PlayerDecision lift = Player().Decide(Observe(map: map, things: four, creatures: fit, gold: 0, enemyTraps: [acrossTheMoat, besideTheTunnel]));
+
+        Assert.Equal(4, lift.Actions.OfType<PlayerAction.PickUp>().Count());
+        Assert.StartsWith("lift 4 fighters against the 14 trap at (10,4)", lift.Thoughts.Single(t => t.Routine == "assault").Note);
+    }
+}

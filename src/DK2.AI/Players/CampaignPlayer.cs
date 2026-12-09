@@ -3450,6 +3450,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
         PlayerVisibleTrap? target = null;
+        bool targetLandable = false;
         long now = observation.Stamp.Tick.Value;
         foreach (PlayerVisibleTrap trap in observation.EnemyTraps)
         {
@@ -3459,10 +3460,15 @@ public sealed partial class CampaignPlayer : IPlayerController
                 continue;
             }
 
-            if (target is not PlayerVisibleTrap best
-                || PlayerActionRoutines.DistanceSquared(trap.Tile, home) < PlayerActionRoutines.DistanceSquared(best.Tile, home))
+            // A trap the party can land beside comes before one it cannot reach (Level 4: the moat's trap at (26,15),
+            // nearer home, hid the one at (33,7) beside the east tunnel); then the nearest home.
+            bool landable = Landable(trap);
+            if (target is not PlayerVisibleTrap best || landable && !targetLandable
+                || landable == targetLandable
+                    && PlayerActionRoutines.DistanceSquared(trap.Tile, home) < PlayerActionRoutines.DistanceSquared(best.Tile, home))
             {
                 target = trap;
+                targetLandable = landable;
             }
         }
         TilePos aimAt, drop;
@@ -3543,6 +3549,13 @@ public sealed partial class CampaignPlayer : IPlayerController
         _assaulted[aimAt] = observation.Stamp.Tick;
         Note($"lift {want} fighters against {what} at {aimAt} (drop at {drop}, {there} there)");
         return true;
+
+        // A party can land on own floor (or an own bridge) within AssaultTiles of the trap.
+        bool Landable(PlayerVisibleTrap trap)
+        {
+            return PlayerActionRoutines.NearestOwnFloor(observation, trap.Tile, _failedDrops, bridges: true) is TilePos near
+                && Chebyshev(near, trap.Tile) <= AssaultTiles;
+        }
 
         // A trap is in the way when its reach covers own floor or an own dig mark.
         bool Blocks(PlayerVisibleTrap trap)
@@ -5757,7 +5770,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         PlayerId self = observation.Stamp.Player;
         if (_strategy.TakeAt.Count == 0 && _strategy.TakeRooms.Count == 0 && !_attackApproach)
         {
-            return null;
+            return Explore();
         }
 
         HashSet<TilePos> reached = WalkableFromOwnFloor(grid, self);
@@ -5800,7 +5813,14 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
         }
 
-        return best;
+        return best ?? Explore();
+
+        // Nothing left to take: the closed dungeon goes looking once its army is ready (R104).
+        TilePos? Explore()
+        {
+            return _rememberedWay.Count == 0 && ExploreGoal(observation) is TilePos explore
+                && !PlayerActionRoutines.BesideOwnFloor(grid, explore, self) ? explore : null;
+        }
 
         void Consider(TilePos at)
         {

@@ -649,12 +649,24 @@ public sealed partial class CampaignPlayer
         return new PlayerAction.BuildRoom(room, first, last);
     }
 
+    /// <summary>The last take target no route reached, so its thought is told once.</summary>
+    private TilePos? _noTakeRoute;
+
     private int MarkTakeRoute(PlayerObservation observation, List<PlayerAction> actions, ref int remainingMarks)
     {
         TakeRoute? planned = _takeRoute;
         if (ClosedLayout && planned is null && TakeTarget(observation, PlayerActionRoutines.Home(observation)) is TilePos target)
         {
             planned = FindTakeRoute(observation, target, null, []);
+            ExploreRouted(target, planned is not null);
+            if (planned is null)
+            {
+                if (_noTakeRoute != target)
+                {
+                    _thoughts.Add(new PlayerThought("take route", false, $"no way found toward {target}"));
+                }
+                _noTakeRoute = target;
+            }
         }
         if (planned is not TakeRoute route)
         {

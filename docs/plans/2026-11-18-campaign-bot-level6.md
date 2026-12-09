@@ -3106,7 +3106,56 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     is not built. Passes for Levels 4, 5, 6a and 6b. Left by review: Imps
     may mine beside fights when own fighters outnumber the threat or an
     own trap is near; the door and trap budget heuristics are untested on
-    Levels 4-6.
+    Levels 4-6. Level 4's pass is step 35.
+
+35. **Closed layout, Level 4 pass: R104 "find the fort" (2026-12-09).**
+    Base `a50ffb38f` (simulation hash 586, no simulation change, no hash
+    bump); the change below is uncommitted on `feature/bot-defence`.
+
+    Evidence. The owner's Level 4 recording
+    `F:/DK2Evidence/studies/l4-owner-20261209-1730--2026-12-09--001` (won at
+    turn 8913): he tunnelled up the east side, (34-39,22-37) at turn 6474,
+    (34,13-18) at 7358, tagged a breach at (32,5) at 8292 and dropped the
+    assault at (32-36,4-8). The run was long only because no Goblins came for
+    a long time. Under the closed default the bot had no result in 57600
+    ticks on seeds 1-3, because nothing in view gave it a target.
+
+    Built. `CampaignPlayer.ExploreGoal` (`CampaignPlayer.Explore.cs`, rule
+    R104, status proposed). With no playbook attack objective, nothing left
+    for `TakeTarget` to take, no highlighted way, and the army ready (R90)
+    with at least one fighter, `TakeTarget` falls back to an explore goal:
+    the fogged tile beside another keeper's known ground nearest own floor,
+    else the fogged tile nearest the middle of the largest fogged region
+    (at least 40 tiles). The goal is kept until seen; it is dropped, and
+    never chosen again, after 50 decisions running with no route (a single
+    failure dropped goals that later routed, which broke seeds 1-2). The
+    narrow take route tunnels to it; an enemy door between own floor and the
+    goal becomes a door-assault target (`BarringDoor`), and `FindGoldSurvey`
+    receives the goal too (both intended). The take route thinks "take route:
+    no way found toward X" once per target.
+
+    Trap assault. Among blocking enemy traps, one the party can land beside
+    (own floor within `AssaultTiles`) now comes before the nearest-home rule;
+    Level 4's moat trap at (26,15) hid the one at (33,7).
+
+    Tests. Three new in `CampaignPlayerTests.Level4.cs`: explore toward
+    enemy-border fog (fails without the enemy-border fog rule), no fighter
+    means no explore, and the trap assault picks the landable trap (fails
+    without the fix).
+
+    Results at hash 586. Level 4 closed layout seeds 1-3 win at 6304, 6883
+    and 7149 (before: no result in 57600 ticks on all three; base layout
+    seed 1 won 12707). Level 1 seeds 1-3 (with playbook) win at 1830, 1706
+    and 1860, Level 2 at 4911, 3974 and 5829, Level 3 at 2740, 2792 and
+    3516. Level 5 seeds 1-3 and Level 6a seeds 1-3: no result (as before;
+    owner-accepted in step 34). Level 6b with its playbook: seed 1 Defeated
+    at 6261 (identical with the trap change disabled, so it predates this
+    step under the closed default), seed 2 won at 31405, seed 3 no result.
+
+    Open. A Dwarf lookout on Level 4 that the owner sniped with a possessed
+    Dark Elf (a possession task, not built). The Guard Room highlight's
+    duration (Q919). Passes for Levels 5, 6a and 6b, and the 6b seed 1
+    defeat.
 
 ## Open
 
@@ -3118,7 +3167,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
   the approaches, one corridor, the strongest door, two Sentry traps in front) and R85 (meet even a lone attacker with
   an overwhelming party dropped together). The restored R85 trial is rejected and parked (steps 28–29);
   the merged-base advance candidate is also rejected and parked (step 30).
-  R83 is every level's default for campaign runs (steps 33-34); the all-levels candidate of step 32 was rejected.
+  R83 is every level's default for campaign runs (steps 33-34), with Level 4 winning again in step 35; the all-levels candidate of step 32 was rejected.
   The accepted mining hardening remains separate (step 27). R86 (owner, 2026-12-03): when the game shows a creature unhappy for
   hunger, no lair or no pay, the bot picks it up and drops it on the Hatchery, a Lair or the Treasury. Building it
   needs the status flower's grievance (lair, pay) in `PlayerCreatureSummary`, which carries only Hungry today; what
