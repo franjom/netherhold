@@ -29,7 +29,8 @@ action 28 portal arrivals go through 004DC9A0, which starts action 49 and
 selects 193 for a keeper Portal or 278 for a Hero Portal, not 269.
 The latter's handlers [00462730](functions/00462730.md),
 [004627E0](functions/004627E0.md) and [00462840](functions/00462840.md) form
-278→279→280, then attempt a lair through 0046F390; they do not join 210's
+278→279→280, then attempt a lair through 0046F390 (which refuses 280, a group-1
+state; see [00462840](functions/00462840.md)); they do not join 210's
 recovery chain.
 ## Hero Portal implementation
 `PortalRules.CreateArrival` now selects 278 for a Hero Portal and then, as the
@@ -41,7 +42,9 @@ exit, retaining the steering body during raw position steps and applying the
 raw setter's upper height cap. The threshold uses the normal height setter;
 the exit's final proposed step is not committed. State 280 uses the existing
 `LairSeeker`, whose partial eligibility and room-finder scope remain the
-implementation boundary recorded in [00462840](functions/00462840.md).
+implementation boundary recorded in [00462840](functions/00462840.md). Its busy
+gate refuses state 280 itself, so the attempt always fails and the creature
+goes idle.
 
 `HeroPortalExitY` survives hashing, save/load and state copying at hash/save
 540; the regression pin and journal refresh are in [hash versions](hash-versions.md).

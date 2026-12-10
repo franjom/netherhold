@@ -161,10 +161,7 @@ assigned job; a remembered job; the happy-job roll (§8); fallbacks (train if a
 training room is available, then casino, combat pit, wander to the heart);
 otherwise wander for 12 ticks.
 
-**The attempt (`FUN_0046f390`) succeeds when:** the creature is not held and not
-dying; its record's **`TimeSleep` is non-zero**; its stored resume is not80
-(even in raw89); it has no bed yet; its record names a bed (`LairObjectId` ≠
-0); and the finder of §4 returns a room. Initial departure then uses the
+**The attempt (`FUN_0046f390`) succeeds when:** the creature has no prison owner and is not dying ([00491880](functions/00491880.md)); its record's **`TimeSleep` is non-zero**; the needs routine's busy test ([00477B40](functions/00477B40.md)) passes, so no group-1 state (Hero Portal 280 included), combat, stun, rebel, follower, Call to Arms or drop grace, and nothing about the hand; its stored resume is not80 (even in raw89); it has no bed yet; its record names a bed (`LairObjectId` ≠ 0); and the finder of §4 returns a room. Initial departure then uses the
 [room-helper split](lair-departure.md): outside, one room-point draw and E8
 travel resuming 80; inside that chosen room, idle then 80 without a new point,
 route or helper action cancellation. The on-arrival tile test follows in the

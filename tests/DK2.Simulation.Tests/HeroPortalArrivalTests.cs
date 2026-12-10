@@ -41,16 +41,10 @@ public class HeroPortalArrivalTests
         Assert.Equal(280, creature.Dk2StateId);
         Assert.Equal(startY + 7 * Fp32.One / 8, creature.PosY);
         sim.Tick();
-        if (owner == PlayerIds.Good)
-        {
-            Assert.Equal(CreatureStateMachine.Idle, creature.Dk2StateId);
-        }
-        else
-        {
-            Assert.NotEqual(PortalRules.HeroPortalLairState, creature.Dk2StateId);
-            Assert.Equal(LairRules.MakingAHomeState, creature.UtilityNewState);
-            Assert.Equal(7, creature.Dk2StateId);
-        }
+        // 280 is a group-1 state, which the attempt's busy gate refuses (0x0046F3B7 -> 0x00477B49),
+        // so the lair attempt fails for every owner and the creature falls back to idle.
+        Assert.Equal(CreatureStateMachine.Idle, creature.Dk2StateId);
+        Assert.NotEqual(LairRules.MakingAHomeState, creature.UtilityNewState);
     }
 
     [Theory]
