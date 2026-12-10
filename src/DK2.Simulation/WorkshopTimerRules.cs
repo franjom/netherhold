@@ -96,6 +96,18 @@ public static class WorkshopTimerRules
         world.LevelStartWorkshops.Clear();
     }
 
+    /// <summary><c>0x004E7FE0</c>'s Workshop case (<c>0x004E8179</c>), run for a Horny creature on the room's
+    /// tile after the finale: the steam and smoke countdowns halve and the lava spill's is divided by 8, each
+    /// a logical shift of the dword; the lava bubbling's is left. No draw of its own, but the shortened
+    /// countdowns reload from the world stream sooner.</summary>
+    internal static void HornyResponse(WorldState world, RoomInstance room)
+    {
+        ref TileState timers = ref world.TileAtIndex(room.TileIndices[0]);
+        timers.WorkshopSteamTimer = (int)((uint)timers.WorkshopSteamTimer >> 1);
+        timers.WorkshopSmokeTimer = (int)((uint)timers.WorkshopSmokeTimer >> 1);
+        timers.WorkshopLavaSpillTimer = (int)((uint)timers.WorkshopLavaSpillTimer >> 3);
+    }
+
     /// <summary>The room's handler, <c>0x004F4B20</c>, after the hated-company step: the steam timer,
     /// the lava-spill timer, the smoke timer, then the lava-bubbling timer, each one a countdown that
     /// reloads on reaching zero.</summary>

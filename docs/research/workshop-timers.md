@@ -138,6 +138,10 @@ room. Within a Workshop the order is the hated-company step (it draws nothing), 
   `0x004F4F03`), in the category of the terrain at the effect's point; the spill's sound sits where the effect does
   (above), where DK2's sits at the mesh point. They draw nothing (section 5); see
   [sound-effects-combat.md](sound-effects-combat.md).
+- After the finale a Horny creature on a Workshop tile runs the room response `0x004E7FE0`, whose Workshop case
+  (`0x004E8179`) shifts the steam and smoke countdowns right by 1 and the lava spill's by 3 (the lava bubbling's
+  is untouched). It draws nothing, but the shortened countdowns reach zero and reload from the world stream
+  sooner. Built as `WorkshopTimerRules.HornyResponse` (ADR-0675, hash/save 588).
 
 ## 7. The same gap in the other effect handlers (not built)
 

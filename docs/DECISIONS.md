@@ -15839,11 +15839,19 @@ that precedes it, and before the timed effects (`0x0048957D`).
 
 **Consequences.**
 - After the finale, the world stream advances one draw per Horny creature per turn.
-- Not mirrored: the room response on the creature's tile. Its Treasury arm (type 1, `0x004F48E0`) draws
-  `random(100)` on the world stream for each class-2 object of type byte 3 within three tiles whose
-  definition's `+0xF4` has bit `0x40`, when the room definition's `+0x423` is set. Under 10 it spawns an
-  effect. Level 3's finale Reaper never stands on a Treasury, so its log has none. Arms 4, 6, 10 and 15
-  draw nothing.
+- The room response on the creature's tile is mirrored by the amendment below.
+
+**Amendment 2026-12-10 (hash/save 588).** `HornyAmbience` now passes the creature to `RoomTypeEffectResponse`
+(`0x004E7FE0`) before the state-233 test, for any room's tile, as `0x00488EB5` does.
+- Treasury (type 1, `0x004F48E0`): `TreasuryGoldResponse` walks the 7 x 7 box round the creature's tile, x outer,
+  y inner, bounds as `0x00509090`. A store tile with `GoldHeld > 0` is one Gold Pile 1 (ADR-0534) and draws
+  `random(100)` on the world stream when the room's `CreatedObjectEffectId` (`+0x423`, shipped Treasury 35) is set.
+  Under 10 asks for that effect above the pile for the passed room's owner.
+- Workshop (type 10, `0x004E8179`): `WorkshopTimerRules.HornyResponse` shifts the steam and smoke countdowns right
+  by 1 and the lava spill by 3. It draws nothing, but the countdowns reload from the world stream sooner.
+- Hatchery, Library, Casino and the default `0xF8` sound draw nothing; not built.
+- Open: whether a held or in-flight pile stays in its tile's thing list in DK2 (it would draw there, not in ours),
+  and whether a ruined Heart keeps its pile things ([004F48E0](research/functions/004F48E0.md)).
 
 STRONGLY INFERRED from the disassembly. Record `00488930` holds the detail.
 

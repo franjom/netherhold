@@ -76,14 +76,20 @@ public static class FinaleRules
 
     public const uint SequenceStarted = 0x40;
 
+    /// <summary>The box the Treasury arm looks at: three tiles every way from the creature's tile.</summary>
+    public const int TreasuryResponseReach = 3;
+
+    /// <summary>The Treasury arm's spawn chance: an effect when <c>random(100)</c> is below this.</summary>
+    public const int TreasuryResponseChance = 10;
+
     /// <summary>The finale state the ambience skips, <c>0xE9</c>.</summary>
     private const int AmbienceQuietState = 233;
 
     /// <summary><c>Creature_Update</c>'s early arm (<c>0x00488EB5</c>-<c>0x00488F5C</c>), before its timed
     /// effects: an <c>IsHorny</c> creature whose player's <see cref="SequenceStarted"/> bit is set, in any
     /// state but 233, draws <c>random(20)</c> on the world stream every turn (Creature.cpp 1555); 0 plays
-    /// sound 0xCC and 10 plays 0xD6 at it. The room response on its tile (<c>0x004E7FE0</c>), whose
-    /// Treasury arm draws too, is not mirrored (ADR-0675).</summary>
+    /// sound 0xCC and 10 plays 0xD6 at it. First, in every state, a room under it gets the room
+    /// response <c>0x004E7FE0</c> (<see cref="RoomTypeEffectResponse"/>).</summary>
     public static void HornyAmbience(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
     {
         if (!((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny))
@@ -95,6 +101,13 @@ public static class FinaleRules
         if (!world.HasPlayer(creature.OwnerPlayerId) || (world.Player(creature.OwnerPlayerId).Finale.Flags & SequenceStarted) == 0)
         {
             return;
+        }
+
+        // 0x00488ED7: any room's tile, before the state-233 test.
+        if (world.Contains(creature.Tile)
+            && RoomIndex.RoomAt(world, context.Database, world.TileIndex(creature.Tile)) is RoomInstance room)
+        {
+            RoomTypeEffectResponse(context, room, creature.Tile);
         }
 
         if (creature.Dk2StateId == AmbienceQuietState)
@@ -112,6 +125,56 @@ public static class FinaleRules
             ThingSoundRules.Request(context, system, creature, ThingSoundEvent.BattleCall);
         }
     }
+    /// <summary><c>0x004E7FE0</c>, by the room's type: the Treasury's arm (<c>0x004F48E0</c>) draws on the world
+    /// stream, and the Workshop's shortens its effect countdowns. Not built: the Hatchery's, Library's and
+    /// Casino's arms, which only request effects and sounds, and the default sound 0xF8, which no SFX group
+    /// plays.</summary>
+    private static void RoomTypeEffectResponse(SimulationContext context, RoomInstance room, TilePos centre)
+    {
+        switch (room.Definition.TypeId)
+        {
+            case RoomTypeId.Treasury:
+                TreasuryGoldResponse(context, room, centre);
+                break;
+            case RoomTypeId.Workshop:
+                WorkshopTimerRules.HornyResponse(context.World, room);
+                break;
+        }
+    }
+
+    /// <summary><c>0x004F48E0</c>: over the 7 x 7 tiles round <paramref name="centre"/>, x outer and y inner,
+    /// each in-bounds tile's Gold Pile 1 (object type 3 with the gold flag) draws <c>random(100)</c> when the
+    /// room's effect (<c>+0x423</c>, <see cref="RoomDef.CreatedObjectEffectId"/>) is set; below 10 that effect
+    /// plays above the pile for the room's owner. Any store pile counts, a Heart's or another keeper's
+    /// Treasury's included. A store tile holding gold holds one pile, at its centre on the floor
+    /// (<see cref="Systems.StoreSweepSystem"/>).</summary>
+    private static void TreasuryGoldResponse(SimulationContext context, RoomInstance room, TilePos centre)
+    {
+        ushort effect = room.Definition.CreatedObjectEffectId;
+        ObjectDef? pile = context.Database.ObjectById(FloorGold.TreasuryPileObjectId);
+        if (effect == 0 || pile is not { IsGold: true })
+        {
+            return;
+        }
+
+        WorldState world = context.World;
+        for (int x = centre.X - TreasuryResponseReach; x <= centre.X + TreasuryResponseReach; x++)
+        {
+            for (int y = centre.Y - TreasuryResponseReach; y <= centre.Y + TreasuryResponseReach; y++)
+            {
+                var tile = new TilePos(x, y);
+                if (!world.Contains(tile) || world.Tile(tile).GoldHeld <= 0
+                    || context.Rng.NextInt(100) >= TreasuryResponseChance)
+                {
+                    continue;
+                }
+
+                context.RequestEffect("treasury response", ViewEffectRequest.AtTileCentre(new EffectId(effect),
+                    room.OwnerPlayerId, tile, new Fp32(Systems.StoreSweepSystem.StoreFloorHeight + pile.Height.Raw)));
+            }
+        }
+    }
+
     public const uint ReaperCreated = 0x800;
     public const uint ResultContinued = 0x40000;
     public const uint ContinuedFromConquered = 0x80000;
