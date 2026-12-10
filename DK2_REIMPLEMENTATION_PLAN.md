@@ -492,7 +492,7 @@ Confidence reflects *our ability to reproduce the behaviour*, not merely to pars
 | **Economy — payday/wage procedure** | ● | | | Built as a journey (ADR-0078/0079); `f3E2_getPaid`, `SkipNextPayment` |
 | **Creature stats & data** | ● | | | KWD `CREATURES(170)`, `CreatureStats` StatTypes |
 | **Creature state representation** | ● | | | Flame `creature_state.h` — 54 named flags |
-| **Creature job/destination selection** | | ● | | **Workers: STRONGLY INFERRED and built** (ADR-0018/0058/0061, `imp-task-priority.md`); **non-workers: built from the mood choosers and the 28-way dispatcher `FUN_00478800`** (ADR-0082), against the 281-state table (ADR-0072) that is still being mapped |
+| **Creature job/destination selection** | | ● | | **Workers: STRONGLY INFERRED and built** (ADR-0018/0058/0061, `imp-task-priority.md`); **non-workers: built from the mood choosers and the 28-way dispatcher `FUN_00478800`** (ADR-0082), against the 281-state table (ADR-0072): 219 states built, 38 unreachable in DK2, 24 unbuilt (`dk2tools coverage states`, 2026-12-10) |
 | **Creature moods / anger / happiness** | | ● | | **Built** (ADR-0053/0081, `creature-anger.md`): six counters saturating at 65533, mood banded on the largest, measured ceiling 32767, once a game second, desertion. Open: happiness sources beyond the two a player can switch off |
 | **Combat — stats** | ● | | | KWD; `MELEE_DAMAGE`, `MELEE_RECHARGE_TIME_SECONDS` |
 | **Combat — resolution & target selection** | | ● | | Melee and spells built from the binary (ADR-0163–0170); what is left: `dk2tools coverage`, `docs/HANDOFF.md` |
@@ -502,18 +502,19 @@ Confidence reflects *our ability to reproduce the behaviour*, not merely to pars
 | **Traps & doors** | | ● | | KWD `TRAPS(130)`, `DOORS(140)`; authored state retained (ADR-0106); doors fought, gates collapsed, every shipped trap firing (ADR-0318, 0320, 0321, 0331); disarming deferred (ADR-0329, Q455); what is left: the M7 row of §8 |
 | **Heroes & parties** | | ● | | `HeroSystem`; parties raised by action 14 (ADR-0108, ADR-0197) and walked behind their leader (ADR-0216); what is left: `docs/HANDOFF.md` |
 | **Level scripting / triggers** | | ● | | Parameter views verified against DKII.EXE (ADR-0092); banks are level state (ADR-0102); action points are world state (ADR-0103). **Runs**: cadence closed (Q228, Q239), the world, party, player, action-point and creature roots walked once a turn (ADR-0152, ADR-0204), the carried-out action types are listed in `docs/GOAL_ALIGNMENT.md` row 2. **Missing**: the other condition and action types; `dk2tools kwd unreached` ranks them |
-| **Campaign progression** | | ● | | OpenKeeper open issue "Campaign progress" |
+| **Campaign progression** | ● | | | Read from the binary and built: campaign map, briefing, result loop and progression (`campaign-map-and-progression.md`, `front-end-menus.md`); owner acceptance open (ADR-0497) |
 | **Computer player (AI keeper)** | | ● | | DK2's own keeper AI has been read from the binary (`docs/KEEPER_AI.md`, `computer-keeper-*.md`); `DK2.AI.KeeperAI` runs its task machine, messages and spell casts and is compared with DK2's keepers on two maps (`computer-keeper-observations.md`); what is left is `docs/HANDOFF.md` §*Next work* |
 | **Multiplayer** | | ● | | `GameAction`, Flame `protocol_dump`, `network/protocol.h` |
-| **Save system** | | ● | | dk2-tools `save_struct.bt`; Flame `sData_*` prefixes; `Dk2SaveReader` reads the tile grid only (Q182) |
-| **Rendering** | ● | | | KMF and EngineTextures read; `DK2.Convert` writes glTF/GLB and PNG with DK2's clip interpolation (ADR-0390); wall torches and room wall pieces are in the view (ADR-0391, ADR-0392); floors and plain terrain are read (`floor-and-terrain-pieces.md`) and not built |
+| **Save system** | | ● | | dk2-tools `save_struct.bt`; Flame `sData_*` prefixes; `Dk2SaveReader` reads the tile grid only (Q182); the remake's own save is the versioned `WorldSnapshot` (`src/DK2.Simulation/WorldSnapshot.cs`), checked by continuation; DK2 `.SAV` import is not built |
+| **Rendering** | ● | | | KMF and EngineTextures read; `DK2.Convert` writes glTF/GLB and PNG with DK2's clip interpolation (ADR-0390); wall torches and room wall pieces are in the view (ADR-0391, ADR-0392); floors, liquids and plain terrain bent by the terrain lattice are built and drawn in Godot from the install (ADR-0408, `floor-and-terrain-pieces.md`); visual acceptance open (ADR-0497) |
 | **Audio — formats** | ● | | | SDT/BANK/SFX parsed |
-| **Audio — event semantics** | | | ● | OpenKeeper: BANK/SFX usage 40% |
+| **Audio — event semantics** | | ● | | Read and built: event-map resolution, Mentor and level speech, music, ambience and world sounds through DK2's six sound players (ADR-0583, `sound-effects-interface.md`); hearing acceptance and the atmosphere, options-music and idle-taunt limits remain (`music.md`, Q282) |
 
-**Summary:** *data* is largely solved; *procedure* is largely not. The remaining red and
-thin cells — the rest of combat and trigger execution, the computer player and
-audio event semantics — are where original research is required. `docs/RESEARCH_STATUS.md`
-tracks the same ground per mechanic.
+**Summary (2026-12-10):** *data* is solved and most *procedure* is read and built. What
+remains is breadth and parity: the 24 unbuilt creature states, the unbuilt trigger
+condition and action types (`dk2tools kwd unreached`), possession's carry and throw, trap
+disarming, multiplayer transport, and draw-for-draw parity beyond Level 5's prefix.
+`docs/RESEARCH_STATUS.md` §*How much of the binary is read* measures what is left to read.
 
 ---
 
@@ -977,7 +978,7 @@ if each milestone closes on working simulation rather than on a document.
 <!-- GENERATED by `dotnet run --project src/DK2.Tools -c Release -- status`.
      REGENERATE, DO NOT EDIT. `status --check` exits 1 if this is stale. -->
 
-**Status (2026-12-04, regenerated by `dk2tools status`).** **12560 tests** (of which **1444 need the game data and SKIP without it** — ADR-0100), 74 scenarios, **791 ADRs** (ADR-0001 … ADR-0092 plus ADR-0100 … ADR-0238 plus ADR-0240 … ADR-0248 plus ADR-0250 … ADR-0251 plus ADR-0260 … ADR-0266 plus ADR-0270 … ADR-0306 plus ADR-0308 … ADR-0447 plus ADR-0449 … ADR-0505 plus ADR-0509 … ADR-0510 plus ADR-0512 … ADR-0630 plus ADR-0632 … ADR-0654 plus ADR-0656 plus ADR-0660 … ADR-0776 plus ADR-0780 … ADR-0803 plus ADR-0805 … ADR-0815 plus ADR-0818 … ADR-0828; 0093–0099, 0239, 0249, 0252–0259, 0267–0269, 0307, 0448, 0506–0508, 0511, 0631, 0655, 0657–0659, 0777–0779, 0804, 0816–0817 reserved), 361 research docs, 832 open-question rows running to Q896, `HashVersion` **574**, pin `0x8B93CB3AE9941A8A`.
+**Status (2026-12-10, regenerated by `dk2tools status`).** **13266 tests** (of which **1508 need the game data and SKIP without it** — ADR-0100), 74 scenarios, **794 ADRs** (ADR-0001 … ADR-0092 plus ADR-0100 … ADR-0238 plus ADR-0240 … ADR-0248 plus ADR-0250 … ADR-0251 plus ADR-0260 … ADR-0266 plus ADR-0270 … ADR-0306 plus ADR-0308 … ADR-0447 plus ADR-0449 … ADR-0505 plus ADR-0509 … ADR-0510 plus ADR-0512 … ADR-0630 plus ADR-0632 … ADR-0654 plus ADR-0656 plus ADR-0660 … ADR-0776 plus ADR-0780 … ADR-0803 plus ADR-0805 … ADR-0815 plus ADR-0818 … ADR-0831; 0093–0099, 0239, 0249, 0252–0259, 0267–0269, 0307, 0448, 0506–0508, 0511, 0631, 0655, 0657–0659, 0777–0779, 0804, 0816–0817 reserved), 366 research docs, 855 open-question rows running to Q919, `HashVersion` **587**, pin `0xC3D15E470214DCF3`.
 
 > **Regenerate that paragraph; never edit it.** `dk2tools status --check` exits 1
 > with a list of what disagrees. Three of its figures are not obtainable by the

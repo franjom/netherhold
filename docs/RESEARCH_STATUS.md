@@ -29,6 +29,35 @@ records use the same scale, plus DISPUTED (ADR-0642).
 | KWD record coverage | `dk2tools kwd corpus` |
 | Trigger type coverage | `dk2tools kwd trigger-types` |
 | Balance variables, terrains, rooms, creatures, objects, placed things | `dk2tools kwd vars \| terrain \| rooms \| creatures \| objects \| things` |
+| Research notes built against research only, and stale claims | `dk2tools coverage` |
+| Creature states and actions built, unreachable or unbuilt | `dk2tools coverage states`, `dk2tools coverage actions` |
+| Function records by status (READ / PARTIAL / BUILT) | `grep -h '^status:' docs/research/functions/*.md \| sort \| uniq -c` |
+| How much of DKII.EXE has no record | the census, `tools/kb/census.py` ([binary-census.md](research/binary-census.md) §1) |
+
+## How much of the binary is read — measured 2026-12-10
+
+From the census rerun ([binary-census.md](research/binary-census.md) §1) and the tools
+above, at hash 587:
+
+- **The simulation core** (`0x00401000`–`0x0051FFFF`, 3,565 functions) has a record for
+  2,301 functions, which hold 85% of its bytes. **632 unrecorded core functions (79 KB, 7%)
+  are reachable from the turn, the action table or the level loader**; 287 are over 64
+  bytes. That is the upper bound on unread gameplay code: reachability over-reaches
+  through vtables, and every lead read from the ranked list so far was presentation or
+  plumbing. The largest groups sit beside World, Player, Object, Kwd-loader and
+  ComputerPlayer functions.
+- **Read but not mirrored.** Of the gameplay records, 881 are BUILT, 326 PARTIAL and 720
+  READ. A READ record is read and not built, so it is also work to do. Some are helpers
+  whose output our code takes another way.
+- **Creature states:** 219 of 281 built, 38 unreachable in DK2, 24 unbuilt. **Creature
+  actions:** 62 of 81 built, 5 unreachable, 14 never begun by any state.
+- **Research notes:** 173 of 365 name the code that implements them, 192 are research only.
+- **Open questions:** 855 rows to Q919. About 560 are answered, built, withdrawn or cut.
+  About 270 are open or partly open: 184 OPEN, 13 UNKNOWN, about 55 partly answered,
+  and 13 waiting on the owner.
+- **Outside the core**, the front end and interface (648 functions, 181 recorded) and the
+  library and Direct3D engine (3,727, 714 recorded) are read only as far as the Godot
+  adapter needs them. The C runtime needs no reading.
 
 ## Solved and built — each with its decision and its evidence
 

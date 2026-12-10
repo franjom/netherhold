@@ -228,7 +228,7 @@ Point hand's reach (82 wide, hotspot 2) plus 18; over the HUD the 42-wide small 
 `WorldHoverText` captures immutable strings only on settled ticks or target
 changes. `HoverHud` (`DK2.Presentation`, ADR-0805) turns the snapshot into two draw
 lists, which `ClassicHoverHud` draws through two `HudCanvas`es; it never reads simulation
-state and reads assets through `IClassicHoverAssets`. `HudTextPixels` rasterizes the
+state and reads its art through the install sources (`InstallHudSources`) it is opened with. `HudTextPixels` rasterizes the
 original BF4 text only when a string, font or wrap width changes.
 The wooden bar and its Bar-01 cap are the first list (sort order 10), from x0 across the
 screen under the resource panels (11); the status text and the popup are the second (17), over every

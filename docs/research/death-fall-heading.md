@@ -126,7 +126,7 @@ map blocks (ours).
 `CollapseActionRules.Begin` replaces the accepted collapse's previous action with
 counted action62, art7, using the shared animation clock. The action poll runs before
 state dispatch and animation advances after it. State216 waits for any running
-action, including a replacement action; the fitted `FallEndsAt` helper is removed.
+action, including a replacement action; the fitted fall-end helper is removed.
 Pre-sweep, in-sweep and post-sweep collapse tests cover the update-order boundary.
 The native contract and success gates are in [0048B770](functions/0048B770.md).
 

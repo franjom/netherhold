@@ -4,9 +4,11 @@ systems: [tooling-process]
 # Census: what DKII.EXE holds that the function records do not
 
 Source(s):
-- `DKII.EXE` v1.70 (GOG), the canonical Ghidra project, read 2026-10-14. Addresses
-  and offsets are facts about the binary in our own words (ADR-0046)
-- The function records in `functions/`, as of commit `4b42565f`
+- `DKII.EXE` v1.70 (GOG), the canonical Ghidra project, read 2026-10-14; the
+  numbers in section 1 are a rerun of 2026-12-10. Addresses and offsets are facts
+  about the binary in our own words (ADR-0046)
+- The function records in `functions/`, as of commit `4b42565f` (sections 2 to 9)
+  and `3a14a263c` (section 1)
 
 Original version: DK2 v1.70 (GOG)
 
@@ -14,23 +16,42 @@ Question: **Q595** (whether DK2's per-turn order, section 2, moves an outcome).
 
 The census asked where unread code could hide a mechanism that no question had
 pointed at. Its outputs are local, under the ignored
-`reverse-engineering/census/2026-10-14/`; `tools/kb/census.py` says how to
+`reverse-engineering/census/<date>/` (latest `2026-12-10`); `tools/kb/census.py` says how to
 regenerate them, including the ranked reading list of unread functions. Sections 2 to 8 read the leads it ranked
 first; none of them is a simulation mechanism we lack.
 
 ## 1. The numbers
 
-| Part of the binary | Functions | With a record |
-|---|---|---|
-| Ghidra functions, plus pseudo-functions for code it never made into one | 11,596 | 1,505 |
-| C runtime (`0x00634000`–`0x00652FFF`) and exception-unwind stubs | about 3,600 | none needed |
-| `0x00550000` and up: Bullfrog's library, the Direct3D engine, libpng, zlib, SoundFont | about 2,800 | few |
-| The simulation core, `0x00401000`–`0x0051FFFF` | 3,497 | 1,353 |
-| Core functions reachable from the turn, the action table or the level loader, unread | 941 | 0 |
+Rerun 2026-12-10 against 3,229 records (the 2026-10-14 run had 1,505 records
+and 941 unread reachable core functions).
 
-About 108,000 instructions lie outside any Ghidra function, and 148 records
-point into that code. Reachability counts direct calls, function pointers and
-the tables a function references, so it over-reaches through vtables.
+| Part of the binary | Functions | Bytes | With a record |
+|---|---|---|---|
+| All: Ghidra functions plus 981 pseudo-functions for code it never made into one | 11,670 | 2.41 MB | 3,229 |
+| The simulation core, `0x00401000`–`0x0051FFFF` | 3,565 | 1.14 MB | 2,301 (85% of the bytes): 991 BUILT, 374 PARTIAL, 936 READ |
+| Front end and interface, `0x00520000`–`0x0054FFFF` | 648 | 189 KB | 181 |
+| Bullfrog's library, the Direct3D engine, libpng, zlib, SoundFont, `0x00550000`–`0x00633FFF` | 3,727 | 896 KB | 714 |
+| C runtime and exception-unwind stubs, `0x00634000`–`0x00652FFF` | 3,629 | 105 KB | 4 (none needed) |
+| **Core, unrecorded, reachable from the turn, the action table or the level loader** | **632** | **79 KB** (7% of the core) | 0 |
+
+Of those 632, 287 are over 64 bytes and 82 lie within four calls of the turn. By
+address neighbour the largest groups are World (193 functions, 19.6 KB), Player
+(36, 9.1 KB), Object (69, 7.2 KB), Kwd loaders (22, 5.8 KB), ComputerPlayer (4,
+4.3 KB), Players (25, 3.9 KB), GameActions (23, 3.6 KB), WorldLog (20, 3.1 KB)
+and Creature (15, 2.2 KB). A neighbour is the nearest recorded name, so it is a
+hint, not a reading.
+
+Classified by the systems of each record's evidence note (`docs/systems.yaml`),
+the 3,229 records split into gameplay (creatures, rooms, spells, combat, tile
+work, doors and traps, keeper AI, triggers, navigation, the core loop, heroes):
+881 BUILT, 326 PARTIAL, 720 READ; and presentation, assets, audio, front end and
+tooling: 254 BUILT, 173 PARTIAL, 873 READ.
+
+Every instruction now lies in a function or pseudo-function (74,682 instructions
+are covered only by pseudo-functions). Reachability counts direct calls,
+function pointers and the tables a function references, so it over-reaches
+through vtables: 1,138 of the 1,786 reachable unrecorded non-runtime functions
+lie in the library and engine range.
 
 Two census rankings were artefacts. The most-called unread function,
 `0x00634DB0`, sits in the C runtime and is used like `sprintf` (not read). A
@@ -242,6 +263,7 @@ Hatchery's lay and the Heart handler in it (workshop-timers.md section 8).
 
 ## 10. What remains
 
-The 941 unread core functions are ranked in the local reading list. Every lead
-read so far turned out to be presentation, set-up or loader plumbing, except the
+The 632 unread reachable core functions (section 1) are ranked in the local
+reading list, `refined-reading-list.csv`. Every lead the census ranked first and
+read turned out to be presentation, set-up or loader plumbing, except the
 hated-company step (section 9).

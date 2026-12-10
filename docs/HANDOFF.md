@@ -3,6 +3,35 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
+## Project state at a glance — 2026-12-10, hash 587
+
+Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
+goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
+
+- **Built.** The dungeon loop runs headless from shipped data: tile work, rooms, economy,
+  needs, jobs, moods, combat with spells, heroes, doors, traps, the Hand, fog, research, all
+  thirteen keeper spells, triggers, winning and losing, and our own save. 219 of 281 creature
+  states and 62 of 81 creature actions are built. Pathfinding is DK2's navigation mesh and
+  steering. The computer keeper runs DK2's task machine. The classic look, HUD, front end,
+  campaign loop, speech, music and world sounds play in Godot from the install. The campaign
+  bot wins Levels 1–4 on seeds 1–3. 13,266 tests (1,508 need the install), 794 ADRs.
+- **To build.** 24 creature states: 9 read or partly read and not built (109, 200, 209, 220,
+  261, 265, 266, 268, 271), 9 unread (49, 159, 198, 219, 243, 244, 247–249), 5 whose
+  handler does nothing and that nothing enters, and 158, left unbuilt by choice. Also: the
+  trigger types nothing carries out (`dk2tools kwd unreached`), possession's carry and
+  throw, the remaining room-effect stream draws (Torture, Temple, Graveyard), DK2 `.SAV`
+  import, a level-editor UI, an external mod format, replacement assets beyond the Imp, the
+  debug tooling of gap 10, and multiplayer transport (M14). Research notes with no
+  implementation: 192 of 365 (`dk2tools coverage`).
+- **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
+  Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
+  standing priority), the bot's Levels 5–6 passes, and about 270 open or partly open question
+  rows of 855. Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
+- **Binary still to read.** The simulation core has records for 2,301 of its 3,565 functions,
+  85% of its bytes. At most 632 unread core functions (79 KB) are reachable from the turn,
+  the action table or the loader. A further 720 gameplay functions are READ and not mirrored,
+  and 326 PARTIAL. Breakdown and method: [binary census](research/binary-census.md) §1.
+
 ## Current state
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
