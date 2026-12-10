@@ -78,6 +78,7 @@ internal sealed class StateModel
         ["_input"] = CommandsIn, ["_commands"] = CommandsIn,
         ["TremorRecoveryCompletedThisTick"] = Caches, ["TremorMoodDispatchedThisTick"] = Caches,
         ["DropRecoveryCompletedThisTick"] = Caches,
+        ["NeutralAdoptedThisTick"] = Caches,
         ["AngryChooserRanThisTick"] = Caches, ["IdledByCombatHandlerThisTick"] = Caches,
         ["IdledByLairHandlerThisTick"] = Caches,
         ["IdledByEatHandlerThisTick"] = Caches,

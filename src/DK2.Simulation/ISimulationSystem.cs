@@ -37,6 +37,9 @@ public sealed class SimulationContext
     internal HashSet<CreatureState> TremorRecoveryCompletedThisTick { get; } = [];
     // State 257 has consumed this turn's handler call, including its room-drop tail.
     internal HashSet<CreatureState> DropRecoveryCompletedThisTick { get; } = [];
+    // Cleared before every turn; neutrals that joined a keeper this turn took the neutral branch of the
+    // dispatcher, so the keeper's needs routine and mood choosers wait for the next turn (0x00477125).
+    internal HashSet<CreatureState> NeutralAdoptedThisTick { get; } = [];
     // Cleared before every turn; suppresses a second mood selection later in that turn.
     internal HashSet<CreatureState> TremorMoodDispatchedThisTick { get; } = [];
     // Cleared before every turn; the creatures CreatureAngerSystem ran the angry chooser for.

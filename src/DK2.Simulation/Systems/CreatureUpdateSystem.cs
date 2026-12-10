@@ -148,6 +148,11 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 {
                     continue;
                 }
+                if (step is CreatureEatSystem or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem
+                    && context.NeutralAdoptedThisTick.Contains(creature))
+                {
+                    continue;
+                }
                 if (IsStateDispatcherStep(step))
                 {
                     if (context.SulkHooksCheckedThisTick.Add(creature)
@@ -261,7 +266,7 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
 
     private static bool IsStateDispatcherStep(ICreatureUpdateStep step)
     {
-        return step is CreatureExperienceSystem or TravelArrivalSystem or CreatureEatSystem
+        return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
             or HeroSystem or ImpTaskSystem or TortureSystem;
     }

@@ -142,8 +142,8 @@ public static class NeedRules
 
     /// <summary>The dispatcher's owner test (<c>0x00476FC0</c>): the hero player's creatures
     /// (<c>[0x006F254C]</c>) skip the need-anger routine, the needs routine and the mood choosers
-    /// outright, and the neutral player's (<c>[0x006F2548]</c>) run <c>0x004790A0</c> instead; only a
-    /// keeper's creatures are asked (Q599, ADR-0485).</summary>
+    /// outright, and the neutral player's (<c>[0x006F2548]</c>) run <c>0x004790A0</c> instead
+    /// (<c>NeutralAdoptionSystem</c>, Q705); only a keeper's creatures are asked (Q599, ADR-0485).</summary>
     public static bool RunsNeeds(CreatureState creature)
     {
         return PlayerIds.IsKeeper(creature.OwnerPlayerId);

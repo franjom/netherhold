@@ -21,7 +21,7 @@ namespace DK2.Simulation;
 /// </remarks>
 public sealed class GameSimulation
 {
-    private const ulong HashVersion = 588;
+    private const ulong HashVersion = 589;
 
     /// <summary><c>HashVersion</c>, read at run time: a const would be compiled into a caller and
     /// go stale when this assembly is replaced without it (journal headers, ADR-0552).</summary>
@@ -291,6 +291,7 @@ public sealed class GameSimulation
         _context.IdledByLairHandlerThisTick.Clear();
         _context.IdledByEatHandlerThisTick.Clear();
         _context.DropRecoveryCompletedThisTick.Clear();
+        _context.NeutralAdoptedThisTick.Clear();
         _context.LandingDueThisTick.Clear();
         _context.LandedThisTick.Clear();
         _context.ReinforcementActionsPolledThisTick.Clear();

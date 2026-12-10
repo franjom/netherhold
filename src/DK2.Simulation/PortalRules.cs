@@ -106,19 +106,31 @@ public static class PortalRules
         return creature;
     }
 
+    /// <summary><c>0x004C04A0</c>: marks a creature type introduced for a player (player <c>+0xB58</c> + 18 x
+    /// type). False when it already was.</summary>
+    internal static bool MarkIntroduced(WorldState world, PlayerId player, byte creatureTypeId)
+    {
+        List<byte> introduced = world.Player(player).IntroducedCreatureTypes;
+        int index = introduced.BinarySearch(creatureTypeId);
+        if (index >= 0)
+        {
+            return false;
+        }
+
+        introduced.Insert(~index, creatureTypeId);
+        return true;
+    }
+
     /// <summary>0x004DC9A0's first-arrival branch; the override match's unread [[0x0075B468]+0x60] call is not mirrored.</summary>
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004DC9A0.md")]
     private static void NotifyArrival(in StateHookContext hooks, CreatureState creature)
     {
         var playerId = new PlayerId(creature.OwnerPlayerId);
-        List<byte> introduced = hooks.World.Player(playerId).IntroducedCreatureTypes;
-        int index = introduced.BinarySearch(creature.CreatureTypeId);
-        if (index >= 0)
+        if (!MarkIntroduced(hooks.World, playerId, creature.CreatureTypeId))
         {
             return;
         }
 
-        introduced.Insert(~index, creature.CreatureTypeId);
         LevelDef? level = hooks.Database.Level;
         int speechId = 0;
         bool hasOverride = false;

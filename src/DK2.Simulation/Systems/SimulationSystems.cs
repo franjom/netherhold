@@ -134,6 +134,7 @@ public static class SimulationSystems
             new PreviousPositionStep(), // 0x00489FE6: the position into +0xF6, before the dispatcher
             new CreatureExperienceSystem(), // 00476FC0 category update, before needs and the state handler
             new TravelArrivalSystem(), // the travel states' progress-1.0 stop, ahead of every handler (Q724)
+            new NeutralAdoptionSystem(), // the neutral player's branch in place of the needs routine (0x004790A0)
             // The needs routine: hunger, then sleep, then pay (creature-needs-routine.md §3).
             new CreatureEatSystem(),
             new CreatureSleepSystem(),

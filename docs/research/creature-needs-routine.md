@@ -17,7 +17,7 @@ The dispatcher, once a turn for each creature, after its suspend countdown
 
 1. A creature whose definition has flag bit 0 (`IsWorker`) skips steps 2–3.
 2. A creature of neither of two special players (globals `0x006F254C`,
-   `0x006F2548`; the second runs `0x004790A0` instead) runs the need-anger routine
+   `0x006F2548`; the second runs `0x004790A0` instead, [a neutral creature joining the owner of the first creature it sees](functions/004790A0.md), built as `NeutralAdoptionSystem`) runs the need-anger routine
    `0x00478D00`, then **the needs routine**. If that returns 1, the state handler
    runs at once, and the mood chooser is not asked this turn.
 3. Otherwise, under a list of gates, the unhappy or angry chooser. The happy one is

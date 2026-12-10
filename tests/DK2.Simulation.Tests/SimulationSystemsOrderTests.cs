@@ -40,6 +40,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/PreviousPositionStep",
             "CreatureUpdateSystem/CreatureExperienceSystem",
             "CreatureUpdateSystem/TravelArrivalSystem",
+            "CreatureUpdateSystem/NeutralAdoptionSystem",
             "CreatureUpdateSystem/CreatureEatSystem",
             "CreatureUpdateSystem/CreatureSleepSystem",
             "CreatureUpdateSystem/PaydaySystem",
