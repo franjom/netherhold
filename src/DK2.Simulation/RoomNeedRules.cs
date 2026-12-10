@@ -100,8 +100,9 @@ public static class RoomNeedRules
     /// the respect-doors route reaches, more than <see cref="FullRoomGraceSeconds"/> past its last size
     /// change, posts 42. A reachable Lair with a slot is one DK2 would have chosen. Data1 is Lair.</summary>
     /// <remarks>DK2 also withholds 41 while a build or sale wave is queued (<c>0x004C7340</c>,
-    /// <c>0x004C7360</c>). Ours lays a whole wave in its command's tick, so none is ever queued
-    /// between ticks and the gate has nothing to test.</remarks>
+    /// <c>0x004C7360</c>). Ours queues build and sale waves across ticks (<c>RoomBuildWaveState</c>,
+    /// <c>RoomSellWaveState</c>, ADR-0653) but does not test them here, so it can post 41 in ticks
+    /// where DK2 withholds it.</remarks>
     public static PlayerMessage? NoLairFor(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
@@ -156,7 +157,7 @@ public static class RoomNeedRules
     /// <see cref="FullRoomGraceSeconds"/> past its last size change, posts 42. A reachable one holding
     /// a chicken is one DK2 would have chosen. Data1 is Hatchery.</summary>
     /// <remarks>DK2 withholds all three while a build or sale wave is queued (<c>0x004C7340</c>,
-    /// <c>0x004C7360</c>); as for the Lair, ours never has one queued between ticks.</remarks>
+    /// <c>0x004C7360</c>); as for the Lair, ours queues waves across ticks but does not test them here.</remarks>
     public static PlayerMessage? NoHatcheryFor(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;

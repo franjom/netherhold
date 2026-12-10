@@ -244,9 +244,9 @@ Type 19 (205 records, the largest block in the corpus) is **two counts behind on
 type byte**, and they disagree.
 
 - `CreatureId != 0` calls `CPlayer::GetNumberOfCreaturesOfType` (`0x004BA7D0`,
-  named by its own error string), a binary search over a sorted 13-byte
-  `SPlayerCreatureInfo` array — count at `player+0x4E`, base `+0x52`, entry
-  `TypeId:u8@0` and the count at `@9`. Workers are counted like anything else.
+  named by its own error string), a descending linear scan of a sorted 13-byte `SPlayerCreatureInfo`
+  array from `min(type-1, count-1)` ([record](functions/004BA7D0.md)) — count at `player+0x4E`, base
+  `+0x52`, entry `TypeId:u8@0`, count at `@9`. Workers are counted like anything else.
 - `CreatureId == 0` takes `TotalNumberOfOwnedThings[0]` (`player+0x16`) and walks
   `ThingsOwnedList[0]` (`player+0x06`), doing `DEC EAX` for every creature whose
   definition sets bit 0 of `+0x686`. **The total excludes workers.** Both arrays

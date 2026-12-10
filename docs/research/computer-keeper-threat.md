@@ -32,7 +32,7 @@ order and dynamic deactivation/reactivation are not established by this load tra
 | Rule | Position messages, `0x004F9B90` | Room message, `0x004FA000` |
 |---|---|---|
 | Location | Data1/Data2 tile coordinates | Room tag in Data2; room coordinates at `+0x27/+0x29` |
-| Imprisonment reroll | Only after finding an owned Prison | No Prison check |
+| Imprisonment reroll | Only after finding an owned Prison | No Prison check in the room reader itself; the rescue-priority command (action `0x6A`) requires an owned Prison ([record](functions/00513DC0.md)) |
 | Reroll scope | Every enemy-owned creature, including distant ones | Same |
 | Enemy/ally radius | 10 / 4 tiles | 5 / 5 tiles |
 | Include traps | Keeper's `TrapsStartFights` flag, for both sides | Always disabled |

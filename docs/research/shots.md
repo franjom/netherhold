@@ -226,8 +226,13 @@ gates the hit; the damage uses `d`. Ours: objects are not hit. Type 1, the Spike
 (`0x004AC5A0`, read 2026-10-02): over the tiles from my tile less `data2` to **below** it
 plus `data2` on each axis — half-open, so `data2` 1 is the 2×2 square to the north-west —
 in the map, a creature not of my owner with `+0x445` clear takes `data1` flat and object 74
-`data1 / 2`; no falloff, no trap or door. Types 3, 4 and 8 print *"Creature Damage, %d"* and
-are unread (Q395).
+`data1 / 2`; no falloff, no trap or door. Types 3 and 4 hit non-owner creatures with `+0x445` clear, doors and objects, not
+traps, and format a debug *"Creature Damage, %d"* per creature visited. **3** ([`0x004AC940`](functions/004AC940.md)):
+`data1 × remaining life (+0x40) / def+0x47` over a square of the definition's `+0x3B >> 12` tiles. **4**
+([`0x004ACAF0`](functions/004ACAF0.md)): full `data1` every tick over a filled square that grows with age, not a
+ring. **8** ([`0x004ACCA0`](functions/004ACCA0.md)): `data1` of dig work through `Tile_ApplyWork` on every diggable
+wall in the `data2 >> 12` square, no things hit. None is built in `ShotRules`; whether any shipped shot uses them is
+open (Q395).
 
 **The Firebomb's explosion hurts nobody in v1.70.** Action 16 writes the spell's two
 words over the definition's defaults with no zero test (`0x00498A9D`), the hit shot
@@ -281,7 +286,7 @@ event, raised at `0x004ABFC1`), timed effect 286. **Shot 41** (Wind): `ShotProce
 (`0x004AB30F` in [`Shot_Update`](functions/004AB180.md)), speed 1024, health 128, flags `0x25`, collide 0; a creature's
 Wind has no range cutoff (`+0x155` stays 0, [combat-spells.md](combat-spells.md) section 12). What makes a creature cast
 Wind is built, and so is what makes one cast Raise Dead (Q886, [combat-acquisition.md](combat-acquisition.md) section 6.3); collide type 4 finds the first body in the finder's walk (`ShotRules.FindHit`, [`0x004AC390`](functions/004AC390.md)). On every non-forced finder hit `0x004AB830` copies the struck thing's position into the aim (`+0x131`), so Raise Dead raises on the struck body's tile; ours does it for creature, trap and body hits (`ShotSystem.AimAtHit`). A body hit also sounds `0x31A` in the shot's category at the body.
-Unread: the buff table `0x006E4AC8` and area damage types 3, 4 and 8 (Q394, Q395).
+Unread: the buff table `0x006E4AC8` (Q394). Area damage types 3, 4 and 8 are read (section 7).
 
 **The events.** `0x004AD730`'s five direct callers raise 0x40 (`0x004AB281`), 0x2
 (`0x004AB30F`), 0x8 (`0x004AB4A5`), 0x80 (`0x004AB662`) and 0x4 (`0x004ABFC1`): none raises

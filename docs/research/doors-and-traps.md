@@ -85,6 +85,15 @@ allied with the owner (`0x004BF3D0`), not the neutral player (`[0x006F2548]`),
 not `CreatureDying` (creature flag `+0x3E6` bit 21, named by the debug dumper),
 and by lock mode — 0 any, 1 no worker (definition flag bit 0), 2 workers only.
 
+A second arm (`0x004A6186`–`0x004A6274`) runs only when the door definition's byte `+0xB0`
+is nonzero and the game turn has reached the door's `+0x105` stamp: a 5x5 enemy scan. Over
+offsets −2..+2 on both axes around the door's tile, a tile that passes the world predicate
+`+0x1FC` and has a line of sight (`0x004512F0`) from the door's position to the tile centre is
+searched by `0x00453A50` ([record](functions/00453A50.md)) for a creature that is not the
+door owner's, not neutral and not `CreatureDying`; it must also be attackable (`+0x3EA` bit
+`0x40`) before the arm sets its found flag. What the flag drives and what `+0xB0` is are not
+identified; `DoorSystem` does not build the arm.
+
 **The read lock writers use modes 0 and 3.** Direct callers of transition
 `0x004A6800` include the loader (`0x00521130`, mode 3 from authored flag bit 0), the
 player's lock command handler, and an effect handler `0x00474F80` registered

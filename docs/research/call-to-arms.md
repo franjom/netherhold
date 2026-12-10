@@ -23,7 +23,7 @@ are STRONGLY INFERRED from `KeeperSpells.kwd`, `Shots.kwd` and `Objects.kwd`. Im
 | Prepaid clock | `0x004C1A90` | `CallToArmsManaTick = turn + (cost / upkeep) × ticks per second`, integer division: 111 s shipped | STRONGLY INFERRED |
 | Upkeep | `0x004C17A0` | once the clock is past and the flag stands (`0x004C0090`), 90 (70 % upgraded) joins the second's drain | STRONGLY INFERRED |
 | Unaffordable upkeep | `0x004C10E0` | after the payment, upkeep above the mana left sends the flag to state 20 and returns; the release for a missing flag sits inside a guard that requires the flag | STRONGLY INFERRED |
-| Removal | action `0x3F` (63) `0x005136E0` → slap action 6 `0x004C0FE0` → `0x0049C2A0` | the keeper's own flag is thrown and set to state 15; refused in states 12, 15, 19, 20 or while ending | STRONGLY INFERRED |
+| Removal by slap | action `0x3F` (63) `0x005136E0`, a slap of any live object ([record](functions/005136E0.md)) → slap action 6 `0x004C0FE0` → `0x0049C2A0`, which dispatches on the object type | on a flag: the keeper's own flag is thrown and set to state 15; refused in states 12, 15, 19, 20 or while ending | STRONGLY INFERRED |
 | Release | `0x004BDFC0` | clock and bit cleared; owned non-workers under the call, not captive or joining, idled and their bit cleared when idle took | STRONGLY INFERRED |
 | Heeding states | `0x00455DA0`, `0x00455EA0`, `0x00455F30`; hooks `0x00455E70`/`0x00455E90` | below | STRONGLY INFERRED |
 | Readers | `0x004888C0`, `0x0045A6D0`, `0x00478800`, `0x004778E0`, `0x00477B40`, `0x004E8DA0`, `0x004752B0` | below | STRONGLY INFERRED |

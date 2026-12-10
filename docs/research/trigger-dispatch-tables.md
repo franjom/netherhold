@@ -264,7 +264,7 @@ at level initialisation.
 ### Bit 7 makes the creature arrive collapsed
 
 The tail runs only when `Flags` bit 7 is set: clamp health down to
-`maxHealthForLevel / 3` (`0x0048F1D0`, through `ModifyHealth`), then call
+`maxHealthForLevel / 6` (`0x0048F1D0`, through `ModifyHealth`), then call
 `0x0048B770`. That is the **same routine `ModifyHealth` calls at `0x004B2FB5`**
 when a creature's health runs out and it is not to die outright — so bit 7
 creates a creature already in the dying, rescuable state rather than standing.
@@ -273,8 +273,8 @@ at `0x0052040F`, `0x0052086C` and `0x00520B6B`.
 
 Two field identifications fall out. **`creature+0x40` is Health**: `ModifyHealth`
 writes it at that transition and the level-up routine reads it against the same
-maximum. **`0x0048F1D0` is `maxHealthForLevel / 3`**, computed as
-`((100 × mh) / 3) / 100` with both divisions floored.
+maximum. **`0x0048F1D0` is `maxHealthForLevel / 6`**, computed as
+`((100 × mh) / 6) / 100` with both divisions floored ([record](functions/0048F1D0.md)).
 
 ### `DieInstantly` has exactly one reader
 

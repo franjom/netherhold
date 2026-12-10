@@ -39,8 +39,10 @@ it holds, never its unit, writer or rule.
   room's slab list. Each 16-byte tile record stores the next coordinates at
   `+0x04/+0x05`; zero ends the list. Furniture and room-removal paths both walk
   it. A room therefore does know its tiles, indirectly.
-- `+0x67` is `TotalCapacity`; `+0x6B` is the separate `UsedCapacity`.
-  `room-conditions.md` and `auto-placed-furniture.md` own their consumers.
+- `+0x67` is `TotalCapacity`; `+0x6B` is named `UsedCapacity` in the dumper table below.
+  That `0x004C6A00` filters on it as "used at least N" is a HYPOTHESIS
+  ([record](functions/004C6A00.md)). `room-conditions.md` and
+  `auto-placed-furniture.md` own their consumers.
 - `+0x92/+0x96` hold the two wall-furniture alignment phases. They start at
   minus one and take the coordinate parity of the first eligible slab in list
   order (`auto-placed-furniture.md`).

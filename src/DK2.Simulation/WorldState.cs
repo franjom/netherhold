@@ -1294,7 +1294,8 @@ public sealed partial class WorldState
     /// lands flat — no multiplier, no armour. At zero the heart is dead: <c>KilledByPlayerId</c> and
     /// <c>GameTickDied</c> are stamped as the object death handler does (<c>0x0049B5E0</c>, type 13
     /// arm); the ruin and the verdict follow in <see cref="Systems.DungeonHeartSystem"/>. Not modelled
-    /// (2026-09-23): the <c>DungeonHeartIsInvulnerable</c> player flag, whose writer is unread.</summary>
+    /// (2026-09-23): the <c>DungeonHeartIsInvulnerable</c> player flag, whose writer is game action
+    /// <c>0x4C</c> (<c>0x00505DA0</c>).</summary>
     public bool DamageHeart(PlayerId playerId, int amount, PlayerId attackerPlayerId)
     {
         ref PlayerState player = ref Player(playerId);

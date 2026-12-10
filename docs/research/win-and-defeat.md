@@ -149,7 +149,7 @@ and the room's object of type 13; none → return 0. Then, in order:
 
 1. a negative delta plays sound `0x329` at the heart (display);
 2. **`player+0x76` bit 4, `DungeonHeartIsInvulnerable`, skips everything below** (its
-   writer is unread; bit 3 is `HeartPlugRemoved`, bit 2 `CallToArmsOn` — the dumper
+   writer is game action `0x4C`, [`0x00505DA0`](functions/00505DA0.md); bit 3 is `HeartPlugRemoved`, bit 2 `CallToArmsOn` — the dumper
    prints the last two in the other order);
 3. `0x004B2CE0(heart, delta, source, 0)` — the flat add above, stamping the source;
 4. a negative delta raises **notification 1 at the heart tile** (`0x004C4600(world+0x2E54,
