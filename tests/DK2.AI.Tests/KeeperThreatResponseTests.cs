@@ -413,12 +413,16 @@ public class KeeperThreatResponseTests
     [Fact]
     public void TwoRerollsInOneTickLeaveTheLastRollsMark()
     {
-        // Find a seed whose first two rolls disagree, so the last one is visible.
+        // Find a seed whose two rolls disagree, so the last one is visible. Each message's
+        // Prison test draws its room (0x004C6460) before the roll.
         ulong seed = 1;
         while (true)
         {
             var probe = new SimRandom(seed);
-            bool first = probe.NextInt(100) < 50, second = probe.NextInt(100) < 50;
+            probe.NextInt(1);
+            bool first = probe.NextInt(100) < 50;
+            probe.NextInt(1);
+            bool second = probe.NextInt(100) < 50;
             if (first != second)
             {
                 break;
@@ -427,7 +431,9 @@ public class KeeperThreatResponseTests
             seed++;
         }
         var replay = new SimRandom(seed);
+        replay.NextInt(1);
         replay.NextInt(100);
+        replay.NextInt(1);
         bool expected = replay.NextInt(100) < 50;
 
         WorldState world = KeeperWorld.World(Db);
@@ -606,5 +612,106 @@ public class KeeperThreatResponseTests
         Assert.Equal(message.Id, Assert.Single(commands.OfType<AcknowledgePlayerMessageCommand>()).MessageId);
         Assert.False(keeper.State.HaveBeenAttacked);
         Assert.Equal(0, keeper.State.Responses.Count);
+    }
+
+    [Fact]
+    public void ThePrisonTestDrawsOneRoomBeforeTheRollsAndARuinedPrisonSkipsThem()
+    {
+        WorldState world = KeeperWorld.World(Db);
+        Fighter(world, Keeper, 14, 15);
+        Fighter(world, Hero, 16, 15);
+        Fighter(world, Hero, 3, 3);
+        KeeperWorld.Set(world, Db, new TilePos(13, 13), KeeperWorld.PrisonFloor, Keeper);
+        KeeperAI keeper = NewKeeper();
+
+        // 0x004C6460 draws random(count) among the unruined Prisons, then each enemy rolls once.
+        var used = new SimRandom(11);
+        new KeeperThreatResponder(new KeeperView(Db, world, Keeper), keeper.State,
+            KeeperWorld.Parameters(imprison: 50), used, []).EvaluatePosition(new TilePos(16, 15));
+        var expected = new SimRandom(11);
+        expected.NextInt(1);
+        expected.NextInt(100);
+        expected.NextInt(100);
+        Assert.Equal(expected.NextInt(1 << 20), used.NextInt(1 << 20));
+
+        // A keeper whose only Prison is ruined counts none: no draw and no reroll.
+        world.Tile(new TilePos(13, 13)).RoomRuined = true;
+        var ruined = new SimRandom(11);
+        var commands = new List<PlayerCommand>();
+        new KeeperThreatResponder(new KeeperView(Db, world, Keeper), keeper.State,
+            KeeperWorld.Parameters(imprison: 100), ruined, commands).EvaluatePosition(new TilePos(16, 15));
+        Assert.DoesNotContain(commands, c => c is SetRescuePriorityCommand);
+        Assert.Equal(new SimRandom(11).NextInt(1 << 20), ruined.NextInt(1 << 20));
+    }
+
+    [Fact]
+    public void TheResponseSpiralRefusesAFloorSlotThatThePositionReaderAccepts()
+    {
+        WorldState world = KeeperWorld.World(Db);
+        for (int y = 4; y <= 6; y++)
+        {
+            for (int x = 21; x <= 23; x++)
+            {
+                KeeperWorld.Set(world, Db, new TilePos(x, y), KeeperWorld.LairFloor, Keeper);
+            }
+        }
+        var view = new KeeperView(Db, world, Keeper);
+        var responder = new KeeperThreatResponder(view, NewKeeper().State, KeeperWorld.Parameters(), new SimRandom(1), []);
+        var centre = new TilePos(22, 5);
+
+        // 0x00454110 accepts a Lair's interior cell and not its rim.
+        Assert.True(view.IsFloorSlot(centre));
+        Assert.False(view.IsFloorSlot(new TilePos(23, 5)));
+        Assert.True(view.IsThreatDropCandidate(centre));
+        Assert.False(view.IsResponseDropCandidate(centre));
+        // So the spiral passes over the centre to the first rim tile, right of it.
+        Assert.Equal(new TilePos(23, 5), responder.ReplacementSite(centre));
+        // A view rebuilt from its snapshot answers the same.
+        KeeperView restored = KeeperViewSnapshot.FromBytes(KeeperViewSnapshot.ToBytes(view), Db);
+        Assert.True(restored.IsFloorSlot(centre));
+        Assert.False(restored.IsResponseDropCandidate(centre));
+    }
+
+    [Fact]
+    public void APortalsInteriorIsNoFloorSlotSoTheSpiralTakesIt()
+    {
+        WorldState world = KeeperWorld.World(Db);
+        for (int y = 4; y <= 6; y++)
+        {
+            for (int x = 21; x <= 23; x++)
+            {
+                KeeperWorld.Set(world, Db, new TilePos(x, y), KeeperWorld.PortalFloor, Keeper);
+            }
+        }
+        var view = new KeeperView(Db, world, Keeper);
+        var responder = new KeeperThreatResponder(view, NewKeeper().State, KeeperWorld.Parameters(), new SimRandom(1), []);
+        var centre = new TilePos(22, 5);
+
+        // 0x00454110 refuses every cell of a Portal, the Heart and the bridges, interior included.
+        Assert.False(view.IsFloorSlot(centre));
+        Assert.True(view.IsResponseDropCandidate(centre));
+        Assert.Equal(centre, responder.ReplacementSite(centre));
+    }
+
+    [Fact]
+    public void AReplacementInColumnZeroEndsTheSearchAsNoneFoundAndStillDebitsTheThreat()
+    {
+        WorldState world = KeeperWorld.World(Db);
+        Fighter(world, Keeper, 14, 15);
+        // From (1,5) the spiral tests (2,5), (2,6), (1,6), then (0,6); (2,4) comes later.
+        KeeperWorld.Set(world, Db, new TilePos(0, 6), KeeperWorld.ClaimedPath, Keeper);
+        KeeperWorld.Set(world, Db, new TilePos(2, 4), KeeperWorld.ClaimedPath, Keeper);
+        var view = new KeeperView(Db, world, Keeper);
+        KeeperAI keeper = NewKeeper();
+        var responder = new KeeperThreatResponder(view, keeper.State, KeeperWorld.Parameters(), new SimRandom(1), []);
+        var payload = new TilePos(1, 5);
+
+        // DK2 keeps the found X as its found flag (0x004FE7FB): the column-0 hit stops the spiral.
+        Assert.Null(responder.ReplacementSite(payload));
+
+        Assert.True(keeper.State.Responses.TryReceive(() => new KeeperThreatResponse(60, payload)));
+        IReadOnlyList<PlayerCommand> commands = keeper.Think(view);
+        Assert.DoesNotContain(commands, c => c is TakeCreatureCommand or DropCommand);
+        Assert.Equal(new KeeperThreatResponse(10, payload), keeper.State.Responses.Current);
     }
 }

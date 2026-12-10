@@ -470,6 +470,9 @@ public sealed class KeeperView : INavByteGrid
     private readonly byte[] _statuses = new byte[8];
     private readonly bool[] _heartRuined = new bool[8];
     private readonly HashSet<int> _callRefusedTiles = new HashSet<int>();
+    // Built on first use from AllRooms, so a view rebuilt from a snapshot answers the same, and a
+    // tick with no reinforcement spiral allocates nothing.
+    private HashSet<int>? _floorSlotTiles;
     private readonly HashSet<int> _sightRefusedTiles = new HashSet<int>();
     private MeshRouter? _router;
     private readonly List<NavPoint> _waypoints = new List<NavPoint>();
@@ -706,6 +709,36 @@ public sealed class KeeperView : INavByteGrid
     public bool IsThreatDropCandidate(TilePos p)
     {
         return IsMine(p) && !NavBytes.IsSolid(Tile(p).NavigationByte);
+    }
+
+    /// <summary><c>0x00454110</c>: a room tile the floor-slot test accepts, any owner's room.</summary>
+    public bool IsFloorSlot(TilePos p)
+    {
+        if (!InBounds(p))
+        {
+            return false;
+        }
+
+        if (_floorSlotTiles is null)
+        {
+            _floorSlotTiles = new HashSet<int>();
+            foreach (KeeperRoomView room in AllRooms)
+            {
+                if (!AutoFurnitureRules.RefusesEveryFloorSlot(room.Definition))
+                {
+                    _floorSlotTiles.UnionWith(room.FloorSlots);
+                }
+            }
+        }
+        return _floorSlotTiles.Contains(IndexOf(p));
+    }
+
+    /// <summary>The response spiral's gate in <c>0x004FE0B0</c>: the threat reader's gate plus the
+    /// floor-slot refusal (<c>0x004FE662</c>, <c>0x004FE701</c>, <c>0x004FE799</c>), which the position
+    /// reader does not apply.</summary>
+    public bool IsResponseDropCandidate(TilePos p)
+    {
+        return IsThreatDropCandidate(p) && !IsFloorSlot(p);
     }
 
     /// <summary>World slot <c>+0x208</c> (<c>0x00509200</c>): the route map's solid bit; off the map

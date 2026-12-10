@@ -57,7 +57,7 @@ public sealed class KeeperResponseQueue
             KeeperResponseAttempt result = attempt(response);
             if (!result.CandidateFound)
             {
-                Retire();
+                Retire(clearResidual: false);
                 break;
             }
             if (result.Threat is int threat)
@@ -69,7 +69,7 @@ public sealed class KeeperResponseQueue
             }
             if (withdrawing ? response.RemainingThreat >= 0 : response.RemainingThreat <= 0)
             {
-                Retire();
+                Retire(clearResidual: true);
                 break;
             }
         }
@@ -77,9 +77,14 @@ public sealed class KeeperResponseQueue
         return 0;
     }
 
-    private void Retire()
+    /// <summary>Only the residual-sign retirements zero the residual (<c>0x004FE2FB</c>,
+    /// <c>0x004FE928</c>); the no-candidate ones leave the slot as it was. None clears X and Y.</summary>
+    private void Retire(bool clearResidual)
     {
-        _slots[_head] = default;
+        if (clearResidual)
+        {
+            _slots[_head] = _slots[_head] with { RemainingThreat = 0 };
+        }
         _head = (_head + 1) % _slots.Length;
         Count--;
     }

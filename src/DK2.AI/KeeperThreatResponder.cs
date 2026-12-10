@@ -18,8 +18,7 @@ namespace DK2.AI;
 /// the whole-tick allowance.</para>
 /// <para>Deviates: picks and drops are commands executed one tick later, so an attempt's outcome
 /// is predicted from the captured permissions, and only a creature predicted to move leaves the
-/// tick's candidates, as DK2's does by its hand state. Not represented: the spiral's furniture-slot
-/// exclusion <c>0x00454110</c> (ADR-0278).</para>
+/// tick's candidates, as DK2's does by its hand state.</para>
 /// </remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-threat.md")]
 public sealed class KeeperThreatResponder
@@ -161,12 +160,13 @@ public sealed class KeeperThreatResponder
         _commands.Add(new AcknowledgePlayerMessageCommand(_view.PlayerId, message.Id));
     }
 
-    /// <summary>The position reader: rerolls imprisonment when the keeper owns a Prison, sums
-    /// strength at the tile, records the attacker, seeks a drop tile and reserves the event.
-    /// Null cancels the reservation; the message is still handled.</summary>
+    /// <summary>The position reader <c>0x004F9B90</c>: rerolls imprisonment when the keeper owns an
+    /// unruined Prison, sums strength at the tile, records the attacker, seeks a drop tile and
+    /// reserves the event. Null cancels the reservation; the message is still handled.</summary>
     public KeeperThreatResponse? EvaluatePosition(TilePos target)
     {
-        if (_view.OwnRoomOfType((byte)RoomTypeId.Prison) is not null)
+        // The Prison test is 0x004C6460, which draws among the unruined Prisons, not a presence test.
+        if (_view.RandomRoomOfType(_view.PlayerId, RoomTypeId.Prison, _rng) is not null)
         {
             RerollImprisonment();
         }
@@ -443,10 +443,18 @@ public sealed class KeeperThreatResponder
 
     /// <summary>The square spiral from an unowned payload: the tile itself, then right one,
     /// down one, left two, up two and so on, each candidate an owned tile whose navigation byte
-    /// is open; it gives up when a side reaches twice the larger map dimension.</summary>
+    /// is open and that is not a floor slot; it gives up when a side reaches twice the larger map
+    /// dimension. The first candidate ends the search, and DK2 keeps its X as the found flag
+    /// (<c>0x004FE7FB</c>), so one in column 0 counts as none found.</summary>
     public TilePos? ReplacementSite(TilePos payload)
     {
-        if (_view.IsThreatDropCandidate(payload))
+        TilePos? found = Spiral(payload);
+        return found is { X: 0 } ? null : found;
+    }
+
+    private TilePos? Spiral(TilePos payload)
+    {
+        if (_view.IsResponseDropCandidate(payload))
         {
             return payload;
         }
@@ -459,7 +467,7 @@ public sealed class KeeperThreatResponder
             for (; run > 0; run--)
             {
                 var tile = new TilePos(x, y);
-                if (_view.IsThreatDropCandidate(tile))
+                if (_view.IsResponseDropCandidate(tile))
                 {
                     return tile;
                 }
@@ -472,7 +480,7 @@ public sealed class KeeperThreatResponder
             for (; count > 0; count--)
             {
                 var tile = new TilePos(x, y);
-                if (_view.IsThreatDropCandidate(tile))
+                if (_view.IsResponseDropCandidate(tile))
                 {
                     return tile;
                 }

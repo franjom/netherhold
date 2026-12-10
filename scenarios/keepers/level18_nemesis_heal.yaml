@@ -26,9 +26,9 @@ question: >
   Does Nemesis, unaided, heal a wounded creature of its own with the keeper spell while its
   fighter holds a hero, and does the simulation apply the heal?
 map: campaign:level18
-# Seed 2 since ADR-0830: Nemesis's first Imp now rounds the Heart's keep-out disk on its way to
-# the hero, two turns later, which moved seed 12345's supportive draw; the heal is unscripted either way.
-seed: 2
+# Seed 1 since 2026-12-10: the position reader's Prison test now draws its room from the keeper's
+# stream (0x004C6460), which moved seed 2's supportive draw past the run; the heal is unscripted either way.
+seed: 1
 duration_ticks: 120
 viewing_player: 4
 computer_keepers: [4]

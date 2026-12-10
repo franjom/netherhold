@@ -32,7 +32,7 @@ order and dynamic deactivation/reactivation are not established by this load tra
 | Rule | Position messages, `0x004F9B90` | Room message, `0x004FA000` |
 |---|---|---|
 | Location | Data1/Data2 tile coordinates | Room tag in Data2; room coordinates at `+0x27/+0x29` |
-| Imprisonment reroll | Only after finding an owned Prison | No Prison check in the room reader itself; the rescue-priority command (action `0x6A`) requires an owned Prison ([record](functions/00513DC0.md)) |
+| Imprisonment reroll | Only when `0x004C6460` finds an unruined owned Prison: one keeper-stream draw among them, then the rerolls | No Prison check in the room reader itself; the rescue-priority command (action `0x6A`) requires an owned Prison ([record](functions/00513DC0.md)) |
 | Reroll scope | Every enemy-owned creature, including distant ones | Same |
 | Enemy/ally radius | 10 / 4 tiles | 5 / 5 tiles |
 | Include traps | Keeper's `TrapsStartFights` flag, for both sides | Always disabled |
@@ -277,8 +277,12 @@ tick's candidates; `0x004888C0` is captured whole now that the call exists
 (`call-to-arms.md`). The retreat of the wounded runs after the removal test
 (§4, `KeeperRetreatStep`). Kinds 12 and 47 take the position reader and 34 the room reader
 (`EvaluateRoom`, ADR-0353), which cancels a tag naming no standing room where DK2
-reads it untested. Not represented: the spiral's `0x00454110` exclusion.
+reads it untested. The spiral refuses `0x00454110` tiles (`KeeperView.IsResponseDropCandidate`; the
+position reader's `IsThreatDropCandidate` does not, as `0x004F9B90` has no such test),
+a first hit in column 0 counts as none found, and `Retire` zeroes the residual only on the
+residual-sign retirements (`computer-keeper-handlers.md` §10).
 `KeeperThreatResponseTests` distinguish the owned-payload no-move, the withdrawal
 walk and its counter gate, refused permission, the full queue, the cancelled
-reservation, the imprisonment reroll, the spiral's order and a live type 6 from
+reservation, the imprisonment reroll (one Prison draw, ruined Prisons skipped), the spiral's order
+and floor-slot refusal, the column-0 none-found case and a live type 6 from
 `CombatSystem` ending in a drop on the heart. No original response is observed (Q482).

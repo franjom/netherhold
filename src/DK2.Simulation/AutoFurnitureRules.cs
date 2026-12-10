@@ -456,10 +456,15 @@ public static class AutoFurnitureRules
     /// none for the Portal, the Heart and the bridges, which <c>0x00454110</c> always rejects.</summary>
     public static HashSet<int> FloorSlotPredicateSet(WorldState world, RoomInstance room)
     {
-        return room.Definition.TypeId is RoomTypeId.Portal or RoomTypeId.DungeonHeart
-            or RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge or RoomTypeId.HeroStoneBridge
-            ? []
-            : FloorSlotSet(world, room);
+        return RefusesEveryFloorSlot(room.Definition) ? [] : FloorSlotSet(world, room);
+    }
+
+    /// <summary>The room types <c>0x00454110</c> refuses on every cell (its tables send 3, 5, 8, 17
+    /// and 22 to the zero return): the Portal, the Heart and the three bridges.</summary>
+    public static bool RefusesEveryFloorSlot(RoomDef definition)
+    {
+        return definition.TypeId is RoomTypeId.Portal or RoomTypeId.DungeonHeart
+            or RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge or RoomTypeId.HeroStoneBridge;
     }
 
     /// <summary>The floor-furniture slots: interior tiles, and for the checkerboard rooms only

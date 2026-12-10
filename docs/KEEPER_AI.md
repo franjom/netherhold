@@ -553,7 +553,8 @@ creature leaves).
 ### 5.4 Threat, imprisonment, and responding (`0x4F9B90`, `0x4FA000`, `0x4FE0B0`)
 
 - Bail if three event tasks are already queued (the message stays unhandled).
-- For position messages, if the keeper owns a **Prison (11)**; for room-attack
+- For position messages, if `0x4C6460` finds an unruined **Prison (11)** (one random draw
+  among them, so one draw per message); for room-attack
   messages, without that check: for **every enemy creature**, roll
   `random(100) < ImprisonPercentage`; set or clear this keeper's bit in the creature's
   "imprison me" mask accordingly. Imprisonment is a per-creature coin toss re-rolled
