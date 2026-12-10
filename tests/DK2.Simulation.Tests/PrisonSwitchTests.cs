@@ -87,7 +87,8 @@ public sealed class PrisonSwitchTests
         sim.Tick(InputFrame.Of(new TogglePrisonCommand(Keeper, Door)));
         Assert.True(PrisonRules.IsActivated(world, Prison(db, world)));
         Assert.Equal([ThingSoundEvent.DoorUnlocked, ThingSoundEvent.DoorOpened], Sounds(sink).Skip(2).Select(r => r.Event));
-        Assert.Equal([PlayerMessageKind.PrisonLocked, PlayerMessageKind.PrisonUnlocked], Messages(world));
+        // The unlock message frees the lock message first (0x004C53F0): only the latest stands.
+        Assert.Equal([PlayerMessageKind.PrisonUnlocked], Messages(world));
     }
 
     [Fact]

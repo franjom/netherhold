@@ -351,6 +351,16 @@ public sealed partial class PlayerMessageQueue
             return retained;
         }
 
+        // 0x004C46B1: a Prison lock or unlock message, once admitted, first frees every 62 and every 63 the
+        // recipient has (0x004C53F0 twice; the table's 0x8000 Data1 rule is clear for both), so only the latest
+        // stands. Freed before the new record is taken, as DK2 returns them to its free list. Not built: the
+        // local player's queued speech line for a removed message is cancelled (0x005686B0), presentation.
+        if (kind is PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked)
+        {
+            _entries.RemoveAll(m => m.PlayerId == recipient
+                && m.Kind is PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked);
+        }
+
         if (_entries.Count == Capacity)
         {
             _entries.RemoveAt(0);

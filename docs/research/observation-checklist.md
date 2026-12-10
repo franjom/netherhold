@@ -67,6 +67,7 @@ Build to the exact sizes given; the size *is* the experiment.
 - **Q164** — kill something as far from the graveyard as the map allows.
 - **Q35, Q138, Q140** — one 3x3 treasury: fill it, then keep mining.
 - **Q202** — slap to unhappy with a free bed available; no setup of its own.
+- **Q922** — in the same prison, lock and unlock its door several times quickly.
 
 ### Sitting C — a skirmish map, for a rival and a fight
 
@@ -245,6 +246,11 @@ the room dump.
 **Do:** fill a 3x3 prison — it holds **two** (Q166, off the status bar).
 **Watch:** whether that limit can be set in the interface, and whether it stops
 imps at the number you set rather than at the room's size.
+
+### Q922 — does toggling a prison door's lock leave one tab or several?
+**Do:** with a prison door of your own, lock and unlock it three or four times in a row, quickly.
+**Watch:** the message tabs. One tab, showing the latest of lock or unlock, matches the binary's reading and ours;
+a stack of tabs means the replacement is not what we built.
 
 ### Q216 — does slapping a researcher visibly triple their research?
 The adder computes the slap bonus as `variable19 × 50 × variable19 × perTick /

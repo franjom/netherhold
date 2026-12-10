@@ -151,6 +151,50 @@ public class PlayerMessageTests
         Assert.NotEqual(a.StateHash(), b.StateHash());
     }
 
+    /// <summary><c>0x004C46B1</c>: an admitted Prison lock or unlock message frees the recipient's earlier 62s and
+    /// 63s first (<c>0x004C53F0</c>), so only the latest stands; another player's are left, and a refused post
+    /// frees nothing.</summary>
+    [Fact]
+    public void APrisonLockOrUnlockMessageReplacesTheRecipientsEarlierOnes()
+    {
+        WorldState world = TestWorld.World(TestWorld.Database());
+        world.Messages.Post(world, 1, PlayerMessageKind.PrisonLocked, 0, 0);
+        world.Messages.Post(world, 1, PlayerMessageKind.PrisonLocked, 0, 0);
+        PlayerMessage other = world.Messages.Post(world, 2, PlayerMessageKind.PrisonLocked, 0, 0)!.Value;
+        PlayerMessage unlocked = world.Messages.Post(world, 1, PlayerMessageKind.PrisonUnlocked, 0, 0)!.Value;
+
+        uint[] prison = [.. world.Messages.Entries
+            .Where(m => m.Kind is PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked).Select(m => m.Id)];
+        Assert.Equal([other.Id, unlocked.Id], prison);
+
+        SetNotifications(world, enabled: false);
+        Assert.Null(world.Messages.Post(world, 1, PlayerMessageKind.PrisonLocked, 0, 0));
+        Assert.Contains(world.Messages.Entries, m => m.Id == unlocked.Id);
+    }
+
+    /// <summary>The removal walks the whole active list: an acknowledged 62 goes too, and in a full queue the freed
+    /// record is taken instead of evicting the oldest.</summary>
+    [Fact]
+    public void TheReplacementFreesHandledMessagesAndSparesTheOldestInAFullQueue()
+    {
+        GameSimulation sim = TestWorld.Simulation();
+        WorldState world = sim.World;
+        PlayerMessage oldest = world.Messages.Post(world, 2, PlayerMessageKind.HeartAttacked, 0, 0)!.Value;
+        PlayerMessage locked = world.Messages.Post(world, 1, PlayerMessageKind.PrisonLocked, 0, 0)!.Value;
+        sim.Tick(InputFrame.Of(new AcknowledgePlayerMessageCommand(1, locked.Id)));
+        Assert.True(world.Messages.Entries.Single(m => m.Id == locked.Id).Handled);
+        for (int i = world.Messages.Entries.Count; i < PlayerMessageQueue.Capacity; i++)
+        {
+            world.Messages.Post(world, 2, PlayerMessageKind.CombatPitFightOver, 0, 0);
+        }
+        Assert.Equal(PlayerMessageQueue.Capacity, world.Messages.Entries.Count);
+
+        world.Messages.Post(world, 1, PlayerMessageKind.PrisonUnlocked, 0, 0);
+        Assert.DoesNotContain(world.Messages.Entries, m => m.Id == locked.Id);
+        Assert.Contains(world.Messages.Entries, m => m.Id == oldest.Id);
+        Assert.Equal(PlayerMessageQueue.Capacity, world.Messages.Entries.Count);
+    }
+
     private static void SetNotifications(WorldState world, bool enabled)
     {
         var action = new ActionTriggerRecord(new byte[16])

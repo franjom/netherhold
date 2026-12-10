@@ -19,6 +19,8 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**591** — `0x93B939CC84177CCC`. FormatVersion also 591. Behaviour only: an admitted Prison lock or unlock message (62, 63) first frees the recipient's earlier 62s and 63s, so only the latest stands ([004C53F0](functions/004C53F0.md)). No new fields; the pin fixture moves by the version only. Room knowledge regenerated; the Level 1 journal refreshed with unchanged commands. `PlayerMessageTests` and `PrisonSwitchTests` cover it.
+
 **590** — `0xDEF8A83DFBE58A55`. FormatVersion also 590. `DoorState.ShotReadyTurn` is the door's `+0x105`, the turn it may fire again: saved, hashed after `RecoveryDeadline`, copied. A door whose definition names a trap (`DoorDef.TrapTypeId`, file `0x227`; the Magic Door's trap 12) scans the 5 x 5 tiles round it, rows outer, for the first attackable enemy it sees through solid tiles; closed, it fires the trap's shot at it, pays the mana and reloads, and short of mana asks for the trap's no-mana effect (`TrapDef.NoManaEffectId`, file `0x1F4`) without reloading ([00453A50](functions/00453A50.md), `MagicDoorRules`). Room knowledge regenerated; the Level 1 journal refreshed with unchanged commands. `MagicDoorTests` covers it.
 
 **589** — `0xDCB81D526F1D68F1`. FormatVersion also 589. Behaviour only: in place of the needs routine, a neutral creature past game turn 4 that no keeper holds joins the owner of the first creature in the creature list, newest first, owned by neither the neutral nor the hero player, strictly inside a box of its own sight range in whole tiles and seen from there; its type is marked introduced for the new owner and it is set to state 1 ([004790A0](functions/004790A0.md), `NeutralAdoptionSystem`, Q705). No new fields; the pin fixture moves by the version only. Room knowledge regenerated; the Level 1 journal refreshed with 2,794 matching hashes and unchanged commands. `NeutralAdoptionTests` covers it.
@@ -396,6 +398,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **322** — `0x7A521062FC7B6D7A`. FormatVersion also 322. Behaviour only: every steal handler measures the holder from its position (`+0x1A/+0x1E`), at work or walking (`0x00469AF0` both arms, `0x0046AB50`, `0x0046AEA0`; ADR-0565); ours had used the stance point for a holder in its entry or work state. No new fields; the pin fixture moves by the version only. The Level 4 seed-1 3700 resync and Level 1 seeds 1-2 are byte-identical to hash 320. `TaskStealingTests.AHolderAtWorkIsMeasuredFromWhereItStands` and `AMinerAtWorkIsMeasuredFromWhereItStands` cover it.
 
-**321** — `0x2B73025DDCF2DBEF`. FormatVersion also 321. Format only: the snapshot tags its random generator and carries `Dk2Lcg`'s seed as well as xoshiro's state (ADR-0564). No hashed field changes; the pin fixture moves by the version only. `SnapshotTests.RoundTrip_CarriesTheDk2Generator` and `Read_RefusesAGeneratorTagItDoesNotKnow` cover it.
-
-Versions 300–320, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–321, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
