@@ -124,9 +124,8 @@ starvation.
 A creature whose keeper-binding word `+0x3CB` (`PrisonOwner`, shared by Prison, Torture and
 Combat Pit) is nonzero is refused at the eat attempt (`0x004633D8`) and at the payday collect
 (`0x00472332`) by the same test, `0x004918A0` ([record](functions/004918A0.md); the busy test is in
-[creature-needs-routine.md](creature-needs-routine.md)). Ours does not call that test: the eat
-step relies on the need state mask and the payroll loop drops imprisoned creatures upstream.
-No reachable case where this differs is shown.
+[creature-needs-routine.md](creature-needs-routine.md)). Ours makes the same test at both steps:
+`CreatureGuards.Imprisoned` is `PrisonRules.IsImprisoned`, an alias of `HasKeeperBinding`.
 
 ### `TerrainDef.Damage` is a signed health delta, and only the stopped pay it — CONFIRMED (owner)
 
