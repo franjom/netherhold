@@ -433,7 +433,7 @@ public sealed class KeeperBattleStep
     }
 
 
-    /// <summary>Map layer 2: held or carried, which the counts and the strength skip.</summary>
+    /// <summary>The current AI exclusion for held or carried creatures, including linked rescue casualties.</summary>
     private static bool OffMap(KeeperCreatureView creature)
     {
         return creature.InHand || creature.CarriedByCreatureId >= 0;

@@ -224,7 +224,7 @@ public sealed class ThingTileLinkTests
 
         foreach (CreatureState c in world.Creatures)
         {
-            Assert.Equal(c.InHand || c.CarriedByCreatureId >= 0 ? -1 : Tile(c.PosX, c.PosY), c.TileLink.TileIndex);
+            Assert.Equal(c.InHand ? -1 : Tile(c.PosX, c.PosY), c.TileLink.TileIndex);
         }
 
         foreach (ObjectState o in world.Objects)

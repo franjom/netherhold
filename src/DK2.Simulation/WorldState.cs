@@ -2076,10 +2076,11 @@ public sealed partial class WorldState
     }
 
     /// <summary>The tile whose mixed-class chain holds a creature: its position's tile while on the
-    /// map, -1 while held or carried (layer 2, <c>0x004B4F60</c>).</summary>
+    /// map, -1 while held (<c>0x004B4F60</c>). Rescue dragging (<c>0x0048B4A0</c>) keeps the link;
+    /// its position setter follows the carrier (<c>0x0048B5F0</c>).</summary>
     private int ChainTileOf(CreatureState creature)
     {
-        return creature.InHand || creature.CarriedByCreatureId >= 0 ? -1 : TileIndexAt(creature.PosX, creature.PosY);
+        return creature.InHand ? -1 : TileIndexAt(creature.PosX, creature.PosY);
     }
 
     private int ChainTileOf(ObjectState thing)
@@ -2099,7 +2100,7 @@ public sealed partial class WorldState
     }
 
     // 0x004B5020: a thing that changes tile moves to the head of the new tile's chain; one that does
-    // not keeps its place. Leaving the map (hand, carrier) unlinks; returning links at the head.
+    // not keeps its place. Leaving the map unlinks; returning links at the head.
     private ThingTileLink Moved(ThingTileLink link, int tile)
     {
         return tile == link.TileIndex ? link : NewLink(tile);

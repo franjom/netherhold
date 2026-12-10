@@ -356,8 +356,8 @@ public sealed partial class CreatureState
     /// <summary>The world whose tile chain holds this creature, set while it is in that world's list.</summary>
     internal WorldState? LinkWorld;
 
-    /// <summary>The mixed-class tile chain link (<see cref="ThingTileLink"/>); off the map while held
-    /// or carried. Written only by <see cref="WorldState"/> and a snapshot restore.</summary>
+    /// <summary>The mixed-class tile chain link (<see cref="ThingTileLink"/>); off the map while held,
+    /// retained while dragged. Written only by <see cref="WorldState"/> and a snapshot restore.</summary>
     public ThingTileLink TileLink { get; internal set; } = ThingTileLink.None;
 
     /// <summary>DK2's steering body, which the original embeds in the creature at <c>+0x124</c>

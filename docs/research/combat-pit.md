@@ -256,7 +256,8 @@ orthogonal step, staying on the interior.
 `0x004B4A10` initializes the thing links to zero and map layer `+0x16` to 2;
 `0x004B4F60` actually removes a thing from its tile list and writes 2 unless
 already off-map (rechecked 2026-09-28). **Layer 2 means not on the map**.
-Hand and carrier callers: `computer-keeper-threat.md` section 2. The adjacent
+Hand pickup unlinks; rescue dragging retains the creature link. See
+[0048B350](functions/0048B350.md) and [0048B4A0](functions/0048B4A0.md). The adjacent
 `+0x12` is the thing class (0 creature, 2 object), not its container state;
 `0x004BC500` branches on these classes while picking up.
 
@@ -306,7 +307,7 @@ Combat Pit (`0x004BAB20(16) == 3`), one of messages `0x29` (no pit), `0x2A`, `0x
 room effect at the destroyed creature's position. Its foreign-owner helper is a
 state-neutral floor query: [004D83D0](functions/004D83D0.md), suspected defect DK2-040.
 
-## 9. What is built (ADR-0213; hash/save 523)
+## 9. What is built (ADR-0213; hash/save 593)
 - The hand-drop paths for own and enemy creatures, workers and the keeper `Number`
   branch, and 138's keeper-binding write. `PrisonOwnerPlayerId` represents the shared
   binding; actual Prison custody additionally requires resolved category 14 or raw
@@ -327,6 +328,9 @@ state-neutral floor query: [004D83D0](functions/004D83D0.md), suspected defect D
   surviving room or initialize a new room's runtime, and reset or release fighters and
   attached holders at the corresponding callbacks. See [004D7E00](functions/004D7E00.md)
   and [004D8000](functions/004D8000.md); the native refusal-loop candidate DK2-041 is deferred.
+- The drop test counts linked class-0 occupants on eight-neighbor floor slots, including
+  dying, falling and rescue-dragged creatures, excluding held creatures and retained corpses.
+  See [004D8430](functions/004D8430.md) for the predicate and counting rules.
 - Entry geometry, rim slopes and the full navigation-byte neighbour predicate are used.
   Spectators, their counted cheer actions and room-centre facing are described in
   [combat-pit-spectators.md](combat-pit-spectators.md).

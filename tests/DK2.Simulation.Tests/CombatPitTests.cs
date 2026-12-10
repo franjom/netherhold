@@ -73,7 +73,107 @@ public sealed class CombatPitTests
 
         Assert.True(done(), "the condition was not reached");
     }
+    private static (GameDatabase Database, WorldState World, RoomInstance Pit, CreatureState Last) FullFloor()
+    {
+        (GameDatabase db, WorldState world) = World();
+        RoomInstance pit = CombatPitRules.PitAt(world, db, world.TileIndex(Floor))!;
+        CreatureState? last = null;
+        foreach (int tile in pit.InteriorTileIndices)
+        {
+            last = world.SpawnCreature(db, GoblinId, Keeper, world.TilePosition(tile));
+        }
+        Assert.Equal(9, pit.InteriorTileCount);
+        return (db, world, pit, last!);
+    }
+    private static bool CanDropOnFloor(GameDatabase db, WorldState world, RoomInstance pit)
+    {
+        CreatureState dropping = world.SpawnCreature(db, GoblinId, Keeper, Outside);
+        dropping.InHand = true;
+        return HandRules.CanDrop(world, db, Keeper, HandItem.Of(dropping), Floor);
+    }
+    [Fact]
+    public void DropTestRefusesWhenEveryFloorSlotHasACreature()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState _) = FullFloor();
+        Assert.False(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestAcceptsWhenOneFloorSlotIsFree()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        last.PosX = CreatureState.CentreOf(Outside.X);
+        last.PosY = CreatureState.CentreOf(Outside.Y);
+        Assert.True(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestCountsDyingCreaturesStillOnTheChain()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        StatePlacement.Place(last, 216);
+        Assert.True(last.TileLink.IsLinked);
+        Assert.False(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestDoesNotCountACorpseEvenThoughItKeepsATileLink()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        CreatureDeathRules.BecomeCorpse(world, db, last);
+        Assert.True(CreatureDeathRules.IsCorpse(last));
+        Assert.True(last.TileLink.IsLinked);
+        Assert.True(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestCountsADraggedDyingCreatureOnTheChain()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        CreatureState carrier = world.SpawnCreature(db, GoblinId, Keeper, Outside);
+        StatePlacement.Place(last, 216);
+        CarryRules.PickUp(carrier, last);
+        Assert.True(last.TileLink.IsLinked);
+        Assert.False(CanDropOnFloor(db, world, pit));
+        CarryRules.FollowCarrier(carrier, last);
+        Assert.Equal(world.TileIndex(Outside), last.TileLink.TileIndex);
+        Assert.True(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestCountsADroppedCreatureBeforeItLands()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        last.LandingPending = true;
+        Assert.True(last.TileLink.IsLinked);
+        Assert.False(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestDoesNotCountACreatureInTheHand()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        last.InHand = true;
+        Assert.False(last.TileLink.IsLinked);
+        Assert.True(CanDropOnFloor(db, world, pit));
+    }
+    [Fact]
+    public void DropTestCountsCreaturesRatherThanOccupiedTiles()
+    {
+        (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
+        last.PosX = CreatureState.CentreOf(Floor.X);
+        last.PosY = CreatureState.CentreOf(Floor.Y);
+        Assert.False(CanDropOnFloor(db, world, pit));
+    }
 
+    [Fact]
+    public void DropTestUsesEightNeighboursForAConcavePitsFloorSlots()
+    {
+        (GameDatabase db, WorldState world) = World();
+        world.Tile(4, 2).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        RoomInstance pit = CombatPitRules.PitAt(world, db, world.TileIndex(Floor))!;
+        HashSet<int> slots = AutoFurnitureRules.FloorSlotSet(world, pit);
+        Assert.Equal(8, slots.Count);
+        foreach (int tile in slots)
+        {
+            world.SpawnCreature(db, GoblinId, Keeper, world.TilePosition(tile));
+        }
+        Assert.False(CanDropOnFloor(db, world, pit));
+    }
     [Fact]
     public void AnOwnCreatureDroppedOnThePitsFloorArrivesIn137_ThenIsPlacedIn138_ThenWaitsIn139AsAFighter()
     {

@@ -1308,8 +1308,8 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
 
     /// <summary>The tile whose thing chain holds a creature, as the probe <c>0x004D15E0</c> and the neighbour
     /// query <c>0x004D1170</c> walk it (cell word 0, next via <c>+0xC</c>, class 0 only): none while it is in
-    /// the hand or carried (the pick-up's <c>0x004B4F60</c> unlinks it) or once it is a corpse (DK2's body is a
-    /// class-6 thing, <c>0x004B0F20</c>; ADR-0781).</summary>
+    /// the hand (the pick-up's <c>0x004B4F60</c> unlinks it) or once it is a corpse (DK2's body is a
+    /// class-6 thing, <c>0x004B0F20</c>; ADR-0781). Rescue dragging retains the creature link.</summary>
     private bool InTileChain(CreatureState c, out int tx, out int ty)
     {
         tx = ty = 0;

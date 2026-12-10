@@ -101,9 +101,10 @@ by the signed percentage at `[0x006E4154] +0x105 +2*level` and divide by 100
 (`0x004FBDB0`, also inlined in the strength and event routines). It does not
 scale threat by current health.
 
-Pickup `0x004BC500` unlinks the held thing through `0x004B4F60`; carrier
-pickup `0x0048B350` does the same for its payload. These correspond to our
-`InHand` and `CarriedByCreatureId`. A dying creature still on the map is
+Pickup `0x004BC500` unlinks the held thing through `0x004B4F60`;
+`0x0048B350` is the separate arms pickup. Rescue dragging retains the creature
+link: see [0048B4A0](functions/0048B4A0.md). The AI projection still excludes
+`CarriedByCreatureId` as well as `InHand`. A dying creature still on the map is
 counted. A corpse is a different original thing type (creature-death.md),
 so our retained corpse-shaped creature record must not enter this list.
 Authored trap placement `0x00520E50` uses tile centres: coordinate * 4096 + 2048.
@@ -245,8 +246,9 @@ per-axis truncation, signed scaling, scan ties, zero-coordinate rejection,
 the room-score defect, zero residuals and narrowing overflow.
 
 `ThreatEvaluator.Sources` and the observation overload of `Assess` now project
-live captured creature and trap values. Held/carried creatures become off-map
-sources, corpse records are omitted, and dying creatures retain their threat.
+live captured creature and trap values. The projection excludes held and carried
+creatures, including linked rescue casualties; corpse records are omitted, and
+other dying creatures retain their threat.
 Trap construction and recharge do not filter this strength calculation. The
 simulation has no additional limbo or trap off-map lifecycle to project yet.
 

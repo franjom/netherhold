@@ -13,7 +13,7 @@ namespace DK2.AI;
 public static class ThreatEvaluator
 {
     /// <summary>Projects the captured states currently represented by the simulation.
-    /// Corpse records stand in for a different original thing type; held/carried creatures are off-map.</summary>
+    /// Corpse records stand in for a different original thing type; this projection excludes held and carried creatures.</summary>
     public static IReadOnlyList<KeeperThreatSource> Sources(KeeperView view)
     {
         var sources = new List<KeeperThreatSource>();

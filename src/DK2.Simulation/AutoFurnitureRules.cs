@@ -57,7 +57,7 @@ public static class AutoFurnitureRules
 
         if (room.Definition.TypeId == RoomTypeId.Temple)
         {
-            int handTile = TempleHandTile(world, room, roomTiles);
+            int handTile = TempleHandTile(world, room);
             if (handTile >= 0)
             {
                 into.Add((handTile, TempleHandObjectId));
@@ -68,7 +68,7 @@ public static class AutoFurnitureRules
 
         List<int> slots = s_slots ??= [];
         slots.Clear();
-        FloorSlots(world, room, roomTiles, slots);
+        FloorSlots(world, room, slots);
 
         // The Graveyard's crypts are its own pass's (0x004DD5C0), placed before this one on a rebuild;
         // here they are kept where they stand, and their cells are no floor slots for the stones.
@@ -333,7 +333,7 @@ public static class AutoFurnitureRules
         into.Clear();
         var roomTiles = new HashSet<int>(room.TileIndices);
         var slots = new List<int>();
-        FloorSlots(world, room, roomTiles, slots);
+        FloorSlots(world, room, slots);
         into.UnionWith(slots);
         slots.Clear();
         WallSlots(world, database, room, roomTiles, slots);
@@ -383,11 +383,11 @@ public static class AutoFurnitureRules
     }
 
     private static int TempleHandTile(
-        WorldState world, RoomInstance room, HashSet<int> roomTiles)
+        WorldState world, RoomInstance room)
     {
         foreach (int tile in room.Tiles)
         {
-            if (!IsSurroundedByRoom(world, roomTiles, tile))
+            if (!IsSurroundedByRoom(world, room, world.TilePosition(tile)))
             {
                 continue;
             }
@@ -405,7 +405,7 @@ public static class AutoFurnitureRules
                     }
 
                     int neighbour = ((y + dy) * world.Width) + x + dx;
-                if (!IsSurroundedByRoom(world, roomTiles, neighbour))
+                if (!IsSurroundedByRoom(world, room, world.TilePosition(neighbour)))
                 {
                     surroundedBySlots = false;
                     break;
@@ -427,9 +427,7 @@ public static class AutoFurnitureRules
     public static HashSet<int> FloorSlotSet(WorldState world, RoomInstance room)
     {
         var slots = new List<int>();
-#pragma warning disable IDE0306 // Preserve HashSet construction and capacity.
-        FloorSlots(world, room, new HashSet<int>(room.TileIndices), slots);
-#pragma warning restore IDE0306
+        FloorSlots(world, room, slots);
 #pragma warning disable IDE0306 // Preserve HashSet construction and capacity.
         return new HashSet<int>(slots);
 #pragma warning restore IDE0306
@@ -440,9 +438,7 @@ public static class AutoFurnitureRules
     public static int FloorSlotCount(WorldState world, RoomInstance room)
     {
         var slots = new List<int>();
-#pragma warning disable IDE0306 // Preserve HashSet construction and capacity.
-        FloorSlots(world, room, new HashSet<int>(room.TileIndices), slots);
-#pragma warning restore IDE0306
+        FloorSlots(world, room, slots);
         return slots.Count;
     }
 
@@ -476,11 +472,11 @@ public static class AutoFurnitureRules
     [ThreadStatic] private static List<int>? s_slots;
 
     private static void FloorSlots(
-        WorldState world, RoomInstance room, HashSet<int> roomTiles, List<int> slots)
+        WorldState world, RoomInstance room, List<int> slots)
     {
         foreach (int tile in room.Tiles)
         {
-            if (IsSurroundedByRoom(world, roomTiles, tile))
+            if (IsSurroundedByRoom(world, room, world.TilePosition(tile)))
             {
                 slots.Add(tile);
             }
@@ -565,12 +561,12 @@ public static class AutoFurnitureRules
         return tiles;
     }
 
-    private static bool IsSurroundedByRoom(
-        WorldState world, HashSet<int> roomTiles, int tile)
+    internal static bool IsSurroundedByRoom(
+        WorldState world, RoomInstance room, TilePos tile)
     {
-        int x = tile % world.Width;
-        int y = tile / world.Width;
-        if (x <= 0 || y <= 0 || x >= world.Width - 1 || y >= world.Height - 1)
+        int x = tile.X;
+        int y = tile.Y;
+        if (x <= 0 || y <= 0 || x >= world.Width - 1 || y >= world.Height - 1 || !room.Contains(world.TileIndex(tile)))
         {
             return false;
         }
@@ -584,7 +580,7 @@ public static class AutoFurnitureRules
                     continue;
                 }
 
-                if (!roomTiles.Contains(((y + dy) * world.Width) + x + dx))
+                if (!room.Contains(world.TileIndex(new TilePos(x + dx, y + dy))))
                 {
                     return false;
                 }

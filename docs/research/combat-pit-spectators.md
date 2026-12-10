@@ -96,14 +96,14 @@ The elapsed comparison is unsigned.
 ## 5. Ours
 - `PitFightSeenTick` holds `+0x53` on the lowest tile. Runtime migration and reset
   follow the room-lifecycle rules in
-  [combat-pit.md section 9](combat-pit.md#9-what-is-built-adr-0213-hashsave-523).
+  [combat-pit.md section 9](combat-pit.md#9-what-is-built-adr-0213-hashsave-593).
 - `SpectatorPosX` and `SpectatorPosY` hold 144's remembered position; `CurrentJob`
   is `CombatPitSpectate` while spectating.
 - Actions 69–70 use the counted lifecycle described below.
 - Facing uses the attached room's centroid field; the room route uses its first
   slab-chain point. Shared route geometry and ground-occupancy limits remain.
 - The quiet interval uses variable 19 with the fallback precedence recorded in
-  [combat-pit.md section 9](combat-pit.md#9-what-is-built-adr-0213-hashsave-523).
+  [combat-pit.md section 9](combat-pit.md#9-what-is-built-adr-0213-hashsave-593).
 - The finder's messages are built (ADR-0413); job 26's fallback caller is built (ADR-0228).
 - 138's rim arm remains refused by the category gate.
 - Getting up on a pit takes drop state 137 through 1. On the rim, 137 goes to 138,
