@@ -30,6 +30,7 @@ public class KwdDoorWriterTests
             (d => d with { SoundCategory = "DOOR_EDITED" }, 0x248, 32),
             (d => d with { ImpactKind = 5 }, 0x226, 1),
             (d => d with { DeathEffectId = 0xABCD }, 0x232, 2),
+            (d => d with { TrapTypeId = 9 }, 0x227, 1),
         };
         foreach ((Func<DoorDef, DoorDef> Change, int Offset, int Width) edit in edits)
         {

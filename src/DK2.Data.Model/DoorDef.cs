@@ -51,6 +51,10 @@ public sealed record DoorDef
 
     /// <summary>Optional death effect id from record offset <c>0x232</c>; zero means no effect.</summary>
     public ushort DeathEffectId { get; init; }
+
+    /// <summary>Record byte <c>0x227</c>, runtime <c>+0xB0</c> (<c>0x004A778B</c>): the trap whose shot the door
+    /// fires at an enemy near it, the Magic Door's; zero for a door that fires nothing.</summary>
+    public byte TrapTypeId { get; init; }
 }
 
 /// <summary>The door record's flags byte. Named by which shipped records carry each bit: the

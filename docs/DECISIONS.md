@@ -17880,8 +17880,8 @@ MeleeStampDelay`; every stamp write resets it (`StartSwing`, `PossessionRules.Ac
 `RefreshAttackable` stores it, `IsAttackable` reads it, and a corpse and a held creature read clear
 (the held guard acts up to one update before DK2's refresh). Refreshes: the end of each creature's
 steps in `CreatureUpdateSystem.Sweep`, `CombatRules.Register` on success,
-`StatusEffectRules.DropAttackers`, a defection. Not built: the readers in Door_Update (`0x004A6259`)
-and the Reaper's own flag (`0x0045E236`), and the presentation cast-animation check, which compares
+`StatusEffectRules.DropAttackers`, a defection. The Door_Update reader (`0x004A6259`) is built in
+`MagicDoorRules`. Not built: the Reaper's own flag (`0x0045E236`), and the presentation cast-animation check, which compares
 `SpellStamps[slot]` with `SwingStartTick` and breaks for a weak caster as (2) did (Q764).
 
 **Consequences.** Hash/save 482, pin `0xD451662B0297D001`, two new per-creature fields; recorded

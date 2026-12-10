@@ -85,14 +85,28 @@ allied with the owner (`0x004BF3D0`), not the neutral player (`[0x006F2548]`),
 not `CreatureDying` (creature flag `+0x3E6` bit 21, named by the debug dumper),
 and by lock mode — 0 any, 1 no worker (definition flag bit 0), 2 workers only.
 
-A second arm (`0x004A6186`–`0x004A6274`) runs only when the door definition's byte `+0xB0`
-is nonzero and the game turn has reached the door's `+0x105` stamp: a 5x5 enemy scan. Over
-offsets −2..+2 on both axes around the door's tile, a tile that passes the world predicate
-`+0x1FC` and has a line of sight (`0x004512F0`) from the door's position to the tile centre is
-searched by `0x00453A50` ([record](functions/00453A50.md)) for a creature that is not the
+A second arm (`0x004A6186`–`0x004A6469`) is the **Magic Door's shot**. It runs only when the
+door definition's trap id `+0xB0` is nonzero (file byte `0x227`, loader `0x004A778B`; shipped, only
+the Magic Door, door 4, names one: trap 12) and the game turn has reached the door's `+0x105`
+stamp (the turn it may fire again). It is a 5x5 enemy scan. Over offsets −2..+2 on both axes
+around the door's tile, rows outer, a tile that passes the world predicate `+0x1FC` and has a line
+of sight (`0x004512F0`, solid tiles only) from the door's position to the tile centre is
+searched by `0x00453A50` ([record](functions/00453A50.md)) for its first creature that is not the
 door owner's, not neutral and not `CreatureDying`; it must also be attackable (`+0x3EA` bit
-`0x40`) before the arm sets its found flag. What the flag drives and what `+0xB0` is are not
-identified; `DoorSystem` does not build the arm.
+`0x40`) or the tile fails. The first hit ends the scan and sets the found flag. An open door
+(`+0x10D`) holds fire. Short of the trap's mana (`0x004C1740`; trap 12: 500), the trap's no-mana
+effect (trap `+0xB7`, file `0x1F4`; trap 12: 315) plays at the door on every such turn and the
+door does not reload. Otherwise the trap's shot (`+0xBB`; trap 12: shot 57) is fired from the
+door's floor plus `0x800` at the creature (at mid-height when the shot definition's flags have
+`0x20`), the trap's data words attached, sound `0xEB` asked in the trap's category (none ships);
+then the mana is paid (clamped at zero), `+0x10F2` credited and `+0x105` set to the turn plus
+the trap's recharge `+0x74` (trap 12: 8 s). Mana is paid and the door reloaded even if the shot
+was not created. Built as `MagicDoorRules`, run in `DoorHealthSystem`'s walk of the doors after
+the shots and traps (hash/save 590). The door's height `+0x22` is taken as its floor: HYPOTHESIS
+(both creators pass z 0; the placement raise `0x004B5020` is not re-read for doors). The shot's
+source id `+0x145` (the door) is not modelled. Open: whether a hero's (Good) Magic Door fires,
+since the mana test has no Good exemption as a trap's has (Q920), and a keeper's Magic Door
+shooting an allied keeper's creatures, since the enemy test is owner-only (Q921).
 
 **The read lock writers use modes 0 and 3.** Direct callers of transition
 `0x004A6800` include the loader (`0x00521130`, mode 3 from authored flag bit 0), the

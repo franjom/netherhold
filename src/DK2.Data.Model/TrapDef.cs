@@ -76,4 +76,8 @@ public sealed record TrapDef
 
     /// <summary>Optional death effect id from record offset <c>0x1F8</c>; zero means no effect.</summary>
     public ushort DeathEffectId { get; init; }
+
+    /// <summary>Record offset <c>0x1F4</c>, runtime <c>+0xB7</c>: the effect asked for when the keeper cannot pay
+    /// the shot's mana (traps.md); zero means none.</summary>
+    public ushort NoManaEffectId { get; init; }
 }

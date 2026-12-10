@@ -512,6 +512,7 @@ namespace DK2.Simulation
             SeenWhileOpen = other.SeenWhileOpen;
             Health = other.Health;
             RecoveryDeadline = other.RecoveryDeadline;
+            ShotReadyTurn = other.ShotReadyTurn;
         }
     }
 }

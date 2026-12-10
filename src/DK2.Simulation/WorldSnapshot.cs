@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 589;
+    private const int FormatVersion = 590;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -954,6 +954,7 @@ public static class WorldSnapshot
             w.Write(door.Orientation);
             w.Write(door.Health);
             w.Write(door.RecoveryDeadline);
+            w.Write(door.ShotReadyTurn);
             w.Write(door.Unknown_0011.ToArray());
         }
     }
@@ -2055,6 +2056,7 @@ public static class WorldSnapshot
                 Orientation = r.ReadByte(),
                 Health = r.ReadInt32(),
                 RecoveryDeadline = r.ReadInt64(),
+                ShotReadyTurn = r.ReadInt64(),
                 Unknown_0011 = SaveReader.Bytes(r, DoorState.Unknown0011Length, "door state"),
             });
         }

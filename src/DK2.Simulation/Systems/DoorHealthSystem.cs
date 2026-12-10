@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 
 namespace DK2.Simulation.Systems;
 
@@ -63,8 +64,29 @@ public sealed class DoorHealthSystem : ISimulationSystem
 
             // Past the barricade, death and construction returns: a locked door shoves its tile clear.
             DoorPushRules.ShoveOffLocked(context, door, definition);
+
+            // Then, past the open decision and the lock object, the shot arm (0x004A6186), in the doors' list after
+            // the shots' and the traps', so a shot made here first moves next turn.
+            if (definition.TrapTypeId != 0 && !door.UnderConstruction && (definition.Flags & DoorFlags.Barricade) == 0
+                && !DoorRules.IsDead(door))
+            {
+                MagicDoorRules.Update(context, door, definition, SolidSight);
+            }
+        }
+
+        ISightBlocker SolidSight()
+        {
+            if (!ReferenceEquals(_sightWorld, world))
+            {
+                _sight = new WorldSight(context.Navigation, world, context.Database);
+                _sightWorld = world;
+            }
+            return _sight!.SolidOnly;
         }
     }
+
+    private WorldSight? _sight;
+    private WorldState? _sightWorld;
 }
 
 /// <summary>The second walk of DK2's thing pass (<c>0x004B7830</c>): after every thing has updated,

@@ -85,6 +85,12 @@ public sealed partial class DoorState
     /// each time the update passes it while the definition recovers (door-blocking.md).</summary>
     public long RecoveryDeadline { get; set; }
 
+    /// <summary>DK2's <c>+0x105</c>: the game turn from which a door that names a trap (the Magic Door) may
+    /// fire again; set to the turn plus the trap's recharge each time it fires (<c>0x004A6469</c>). DK2's
+    /// constructor stamps the turn of making (<c>0x004A5108</c>); ours starts at 0, which the gate
+    /// (turn at or past the stamp) treats the same (<see cref="MagicDoorRules"/>).</summary>
+    public long ShotReadyTurn { get; set; }
+
     /// <summary>How long <see cref="Unknown_0011"/> is. The snapshot writes those bytes
     /// without a length and reads back exactly this many, so a door carrying any other
     /// number would desync the stream and silently corrupt everything after it.</summary>
@@ -130,6 +136,7 @@ public sealed partial class DoorState
         hash.Add(Orientation);
         hash.Add(Health);
         hash.Add(RecoveryDeadline);
+        hash.Add(ShotReadyTurn);
         foreach (byte value in Unknown_0011.Span)
         {
             hash.Add(value);

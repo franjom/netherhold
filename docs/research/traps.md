@@ -328,7 +328,8 @@ shots all have a handler, or there is no shot. "Gate only": the selector and cha
 | Hero Alarm | 1 | 4 | 50 | 13 | process 12: message 47 | yes |
 | Jack In The Box | 2 | 4 | 0 | 64 | area damage 2; process 39 makes a Jack in state 273 ([jack-in-the-box.md](jack-in-the-box.md)) | yes |
 
-The Magic Door's shot is 57, not the 59 this table once said. Of the trap shots, Cannon Ball,
+The Magic Door's shot is 57, not the 59 this table once said; the door fires it from its own
+update, not through trap activation ([doors-and-traps.md](doors-and-traps.md)). Of the trap shots, Cannon Ball,
 Door Fireball, Fear, Boulder and Jack In The Box carry the launch bit; the Fireburst, Lightning,
 Spike, gas and Alarm shots stand where they are made.
 
