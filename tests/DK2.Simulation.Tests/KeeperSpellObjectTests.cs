@@ -7,6 +7,7 @@ using DK2.Data.Model;
 using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Navigation;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -28,16 +29,26 @@ public sealed class KeeperSpellObjectTests
     }
 
     [Theory]
-    [InlineData(1, KeeperSpellRefusal.Target)]
-    [InlineData(2, KeeperSpellRefusal.Target)]
-    [InlineData(3, KeeperSpellRefusal.Target)]
-    [InlineData(4, KeeperSpellRefusal.UnsupportedTargetSelector)]
-    [InlineData(5, KeeperSpellRefusal.UnsupportedTargetSelector)]
-    [InlineData(0, KeeperSpellRefusal.UnsupportedTargetSelector)]
-    public void OtherTargetSelectorsRefuseObjects(byte selector, KeeperSpellRefusal refusal)
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void ThingSelectorsOneToThreeRefuseObjects(byte selector)
     {
+        // 0x00517800, 0x00517930 and 0x00517990 all require class 0.
         (GameDatabase db, WorldState world, ObjectState target) = Setup(Spell() with { TargetSelector = selector });
-        Assert.Equal(refusal, Permission(db, world, Command(target)));
+        Assert.Equal(KeeperSpellRefusal.Target, Permission(db, world, Command(target)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void NonThingSelectorsAreAClosedArmNotDk2Behaviour(byte selector)
+    {
+        // Not what DK2 does: selector 5 (0x00517F60) accepts anything and selector 4 (0x005179D0) reads its
+        // argument as a position. No shipped spell sends either through the object path, so ours refuses.
+        (GameDatabase db, WorldState world, ObjectState target) = Setup(Spell() with { TargetSelector = selector });
+        Assert.Equal(KeeperSpellRefusal.UnsupportedTargetSelector, Permission(db, world, Command(target)));
     }
 
     [Theory]
@@ -95,7 +106,7 @@ public sealed class KeeperSpellObjectTests
     [Theory]
     [InlineData(false, 21, 17, 19)]
     [InlineData(true, 21, 23, 29)]
-    public void CastCreatesSelectedObjectShotPaysAndStampsBothClocks(bool upgraded, byte shotId, int data1, int data2)
+    public void CastCreatesSelectedObjectShotPaysAndStampsBothClocks_UpgradedPinsDk2070NormalShotWithBonusData(bool upgraded, byte shotId, int data1, int data2)
     {
         (GameDatabase db, WorldState world, ObjectState target) = Setup();
         world.SetUpgraded(Keeper, AvailabilityKind.Spell, 2, upgraded);
@@ -140,7 +151,47 @@ public sealed class KeeperSpellObjectTests
     }
 
     [Fact]
-    public void CreateImpProcessUsesRosterScaledManaBeforeCooldown()
+    public void TheSpellSystemRefusesAnAdmittedObjectCastBeforePaymentWhileTheObjectHitIsUnbuilt()
+    {
+        (GameDatabase db, WorldState world, ObjectState target) = Setup();
+        var simulation = new GameSimulation(db, world, 1, [new KeeperSpellSystem(), new ShotSystem()]);
+        simulation.Run(7);
+        Assert.Equal(KeeperSpellRefusal.None, Permission(db, world, Command(target)));
+
+        simulation.Tick(InputFrame.Of(Command(target)));
+        simulation.Run(20);
+
+        Assert.Empty(world.Shots);
+        Assert.Equal(12000, world.Player(Keeper).Mana);
+        Assert.Equal(0, world.Player(Keeper).OneShotManaSpent);
+        AvailabilityState entry = Assert.Single(world.Player(Keeper).Availabilities);
+        Assert.Equal(0L, entry.LastCastTick);
+        Assert.NotNull(world.ObjectById(target.Id));
+    }
+
+    [Fact]
+    public void WithoutTheGateTheMirroredCastPaysAndItsForcedShotMissesTheObject()
+    {
+        // Why ObjectCastRefusal exists: ShotRules.FindHit's forced branch resolves only creatures, where
+        // DK2's 0x004ABD60 takes the tagged thing of any class. Remove with the gate.
+        (GameDatabase db, WorldState world, ObjectState target) = Setup();
+        var boundary = new Boundary();
+        var simulation = new GameSimulation(db, world, 1, [boundary, new ShotSystem()]);
+        simulation.Run(7);
+
+        simulation.Tick(InputFrame.Of(Command(target)));
+        Assert.Equal(KeeperSpellRefusal.None, boundary.Refusal);
+        Assert.Equal(9000, world.Player(Keeper).Mana);
+        // The shot system ran after the cast in the same tick: its forced branch found no creature and
+        // dropped the forced hit, so nothing struck the chicken.
+        Assert.False(Assert.Single(world.Shots).ForcedCollision);
+        simulation.Run(20);
+        Assert.Equal(9000, world.Player(Keeper).Mana);
+        Assert.NotNull(world.ObjectById(target.Id));
+    }
+
+    [Fact]
+    public void UnreachableOnShippedData_CreateImpProcessUsesRosterScaledManaBeforeCooldown()
     {
         KeeperSpellDef spell = Spell() with { KeeperSpellId = 4, Name = "Create Imp", ManaCost = 1500, ShotData1 = Dk2TerrainFixture.ImpCreatureId, CooldownRaw = 10 * Fp32.One };
         (GameDatabase db, WorldState world, ObjectState target) = Setup(spell, process: 1);
@@ -166,7 +217,7 @@ public sealed class KeeperSpellObjectTests
     }
 
     [Fact]
-    public void CreateImpPriceCountsOnlyOwnedCreaturesOfTheShotDataLowByteType()
+    public void UnreachableOnShippedData_CreateImpPriceCountsOnlyOwnedCreaturesOfTheShotDataLowByteType()
     {
         KeeperSpellDef spell = Spell() with
         {

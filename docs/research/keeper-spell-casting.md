@@ -238,6 +238,13 @@ the read allied/enemy branches). Callback mapping: [location initializer](functi
 and [target initializer](functions/00517580.md).
 Mode8's object hover (kind4) and click ask world slot +0x25C, the wrapper
 [0050E590](functions/0050E590.md) around [004BBBC0](functions/004BBBC0.md).
+**Deviates (hash/save 595).** The [004BC290](functions/004BC290.md) mirror is built, but the spell
+system and the cursor ask `KeeperSpellRules.ObjectCastRefusal`, which refuses every object cast that
+004BBBC0 admits (`UnsupportedShotProcess`) before any mana is paid, and the cursor shows No Go.
+DK2's forced branch [004ABD60](functions/004ABD60.md) takes the tagged thing as the hit for any class
+and process 26's chicken arm follows; ours resolves a forced shot only onto a creature, so a cast let
+through would spend 500 mana and miss. The gate goes when the object hit and chicken possession are
+built.
 The click asks with flags2/6, then posts action56 (0x38) with flags0/4;
 [00513370](functions/00513370.md) calls [004BC290](functions/004BC290.md).
 Possession's two callbacks ignore these flags. No computer-keeper cast site

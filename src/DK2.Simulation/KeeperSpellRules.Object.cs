@@ -73,7 +73,22 @@ public static partial class KeeperSpellRules
         return target.ObjectTypeId == HatcheryRules.ChickenObjectId && target.OwnerPlayerId == cast.PlayerId
             ? KeeperSpellRefusal.None : KeeperSpellRefusal.Target;
     }
+    /// <summary>What the spell system and the cursor ask for an object cast: the <c>0x004BBBC0</c> mirror,
+    /// then <see cref="KeeperSpellRefusal.UnsupportedShotProcess"/> while the hit the cast needs is unbuilt.</summary>
+    /// <remarks>Deviates. DK2's forced branch (<c>0x004ABD60</c>, <c>0x004ABD81</c>-<c>0x004ABDBD</c>) takes the
+    /// tagged thing as the hit whatever its class, and process 26's chicken arm (<c>0x004AF000</c>,
+    /// <c>0x0049D080</c>) follows. Ours resolves a forced shot only onto a creature
+    /// (<see cref="ShotRules.FindHit"/>), so a cast let through here would pay 500 mana and miss. The creature
+    /// path refuses an unbuilt process the same way. Remove this gate when the object hit is built.</remarks>
+    public static KeeperSpellRefusal ObjectCastRefusal(WorldState world, GameDatabase database, INavByteGrid navigation,
+        GameTick tick, CastSpellOnObjectCommand cast)
+    {
+        KeeperSpellRefusal refusal = CanCastOnObject(world, database, navigation, tick, cast);
+        return refusal == KeeperSpellRefusal.None ? KeeperSpellRefusal.UnsupportedShotProcess : refusal;
+    }
+
     /// <summary>0x004BC290: action 56 creates the selected shot at the object, pays and stamps both clocks.
+    /// Not called by the spell system while <see cref="ObjectCastRefusal"/> refuses every object cast.
     /// Object possession's downstream process and control remain unbuilt.</summary>
     public static int CastOnObject(SimulationContext context, CastSpellOnObjectCommand cast,
         out KeeperSpellRefusal refusal)

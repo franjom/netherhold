@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -30,7 +30,10 @@ public sealed class KeeperSpellSystem : ISimulationSystem
                         $"player={cast.PlayerId} spell={cast.SpellId} target={cast.CreatureId} reason={refusal}");
                     break;
                 case CastSpellOnObjectCommand castObject:
-                    KeeperSpellRules.CastOnObject(context, castObject, out KeeperSpellRefusal objectRefusal);
+                    // The 0x004BC290 mirror (KeeperSpellRules.CastOnObject) waits for the object hit; until then
+                    // every object cast is refused before payment (ObjectCastRefusal).
+                    KeeperSpellRefusal objectRefusal = KeeperSpellRules.ObjectCastRefusal(
+                        context.World, context.Database, context.Navigation, context.Tick, castObject);
                     context.Emit(Name, objectRefusal == KeeperSpellRefusal.None ? "cast" : "refused",
                         $"player={castObject.PlayerId} spell={castObject.SpellId} object={castObject.ObjectId.Value} reason={objectRefusal}");
                     break;

@@ -376,7 +376,7 @@ public sealed class PlacementCursorTests
     }
 
     [InstallFact]
-    public void PossessionCursorAdmitsAnOwnedChickenAndRefusesWrongOwnerManaOrRemovedObject()
+    public void PossessionCursorRefusesAnOwnedChickenUntilTheObjectHitIsBuiltAndRefusesWrongOwnerManaOrRemovedObject()
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1(PlayerIds.Good);
         const byte possession = 2;
@@ -389,8 +389,12 @@ public sealed class PlacementCursorTests
         simulation.Navigation.Refresh();
         var hit = new WorldHoverHit(WorldHoverKind.Object, at, chicken.Id);
 
-        PlacementFeedback valid = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
-        Assert.Equal((true, false, possession), (valid.Valid, valid.NoGo, valid.SpellId));
+        // 0x004BBBC0 admits it; the cursor still shows No Go while the object hit is unbuilt (ObjectCastRefusal).
+        var command = new CastSpellOnObjectCommand(keeper, possession, new ObjectId(chicken.Id));
+        Assert.Equal(KeeperSpellRefusal.None,
+            KeeperSpellRules.CanCastOnObject(world, db, simulation.Navigation, world.CurrentTick, command));
+        PlacementFeedback owned = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
+        Assert.Equal((false, true, possession), (owned.Valid, owned.NoGo, owned.SpellId));
         chicken.OwnerPlayerId = PlayerIds.Good;
         PlacementFeedback wrongOwner = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
         Assert.Equal((false, true), (wrongOwner.Valid, wrongOwner.NoGo));
