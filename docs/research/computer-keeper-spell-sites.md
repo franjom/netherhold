@@ -47,6 +47,8 @@ eleven calls in its range, each with a literal id: 40 at `0x004FD0D7`, `0x004FD4
 `0x004FDEF3` and `0x004FD750`'s three (`EBP` set at `0x004FD77C`), 41 at `0x004FA849`
 and `0x00500D13`, 62 at `0x00503008`, 63 at `0x004FF22C`, 88 (activate a Special) at `0x0050061D`. No caller
 of the dispatcher anywhere stores 54, 55 or 56; those come from input packets.
+Action56's object command and input route are built; see
+[keeper-spell-casting.md §6](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
 
 ## 2. The gold step — `0x004FD590`
 

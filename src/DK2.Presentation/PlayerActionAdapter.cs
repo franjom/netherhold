@@ -263,8 +263,12 @@ public sealed class PlayerActionAdapter
             return PlayerActionResolution.Refused(PlayerRefusalReason.UnknownHandle);
         }
 
-        return target.Kind == PlayerInputTargetKind.Creature
-            ? PlayerActionResolution.Of(new CastSpellOnCreatureCommand(_player, cast.Spell, target.Id)) : NotOffered;
+        return target.Kind switch
+        {
+            PlayerInputTargetKind.Creature => PlayerActionResolution.Of(new CastSpellOnCreatureCommand(_player, cast.Spell, target.Id)),
+            PlayerInputTargetKind.Object => PlayerActionResolution.Of(new CastSpellOnObjectCommand(_player, cast.Spell, new ObjectId(target.Id))),
+            _ => NotOffered,
+        };
     }
 
     /// <summary>A door or trap click: an offered item whose slot is available for

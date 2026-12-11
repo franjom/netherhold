@@ -19,6 +19,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**595** — `0x31AE9954D5C0D697`. FormatVersion also 595. Action56's object-target keeper-spell permission and cast boundary ([004BBBC0](functions/004BBBC0.md), [004BC290](functions/004BC290.md)) now construct the base shot with selected normal/upgraded data at the object, pay mana and stamp both clocks. Shipped Possession accepts owned Chicken objects; downstream chicken control remains unbuilt. No new state fields. Object click/cursor, journal tag44 and native packet decoding route through the gate. The pin fixture moves by the version only; room knowledge and Level1 journal refreshed. `KeeperSpellObjectTests` covers gate order, scaled mana, upgraded data, exact height and zero-allocation permission. See keeper-spell-casting.md §6.
 
 **594** — `0xD7D9C09ABE0A4846`. FormatVersion also 594. Behaviour only: live rescue take-hold ([0048B4A0](functions/0048B4A0.md)) no longer calls `StopMoving`, preserving an already separated entity/steering body before attachment. The neighbour callback [004D2B80](functions/004D2B80.md) includes dragged class-0 casualties and reads the retained body; [0048B5F0](functions/0048B5F0.md) moves only the entity. Corpse-record route cleanup remains unchanged (ADR-0206); class-6 link retention is verified in Q923. No new fields. Room knowledge regenerated; Level 1 journal refreshed with unchanged commands. `CrowdProbeTests` detects the pickup-time reset and covers corpse exclusion. Remaining targeting/AI and class-2 membership work is Q924/Q925.
 
@@ -396,8 +397,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **326** - `0x7867DC185C8E72EE`. FormatVersion also 326. Behaviour only: the two route helpers' walks (states 6 and 7) end a running action (`0x00471890`, `0x00471A70` -> `0x00496D20`; ADR-0572, Q671), so a hold or a cast begun before the walk does not outlive it; state 8's approach keeps it. No fields added; the pin fixture moves by the version only. `CreatureStateMachineTests.ARouteHelpersWalkEndsTheRunningAction` and `TheCombatApproachKeepsTheRunningAction` cover it.
 
-**325** - `0x55C440B501A59863`. FormatVersion also 325. Behaviour only: a door or trap order is pushed while the keeper's blueprints of the type outnumber its crates, queued orders no longer counted as crates (`0x005066E0`), and an authored door blueprint is queued at its own record (`0x00520F40`, ADR-0571). No fields added; the pin moves by the version only (the fixture has no blueprints).
-
-**324** - `0x6F4F1D921054B690`. FormatVersion also 324. Behaviour only: creature roots run after their own update, area roots after creature work, and player roots after room ticks (ADR-0568). Same-turn ownership changes can start timers immediately. No fields added; the pin fixture moves by the version only. `TriggerSchedulingTests` covers visibility, the root order within a turn and the one-based turn every walk stamps.
-
-Versions 300–323, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–325, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

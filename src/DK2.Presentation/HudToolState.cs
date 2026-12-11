@@ -213,6 +213,7 @@ public sealed class HudToolState
             CreateImpCommand => 4,
             CastSpellAtPlaceCommand place => place.SpellId,
             CastSpellOnCreatureCommand creature => creature.SpellId,
+            CastSpellOnObjectCommand thing => thing.SpellId,
             _ => null,
         };
     }

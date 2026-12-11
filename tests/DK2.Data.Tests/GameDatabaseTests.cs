@@ -71,6 +71,35 @@ public class GameDatabaseTests
     }
 
     [InstallFact]
+    public void ShippedKeeperSpellTablesUseTheExpectedLocationAndTargetSelectors()
+    {
+        string editor = Path.Combine(Dk2InstallGate.Path, "Data", "editor");
+        var tables = new List<(string Path, List<KeeperSpellDef> Spells)>();
+        foreach (string file in Directory.EnumerateFiles(editor, "*", SearchOption.AllDirectories))
+        {
+            string extension = Path.GetExtension(file);
+            if (!extension.Equals(".kwd", StringComparison.OrdinalIgnoreCase) &&
+                !extension.Equals(".kld", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            List<KeeperSpellDef> spells = KwdKeeperSpells.Parse(KwdReader.ReadFile(file));
+            if (spells.Count != 0)
+            {
+                tables.Add((Path.GetRelativePath(editor, file), spells));
+            }
+        }
+
+        (string Path, List<KeeperSpellDef> Spells) table = Assert.Single(tables);
+        Assert.Equal("KeeperSpells.kwd", table.Path, ignoreCase: true);
+        Assert.Equal(13, table.Spells.Count);
+        Assert.Equal("1:5/4,2:5/6,3:4/4,4:1/4,5:1/4,6:1/2,7:1/2,8:5/4,9:1/5,10:4/1,11:1/3,13:1/4,14:1/4",
+            string.Join(",", table.Spells.OrderBy(spell => spell.KeeperSpellId)
+                .Select(spell => $"{spell.KeeperSpellId}:{spell.LocationSelector}/{spell.TargetSelector}")));
+    }
+
+    [InstallFact]
     public void Definitions_CrossReferenceCorrectly()
     {
         GameDatabase db = Database();

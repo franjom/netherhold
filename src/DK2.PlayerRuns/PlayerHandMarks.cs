@@ -47,6 +47,8 @@ public static class PlayerHandMarks
                 DropCommand drop => (PlayerHandMarkKind.Drop, drop.Tile),
                 SlapCreatureCommand slap => (PlayerHandMarkKind.Slap, world.CreatureById(slap.CreatureId)?.Tile),
                 CastSpellAtPlaceCommand cast => (PlayerHandMarkKind.Cast, CreatureState.TileOf(cast.X, cast.Y)),
+                CastSpellOnObjectCommand cast => (PlayerHandMarkKind.Cast, world.ObjectById(cast.ObjectId.Value) is { } thing
+                    ? world.TilePosition(thing.TileIndex) : null),
                 CastSpellOnCreatureCommand cast => (PlayerHandMarkKind.Cast, world.CreatureById(cast.CreatureId)?.Tile),
                 _ => (PlayerHandMarkKind.Lift, null),
             };

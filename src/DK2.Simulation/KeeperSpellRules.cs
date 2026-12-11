@@ -15,7 +15,7 @@ public enum KeeperSpellRefusal
     None, UnsupportedSpell, UnsupportedFlags, MissingDefinition, MissingPlayer,
     NoSpellEntry, Cooldown, Mana, MissingCreature, UnsupportedLocationSelector,
     Location, UnsupportedTargetSelector, Target, MissingShot, UnsupportedShotProcess, TargetAtMaxHealth, ExistingReaper,
-    OneShotReaperUsed, MissingLevelDefinition
+    OneShotReaperUsed, MissingLevelDefinition, MissingObject
 }
 
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-thunderbolt.md")]
@@ -23,7 +23,7 @@ public enum KeeperSpellRefusal
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-tremor.md")]
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-turncoat.md")]
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-sight.md")]
-public static class KeeperSpellRules
+public static partial class KeeperSpellRules
 {
     public const byte Thunderbolt = 6;
 
@@ -64,7 +64,7 @@ public static class KeeperSpellRules
         KeeperSpellDef spell = context.Database.KeeperSpellById(cast.SpellId)!;
         CreatureState target = world.CreatureById(cast.CreatureId)!;
         ref PlayerState player = ref world.Player(cast.PlayerId);
-        int row = player.Availabilities.FindIndex(a => a.Kind == AvailabilityKind.Spell && a.TypeId == cast.SpellId);
+        int row = FindSpellEntry(player, cast.SpellId);
         AvailabilityState availability = player.Availabilities[row];
         (byte ShotTypeId, int Data1, int Data2) effect = spell.Shot(availability.Upgraded);
         ShotState shot = ShotRules.Spawn(world, context.Database.Shots[effect.ShotTypeId], cast.PlayerId,
@@ -100,7 +100,7 @@ public static class KeeperSpellRules
         WorldState world = context.World;
         KeeperSpellDef spell = context.Database.KeeperSpellById(cast.SpellId)!;
         ref PlayerState player = ref world.Player(cast.PlayerId);
-        int row = player.Availabilities.FindIndex(a => a.Kind == AvailabilityKind.Spell && a.TypeId == cast.SpellId);
+        int row = FindSpellEntry(player, cast.SpellId);
         AvailabilityState availability = player.Availabilities[row];
         (byte ShotTypeId, int Data1, int Data2) effect = spell.Shot(availability.Upgraded);
         ShotState shot = ShotRules.Spawn(world, context.Database.Shots[effect.ShotTypeId], cast.PlayerId,
@@ -191,19 +191,20 @@ public static class KeeperSpellRules
         }
 
         ref PlayerState player = ref world.Player(cast.PlayerId);
-        int row = player.Availabilities.FindIndex(a => a.Kind == AvailabilityKind.Spell && a.TypeId == cast.SpellId);
+        int row = FindSpellEntry(player, cast.SpellId);
         if (row < 0)
         {
             return KeeperSpellRefusal.NoSpellEntry;
         }
 
         AvailabilityState availability = player.Availabilities[row];
-        if (spell.ManaCost != 0 && spell.ManaCost > player.Mana)
+        int manaCost = ManaCost(world, database, cast.PlayerId, spell);
+        if (manaCost != 0 && manaCost > player.Mana)
         {
             return KeeperSpellRefusal.Mana;
         }
 
-        long cooldown = (uint)unchecked(spell.CooldownRaw * SimulationTiming.OriginalTicksPerGameSecond) >> 12;
+        long cooldown = CooldownTicks(spell);
         if (availability.LastCastTick != 0 && tick.Value - availability.LastCastTick < cooldown)
         {
             return KeeperSpellRefusal.Cooldown;
@@ -486,7 +487,7 @@ public static class KeeperSpellRules
         }
 
         ref PlayerState player = ref world.Player(cast.PlayerId);
-        int row = player.Availabilities.FindIndex(a => a.Kind == AvailabilityKind.Spell && a.TypeId == cast.SpellId);
+        int row = FindSpellEntry(player, cast.SpellId);
         // Availability is not tested: neither action 55 nor 0x004BBF90 reads it, and the
         // interface or the computer keeper gates it, as for Create Imp (ADR-0247, ADR-0260
         // amended). The entry is still needed: it holds the clocks and the Upgraded flag.
@@ -496,13 +497,14 @@ public static class KeeperSpellRules
         }
 
         AvailabilityState availability = player.Availabilities[row];
-        long cooldown = (uint)unchecked(spell.CooldownRaw * SimulationTiming.OriginalTicksPerGameSecond) >> 12;
+        long cooldown = CooldownTicks(spell);
         if (availability.LastCastTick != 0 && tick.Value - availability.LastCastTick < cooldown)
         {
             return KeeperSpellRefusal.Cooldown;
         }
 
-        if (spell.ManaCost != 0 && spell.ManaCost > player.Mana)
+        int manaCost = ManaCost(world, database, cast.PlayerId, spell);
+        if (manaCost != 0 && manaCost > player.Mana)
         {
             return KeeperSpellRefusal.Mana;
         }

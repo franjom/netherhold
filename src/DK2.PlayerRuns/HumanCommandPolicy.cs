@@ -56,6 +56,7 @@ public static class HumanCommandPolicy
         // PlacementCursor and the HUD: spells, doors, traps; the resource counter's withdrawal.
         [typeof(CastSpellAtPlaceCommand)] = HumanCommandClass.Play,
         [typeof(CastSpellOnCreatureCommand)] = HumanCommandClass.Play,
+        [typeof(CastSpellOnObjectCommand)] = HumanCommandClass.Play,
         [typeof(PlaceDoorCommand)] = HumanCommandClass.Play,
         [typeof(PlaceTrapCommand)] = HumanCommandClass.Play,
         [typeof(WithdrawCounterGoldCommand)] = HumanCommandClass.Play,

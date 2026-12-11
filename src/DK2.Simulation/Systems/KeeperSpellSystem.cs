@@ -29,6 +29,11 @@ public sealed class KeeperSpellSystem : ISimulationSystem
                     context.Emit(Name, refusal == KeeperSpellRefusal.None ? "cast" : "refused",
                         $"player={cast.PlayerId} spell={cast.SpellId} target={cast.CreatureId} reason={refusal}");
                     break;
+                case CastSpellOnObjectCommand castObject:
+                    KeeperSpellRules.CastOnObject(context, castObject, out KeeperSpellRefusal objectRefusal);
+                    context.Emit(Name, objectRefusal == KeeperSpellRefusal.None ? "cast" : "refused",
+                        $"player={castObject.PlayerId} spell={castObject.SpellId} object={castObject.ObjectId.Value} reason={objectRefusal}");
+                    break;
                 case CastSpellAtPlaceCommand place:
                     KeeperSpellRules.CastAtPlace(context, place, out KeeperSpellRefusal placeRefusal);
                     context.Emit(Name, placeRefusal == KeeperSpellRefusal.None ? "cast" : "refused",

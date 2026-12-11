@@ -64,11 +64,15 @@ public static class ImpSupplyRules
     /// current roster needs no counter and cannot drift from one.</summary>
     public static int CreateImpCost(WorldState world, GameDatabase database, PlayerId playerId)
     {
-        int baseCost = CreateImpBaseCost(database);
-        int over = ImpCount(world, database, playerId) - MinimumImps(database);
-        return baseCost * (Math.Max(0, over) + 1);
+        return ScaledCreateImpCost(database, database.RequireKeeperSpell(KeeperSpellName.CreateImp),
+            ImpCount(world, database, playerId));
     }
 
+    internal static int ScaledCreateImpCost(GameDatabase database, KeeperSpellDef spell, int ownedCreatureCount)
+    {
+        int over = ownedCreatureCount - MinimumImps(database);
+        return spell.ManaCost * (Math.Max(0, over) + 1);
+    }
     /// <summary>The Create Imp spell's own mana cost: 1500 in the shipped data, read out of it
     /// rather than written here. <c>KwdKeeperSpells</c> (DK2.Data, not referenced from here) reads
     /// the cost at offset <c>0x11C</c>, where all thirteen spells hold a price that ranks the way

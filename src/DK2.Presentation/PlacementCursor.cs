@@ -282,17 +282,14 @@ public static class PlacementCursor
         return new PlacementFeedback(null, valid, -door.GoldCost, PlacementIcon.PlaceDoor, !valid, affordable);
     }
 
-    /// <summary>Keeper spell, mode 8 (<c>0x0040B7F0</c>, drawn by <c>0x0040D310</c>): no cage, no price,
-    /// the spell's own icon, and No Go over a target the cast would refuse. The verdict is the
-    /// simulation's own, for the command the click sends: a thing spell
-    /// (<see cref="KeeperSpellRules.TargetsAThing"/>) on the hovered creature through
-    /// <see cref="KeeperSpellRules.CanCast(WorldState, GameDatabase, INavByteGrid, GameTick, CastSpellOnCreatureCommand)"/>,
-    /// with no creature none; a place spell at the hovered tile's centre through
-    /// <see cref="KeeperSpellRules.CanCastAtPlace(WorldState, GameDatabase, INavByteGrid, GameTick, CastSpellAtPlaceCommand)"/>.
-    /// Both are asked for the next tick, against <paramref name="navigation"/> as the simulation
-    /// last refreshed it. Not mirrored (placement-cursor.md §2): DK2's cast flag 2 (tile flag 0x2000
-    /// for location selector 4), its object target (kind 4, slot <c>+0x25C</c>) and its Temple offering
-    /// (a Temple interior tile, action 0x87), none of which our click sends.</summary>
+    /// <summary>Keeper spell, mode 8 (<c>0x0040B7F0</c>, drawn by <c>0x0040D310</c>): no cage or price,
+    /// the spell's own icon, and No Go where the simulation refuses the click's command.
+    /// Thing spells ask <c>KeeperSpellRules.CanCast</c> for creatures or
+    /// <c>KeeperSpellRules.CanCastOnObject</c> for objects; place spells ask
+    /// <c>KeeperSpellRules.CanCastAtPlace</c> at the hovered tile's centre.
+    /// Permission is checked for the next tick against the last refreshed <paramref name="navigation"/>.
+    /// Still unbuilt (placement-cursor.md §2): the flag-2 tile test for location selector 4
+    /// and the Temple offering (action 0x87).</summary>
     public static PlacementFeedback Spell(WorldState world, GameDatabase database, INavByteGrid navigation,
         PlayerId player, byte spellId, TilePos? hovered, WorldHoverHit hit)
     {
@@ -324,6 +321,11 @@ public static class PlacementCursor
             {
                 valid = KeeperSpellRules.CanCast(world, database, navigation, world.CurrentTick,
                     new CastSpellOnCreatureCommand(player, spellId, hit.EntityId)) == KeeperSpellRefusal.None;
+            }
+            else if (hit.Kind == WorldHoverKind.Object)
+            {
+                valid = KeeperSpellRules.CanCastOnObject(world, database, navigation, world.CurrentTick,
+                    new CastSpellOnObjectCommand(player, spellId, new ObjectId(hit.EntityId))) == KeeperSpellRefusal.None;
             }
         }
         return SpellIcon(spellId, valid);

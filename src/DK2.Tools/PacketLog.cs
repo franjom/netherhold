@@ -47,19 +47,19 @@ public sealed class PacketLog
         {
             return [.. _turns.OrderBy(pair => pair.Key)
             .SelectMany(pair => pair.Value
-                .Where(action => action.Kind is 55 or 57 or 59 or 62 or 88 or 93 or 137)
+                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 88 or 93 or 137)
                 .SelectMany(action => References(pair.Key, action)))];
         }
     }
 
     private static IEnumerable<(long Turn, uint Original, PacketEntityKind Kind)> References(long turn, PacketAction action)
     {
-        uint first = action.Kind switch { 55 => action.Second & 0xffff, 93 or 137 => action.First & 0xffff, _ => action.First };
+        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 93 or 137 => action.First & 0xffff, _ => action.First };
         if (first != 0 || action.Kind != 137)
         {
             yield return (turn, first, action.Kind switch
         {
-            88 => PacketEntityKind.Object,
+            56 or 88 => PacketEntityKind.Object,
             59 => PacketEntityKind.GoldTile,
             93 => PacketEntityKind.DoorTile,
             _ => PacketEntityKind.Creature,
@@ -192,6 +192,10 @@ public sealed class PacketLog
                 case 55:
                     commands.Add(new CastSpellOnCreatureCommand(player, (byte)(a.First & 0xff),
                         Resolve(a.Second & 0xffff, PacketEntityKind.Creature), (ushort)(a.First >> 16)));
+                    break;
+                case 56:
+                    commands.Add(new CastSpellOnObjectCommand(player, (byte)(a.First & 0xff),
+                        new ObjectId(Resolve(a.Second & 0xffff, PacketEntityKind.Object)), (KeeperSpellCastFlags)(a.First >> 16)));
                     break;
                 case 21:
                     commands.Add(new LeavePossessionCommand(player));

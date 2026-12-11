@@ -187,9 +187,9 @@ than DK2's for the computer keeper.
 The shipped KeeperSpells records are ids 1–11, 13 and 14. Research upgrades a spell
 when its record has a bonus shot (`0x004C3000`, research-tree.md §2); the grant
 `0x004E0F00` is the only caller of the Upgraded setter `0x004BB070` (call xrefs;
-direct stores to a row's +0x0D were not scanned). Every cast path
-(`0x004BBD30`, `0x004BBF90`, and the unbuilt third path `0x004BC290`, Q537) then
-takes the bonus shot and data. Besides the casts, which read it inline, the flag's reader `0x004BB0D0` is
+direct stores to a row's +0x0D were not scanned). The position and creature casts
+(`0x004BBD30`, `0x004BBF90`) then take the bonus shot and data.
+The object cast's constructor mismatch is in [004BC290](functions/004BC290.md). Besides the casts, which read it inline, the flag's reader `0x004BB0D0` is
 called only by the Possession and Call to Arms upkeep, research and the interface.
 
 | Id | Spell | Built | Upgraded form (normal → upgraded) |
@@ -210,3 +210,42 @@ called only by the Possession and Call to Arms upkeep, research and the interfac
 
 `KeeperSpellUpgradeTests` reaches each upgrade by research; the spells' own tests
 cover the upgraded effects, and `ResearchTreeOnRealDataTests` pins the shipped shots.
+
+## 6. Object targets and the shipped selector census
+**STRONGLY INFERRED**, DKII.EXE callbacks and all 408 editor KWD/KLD files
+read 2026-12-11. Only KeeperSpells.kwd contains spell definitions (13 records);
+GameDatabaseTests.ShippedKeeperSpellTablesUseTheExpectedLocationAndTargetSelectors pins them.
+Location byte is file 0xEF/runtime +0x76; target is file 0xDA/runtime +0x77.
+
+| Location / target | Shipped spells |
+|---|---|
+| 5 / 4 | 1 Sight of Evil, 8 Tremor |
+| 5 / 6 | 2 Possession |
+| 4 / 4 | 3 Call to Arms |
+| 1 / 4 | 4 Create Imp, 5 Summon Horny, 13 Create Gold, 14 OneShotReaper |
+| 1 / 2 | 6 Thunderbolt, 7 Turncoat |
+| 1 / 5 | 9 Inferno |
+| 4 / 1 | 10 Heal |
+| 1 / 3 | 11 Chicken |
+
+Target callbacks 1/2/3 require class 0 and reject objects. Target6 accepts
+class 2 only for an owned Chicken (type 9); location5 always accepts, so
+Possession is a reachable shipped object cast. Target5 also always accepts,
+but its metadata selects a place cast; target4 consumes a position pointer.
+The click routes 1/2/3/6 as things and 4/5 as places. Location0/target0 have
+null callbacks; no shipped spell selects locations2/3 (their records describe
+the read allied/enemy branches). Callback mapping: [location initializer](functions/005174A0.md)
+and [target initializer](functions/00517580.md).
+Mode8's object hover (kind4) and click ask world slot +0x25C, the wrapper
+[0050E590](functions/0050E590.md) around [004BBBC0](functions/004BBBC0.md).
+The click asks with flags2/6, then posts action56 (0x38) with flags0/4;
+[00513370](functions/00513370.md) calls [004BC290](functions/004BC290.md).
+Possession's two callbacks ignore these flags. No computer-keeper cast site
+or trigger-dispatch arm issues action56; see computer-keeper-spell-sites.md §1.
+At hash/save595, CanCastOnObject and CastOnObject build this permission and
+shot/payment/clock boundary, with journal codec tag44 and object click/cursor
+routing. Other location selectors and positional target callbacks stay
+unsupported through this command. Chicken possession's subsequent process,
+control and presentation remain unbuilt (keeper-spell-possession.md).
+The constructor's base-shot/bonus-data mismatch is recorded only in
+[004BC290](functions/004BC290.md).

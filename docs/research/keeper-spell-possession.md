@@ -20,7 +20,8 @@ accessor is 0x005177B0 and target6's validator is 0x00517AB0. It requires
 a live owned creature, not held, stunned (209/255/256/257), in193 or
 278/279/280, a pit fighter, chicken-timed, IsHorny or actively rebellious.
 Frozen alone does not refuse. Owned chicken objects are a separate accepted
-branch, currently unbuilt in the creature-command interface.
+branch; its permission and shot/payment/clock boundary are built through the
+object command. See [keeper-spell-casting.md §6](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
 
 Process26 is 0x004AEEA0, registered by 0x004AD1B0. It checks the actual
 owner's possession pointer before its creature branch, refuses type46 and

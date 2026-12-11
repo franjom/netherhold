@@ -50,3 +50,26 @@ public sealed record CastSpellOnCreatureCommand(PlayerId PlayerId, byte SpellId,
         hash.Add(Flags);
     }
 }
+
+[Flags]
+public enum KeeperSpellCastFlags : ushort
+{
+    None = 0,
+    SkipInitialManaCheck = 1,
+    InterfaceTile = 2,
+    AlternateTarget = 4
+}
+
+/// <summary>Action 56: keeper spell at an object, through 0x004BC290.</summary>
+[Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-casting.md")]
+public sealed record CastSpellOnObjectCommand(PlayerId PlayerId, byte SpellId, ObjectId ObjectId, KeeperSpellCastFlags Flags = KeeperSpellCastFlags.None)
+    : PlayerCommand(PlayerId)
+{
+    public override void HashInto(ref Hash64 hash)
+    {
+        base.HashInto(ref hash);
+        hash.Add(SpellId);
+        hash.Add(ObjectId.Value);
+        hash.Add((ushort)Flags);
+    }
+}

@@ -100,7 +100,8 @@ Temple interior tile (the click's action 0x87, the offering) or where the positi
 `0x004BB8A0` passes; a thing spell asks `0x004BBA40` on a creature (hover kinds 2, 3),
 `0x004BBBC0` on an object (4), and on a tile (1) passes only the Temple interior; Heal is
 refused on a creature at exactly its level-scaled maximum. Each gets cast flags 2 (6 when
-interface `+0x3E6F` is 1): location selector 4 (`0x00517F10`) then also wants tile flag 0x2000; the other selectors are unread. The click arm of
+interface `+0x3E6F` is 1): location selector 4 (`0x00517F10`) then also wants tile flag 0x2000;
+see [the selector census](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census). The click arm of
 `0x004075E0` runs the same tests and flags before posting 0x36/0x37/0x38/0x87, so DK2's No Go is
 where its click does nothing.
 
@@ -382,10 +383,9 @@ The GUI's leftward shift uses the same height scale; `HandCursorTests` checks th
 
 **Keeper spell and Query (2026-10-23).** `PlacementCursor.Spell`: the spell's icon, no cage or
 price, No Go where the simulation refuses the command our click sends (`CanCast` on the hovered
-creature, `CanCastAtPlace` at the tile's centre), asked for the next tick on the navigation bytes
-as last refreshed, never refreshing them. Our click differs from DK2's, simulation unchanged, to
-follow up: the flag-2 tile test (selector 4,
-tile flag 0x2000); object targets (kind 4); the Temple offering (0x87); Heal refused at or above
+creature, `CanCastOnObject` on an object, `CanCastAtPlace` at the tile's centre), asked for the
+next tick on the last refreshed navigation bytes. Object boundary: [casting §6](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
+Click differences still to follow up: the flag-2 tile test (selector 4, tile flag 0x2000); the Temple offering (0x87); Heal refused at or above
 the maximum where DK2 refuses only equality (a reincarnated Vampire is above it,
 creature-death.md), and our `TargetAtMaxHealth` covers any positive Modify Health shot. Only
 creature kinds publish the hover id (`0x0040B7F0`). `CreateImp` (DK2's mode 8): No Go where `ImpSupplySystem.Buy` refuses the

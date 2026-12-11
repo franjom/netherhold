@@ -100,7 +100,7 @@ public static class PeerCommands
         return command is
         TagTilesCommand or BuildRoomCommand or SellRoomCommand or GuiButtonCommand or CreateImpCommand
         or PickUpCreatureCommand or PickUpObjectCommand or PickUpStoreGoldCommand or DropCommand
-        or SlapCreatureCommand or CastSpellAtPlaceCommand or CastSpellOnCreatureCommand
+        or SlapCreatureCommand or CastSpellAtPlaceCommand or CastSpellOnCreatureCommand or CastSpellOnObjectCommand
         or RemoveCallToArmsCommand or PlaceDoorCommand or PlaceTrapCommand or LockDoorCommand
         or PullCasinoLeverCommand or TogglePrisonCommand or SkipCameraPathCommand
         or AcknowledgePlayerMessageCommand or LeavePossessionCommand or ActPossessedCreatureCommand

@@ -236,4 +236,14 @@ public sealed class WorldClickCommandsTests
         Assert.True(rig.Queue(true, false));
         Assert.Empty(rig.Output);
     }
+    [Fact]
+    public void PossessionOnAnObjectQueuesACast()
+    {
+        var rig = new Rig(PressFixture.Spell(2, targetSelector: 6));
+        rig.Choose(BottomPanelChoiceKind.Spell, 2);
+        rig.Host.Hit = new WorldHoverHit(WorldHoverKind.Object, At, 42);
+        Assert.True(rig.Queue(true, false));
+        Assert.Equal(new CastSpellOnObjectCommand(Keeper, 2, new ObjectId(42)), Assert.Single(rig.Output));
+    }
+
 }

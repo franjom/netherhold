@@ -39,7 +39,7 @@ public sealed class GameDatabase
         Variables = variables;
         Level = level;
         CameraPathFrames = cameraPathFrames ?? new Dictionary<int, int>();
-        KeeperSpells = (keeperSpells ?? []).ToDictionary(
+        _keeperSpells = (keeperSpells ?? []).ToDictionary(
             s => s.Name, StringComparer.OrdinalIgnoreCase);
 
         // Keyed by id because that is how every other record refers to one: a
@@ -235,7 +235,14 @@ public sealed class GameDatabase
     /// <para>Empty on a synthetic database that supplies no spells, which is why
     /// <see cref="KeeperSpell"/> returns null rather than throwing: a caller that genuinely needs
     /// one says so with <see cref="RequireKeeperSpell"/>.</para></summary>
-    public IReadOnlyDictionary<string, KeeperSpellDef> KeeperSpells { get; }
+    private readonly Dictionary<string, KeeperSpellDef> _keeperSpells;
+    public IReadOnlyDictionary<string, KeeperSpellDef> KeeperSpells
+    {
+        get
+        {
+            return _keeperSpells;
+        }
+    }
 
     /// <summary>Global rule value by id — the simulation's only source of balance numbers.</summary>
     public int this[VariableTypeId id]
@@ -356,7 +363,8 @@ public sealed class GameDatabase
     /// null — the type id availability rows and research entries use.</summary>
     public KeeperSpellDef? KeeperSpellById(int id)
     {
-        foreach (KeeperSpellDef spell in KeeperSpells.Values)
+        // The concrete dictionary avoids boxing its enumerator in allocation-free cast permission.
+        foreach (KeeperSpellDef spell in _keeperSpells.Values)
         {
             if (spell.KeeperSpellId == id)
             {

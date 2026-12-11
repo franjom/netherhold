@@ -25,7 +25,7 @@ the Summon Horny and OneShotReaper spells share `KEEPER_SPELL_SUMMON_REAPER`.
 |---|---|---|---|
 | `0xEF` (handle 0, spell category) | [0x004BBD30](functions/004BBD30.md) at `0x004BBEBD`: after the shot is made, only when the shot definition's `+0x72` is zero; at the cast position argument, the pointer the shot's aim also gets | STRONGLY INFERRED | `KeeperSpellRules.CastAtPlace`, and `ImpSupplySystem.Cast` for Create Imp, bought and free (shot 2 has no category, so it asks `0xEF` in `KEEPER_SPELL_CREATE_IMP`, 5 samples) |
 | `0xEF` (handle 0, spell category) | [0x004BBF90](functions/004BBF90.md) at `0x004BC26F`: after payment and both clocks, with no category test; at the target's own `+0x1A`, not the lifted point | STRONGLY INFERRED | `KeeperSpellRules.CastOnCreature` |
-| `0xEF` | [0x004BC290](functions/004BC290.md) at `0x004BC4DB`: the third cast path, the handler of action 56 `0x00513370` | STRONGLY INFERRED site | waits: unmirrored; the computer keeper never reaches it (Q537) |
+| `0xEF` | [0x004BC290](functions/004BC290.md) at `0x004BC4DB`: the third cast path, the handler of action 56 `0x00513370` | STRONGLY INFERRED site | `KeeperSpellRules.CastOnObject`; the computer keeper never reaches it (Q537) |
 
 `0xEF` has samples in `KEEPER_SPELL_CALL_TO_ARMS` (1), `_CHICKEN` (5), `_CREATE_GOLD` (2), `_CREATE_IMP` (5), `_HEAL`, `_INFERNO`,
 `_POSSESSION`, `_SIGHT_OF_EVIL`, `_SUMMON_REAPER`, `_THUNDERBOLT` and `_TURNCOAT` (1 each); none in `_TREMOR`. A shipped shot

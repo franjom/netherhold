@@ -160,9 +160,10 @@ independently the same day, from the lookup, the cooldown reader and the cast
 writer. This reading adds the flag's own reader `0x004BB0D0` and writer
 `0x004BB070`.
 
-Every cast path (`0x004BBD30`, `0x004BBF90`, `0x004BC290`) reads `Upgraded` and,
-when it is set, fires the **bonus shot with the bonus data** instead of the normal
-ones:
+The position and creature casts (`0x004BBD30`, `0x004BBF90`) read `Upgraded` and,
+when it is set, fire the **bonus shot with the bonus data** instead of the normal
+ones. The object cast's constructor mismatch is in [004BC290](functions/004BC290.md).
+The fields are:
 
 | Runtime | File | Field |
 |---|---|---|

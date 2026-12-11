@@ -8127,8 +8127,8 @@ from the isolated worktree and were not measured.
    shot, and the casts already take the bonus data, so nothing new was built and
    nothing hashed changed (no bump). `KeeperSpellUpgradeTests` reaches each
    upgrade by research; Horny and OneShotReaper have no bonus shot. The upgrade
-   table is `research/keeper-spell-casting.md` §5. The third cast path
-   `0x004BC290` is unbuilt (Q537); Q152's held-creature part stays open.
+   table is `research/keeper-spell-casting.md` §5. The object cast boundary is now built
+   (see `research/keeper-spell-casting.md` §6); Q152's held-creature part stays open.
 
 **Consequences.** 12 of the 13 keeper spells cast in the simulation.
 

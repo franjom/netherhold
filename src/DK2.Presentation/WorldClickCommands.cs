@@ -145,6 +145,10 @@ public sealed class WorldClickCommands
                 {
                     output.Add(new CastSpellOnCreatureCommand(_viewer, choice.Value, hit.EntityId));
                 }
+                else if (hit.Kind == WorldHoverKind.Object)
+                {
+                    output.Add(new CastSpellOnObjectCommand(_viewer, choice.Value, new ObjectId(hit.EntityId)));
+                }
             }
             else
             {

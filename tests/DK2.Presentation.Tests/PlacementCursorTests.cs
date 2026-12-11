@@ -375,6 +375,35 @@ public sealed class PlacementCursorTests
         }
     }
 
+    [InstallFact]
+    public void PossessionCursorAdmitsAnOwnedChickenAndRefusesWrongOwnerManaOrRemovedObject()
+    {
+        (GameDatabase db, WorldState world, PlayerId keeper) = Level1(PlayerIds.Good);
+        const byte possession = 2;
+        KeeperSpellDef spell = db.KeeperSpellById(possession)!;
+        TilePos at = Claimed(world, db, keeper, 0);
+        ObjectState chicken = world.SpawnObject(db, HatcheryRules.ChickenObjectId, keeper, world.TileIndex(at));
+        world.Player(keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, possession, 3));
+        world.Player(keeper).Mana = spell.ManaCost;
+        var simulation = new GameSimulation(db, world, 1);
+        simulation.Navigation.Refresh();
+        var hit = new WorldHoverHit(WorldHoverKind.Object, at, chicken.Id);
+
+        PlacementFeedback valid = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
+        Assert.Equal((true, false, possession), (valid.Valid, valid.NoGo, valid.SpellId));
+        chicken.OwnerPlayerId = PlayerIds.Good;
+        PlacementFeedback wrongOwner = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
+        Assert.Equal((false, true), (wrongOwner.Valid, wrongOwner.NoGo));
+        chicken.OwnerPlayerId = keeper.Value;
+        world.Player(keeper).Mana = spell.ManaCost - 1;
+        PlacementFeedback poor = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
+        Assert.Equal((false, true), (poor.Valid, poor.NoGo));
+        world.Player(keeper).Mana = spell.ManaCost;
+        world.RemoveObject(chicken.Id);
+        PlacementFeedback removed = PlacementCursor.Spell(world, db, simulation.Navigation, keeper, possession, at, hit);
+        Assert.Equal((false, true), (removed.Valid, removed.NoGo));
+    }
+
     private const byte ImpType = 1, GoblinType = 7;
 
     private static void Hold(WorldState world, CreatureState creature)

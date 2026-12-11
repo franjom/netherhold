@@ -65,6 +65,8 @@ public static class CommandCodec
                 Head(w, 11, c); w.Write(c.SpellId); w.Write(c.X); w.Write(c.Y); w.Write(c.Flags); break;
             case CastSpellOnCreatureCommand c:
                 Head(w, 12, c); w.Write(c.SpellId); w.Write(c.CreatureId); w.Write(c.Flags); break;
+            case CastSpellOnObjectCommand c:
+                Head(w, 44, c); w.Write(c.SpellId); w.Write(c.ObjectId.Value); w.Write((ushort)c.Flags); break;
             case RemoveCallToArmsCommand c: Head(w, 13, c); break;
             case PlaceDoorCommand c: Head(w, 14, c); Tile(w, c.Tile); w.Write(c.DoorId); break;
             case PlaceTrapCommand c: Head(w, 15, c); Tile(w, c.Tile); w.Write(c.TrapId); break;
@@ -147,6 +149,7 @@ public static class CommandCodec
             43 => new SlapCreatureCommand(player, r.ReadInt32(), new Dk2Angle(r.ReadUInt16())),
             10 => new MintWageCommand(player, r.ReadInt32()),
             11 => new CastSpellAtPlaceCommand(player, r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadUInt16()),
+            44 => new CastSpellOnObjectCommand(player, r.ReadByte(), new ObjectId(r.ReadInt32()), (KeeperSpellCastFlags)r.ReadUInt16()),
             12 => new CastSpellOnCreatureCommand(player, r.ReadByte(), r.ReadInt32(), r.ReadUInt16()),
             13 => new RemoveCallToArmsCommand(player),
             14 => new PlaceDoorCommand(player, ReadTile(r), r.ReadByte()),

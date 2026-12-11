@@ -14,6 +14,35 @@ namespace DK2.Tools.Tests;
 public sealed class PacketLogTests
 {
     [Fact]
+    public void ObjectSpellPacketRequiresAnObjectMapAndPreservesSpellAndFlags()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0x00060002, 0xFEED0047, 0, 56));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 1, 69);
+            Assert.Contains((1L, 71u, PacketEntityKind.Object), packet.EntityReferences);
+            var map = new PacketEntityMap();
+            Assert.Throws<InvalidDataException>(() => packet.At(1, map));
+            map.Add(71, 1, 171, PacketEntityKind.Creature);
+            Assert.Throws<InvalidDataException>(() => packet.At(1, map));
+            map.Set(71, 1, 271, PacketEntityKind.Object);
+            CastSpellOnObjectCommand command = Assert.IsType<CastSpellOnObjectCommand>(Assert.Single(packet.At(1, map).All));
+            Assert.Equal(new PlayerId(3), command.PlayerId);
+            Assert.Equal(2, command.SpellId);
+            Assert.Equal(new ObjectId(271), command.ObjectId);
+            Assert.Equal(KeeperSpellCastFlags.InterfaceTile | KeeperSpellCastFlags.AlternateTarget, command.Flags);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void PossessionSpecialPacketsKeepTheirFlagsAndRequireBothObservedFearIds()
     {
         var bytes = new List<byte>(new byte[69]);
