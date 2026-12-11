@@ -234,7 +234,7 @@ public sealed class KeeperThreatResponder
                 }
 
                 _marks[creature.Id] = mark;
-                _commands.Add(new SetRescuePriorityCommand(_view.PlayerId, creature.Id, mark));
+                _commands.Add(new SetKeeperRescuePriorityCommand(_view.PlayerId, new CreatureId(creature.Id), mark));
             }
         }
     }

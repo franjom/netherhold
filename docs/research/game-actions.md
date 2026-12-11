@@ -61,7 +61,8 @@ an owner performing a numbered list; this table says what code *runs*. The names
 folded into §4's map below are the recordings', and each one now has a handler to
 read when its turn comes. Thirteen were added this way; **93 and 106 appeared in
 a recording against no action the owner named.** 106 is SetRescuePriority: with an owned Prison
-it sets or clears the issuer's bit in a creature's rescue-priority mask ([record](functions/00513DC0.md)). 93 is the door lock
+it sets or clears the issuer's bit in a registered class-0 creature's rescue-priority mask
+([record](functions/00513DC0.md)); the handler gates and packet decoding are built. 93 is the door lock
 (2026-11-01). The owner's Level 5 recording (`l5live.sav`, turns 4013, 4071, 4078, 4096) names
 thing slot 1982 each time, the player's door at (9,26) in the capture. The second field reads
 1, 0, 1, 0, but handler `0x00513800` reads only the slot word (+0x0) and the player (+0x10). It

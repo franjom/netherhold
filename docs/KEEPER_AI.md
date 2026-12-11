@@ -559,7 +559,8 @@ creature leaves).
   `random(100) < ImprisonPercentage`; set or clear this keeper's bit in the creature's
   "imprison me" mask accordingly. Imprisonment is a per-creature coin toss re-rolled
   on every admitted combat-message evaluation; the foreign-body rescue selector
-  reads it (`research/computer-keeper-messages.md` §2).
+  reads it (`research/computer-keeper-messages.md` §2). Our internal command preserves
+  these direct writes separately from action `0x6A`; see [mask lifetime](research/computer-keeper-threat.md#41-casualty-priority-lifetime-and-reader).
 - `enemyThreat` = sum of level-scaled threat of enemy creatures within 10 tiles of the
   position (radius 5 for the room variant). Position messages include eligible traps
   when `TrapsStartFights`; room messages exclude traps;

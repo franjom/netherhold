@@ -14,6 +14,34 @@ namespace DK2.Tools.Tests;
 public sealed class PacketLogTests
 {
     [Fact]
+    public void RescuePriorityPacketUsesTheTargetWordAndWholeEnableDword()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0xFEED0047, 0x80000000, 0, 106), (0xFADE0047, 0, 0, 106));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 1, 69);
+            Assert.Contains((1L, 71u, PacketEntityKind.Creature), packet.EntityReferences);
+            var map = new PacketEntityMap();
+            Assert.Throws<InvalidDataException>(() => packet.At(1, map));
+            map.Add(71, 1, 171, PacketEntityKind.Creature);
+            IReadOnlyList<PlayerCommand> commands = packet.At(1, map).All;
+            SetRescuePriorityCommand set = Assert.IsType<SetRescuePriorityCommand>(commands[0]);
+            Assert.Equal(new PlayerId(3), set.PlayerId);
+            Assert.Equal(171, set.CreatureId);
+            Assert.True(set.Enabled);
+            Assert.False(Assert.IsType<SetRescuePriorityCommand>(commands[1]).Enabled);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ObjectSpellPacketRequiresAnObjectMapAndPreservesSpellAndFlags()
     {
         var bytes = new List<byte>(new byte[69]);

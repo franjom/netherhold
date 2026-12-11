@@ -92,6 +92,7 @@ public static class CommandCodec
             case SetCreepingCommand c: Head(w, 37, c); w.Write(c.On); break;
             case MovePossessedCreatureCommand c:
                 Head(w, 28, c); Position(w, c.Pose.Position); w.Write(c.Pose.Heading.Raw); break;
+            case SetKeeperRescuePriorityCommand c: Head(w, 45, c); w.Write(c.CreatureId.Value); w.Write(c.Enabled); break;
             case SetRescuePriorityCommand c: Head(w, 29, c); w.Write(c.CreatureId); w.Write(c.Enabled); break;
             case ContinueAfterResultCommand c: Head(w, 30, c); break;
             case RevealMapCommand c: Head(w, 31, c); break;
@@ -172,6 +173,7 @@ public static class CommandCodec
             40 => new FrightenPossessedCreatureCommand(player, new CreatureId(r.ReadInt32()), new CreatureId(r.ReadInt32()), new FearAmount(r.ReadUInt16())),
             41 => new OpenPossessedPrisonCommand(player, ReadTile(r)),
             28 => new MovePossessedCreatureCommand(player, new PossessionPose(ReadPosition3(r), new Dk2Angle(r.ReadUInt16()))),
+            45 => new SetKeeperRescuePriorityCommand(player, new CreatureId(r.ReadInt32()), r.ReadBoolean()),
             29 => new SetRescuePriorityCommand(player, r.ReadInt32(), r.ReadBoolean()),
             30 => new ContinueAfterResultCommand(player),
             31 => new RevealMapCommand(player),

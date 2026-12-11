@@ -72,6 +72,7 @@ public class CommandCodecTests
         new OpenPossessedPrisonCommand(P, T),
         new MovePossessedCreatureCommand(P, new PossessionPose(F3, new Dk2Angle(2_000))),
         new SetRescuePriorityCommand(P, 48, true),
+        new SetKeeperRescuePriorityCommand(P, new CreatureId(48), true),
         new ContinueAfterResultCommand(P),
         new RevealMapCommand(P),
         new ActivateSpecialCommand(P, 49, 50),
