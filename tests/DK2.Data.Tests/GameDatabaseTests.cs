@@ -1,9 +1,10 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data;
 using DK2.Data.Model;
+using DK2.Data.Kwd;
 using DK2.TestSupport;
 
 namespace DK2.Data.Tests;
@@ -38,6 +39,35 @@ public class GameDatabaseTests
         Assert.Equal(370, db.Effects.Count);
         Assert.Equal(596, db.EffectElements.Count);
         Assert.NotEmpty(db.Variables.Misc);
+    }
+
+    [InstallFact]
+    public void ShippedShotTables_UseOnlyDamageTypesZeroOneTwoAndSeven()
+    {
+        string editor = Path.Combine(Dk2InstallGate.Path, "Data", "editor");
+        var tables = new List<(string Path, List<ShotDef> Shots)>();
+        foreach (string file in Directory.EnumerateFiles(editor, "*", SearchOption.AllDirectories))
+        {
+            string extension = Path.GetExtension(file);
+            if (!extension.Equals(".kwd", StringComparison.OrdinalIgnoreCase) &&
+                !extension.Equals(".kld", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            List<ShotDef> shots = KwdAdditionalRecords.ParseShots(KwdReader.ReadFile(file));
+            if (shots.Count != 0)
+            {
+                tables.Add((Path.GetRelativePath(editor, file), shots));
+            }
+        }
+
+        (string Path, List<ShotDef> Shots) table = Assert.Single(tables);
+        Assert.Equal("Shots.kwd", table.Path, ignoreCase: true);
+        Assert.Equal(65, table.Shots.Count);
+        Assert.Equal("0:40,1:1,2:10,7:14", string.Join(",", table.Shots
+            .GroupBy(shot => shot.DamageType).OrderBy(group => group.Key)
+            .Select(group => $"{group.Key}:{group.Count()}")));
     }
 
     [InstallFact]

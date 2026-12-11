@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [combat]
 ---
 # Mechanic: shots — what a creature spell fires, how it flies, and how it lands
@@ -17,19 +17,6 @@ Original version: DK2 v1.70 (GOG)
 Questions: answers Q392 for the damaging shots and the status shots' hooks; opens
 Q395–Q397. `combat-spells.md` §7 is the caster's side — action 16 makes the shot
 this page follows. Traps fire the same things (`doors-and-traps.md`, `0x004A80E0`).
-
-**What this settles:** a shot is a thing of its own with a definition from
-`Shots.kwd`. It flies in a straight line at the definition's speed in position
-units a tick, under gravity only if it has mass, and each tick looks for a thing
-of its collide class within its radius — never its caster. On a hit its damage
-type decides: **type 7 deals `ShotData1` flat, unscaled by level**, through the
-health routine with the shooter's owner; type 2 hurts every enemy within
-`ShotData2` tiles each tick, falling off linearly. Its process type then runs at
-the events its process flags name — that is where Freeze, Slow, Haste, Heal,
-Armour, Invulnerable, Invisible, Lightning and Drain live, each a few stores to
-creature fields whose creature-side meaning is the next read (Q396).
-
----
 
 ## 1. The shot thing
 
@@ -53,7 +40,7 @@ last position, which is what `combat-spells.md` §7's lead reads.
 | `+0x3B` dword | 156 | `Unknown_009C` | **data2's default** |
 | `+0x3F` dword | 160 | `ShotProcessFlags` | which events run the process type (§5) |
 | `+0x43` dword | 168 | `Flags` | §5 |
-| `+0x47` word | 188 | `Health` | lifetime or hits (§5) |
+| `+0x47` word | 188 | `Health` | health; lifetime with Flags bit 2 (§4) |
 | `+0x49` word | 144 | `Mass` | gravity applies when nonzero (§6) |
 | `+0x4B` word | 148 | `Speed` | **position units a tick**, unconverted |
 | `+0x4D` word | 140 | `AirFriction` | |
@@ -84,7 +71,7 @@ second), Arrow and Knives 4915, Firebomb and most others 2048, Grenade 1228.
 
 1. `age++`. **First tick only:** the creation effect (`+0x59`) at my position and
    heading; with `Flags` bit 7 it is given my velocity × ticks-a-second / 20 as its
-   carried velocity ([shot-effects.md](shot-effects.md) §2); `DamageType` 5 runs the area handler once (§7);
+   carried velocity ([shot-effects.md](shot-effects.md) §2); `DamageType` 5 calls square damage directly once (`0x004AB278`, §7);
    **process event 0x40**; then `processedAtStart = 1`.
 2. `health ≤ 0` → the tail (step 8).
 3. Last position and angle := current. If `+0x155` (max range, position units)
@@ -109,8 +96,8 @@ second), Arrow and Knives 4915, Firebomb and most others 2048, Grenade 1228.
    `TimedDelay` ticks; render update; sound position.
 
 So `Health` is a lifetime in ticks when `Flags` bit 2 is set (Fireball 60,
-Knives and Arrow 40, Freeze 50 — Fireball flies at most 15 s), or a count of
-hits otherwise (Firebomb 128 with bit 1 set dies on its first thing).
+Knives and Arrow 40, Freeze 50 — Fireball flies at most 15 s), otherwise it remains health, not a separate hit counter. Collision does not decrement it;
+Firebomb 128 with bit 1 set is destroyed on its first thing.
 
 ### 4a. Collision (`0x004ABD60`)
 
@@ -227,12 +214,22 @@ gates the hit; the damage uses `d`. Ours: objects are not hit. Type 1, the Spike
 plus `data2` on each axis — half-open, so `data2` 1 is the 2×2 square to the north-west —
 in the map, a creature not of my owner with `+0x445` clear takes `data1` flat and object 74
 `data1 / 2`; no falloff, no trap or door. Types 3 and 4 hit non-owner creatures with `+0x445` clear, doors and objects, not
-traps, and format a debug *"Creature Damage, %d"* per creature visited. **3** ([`0x004AC940`](functions/004AC940.md)):
-`data1 × remaining life (+0x40) / def+0x47` over a square of the definition's `+0x3B >> 12` tiles. **4**
+traps, and format a debug *"Creature Damage, %d"* per non-owner creature visited. **3** ([`0x004AC940`](functions/004AC940.md)):
+`data1 × remaining health (+0x40) / def+0x47` over a square of the definition's `+0x3B >> 12` tiles. **4**
 ([`0x004ACAF0`](functions/004ACAF0.md)): full `data1` every tick over a filled square that grows with age, not a
 ring. **8** ([`0x004ACCA0`](functions/004ACCA0.md)): `data1` of dig work through `Tile_ApplyWork` on every diggable
-wall in the `data2 >> 12` square, no things hit. None is built in `ShotRules`; whether any shipped shot uses them is
-open (Q395).
+wall in the `data2 >> 12` square, no things hit. None is built in `ShotRules`; the shipped-data gate below leaves them inert.
+
+**Shipped-data gate (2026-12-11, STRONGLY INFERRED).** The repo's `KwdReader` /
+`KwdAdditionalRecords.ParseShots` read all 408 `.kwd` and `.kld` files under
+installed `Data/editor`. Only `Shots.kwd` contains SHOTS: 65 definitions,
+DamageType counts **0: 40, 1: 1, 2: 10, 7: 14**. Types **3, 4, 5 and 8: zero**,
+including overrides, so shipped play has no such defined shots; no names,
+data defaults, radii or health divisors apply. The real-data test
+`GameDatabaseTests.ShippedShotTables_UseOnlyDamageTypesZeroOneTwoAndSeven` pins
+this inventory. Types 3/4/8 remain READ and unbuilt; no hash/save change.
+Type 5 bypasses the per-tick dispatcher and calls square damage on its first
+update (see [`0x004AB180`](functions/004AB180.md)); there is no conflict.
 
 **The Firebomb's explosion hurts nobody in v1.70.** Action 16 writes the spell's two
 words over the definition's defaults with no zero test (`0x00498A9D`), the hit shot
@@ -395,6 +392,5 @@ first read here as invisibility; it is the dying flag `0x0048B770` sets —
 **STRONGLY INFERRED (binary, 2026-10-04):** §8's Web body and the five raised events; §10's list
 order and shot kind.
 
-**UNKNOWN:** Q395 (how the Guided Bolt homes in flight, handler 18, body bit 16, area
-types 3, 4, 8), Q397 (`0x004B32A0` with the never-loaded word
+**UNKNOWN:** Q395 (how the Guided Bolt homes in flight, handler 18, body bit 16), Q397 (`0x004B32A0` with the never-loaded word
 `+0x52`).
