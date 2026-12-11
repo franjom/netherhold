@@ -308,9 +308,11 @@ nonzero for a body); the aim height is the body's own, since the body's vtable `
 and action 16 adds half of it (`0x00498AF4`), and a settled body has no lead (`DeadBody_Update` copies `+0x1A` to
 `+0xF6` every turn it is not carried, `0x004B12F7`). Scan B has no `+0x16` test (`0x0045D0CB`-`0x0045D164`),
 but `spFighting` drops a nibble 2 or 3 target whose `+0x16` is 2 and `Combat_InReach` refuses it, so DK2 can
-commit to a carried body and let it go next tick with no cast and no recharge spent; ours does the same
-(`CombatPitRules.IsOnTheMap`, the existing carried or held reading of `+0x16 == 2`; the
-[`DeadBody_Update`](functions/004B12D0.md) record lists `+0x16 == 2` UNREAD). **Ours, stated:** a tie between
+commit to a layer-2 body and let it go next tick with no cast or recharge spent. Layer 2
+covers held/arms pickup, not rescue dragging: [004B80F0](functions/004B80F0.md) preserves
+the dragged body's link. Deviates: `CombatPitRules.IsOnTheMap` also excludes rescue-carried
+bodies; this targeting difference is deferred in Q924. The
+[`DeadBody_Update`](functions/004B12D0.md) record lists `+0x16 == 2` UNREAD. **Ours, stated:** a tie between
 two equally near bodies goes to the first in our creature list (DK2 walks the neutral chain from its head);
 the body's lifetime is the corpse window not yet elapsed (`DyingTicks`).
 

@@ -59,6 +59,56 @@ public class CrowdProbeTests
         Assert.Empty(found);
     }
 
+    [Fact]
+    public void ADraggedCasualtyAddsCrowdAndRemainsANeighbourWithItsRetainedBodyPosition()
+    {
+        (GameDatabase db, WorldState world, CreatureState carrier) = OneImp();
+        CreatureState casualty = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(9, 9));
+        casualty.Body.Radius = carrier.Body.Radius;
+        carrier.StopMoving();
+        casualty.StopMoving();
+        StatePlacement.Place(casualty, CreatureDeathRules.DyingState);
+        Fixed16Vector retained = casualty.Body.Pos;
+        casualty.PosX = CreatureState.CentreOf(8);
+        Assert.Equal(new TilePos(8, 9), casualty.Tile);
+
+        CarryRules.PickUp(carrier, casualty);
+
+        Assert.Equal(retained, casualty.Body.Pos);
+        CarryRules.FollowCarrier(carrier, casualty);
+
+        Assert.Equal(carrier.TileLink.TileIndex, casualty.TileLink.TileIndex);
+        Assert.Equal(retained, casualty.Body.Pos);
+        Assert.NotEqual(carrier.Body.Pos, casualty.Body.Pos);
+        var steering = new WorldSteering(db, world);
+        Assert.Equal(9152, steering.CrowdWeight(Centre, FollowPathRules.CrowdSpan));
+        var found = new List<SteeringNeighbour>();
+        steering.CollectNeighbours(Centre, 0x30000, found);
+        Assert.Equal(2, found.Count);
+        Assert.Contains(found, neighbour => ReferenceEquals(neighbour.Body, casualty.Body));
+    }
+
+    [Fact]
+    public void ADraggedCorpseKeepsItsLinkButAddsNeitherCrowdNorASeparationNeighbour()
+    {
+        (GameDatabase db, WorldState world, CreatureState carrier) = OneImp();
+        CreatureState corpse = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(9, 9));
+        CreatureDeathRules.BecomeCorpse(world, db, corpse);
+        ThingTileLink before = corpse.TileLink;
+
+        CarryRules.PickUp(carrier, corpse);
+
+        Assert.Equal(before, corpse.TileLink);
+        CarryRules.FollowCarrier(carrier, corpse);
+        Assert.Equal(carrier.TileLink.TileIndex, corpse.TileLink.TileIndex);
+        Assert.True(corpse.TileLink.Order > before.Order);
+        var steering = new WorldSteering(db, world);
+        Assert.Equal(4576, steering.CrowdWeight(Centre, FollowPathRules.CrowdSpan));
+        var found = new List<SteeringNeighbour>();
+        steering.CollectNeighbours(Centre, 0x30000, found);
+        Assert.Same(carrier.Body, Assert.Single(found).Body);
+    }
+
     private static readonly Fixed16Vector Centre = new Fixed16Vector((5 << 16) + 0x8000, (5 << 16) + 0x8000);
 
     private static (GameDatabase, WorldState, CreatureState) OneImp()

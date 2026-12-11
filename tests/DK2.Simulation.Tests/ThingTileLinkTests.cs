@@ -9,9 +9,9 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
-/// <summary>The mixed-class tile chain order (<see cref="ThingTileLink"/>): a thing that changes
-/// tile goes to the head of its new tile's chain, whatever moved it; a thing in a hand or carried
-/// is off the chain (keeper-spell-possession.md, Tile chain order).</summary>
+/// <summary>A tile change moves a thing to the chain head. Hand/arms pickup removes its link;
+/// rescue-dragged casualties and bodies retain it. Class-2 drag membership remains the adapter
+/// boundary in Q925 (keeper-spell-possession.md, Tile chain order).</summary>
 public sealed class ThingTileLinkTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;

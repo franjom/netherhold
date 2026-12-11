@@ -73,6 +73,7 @@ public sealed class CombatPitTests
 
         Assert.True(done(), "the condition was not reached");
     }
+
     private static (GameDatabase Database, WorldState World, RoomInstance Pit, CreatureState Last) FullFloor()
     {
         (GameDatabase db, WorldState world) = World();
@@ -85,18 +86,23 @@ public sealed class CombatPitTests
         Assert.Equal(9, pit.InteriorTileCount);
         return (db, world, pit, last!);
     }
+
     private static bool CanDropOnFloor(GameDatabase db, WorldState world, RoomInstance pit)
     {
         CreatureState dropping = world.SpawnCreature(db, GoblinId, Keeper, Outside);
         dropping.InHand = true;
         return HandRules.CanDrop(world, db, Keeper, HandItem.Of(dropping), Floor);
     }
+
+    // Control: full capacity already passed before row 9.
     [Fact]
     public void DropTestRefusesWhenEveryFloorSlotHasACreature()
     {
         (GameDatabase db, WorldState world, RoomInstance pit, CreatureState _) = FullFloor();
         Assert.False(CanDropOnFloor(db, world, pit));
     }
+
+    // Control: one free slot already passed before row 9.
     [Fact]
     public void DropTestAcceptsWhenOneFloorSlotIsFree()
     {
@@ -105,14 +111,17 @@ public sealed class CombatPitTests
         last.PosY = CreatureState.CentreOf(Outside.Y);
         Assert.True(CanDropOnFloor(db, world, pit));
     }
+
+    // Control: dying occupancy already passed before row 9.
     [Fact]
     public void DropTestCountsDyingCreaturesStillOnTheChain()
     {
         (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
-        StatePlacement.Place(last, 216);
+        StatePlacement.Place(last, CreatureDeathRules.FallingState);
         Assert.True(last.TileLink.IsLinked);
         Assert.False(CanDropOnFloor(db, world, pit));
     }
+
     [Fact]
     public void DropTestDoesNotCountACorpseEvenThoughItKeepsATileLink()
     {
@@ -122,12 +131,13 @@ public sealed class CombatPitTests
         Assert.True(last.TileLink.IsLinked);
         Assert.True(CanDropOnFloor(db, world, pit));
     }
+
     [Fact]
     public void DropTestCountsADraggedDyingCreatureOnTheChain()
     {
         (GameDatabase db, WorldState world, RoomInstance pit, CreatureState last) = FullFloor();
         CreatureState carrier = world.SpawnCreature(db, GoblinId, Keeper, Outside);
-        StatePlacement.Place(last, 216);
+        StatePlacement.Place(last, CreatureDeathRules.FallingState);
         CarryRules.PickUp(carrier, last);
         Assert.True(last.TileLink.IsLinked);
         Assert.False(CanDropOnFloor(db, world, pit));
@@ -135,6 +145,7 @@ public sealed class CombatPitTests
         Assert.Equal(world.TileIndex(Outside), last.TileLink.TileIndex);
         Assert.True(CanDropOnFloor(db, world, pit));
     }
+
     [Fact]
     public void DropTestCountsADroppedCreatureBeforeItLands()
     {
@@ -143,6 +154,8 @@ public sealed class CombatPitTests
         Assert.True(last.TileLink.IsLinked);
         Assert.False(CanDropOnFloor(db, world, pit));
     }
+
+    // Control: hand exclusion already passed before row 9.
     [Fact]
     public void DropTestDoesNotCountACreatureInTheHand()
     {
@@ -151,6 +164,8 @@ public sealed class CombatPitTests
         Assert.False(last.TileLink.IsLinked);
         Assert.True(CanDropOnFloor(db, world, pit));
     }
+
+    // Control: multiple occupants per tile already passed before row 9.
     [Fact]
     public void DropTestCountsCreaturesRatherThanOccupiedTiles()
     {
@@ -160,6 +175,7 @@ public sealed class CombatPitTests
         Assert.False(CanDropOnFloor(db, world, pit));
     }
 
+    // Control: eight-neighbor geometry already passed before row 9.
     [Fact]
     public void DropTestUsesEightNeighboursForAConcavePitsFloorSlots()
     {
@@ -174,6 +190,7 @@ public sealed class CombatPitTests
         }
         Assert.False(CanDropOnFloor(db, world, pit));
     }
+
     [Fact]
     public void AnOwnCreatureDroppedOnThePitsFloorArrivesIn137_ThenIsPlacedIn138_ThenWaitsIn139AsAFighter()
     {

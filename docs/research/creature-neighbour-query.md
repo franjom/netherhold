@@ -19,6 +19,9 @@ assembly `0x004D1182..0x004D129F`, read 2026-10-17.
 
 The candidates are the class-0 things on each tile's chain, so a creature in the hand and a
 corpse are never neighbours (ADR-0781, [0x004D1170](functions/004D1170.md)).
+Linked rescue-dragged casualties remain candidates: the callback has no BeingDragged
+filter ([004D2B80](functions/004D2B80.md)). Their retained steering positions follow
+[the state-217 body rule](steering-body-retention.md#state-217-leaves-its-body-where-it-fell-adr-0745-hashsave-471).
 
 The query is broadphase, not rigid collision. Arrival suppression and the
 overflowing soft-force arithmetic remain as documented in

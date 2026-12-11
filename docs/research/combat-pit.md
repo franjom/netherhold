@@ -261,6 +261,11 @@ Hand pickup unlinks; rescue dragging retains the creature link. See
 `+0x12` is the thing class (0 creature, 2 object), not its container state;
 `0x004BC500` branches on these classes while picking up.
 
+Deviates: `CombatPitRules.IsOnTheMap` still treats rescue-carried casualties and bodies
+as off-map, unlike their retained layer-0 links. Its targeting/damage consumers and the
+AI projections are unchanged here; Q924 lists the affected paths and the required reads.
+The independently verified body callback and native observation boundary are in Q923.
+
 ## 7. Experience, levels, and leaving the pit
 
 - The adder `0x00457880` refuses every change for a `CombatPitFighter` at or above
@@ -307,7 +312,7 @@ Combat Pit (`0x004BAB20(16) == 3`), one of messages `0x29` (no pit), `0x2A`, `0x
 room effect at the destroyed creature's position. Its foreign-owner helper is a
 state-neutral floor query: [004D83D0](functions/004D83D0.md), suspected defect DK2-040.
 
-## 9. What is built (ADR-0213; hash/save 593)
+## 9. What is built (ADR-0213; hash/save 523)
 - The hand-drop paths for own and enemy creatures, workers and the keeper `Number`
   branch, and 138's keeper-binding write. `PrisonOwnerPlayerId` represents the shared
   binding; actual Prison custody additionally requires resolved category 14 or raw
@@ -328,9 +333,11 @@ state-neutral floor query: [004D83D0](functions/004D83D0.md), suspected defect D
   surviving room or initialize a new room's runtime, and reset or release fighters and
   attached holders at the corresponding callbacks. See [004D7E00](functions/004D7E00.md)
   and [004D8000](functions/004D8000.md); the native refusal-loop candidate DK2-041 is deferred.
-- The drop test counts linked class-0 occupants on eight-neighbor floor slots, including
+- Hash/save 593 changes the drop count and shared link membership. The drop test counts
+  linked class-0 occupants on the existing eight-neighbor floor slots, including
   dying, falling and rescue-dragged creatures, excluding held creatures and retained corpses.
-  See [004D8430](functions/004D8430.md) for the predicate and counting rules.
+  Geometry-helper reuse is a refactor, not a change to the pre-593 slot rule. See
+  [004D8430](functions/004D8430.md) for counting and its HYPOTHESIS floor-slot dependency.
 - Entry geometry, rim slopes and the full navigation-byte neighbour predicate are used.
   Spectators, their counted cheer actions and room-centre facing are described in
   [combat-pit-spectators.md](combat-pit-spectators.md).

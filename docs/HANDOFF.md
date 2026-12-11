@@ -68,7 +68,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Captive healing and state-flag mood guards are built (ADR-0814),
   preserving master's Heart-defense behavior. [Evidence and historical campaign measurements](research/torture-captive-health.md)
   distinguish the measured bot revision from master's bot.
-  Combat Pit completion and remaining parity limits: [canonical scope](research/combat-pit.md#9-what-is-built-adr-0213-hashsave-593).
+  Combat Pit completion and remaining parity limits: [canonical scope](research/combat-pit.md#9-what-is-built-adr-0213-hashsave-523).
   Behavioral parity with DK2 remains incomplete; bounded replay controls do not
   establish full-state, campaign-outcome or interactive-play acceptance.
 - Possession colour ramps and the final Godot scene/HUD pass are built (ADR-0818);

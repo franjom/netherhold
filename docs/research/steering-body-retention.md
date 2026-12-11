@@ -68,6 +68,11 @@ built, `HandSystem.Drop` syncs the body). Neighbours read the body, not the
 entity: [004D1170](functions/004D1170.md) builds its tile rectangle from the
 querying creature's body, finds candidates on chains that follow the entity, and
 [004D2B80](functions/004D2B80.md) pushes from body positions.
+Hash/save 594 also preserves an already-separated live casualty through
+`CarryRules.PickUp`; `FollowCarrier` moves only the entity. The pickup and attachment
+boundaries are in [0048B4A0](functions/0048B4A0.md) and
+[0048B5F0](functions/0048B5F0.md). Dragged-neighbour eligibility is in
+[creature-neighbour-query.md](creature-neighbour-query.md).
 
 Capture (Level 5 seed 1,
 `F:/DK2Evidence/studies/q712-native-drawlog-level5-seed1--2026-11-03--001`): Wizard

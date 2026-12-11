@@ -144,7 +144,7 @@ later; the original runs are Q485, Q491 and Q498.
 Called from step 7 while bit 7 is set and allowance remains; it spends none.
 Remove when the timer is zero, or the strict-radius enemy count is below the
 configured minimum, or the total own nonworker count is below its minimum.
-Counts exclude map layer 2. The enemy walk takes every player in the manager
+Counts exclude map layer 2 (adapter boundary: Q924). The enemy walk takes every player in the manager
 list that `0x004BF390` calls an enemy (another tag, alliance byte zero), heroes
 and neutral included, and adds each such player's Heart room (`0x004C6460(5)`
 with that player as receiver) if its stored centre lies within the radius of

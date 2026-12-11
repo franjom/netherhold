@@ -144,9 +144,12 @@ public static class CarryRules
         worker.CarriedCreatureId = body.Id;
         body.CarriedByCreatureId = worker.Id;
 
-        // A corpse that was walking when it died would otherwise keep its route; collapsing
-        // already clears the path.
-        body.StopMoving();
+        // Corpses reuse a creature record; keep their leftover route cleanup (ADR-0206).
+        // Native live take-hold sets the drag flag only, retaining the steering body (0x0048B4A0).
+        if (CreatureDeathRules.IsCorpse(body))
+        {
+            body.StopMoving();
+        }
     }
 
     /// <summary>Takes <paramref name="body"/> out of <paramref name="worker"/>'s arms.</summary>
@@ -181,6 +184,8 @@ public static class CarryRules
     /// and the graveyard both ask what tile it is standing on.</summary>
     public static void FollowCarrier(CreatureState worker, CreatureState body)
     {
+        // 0x0048B663 sets the entity only. State 217 retains its steering position (ADR-0745),
+        // which separation reads even while dragged; do not synchronize Body.Pos here.
         body.PosX = worker.PosX;
         body.PosY = worker.PosY;
         // Creature_UpdateCarriedThing (0x0048B5F0) turns what it holds half a turn from the carrier;

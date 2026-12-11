@@ -205,10 +205,12 @@ public static class CombatPitRules
         return chosen;
     }
 
-    /// <summary><c>+0x16 != 2</c>: not in a hand and not carried (<c>combat-pit.md</c> §6).</summary>
+    /// <summary>The adapter's map-presence gate; native <c>+0x16 != 2</c> includes rescue dragging.</summary>
+    /// <remarks>Deviates: this also excludes linked rescue-dragged casualties and corpses.
+    /// Targeting, damage and AI consumers remain unchanged pending Q924 (combat-pit.md §6).</remarks>
     public static bool IsOnTheMap(CreatureState creature)
     {
-        return !creature.InHand && creature.CarriedByCreatureId < 0;   // the layer: a falling creature is on the map
+        return !creature.InHand && creature.CarriedByCreatureId < 0;
     }
 
     /// <summary><c>0x004E50F0(position, out, count, rimOnly, empty)</c>: from a random start, the

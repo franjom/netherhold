@@ -1,4 +1,5 @@
 # Traps
+- Some historical Markdown is not UTF-8; use exact byte replacements for ASCII-only anchor edits instead of decoding unrelated files.
 - Resolve diagnostic log paths and assert they stay under the OS temp run directory before opening them; a positional argument mix-up can otherwise write into the main checkout.
 - A frozen campaign runtime can still resolve live keeper knowledge from its working directory. Pass `--player-knowledge` with the frozen copy's path and record its hash.
 - On Windows, Python `Path.resolve()` can retain an extended path prefix when a nonexistent leaf's parent is created concurrently, causing a false `is_relative_to` failure. Resolve the existing TEMP output parent with `strict=True` and validate literal filenames before starting workers.
