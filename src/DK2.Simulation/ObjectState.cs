@@ -132,9 +132,7 @@ public sealed partial class ObjectState
     /// separate linked list on the room (Q270).</summary>
     public bool AutoPlaced;
 
-    /// <summary>A switch's position. Only the Casino's lever has one: 0 generous (Smiley), 1
-    /// stingy ($). DK2 keeps it on the room (<c>room+0x4A</c>); here it rides on the lever, so a
-    /// reshape that moves the lever resets it (ADR-0188).</summary>
+    /// <summary>The Casino lever's displayed setting, copied from <see cref="TileState.CasinoSetting"/>.</summary>
     public byte Setting;
 
     /// <summary><b>Union member: the research book</b> (object 4, the Spell Book). The

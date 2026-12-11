@@ -147,8 +147,8 @@ public class SaveLoadingBoundsTests
     {
         byte[] bytes = Snapshot();
         int tileCountOffset = 63 + BitConverter.ToInt32(bytes, 59);
-        // Format 549 adds the four-byte torture sound gate after the previous 32-byte world prefix.
-        int countOffset = tileCountOffset + 4 + BitConverter.ToInt32(bytes, tileCountOffset) * 140 + 32 + sizeof(uint);
+        // Format 598 adds the Casino setting byte per tile; format 549 added the world sound gate.
+        int countOffset = tileCountOffset + 4 + BitConverter.ToInt32(bytes, tileCountOffset) * 141 + 32 + sizeof(uint);
         Assert.Equal(0, BitConverter.ToInt32(bytes, countOffset));
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);

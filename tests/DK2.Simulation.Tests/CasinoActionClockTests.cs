@@ -415,6 +415,8 @@ public sealed class CasinoActionClockTests
         ObjectState lever = world.SpawnObject(database, AutoFurnitureRules.CasinoLeverObjectId, PlayerIds.FirstKeeper,
             tile.Y * world.Width + tile.X);
         lever.Setting = stingy ? CasinoRules.Stingy : CasinoRules.Generous;
+        RoomInstance casino = RoomIndex.RoomAt(world, database, world.TileIndex(tile))!;
+        world.TileAtIndex(casino.TileIndices[0]).CasinoSetting = lever.Setting;
         var rng = new Dk2Lcg(seed);
         ISimulationSystem[] systems = hand ? [new HandSystem(), new CreatureJobSystem()] : [new CreatureJobSystem()];
         var simulation = new GameSimulation(database, world, new SimRandom(rng), systems);

@@ -4289,13 +4289,13 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 
 **Decision.**
 1. **The lever is furniture.** `AutoFurnitureRules.CasinoLeverTile` is the set-up's rule: the first room tile whose three northern neighbours are not the room. The lever stands on it, and the rule walks tiles in index order.
-2. **`ObjectState.Setting` holds the lever's position**, and `PullCasinoLeverCommand` toggles it for its owner. DK2 keeps the byte on the room (`+0x4A`); here a reshape that moves the lever resets it to generous.
-3. **`CasinoRules`** gives both settings' numbers. The update hook reads the lever of the room a gambler stands in: stingy is +100 anger to buckets 5, 0 and 3 and 8 out of the purse (`PurseRules.Spend`, `0x0048AF50`).
+2. **The room owns its setting.** `TileState.CasinoSetting` persists room `+0x4A` on its lowest tile; `ObjectState.Setting` is the lever display projection. `PullCasinoLeverCommand` admits an owned room object and toggles only when a room lever is idle; see [the toggle record](research/functions/004D69D0.md).
+3. **`CasinoRules`** gives both settings' numbers. The update hook reads the setting of the room a gambler stands in: stingy is +100 anger to buckets 5, 0 and 3 and 8 out of the purse (`PurseRules.Spend`, `0x0048AF50`).
 4. **`CasinoSystem`** settles every four game seconds, per gambler. Stingy puts 32 onto a pile at the lever, uncapped. Generous pays 4, from that pile first and then the keeper's treasury, as far as it goes.
 
 **Consequences.**
 - A generous Casino costs its keeper a coin a second per gambler; a stingy one fills a pile an imp can carry away.
-- Five trace tests, and a fixture record for object 95 with its drift guard. Negative controls, one at a time: a lever looking south, a stuck toggle, anyone's pull, a pile that does not grow, a pile not paid from, stingy calming, no spend, and settling every second each fail a named test.
+- Trace tests, and a fixture record for object 95 with its drift guard. Negative controls, one at a time: a lever looking south, a stuck toggle, anyone's pull, a pile that does not grow, a pile not paid from, stingy calming, no spend, and settling every second each fail a named test.
 - `HashVersion` and `FormatVersion` **93**, pin `0xD783D2057BC97FE4`.
 
 ## ADR-0189 — A paid creature with Drink in its happy table goes gambling

@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Steering;
 
 namespace DK2.Simulation.Systems;
 
@@ -21,6 +22,12 @@ namespace DK2.Simulation.Systems;
 public sealed class CasinoSystem : IRoomTickStep
 {
     private const string SystemName = "Casino";
+    private const int LeverHeading = Bearing.HalfTurn;
+    private enum PayoutSetting : byte
+    {
+        Generous = CasinoRules.Generous,
+        Stingy = CasinoRules.Stingy,
+    }
 
     private readonly List<ObjectState> _piles = [];
 
@@ -83,8 +90,8 @@ public sealed class CasinoSystem : IRoomTickStep
         return false;
     }
 
-    /// <summary>The owner's lever command (<c>0x00513E50</c>): a lever of this player's, toggled.
-    /// A tile with no lever of theirs does nothing.</summary>
+    /// <summary>Action 113 (<c>0x00513E50</c>) resolves an owned room object, then toggles its room.
+    /// The command's tile selects the object in place of DK2's thing id.</summary>
     internal static void PullLevers(SimulationContext context)
     {
         foreach (PullCasinoLeverCommand request in context.Commands<PullCasinoLeverCommand>())
@@ -95,39 +102,83 @@ public sealed class CasinoSystem : IRoomTickStep
                 continue;
             }
 
-            int tile = (request.Tile.Y * world.Width) + request.Tile.X;
-
-            foreach (ObjectState thing in world.Objects)
+            int tile = world.TileIndex(request.Tile);
+            for (int i = world.Objects.Count - 1; i >= 0; i--)
             {
-                if (thing.ObjectTypeId != AutoFurnitureRules.CasinoLeverObjectId)
+                ObjectState thing = world.Objects[i];
+                if (thing.TileIndex != tile || thing.OwnerPlayerId != request.PlayerId
+                    || !thing.AutoPlaced || thing.InHand)
                 {
                     continue;
                 }
 
-                if (thing.TileIndex != tile || thing.OwnerPlayerId != request.PlayerId)
+                if (RoomIndex.RoomAt(world, context.Database, tile) is { } room)
                 {
-                    continue;
+                    ToggleRoom(context, room);
                 }
-
-                thing.Setting = thing.Setting == CasinoRules.Generous
-                    ? CasinoRules.Stingy
-                    : CasinoRules.Generous;
-                thing.ProcessState = thing.Setting == CasinoRules.Stingy ? (byte)49 : (byte)48;
-                thing.ProcessAgeTicks = 0;
-                thing.ProcessCount = 0;
-                thing.ProcessDeadline = context.Tick.Value;
-                context.Emit(SystemName, "lever_pulled",
-                    $"player={request.PlayerId} at=({request.Tile.X},{request.Tile.Y}) " +
-                    $"setting={(thing.Setting == CasinoRules.Stingy ? "stingy" : "generous")}");
+                break;
             }
         }
     }
 
+    /// <summary><c>0x004D69D0</c> checks each lever's current process state. The first idle lever
+    /// invokes the room setter, making every lever busy before the outer walk continues.</summary>
+    private static void ToggleRoom(SimulationContext context, RoomInstance room)
+    {
+        WorldState world = context.World;
+        PayoutSetting setting = PayoutSetting.Generous;
+        for (int i = world.Objects.Count - 1; i >= 0; i--)
+        {
+            ObjectState lever = world.Objects[i];
+            if (!IsRoomLever(room, lever) || lever.ProcessState != 0)
+            {
+                continue;
+            }
+
+            setting = CasinoRules.SettingOf(world, room) switch
+            {
+                CasinoRules.Generous => PayoutSetting.Stingy,
+                CasinoRules.Stingy => PayoutSetting.Generous,
+                _ => setting,
+            };
+            SetRoomLevers(context, room, setting);
+        }
+    }
+
+    private static bool IsRoomLever(RoomInstance room, ObjectState thing)
+    {
+        return thing.AutoPlaced && !thing.InHand
+            && thing.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId && room.Contains(thing.TileIndex);
+    }
+
+    /// <summary>The live arm of <c>0x004D6890</c>: store room +0x4A, face every lever along heading
+    /// 1024, clear its animation phase and enter 48 (generous) or 49 (stingy), resetting its age.</summary>
+    private static void SetRoomLevers(SimulationContext context, RoomInstance room, PayoutSetting setting)
+    {
+        WorldState world = context.World;
+        world.TileAtIndex(room.TileIndices[0]).CasinoSetting = (byte)setting;
+        for (int i = world.Objects.Count - 1; i >= 0; i--)
+        {
+            ObjectState lever = world.Objects[i];
+            if (!IsRoomLever(room, lever))
+            {
+                continue;
+            }
+
+            lever.Setting = (byte)setting;
+            lever.Heading = LeverHeading;
+            lever.ProcessState = setting == PayoutSetting.Stingy ? (byte)49 : (byte)48;
+            lever.ProcessAgeTicks = 0;
+            // Playback proxy: phase restart, not native object +0x14E/+0x14A writes.
+            lever.ProcessCount = 0;
+            lever.ProcessDeadline = context.Tick.Value;
+        }
+    }
     private void Settle(SimulationContext context, RoomInstance room, ObjectState lever)
     {
         WorldState world = context.World;
         GameDatabase database = context.Database;
-        int each = CasinoRules.SettlementPerGambler(database, lever.Setting);
+        int each = CasinoRules.SettlementPerGambler(database, CasinoRules.SettingOf(world, room));
         int gamblers = 0, dropped = 0, paid = 0;
 
         foreach (CreatureState creature in world.Creatures)

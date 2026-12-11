@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 597;
+    private const int FormatVersion = 598;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -218,6 +218,7 @@ public static class WorldSnapshot
             w.Write(t.PitAmbientLongTicks);
             w.Write(t.PitPreviousStandingCount);
             w.Write(t.CasinoParty);
+            w.Write(t.CasinoSetting);
             w.Write(t.CasinoPartyStartTick);
             w.Write(t.PrisonDoor);
             w.Write(t.PrisonDoorAnimationTick);
@@ -1322,6 +1323,7 @@ public static class WorldSnapshot
                 PitAmbientLongTicks = r.ReadByte(),
                 PitPreviousStandingCount = r.ReadByte(),
                 CasinoParty = r.ReadByte(),
+                CasinoSetting = r.ReadByte(),
                 CasinoPartyStartTick = r.ReadInt64(),
                 PrisonDoor = r.ReadByte(),
                 PrisonDoorAnimationTick = r.ReadInt64(),

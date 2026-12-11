@@ -144,7 +144,12 @@ public static class CasinoRules
         return world.CurrentTick.Value < creature.FearlessUntilTick;
     }
 
-    /// <summary>The setting of the Casino this creature stands in: generous when it has no lever.</summary>
+    internal static byte SettingOf(WorldState world, RoomInstance room)
+    {
+        return world.TileAtIndex(room.TileIndices[0]).CasinoSetting;
+    }
+
+    /// <summary>The setting of the Casino this creature stands in; generous outside a Casino.</summary>
     public static byte SettingUnder(WorldState world, GameDatabase database, CreatureState creature)
     {
         TilePos at = creature.Tile;
@@ -154,6 +159,6 @@ public static class CasinoRules
         }
 
         RoomInstance? room = RoomIndex.RoomAt(world, database, (at.Y * world.Width) + at.X);
-        return room is not null && Lever(world, room) is { } lever ? lever.Setting : Generous;
+        return room is not null && room.Definition.TypeId == RoomTypeId.Casino ? SettingOf(world, room) : Generous;
     }
 }

@@ -240,7 +240,7 @@ order (the update order below), so its first `random(2)` falls among the birds' 
 
 The same pattern elsewhere: object 109 states 44/45 (#0, #5 played once, toggled by
 `0x004E35C0`); the Prison door object 116 states 46/47 (#0, toggled by `0x004E3680`);
-object 95 states 48/49 (#5, #6 while playing, set by `0x004D6890`).
+object 95 states 48/49 (#5, #6 while playing; [setter and playback boundary](functions/004D6890.md)).
 The classic Prison door view retains its opening stamp and plays #0 once
 when the simulated door opens; its closing lifecycle is not yet modelled (ADR-0438).
 

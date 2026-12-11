@@ -266,6 +266,8 @@ public struct TileState
     /// <see cref="CasinoJackpotRules.PartyBit"/> is room <c>+0x41</c>, <see cref="CasinoJackpotRules.MusicBit"/>
     /// room <c>+0x3D</c>; <see cref="CasinoPartyStartTick"/> is <c>+0x45</c> (casino.md §8–§9).</summary>
     public byte CasinoParty;
+    /// <summary>The Casino's setting (room <c>+0x4A</c>), on its lowest tile: 0 generous, 1 stingy.</summary>
+    public byte CasinoSetting;
 
     /// <inheritdoc cref="CasinoParty"/>
     public long CasinoPartyStartTick;
@@ -435,6 +437,7 @@ public struct TileState
         hash.Add(PitAmbientLongTicks);
         hash.Add(PitPreviousStandingCount);
         hash.Add(CasinoParty);
+        hash.Add(CasinoSetting);
         hash.Add(CasinoPartyStartTick);
         hash.Add(PrisonDoor);
         hash.Add(PrisonDoorAnimationTick);

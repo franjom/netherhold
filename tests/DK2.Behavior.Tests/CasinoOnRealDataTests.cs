@@ -3,8 +3,11 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data;
+using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
+using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 using DK2.TestSupport;
 
 namespace DK2.Behavior.Tests;
@@ -14,6 +17,44 @@ namespace DK2.Behavior.Tests;
 /// Gated with [InstallFact].</summary>
 public class CasinoOnRealDataTests
 {
+    [InstallFact]
+    public void TheShippedLeverIgnoresPullsForFourMoreCommandTurns()
+    {
+        GameDatabase db = Db();
+        var tiles = new MapTile[16 * 16];
+        Array.Fill(tiles, new MapTile(8, PlayerIds.FirstKeeper, 0, 0));
+        var world = WorldState.FromMap(db, new LevelMap(16, 16, tiles),
+            [PlayerIds.Unowned, PlayerIds.Good, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
+        for (int y = 7; y <= 9; y++)
+        {
+            for (int x = 7; x <= 9; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Casino), PlayerIds.FirstKeeper);
+            }
+        }
+        var at = new TilePos(8, 8);
+        ObjectState lever = world.SpawnObject(db, AutoFurnitureRules.CasinoLeverObjectId,
+            PlayerIds.FirstKeeper, world.TileIndex(at));
+        lever.AutoPlaced = true;
+        var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem(), new ObjectReactionSystem()]);
+        var pull = InputFrame.Of(new PullCasinoLeverCommand(PlayerIds.FirstKeeper, at));
+
+        byte[] settings = [CasinoRules.Stingy, CasinoRules.Generous];
+        foreach (byte expected in settings)
+        {
+            sim.Tick(pull);
+            Assert.Equal(expected, lever.Setting);
+            byte process = expected == CasinoRules.Stingy ? (byte)49 : (byte)48;
+            Assert.Equal(process, lever.ProcessState);
+            for (int turn = 1; turn <= 4; turn++)
+            {
+                sim.Tick(pull);
+                Assert.Equal(expected, lever.Setting);
+                Assert.Equal(turn == 4 ? (byte)0 : process, lever.ProcessState);
+            }
+        }
+    }
+
     private static GameDatabase Db()
     {
         return GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "level3");

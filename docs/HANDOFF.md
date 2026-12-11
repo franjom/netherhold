@@ -47,7 +47,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Spectator actions 69–70 retained art, live clock and presentation limits: [scope](research/combat-pit-spectators.md#actions-6970-implementation-hashsave-563).
   Crypt action 80 direct lifecycle, periodic effects and cut-room limits: [scope](research/crypt.md#action-80-implementation-hashsave-568).
   Worker alarm action 79 live clock, retained art and visual limits: [scope](research/combat-alarm.md#action-79-implementation-hashsave-564).
-  Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562).
+  Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562);
+  lever command and persisted room setting: [scope](research/casino.md#12-ours).
   Knockdown action64 clock, recovery handover and presentation limits: [scope](research/keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
   Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
   Room-search order and recovery handler timing: [ADR-0827](DECISIONS.md#adr-0827---preserve-room-search-and-drop-handler-order).
