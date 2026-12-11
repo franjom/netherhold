@@ -111,7 +111,7 @@ listed here without re-deriving them.
 | `0x00463D8C` | `0x00463BE0` | 96 eating | 6 | 96 eating | 0x80 |  |
 | `0x004653DD` | `0x004651A0` | imp wrapper (section 3) | 6 | wrapper argument 2 | wrapper argument 3 | the walk half of the imp wrapper |
 | `0x0046E8C8` | `0x0046E820` | 273 (no label) | 6 | 273 (no label) | 0 |  |
-| `0x0046EA3A` | `0x0046E8E0` | job 27 JailBreak | 6 | 1 idle | 0x41 |  |
+| `0x0046EA3A` | `0x0046E8E0` | job 27 JailBreak | 6 | 1 idle | 0x41 | [Handler record](functions/0046E8E0.md); [shipped-level reachability](jail-break.md#8-standing-job-27-and-the-shipped-level-scan). |
 | `0x0046F645` | `0x0046F4F0` | 79 looking for the Lair | 6 | 80 making a home | 0xE8 |  |
 | `0x0046F7D3` | `0x0046F6B0` | 80 making a home | 6 | 80 making a home | 0xE0 |  |
 | `0x0046F8EC` | `0x0046F810` | 81 going to bed | 6 | 82 sleeping | 0xE8 |  |

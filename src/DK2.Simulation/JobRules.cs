@@ -11,8 +11,8 @@ namespace DK2.Simulation;
 /// original's job dispatcher <c>FUN_00478800</c> (ADR-0082, docs/research/job-selection.md):
 /// each mood chooser calls a job's handler, and <b>the handler's boolean is the whole of
 /// job availability</b> — the choosers never inspect rooms, they try jobs until one says
-/// yes. Every handler is a cheap keeper-or-creature test (some have none), a search for
-/// the nearest suitable room, then entering the state, which can still fail.
+/// yes. The room-job handlers test eligibility, find a suitable room, then attempt
+/// state entry, which can still fail (see the dispatcher record for other jobs).
 /// <para>The job-to-room map is STRONGLY INFERRED twice over: the Guard handler passes the
 /// literal 9 (<see cref="RoomTypeId.GuardRoom"/>), and DK2's per-room-type handler table
 /// carries a job id in its last slot, giving eight agreements plus Prison→<see cref="JobType.Wait"/>

@@ -130,3 +130,105 @@ per creature it releases, and on the no-door path only when a rim tile is found.
   - `0x004E2C30`'s path;
   - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile, unreachable) (it asked `0x80` until
     2026-12-03, which cannot cross a shipped Prison's cell edge; the fixture's Prison had no wall).
+
+
+## 8. Standing job 27 and the shipped-level scan
+
+STRONGLY INFERRED from DKII.EXE and the shipped data, reread 2026-12-11.
+The handler's selection, owner-list order, distance filter and travel are in
+[its function record](functions/0046E8E0.md). The dispatcher is
+[0x00478800](functions/00478800.md); the destination helper is
+[0x004E3290](functions/004E3290.md).
+
+Assignment sources are placed Good creatures' Objective, occupied hero-party
+members' Objective, and creature trigger action 15's ObjectiveType, written by
+[0x0048BE20](functions/0048BE20.md). Non-default party modes can replace the
+member's job with KillPlayer (19), not JailBreak. Direct trigger creation also
+starts Good creatures with 19. Keeper job choices come from the global happy,
+unhappy and angry preference tables; none contains 27. The install has no
+level-specific Creatures file; all 66 typed level references select
+`Data\Editor\Creatures`, which the test also pins.
+
+`JailBreakJobOnRealDataTests.ShippedLevelsCannotAssignTheJailBreakJob` uses
+`GameDatabaseLoader` for every one of the 66 level KWD names and asserts the
+following job-27 counts, plus absence from all creature preference tables:
+
+| Level | Placed | Party members | Action 15 |
+|---|---:|---:|---:|
+| Alcatraz | 0 | 0 | 0 |
+| Bottleneck | 0 | 0 | 0 |
+| Caverns | 0 | 0 | 0 |
+| Circlet | 0 | 0 | 0 |
+| Clover | 0 | 0 | 0 |
+| FrontEnd3DLevel | 0 | 0 | 0 |
+| Frosty's Castle | 0 | 0 | 0 |
+| Frosty's Lair | 0 | 0 | 0 |
+| Frosty's Realm | 0 | 0 | 0 |
+| Furnace | 0 | 0 | 0 |
+| Gonzalez | 0 | 0 | 0 |
+| HeroCove | 0 | 0 | 0 |
+| Hopping | 0 | 0 | 0 |
+| Islands | 0 | 0 | 0 |
+| King Of The Hill | 0 | 0 | 0 |
+| level1 | 0 | 0 | 0 |
+| Level10 | 0 | 0 | 0 |
+| level11A | 0 | 0 | 0 |
+| level11B | 0 | 0 | 0 |
+| level11C | 0 | 0 | 0 |
+| level12 | 0 | 0 | 0 |
+| Level13 | 0 | 0 | 0 |
+| Level14 | 0 | 0 | 0 |
+| Level15a | 0 | 0 | 0 |
+| level15b | 0 | 0 | 0 |
+| Level16 | 0 | 0 | 0 |
+| Level17 | 0 | 0 | 0 |
+| level18 | 0 | 0 | 0 |
+| Level19 | 0 | 0 | 0 |
+| level2 | 0 | 0 | 0 |
+| Level20 | 0 | 0 | 0 |
+| level3 | 0 | 0 | 0 |
+| level4 | 0 | 0 | 0 |
+| level5 | 0 | 0 | 0 |
+| Level6a | 0 | 0 | 0 |
+| Level6b | 0 | 0 | 0 |
+| level7 | 0 | 0 | 0 |
+| level8 | 0 | 0 | 0 |
+| Level9 | 0 | 0 | 0 |
+| mpd1 | 0 | 0 | 0 |
+| mpd2 | 0 | 0 | 0 |
+| mpd3 | 0 | 0 | 0 |
+| mpd4 | 0 | 0 | 0 |
+| mpd5 | 0 | 0 | 0 |
+| MPD6 | 0 | 0 | 0 |
+| mpd7 | 0 | 0 | 0 |
+| No Mans Land | 0 | 0 | 0 |
+| Olympia | 0 | 0 | 0 |
+| Onslaught | 0 | 0 | 0 |
+| Patrol | 0 | 0 | 0 |
+| Platform | 0 | 0 | 0 |
+| Pressure | 0 | 0 | 0 |
+| Secret1 | 0 | 0 | 0 |
+| Secret2 | 0 | 0 | 0 |
+| Secret3 | 0 | 0 | 0 |
+| Secret4 | 0 | 0 | 0 |
+| Secret5 | 0 | 0 | 0 |
+| Siege | 0 | 0 | 0 |
+| Small | 0 | 0 | 0 |
+| Spiral | 0 | 0 | 0 |
+| Swiss Cheese | 0 | 0 | 0 |
+| The Deep End | 0 | 0 | 0 |
+| The Pass | 0 | 0 | 0 |
+| TrapTime | 0 | 0 | 0 |
+| U Turn | 0 | 0 | 0 |
+| Warrens | 0 | 0 | 0 |
+
+The dispatcher also retries the hand-dropped and remembered jobs; their
+nonintroducing sources are recorded in [idle 89](functions/004778E0.md),
+including the [static room-drop table](functions/004E8DA0.md).
+
+Job 27 is unreachable on shipped levels through these assignment sources;
+its arm remains unbuilt, with no simulation/hash change. This does not disable
+ordinary room-contact rescues: §3's existing state-122 path runs on room entry
+independently of a standing job, and job 27 itself only requests travel resuming
+idle. Arrival alone is not an unconditional state-122 transition; the room-contact
+gates still apply.

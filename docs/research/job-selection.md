@@ -67,11 +67,11 @@ game does not have.
 
 ## 2. The dispatcher, `FUN_00478800`
 
-A 28-way switch from job id to that job's handler. It returns the handler's
+A dispatcher over job ids 0..28; see [its record](functions/00478800.md). It returns the handler's
 result, and **on success writes the job id to the state object's `+0x64`** (creature `+0x2B2`) — DK2's own
 "current job" field, written here and nowhere else.
 
-**Every handler has the same three parts:**
+**The room-job handlers follow this pattern:**
 
 1. A cheap test on the keeper or the creature. Some jobs have none.
 2. A search for the nearest suitable room.
@@ -81,6 +81,9 @@ result, and **on success writes the job id to the state object's `+0x64`** (crea
 **That boolean is the whole of job availability.** The choosers never inspect a
 room; they try jobs until one says yes. Which closes the clause Q2 had left
 open — *what makes Research or Train fail so the list falls through*.
+
+The standing JailBreak job is an exception to this room search; see
+[its record](functions/0046E8E0.md) and the [shipped-level scan](jail-break.md#8-standing-job-27-and-the-shipped-level-scan).
 
 Two guards on the dispatcher itself:
 

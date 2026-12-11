@@ -149,7 +149,7 @@ prisoner's second.
 that is not flagged `CreatureDying`, and releases it at `DoorTileX`/`DoorTileY`
 with an effect. **Built 2026-09-25 (ADR-0229, `jail-break.md`):** the door is the tile north
 of the first floor tile whose northern neighbours are off the floor, and a released prisoner
-walks out through it in 121. Until then this project freed prisoners where they stood.
+walks out through it in 121. For the separate standing JailBreak job, see [jail-break.md §8](jail-break.md#8-standing-job-27-and-the-shipped-level-scan).
 
 ## 4b. The drain
 
