@@ -72,6 +72,7 @@ public class ImpSupplyTests
             database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
 
         Dk2TerrainFixture.HeartRoom(world, database, Keeper, heart);
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3);
 
         world.Player(Keeper).Mana = mana;
         world.Player(Keeper).NextFreeImpTick = GameTick.Zero;
@@ -318,8 +319,8 @@ public class ImpSupplyTests
     public void AnUpgradedFreeImpFacesACardinalHeading()
     {
         (WorldState world, GameSimulation sim, _) = FreeSupplyOnly(seed: 5);
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell,
-            Dk2TerrainFixture.CreateImpSpellId, ResearchTreeRules.Available, Upgraded: true));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, ResearchTreeRules.Available);
+        world.SetUpgraded(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, true);
 
         sim.Run(ImpSupplyRules.FreeImpIntervalTicks(sim.Database) * 3 + 2);
 
@@ -654,14 +655,13 @@ public class ImpSupplyTests
     {
         Run run = WithAHeart(mana: 10_000);
         run.Ticks(ImpSupplyRules.FreeImpIntervalTicks(run.Db) * 5);
-        List<AvailabilityState> rows = run.World.Player(Keeper).Availabilities;
-        rows.Add(new AvailabilityState(AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 2));
+        run.World.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 2);
 
         run.Tick(new CreateImpCommand(Keeper, new TilePos(2, 3)));
         Assert.Equal(4, run.Imps);
         Assert.Contains(run.Of("create_imp_refused"), e => e.Detail.Contains("reason=not_available"));
 
-        rows[^1] = rows[^1] with { Value = ResearchTreeRules.Available };
+        run.World.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, ResearchTreeRules.Available);
         run.Tick(new CreateImpCommand(Keeper, new TilePos(2, 3)));
         Assert.Equal(5, run.Imps);
     }

@@ -21,6 +21,7 @@ public class ImpCreationLandingTests
         heart.OwnerPlayerId = PlayerIds.FirstKeeper;
         heart.Health = db.TerrainById(heart.TerrainId).StartingHealth;
         world.Player(PlayerIds.FirstKeeper).Mana = 100_000;
+        world.SetAvailability(PlayerIds.FirstKeeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3);
         var sim = new GameSimulation(db, world, 5, Dk2TerrainFixture.DefaultSystems());
         sim.Run(ImpSupplyRules.FreeImpIntervalTicks(db) * 5);
         return sim;

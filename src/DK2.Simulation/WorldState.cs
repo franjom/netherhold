@@ -844,6 +844,7 @@ public readonly record struct EntranceInfoState(byte CreatureTypeId, int Boost, 
 /// Portal arrivals, negative where more came back than went out.</summary>
 public readonly record struct CreaturePoolDraw(byte CreatureTypeId, int Drawn);
 
+/// <summary>Availability and spell clocks; both clock fields store DK2 turns (tick + 1), with zero meaning never cast.</summary>
 public readonly record struct AvailabilityState(AvailabilityKind Kind, int TypeId, int Value, bool Upgraded = false,
     long LastCastTick = 0, long LastCheckedTick = 0)
 {
@@ -2299,6 +2300,21 @@ public sealed partial class WorldState
         return false;
     }
 
+    private static List<AvailabilityState> InitialAvailabilities(GameDatabase database, PlayerId playerId)
+    {
+        List<AvailabilityState> entries = [.. database.Variables.AvailabilitiesOf(playerId.Value)
+            .Select(row => new AvailabilityState((AvailabilityKind)row.Kind, row.TypeId, row.Value))];
+        // 0x004BA980 initializes every defined spell to state 1 before level availability writes.
+        foreach (KeeperSpellDef spell in database.KeeperSpells.Values)
+        {
+            if (!entries.Exists(row => row.Kind == AvailabilityKind.Spell && row.TypeId == spell.KeeperSpellId))
+            {
+                entries.Add(new AvailabilityState(AvailabilityKind.Spell, spell.KeeperSpellId, 1));
+            }
+        }
+        return [.. entries.OrderBy(row => row.Kind).ThenBy(row => row.TypeId)];
+    }
+
     /// <summary>
     /// Builds the initial world for a level: every tile takes its terrain, owner
     /// and flags from the MAP record and its health from that terrain type's
@@ -2346,7 +2362,7 @@ public sealed partial class WorldState
                 HeartHealth = Data.Model.PlayerIds.IsKeeper(id)
                     ? database[VariableTypeId.DungeonHeartObjectHealth]
                     : 0,
-                Availabilities = [.. database.Variables.AvailabilitiesOf(id).Select(a => new AvailabilityState((AvailabilityKind)a.Kind, a.TypeId, a.Value))],
+                Availabilities = InitialAvailabilities(database, id),
             })];
 
         var world = new WorldState(map.Width, map.Height, tiles, players, fogOfWarEnabled)

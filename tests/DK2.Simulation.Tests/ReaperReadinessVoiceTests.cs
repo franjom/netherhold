@@ -37,8 +37,7 @@ public sealed class ReaperReadinessVoiceTests
             world.Player(new PlayerId(player)).Mana = mana;
             if (row)
             {
-                world.Player(new PlayerId(player)).Availabilities.Add(
-                    new AvailabilityState(AvailabilityKind.Spell, ReaperRules.SpellId, state));
+                world.SetAvailability(new PlayerId(player), AvailabilityKind.Spell, ReaperRules.SpellId, state);
             }
         }
 

@@ -79,10 +79,7 @@ public static partial class KeeperSpellRules
         RequestCastSound(context, spell, cast.PlayerId, new FpPosition3(new Fp32(target.PosX), new Fp32(target.PosY), new Fp32(target.PosZ)));
         player.Mana -= spell.ManaCost;
         player.OneShotManaSpent += spell.ManaCost;
-        player.Availabilities[row] = availability with
-        {
-            LastCastTick = context.Tick.Value, LastCheckedTick = context.Tick.Value
-        };
+        player.Availabilities[row] = StampCast(availability, context.Tick);
         return 0;
     }
 
@@ -110,10 +107,7 @@ public static partial class KeeperSpellRules
             new FpPosition3(new Fp32(cast.X), new Fp32(cast.Y), shot.ViewHeight));
         player.Mana -= spell.ManaCost;
         player.OneShotManaSpent += spell.ManaCost;
-        player.Availabilities[row] = availability with
-        {
-            LastCastTick = context.Tick.Value, LastCheckedTick = context.Tick.Value
-        };
+        player.Availabilities[row] = StampCast(availability, context.Tick);
         if (cast.SpellId == ReaperRules.OneShotSpellId)
         {
             player.OneShotReaperUsed = true;
@@ -204,8 +198,7 @@ public static partial class KeeperSpellRules
             return KeeperSpellRefusal.Mana;
         }
 
-        long cooldown = CooldownTicks(spell);
-        if (availability.LastCastTick != 0 && tick.Value - availability.LastCastTick < cooldown)
+        if (CooldownRemaining(availability, spell, tick) != 0)
         {
             return KeeperSpellRefusal.Cooldown;
         }
@@ -497,8 +490,7 @@ public static partial class KeeperSpellRules
         }
 
         AvailabilityState availability = player.Availabilities[row];
-        long cooldown = CooldownTicks(spell);
-        if (availability.LastCastTick != 0 && tick.Value - availability.LastCastTick < cooldown)
+        if (CooldownRemaining(availability, spell, tick) != 0)
         {
             return KeeperSpellRefusal.Cooldown;
         }

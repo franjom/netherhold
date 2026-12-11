@@ -2091,7 +2091,7 @@ public class TriggerExecutorTests
             new TriggerTree([AvailabilityAction(1, Keeper, 2, 7, available: 1)], 0xFFFF),
             world.Triggers, world, database).Run(1);
 
-        Assert.Empty(world.Player(Keeper).Availabilities);
+        Assert.DoesNotContain(world.Player(Keeper).Availabilities, row => row.Kind == AvailabilityKind.Creature && row.TypeId == 7);
         Assert.False(PortalRules.IsUnlocked(world, Keeper, 7));
     }
 

@@ -53,7 +53,7 @@ public class LibraryStateTests
             }
         }
 
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3);
         world.Player(Keeper).ResearchTarget = 1;
         return world;
     }

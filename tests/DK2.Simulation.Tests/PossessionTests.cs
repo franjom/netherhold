@@ -40,7 +40,7 @@ public sealed class PossessionTests
         world.Tile(at).TerrainId = Dk2TerrainFixture.ClaimedPath;
         world.Tile(at).OwnerPlayerId = Keeper;
         world.Player(Keeper).Mana = 1500;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, SpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, SpellId, 3);
         CreatureState target = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, at);
         return (db, world, target);
     }
@@ -57,7 +57,7 @@ public sealed class PossessionTests
         Assert.Equal(target.Id, world.Player(Keeper).PossessedCreatureId);
         Assert.Equal(1000, world.Player(Keeper).Mana);
         Assert.Equal(500, world.Player(Keeper).OneShotManaSpent);
-        Assert.Equal((7L, 7L), (world.Player(Keeper).Availabilities[0].LastCastTick,
+        Assert.Equal((8L, 8L), (world.Player(Keeper).Availabilities[0].LastCastTick,
             world.Player(Keeper).Availabilities[0].LastCheckedTick));
         Assert.Equal(199, target.Dk2StateId);
         Assert.True(target.SwingInProgress);

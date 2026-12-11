@@ -405,13 +405,7 @@ public sealed class KeeperBattleStep
     internal static bool Ready(KeeperView view, KeeperSpellDef spell)
     {
         AvailabilityState? row = view.AvailabilityRow(AvailabilityKind.Spell, spell.KeeperSpellId);
-        if (row is not AvailabilityState entry || entry.LastCastTick == 0)
-        {
-            return true;
-        }
-
-        long cooldown = (uint)unchecked(spell.CooldownRaw * SimulationTiming.OriginalTicksPerGameSecond) >> 12;
-        return view.Tick.Value - entry.LastCastTick >= cooldown;
+        return row is not AvailabilityState entry || KeeperSpellRules.CooldownRemaining(entry, spell, view.Tick) == 0;
     }
 
     private IReadOnlyList<KeeperThreatSource> Sources

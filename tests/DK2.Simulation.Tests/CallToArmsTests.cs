@@ -67,7 +67,7 @@ public sealed class CallToArmsTests
         }
 
         world.Player(Keeper).Mana = mana;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, CallToArmsRules.SpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, CallToArmsRules.SpellId, 3);
         return (db, world);
     }
 
@@ -107,7 +107,8 @@ public sealed class CallToArmsTests
 
         Assert.Equal(10000, world.Player(Keeper).Mana);
         Assert.Equal(10000, world.Player(Keeper).OneShotManaSpent);
-        Assert.Equal((0L, 0L), (Assert.Single(world.Player(Keeper).Availabilities).LastCastTick, Assert.Single(world.Player(Keeper).Availabilities).LastCheckedTick));
+        AvailabilityState entry = Assert.Single(world.Player(Keeper).Availabilities, row => row.Kind == AvailabilityKind.Spell && row.TypeId == CallToArmsRules.SpellId);
+        Assert.Equal((1L, 1L), (entry.LastCastTick, entry.LastCheckedTick));
         Assert.Empty(world.Shots);
         ObjectState flag = Assert.Single(world.Objects, o => o.ObjectTypeId == CallToArmsRules.ObjectTypeId);
         Assert.Equal((Keeper, 8 * 20 + 8), (flag.OwnerPlayerId, flag.TileIndex));
@@ -452,7 +453,7 @@ public sealed class CallToArmsTests
     {
         (GameDatabase? db, WorldState? world) = Setup(rivalStrip: true);
         world.Player(Rival).Mana = 20000;
-        world.Player(Rival).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, CallToArmsRules.SpellId, 3));
+        world.SetAvailability(Rival, AvailabilityKind.Spell, CallToArmsRules.SpellId, 3);
         CreatureState ours = Goblin(world, db, 10, 10);
         CreatureState theirs = Goblin(world, db, 16, 10, Rival);
         GameSimulation sim = Sim(db, world, new ManaSystem());

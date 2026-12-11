@@ -49,7 +49,7 @@ public sealed class TurncoatTests
         world.Tile(at).TerrainId = Dk2TerrainFixture.ClaimedPath;
         world.Tile(at).OwnerPlayerId = Keeper;
         world.Player(Keeper).Mana = 45000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, SpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, SpellId, 3);
         CreatureState target = world.SpawnArrived(db, Dk2TerrainFixture.GoblinCreatureId, Rival, at);
         return (db, world, target);
     }
@@ -70,7 +70,7 @@ public sealed class TurncoatTests
         Assert.Equal(Rival, target.OwnerPlayerId);
         Assert.Equal(ticks, target.TurncoatTicks);
         Assert.Equal(Keeper, target.TurncoatPlayerId);
-        Assert.Equal((7L, 7L), (world.Player(Keeper).Availabilities[0].LastCastTick,
+        Assert.Equal((8L, 8L), (world.Player(Keeper).Availabilities[0].LastCastTick,
             world.Player(Keeper).Availabilities[0].LastCheckedTick));
     }
 

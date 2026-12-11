@@ -60,8 +60,8 @@ public sealed class SpellSoundTests
             shots: [Shot(21, 9, shotCategory, 0x40), Shot(24, 27, shotCategory, 0x40, 10)]);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         world.Player(Keeper).Mana = 90000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, 6, 3));
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, 8, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, 6, 3);
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, 8, 3);
         world.Tile(At).TerrainId = Dk2TerrainFixture.ClaimedPath;
         world.Tile(At).OwnerPlayerId = Keeper;
         CreatureState target = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, At);

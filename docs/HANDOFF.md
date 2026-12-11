@@ -39,7 +39,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
-  Object-target keeper-spell boundary and remaining chicken control: [scope](research/keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
+  Keeper-spell clocks and dense table defaults: [scope](research/keeper-spell-casting.md#1-availability-and-clocks);
+  object-target boundary and remaining chicken control: [scope](research/keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
   Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
   Whip action63 lifecycle, native-slot binding, authoritative pose and static exit mesh: [implementation and limits](research/creature-action-table.md#whip-action63-implementation).

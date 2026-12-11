@@ -5611,8 +5611,9 @@ and it contradicted ADR-0247, which leaves Create Imp ungated because the
 interface and the computer keeper do the gating. In a replay it would refuse a
 cast DK2 performed whenever our research tree finishes Thunderbolt later than
 DK2's did. The command now needs only the spell's entry in the player's table,
-which holds the cast clocks and `Upgraded` (`NoSpellEntry` otherwise, ours). The
-gate belongs in the input sources: the Unity layer and `KeeperAI`, when it casts.
+which holds the cast clocks and `Upgraded`. Defined spells receive an initial row
+(see `research/keeper-spell-casting.md` section 1). The availability gate belongs in
+the input sources: the presentation adapter and `KeeperAI`, when it casts.
 
 ## ADR-0261 — command-driven casualty priority
 **Status:** accepted

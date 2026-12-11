@@ -12,6 +12,25 @@ namespace DK2.Simulation.Tests;
 public sealed class CreateGoldTests
 {
     private const byte Keeper = 3, Rival = 4, SpellId = 13;
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void PlaceCastStartsCooldownIncludingAtTickZero(int castTick)
+    {
+        (GameDatabase db, WorldState world) = Setup(Spell() with { CooldownRaw = Fp32.One });
+        var sim = new GameSimulation(db, world, 1, [new KeeperSpellSystem()]);
+        sim.Run(castTick);
+        sim.Tick(InputFrame.Of(Cast()));
+        Assert.Single(world.Shots);
+        sim.Tick(InputFrame.Of(Cast()));
+        Assert.Single(world.Shots);
+        sim.Run(1);
+        sim.Tick(InputFrame.Of(Cast()));
+        Assert.Single(world.Shots);
+        sim.Tick(InputFrame.Of(Cast()));
+        Assert.Equal(2, world.Shots.Count);
+        Assert.Equal(15000, world.Player(Keeper).Mana);
+    }
     private static readonly TilePos At = new TilePos(10, 10);
 
     private static KeeperSpellDef Spell()
@@ -41,7 +60,7 @@ public sealed class CreateGoldTests
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         world.Player(Keeper).Mana = 45000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, SpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, SpellId, 3);
         world.Tile(At).TerrainId = Dk2TerrainFixture.ClaimedPath;
         world.Tile(At).OwnerPlayerId = Keeper;
         return (db, world);
@@ -80,7 +99,7 @@ public sealed class CreateGoldTests
         Assert.Equal(30000, world.Player(Keeper).Mana);
         Assert.Equal(15000, world.Player(Keeper).OneShotManaSpent);
         AvailabilityState row = Assert.Single(world.Player(Keeper).Availabilities);
-        Assert.Equal((7L, 7L), (row.LastCastTick, row.LastCheckedTick));
+        Assert.Equal((8L, 8L), (row.LastCastTick, row.LastCheckedTick));
         Assert.Equal(0, GoldStore.Total(world, Keeper));
         sim.Run(20);
         Assert.Equal(amount, Assert.Single(world.Objects).GoldHeld);

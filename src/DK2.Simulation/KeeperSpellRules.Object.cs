@@ -14,22 +14,6 @@ public static partial class KeeperSpellRules
 {
     private const byte CreateImpSpellId = 4;
 
-    private static int FindSpellEntry(PlayerState player, byte spellId)
-    {
-        for (int i = 0; i < player.Availabilities.Count; i++)
-        {
-            AvailabilityState entry = player.Availabilities[i];
-            if (entry.Kind == AvailabilityKind.Spell && entry.TypeId == spellId)
-            {
-                return i;
-            }
-        }
-        return -1;
-    }
-    private static long CooldownTicks(KeeperSpellDef spell)
-    {
-        return (uint)unchecked(spell.CooldownRaw * SimulationTiming.OriginalTicksPerGameSecond) >> 12;
-    }
     private static int ManaCost(WorldState world, GameDatabase database, PlayerId player, KeeperSpellDef spell)
     {
         if (spell.KeeperSpellId != CreateImpSpellId || spell.ShotTypeId == 0
@@ -60,7 +44,7 @@ public static partial class KeeperSpellRules
         int row = FindSpellEntry(player, cast.SpellId);
         if (row < 0) { return KeeperSpellRefusal.NoSpellEntry; }
         AvailabilityState entry = player.Availabilities[row];
-        if (entry.LastCastTick != 0 && tick.Value - entry.LastCastTick < CooldownTicks(spell))
+        if (CooldownRemaining(entry, spell, tick) != 0)
         {
             return KeeperSpellRefusal.Cooldown;
         }
@@ -117,7 +101,7 @@ public static partial class KeeperSpellRules
         int cost = ManaCost(world, context.Database, cast.PlayerId, spell);
         player.Mana -= cost;
         player.OneShotManaSpent += cost;
-        player.Availabilities[row] = entry with { LastCastTick = context.Tick.Value, LastCheckedTick = context.Tick.Value };
+        player.Availabilities[row] = StampCast(entry, context.Tick);
         RequestCastSound(context, spell, cast.PlayerId,
             new FpPosition3(new Fp32(target.PosX), new Fp32(target.PosY), new Fp32(target.PosZ)));
         return 0;

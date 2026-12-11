@@ -49,7 +49,7 @@ public sealed class ResearchTreeTests
     {
         var world = WorldState.FromMap(
             db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(SpellKind, CreateImp, createImp));
+        world.SetAvailability(Keeper, SpellKind, CreateImp, createImp);
         world.Player(Keeper).Availabilities.Add(new AvailabilityState(DoorKind, WoodenDoor, door));
 
         if (library)
@@ -389,8 +389,8 @@ public sealed class ResearchTreeTests
         heart.Health = db.TerrainById(heart.TerrainId).StartingHealth;
         heart.OwnerPlayerId = Keeper;
         world.Player(Keeper).Mana = 100_000;
-        world.Player(Keeper).Availabilities.Add(
-            new AvailabilityState(SpellKind, CreateImp, Available, Upgraded: true));
+        world.SetAvailability(Keeper, SpellKind, CreateImp, Available);
+        world.SetUpgraded(Keeper, SpellKind, CreateImp, true);
         var sim = new GameSimulation(db, world, 5, [new CreateImpCastSystem(), new ShotSystem(), new ImpSupplySystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
@@ -419,7 +419,7 @@ public sealed class ResearchTreeTests
         heart.Health = db.TerrainById(heart.TerrainId).StartingHealth;
         heart.OwnerPlayerId = Keeper;
         world.Player(Keeper).Mana = 100_000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(SpellKind, CreateImp, Available));
+        world.SetAvailability(Keeper, SpellKind, CreateImp, Available);
         var sim = new GameSimulation(db, world, 5, [new CreateImpCastSystem(), new ShotSystem(), new ImpSupplySystem()]);
 
         sim.Tick(InputFrame.Of(new CreateImpCommand(Keeper)));

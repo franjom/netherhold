@@ -71,7 +71,7 @@ public class PlayerSessionTests
         held.InHand = true;
         world.Player(Viewer).Mana = 100000;
         world.Player(Viewer).Availabilities.Add(new AvailabilityState(AvailabilityKind.Room, (int)RoomTypeId.Treasury, 3));
-        world.Player(Viewer).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, BottomPanelView.CreateImpSpellId, 3));
+        world.SetAvailability(Viewer, AvailabilityKind.Spell, BottomPanelView.CreateImpSpellId, 3);
     }
 
     [Fact]

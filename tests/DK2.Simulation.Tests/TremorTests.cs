@@ -39,7 +39,7 @@ public sealed class TremorTests
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [PlayerIds.Good, PlayerIds.Neutral, Keeper, (byte)(Keeper + 1)]);
         world.Player(Keeper).Mana = spell.ManaCost * 3;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, spell.KeeperSpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, spell.KeeperSpellId, 3);
         world.Tile(At).TerrainId = Dk2TerrainFixture.DirtPath;
         return (db, world);
     }

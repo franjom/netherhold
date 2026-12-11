@@ -713,6 +713,8 @@ each eligible target, `random(100) > 75` stops the scan (24 %); otherwise the se
 target is overwritten and the scan continues. A refused permission spends nothing. Ours
 issues Thunderbolt, Heal (ADR-0287), Chicken and Inferno (ADR-0302,
 `research/keeper-spell-inferno-chicken.md`; the original run is Q498).
+Cooldown readiness uses the simulation's shared `KeeperSpellRules.CooldownRemaining`;
+the clock encoding and table defaults are in [spell casting section 1](research/keeper-spell-casting.md#1-availability-and-clocks).
 
 **CTA removal** (`0x4FEFC0`): when the counter reaches 0, or fewer than
 `RemoveCallToArmsEnemyCreatures` enemies (hearts count) are within

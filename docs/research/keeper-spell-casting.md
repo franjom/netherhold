@@ -11,18 +11,36 @@ spell selection belongs to `computer-keeper-management.md` §4.
 
 ## 1. Availability and clocks
 
-`0x004BAFA0` searches the player's spell table by id, returning availability
-1 when absent. Entry layout, independently checked against the player dumper,
-is in `player-object.md`. This lookup does not turn accrued research points
-into availability.
-
-`0x004BE390` returns zero when last-cast tick is zero. Otherwise cooldown is
-`max(0, definition[+0x3E] - (currentTurn - lastCast))`. Equality is ready.
-The position/creature permission helpers `0x004BB8A0`/`0x004BBA40` repeat this
-test and check mana through `0x004C1740`: zero cost always passes; otherwise
-cost must be at most current mana. This differs from the keeper's emergency
-CTA selection gate, which requires strictly more mana than cost.
-
+`0x004BA980` creates a 17-byte row for every world spell, initially state 1,
+last-cast/last-checked zero and upgrade zero. Row +1 is the availability state,
+not a count: 1 unavailable, 2 researchable, 3 available. The VARIABLES handler
+[0051CA60](functions/0051CA60.md), through [0051CAE0](functions/0051CAE0.md),
+writes the level's value through [004BAF40](functions/004BAF40.md); omitted
+spells retain state 1. Layout is in `player-object.md`.
+The three cast permissions `0x004BB8A0`, `0x004BBA40` and `0x004BBBC0` check
+world definition existence, not this state. Action handlers 54–56 add no
+availability check. Ordinary panel selection skips state 1 (`0x00411140`),
+and its slot updater disables states 2/4 (`0x004113B0`); the common GUI gate
+requires widget state 1 before calling its click callback (`0x0052BC50`).
+The ordinary in-game key handler has no keeper-spell arming/cast route;
+its numeric spell bindings are guarded by possessed modes and a live controlled
+creature (`0x00405010`, defaults `0x005604C0`). This does not establish that
+losing research clears an already selected tool. The dedicated Reaper
+button instead selects spell 14 from the unused one-shot interface state,
+without asking spell 14's availability (`0x00424EC0`, `0x00424F50`).
+`0x004BE390` returns zero for last-cast zero. Otherwise it returns
+`max(0, definition[+0x3E] - (currentTurn - lastCast))`; equality is ready.
+All three writers store `0x00517490` unchanged in row +5/+9, at
+`0x004BBF41` (position), `0x004BC242` (creature) and `0x004BC4B2` (object).
+The accessor returns container +4; initialization writes turn 1 at
+`0x00526254`. Our tick 0 executes that first turn (ADR-0119), so hash/save
+596 stores tick + 1 in both clock fields. `KeeperSpellRules.CooldownRemaining`
+serves all three permissions and the AI; HUD recharge receives the same turn.
+Old snapshots are rejected by the format-version check; AI observation packets
+advance to format 25 because they also serialize the spell stamp. Journals are regenerated.
+The permissions also check mana through `0x004C1740`: zero cost always passes;
+otherwise cost must be at most current mana. The keeper's emergency CTA
+selection gate instead requires strictly more mana than cost.
 The helpers derive cost from descriptor `+0x58`, with the Create Imp
 multiplier described in `imps-and-mana.md`. The position helper also refuses
 spell 5 when an owned creature has descriptor flag `0x4000`, and spell 14
@@ -256,3 +274,86 @@ unsupported through this command. Chicken possession's subsequent process,
 control and presentation remain unbuilt (keeper-spell-possession.md).
 The constructor's base-shot/bonus-data mismatch is recorded only in
 [004BC290](functions/004BC290.md).
+
+## 7. Dense spell rows: shipped-level census (2026-12-11)
+
+**STRONGLY INFERRED from shipped data.** The loader reads 66 level maps, their
+player slots and effective global-plus-level availability records: all 274
+players omit exactly spell 14 (OneShotReaper); no other world spell is omitted.
+The real-data regression is
+`GameDatabaseTests.ShippedLevelsOmitOnlyTheOneShotReaperFromEveryPlayersSpellRows`.
+Each number below is the missing-entry count over all players in that level.
+
+| Level | Missing entries |
+|---|---:|
+| Alcatraz | 4 |
+| Bottleneck | 4 |
+| Caverns | 6 |
+| Circlet | 5 |
+| Clover | 5 |
+| FrontEnd3DLevel | 3 |
+| Frosty's Castle | 6 |
+| Frosty's Lair | 5 |
+| Frosty's Realm | 4 |
+| Furnace | 4 |
+| Gonzalez | 6 |
+| HeroCove | 4 |
+| Hopping | 4 |
+| Islands | 6 |
+| King Of The Hill | 5 |
+| Level10 | 4 |
+| Level13 | 4 |
+| Level14 | 3 |
+| Level15a | 3 |
+| Level16 | 3 |
+| Level17 | 5 |
+| Level19 | 3 |
+| Level20 | 3 |
+| Level6a | 3 |
+| Level6b | 3 |
+| Level9 | 3 |
+| MPD6 | 3 |
+| No Mans Land | 4 |
+| Olympia | 6 |
+| Onslaught | 5 |
+| Patrol | 6 |
+| Platform | 6 |
+| Pressure | 5 |
+| Secret1 | 3 |
+| Secret2 | 3 |
+| Secret3 | 3 |
+| Secret4 | 3 |
+| Secret5 | 4 |
+| Siege | 4 |
+| Small | 4 |
+| Spiral | 4 |
+| Swiss Cheese | 6 |
+| The Deep End | 4 |
+| The Pass | 4 |
+| TrapTime | 5 |
+| U Turn | 4 |
+| Warrens | 5 |
+| level1 | 3 |
+| level11A | 7 |
+| level11B | 7 |
+| level11C | 7 |
+| level12 | 4 |
+| level15b | 3 |
+| level18 | 6 |
+| level2 | 3 |
+| level3 | 3 |
+| level4 | 3 |
+| level5 | 3 |
+| level7 | 4 |
+| level8 | 4 |
+| mpd1 | 3 |
+| mpd2 | 3 |
+| mpd3 | 3 |
+| mpd4 | 3 |
+| mpd5 | 3 |
+| mpd7 | 3 |
+
+The default row is reachable through the separate Reaper button (§1), so
+hash/save 596 seeds every defined spell at player creation, preserving level
+overrides. State 1 remains unavailable to ordinary spell selection; permissions
+retain DK2's separate checks. No generic missing-row cast fallback was added.
