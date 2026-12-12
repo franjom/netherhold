@@ -75,11 +75,15 @@ The routine at `0x00512D20` has a **third** arm pushing **11**, taken when a
 tile flag byte `+0x0B` bit 0 is set; nothing filed under it in either capture,
 so what it is remains unread (Q288).
 
-The **adder** is `0x00507BB0`, taking `(kind, x, y)`, and the **remover** is
-`0x00507EF0`; between them they own the head and live-count arrays. Their 27
+The **adder** is [0x00507BB0](functions/00507BB0.md), taking `(kind, x, y)`, and the **remover** is
+[0x00507EF0](functions/00507EF0.md); their records hold allocation, duplicate,
+removal and slot-reuse ordering. Between them they own the head and live-count arrays. Their 27
 call sites push kinds 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and **16** —
 which the coordinate lookup, walking only 1…15, never checks. Q286 is now
 about which activity each names rather than whether they exist.
+The [gold-vein fill record](functions/00512F10.md) holds its exact task-call
+order; the [action-42 decision](functions/00512EE0.md) explains why it remains
+unbuilt. The tagged-set model does not reproduce the native slot allocator.
 
 A kind-16 entry (a wall repair) outlives its holders: only a kind-1 dig tag on the tile or an
 unreachable free side removes it, and a finished repair does not
