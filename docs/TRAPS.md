@@ -1,4 +1,6 @@
 # Traps
+
+- Build a fresh comparison checkout before baseline runs: a journal's commit comes from the scenario tree, not the loaded binaries (`JournalHeader.GitState`).
 - Some historical Markdown is not UTF-8; use exact byte replacements for ASCII-only anchor edits instead of decoding unrelated files.
 - Resolve diagnostic log paths and assert they stay under the OS temp run directory before opening them; a positional argument mix-up can otherwise write into the main checkout.
 - A frozen campaign runtime can still resolve live keeper knowledge from its working directory. Pass `--player-knowledge` with the frozen copy's path and record its hash.

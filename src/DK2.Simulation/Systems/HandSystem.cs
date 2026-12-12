@@ -23,6 +23,7 @@ namespace DK2.Simulation.Systems;
 public sealed class HandSystem : ISimulationSystem
 {
     private const string SystemName = "Hand";
+    private const byte FallingObjectProcess = 1;
 
     /// <summary>Effect 32, Gold From Hand: the glint of gold leaving the hand (<c>0x004BC9CA</c>).</summary>
     public static readonly EffectId GoldFromHandEffect = new EffectId(32);
@@ -493,6 +494,48 @@ public sealed class HandSystem : ISimulationSystem
 
     // ------------------------------------------------------------------- drop
 
+    /// <summary>Heart removal's <c>0x004BCA40</c>: release the stack top at its retained position,
+    /// suppress a creature's corpse, then call slot +0x20 (zero health). No command gate or
+    /// creature update runs here: this is already the thing pass's removal walk.</summary>
+    internal static void DropAllOnHeartLoss(SimulationContext context, PlayerId playerId)
+    {
+        WorldState world = context.World;
+        List<HandItem> hand = world.Player(playerId).Hand;
+        while (hand.Count != 0)
+        {
+            HandItem held = hand[^1];
+            if (held.IsObject && world.ObjectById(held.Id) is { } thing)
+            {
+                FpPosition3 point = ThingSoundRules.PointOf(context, thing);
+                point = ObjectDropPosition(context, thing, point);
+                ReleaseObject(context, playerId, thing, point);
+                if (FloorGoldLandingRules.Handles(thing))
+                {
+                    context.RequestEffect(SystemName, new ViewEffectRequest(GoldFromHandEffect, playerId, point));
+                    thing.OwnerPlayerId = PlayerIds.Neutral;
+                }
+                ThingSoundRules.Request(context, SystemName, thing, ThingSoundEvent.Dropped, point);
+                thing.Heading = 0;
+                thing.Health = 0;
+                context.Emit(SystemName, "object_dropped",
+                    $"player={playerId} object={thing.Id} type={thing.ObjectTypeId} tile={thing.TileIndex} held={hand.Count}");
+            }
+            else if (!held.IsObject && world.CreatureById(held.Id) is { } creature)
+            {
+                var point = new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ));
+                CreaturePhysicsRules.SetHeight(world, context.Database, creature, point.Z.Raw);
+                point = new FpPosition3(point.X, point.Y, new Fp32(creature.PosZ));
+                ReleaseCreature(context, playerId, creature, point, new Dk2Angle(0), advanceUpdate: false);
+                creature.CorpseSuppressed = true;
+                creature.Health = 0;
+            }
+            else
+            {
+                hand.RemoveAt(hand.Count - 1);
+            }
+        }
+    }
+
     private static void AcceptedDrop(SimulationContext context, PlayerId player, bool gold)
     {
         context.Events.Emit(new SimEvent(context.Tick, SystemName, "hand_drop_accepted", $"player={player} gold={gold}")
@@ -591,7 +634,31 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
+        var point = new FpPosition3(
+            new Fp32(command.Position?.X.Raw ?? CreatureState.CentreOf(command.Tile.X)),
+            new Fp32(command.Position?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y)),
+            new Fp32(DropLandingRules.DropHeight - FloorHeightRules.Ordinary));
+        ReleaseCreature(context, command.PlayerId, creature, point, command.Heading, advanceUpdate: true);
+    }
+
+    private static void ReleaseCreature(SimulationContext context, PlayerId playerId, CreatureState creature,
+        FpPosition3 position, Dk2Angle? angle, bool advanceUpdate)
+    {
+        WorldState world = context.World;
+        List<HandItem> hand = world.Player(playerId).Hand;
+        TilePos tile = new FpPosition2(position.X, position.Y).Tile;
         hand.RemoveAt(hand.Count - 1);
+        creature.PosX = position.X.Raw;
+        creature.PosY = position.Y.Raw;
+        if (world.Contains(tile))
+        {
+            var owner = new PlayerId(world.Tile(tile).OwnerPlayerId);
+            if (owner.Value != creature.OwnerPlayerId && owner != playerId
+                && context.Database.RoomByTerrain(world.Tile(tile).TerrainId)?.TypeId == RoomTypeId.Lair)
+            {
+                world.ChangeCreatureOwner(context.Database, creature, owner);
+            }
+        }
         creature.InHand = false;
         creature.PickupTick = context.Tick.Value;
         creature.DroppedTick = context.Tick.Value;
@@ -599,11 +666,18 @@ public sealed class HandSystem : ISimulationSystem
         CreatureStateMachine.TrySetState(context.Hooks, creature, DropLandingRules.LandingState, context.Tick.Value);
 
         // 76 records whether it landed on a room; the needs leave it be for five seconds (ADR-0202).
-        creature.DroppedOnARoom = RoomIndex.RoomAt(world, context.Database, landingTileIndex) is not null;
+        creature.DroppedOnARoom = world.Contains(tile)
+            && RoomIndex.RoomAt(world, context.Database, world.TileIndex(tile)) is not null;
         // Hand_Drop 0x004BC710 puts the creature at the supplied point; the tile's centre stands in for a
         // drop with no pointer position (the keeper AI's).
-        creature.PosX = command.Position?.X.Raw ?? CreatureState.CentreOf(command.Tile.X);
-        creature.PosY = command.Position?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y);
+        if (!advanceUpdate)
+        {
+            creature.LastPosX = creature.PosX;
+            creature.LastPosY = creature.PosY;
+            creature.LastPosZ = position.Z.Raw;
+            var soundPoint = new FpPosition3(position.X, position.Y, new Fp32(position.Z.Raw + FloorHeightRules.Ordinary));
+            ThingSoundRules.RequestUnvoiced(context, SystemName, creature, ThingSoundEvent.Dropped, soundPoint);
+        }
         // The drop stops the body at the new position itself (0x004BC7FB), in any state.
         Navigation.WorldSteering.SyncBody(creature);
         creature.Body.Vel = Steering.Fixed16Vector.Zero;
@@ -611,10 +685,10 @@ public sealed class HandSystem : ISimulationSystem
         // The drop writes the command's angle to the heading (0x004BCA08) after stopping the body at its
         // own point. That turn's Follow Path then turns once toward the stop's bearing, 0; the update's
         // steering gate (0x0048A225) leaves an Imp out, so an Imp keeps the angle (drop-heading.md).
-        if (command.Heading is Dk2Angle angle)
+        if (angle is Dk2Angle dropAngle)
         {
-            int heading = angle.Value;
-            if (creature.CreatureTypeId != Combat.CombatRules.ImpCreatureTypeId)
+            int heading = dropAngle.Value;
+            if (advanceUpdate && creature.CreatureTypeId != Combat.CombatRules.ImpCreatureTypeId)
             {
                 Steering.Bearing.TurnToward(ref heading, 0,
                     SimulationTiming.TurnRatePerTick(context.Database.CreatureById(creature.CreatureTypeId)));
@@ -626,13 +700,13 @@ public sealed class HandSystem : ISimulationSystem
         // State 76 falls for the rest of this turn and lands on the next (hand-drop-landing.md section 2).
         // Hand_Drop copies its point, height 0x2000 included, into the previous position (0x004BC7DC); the
         // creature's update then falls a turn of gravity. The view draws the fall between the two.
-        creature.PosZ = DropLandingRules.FallingHeight;
-        creature.LastPosZ = DropLandingRules.DropHeight - FloorHeightRules.Ordinary;
+        creature.PosZ = advanceUpdate ? DropLandingRules.FallingHeight : position.Z.Raw;
+        creature.LastPosZ = position.Z.Raw;
         creature.LandingPending = true;
         context.LandingDueThisTick.Remove(creature);   // a re-drop this turn lands on the next
-        creature.LandingDropperPlayerId = command.PlayerId.Value;
+        creature.LandingDropperPlayerId = playerId.Value;
         context.Emit(SystemName, "dropped_falling",
-            $"player={command.PlayerId} creature={creature.Id} tile={command.Tile.X},{command.Tile.Y} held={hand.Count}");
+            $"player={playerId} creature={creature.Id} tile={tile.X},{tile.Y} held={hand.Count}");
     }
 
     /// <summary>The landing, a turn after the drop: state 76's handler once the fall reaches the floor
@@ -963,9 +1037,10 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
-        hand.RemoveAt(hand.Count - 1);
-        thing.InHand = false;
-        thing.TileIndex = (command.Tile.Y * world.Width) + command.Tile.X;
+        var releasePoint = new FpPosition3(
+            new Fp32(command.Position?.X.Raw ?? CreatureState.CentreOf(command.Tile.X)),
+            new Fp32(command.Position?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y)), new Fp32(thing.PosZ));
+        ReleaseObject(context, command.PlayerId, thing, releasePoint);
         if (FloorGoldLandingRules.Handles(thing)
             || thing.ObjectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId
             || ObjectCarryRules.HomeRoomFor(context.Database, thing.ObjectTypeId) is not null)
@@ -1002,6 +1077,44 @@ public sealed class HandSystem : ISimulationSystem
             (given.Gold
                 ? $"gold pocketed={given.Pocketed} wage_cleared={given.WageCleared}"
                 : $"chicken healed={given.Healed} hunger={recipient.HungerNeed}"));
+    }
+
+    private static void ReleaseObject(SimulationContext context, PlayerId playerId, ObjectState thing, FpPosition3 point)
+    {
+        WorldState world = context.World;
+        List<HandItem> hand = world.Player(playerId).Hand;
+        hand.RemoveAt(hand.Count - 1);
+        thing.InHand = false;
+        thing.PosX = point.X.Raw;
+        thing.PosY = point.Y.Raw;
+        thing.PosZ = point.Z.Raw;
+        TilePos tile = new FpPosition2(point.X, point.Y).Tile;
+        thing.TileIndex = tile.Y * world.Width + tile.X;
+        if (thing.ObjectTypeId == HatcheryRules.ChickenObjectId && world.Contains(tile)
+            && context.Database.RoomByTerrain(world.Tile(tile).TerrainId)?.TypeId == RoomTypeId.Hatchery)
+        {
+            thing.OwnerPlayerId = world.Tile(tile).OwnerPlayerId;
+        }
+        thing.ProcessState = FallingObjectProcess;
+        thing.ProcessAgeTicks = 0;
+    }
+
+    private static FpPosition3 ObjectDropPosition(SimulationContext context, ObjectState thing, FpPosition3 point)
+    {
+        const int ceiling = 3 * Fp32.One;
+        const int aboveCeilingHeight = 2 * Fp32.One;
+        int floor = FloorHeightRules.At(context.World, context.Database, point.X.Raw, point.Y.Raw);
+        int height = thing.PosZ;
+        if (height < floor)
+        {
+            height = floor;
+            thing.PhysicalVelocityZ = 0;
+        }
+        else if (height > ceiling)
+        {
+            height = aboveCeilingHeight;
+        }
+        return new FpPosition3(point.X, point.Y, new Fp32(height));
     }
 
     private static void EmitSacrifice(

@@ -10,9 +10,9 @@ namespace DK2.Simulation.Systems;
 /// <summary>The thing pass's second walk over the creature list (<c>0x004B7830</c>): a creature whose
 /// health is below 1 goes through the bookkeeping (<c>0x004B5C30</c>, then slot <c>+0x30</c>
 /// <c>0x0048AF80</c>). Ours keeps the collapse window in <see cref="CreatureHealthSystem"/>, where a
-/// collapsed creature waits at health 0; here only the one DK2 removes outright with no window: a
-/// creature a level script removed (action 35, byte 0, <see cref="CreatureState.DeathUncounted"/>),
-/// standing or already down. A corpse is a separate thing in DK2 and is not met.</summary>
+/// collapsed creature waits at health 0. Here a level script's uncounted removal (action 35, byte 0)
+/// and the previous turn's Heart-loss hand kills bypass that window; the latter still count as deaths
+/// and leave no corpse. A corpse is a separate thing in DK2 and is not met.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/trigger-action-arms.md")]
 public sealed class CreatureRemovalSystem : ISimulationSystem
 {
@@ -32,7 +32,8 @@ public sealed class CreatureRemovalSystem : ISimulationSystem
         for (int i = world.Creatures.Count - 1; i >= 0; i--)
         {
             CreatureState state = world.Creatures[i];
-            if (!state.DeathUncounted || state.Health > 0 || CreatureDeathRules.IsCorpse(state))
+            bool remove = state.DeathUncounted || HeartDestructionSystem.KilledInHand(world, state);
+            if (!remove || state.Health > 0 || CreatureDeathRules.IsCorpse(state))
             {
                 continue;
             }

@@ -39,6 +39,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
+- Heart-loss hand cleanup and remaining object/hover boundaries: [scope](research/heart-destruction.md#hand-cleanup-hashsave-599).
   Keeper-spell clocks and dense table defaults: [scope](research/keeper-spell-casting.md#1-availability-and-clocks);
   object-target boundary and remaining chicken control: [scope](research/keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).

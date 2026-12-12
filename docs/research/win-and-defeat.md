@@ -221,9 +221,9 @@ STRONGLY INFERRED (Q743, ADR-0662).
    `KilledByPlayerId` (`+0x132`) and the game turn in the owner's `GameTickDied`
    (`+0xEE2`).
 2. Every type-94 object (Arch Pillar) in the heart's room is destroyed.
-3. `0x004DA560` receives the Heart object and killer tag for messages, credit
-   and mode-specific consequences; see [heart-destruction.md](heart-destruction.md)
-   for the separate visual effect.
+3. `0x004DA560` receives the Heart object and killer tag for hand cleanup,
+   messages, credit and mode-specific consequences. The implemented hand cleanup
+   and its remaining limits are in [heart-destruction.md](heart-destruction.md#hand-cleanup-hashsave-599).
 
 `word[object+0x36]` is the player whose blow last landed; what writes it is the
 object damage path, unread (combat, Q8). `KilledByPlayerId` is DK2's own name
@@ -374,6 +374,7 @@ condition type 25 counts it out is still UNKNOWN.
   is gone: defeat, imp supply, pillar and combat standing; the Heart room's ruin is `TileState.RoomRuined`);
   `WorldState.DamageHeart` is the death handler's stamp, called by the melee blow
   (`FightRules`), a shot's contact (`ShotRules`) and the Boulder (ADR-0164, ADR-0333).
+- `HeartDestructionSystem` performs the hand cleanup and destruction credit; see [scope](heart-destruction.md#hand-cleanup-hashsave-599).
 - `DungeonHeartSystem`, last in the tick: regeneration every fifth turn (`PlayerState.HeartRegenCountdown`), ruin one
   turn after death, verdict from the killer's side, last keeper standing.
 - A ruined Heart room, whoever owns it, has no gold capacity (`GoldStore`) and is claimable

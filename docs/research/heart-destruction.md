@@ -35,6 +35,35 @@ bit and refreshes tiles. Only its case 20 deletes room objects directly.
 The ruin belongs to the room and survives a change of owner (win-and-defeat.md section 4, ADR-0662).
 Downstream tile-event effects on surviving Heart decorations remain unverified.
 
+## Hand cleanup (hash/save 599)
+
+The independently reviewed binary contract is recorded in
+[Player_DropAllInHand](functions/004BCA40.md) and
+[Hand_Drop](functions/004BC710.md). The call at `0x004DA715` precedes
+destruction credit at `0x004DA7B2`; it is separate from the later verdict and ruin.
+
+`HeartDestructionSystem` now runs after creature removal, before rooms and the
+keeper verdict. It empties the hand through shared `HandSystem` release cores,
+top first, at each thing's current own position with the native height clamp.
+It suppresses a creature's corpse, then zeros health for creatures and objects.
+The drop turn keeps state 76 with no extra gravity or heading step; the next
+creature-removal walk performs counted death bookkeeping without a rescue window
+or corpse. Destruction credit follows the hand cleanup. No state field was added.
+
+The cores preserve the modeled Lair/Chicken ownership changes and zero heading.
+The keeper's persistent hover target (`+0x196`) and the separate `+0x102` angle
+are not represented. Generic object removal and its same-pass/list-position
+timing remain unbuilt. Pickup does not relocate own coordinates to the cursor;
+this does not establish that a held object's physics is frozen
+([Object_Update](functions/0049BD20.md)). Native off-map cell access is unchecked,
+so safe or defined off-map parity is not established.
+
+`HeartHandDropTests` covers empty/mixed hands, exact positions and stack order,
+height clamps, terrain bypass, ownership, cleanup/credit/verdict order, delayed
+creature removal and later pickup/drop commands. All ten `scenarios/keepers/`
+runs retained identical event, command and world outputs against hash 598;
+this is remake regression evidence, not a native comparison.
+
 ## Authored effect graph (STRONGLY INFERRED shipped data)
 
 Effect 76, `Heart Explosion Effect`, generates effects 74, 68 and 299. Effect 68

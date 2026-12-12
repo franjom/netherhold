@@ -1318,7 +1318,6 @@ public sealed partial class WorldState
 
         player.HeartHealth = 0;
         player.KilledByPlayerId = attackerPlayerId.Value;
-        LevelStatisticsRules.CreditHeartDestroyed(this, playerId, attackerPlayerId);
         player.HeartDiedTick = CurrentTick;
         return true;
     }
