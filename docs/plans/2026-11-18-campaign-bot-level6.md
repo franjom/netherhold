@@ -3230,7 +3230,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     by tick 9600 is 30-67k (was 27-42k) and income stops near 9600. An
     intermediate variant without the Portal gate won seed 1 at 13393.
 
-    Next. Step 2, money: stop training while short of payday, cap recruits.
+    Next. Step 2, money: stop training while short of payday; more income, not fewer fighters (owner, 2026-12-12).
     Step 3, R107 patrol defence (a Guard Room per side). Step 4, R106
     (Skeletons on Fear traps). Passes for Levels 6a and 6b stay open.
 

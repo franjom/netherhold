@@ -470,11 +470,11 @@ rules:
     note: "Not built. Level 5's playbook still sends the army at the hall's west mouth (29,13)."
     applies: always
   - id: R107
-    rule: "Hold each side the enemy patrols come from with a Guard Room, a few trained fighters it attracts and traps: keep the guarding creature count small and training while watching for patrols, and when one is seen drop the guards into that Guard Room with supporting casters; once the Workshop is up, Sentry traps on every side."
+    rule: "Hold each side the enemy patrols come from with a Guard Room and traps: train the fighters while watching for patrols, and when one is seen drop fighters into that side's Guard Room with supporting casters; once the Workshop is up, Sentry traps on every side. Keep fragile creatures few: Level 5's Dark Elves at most four, because they are squishy; this caps that one type, never the army."
     source: "owner, 2026-12-12, on Level 5: \"heroes spawn patrols and they come for the dungeon, from 2 sides, on the side near the portal I built a guard room on purpose, it attracts dark elfs. i never let their number go above 4 creatures, and keep them training up to level 4 while at the same time watching for incoming patrols, when I spot them I put dark elves to guard room so they defend that side, while also droping warlocks to support them. as soon as I have a workshop available I build sentry traps to defend both sides... one wizard comes from the prison side, I think it is scripted because he appears out of nowhere and starts going for the heart... those level specifics can go to playbook\"; the owner's win l5-owner-20261211-1526 (Guard Room (18-20,18-20) at turn 844)"
     status: proposed
     form: { kind: manual }
-    note: "Not built. The Level 5 specifics (Dark Elves at most four, Warlocks in support, the scripted Wizard from the Prison side) are recorded in knowledge/playbooks/level5.yaml's comments until the playbook schema can carry them."
+    note: "Not built. Owner, 2026-12-12, correcting a misreading: \"I didn't mean bot should starve itself of fighters, I meant no more than 4 dark elves because they're squishy\". The Level 5 specifics (Dark Elves at most four, Warlocks in support, the scripted Wizard from the Prison side) are in knowledge/playbooks/level5.yaml's comments until the playbook schema can carry them."
     applies: always
 
 

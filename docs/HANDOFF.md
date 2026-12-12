@@ -286,7 +286,7 @@ These are entry points, not a new priority order.
   layout the bot bridges along its take route once four fighters can hold the crossing, and R105 sends it across the
   water to a gold field when the gold within reach on foot runs low (needs a claimed Portal). Level 5 seeds 1-3 still
   have no result in 57600 ticks (seeds 1-2 take the hero Prison in some variants; gold mined by tick 9600 30-67k,
-  was 27-42k; income stops near 9600). Next: money (stop training while short of payday, cap recruits), then R107's
+  was 27-42k; income stops near 9600). Next: money (stop training while short of payday; more income, not fewer fighters), then R107's
   patrol defence, then R106's Skeletons on Fear traps (R106 and R107 are proposed, not built; the owner's won
   recording is `l5-owner-20261211-1526`). Level 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated
   at 6261 (identical without the trap change), seed 2 won at 31405, seed 3 no result ([step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
