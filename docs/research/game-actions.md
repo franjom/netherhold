@@ -139,9 +139,9 @@ event `0x74`. For a replay these are
 | `0x19` | `0x005146b0` the per-turn stream while possessing | `0x37` | `0x00513340` cast a spell on a creature | `0x55` | `0x00506100` |
 | `0x1a` | `0x00514830` **the possessed creature acts — Q340** | `0x38` | `0x00513370` | `0x58` | `0x00513760` activate Special |
 | `0x1b` | `0x005163c0` | `0x39` | `0x00513480` take a creature into the hand | `0x5c` | `0x005137e0` the window lost or regained focus |
-| `0x1c` | `0x00516ec0` | `0x3a` | `0x005134e0` | `0x5d` | `0x00513800` lock or unlock a door (toggle) |
+| `0x1c` | `0x00516ec0` | `0x3a` | [multi-pickup; no sender found](functions/005134E0.md) | `0x5d` | `0x00513800` lock or unlock a door (toggle) |
 | `0x1d` | `0x00517270` | `0x3b` | `0x005135b0` take gold into the hand | `0x64` | `0x00513850` |
-| `0x1e` | `0x00517190` | `0x3c` | `0x00513600` | `0x65` | `0x00513860` |
+| `0x1e` | `0x00517190` | `0x3c` | [body lift; shipped input cannot reach it](functions/00513600.md) | `0x65` | `0x00513860` |
 | `0x1f` | `0x00517220` | `0x3d` | `0x00513650` drop what the hand holds | `0x66` | `0x00513870` |
 | `0x20` | `0x005172b0` | `0x3e` | `0x00513690` slap | `0x69` | `0x00513ce0` |
 | `0x21` | `0x005172c0` | `0x3f` | `0x005136e0` slap any object ([record](functions/005136E0.md)) | `0x6a` | `0x00513dc0` set rescue priority (§2.1) |
