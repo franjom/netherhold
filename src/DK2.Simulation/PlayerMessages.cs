@@ -10,6 +10,7 @@ namespace DK2.Simulation;
 public enum PlayerMessageKind : uint
 {
     HeartAttacked = 1,
+    TempleOffering = 71,
     CombatStarted = 6,
     CombatPitFightOver = 9,
 
@@ -203,7 +204,7 @@ public sealed partial class PlayerMessageQueue
     public static bool HasSubtypes(PlayerMessageKind kind)
     {
         return kind is PlayerMessageKind.LowManaWarning or PlayerMessageKind.ManaShortfall
-            or PlayerMessageKind.TrainingUnpaid or PlayerMessageKind.CasinoRowdy
+            or PlayerMessageKind.TrainingUnpaid or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.TempleOffering
         || IsRoomMessage(kind) || IsOwnershipMessage(kind);
     }
 
@@ -289,6 +290,8 @@ public sealed partial class PlayerMessageQueue
             && data1 == (int)RoomTypeId.Graveyard;
         uint timeout = kind switch
         {
+            PlayerMessageKind.TempleOffering when data1 is >= 1 and <= 46 => (uint)SimulationTiming.TicksFromSeconds(5),
+            PlayerMessageKind.TempleOffering => uint.MaxValue,
             PlayerMessageKind.HeartAttacked => (uint)SimulationTiming.TicksFromSeconds(120),
             PlayerMessageKind.CombatStarted => 0,
             PlayerMessageKind.CombatPitFightOver => (uint)SimulationTiming.TicksFromSeconds(50),
@@ -343,7 +346,7 @@ public sealed partial class PlayerMessageQueue
             return null;
         }
 
-        if (kind is not (PlayerMessageKind.RoomLost or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
+        if (kind is not (PlayerMessageKind.TempleOffering or PlayerMessageKind.RoomLost or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
             or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked
             or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)

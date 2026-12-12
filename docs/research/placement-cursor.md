@@ -103,7 +103,7 @@ refused on a creature at exactly its level-scaled maximum. Each gets cast flags 
 interface `+0x3E6F` is 1): location selector 4 (`0x00517F10`) then also wants tile flag 0x2000;
 see [the selector census](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census). The click arm of
 `0x004075E0` runs the same tests and flags before posting 0x36/0x37/0x38/0x87, so DK2's No Go is
-where its click does nothing.
+where its click does nothing. The Temple shortcut bypasses those selector/flag checks and ownership; its affordability-only gate is wired at hash/save 601, including Create Imp. See [sacrifice](sacrifice.md#keeper-spell-offering-hashsave-601).
 
 **Query, mode 10, `0x0040BB60` (STRONGLY INFERRED).** Point cursor, hover id; never No Go off the GUI.
 
@@ -385,12 +385,12 @@ The GUI's leftward shift uses the same height scale; `HandCursorTests` checks th
 price, No Go where the simulation refuses the command our click sends (`CanCast` on the hovered
 creature, `CanCastOnObject` on an object, `CanCastAtPlace` at the tile's centre), asked for the
 next tick on the last refreshed navigation bytes. Object boundary: [casting §6](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
-Click differences still to follow up: the flag-2 tile test (selector 4, tile flag 0x2000); the Temple offering (0x87); Heal refused at or above
+Click differences still to follow up: the flag-2 tile test (selector 4, tile flag 0x2000); Heal refused at or above
 the maximum where DK2 refuses only equality (a reincarnated Vampire is above it,
 creature-death.md), and our `TargetAtMaxHealth` covers any positive Modify Health shot. Only
 creature kinds publish the hover id (`0x0040B7F0`). `CreateImp` (DK2's mode 8): No Go where `ImpSupplySystem.Buy` refuses the
 pointer cast: mana short, spell row below AVAILABLE, no hovered tile, or one failing
-`KeeperSpellRules.PlaceAllowed` (slot `+0x254`, location 1, target 4). `Query`: I-Query alone.
+`KeeperSpellRules.PlaceAllowed` (slot `+0x254`, location 1, target 4). On a Temple interior, Create Imp instead uses the offering shortcut described in sacrifice.md. `Query`: I-Query alone.
 Both show No Go over the HUD. The spell's No Go shift of 2 pixels uses the price's scale (HYPOTHESIS).
 
 **Held items (2026-10-23).** `HandDrop` returns `PlacementIcon.Held`, No Go where `DropLands`

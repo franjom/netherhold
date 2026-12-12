@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -13,6 +13,26 @@ namespace DK2.Tools.Tests;
 
 public sealed class PacketLogTests
 {
+    [Fact]
+    public void TempleSpellPacketPreservesTheSpellByteAndWorldPoint()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0xFEED0007, 8192, 12288, 135));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 1, 69);
+            OfferSpellToTempleCommand command = Assert.IsType<OfferSpellToTempleCommand>(Assert.Single(packet.At(1, new PacketEntityMap()).All));
+            Assert.Equal(7, command.SpellId);
+            Assert.Equal(new FpPosition2(new Fp32(8192), new Fp32(12288)), command.Position);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
     [Fact]
     public void RescuePriorityPacketUsesTheTargetWordAndWholeEnableDword()
     {

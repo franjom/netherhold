@@ -144,6 +144,10 @@ public sealed class BottomPanelView
     private readonly bool _campaignMode;
     private bool _reaperInitialized;
     private WorldState? _capturedWorld;
+    internal WorldState? CapturedWorld
+    {
+        get { return _capturedWorld; }
+    }
     private GameTick _capturedTick;
     private int _gold;
     private bool _ownedRoomsCaptured;

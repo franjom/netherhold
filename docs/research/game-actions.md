@@ -45,7 +45,7 @@ independently caught it**. All six land on a handler here:
 | 54 | cast a keeper spell at a place; Call To Arms built | `call-to-arms.md` |
 | 63 | slap, which removes a Call To Arms flag: built | `call-to-arms.md` |
 | 88 | activate selected Special | `specials.md` |
-| 135 | Temple keeper-spell offering, handler `0x005133A0` | `sacrifice.md` §3 |
+| 135 | Temple keeper-spell offering, handler `0x005133A0`; wired at hash/save 601 | [sacrifice offering path](sacrifice.md#keeper-spell-offering-hashsave-601) |
 
 None was used to *derive* the layout; all six were checked against it after.
 

@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -31,7 +31,7 @@ public interface IWorldClickHost
 /// cancels the tool (<see cref="HudToolState.CancelQueryByRightClick"/>).</item>
 /// <item>A right press with another tool or a choice held drops the world drag, or with none cancels the tool
 /// (<see cref="HudToolState.CancelToolByRightClick"/>).</item>
-/// <item>A door, trap or spell choice (not a room, not Create Imp's spell 4) takes the frame: a left press on a tile places
+/// <item>A door, trap or spell choice (not a room; Create Imp only in a Temple pool) takes the frame: a left press on a tile places
 /// the door or trap (none without a Workshop, 0x0040849F, 0x00408586) or casts the spell on the hovered creature when it
 /// targets a thing, else at the tile's centre.</item>
 /// </list></summary>
@@ -102,7 +102,8 @@ public sealed class WorldClickCommands
             return true;
         }
         if (_tools.PanelChoice is not BottomPanelChoiceKey choice || choice.Kind == BottomPanelChoiceKind.Room
-            || choice.Kind == BottomPanelChoiceKind.Spell && choice.Value == 4)
+            || choice.Kind == BottomPanelChoiceKind.Spell && choice.Value == 4
+                && !CreateImpOfferingPoint(database))
         {
             return false;
         }
@@ -138,9 +139,20 @@ public sealed class WorldClickCommands
                 return true;
             }
 
+            WorldHoverHit hit = KeeperSpellRules.TargetsAThing(spell.TargetSelector) ? _host.Hover(tile) : default;
+            if ((!KeeperSpellRules.TargetsAThing(spell.TargetSelector) || hit.Kind == WorldHoverKind.Tile)
+                && _panel.CapturedWorld is { } world
+                && TempleSacrificeRules.IsOfferingPoint(world, database, tile))
+            {
+                if (world.Player(_viewer).Mana >= KeeperSpellRules.ManaCost(world, database, _viewer, spell))
+                {
+                    output.Add(new OfferSpellToTempleCommand(_viewer, choice.Value,
+                        new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)))));
+                }
+                return true;
+            }
             if (KeeperSpellRules.TargetsAThing(spell.TargetSelector))
             {
-                WorldHoverHit hit = _host.Hover(tile);
                 if (hit.Kind == WorldHoverKind.Creature)
                 {
                     output.Add(new CastSpellOnCreatureCommand(_viewer, choice.Value, hit.EntityId));
@@ -157,5 +169,11 @@ public sealed class WorldClickCommands
             }
         }
         return true;
+    }
+
+    private bool CreateImpOfferingPoint(GameDatabase database)
+    {
+        return _panel.CapturedWorld is { } world && _host.PointerTile() is TilePos tile
+            && TempleSacrificeRules.IsOfferingPoint(world, database, tile);
     }
 }

@@ -24,6 +24,9 @@ public sealed class KeeperSpellSystem : ISimulationSystem
         {
             switch (command)
             {
+                case OfferSpellToTempleCommand offering:
+                    TempleSacrificeRules.OfferSpell(context, offering);
+                    break;
                 case CastSpellOnCreatureCommand cast:
                     KeeperSpellRules.CastOnCreature(context, cast, out KeeperSpellRefusal refusal);
                     context.Emit(Name, refusal == KeeperSpellRefusal.None ? "cast" : "refused",

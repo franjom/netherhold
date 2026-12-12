@@ -9,6 +9,8 @@ matching original cast sequence was captured. This covers the helpers called by
 the computer keeper, not the eventual effects of every shot process. Keeper
 spell selection belongs to `computer-keeper-management.md` §4.
 
+Temple spell offerings use a separate click/action path; its affordability-only gate and unchanged clocks are documented in [sacrifice](sacrifice.md#keeper-spell-offering-hashsave-601).
+
 ## 1. Availability and clocks
 
 `0x004BA980` creates a 17-byte row for every world spell, initially state 1,
