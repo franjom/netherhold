@@ -242,7 +242,11 @@ public sealed partial class CampaignPlayer
     private bool MaintainMining(PlayerObservation observation, TilePos home, List<PlayerAction> actions)
     {
         PrepareMining(observation, home);
-        if (!_miningWorkerAvailable || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0) { return false; }
+        if (!_miningWorkerAvailable || (observation.Offers.Actions & PlayerActionKinds.TagArea) == 0)
+        {
+            if (!_miningWorkerAvailable && _miningFronts.Count > 0) { Note("no Imp free to mine the front"); }
+            return false;
+        }
         GoldApproach[] orders = [.. MiningOrders()];
         int cleared = 0, marked = 0;
         foreach (TilePos mark in _miningMarks.ToList())

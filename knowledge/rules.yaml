@@ -454,6 +454,30 @@ rules:
     form: { kind: manual }
     note: "Implemented (status stays proposed until the owner confirms) as CampaignPlayer.ExploreGoal: the closed layout, no playbook attack objective, nothing left for TakeTarget to take and no highlighted way, and the army ready (R90) with at least one fighter. The goal is the fogged tile beside another keeper's known ground nearest own floor (the way into a fort, R31), else the fogged tile nearest the middle of the largest fogged region (40 tiles or more); it is kept until seen or unroutable, and the narrow take route tunnels to it. An enemy door between own floor and the goal becomes a door-assault target (BarringDoor). Evidence is Level 4 only. Level 4 also has the Dwarf lookout the owner sniped with a possessed Dark Elf (a possession task, not built), and a Guard Room's flashing guard area after capture (Q919)."
     applies: always
+  - id: R105
+    rule: "When the gold left within reach on foot runs low and gold is needed, tunnel and bridge across the water to the best known gold field: the one worth most for its gold and the unexplored ground beside it."
+    source: "owner's Level 5 win (l5-owner-20261211-1526, 6549 turns, won): about 30 Wooden Bridge builds; a bridge at (11-12,9) at turn 3261 then marks over (2-11,3-15), the north-west gold; a bridge at (26-28,34) then marks over (29-39,33-49) at turn 4625, the south-east gold; a 9-tile Treasury at (18-20,30-32). Owner, 2026-12-11: bridging to those fields was \"mostly\" how the gold kept coming. The closed-layout bot without it mined out its gold by tick ~4600 and its army left unpaid"
+    status: proposed
+    form: { kind: manual }
+    note: "Built as CampaignPlayer.GoldAcrossWater: in the closed layout, once a Portal has been claimed, while the treasury holds less than three paydays' need, and when the veins reachable on foot hold fewer than 10 known gold tiles, the best field near known water (gold plus half its fog, at least 4, outside trap cover and threats) becomes the take target, tunnelled to and bridged along once four fighters can hold the crossing. Level 5 does not win yet: income still stops near tick 9600."
+    applies: always
+
+  - id: R106
+    rule: "Level 5: raise Skeletons (fearless) from prisoners, and when ready drop them onto the Fear traps to destroy them; killing the two Knights and the Sentry traps near Lord Constantine sets off his guardians (10+ heroes) and he marches on the dungeon, where he is met at the defended crossing."
+    source: "owner, 2026-12-11: \"one requirement of this level is to get skeletons, since they are fearless, then when ready drop skeletons onto fear traps to destroy them, once you kill those 2 knights and sentry traps near the lord, that triggers his guardians (10+ heroes) and he starts marching towards your dungeon\"; the owner's win (l5-owner-20261211-1526): Guard Room at (18-20,18-20) at turn 844 on the north bridge, Sentry traps at (20-22,13-19), doors at (16,22), (16,28), (16,36); about 25 Thunderbolts at turns 6154-6316 on the march at that Guard Room. Ties to R16 (Skeletons from starved prisoners) and R66 (take the hero Prison)"
+    status: proposed
+    form: { kind: manual }
+    note: "Not built. Level 5's playbook still sends the army at the hall's west mouth (29,13)."
+    applies: always
+  - id: R107
+    rule: "Hold each side the enemy patrols come from with a Guard Room, a few trained fighters it attracts and traps: keep the guarding creature count small and training while watching for patrols, and when one is seen drop the guards into that Guard Room with supporting casters; once the Workshop is up, Sentry traps on every side."
+    source: "owner, 2026-12-12, on Level 5: \"heroes spawn patrols and they come for the dungeon, from 2 sides, on the side near the portal I built a guard room on purpose, it attracts dark elfs. i never let their number go above 4 creatures, and keep them training up to level 4 while at the same time watching for incoming patrols, when I spot them I put dark elves to guard room so they defend that side, while also droping warlocks to support them. as soon as I have a workshop available I build sentry traps to defend both sides... one wizard comes from the prison side, I think it is scripted because he appears out of nowhere and starts going for the heart... those level specifics can go to playbook\"; the owner's win l5-owner-20261211-1526 (Guard Room (18-20,18-20) at turn 844)"
+    status: proposed
+    form: { kind: manual }
+    note: "Not built. The Level 5 specifics (Dark Elves at most four, Warlocks in support, the scripted Wizard from the Prison side) are recorded in knowledge/playbooks/level5.yaml's comments until the playbook schema can carry them."
+    applies: always
+
+
 
   - id: R68
     rule: "Before a fight that can wake a counter-attack, trap the road the enemy would take to your Heart, so the army can be pulled back to safety behind the traps if the fight turns."

@@ -4,6 +4,7 @@
 
 using DK2.AI.Players;
 using DK2.Core;
+using DK2.Data.Model;
 using DK2.Simulation.Players;
 using Xunit;
 
@@ -118,5 +119,33 @@ public sealed partial class CampaignPlayerTests
         trapsOnly.Apply(trapsOnly.Strategy with { Rooms = [], PlanGoldRoutes = false, TakeRooms = [] });
         PlayerDecision control = trapsOnly.Decide(Observe(map: map, rooms: [], workshop: [SentryTrap], gold: 20_000, tick: 1000));
         Assert.Single(control.Actions.OfType<PlayerAction.PlaceTrap>());
+    }
+
+    [Fact]
+    public void WithGoldLowTheClosedDungeonTunnelsThenBridgesToAFieldAcrossTheWater()
+    {
+        // R105: the gold at (8,1) is across water from the Portal's floor; fog round it makes it worth the crossing.
+        string[] tunnel =
+        [
+            "RRRRRR????",
+            "RHU..#ww$?",
+            "RRRRRR????",
+        ];
+        PlayerRoomOffer[] bridge = [new PlayerRoomOffer(RoomTypeId.WoodenBridge, new GoldAmount(20), true)];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], PlanGoldRoutes = true, TakeRooms = [] });
+
+        PlayerRoomSummary[] portal = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Portal, 1)];
+        PlayerDecision dig = player.Decide(Observe(map: tunnel, rooms: bridge, owned: portal, gold: 500, tick: 100));
+
+        Assert.True(dig.Actions.Contains(new PlayerAction.TagArea(new TilePos(5, 1), new TilePos(5, 1))), string.Join(" | ", dig.Thoughts.Select(t => t.Routine + ": " + t.Note)));
+
+        string[] shore = [.. tunnel];
+        shore[1] = "RHU...ww$?";
+        PlayerCreatureSummary[] four = [.. Enumerable.Range(1, 4).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(1, 1), false, null, Level: 2, Petals: 6))];
+        PlayerDecision lay = player.Decide(Observe(2, map: shore, rooms: bridge, owned: portal, creatures: four, gold: 500, tick: 200));
+
+        PlayerAction.BuildRoom span = Assert.Single(lay.Actions.OfType<PlayerAction.BuildRoom>());
+        Assert.Equal((RoomTypeId.WoodenBridge, new TilePos(6, 1)), (span.Room, span.From));
     }
 }

@@ -3187,6 +3187,53 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     no-door control, and `PlayerObservationDoorTests` (blueprint reported,
     never locked, no `ToggleLock` from a blueprint alone).
 
+36. **Level 5 pass, part 1: bridge the closed route, gold across the water (2026-12-12).**
+    Base master `b8e895ace` (simulation hash 595, observation schema 17, no
+    simulation change); uncommitted on `feature/bot-defence`.
+
+    Evidence. The owner's Level 5 recording
+    `F:/DK2Evidence/studies/l5-owner-20261211-1526` (won, 6549 turns; the
+    live capture failed because `-Map` was given as 50x55 and the level is
+    51x55). He built about 30 Wooden Bridges and took the gold across the
+    water (R105); he raised Skeletons on the Fear traps and met the Lord's
+    march at a defended crossing (R106); he held each patrol side with a Guard
+    Room, a few Dark Elves, Warlocks and Sentry traps (R107). R105 is
+    built; R106 and R107 are proposed, not built (`knowledge/rules.yaml`).
+
+    Built. (1) `CampaignPlayer.Bridge()` in the closed layout bridges along
+    a freshly planned `FindTakeRoute` to `TakeTarget` once `NonWorkers` reaches
+    `AssaultParty` (4); `BridgeAlong` is factored out of `BridgeTakeRoute`.
+    Before, the closed route digger never stored its route, so a tunnel
+    stopped at the water's edge (Level 5: (14,38) toward the hero Prison) and
+    no bridge followed. The fighter gate exists because Level 5 seed 1 bridged
+    toward the heroes with no fighter and lost the Heart. (2) R105
+    `GoldAcrossWater`: closed layout, a Portal claimed at least once
+    (`_portalClaimed`, latched per decision), the treasury below three
+    paydays' need (floor 2000), and under 10 known gold tiles reachable on
+    foot. The best known gold field near known water (8-connected; value gold
+    plus half the adjacent fog, at least 4; outside trap cover and threat)
+    becomes `TakeTarget`'s target first and its fallback, tunnelled to and
+    bridged along. Cached per tick. Thoughts: "gold across" (the choice, or
+    why not) and "no Imp free to mine the front". An earlier variant without
+    the water and need gates broke Level 4 (it chased the moat gold with
+    150k banked).
+
+    Tests. One new in `CampaignPlayerTests.Level4.cs`:
+    `WithGoldLowTheClosedDungeonTunnelsThenBridgesToAFieldAcrossTheWater`.
+    All six suites pass (AI 1037+1 new, Behavior 839 with 5 skipped,
+    Simulation 6621, Presentation 3720, Tools 242, Core 60).
+
+    Results at hash 595. Levels 1-4 seeds 1-3 all win: Level 1 at 1830, 1706
+    and 1860, Level 2 2785, 2665 and 3062, Level 3 2711, 3088 and 2833,
+    Level 4 6634, 7005 and 10462. Level 5 seeds 1-3 still have no result in
+    57600 ticks; seeds 1-2 take the hero Prison in some variants; gold mined
+    by tick 9600 is 30-67k (was 27-42k) and income stops near 9600. An
+    intermediate variant without the Portal gate won seed 1 at 13393.
+
+    Next. Step 2, money: stop training while short of payday, cap recruits.
+    Step 3, R107 patrol defence (a Guard Room per side). Step 4, R106
+    (Skeletons on Fear traps). Passes for Levels 6a and 6b stay open.
+
 ## Open
 
 - Level 6a mining follow-up accepted by the owner: timed survey recalls interrupt ongoing excavation.

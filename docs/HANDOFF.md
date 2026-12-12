@@ -267,7 +267,7 @@ These are entry points, not a new priority order.
   See [Level 6 plan, steps 26-27](plans/2026-11-18-campaign-bot-level6.md) for the historical diagnosis and mining hardening.
   R83's closed layout is every level's default for campaign runs (`CampaignPlayerSetup.DefaultLayout`; a playbook may say
   `layout: base`; `CampaignPlayerOptions.DefaultLayout` stays Base for unit tests), with the rooms Lair, Hatchery, Workshop,
-  Treasury (R99), on hash 587 (trigger condition 68 starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
+  Treasury (R99), on hash 595 (trigger condition 68, added at 587, starts Level 3's Sentry tutorial; selecting the Sentry trap, GUI button
   Trap 3, lights action point 11 at (26,32)) and observation schema 17
   ([Level 6 plan, steps 33-35](plans/2026-11-18-campaign-bot-level6.md)). The owner chose (2026-12-09) to accept that
   Levels 5 and 6b stop winning until their own passes (base-layout results: Level 5 won 12325, Level 6b
@@ -277,13 +277,19 @@ These are entry points, not a new priority order.
   assault; a blocking trap the party can land beside is assaulted first). A door pass follows (owner's watch of
   the bot, 2026-12-09): no door beside gold or a tile marked for digging, a sound corridor choke point goes to a door
   while one more is wanted, and schema 17 shows the bot its own door blueprints (`PlayerVisibleDoor.Blueprint`; it
-  placed a fourth door and trapped a blueprint's tile before). At hash 587 Level 4 seeds 1-3 win with
-  the closed layout at 6761, 7018 and 10964 (6304, 6883 and 7149 before the door pass; no result in 57600 ticks before
+  placed a fourth door and trapped a blueprint's tile before). At hash 595 Level 4 seeds 1-3 win with
+  the closed layout at 6634, 7005 and 10462 (no result in 57600 ticks before
   R104; base layout seed 1 won 12707), from the
   owner's won recording `l4-owner-20261209-1730` (turn 8913; the run was long only because no Goblins came for a long
-  time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 4911, 3974 and 5829, Level 3 2711, 3007 and 2833; Level 5
-  and 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated at 6261 (identical without the trap
-  change), seed 2 won at 31405, seed 3 no result ([Level 6 plan, step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
+  time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 2785, 2665 and 3062, Level 3 2711, 3088 and 2833.
+  Level 5's pass has begun ([Level 6 plan, step 36](plans/2026-11-18-campaign-bot-level6.md)): with the closed
+  layout the bot bridges along its take route once four fighters can hold the crossing, and R105 sends it across the
+  water to a gold field when the gold within reach on foot runs low (needs a claimed Portal). Level 5 seeds 1-3 still
+  have no result in 57600 ticks (seeds 1-2 take the hero Prison in some variants; gold mined by tick 9600 30-67k,
+  was 27-42k; income stops near 9600). Next: money (stop training while short of payday, cap recruits), then R107's
+  patrol defence, then R106's Skeletons on Fear traps (R106 and R107 are proposed, not built; the owner's won
+  recording is `l5-owner-20261211-1526`). Level 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated
+  at 6261 (identical without the trap change), seed 2 won at 31405, seed 3 no result ([step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
   this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3
   seeds 1-3 at 2619, 2683 and 3416 (no result with the closed layout before R98-R102, 4073 on seed 1 with the base
   layout). On master at hash 585 (ADR-0831, before this work's Level 3 changes), Level 1 and Level 2 seeds 1-3 all won,
@@ -295,7 +301,7 @@ These are entry points, not a new priority order.
   R84 (one-corridor entrance, strongest door and two Sentry traps) and R86 (carrying
   an unhappy creature to the Hatchery, a Lair or the Treasury) remain proposed.
   Levels 7-10 remain open.
-  Level 5 is won with its playbook (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
+  Level 5 is won with its playbook under the base layout (below, [ladder](research/campaign-bot-ladder.md) sections 7-8). Open
   from Tasks 3a and 3b: Q813-Q818. Task 4, the observation and action additions, is built one row per
   branch: each own creature's level, petals and mood, every offered spell with `CastSpell`, then door and trap
   offers with `PlaceDoor` and `PlaceTrap` (Q819, Q820, Q825 and Q826 open, Q821-Q823

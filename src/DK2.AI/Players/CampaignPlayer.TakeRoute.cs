@@ -609,7 +609,14 @@ public sealed partial class CampaignPlayer
 
     private PlayerAction.BuildRoom? BridgeTakeRoute(PlayerObservation observation, long keep)
     {
-        if (_takeRoute is not TakeRoute route || !CanLandOnRoute(observation, route.Landing))
+        return _takeRoute is TakeRoute route ? BridgeAlong(observation, route, keep) : null;
+    }
+
+    /// <summary>The bridge span where <paramref name="route"/> leaves its landing onto water or lava: straight, at most
+    /// <see cref="MaxBridgeTiles"/>, outside trap cover, affordable with <paramref name="keep"/> left; null otherwise.</summary>
+    private PlayerAction.BuildRoom? BridgeAlong(PlayerObservation observation, TakeRoute route, long keep)
+    {
+        if (!CanLandOnRoute(observation, route.Landing))
         {
             return null;
         }

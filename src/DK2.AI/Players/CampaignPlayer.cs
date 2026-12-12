@@ -196,6 +196,7 @@ public sealed partial class CampaignPlayer : IPlayerController
 
         _map = (observation.Tiles.Width, observation.Tiles.Height);
         _firstOfferCount ??= observation.Offers.Spells.Count + observation.Offers.Workshop.Count;
+        _portalClaimed |= Owns(observation, RoomTypeId.Portal);
         Learn(observation);
         if (observation.Phase == PlayerPhase.Ended)
         {
@@ -1874,6 +1875,20 @@ public sealed partial class CampaignPlayer : IPlayerController
             Note("digging off");
             return false;
         }
+        // The closed dungeon's narrow route (MarkTakeRoute: a room to take, gold across the water (R105), the explore
+        // goal (R104)) is bridged where it meets the water; that route is planned afresh, not held in _takeRoute (Level 5:
+        // the tunnel toward the hero Prison stopped at the water's edge at (14,38) and no bridge followed).
+        // A bridge opens the dungeon to whoever is across: it waits for a party to hold it (Level 5 seed 1 bridged toward the
+        // hero Prison with no fighter yet and lost the Heart to the heroes who crossed; the owner had creatures and traps first).
+        if (ClosedLayout && _takeRoute is null && NonWorkers(observation) >= _strategy.AssaultParty
+            && TakeTarget(observation, home) is TilePos closedGoal
+            && FindTakeRoute(observation, closedGoal, null, []) is TakeRoute closedRoute
+            && BridgeAlong(observation, closedRoute, keep) is PlayerAction.BuildRoom closedSpan)
+        {
+            LayBridge(observation, actions, closedSpan);
+            Note($"toward {closedGoal}: {closedSpan.Room} from {closedSpan.From} to {closedSpan.To}");
+            return true;
+        }
         if (BridgeTakeRoute(observation, keep) is PlayerAction.BuildRoom routeSpan)
         {
             LayBridge(observation, actions, routeSpan);
@@ -1991,6 +2006,138 @@ public sealed partial class CampaignPlayer : IPlayerController
         Note(approach is TilePos aim ? $"toward the attack on {aim}: {span.Room} from {span.From} to {span.To}"
             : $"nothing left to dig: {span.Room} from {span.From} to {span.To}");
         return true;
+    }
+
+    /// <summary>A Portal has been the player's at some point (R105's gold-first waits for it).</summary>
+    private bool _portalClaimed;
+
+    private string? _goldAcrossWhy;
+
+    /// <summary>R105: fewer known gold tiles than this in the veins reachable on foot sends the bot across the water.</summary>
+    private const int GoldAcrossFieldTiles = 10;
+
+    private GameTick? _goldAcrossAt;
+    private TilePos? _goldAcross;
+
+    /// <summary>R105: the gold across the water is wanted only while the treasury holds less than this many paydays' need.</summary>
+    private const int GoldAcrossNeedPaydays = 3;
+
+    /// <summary>R105: the least payday need assumed when the wage bill is still small.</summary>
+    private const int GoldAcrossNeedFloor = 2000;
+
+    /// <summary>R105: the least a field across the water must be worth (gold plus half its fog) to bridge for.</summary>
+    private const int GoldAcrossMinValue = 4;
+
+    /// <summary>R105: the known gold seam nearest home, outside enemy trap cover and outside the veins reachable on foot,
+    /// once those veins hold fewer than <see cref="GoldAcrossFieldTiles"/> known gold tiles (Level 5: two one-tile seams at
+    /// (19,32) and (18,37) kept the bot at home while the north-west and south-east fields the owner bridged to lay idle);
+    /// null otherwise.</summary>
+    private TilePos? GoldAcrossWater(PlayerObservation observation, TilePos home)
+    {
+        if (_goldAcrossAt == observation.Stamp.Tick)
+        {
+            return _goldAcross;
+        }
+        _goldAcrossAt = observation.Stamp.Tick;
+        _goldAcross = null;
+        // Only while gold is needed: a treasury holding several paydays does not send the dungeon across the water (Level 4,
+        // 150000 gold banked, chased the moat's gold instead of looking for the fort).
+        if (observation.Gold.Value >= GoldAcrossNeedPaydays * Math.Max(GoldNeed(observation), GoldAcrossNeedFloor))
+        {
+            return null;
+        }
+        var onFoot = new HashSet<TilePos>();
+        foreach (GoldApproach route in _rankedGold.Concat(_miningFronts))
+        {
+            if (onFoot.Count >= GoldAcrossFieldTiles)
+            {
+                break;
+            }
+            onFoot.UnionWith(VisibleVein(observation, route.Seam));
+        }
+        if (onFoot.Count >= GoldAcrossFieldTiles)
+        {
+            string why = $"gold on foot: {onFoot.Count} known tiles in {_rankedGold.Count} routes and {_miningFronts.Count} fronts";
+            if (why != _goldAcrossWhy) { _thoughts.Add(new PlayerThought("gold across", false, why)); _goldAcrossWhy = why; }
+            return null;
+        }
+        // Known gold grouped into fields (8-connected); a field is worth its gold plus half the fog beside it, since a few
+        // visible tiles at the fog's edge are the edge of a field (the owner's north-west field was mostly unseen at first).
+        PlayerTileGrid grid = observation.Tiles;
+        var seen = new HashSet<TilePos>(onFoot);
+        var queue = new Queue<TilePos>();
+        TilePos? best = null;
+        int bestValue = 0;
+        long bestDistance = long.MaxValue;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var start = new TilePos(x, y);
+                if (!GoldFieldTile(start) || !seen.Add(start))
+                {
+                    continue;
+                }
+                int gold = 0;
+                bool water = false;
+                var fog = new HashSet<TilePos>();
+                TilePos nearest = start;
+                long near = PlayerActionRoutines.DistanceSquared(start, home);
+                queue.Enqueue(start);
+                while (queue.Count > 0)
+                {
+                    TilePos at = queue.Dequeue();
+                    gold++;
+                    water |= NearWater(at);
+                    long distance = PlayerActionRoutines.DistanceSquared(at, home);
+                    if (distance < near) { nearest = at; near = distance; }
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            var next = new TilePos(at.X + dx, at.Y + dy);
+                            if (!grid.Contains(next)) { continue; }
+                            if (!grid[next].IsKnown) { fog.Add(next); }
+                            else if (GoldFieldTile(next) && seen.Add(next)) { queue.Enqueue(next); }
+                        }
+                    }
+                }
+                int value = gold + fog.Count / 2;
+                if (water && value >= GoldAcrossMinValue && (value > bestValue || value == bestValue && near < bestDistance))
+                {
+                    best = nearest;
+                    bestValue = value;
+                    bestDistance = near;
+                }
+            }
+        }
+        _goldAcross = best;
+        string chosen = best is TilePos field ? $"gold across the water: the field at {field}, worth {bestValue}" : "gold across the water: no field worth the crossing";
+        if (chosen != _goldAcrossWhy) { _thoughts.Add(new PlayerThought("gold across", false, chosen)); _goldAcrossWhy = chosen; }
+        return best;
+
+        // A field across the water has known water within two tiles of it.
+        bool NearWater(TilePos at)
+        {
+            for (int dy = -2; dy <= 2; dy++)
+            {
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    var near = new TilePos(at.X + dx, at.Y + dy);
+                    if (grid.Contains(near) && grid[near].IsKnown && (grid[near].Flags & PlayerTileFlags.Water) != 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        bool GoldFieldTile(TilePos at)
+        {
+            return grid[at].IsKnown && IsGold(grid[at]) && !_covered.Contains(at) && !onFoot.Contains(at)
+                && !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1);
+        }
     }
 
     private void LayBridge(PlayerObservation observation, List<PlayerAction> actions, PlayerAction.BuildRoom span)
@@ -5798,7 +5945,14 @@ public sealed partial class CampaignPlayer : IPlayerController
         PlayerId self = observation.Stamp.Player;
         if (_strategy.TakeAt.Count == 0 && _strategy.TakeRooms.Count == 0 && !_attackApproach)
         {
-            return Explore();
+            return GoldAcross() ?? Explore();
+        }
+
+        // R105: with little gold left on foot, a gold field across the water comes before any room to take: wages wait for no
+        // one (Level 5: the hero Prison route stalled at the water and the gold ran out behind it).
+        if (GoldAcross() is TilePos goldFirst)
+        {
+            return goldFirst;
         }
 
         HashSet<TilePos> reached = WalkableFromOwnFloor(grid, self);
@@ -5841,7 +5995,16 @@ public sealed partial class CampaignPlayer : IPlayerController
             }
         }
 
-        return best ?? Explore();
+        return best ?? GoldAcross() ?? Explore();
+
+        // R105: no gold left on foot sends the narrow route to the nearest known gold, across the water if it must.
+        // Only once a Portal has been the player's (Level 5 seed 3 went for the gold first, never claimed its Portal, had no
+        // creature and lost the Heart).
+        TilePos? GoldAcross()
+        {
+            return ClosedLayout && _portalClaimed && GoldAcrossWater(observation, home) is TilePos gold
+                && !PlayerActionRoutines.BesideOwnFloor(grid, gold, self) ? gold : null;
+        }
 
         // Nothing left to take: the closed dungeon goes looking once its army is ready (R104).
         TilePos? Explore()
