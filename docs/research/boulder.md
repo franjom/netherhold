@@ -62,7 +62,7 @@ or 1, which `0x238200` lacks. So nothing breaks a boulder at a wall but §6's te
 angle (`+0x14A` := sin·`0x1000` >> 16, `+0x14E` := −cos·`0x1000` >> 16, the signs untouched), writes the
 angle to the heading `+0xF4`/`+0x102`, and costs `BoulderSlapDamage` (240, `0x006F29F8`, 400) through the
 health routine with the boulder's own owner: ten slaps break it, as the owner recalls from a level played as golf.
-The angle is slap action 6's (`0x004C0FE0`), whose source is unread.
+The angle source and the represented slap arm are recorded in [Object_ReactToSlap](functions/0049C2A0.md).
 **A slanted roll can enter a solid tile** (read 2026-10-03). The handlers run only on a centre line and
 test only the tile ahead on that axis; the step moves through `0x004B5560` → `0x004B5020`, which relinks
 the tile chains and tests no terrain. A launch at 45° (`+0x14A`, `+0x14E` = ±2896) from a tile centre
@@ -330,8 +330,7 @@ The heart object is the owner's heart health at its centre tile (shots.md §7, Q
 fires at the boulder's position with no target thing.
 
 **Not built:** a shot striking the boulder (its predicate admits object 74, shots.md §4a; contact and
-area damage then quarter or halve), and so a trap's forced hit on it; the slap (ADR-0341: ours slaps creatures and
-the Call to Arms flag only, and carries no angle); creatures steering round a rolling boulder (unread); the heading, spin,
+area damage then quarter or halve), and so a trap's forced hit on it; creatures steering round a rolling boulder (unread); the heading, spin,
 effects, sounds and the camera shake (§9a).
 
 ## Open questions

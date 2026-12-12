@@ -85,4 +85,11 @@ public class HumanCommandPolicyTests
         Assert.False(HumanCommandPolicy.AllowsInPlay(new RevealMapCommand(player)));
         Assert.False(HumanCommandPolicy.AllowsInPlay(new GrantCreatureLevelCommand(player, 1)));
     }
+    [Fact]
+    public void ObjectAndTrapSlapsAreHumanPlayCommands()
+    {
+        var player = new PlayerId(3);
+        Assert.True(HumanCommandPolicy.AllowsInPlay(new SlapObjectCommand(player, new ObjectId(41))));
+        Assert.True(HumanCommandPolicy.AllowsInPlay(new SlapTrapCommand(player, new TrapInstanceId(42))));
+    }
 }

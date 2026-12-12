@@ -121,7 +121,8 @@ eight functions, four of which increment:
 `Player_Initialise` `0x004B8640` zeroes it. The HUD `0x00427BA0` shows widget
 `0x31` while world `+0x72B8` (slot `+0x36C`; action 50 sets it through `+0x370`)
 minus the local player's `+0xEE6` is not negative. Ours increments `SlapCount` for
-the slapped creature's owner in `HandSystem` (counted outcomes only).
+the slapped creature's owner in `HandSystem` (counted outcomes only), the object's owner in
+`ObjectSlapRules`, and the trap's owner in `TrapRules.Slap`; see the reaction records above.
 
 ## The kill tally at `+0x19E`, and why the dumper's name for it is entry 0
 

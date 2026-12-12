@@ -62,6 +62,12 @@ public static class CommandCodec
             // 43 carries the angle; 9 stays the angle-less record older journals hold (TRAPS.md, the Drop heading marker).
             case SlapCreatureCommand { Angle: Dk2Angle sa } c: Head(w, 43, c); w.Write(c.CreatureId); w.Write(sa.Raw); break;
             case SlapCreatureCommand c: Head(w, 9, c); w.Write(c.CreatureId); break;
+            case SlapObjectCommand c:
+                Head(w, 47, c); w.Write(c.ObjectId.Value); w.Write(c.Angle.HasValue);
+                if (c.Angle is Dk2Angle oa) { w.Write(oa.Raw); }
+                break;
+            case SlapTrapCommand c:
+                Head(w, 48, c); w.Write(c.TrapId.Value); w.Write(c.Heading.Raw); break;
             case MintWageCommand c: Head(w, 10, c); w.Write(c.CreatureId); break;
             case CastSpellAtPlaceCommand c:
                 Head(w, 11, c); w.Write(c.SpellId); w.Write(c.X); w.Write(c.Y); w.Write(c.Flags); break;
@@ -150,6 +156,8 @@ public static class CommandCodec
             8 => new DropCommand(player, ReadTile(r), r.ReadInt32(), r.ReadBoolean() ? ReadPosition(r) : null,
                 r.ReadBoolean() ? new Dk2Angle(r.ReadUInt16()) : null),
             9 => new SlapCreatureCommand(player, r.ReadInt32()),
+            47 => new SlapObjectCommand(player, new ObjectId(r.ReadInt32()), r.ReadBoolean() ? new Dk2Angle(r.ReadUInt16()) : null),
+            48 => new SlapTrapCommand(player, new TrapInstanceId(r.ReadInt32()), new Dk2Angle(r.ReadUInt16())),
             43 => new SlapCreatureCommand(player, r.ReadInt32(), new Dk2Angle(r.ReadUInt16())),
             10 => new MintWageCommand(player, r.ReadInt32()),
             11 => new CastSpellAtPlaceCommand(player, r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadUInt16()),

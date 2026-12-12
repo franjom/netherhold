@@ -108,7 +108,7 @@ where its click does nothing. The Temple shortcut bypasses those selector/flag c
 **Query, mode 10, `0x0040BB60` (STRONGLY INFERRED).** Point cursor, hover id; never No Go off the GUI.
 
 **Hand, mode 0, `0x0040AE80`.** This arm fills a 1×1 rectangle while the hand holds
-something, and that is the drop cage. See hand-cursor-rendering.md.
+something, and that is the drop cage. See hand-cursor-rendering.md; empty-hand slap admission is in [Hand_HandleSecondary](functions/00408EE0.md).
 
 ## 2a. The hover cage: the Hand light's kind3 art (read 2026-10-23)
 

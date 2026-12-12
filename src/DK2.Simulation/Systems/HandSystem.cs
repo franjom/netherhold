@@ -111,6 +111,13 @@ public sealed class HandSystem : ISimulationSystem
                 case PickUpStoreGoldCommand store: PickUpStoreGold(context, store); break;
                 case DropCommand drop: Drop(context, drop); break;
                 case SlapCreatureCommand slap: Slap(context, slap); break;
+                case SlapObjectCommand slap: SlapObject(context, slap); break;
+                case SlapTrapCommand slap:
+                    if (context.World.TrapById(slap.TrapId.Value) is TrapState trap)
+                    {
+                        TrapRules.Slap(context, trap, slap.Heading);
+                    }
+                    break;
                 case MintWageCommand mint: MintWage(context, mint); break;
                 case WithdrawCounterGoldCommand withdraw: WithdrawCounterGold(context, withdraw); break;
             }
@@ -1138,6 +1145,22 @@ public sealed class HandSystem : ISimulationSystem
     }
 
     // ------------------------------------------------------------------- slap
+
+    /// <summary>State 6 reacts in its enter callback (0x004C0FE0), at command time.
+    /// The packet accepts any live object; the callback then requires the issuer to own it.</summary>
+    private static void SlapObject(SimulationContext context, SlapObjectCommand command)
+    {
+        ObjectState? thing = context.World.ObjectById(command.ObjectId.Value);
+        if (thing is null || !context.World.HasPlayer(command.PlayerId))
+        {
+            return;
+        }
+        LeaveHandState(context, command.PlayerId);
+        if (thing.OwnerPlayerId == command.PlayerId)
+        {
+            ObjectSlapRules.React(context, thing, command.Angle ?? default);
+        }
+    }
 
     private static void Slap(SimulationContext context, SlapCreatureCommand command)
     {

@@ -360,7 +360,8 @@ public sealed class PlayerObservationBuilder
             case PlayerInputTargetKind.Object:
                 ObjectState thing = world.ObjectById(target.Id)!;
                 return new PlayerVisibleThing(handle, PlayerThingKind.Object, target.Tile, thing.OwnerPlayerId,
-                    HandRules.CanPickUpObject(world, _database, thing, _player) ? PlayerThingActions.PickUp : PlayerThingActions.None,
+                    (HandRules.CanPickUpObject(world, _database, thing, _player) ? PlayerThingActions.PickUp : PlayerThingActions.None)
+                        | (target.CanSlap ? PlayerThingActions.Slap : PlayerThingActions.None),
                     objectType: thing.ObjectTypeId);
             case PlayerInputTargetKind.Special:
                 // Specials that need a creature named (127, 140) enter targeting mode, which this

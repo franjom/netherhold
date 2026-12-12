@@ -183,6 +183,8 @@ public sealed class WorldPointerInput
             PlayerCommand command = translatedCommand switch
             {
                 SlapCreatureCommand { Angle: null } slap => slap with { Angle = _host.ViewHeading() },
+                SlapObjectCommand { Angle: null } slap => slap with { Angle = _host.ViewHeading() },
+                SlapTrapCommand slap => slap with { Heading = _host.ViewHeading() },
                 DropCommand { Heading: null } drop => drop with { Heading = _host.ViewHeading() },
                 _ => translatedCommand,
             };
@@ -193,7 +195,7 @@ public sealed class WorldPointerInput
                 continue;
             }
 
-            if (command is SlapCreatureCommand)
+            if (command is SlapCreatureCommand or SlapObjectCommand or SlapTrapCommand)
             {
                 _cursor?.Play(HandCursorKind.Slap, nowMs, pointed);
             }

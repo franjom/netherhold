@@ -319,7 +319,8 @@ they are permanently dead"*, and *"a monk's kill is permanent at any level"*.
 
 **`FUN_0048AFA0` has two other callers**, `FUN_0049C2A0` (a hit reaction) and
 `0x005143C6`: both set a level at a Hero Lair, not a penalty (Q328,
-`creature-levels.md` §2.1).
+`creature-levels.md` §2.1). The object selector's level walk remains unbuilt; see
+[Object_ReactToSlap](functions/0049C2A0.md) for the represented arms.
 
 ### 6.1 `FUN_004998A0` is not the resistance step
 

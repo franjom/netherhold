@@ -23,6 +23,7 @@ public readonly record struct SoundSourceId(SoundSourceKind Kind, int Value)
 /// requester's category.</summary>
 public enum ThingSoundEvent : ushort
 {
+    ObjectSlapped = 0xC5,
     Sulking = 0xDE,
     Sleeping = 0xCE,
     Held = 0xC9,

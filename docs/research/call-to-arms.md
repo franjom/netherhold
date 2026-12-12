@@ -108,8 +108,11 @@ clock and the upkeep, the unaffordable fade, message 84, states 190–192 with t
 speed hooks, the recall's effect 330 every third pass (ADR-0771), the Battle tab's cancel button (ADR-0773), and the five readers above. The observation (schema 9) carries each
 creature's `0x004888C0` answer and the keeper's call.
 
-Not built: the Heart-slab nudge, the flag's other effects and sound, the thrown flag's flight
-on a slap, `TortureVoluntary` recruits, the Reaper timer, and the unread order between
+The slap now uses the general object reaction; its represented arms and limits are in
+[Object_ReactToSlap](functions/0049C2A0.md). Legacy `RemoveCallToArmsCommand` journals retain their shared flag reaction.
+
+Not built: the Heart-slab nudge, the flag's other effects and sound,
+`TortureVoluntary` recruits, the Reaper timer, and the unread order between
 DK2's object and creature updates (ours runs creatures first, then flags, and chains a
 flag's states). Two ending-flag deviations: a flag ending in state 13 goes to Releasing at
 once where DK2 passes once through 14, and a Recalling flag ending goes to Releasing without

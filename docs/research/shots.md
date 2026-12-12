@@ -355,10 +355,9 @@ was checked on 2026-10-27 (ADR-0551). Same turn: a creature's spell and free-aim
 its training spell (`TrainingActionSystem`), all before `ShotSystem`.
 Next turn: our trap firing (`TrapSystem`, and a boulder strike setting one off), after it, which matches DK2's
 `Trap_Update` `0x004A8C54` and `Trap_TriggerPropagate` `0x004A90A2`/`0x004A9210` (list 3) and the boulder strike
-`0x004A0B58` (object list 2); and a chained or death shot, made while `ShotSystem` walks its snapshot. DK2 has two
-same-turn trap-shot paths ours does not build: a creature disarming (`State206_DisarmAttempt` `0x00458F60` ->
-`0x004590BB` -> `Trap_FireAt` -> `Trap_CreateShot`, list 0) and the trap's slap reaction (`0x004A7E70`, from the
-packet table before the sweep, `Trap_CreateShot` at `0x004A7F6B`). **The Jack's explosion:** DK2 makes shot `0x41` in
+`0x004A0B58` (object list 2); and a chained or death shot, made while `ShotSystem` walks its snapshot. DK2 also has a same-turn creature-disarm path ours does not build
+(`State206_DisarmAttempt` `0x00458F60` -> `0x004590BB` -> `Trap_FireAt`, list 0). The packet-driven trap slap
+now fires before the sweep through `HandSystem`; see [Trap_OnSlapped](functions/004A7E70.md). **The Jack's explosion:** DK2 makes shot `0x41` in
 `Thing_ModifyHealth` (`0x004B3132`) whenever a dying type `0x2E` is hit, from any caller; ours makes it only in
 `JackInTheBoxSystem` (before `ShotSystem`) when the Jack's health is <= 0 (`JackInTheBoxRules.Explode`). Killed by
 the travel toll or in melee (list 0), it is made the same turn in both. Killed by a shot (list 1) or a trap (list 3),

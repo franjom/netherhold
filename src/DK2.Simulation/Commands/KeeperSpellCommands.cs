@@ -38,9 +38,9 @@ public sealed record CastSpellAtPlaceCommand(PlayerId PlayerId, byte SpellId, in
     }
 }
 
-/// <summary>Packet action 63: the slap that takes a keeper's own Call to Arms flag down
-/// (<c>0x005136E0</c> through the slap action 6 and <c>0x0049C2A0</c>). Refused when the
-/// keeper has no standing flag or it is already going (ADR-0279).</summary>
+/// <summary>Legacy journal command for slapping the keeper's standing Call to Arms flag.
+/// Shares the object reaction with <see cref="SlapObjectCommand"/>; packet action 63 now
+/// decodes to that general command (ADR-0279).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/call-to-arms.md")]
 public sealed record RemoveCallToArmsCommand(PlayerId PlayerId) : PlayerCommand(PlayerId)
 {

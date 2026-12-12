@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -13,6 +13,38 @@ namespace DK2.Tools.Tests;
 
 public sealed class PacketLogTests
 {
+    [Fact]
+    public void ObjectAndTrapSlapPacketsResolveTheTargetWordAndPreserveHeading()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0xFEED0047, 0xFFFF06CD, 0, 63), (0xFADE0048, 0xDEAD0123, 0, 64));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 1, 69);
+            Assert.Contains((1L, 71u, PacketEntityKind.Object), packet.EntityReferences);
+            Assert.Contains((1L, 72u, PacketEntityKind.Trap), packet.EntityReferences);
+            var map = new PacketEntityMap();
+            Assert.Throws<InvalidDataException>(() => packet.At(1, map));
+            map.Add(71, 1, 171, PacketEntityKind.Object);
+            map.Add(72, 1, 172, PacketEntityKind.Trap);
+            IReadOnlyList<PlayerCommand> commands = packet.At(1, map).All;
+            SlapObjectCommand slapObject = Assert.IsType<SlapObjectCommand>(commands[0]);
+            SlapTrapCommand slapTrap = Assert.IsType<SlapTrapCommand>(commands[1]);
+            Assert.Equal(new PlayerId(3), slapObject.PlayerId);
+            Assert.Equal(new ObjectId(171), slapObject.ObjectId);
+            Assert.Equal(new Dk2Angle(0x6CD), slapObject.Angle);
+            Assert.Equal(new PlayerId(3), slapTrap.PlayerId);
+            Assert.Equal(172, slapTrap.TrapId.Value);
+            Assert.Equal(new Dk2Angle(0x123), slapTrap.Heading);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
     [Fact]
     public void TempleSpellPacketPreservesTheSpellByteAndWorldPoint()
     {

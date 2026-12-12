@@ -197,7 +197,13 @@ public sealed class PlayerActionAdapter
                 });
             case PlayerAction.Slap slap:
                 return OnThing(capture, slap.Thing, PlayerThingActions.Slap, target =>
-                    target.Kind == PlayerInputTargetKind.Creature ? new SlapCreatureCommand(_player, target.Id) : null);
+                    target.Kind switch
+                    {
+                        PlayerInputTargetKind.Creature => new SlapCreatureCommand(_player, target.Id),
+                        PlayerInputTargetKind.Object => new SlapObjectCommand(_player, new ObjectId(target.Id)),
+                        PlayerInputTargetKind.Trap => new SlapTrapCommand(_player, new TrapInstanceId(target.Id)),
+                        _ => null,
+                    });
             case PlayerAction.ActivateSpecial special:
                 return OnThing(capture, special.Special, PlayerThingActions.Activate, target =>
                     target.Kind == PlayerInputTargetKind.Special ? new ActivateSpecialCommand(_player, target.Id) : null);

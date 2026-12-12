@@ -62,6 +62,7 @@ public enum PlayerInputTargetKind : byte
     /// <summary>A Prison's Door Bar (object 116), a view decoration on the Prison's door, which the
     /// hand's click locks or unlocks (<c>Hand_Click</c> <c>0x00407C92</c>, game action <c>0x7C</c>).</summary>
     PrisonSwitch,
+    Trap,
 }
 
 /// <summary>An entity the player's current view permits the pointer to target. <paramref name="Origin"/>
@@ -73,7 +74,8 @@ public readonly record struct PlayerInputTarget(
     TilePos Tile,
     TilePos Origin = default,
     byte TypeId = 0,
-    bool Own = false);
+    bool Own = false,
+    bool CanSlap = true);
 
 /// <summary>Tool mode 5 (<c>+0x13DB</c>): a special that needs a creature, waiting for the click that
 /// names it (specials.md §3). <paramref name="TypeId"/> is DK2's subtype <c>+0x13EA</c>, the object
@@ -125,6 +127,7 @@ public sealed class PlayerInputSnapshot
         {
             WorldHoverKind.Creature => PlayerInputTargetKind.Creature,
             WorldHoverKind.Object => PlayerInputTargetKind.Object,
+            WorldHoverKind.Trap => PlayerInputTargetKind.Trap,
             _ => null,
         };
         foreach (PlayerInputTarget target in Targets)
@@ -217,7 +220,21 @@ public sealed class PlayerInputSnapshot
                 continue;
             }
             targets.Add(new PlayerInputTarget(
-                PlayerInputTargetKind.Object, instance.Id, instance.Tile));
+                PlayerInputTargetKind.Object, instance.Id, instance.Tile,
+                CanSlap: ((database?.ObjectById(thing.ObjectTypeId)?.Flags ?? ObjectFlags.None) & ObjectFlags.CanBeSlapped) != 0));
+        }
+        // Secondary-click's trap arm (0x00408EE0) accepts a built trap whose crate is object 36.
+        if (pointerTile is TilePos trapTile && view.CanShowTile(world, trapTile) && database is not null)
+        {
+            foreach (TrapState trap in world.Traps)
+            {
+                if (trap.X == trapTile.X && trap.Y == trapTile.Y && !trap.UnderConstruction
+                    && database.Traps.TryGetValue(trap.TrapId, out TrapDef? definition)
+                    && definition.CrateObjectId == 36)
+                {
+                    targets.Add(new PlayerInputTarget(PlayerInputTargetKind.Trap, trap.Id, trapTile));
+                }
+            }
         }
 
         // The store piles, drawn from the tiles' gold: liftable from the keeper's own stores only.
@@ -537,11 +554,7 @@ public sealed class PlayerInputTranslator
 
         if (intent.Tool == PlayerToolMode.Slap)
         {
-            PlayerInputTarget? creature = TargetAt(
-                snapshot.Targets, tile, PlayerInputTargetKind.Creature);
-            return creature is PlayerInputTarget c
-                ? new SlapCreatureCommand(intent.PlayerId, c.Id)
-                : null;
+            return SlapAt(intent.PlayerId, snapshot, tile);
         }
 
         return null;
@@ -560,7 +573,22 @@ public sealed class PlayerInputTranslator
             return new DropCommand(intent.PlayerId, tile, creature?.Id ?? 0, intent.PointerPosition);
         }
 
-        return creature is PlayerInputTarget c ? new SlapCreatureCommand(intent.PlayerId, c.Id) : null;
+        return SlapAt(intent.PlayerId, snapshot, tile);
+    }
+    private static PlayerCommand? SlapAt(PlayerId player, PlayerInputSnapshot snapshot, TilePos tile)
+    {
+        foreach (PlayerInputTarget target in snapshot.Targets)
+        {
+            if (target.Tile != tile || !target.CanSlap) { continue; }
+            return target.Kind switch
+            {
+                PlayerInputTargetKind.Creature => new SlapCreatureCommand(player, target.Id),
+                PlayerInputTargetKind.Object => new SlapObjectCommand(player, new ObjectId(target.Id)),
+                PlayerInputTargetKind.Trap => new SlapTrapCommand(player, new TrapInstanceId(target.Id)),
+                _ => null,
+            };
+        }
+        return null;
     }
 
     private static PlayerInputTarget? TargetAt(

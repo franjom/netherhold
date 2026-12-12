@@ -52,6 +52,8 @@ public static class HumanCommandPolicy
         [typeof(PickUpStoreGoldCommand)] = HumanCommandClass.Play,
         [typeof(DropCommand)] = HumanCommandClass.Play,
         [typeof(SlapCreatureCommand)] = HumanCommandClass.Play,
+        [typeof(SlapObjectCommand)] = HumanCommandClass.Play,
+        [typeof(SlapTrapCommand)] = HumanCommandClass.Play,
         [typeof(ActivateSpecialCommand)] = HumanCommandClass.Play,
         // PlacementCursor and the HUD: spells, doors, traps; the resource counter's withdrawal.
         [typeof(OfferSpellToTempleCommand)] = HumanCommandClass.Play,

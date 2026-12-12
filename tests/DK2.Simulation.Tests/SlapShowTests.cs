@@ -158,7 +158,7 @@ public class SlapShowTests
         long slapped = sim.CurrentTick.Value - 1;
         sim.Run(6);
 
-        SimEvent cry = Assert.Single(sink.Events, e => e.ThingSound?.Event == (ThingSoundEvent)0xC5);
+        SimEvent cry = Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
         Assert.Equal(slapped, cry.Tick.Value);
     }
 
@@ -179,7 +179,7 @@ public class SlapShowTests
 
         Assert.True(goblin.Health < health);
         Assert.Equal((SlapRules.ReactionState, entered, until), (goblin.Dk2StateId, goblin.StateEnteredTick, goblin.ActionUntilTick));
-        Assert.Single(sink.Events, e => e.ThingSound?.Event == (ThingSoundEvent)0xC5);
+        Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
         Assert.Equal(2, sim.World.Player(Keeper).SlapCount);
 
         // Once the recoil is over a new slap cries again.
@@ -189,7 +189,7 @@ public class SlapShowTests
         }
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
-        Assert.Equal(2, sink.Events.Count(e => e.ThingSound?.Event == (ThingSoundEvent)0xC5));
+        Assert.Equal(2, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped));
     }
 
     /// <summary>The window is DK2's turn counter against the last slap's turn: four turns on, the next slap pushes.</summary>

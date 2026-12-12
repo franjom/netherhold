@@ -47,19 +47,20 @@ public sealed class PacketLog
         {
             return [.. _turns.OrderBy(pair => pair.Key)
             .SelectMany(pair => pair.Value
-                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 88 or 93 or 106 or 137)
+                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 63 or 64 or 88 or 93 or 106 or 137)
                 .SelectMany(action => References(pair.Key, action)))];
         }
     }
 
     private static IEnumerable<(long Turn, uint Original, PacketEntityKind Kind)> References(long turn, PacketAction action)
     {
-        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 93 or 106 or 137 => action.First & 0xffff, _ => action.First };
+        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 63 or 64 or 93 or 106 or 137 => action.First & 0xffff, _ => action.First };
         if (first != 0 || action.Kind != 137)
         {
             yield return (turn, first, action.Kind switch
         {
-            56 or 88 => PacketEntityKind.Object,
+            56 or 63 or 88 => PacketEntityKind.Object,
+            64 => PacketEntityKind.Trap,
             59 => PacketEntityKind.GoldTile,
             93 => PacketEntityKind.DoorTile,
             _ => PacketEntityKind.Creature,
@@ -278,6 +279,14 @@ public sealed class PacketLog
                 case 62:
                     // The second word is the angle Hand_SlapCreature 0x0048B8A0 takes (hand state +0x192).
                     commands.Add(new SlapCreatureCommand(player, Resolve(a.First, PacketEntityKind.Creature),
+                        new Dk2Angle((ushort)(a.Second & 0x7FF))));
+                    break;
+                case 63:
+                    commands.Add(new SlapObjectCommand(player, new ObjectId(Resolve(a.First & 0xffff, PacketEntityKind.Object)),
+                        new Dk2Angle((ushort)(a.Second & 0x7FF))));
+                    break;
+                case 64:
+                    commands.Add(new SlapTrapCommand(player, new TrapInstanceId(Resolve(a.First & 0xffff, PacketEntityKind.Trap)),
                         new Dk2Angle((ushort)(a.Second & 0x7FF))));
                     break;
                 case 88:

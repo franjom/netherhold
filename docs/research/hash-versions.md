@@ -19,6 +19,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**602** - `0xB3D5833AF6256AF4`. FormatVersion also 602. Object and trap slap commands follow the native hand and trap reactions, including owner slap counts, object knockback and directional trap firing. The Hero Lair selector creature walk remains unbuilt. See [object reaction](functions/0049C2A0.md) and [trap reaction](functions/004A7E70.md).
 
 **601** - `0x54E699110F7035A5`. FormatVersion also 601. Action 135 offers a keeper spell to the room under its point; click/cursor check Temple interior and affordability without payment or ownership. Existing recipe/reward code is reused; room knowledge and the Level 1 journal are refreshed. See [sacrifice](sacrifice.md#keeper-spell-offering-hashsave-601).
 **600** - `0x7C7AFE1668404DEA`. FormatVersion also 600. Heart defeat unlinks stored objects from every room retained after transfers; skirmish/multiplayer setting 2 hands rooms and unroomed tiles within the saved expanding dungeon rectangle to the destroyer. Stored-object membership, defeat setting and dungeon bounds join saved and hashed state. See [Heart destruction](heart-destruction.md), [004E0110](functions/004E0110.md) and [004DA4E0](functions/004DA4E0.md).
@@ -392,9 +393,8 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **332** - `0x57C44CA19C21077D`. FormatVersion also 332. Behavior only: Thunderbolt checks captive binding/resolved dying category after damage before stun; states 255/256 check expiry before the first-handler dazed effect (ADR-0581, Q675). No fields added; saves/journals from 331 are refused. `ThunderboltStunTests` covers bound prison/pit states and the zero/one/two-turn effect boundary.
 
-**331** - `0xC2162DBCC558268D`. FormatVersion also 331. Behaviour only: the states a flight ends through hold a turn each, as the dispatcher `0x00476FC0` runs one handler a turn (ADR-0580): a withdraw's arrival enters 202, whose handler (`0x00461850`) returns 0 on the next turn; the alarm's arrival enters 251, whose handler dispatches the room on the next and leaves a worker in 252 while its action 79 plays (`0x00458680`; one play of art slot 29, 4 turns for the Imp) and anyone else idle; a responder's 254 counts from the turn after its arrival; and a creature a combat handler sets to 1 runs 1's handler on the next turn (`IdleHandlerWaits`). No fields added; the pin fixture moves by the version only. `PostFlightDwellTests`, `AlarmActionOnRealDataTests` and the updated sequences in `CombatFearTests` and `CombatNonFighterTests` cover it.
 
 
 
 
-Versions 300–330, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–331, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

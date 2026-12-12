@@ -190,6 +190,65 @@ public class PlayerInputTests
 
         Assert.Equal(40, command.CreatureId);
     }
+    [Theory]
+    [InlineData(PlayerInputTargetKind.Object, false)]
+    [InlineData(PlayerInputTargetKind.Object, true)]
+    [InlineData(PlayerInputTargetKind.Trap, false)]
+    [InlineData(PlayerInputTargetKind.Trap, true)]
+    public void SlapToolAndEmptyHandSecondaryClickPostTheHoveredSlap(PlayerInputTargetKind kind, bool secondary)
+    {
+        var tile = new TilePos(4, 5);
+        var snapshot = new PlayerInputSnapshot(false, [new PlayerInputTarget(kind, 41, tile)]);
+        var intent = new PlayerIntent(Keeper, secondary ? PlayerToolMode.Hand : PlayerToolMode.Slap, tile,
+            secondary ? PointerButtonTransition.None : PointerButtonTransition.Pressed,
+            SecondaryButton: secondary ? PointerButtonTransition.Pressed : PointerButtonTransition.None);
+        PlayerCommand command = Assert.Single(_translator.Translate(intent, snapshot).All);
+        Assert.Equal(new PlayerId(Keeper), command.PlayerId);
+        if (kind == PlayerInputTargetKind.Object)
+        {
+            Assert.Equal(new ObjectId(41), Assert.IsType<SlapObjectCommand>(command).ObjectId);
+        }
+        else
+        {
+            Assert.Equal(41, Assert.IsType<SlapTrapCommand>(command).TrapId.Value);
+        }
+        Assert.Empty(_translator.Translate(intent with
+        {
+            PrimaryButton = PointerButtonTransition.None,
+            SecondaryButton = PointerButtonTransition.None,
+        }, snapshot).All);
+    }
+    [Fact]
+    public void TrapHoverUsesItsEntityIdForTheSecondarySlap()
+    {
+        var tile = new TilePos(4, 5);
+        PlayerInputSnapshot snapshot = new PlayerInputSnapshot(false, [new PlayerInputTarget(PlayerInputTargetKind.Trap, 72, tile)])
+            .ForHover(new WorldHoverHit(WorldHoverKind.Trap, tile, 72));
+        SlapTrapCommand command = Assert.IsType<SlapTrapCommand>(Assert.Single(_translator.Translate(
+            new PlayerIntent(Keeper, PlayerToolMode.Hand, tile, PointerButtonTransition.None,
+                SecondaryButton: PointerButtonTransition.Pressed), snapshot).All));
+        Assert.Equal(72, command.TrapId.Value);
+    }
+    [Theory]
+    [InlineData(PlayerInputTargetKind.Object)]
+    [InlineData(PlayerInputTargetKind.Trap)]
+    public void SlapClickRefusesATargetWhoseNativeGateRefusesSlapping(PlayerInputTargetKind kind)
+    {
+        var tile = new TilePos(4, 5);
+        var snapshot = new PlayerInputSnapshot(false, [new PlayerInputTarget(kind, 41, tile, CanSlap: false)]);
+        Assert.Empty(_translator.Translate(new PlayerIntent(Keeper, PlayerToolMode.Slap, tile,
+            PointerButtonTransition.Pressed), snapshot).All);
+        Assert.Empty(_translator.Translate(new PlayerIntent(Keeper, PlayerToolMode.Hand, tile,
+            PointerButtonTransition.None, SecondaryButton: PointerButtonTransition.Pressed), snapshot).All);
+    }
+    [Fact]
+    public void AnUnadmittedTrapHoverCannotCreateASlapTarget()
+    {
+        var tile = new TilePos(4, 5);
+        PlayerInputSnapshot snapshot = new PlayerInputSnapshot(false).ForHover(new WorldHoverHit(WorldHoverKind.Trap, tile, 72));
+        Assert.Empty(_translator.Translate(new PlayerIntent(Keeper, PlayerToolMode.Hand, tile,
+            PointerButtonTransition.None, SecondaryButton: PointerButtonTransition.Pressed), snapshot).All);
+    }
 
     [Fact]
     public void CreateImpCastsAtThePointerAndDoesNotRepeatWithoutAnEdge()

@@ -44,6 +44,9 @@ public class CommandCodecTests
         new DropCommand(P, T, 0, F2, new Dk2Angle(1000)),
         new SlapCreatureCommand(P, 44),
         new SlapCreatureCommand(P, 44, new Dk2Angle(1500)),
+        new SlapObjectCommand(P, new ObjectId(144)),
+        new SlapObjectCommand(P, new ObjectId(144), new Dk2Angle(1235)),
+        new SlapTrapCommand(P, new TrapInstanceId(244), new Dk2Angle(1735)),
         new MintWageCommand(P, 45),
         new TakeCreatureCommand(P, 46),
         new CastSpellAtPlaceCommand(P, 9, 1_000, 2_000, 0x0102),
@@ -137,6 +140,15 @@ public class CommandCodecTests
         Assert.Throws<InvalidDataException>(() => CommandCodec.Read(new BinaryReader(stream)));
     }
 
+    [Fact]
+    public void LegacyCallToArmsJournalTagStillDecodes()
+    {
+        using var stream = new MemoryStream([(byte)13, (byte)0, (byte)3]);
+        using var reader = new BinaryReader(stream);
+        RemoveCallToArmsCommand command = Assert.IsType<RemoveCallToArmsCommand>(CommandCodec.Read(reader));
+        Assert.Equal(P, command.PlayerId);
+        Assert.Equal(stream.Length, stream.Position);
+    }
     public static TheoryData<PlayerCommand> SampleRows()
     {
         var rows = new TheoryData<PlayerCommand>();

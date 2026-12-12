@@ -97,12 +97,12 @@ at the time. The launch asks none ([0x004AEBD0](functions/004AEBD0.md)).
 | `0x14A`, `0x15A` | same, `0x004A0AC3`, `0x004A0A96`: a struck completed door, `0x15A` when its definition's byte `+0xB3` is 4 or 5 | STRONGLY INFERRED | `BoulderRules.Strike` |
 | `0x14B`, `0x14C` | [0x004A10E0](functions/004A10E0.md): wear on water, on lava; the sunken-floor arm is silent | STRONGLY INFERRED | `BoulderRules.Wear` |
 | `0xF4` | [0x004A1390](functions/004A1390.md): after the destruction call; the deletion asks it again | STRONGLY INFERRED | `BoulderRules.Update`, and `ObjectSoundRules.Removing` |
-| `0xC5` | [0x0049C2A0](functions/0049C2A0.md): a slap | silent: no object category holds it | nothing |
+| `0xC5` | [0x0049C2A0](functions/0049C2A0.md): a slap | silent: no object category holds it | `ObjectSlapRules.React` requests the group |
 
 All have samples in `TRAP_BOULDER`: one each but `0x14E` and `0x14F` (three). The door's byte (record `0x226`, shipped 3, 4, 3, 5,
 2, 2, 2, 2 for doors 1 to 8) is `DoorDef.ImpactKind`; the Steel and Magic doors give `0x15A`. A struck object or trap asks nothing. `Boulder_Update` runs the strike, the roll and the wear whatever the roll did, so a boulder
 with no health (which the roll destroys, silently) still reaches the destruction block and asks `0xF4`; no shipped
-`BoulderInitialHealth` is 0 and the slap that would set it is unbuilt, so play does not reach it.
+`BoulderInitialHealth` is 0; the built slap can now reduce a live boulder to nonpositive health.
 
 The boulder's own roll sound is asked every update while it lives, as DK2 does; a live handle retains an equal-priority request, so
 one sample plays to its end and the next follows (STRONGLY INFERRED from [sound-playback.md](sound-playback.md), not heard in play).

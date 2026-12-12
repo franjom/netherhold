@@ -340,14 +340,15 @@ public static class CallToArmsRules
             return false;
         }
 
-        if (flag.ProcessState is Releasing or Activating or Faded or Fading || flag.ProcessEnding)
-        {
-            return false;
-        }
+        bool accepted = flag.ProcessState is not (Releasing or Activating or Faded or Fading or 1) && !flag.ProcessEnding;
+        ObjectSlapRules.React(context, flag, default);
+        return accepted;
+    }
 
+    internal static void RemoveSlapped(SimulationContext context, string system, ObjectState flag)
+    {
         flag.ProcessState = Releasing;
         flag.AnimationStartedTick = context.Tick.Value;
-        context.Emit(system, "call_to_arms_slapped", $"player={playerId} flag={flag.Id}");
-        return true;
+        context.Emit(system, "call_to_arms_slapped", $"player={flag.OwnerPlayerId} flag={flag.Id}");
     }
 }

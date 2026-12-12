@@ -43,7 +43,8 @@ independently caught it**. All six land on a handler here:
 | 41 | untag | `KEEPER_AI.md` |
 | 62 | slap | `KEEPER_AI.md` |
 | 54 | cast a keeper spell at a place; Call To Arms built | `call-to-arms.md` |
-| 63 | slap, which removes a Call To Arms flag: built | `call-to-arms.md` |
+| 63 | slap an object: represented reaction arms built | [object reaction](functions/0049C2A0.md) |
+| 64 | slap a trap: readiness, warning, directional firing and owner count built | [trap reaction](functions/004A7E70.md) |
 | 88 | activate selected Special | `specials.md` |
 | 135 | Temple keeper-spell offering, handler `0x005133A0`; wired at hash/save 601 | [sacrifice offering path](sacrifice.md#keeper-spell-offering-hashsave-601) |
 

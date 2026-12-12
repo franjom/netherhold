@@ -676,6 +676,35 @@ public static class TrapRules
         }
     }
 
+    /// <summary>The immediate reaction <c>0x004A7E70</c>: readiness, warning or an untargeted
+    /// firing toward a point one tile along the slap heading, then the owner's slap count.</summary>
+    public static void Slap(SimulationContext context, TrapState trap, Dk2Angle heading)
+    {
+        if (context.Database.Traps.TryGetValue(trap.TrapId, out TrapDef? definition))
+        {
+            TrapReadiness readiness = Readiness(context.World, trap, definition, context.Tick.Value);
+            if (readiness == TrapReadiness.InsufficientMana)
+            {
+                if (definition.NoManaEffectId != 0)
+                {
+                    context.RequestEffect(SystemName, new ViewEffectRequest(new EffectId(definition.NoManaEffectId), trap.PlayerId,
+                        new FpPosition3(new Fp32(trap.PosX), new Fp32(trap.PosY),
+                            new Fp32(FloorHeightRules.At(context.World, context.Database, trap.PosX, trap.PosY))),
+                        new Dk2Angle((ushort)trap.Heading)));
+                }
+                NoMana(context, trap, definition);
+            }
+            else if (readiness == TrapReadiness.Ready && FiringBuilt(context.Database, definition))
+            {
+                ShootAlongHeading(context, trap, definition, heading);
+            }
+        }
+        if (context.World.HasPlayer(trap.PlayerId))
+        {
+            context.World.Player(trap.PlayerId).SlapCount++;
+        }
+    }
+
     /// <summary>Readiness 2, short of mana: the no-mana effect (presentation) and <c>0x004C1A30</c> on
     /// the owner, which posts message 53 with Data1 1 once the player's clock <c>+0xAA</c> is due
     /// and sets it fifteen seconds on. Every site that answers 2 calls it.</summary>
@@ -856,16 +885,7 @@ public static class TrapRules
         CreatureState? creature = target == 0 ? null : context.World.CreatureById(target);
         if (creature is null)
         {
-            int aimX = trap.PosX + (int)(((long)Sine(trap.Heading) * 0x1000) >> 16);
-            int aimY = trap.PosY - (int)(((long)Cosine(trap.Heading) * 0x1000) >> 16);
-            ShotState? directional = Shoot(context, trap, definition, aimX, aimY, null);
-            if (directional != null)
-            {
-                ShotRules.RequestTrail(context, directional, new Dk2Angle((ushort)trap.Heading),
-                new Fp32(Fp32.One + definition.ShotOffsetZ));
-            }
-
-            return directional;
+            return ShootAlongHeading(context, trap, definition, new Dk2Angle((ushort)trap.Heading));
         }
         ShotState? shot = Shoot(context, trap, definition, creature.PosX, creature.PosY, creature);
         if (shot != null && (context.Database.Shots[shot.ShotTypeId].Flags & ShotLaunches) != 0)
@@ -884,6 +904,19 @@ public static class TrapRules
             shot.Data2 = creature.Id;
         }
 
+        return shot;
+    }
+
+    private static ShotState? ShootAlongHeading(SimulationContext context, TrapState trap, TrapDef definition, Dk2Angle heading)
+    {
+        int aimX = trap.PosX + (int)(((long)Sine(heading.Value) * Fp32.One) >> SineFractionBits);
+        int aimY = trap.PosY - (int)(((long)Cosine(heading.Value) * Fp32.One) >> SineFractionBits);
+        ShotState? shot = Shoot(context, trap, definition, aimX, aimY, null);
+        if (shot != null)
+        {
+            ShotRules.RequestTrail(context, shot, new Dk2Angle((ushort)trap.Heading),
+                new Fp32(Fp32.One + definition.ShotOffsetZ));
+        }
         return shot;
     }
 
@@ -1090,14 +1123,7 @@ public static class TrapRules
                 }
                 else if (readiness == TrapReadiness.Ready)
                 {
-                    ShotState? made = Shoot(context, found, definition,
-                        found.PosX + (int)(((long)Sine(toward) * 0x1000) >> 16),
-                        found.PosY - (int)(((long)Cosine(toward) * 0x1000) >> 16), null);
-                    if (made != null)
-                    {
-                        ShotRules.RequestTrail(context, made, new Dk2Angle((ushort)found.Heading),
-                        new Fp32(Fp32.One + definition.ShotOffsetZ));
-                    }
+                    ShootAlongHeading(context, found, definition, new Dk2Angle((ushort)toward));
                 }
             }
         }
