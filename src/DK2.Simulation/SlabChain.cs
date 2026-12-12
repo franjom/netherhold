@@ -209,7 +209,7 @@ public static class SlabChain
         var taken = new HashSet<int> { tileIndex };
         List<int>? chain = null;
         RoomListPosition listPosition = default;
-        byte door = 0, party = 0;
+        byte door = 0, party = 0, casinoSetting = 0;
         bool ruined = false;
         long partyStart = 0;
         long hatcheryStamp = world.CurrentTick.Value + 1;
@@ -235,6 +235,7 @@ public static class SlabChain
                 }
 
                 hatcheryStamp = world.TileAtIndex(clockTile).HatcheryLastGeneratedTick;
+                casinoSetting = world.TileAtIndex(clockTile).CasinoSetting;
                 workshop = WorkshopTimerRules.Read(world, clockTile);
                 pit = CombatPitRoomStep.Read(world, clockTile);
                 listPosition = world.TileAtIndex(room[0]).RoomListPosition;
@@ -277,6 +278,7 @@ public static class SlabChain
         }
 
         RoomLists.Set(world, chain, listPosition);
+        HeartDungeonTransferRules.ExpandOwnedArea(world, owner, world.TilePosition(tileIndex));
         Stamp(world, chain);
         if (workshopRoom)
         {
@@ -297,6 +299,7 @@ public static class SlabChain
         int lowest = KeepDoor(world, chain, door);
         ref TileState head = ref world.TileAtIndex(lowest);
         (head.CasinoParty, head.CasinoPartyStartTick) = (party, partyStart);
+        head.CasinoSetting = casinoSetting;
         if (database.RoomByTerrain(terrain)?.TypeId == RoomTypeId.Hatchery)
         {
             foreach (int t in chain)
@@ -354,6 +357,7 @@ public static class SlabChain
             animationTick = Math.Max(animationTick, tile.PrisonDoorAnimationTick);
             tile.PrisonDoorAnimationTick = 0;
             (tile.PrisonDoor, tile.CasinoParty, tile.CasinoPartyStartTick) = (0, 0, 0);
+            tile.CasinoSetting = 0;
             lowest = Math.Min(lowest, t);
         }
 
@@ -484,6 +488,7 @@ public static class SlabChain
         leaving.HatcheryStartupIntervalTicks = 0;
         (leaving.PitAmbientShortTicks, leaving.PitAmbientLongTicks, leaving.PitPreviousStandingCount, leaving.PitFightSeenTick) = (0, 0, 0, 0);
         (leaving.PrisonDoor, leaving.CasinoParty, leaving.CasinoPartyStartTick) = (0, 0, 0);
+        leaving.CasinoSetting = 0;
         foreach (int tile in old)
         {
             door |= world.TileAtIndex(tile).PrisonDoor;

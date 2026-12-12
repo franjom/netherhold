@@ -225,25 +225,25 @@ public class KeeperThreatResponseTests
         CreatureState far = Fighter(world, Hero, 3, 3);
         GameSimulation sim = Sim(world);
         Attack(world, 16, 15);
-        Assert.DoesNotContain(NewKeeper(imprison: 100).Think(Db, world), c => c is SetRescuePriorityCommand);
+        Assert.DoesNotContain(NewKeeper(imprison: 100).Think(Db, world), c => c is SetKeeperRescuePriorityCommand);
         sim.Tick(); // a zero-timeout message is swept, never retained as a duplicate
 
         KeeperWorld.Set(world, Db, new TilePos(13, 13), KeeperWorld.PrisonFloor, Keeper);
         Attack(world, 16, 15);
         IReadOnlyList<PlayerCommand> marks = NewKeeper(imprison: 100).Think(Db, world);
 #pragma warning disable IDE0305 // Preserve the original collection construction or overload.
-        Assert.Equal([near.Id, far.Id], marks.OfType<SetRescuePriorityCommand>()
-            .OrderBy(c => c.CreatureId).Select(c => c.CreatureId).ToArray());
+        Assert.Equal([near.Id, far.Id], marks.OfType<SetKeeperRescuePriorityCommand>()
+            .OrderBy(c => c.CreatureId.Value).Select(c => c.CreatureId.Value).ToArray());
 #pragma warning restore IDE0305
-        Assert.All(marks.OfType<SetRescuePriorityCommand>(), c => Assert.True(c.Enabled));
+        Assert.All(marks.OfType<SetKeeperRescuePriorityCommand>(), c => Assert.True(c.Enabled));
         sim.Tick(new InputFrame(marks));
         Assert.Equal(1 << (Keeper - 1), near.RescuePriorityMask);
 
         // A zero percentage clears a mark it finds set and says nothing about the rest.
         Attack(world, 16, 15);
         IReadOnlyList<PlayerCommand> clears = NewKeeper(imprison: 0).Think(Db, world);
-        Assert.Equal(2, clears.OfType<SetRescuePriorityCommand>().Count());
-        Assert.All(clears.OfType<SetRescuePriorityCommand>(), c => Assert.False(c.Enabled));
+        Assert.Equal(2, clears.OfType<SetKeeperRescuePriorityCommand>().Count());
+        Assert.All(clears.OfType<SetKeeperRescuePriorityCommand>(), c => Assert.False(c.Enabled));
     }
 
     [Fact]
@@ -450,7 +450,7 @@ public class KeeperThreatResponseTests
 
         Assert.Equal(2, commands.OfType<AcknowledgePlayerMessageCommand>().Count());
         Assert.Equal(expected, (enemy.RescuePriorityMask & (1 << (Keeper - 1))) != 0);
-        Assert.Equal(expected, commands.OfType<SetRescuePriorityCommand>().Last().Enabled);
+        Assert.Equal(expected, commands.OfType<SetKeeperRescuePriorityCommand>().Last().Enabled);
     }
 
     [Fact]
@@ -594,8 +594,10 @@ public class KeeperThreatResponseTests
         IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
 
         Assert.Equal(message.Id, Assert.Single(commands.OfType<AcknowledgePlayerMessageCommand>()).MessageId);
-        Assert.Equal(hero.Id, Assert.Single(commands.OfType<SetRescuePriorityCommand>()).CreatureId);
+        Assert.Equal(new CreatureId(hero.Id), Assert.Single(commands.OfType<SetKeeperRescuePriorityCommand>()).CreatureId);
         Assert.Equal(Hero, keeper.State.AttackingPlayerId);
+        Sim(world).Tick(new InputFrame(commands));
+        Assert.Equal((ushort)4, hero.RescuePriorityMask);
     }
 
     /// <summary>DK2 dereferences the tag with no test; ours cancels when no room has it.</summary>
@@ -640,7 +642,7 @@ public class KeeperThreatResponseTests
         var commands = new List<PlayerCommand>();
         new KeeperThreatResponder(new KeeperView(Db, world, Keeper), keeper.State,
             KeeperWorld.Parameters(imprison: 100), ruined, commands).EvaluatePosition(new TilePos(16, 15));
-        Assert.DoesNotContain(commands, c => c is SetRescuePriorityCommand);
+        Assert.DoesNotContain(commands, c => c is SetKeeperRescuePriorityCommand);
         Assert.Equal(new SimRandom(11).NextInt(1 << 20), ruined.NextInt(1 << 20));
     }
 

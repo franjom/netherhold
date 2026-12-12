@@ -20,6 +20,44 @@ public class KeeperBattleStepTests
     private const byte Keeper = KeeperWorld.Keeper;
     private const byte Hero = PlayerIds.Good;
     private const int FightState = 199;
+    [Fact]
+    public void OldObservationPacketsWithTickStampsAreRejected()
+    {
+        byte[] packet = KeeperViewSnapshot.ToBytes(new KeeperView(Db, World(), Keeper));
+        using var stream = new MemoryStream(packet);
+        using var writer = new BinaryWriter(stream);
+        writer.Seek(sizeof(uint), SeekOrigin.Begin);
+        writer.Write(24);
+        Assert.Throws<InvalidDataException>(() => KeeperViewSnapshot.FromBytes(packet, Db));
+    }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void BattleReadinessObservesACastAtTickZeroAndLaterCooldownExpiry(int castTick)
+    {
+        KeeperSpellDef spell = Db.KeeperSpellById(CallToArmsRules.SpellId)! with { CooldownRaw = Fp32.One };
+        var database = new GameDatabase(Db.Terrain.Values, Db.Rooms.Values, Db.Creatures.Values,
+            Db.Variables, [spell], objects: Db.Objects.Values, shots: Db.Shots.Values);
+        WorldState world = World();
+        world.Player(Keeper).Mana = 25000;
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, spell.KeeperSpellId, 3);
+        var sim = new GameSimulation(database, world, 1, [new KeeperSpellSystem()]);
+        bool Ready()
+        {
+            return (bool)typeof(KeeperBattleStep).GetMethod("Ready", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+                .Invoke(null, [new KeeperView(database, world, Keeper), spell])!;
+        }
+        sim.Run(castTick);
+        Assert.True(Ready());
+        sim.Tick(InputFrame.Of(new CastSpellAtPlaceCommand(Keeper, spell.KeeperSpellId,
+            CreatureState.CentreOf(13), CreatureState.CentreOf(15))));
+        Assert.Single(world.Shots);
+        Assert.False(Ready());
+        sim.Run(2);
+        Assert.False(Ready());
+        sim.Tick();
+        Assert.True(Ready());
+    }
 
     /// <summary>A keeper that never rolls for a spell, so only the call is in play.</summary>
     private static KeeperAI NewKeeper(Func<KeeperAIParameters, KeeperAIParameters>? tune = null, byte speed = 1, ulong seed = 7)

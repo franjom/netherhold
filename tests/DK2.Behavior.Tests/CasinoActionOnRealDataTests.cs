@@ -44,6 +44,8 @@ public sealed class CasinoActionOnRealDataTests
         ObjectState lever = world.SpawnObject(database, AutoFurnitureRules.CasinoLeverObjectId,
             PlayerIds.FirstKeeper, world.TileIndex(tile));
         lever.Setting = stingy ? CasinoRules.Stingy : CasinoRules.Generous;
+        RoomInstance casino = RoomIndex.RoomAt(world, database, world.TileIndex(tile))!;
+        world.TileAtIndex(casino.TileIndices[0]).CasinoSetting = lever.Setting;
         world.SpawnObject(database, CasinoStep.RouletteTableObjectId, PlayerIds.FirstKeeper,
             world.TileIndex(new TilePos(7, 8))).AutoPlaced = true;
         world.Player(PlayerIds.FirstKeeper).Mana = 1000000;

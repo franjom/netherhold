@@ -216,6 +216,7 @@ public static class RoomHealthRules
         RoomHealthOutcome applied = Apply(world, database, room, delta, playerId, context);
         if (applied == RoomHealthOutcome.TookOver)
         {
+            HeartDungeonTransferRules.ExpandOwnedArea(world, playerId, at);
             HatcheryRules.OnCaptureMerge(world, database, room);
             if (room.Definition.TypeId == RoomTypeId.CombatPit && context is not null
                 && RoomIndex.RoomAt(world, database, room.TileIndices[0]) is { } mergedPit

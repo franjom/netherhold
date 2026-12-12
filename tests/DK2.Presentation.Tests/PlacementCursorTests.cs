@@ -149,7 +149,7 @@ public sealed class PlacementCursorTests
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1();
         byte spell = CallToArmsRules.SpellId;
-        world.Player(keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, spell, 3));
+        world.SetAvailability(keeper, AvailabilityKind.Spell, spell, 3);
         world.Player(keeper).Mana = 1_000_000;
         var simulation = new GameSimulation(db, world, 1);
         simulation.Navigation.Refresh();
@@ -179,7 +179,7 @@ public sealed class PlacementCursorTests
     public void HealIsNoGoOffACreatureAndOnAnUninjuredOneAsTheCastRefuses_OursAtLeastMaxWhereDk2TestsEquality()
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1();
-        world.Player(keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, KeeperSpellRules.Heal, 3));
+        world.SetAvailability(keeper, AvailabilityKind.Spell, KeeperSpellRules.Heal, 3);
         world.Player(keeper).Mana = 1_000_000;
         CreatureState creature = world.SpawnCreature(db, db.CreatureByName("Imp")!.CreatureId, keeper, Claimed(world, db, keeper, 0));
         var simulation = new GameSimulation(db, world, 1);
@@ -383,7 +383,7 @@ public sealed class PlacementCursorTests
         KeeperSpellDef spell = db.KeeperSpellById(possession)!;
         TilePos at = Claimed(world, db, keeper, 0);
         ObjectState chicken = world.SpawnObject(db, HatcheryRules.ChickenObjectId, keeper, world.TileIndex(at));
-        world.Player(keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, possession, 3));
+        world.SetAvailability(keeper, AvailabilityKind.Spell, possession, 3);
         world.Player(keeper).Mana = spell.ManaCost;
         var simulation = new GameSimulation(db, world, 1);
         simulation.Navigation.Refresh();

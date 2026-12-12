@@ -602,7 +602,7 @@ public sealed class PlayerObservationBuilder
                 {
                     if (row.Kind == AvailabilityKind.Spell && row.TypeId == choice.Key.Value)
                     {
-                        ready = BottomPanelProgress.RechargePercent(row.LastCastTick, world.CurrentTick.Value, spell.CooldownRaw) == 100;
+                        ready = BottomPanelProgress.RechargePercent(row.LastCastTick, world.CurrentTick, spell.CooldownRaw) == 100;
                         upgraded = row.Upgraded;   // the slot's upgraded icon (panel-indicators.md)
                         break;
                     }

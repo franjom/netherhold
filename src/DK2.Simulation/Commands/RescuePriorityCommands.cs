@@ -17,3 +17,14 @@ public sealed record SetRescuePriorityCommand(PlayerId PlayerId, int CreatureId,
         hash.Add(Enabled);
     }
 }
+
+/// <summary>Transports the computer keeper's direct mask write, bypassing action 0x6A's Prison test.</summary>
+public sealed record SetKeeperRescuePriorityCommand(PlayerId PlayerId, CreatureId CreatureId, bool Enabled) : PlayerCommand(PlayerId)
+{
+    public override void HashInto(ref Hash64 hash)
+    {
+        base.HashInto(ref hash);
+        hash.Add(CreatureId.Value);
+        hash.Add(Enabled);
+    }
+}

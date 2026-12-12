@@ -32,7 +32,7 @@ order and dynamic deactivation/reactivation are not established by this load tra
 | Rule | Position messages, `0x004F9B90` | Room message, `0x004FA000` |
 |---|---|---|
 | Location | Data1/Data2 tile coordinates | Room tag in Data2; room coordinates at `+0x27/+0x29` |
-| Imprisonment reroll | Only when `0x004C6460` finds an unruined owned Prison: one keeper-stream draw among them, then the rerolls | No Prison check in the room reader itself; the rescue-priority command (action `0x6A`) requires an owned Prison ([record](functions/00513DC0.md)) |
+| Imprisonment reroll | Only when `0x004C6460` finds an unruined owned Prison: one keeper-stream draw among them, then the rerolls | Direct mask writes without a Prison check; separate from action `0x6A` ([record](functions/004FA000.md)) |
 | Reroll scope | Every enemy-owned creature, including distant ones | Same |
 | Enemy/ally radius | 10 / 4 tiles | 5 / 5 tiles |
 | Include traps | Keeper's `TrapsStartFights` flag, for both sides | Always disabled |
@@ -228,10 +228,12 @@ dying creatures, own dying creatures, then other foreign dying creatures.
 The tile must belong to the worker. Candidate reservation, room, capacity and
 path checks still apply. This is priority within one tile, not a global
 ordering of casualties by mark. Instruction sites `0x00513E22`/`0x00513E3E`
-also write this word; their trigger integration is not implemented here.
+also write this word through action `0x6A`; its handler and packet decoding are built
+([record](functions/00513DC0.md)).
 
-The simulation command adapter and existing per-tile body chooser implement
-the mask and these three ranks (ADR-0261). Existing route selection, stable
+The internal `SetKeeperRescuePriorityCommand` transports the AI writes without
+a Prison gate; action `0x6A` uses the separately gated `SetRescuePriorityCommand`.
+The per-tile body chooser implements these three ranks (ADR-0261). Existing route selection, stable
 spawn-order ties and room-capacity approximations remain; this does not verify
 the complete original rescue selector. No new original-game capture covers it.
 

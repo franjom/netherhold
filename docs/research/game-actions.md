@@ -61,7 +61,8 @@ an owner performing a numbered list; this table says what code *runs*. The names
 folded into §4's map below are the recordings', and each one now has a handler to
 read when its turn comes. Thirteen were added this way; **93 and 106 appeared in
 a recording against no action the owner named.** 106 is SetRescuePriority: with an owned Prison
-it sets or clears the issuer's bit in a creature's rescue-priority mask ([record](functions/00513DC0.md)). 93 is the door lock
+it sets or clears the issuer's bit in a registered class-0 creature's rescue-priority mask
+([record](functions/00513DC0.md)); the handler gates and packet decoding are built. 93 is the door lock
 (2026-11-01). The owner's Level 5 recording (`l5live.sav`, turns 4013, 4071, 4078, 4096) names
 thing slot 1982 each time, the player's door at (9,26) in the capture. The second field reads
 1, 0, 1, 0, but handler `0x00513800` reads only the slot word (+0x0) and the player (+0x10). It
@@ -143,7 +144,7 @@ event `0x74`. For a replay these are
 | `0x1f` | `0x00517220` | `0x3d` | `0x00513650` drop what the hand holds | `0x66` | `0x00513870` |
 | `0x20` | `0x005172b0` | `0x3e` | `0x00513690` slap | `0x69` | `0x00513ce0` |
 | `0x21` | `0x005172c0` | `0x3f` | `0x005136e0` slap any object ([record](functions/005136E0.md)) | `0x6a` | `0x00513dc0` set rescue priority (§2.1) |
-| `0x22` | `0x00517310` | `0x40` | `0x00513730` | `0x71` | `0x00513e50` |
+| `0x22` | `0x00517310` | `0x40` | `0x00513730` | `0x71` | `0x00513e50` pull Casino lever ([record](functions/00513E50.md)) |
 | `0x24` | `0x005169e0` | `0x42` | `0x00505830` | `0x72` | `0x00513eb0` GUI button pressed (fires trigger event 53, ADR-0670) |
 | `0x25` | `0x00516a20` | `0x43` | `0x00505a10` | `0x76` | `0x00513ee0` |
 | `0x26` | `0x00516e40` | `0x44` | `0x00505aa0` | `0x77` | `0x00514100` |

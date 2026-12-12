@@ -15,10 +15,9 @@ namespace DK2.Simulation;
 /// has a bonus shot. A finished item becomes a book on a Library shelf, and <b>the book is
 /// the availability</b>. A finished upgrade makes no book and sets the spell's
 /// <see cref="AvailabilityState.Upgraded"/>, which switches its casts to the bonus shot.</para>
-/// <para>Deviations: the capacity half of the Library's accept test (<c>0x004E5480</c>) is
-/// not modelled (its shelf search and the place-holder gate are); the
-/// "no shelf" message 0x19 and its timer are not modelled; the book's room tag is stood in for
-/// by its owner.</para></summary>
+/// <para>The Library accept test includes stored-object capacity, shelf search and the place-holder
+/// gate. Native independent capacity counters, full room re-registration, and the "no shelf"
+/// message 0x19 and its timer remain unbuilt.</para></summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/research-tree.md")]
 public static class ResearchTreeRules
 {
@@ -242,10 +241,8 @@ public static class ResearchTreeRules
         return null;
     }
 
-    /// <summary>One room's test in <see cref="ChooseLibrary"/>: the shelf search first, then the
-    /// place-holder head. 0x004E5480's capacity half is not modelled: room <c>+0x6F</c>, the units
-    /// of the objects linked into the room (<c>0x004E5FF0</c> adds, <c>0x004E6130</c> takes off),
-    /// plus the book's units must stay within <c>+0x67</c> (signed, <c>0x004E54E3</c>).</summary>
+    /// <summary>0x004E5480: shelf search, stored-object units within total capacity,
+    /// then the research chooser's place-holder requirement.</summary>
     private static bool Takes(SimulationContext context, RoomInstance library)
     {
         if (FindShelf(context, library) < 0)
@@ -253,6 +250,12 @@ public static class ResearchTreeRules
             return false;
         }
 
+        int units = context.Database.ObjectById(BookObjectTypeId)!.RoomCapacity;
+        if (AutoFurnitureRules.TryTotalCapacity(context.World, library, out int capacity)
+            && RoomStoredObjects.UsedCapacity(context.World, context.Database, library) + units > capacity)
+        {
+            return false;
+        }
         EntityList<CreatureState> creatures = context.World.Creatures;
         for (int i = 0; i < creatures.Count; i++)
         {
@@ -312,6 +315,11 @@ public static class ResearchTreeRules
             return false;
         }
 
+        if (RoomIndex.RoomAt(world, database, book.TileIndex) is { } library
+            && library.Definition.TypeId == RoomTypeId.Library)
+        {
+            RoomStoredObjects.Link(book, library);
+        }
         if (kind != 0 && database.ObjectById(book.ObjectTypeId)?.IsSpecial != true)
         {
             world.SetAvailability(ownerPlayerId, kind, book.ResearchTypeId, Available);
@@ -329,6 +337,7 @@ public static class ResearchTreeRules
     /// "stealing booty" (<c>0x004828FE</c>).</remarks>
     public static void Unshelved(WorldState world, PlayerId ownerPlayerId, ObjectState book)
     {
+        RoomStoredObjects.Unlink(book);
         AvailabilityKind kind = AvailabilityKindOf(book.ResearchKind);
         if (kind == 0)
         {

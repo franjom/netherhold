@@ -481,7 +481,7 @@ public class PlayerObservationTests
     public void AnOfferedCreateImpCarriesThePanelsPrice()
     {
         (GameDatabase? database, WorldState? world) = World();
-        world.Player(Viewer).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, BottomPanelView.CreateImpSpellId, 3));
+        world.SetAvailability(Viewer, AvailabilityKind.Spell, BottomPanelView.CreateImpSpellId, 3);
         PlayerObservation observation = Observe(database, world);
 
         var price = new ManaAmount(ImpSupplyRules.CreateImpCost(world, database, Viewer));

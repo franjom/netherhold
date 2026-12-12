@@ -26,6 +26,7 @@ public sealed class ImpSupplySoundTests
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
         Dk2TerrainFixture.HeartRoom(world, db, Keeper);
         world.Player(Keeper).Mana = 10_000;
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3);
         world.Player(Keeper).NextFreeImpTick = bought ? new GameTick(uint.MaxValue) : GameTick.Zero;
         var sim = new GameSimulation(db, world, 5, Dk2TerrainFixture.SystemsWithout<DungeonHeartSystem>());
         return (sim, world);

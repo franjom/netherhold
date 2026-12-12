@@ -12,6 +12,24 @@ namespace DK2.Simulation.Tests;
 public sealed class OneShotReaperTests
 {
     private const byte Keeper = 3, SpellId = 14;
+    [Fact]
+    public void OmittedOneShotReaperGetsTheNativeDefaultRowAndCanBeCast()
+    {
+        (GameDatabase db, WorldState _, TilePos at) = Setup();
+        Assert.DoesNotContain(db.Variables.AvailabilitiesOf(Keeper),
+            row => row.Kind == (ushort)AvailabilityKind.Spell && row.TypeId == SpellId);
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [PlayerIds.Good, PlayerIds.Neutral, Keeper]);
+        world.Tile(at).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(at).OwnerPlayerId = Keeper;
+        AvailabilityState entry = Assert.Single(world.Player(Keeper).Availabilities,
+            row => row.Kind == AvailabilityKind.Spell && row.TypeId == SpellId);
+        Assert.Equal(new AvailabilityState(AvailabilityKind.Spell, SpellId, 1), entry);
+        Assert.Equal(db.KeeperSpells.Count, world.Player(Keeper).Availabilities.Count(row => row.Kind == AvailabilityKind.Spell));
+        var sim = new GameSimulation(db, world, 1, [new KeeperSpellSystem()]);
+        sim.Tick(InputFrame.Of(Cast(at)));
+        Assert.Single(world.Shots);
+        Assert.True(world.Player(Keeper).OneShotReaperUsed);
+    }
 
     private static (GameDatabase Db, WorldState World, TilePos At) Setup(int durationSeconds = 99, byte level = 3, bool metadata = true)
     {
@@ -237,12 +255,12 @@ public sealed class OneShotReaperTests
         sim.Tick();
         sim.Tick(InputFrame.Of(Cast(at)));
         AvailabilityState row = world.Player(Keeper).Availabilities.Single(a => a.TypeId == SpellId);
-        Assert.Equal(2, row.LastCastTick);
-        Assert.Equal(2, row.LastCheckedTick);
+        Assert.Equal(3, row.LastCastTick);
+        Assert.Equal(3, row.LastCheckedTick);
         sim.Tick(InputFrame.Of(Cast(at)));
         Assert.Single(world.Creatures);
         Assert.Equal(200000, world.Player(Keeper).Mana);
-        Assert.Equal(2, world.Player(Keeper).Availabilities.Single(a => a.TypeId == SpellId).LastCastTick);
+        Assert.Equal(3, world.Player(Keeper).Availabilities.Single(a => a.TypeId == SpellId).LastCastTick);
     }
 
     [Fact]

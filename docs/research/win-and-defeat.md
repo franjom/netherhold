@@ -221,9 +221,9 @@ STRONGLY INFERRED (Q743, ADR-0662).
    `KilledByPlayerId` (`+0x132`) and the game turn in the owner's `GameTickDied`
    (`+0xEE2`).
 2. Every type-94 object (Arch Pillar) in the heart's room is destroyed.
-3. `0x004DA560` receives the Heart object and killer tag for messages, credit
-   and mode-specific consequences; see [heart-destruction.md](heart-destruction.md)
-   for the separate visual effect.
+3. `0x004DA560` receives the Heart object and killer tag for hand cleanup,
+   messages, credit and mode-specific consequences. The implemented hand cleanup
+   and its remaining limits are in [heart-destruction.md](heart-destruction.md#hand-cleanup-hashsave-599).
 
 `word[object+0x36]` is the player whose blow last landed; what writes it is the
 object damage path, unread (combat, Q8). `KilledByPlayerId` is DK2's own name
@@ -310,9 +310,9 @@ else — every computer keeper, and every player in the other modes.
 **`0x004DAA10`, the general arm.** On the death turn (`now == GameTickDied`), and only
 while the heart tile still carries a heart room (`0x00453A20(tile, 5)`):
 
-1. `0x004F38C0(heart room)`: each gold pile (object 3) in the room becomes a *Gold*
-   object (1) of the **neutral** player at the same tile with the same amount, the
-   keeper's total debited (`0x004BA420`); the pile is deleted.
+1. [Store_EmptyToFloor](functions/004F38C0.md) converts type-3 store piles into neutral
+   floor Gold (1) at the same tile and amount, debiting the keeper and deleting the pile.
+   The record defines the conditional native-list/failure boundary (DK2-075).
 2. every room in the keeper's list (`player+0x36`, next `+0x8`) **except the heart (5)
    and room ids 18–23** (hero gates, hero stone bridge) is given to the neutral player
    (`0x004E5650`: relinked into that player's list, `room+0x1D` retagged, counts moved) —
@@ -354,15 +354,13 @@ crate (5) — the bounding box exhausted, bit 14 is set. Its creatures follow th
 tail without the five-turn gate (successful Destructor creation returns before it); owned prisoners invoke
 slot `+0x20` even for foreign jailers. What a Destructor does is UNKNOWN.
 
-**Built (hash-neutral, 2026-09-23): `DefeatRules`, run by `DungeonHeartSystem` every
-turn a killer is stamped.** The general arm: gold to neutral piles per heart tile
-(ours holds gold in tiles, not pile objects), rooms to `PlayerIds.Neutral` by retagging
-their tiles, roomless owned tiles to their destroyed terrain, owned by the neutral
-player as DK2 passes it (Q514), workers killed, non-workers set `Leaving` and walked by
-`LeavingRules` to the nearest Portal or Hero Portal of **any** player by straight-line
-distance, as `creature-leaving.md` §1 reads it (2026-09-24). Not built: the obstacle objects, the prisoner and
-dying slots, the collapse arm. The heart room stays in the list as a ruin, so how
-condition type 25 counts it out is still UNKNOWN.
+**Built:** `DungeonHeartSystem` runs the general `DefeatRules` consequences every turn a killer
+is stamped. Gold uses neutral tile piles within the [store boundary](functions/004F38C0.md);
+rooms and roomless land follow the general arm above.
+Workers die; non-workers use [LeavingRules](creature-leaving.md#1-state-194-chooses-across-every-players-entrances).
+At hash 600, retained rooms lose auto objects and represented stored memberships; see
+[cleanup scope](functions/004E0110.md). Obstacle creation, prisoner/dying slots and local collapse
+remain unbuilt. The ruined Heart stays listed; condition type 25's exclusion remains UNKNOWN.
 
 ## 8. What this project builds (ADR-0162)
 
@@ -374,12 +372,13 @@ condition type 25 counts it out is still UNKNOWN.
   is gone: defeat, imp supply, pillar and combat standing; the Heart room's ruin is `TileState.RoomRuined`);
   `WorldState.DamageHeart` is the death handler's stamp, called by the melee blow
   (`FightRules`), a shot's contact (`ShotRules`) and the Boulder (ADR-0164, ADR-0333).
+- `HeartDestructionSystem` performs hand cleanup, destruction credit and the skirmish/multiplayer setting-2 handover; see [scope](heart-destruction.md#dungeon-handover-hashsave-600).
 - `DungeonHeartSystem`, last in the tick: regeneration every fifth turn (`PlayerState.HeartRegenCountdown`), ruin one
   turn after death, verdict from the killer's side, last keeper standing.
 - A ruined Heart room, whoever owns it, has no gold capacity (`GoldStore`) and is claimable
   (`TileWorkRules.Applies(world, …)`); `RoomRules.IsRuined` reads the room's tiles (ADR-0662).
 
-Not built: the object damage path that writes `+0x36`; the multiplayer-mode branch; the
+Not built: the object damage path that writes `+0x36`; random Specials and Portal Gem; the
 `+0x76` bits 19 and 22 the last-keeper count and award test; the room leaving the room list.
 
 ## Confidence

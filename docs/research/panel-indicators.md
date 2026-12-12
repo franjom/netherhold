@@ -79,10 +79,9 @@ only; library specials, the Reaper (spell 5) and the one-shot Reaper (14) are no
   ([keeper-spell-inferno-chicken.md](keeper-spell-inferno-chicken.md)). Call to Arms has none
   ([call-to-arms.md](call-to-arms.md)).
 
-**Simulation values (exist):** `AvailabilityState.LastCastTick` (0 = never, as DK2's row
-`+5`) and `KeeperSpellDef.CooldownRaw`. The cooldown in ticks is the expression
-`KeeperSpellRules.CanCast` already uses,
-`(uint)(CooldownRaw × OriginalTicksPerGameSecond) >> 12`. Built (§8).
+**Implementation:** `BottomPanelProgress.RechargePercent` uses the shared
+`KeeperSpellRules.CooldownTicks` and `CooldownElapsedTicks`. The spell stamp encoding
+and snapshot boundary are in [spell casting section 1](keeper-spell-casting.md#1-availability-and-clocks). Built (section 8).
 
 ## 3. Manufacture — STRONGLY INFERRED
 

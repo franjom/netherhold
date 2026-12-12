@@ -12,6 +12,7 @@ namespace DK2.Simulation;
 /// §7), run by the verdict tail every turn a killer is stamped. On the death turn the heart's gold
 /// becomes neutral floor piles where it lay, every room but the heart, the hero gates and the hero
 /// bridge goes to the neutral player, and claimed ground with no room falls to its destroyed terrain.
+/// Retained rooms lose auto objects and stored memberships after the transfers.
 /// From the fifth turn on, each turn, a non-worker of the loser is sent leaving and a worker is
 /// killed. Not built: the "Dungeon Heart Obstacle" object DK2 adds to each kept room (role unread),
 /// the prisoner arm (a virtual call, unread), and the local player's own collapse sequence
@@ -135,6 +136,18 @@ public static class DefeatRules
         }
 
         HeartSoundRules.RequestCollapse(context, SystemName, playerId);   // 0x004DAC38, after the walks
+        foreach (RoomInstance room in RoomLists.Of(world, database, playerId))
+        {
+            for (int i = world.Objects.Count - 1; i >= 0; i--)
+            {
+                ObjectState thing = world.Objects[i];
+                if (thing.AutoPlaced && room.Contains(thing.TileIndex))
+                {
+                    world.RemoveObject(thing.Id);
+                }
+            }
+            RoomStoredObjects.UnlinkAll(world, room);
+        }
         context.Emit(SystemName, "dungeon_fell",
             $"player={playerId} gold_scattered={gold} piles={piles} rooms_to_neutral={rooms} tiles_fallen={fallen}");
     }

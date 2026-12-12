@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Core;
 using DK2.Simulation;
 
 namespace DK2.Presentation;
@@ -30,15 +31,15 @@ public static class BottomPanelProgress
     /// <c>now − lastCast ≥ cooldown</c> (signed), else floor(floor(0x64000 / cooldown) × elapsed / 4096).
     /// The cooldown is the expression <see cref="KeeperSpellRules"/> CanCast uses, so 100 here is
     /// exactly "CanCast passes the cooldown" at the same tick.</summary>
-    public static byte RechargePercent(long lastCastTick, long now, int cooldownRaw)
+    public static byte RechargePercent(long lastCastTick, GameTick tick, int cooldownRaw)
     {
         if (lastCastTick == 0)
         {
             return 100;
         }
 
-        long cooldown = (uint)unchecked(cooldownRaw * SimulationTiming.OriginalTicksPerGameSecond) >> 12;
-        long elapsed = now - lastCastTick;
+        long cooldown = KeeperSpellRules.CooldownTicks(cooldownRaw);
+        int elapsed = KeeperSpellRules.CooldownElapsedTicks(lastCastTick, tick);
         if (elapsed >= cooldown)
         {
             return 100;

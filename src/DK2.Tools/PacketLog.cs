@@ -47,14 +47,14 @@ public sealed class PacketLog
         {
             return [.. _turns.OrderBy(pair => pair.Key)
             .SelectMany(pair => pair.Value
-                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 88 or 93 or 137)
+                .Where(action => action.Kind is 55 or 56 or 57 or 59 or 62 or 88 or 93 or 106 or 137)
                 .SelectMany(action => References(pair.Key, action)))];
         }
     }
 
     private static IEnumerable<(long Turn, uint Original, PacketEntityKind Kind)> References(long turn, PacketAction action)
     {
-        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 93 or 137 => action.First & 0xffff, _ => action.First };
+        uint first = action.Kind switch { 55 or 56 => action.Second & 0xffff, 93 or 106 or 137 => action.First & 0xffff, _ => action.First };
         if (first != 0 || action.Kind != 137)
         {
             yield return (turn, first, action.Kind switch
@@ -254,6 +254,10 @@ public sealed class PacketLog
                     break;
                 case 57:
                     commands.Add(new PickUpCreatureCommand(player, Resolve(a.First, PacketEntityKind.Creature)));
+                    break;
+                case 106:
+                    commands.Add(new SetRescuePriorityCommand(player,
+                        Resolve(a.First & 0xffff, PacketEntityKind.Creature), a.Second != 0));
                     break;
                 case 59:
                     // Our pile on the tile DK2's lay on; none there is a pickup of nothing, which the

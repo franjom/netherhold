@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 595;
+    private const int FormatVersion = 600;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -190,6 +190,7 @@ public static class WorldSnapshot
         w.Write(world.Height);
         w.Write(world.FogOfWarEnabled);
         w.Write((byte)world.GameMode);
+        w.Write((byte)world.HeartDefeatDisposition);
         w.Write(world.ActivePlayerOrder.Count);
         foreach (PlayerId id in world.ActivePlayerOrder)
         {
@@ -218,6 +219,7 @@ public static class WorldSnapshot
             w.Write(t.PitAmbientLongTicks);
             w.Write(t.PitPreviousStandingCount);
             w.Write(t.CasinoParty);
+            w.Write(t.CasinoSetting);
             w.Write(t.CasinoPartyStartTick);
             w.Write(t.PrisonDoor);
             w.Write(t.PrisonDoorAnimationTick);
@@ -308,6 +310,10 @@ public static class WorldSnapshot
             w.Write(p.Status);
             w.Write(p.StatusTick.Value);
             w.Write(p.HeartHealth);
+            w.Write(p.OwnedArea.Minimum.X);
+            w.Write(p.OwnedArea.Minimum.Y);
+            w.Write(p.OwnedArea.Maximum.X);
+            w.Write(p.OwnedArea.Maximum.Y);
             w.Write(p.HeartLastAttackerPlayerId);
             w.Write(p.HeartDiedTick.Value);
             w.Write(p.HeartRuined);
@@ -890,6 +896,7 @@ public static class WorldSnapshot
             w.Write(o.DrawRoll);
             w.Write(o.ChickenCanEscape);
             w.Write(o.HatcheryRoomAnchorTileIndex);
+            w.Write(o.StoredRoomAnchorTileIndex);
             w.Write(o.ChickenScared);
             w.Write(o.ChickenReactionTicks);
             w.Write(o.DeathEffectCleared);
@@ -1221,6 +1228,7 @@ public static class WorldSnapshot
 
         bool fogOfWarEnabled = r.ReadBoolean();
         var gameMode = (GameMode)r.ReadByte();
+        var heartDefeatDisposition = (HeartDefeatDisposition)r.ReadByte();
         var activePlayerOrder = new PlayerId[SaveReader.Count(r, "active players", 1, byte.MaxValue + 1)];
         for (int i = 0; i < activePlayerOrder.Length; i++)
         {
@@ -1268,6 +1276,7 @@ public static class WorldSnapshot
 
         var world = WorldState.FromParts(width, height, tiles, players, fogOfWarEnabled);
         world.GameMode = gameMode;
+        world.HeartDefeatDisposition = heartDefeatDisposition;
         world.ActivePlayerOrderSlots = activePlayerOrder;
         world.NextSlabOrder = nextSlabOrder;
         world.NextRoomListPosition = nextRoomListPosition;
@@ -1322,6 +1331,7 @@ public static class WorldSnapshot
                 PitAmbientLongTicks = r.ReadByte(),
                 PitPreviousStandingCount = r.ReadByte(),
                 CasinoParty = r.ReadByte(),
+                CasinoSetting = r.ReadByte(),
                 CasinoPartyStartTick = r.ReadInt64(),
                 PrisonDoor = r.ReadByte(),
                 PrisonDoorAnimationTick = r.ReadInt64(),
@@ -1380,6 +1390,7 @@ public static class WorldSnapshot
                 Status = r.ReadByte(),
                 StatusTick = new GameTick(r.ReadInt64()),
                 HeartHealth = r.ReadInt32(),
+                OwnedArea = new OwnedAreaBounds(new TilePos(r.ReadInt32(), r.ReadInt32()), new TilePos(r.ReadInt32(), r.ReadInt32())),
                 HeartLastAttackerPlayerId = r.ReadByte(),
                 HeartDiedTick = new GameTick(r.ReadInt64()),
                 HeartRuined = r.ReadBoolean(),
@@ -1979,6 +1990,7 @@ public static class WorldSnapshot
                 DrawRoll = r.ReadInt32(),
                 ChickenCanEscape = r.ReadBoolean(),
                 HatcheryRoomAnchorTileIndex = r.ReadInt32(),
+                StoredRoomAnchorTileIndex = r.ReadInt32(),
                 ChickenScared = r.ReadBoolean(),
                 ChickenReactionTicks = r.ReadInt32(),
                 DeathEffectCleared = r.ReadBoolean(),

@@ -161,7 +161,7 @@ public static class HandRules
             return false;
         }
 
-        if (thing.InHand)
+        if (thing.InHand || thing.Health <= 0)
         {
             return false;
         }

@@ -66,7 +66,7 @@ public sealed class SightOfEvilCastTests
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         world.Player(Keeper).Mana = 45000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, KeeperSpellRules.SightOfEvil, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, KeeperSpellRules.SightOfEvil, 3);
         return (db, world);
     }
 
@@ -96,7 +96,7 @@ public sealed class SightOfEvilCastTests
 
         Assert.Equal((40000, 5000), (world.Player(Keeper).Mana, world.Player(Keeper).OneShotManaSpent));
         AvailabilityState row = Assert.Single(world.Player(Keeper).Availabilities);
-        Assert.Equal((7L, 7L), (row.LastCastTick, row.LastCheckedTick));
+        Assert.Equal((8L, 8L), (row.LastCastTick, row.LastCheckedTick));
         Assert.Equal(63, Assert.Single(world.Shots).Health);
         SimEvent registration = Assert.Single(events.Events, e => e.SightRegion is not null);
         Assert.Equal(new GameTick(7), registration.Tick);

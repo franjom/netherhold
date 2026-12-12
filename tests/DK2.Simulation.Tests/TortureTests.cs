@@ -861,7 +861,7 @@ public class TortureTests
         Assert.Equal(TortureRules.TorturedState, goblin.Dk2StateId);
         goblin.TortureVoluntary = true;
         world.Player(Keeper).Mana = 20000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, CallToArmsRules.SpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, CallToArmsRules.SpellId, 3);
         var cta = new GameSimulation(db, world, 1,
             [new KeeperSpellSystem(), new CreatureMovementSystem(), new ShotSystem(), new CallToArmsSystem()]);
 

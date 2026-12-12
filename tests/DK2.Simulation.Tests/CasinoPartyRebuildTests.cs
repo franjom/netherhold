@@ -78,12 +78,15 @@ public class CasinoPartyRebuildTests
         Build(world, 5);
         Build(world, 6);
         StartParty(world, 5, 77);
+        world.Tile(5, 2).CasinoSetting = CasinoRules.Stingy;
 
         Build(world, 4);   // the new lowest tile
 
         RoomInstance room = CasinoAt(world, 4);
         Assert.True(CasinoJackpotRules.IsPartyOn(world, room));
         Assert.Equal(77, world.TileAtIndex(room.TileIndices[0]).CasinoPartyStartTick);
+        Assert.Equal(CasinoRules.Stingy, world.Tile(4, 2).CasinoSetting);
+        Assert.Equal(CasinoRules.Generous, world.Tile(5, 2).CasinoSetting);
         Assert.Equal(1, PartyTiles(world));
     }
 
@@ -98,8 +101,10 @@ public class CasinoPartyRebuildTests
         Build(world, 4);
         Build(world, 5);
         StartParty(world, 4, 10);
+        world.Tile(4, 2).CasinoSetting = CasinoRules.Stingy;
         Build(world, 3);
         Assert.True(CasinoJackpotRules.IsPartyOn(world, CasinoAt(world, 1)));
+        Assert.Equal(CasinoRules.Stingy, world.Tile(1, 2).CasinoSetting);
 
         WorldState other = World();
         Build(other, 1);
@@ -107,9 +112,11 @@ public class CasinoPartyRebuildTests
         Build(other, 4);
         Build(other, 5);
         StartParty(other, 1, 10);
+        other.Tile(1, 2).CasinoSetting = CasinoRules.Stingy;
         Build(other, 3);
         Assert.False(CasinoJackpotRules.IsPartyOn(other, CasinoAt(other, 1)));
         Assert.Equal(0, PartyTiles(other));
+        Assert.Equal(CasinoRules.Generous, other.Tile(1, 2).CasinoSetting);
     }
 
     [Fact]
@@ -122,6 +129,7 @@ public class CasinoPartyRebuildTests
         }
 
         StartParty(world, 3, 10);
+        world.Tile(3, 2).CasinoSetting = CasinoRules.Stingy;
         world.Player(Keeper).CasinoParties = 1;
 
         Sell(world, 4);
@@ -129,6 +137,10 @@ public class CasinoPartyRebuildTests
         Assert.False(CasinoJackpotRules.IsPartyOn(world, CasinoAt(world, 3)));
         Assert.False(CasinoJackpotRules.IsPartyOn(world, CasinoAt(world, 5)));
         Assert.Equal(0, PartyTiles(world));
+        for (int tile = 0; tile < world.TileCount; tile++)
+        {
+            Assert.Equal(CasinoRules.Generous, world.TileAtIndex(tile).CasinoSetting);
+        }
         Assert.Equal(1, world.Player(Keeper).CasinoParties);
     }
 
@@ -138,9 +150,14 @@ public class CasinoPartyRebuildTests
         WorldState world = World();
         Build(world, 3);
         StartParty(world, 3, 10);
+        world.Tile(3, 2).CasinoSetting = CasinoRules.Stingy;
 
         Sell(world, 3);
 
         Assert.Equal(0, PartyTiles(world));
+        for (int tile = 0; tile < world.TileCount; tile++)
+        {
+            Assert.Equal(CasinoRules.Generous, world.TileAtIndex(tile).CasinoSetting);
+        }
     }
 }

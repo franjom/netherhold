@@ -130,13 +130,14 @@ seed 1 tick 2145, one Library: `Library.cpp:1068` (pass 1's shelf search), `Play
 (the chooser's `random(count)`), `Library.cpp:1068` (pass 2), `Library.cpp:1068` (`0x004E0870`'s own
 search, `0x004E088C`), `ResearchState.cpp:421` ([60's cheer](room-return-states.md#2-60-and-61-the-research-cheer--strongly-inferred)).
 
-**Ours.** `ResearchTreeRules.ChooseLibrary` and `Takes` (shelf search first, then the place-holder
-test, `HeldPlace.In(library)`); the `research_no_shelf` event fires when no Library takes the
-result (ADR-0803). Not modelled: the capacity half of `0x004E5480`. Unverified: room order
-(`RoomIndex.Build` against the native list; it matters with two or more Libraries). Unread: whether
-books pass through `0x004E5FF0` (`0x004E12A0`), and the chooser's other caller `0x004C3CA4` in
-`0x004C3B50` (the Workshop pick, [state-category-hooks.md](state-category-hooks.md)). No unit test
-pins the shelf-search-before-place-holder order; only the Level 5 replay shows it.
+**Ours (hash 600).** `ResearchTreeRules.Takes` searches for a shelf, checks registered stored-object
+units against total capacity, then checks `HeldPlace.In(library)`. The `research_no_shelf` event
+fires when no Library takes the result (ADR-0803). `Shelve` registers books and `Unshelved` releases
+their membership. `StoredMembershipCapacityBlocksLibraryChoiceUntilUnlinked` covers the production
+capacity gate. Native independent counters, preplaced-book admission and split/merge re-registration
+remain unrepresented; loose floor books are not automatically stored members. Native admission
+evidence is in [004E12A0](functions/004E12A0.md). The chooser's other caller `0x004C3CA4` in
+`0x004C3B50` remains unread ([state-category-hooks.md](state-category-hooks.md)).
 
 **The book on the shelf is the availability.** When a book leaves the keeper's
 possession (`0x004E1590`), the game looks for another book of the same kind and

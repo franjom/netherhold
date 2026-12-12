@@ -266,6 +266,8 @@ public struct TileState
     /// <see cref="CasinoJackpotRules.PartyBit"/> is room <c>+0x41</c>, <see cref="CasinoJackpotRules.MusicBit"/>
     /// room <c>+0x3D</c>; <see cref="CasinoPartyStartTick"/> is <c>+0x45</c> (casino.md §8–§9).</summary>
     public byte CasinoParty;
+    /// <summary>The Casino's setting (room <c>+0x4A</c>), on its lowest tile: 0 generous, 1 stingy.</summary>
+    public byte CasinoSetting;
 
     /// <inheritdoc cref="CasinoParty"/>
     public long CasinoPartyStartTick;
@@ -435,6 +437,7 @@ public struct TileState
         hash.Add(PitAmbientLongTicks);
         hash.Add(PitPreviousStandingCount);
         hash.Add(CasinoParty);
+        hash.Add(CasinoSetting);
         hash.Add(CasinoPartyStartTick);
         hash.Add(PrisonDoor);
         hash.Add(PrisonDoorAnimationTick);
@@ -641,6 +644,8 @@ public struct PlayerState
     /// at zero the heart is dead: <see cref="KilledByPlayerId"/> is stamped from
     /// <see cref="HeartLastAttackerPlayerId"/> and the room ruins on the next turn.</summary>
     public int HeartHealth;
+    /// <summary>Player +0x3C..+0x48, expanded by claims and room additions.</summary>
+    public OwnedAreaBounds OwnedArea;
 
     /// <summary>The player whose blow last hit the heart, <c>object+0x36</c>; becomes
     /// <see cref="KilledByPlayerId"/> when the heart dies.</summary>
@@ -749,6 +754,10 @@ public struct PlayerState
         hash.Add(Status);
         hash.Add(StatusTick);
         hash.Add(HeartHealth);
+        hash.Add(OwnedArea.Minimum.X);
+        hash.Add(OwnedArea.Minimum.Y);
+        hash.Add(OwnedArea.Maximum.X);
+        hash.Add(OwnedArea.Maximum.Y);
         hash.Add(HeartLastAttackerPlayerId);
         hash.Add(HeartDiedTick);
         hash.Add(HeartRuined ? (byte)1 : (byte)0);
@@ -844,6 +853,7 @@ public readonly record struct EntranceInfoState(byte CreatureTypeId, int Boost, 
 /// Portal arrivals, negative where more came back than went out.</summary>
 public readonly record struct CreaturePoolDraw(byte CreatureTypeId, int Drawn);
 
+/// <summary>Availability and spell clocks; both clock fields store DK2 turns (tick + 1), with zero meaning never cast.</summary>
 public readonly record struct AvailabilityState(AvailabilityKind Kind, int TypeId, int Value, bool Upgraded = false,
     long LastCastTick = 0, long LastCheckedTick = 0)
 {
@@ -1014,6 +1024,8 @@ public sealed partial class WorldState
 
     /// <summary>The front end's mode for this game; the campaign unless the host says otherwise.</summary>
     public GameMode GameMode { get; internal set; } = GameMode.Campaign;
+
+    public HeartDefeatDisposition HeartDefeatDisposition { get; set; }
 
     /// <summary>DK2's active player list (<c>world+0x7A</c>, next <c>+0x3A</c>): activation prepends
     /// (<c>0x004C2460</c>) and the level loader activates one player per PLAYERS record in file
@@ -1314,7 +1326,6 @@ public sealed partial class WorldState
 
         player.HeartHealth = 0;
         player.KilledByPlayerId = attackerPlayerId.Value;
-        LevelStatisticsRules.CreditHeartDestroyed(this, playerId, attackerPlayerId);
         player.HeartDiedTick = CurrentTick;
         return true;
     }
@@ -2299,6 +2310,21 @@ public sealed partial class WorldState
         return false;
     }
 
+    private static List<AvailabilityState> InitialAvailabilities(GameDatabase database, PlayerId playerId)
+    {
+        List<AvailabilityState> entries = [.. database.Variables.AvailabilitiesOf(playerId.Value)
+            .Select(row => new AvailabilityState((AvailabilityKind)row.Kind, row.TypeId, row.Value))];
+        // 0x004BA980 initializes every defined spell to state 1 before level availability writes.
+        foreach (KeeperSpellDef spell in database.KeeperSpells.Values)
+        {
+            if (!entries.Exists(row => row.Kind == AvailabilityKind.Spell && row.TypeId == spell.KeeperSpellId))
+            {
+                entries.Add(new AvailabilityState(AvailabilityKind.Spell, spell.KeeperSpellId, 1));
+            }
+        }
+        return [.. entries.OrderBy(row => row.Kind).ThenBy(row => row.TypeId)];
+    }
+
     /// <summary>
     /// Builds the initial world for a level: every tile takes its terrain, owner
     /// and flags from the MAP record and its health from that terrain type's
@@ -2346,7 +2372,7 @@ public sealed partial class WorldState
                 HeartHealth = Data.Model.PlayerIds.IsKeeper(id)
                     ? database[VariableTypeId.DungeonHeartObjectHealth]
                     : 0,
-                Availabilities = [.. database.Variables.AvailabilitiesOf(id).Select(a => new AvailabilityState((AvailabilityKind)a.Kind, a.TypeId, a.Value))],
+                Availabilities = InitialAvailabilities(database, id),
             })];
 
         var world = new WorldState(map.Width, map.Height, tiles, players, fogOfWarEnabled)
@@ -2369,6 +2395,19 @@ public sealed partial class WorldState
             }
         }
 
+        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        {
+            if (room.Definition.TypeId == RoomTypeId.DungeonHeart && world.HasPlayer(room.OwnerPlayerId))
+            {
+                int left = room.TileIndices.Min(i => i % world.Width), right = room.TileIndices.Max(i => i % world.Width);
+                int top = room.TileIndices.Min(i => i / world.Width), bottom = room.TileIndices.Max(i => i / world.Width);
+                var centre = new TilePos((left + right) / 2, (top + bottom) / 2);
+                ref PlayerState owner = ref world.Player(room.OwnerPlayerId);
+                owner.OwnedArea = new OwnedAreaBounds(centre, centre)
+                    .Expand(new TilePos(centre.X - 3, centre.Y - 3), world.Width, world.Height)
+                    .Expand(new TilePos(centre.X + 3, centre.Y + 3), world.Width, world.Height);
+            }
+        }
         // The terrain loader explores a tile for its owner, independently of sight.
         foreach (PlayerState player in players)
         {
@@ -2377,6 +2416,8 @@ public sealed partial class WorldState
                 if (tiles[i].OwnerPlayerId == player.PlayerId)
                 {
                     tiles[i].SetExploredBy(player.PlayerId);
+                    ref PlayerState owner = ref world.Player(player.PlayerId);
+                    owner.OwnedArea = owner.OwnedArea.Expand(new TilePos(i % world.Width, i / world.Width), world.Width, world.Height);
                 }
             }
         }
@@ -2541,6 +2582,7 @@ public sealed partial class WorldState
         hash.Add(Height);
         hash.Add(FogOfWarEnabled ? (byte)1 : (byte)0);
         hash.Add((byte)GameMode);
+        hash.Add((byte)HeartDefeatDisposition);
         hash.Add(ActivePlayerOrderSlots.Length);
         foreach (PlayerId id in ActivePlayerOrderSlots)
         {

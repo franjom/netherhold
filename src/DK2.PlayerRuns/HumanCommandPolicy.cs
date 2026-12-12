@@ -34,7 +34,7 @@ public enum HumanCommandClass
 public static class HumanCommandPolicy
 {
     /// <summary>Bumped whenever a classification changes; the fuzzer's name carries it.</summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, including the shared input rules and adapter input handlers.</summary>
@@ -74,6 +74,7 @@ public static class HumanCommandPolicy
         [typeof(TogglePrisonCommand)] = HumanCommandClass.Play,
         [typeof(SetAllianceCommand)] = HumanCommandClass.NoHumanPathYet,
         [typeof(AcknowledgePlayerMessageCommand)] = HumanCommandClass.NoHumanPathYet,
+        [typeof(SetKeeperRescuePriorityCommand)] = HumanCommandClass.ComputerKeeperOnly,
         [typeof(SetRescuePriorityCommand)] = HumanCommandClass.NoHumanPathYet,
         // The first-person view, PossessionSession over PossessionControls (version 4), including the readable special abilities.
         [typeof(LeavePossessionCommand)] = HumanCommandClass.Play,

@@ -78,9 +78,9 @@ value beyond 2000 and a first dropped pile receiving subsequent drops.
 The view now uses these coordinates or a legacy pile's cell centre, so distinct
 mining cells remain visibly separate. `ObjectViewTests` checks both representations.
 Hand commands accept an optional fixed-point position within their validated
-tile, following `0x004BC710`'s supplied position (see its function record). That DK2's
-human click supplies the pointer's floor intersection is STRONGLY INFERRED: the handler's
-read callers are the AI handlers and `0x004BCA40`, and the human click path to it is unread.
+tile, following `0x004BC710`'s supplied position (see its function record). The human
+caller uses the pointer's X/Y or those of the creature under the hand, at height
+0x2000; the forced Heart-loss caller uses the held thing's own current position.
 The owner confirms the outcome (Q650, 2026-10-24): a drop merges only when the pointer is on
 the pile, and drops at different spots on one tile stay separate.
 Unity passes the pointer's floor-plane intersection through PlayerIntent and

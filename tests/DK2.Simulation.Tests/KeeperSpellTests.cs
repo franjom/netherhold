@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -13,6 +13,15 @@ namespace DK2.Simulation.Tests;
 public sealed class KeeperSpellTests
 {
     private const byte Keeper = 3, Rival = 4;
+    [Fact]
+    public void CooldownElapsedWrapsAsASignedNativeTurnDifference()
+    {
+        KeeperSpellDef spell = Spell() with { CooldownRaw = Fp32.One };
+        var entry = new AvailabilityState(AvailabilityKind.Spell, 6, 3, LastCastTick: uint.MaxValue);
+        Assert.Equal(3, KeeperSpellRules.CooldownRemaining(entry, spell, new GameTick(uint.MaxValue)));
+        Assert.Equal(1, KeeperSpellRules.CooldownRemaining(entry, spell, new GameTick((long)uint.MaxValue + 2)));
+        Assert.Equal(0, KeeperSpellRules.CooldownRemaining(entry, spell, new GameTick((long)uint.MaxValue + 3)));
+    }
 
     [Theory]
     [InlineData(false, 150)]
@@ -32,7 +41,7 @@ public sealed class KeeperSpellTests
         Assert.Equal(6000, world.Player(Keeper).Mana);
         Assert.Equal(6000, world.Player(Keeper).OneShotManaSpent);
         AvailabilityState row = Assert.Single(world.Player(Keeper).Availabilities);
-        Assert.Equal((7L, 7L), (row.LastCastTick, row.LastCheckedTick));
+        Assert.Equal((8L, 8L), (row.LastCastTick, row.LastCheckedTick));
         Assert.Equal(damage, Assert.Single(world.Shots).Data1);
         sim.Run(10);
         Assert.Equal(1500 - damage, target.Health);
@@ -226,7 +235,7 @@ public sealed class KeeperSpellTests
         Assert.Equal(sim.StateHash(), copy.StateHash());
         Assert.Equal((6000, 6000), (copy.World.Player(Keeper).Mana, copy.World.Player(Keeper).OneShotManaSpent));
         AvailabilityState row = Assert.Single(copy.World.Player(Keeper).Availabilities);
-        Assert.Equal((3L, 3L), (row.LastCastTick, row.LastCheckedTick));
+        Assert.Equal((4L, 4L), (row.LastCastTick, row.LastCheckedTick));
         foreach (AvailabilityState changed in new[] { row with { LastCastTick = 2 }, row with { LastCheckedTick = 2 } })
         {
             copy.World.Player(Keeper).Availabilities[0] = changed;
@@ -303,14 +312,23 @@ public sealed class KeeperSpellTests
         Assert.Equal(1350, target.Health);
     }
 
-    [Fact]
-    public void SyntheticCooldownLastCastZeroRemainsTheNeverCastSentinel()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void CreatureCastStartsCooldownIncludingAtTickZero(int castTick)
     {
-        (GameDatabase? db, WorldState? world, CreatureState? target) = Setup(Spell() with { CooldownRaw = 10 * Fp32.One });
+        (GameDatabase? db, WorldState? world, CreatureState? target) = Setup(Spell() with { CooldownRaw = Fp32.One });
         var boundary = new Boundary();
         var sim = new GameSimulation(db, world, 1, [boundary]);
         var command = InputFrame.Of(new CastSpellOnCreatureCommand(Keeper, 6, target.Id));
+        sim.Run(castTick);
         sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.None, boundary.Refusal);
+        sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.Cooldown, boundary.Refusal);
+        sim.Run(1);
+        sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.Cooldown, boundary.Refusal);
         sim.Tick(command);
         Assert.Equal(KeeperSpellRefusal.None, boundary.Refusal);
         Assert.Equal(0, world.Player(Keeper).Mana);
@@ -381,7 +399,7 @@ public sealed class KeeperSpellTests
             basis.Variables, [spell ?? Spell()], objects: basis.Objects.Values, shots: [Shot(21), Shot(71)]);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         world.Player(Keeper).Mana = 12000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, 6, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, 6, 3);
         world.Tile(10, 10).TerrainId = Dk2TerrainFixture.ClaimedPath;
         world.Tile(10, 10).OwnerPlayerId = Keeper;
         CreatureState target = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(10, 10));

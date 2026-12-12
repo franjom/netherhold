@@ -159,7 +159,7 @@ public class DroppedToDoJobTests
             }
         }
 
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3);
         world.Player(Keeper).ResearchTarget = 1;
         Dk2TerrainFixture.FurnishRooms(db, world);
         CreatureState idler = world.SpawnCreature(db, MakerId, Keeper, Aside);

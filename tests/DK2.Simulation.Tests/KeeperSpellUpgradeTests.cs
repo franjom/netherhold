@@ -98,7 +98,7 @@ public sealed class KeeperSpellUpgradeTests
     {
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20),
             [(byte)0, PlayerIds.Neutral, Keeper]);
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(SpellKind, spellId, Available));
+        world.SetAvailability(Keeper, SpellKind, spellId, Available);
         for (int y = 1; y <= 3; y++)
         {
             for (int x = 1; x <= 3; x++)

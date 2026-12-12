@@ -77,6 +77,7 @@ public class ManaUpkeepTests
             database, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
 
         Dk2TerrainFixture.HeartRoom(world, database, Keeper, heart);
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, Dk2TerrainFixture.CreateImpSpellId, 3);
 
         world.Player(Keeper).Mana = mana;
 

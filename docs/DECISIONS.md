@@ -4289,13 +4289,13 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 
 **Decision.**
 1. **The lever is furniture.** `AutoFurnitureRules.CasinoLeverTile` is the set-up's rule: the first room tile whose three northern neighbours are not the room. The lever stands on it, and the rule walks tiles in index order.
-2. **`ObjectState.Setting` holds the lever's position**, and `PullCasinoLeverCommand` toggles it for its owner. DK2 keeps the byte on the room (`+0x4A`); here a reshape that moves the lever resets it to generous.
-3. **`CasinoRules`** gives both settings' numbers. The update hook reads the lever of the room a gambler stands in: stingy is +100 anger to buckets 5, 0 and 3 and 8 out of the purse (`PurseRules.Spend`, `0x0048AF50`).
+2. **The room owns its setting.** `TileState.CasinoSetting` persists room `+0x4A` on its lowest tile; `ObjectState.Setting` is the lever display projection. `PullCasinoLeverCommand` admits an owned room object and toggles only when a room lever is idle; see [the toggle record](research/functions/004D69D0.md).
+3. **`CasinoRules`** gives both settings' numbers. The update hook reads the setting of the room a gambler stands in: stingy is +100 anger to buckets 5, 0 and 3 and 8 out of the purse (`PurseRules.Spend`, `0x0048AF50`).
 4. **`CasinoSystem`** settles every four game seconds, per gambler. Stingy puts 32 onto a pile at the lever, uncapped. Generous pays 4, from that pile first and then the keeper's treasury, as far as it goes.
 
 **Consequences.**
 - A generous Casino costs its keeper a coin a second per gambler; a stingy one fills a pile an imp can carry away.
-- Five trace tests, and a fixture record for object 95 with its drift guard. Negative controls, one at a time: a lever looking south, a stuck toggle, anyone's pull, a pile that does not grow, a pile not paid from, stingy calming, no spend, and settling every second each fail a named test.
+- Trace tests, and a fixture record for object 95 with its drift guard. Negative controls, one at a time: a lever looking south, a stuck toggle, anyone's pull, a pile that does not grow, a pile not paid from, stingy calming, no spend, and settling every second each fail a named test.
 - `HashVersion` and `FormatVersion` **93**, pin `0xD783D2057BC97FE4`.
 
 ## ADR-0189 — A paid creature with Drink in its happy table goes gambling
@@ -5611,8 +5611,9 @@ and it contradicted ADR-0247, which leaves Create Imp ungated because the
 interface and the computer keeper do the gating. In a replay it would refuse a
 cast DK2 performed whenever our research tree finishes Thunderbolt later than
 DK2's did. The command now needs only the spell's entry in the player's table,
-which holds the cast clocks and `Upgraded` (`NoSpellEntry` otherwise, ours). The
-gate belongs in the input sources: the Unity layer and `KeeperAI`, when it casts.
+which holds the cast clocks and `Upgraded`. Defined spells receive an initial row
+(see `research/keeper-spell-casting.md` section 1). The availability gate belongs in
+the input sources: the presentation adapter and `KeeperAI`, when it casts.
 
 ## ADR-0261 — command-driven casualty priority
 **Status:** accepted
@@ -19209,9 +19210,9 @@ is re-recorded; the Reaper constants are unchanged. Tests, each mutation-checked
 `ThePlaceHolderNotYetUpdatedRuns60InTheTickTheItemIsShelved_BinaryInferred`; the Researcher fixtures now set `HeldPlace`, as the
 enter hook does. The suite passes (Simulation 5439, Behavior 636 with 5 skipped).
 
-Not built or not pinned: the capacity half of `0x004E5480` (a documented deviation); room order from `RoomIndex.Build`, unverified
-against the native list and visible only with two or more Libraries; whether books pass through `0x004E5FF0` (`0x004E12A0`), and the
-chooser's other caller `0x004C3CA4`, unread. No unit test pins the draw order; only the replay shows it. HYPOTHESIS (open): the
+Capacity and book-admission implementation scope at hash 600 is in [research-tree.md](research/research-tree.md#4-delivering-it-a-book-on-a-library-shelf).
+Still unpinned: selection with two or more Libraries. The chooser's other caller `0x004C3CA4` remains unread.
+No unit test pins the draw order; only the replay shows it. HYPOTHESIS (open): the
 kicker's own dispatch re-reads its state after the hook (`0x0047727F`) and runs 60 at Age 0, which ours skips; with an action running
 that call returns 1 and draws nothing, matching 2145, otherwise it would differ. A capture of a researcher kicked in 53 or 54 with no
 action would settle it.

@@ -132,9 +132,7 @@ public sealed partial class ObjectState
     /// separate linked list on the room (Q270).</summary>
     public bool AutoPlaced;
 
-    /// <summary>A switch's position. Only the Casino's lever has one: 0 generous (Smiley), 1
-    /// stingy ($). DK2 keeps it on the room (<c>room+0x4A</c>); here it rides on the lever, so a
-    /// reshape that moves the lever resets it (ADR-0188).</summary>
+    /// <summary>The Casino lever's displayed setting, copied from <see cref="TileState.CasinoSetting"/>.</summary>
     public byte Setting;
 
     /// <summary><b>Union member: the research book</b> (object 4, the Spell Book). The
@@ -194,6 +192,8 @@ public sealed partial class ObjectState
     /// <summary>Chicken union +0x14A/+0x14E/+0x152: free-range eligibility, reaction countdown and fear marker.</summary>
     public bool ChickenCanEscape, ChickenScared;
     public int HatcheryRoomAnchorTileIndex = -1;
+    /// <summary>Stored-object membership (+0x138), represented by a stable room tile.</summary>
+    public int StoredRoomAnchorTileIndex = -1;
     public int ChickenReactionTicks;
 
     /// <summary><c>+0x146</c> bit 0 cleared: no death effect when the object's health runs out. Object_Init sets
@@ -257,6 +257,7 @@ public sealed partial class ObjectState
         hash.Add(DrawRoll);
         hash.Add(ChickenCanEscape);
         hash.Add(HatcheryRoomAnchorTileIndex);
+        hash.Add(StoredRoomAnchorTileIndex);
         hash.Add(ChickenScared);
         hash.Add(ChickenReactionTicks);
         hash.Add(DeathEffectCleared);

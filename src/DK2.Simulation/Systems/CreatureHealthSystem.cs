@@ -53,7 +53,9 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             // PrisonModifyCreatureHealthPerSecond and dies into a Skeleton, not a
             // collapse, so nothing here touches its health or dying clock
             // (ADR-0064). Its hunger clock runs in the needs routine like anyone's (ADR-0074).
-            if (PrisonRules.IsPrisonInmate(state))
+            // Heart removal zeros health after this creature's native update. Leave its
+            // corpse-suppressed death to the next removal walk, without a rescue window.
+            if (PrisonRules.IsPrisonInmate(state) || HeartDestructionSystem.KilledInHand(world, state))
             {
                 continue;
             }

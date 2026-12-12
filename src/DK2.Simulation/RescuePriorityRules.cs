@@ -31,6 +31,7 @@ public static class RescuePriorityRules
 
     private static ushort PlayerBit(PlayerId playerId)
     {
-        return playerId.Value is >= 1 and <= 7 ? (ushort)(1 << (playerId.Value - 1)) : (ushort)0;
+        // The native shift masks its count to five bits; storing the word truncates higher bits.
+        return unchecked((ushort)(1 << (playerId.Value - 1)));
     }
 }

@@ -151,6 +151,84 @@ public class DefeatTests
             && e.Detail.Contains($"creature={goblin.Id} ") && e.Detail.Contains($"to={LeavingRules.ChoosingState}"));
     }
 
+    [Fact]
+    public void DeathTurn_CleansEveryRetainedRoomAfterTransfers_AndLeavesTransferredObjects()
+    {
+        // Synthetic membership tests the cleanup adapter. Native mixed Heart lists would
+        // stall in the earlier gold prepass (DK2-075); valid native reachability is unknown.
+        (GameDatabase db, WorldState world, _, _, _, _) = FallenDungeon();
+        Paint(db, world, RoomTypeId.DungeonHeart, Keeper, 3, 10, 7, 14);
+        IReadOnlyList<RoomInstance> rooms = RoomLists.Of(world, db, Keeper);
+        RoomInstance[] retained = [.. rooms.Where(room => DefeatRules.IsKept(room.Definition))];
+        Assert.Equal(2, retained.Length);
+        RoomInstance transferred = rooms.First(room => !DefeatRules.IsKept(room.Definition));
+        var linked = new List<ObjectState>();
+        foreach (RoomInstance room in retained)
+        {
+            ObjectState thing = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, room.TileIndices[0]);
+            RoomStoredObjects.Link(thing, room);
+            linked.Add(thing);
+            ObjectState book = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, Keeper, room.TileIndices[0]);
+            RoomStoredObjects.Link(book, room);
+            linked.Add(book);
+        }
+        ObjectState untouched = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, transferred.TileIndices[0]);
+        RoomStoredObjects.Link(untouched, transferred);
+        Simulation(db, world).Run(1);
+        Assert.All(linked, thing =>
+        {
+            Assert.Equal(-1, thing.StoredRoomAnchorTileIndex);
+            Assert.Equal(-1, thing.HatcheryRoomAnchorTileIndex);
+            if (thing.ObjectTypeId == HatcheryRules.ChickenObjectId)
+            {
+                Assert.True(thing.ChickenCanEscape);
+            }
+        });
+        Assert.Equal(transferred.TileIndices[0], untouched.StoredRoomAnchorTileIndex);
+    }
+
+    [Fact]
+    public void UnlinkStoredObjects_ReleasesSeveralKindsAndCapacity_WithoutDeletingThem()
+    {
+        (GameDatabase db, WorldState world, _, _, _, _) = FallenDungeon();
+        IReadOnlyList<RoomInstance> rooms = RoomLists.Of(world, db, Keeper);
+        RoomInstance room = rooms[0];
+        RoomInstance otherRoom = rooms[1];
+        var objects = new List<ObjectState>();
+        foreach (byte kind in (byte[])[HatcheryRules.ChickenObjectId, ResearchTreeRules.BookObjectTypeId])
+        {
+            ObjectState thing = world.SpawnObject(db, kind, Keeper, room.TileIndices[0]);
+            RoomStoredObjects.Link(thing, room);
+            objects.Add(thing);
+        }
+        ObjectState other = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, otherRoom.TileIndices[0]);
+        RoomStoredObjects.Link(other, otherRoom);
+        Assert.True(RoomStoredObjects.UsedCapacity(world, db, room) > 0);
+        RoomStoredObjects.UnlinkAll(world, room);
+        Assert.All(objects, thing => Assert.Equal(-1, thing.StoredRoomAnchorTileIndex));
+        Assert.Equal(0, RoomStoredObjects.UsedCapacity(world, db, room));
+        Assert.True(objects[0].ChickenCanEscape);
+        Assert.All(objects, thing => Assert.Same(thing, world.ObjectById(thing.Id)));
+        Assert.Equal(otherRoom.TileIndices[0], other.StoredRoomAnchorTileIndex);
+    }
+
+    [Fact]
+    public void StoredMembershipChangesHashAndSurvivesSnapshotAndWorldCopy()
+    {
+        (GameDatabase db, WorldState world, _, _, _, _) = FallenDungeon();
+        GameSimulation sim = Simulation(db, world);
+        RoomInstance room = RoomLists.Of(world, db, Keeper)[0];
+        ObjectState book = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, Keeper, room.TileIndices[0]);
+        ulong before = sim.StateHash();
+        RoomStoredObjects.Link(book, room);
+        Assert.NotEqual(before, sim.StateHash());
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db);
+        Assert.Equal(room.TileIndices[0], restored.World.ObjectById(book.Id)!.StoredRoomAnchorTileIndex);
+        Assert.Equal(sim.StateHash(), restored.StateHash());
+        var copy = WorldState.CopyOf(world);
+        Assert.Equal(room.TileIndices[0], copy.ObjectById(book.Id)!.StoredRoomAnchorTileIndex);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static (GameDatabase, WorldState, int, CreatureState, CreatureState, CreatureState) FallenDungeon(byte portalOwner = Keeper)

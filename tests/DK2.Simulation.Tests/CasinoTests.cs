@@ -7,6 +7,7 @@ using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
+using DK2.Simulation.Steering;
 
 namespace DK2.Simulation.Tests;
 
@@ -121,6 +122,219 @@ public class CasinoTests
     }
 
     [Fact]
+    public void TwoPullsInOneTickToggleAnIdleLeverOnlyOnce()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+
+        sim.Tick(InputFrame.Of(new PullCasinoLeverCommand(Keeper, LeverAt),
+            new PullCasinoLeverCommand(Keeper, LeverAt)));
+
+        Assert.Equal(CasinoRules.Stingy, Lever(world).Setting);
+        Assert.Equal((byte)49, Lever(world).ProcessState);
+    }
+
+    [Theory]
+    [InlineData(48)]
+    [InlineData(49)]
+    public void ABusyLeverIgnoresPullsUntilItReturnsToIdle(byte processState)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        ObjectState lever = Lever(world);
+        lever.ProcessState = processState;
+        lever.ProcessAgeTicks = 7;
+
+        Pull(sim, Keeper);
+
+        Assert.Equal(CasinoRules.Generous, lever.Setting);
+        Assert.Equal(processState, lever.ProcessState);
+        Assert.Equal(7, lever.ProcessAgeTicks);
+        lever.ProcessState = 0;
+        Pull(sim, Keeper);
+        Assert.Equal(CasinoRules.Stingy, lever.Setting);
+    }
+
+    [Fact]
+    public void ASyntheticRoomWithTwoIdleLeversTogglesBothOnce()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Simulation(db, world).Run(1);
+        ObjectState first = Lever(world);
+        ObjectState second = world.SpawnObject(db, AutoFurnitureRules.CasinoLeverObjectId,
+            Keeper, Index(world, new TilePos(3, 2)));
+        second.AutoPlaced = true;
+        var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem()]);
+
+        Pull(sim, Keeper);
+
+        Assert.Equal(CasinoRules.Stingy, first.Setting);
+        Assert.Equal(CasinoRules.Stingy, second.Setting);
+        Assert.Equal((byte)49, first.ProcessState);
+        Assert.Equal((byte)49, second.ProcessState);
+    }
+
+    [Fact]
+    public void TheRoomSettingWinsOverTheLeversDisplayedSetting()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        ObjectState lever = Lever(world);
+        lever.Setting = CasinoRules.Stingy;
+
+        Pull(sim, Keeper);
+
+        Assert.Equal(CasinoRules.Stingy, lever.Setting);
+        Assert.Equal(CasinoRules.Stingy, world.Tile(1, 1).CasinoSetting);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 49)]
+    [InlineData(1, 0, 48)]
+    [InlineData(2, 0, 48)]
+    [InlineData(255, 0, 48)]
+    public void APullUsesTheRoomByteAndNormalizesASyntheticInvalidSetting(byte before, byte after, byte process)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        world.Tile(1, 1).CasinoSetting = before;
+
+        Pull(sim, Keeper);
+
+        Assert.Equal(after, world.Tile(1, 1).CasinoSetting);
+        Assert.Equal(after, Lever(world).Setting);
+        Assert.Equal(process, Lever(world).ProcessState);
+        Assert.Equal(Bearing.HalfTurn, Lever(world).Heading);
+    }
+
+    [Fact]
+    public void AnObjectWithoutARoomAssociationCannotPullTheRoomsLevers()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Simulation(db, world).Run(1);
+        ObjectState lever = Lever(world);
+        lever.AutoPlaced = false;
+        var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem()]);
+
+        Pull(sim, Keeper);
+
+        Assert.Equal(CasinoRules.Generous, lever.Setting);
+        Assert.Equal((byte)0, lever.ProcessState);
+    }
+
+    [Fact]
+    public void AnOwnedNonleverRoomObjectCanSelectTheRoom()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Simulation(db, world).Run(1);
+        var target = new TilePos(3, 2);
+        ObjectState other = world.SpawnObject(db, 3, Keeper, world.TileIndex(target));
+        other.AutoPlaced = true;
+        var sim = new GameSimulation(db, world, seed: 42, [new CasinoLeverSystem()]);
+
+        sim.Tick(InputFrame.Of(new PullCasinoLeverCommand(Keeper, target)));
+
+        Assert.Equal(CasinoRules.Stingy, Lever(world).Setting);
+    }
+
+    [Fact]
+    public void AMergeUpdatesARetainedLeversDisplayFromTheJoinedRoom()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 5; x <= 7; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Casino), Keeper);
+            }
+        }
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        ObjectState retained = world.Objects.Single(o => o.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId
+            && o.TileIndex == world.TileIndex(LeverAt));
+        Pull(sim, Keeper);
+        ref TileState joining = ref world.Tile(4, 2);
+        byte before = joining.TerrainId;
+        PlayerId owner = joining.OwnerPlayerId;
+        RoomRules.Place(db, ref joining, db.Room(RoomTypeId.Casino), Keeper);
+        SlabChain.Changed(world, db, world.TileIndex(new TilePos(4, 2)), before, owner);
+
+        sim.Tick();
+
+        Assert.Same(retained, Lever(world));
+        Assert.Equal(CasinoRules.Generous, world.Tile(1, 1).CasinoSetting);
+        Assert.Equal(CasinoRules.Generous, retained.Setting);
+    }
+
+    [Fact]
+    public void RemovingARimTileResetsARetainedLeversDisplay()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db, 5, 5);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        ObjectState retained = Lever(world);
+        Pull(sim, Keeper);
+        ref TileState leaving = ref world.Tile(5, 5);
+        byte before = leaving.TerrainId;
+        leaving.TerrainId = Dk2TerrainFixture.ClaimedPath;
+        SlabChain.Changed(world, db, world.TileIndex(new TilePos(5, 5)), before, Keeper);
+
+        sim.Tick();
+
+        Assert.Same(retained, Lever(world));
+        Assert.Equal(CasinoRules.Generous, retained.Setting);
+        Assert.Equal(CasinoRules.Generous, world.Tile(1, 1).CasinoSetting);
+    }
+
+    [Fact]
+    public void AReplacementLeverInheritsTheRoomSetting()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        Pull(sim, Keeper);
+        world.RemoveObject(Lever(world).Id);
+
+        sim.Tick();
+
+        Assert.Equal(CasinoRules.Stingy, Lever(world).Setting);
+        Assert.Equal((byte)0, Lever(world).ProcessState);
+    }
+
+    [Fact]
+    public void TheCasinoSettingChangesTheHashAndSurvivesSnapshotAndWorldCopy()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(1);
+        ulong before = sim.StateHash();
+        world.Tile(1, 1).CasinoSetting = CasinoRules.Stingy;
+        Assert.NotEqual(before, sim.StateHash());
+
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db);
+        Assert.Equal(CasinoRules.Stingy, restored.World.Tile(1, 1).CasinoSetting);
+        Assert.Equal(sim.StateHash(), restored.StateHash());
+        WorldState copy = World(db);
+        copy.CopyFrom(world);
+        Assert.Equal(CasinoRules.Stingy, copy.Tile(1, 1).CasinoSetting);
+    }
+
+    [Fact]
     public void ACasinosLeverStandsOnTheCentreOfAThreeByThreeAndStartsGenerous()
     {
         // 0x004D6ED0: the first furniture slot (an interior slab of the room's parity) whose
@@ -185,6 +399,7 @@ public class CasinoTests
         Assert.Equal(0, Lever(world).ProcessAgeTicks);
         Pull(sim, Rival);
         Assert.Equal(CasinoRules.Stingy, Lever(world).Setting);
+        Lever(world).ProcessState = 0;
         Pull(sim, Keeper);
         Assert.Equal(CasinoRules.Generous, Lever(world).Setting);
         Assert.Equal((byte)48, Lever(world).ProcessState);

@@ -711,7 +711,7 @@ public sealed partial class CreatureState
     public uint StatusFlowerUntilTurn;
 
     /// <summary>Runtime bit <c>0x20</c> of <c>+0x3E6</c>, cleared: the constructor copies the
-    /// definition's <c>GenerateDeadBody</c> flag there and mana-removal selection clears it, so
+    /// definition's <c>GenerateDeadBody</c> flag there; mana-removal selection and Heart-loss hand cleanup clear it, so
     /// the death bookkeeping makes no corpse (<see cref="CreatureDeathRules.LeavesBody"/>).</summary>
     public bool CorpseSuppressed;
 

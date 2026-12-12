@@ -23,6 +23,33 @@ public class GameDatabaseTests
     }
 
     [InstallFact]
+    public void ShippedLevelsOmitOnlyTheOneShotReaperFromEveryPlayersSpellRows()
+    {
+        GameDatabase database = Database();
+        var missing = new List<string>();
+        string maps = Path.Combine(Dk2InstallGate.Path, "Data", "editor", "maps");
+        string[] levels = [.. Directory.EnumerateFiles(maps, "*.kwd").OrderBy(Path.GetFileName)];
+        Assert.Equal(66, levels.Length);
+        Assert.Equal(13, database.KeeperSpells.Count);
+        foreach (string file in levels)
+        {
+            string level = Path.GetFileNameWithoutExtension(file);
+            List<PlayerDef> players = GameDatabaseLoader.LoadCampaignPlayers(Dk2InstallGate.Path, level)!;
+            Assert.NotNull(GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, level));
+            GlobalVariables variables = database.Variables.MergedWith(GameDatabaseLoader.LoadCampaignVariables(Dk2InstallGate.Path, level));
+            foreach (PlayerDef player in players)
+            {
+                IEnumerable<AvailabilityEntry> rows = variables.AvailabilitiesOf(player.PlayerId);
+                byte[] absent = [.. database.KeeperSpells.Values.Select(spell => spell.KeeperSpellId)
+                    .Where(id => !rows.Any(row => row.Kind == (ushort)AvailabilityKind.Spell && row.TypeId == id)).Order()];
+                Assert.Equal(new byte[] { 14 }, absent);
+                missing.Add($"{level}/player{player.PlayerId}");
+            }
+        }
+        Assert.Equal(274, missing.Count);
+    }
+
+    [InstallFact]
     public void Load_ReadsEveryDefinitionTable()
     {
         GameDatabase db = Database();

@@ -77,6 +77,7 @@ public sealed class AutoFurnitureSystem : ISimulationSystem
             (byte OwnerPlayerId, int TileIndex, byte ObjectTypeId) key = (thing.OwnerPlayerId, thing.TileIndex, thing.ObjectTypeId);
             if (unmatched.Remove(key))
             {
+                SyncCasinoSetting(world, context.Database, thing);
                 continue;
             }
             // A Hatchery's coops are deleted and placed by its rebuild (HatcheryRules.RebuildCoops, ADR-0672).
@@ -108,7 +109,9 @@ public sealed class AutoFurnitureSystem : ISimulationSystem
                 continue;
             }
 
-            world.SpawnObject(context.Database, type, owner, tile).AutoPlaced = true;
+            ObjectState placed = world.SpawnObject(context.Database, type, owner, tile);
+            placed.AutoPlaced = true;
+            SyncCasinoSetting(world, context.Database, placed);
         }
 
         // Then its tile-change slot takes in the corpses lying on it (0x004DD750). Not at the level's
@@ -122,5 +125,13 @@ public sealed class AutoFurnitureSystem : ISimulationSystem
         }
 
         LevelPlacedCreatureRules.Land(context);
+    }
+    private static void SyncCasinoSetting(WorldState world, GameDatabase database, ObjectState thing)
+    {
+        if (thing.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId
+            && RoomIndex.RoomAt(world, database, thing.TileIndex) is { } casino)
+        {
+            thing.Setting = CasinoRules.SettingOf(world, casino);
+        }
     }
 }

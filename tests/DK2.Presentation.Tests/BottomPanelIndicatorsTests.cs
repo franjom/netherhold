@@ -16,22 +16,28 @@ public sealed class BottomPanelIndicatorsTests
     private const int SixtySeconds = 60 << 12;
 
     [Fact]
+    public void RechargeUsesTheNativeTurnAcrossClockWrap()
+    {
+        Assert.Equal(25, BottomPanelProgress.RechargePercent(uint.MaxValue, new GameTick(uint.MaxValue), Fp32.One));
+    }
+
+    [Fact]
     public void RechargeIsFullWhenNeverCastOrOnceTheCooldownHasElapsed()
     {
-        Assert.Equal(100, BottomPanelProgress.RechargePercent(0, 50, SixtySeconds));
-        Assert.Equal(100, BottomPanelProgress.RechargePercent(10, 250, SixtySeconds));
-        Assert.Equal(100, BottomPanelProgress.RechargePercent(10, 900, SixtySeconds));
-        Assert.Equal(100, BottomPanelProgress.RechargePercent(10, 10, 0));
+        Assert.Equal(100, BottomPanelProgress.RechargePercent(0, new GameTick(50), SixtySeconds));
+        Assert.Equal(100, BottomPanelProgress.RechargePercent(11, new GameTick(250), SixtySeconds));
+        Assert.Equal(100, BottomPanelProgress.RechargePercent(11, new GameTick(900), SixtySeconds));
+        Assert.Equal(100, BottomPanelProgress.RechargePercent(11, new GameTick(10), 0));
     }
 
     [Fact]
     public void RechargeFloorsThePerTurnRateBeforeMultiplyingByElapsedTurns()
     {
         // floor(409600 / 240) = 1706; 1706 x 120 >> 12 = 49, where exact arithmetic gives 50.
-        Assert.Equal(49, BottomPanelProgress.RechargePercent(10, 130, SixtySeconds));
-        Assert.Equal(0, BottomPanelProgress.RechargePercent(10, 10, SixtySeconds));
-        Assert.Equal(0, BottomPanelProgress.RechargePercent(10, 12, SixtySeconds));
-        Assert.Equal(99, BottomPanelProgress.RechargePercent(10, 249, SixtySeconds));
+        Assert.Equal(49, BottomPanelProgress.RechargePercent(11, new GameTick(130), SixtySeconds));
+        Assert.Equal(0, BottomPanelProgress.RechargePercent(11, new GameTick(10), SixtySeconds));
+        Assert.Equal(0, BottomPanelProgress.RechargePercent(11, new GameTick(12), SixtySeconds));
+        Assert.Equal(99, BottomPanelProgress.RechargePercent(11, new GameTick(249), SixtySeconds));
     }
 
     [Fact]
@@ -74,7 +80,7 @@ public sealed class BottomPanelIndicatorsTests
         long cooldown = (uint)(db.KeeperSpellById(spell.Key.Value)!.CooldownRaw * 4) >> 12;
         SetRow(world, keeper, AvailabilityKind.Spell, spell.Key.Value, 3, lastCast: -cooldown / 2);
         panel.Capture(world);
-        Assert.Equal(BottomPanelProgress.RechargePercent(-cooldown / 2, 0, db.KeeperSpellById(spell.Key.Value)!.CooldownRaw),
+        Assert.Equal(BottomPanelProgress.RechargePercent(-cooldown / 2, GameTick.Zero, db.KeeperSpellById(spell.Key.Value)!.CooldownRaw),
             spell.Indicators.RechargePercent);
 
         SetRow(world, keeper, AvailabilityKind.Spell, spell.Key.Value, 3, lastCast: -cooldown);

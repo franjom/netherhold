@@ -15,6 +15,27 @@ public sealed class KeeperSpellObjectTests
 {
     private const byte Keeper = 3;
     private const byte Rival = 4;
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public void ObjectCastStartsCooldownIncludingAtTickZero(int castTick)
+    {
+        (GameDatabase db, WorldState world, ObjectState target) = Setup(Spell() with { CooldownRaw = Fp32.One });
+        var boundary = new Boundary();
+        var sim = new GameSimulation(db, world, 1, [boundary]);
+        var command = InputFrame.Of(Command(target));
+        sim.Run(castTick);
+        sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.None, boundary.Refusal);
+        sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.Cooldown, boundary.Refusal);
+        sim.Run(1);
+        sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.Cooldown, boundary.Refusal);
+        sim.Tick(command);
+        Assert.Equal(KeeperSpellRefusal.None, boundary.Refusal);
+        Assert.Equal(2, world.Shots.Count);
+    }
 
     [Theory]
     [InlineData(0)]
@@ -130,7 +151,7 @@ public sealed class KeeperSpellObjectTests
         Assert.Equal(9000, world.Player(Keeper).Mana);
         Assert.Equal(3000, world.Player(Keeper).OneShotManaSpent);
         AvailabilityState entry = Assert.Single(world.Player(Keeper).Availabilities);
-        Assert.Equal((7L, 7L), (entry.LastCastTick, entry.LastCheckedTick));
+        Assert.Equal((8L, 8L), (entry.LastCastTick, entry.LastCheckedTick));
     }
 
     [Fact]
@@ -330,7 +351,7 @@ public sealed class KeeperSpellObjectTests
             basis.Variables, [definition], objects: basis.Objects.Values, shots: [Shot(21, process), Shot(71, process)]);
         var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(12, 12), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         world.Player(Keeper).Mana = 12000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, definition.KeeperSpellId, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, definition.KeeperSpellId, 3);
         ObjectState target = world.SpawnObject(database, 9, Keeper, 4 * world.Width + 3);
         return (database, world, target);
     }

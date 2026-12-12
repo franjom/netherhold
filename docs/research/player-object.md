@@ -64,8 +64,9 @@ separate **availability tables**, each a `{count, base}` pair at stride 8:
 entries are nine bytes: `TypeId:u8@0`, `Availability:u32@1`, `Upgraded:u32@5`.
 Spell entries are **17 bytes**, independently checked 2026-09-28 in the lookup
 `0x004BAFA0`, cooldown reader `0x004BE390`, and cast writer `0x004BBD30`:
-id at 0, availability at 1, last-cast tick at 5, last-checked tick at 9,
-upgrade at 13 (all but id are dwords). `FUN_004BAB20` is the
+id at 0, availability state at 1, last-cast turn at 5, last-checked turn at 9,
+upgrade at 13 (all but id are dwords). Initialization, level overrides and the
+spell clock boundary are in [keeper-spell-casting.md](keeper-spell-casting.md#1-availability-and-clocks). `FUN_004BAB20` is the
 `RoomInfo` lookup: a descending scan for `TypeId`, returning that entry's
 `Availability` or **1** when the type is absent. Reading the earlier summary as
 one spell array was a mis-transcription of four loops that share a format string.

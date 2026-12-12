@@ -449,7 +449,7 @@ public sealed class BottomPanelView
                     continue;
                 }
 
-                byte p = BottomPanelProgress.RechargePercent(row.LastCastTick, world.CurrentTick.Value, spell.CooldownRaw);
+                byte p = BottomPanelProgress.RechargePercent(row.LastCastTick, world.CurrentTick, spell.CooldownRaw);
                 if (p != 100)
                 {
                     recharge = p;

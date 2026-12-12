@@ -49,7 +49,7 @@ public sealed class ResearchTreeTests
     {
         var world = WorldState.FromMap(
             db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(SpellKind, CreateImp, createImp));
+        world.SetAvailability(Keeper, SpellKind, CreateImp, createImp);
         world.Player(Keeper).Availabilities.Add(new AvailabilityState(DoorKind, WoodenDoor, door));
 
         if (library)
@@ -94,6 +94,47 @@ public sealed class ResearchTreeTests
     private static List<ObjectState> Books(WorldState world)
     {
         return [.. world.Objects.Where(o => o.ObjectTypeId == ResearchTreeRules.BookObjectTypeId)];
+    }
+
+    [Fact]
+    public void StoredMembershipCapacityBlocksLibraryChoiceUntilUnlinked()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        Researcher(db, world);
+        RoomInstance library = RoomLists.Of(world, db, Keeper).Single();
+        Assert.True(AutoFurnitureRules.TryTotalCapacity(world, library, out int capacity));
+        for (int i = 0; i <= capacity; i++)
+        {
+            ObjectState thing = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper,
+                library.TileIndices[0]);
+            RoomStoredObjects.Link(thing, library);
+        }
+        world.Player(Keeper).ResearchTarget = 1;
+        world.Player(Keeper).ResearchPoints = 40;
+        var sim = new GameSimulation(db, world, 1, [new AdvanceResearchProbe()]);
+        sim.Run(1);
+        Assert.Empty(Books(world));
+        RoomStoredObjects.UnlinkAll(world, library);
+        sim.Run(1);
+        Assert.Single(Books(world));
+    }
+    private sealed class AdvanceResearchProbe : ISimulationSystem
+    {
+        public AdvanceResearchProbe()
+        {
+        }
+        public string Name
+        {
+            get
+            {
+                return "research-capacity-probe";
+            }
+        }
+        public void Execute(SimulationContext context)
+        {
+            ResearchTreeRules.Advance(context, Keeper);
+        }
     }
 
     // ---- choosing ---------------------------------------------------------
@@ -389,8 +430,8 @@ public sealed class ResearchTreeTests
         heart.Health = db.TerrainById(heart.TerrainId).StartingHealth;
         heart.OwnerPlayerId = Keeper;
         world.Player(Keeper).Mana = 100_000;
-        world.Player(Keeper).Availabilities.Add(
-            new AvailabilityState(SpellKind, CreateImp, Available, Upgraded: true));
+        world.SetAvailability(Keeper, SpellKind, CreateImp, Available);
+        world.SetUpgraded(Keeper, SpellKind, CreateImp, true);
         var sim = new GameSimulation(db, world, 5, [new CreateImpCastSystem(), new ShotSystem(), new ImpSupplySystem()]);
         var events = new ListEventSink();
         sim.ObserveWith(events);
@@ -419,7 +460,7 @@ public sealed class ResearchTreeTests
         heart.Health = db.TerrainById(heart.TerrainId).StartingHealth;
         heart.OwnerPlayerId = Keeper;
         world.Player(Keeper).Mana = 100_000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(SpellKind, CreateImp, Available));
+        world.SetAvailability(Keeper, SpellKind, CreateImp, Available);
         var sim = new GameSimulation(db, world, 5, [new CreateImpCastSystem(), new ShotSystem(), new ImpSupplySystem()]);
 
         sim.Tick(InputFrame.Of(new CreateImpCommand(Keeper)));

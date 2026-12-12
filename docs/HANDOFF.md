@@ -39,14 +39,18 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
-  Object-target keeper-spell boundary and remaining chicken control: [scope](research/keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
+- Heart-loss hand cleanup and remaining object/hover boundaries: [scope](research/heart-destruction.md#hand-cleanup-hashsave-599);
+  room/tile handover and retained-room cleanup: [scope](research/heart-destruction.md#dungeon-handover-hashsave-600).
+  Keeper-spell clocks and dense table defaults: [scope](research/keeper-spell-casting.md#1-availability-and-clocks);
+  object-target boundary and remaining chicken control: [scope](research/keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
   Official MPD launch and result-return preview: [scope and remaining limits](research/front-end-menus.md#mpd-launch-and-result-return-preview).
   Collapse action62 lifecycle and remaining animation/pit adapters: [scope](research/death-fall-heading.md#collapse-action62-implementation-hashsave-553).
   Whip action63 lifecycle, native-slot binding, authoritative pose and static exit mesh: [implementation and limits](research/creature-action-table.md#whip-action63-implementation).
   Spectator actions 69–70 retained art, live clock and presentation limits: [scope](research/combat-pit-spectators.md#actions-6970-implementation-hashsave-563).
   Crypt action 80 direct lifecycle, periodic effects and cut-room limits: [scope](research/crypt.md#action-80-implementation-hashsave-568).
   Worker alarm action 79 live clock, retained art and visual limits: [scope](research/combat-alarm.md#action-79-implementation-hashsave-564).
-  Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562).
+  Casino actions 65–68 live clock and state/presentation limits: [scope](research/casino.md#casino-actions-6568-implementation-hashsave-562);
+  lever command and persisted room setting: [scope](research/casino.md#12-ours).
   Knockdown action64 clock, recovery handover and presentation limits: [scope](research/keeper-spell-tremor.md#knockdown-action64-implementation-hashsave-560).
   Get-up action53 clock and authoritative-pose scope: [implementation and limits](research/hand-drop-landing.md#get-up-action53-implementation).
   Room-search order and recovery handler timing: [ADR-0827](DECISIONS.md#adr-0827---preserve-room-search-and-drop-handler-order).

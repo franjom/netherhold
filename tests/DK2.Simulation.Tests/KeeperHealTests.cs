@@ -39,7 +39,7 @@ public class KeeperHealTests
         Assert.Empty(world.Shots);
         Assert.Equal((7000, 5000), (world.Player(Keeper).Mana, world.Player(Keeper).OneShotManaSpent));
         AvailabilityState row = Assert.Single(world.Player(Keeper).Availabilities);
-        Assert.Equal((7L, 7L), (row.LastCastTick, row.LastCheckedTick));
+        Assert.Equal((8L, 8L), (row.LastCastTick, row.LastCheckedTick));
     }
 
     [Fact]
@@ -508,7 +508,7 @@ public class KeeperHealTests
             basis.Variables, [spell ?? Spell()], objects: basis.Objects.Values, shots: [Shot()]);
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
         world.Player(Keeper).Mana = 12000;
-        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, KeeperSpellRules.Heal, 3));
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, KeeperSpellRules.Heal, 3);
         for (int y = 8; y <= 12; y++)
         {
             for (int x = 8; x <= 12; x++)

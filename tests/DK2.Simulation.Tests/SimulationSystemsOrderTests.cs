@@ -75,6 +75,7 @@ public class SimulationSystemsOrderTests
             "DeadBodySystem",
             "EffectGeneratorSystem",
             "CreatureRemovalSystem",
+            "HeartDestructionSystem",
             "TrapRemovalSystem",
             "DoorRemovalSystem",
             "ReaperRemovalSystem",
