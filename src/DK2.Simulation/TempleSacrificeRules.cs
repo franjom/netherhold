@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -22,6 +22,43 @@ public readonly record struct SacrificeResult(
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/sacrifice.md")]
 public static class TempleSacrificeRules
 {
+    /// <summary>Action 135 (0x005133A0): any room accepts the packet, without payment or ownership checks.</summary>
+    public static void OfferSpell(SimulationContext context, Commands.OfferSpellToTempleCommand command)
+    {
+        TilePos tile = command.Position.Tile;
+        WorldState world = context.World;
+        if (!world.Contains(tile))
+        {
+            return;
+        }
+        int index = world.TileIndex(tile);
+        RoomInstance? room = RoomIndex.RoomAt(world, context.Database, index);
+        if (room is null)
+        {
+            return;
+        }
+        SacrificeResult result = OfferKeeperSpell(world, context.Database, room, command.SpellId, index);
+        if (result.RewardKind == SacrificeRewardKind.Creature && world.CreatureById(result.SpawnedThingId) is { } summoned)
+        {
+            TempleStep.Summon(context, "TempleSacrifice", summoned);
+        }
+        if (result.SpeechId != 0)
+        {
+            world.Messages.Post(world, room.OwnerPlayerId, PlayerMessageKind.TempleOffering, result.SpeechId, 0);
+        }
+    }
+
+    /// <summary>The mode-8 Temple shortcut checks bounds and pool geometry, without ownership.</summary>
+    public static bool IsOfferingPoint(WorldState world, GameDatabase database, TilePos tile)
+    {
+        if (!world.Contains(tile))
+        {
+            return false;
+        }
+        int index = world.TileIndex(tile);
+        RoomInstance? room = RoomIndex.RoomAt(world, database, index);
+        return room is not null && TempleStep.InThePool(world, room, index);
+    }
     public const byte CreatureIngredient = 1;
     public const byte ObjectIngredient = 2;
     public const byte KeeperSpellIngredient = 3;
@@ -36,17 +73,12 @@ public static class TempleSacrificeRules
     }
 
     /// <summary>Removes histories whose lowest tile is no longer the lowest tile
-    /// of a Temple owned by the same player. The identity policy is ADR-0149.</summary>
+    /// of a room owned by the same player. The identity policy is ADR-0149.</summary>
     public static void Reconcile(WorldState world, GameDatabase database)
     {
         var current = new HashSet<(int Anchor, byte Owner)>();
         foreach (RoomInstance room in RoomIndex.Build(world, database))
         {
-            if (room.Definition.TypeId != RoomTypeId.Temple)
-            {
-                continue;
-            }
-
             current.Add((room.TileIndices[0], room.OwnerPlayerId));
         }
 
@@ -85,8 +117,7 @@ public static class TempleSacrificeRules
         return result;
     }
 
-    /// <summary>Recipe intake for the not-yet-wired action 0x87. The caller owns
-    /// any keeper-spell cost; this method only records and resolves the offering.</summary>
+    /// <summary>Action 0x87 recipe intake; records and resolves the offering without payment.</summary>
     public static SacrificeResult OfferKeeperSpell(
         WorldState world, GameDatabase database, RoomInstance temple,
         byte keeperSpellId, int offeringTileIndex)
@@ -124,7 +155,7 @@ public static class TempleSacrificeRules
             return new SacrificeResult(false, FailedSpeechId, SacrificeRewardKind.None, -1);
         }
 
-        var matched = new SacrificeIngredient[ingredientCount];
+        Span<SacrificeIngredient> matched = stackalloc SacrificeIngredient[ingredientCount];
         for (int i = 0; i < ingredientCount; i++)
         {
             matched[ingredientCount - 1 - i] = history.Newest(i);

@@ -47,6 +47,7 @@ public class CommandCodecTests
         new MintWageCommand(P, 45),
         new TakeCreatureCommand(P, 46),
         new CastSpellAtPlaceCommand(P, 9, 1_000, 2_000, 0x0102),
+        new OfferSpellToTempleCommand(P, 9, F2),
         new CastSpellOnCreatureCommand(P, 10, 46, 0x0201),
         new CastSpellOnObjectCommand(P, 2, new ObjectId(48), (KeeperSpellCastFlags)0x0201),
         new RemoveCallToArmsCommand(P),

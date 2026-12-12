@@ -54,6 +54,7 @@ public static class HumanCommandPolicy
         [typeof(SlapCreatureCommand)] = HumanCommandClass.Play,
         [typeof(ActivateSpecialCommand)] = HumanCommandClass.Play,
         // PlacementCursor and the HUD: spells, doors, traps; the resource counter's withdrawal.
+        [typeof(OfferSpellToTempleCommand)] = HumanCommandClass.Play,
         [typeof(CastSpellAtPlaceCommand)] = HumanCommandClass.Play,
         [typeof(CastSpellOnCreatureCommand)] = HumanCommandClass.Play,
         [typeof(CastSpellOnObjectCommand)] = HumanCommandClass.Play,

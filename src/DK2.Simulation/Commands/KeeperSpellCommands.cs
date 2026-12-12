@@ -7,6 +7,20 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation.Commands;
 
+/// <summary>Action 135: offer a keeper spell to the room under a world point (0x005133A0).</summary>
+[Dk2Behavior(Confidence.StronglyInferred, "docs/research/sacrifice.md")]
+public sealed record OfferSpellToTempleCommand(PlayerId PlayerId, byte SpellId, FpPosition2 Position)
+    : PlayerCommand(PlayerId)
+{
+    public override void HashInto(ref Hash64 hash)
+    {
+        base.HashInto(ref hash);
+        hash.Add(SpellId);
+        hash.Add(Position.X.Raw);
+        hash.Add(Position.Y.Raw);
+    }
+}
+
 /// <summary>Packet action 54: a keeper spell cast at a place. <paramref name="X"/> and
 /// <paramref name="Y"/> are DK2's position units, 4096 a tile, as the packet carries them.
 /// Only Call to Arms (spell 3) is read end to end; other ids are refused (ADR-0279).</summary>

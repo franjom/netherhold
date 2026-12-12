@@ -14,7 +14,7 @@ public static partial class KeeperSpellRules
 {
     private const byte CreateImpSpellId = 4;
 
-    private static int ManaCost(WorldState world, GameDatabase database, PlayerId player, KeeperSpellDef spell)
+    public static int ManaCost(WorldState world, GameDatabase database, PlayerId player, KeeperSpellDef spell)
     {
         if (spell.KeeperSpellId != CreateImpSpellId || spell.ShotTypeId == 0
             || !database.Shots.TryGetValue(spell.ShotTypeId, out ShotDef? shot) || shot.ProcessType != 1)

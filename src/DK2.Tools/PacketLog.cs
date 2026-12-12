@@ -297,6 +297,10 @@ public sealed class PacketLog
                     }
 
                     break;
+                case 135:
+                    commands.Add(new OfferSpellToTempleCommand(player, (byte)a.First,
+                        new FpPosition2(new Fp32((int)a.Second), new Fp32((int)a.Third))));
+                    break;
                 case 93:
                     // Lock or unlock a door (0x00513800): the door's slot in the word at +0x0, the
                     // player at +0x10; the handler toggles and never reads the second field.

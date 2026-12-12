@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -311,7 +311,12 @@ public static class PlacementCursor
         bool valid = false;
         if (hovered is TilePos at && database.KeeperSpellById(spellId) is KeeperSpellDef spell)
         {
-            if (!KeeperSpellRules.TargetsAThing(spell.TargetSelector))
+            if ((!KeeperSpellRules.TargetsAThing(spell.TargetSelector) || hit.Kind == WorldHoverKind.Tile)
+                && TempleSacrificeRules.IsOfferingPoint(world, database, at))
+            {
+                valid = world.Player(player).Mana >= KeeperSpellRules.ManaCost(world, database, player, spell);
+            }
+            else if (!KeeperSpellRules.TargetsAThing(spell.TargetSelector))
             {
                 valid = KeeperSpellRules.CanCastAtPlace(world, database, navigation, world.CurrentTick,
                     new CastSpellAtPlaceCommand(player, spellId, CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y)))
@@ -356,6 +361,11 @@ public static class PlacementCursor
         }
 
         PlayerState keeper = world.Player(player);
+        if (hovered is TilePos offering && TempleSacrificeRules.IsOfferingPoint(world, database, offering)
+            && database.KeeperSpellById(spellId) is { } offeredSpell)
+        {
+            return SpellIcon(spellId, keeper.Mana >= KeeperSpellRules.ManaCost(world, database, player, offeredSpell));
+        }
         int row = keeper.Availabilities.FindIndex(a => a.Kind == AvailabilityKind.Spell && a.TypeId == spellId);
         bool valid = keeper.Mana >= ImpSupplyRules.CreateImpCost(world, database, player)
             && (row < 0 || keeper.Availabilities[row].Value == ResearchTreeRules.Available)

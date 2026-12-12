@@ -1,11 +1,13 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.TestSupport;
 
 namespace DK2.Presentation.Tests;
 
@@ -14,6 +16,49 @@ namespace DK2.Presentation.Tests;
 /// commands, with the host's picking asked only where Unity asked it.</summary>
 public sealed class WorldClickCommandsTests
 {
+    [InstallTheory]
+    [InlineData(false, 1000, true, (byte)0)]
+    [InlineData(false, 1000, true, (byte)4)]
+    [InlineData(true, 1000, true, (byte)0)]
+    [InlineData(false, 0, false, (byte)0)]
+    public void TemplePoolClickChecksAffordabilityWithoutOwnership(bool foreign, int mana, bool admitted, byte preferred)
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var rig = new Rig(db);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [(byte)0, PlayerIds.Neutral, Keeper.Value]);
+        var at = new TilePos(2, 2);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 1; x <= 3; x++)
+            {
+                ref TileState tile = ref world.TileAtIndex(world.TileIndex(new TilePos(x, y)));
+                RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Temple), foreign ? PlayerIds.Neutral : Keeper);
+            }
+        }
+        KeeperSpellDef spell = db.KeeperSpells.Values.First(s => preferred == 4 ? s.KeeperSpellId == 4 : s.KeeperSpellId != 4 && !KeeperSpellRules.TargetsAThing(s.TargetSelector) && s.ManaCost > 0);
+        world.Player(Keeper).Mana = mana == 0 ? 0 : spell.ManaCost;
+        rig.Panel.Capture(world);
+        rig.Host.Tile = at;
+        rig.Host.Hit = new WorldHoverHit(WorldHoverKind.Tile, at);
+        rig.Choose(BottomPanelChoiceKind.Spell, spell.KeeperSpellId);
+        rig.Queue(true, false);
+        var simulation = new GameSimulation(db, world, seed: 42, []);
+        PlacementFeedback feedback = PlacementCursor.Spell(world, db, simulation.Navigation, Keeper,
+            spell.KeeperSpellId, at, rig.Host.Hit);
+        Assert.Equal(!admitted, feedback.NoGo);
+        if (preferred == 4)
+        {
+            Assert.Equal(!admitted, PlacementCursor.CreateImp(world, db, simulation.Navigation, Keeper, 4, at).NoGo);
+        }
+        if (admitted)
+        {
+            Assert.IsType<OfferSpellToTempleCommand>(Assert.Single(rig.Output));
+        }
+        else
+        {
+            Assert.Empty(rig.Output);
+        }
+    }
     private static readonly PlayerId Keeper = PressFixture.Keeper;
     private static readonly TilePos At = new TilePos(3, 4);
 

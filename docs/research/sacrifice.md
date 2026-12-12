@@ -11,12 +11,11 @@ CONFIRMED without an original-game observation.
 
 **Built 2026-09-15 (ADR-0149):** creature and object Hand drops, the per-room
 ring and matcher, shipped reward types 1/2, level inheritance, gold's bypass,
-hashing and snapshots. Keeper-spell action `0x87`, reward types 3/4, and audio
-presentation remain outside the built boundary.
+hashing and snapshots. Hash/save 601 connects keeper-spell action `0x87`, its click/cursor and message family `0x47`. Reward types 3/4, random room reward placement and audio presentation remain outside the built boundary.
 
 The Temple keeps the last three offerings made to each room and compares the
 newest suffix against 44 ordered recipes. A match clears the remembered
-sequence and creates a creature, crate, or special at the offering point. A
+sequence and creates a creature, crate, or special at a random room point. A
 miss removes a creature or object offering but leaves the rolling history
 intact; any keeper-spell cost occurs outside the handler read here.
 
@@ -90,6 +89,29 @@ Our derived rooms have no persistent identity. ADR-0149 owns the deterministic
 anchor policy used to attach this history across room topology changes; it is
 an implementation assumption, not a binary conclusion.
 
+## Keeper-spell offering (hash/save 601)
+
+Independent binary review, 2026-12-12, STRONGLY INFERRED: mode 8 of
+[004075E0](functions/004075E0.md) checks affordability using the spell cost,
+then posts action 135 on a Temple interior tile. Place spells take this shortcut;
+thing spells can take it when hovering a tile. Create Imp is included. The
+shortcut does not require ownership, selector permission, tile flag 0x2000 or
+cooldown, and neither click nor action deducts mana or stamps clocks.
+The remake checks affordability before emitting the command and performs no
+payment. Raw packets accept any room; its owner receives the outcome.
+
+The shipped table's recipes 13?21 take keeper-spell ingredients with ids
+7, 4, 8, 9, 1, 13, 10, 6 and 3 respectively (table below). Independent raw
+instruction and indexed-function searches found the two Hand click posts and
+no computer-keeper or trigger sender. This is a binary-search result, not a
+running-game confirmation.
+
+The command reuses the existing ring, first-match walk and partial reward
+mirror. [004F1660](functions/004F1660.md) records the empty-recipe and
+no-creature-average differences; [004F1780](functions/004F1780.md) records
+random reward placement and unbuilt reward/effect cases. Histories use the
+same anchor identity for every room, including a non-Temple reached by a packet.
+
 ## Matching
 
 Function `0x004F1660` scans recipes in file order and stops at the first match.
@@ -108,8 +130,8 @@ complete a recipe. **STRONGLY INFERRED.**
 
 ## Rewards
 
-Function `0x004F1780` dispatches the reward at the location of the newest
-offering:
+Function `0x004F1780` first chooses a random room point, then clears history
+and dispatches the reward (see its record for the remake boundary):
 
 | type | binary behaviour | shipped recipes |
 |---|---|---:|
@@ -133,7 +155,7 @@ non-zero. A miss uses variant 1. The exact spoken lines remain UNKNOWN.
 ## The 44 shipped recipes
 
 Ingredients below are in chronological order. `spell #N` is the keeper-spell
-id consumed by action `0x87`; the keeper-spell record's id field is still Q55.
+id consumed by action `0x87`; keeper spell definitions now expose that id.
 
 | # | offerings | result | speech |
 |---:|---|---|---:|
@@ -208,8 +230,6 @@ the model is renamed. The shipped sacrifice table itself has no mana reward.
 
 ## Still unknown
 
-- The exact UI operation that emits game action `0x87`, although its payload
-  and keeper-spell role are established.
 - Exact amount and placement semantics for unshipped reward types 3 and 4.
 - The spoken text corresponding to event family `0x47` variants.
 - Live-game confirmation of ordering, suffix matching, level inheritance, and

@@ -100,8 +100,8 @@ where it began. Vector 2 is 257's get-up step (`hand-drop-landing.md` §3).
 
 ## 6. 106, the summoned creature — STRONGLY INFERRED
 
-`0x004F1780`'s creature reward (case 1) creates the creature at the offering, raises it to the
-offering's level, and kicks it to 106 (`0x0048AD30`). The kick enters the Temple category, whose
+`0x004F1780`'s creature reward (case 1) creates the creature at a random room point, raises it to the
+matched level, and kicks it to 106 (`0x0048AD30`); see [reward boundary](functions/004F1780.md). The kick enters the Temple category, whose
 enter hook claims it a place.
 
 106 (`0x00473010`): only at `Age` 1 and holding a place (`+0x3B9`). An effect from the room's

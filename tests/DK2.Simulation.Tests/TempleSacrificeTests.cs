@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -11,6 +11,70 @@ namespace DK2.Simulation.Tests;
 
 public class TempleSacrificeTests
 {
+    [Fact]
+    public void SpellCommandMatchesARecipeWithoutPayment()
+    {
+        (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+        db.Variables.Sacrifices.Add(new SacrificeEntry(3, 4, 0, 0, 0, 0, 1, 20, Dk2TerrainFixture.GoblinCreatureId));
+        var sim = new GameSimulation(db, world, seed: 42, [new KeeperSpellSystem()]);
+        world.Player(Keeper).Mana = 0;
+        world.Player(Keeper).Availabilities.Add(new AvailabilityState(AvailabilityKind.Spell, 4, 4, LastCastTick: 17, LastCheckedTick: 19));
+        AvailabilityState[] clocks = [.. world.Player(Keeper).Availabilities];
+        sim.Tick(InputFrame.Of(Offering(Floor)));
+        Assert.Single(world.Creatures, c => c.CreatureTypeId == Dk2TerrainFixture.GoblinCreatureId);
+        Assert.Equal(0, world.Player(Keeper).Mana);
+        Assert.Equal(clocks, world.Player(Keeper).Availabilities);
+        Assert.Equal(0, Assert.Single(world.TempleSacrifices).Count);
+    }
+
+    [Fact]
+    public void SpellCommandWithoutRecipePostsVariantOneToTheRoomOwner()
+    {
+        (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+        var sim = new GameSimulation(db, world, seed: 42, [new KeeperSpellSystem()]);
+        sim.Tick(InputFrame.Of(Offering(Floor)));
+        PlayerMessage message = Assert.Single(world.Messages.Entries);
+        Assert.Equal(PlayerMessageKind.TempleOffering, message.Kind);
+        Assert.Equal((PlayerId)Keeper, message.PlayerId);
+        Assert.Equal(1, message.Data1);
+        Assert.Equal(1, Assert.Single(world.TempleSacrifices).Count);
+    }
+
+    [Fact]
+    public void SpellCommandOutsideARoomDoesNothing()
+    {
+        (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+        var sim = new GameSimulation(db, world, seed: 42, [new KeeperSpellSystem()]);
+        sim.Tick(InputFrame.Of(Offering(new TilePos(0, 0))));
+        Assert.Empty(world.TempleSacrifices);
+        Assert.Empty(world.Messages.Entries);
+    }
+
+    private static OfferSpellToTempleCommand Offering(TilePos tile)
+    {
+        return new OfferSpellToTempleCommand(Keeper, 4,
+            new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y))));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpellPacketAcceptsAForeignTempleOrANonTempleRoom(bool nonTemple)
+    {
+        (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 1; x <= 3; x++)
+            {
+                ref TileState tile = ref world.TileAtIndex(world.TileIndex(new TilePos(x, y)));
+                RoomRules.Place(db, ref tile, db.Room(nonTemple ? RoomTypeId.Treasury : RoomTypeId.Temple), PlayerIds.Neutral);
+            }
+        }
+        db.Variables.Sacrifices.Add(new SacrificeEntry(3, 4, 0, 0, 0, 0, 1, 20, Dk2TerrainFixture.GoblinCreatureId));
+        var sim = new GameSimulation(db, world, seed: 42, [new KeeperSpellSystem()]);
+        sim.Tick(InputFrame.Of(Offering(Floor)));
+        Assert.Equal(PlayerIds.Neutral, Assert.Single(world.Creatures).OwnerPlayerId);
+    }
     // 004F179B clears history before allocation; failure004F180C skips reward and speech.
     [Fact]
     public void FullPoolConsumesTheMatchedRecipeWithoutRewardOrSpeech()
