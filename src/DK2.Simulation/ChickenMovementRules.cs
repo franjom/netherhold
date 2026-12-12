@@ -186,6 +186,7 @@ public static class ChickenMovementRules
         }
 
         chicken.HatcheryRoomAnchorTileIndex = -1;
+        chicken.StoredRoomAnchorTileIndex = -1;
         chicken.ChickenCanEscape = true;
     }
 
@@ -220,24 +221,14 @@ public static class ChickenMovementRules
     /// plus the bird's definition capacity fits, which clears its escape eligibility (<c>0x004C0010</c>).</summary>
     private static void Admit(WorldState world, GameDatabase database, ObjectState chicken, RoomInstance room)
     {
-        int used = 0;
-        foreach (ObjectState bird in world.Objects)
-        {
-            if (bird.ObjectTypeId == HatcheryRules.ChickenObjectId
-                && room.Contains(bird.HatcheryRoomAnchorTileIndex))
-            {
-                used += database.ObjectById(bird.ObjectTypeId)!.RoomCapacity;
-            }
-        }
-
+        int used = RoomStoredObjects.UsedCapacity(world, database, room);
         int required = database.ObjectById(chicken.ObjectTypeId)!.RoomCapacity;
         if (used + required > HatcheryRules.FlockCapacity(database, room))
         {
             return;
         }
 
-        chicken.HatcheryRoomAnchorTileIndex = room.TileIndices[0];
-        chicken.ChickenCanEscape = false;
+        RoomStoredObjects.Link(chicken, room);
     }
 
     /// <summary><c>Room_OnFreed</c> (<c>0x004E39C0</c>) unlinks every object of a freed room: each bird whose

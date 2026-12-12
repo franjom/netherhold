@@ -462,3 +462,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - A Godot `--headless --fixed-fps` run advances its clock 1/30 s a frame as fast as frames run, so a worker decode (`SoundClipDecoder`) that takes 20 ms of real time can show as seconds of game clock, or never land; time a sound check in real time (`--max-fps 60`) or decode before the first frame.
 
 - `kb_upsert` (the dk2kb MCP) writes to the checkout its server was started in, not to the git worktree you work in; in a worktree edit the record file directly and run `dk2tools kb check` there, or the History line lands in another session's working tree.
+
+- Source-scanning tests such as `SimMatrixTests.TwoRunsWriteTheSameBytes` need a stable source tree; adding files between their scans changes the file-count header.
+
+- Context-mode can omit blank lines from rendered output; use `repr` or indexed raw lines when checking required license-header spacing.

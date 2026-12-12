@@ -412,6 +412,7 @@ namespace DK2.Simulation
             ChickenCanEscape = other.ChickenCanEscape;
             ChickenScared = other.ChickenScared;
             HatcheryRoomAnchorTileIndex = other.HatcheryRoomAnchorTileIndex;
+            StoredRoomAnchorTileIndex = other.StoredRoomAnchorTileIndex;
             ChickenReactionTicks = other.ChickenReactionTicks;
             DeathEffectCleared = other.DeathEffectCleared;
             MoveResumeState = other.MoveResumeState;

@@ -278,6 +278,7 @@ public static class SlabChain
         }
 
         RoomLists.Set(world, chain, listPosition);
+        HeartDungeonTransferRules.ExpandOwnedArea(world, owner, world.TilePosition(tileIndex));
         Stamp(world, chain);
         if (workshopRoom)
         {

@@ -96,6 +96,47 @@ public sealed class ResearchTreeTests
         return [.. world.Objects.Where(o => o.ObjectTypeId == ResearchTreeRules.BookObjectTypeId)];
     }
 
+    [Fact]
+    public void StoredMembershipCapacityBlocksLibraryChoiceUntilUnlinked()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        Researcher(db, world);
+        RoomInstance library = RoomLists.Of(world, db, Keeper).Single();
+        Assert.True(AutoFurnitureRules.TryTotalCapacity(world, library, out int capacity));
+        for (int i = 0; i <= capacity; i++)
+        {
+            ObjectState thing = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper,
+                library.TileIndices[0]);
+            RoomStoredObjects.Link(thing, library);
+        }
+        world.Player(Keeper).ResearchTarget = 1;
+        world.Player(Keeper).ResearchPoints = 40;
+        var sim = new GameSimulation(db, world, 1, [new AdvanceResearchProbe()]);
+        sim.Run(1);
+        Assert.Empty(Books(world));
+        RoomStoredObjects.UnlinkAll(world, library);
+        sim.Run(1);
+        Assert.Single(Books(world));
+    }
+    private sealed class AdvanceResearchProbe : ISimulationSystem
+    {
+        public AdvanceResearchProbe()
+        {
+        }
+        public string Name
+        {
+            get
+            {
+                return "research-capacity-probe";
+            }
+        }
+        public void Execute(SimulationContext context)
+        {
+            ResearchTreeRules.Advance(context, Keeper);
+        }
+    }
+
     // ---- choosing ---------------------------------------------------------
 
     [Fact]

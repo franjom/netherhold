@@ -135,6 +135,7 @@ public sealed class TileWorkSystem : ISimulationSystem
                 RequestCompletionEffect(context, before, at, order.PlayerId);
                 if (order.Kind == TileWorkKind.Claim)
                 {
+                    HeartDungeonTransferRules.ExpandOwnedArea(world, order.PlayerId, at);
                     RequestClaimSound(context, order);
                 }
             }

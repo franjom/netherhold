@@ -19210,9 +19210,9 @@ is re-recorded; the Reaper constants are unchanged. Tests, each mutation-checked
 `ThePlaceHolderNotYetUpdatedRuns60InTheTickTheItemIsShelved_BinaryInferred`; the Researcher fixtures now set `HeldPlace`, as the
 enter hook does. The suite passes (Simulation 5439, Behavior 636 with 5 skipped).
 
-Not built or not pinned: the capacity half of `0x004E5480` (a documented deviation); room order from `RoomIndex.Build`, unverified
-against the native list and visible only with two or more Libraries; whether books pass through `0x004E5FF0` (`0x004E12A0`), and the
-chooser's other caller `0x004C3CA4`, unread. No unit test pins the draw order; only the replay shows it. HYPOTHESIS (open): the
+Capacity and book-admission implementation scope at hash 600 is in [research-tree.md](research/research-tree.md#4-delivering-it-a-book-on-a-library-shelf).
+Still unpinned: selection with two or more Libraries. The chooser's other caller `0x004C3CA4` remains unread.
+No unit test pins the draw order; only the replay shows it. HYPOTHESIS (open): the
 kicker's own dispatch re-reads its state after the hook (`0x0047727F`) and runs 60 at Age 0, which ours skips; with an action running
 that call returns 1 and draws nothing, matching 2145, otherwise it would differ. A capture of a researcher kicked in 53 or 54 with no
 action would settle it.

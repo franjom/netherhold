@@ -50,7 +50,7 @@ internal sealed class StateModel
         ["_creatures"] = Creatures, ["CreatureSlots"] = Creatures, ["_creaturesByOwnership"] = Creatures,
         ["_nextCreatureId"] = Creatures, ["_nextChainOrder"] = Creatures,
         ["_players"] = Players, ["ActivePlayerOrderSlots"] = Players, ["Messages"] = Players, ["Carry"] = Players,
-        ["LocalPlayerId"] = Players,
+        ["LocalPlayerId"] = Players, ["HeartDefeatDisposition"] = World,
         ["RoomBuildWaveSlots"] = Rooms, ["RoomSellWaveSlots"] = Rooms, ["_templeSacrifices"] = Rooms, ["_graveyards"] = Rooms,
         ["RoomBorderCursorList"] = Rooms, ["LevelStartWorkshops"] = Rooms, ["NextRoomListPosition"] = Rooms,
         ["_objects"] = Objects, ["_nextObjectId"] = Objects, ["_shots"] = Objects, ["_nextShotId"] = Objects,

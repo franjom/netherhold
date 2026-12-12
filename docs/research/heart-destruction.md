@@ -64,6 +64,29 @@ creature removal and later pickup/drop commands. All ten `scenarios/keepers/`
 runs retained identical event, command and world outputs against hash 598;
 this is remake regression evidence, not a native comparison.
 
+## Dungeon handover (hash/save 600)
+STRONGLY INFERRED from the whole `0x004DA560` read and the caller gates:
+mode 2 is skirmish (front-end command 0x5A), mode 3 multiplayer. With session
+setting `0x0075AE9F` equal to 2 and a live, distinct killer, the cleanup hands
+every non-Heart room to that player through `0x004E5650`, then calls
+[Player_ReassignUnroomedTiles](functions/004DA4E0.md). This keeps each eligible
+tile's terrain but changes its owner and resets terrain starting health. The
+inclusive owned-area rectangle is expanded, never reduced on land loss; its
+writers and margin are in [004BA720](functions/004BA720.md) and
+[004C5F60](functions/004C5F60.md). Campaign mode 1 and MPD mode 4 skip this arm.
+`HeartDestructionSystem` now calls `HeartDungeonTransferRules` after destruction
+credit, before room frames and the later `DefeatRules` tail. Persisted
+`HeartDefeatDisposition.TransferDungeon` selects it explicitly on the host. Native
+menu selection/default investigation is [Q926](open-questions.md); menu wiring and
+random-Specials setting 1 remain unbuilt. This does not replace the later
+neutral/destroyed-terrain consequence; transferred tiles no longer belong to
+the defeated player when that later walk checks them.
+The later general defeat tail deletes auto objects and unlinks represented stored
+memberships from every retained room; see [cleanup scope](functions/004E0110.md).
+
+`HeartDungeonTransferTests` covers mode/setting gates, rectangle boundaries,
+room and foreign-owner exclusions, unchanged terrain, health reset, local
+exploration and non-default save/hash/presentation-copy state.
 ## Authored effect graph (STRONGLY INFERRED shipped data)
 
 Effect 76, `Heart Explosion Effect`, generates effects 74, 68 and 299. Effect 68

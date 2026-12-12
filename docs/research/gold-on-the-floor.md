@@ -290,8 +290,8 @@ owner's Level 2 play. They dropped 20,000+ on one Heart tile. The Heart took
   store cannot take comes straight back down. For a Heart it needs room `+0x51` non-zero.
 - **Heart `+0x51` is `SuckGold`** (Q472, read 2026-10-04): the dumper's overlay (`room-object.md`).
   Heart init `0x004D9610` (slot `+0x01` of the type-5 record `0x006A1F6C`) sets it to 1. Its
-  one clearer `0x004F38C0` zeroes it and turns each store pile into a floor pile of the same
-  gold, debiting the keeper. It runs from the room-freed hook `0x004D9670` (slot `+0x05`, via
+  one clearer [Store_EmptyToFloor](functions/004F38C0.md) zeroes it and scatters stored gold;
+  that record defines the list-head/allocation-failure boundary and DK2-075. It runs from the room-freed hook `0x004D9670` (slot `+0x05`, via
   `Room_OnFreed` `0x004E39C0` only), the heart-destroyed turn (`0x004DAA10`) and the Treasury's
   ownership-change hook `0x004F3C40` (slot `+0x0D`). A save-game load was not checked.
 - **When.** The Treasury update `0x004F39A0` sweeps every 16th turn while not full. The Heart's

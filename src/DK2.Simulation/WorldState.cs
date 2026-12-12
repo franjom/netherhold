@@ -644,6 +644,8 @@ public struct PlayerState
     /// at zero the heart is dead: <see cref="KilledByPlayerId"/> is stamped from
     /// <see cref="HeartLastAttackerPlayerId"/> and the room ruins on the next turn.</summary>
     public int HeartHealth;
+    /// <summary>Player +0x3C..+0x48, expanded by claims and room additions.</summary>
+    public OwnedAreaBounds OwnedArea;
 
     /// <summary>The player whose blow last hit the heart, <c>object+0x36</c>; becomes
     /// <see cref="KilledByPlayerId"/> when the heart dies.</summary>
@@ -752,6 +754,10 @@ public struct PlayerState
         hash.Add(Status);
         hash.Add(StatusTick);
         hash.Add(HeartHealth);
+        hash.Add(OwnedArea.Minimum.X);
+        hash.Add(OwnedArea.Minimum.Y);
+        hash.Add(OwnedArea.Maximum.X);
+        hash.Add(OwnedArea.Maximum.Y);
         hash.Add(HeartLastAttackerPlayerId);
         hash.Add(HeartDiedTick);
         hash.Add(HeartRuined ? (byte)1 : (byte)0);
@@ -1018,6 +1024,8 @@ public sealed partial class WorldState
 
     /// <summary>The front end's mode for this game; the campaign unless the host says otherwise.</summary>
     public GameMode GameMode { get; internal set; } = GameMode.Campaign;
+
+    public HeartDefeatDisposition HeartDefeatDisposition { get; set; }
 
     /// <summary>DK2's active player list (<c>world+0x7A</c>, next <c>+0x3A</c>): activation prepends
     /// (<c>0x004C2460</c>) and the level loader activates one player per PLAYERS record in file
@@ -2387,6 +2395,19 @@ public sealed partial class WorldState
             }
         }
 
+        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        {
+            if (room.Definition.TypeId == RoomTypeId.DungeonHeart && world.HasPlayer(room.OwnerPlayerId))
+            {
+                int left = room.TileIndices.Min(i => i % world.Width), right = room.TileIndices.Max(i => i % world.Width);
+                int top = room.TileIndices.Min(i => i / world.Width), bottom = room.TileIndices.Max(i => i / world.Width);
+                var centre = new TilePos((left + right) / 2, (top + bottom) / 2);
+                ref PlayerState owner = ref world.Player(room.OwnerPlayerId);
+                owner.OwnedArea = new OwnedAreaBounds(centre, centre)
+                    .Expand(new TilePos(centre.X - 3, centre.Y - 3), world.Width, world.Height)
+                    .Expand(new TilePos(centre.X + 3, centre.Y + 3), world.Width, world.Height);
+            }
+        }
         // The terrain loader explores a tile for its owner, independently of sight.
         foreach (PlayerState player in players)
         {
@@ -2395,6 +2416,8 @@ public sealed partial class WorldState
                 if (tiles[i].OwnerPlayerId == player.PlayerId)
                 {
                     tiles[i].SetExploredBy(player.PlayerId);
+                    ref PlayerState owner = ref world.Player(player.PlayerId);
+                    owner.OwnedArea = owner.OwnedArea.Expand(new TilePos(i % world.Width, i / world.Width), world.Width, world.Height);
                 }
             }
         }
@@ -2559,6 +2582,7 @@ public sealed partial class WorldState
         hash.Add(Height);
         hash.Add(FogOfWarEnabled ? (byte)1 : (byte)0);
         hash.Add((byte)GameMode);
+        hash.Add((byte)HeartDefeatDisposition);
         hash.Add(ActivePlayerOrderSlots.Length);
         foreach (PlayerId id in ActivePlayerOrderSlots)
         {

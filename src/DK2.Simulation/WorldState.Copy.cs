@@ -50,6 +50,7 @@ public sealed partial class WorldState
         CurrentTick = source.CurrentTick;
         TortureDetails = source.TortureDetails;
         GameMode = source.GameMode;
+        HeartDefeatDisposition = source.HeartDefeatDisposition;
         ActivePlayerOrderSlots = StateCopy.Array(ActivePlayerOrderSlots, source.ActivePlayerOrderSlots);
         Array.Copy(source.TremorSlots, TremorSlots, TremorSlotCount);
         Array.Copy(source.HeroSlotArray, HeroSlotArray, HeroSlotCount);

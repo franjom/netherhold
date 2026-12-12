@@ -7,8 +7,9 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation.Systems;
 
-/// <summary>Heart object removal's hand cleanup (0x0049B5E0, 0x004DA715), after the creature
-/// removal walk and before the rooms and keeper verdict. The killing blow already stamped the turn.</summary>
+/// <summary>Heart object removal: hand cleanup, destruction credit, and the mode-specific dungeon
+/// handover (0x0049B5E0, 0x004DA560), after creatures and before rooms and the keeper verdict.
+/// The killing blow already stamped the turn.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/heart-destruction.md")]
 public sealed class HeartDestructionSystem : ISimulationSystem
 {
@@ -32,6 +33,7 @@ public sealed class HeartDestructionSystem : ISimulationSystem
             {
                 HandSystem.DropAllOnHeartLoss(context, id);
                 LevelStatisticsRules.CreditHeartDestroyed(context.World, id, new PlayerId(player.KilledByPlayerId));
+                HeartDungeonTransferRules.Apply(context, id, new PlayerId(player.KilledByPlayerId));
             }
         }
     }
