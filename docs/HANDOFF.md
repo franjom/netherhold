@@ -284,10 +284,15 @@ These are entry points, not a new priority order.
   time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 2785, 2665 and 3062, Level 3 2711, 3088 and 2833.
   Level 5's pass has begun ([Level 6 plan, step 36](plans/2026-11-18-campaign-bot-level6.md)): with the closed
   layout the bot bridges along its take route once four fighters can hold the crossing, and R105 sends it across the
-  water to a gold field when the gold within reach on foot runs low (needs a claimed Portal). Level 5 seeds 1-3 still
-  have no result in 57600 ticks (seeds 1-2 take the hero Prison in some variants; gold mined by tick 9600 30-67k,
-  was 27-42k; income stops near 9600). Next: money (stop training while short of payday; more income, not fewer fighters), then R107's
-  patrol defence, then R106's Skeletons on Fear traps (R106 and R107 are proposed, not built; the owner's won
+  water to a gold field when the gold within reach on foot runs low (needs a claimed Portal). The route toward that
+  field was never found before (`FindTakeRoute` kept one cheapest path, through the Portal's floor, and hid the west
+  corridor onto the water); it no longer searches onward from own room floor for that goal only (broader versions were
+  measured and rejected). Level 5 seeds 1-6, closed layout, 57600 ticks: seeds 1, 3 and 5 win (11971, 10810, 10443),
+  seeds 2 and 4 no result, seed 6 Defeated at 4231 (0 of 6 won before). Seeds 2 and 4 stall after mining 48-52k: the
+  Treasury fills (16000 with 9 tiles), mining pauses, the need gate drops the chosen field and the dig recovery untags
+  the way; the owner's south-east field (29-39,33-49) is never seen, so never chosen; hero patrols at the Portal's west
+  doorway refuse the landing there. Next: those stalls, then money (stop training while short of payday; more income, not
+  fewer fighters), R107's patrol defence, R106's Skeletons on Fear traps (R106 and R107 are proposed, not built; the owner's won
   recording is `l5-owner-20261211-1526`). Level 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated
   at 6261 (identical without the trap change), seed 2 won at 31405, seed 3 no result ([step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
   this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3

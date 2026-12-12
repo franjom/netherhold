@@ -116,8 +116,11 @@ public sealed partial class CampaignPlayer
 
     /// <summary>Search backward from a named goal through the player's map. A known obstacle can be detoured;
     /// costs favour known open ground over work and fog. The bot orders only the next step from owned ground.</summary>
+    /// <param name="ownGoal">The closed dungeon's own gold field across the water (<see cref="OwnGoal"/>): no search onward
+    /// from own room floor. Every other goal keeps the plain search (2026-12-12, seeds 1-6: applied to every goal, Level 6b
+    /// won 1 against 4 without it; applied to the explore goals too, Level 4 seed 3 lost its win).</param>
     private TakeRoute? FindTakeRoute(PlayerObservation observation, TilePos goal, TilePos? corridorStart,
-        List<(TakeRoute Route, long Cost)> options, bool allowNativeRoomRoot = false)
+        List<(TakeRoute Route, long Cost)> options, bool allowNativeRoomRoot = false, bool ownGoal = false)
     {
         PlayerTileGrid grid = observation.Tiles;
         PlayerId self = observation.Stamp.Player;
@@ -166,6 +169,16 @@ public sealed partial class CampaignPlayer
                 }
             }
 
+            // Do not search onward from the player's own room floor (bridges, walls and the goal excepted): a room tile is no
+            // landing and a floor tile whose next step is room floor is none either, so a cheaper path through a room only
+            // hid the real exits (Level 5 seed 3, 2026-12-12: every floor tile led through the Portal toward the north gold,
+            // and the west corridor onto the water was never tried). A landing reached only through a room and out over
+            // unowned ground beyond it is given up.
+            if (ownGoal && at != goal && grid[at].Owner == self && (grid[at].Flags & PlayerTileFlags.Solid) == 0
+                && grid[at].Room is not (default(RoomTypeId) or RoomTypeId.WoodenBridge or RoomTypeId.StoneBridge))
+            {
+                continue;
+            }
             int cost = priority.Cost + TerrainCost(at);
             foreach ((int dx, int dy) in RouteDirections)
             {
@@ -656,6 +669,13 @@ public sealed partial class CampaignPlayer
         return new PlayerAction.BuildRoom(room, first, last);
     }
 
+    /// <summary>Whether <paramref name="target"/> is the gold field across the water the closed dungeon chose itself (R105), not a
+    /// goal the playbook named or the unseen enemy (R104).</summary>
+    private bool OwnGoal(TilePos target)
+    {
+        return target == _goldAcross;
+    }
+
     /// <summary>The last take target no route reached, so its thought is told once.</summary>
     private TilePos? _noTakeRoute;
 
@@ -664,7 +684,7 @@ public sealed partial class CampaignPlayer
         TakeRoute? planned = _takeRoute;
         if (ClosedLayout && planned is null && TakeTarget(observation, PlayerActionRoutines.Home(observation)) is TilePos target)
         {
-            planned = FindTakeRoute(observation, target, null, []);
+            planned = FindTakeRoute(observation, target, null, [], ownGoal: OwnGoal(target));
             ExploreRouted(target, planned is not null);
             if (planned is null)
             {

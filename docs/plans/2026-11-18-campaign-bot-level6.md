@@ -3216,21 +3216,50 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     bridged along. Cached per tick. Thoughts: "gold across" (the choice, or
     why not) and "no Imp free to mine the front". An earlier variant without
     the water and need gates broke Level 4 (it chased the moat gold with
-    150k banked).
+    150k banked). (3) The route to that field was never found ("no way found"
+    on every attempt): `FindTakeRoute` keeps one cheapest predecessor per tile,
+    the cheapest path toward the north gold entered the dungeon over the
+    Portal's floor, so every floor tile's next step was own room floor (never
+    a landing) and the real exit, the west corridor (11-14,21) onto the water
+    where the owner bridged, was hidden. New parameter `ownGoal`
+    (`OwnGoal(target)`: target is `_goldAcross`): the search does not expand
+    onward from own non-bridge room floor. Only `MarkTakeRoute` and the
+    closed-layout bridge pass it. Measured and rejected (seeds 1-6): for every
+    goal, Level 6b won 1 of 6 against 4 of 6; for the explore goals too, Level
+    4 seed 3 lost its win. Tried and dropped: a 10-tile landing cap (Level 5
+    identical without it), giving up on a stalled field after 800 ticks, and a
+    sticky gold-across choice (cost Level 5 seed 1).
 
-    Tests. One new in `CampaignPlayerTests.Level4.cs`:
-    `WithGoldLowTheClosedDungeonTunnelsThenBridgesToAFieldAcrossTheWater`.
-    All six suites pass (AI 1037+1 new, Behavior 839 with 5 skipped,
+    Tests. `CampaignPlayerTests.Level4.cs`:
+    `WithGoldLowTheClosedDungeonTunnelsThenBridgesToAFieldAcrossTheWater`;
+    `CampaignPlayerTests.Level5.cs`:
+    `ARouteOutIsNotHiddenByACheaperPathThroughTheDungeonsOwnRoom`.
+    All six suites pass (AI 1039, Behavior 839 with 5 skipped,
     Simulation 6621, Presentation 3720, Tools 242, Core 60).
 
     Results at hash 595. Levels 1-4 seeds 1-3 all win: Level 1 at 1830, 1706
     and 1860, Level 2 2785, 2665 and 3062, Level 3 2711, 3088 and 2833,
-    Level 4 6634, 7005 and 10462. Level 5 seeds 1-3 still have no result in
-    57600 ticks; seeds 1-2 take the hero Prison in some variants; gold mined
-    by tick 9600 is 30-67k (was 27-42k) and income stops near 9600. An
-    intermediate variant without the Portal gate won seed 1 at 13393.
+    Level 4 6634, 7005 and 10462. With the route fix (3), closed layout,
+    57600 ticks: Level 5 seeds 1-6 win seeds 1, 3 and 5 (11971, 10810,
+    10443); seeds 2 and 4 no result; seed 6 Defeated at 4231 (same on the
+    build without the fix, which won 0 of 6 with seed 6 Defeated and the
+    rest no result; baseline mined only 27-30k gold and income stopped near
+    tick 9600). Level 4 seeds 1-6 all win at the same ticks as without the
+    fix (6634, 7005, 10462, 8092, 7907, 8934). Level 6b does not use the
+    gold-across route and matches the build without the fix (seeds 1, 4, 5,
+    6 win 13289, 22733, 22887, 23311; seed 2 no result; seed 3 Defeated at
+    12732). Levels 1-3 seeds 1-3 won on an earlier, broader version of the
+    fix and were not re-run on the final one.
 
-    Next. Step 2, money: stop training while short of payday; more income, not fewer fighters (owner, 2026-12-12).
+    Open on Level 5. Seeds 2 and 4 stall after mining 48-52k: the Treasury
+    fills (gold pinned at 16000 with 9 tiles) and mining pauses;
+    `GoldAcrossWater`'s need gate (three paydays) drops the chosen field and
+    the dig recovery untags the way; the owner's south-east field
+    (29-39,33-49) is unseen, so never chosen; hero patrols at the Portal's
+    west doorway refuse the landing there (R107 not built).
+
+    Next. The seed 2 and 4 stalls above. Step 2, money: stop training while
+    short of payday; more income, not fewer fighters (owner, 2026-12-12).
     Step 3, R107 patrol defence (a Guard Room per side). Step 4, R106
     (Skeletons on Fear traps). Passes for Levels 6a and 6b stay open.
 

@@ -1882,7 +1882,7 @@ public sealed partial class CampaignPlayer : IPlayerController
         // hero Prison with no fighter yet and lost the Heart to the heroes who crossed; the owner had creatures and traps first).
         if (ClosedLayout && _takeRoute is null && NonWorkers(observation) >= _strategy.AssaultParty
             && TakeTarget(observation, home) is TilePos closedGoal
-            && FindTakeRoute(observation, closedGoal, null, []) is TakeRoute closedRoute
+            && FindTakeRoute(observation, closedGoal, null, [], ownGoal: OwnGoal(closedGoal)) is TakeRoute closedRoute
             && BridgeAlong(observation, closedRoute, keep) is PlayerAction.BuildRoom closedSpan)
         {
             LayBridge(observation, actions, closedSpan);
