@@ -225,6 +225,36 @@ public sealed class HoverCursorResolverTests
         return (Build(db, world), goblin);
     }
 
+    [InstallFact]
+    public void ThunderboltTintsItsPermittedCreatureAndClearsWhenTheTargetIsRefused()
+    {
+        (Rig rig, CreatureState goblin) = Goblin();
+        goblin.OwnerPlayerId = PlayerIds.Good;
+        rig.World.SetAvailability(Keeper, AvailabilityKind.Spell, KeeperSpellRules.Thunderbolt, 3);
+        rig.World.Player(Keeper).Mana = 100000;
+        rig.Tools.SelectPanelChoice(new BottomPanelSelection(
+            new BottomPanelChoiceKey(BottomPanelChoiceKind.Spell, KeeperSpellRules.Thunderbolt),
+            PlayerToolMode.Hand, default), rig.Input, null);
+        var hit = new WorldHoverHit(WorldHoverKind.Creature, goblin.Tile, goblin.Id);
+
+        HoverFeedback permitted = rig.Resolve(hit);
+        Assert.True(permitted.Placement.Valid);
+        Assert.True(permitted.Tinted);
+        Assert.False(permitted.TintBlended);
+        Assert.False(rig.Resolve(hit, overHud: true).Tinted);
+        Assert.False(rig.Resolve(hit, allowed: false).Tinted);
+        Assert.False(rig.Resolve(TileHit(goblin.Tile)).Tinted);
+
+        goblin.OwnerPlayerId = Keeper.Value;
+        Assert.False(rig.Resolve(hit).Tinted);
+        goblin.OwnerPlayerId = PlayerIds.Good;
+
+        rig.World.Player(Keeper).Mana = 0;
+        HoverFeedback refused = rig.Resolve(hit);
+        Assert.True(refused.Placement.NoGo);
+        Assert.False(refused.Tinted);
+    }
+
     private static void Hold(WorldState world, CreatureState goblin)
     {
         goblin.InHand = true;

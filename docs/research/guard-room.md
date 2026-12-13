@@ -195,8 +195,10 @@ unlabelled states, no level using it), not read.
 
 ## 8. Built and not built
 
-**Built** (ADR-0212, ADR-0330): §1–§6 as `GuardRules`, `GuardStep` (run by the Guard job
-once a turn) and `TrapRules` (the post's room and report).
+**Built** (ADR-0212, ADR-0330): represented portions of §1–§6 as `GuardRules`,
+`GuardStep` (run by the Guard job once a turn) and `TrapRules` (the post's room and report).
+Reporting/alarm travel playback is corrected; the explicit speed-set order and
+full engage-chain audit remain Q928 ([scope](l5-owner-fidelity.md#3-guard-response-gliding)).
 **Arrival holds a turn** (ADR-0794, Q802, STRONGLY INFERRED). State 6's arrival (`0x00470C80`; state 7's, `0x00471460`, has the
 same shape) stops the creature, calls `SetState(+0xDF)` and returns, and the dispatcher makes one handler call a turn
 (`0x004772AA`), so the handler of 97, 98 or 100 first runs the turn after: 6 into 98 (after 97's or 100's route, or a

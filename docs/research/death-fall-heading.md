@@ -136,6 +136,9 @@ installed clip. `ChooseCompletedArt` installs different art only when no art is
 installed or Complete is set. The pending-resource queue for an unfinished different
 clip remains unbuilt; this is not full chooser parity. State217's pit-start
 `ActionUntilTick` adapter also remains (see [004599D0](functions/004599D0.md)).
+`WorldView` projects a selected settled art41 as the static downed mesh; the
+[drag presentation scope](l5-owner-fidelity.md#4-imp-dragging-a-downed-creature) keeps
+body-placement visual acceptance separate.
 
 State216 entry is always admitted in valid modeled states: the Dying mask is
 `0xFFFFFFFF` and has no enter hook. Native SetState also refuses a creature in

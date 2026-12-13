@@ -1,0 +1,210 @@
+---
+systems: [creatures, keeper-spells, hud-front-end, presentation-godot]
+---
+# Level 5 owner fidelity audit
+
+## Evidence and scope
+
+Owner's Godot recording, hash 602, SDK 11.0.101:
+`F:\DK2Evidence\studies\l5-owner-godot-20261213-1310\session-20261213-121056-505-Level5`.
+Both journals were opened read-only. The command journal ends at turn 3725;
+the frame journal contains 106840 frames. It records seed 1, Campaign mode,
+player 3, fog enabled and startup turn 1; the source commit is unknown.
+
+The diagnostic replay used the current hash-604 campaign composition and all
+recorded commands. It is not a hash-602 equivalence proof,
+an original-game capture, or a rendered Godot frame replay. There are 68 pickup
+commands and 71 drops. Across five Dark Elves, all 34 get-up runs advance their
+simulation phase monotonically; none restarts its phase. This is measured
+remake behavior, not evidence about DKII.EXE.
+
+Native claims below are **STRONGLY INFERRED** from fresh binary reads and shipped
+data. The owner's six observations describe the remake. No new native visual
+comparison was made. Function records own the detailed native contracts; the
+chains below identify the paths read, including the remaining boundaries.
+
+## 1. Pickup count
+
+Read path: `004075E0` creature press → `0040DD20` local queue/hide →
+`00513480` command → `004C09F0` hand-state entry → `004C0BE0` → `004BFBD0`
+preparation. Hand timing: `004C06F0` table, `004C0B50` interrupted exit,
+`004BB2A0` → `004C0AA0` timed exit → `004C0EA0` → `004BC500` insertion.
+Held state/action: `0046F360` → `00496700`/`00499A40`.
+Panel: `004185E0` → `0040DF80` → `004BCAE0` → `00417850` count draw.
+World drawing: `0059B880` tests the local draw bit before `0059C880`.
+
+DK2's local disappearance and panel subtraction precede authoritative hand
+insertion. Its one-turn preparation remains intentional; see
+[pickup timing](hand-pickup-turn.md). Pending rollback is `0040E0D0`'s 2001 ms
+window. The panel subtracts pending membership as well as actual hand membership.
+
+Before: `CreatureOverview.Suppressed` knew only its own panel-click preview and
+`InHand`; `WorldView.Creatures` already used `LocalPickups` for world hiding.
+World clicks therefore hid the mesh before the count changed. The panel's
+one-tick preview could also expire before insertion.
+
+Fix: [CreatureOverview](../../src/DK2.Presentation/CreatureOverview.cs) shares the
+same `LocalPickupFeedback` used by world clicks and pending held icons.
+[InGameHud](../../godot/DK2.Godot/InGameHud.cs) supplies that instance before input
+is processed. Counts and next-target selection exclude the same pending ids,
+through acknowledgement or rollback, without changing simulation hand timing.
+When supplied, the shared queue is the sole pending source: its rollback expires
+even if the legacy overview preview remains and no simulation tick advances.
+
+## 2. Repeating partial get-up
+
+Read recovery path: `004810E0` → `004969D0` → `00496700` →
+`00494860`/`00494880` → `004B37D0` → `004B41E0`; poll `00496AA0`,
+advance `004B3C10`, wait handler `00481200`, chooser `0048BE50`.
+Draw: `0059B880` → `0059C880` → `00496960`/`0043D730`, `004B44E0` →
+`00583120` → `00585ED0`; interpolated positions `0059C2A0`.
+Drop-to-recovery entry is documented in [landing](hand-drop-landing.md).
+
+DK2 runs action 53's get-up once and draws the interpolated authoritative phase.
+The replay's non-restarting simulation clock agrees with that contract.
+
+Before: `ScenePresenter.CreatureVisual` omitted `CreatureView.AnimationPose`.
+A stationary creature's changing phase did not trigger `UpdateCreature`.
+`WorldScene.DrawCreatureClip` repeatedly sampled the first retained interval as
+the turn interpolation fraction restarted: the observed partial rises did not
+require a repeated simulation state.
+
+Fix: [ScenePresenter](../../src/DK2.Presentation/ScenePresenter.cs) includes the
+pose in equality and hashing. [CreatureAnimationPose](../../src/DK2.Presentation/CreatureAnimationPose.cs)
+has value equality. The existing Godot authoritative pose consumer now receives
+each interval. Unchanged poses remain deduplicated.
+
+## 3. Guard response gliding
+
+Read response path: Guard Post update `004A84E0` → route `00471890` resuming
+254 → run-speed setter `004887D0`; report handler `004759A0` → chooser
+`0048BE50` → clock/draw path in section 2. Ordinary moving run mode selects
+art 2 at `0048C3EA..0048C410`.
+
+Before: `WorldView.IsTravelAnimation` omitted `Reporting` and `RaisingAlarm`.
+The route moved the creature while `PlaysMappedAnimation` returned false, and
+the activity key fell back to ordinary walk art rather than the running key.
+
+Fix: [WorldView](../../src/DK2.Presentation/WorldView.cs) classifies both routed
+activities as travel, enabling the existing run mapping and movement playback.
+
+This closes the demonstrated presentation defect. The entire guard-job and
+ordinary fight-detection chain has not been independently re-read to every
+callee. `TrapRules.ReportToRoom` also sets `Running` before routing, whereas the
+native response sets explicit run speed and its stamp after successful routing.
+That separate simulation correction remains Q928; no speed rule was guessed.
+
+## 4. Imp dragging a downed creature
+
+Read attachment path: `0048B4A0` takes hold; `0048B5F0` saves the victim's old
+position, copies the carrier's position and turns the victim half a turn.
+The chooser's `0048C22A..0048C247` arm selects carrier art 19.
+`00494880` resolves missing 19 to 9; `004B41E0` leaves its nominal rate intact.
+The dying chooser selects art 7 while busy and art 41 when free.
+
+Update-order reading: `0050A450` → `004B7830` visits every creature through
+vtable slot 0x14; `00488930` copies previous position before its state handler.
+There is no dragged-creature skip in that sweep or at the copy. A victim updated
+after its carrier can overwrite the attachment's previous point in DK2 too.
+Changing that order merely because it looks wrong would be unsupported.
+
+Before: `ArtSourceMap` mapped `carrying_body` to walk art. The view supplied walk
+speed scaling; the shipped `Imp-Drag1` has movement scale zero, so changing only
+the resource would freeze its clock. A settled dying creature also kept the
+dying animation instead of projecting the simulation chooser's static art 41.
+
+Fix: [ArtSourceMap](../../src/DK2.Art/ArtSourceMap.cs) maps body carrying to art
+19, with native fallback 9. `WorldView` gives an actual carrier this clip ahead
+of ordinary standing/velocity selection, without walk scaling or walk footsteps;
+it also draws the selected downed art 41 as a static mesh. No spatial offset was
+invented. The authored drag clip is 12 frames at 30 fps.
+
+The full casualty acquisition/delivery chain, victim geometry against a native
+frame, height clamping and the attachment's explicit previous-position save
+still need closure under Q929. This is a bounded presentation correction, not
+proof that every reported forward-body case is resolved.
+
+## 5. Remaining pickup/drop feel
+
+Fresh reads cover the pickup chain in section 1, held state/action
+`0046F360`/`00499A40`, pending rollback/queued drop `0040E0D0`, and dangle draw
+`0040D670` → `00494860`/`00494880` → `004B37D0` → `0059B0C0`.
+The dangling mesh uses the last actual hand member and its own wall-clock phase;
+pending icons are a separate local-feedback path. The held action's sound gate
+is cycle-based and limited to the viewer's last held creature.
+
+Newly identified differences are fixed in sections 1, 2 and 4. Existing fall,
+release/contact sounds and cursor timing findings retain their canonical
+[drop presentation comparison](hand-drop-presentation.md#7-ours-against-this-adr-0831-built-2026-12-09-not-watched).
+The unblended fall turn, Temple-slot descent and flyer descent remain there.
+They were not independently closed by this change.
+
+The complete drop-input/fall/sound leaf chain, all cursor lifetimes and cooldowns
+have not yet been re-read for this task. Q930 tracks that work; general hand-feel
+parity is not claimed.
+
+## 6. Thunderbolt target highlight
+
+Read targeting path: `0040B7F0` → selector metadata `005177B0` → creature
+permission `004BBA40` → Thunderbolt location/target validators
+`00517B80`/`00517930`; publication `0040ACD0` → hover arm of `0043B220` →
+`004B45B0` → `0059D4B0` → animated material gate in `00584900`
+(`00584FC9..00584FE3`, scoped disassembly).
+
+Valid creature targets receive the existing red material overlay, not an
+outline. Additive/alpha-blended materials are skipped. Thunderbolt's ordinary
+target selector admits a creature owned by neither caster nor neutral,
+including allies, on qualifying self/allied land; mana and cooldown still gate
+permission. Objects do not publish their ids through this creature hover path.
+Q537's object-cast path remains a separate [boundary](keeper-spell-casting.md#6-object-targets-and-the-shipped-selector-census).
+
+Before: `HoverCursorResolver` emitted only the ordinary Hand pickup tint, so an
+eligible enemy spell target had no highlight and an ineligible own creature
+could retain the pickup tint.
+
+Fix: [HoverCursorResolver](../../src/DK2.Presentation/HoverCursorResolver.cs)
+emits the existing tint for a permitted creature hit while a thing-target spell
+is armed, off the GUI and with world input enabled. It suppresses ordinary Hand
+pickup tint during spell targeting. `InGameHud.DrawFrameHover` and
+`WorldScene.DrawHoverOverlay` consume that flag through their existing red pass.
+Native retained-hover-id behavior and reverse-target flag 4 remain existing
+[adapter limits](possession-target-highlight.md).
+
+## Code locations
+
+| Problem | Changed boundary |
+|---|---|
+| 1 | `src/DK2.Presentation/CreatureOverview.cs:246`, `godot/DK2.Godot/InGameHud.cs:429` |
+| 2 | `src/DK2.Presentation/ScenePresenter.cs:151`, `src/DK2.Presentation/CreatureAnimationPose.cs:11`; consumer `godot/DK2.Godot/WorldScene.Creatures.cs:234` |
+| 3 | `src/DK2.Presentation/WorldView.cs:2724`; remaining speed difference `src/DK2.Simulation/TrapRules.cs:368` |
+| 4 | `src/DK2.Art/ArtSourceMap.cs:408`, `src/DK2.Presentation/WorldView.cs:2125`; unchanged attachment `src/DK2.Simulation/CarryRules.cs:185` |
+| 5 | Existing comparison in `docs/research/hand-drop-presentation.md:137`; no general drop-rule change |
+| 6 | `src/DK2.Presentation/HoverCursorResolver.cs:227`; consumer `godot/DK2.Godot/WorldScene.Hover.cs:100` |
+
+## Verification
+
+Presentation-only changes; hash/save remain 604. No simulation-state or layout
+change requires the hash-bump artifacts.
+
+All 12 new regression cases fail with the fixes disabled. They cover pending
+counts/rollback/acknowledgement, pose deduplication, both responder activities,
+spell tint/refusal, drag art/rate/standing priority, and static downed art.
+
+A frame-schedule replay consumed all 106840 recorded frames, matching each
+recorded start tick and executing 3724 ticks after startup. It ended at world
+tick 3725, current-code hash `A0EC442B49DF7DF2`. All 68 pickups reduced their
+panel count immediately; 477 authoritative pose snapshots reached the
+presenter's retained target; 408 moving responder-ticks selected running
+playback and 131 carrier-ticks selected drag art, with no mismatches in those
+checks. The probe did not reconstruct pointer hits or render Godot pixels.
+
+The six Release suites pass with no failures: AI 1042, Behavior 842 (5 skipped),
+Simulation 6750, Presentation 3776, Tools 247 and Core 60: 12717 passed, 5 skipped.
+The Tools/Core runs include the repository-wide C# style and license-header gates.
+The final Godot Debug build has zero warnings and errors. The independent reviewer
+accepted the bounded presentation scope with no remaining blocking findings.
+
+The documentation gate reports `no budget violations in what changed since HEAD.`
+The KB gate reports `kb check: 3868 records, no findings.` Its unchanged-citation
+reading notices remain informational. The generated function index was refreshed.
+Rendered owner-session and native visual acceptance remain open.

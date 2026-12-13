@@ -266,7 +266,9 @@ State257's existing room and kinematic adapters remain.
 
 While action53 is active, `CreatureView.AnimationPose` carries its authoritative
 phase to Godot's existing pose drawing; its mesh follows the same animation and
-playback is nonlooping. Interruption clears the override.
+playback is nonlooping. `ScenePresenter` includes that pose in its visible-change
+comparison; the [Level 5 audit](l5-owner-fidelity.md#2-repeating-partial-get-up) covers
+the formerly stale stationary interval. Interruption clears the override.
 The shared sampler also serves the unchanged MPD preview. Previous native
 segment flags are not retained: segmented clips use current flags for both
 interpolation endpoints. Synthetic cross-segment tests are not native parity evidence.

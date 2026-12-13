@@ -130,8 +130,8 @@ The tab strip's background is [0x00418EE0](functions/00418EE0.md): Bar-00 wood t
 the minimap draws over it, and the stone fill also spans the full width), then Bar-02/Bar-03 metal whose
 width depends on the screen width; the adapter's last-480-units placement is a 4:3 reading (HYPOTHESIS).
 [0x00412260](functions/00412260.md) draws the selected tab's alternate art (`+0x40`: catalogue
-173/174/175/178, `gui\icons\selected-creature/room/spell/workshop`) over the icon and tints the
-Workshop tab grey while no Workshop is owned. A hovered tab draws catalogue121 `gui\icons\hilight` over itself with render flag8 (read as additive; built as a lightening overlay). Tab hover follows the widget text id (`+0x30`,
+173/174/175/178, `gui\icons\selected-creature/room/spell/workshop`) over the icon. The Workshop
+tab's tint and progress sector are covered in [panel indicators](panel-indicators.md#10-main-workshop-tab-and-main-spells-tab). A hovered tab draws catalogue121 `gui\icons\hilight` over itself with render flag8 (read as additive; built as a lightening overlay). Tab hover follows the widget text id (`+0x30`,
 2153+2i; status 2154+2i via [0x0042DB60](functions/0042DB60.md)).
 The fifth strip widget `0x00690D98` (catalogue44 `GUI\Icons\i-mise`, local (544,0), 128x128,
 text2161 "Resize Panel", callback [0x004167D0](functions/004167D0.md)) collapses and expands the panel
@@ -155,8 +155,10 @@ The common renderer's spell branch excludes spell5 and14 from the normal grid.
 It uses separate unknown icons, upgrade state, cooldown wedges and the
 scripted FlashButton flash ([tab-alerts.md](tab-alerts.md)). Workshop enumeration places doors before traps and excludes
 availability1. Trap selection also excludes definition flag0x2000
-([trap slot resolver](functions/00411080.md)). The no-Workshop tint is RGB128, on the tab and on
-every door and trap slot (a slot only while its widget +0x41/+0x45 are zero, meaning unread), over the unaffordable RGB100; without a Workshop the cursor marks every
+([trap slot resolver](functions/00411080.md)). The no-Workshop tint is RGB128 on the tab, subject to the
+[manufacture-progress override](panel-indicators.md#10-main-workshop-tab-and-main-spells-tab), and on
+every door and trap slot (only while widget +0x41/+0x45 are zero; held-channel latches in
+[0x00528610](functions/00528610.md)), over the unaffordable RGB100; without a Workshop the cursor marks every
 tile invalid ([0x0040B3C0](functions/0040B3C0.md), [0x0040B4F0](functions/0040B4F0.md)) and the
 hand places nothing ([Hand_Click](functions/004075E0.md); BUILT 2026-10-21 as tint and refusal). These slot facts are in
 [the common renderer record](functions/00412FC0.md).

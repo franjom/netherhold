@@ -39,7 +39,7 @@ public sealed class StunActionTests
 
     /// <summary>The boulder's state runs 255's handler, but the callback (0x00499880) holds only for raw 255:
     /// the first poll ends action 52, and with no action the late chooser (0x0048BE50, 0x0048C369) replaces
-    /// art 24 with the standing or movement clip that turn, which ours does not model.</summary>
+    /// art 24 with the standing or movement clip that turn, as the assertions below verify.</summary>
     [Fact]
     public void BoulderStunLosesItsActionInItsFirstTurnAndTheChooserStandsIt()
     {

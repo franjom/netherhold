@@ -31,6 +31,7 @@ public sealed class CreatureOverview
 {
     private readonly GameDatabase _database;
     private readonly PlayerId _viewer;
+    private readonly LocalPickupFeedback? _localPickups;
     private readonly CreatureOverviewEntry[] _all;
     private readonly List<CreatureOverviewEntry> _entries=new List<CreatureOverviewEntry>();
     private readonly int[] _owned=new int[256],_counts=new int[256];
@@ -71,9 +72,10 @@ public sealed class CreatureOverview
     }
 
     public CreatureOverview(GameDatabase database,PlayerId viewingPlayer,Func<CreatureOverviewType,string,string> name,
-        Func<CreatureOverviewType,int>? order=null)
+        Func<CreatureOverviewType,int>? order=null,LocalPickupFeedback? localPickups=null)
     {
         _database=database;_viewer=viewingPlayer;
+        _localPickups=localPickups;
         CreatureDef[] definitions = [.. database.Creatures.Values.Where(d=>!((d.Flags & CreatureFlags.IsUnique) == CreatureFlags.IsUnique))
             .OrderBy(d=>order?.Invoke(new CreatureOverviewType(d.CreatureId))??d.CreatureId).ThenBy(d=>d.CreatureId)];
         _worker=definitions.First(d=>(d.Flags&(CreatureFlags.IsEvil|CreatureFlags.IsWorker))==(CreatureFlags.IsEvil|CreatureFlags.IsWorker)).CreatureId;
@@ -243,7 +245,8 @@ public sealed class CreatureOverview
     }
     private bool Suppressed(CreatureState creature)
     {
-        return creature.InHand || _pending.ContainsKey(creature.Id);
+        return creature.InHand || (_localPickups?.Contains(new CreatureId(creature.Id))
+            ?? _pending.ContainsKey(creature.Id));
     }
 
     private byte ResolvedType(CreatureState creature)

@@ -8,7 +8,7 @@ using DK2.Simulation;
 namespace DK2.Presentation;
 
 /// <summary>A read-only snapshot of an authoritative animation clock, sampled without advancing a renderer clock.</summary>
-public readonly struct CreatureAnimationPose
+public readonly record struct CreatureAnimationPose
 {
     public CreatureAnimationPose(int previousPhase, int phase, ActionAnimationFlags previousFlags, ActionAnimationFlags flags)
     {

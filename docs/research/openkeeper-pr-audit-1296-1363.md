@@ -88,11 +88,12 @@ All Ghidra, STRONGLY INFERRED unless stated.
 - **Trap idle animation ([#1360](https://github.com/tonihele/OpenKeeper/pull/1360)).** No record.
   Trap_Update step 8 (0x004A8C6B) sets no playback rate itself (HYPOTHESIS that it comes from the
   shared timing).
-- **Not in any doc or record, not read:** worker drag descriptor `0x13` (#1336), the Fear Trap eye
-  streams (#1362), `START_AS_DYING` and `WILL_BE_ATTACKED` (#1351, #1353), `SHOW_HERO_KILLS`
-  (#1355), the Workshop-warning flash (#1363), the Library stored draw offset and scale (#1337,
-  Q813), Heal refused at full health ([0x004075E0], #1327), dungeon breach events (#1320) and the
-  ONE_SHOT_HORNY level list (#1321).
+- **Covered:** worker drag descriptor `0x13` (#1336); see the [Level 5 drag scope](l5-owner-fidelity.md#4-imp-dragging-a-downed-creature).
+  Heal at full health (#1327) is read; see [placement cursor](placement-cursor.md#2-validity-and-rectangle-per-tool-strongly-inferred-unless-marked) for its native guard and implementation boundary.
+- **Not in any doc or record, not read:** the Fear Trap eye streams (#1362),
+  `START_AS_DYING` and `WILL_BE_ATTACKED` (#1351, #1353), `SHOW_HERO_KILLS` (#1355),
+  the Workshop-warning flash (#1363), the Library stored draw offset and scale (#1337, Q813),
+  dungeon breach events (#1320) and the ONE_SHOT_HORNY level list (#1321).
 
 ## Disputed
 

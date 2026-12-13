@@ -24,6 +24,34 @@ namespace DK2.Presentation.Tests;
 /// </summary>
 public class ScenePresenterTests
 {
+    [InstallFact]
+    public void StationaryGetUpPushesEachAuthoritativePoseAndDeduplicatesOnlyAnUnchangedPose()
+    {
+        (GameDatabase db, WorldState world, CreatureState creature) = PressFixture.Goblin();
+        creature.IdleAction = IdleActionId.GetUp;
+        creature.ActionArtSlot = 27;
+        creature.ActionAnimationPreviousPhase = 0;
+        creature.ActionAnimationPhase = 357;
+        var target = new RecordingTarget();
+        var presenter = new ScenePresenter(new WorldView(db, PlayerIds.FirstKeeper), AssetProviderChain.Standard(), target);
+        presenter.Present(world);
+        float first = target.CreaturePoses[creature.Id].AnimationPose!.Value.Sample(0.5f).Phase;
+        target.Clear();
+
+        creature.ActionAnimationPreviousPhase = 357;
+        creature.ActionAnimationPhase = 714;
+        presenter.Present(world);
+        Assert.Equal(1, target.CreatureUpdates);
+        Assert.True(target.CreaturePoses[creature.Id].AnimationPose!.Value.Sample(0.5f).Phase > first);
+        target.Clear();
+        presenter.Present(world);
+        Assert.Equal(0, target.CreatureUpdates);
+
+        creature.ActionAnimationFlags = ActionAnimationFlags.Complete;
+        presenter.Present(world);
+        Assert.Equal(1, target.CreatureUpdates);
+    }
+
     [Fact]
     public void TutorialPulseUsesStrictWallClockIntervalsWithoutCatchup()
     {
@@ -150,6 +178,7 @@ public class ScenePresenterTests
         public readonly List<string> Calls = [];
         public int Creates, Updates, CreatureCreates, CreatureUpdates, Removes, Flushes;
         public int ObjectCreates, ObjectUpdates, ObjectRemoves;
+        public readonly Dictionary<int, CreatureView> CreaturePoses = [];
         public readonly List<ResolvedAsset> Grounds = [];
 
         public void CreateTile(int i, in TileView t, in ResolvedAsset g, in ResolvedAsset f)
@@ -167,12 +196,14 @@ public class ScenePresenterTests
 
         public void CreateCreature(int id, in CreatureView c, in ResolvedAsset m, in ResolvedAsset a)
         {
+            CreaturePoses[id] = c;
             Calls.Add($"create-creature {id} {a.Reference}");
             CreatureCreates++;
         }
 
         public void UpdateCreature(int id, in CreatureView c, in ResolvedAsset m, in ResolvedAsset a)
         {
+            CreaturePoses[id] = c;
             Calls.Add($"update-creature {id} {a.Reference}");
             CreatureUpdates++;
         }

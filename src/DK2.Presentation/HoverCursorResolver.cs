@@ -213,7 +213,8 @@ public sealed class HoverCursorResolver
             }
             // Only the Hand's hover id is tinted: own pickable creatures, own pickable or
             // slappable objects and loose gold on own land, own doors and traps (0x0040C290).
-            if (active == PlayerToolMode.Hand && HoverTint.Applies(world, database, hit, _viewer))
+            if (active == PlayerToolMode.Hand && !_tools.SpellArmed(_input)
+                && HoverTint.Applies(world, database, hit, _viewer))
             {
                 tinted = true;
                 blended = HoverTint.CoversBlended(world, hit);
@@ -222,6 +223,13 @@ public sealed class HoverCursorResolver
             if (!(active == PlayerToolMode.BuildRoom && dig))
             {
                 placement = _tools.Placement(world, database, navigation, _viewer, tile, hit, frame.Gold, _input, _panel);
+            }
+            // Mode 8 publishes a permitted creature to the same red hover pass (0x0040BA44).
+            if (hit.Kind == WorldHoverKind.Creature && _tools.SpellArmed(_input) && placement.Valid
+                && database.KeeperSpellById(placement.SpellId) is { } spell
+                && KeeperSpellRules.TargetsAThing(spell.TargetSelector))
+            {
+                tinted = true;
             }
             // The arms test the dig tag on a tile hover target (+0x1084 == 1, +0x1088 bit 0).
             placement = HoverCaged(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);

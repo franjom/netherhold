@@ -279,10 +279,12 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   ring **slot 0** ≤ points. The pop `0x00506970` moves the head without shifting, so that word
   goes stale; only an enqueue wrapping onto slot 0, or a sell (`0x005069E0`) emptying the ring or
   compacting over it, rewrites it (2026-10-23, Q618; ours pays at the same slot-0 word, ADR-0557). Then `0x004C3B50` picks the keeper's Workshop nearest the creature with someone
-  attached; `0x004F5240` sends everyone attached to it to state 68, makes the crate (the
+  attached; on success the adder clears points and pops the head before `0x004F5240`
+  sends everyone attached to it to state 68 and makes the crate (the
   definition's crate object: trap file `0x20E`, door `0x246`) on the room's first chain
   tile, owned by the keeper when the room has space, and adds to `ItemsManufactured`
-  (`player+0x162`). The points go to 0 and the order is popped. With no Workshop, the
+  (`player+0x162`). The existing remake's effect-order limitation is recorded at
+  [0x004C3200](functions/004C3200.md). With no Workshop, the
   room chooser `0x004C6CF0` ([read for the Library](research-tree.md#4-delivering-it-a-book-on-a-library-shelf);
   this caller, `0x004C3CA4`, is unread).
 - **The pushes.** `0x005066E0(kind, type)`: refused past 128; counts the keeper's
