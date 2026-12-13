@@ -193,11 +193,10 @@ public sealed class HoverCursorResolver
             }
             else if (hit.Kind == WorldHoverKind.Object && world.ObjectById(hit.EntityId) is ObjectState obj)
             {
-                // A special is clicked to activate, never lifted (Hand_Click 0x00407AF1); the pointing hand over
-                // it is the owner's observation, its producer unread (specials.md).
-                pickup = database.ObjectById(obj.ObjectTypeId)?.IsSpecial != true
-                    && HandRules.CanPickUpObject(world, database, obj, _viewer)
-                    && HandRules.MayReachObject(world, database, obj, _viewer);
+                pickup = database.ObjectById(obj.ObjectTypeId) is { IsSpecial: true } special
+                    ? SpecialHover.CanUse(world, special, obj, _viewer)
+                    : HandRules.CanPickUpObject(world, database, obj, _viewer)
+                        && HandRules.MayReachObject(world, database, obj, _viewer);
             }
             else if (hit.Kind == WorldHoverKind.Object && WorldView.IsStorePile(hit.EntityId))
             {

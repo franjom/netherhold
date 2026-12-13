@@ -13,8 +13,7 @@ Original version: DK2 v1.70 (GOG)
 
 Built: Increase Level and Receive Imps (`SpecialSystem`, `ActivateSpecialCommand`, ADR-0441), and the hand's arm
 (2026-10-21): a hand click on a special on the keeper's own tile activates it, a special is never lifted, and
-hovering one shows the pointing hand (owner report, 2026-10-21; the hover cursor's code is unread); the `+0x74` predicate is not mirrored, and 127/140 post
-the activation instead of entering targeting. Locate Hidden Land (129) and Transfer Creature (140) are built (hash 311): 129 counts in `WorldState.Carry` and the host applies it to the profile; 140 runs in campaign mode only (`WorldState.GameMode`) and kills its target bodyless. The hand's targeting mode (`+0x13DB` = 5) is built in `PlayerInputTranslator.Targeting`: a click on 127 or 140 waits for a creature (140 an own one, 127 another's, `0x00408D07`), posts the activation with its target and returns to the hand; the right button or another tool cancels. The spells panel's route (`0x0040A280`) is built too: `BottomPanelView.StoredSpecials` lists the Libraries' specials after the visible spells (full-colour GUI icon, hover shows the plain name), a click posts action 88 or, for 127/140, enters the hand's targeting mode, and the Spells tab ignores specials as DK2 does (`0x00416E20`). The packet replay reads action 88's target, the low word of the action's second dword (`0x00513760`). Ours stands in for Room_AddObject's head push by listing a Library's newest object first (stored membership uses a room anchor, not native linked-list order) and filters to the keeper's own boxes, which DK2 does not test. No shipped level places 127 or 140, and 129 is on levels 5 and 7 only. The computer keeper's step is built (ADR-0743). Every other arm of `0x004A3FC0` is built in `SpecialSystem` (ADR-0747) and asks its §5 sound, and action 88 uses up any special, armless object 7 too. Not modelled: the effects, message 49, and the unread words `+0x10EE` (122) and `+0x457` (126). Increase Gold, Heal All and Stun Imps also differ from DK2 as the ADR lists.
+hovering one shows the pointing hand (owner report, 2026-10-21; [current cursor scope](#level5-special-hover-and-idle)); the activation `+0x74` predicate remains outside that cursor mirror. Locate Hidden Land (129) and Transfer Creature (140) are built (hash 311): 129 counts in `WorldState.Carry` and the host applies it to the profile; 140 runs in campaign mode only (`WorldState.GameMode`) and kills its target bodyless. The hand's targeting mode (`+0x13DB` = 5) is built in `PlayerInputTranslator.Targeting`: a click on 127 or 140 waits for a creature (140 an own one, 127 another's, `0x00408D07`), posts the activation with its target and returns to the hand; the right button or another tool cancels. The spells panel's route (`0x0040A280`) is built too: `BottomPanelView.StoredSpecials` lists the Libraries' specials after the visible spells (full-colour GUI icon, hover shows the plain name), a click posts action 88 or, for 127/140, enters the hand's targeting mode, and the Spells tab ignores specials as DK2 does (`0x00416E20`). The packet replay reads action 88's target, the low word of the action's second dword (`0x00513760`). Ours stands in for Room_AddObject's head push by listing a Library's newest object first (stored membership uses a room anchor, not native linked-list order) and filters to the keeper's own boxes, which DK2 does not test. No shipped level places 127 or 140, and 129 is on levels 5 and 7 only. The computer keeper's step is built (ADR-0743). Every other arm of `0x004A3FC0` is built in `SpecialSystem` (ADR-0747) and asks its §5 sound, and action 88 uses up any special, armless object 7 too. Not modelled: the effects, message 49, and the unread words `+0x10EE` (122) and `+0x457` (126). Increase Gold, Heal All and Stun Imps also differ from DK2 as the ADR lists.
 
 ## 1. What a player sees — CONFIRMED (owner, 2026-10-09)
 
@@ -284,7 +283,64 @@ All six Release suites pass: 12730 tests passed, 5 skipped, including the Tools
 style and Core license-header gates. The independent reviewer accepted the
 bounded fix with no blocking findings.
 
-The Level 1 playbook wins seeds 1, 2 and 3 at ticks 1830, 1706 and 1860,
-respectively, each with finale ReachedPickup in this hash-605 working tree.
-[Proof metadata](../../knowledge/playbooks/level1.yaml) names 605 and retains
-the historical tuning revision separately.
+At hash 605, the Level 1 playbook won seeds 1, 2 and 3 at ticks 1830, 1706
+and 1860, respectively, each with finale ReachedPickup. The parameters,
+current hash version and historical tuning revision are recorded in
+[the playbook](../../knowledge/playbooks/level1.yaml).
+
+## Level5 special hover and idle
+
+Independent binary review finds separate cursor, rocking and tint paths.
+Cursor chain read: `0040AE80` → `0040C1E0` → `0049C160` → `004B7250`;
+vtable binding `004B7190` → `004B7250`; neutral-player producer
+`0051EF80` → `004C2340` with the scoped level-load read `00513870`.
+Context transition `0040ABC0`/`0040E3C0`, channel/publication
+`0040ACD0` → `0040AAE0` → `005B2BD0` → `005BB2A0` → `005DBAC0` →
+`005DC120`, placement `005DC580`. A qualifying special uses contextual
+state 3 (`Idle.png`, the finger). Its use permission differs from physical
+pickup: no hand-capacity or health check occurs in `0049C160`.
+
+Rocking/publication read: `0040C290` → `004B4430`, then `0049CBB0`;
+static draw `0059CCF0` → `0059C2A0`, flash `0059D4B0`. Neutral specials do
+not gain the ordinary red hover tint. Their rocking precedes that ownership
+gate. Jitter seed/base reset remains unclosed; do not infer an unhover reset.
+
+Idle chain read: state 36 table arm in `0049E600`; `0049B1C0`, `0049BD20`
+→ `0049EED0` → [004A2C00](functions/004A2C00.md) → `00509580` →
+`0050E490` → `00440420` → `00440350` → `00434700`. Shipped effect 204 is
+Special Crate Idle and generates element 370, Sparklea type 3; the existing
+particle model supplies its recipe. No invented glow texture is required.
+
+Native identity read: `004B7A90` → `004B7190` → `004B5EF0` → `00507850`.
+Allocation is shared with other thing classes. Current `ObjectState.Id`
+comes from a separate object counter, so using it as native phase would be
+unsupported. Other whole helper reads are recorded individually: `0049EF80`,
+`0044E130`, `0044E1C0`, `004B3610`, `004B4120`, `0041F900`, `004B28D0`.
+
+These body/data findings are **STRONGLY INFERRED**, not native visual
+confirmation. Q933 retains native-slot phase, rocking reset, upstream picking,
+final cursor redraw scheduling and transitive generic effect-render leaves.
+The owner recording's object 1/tick 4000 identity is in the [hauling section](#level5-special-hauling-hashsave605);
+no desktop hover frame is aligned yet.
+
+The bounded cursor correction is presentation-only at hash/save 606.
+`SpecialHover.CanUse` (`src/DK2.Presentation/SpecialHover.cs:17`) mirrors the
+special use arm: flag 0x100, no drag, viewer/neutral object ownership and own
+floor. `HoverCursorResolver.cs:196` now asks that predicate instead of always
+excluding specials; `HandCursor.cs:60` maps the result to `Idle.png`. Current
+carrier-link representation stands in for BeingDragged pending Q925. No
+health/capacity condition was added, and ordinary object pickup remains separate.
+
+Eight synthetic owner/floor/flag/drag cases include neutral red-tint negatives;
+two further cases keep health and hand capacity out of the use predicate.
+Restoring only the old resolver makes the two permitted cases fail (six
+negative cases pass); the fixed hover-resolver set passes 33 cases, including
+the updated shipped-special expectation. This does not claim that a full hand's
+contextual channel overrides its visible holding animation. Idle effect 204 and
+hover rocking remain unimplemented; no speculative phase or red glow was added.
+
+All six Release suites pass: 12749 tests passed, 5 skipped, including the Tools
+style and Core license-header gates. The final Godot Debug build has zero
+warnings and errors. The independent reviewer accepted the bounded cursor
+correction with no objections. Hash/save remain 606; native rendered
+acceptance and the remaining bug-7 effects/highlight work stay open under Q933.

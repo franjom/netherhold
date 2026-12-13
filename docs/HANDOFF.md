@@ -49,6 +49,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Special-box hauling has a [bounded correction at hash/save 605](research/specials.md#level5-special-hauling-hashsave605); remaining destination and drawing parity is Q932.
   Godot excavation debris survives the [event-time navigation gate](research/terrain-digging-debris.md#godot-event-time-navigation-gate-owner-level-5-recording); rendered acceptance remains open.
   Timed pickup now completes in the [following keeper phase at hash/save 606](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606); broader hand/drop parity remains Q930.
+  The [special-box contextual cursor](research/specials.md#level5-special-hover-and-idle) is corrected; idle effects, rocking and final pointer parity remain Q933.
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
