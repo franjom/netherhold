@@ -21,7 +21,7 @@ namespace DK2.Simulation;
 /// </remarks>
 public sealed class GameSimulation
 {
-    private const ulong HashVersion = 605;
+    private const ulong HashVersion = 606;
 
     /// <summary><c>HashVersion</c>, read at run time: a const would be compiled into a caller and
     /// go stale when this assembly is replaced without it (journal headers, ADR-0552).</summary>
@@ -88,6 +88,10 @@ public sealed class GameSimulation
         if (_systems.Any(s => s is HandSystem { LandsInCreatureUpdate: true }) && !_systems.Any(s => s is CreatureUpdateSystem))
         {
             throw new ArgumentException("A hand that lands drops in the creature update needs a CreatureUpdateSystem.", nameof(systems));
+        }
+        if (_systems.Any(s => s is HandSystem { CompletesInPlayerFrame: true }) && !_systems.Any(s => s is HandActionSystem))
+        {
+            throw new ArgumentException("A hand that completes pickups in the player frame needs a HandActionSystem.", nameof(systems));
         }
 
         Database = database;

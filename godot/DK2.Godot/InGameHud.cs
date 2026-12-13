@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -939,8 +939,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     private double PresentWorldFrame(long milliseconds)
     {
-        // Present the settled world's changes before the frame's ticks. The chunk build it
-        // starts runs on the thread pool while they do (ADR-0696).
+        // Present the settled world after this frame's ticks and input. Chunk builds
+        // run on the thread pool (ADR-0696).
         // Draw objects at the drawn turn and fraction toward the next
         // far toward the next (this scene ticks inline, so the debt left by the last frame).
         float drawFraction = (float)Math.Min(_pacer.Debt, 1d);
