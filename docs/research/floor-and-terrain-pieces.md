@@ -206,12 +206,12 @@ Matched native coverage and the earlier Level 2 report remain open.
     terrain. The "every PlayerColouredWall" reading was a misread of the secret-door test. It is
     drawn as +(128, 128, 200) of added vertex light plus an additive "AA_BlueTexture" pass on every emitted piece; see
     [tag-highlight.md](tag-highlight.md) (2026-10-10). The remake's art-3 swap is therefore wrong.
-- **Reinforced Wall.** "CLAIMED WALL" per face, with +0x11 = 4-stage damage
-  frame from tile health (0x004419D0, flag 0x20000, n = 4): `0x00441990` takes (health − 2,
-  floored at 0) over MaxHealth as a 12.12 fraction of n, so full health is the highest stage. The
-  material lists Brick_DECAY3, Brick_DECAY2, Brick_DECAY, Brick, so the healthy wall is taken to
-  be Brick, the last (STRONGLY INFERRED; the consumer that turns the fraction into a texture index
-  is unread). The top is 4
+- **Reinforced Wall.** "CLAIMED WALL" per face, with +0x11 carrying the damage
+  fraction from `004419D0` (Decay flag 0x20000, n = 4): `stage = max(0, health − 2) / (MaxHealth / n)`,
+  then `00441990` returns `stage / n` in 12.12. Full health gives 3072. The authored list is
+  Brick_DECAY3, Brick_DECAY2, Brick_DECAY, Brick; the [material consumer](#level5-hero-wall-degradation-investigation-q934)
+  multiplies normalized phase by count 4 and selects index 3, Brick (**STRONGLY INFERRED**).
+  The top is 4
   player-coloured quarters "claimed top{owner}_{0..4}" chosen by the live
   open-neighbour mask. For the hero owner the faces are HeroWall_…Part4..8
   instead, with the shared phase described below rather than tile-health decay on that builder path. STRONGLY INFERRED: the player tables at +0x10AA/+0x10BE were not
@@ -261,40 +261,68 @@ The room tile codes, the remaining room builders, the liquid beds and the liquid
 
 ## Level5 hero-wall degradation investigation (Q934)
 
-STRONGLY INFERRED, binary/shipped data: the whole face builder
+**STRONGLY INFERRED**, binary/shipped data: the whole face builder
 [0043E860](functions/0043E860.md) reads ordinary decay through
-[004419D0](functions/004419D0.md) → [00441990](functions/00441990.md),
-but its hero half/whole branches replace that value with world slot +0x2A8,
+[004419D0](functions/004419D0.md) → [00441990](functions/00441990.md).
+Hero faces require PlayerColouredWall flag 0x800 and hero-player ownership;
+they replace ordinary health decay with world slot +0x2A8,
 [005097D0](functions/005097D0.md), copied from world +0xA34B into piece +0x11.
-The whole loader [004C2620](functions/004C2620.md) loads Parts4..8; its campaign
-branch initializes that shared phase to `floor(((LevelNumber % 20) * 4096) / 20)`. It is independent
-of tile health on this path. All writers and the final material consumer are not
-yet closed; this does not prove a native hero-wall health transition is impossible.
+The whole loader [004C2620](functions/004C2620.md) loads Parts4..8 and, in
+campaign mode, initializes phase to floor(((LevelNumber%20)*4096)/20).
 
-Shipped Reinforced Wall 9 has health 900, four variants, destroyed type Rock 2 and
-no destruction effect. Rock 2 has effect 6. `_DECAY` material names alone do not
-establish that hero faces use the attacked tile's health. The fresh terrain-work
-reads ([00496E00](functions/00496E00.md), [00453D10](functions/00453D10.md),
-[004508D0](functions/004508D0.md)) do not close every upstream task/attack branch.
+The material consumer is now read: `0043C310` → `0059A050`/`0059A200` →
+`00585F90` → vtable 0066FD8C+8 = `00586190`. The sinks divide the fixed phase
+by 4096; the item stores it at +0x1C. Critical 00586341..0058638F combines it
+with material frame count+0x15, converts/clamps the index and selects the
+four-MIP texture surface from material+0x4. It does not geometrically scale
+the wall. Tile health is not an input on this hero branch. Authored material
+order follows `0057D390` → `0057C340` → `0057C850` → `0057C420`.
+Parts4/5/7/8 have two-frame ordinary/DECAY lists; Part6 also has single-frame
+materials and a 20-entry Hero_id list. Level 5 phase 1024 selects frame 0 of the
+two-frame lists. This is a static data/binary calculation, not native capture.
 
-The clone computes health decay in `WorldView.DecayStage`
-(`src/DK2.Presentation/WorldView.cs:1020`), passes ordinary faces' `FaceTexture`
-in `src/DK2.Presentation/TerrainTileBuilder.cs:208`, and includes it in
-`TerrainTileState.GeometryEquals` (`src/DK2.Presentation/TerrainTileState.cs:25`).
-Hero `AddHeroFaces` (`src/DK2.Presentation/TerrainTileBuilder.cs:276`) uses the
-provider's default texture index 0. Passing ordinary health decay there would
-contradict the native branch read above. The shared campaign phase is not yet built.
+The writer census finds two direct phase stores, both in 004C2620, and no
+absolute-world aliases. Indexed adjacent setters could alias the phase at
+hero-piece index 9 or Hero Lair index −1, but their analyzed call sites use
+0..8 and 0..4 respectively. Whole constructor, initialization and save/load
+wrapper reads found no inspected bulk range overlapping this phase. Loading
+reconstructs the level; transitive subsystem loading and arbitrary computed
+aliases are not universally excluded. Function records retain those scopes.
 
-Replay 604's recorded 9→2 events at 142, 152, 735, 1343 and 5672 are `DigOwnWall`,
-not a proven enemy hero-wall destruction. At 142, a separate 2→3 Dig event in
-the same tick emits effect 6; it is not an effect of the 9→2 transition. Whether
-same-tick work ordering matches native action scheduling remains unread.
-The owner's reported episode remains unpinned; no missing health-stage fix is
-justified by those events. Q934 keeps the
-writer/material and episode checks open. No simulation or renderer behaviour changed.
+A fresh hash 604 replay matches all 6997 hashes. A whole-session terrain 9
+census and lifecycle watch of 46 initial hero-owned PlayerColouredWall tiles
+find 20 removals, each full-health 9/900 → neutral Rock 2/165, with no settled
+partial-health hero 9 sample. The event log contains no DigEnemyWall entry.
+First examples: `(18,40)` and `(19,40)` at 1628, while the adjacent floor
+`(18,41)` is destroyed by AttackTile 8→3. Those Rock tiles remain Rock until
+player reinforcement at 2291/2343; the intermediate terrain is not skipped.
+The other removals coincide with hostile-floor destruction, except 1699's
+Wooden Bridge room conversion. These observations identify support release,
+rather than proving a damaged-wall attack episode.
 
-Investigation verification: all six unchanged-code Release suites pass,
-12749 tests passed and 5 skipped, including the Tools style and Core
-license-header gates. The independent reviewer accepted the bounded findings
-with no remaining objections. Hash/save remain 606; this is an investigation
-checkpoint, not a bug-6 fix or native rendered acceptance.
+Native support chain read: `00465F20`/`00497670` and room transfer
+`004E5650` → `00455030` → `0044FC40` → `00455B90`/`004559D0`.
+The callback checks unsupported direct neighbors and the full-health,
+non-gold diagonal retaining pairs (`00453B30` support predicate). It directly
+replaces terrain/owner and writes destination StartingHealth at 0044FDE7..FDF4,
+bypassing health applier 00452F60. Thus the recorded 9/900→Rock 2/165 release
+has no damaged-wall stages in native either. No wall destruction effect is
+requested; room transfer's separate effect 8 is floor capture.
+
+Managed ordinary health decay remains in `WorldView.cs:1020`, face transport
+in `TerrainTileBuilder.cs:208`, and rebuild comparison in
+`TerrainTileState.cs:25`. Hero `AddHeroFaces` at `TerrainTileBuilder.cs:276`
+uses texture index 0, agreeing with the inspected Level 5 two-frame selector.
+The general campaign phase is not built. Support predicates are in
+`WallSupportRules.cs:23`, replacement in `TileWork.cs:224`, and destination
+health in `TileWork.cs:908`. Adding health-driven hero face stages would
+contradict the native branch and would not fix these recorded releases.
+
+Q934 retains exact support-callback tick comparison: native state 20 waits
+for its action-running gate; `TileWorkSystem.cs:98` also releases immediately
+on floor destruction. Other attack/action-runner paths and a native rendered
+comparison are not claimed closed. No simulation or renderer behavior changed.
+
+Verification: all six Release suites pass (12749 passed, 5 skipped), including
+style and license gates. Independent review approved the bounded findings.
+Hash/save remain 606; this continuation changes research only.

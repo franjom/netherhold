@@ -33,7 +33,7 @@ callee's name), **UNKNOWN**.
   subtracts −0.5, so the sign is plus). A quarter piece is placed at (x, y) plus the
   quadrant offset from the table at `0x007956D0` (12 bytes a quadrant, filled by
   `0x005981F0`): q0 (0.25, 0.25, 0), q1 (0.75, 0.25, 0), q2 (0.75, 0.75, 0),
-  q3 (0.25, 0.75, 0). The piece's scale is its integer scale word / 4096. The rotation
+  q3 (0.25, 0.75, 0). The final scalar is a [material texture phase](floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934), rather than geometric scale. The rotation
   is one of four 3×3 float matrices at `0x00795640` + rot × 0x24 (filled by
   `0x00598080`), stored as nine floats m0..m8 in this order:
   rot 0 (1,0,0, 0,1,0, 0,0,1); rot 1 (0,1,0, −1,0,0, 0,0,1);
