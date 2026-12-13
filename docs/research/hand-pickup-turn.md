@@ -112,7 +112,8 @@ These native steps remain separate; the local dust timing choice is ADR-0808.
   clear it. Permissions and hand capacity gate admission.
   Queued drops wait for authoritative membership and dispatch in pending-entry order;
   queued/dispatched entries are excluded from held icons. `WorldView`, `PlayerInput` and
-  `HeldItemStack` consume this engine-neutral state through a small adapter bridge.
+  `HeldItemStack` and `CreatureOverview` consume this engine-neutral state through a small adapter bridge;
+  the panel correction is covered by the [Level 5 audit](l5-owner-fidelity.md#1-pickup-count).
 - Successful human `HandSystem.PickUp` preparation requests dust effect117 with the
   reviewed owner, position and heading; direct computer-keeper pickup excludes it.
   Its `SourceCreatureId` correlates feedback without attaching dust to the creature.

@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 602;
+    private const int FormatVersion = 604;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -853,6 +853,7 @@ public static class WorldSnapshot
             w.Write(s.TargetY);
             w.Write(s.ForcedCollision);
             w.Write(s.Sniper);
+            w.Write(s.CastByPossessed);
         }
     }
 
@@ -1941,6 +1942,7 @@ public static class WorldSnapshot
                 TargetY = r.ReadInt32(),
                 ForcedCollision = r.ReadBoolean(),
                 Sniper = r.ReadBoolean(),
+                CastByPossessed = r.ReadBoolean(),
             };
             world.RawShots.Add(shot);
             world.AttachLoaded(shot);

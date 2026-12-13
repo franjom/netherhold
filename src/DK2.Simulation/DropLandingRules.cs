@@ -271,7 +271,7 @@ public static class DropLandingRules
 
         int refund = database.RequireKeeperSpell(KeeperSpellName.CreateImp).ManaCost;
         ref PlayerState player = ref world.Player(owner);
-        player.Mana = Math.Min(player.Mana + refund, ManaRules.Threshold(database));
+        ManaRules.Add(database, ref player, new ManaAmount(refund));
         return refund;
     }
 

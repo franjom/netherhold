@@ -97,6 +97,7 @@ public static class PeerCommands
     /// </summary>
     public static bool IsAllowedFromPeer(PlayerCommand command)
     {
+        // GiveManaCommand awaits session validation of recipient membership and UI amount bounds.
         return command is
         TagTilesCommand or BuildRoomCommand or SellRoomCommand or GuiButtonCommand or CreateImpCommand
         or PickUpCreatureCommand or PickUpObjectCommand or PickUpStoreGoldCommand or DropCommand

@@ -136,9 +136,9 @@ Turncoat; the same doors and objects; **any completed trap**, whoever owns it (r
 axis the distance between the two things is strictly under **half the sum of their
 radii**, and the height difference under the sum of their heights. The shot's radius
 here is **twice** its `Radius` (`0x004B7E10`), 1638 for every creature shot; a
-creature's is its footprint (STRONGLY INFERRED: the only radius it has); an object of a
-hostile owner counts as 0x800 wide, and so does a trap of an enemy owner, any other trap 0
-wide (its vtable `+0x3C` returns 0). A door with `+0x10D` or `+0x109` set never
+creature's is its footprint (STRONGLY INFERRED: the only radius it has); objects add zero
+width (object vtable `0x0066D654`, `+0x3C` = `0x00402AD0`). Only an enemy trap gets width
+0x800; any other trap adds zero. A door with `+0x10D` or `+0x109` set never
 overlaps; a thing never overlaps itself. Sampled once a tick, so a shot at 3686 units a
 tick can pass a standing creature between two positions where a 2048 one cannot.
 
@@ -152,8 +152,15 @@ creature's heading `+0xF4` is set to the angle distance of the shot's `+0xF4` fr
 `Flags` bit 1 → health 0 (the shot dies). **No hit:** the shot probes ahead: the collide
 function is called again at the start and after half the velocity (twice), a thing found there
 cuts the velocity to the distance covered so far, and the start position is restored; the move
-itself is the mover's (§6). For a possessed caster the pick ray is tested as well (the
-earlier reading of this step, not re-read for ADR-0741). Evidence, the heading write and the order deviation (DK2 runs the
+itself is the mover's (§6). **Training Target (STRONGLY INFERRED, 2026-12-13):**
+nonforced collide types 1–4 with `CastByPosessed +0x151` search through `0x004B5980`:
+class 2, type 29, layer other than 2. At `0x004ABE09` an overlap requests effect 1,
+without hit, damage, bounce or target reaction; at `0x004AC1BF` the probe discards the result.
+Only possessed free-aim action 15 sets the word (`0x004984D0`); chained shots inherit it.
+Training action 31 (`0x00498870`), ordinary enemy, keeper and trap casts leave it clear.
+Shipped Fireball 1 (flags 0x127, collide 2, process 0) reaches it; state 109 is no dependency.
+Built by `ShotRules.FindTrainingTarget`/`ShotSystem`, with the existing flat overlap and
+view-height approximation (Q398). Evidence, heading and the order deviation (DK2 runs the
 per-tick damage and then the mover after Collide; ours moves first):
 [shot-probe-and-hit-heading.md](shot-probe-and-hit-heading.md) (ADR-0741).
 
@@ -378,15 +385,11 @@ handling; §7 contact and type-2 area arithmetic; §8's ten handlers as tabled.
 
 **STRONGLY INFERRED (data):** §9 and the radius.
 
-**STRONGLY INFERRED (binary, 2026-09-23):** §4a's overlap test; §8's types 3 and 34.
 
 **STRONGLY INFERRED (binary, 2026-11-12):** §4a's finder window, tile and chain order,
 first match, self-target branch and type 3's two walks (ADR-0754). **ASSUMED:** where a trap and
 a creature already on its tile stand in the chain (Q761).
 
-**STRONGLY INFERRED:** the bounce in §6; class 6 as dead bodies. (Body bit 21 was
-first read here as invisibility; it is the dying flag `0x0048B770` sets —
-`creature-status-effects.md` §3, corrected 2026-09-23.)
 
 **STRONGLY INFERRED (binary, 2026-10-04):** §8's Web body and the five raised events; §10's list
 order and shot kind.

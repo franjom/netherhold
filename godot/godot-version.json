@@ -1,19 +1,19 @@
 {
   "editor": {
-    "version": "4.8-rc1",
-    "releaseUrl": "https://github.com/godotengine/godot-builds/releases/download/4.8-rc1/",
-    "windowsZip": "Godot_v4.8-rc1_mono_win64.zip",
-    "windowsZipSha512": "086f37762eb21eb8233baf8af57ed20acb39e900b5758a01933fa451e3cfa85eec1a58c81218412282d883139c21ce636b13a4104ca566cc0c97ebcaec64690e",
-    "windowsExe": "Godot_v4.8-rc1_mono_win64/Godot_v4.8-rc1_mono_win64.exe",
-    "windowsConsoleExe": "Godot_v4.8-rc1_mono_win64/Godot_v4.8-rc1_mono_win64_console.exe"
+    "version": "4.8-stable",
+    "releaseUrl": "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/",
+    "windowsZip": "Godot_v4.8-stable_mono_win64.zip",
+    "windowsZipSha512": "949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79",
+    "windowsExe": "Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64.exe",
+    "windowsConsoleExe": "Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe"
   },
   "exportTemplates": {
-    "tpz": "Godot_v4.8-rc1_mono_export_templates.tpz",
-    "tpzSha512": "ec742523b64ecdbd29cd3ac62b97606f3ced19853f00596c8561a3db40aa36a0c25277ff9f991f689f608bff99a42a590e3546641eb52e87b225992587481f98",
+    "tpz": "Godot_v4.8-stable_mono_export_templates.tpz",
+    "tpzSha512": "50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c",
     "sums": "SHA512-SUMS.txt",
-    "folder": "4.8.rc1.mono"
+    "folder": "4.8.stable.mono"
   },
-  "godotNetSdk": "4.8.0-rc.1",
+  "godotNetSdk": "4.8.0",
   "godotAi": {
     "version": "4.4.1",
     "releaseUrl": "https://github.com/hi-godot/godot-ai/releases/download/v4.4.1/",

@@ -16,8 +16,8 @@ namespace DK2.Presentation;
 /// <summary>The frame's light table of a tile, for sprites that take light (<see cref="ConstructionParticle.TakesLight"/>).</summary>
 public delegate bool TileLightLookup(TilePos tile, out ClassicLightTable table);
 
-/// <summary>A drawn effect colour; alpha is always opaque.</summary>
-public readonly record struct EffectColour(byte Red, byte Green, byte Blue)
+/// <summary>A drawn effect colour, including the element's lifetime alpha.</summary>
+public readonly record struct EffectColour(byte Red, byte Green, byte Blue, byte Alpha = byte.MaxValue)
 {
     public static EffectColour White
     {
@@ -326,7 +326,19 @@ public sealed class EffectDrawList
 
     public static EffectColour Tint(ConstructionParticle source)
     {
-        return new EffectColour(source.Red, source.Green, source.Blue);
+        return new EffectColour(source.Red, source.Green, source.Blue, source.Alpha);
+    }
+
+    public static EffectSpriteBlend SpriteBlend(ConstructionParticle source, EffectSpriteBlend authored)
+    {
+        return source.AlphaBlendOverride ? EffectSpriteBlend.Alpha : authored;
+    }
+
+    public static ModelInstanceLook ModelLook(ConstructionParticle source)
+    {
+        return new ModelInstanceLook(ObjectMaterialLook.InstanceTintLight(source.Red, source.Green, source.Blue),
+            source.Alpha / (float)byte.MaxValue,
+            source.AlphaBlendOverride ? ModelFadeMode.NoDepthWrite : ModelFadeMode.PreserveMaterial);
     }
 
     /// <summary>A sprite's colour: an additive sprite's tint alone; a lit one's (art types 1 and 2) tint plus its tile
@@ -344,7 +356,8 @@ public sealed class EffectDrawList
         // (the digits, a cannonball) draws its art plain rather than vanishing.
         if (lights == null)
         {
-            return (source.Red | source.Green | source.Blue) == 0 ? EffectColour.White : Tint(source);
+            return (source.Red | source.Green | source.Blue) == 0
+                ? EffectColour.White with { Alpha = source.Alpha } : Tint(source);
         }
         // A tile drawn without a table this frame has no lights, as DK2's empty list: base colour alone.
         if (!lights(new TilePos(source.XRaw >> 12, source.YRaw >> 12), out ClassicLightTable table))
@@ -353,7 +366,7 @@ public sealed class EffectDrawList
         }
 
         (byte red, byte green, byte blue) = SpriteLighting.Lit(source.Red, source.Green, source.Blue, table.Lights, position);
-        return new EffectColour(red, green, blue);
+        return new EffectColour(red, green, blue, source.Alpha);
     }
 
     /// <summary>A camera-facing sprite at <paramref name="position"/> (<see cref="Position"/>): its colour there, then

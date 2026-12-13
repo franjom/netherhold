@@ -29,7 +29,8 @@ eight are ever used (section 2). Source `+0x16` is the slot index the click
 callbacks receive (runtime `+0x67`). All draw through
 [0x004129E0](functions/004129E0.md) with the art id the updater writes.
 The Ally button shows only in game mode 3 (`0x0075AD4B`), and toggles menu42
-through [0x00425070](functions/00425070.md).
+through [0x00425070](functions/00425070.md). The implemented mana subsection and
+remaining multiplayer boundaries are in [mana gifts](mana.md#multiplayer-mana-gifts).
 
 ## 2. Which messages get a tab (STRONGLY INFERRED)
 
@@ -233,7 +234,7 @@ focus there: `0x00415B30` submits game action 4 with the point's tile, a glide o
 Complaint 9 (cell, Temple, spectating; state-categories.md §7.2) reads one past a creature's
 nine lines, so its 17/18 text names the next creature type's first complaint, in DK2 as in ours:
 the Imp's 585 + 9 is Speech 594, "A Bile Demon has become unhappy because it has no Lair". Not built:
-the Ally button, the goto
+the goto
 location of a kind-2 thing (22, 26, 48) or the Heart (85..87), none posted by us, player-name substitution for 82..87, and menu40's sharing with the creature Query. Only the kinds our queue posts
 can tab (computer-keeper-messages.md). Sound playback is built (ADR-0583); the
 startup correction and remaining boundaries are in section 3.1 (ADR-0621).

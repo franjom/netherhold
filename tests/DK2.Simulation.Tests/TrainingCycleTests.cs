@@ -243,6 +243,7 @@ public class TrainingCycleTests
 
         ShotState shot = Assert.Single(world.Shots);
         Assert.Equal(1, shot.Age);
+        Assert.False(shot.CastByPossessed);
         Assert.NotEqual((trainee.PosX, trainee.PosY), (shot.PosX, shot.PosY));
     }
 

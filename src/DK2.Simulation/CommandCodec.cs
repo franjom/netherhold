@@ -20,6 +20,7 @@ public static class CommandCodec
     {
         switch (command)
         {
+            case GiveManaCommand c: Head(w, 49, c); w.Write(c.Target.Value); w.Write(c.Amount.Value); w.Write(c.TargetHighWord); break;
             case OfferSpellToTempleCommand c:
                 Head(w, 46, c); w.Write(c.SpellId); Position(w, c.Position); break;
             case TagTilesCommand c: Head(w, 1, c); Tiles(w, c.Tiles); w.Write(c.Tagged); break;
@@ -141,6 +142,7 @@ public static class CommandCodec
         var player = new PlayerId(r.ReadByte());
         return tag switch
         {
+            49 => new GiveManaCommand(player, new PlayerId(r.ReadByte()), new ManaAmount(r.ReadInt32())) { TargetHighWord = r.ReadUInt16() },
             46 => new OfferSpellToTempleCommand(player, r.ReadByte(), ReadPosition(r)),
             1 => new TagTilesCommand(player, ReadTiles(r), r.ReadBoolean()),
             2 => ReadBuildRoom(r, player),

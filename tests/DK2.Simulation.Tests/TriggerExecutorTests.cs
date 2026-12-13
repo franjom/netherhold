@@ -11,6 +11,30 @@ namespace DK2.Simulation.Tests;
 
 public class TriggerExecutorTests
 {
+    [Fact]
+    public void APlayerTreeCountsACreatureCreatedEarlierInTheSameWalk()
+    {
+        (WorldState world, GameDatabase database) = CreatureWorld();
+        TriggerRecord start = Condition(1, repeat: 1, child: 0xFFFF, next: 0,
+            new Dictionary<string, long> { ["Comparison"] = 3, ["FlagId"] = 0, ["Flag"] = 1, ["Value"] = 0 });
+        var spawn = new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8], TriggerId = 0xFFFF, NextTriggerId = 2, Type = 1,
+            Parameters = new Dictionary<string, long>
+            {
+                ["CreatureId"] = GoblinId, ["PlayerId"] = Keeper, ["Level"] = 1,
+                ["Flag"] = 1, ["PosX"] = 4, ["PosY"] = 3,
+            },
+        };
+        TriggerRecord count = CreatureCondition(2, type: 19, GoblinId, comparison: 3, threshold: 1)
+            with { ChildTriggerId = 0xFFFE };
+        var tree = new TriggerTree([start, spawn, count, Action(2, 3, 0x0A, 1)], 0,
+            playerRoots: [new TriggerPlayerRoot(Keeper, 1)]);
+        new TriggerExecutor(tree, world.Triggers, world, database).Run(1);
+        Assert.Single(world.Creatures);
+        Assert.Equal(1, world.Triggers.Read(3));
+    }
+
     [Theory]
     [InlineData(0x0A, 40, 7, 7)]
     [InlineData(0x12, 40, 7, 47)]

@@ -53,13 +53,14 @@ sets it from the pick, per class, for the viewing player (STRONGLY INFERRED, dec
 | 6 trap | 0x004B1870: the tile's owner is the viewer or the neutral player (word 0x006F2548) |
 | 7 shot | always |
 
-So rival, neutral and hero creatures, which the viewer may not lift, are never tinted;
+In ordinary Hand mode, rival, neutral and hero creatures the viewer may not lift are never tinted;
 the store's Gold Pile 1 is the keeper's own object, and loose gold counts by its tile.
 The owner, from play (2026-10-23): the red goes to the keeper's own creatures, doors and
 traps, never a rival's or a neutral one, and to gold chests, piles and urns. For doors
 this is narrower than 0x0040C290's case 5; whether the picker 0x005992B0 ever hands a
 rival door to it is unread. Objects other than gold (an own chicken, a crate, a spell
 book) pass 0x0049CBB0 too and are tinted: binary and owner agree (2026-10-23).
+Creature-target spell feedback has its own [permission and tint path](l5-owner-fidelity.md#6-thunderbolt-target-highlight).
 
 Every class passes the arm's vtable `+0x34` test: [0x00628BC0](functions/00628BC0.md)
 (returns 1) sits there in the object vtable 0x0066D654 (dword 0x0066D688), the trap

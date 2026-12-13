@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [doors-traps]
 ---
 # Mechanic: the trap's update, its firing, its threat and the Trigger
@@ -48,7 +48,7 @@ half-tile obstacle when its query enables traps.
 ## 2. The trap thing
 
 Vtable `0x0066D754`: `+0x14` update `0x004A84E0`, `+0x20` `0x004B2AD0` (health := 0), `+0x24`
-`0x004A96A0` (owner change), `+0x28` `0x004B5C30` (health ≤ 0), `+0x30` `0x004A93E0`
+`0x004A96A0` ([owner change: no shipped receiver](doors-and-traps.md#owner-change-reachability-rows-3233-audit)), `+0x28` `0x004B5C30` (health ≤ 0), `+0x30` `0x004A93E0`
 (→ `0x004B7C90`, which calls the cleanup `0x004A7B20`), `+0x58` `0x004B5C50` (turn rate
 `0x100`). The factory `0x004B7C10` allocates, writes the id at `+0xF6` and constructs.
 

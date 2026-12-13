@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [doors-traps]
 ---
 # Doors and traps: authored projection and runtime construction
@@ -231,3 +231,64 @@ Every shipped trap fires (ADR-0321, ADR-0331, ADR-0333, ADR-0337; `traps.md`), w
 left, with owner observations Q451, Q452 and Q513.
 A field absent from the runtime licenses
 only that result; it does not show that a corresponding behavior is absent.
+
+## Owner-change reachability (rows 32–33 audit)
+
+STRONGLY INFERRED from DKII.EXE v1.70. `SlotCallCtx.py 24 10` finds
+149 indirect calls through offset `+0x24` across the disassembled image.
+The thing-owner calls are listed below; the other receivers are sound, UI,
+world/action or rendering interfaces. `CallScanAll.py` finds no direct call or
+jump to `0x004A67C0` or `0x004A96A0`, and their only absolute references are
+vtable entries `0x0066D710` and `0x0066D778` respectively.
+
+| caller entry | ownership call site(s) | receiver |
+|---|---|---|
+| `0x00473920` | `0x0047396B` | state controller's creature |
+| `0x004750B0` | `0x004750E9` | state controller's creature |
+| `0x004790A0` | `0x004791BC` | neutral controller's creature, not the thing sighted |
+| `0x0049EF90` | `0x0049F312`, `0x0049F332` | merging gold object or falling gold object |
+| `0x0049F810` | `0x0049F868` | object process receiver, crate definition flag `0x10` |
+| `0x004ADE10` | `0x004ADFC1` | newly created gold object |
+| `0x004AEE50` | `0x004AEE93` | live target, explicitly class 0 |
+| `0x004BC710` | `0x004BC7B1`, `0x004BC87A`, `0x004BC9DD` | creature on Lair; Chicken on Hatchery; gold |
+| `0x004DD3B0` | `0x004DD3DD` | Graveyard corpse list, room `+0x10` |
+| `0x004DD6D0` | `0x004DD740` | same corpse list |
+| `0x004DD750` | `0x004DD7D7` | explicitly class 6 |
+| `0x004DEB70` | `0x004DEBFD` | explicitly class 2, object type 9 |
+| `0x004E12A0` | `0x004E12C7`, `0x004E1544` | Library book/Special object argument |
+| `0x004E1590` | `0x004E15C6` | Library stored object argument |
+| `0x004E5650` | `0x004E582C` | auto-placed object list, room `+0x0E` |
+| `0x004E6490` | `0x004E650A` | corpse argument |
+| `0x004E66A0` | `0x004E66EF` | corpse argument on load |
+| `0x004F2800` | `0x004F2835` | tortured creature argument |
+| `0x004F5240` | `0x004F539C` | freshly created crate object |
+| `0x004F5530` | `0x004F5563` | stored object list, room `+0x0C` |
+| `0x004F57F0` | `0x004F5834` | crate object argument |
+| `0x004F5860` | `0x004F587A` | crate object argument |
+| `0x004F58A0` | `0x004F5909` | stored crate list |
+| `0x004F5940` | `0x004F59A9` | stored crate list |
+| `0x004F59E0` | `0x004F5AB9` | tile-chain member, explicitly class 2 and crate flag `0x10` |
+| `0x00514590` | `0x0051460B` | possessed creature's hypnotised creature |
+| `0x005163C0` | `0x005165D2`, `0x0051663C` | hypnotised creature |
+
+Room transfer's other `+0x24` call (`0x004E570C`) is sound. Its auto-object
+collector `0x004E59B0` explicitly admits class 2 only. Workshop callbacks
+handle crate objects, not built class-3 doors or class-4 traps. The apparently
+generic `0x00513860` is a world action wrapper (between QuickSave and load
+handlers); its receiver is the world, not a thing.
+
+The Heart handover (`0x004DA560`, then `0x004DA4E0`) and later defeat
+(`0x004DAA10`) use room transfer and terrain/owner setters. Neither
+`0x004559D0` nor `0x0044FC40` invokes a thing's ownership virtual. Thus these
+paths, including room conversion and tile claim, change the floor owner but
+never re-own a door or trap. Their updates instead kill them on owner mismatch:
+`0x004A55F0` for doors, `0x004A84E0` for traps; see
+[door blocking](door-blocking.md#6-health-recovery-and-the-two-kills) and
+[trap update](traps.md#3-the-update-0x004a84e0-in-its-order).
+
+Row 33 remains READ: no shipped caller reaches either ownership override.
+The door override clears nav, unlinks/relinks owner lists, then writes nav
+for a built door regardless of its open state. The trap twin releases old
+upkeep, unlinks/relinks, then registers new upkeep; it does not write nav.
+Ours already keeps structure ownership across a Heart handover, pinned by
+`HeartDungeonTransferTests.HandoverChangesTheFloorOwnerWithoutReowningDoorsOrTraps`.

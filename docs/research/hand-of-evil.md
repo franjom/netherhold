@@ -364,7 +364,7 @@ duration in ticks and not a live mechanism disabled by its value (Q160, binary,
 ---
 
 ## 8. What is built beyond a creature, and what is not
-
+Body lifting remains unbuilt; see the [state-3 callbacks and input boundary](functions/00513600.md).
 **Built.** Objects and creatures share one LIFO array. A prisoner returned to the
 dropper's prison is re-imprisoned; elsewhere it is freed. **Both** disposal tiles
 exist: ordinary and converted goodly creatures go through a

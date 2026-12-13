@@ -70,7 +70,7 @@ public sealed class MessageTabsView
 
     /// <summary>0x00423BD0 each frame: the first eight of the viewer's records, oldest first, give a
     /// tab while NeedsTab is set and the interface has not dismissed them. Slot n sits at
-    /// (n + 1) * 88 (Review Objective is at 0; the Ally button, mode 3 only, is not built).</summary>
+    /// (n + 1) * 88, or (n + 2) * 88 in multiplayer after the Ally button.</summary>
     public void Capture(WorldState world, long nowMilliseconds)
     {
         Capture(world, nowMilliseconds, new HudVisibility(true, true));
@@ -127,7 +127,8 @@ public sealed class MessageTabsView
 
             int slot = _tabs.Count;
             long age = (nowMilliseconds - stamp) / 10;
-            int x = (slot + 1) * SlotWidth + (age < SlideSteps ? SlideStart - SlideStep * (int)age : 0);
+            int x = (slot + (world.GameMode == GameMode.Multiplayer ? 2 : 1)) * SlotWidth
+                + (age < SlideSteps ? SlideStart - SlideStep * (int)age : 0);
             bool sliding = age < SlideSteps;
             if (sliding || _slidingSlots[slot])
             {

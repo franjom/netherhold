@@ -143,7 +143,7 @@ stop motion at floor height; neither construction element carries it.
 
 `0x00436430` subtracts delta from element HP before its motion step. Flag 8
 dims RGB by `(remainingHP-1)/remainingHP`, with integer truncation; alpha
-fades only below a nonzero threshold. Both shipped fade percentages make
+fades only below a nonzero threshold. Both construction elements' fade percentages make
 that threshold zero, so no lifetime alpha fade is established. Element flag
 4 targets initial scale multiplied by ScaleRatio/4096 over HP; mist therefore
 grows toward 2.5 times its initial scale. Flag 2 takes precedence over flag 4.
@@ -152,6 +152,21 @@ signed-short increment `(target-current)/HP`, truncated toward zero once.
 `0x004B3B40` adds that increment and clamps only when crossing the target;
 expiry can occur before the exact target is reached. Recomputing a floating
 linear interpolation each frame does not preserve this integer stepping.
+
+### Lifetime alpha beyond the construction elements (Q927)
+
+STRONGLY INFERRED, binary/data rechecked 2026-12-13 after
+[OpenKeeper #1568](https://github.com/tonihele/OpenKeeper/pull/1568): see
+[00435F20](functions/00435F20.md) and [00436430](functions/00436430.md).
+Installed `Data/Editor/EffectElements.kwd` element 294, Blood Pool Element,
+has HP 128, RGB 10/10/10, flags `0xD`, fade percentage 70 (fields `0x9C`–`0xB3`).
+Its threshold is 39: alpha stays 255 at remaining HP 39 and becomes 248 at 38.
+Built: `RoomConstructionParticles` stores the threshold and updates lifetime alpha;
+`EffectDrawList` carries RGBA through lit sprites, flat quads and effect models.
+Godot caches sprite blend variants over one atlas; native fade overrides use
+alpha blending without depth writes, leaving the environment-material policy unchanged.
+`EffectElementFadeTests` pins boundaries, flags, delayed updates and draw transport.
+Native visual acceptance remains open; the two construction elements have zero thresholds.
 
 ## 4. Sprite animation and stored textures
 

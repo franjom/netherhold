@@ -74,6 +74,39 @@ public class HandInputTests
         Assert.Empty(input.Translate(Intent(Start, PointerButtonTransition.Released), snapshot).All);
     }
 
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeadBodiesNeverBecomePickupCommands(bool fallback)
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        byte floor = db.Terrain.Values.Single(t => t.Name == "Claimed Path").TerrainId;
+        MapTile[] tiles = [.. Enumerable.Repeat(new MapTile(floor, Keeper.Value, 0, 0), 49)];
+        var world = WorldState.FromMap(db, new LevelMap(7, 7, tiles), [PlayerIds.Neutral, Keeper.Value]);
+        CreatureState creature = world.SpawnCreature(db, db.CreatureByName("Goblin")!.CreatureId, Keeper, Start);
+        var view = new WorldView(db, Keeper);
+
+        Assert.IsType<PickUpCreatureCommand>(Assert.Single(Click().All));
+
+        creature.Health = 0;
+        CreatureDeathRules.BecomeCorpse(world, db, creature);
+        Assert.Equal(CreatureActivity.Dead, creature.Activity);
+
+        Assert.Empty(Click().All);
+
+        InputFrame Click()
+        {
+            bool admitted = fallback
+                ? HoverPickRules.Fallback(world, db, WorldHoverKind.Creature, creature.Id)
+                : HoverPickRules.Rendered(world, db, WorldHoverKind.Creature, creature.Id);
+            WorldHoverHit hit = admitted
+                ? new WorldHoverHit(WorldHoverKind.Creature, Start, creature.Id)
+                : new WorldHoverHit(WorldHoverKind.Tile, Start);
+            PlayerInputSnapshot snapshot = PlayerInputSnapshot.Capture(view, world, Keeper, db, Start).ForHover(hit);
+            return new PlayerInputTranslator().Translate(Intent(Start, PointerButtonTransition.Pressed), snapshot);
+        }
+    }
+
     /// <summary>A store pile is a view decoration; the click lifts it by its own tile, which the
     /// hover keeps when it re-anchors the target on the pointer tile.</summary>
     [Fact]

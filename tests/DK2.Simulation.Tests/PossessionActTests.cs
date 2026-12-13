@@ -393,6 +393,7 @@ public sealed class PossessionActTests
             (me.SwingPointX, me.SwingPointY, me.SwingPointZ, me.SwingPitch, me.SwingRange));
         ShotState shot = Assert.Single(world.Shots);
         Assert.Equal(Dk2TerrainFixture.FireballShotId, shot.ShotTypeId);
+        Assert.True(shot.CastByPossessed);
         Assert.True(shot.VelX > 0);
         Assert.Equal(0, shot.VelY);
     }

@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-10, hash 587
+## Project state at a glance — 2026-12-13, hash 604
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -14,25 +14,37 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   states and 62 of 81 creature actions are built. Pathfinding is DK2's navigation mesh and
   steering. The computer keeper runs DK2's task machine. The classic look, HUD, front end,
   campaign loop, speech, music and world sounds play in Godot from the install. The campaign
-  bot wins Levels 1–4 on seeds 1–3. 13,266 tests (1,508 need the install), 794 ADRs.
+  bot wins Levels 1–4 on seeds 1–3. Test and ADR counts are in the
+  [generated project status](../DK2_REIMPLEMENTATION_PLAN.md).
 - **To build.** 24 creature states: 9 read or partly read and not built (109, 200, 209, 220,
   261, 265, 266, 268, 271), 9 unread (49, 159, 198, 219, 243, 244, 247–249), 5 whose
   handler does nothing and that nothing enters, and 158, left unbuilt by choice. Also: the
   trigger types nothing carries out (`dk2tools kwd unreached`), possession's carry and
   throw, the remaining room-effect stream draws (Torture, Temple, Graveyard), DK2 `.SAV`
   import, a level-editor UI, an external mod format, replacement assets beyond the Imp, the
-  debug tooling of gap 10, and multiplayer transport (M14). Research notes with no
-  implementation: 192 of 365 (`dk2tools coverage`).
+  debug tooling of gap 10, and multiplayer transport (M14). Research-only notes are
+  counted in [research status](RESEARCH_STATUS.md).
 - **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
   Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
-  standing priority), the bot's Levels 5–6 passes, and about 270 open or partly open question
-  rows of 855. Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
-- **Binary still to read.** The simulation core has records for 2,301 of its 3,565 functions,
-  85% of its bytes. At most 632 unread core functions (79 KB) are reachable from the turn,
-  the action table or the loader. A further 720 gameplay functions are READ and not mirrored,
-  and 326 PARTIAL. Breakdown and method: [binary census](research/binary-census.md) §1.
+  standing priority), the bot's Levels 5–6 passes, and the remaining [open questions](research/open-questions.md).
+  Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
+- **Binary still to read.** The census (2026-12-10, before the triage records) found
+  records for 2,301 of the core's 3,565 functions, 85% of its bytes, and at most 632 unread
+  core functions (79 KB) reachable from the turn, the action table or the loader; triage
+  then recorded 610 of those. Current record counts are in [research status](RESEARCH_STATUS.md);
+  breakdown and method: [binary census](research/binary-census.md) §1.
+- **Unread-core todo.** Rows 1-28 of the [reviewed todo](plans/2026-12-10-unread-core-tier1-todo.md)
+  are done (hash 587 to 602): 19 built, 1 already mirrored, 8 recorded as unreachable on
+  shipped data; what stays unbuilt and why is in its [round 1](plans/2026-12-10-unread-core-tier1-todo.md#round-1-rows-1-28)
+  section. Since then row 29 (the multiplayer mana gift, hash 603) is built and row 30 (the
+  direct terrain set) and row 31 (object triggers) are recorded as dormant. Row 32 builds the
+  [possessed-shot Training Target effect](research/shots.md#4a-collision-0x004abd60) at hash 604;
+  row 33 records the [door/trap ownership overrides as unreachable](research/doors-and-traps.md#owner-change-reachability-rows-3233-audit).
+  Rows 34-63 remain. Suspected original defects DK2-062 to DK2-083 are filed in issue #2.
 
 ## Current state
+
+- Level 5 owner-session interaction corrections and remaining Q928–Q930: [audit and verification](research/l5-owner-fidelity.md).
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
@@ -67,7 +79,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Door/trap death-effect requests and newest-first door health updates are built (hash/save 529;
   [doors](research/door-blocking.md#6-health-recovery-and-the-two-kills), [traps](research/traps.md#3-the-update-0x004a84e0-in-its-order)).
   Mana running words and non-training experience loss are built
-  ([mana](research/mana.md), [training](research/training.md#10-implementation)).
+  ([mana](research/mana.md), [training](research/training.md#10-implementation));
+  multiplayer mana controls and their admission/launch limits: [scope](research/mana.md#multiplayer-mana-gifts).
   A hand drop into a Lair remembers no job (ADR-0815). The possession branch has merged
   that change and renumbered its three bumps above 530; see the current composition above.
   Captive healing and state-flag mood guards are built (ADR-0814),
@@ -102,6 +115,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
+  Latest PR review: [#1567–#1582](research/openkeeper-pr-audit-1567-1582.md); Q927 is built, with native visual acceptance open.
 - Presented-world P1 and its follow-ups are merged. Measurements and remaining
   performance targets: [presented-world result](plans/2026-11-06-presented-world.md#result-measured-2026-11-06)
   and [performance policy](PERFORMANCE.md).

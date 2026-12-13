@@ -310,6 +310,14 @@ public sealed class PacketLog
                     commands.Add(new OfferSpellToTempleCommand(player, (byte)a.First,
                         new FpPosition2(new Fp32((int)a.Second), new Fp32((int)a.Third))));
                     break;
+                case 120:
+                    if ((a.First & 0xffff) > byte.MaxValue)
+                    {
+                        throw new InvalidDataException("A mana gift target cannot be represented by PlayerId.");
+                    }
+                    commands.Add(new GiveManaCommand(player, new PlayerId((byte)(a.First & 0xffff)),
+                        new ManaAmount(unchecked((int)a.Second))) { TargetHighWord = (ushort)(a.First >> 16) });
+                    break;
                 case 93:
                     // Lock or unlock a door (0x00513800): the door's slot in the word at +0x0, the
                     // player at +0x10; the handler toggles and never reads the second field.

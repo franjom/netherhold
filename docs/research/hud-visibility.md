@@ -105,7 +105,7 @@ The menu contracts were completed on 2026-10-24:
 | Menu | Content and commands | Campaign / HUD contract |
 |---|---|---|
 | 38 (`0x00423360`, `+0x272A`) | Player-information table: eligible player rows, eleven statistic columns (`0x00423450`), close button. Binding `0x28` calls it without a multiplayer guard (`0x00405C85..0x00405CAC`); the default I binding is in controls.md. | Campaign-accessible. Toggles menu38, excludes Options/menu42, and saves/hides/restores detail menu40 through `0x00428990`. Neither F5 nor FD changes, so no whole-HUD hiding gate is needed. The statistics table remains outside this gate implementation. |
-| 42 (`0x00425070`, `+0x1C1F`) | Other-player rows, alliance state/matrix and private-message button. `0x00425AB0` selects a player; `0x00425B50` queues alliance actions 118/122/123; `0x00425D40` closes the panel and selects a chat recipient. Other row callbacks have function records. | Explicitly mode 3 only. Excludes Options/menu38 and saves/restores menu40; neither F5 nor FD changes. Multiplayer commands/presentation are not built for Q611. |
+| 42 (`0x00425070`, `+0x1C1F`) | Other-player rows, alliance state/matrix and private-message button. `0x00425AB0` selects a player; `0x00425B50` queues alliance actions 118/122/123; `0x00425D40` closes the panel and selects a chat recipient. Other row callbacks have function records. | Explicitly mode 3 only. Excludes Options/menu38 and saves/restores menu40; neither F5 nor FD changes. Implementation scope: [mana gifts](mana.md#multiplayer-mana-gifts); the remaining alliance/chat controls and menu38 are unbuilt. |
 
 Menu38 data is `0x00693A78` → widgets `0x00691478`; menu42 data is
 `0x00693B98` → widgets `0x00692148`. The shared menu40 save is one field

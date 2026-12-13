@@ -22,6 +22,7 @@ namespace DK2.Simulation.Systems;
 public sealed class ShotSystem : ISimulationSystem
 {
     private const string SystemName = "shots";
+    private const ushort TrainingTargetEffectId = 1;
     private readonly List<ShotState> _work = [];
 
     public string Name
@@ -89,6 +90,12 @@ public sealed class ShotSystem : ISimulationSystem
 
         bool stopped = false;
         bool forced = shot.ForcedCollision;
+        if (!forced && shot.CastByPossessed
+            && definition.CollideType is >= ShotRules.CollideFriends and <= ShotRules.CollideBodies
+            && ShotRules.FindTrainingTarget(world, shot, definition) != null)
+        {
+            ShotRules.RequestShotEffect(context, shot, new EffectId(TrainingTargetEffectId), shot.ViewPosition);
+        }
         CreatureState? hit = ShotRules.FindHit(world, database, shot, definition, out long hitOrder);
         // A forced collision searches nothing; otherwise the first of the creature and the trap in the walk.
         long trapOrder = long.MaxValue;
@@ -244,6 +251,11 @@ public sealed class ShotSystem : ISimulationSystem
         int doneX = 0, doneY = 0, doneZ = 0;
         for (int step = 0; step < 2; step++)
         {
+            if (shot.CastByPossessed)
+            {
+                // 0x004AC1BF discards this search: a target does not stop the probe or take damage.
+                _ = ShotRules.FindTrainingTarget(world, shot, definition);
+            }
             if (ShotRules.FindHit(world, context.Database, shot, definition) != null
                 || ShotRules.FindTrapHit(world, shot, definition, out _) != null
                 || ShotRules.HitsHeart(world, context.Database, shot, definition)

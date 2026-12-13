@@ -17,6 +17,34 @@ namespace DK2.Presentation.Tests;
 
 public class CombatAnimationTests
 {
+    private const int ReportingDangerState = 254;
+    private const int RespondingToThreatState = 251;
+
+    [InstallTheory]
+    [InlineData(ReportingDangerState)]
+    [InlineData(RespondingToThreatState)]
+    public void ARunningDarkElfResponderPlaysMovementInsteadOfGliding(int resumeState)
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        byte floor = database.Terrain.Values.Single(t => t.Name == "Claimed Path").TerrainId;
+        var world = WorldState.FromMap(database, new LevelMap(5, 5,
+            [.. Enumerable.Repeat(new MapTile(floor, PlayerIds.FirstKeeper, 0, 0), 25)]), [PlayerIds.FirstKeeper]);
+        CreatureState creature = world.SpawnCreature(database, database.CreatureByName("Dark Elf")!.CreatureId,
+            PlayerIds.FirstKeeper, new TilePos(2, 2));
+        creature.Dk2StateId = 6;
+        creature.UtilityNewState = resumeState;
+        creature.Running = true;
+        creature.Body.PathTotalCount = 1;
+        creature.Body.PathTotalDist = 0x10000;
+        creature.Body.PathFinished = false;
+        creature.Body.Vel = new Fixed16Vector(65536, 0);
+
+        CreatureView rendered = new WorldView(database).Creatures(world).Single(c => c.Id == creature.Id);
+        Assert.True(rendered.PlaysAnimation);
+        Assert.Equal(AssetRef.ForCreature("Dark Elf", AssetKind.Animation, "running"), rendered.Animation);
+        Assert.Equal(new Fp32(4096), rendered.AnimationMovementSpeed);
+    }
+
     [InstallTheory]
     [InlineData("Guard")]
     [InlineData("Dwarf")]

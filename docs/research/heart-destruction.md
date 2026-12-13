@@ -81,6 +81,8 @@ menu selection/default investigation is [Q926](open-questions.md); menu wiring a
 random-Specials setting 1 remain unbuilt. This does not replace the later
 neutral/destroyed-terrain consequence; transferred tiles no longer belong to
 the defeated player when that later walk checks them.
+Door/trap ownership is retained across the handover; see the
+[ownership caller census](doors-and-traps.md#owner-change-reachability-rows-3233-audit).
 The later general defeat tail deletes auto objects and unlinks represented stored
 memberships from every retained room; see [cleanup scope](functions/004E0110.md).
 

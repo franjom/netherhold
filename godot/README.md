@@ -165,9 +165,12 @@ shots' bodies and the advance. This includes possession shot 32's
 creation effect102, triggered by the shot update. Entry-star visibility, staging and
 native-parity limits are recorded in [Q749](../docs/research/possession-entry-effect.md).
 Effects use the scene's frame clock; their lights publish before `PrepareLighting`. A sprite particle (billboard or flat)
-is an instance of its sheet's batch among the blended items (`WorldScene.BlendedItems.cs`, below); a mesh particle (an
-element's model, a group part, a type-6 model's frame, a shot body) is a pooled model per mesh with the element's tint
-added to its light (an instance uniform), which Godot sorts by its box as an object. Native evidence: [shot effects](../docs/research/shot-effects.md).
+is an instance of its sheet's batch among the blended items (`WorldScene.BlendedItems.cs`, below), with lifetime alpha
+carried through the shared draw stream and cached blend variants sharing the atlas. A mesh particle (an element's model,
+a group part, a type-6 model's frame, a shot body) is pooled per mesh, with the element's tint added to its light and its
+lifetime alpha as instance uniforms. Effect meshes requesting the fade override blend without depth writes and leave the existing environment-material policy unchanged;
+Godot sorts them by their box as objects. Evidence and limits: [lifetime alpha](../docs/research/room-construction-effects.md#lifetime-alpha-beyond-the-construction-elements-q927)
+and [shot effects](../docs/research/shot-effects.md).
 
 Lightning (`WorldScene.Lightning.cs`, step 3l) uses `LightningDrawList` for shots, targets, procedural effects and clip-install crackle. It builds ribbons in camera space and writes reused render-world buffers; `Shaders/Lightning.gdshader` draws their original `Lightning` texture, unshaded, additive, without depth writes. Each ribbon section is a pooled additive item carrying its four exact corners; existing upload comparisons and geometry bounds handle changes and culling. Verification and limits: migration plan, step 3l.
 
@@ -572,7 +575,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 
 ## Setting up a machine
 
-Needs the .NET SDK that `global.json` selects (11.0.x; an SDK 10 no longer satisfies it). The projects target net10.0 and Godot 4.8 requires the .NET 10 runtime. Godot AI also needs
+Needs the SDK selected by [`global.json`](../global.json) (.NET 11; assemblies target .NET 10) and, for Godot AI,
 [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```powershell
@@ -592,7 +595,7 @@ an upgrade never touches the version you are leaving.
 ## Exporting
 
 `setup.ps1 -ExportTemplates` installs the pinned .NET export templates (about 1.2 GB; SHA-512 pinned and listed in the
-release's `SHA512-SUMS.txt`) into `%APPDATA%\Godot\export_templates\4.8.rc1.mono`, where the editor looks.
+release's `SHA512-SUMS.txt`) into `%APPDATA%\Godot\export_templates\4.8.stable.mono`, where the editor looks.
 `DK2.Godot/export_presets.cfg` has one preset, *Windows Desktop*: x86_64, the PCK beside `DK2.exe` (not embedded, so it
 can be listed and hashed on its own), no .NET debug symbols, every resource but `addons/` (agent tooling; Godot AI strips
 its autoload from an export), `Fonts/` (the gitignored DungeonKeeperII.ttf) and the probe scenes, plus the launcher

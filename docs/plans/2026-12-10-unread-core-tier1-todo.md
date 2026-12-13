@@ -11,8 +11,9 @@ functions, one loader). The 133 gameplay and unclear records were then each re-r
 against the binary and our C# by a reviewer: 115 confirmed, 6 downgraded, 9 disputed
 (the reviewer was right in each case; records corrected), 3 missing records written
 (`0x004CCB30`, `0x005133A0`, `0x005134E0`). Every function had a result. Records
-were updated with `kb_upsert`. `GameSimulation.HashVersion` is 587 at the time of
-writing; every "yes" below means one bump per landed change.
+were updated with `kb_upsert`. `GameSimulation.HashVersion` was 587 at the time of
+writing; every "yes" below means one bump per landed change. Rows 1-28 were worked
+2026-12-10 to 2026-12-13 and ended at hash 602; see [round 1](#round-1-rows-1-28).
 
 ## Todo
 
@@ -48,14 +49,14 @@ items.
 | 23 | [0x005133A0 GameAction_TempleOfferSpell](../research/functions/005133A0.md) | Action 135 spell offering. | Built at hash/save 601: command, packet/journal, click/cursor and existing recipe/reward boundary; see [sacrifice](../research/sacrifice.md#keeper-spell-offering-hashsave-601). | yes | Unfiled candidate narrowed to payment/owner omissions; raw non-Temple packets remain admitted. |
 | 24 | [0x005136E0 GameAction_SlapObject](../research/functions/005136E0.md) | Action 0x3F: any live class-2 object enters hand state 6 (slap); no object-type test. | Generalise `RemoveCallToArmsCommand` (`src/DK2.Simulation/Commands/KeeperSpellCommands.cs`) into a slap-object command dispatching by type as `Object_ReactToSlap` (`0x0049C2A0`): knockback, Hero Lair walk, Call To Arms removal. | yes | PARTIAL, hash 602: general command, immediate reaction, default/Boulder/Call To Arms built; selector state 55 only, creature walk unbuilt. |
 | 25 | [0x004A7E70 Trap_OnSlapped](../research/functions/004A7E70.md) | Trap reaction to action 0x40: readiness test; no mana gives effect + warning, else aims a shot one tile along the heading with no target; always +1 player slap count. | `SlapTrap` command in `HandSystem` using `TrapRules` readiness. | yes | BUILT for represented readiness and shots, hash 602; direct packet, warning/effect and owner count. |
-| 26 | [0x005134E0 GameAction_PickUpCreatures](../research/functions/005134E0.md) | Action 0x3A: up to six creature ids; each live class-0 non-dying one is prepared and picked up. | Multi-pick-up command in `HandSystem` running the single `PickUpCreatureCommand` path per id. | yes | Issuer of 0x3A unread. |
-| 27 | [0x00513600 GameAction_HandEnterState3](../research/functions/00513600.md) | Action 0x3C: live class-6 dead body enters hand state 3. | Lift-dead-body command in `HandSystem`. | yes | State-3 enter callback in `0x006E50B8` unread. |
-| 28 | [0x00512EE0 GameAction_TagGoldVein](../research/functions/00512EE0.md) | Action 0x2A: scanline flood fill over connected taggable gold (terrain `+0x17B` bit 3); dword `+4` nonzero raises the kind-2 task per tile, zero removes it. | `PacketLog` case 42 + `TagGoldVeinCommand` next to `TagTilesCommand` (`src/DK2.Simulation/Commands/TileCommands.cs`). | yes | - |
-| 29 | [0x005141B0 GameAction_GiveMana](../research/functions/005141B0.md) | Action 0x78: moves min(request, issuer mana) from issuer to target with clamped adds; message 0x52 v6/v7. | `GiveManaCommand` (multiplayer gift). | yes | Candidate original defect (unfiled): no sign, target-validity or target != issuer test. |
-| 30 | [0x00512770 GameAction_SetTileTerrain](../research/functions/00512770.md) | Action 0x2B: `Tile_SetTerrain(x, y, terrain, owner, 1, 1)`, no ownership or cost test. | Only if 0x2B is issued in play: `SetTileTerrainCommand` + `PacketLog` case 43. | yes | Issuer of 0x2B unread. |
-| 31 | [0x004A3E90 TriggerObject_WalkChildren](../research/functions/004A3E90.md) | Object trigger child walker with world evaluator and dispatcher; type 0x12 false. | Object `TriggerContext` + `FireObjectEvent` in `TriggerExecutor`. | yes | - |
-| 32 | [0x004B5980 Shot_CollideFilterObject1D](../research/functions/004B5980.md) | `Shot_Collide` filter: object TypeId 0x1D (Training Target), MapWhoType != 2. | Read `0x00451570`, then add the Training Target case to `ShotRules` collision. | yes, if shots hit it | What `0x00451570` does with the filter. |
-| 33 | [0x004A67C0 Door_ChangeOwner](../research/functions/004A67C0.md) | Door slot `+0x24`: clear nav byte, unlink, relink to new owner, rewrite nav byte. | If reachable: `DoorSystem.ChangeOwner`. | yes | Is slot `+0x24` called in shipped play? |
+| 26 | [0x005134E0 GameAction_PickUpCreatures](../research/functions/005134E0.md) | Action 0x3A handles six creature slots; see the record for guards and order. | Leave unbuilt: no shipped sender found in the instruction audit. | no | Researched; bounded absence does not exclude computed/data-loaded action ids. |
+| 27 | [0x00513600 GameAction_HandEnterState3](../research/functions/00513600.md) | State 3 prepares a body, then inserts it through the shared exit. | Leave unbuilt: the class-6 sender branch has no path from shipped click/panel controls. | no | Researched; callback and caller evidence in the record. |
+| 28 | [0x00512EE0 GameAction_TagGoldVein](../research/functions/00512EE0.md) | Action 0x2A and the fill read whole; exact traversal in the fill record. | Leave unbuilt: two dormant UI sender branches, no shipped enabling write found for the interface gate. | no | Researched; bounded sender audit and decision in the handler record. |
+| 29 | [0x005141B0 GameAction_GiveMana](../research/functions/005141B0.md) | BUILT, hash/save603: menu42 mana gift; signed min, sequential clamps and both messages. | `GiveManaCommand`, codec49, PacketLog120, multiplayer input. | done | Mode3 only; DK2-082 filed; peer admission waits for validation. |
+| 30 | [0x00512770 GameAction_SetTileTerrain](../research/functions/00512770.md) | DORMANT: mode2 click sender found; no enabling tool-mode2 assignment found. | Not built. | done | Bounded instruction census and register-write trace; see record. |
+| 31 | [0x004A3E90 TriggerObject_WalkChildren](../research/functions/004A3E90.md) | Object trigger child walker with world evaluator and dispatcher; type 0x12 false. | Leave unbuilt on shipped data. | done | Dormant: all 66 shipped levels have zero object trigger roots (788 placed objects); [census and loader boundary](../research/trigger-walkers.md#objects-carry-a-root-too-reached-only-by-an-event-q285-read-2026-10-04). |
+| 32 | [0x004B5980 Shot_CollideFilterObject1D](../research/functions/004B5980.md) | DONE: possessed free-aim Training Target effect; probe search result discarded. | Built finder, cast flag and effect-only arm; training action31 does not set the flag. | hash604 | [shots.md §4a](../research/shots.md#4a-collision-0x004abd60); no state109 dependency. |
+| 33 | [0x004A67C0 Door_ChangeOwner](../research/functions/004A67C0.md) | Door slot `+0x24`; trap twin `0x004A96A0`. | **Recorded unreachable:** shipped thing callers accept creatures, objects or corpses; room/tile handover does not re-own structures. See [caller census](../research/doors-and-traps.md#owner-change-reachability-rows-3233-audit). | no | Both overrides stay READ; handover regression pinned. |
 | 34 | [0x00477B10 CreatureStateObj_AddHungerNeed](../research/functions/00477B10.md) | Adds its argument to state object `+0x4C` HungerNeed. | When trigger action arm `0x0049AE90` and the code near `0x004AE7F0` are built: add level-scaled HungerFill to `CreatureState.HungerNeed`. | yes | - |
 | 35 | [0x0048F1D0 Creature_SixthOfMaxHealth](../research/functions/0048F1D0.md) | Level-scaled max health / 6. | When the collapsed-arrival path (`0x00518C72`, `Level_LoadGoodCreature`) is built: cap health at max / 6. | yes | - |
 | 36 | [0x00506460 CreaturePool_Add](../research/functions/00506460.md) | Adds to a type's pool count (descending search, no clamp). | When skirmish startup (`0x0050CA48`) is built: add each profile entry's count in `PortalRules`. | yes (skirmish) | - |
@@ -86,6 +87,46 @@ items.
 | 61 | [0x00462660 HeroJob_TargetPlayer](../research/functions/00462660.md) | Job 13 target: `+0x40D` thing or strongest player; stale state pointer when no score > 0. | Leave unless a level reaches the all-zero case (ours returns null). | no | - |
 | 62 | [0x0048FCF0 Creature_FightCentre](../research/functions/0048FCF0.md) | Midpoint of creature and live `+0x502` opponent, else own position. | `MusicWorldObserver` (`src/DK2.Presentation/MusicWorldObserver.cs`) join and Recenter: use the midpoint (per-axis sum / 2 truncating). | no (presentation) | - |
 | 63 | [0x005129A0 GameAction_TagTiles](../research/functions/005129A0.md) | Action 0x28: rectangle tag with sign-extended corner words, clamped by `0x00512A20`. | `PacketLog.PackedTile` (`src/DK2.Tools/PacketLog.cs`) cases 40/41: sign-extend and let `TagTilesCommand.Rect` clamp. | no (decode only) | - |
+
+## Round 1: rows 1-28
+
+Worked 2026-12-10 to 2026-12-13, hash 587 to 602, one branch per row or pair, each
+independently reviewed against DKII.EXE before merging. Nothing was checked against the
+running game: every result rests on the binary read and the tests.
+
+| Outcome | Rows |
+|---|---|
+| Built (hash bump) | 3, 4, 5, 6, 8, 9, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25 |
+| Built in the computer keeper (no bump, ADR-0244) | 1, 2 |
+| Already mirrored, record corrected | 7 |
+| Unreachable on shipped data, recorded and not built | 10, 11, 12, 13, 14, 26, 27, 28 |
+
+**Why the unbuilt rows stay unbuilt.** Row 10: no shipped level gives job 27
+(`JailBreakJobOnRealDataTests`). Rows 11-14: no shipped shot uses damage type 3, 4, 5 or
+8 (`GameDatabaseTests`). Row 26: nothing in shipped play sends action 0x3A. Row 27: no
+shipped control can aim action 0x3C at a body, so a keeper cannot lift a corpse. Row 28:
+the senders of action 0x2A need interface flag `+0x13CF`, which nothing found sets.
+Rows 26 and 28 rest on a search for direct writes; a computed sender is not excluded.
+
+**Parts of built rows still missing.**
+- Row 15: the forced hit on an object and Chicken possession, so every object cast is
+  refused before payment (`ObjectCastRefusal`, a recorded deviation); the shot height for
+  an object target.
+- Row 9: about 25 consumers still treat a dragged casualty as off the map (Q924); object
+  dragging still uses the pickup model (Q925); the body path is observation Q923.
+- Rows 20-22: the rest of `Heart_OnDestroyed`'s bookkeeping and the local campaign
+  collapse `0x004DAE40`; native room capacity counters; front-end option wiring.
+- Row 24: the Hero Lair control's creature walk (state 55 only); the hand's three-turn
+  slap state is not persisted.
+- Row 23: reward placement and some reward branches; the reward type 4 contradiction.
+- Row 8: the alert timer `+0x45B` of the busy gate.
+- Row 19: the lever command is addressed by tile, not by object.
+- Row 6: the speech cancel is presentation, and the 0x8000 branch has no caller.
+- Open readings: a dying neutral (row 4); the Magic Door's shot height and Q920-Q921
+  (row 5).
+
+**Suspected original defects** found in the round were filed in issue #2 as DK2-062 to
+DK2-081, after an independent review or with their review status stated.
 
 ## Divergences in built code
 

@@ -18,6 +18,25 @@ public class DefeatTests
     private const byte Rival = PlayerIds.FirstKeeper + 1;
 
     [Fact]
+    public void DefeatLeavesAHeldCreatureAloneUntilItIsReleased()
+    {
+        (GameDatabase db, WorldState world, _, _, CreatureState goblin, _) = FallenDungeon();
+        goblin.InHand = true;
+        int state = goblin.Dk2StateId;
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(6);
+        Assert.Equal(state, goblin.Dk2StateId);
+        Assert.NotEqual(CreatureActivity.Leaving, goblin.Activity);
+        Assert.NotNull(world.CreatureById(goblin.Id));
+
+        goblin.InHand = false;
+        sim.Tick();
+        Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+        sim.Run(200);
+        Assert.Null(world.CreatureById(goblin.Id));
+    }
+
+    [Fact]
     public void OnTheDeathTurn_TheHeartsGoldScatters_RoomsGoNeutral_AndClaimedGroundFalls()
     {
         (GameDatabase db, WorldState world, int deposited, CreatureState imp, CreatureState goblin, CreatureState rivals) = FallenDungeon();

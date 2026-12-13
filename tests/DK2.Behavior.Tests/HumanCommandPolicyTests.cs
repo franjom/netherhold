@@ -19,6 +19,14 @@ namespace DK2.Behavior.Tests;
 public class HumanCommandPolicyTests
 {
     [Fact]
+    public void ManaGiftsRequireMultiplayerAndValidatedPeerAdmission()
+    {
+        var gift = new GiveManaCommand(new PlayerId(3), new PlayerId(4), new ManaAmount(200));
+        Assert.False(PeerCommands.IsAllowedFromPeer(gift));
+        Assert.False(HumanCommandPolicy.AllowsInPlay(gift));
+        Assert.Equal(HumanCommandClass.MultiplayerOnly, HumanCommandPolicy.Classes[typeof(GiveManaCommand)]);
+    }
+    [Fact]
     public void EveryCommandType_IsClassified()
     {
         Type[] missing = [.. typeof(PlayerCommand).Assembly.GetTypes()
@@ -62,7 +70,7 @@ public class HumanCommandPolicyTests
         Assert.NotEmpty(built);
         foreach (string name in built)
         {
-            Assert.True(HumanCommandPolicy.Classes[byName[name]] is HumanCommandClass.Play or HumanCommandClass.OutsidePlay,
+            Assert.True(HumanCommandPolicy.Classes[byName[name]] is HumanCommandClass.Play or HumanCommandClass.OutsidePlay or HumanCommandClass.MultiplayerOnly,
                 $"{name} is named by a human input file but classified {HumanCommandPolicy.Classes[byName[name]]}");
         }
 

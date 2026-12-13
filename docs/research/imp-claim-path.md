@@ -181,8 +181,8 @@ but the player's next tag reused the freed id and the digger found it alive.
   has been looked at and refused at the slot keeps its task.
 - **Removed by id** (`0x00508040`, the only remover for kind 3; `0x00507EF0` by kind
   and tile is called by it, by the kind-1 raise for kinds 6 and 16, and by the tag
-  functions `0x00512F10` and `0x00512A20`, STRONGLY INFERRED for kinds 1 and 2 only,
-  not read): state 15 on arrival failure when the kind-3 task at `+0x8C/+0x90`
+  [gold-vein fill](functions/00512F10.md) and
+  [rectangle untag](functions/00512A20.md)): state 15 on arrival failure when the kind-3 task at `+0x8C/+0x90`
   is the imp's own (`0x00465C99`); states 17 and 19 on arrival failure (own id);
   state 16 on completion: the kind-14 task at the tile, the kind-3 task at the tile and
   the own id (`0x00465DD3`, `0x00465DF6`, `0x00465E28`); state 18 on completion (own

@@ -2122,13 +2122,15 @@ public sealed partial class WorldView
             bool trainingAnimation = IsTrainingAnimation(creature);
             bool entranceAnimation = creature.Dk2StateId == PortalRules.JoiningState;
             bool bedExitPose = IsBedExitPose(creature, world.CurrentTick);
-            bool playsAnimation = !bedExitPose && PlaysMappedAnimation(creature, world.CurrentTick);
+            bool downedPose = UsesDownedPose(creature);
+            bool playsAnimation = !bedExitPose && !downedPose && PlaysMappedAnimation(creature, world.CurrentTick);
             AssetRef animation = AnimationFor(creature, world.CurrentTick);
+            bool draggingAnimation = animation == _creatureAnimations[creature.CreatureTypeId]["carrying_body"];
             bool stationaryMovement = animation == _creatureAnimations[creature.CreatureTypeId]["movement_idle"];
             // The marks are the requested walk (1) or run (2) slot's (0x0048C5D0 indexes them by the slot asked for, whatever clip
             // the fallback resolver installs); the other clips this view plays have no authored footsteps it can name.
             bool travelling = !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation
-                && !stationaryMovement && IsTravelAnimation(creature);
+                && !stationaryMovement && !draggingAnimation && IsTravelAnimation(creature);
             int footstepSlot = travelling ? (animation == _creatureAnimations[creature.CreatureTypeId]["running"] ? 2 : 1) : 0;
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
             bool reaperAction = ReaperActionArt(creature, definition) is not null;
@@ -2138,7 +2140,7 @@ public sealed partial class WorldView
                 mesh = animation;
             }
 
-            if (creature.Activity == CreatureActivity.Dead)
+            if (creature.Activity == CreatureActivity.Dead || downedPose)
             {
                 mesh = _creatureCorpses[creature.CreatureTypeId];
             }
@@ -2190,11 +2192,11 @@ public sealed partial class WorldView
                         || SlapRules.IsReaction(creature.Dk2StateId)
                         || IsWorkshopWorkAnimation(creature, world.CurrentTick)) && creature.StateEnteredTick >= 0
                     ? new GameTick(creature.StateEnteredTick) : null,
-                !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation && !stationaryMovement
+                !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation && !stationaryMovement && !draggingAnimation
                     && IsTravelAnimation(creature) ? MovementAnimationSpeed(creature) : null,
                 animationPaused: creature.FrozenTicks > 0,
                 previousHeight: previousHeight,
-                animationInitialMovementSpeed: !stationaryMovement && IsTravelAnimation(creature)
+                animationInitialMovementSpeed: !stationaryMovement && !draggingAnimation && IsTravelAnimation(creature)
                     ? new Fp32(creature.Body.MaxSpeed >> 4) : null,
                 // DK2's body is a new thing (0x00487C70) without +0x92, and LOL-DiePose has no point 10001: a corpse
                 // gives off no gem dust, though our creature keeps the bit (Q907).
@@ -2282,6 +2284,10 @@ public sealed partial class WorldView
         }
 
         CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
+        if (UsesDownedPose(creature))
+        {
+            return _creatureAnimations[creature.CreatureTypeId]["dead"];
+        }
         if (UsesRawActionAnimation(creature))
         {
             string role = (creature.ActionAnimationFlags & ActionAnimationFlags.Alternate) != 0
@@ -2321,7 +2327,8 @@ public sealed partial class WorldView
             return _creatureAnimations[creature.CreatureTypeId]["creation_jump"];
         }
 
-        string clip = ActivityKeySegment(creature.Activity);
+        string clip = creature.Activity == CreatureActivity.CarryingBody && creature.CarriedCreatureId < 0
+            ? "moving_to_job" : ActivityKeySegment(creature.Activity);
         if (creature.Dk2StateId == PortalRules.JoiningState)
         {
             clip = "entrance";
@@ -2359,6 +2366,10 @@ public sealed partial class WorldView
         else if (IsEatingAnimation(creature))
         {
             clip = "eating";
+        }
+        else if (creature.CarriedCreatureId >= 0)
+        {
+            clip = "carrying_body";
         }
         else if (creature.ActionArtSlot == OrdinaryStandingArtSlot && !CreatureCurrentAction.IsRunning(creature, tick))
         {
@@ -2400,7 +2411,7 @@ public sealed partial class WorldView
     // Other job actions still need their own art slots and clocks.
     public bool PlaysMappedAnimation(CreatureState creature, GameTick tick)
     {
-        return UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        return creature.CarriedCreatureId >= 0 || UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
         || ReaperActionArt(creature, _database.CreatureById(creature.CreatureTypeId)) is not null
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)
@@ -2408,7 +2419,7 @@ public sealed partial class WorldView
         || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
         {
             CreatureActivity.Idle or CreatureActivity.Sleeping or CreatureActivity.Dying or CreatureActivity.Fighting
-                or CreatureActivity.BeingTortured => true,
+                or CreatureActivity.BeingTortured or CreatureActivity.CarryingBody => true,
             CreatureActivity.Working => creature.LastTaskKind is ImpTaskKind.Excavate or ImpTaskKind.Mine
                 or ImpTaskKind.Claim or ImpTaskKind.Reinforce or ImpTaskKind.Fix,
             _ => IsTravelAnimation(creature),
@@ -2465,6 +2476,12 @@ public sealed partial class WorldView
     {
         return creature.IdleAction is IdleActionId.Alarm or IdleActionId.CryptRest || CasinoActionRules.IsCasinoAction(creature.IdleAction)
             || CombatPitSystem.IsSpectatorCheer(creature.CombatPitAction);
+    }
+
+    private static bool UsesDownedPose(CreatureState creature)
+    {
+        const int downedPoseArtSlot = 41;
+        return creature.Activity == CreatureActivity.Dying && creature.ActionArtSlot == downedPoseArtSlot;
     }
 
     private readonly Dictionary<byte, int> _meleeHoldTicks = [];
@@ -2703,7 +2720,8 @@ public sealed partial class WorldView
                 or CreatureActivity.CarryingObject or CreatureActivity.SeekingFood or CreatureActivity.FetchingChicken
                 or CreatureActivity.SeekingWages or CreatureActivity.GoingToJob or CreatureActivity.Fleeing
                 or CreatureActivity.Withdrawing or CreatureActivity.GoingToBody or CreatureActivity.Rescuing
-                or CreatureActivity.HeedingCallToArms or CreatureActivity.Imprisoned => creature.HasRoute,
+                or CreatureActivity.HeedingCallToArms or CreatureActivity.Imprisoned
+                or CreatureActivity.Reporting or CreatureActivity.RaisingAlarm => creature.HasRoute,
             // The finale Reaper's walk to the gem (state 234) walks like any route (campaign-win-sequence.md §3).
             CreatureActivity.ReaperArriving => creature.HasRoute && creature.Dk2StateId == FinaleRules.WalkState,
             _ => false,

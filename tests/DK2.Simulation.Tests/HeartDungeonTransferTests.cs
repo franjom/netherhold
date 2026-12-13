@@ -14,6 +14,47 @@ public sealed class HeartDungeonTransferTests
     private static readonly PlayerId Rival = new PlayerId(PlayerIds.FirstKeeper + 1);
 
     [Theory]
+    [InlineData(GameMode.Skirmish, false)]
+    [InlineData(GameMode.Skirmish, true)]
+    [InlineData(GameMode.Multiplayer, false)]
+    [InlineData(GameMode.Multiplayer, true)]
+    public void HandoverChangesTheFloorOwnerWithoutReowningDoorsOrTraps(GameMode mode, bool blueprint)
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        WorldState world = Setup(database, mode);
+        var position = new TilePos(3, 3);
+        world.Tile(position).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        world.Tile(position).OwnerPlayerId = Keeper.Value;
+        ThingProjection.Place(world, database,
+        [
+            new DoorThing(new byte[20])
+            {
+                X = position.X, Y = position.Y, DoorId = 1,
+                PlayerId = Keeper.Value, Unknown_0011 = new byte[3],
+            },
+            new TrapThing(new byte[16])
+            {
+                X = position.X, Y = position.Y, TrapId = 1,
+                PlayerId = Keeper.Value, NumberOfShots = 1,
+            },
+        ]);
+        DoorState door = world.Doors[0];
+        TrapState trap = world.Traps[0];
+        door.UnderConstruction = blueprint;
+        trap.UnderConstruction = blueprint;
+        var simulation = new GameSimulation(database, world, 1, [new HeartDestructionSystem()]);
+
+        world.DamageHeart(Keeper, world.Player(Keeper).HeartHealth, Rival);
+        simulation.Tick();
+
+        Assert.Equal(Rival, world.Tile(position).OwnerPlayerId);
+        Assert.Equal(Keeper.Value, door.PlayerId);
+        Assert.Equal(Keeper.Value, trap.PlayerId);
+        Assert.Equal(blueprint, door.UnderConstruction);
+        Assert.Equal(blueprint, trap.UnderConstruction);
+    }
+
+    [Theory]
     [InlineData(GameMode.Skirmish)]
     [InlineData(GameMode.Multiplayer)]
     public void HandoverKeepsTerrainAndTransfersRoomsBeforeTheLaterDefeat(GameMode mode)

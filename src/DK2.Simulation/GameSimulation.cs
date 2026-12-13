@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -21,7 +21,7 @@ namespace DK2.Simulation;
 /// </remarks>
 public sealed class GameSimulation
 {
-    private const ulong HashVersion = 602;
+    private const ulong HashVersion = 604;
 
     /// <summary><c>HashVersion</c>, read at run time: a const would be compiled into a caller and
     /// go stale when this assembly is replaced without it (journal headers, ADR-0552).</summary>
@@ -338,7 +338,7 @@ public sealed class GameSimulation
                     ScriptedViewKind.CameraPathSkipped, skip.PlayerId, 0, default, false));
             }
         }
-        // Actions 134 and 75 after a result, in the order the packet carries them.
+        // Pre-walk actions, in the order the packet carries them.
         foreach (PlayerCommand command in _context.Input.All)
         {
             if (command is Commands.ContinueAfterResultCommand go)
@@ -348,6 +348,10 @@ public sealed class GameSimulation
             else if (command is Commands.RevealMapCommand reveal)
             {
                 FinaleRules.RevealMap(World, reveal.PlayerId);
+            }
+            else if (command is Commands.GiveManaCommand gift)
+            {
+                ManaRules.Give(Database, World, gift);
             }
         }
         // Action 0x72 (0x00513EB0): a HUD button fires player event 53 with its pair, from the turn's

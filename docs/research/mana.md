@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [keeper-spells]
 ---
 # Mana, and why it is the size of a dungeon
@@ -379,3 +379,17 @@ Until one of those lands, the confidence line for the cap reads: **CONFIRMED for
 skirmish (owner), CONTRADICTED for My Pet Dungeon (owner), mechanism UNKNOWN.**
 `ManaRules` is not changed on an observation of a mode this project does not
 run; it is flagged.
+
+## Multiplayer mana gifts
+
+Action 120 is mirrored at hash/save 603, including signed requests, sequential
+clamps and both notifications. The [handler record](functions/005141B0.md) owns
+the behavior and DK2-082; the [sender record](functions/00426680.md) owns the
+mode-3 menu42 button, selected recipient and percentage-control evidence.
+`MultiplayerManaGiftHud` implements the Ally opener, recipient rows, percentage
+slider and gift button; `ClassicMessageTabs` queues its commands through the
+Godot host. Alliance and chat controls, a mode-3 session launcher and multiplayer
+visual acceptance remain unbuilt or unverified. `ManaGiftTests` cover the
+transfer; the codec, journal and PacketLog preserve its signed amount and the
+first notification's full target payload. The single-player human policy excludes
+this command; peer admission waits for world-aware recipient and amount validation.

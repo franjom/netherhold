@@ -14,6 +14,47 @@ namespace DK2.Tools.Tests;
 public sealed class PacketLogTests
 {
     [Fact]
+    public void ManaGiftTargetAboveTheTypedRangeDoesNotAliasAnotherPlayer()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0x0103, 200, 0, 120));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 1, 69);
+            Assert.Throws<InvalidDataException>(() => packet.At(1, new PacketEntityMap()));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+    [Fact]
+    public void ManaGiftPacketPreservesSignedAmountAndTargetWord()
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0xFEED0004, unchecked((uint)-200), 0, 120));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            var packet = PacketLog.Read(path, 1, 69);
+            GiveManaCommand command = Assert.IsType<GiveManaCommand>(Assert.Single(packet.At(1, new PacketEntityMap()).All));
+            Assert.Equal(new PlayerId(3), command.PlayerId);
+            Assert.Equal(new PlayerId(4), command.Target);
+            Assert.Equal(new ManaAmount(-200), command.Amount);
+            Assert.Equal(0xFEED, command.TargetHighWord);
+            Assert.Equal(unchecked((int)0xFEED0004), command.TargetMessageData);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+    [Fact]
     public void ObjectAndTrapSlapPacketsResolveTheTargetWordAndPreserveHeading()
     {
         var bytes = new List<byte>(new byte[69]);

@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [rooms, creatures]
 ---
 # Mechanic: training, and the four rates that share its shape
@@ -381,7 +381,7 @@ still counted as training.
   resume states too. The shipped zero leaves experience unchanged.
 
 The natural 108/111/112 machine cycle and cap refusal are now built; see
-[training-actions.md](training-actions.md). Remaining presentation and room
+[training-actions.md](training-actions.md); target-shot filter reachability is in [shots.md §4a](shots.md#4a-collision-0x004abd60). Remaining presentation and room
 payment differences: gold comes out of the keeper's tiles through
 `GoldStore.TryWithdraw`, and there is no message `0x37` or combat-pit
 fallback. The floating "-20" is shown every fourth paid charge (ADR-0664);

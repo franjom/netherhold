@@ -10,6 +10,8 @@ namespace DK2.PlayerRuns;
 /// <summary>Why a command type is or is not issued by the fuzzer (ADR-0552 §4).</summary>
 public enum HumanCommandClass
 {
+    /// <summary>The multiplayer panel supplies it; ordinary single-player input cannot.</summary>
+    MultiplayerOnly,
     /// <summary>A human issues it in ordinary play, through a path named in <see cref="HumanCommandPolicy.Sources"/>.</summary>
     Play,
 
@@ -28,13 +30,14 @@ public enum HumanCommandClass
 /// The explicit, versioned list of which <see cref="PlayerCommand"/> types a human player can issue,
 /// derived from the input paths that build them. <c>HumanCommandPolicyTests</c> fails when a
 /// command type is unclassified, or when any file under <see cref="SourceRoots"/> names a command
-/// that is not <see cref="HumanCommandClass.Play"/> or <see cref="HumanCommandClass.OutsidePlay"/>.
+/// that is not <see cref="HumanCommandClass.Play"/>, <see cref="HumanCommandClass.OutsidePlay"/>
+/// or <see cref="HumanCommandClass.MultiplayerOnly"/>.
 /// The Godot files cannot be referenced from <c>src/</c>, so they are read as source text.
 /// </summary>
 public static class HumanCommandPolicy
 {
     /// <summary>Bumped whenever a classification changes; the fuzzer's name carries it.</summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, including the shared input rules and adapter input handlers.</summary>
@@ -42,6 +45,7 @@ public static class HumanCommandPolicy
 
     public static readonly IReadOnlyDictionary<Type, HumanCommandClass> Classes = new Dictionary<Type, HumanCommandClass>
     {
+        [typeof(GiveManaCommand)] = HumanCommandClass.MultiplayerOnly,
         // PlayerInputTranslator: drags (tag, untag, build, sell), clicks (hand, slap, create imp), drops.
         [typeof(TagTilesCommand)] = HumanCommandClass.Play,
         [typeof(BuildRoomCommand)] = HumanCommandClass.Play,

@@ -14,6 +14,8 @@ systems: [imps-tile-work]
 
 Every number comes from the reference install; none is written into the code.
 Who does the work and how they choose it: `imp-tasks.md`.
+Whole-vein tagging: see the [action-42 decision](functions/00512EE0.md) and
+[fill traversal](functions/00512F10.md). No vein command is built.
 
 ## Efficiency — the work rate is a creature stat, and DK2 shows it
 

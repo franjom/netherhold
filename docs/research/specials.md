@@ -224,3 +224,6 @@ Message 49 presumably carries the mentor's line for the special; its consumer is
 - STRONGLY INFERRED: [00481020](functions/00481020.md) makes no direct event15 call. Indirect emission through state hooks and dependencies remains unverified; the helper records [0048F410](functions/0048F410.md), [0048F690](functions/0048F690.md) and [004B5560](functions/004B5560.md) do not establish transitive absence.
 - Whether Heal All revives a knocked-out creature.
 - Who consumes messages 48 and 49.
+
+Direct terrain action43 is a separate dormant tool path, not a shipped Special
+input; see [the sender audit](functions/00512770.md).

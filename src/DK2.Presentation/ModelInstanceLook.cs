@@ -7,6 +7,8 @@ using DK2.Data.Model;
 
 namespace DK2.Presentation;
 
+public enum ModelFadeMode { PreserveMaterial, DepthWriting, NoDepthWrite }
+
 /// <summary>What a drawn model's whole instance adds to its surfaces' looks, for an engine that sets it once per drawn
 /// thing rather than as a material per value: the light <see cref="ObjectMaterialLook.Tinted"/> or
 /// <see cref="ObjectMaterialLook.InstanceTinted"/> adds, and the alpha <see cref="ObjectMaterialLook.Faded"/> writes.
@@ -14,7 +16,8 @@ namespace DK2.Presentation;
 /// times <see cref="Alpha"/>, which is that surface's tinted and faded look (<c>ModelInstanceLookTests</c>).</summary>
 /// <param name="Tint">The light added to a look that takes added light.</param>
 /// <param name="Alpha">The fade's alpha; 1 drawn as it is.</param>
-public readonly record struct ModelInstanceLook(Vector3 Tint, float Alpha)
+/// <param name="FadeMode">Whether a partial alpha changes the blend and writes depth.</param>
+public readonly record struct ModelInstanceLook(Vector3 Tint, float Alpha, ModelFadeMode FadeMode = ModelFadeMode.DepthWriting)
 {
     /// <summary>Neither tinted nor faded: a creature, a torch, a lock, a plan.</summary>
     public static readonly ModelInstanceLook None = new ModelInstanceLook(Vector3.Zero, 1f);
@@ -44,7 +47,7 @@ public readonly record struct ModelInstanceLook(Vector3 Tint, float Alpha)
     {
         get
         {
-            return Alpha < 1f;
+            return FadeMode != ModelFadeMode.PreserveMaterial && Alpha < 1f;
         }
     }
 
@@ -60,6 +63,7 @@ public readonly record struct ModelInstanceLook(Vector3 Tint, float Alpha)
     /// <summary>The look a surface's material draws with under this instance: the fade's blend when faded.</summary>
     public ObjectMaterialLook Shape(in ObjectMaterialLook look)
     {
-        return Faded ? look.FadeShape() : look;
+        return Faded && !look.EnvironmentMapped
+            ? look.FadeShape() with { WritesDepth = FadeMode == ModelFadeMode.DepthWriting } : look;
     }
 }

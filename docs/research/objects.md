@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [simulation-core]
 ---
 # The OBJECTS record: beds, chickens, gold — and no corpses
@@ -214,7 +214,9 @@ original does both, and for the kinds below it names the id.
 | `Chicken` | 9 | Chicken |
 | `CallToArms` | 10 | Call To Arms |
 | `Rat` | 11 | Rat |
-| `TrainingTarget` | 29 | Training Target |
+| `TrainingTarget` | 29 | Training Target; possessed-shot overlap effect: [shots.md §4a](shots.md#4a-collision-0x004abd60) |
+
+Training Target29 has shipped flags `0x14000` (`Objects.kwd`, record byte25088, flags `+0x344`): Damageable bit21 is clear. STRONGLY INFERRED: [the health sink](functions/004B2CE0.md) stamps a source but refuses negative object damage without that bit, including after [area selection](functions/004AC6D0.md).
 | `TombStone` | 31, 32, 33, 34 | Tomb Stone 1–4 |
 | `Coop` | 35 | Chicken Coop |
 | `BookCase` | 64 | Book Case |

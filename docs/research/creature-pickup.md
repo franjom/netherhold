@@ -125,3 +125,9 @@ owner (`0x0046EFA7`, `0x0046EFB7`).
 
 The replay runs this path with `--pickups stored` (`HandSystem.StoredCommandPickups`,
 `HandRules.StoredPickupAccepts`). Play keeps the permission in `HandSystem`.
+
+## Multi-pickup reachability
+
+Action 58 remains unbuilt: the [sender audit](functions/005134E0.md) found no
+shipped sender in the audited instructions. This does not exclude computed or
+data-loaded action ids.

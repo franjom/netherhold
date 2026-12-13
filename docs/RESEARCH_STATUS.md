@@ -34,10 +34,10 @@ records use the same scale, plus DISPUTED (ADR-0642).
 | Function records by status (READ / PARTIAL / BUILT) | `grep -h '^status:' docs/research/functions/*.md \| sort \| uniq -c` |
 | How much of DKII.EXE has no record | the census, `tools/kb/census.py` ([binary-census.md](research/binary-census.md) §1) |
 
-## How much of the binary is read — measured 2026-12-10
+## How much of the binary is read — measured 2026-12-10, updated 2026-12-13
 
 From the census rerun ([binary-census.md](research/binary-census.md) §1) and the tools
-above, at hash 587:
+above, at hash 587, with the 2026-12-13 record counts at hash 604 where marked:
 
 - **The simulation core** (`0x00401000`–`0x0051FFFF`, 3,565 functions) has a record for
   2,301 functions, which hold 85% of its bytes. **632 unrecorded core functions (79 KB, 7%)
@@ -46,13 +46,19 @@ above, at hash 587:
   through vtables, and every lead read from the ranked list so far was presentation or
   plumbing. The largest groups sit beside World, Player, Object, Kwd-loader and
   ComputerPlayer functions.
-- **Read but not mirrored.** Of the gameplay records, 881 are BUILT, 326 PARTIAL and 720
+- **Since the census (2026-12-13).** Triage recorded 610 of the 632, so the core range now
+  holds 2,936 records: 1,031 BUILT, 435 PARTIAL, 1,468 READ and 2 superseded. The
+  [unread-core todo](plans/2026-12-10-unread-core-tier1-todo.md) has worked rows 1-28 (19
+  built, 1 already mirrored, 8 unreachable on shipped data), then row 29 (built, hash 603),
+  rows 30-31 (dormant), row 32 (possessed-shot Training Target effect, hash 604) and
+  row 33 (door/trap ownership overrides unreachable); rows 34-63 remain.
+- **Read but not mirrored** (census split). Of the gameplay records, 881 are BUILT, 326 PARTIAL and 720
   READ. A READ record is read and not built, so it is also work to do. Some are helpers
   whose output our code takes another way.
 - **Creature states:** 219 of 281 built, 38 unreachable in DK2, 24 unbuilt. **Creature
   actions:** 62 of 81 built, 5 unreachable, 14 never begun by any state.
-- **Research notes:** 173 of 365 name the code that implements them, 192 are research only.
-- **Open questions:** 855 rows to Q919. About 560 are answered, built, withdrawn or cut.
+- **Research notes (2026-12-13):** 176 of 366 name the code that implements them, 190 are research only.
+- **Open questions:** 855 rows to Q919 when counted (863 rows to Q927 on 2026-12-13). About 560 are answered, built, withdrawn or cut.
   About 270 are open or partly open: 184 OPEN, 13 UNKNOWN, about 55 partly answered,
   and 13 waiting on the owner.
 - **Outside the core**, the front end and interface (648 functions, 181 recorded) and the
