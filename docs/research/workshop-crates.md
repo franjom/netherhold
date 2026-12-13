@@ -278,7 +278,7 @@ if another creature holds it, walks the imp to the crate through the imp wrapper
 - For the first one, they start the walk to the blueprint's tile centre, resuming in 35 or
   37 (option `0xE8`, no teleport).
 - If the walk starts, the crate leaves its room: if the tile's room is the one on the crate's
-  `+0x138`, `0x004F5860` takes it out of the list, makes it nobody's and sets the rest down
+  `+0x138`, `0x004F5860` takes it out of the list, changes its owner ([current scope](functions/004F5860.md)) and sets the rest down
   again. The imp then picks the crate up (`0x0048B4A0`, into `+0x3C5`).
 - With no such crate, or no walk, the task is released and the imp sets 10.
 

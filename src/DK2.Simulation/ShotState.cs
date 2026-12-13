@@ -134,6 +134,9 @@ public sealed partial class ShotState
     /// live, whatever the overlap, and clears this word (shots.md §4a). Set by a keeper's cast at a
     /// thing (<c>0x004BBF90</c>) and by the instant handler.</summary>
     public bool ForcedCollision;
+    /// <summary>DK2's <c>+0x151</c>: a possessed free-aim cast, inherited by chained shots.
+    /// Enables the Training Target overlap effect in <c>0x004ABD60</c>.</summary>
+    public bool CastByPossessed;
 
     /// <summary>DK2's <c>+0x165</c>: a possessed free-aim shot launched in SniperMode, whose contact
     /// damage is doubled (<c>0x004AC420</c>).</summary>
@@ -164,6 +167,7 @@ public sealed partial class ShotState
         hash.Add(TargetX);
         hash.Add(TargetY);
         hash.Add(ForcedCollision);
+        hash.Add(CastByPossessed);
         hash.Add(Sniper);
     }
 }

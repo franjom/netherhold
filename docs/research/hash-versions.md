@@ -19,6 +19,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**604** - `0x6440E3D717EE344D`. FormatVersion also 604. Possessed free-aim shots preserve their cast marker and request effect1 on Training Target overlap; the ahead probe discards the same search. This auxiliary search applies no damage. See [shot collision](shots.md#4a-collision-0x004abd60).
 **603** - `0x3D724005977E1DA2`. FormatVersion also 603. Action120 mirrors multiplayer mana gifts: signed minimum, sequential directional clamps and both type82 messages. No new state fields. See [mana gifts](mana.md#multiplayer-mana-gifts).
 **602** - `0xB3D5833AF6256AF4`. FormatVersion also 602. Object and trap slap commands follow the native hand and trap reactions, including owner slap counts, object knockback and directional trap firing. The Hero Lair selector creature walk remains unbuilt. See [object reaction](functions/0049C2A0.md) and [trap reaction](functions/004A7E70.md).
 
@@ -390,11 +391,10 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **334** - `0x39D79860F86C6E73`. FormatVersion also 334. Behaviour only: attackability tests the state table's flag bit 2 (`NotAttackable`, `0x0045A948`) in place of the lair and sleep activities, and an Imp passes over a hero whose target is anything but itself (`0x0045C07B`; ADR-0585). No fields added; the pin fixture moves by the version only. `StateFlagAttackabilityTests` and `CombatNonFighterTests.AnImpPassesOverAHeroBusyWithAThing_AndWithdrawsFromOneWithNoTarget` cover it.
 
-**333** - `0x78BE0375DDCD7C95`. FormatVersion also 333. A creature that gave up chasing a retreating target (`+0x53B`) passes over candidates in state 6 resuming 251 or 202 in the Blocker, Support and Flanker arms, and the record lapses after 60 turns (`AvoidRetreatersCounter`, `+0x53E`, new hashed and saved field); retreating is `0x0045F000`, no longer state 203; the chase count (`+0x53D`) is left over the limit at the give-up and zeroed only on a creature target that is not retreating, in state 8 and in the fight (ADR-0584). `RetreatTrackingTests` covers it.
 
 
 
 
 
 
-Versions 300–332, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–333, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

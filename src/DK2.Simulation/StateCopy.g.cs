@@ -480,6 +480,7 @@ namespace DK2.Simulation
             TargetX = other.TargetX;
             TargetY = other.TargetY;
             ForcedCollision = other.ForcedCollision;
+            CastByPossessed = other.CastByPossessed;
             Sniper = other.Sniper;
         }
     }

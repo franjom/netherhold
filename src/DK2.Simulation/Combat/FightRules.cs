@@ -714,7 +714,7 @@ public static class FightRules
     /// <summary>Action 15's shot (<c>0x004984D0</c>): the spell's shot from the caster's own position,
     /// with no horizontal muzzle offset when possessed, the spell's two data words, launched at the
     /// action's point; in SniperMode the shot carries <c>+0x165</c> (<see cref="ShotState.Sniper"/>).
-    /// The pitch, the range word (<c>+0x155</c>) and the possessed flag (<c>+0x151</c>) are not
+    /// The pitch and the range word (<c>+0x155</c>) are not
     /// represented: the shot starts at my height and flies level (Q398).</summary>
     public static void FireFreeAim(SimulationContext context, CreatureState me, CreatureDef mine)
     {
@@ -729,6 +729,7 @@ public static class FightRules
         ShotState shot = ShotRules.Spawn(context.World, shotDef, me.OwnerPlayerId, me.PosX, me.PosY, (int)spell.ShotData1, (int)spell.ShotData2,
             me.Id, FightTargetKind.None, CombatRules.NoTarget, 0, -1, me.SwingPointX, me.SwingPointY);
         shot.Sniper = me.Possessed && me.SniperMode;
+        shot.CastByPossessed = me.Possessed;
         shot.PosZ = me.PosZ;
         ShotRules.Launch(shot, shotDef, me.SwingPointX, me.SwingPointY);
         ShotRules.RequestTrail(context, shot, new Dk2Angle((ushort)me.Heading), new Fp32(Fp32.One + me.PosZ));

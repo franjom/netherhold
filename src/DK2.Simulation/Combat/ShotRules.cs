@@ -35,6 +35,7 @@ public static partial class ShotRules
     public const byte CollideEnemies = 2;
     public const byte CollideBoth = 3;
     public const byte CollideBodies = 4;
+    private const byte TrainingTargetObjectId = 29;
 
     /// <summary><c>DamageType</c>: 7 on contact, 2 an area each tick (§7). The others do nothing here.</summary>
     public const byte ContactDamageType = 7;
@@ -169,6 +170,7 @@ public static partial class ShotRules
         ShotState child = Spawn(context.World, definition, parent.OwnerPlayerId, parent.PosX, parent.PosY, parent.Data1, parent.Data2,
             parent.CasterId, parent.TargetKind, parent.TargetId, parent.TargetPlayerId, parent.TargetTileIndex, parent.TargetX, parent.TargetY);
         child.PosZ = parent.PosZ;
+        child.CastByPossessed = parent.CastByPossessed;
         RequestTrail(context, child, parent.ViewHeading, parent.ViewHeight);
         // The hit-thing child is made with a zeroed heading word (0x004ABF1A); the hit-solid child takes
         // the parent's (0x004AB394). The death shot's argument is unread and keeps the parent's here.
@@ -365,6 +367,41 @@ public static partial class ShotRules
     {
         int half = ((definition.Radius << 1) + creatureDef.FootprintRadius.Raw) >> 1;
         return Math.Abs(shot.PosX - creature.PosX) < half && Math.Abs(shot.PosY - creature.PosY) < half;
+    }
+    /// <summary><c>0x00451570</c> with predicate <c>0x004B5980</c>: the first on-map Training
+    /// Target in tile/chain order that overlaps, excluding the caster as the ordinary shot walk does.
+    /// The common flight boundary still omits height (Q398). Health is not a predicate condition.</summary>
+    public static ObjectState? FindTrainingTarget(WorldState world, ShotState shot, ShotDef definition)
+    {
+        if (shot.TargetKind == FightTargetKind.Creature && shot.TargetId == shot.CasterId)
+        {
+            return null;
+        }
+        var window = new SearchWindow(world, shot, definition);
+        ObjectState? best = null;
+        long bestOrder = long.MaxValue;
+        foreach (ObjectState candidate in world.Objects)
+        {
+            if (candidate.ObjectTypeId != TrainingTargetObjectId || !candidate.TileLink.IsLinked)
+            {
+                continue;
+            }
+            TilePos tile = world.TilePosition(candidate.TileLink.TileIndex);
+            long order = window.Order(tile, (long)int.MaxValue - candidate.TileLink.Order);
+            if (order >= bestOrder)
+            {
+                continue;
+            }
+            // The object vtable's radius is zero, unlike the physical definition's Width.
+            int reach = definition.Radius;
+            if (Math.Abs(shot.PosX - candidate.PosX) >= reach || Math.Abs(shot.PosY - candidate.PosY) >= reach)
+            {
+                continue;
+            }
+            best = candidate;
+            bestOrder = order;
+        }
+        return best;
     }
 
     /// <summary>The trap the enemies and both predicates admit (<c>0x004B5800</c>): any completed trap,

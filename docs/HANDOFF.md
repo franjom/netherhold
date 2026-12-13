@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-13, hash 603
+## Project state at a glance — 2026-12-13, hash 604
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -14,7 +14,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   states and 62 of 81 creature actions are built. Pathfinding is DK2's navigation mesh and
   steering. The computer keeper runs DK2's task machine. The classic look, HUD, front end,
   campaign loop, speech, music and world sounds play in Godot from the install. The campaign
-  bot wins Levels 1–4 on seeds 1–3. 13,486 tests (1,520 need the install), 794 ADRs.
+  bot wins Levels 1–4 on seeds 1–3. Test and ADR counts are in the
+  [generated project status](../DK2_REIMPLEMENTATION_PLAN.md).
 - **To build.** 24 creature states: 9 read or partly read and not built (109, 200, 209, 220,
   261, 265, 266, 268, 271), 9 unread (49, 159, 198, 219, 243, 244, 247–249), 5 whose
   handler does nothing and that nothing enters, and 158, left unbuilt by choice. Also: the
@@ -30,14 +31,16 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 - **Binary still to read.** The census (2026-12-10, before the triage records) found
   records for 2,301 of the core's 3,565 functions, 85% of its bytes, and at most 632 unread
   core functions (79 KB) reachable from the turn, the action table or the loader; triage
-  then recorded 610 of those. The core range now holds 2,928 records: 1,031 BUILT, 422
-  PARTIAL, 1,473 READ. Breakdown and method: [binary census](research/binary-census.md) §1.
+  then recorded 610 of those. Current record counts are in [research status](RESEARCH_STATUS.md);
+  breakdown and method: [binary census](research/binary-census.md) §1.
 - **Unread-core todo.** Rows 1-28 of the [reviewed todo](plans/2026-12-10-unread-core-tier1-todo.md)
   are done (hash 587 to 602): 19 built, 1 already mirrored, 8 recorded as unreachable on
   shipped data; what stays unbuilt and why is in its [round 1](plans/2026-12-10-unread-core-tier1-todo.md#round-1-rows-1-28)
   section. Since then row 29 (the multiplayer mana gift, hash 603) is built and row 30 (the
-  direct terrain set) and row 31 (object triggers) are recorded as dormant; rows 32-63 remain. Suspected original defects
-  DK2-062 to DK2-082 are filed in issue #2.
+  direct terrain set) and row 31 (object triggers) are recorded as dormant. Row 32 builds the
+  [possessed-shot Training Target effect](research/shots.md#4a-collision-0x004abd60) at hash 604;
+  row 33 records the [door/trap ownership overrides as unreachable](research/doors-and-traps.md#owner-change-reachability-rows-3233-audit).
+  Rows 34-63 remain. Suspected original defects DK2-062 to DK2-083 are filed in issue #2.
 
 ## Current state
 
