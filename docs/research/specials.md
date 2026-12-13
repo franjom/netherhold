@@ -290,57 +290,95 @@ current hash version and historical tuning revision are recorded in
 
 ## Level5 special hover and idle
 
-Independent binary review finds separate cursor, rocking and tint paths.
-Cursor chain read: `0040AE80` → `0040C1E0` → `0049C160` → `004B7250`;
-vtable binding `004B7190` → `004B7250`; neutral-player producer
-`0051EF80` → `004C2340` with the scoped level-load read `00513870`.
-Context transition `0040ABC0`/`0040E3C0`, channel/publication
-`0040ACD0` → `0040AAE0` → `005B2BD0` → `005BB2A0` → `005DBAC0` →
-`005DC120`, placement `005DC580`. A qualifying special uses contextual
-state 3 (`Idle.png`, the finger). Its use permission differs from physical
-pickup: no hand-capacity or health check occurs in `0049C160`.
+The contextual cursor correction is built; stationary rocking is now read but
+**not implemented**. Idle 204 emission and its shared tag producer remain unimplemented; exact
+native-session phase equality is a separate comparison boundary.
+The binary findings below are **STRONGLY INFERRED**, not native visual confirmation.
 
-Rocking/publication read: `0040C290` → `004B4430`, then `0049CBB0`;
-static draw `0059CCF0` → `0059C2A0`, flash `0059D4B0`. Neutral specials do
-not gain the ordinary red hover tint. Their rocking precedes that ownership
-gate. Jitter seed/base reset remains unclosed; do not infer an unhover reset.
+Cursor chain: `0040AE80` → `0040C1E0` → `0049C160` → `004B7250`;
+binding `004B7190`, vtable 0066D654+0x74; neutral-player producer
+`0051EF80` → `004C2340` (level-loader read `00513870`). Context/channel
+publication follows `0040ABC0`/`0040E3C0` → `0040ACD0` → `0040AAE0` →
+`005B2BD0` → `005BB2A0` → `005DBAC0` → `005DC120`, placed by `005DC580`.
+A qualifying special uses contextual state 3, `Idle.png` (the finger).
+The use arm has no health or hand-capacity gate.
 
-Idle chain read: state 36 table arm in `0049E600`; `0049B1C0`, `0049BD20`
-→ `0049EED0` → [004A2C00](functions/004A2C00.md) → `00509580` →
-`0050E490` → `00440420` → `00440350` → `00434700`. Shipped effect 204 is
-Special Crate Idle and generates element 370, Sparklea type 3; the existing
-particle model supplies its recipe. No invented glow texture is required.
+Rendered picking is read through `005992B0` → `00572820` → `00588A60` →
+static vtable 0066FD1C+0xC=`00582D30`; fallback `0044DEC0`. Mode 1 admits
+triangles by oriented edge tests and ranks mean vertex depth; mode 0 uses
+mesh-centre depth only if no first-pass candidate accepted. Generic screen-plane
+intersection, lazy mesh loading and final backend parity are not claimed closed.
 
-Native identity read: `004B7A90` → `004B7190` → `004B5EF0` → `00507850`.
-Allocation is shared with other thing classes. Current `ObjectState.Id`
-comes from a separate object counter, so using it as native phase would be
-unsupported. Other whole helper reads are recorded individually: `0049EF80`,
-`0044E130`, `0044E1C0`, `004B3610`, `004B4120`, `0041F900`, `004B28D0`.
+Rocking/reset chain: `0049B1C0` installs floor art immediately through
+`004B37D0`; the immediate tail resets private seed/readiness. Deferred
+installation bypasses that reset. `0040C290` invokes `004B4430` before
+use/publication ownership permission. First refresh captures angle bases and
+consumes no randomness; later refreshes make three range 50 calls to `005558D0`
+on the private render seed, applying `base + draw − 25` modulo 2048. World randomness
+is not consumed. Static drawing uses pitch/roll+0x20/+0x24; jittered +0x22 is
+unused by this mesh path. The function records contain the exact field/reset writes.
 
-These body/data findings are **STRONGLY INFERRED**, not native visual
-confirmation. Q933 retains native-slot phase, rocking reset, upstream picking,
-final cursor redraw scheduling and transitive generic effect-render leaves.
-The owner recording's object 1/tick 4000 identity is in the [hauling section](#level5-special-hauling-hashsave605);
-no desktop hover frame is aligned yet.
+Cadence is host-based: `00525370` → active getter `00559670`
+(`005567F0`/`005B4330`) → `00526590` → interface slot+0x10=`004039A0` →
+`0040BFF0` → `0040C290`. All three normal HUD passes refresh the pointer;
+`00406530` can add refreshes for unconsumed world pointer events. This happens
+before the simulation-turn loop and accepted-render gate, including while paused.
+A stationary qualifying hit captures once then jitters twice in the first host
+iteration, and jitters three times in later iterations, plus eligible pointer events.
 
-The bounded cursor correction is presentation-only at hash/save 606.
-`SpecialHover.CanUse` (`src/DK2.Presentation/SpecialHover.cs:17`) mirrors the
-special use arm: flag 0x100, no drag, viewer/neutral object ownership and own
-floor. `HoverCursorResolver.cs:196` now asks that predicate instead of always
-excluding specials; `HandCursor.cs:60` maps the result to `Idle.png`. Current
-carrier-link representation stands in for BeingDragged pending Q925. No
-health/capacity condition was added, and ordinary object pickup remains separate.
+On the ordinary stationary path, `004B7830` → `0049BD20` → process 36
+`004A2C00`, physics `004B2030` and auxiliary animation
+`004B3AD0`/`004B3B40` retain the jittered pose. Static
+`0059B880` → `0059CCF0` supplies identical previous/current pitch and roll.
+There is no unhover reset on this inspected path; immediate art installation
+resets seed/readiness without restoring current pitch/roll. Moving, held and
+externally altered-state lifetimes are not promoted to that same conclusion.
+Neutral specials do not receive ordinary red hover tint: rocking precedes the
+ownership gate. Do not invent a red glow or zero angles when hover ends.
 
-Eight synthetic owner/floor/flag/drag cases include neutral red-tint negatives;
-two further cases keep health and hand capacity out of the use predicate.
-Restoring only the old resolver makes the two permitted cases fail (six
-negative cases pass); the fixed hover-resolver set passes 33 cases, including
-the updated shipped-special expectation. This does not claim that a full hand's
-contextual channel overrides its visible holding animation. Idle effect 204 and
-hover rocking remain unimplemented; no speculative phase or red glow was added.
+Idle chain: process 36 table arm in `0049E600`; `0049B1C0`, `0049BD20` →
+`0049EED0` → `004A2C00` → `00509580` → `0050E490` → `00440420` →
+`00440350` → `00434700`. The handler emits fixed effect 204 when
+`(turn + nativeTag) & 15` is zero. The tag is not included in its effect payload.
+Shipped Special Crate Idle 204 generates Sparklea element 370/type 3; its recipe
+already exists. Sprite drawing was followed through `0059C360` → `0057F1E0`
+→ `0057F7E0` → `0057F3D0`; final projection/light/backend helpers remain scoped.
 
-All six Release suites pass: 12749 tests passed, 5 skipped, including the Tools
-style and Core license-header gates. The final Godot Debug build has zero
-warnings and errors. The independent reviewer accepted the bounded cursor
-correction with no objections. Hash/save remain 606; native rendered
-acceptance and the remaining bug-7 effects/highlight work stay open under Q933.
+Identity chain: `004B7A90` → `004B7190` → `004B5EF0` → `00507850`.
+The allocator scans shared occupancy from its cursor; release `00507920`/
+`00507970` does not rewind it. Loader `00513870` establishes players, then
+448 creature slots (`004B5A10`), then 672 room slots (`004EC000`/`004E3790`)
+before the final KWD pass. With a fresh empty table and no intervening constructor,
+7+448+672 persistent reservations occupy 1..1127; creature/room reuse retains tags.
+Dynamic objects, shots, doors, traps, action points, effect generators and bodies
+share subsequent allocation. A sidecar allocator could preserve existing entity
+IDs. Feeding it actual remake construction/release events is a valid partial
+mirror of the read allocator and cadence; exact native-session phase equality is
+not a prerequisite for drawing 204. Allocation coverage and native alignment
+remain explicit comparisons. A frame-snapshot reconciliation does not establish
+constructor order. `ObjectState.Id` is not an established phase substitute.
+
+The cursor-only correction remains at hash/save 606: `SpecialHover.CanUse`
+(`src/DK2.Presentation/SpecialHover.cs:17`) mirrors flag 0x100, no drag,
+viewer/neutral object ownership and own floor. `HoverCursorResolver.cs:196`
+uses it; `HandCursor.cs:60` maps the result to `Idle.png`. Current carrier-link
+representation stands in for BeingDragged pending Q925. Rocking must follow the
+resolved special hit rather than this stricter use predicate.
+
+Eight owner/floor/flag/drag cases plus two health/full-hand controls cover that
+cursor predicate. Restoring only the old resolver fails the two permitted cases;
+the fixed hover-resolver set passes 33 cases. This does not claim that a full hand's
+contextual channel overrides its visible holding animation.
+
+The implementation gap is explicit: `WorldScene.Hover.cs:100` applies material
+overlays; `WorldScene.Objects.cs:235` places the ordinary interpolated pose.
+Neither applies the now-read private rocking state/refresh contract. Q933 retains
+that implementation work, shared allocation/construction/release/restore
+integration, remaining picking/pointer/backend boundaries and native hover-frame
+alignment. Exact phase parity must not be used to block a real shared producer
+fed by our construction events. The recording's object 1/tick 4000
+identity is in the [hauling section](#level5-special-hauling-hashsave605).
+
+Verification: all six Release suites pass (12749 passed, 5 skipped), including
+style and license gates. Independent review approved the bounded findings.
+Hash/save remain 606; this continuation changes research only.
