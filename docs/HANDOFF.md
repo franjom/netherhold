@@ -45,7 +45,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 ## Current state
 
 - Level 5 owner-session interaction corrections and remaining Q928–Q930: [audit and verification](research/l5-owner-fidelity.md).
-  The second recording's Sentry investigation remains open as [Q931](research/l5-owner-fidelity.md#second-recording-sentry-construction-investigation-q931); no bug-1 fix is claimed.
+  The second recording's [Sentry waiting episode](research/l5-owner-fidelity.md#second-recording-sentry-construction-investigation-q931) is explained by water recovery gates; remaining pipeline comparison is Q931, with no manufacture fix justified.
   Special-box hauling has a [bounded correction at hash/save 605](research/specials.md#level5-special-hauling-hashsave605); remaining destination and drawing parity is Q932.
   Godot excavation debris survives the [event-time navigation gate](research/terrain-digging-debris.md#godot-event-time-navigation-gate-owner-level-5-recording); rendered acceptance remains open.
   Timed pickup now completes in the [following keeper phase at hash/save 606](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606); broader hand/drop parity remains Q930.

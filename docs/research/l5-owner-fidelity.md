@@ -217,12 +217,13 @@ hash-604 replay matches all 6997 recorded hashes. Its `destroyed` ending is
 the window closing, not a reproduced gameplay failure. This recording is
 separate from the earlier session above.
 
-Fresh whole-body reads: placement `004C3860` → queue `005066E0`;
+Initial whole-body reads: placement `004C3860` → queue `005066E0`;
 job entry `00470080` → finder/room-route calls; category hook `0047B190` →
 credit `004C3200` → destination search/head pop/crate-maker calls.
-The five function records own those **STRONGLY INFERRED** body-level findings;
-the complete transitive input, job, delivery, arming and drawing chain has
-not been reread. Existing downstream research is in [Workshop crates](workshop-crates.md).
+The five function records own those **STRONGLY INFERRED** body-level findings.
+The continuation below extends delivery, installation and drawing reads;
+Q931 retains the unclosed boundaries. Existing downstream research is in
+[Workshop crates](workshop-crates.md).
 
 Measured remake behavior: the first two blueprints are at `(19,37)` on
 tick 2017 and `(17,37)` on 2022. The sampled world contains no Troll at 2025;
@@ -234,21 +235,52 @@ These are not independently aligned desktop-video times.
 
 All 23 queued trap/door items are manufactured in the recorded prefix.
 At tick 4000 the queue is empty, while Sentry blueprints 18 `(25,39)` and
-19 `(24,39)` remain. Crates 218 and 224 are loose, owner 0, on tiles 1958
-and 1908, both on neutral-owner-2 ground. At tick 5000 crate 224 is carried
-on keeper-3 ground and `(25,39)` is built
-at 5099; `(24,39)` is built at 6207. Crate 218 remains loose at 6975,
-while a later blueprint 21 `(16,13)` is still unbuilt.
+19 `(24,39)` remain. Crates 218 and 224 are loose on neutral-owner-2 **Water**
+tiles 1958 `(20,38)` and 1908 `(21,37)`. A fresh hash 604 diagnostic replay
+matches all 6997 hashes and pins both losses: Imp 11 drops 218 at 3884 and
+Imp 24 drops 224 at 3891, each leaving the delivery walk for threat-flight
+resume 221. Imp 11's recorded source is hero Sentry trap 8 (type 14, owner 1,
+`(25,36)`); its fear reaches 74. These are replay observations, not native captures.
+
+The owner builds Wooden Bridge over `(21,37)` at 4947. At 4950 that tile is
+owner 3 / terrain 17 and crate 224 is claimed again. Imp 13 carries it to the
+Workshop, stores it at 5016, fetches it for the blueprint at 5023, and `(25,39)`
+is built at 5099; `(24,39)` is built at 6207. Water under 218 remains unbridged
+through 6975. The corresponding blueprints are waiting for delivery, rather
+than an unfinished manufacture order.
+
+The independently reread recovery chain is **STRONGLY INFERRED**:
+`00468520` kind 8 → `00468D10` → `0046B9C0` → `00468910`.
+`004502D0` suppresses liquid tiles from the outer ring; the centre and dig/mine
+exceptions remain. The object handler itself admits own ground or Water.
+Kinds 9/10 instead use `0046BD70` and Workshop stored-list leaves
+`004F5B00`/`004F5B70`, which cannot supply the unlisted loose crates.
+The recorded waiting/recovery therefore agrees with these native gates;
+no manufacture or water-recovery rule change is justified.
+
+Installation read: `00467040` → `004651A0` → optional `004559B0`/`004F5860`
+→ `0048B4A0` (object slot+6C=`0049C250`); then `004671B0` → `0048B500`
+(slot+70=`004B7260`) → crate slot+20=`004B2AD0` → `004A96D0` → sound 328,
+blueprint/task removal. The crate dies in the later `004B7830` removal pass,
+through `004B5C30` → `0049BEC0` → `004B7B10`; managed removal is immediate.
+Completion clears the blueprint override through `004A9F10` → `004B4610`.
+Shipped `Traps.kwd` trap 3 art 0 is `Trap_Sentry(Static)`, type 5, flags 1,
+scale 4096: ordinary `004A84E0` → `0059B880` → `0059CCF0` → `00580480`
+submits the static Sentry. There is no separate type 6 construction animation.
+The individual function records carry the helper/vtable readings.
 
 Relevant managed boundaries: `ManufactureRules.Credit`
 (`src/DK2.Simulation/ManufactureRules.cs:197`), `TryTakeBlueprint` and
 `UpdateCarryingCrate` (`src/DK2.Simulation/Systems/ImpTaskSystem.Crates.cs:33`
 and `:358`), and `CrateRules.Unlist` (`src/DK2.Simulation/CrateRules.cs:334`).
 No manufacture timing or priority change is justified by these observations.
-Q931 retains the unfinished loose-crate recovery/eligibility investigation;
-this section does not claim that bug 1 is fixed.
+Q931 retains the unclosed admission/carry-animation and native threat/route
+comparison. Generic mesh-loader/GPU, route/task-pool and sound-interface
+internals are not claimed closed. The water waiting episode is explained;
+this is not a claim that the full trap pipeline has been proved equivalent.
 
-Checkpoint verification: all six Release suites pass, 12726 tests passed and
+Continuation verification: all six Release suites pass, 12749 tests passed and
 5 skipped, including the Tools style and Core license-header gates. The
-independent reviewer accepted the bounded findings with no blocking objections;
-the complete downstream binary chain remains open. Hash/save stay 604.
+independent reviewer accepted the findings after three precision corrections.
+Hash/save remain 606; the recorded-session diagnostics use the isolated
+hash-604 baseline, and no simulation or presentation behavior changed.

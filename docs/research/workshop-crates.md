@@ -286,7 +286,7 @@ if another creature holds it, walks the imp to the crate through the imp wrapper
 - They put the crate down where the imp stands (`0x0048B500`).
 - They walk the keeper's trap or door list for one at the task's tile that is under
   construction and needs this crate. If found:
-  - the crate is destroyed (vtable `+0x20`);
+  - the crate is consumed through vtable `+0x20` (the trap crate’s [native cleanup timing](functions/004671B0.md) differs from immediate managed removal);
   - the thing is built: the trap through `0x004A96D0` (bit 5 cleared, then its set-up), the
     door through `0x004A66C0(0)` (`+0x109` cleared, its navigation byte and look
     refreshed);
