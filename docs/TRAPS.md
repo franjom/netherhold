@@ -1,4 +1,5 @@
 # Traps
+- In `.claude/worktrees/`, use `rg --no-ignore-parent` for directory-wide searches; the main checkout's ignore rule can otherwise hide tracked worktree sources.
 
 - `Copy-Item` preserves source timestamps: after restoring a mutation, touch the restored files or force a rebuild so incremental compilation cannot keep the mutated DLL.
 - A stalled context-mode connection can leave `ctx_execute` and `ctx_doctor` waiting while direct commands already work; bound diagnostic waits.

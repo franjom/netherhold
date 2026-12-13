@@ -19,6 +19,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**605** - `0xFB0CA582E4F32E4D`. FormatVersion also 605. Neutral-owned special boxes enter the Imp loose-object hauling path, and delivery registers them in the Library stored-object list. Books and crates retain their existing legacy loose-owner representation. No new state fields. See [special hauling](specials.md#level5-special-hauling-hashsave605).
 **604** - `0x6440E3D717EE344D`. FormatVersion also 604. Possessed free-aim shots preserve their cast marker and request effect1 on Training Target overlap; the ahead probe discards the same search. This auxiliary search applies no damage. See [shot collision](shots.md#4a-collision-0x004abd60).
 **603** - `0x3D724005977E1DA2`. FormatVersion also 603. Action120 mirrors multiplayer mana gifts: signed minimum, sequential directional clamps and both type82 messages. No new state fields. See [mana gifts](mana.md#multiplayer-mana-gifts).
 **602** - `0xB3D5833AF6256AF4`. FormatVersion also 602. Object and trap slap commands follow the native hand and trap reactions, including owner slap counts, object knockback and directional trap firing. The Hero Lair selector creature walk remains unbuilt. See [object reaction](functions/0049C2A0.md) and [trap reaction](functions/004A7E70.md).

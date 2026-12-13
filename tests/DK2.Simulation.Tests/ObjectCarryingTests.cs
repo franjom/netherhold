@@ -207,6 +207,30 @@ public class ObjectCarryingTests
         Assert.Contains(sink.Events, e => e.Kind == "object_stored");
     }
 
+    [Theory]
+    [InlineData(PlayerIds.Neutral, true)]
+    [InlineData(PlayerIds.Unowned, false)]
+    [InlineData(Keeper, false)]
+    [InlineData(Rival, false)]
+    public void ASpecialBoxIsFetchedOnlyFromTheNeutralPlayer(byte objectOwner, bool stored)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        ObjectState box = Drop(db, world, Loose,
+            Dk2TerrainFixture.RevealMapSpecialObjectId, objectOwner);
+        world.SpawnCreature(db, ImpId, Keeper, Middle);
+        var sink = new ListEventSink();
+
+        Simulation(db, world, sink).Run(20 * Second);
+
+        Assert.Equal(stored, sink.Events.Any(e => e.Kind == "object_stored"));
+        Assert.Equal(stored ? Keeper : objectOwner, box.OwnerPlayerId);
+        Assert.Equal(-1, box.CarriedByCreatureId);
+        Assert.Equal(stored ? world.TileIndex(Shelf2) : world.TileIndex(Loose), box.TileIndex);
+        Assert.Equal(stored, box.StoredRoomAnchorTileIndex >= 0);
+    }
+
     [Fact]
     public void AShelvedObjectIsNotFetchedAgain()
     {
