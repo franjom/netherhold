@@ -231,6 +231,7 @@ public sealed class BottomPanelView
     public bool ReaperOneShotReady { get; private set; }
     public bool ReaperNormallyUnlocked { get; private set; }
     public int? ReaperSecondsRemaining { get; private set; }
+    public byte WorkshopProgressPercent { get; private set; }
     public BottomPanelSelection Selection { get; private set; } = new BottomPanelSelection(null, PlayerToolMode.Hand, default);
 
     public BottomPanelView(GameDatabase database, PlayerId player, Func<BottomPanelChoiceKey, string, string> name,
@@ -362,6 +363,7 @@ public sealed class BottomPanelView
                 research = BottomPanelProgress.ResearchPercent(keeper.ResearchPoints, target.Cost);
             }
         }
+        WorkshopProgressPercent = manufacture;
         foreach (BottomPanelChoice choice in _choices)
         {
             AvailabilityKind kind = choice.Kind switch

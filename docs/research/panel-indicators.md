@@ -1,7 +1,7 @@
 ---
 systems: [hud-front-end]
 ---
-# Bottom-panel slot indicators: research, manufacture and spell recharge
+# Bottom-panel indicators: research, manufacture and spell recharge
 
 Sources: DKII.EXE v1.70 through pyghidra-mcp, 2026-10-23 (claude). The slot draw
 [0x00412FC0](functions/00412FC0.md) was read whole by decompile, and its sector arms by
@@ -43,8 +43,8 @@ Slot state is widget `+0x61`, written by the update callbacks: 0 hidden, 1 norma
 118 `gui\rooms\tba`, 119 `gui\traps\w-tba`, 120 `gui\spells\s-tba`); availability 4 keeps
 the real icon. The research and manufacture wedges need a non-zero p. The recharge wedge needs
 p ≠ 100 and is drawn at p = 0 too (the branch is `angle != 3π || p == 0`), with no area. Colour triples are the float RGB block passed by pointer.
-They are read in address order as R, G, B (HYPOTHESIS; the order inside the triangle submit is
-unread). Base tints are the packed 24-bit tint the sprite submit takes, written as in
+They are read in address order as R, G, B (HYPOTHESIS: the three components are copied
+and scaled, but their interpretation in the lower triangle sink remains unread). Base tints are the packed 24-bit tint the sprite submit takes, written as in
 [the slot record](functions/00412FC0.md) (`0x646464` is the existing unaffordable tint).
 
 **Which is in front — INFERRED.** The sprite submit (`[renderer]+0x5C`) takes an integer layer:
@@ -55,8 +55,8 @@ Overlays use lower numbers, so a lower layer is in front, as the Heart's layers 
 That is the only arrangement in which the bright wedge is visible over a dimmed icon. The
 depth-to-layer mapping itself is unread.
 
-**Pressed slots — STRONGLY INFERRED.** Widget `+0x41`/`+0x45` non-zero (meaning unread, taken as
-pressed) draws the base icon inset one pixel, `w − 2`. The recharge wedge and the state-2
+**Pressed slots — STRONGLY INFERRED.** Widget `+0x41`/`+0x45` non-zero (held primary/secondary channels,
+[0x00528610](functions/00528610.md)) draws the base icon inset one pixel, `w − 2`. The recharge wedge and the state-2
 research wedge use `w` when not pressed and `w − 2` when pressed (0x00413909..0x00413967,
 0x00413EDD..0x00413F80). The state-1 research wedge does the reverse, `w − 2` when not pressed
 (0x00413FCB..0x00414070). The manufacture wedge and its purple tint are skipped while pressed.
@@ -194,14 +194,13 @@ owner-comparison item that page leaves.
   overwrites it (0x00413D3C..0x00413D72).
 - **Deviations.** The pressed
   inset (`w − 2`, and the manufacture skip while pressed) is not mirrored: widget `+0x41`/`+0x45`
-  are unread and our slot draws no pressed state. A zero manufacture cost (a DK2 divide fault)
+  are held-channel latches and our slot draws no pressed state. A zero manufacture cost (a DK2 divide fault)
   gives 0, and a zero cooldown with a negative elapsed gives 100.
 
 ## 9. Unknown
+- The colour triple's channel order inside the lower triangle sink (probably R, G, B).
 
 - The float-depth to integer-layer mapping (§1); the in-front reading is inferred.
-- The colour triple's channel order inside the triangle submit (probably R, G, B).
-- Widget `+0x41`/`+0x45` (taken as pressed).
 - 0x004C1740, which gates state 1 for spells (0x004113B0 leaves the state unchanged when it
   returns 0).
 - Owner check (play-visible): does a researched room's "?" fill red clockwise, and does an
@@ -210,3 +209,49 @@ owner-comparison item that page leaves.
 - Owner check: does a queued crate show a magenta tint and fill on the head order only, and does
   a queued trap's fill take as long as the first door's, whatever its own cost (Q618)? Does
   selling a queued door or trap change the Workshop fill?
+
+## 10. Main Workshop tab and main Spells tab
+
+**STRONGLY INFERRED, binary read 2026-12-13; independently reviewed.** The owner reports a
+clockwise shaded fill on DK2's main Workshop icon while Trolls manufacture. This is a separate
+draw from the head-item slot indicator. The static records at `0x00690CF8` (Spells, category 2)
+and `0x00690D48` (Workshop, category 3) both bind
+[0x00412260](functions/00412260.md). Their type-0 widget is created by
+[0x0052C6D0](functions/0052C6D0.md), initialized by
+[0x00528300](functions/00528300.md), and polls held channels through
+[0x00528610](functions/00528610.md), vtable `0x0066EE7C` slot `+8`.
+
+The complete tab draw and disassembly `0x0041271D..0x00412837` establish:
+
+- Widget state `+0x61` must be 1, category must be 3, and both held latches `+0x41/+0x45`
+  must be zero. [0x00506930](functions/00506930.md) must report a nonempty manufacture queue.
+  The head's kind, type and visibility do not gate the tab sector.
+- [0x004C31B0](functions/004C31B0.md) reads player points word `+0x217` and calls
+  [0x00506B70](functions/00506B70.md) on ring `+0x219`. The draw retains the low byte;
+  zero skips the entire progress treatment. The denominator is ring slot zero's cost (Q618).
+- The tab's normal texture is drawn through [0x0041EF70](functions/0041EF70.md), at its
+  top-left with diameter equal to its width, angles `3π − 2π·p/100` to `3π`, white RGB,
+  depth 0.5 and flags zero. This reveals a clockwise wedge from twelve o'clock.
+- The base tint becomes RGB `(120,0,120)`, overriding no-Workshop grey and dark flash tint.
+  Base layer 6 and selected overlay layer 4 remain; the adapter orders the sector between them.
+  Exact engine depth-to-layer conversion remains the existing §9 unknown.
+- Category 2 never enters that branch (`CMP 3` at `0x0041272F`). The main Spells tab has
+  **no equivalent progress sector**. Individual spell icons keep the recharge treatment in §2.
+
+Triangle submission was followed through [0x005794B0](functions/005794B0.md), record initializer
+[0x00578A80](functions/00578A80.md) and draw [0x00578C00](functions/00578C00.md): depth,
+RGB and texture UV reach the vertices. The complete lower renderer/material sink remains unread.
+Work is already accumulated by [0x004C3200](functions/004C3200.md); this UI adds no timer
+and changes no simulation state. Manufacture completion and worker credit are covered by
+[state-category-hooks.md §3.4](state-category-hooks.md#34-the-workshop-category-5-read-2026-09-24).
+
+**Built:** `BottomPanelView.WorkshopProgressPercent` captures the same percentage independently
+of visible slots; `BottomPanelHud` emits a tab-texture sector while closed, open or collapsed,
+and suppresses it during its primary-button capture. Godot's existing `HudCanvas` sector path
+renders it. Tests: `WorkshopTabProgressTests` (including the absence of a main-Spells sweep).
+Existing deviations: tabs reject secondary presses, so that native held-channel suppression and
+the pressed one-pixel inset are not mirrored; pointer leave/re-enter equivalence is unproved.
+The shared `HudSector.Fan` suppresses percentages at or above 100; DK2 passes the raw byte
+to its angle routine without that clamp. If manufacture points remain above cost after a failed
+destination lookup, that existing geometry limitation also affects this tab. The normal 1–99%
+production sweep is mirrored; no claim is made for native over-cost geometry.

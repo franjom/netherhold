@@ -53,7 +53,7 @@ public sealed class BottomPanelHud
         _selection = new int[SlotCount], _slotHover = new int[SlotCount], _research = new int[SlotCount],
         _previous = new int[MaxPanels], _next = new int[MaxPanels], _timerImages = new int[2],
         _sparkles = new int[BottomPanelSparkles.Count];
-    private readonly int _railMetal, _railEnd, _resize, _reaperBackground, _reaper, _reaperBlink;
+    private readonly int _railMetal, _railEnd, _resize, _reaperBackground, _reaper, _reaperBlink, _workshopProgress;
     private readonly BottomPanelChoice?[] _slots = new BottomPanelChoice?[SlotCount];
     private readonly BottomPanelCategory[] _panelCategory = new BottomPanelCategory[MaxPanels];
     private readonly BottomPanelRect[] _panelArea = new BottomPanelRect[MaxPanels];
@@ -78,7 +78,7 @@ public sealed class BottomPanelHud
     {
         _art = art ?? throw new ArgumentNullException(nameof(art));
         _view = view ?? throw new ArgumentNullException(nameof(view));
-        _elements = new Element[64 + 16 + 2 + 4 * 4 + SlotCount * 5 + MaxPanels * 2 + 4 + 2 + BottomPanelSparkles.Count];
+        _elements = new Element[64 + 16 + 2 + 4 * 4 + 1 + SlotCount * 5 + MaxPanels * 2 + 4 + 2 + BottomPanelSparkles.Count];
         for (int i = 0; i < _fills.Length; i++)
         {
             _fills[i] = Picture("GUI\\Windows\\Panel-BG");
@@ -97,6 +97,7 @@ public sealed class BottomPanelHud
         {
             _tabs[i] = Interactive("GUI\\Tabs\\" + tabs[i], TabAction + i);
         }
+        _workshopProgress = Sector();
         // The selected tab draws its widget's alternate art (+0x40: catalogue 173/174/175/178)
         // over the icon; unselected tabs are not dimmed.
         string[] selected = ["selected-creature", "selected-room", "selected-spell", "selected-workshop"];
@@ -375,6 +376,17 @@ public sealed class BottomPanelHud
 
             tabElement.Tint = flash.Dark && flash.Tab == category ? Dark
                 : _view.TabDimmed(category) ? HudColor.Grey(128) : HudColor.White;
+            if (category == BottomPanelCategory.Workshop)
+            {
+                // 0x00412260: work points reveal the normal tab over a purple base, below selection.
+                bool progressing = tabShown && _view.WorkshopProgressPercent != 0 && _pressed != TabAction + i;
+                _elements[_workshopProgress].Show = progressing;
+                if (progressing)
+                {
+                    SetSector(_workshopProgress, tab, tabElement.Image, HudColor.White, _view.WorkshopProgressPercent);
+                    tabElement.Tint = ManufactureTint;
+                }
+            }
             // The selected overlay draws for every category whose menu is visible (0x00412890).
             Show(_tabSelected[i], tab, tabShown && open.Contains(category));
             // The lock shows whenever the tab is pinned, even with the panel collapsed.
