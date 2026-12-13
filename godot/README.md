@@ -644,9 +644,12 @@ dotnet build godot/DK2.Godot/DK2.Godot.csproj                               # co
 powershell -File godot/editor.ps1 -Console --headless --import               # import; errors print here
 powershell -File godot/editor.ps1 -Console --headless --build-solutions --quit
 powershell -File godot/editor.ps1 -Console --headless --quit-after 10        # run the main scene
+powershell -File godot/editor.ps1 -Console --headless res://Verification/SpecialRockingInputTest.tscn
 ```
 
-The last prints `DK2.Godot front end: page Main` once the menu is up; with `res://InGameHud.tscn` added it runs the
+The rocking-input probe prints `special rocking input: 19 checks passed` and exits 0;
+it checks button/motion/wheel routing, not rendered hover acceptance. The main-scene run
+prints `DK2.Godot front end: page Main` once the menu is up; with `res://InGameHud.tscn` added it runs the
 in-game HUD instead and prints `DK2.Godot in-game HUD: Level1 seed 1`. `--headless` has no renderer; to see a
 frame, run the console build without it, e.g. `--path godot/DK2.Godot --log-file <dir>/godot.log --write-movie <dir>/f.png --fixed-fps 30
 --quit-after 120` (Movie Maker writes every frame as a PNG; keep the output outside the repository).

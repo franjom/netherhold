@@ -46,6 +46,7 @@ public partial class WorldScene
     private Func<EffectTime>? _effectClock;
     private byte[] _upload = [];
     private long _frameMilliseconds;
+    private float _objectDrawFraction = 1f;
     // What the frames' object draws allocated, for the exit report: the first frames (clip installs, first materials), then after.
     private const int DrawWarmUp = 60;
     private long _drawWarmUpBytes, _drawLateBytes, _drawBendingBytes;
@@ -65,6 +66,7 @@ public partial class WorldScene
     public void SetFrameTime(GameTick tick, float fraction, long milliseconds)
     {
         _frame.SetFrameTime(tick, fraction);
+        _objectDrawFraction = fraction;
         _frameMilliseconds = milliseconds;
     }
 
@@ -126,6 +128,11 @@ public partial class WorldScene
     /// per <see cref="AnimationClipRequest.Identity(in ObjectView, AssetRef)"/>, else falls back to the model.</summary>
     private void ConfigureObjectClip(ModelSlot slot, in ObjectView pose, in ResolvedAsset mesh)
     {
+        if (slot.ObjectArt != mesh.Reference)
+        {
+            slot.Rocking?.Reset();
+            slot.ObjectArt = mesh.Reference;
+        }
         if (!pose.PlaysAnimation)
         {
             slot.HasClip = false;
@@ -235,7 +242,12 @@ public partial class WorldScene
     private void PlaceObject(ModelSlot slot, in ObjectView pose, float fraction)
     {
         DrawPoint drawn = PoseInterpolator.Position(pose, fraction);
-        slot.Place(new NVector3(drawn.X, drawn.Height, -drawn.Y), PoseInterpolator.ObjectTurn(pose, fraction),
+        RenderEuler turn = PoseInterpolator.ObjectTurn(pose, fraction);
+        if (slot.Rocking is SpecialRocking rocking)
+        {
+            turn = rocking.Apply(turn);
+        }
+        slot.Place(new NVector3(drawn.X, drawn.Height, -drawn.Y), turn,
             new Vector3(pose.MeshScale, pose.MeshScaleY, pose.MeshScale));
     }
 
@@ -856,6 +868,9 @@ public partial class WorldScene
         private ModelMesh _static;
         private StructureView _structure;
         private ObjectView _pose;
+
+        public AssetRef ObjectArt;
+        public SpecialRocking? Rocking;
 
         public ModelSlot(WorldScene scene, ModelMesh model, string name, SlotKind kind, Node3D? parent = null)
         {

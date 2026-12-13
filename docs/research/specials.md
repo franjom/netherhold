@@ -292,8 +292,8 @@ current hash version and historical tuning revision are recorded in
 
 ## Level5 special hover and idle
 
-The contextual cursor correction is built; stationary rocking is now read but
-**not implemented**. Idle 204 emission and its shared tag producer remain unimplemented; exact
+The contextual cursor and ordinary stationary rocking are built. Idle 204
+emission and its shared tag producer remain unimplemented; exact
 native-session phase equality is a separate comparison boundary.
 The binary findings below are **STRONGLY INFERRED**, not native visual confirmation.
 
@@ -323,7 +323,7 @@ unused by this mesh path. The function records contain the exact field/reset wri
 Cadence is host-based: `00525370` → active getter `00559670`
 (`005567F0`/`005B4330`) → `00526590` → interface slot+0x10=`004039A0` →
 `0040BFF0` → `0040C290`. All three normal HUD passes refresh the pointer;
-`00406530` can add refreshes for unconsumed world pointer events. This happens
+`00406530` adds refreshes for unconsumed physical-button edges, not mouse axes. This happens
 before the simulation-turn loop and accepted-render gate, including while paused.
 A stationary qualifying hit captures once then jitters twice in the first host
 iteration, and jitters three times in later iterations, plus eligible pointer events.
@@ -360,11 +360,11 @@ not a prerequisite for drawing 204. Allocation coverage and native alignment
 remain explicit comparisons. A frame-snapshot reconciliation does not establish
 constructor order. `ObjectState.Id` is not an established phase substitute.
 
-The cursor-only correction remains at hash/save 606: `SpecialHover.CanUse`
+The cursor correction remains at hash/save 606: `SpecialHover.CanUse`
 (`src/DK2.Presentation/SpecialHover.cs:17`) mirrors flag 0x100, no drag,
 viewer/neutral object ownership and own floor. `HoverCursorResolver.cs:196`
 uses it; `HandCursor.cs:60` maps the result to `Idle.png`. Current carrier-link
-representation stands in for BeingDragged pending Q925. Rocking must follow the
+representation stands in for BeingDragged pending Q925. Rocking follows the
 resolved special hit rather than this stricter use predicate.
 
 Eight owner/floor/flag/drag cases plus two health/full-hand controls cover that
@@ -372,15 +372,25 @@ cursor predicate. Restoring only the old resolver fails the two permitted cases;
 the fixed hover-resolver set passes 33 cases. This does not claim that a full hand's
 contextual channel overrides its visible holding animation.
 
-The implementation gap is explicit: `WorldScene.Hover.cs:100` applies material
-overlays; `WorldScene.Objects.cs:235` places the ordinary interpolated pose.
-Neither applies the now-read private rocking state/refresh contract. Q933 retains
-that implementation work, shared allocation/construction/release/restore
-integration, remaining picking/pointer/backend boundaries and native hover-frame
-alignment. Exact phase parity must not be used to block a real shared producer
-fed by our construction events. The recording's object 1/tick 4000
-identity is in the [hauling section](#level5-special-hauling-hashsave605).
+Implementation: `SpecialRocking.cs:30` mirrors first capture, private draw order,
+wrapped pitch/roll and retention. `InGameHud.Specials.cs:13` refreshes the existing
+resolved special hit before use permission; three host calls precede simulation,
+plus unhandled Left/Right/Middle/fourth-button edges. Motion and wheel add none. `WorldScene.Hover.cs:20` updates the actual model
+rotation; `WorldScene.Objects.cs:242` retains it through normal pose updates and
+resets seed/capture on changed art identity. Immediate same-art installation,
+external rotation writes and moving/held lifetimes remain integration boundaries.
+Q933 retains those, idle allocation/restore, pick/backend and native comparison
+work. The recording's object 1/tick 4000 identity is in the [hauling section](#level5-special-hauling-hashsave605).
 
-Verification: all six Release suites pass (12749 passed, 5 skipped), including
-style and license gates. Independent review approved the bounded findings.
-Hash/save remain 606; this continuation changes research only.
+Event route: `005DDA90` → axis `005DDE50`/vtable00672900 → `005DD8B0`
+→ sink+14=`005BB660` (forward only); buttons `005DDF30`/vtable006728F8
+→ `005DD8C0` → sink+18=`005DC920` → callback-table+4=`00406530`.
+`005BB5A0`/`005BB0A0` bind the sink; `00402D00` binds the callback.
+Queue `005BC6C0`/`005D9990` slot20=`005D9FE0` invokes event slot0;
+wrappers and helper boundaries are in their records.
+
+Verification: five private-sequence/reset/retention tests fail with the identity
+pose and pass with rocking. The real Godot event probe fails with the broad mouse
+filter and passes 19 button/axis cases. All six suites pass 12765 tests with 5 skips;
+Godot Debug builds with zero warnings/errors. Independent review approved the
+bounded static implementation. Hash/save remain 606; this is presentation state.

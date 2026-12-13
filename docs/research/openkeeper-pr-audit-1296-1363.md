@@ -80,7 +80,7 @@ All Ghidra, STRONGLY INFERRED unless stated.
 - **Slap ([#1188](https://github.com/tonihele/OpenKeeper/pull/1188)).** Covered: [0x0048B8A0] sets
   150 % speed for 400 ticks (variable 19 * 100) when `+0x459` is 0.
 - **Hover wobble ([#1329](https://github.com/tonihele/OpenKeeper/pull/1329)).** The native
-  [rocking/reset/cadence chain](specials.md#level5-special-hover-and-idle) is read but unbuilt;
+  [rocking/reset/cadence chain](specials.md#level5-special-hover-and-idle) has a bounded ordinary-static implementation;
   [0x004B4430] carries the kernel and its implementation boundary.
 - **Idle star ring ([#1333](https://github.com/tonihele/OpenKeeper/pull/1333)).** The special
   process36/[effect204 chain and remaining identity-phase scope](specials.md#level5-special-hover-and-idle)

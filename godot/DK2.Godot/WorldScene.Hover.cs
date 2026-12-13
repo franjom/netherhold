@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data.Model;
 using DK2.Presentation;
 using DK2.Simulation;
 using NVector3 = System.Numerics.Vector3;
@@ -15,6 +16,20 @@ public partial class WorldScene
     private readonly HoverOverlayPlan _hoverOverlay = new HoverOverlayPlan();
     // The models whose hover looks were asked for or applied: tried each commit, dropped once they show none.
     private readonly List<ModelSlot> _hoverSlots = new List<ModelSlot>();
+
+    public void RefreshSpecialHover(WorldHoverHit hit, GameDatabase database)
+    {
+        if (hit.Kind != WorldHoverKind.Object || !_objects.TryGetValue(hit.EntityId, out ModelSlot? slot)
+            || database.ObjectById(slot.Pose.ObjectTypeId)?.IsSpecial != true)
+        {
+            return;
+        }
+        slot.Rocking ??= new SpecialRocking();
+        slot.Rocking.Refresh(slot.Pose);
+        RenderEuler turn = slot.Rocking.Apply(PoseInterpolator.ObjectTurn(slot.Pose, _objectDrawFraction));
+        NVector3 scale = slot.RenderScale;
+        slot.Place(slot.RenderPosition, turn, new Godot.Vector3(scale.X, scale.Y, scale.Z));
+    }
 
     /// <summary>The view the pick culls by (the classic pose's frustum); null before the camera is placed.</summary>
     public ViewFrustum? PickFrustum

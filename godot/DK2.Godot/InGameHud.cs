@@ -786,6 +786,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _devHoverTile = null;
         SamplePointer();
         PlayKeyScript();
+        for (int refresh = 0; refresh < SpecialRocking.HostRefreshes; refresh++)
+        {
+            RefreshSpecialHover(_pointer);
+        }
         JournalBeginFrame(delta);
         // The ticks for the time since the last frame, at that frame's engine time.
         int tickCount = RunFrameTicks(delta, (long)(_elapsed * 1000), out double tickMs);
