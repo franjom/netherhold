@@ -26,8 +26,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   counted in [research status](RESEARCH_STATUS.md).
 - **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
   Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
-  standing priority), the bot's Levels 5–6 passes, and about 270 open or partly open question
-  rows, counted at 855; 863 rows now, to Q927. Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
+  standing priority), the bot's Levels 5–6 passes, and the remaining [open questions](research/open-questions.md).
+  Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
 - **Binary still to read.** The census (2026-12-10, before the triage records) found
   records for 2,301 of the core's 3,565 functions, 85% of its bytes, and at most 632 unread
   core functions (79 KB) reachable from the turn, the action table or the loader; triage
@@ -43,6 +43,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Rows 34-63 remain. Suspected original defects DK2-062 to DK2-083 are filed in issue #2.
 
 ## Current state
+
+- Level 5 owner-session interaction corrections and remaining Q928–Q930: [audit and verification](research/l5-owner-fidelity.md).
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation

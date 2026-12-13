@@ -14,6 +14,76 @@ public sealed class LocalPickupFeedbackTests
 {
     private static readonly PlayerId Keeper = new PlayerId(3);
     [InstallFact]
+    public void SharedPickupRollbackAlsoExpiresAnOverviewPreviewWithoutAdvancingATick()
+    {
+        (GameDatabase db, WorldState world, CreatureState creature) = Fixture();
+        var pending = new LocalPickupFeedback();
+        var panel = new CreatureOverview(db, Keeper, (_, fallback) => fallback, localPickups: pending);
+        var type = new CreatureOverviewType(creature.CreatureTypeId);
+        panel.Capture(world);
+        int before = panel.Count(type, CreatureOverviewFilter.All);
+        Assert.True(pending.TryQueue(world, db, Keeper, new CreatureId(creature.Id), 0));
+        panel.QueuePickupPreview(new CreatureQueryTarget(creature.Id), world.CurrentTick.Next);
+        panel.Capture(world);
+        Assert.Equal(before - 1, panel.Count(type, CreatureOverviewFilter.All));
+
+        pending.Advance(world, 2001);
+        panel.Capture(world);
+        Assert.Equal(before, panel.Count(type, CreatureOverviewFilter.All));
+    }
+
+    [InstallFact]
+    public void WorldPickupImmediatelyLeavesPanelCountsAndSelectionUntilRollback()
+    {
+        (GameDatabase db, WorldState world, CreatureState creature) = Fixture();
+        var pending = new LocalPickupFeedback();
+        var panel = new CreatureOverview(db, Keeper, (_, fallback) => fallback, localPickups: pending);
+        var type = new CreatureOverviewType(creature.CreatureTypeId);
+        panel.Capture(world);
+        int before = panel.Count(type, CreatureOverviewFilter.All);
+        Assert.True(pending.TryQueue(world, db, Keeper, new CreatureId(creature.Id), 0));
+
+        panel.Capture(world);
+        Assert.False(creature.InHand);
+        Assert.Equal(before - 1, panel.Count(type, CreatureOverviewFilter.All));
+        Assert.NotEqual(creature.Id, panel.Select(world, type, CreatureOverviewSelection.FocusNext).Target.Value);
+        Assert.Contains(panel.Entries, entry => entry.Type == type);
+
+        pending.Advance(world, 2000);
+        panel.Capture(world);
+        Assert.Equal(before - 1, panel.Count(type, CreatureOverviewFilter.All));
+        pending.Advance(world, 2001);
+        panel.Capture(world);
+        Assert.Equal(before, panel.Count(type, CreatureOverviewFilter.All));
+    }
+
+    [InstallFact]
+    public void PanelKeepsLocalPickupHiddenThroughPreparationAndHandAcknowledgement()
+    {
+        (GameDatabase db, WorldState world, CreatureState creature) = Fixture();
+        var pending = new LocalPickupFeedback();
+        var panel = new CreatureOverview(db, Keeper, (_, fallback) => fallback, localPickups: pending);
+        var type = new CreatureOverviewType(creature.CreatureTypeId);
+        panel.Capture(world);
+        int before = panel.Count(type, CreatureOverviewFilter.All);
+        Assert.True(pending.TryQueue(world, db, Keeper, new CreatureId(creature.Id), 0));
+        var simulation = new GameSimulation(db, world, 1, [new HandSystem()]);
+        simulation.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, creature.Id)));
+        pending.Advance(world, 250);
+        panel.Capture(world);
+        Assert.False(creature.InHand);
+        Assert.Equal(before - 1, panel.Count(type, CreatureOverviewFilter.All));
+
+        simulation.Tick(InputFrame.Empty);
+        simulation.Tick(InputFrame.Empty);
+        pending.Advance(world, 500);
+        panel.Capture(world);
+        Assert.True(creature.InHand);
+        Assert.False(pending.Contains(new CreatureId(creature.Id)));
+        Assert.Equal(before - 1, panel.Count(type, CreatureOverviewFilter.All));
+    }
+
+    [InstallFact]
     public void PickupDustIsVisibleBeforeAnySimulationTickAndTheAuthoritativeEchoIsConsumedOnce()
     {
         (GameDatabase? db, WorldState? world, CreatureState? creature) = Fixture();

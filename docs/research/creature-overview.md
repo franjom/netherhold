@@ -29,7 +29,8 @@ member on ties. `00417F60` dispatches secondary focus through `00415BC0` for
 all members or `00415D30` for a filtered row. Focus excludes state193 and
 held/pending members but does not apply pickup permission. The adapter returns
 typed Pickup/Focus actions for the host to execute before its simulation worker;
-local pending previews update counts immediately without a renderer world read.
+the shared local pickup membership feeds counts and selection from both world and
+overview clicks ([owner-session checks](l5-owner-fidelity.md#1-pickup-count)).
 
 `00418A90` supplies the row filters. Jobs use5/20/21/23, combat4/22/24,
 and moods27/26/25. Filter6 excludes activity4/5; filter23 excludes5/20/21;

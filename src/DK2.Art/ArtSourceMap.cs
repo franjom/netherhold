@@ -43,6 +43,8 @@ public static class ArtSourceMap
     private const int CreatureHeld = 10;
     private const int CreatureSleeping = 11;
     private const int CreatureTortured = 16;
+    private const int CreatureDragging = 18;
+    private const int CreatureDraggingFallback = 8;
     private const int CreatureElectricChair = 24;
 
     /// <summary>Art type 6, an animated mesh: what both electrocute loaders ask for (<c>0x00509DBD</c>, <c>0x00494284</c>).</summary>
@@ -403,6 +405,7 @@ public static class ArtSourceMap
                 => new Dk2ArtResource("", 0), // That shipped slot is Imp_Claim1(Land), not sleep.
             "sleeping" => resources[CreatureSleeping],
             "dying" => resources[CreatureDie],
+            "carrying_body" => resources[CreatureDragging].Type != 0 ? resources[CreatureDragging] : resources[CreatureDraggingFallback],
             "being_tortured" => resources[CreatureTortured],
             // Art slot 11, the -Swing clips: what the hand shows hanging (0x0040D670). A missing slot
             // resolves to slot 0 (0x00494880) and draws nothing, so no other clip stands in.

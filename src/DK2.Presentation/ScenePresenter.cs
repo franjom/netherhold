@@ -148,6 +148,7 @@ public sealed class ScenePresenter
             AnimationMovementSpeed = creature.AnimationMovementSpeed;
             AnimationPaused = creature.AnimationPaused;
             AnimationDeferred = creature.AnimationDeferred;
+            AnimationPose = creature.AnimationPose;
             Alpha = creature.Alpha;
             FireFeet = creature.FireFeet;
             HeadFire = creature.HeadFire;
@@ -176,6 +177,7 @@ public sealed class ScenePresenter
         public Fp32? AnimationMovementSpeed { get; }
         public bool AnimationPaused { get; }
         public bool AnimationDeferred { get; }
+        public CreatureAnimationPose? AnimationPose { get; }
         /// <summary>The draw alpha: a Reaper fading in while it stands still changes nothing else (Q907).</summary>
         public byte Alpha { get; }
         /// <summary>The burning feet's kind and floor (<see cref="HornyFireFeet"/>), read by the scene frame each draw.</summary>
@@ -208,6 +210,7 @@ public sealed class ScenePresenter
             && AnimationMovementSpeed == other.AnimationMovementSpeed
             && AnimationPaused == other.AnimationPaused
             && AnimationDeferred == other.AnimationDeferred
+            && AnimationPose == other.AnimationPose
             && Alpha == other.Alpha
             && FireFeet == other.FireFeet
             && HeadFire == other.HeadFire
@@ -227,7 +230,7 @@ public sealed class ScenePresenter
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
                 HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)),
-            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle));
+            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle, AnimationPose));
         }
     }
 

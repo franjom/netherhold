@@ -425,7 +425,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _battleNavigation = new BattleNavigation(_viewer);
         // Add the overview between the bottom panel and the tabs so it draws between them.
         var overviewArt = new InstallCreatureOverviewArt(install, level.Database, _art.Image, _art.Text);
-        _overviewView = new CreatureOverview(level.Database, _viewer, overviewArt.Name, overviewArt.Order);
+        _worldView = new WorldView(level.Database, _viewer);
+        _overviewView = new CreatureOverview(level.Database, _viewer, overviewArt.Name, overviewArt.Order,
+            _worldView.LocalPickups);
         _overview = new ClassicCreatureOverview { Name = "CreatureOverview" };
         // Its presses are the router's (QueueInput): a pickup is posted, a focus moves the camera.
         _overview.Open(overviewArt, _overviewView);
@@ -437,7 +439,6 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _queryPanel.Open(_art.Font, _sources.Texture);
         AddChild(_queryPanel);
         // Draw the battle tab above the bottom and creature panels and below the tab strip's rail.
-        _worldView = new WorldView(level.Database, _viewer);
         _pickups = new PickupFlow(_worldView, _cursorFeedback);
         _presses = new HudPressRouter(_hudControls, _tools, _overviewView, _view, _pickups, _viewer, this);
         _worldClicks = new WorldClickCommands(_tools, _input, _queryView, _view, _viewer, this);

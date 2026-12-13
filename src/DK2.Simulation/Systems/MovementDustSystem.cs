@@ -15,8 +15,8 @@ namespace DK2.Simulation.Systems;
 /// entry, before the previous position is refreshed and before the state handler, and requests
 /// after the handler with the entry tile's terrain; ours runs in the creature's update just before
 /// its mover and compares the tile it saw last tick, which is the same unless a state handler moves
-/// the creature within a tick. Held creatures and corpses are skipped as the other mirrors do (ADR-0206); whether
-/// DK2's thing pass updates them is unread.</summary>
+/// the creature within a tick. Held creatures and corpses are skipped here (ADR-0206).
+/// Native dispatch visits held creatures; its dust gate and the separate corpse path remain unverified.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/creature-movement-dust.md")]
 public sealed class MovementDustSystem : ICreatureUpdateStep
 {
