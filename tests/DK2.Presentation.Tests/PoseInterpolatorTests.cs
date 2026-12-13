@@ -42,6 +42,20 @@ public class PoseInterpolatorTests
         Assert.Equal(turn, PoseInterpolator.ShortestArc(previous, current));
     }
 
+    [Theory]
+    [InlineData(0f, 1f)]
+    [InlineData(.5f, 2f)]
+    [InlineData(1f, 3f)]
+    public void TheCurrentObjectLiftAppliesToBothInterpolationEndpoints(float fraction, float logicalHeight)
+    {
+        var pose = new ObjectView(1, 1, new PlayerId(1), new TilePos(1, 1), default, 0,
+            Fp32.One, Fp32.One, 3 * Fp32.One, 0, Fp32.One, previousHeight: Fp32.One)
+        {
+            DrawHeightOffset = new Fp32(4864)
+        };
+        Assert.Equal(logicalHeight + 4864f / Fp32.One, PoseInterpolator.Position(pose, fraction).Height);
+    }
+
     [Fact]
     public void AnObjectTurnsTheShortWayAcrossNorthWithTheHalfTurnOnItsHeading()
     {

@@ -440,6 +440,7 @@ public readonly struct ObjectView
 
     public Fp32? TexturePhase { get; }
     public Fp32 AnimationInitialPhase { get; }
+    public Fp32 DrawHeightOffset { get; init; }
     public TerrainLightColour AddedLight { get; }
     public KwdLight? Light { get; }
     public DungeonHeartVisual? HeartVisual { get; }
@@ -2240,7 +2241,7 @@ public sealed partial class WorldView
     {
         return creature.CarriedCreatureId >= 0
             || (creature.CarriedObjectId >= 0 && world.ObjectById(creature.CarriedObjectId) is ObjectState thing
-                && ObjectCarryRules.IsAttachable(thing));
+                && thing.BeingDragged);
     }
 
     /// <summary>
@@ -2260,7 +2261,7 @@ public sealed partial class WorldView
 
         foreach (ObjectState instance in world.Objects)
         {
-            if (instance.InHand || LevelGemIdle.IsInCarrierArms(instance))
+            if (!instance.DrawEnabled || instance.InHand || LevelGemIdle.IsInCarrierArms(instance))
             {
                 continue;
             }

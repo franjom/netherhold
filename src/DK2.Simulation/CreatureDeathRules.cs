@@ -238,6 +238,10 @@ public static class CreatureDeathRules
     public static void BecomeCorpse(
         WorldState world, GameDatabase database, CreatureState creature)
     {
+        if (creature.BodyNativeTag.IsNone)
+        {
+            creature.BodyNativeTag = world.ThingSlots.Take();
+        }
         world.ReleaseCreatureSlot(creature);
         LairRules.ReleaseBed(world, database, creature);
 

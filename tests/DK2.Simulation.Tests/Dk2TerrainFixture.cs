@@ -418,7 +418,7 @@ internal static class Dk2TerrainFixture
             Hp = 1,
             ManaValue = 0,
             RoomCapacity = 0,
-            StartState = 0,
+            StartState = flags.HasFlag(ObjectFlags.TypeSpecial) ? (byte)36 : (byte)0,
             PickUpPriority = 0,
             Width = new Fp32(4096),
             Height = new Fp32(4096),

@@ -261,6 +261,9 @@ public enum CreatureSpeedMode : byte
 /// <see cref="TileState"/>.</para></remarks>
 public sealed partial class CreatureState
 {
+    /// <summary>The corpse constructor's shared tag; the live creature pool record remains reserved.</summary>
+    public NativeThingTag BodyNativeTag;
+
     /// <summary>Stable identity for the life of the level. Assigned by <see cref="WorldState"/>.</summary>
     public int Id;
     /// <summary>Native thing tag +4 for constructor phase; zero after its creature slot is freed.</summary>
@@ -1683,6 +1686,7 @@ public sealed partial class CreatureState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(BodyNativeTag.Value);
         hash.Add(Id);
         hash.Add(NativeSlotTag);
         hash.Add(CreatureTypeId);

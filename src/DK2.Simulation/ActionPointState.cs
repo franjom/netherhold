@@ -18,6 +18,9 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/action-points.md")]
 public sealed partial class ActionPointState
 {
+    /// <summary>Shared native thing tag, separate from the managed ID.</summary>
+    public NativeThingTag NativeTag;
+
     /// <summary>The five source flag bits DK2's loader copies: 0, 2, 3, 4 and 5.</summary>
     public const byte LoadedFlagMask = 0x3D;
 
@@ -49,6 +52,7 @@ public sealed partial class ActionPointState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(NativeTag.Value);
         hash.Add(Id);
         hash.Add(StartX);
         hash.Add(StartY);

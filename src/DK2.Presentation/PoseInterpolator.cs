@@ -55,7 +55,7 @@ public static class PoseInterpolator
     {
         return new DrawPoint(
         Tiles(pose.PreviousPosX, pose.PosX, fraction), Tiles(pose.PreviousPosY, pose.PosY, fraction),
-        Tiles(pose.PreviousHeight, pose.Height, fraction));
+        Tiles(pose.PreviousHeight, pose.Height, fraction) + pose.DrawHeightOffset.Raw / (float)Fp32.One);
     }
 
     /// <summary>The signed turn from <paramref name="previous"/> to <paramref name="current"/> the short way round,

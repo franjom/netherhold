@@ -15,6 +15,9 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/shots.md")]
 public sealed partial class ShotState
 {
+    /// <summary>Shared native thing tag, separate from the managed ID.</summary>
+    public NativeThingTag NativeTag;
+
     public int Id;
     public byte ShotTypeId;
     public byte OwnerPlayerId;
@@ -144,6 +147,7 @@ public sealed partial class ShotState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(NativeTag.Value);
         hash.Add(Id);
         hash.Add(ShotTypeId);
         hash.Add(OwnerPlayerId);

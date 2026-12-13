@@ -259,6 +259,7 @@ public static class ObjectCarryRules
     {
         worker.CarriedObjectId = -1;
         thing.CarriedByCreatureId = -1;
+        thing.BeingDragged = false;
     }
 
     /// <summary><c>Creature_DropDraggedThing</c> (<c>0x0048B500</c>): the thing is set at the carrier's own point
@@ -273,6 +274,7 @@ public static class ObjectCarryRules
         {
             thing.PosX = worker.PosX;
             thing.PosY = worker.PosY;
+            thing.PosZ = FloorHeightRules.Ordinary + worker.PosZ;
         }
         else
         {
@@ -290,6 +292,7 @@ public static class ObjectCarryRules
     public static void TakeHold(CreatureState worker, ObjectState thing)
     {
         PickUp(worker, thing);
+        thing.BeingDragged = true;
         Attach(worker, thing);
     }
 
@@ -303,7 +306,7 @@ public static class ObjectCarryRules
     /// <summary>A held thing that follows its carrier: carried, and not the Portal Gem.</summary>
     public static bool IsAttached(ObjectState thing)
     {
-        return thing.CarriedByCreatureId >= 0 && IsAttachable(thing);
+        return thing.CarriedByCreatureId >= 0 && thing.BeingDragged;
     }
 
     /// <summary>Attaches a carried object to its carrier, as <c>Creature_UpdateCarriedThing</c>
@@ -314,6 +317,7 @@ public static class ObjectCarryRules
     {
         thing.PosX = worker.PosX;
         thing.PosY = worker.PosY;
+        thing.PosZ = FloorHeightRules.Ordinary + worker.PosZ;
         thing.Heading = (worker.Heading - CarriedHeadingTurn) & 0x7FF;
     }
 

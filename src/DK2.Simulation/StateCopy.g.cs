@@ -45,6 +45,7 @@ namespace DK2.Simulation
 
         public void CopyFrom(CreatureState other)
         {
+            BodyNativeTag = other.BodyNativeTag;
             Id = other.Id;
             NativeSlotTag = other.NativeSlotTag;
             CreatureTypeId = other.CreatureTypeId;
@@ -375,6 +376,11 @@ namespace DK2.Simulation
 
         public void CopyFrom(ObjectState other)
         {
+            NativeTag = other.NativeTag;
+            BeingDragged = other.BeingDragged;
+            DrawEnabled = other.DrawEnabled;
+            RenderScaleOverride = other.RenderScaleOverride;
+            DrawHeightOffset = other.DrawHeightOffset;
             Id = other.Id;
             ObjectTypeId = other.ObjectTypeId;
             OwnerPlayerId = other.OwnerPlayerId;
@@ -453,6 +459,7 @@ namespace DK2.Simulation
 
         public void CopyFrom(ShotState other)
         {
+            NativeTag = other.NativeTag;
             Id = other.Id;
             ShotTypeId = other.ShotTypeId;
             OwnerPlayerId = other.OwnerPlayerId;
@@ -505,6 +512,7 @@ namespace DK2.Simulation
 
         public void CopyFrom(DoorState other)
         {
+            NativeTag = other.NativeTag;
             Id = other.Id;
             TileLink = other.TileLink;
             UnderConstruction = other.UnderConstruction;
@@ -538,6 +546,7 @@ namespace DK2.Simulation
 
         public void CopyFrom(TrapState other)
         {
+            NativeTag = other.NativeTag;
             Id = other.Id;
             TileLink = other.TileLink;
             UnderConstruction = other.UnderConstruction;
@@ -578,6 +587,7 @@ namespace DK2.Simulation
 
         public void CopyFrom(ActionPointState other)
         {
+            NativeTag = other.NativeTag;
             PassageCount = other.PassageCount;
             WaitTimerTicks = other.WaitTimerTicks;
         }
@@ -627,6 +637,7 @@ namespace DK2.Simulation
 
         public void CopyFrom(EffectGeneratorState other)
         {
+            NativeTag = other.NativeTag;
             NextDueTurn = other.NextDueTurn;
         }
     }

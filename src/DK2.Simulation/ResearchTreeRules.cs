@@ -319,6 +319,10 @@ public static class ResearchTreeRules
             && library.Definition.TypeId == RoomTypeId.Library)
         {
             RoomStoredObjects.Link(book, library);
+            if (database.ObjectById(book.ObjectTypeId)?.IsSpecial == true)
+            {
+                ObjectAppearanceRules.StoreSpecial(book);
+            }
         }
         if (kind != 0 && database.ObjectById(book.ObjectTypeId)?.IsSpecial != true)
         {
@@ -335,9 +339,14 @@ public static class ResearchTreeRules
     /// Library's owner change (<c>0x004E1830</c>), its after-tiles pass (<c>0x004E10D0</c>), which
     /// removes every shelved object and re-shelves the ones still on its floor, and state 162
     /// "stealing booty" (<c>0x004828FE</c>).</remarks>
-    public static void Unshelved(WorldState world, PlayerId ownerPlayerId, ObjectState book)
+    public static void Unshelved(WorldState world, GameDatabase database, PlayerId ownerPlayerId, ObjectState book)
     {
         RoomStoredObjects.Unlink(book);
+        if (database.ObjectById(book.ObjectTypeId) is ObjectDef definition)
+        {
+            ObjectAppearanceRules.ReleaseLibrary(definition, book);
+        }
+        book.OwnerPlayerId = PlayerIds.Neutral;
         AvailabilityKind kind = AvailabilityKindOf(book.ResearchKind);
         if (kind == 0)
         {
@@ -384,8 +393,7 @@ public static class ResearchTreeRules
 
             if (thing.ObjectTypeId == BookObjectTypeId || database.ObjectById(thing.ObjectTypeId)?.IsSpecial == true)
             {
-                thing.OwnerPlayerId = PlayerIds.Neutral;
-                Unshelved(world, ownerPlayerId, thing);
+                Unshelved(world, database, ownerPlayerId, thing);
             }
         }
     }

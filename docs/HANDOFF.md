@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-13, hash 606
+## Project state at a glance — 2026-12-13, hash 607
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -49,7 +49,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Special-box hauling has a [bounded correction at hash/save 605](research/specials.md#level5-special-hauling-hashsave605); remaining destination and drawing parity is Q932.
   Godot excavation debris survives the [event-time navigation gate](research/terrain-digging-debris.md#godot-event-time-navigation-gate-owner-level-5-recording); rendered acceptance remains open.
   Timed pickup now completes in the [following keeper phase at hash/save 606](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606); broader hand/drop parity remains Q930.
-  The [special-box contextual cursor](research/specials.md#level5-special-hover-and-idle) is corrected; ordinary stationary rocking is built, while the shared idle producer remains unbuilt under Q933, alongside picking and native visual comparisons.
+  The [special-object display](research/special-object-display.md) now includes the contextual cursor, ordinary stationary rocking, shared-tag idle emission and persistent scale/lift at hash/save 607. Constructor-phase equality and other integration/visual comparisons remain Q933; Library destination/admission/pair placement remains Q932.
   The [hero-wall investigation](research/floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934) explains the native texture selector and recorded support releases; the shared campaign material phase remains unbuilt, and callback timing remains Q934. No health-stage patch is justified.
   The [tooltip-size investigation](research/world-hover-text.md#level5-tooltip-size-investigation-q935) leaves font/render behavior unchanged; physical-size measurement and remaining layout/display mapping are Q608/Q935.
 

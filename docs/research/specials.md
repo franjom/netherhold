@@ -267,10 +267,11 @@ after it, a separate membership assertion fails until the Library call is added.
 All 31 carrying/pin cases pass with both corrections. The deterministic pin is
 `0xFB0CA582E4F32E4D`; hash/save 605 changes no field layout.
 
-Known remaining differences: Library placement still uses its existing
-one-object-per-tile approximation rather than the native shelf search; stored
-special scale 0x960, zero stores at thing+0x58/+0x5C and draw offset Z 0x1300 from `004E12A0` are
-not applied. Class 2 drag membership/height remains Q925. The
+Known remaining differences: Library destination/admission and two-object
+shelf placement remain Q932. The [persistent appearance correction](special-object-display.md#process36-and-persistent-appearance-hashsave607)
+now carries storage/release scale and lift; the zero stores at thing+0x58/+0x5C
+from `004E12A0` remain outside that mirror. Common class-2 membership and
+position-setter parity remains Q925. The
 [ordinary carry-animation correction](l5-owner-fidelity.md#workshop-admission-work-and-carry-animation-continuation)
 also covers hauled specials. These are not claims of complete hauling or
 rendered equivalence.
@@ -292,105 +293,4 @@ current hash version and historical tuning revision are recorded in
 
 ## Level5 special hover and idle
 
-The contextual cursor and ordinary stationary rocking are built. Idle 204
-emission and its shared tag producer remain unimplemented; exact
-native-session phase equality is a separate comparison boundary.
-The binary findings below are **STRONGLY INFERRED**, not native visual confirmation.
-
-Cursor chain: `0040AE80` → `0040C1E0` → `0049C160` → `004B7250`;
-binding `004B7190`, vtable 0066D654+0x74; neutral-player producer
-`0051EF80` → `004C2340` (level-loader read `00513870`). Context/channel
-publication follows `0040ABC0`/`0040E3C0` → `0040ACD0` → `0040AAE0` →
-`005B2BD0` → `005BB2A0` → `005DBAC0` → `005DC120`, placed by `005DC580`.
-A qualifying special uses contextual state 3, `Idle.png` (the finger).
-The use arm has no health or hand-capacity gate.
-
-Rendered picking is read through `005992B0` → `00572820` → `00588A60` →
-static vtable 0066FD1C+0xC=`00582D30`; fallback `0044DEC0`. Mode 1 admits
-triangles by oriented edge tests and ranks mean vertex depth; mode 0 uses
-mesh-centre depth only if no first-pass candidate accepted. Generic screen-plane
-intersection, lazy mesh loading and final backend parity are not claimed closed.
-
-Rocking/reset chain: `0049B1C0` installs floor art immediately through
-`004B37D0`; the immediate tail resets private seed/readiness. Deferred
-installation bypasses that reset. `0040C290` invokes `004B4430` before
-use/publication ownership permission. First refresh captures angle bases and
-consumes no randomness; later refreshes make three range 50 calls to `005558D0`
-on the private render seed, applying `base + draw − 25` modulo 2048. World randomness
-is not consumed. Static drawing uses pitch/roll+0x20/+0x24; jittered +0x22 is
-unused by this mesh path. The function records contain the exact field/reset writes.
-
-Cadence is host-based: `00525370` → active getter `00559670`
-(`005567F0`/`005B4330`) → `00526590` → interface slot+0x10=`004039A0` →
-`0040BFF0` → `0040C290`. All three normal HUD passes refresh the pointer;
-`00406530` adds refreshes for unconsumed physical-button edges, not mouse axes. This happens
-before the simulation-turn loop and accepted-render gate, including while paused.
-A stationary qualifying hit captures once then jitters twice in the first host
-iteration, and jitters three times in later iterations, plus eligible pointer events.
-
-On the ordinary stationary path, `004B7830` → `0049BD20` → process 36
-`004A2C00`, physics `004B2030` and auxiliary animation
-`004B3AD0`/`004B3B40` retain the jittered pose. Static
-`0059B880` → `0059CCF0` supplies identical previous/current pitch and roll.
-There is no unhover reset on this inspected path; immediate art installation
-resets seed/readiness without restoring current pitch/roll. Moving, held and
-externally altered-state lifetimes are not promoted to that same conclusion.
-Neutral specials do not receive ordinary red hover tint: rocking precedes the
-ownership gate. Do not invent a red glow or zero angles when hover ends.
-
-Idle chain: process 36 table arm in `0049E600`; `0049B1C0`, `0049BD20` →
-`0049EED0` → `004A2C00` → `00509580` → `0050E490` → `00440420` →
-`00440350` → `00434700`. The handler emits fixed effect 204 when
-`(turn + nativeTag) & 15` is zero. The tag is not included in its effect payload.
-Shipped Special Crate Idle 204 generates Sparklea element 370/type 3; its recipe
-already exists. Sprite drawing was followed through `0059C360` → `0057F1E0`
-→ `0057F7E0` → `0057F3D0`; final projection/light/backend helpers remain scoped.
-
-Identity chain: `004B7A90` → `004B7190` → `004B5EF0` → `00507850`.
-The allocator scans shared occupancy from its cursor; release `00507920`/
-`00507970` does not rewind it. Loader `00513870` establishes players, then
-448 creature slots (`004B5A10`), then 672 room slots (`004EC000`/`004E3790`)
-before the final KWD pass. With a fresh empty table and no intervening constructor,
-7+448+672 persistent reservations occupy 1..1127; creature/room reuse retains tags.
-Dynamic objects, shots, doors, traps, action points, effect generators and bodies
-share subsequent allocation. A sidecar allocator could preserve existing entity
-IDs. Feeding it actual remake construction/release events is a valid partial
-mirror of the read allocator and cadence; exact native-session phase equality is
-not a prerequisite for drawing 204. Allocation coverage and native alignment
-remain explicit comparisons. A frame-snapshot reconciliation does not establish
-constructor order. `ObjectState.Id` is not an established phase substitute.
-
-The cursor correction remains at hash/save 606: `SpecialHover.CanUse`
-(`src/DK2.Presentation/SpecialHover.cs:17`) mirrors flag 0x100, no drag,
-viewer/neutral object ownership and own floor. `HoverCursorResolver.cs:196`
-uses it; `HandCursor.cs:60` maps the result to `Idle.png`. Current carrier-link
-representation stands in for BeingDragged pending Q925. Rocking follows the
-resolved special hit rather than this stricter use predicate.
-
-Eight owner/floor/flag/drag cases plus two health/full-hand controls cover that
-cursor predicate. Restoring only the old resolver fails the two permitted cases;
-the fixed hover-resolver set passes 33 cases. This does not claim that a full hand's
-contextual channel overrides its visible holding animation.
-
-Implementation: `SpecialRocking.cs:30` mirrors first capture, private draw order,
-wrapped pitch/roll and retention. `InGameHud.Specials.cs:13` refreshes the existing
-resolved special hit before use permission; three host calls precede simulation,
-plus unhandled Left/Right/Middle/fourth-button edges. Motion and wheel add none. `WorldScene.Hover.cs:20` updates the actual model
-rotation; `WorldScene.Objects.cs:242` retains it through normal pose updates and
-resets seed/capture on changed art identity. Immediate same-art installation,
-external rotation writes and moving/held lifetimes remain integration boundaries.
-Q933 retains those, idle allocation/restore, pick/backend and native comparison
-work. The recording's object 1/tick 4000 identity is in the [hauling section](#level5-special-hauling-hashsave605).
-
-Event route: `005DDA90` → axis `005DDE50`/vtable00672900 → `005DD8B0`
-→ sink+14=`005BB660` (forward only); buttons `005DDF30`/vtable006728F8
-→ `005DD8C0` → sink+18=`005DC920` → callback-table+4=`00406530`.
-`005BB5A0`/`005BB0A0` bind the sink; `00402D00` binds the callback.
-Queue `005BC6C0`/`005D9990` slot20=`005D9FE0` invokes event slot0;
-wrappers and helper boundaries are in their records.
-
-Verification: five private-sequence/reset/retention tests fail with the identity
-pose and pass with rocking. The real Godot event probe fails with the broad mouse
-filter and passes 19 button/axis cases. All six suites pass 12765 tests with 5 skips;
-Godot Debug builds with zero warnings/errors. Independent review approved the
-bounded static implementation. Hash/save remain 606; this is presentation state.
+See [special-object display](special-object-display.md) for the cursor, rocking, idle effect and shared identity chains.

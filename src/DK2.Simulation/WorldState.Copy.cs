@@ -78,6 +78,7 @@ public sealed partial class WorldState
 
         _nextCreatureId = source._nextCreatureId;
         CreatureSlots.CopyFrom(source.CreatureSlots);
+        ThingSlots.CopyFrom(source.ThingSlots);
         StateCopy.Sync(_creatures, source._creatures);
         CopyOwnershipOrder(source);
         _nextObjectId = source._nextObjectId;

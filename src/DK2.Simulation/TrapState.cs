@@ -15,6 +15,9 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/traps.md")]
 public sealed partial class TrapState
 {
+    /// <summary>Shared native thing tag, separate from the managed ID.</summary>
+    public NativeThingTag NativeTag;
+
     /// <summary>The trap's id, given as <see cref="DoorState.Id"/> is.</summary>
     public int Id { get; internal set; }
 
@@ -96,6 +99,7 @@ public sealed partial class TrapState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(NativeTag.Value);
         hash.Add(Id);
         hash.Add(X);
         hash.Add(Y);

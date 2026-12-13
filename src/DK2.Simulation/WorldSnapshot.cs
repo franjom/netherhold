@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 606;
+    private const int FormatVersion = 607;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -180,8 +180,73 @@ public static class WorldSnapshot
         WriteTempleSacrifices(w, world);
         WriteGraveyards(w, world);
         WriteMessagesAndTriggers(w, world);
+        WriteNativeThings(w, world);
 
         simulation.Navigation.Write(w);
+    }
+
+    private static void WriteNativeThings(BinaryWriter writer, WorldState world)
+    {
+        writer.Write(world.ThingSlots.Cursor.Value);
+        NativeThingTag[] occupied = [.. world.ThingSlots.Occupied];
+        writer.Write(occupied.Length);
+        foreach (NativeThingTag tag in occupied) { writer.Write(tag.Value); }
+        foreach (ObjectState thing in world.Objects)
+        {
+            writer.Write(thing.NativeTag.Value);
+            writer.Write(thing.BeingDragged);
+            writer.Write(thing.DrawEnabled);
+            writer.Write(thing.RenderScaleOverride.HasValue);
+            if (thing.RenderScaleOverride is Fp32 scale) { writer.Write(scale.Raw); }
+            writer.Write(thing.DrawHeightOffset.Raw);
+        }
+        foreach (ShotState shot in world.Shots) { writer.Write(shot.NativeTag.Value); }
+        foreach (DoorState door in world.Doors) { writer.Write(door.NativeTag.Value); }
+        foreach (TrapState trap in world.Traps) { writer.Write(trap.NativeTag.Value); }
+        foreach (ActionPointState point in world.ActionPoints) { writer.Write(point.NativeTag.Value); }
+        foreach (EffectGeneratorState generator in world.EffectGenerators) { writer.Write(generator.NativeTag.Value); }
+        foreach (CreatureState creature in world.Creatures) { writer.Write(creature.BodyNativeTag.Value); }
+    }
+
+    private static void ReadNativeThings(BinaryReader reader, WorldState world)
+    {
+        NativeThingTag cursor = ReadNativeTag(reader);
+        int count = SaveReader.Count(reader, "native thing slots", sizeof(ushort), NativeThingTag.MaximumValue);
+        var occupied = new NativeThingTag[count];
+        for (int index = 0; index < count; index++) { occupied[index] = ReadNativeTag(reader); }
+        try { world.ThingSlots.Restore(cursor, occupied); }
+        catch (InvalidDataException error)
+        {
+            throw SaveReader.Error(reader, SaveIncompatibleReason.Corrupt, error.Message);
+        }
+        foreach (ObjectState thing in world.Objects)
+        {
+            thing.NativeTag = ReadNativeTag(reader);
+            thing.BeingDragged = reader.ReadBoolean();
+            thing.DrawEnabled = reader.ReadBoolean();
+            thing.RenderScaleOverride = reader.ReadBoolean() ? new Fp32(reader.ReadInt32()) : null;
+            thing.DrawHeightOffset = new Fp32(reader.ReadInt32());
+        }
+        foreach (ShotState shot in world.Shots) { shot.NativeTag = ReadNativeTag(reader); }
+        foreach (DoorState door in world.Doors) { door.NativeTag = ReadNativeTag(reader); }
+        foreach (TrapState trap in world.Traps) { trap.NativeTag = ReadNativeTag(reader); }
+        foreach (ActionPointState point in world.ActionPoints) { point.NativeTag = ReadNativeTag(reader); }
+        foreach (EffectGeneratorState generator in world.EffectGenerators) { generator.NativeTag = ReadNativeTag(reader); }
+        foreach (CreatureState creature in world.Creatures) { creature.BodyNativeTag = ReadNativeTag(reader); }
+        if (!world.ThingSlots.IsValidLevelPartition(world.DynamicNativeTags()))
+        {
+            throw SaveReader.Error(reader, SaveIncompatibleReason.Corrupt, "Native thing tags do not partition their shared slots.");
+        }
+    }
+
+    private static NativeThingTag ReadNativeTag(BinaryReader reader)
+    {
+        ushort value = reader.ReadUInt16();
+        if (value > NativeThingTag.MaximumValue)
+        {
+            throw SaveReader.Error(reader, SaveIncompatibleReason.OutOfRange, "Invalid native thing tag.");
+        }
+        return new NativeThingTag(value);
     }
 
     private static void WriteMap(BinaryWriter w, WorldState world)
@@ -1207,6 +1272,7 @@ public static class WorldSnapshot
         ReadTempleSacrifices(r, world);
         ReadGraveyards(r, world);
         ReadMessagesAndTriggers(r, world);
+        ReadNativeThings(r, world);
 
         var simulation = new GameSimulation(database, world, rng, systems, triggers, levelStart: false);
         simulation.Navigation.Read(r);

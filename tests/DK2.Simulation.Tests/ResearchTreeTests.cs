@@ -346,11 +346,11 @@ public sealed class ResearchTreeTests
         world.SetUpgraded(Keeper, DoorKind, WoodenDoor, true);
 
         world.RemoveObject(first.Id);
-        ResearchTreeRules.Unshelved(world, Keeper, first);
+        ResearchTreeRules.Unshelved(world, db, Keeper, first);
         Assert.Equal(Available, world.Availability(Keeper, DoorKind, WoodenDoor));
 
         world.RemoveObject(second.Id);
-        ResearchTreeRules.Unshelved(world, Keeper, second);
+        ResearchTreeRules.Unshelved(world, db, Keeper, second);
         Assert.Equal(Researchable, world.Availability(Keeper, DoorKind, WoodenDoor));
         Assert.True(world.IsUpgraded(Keeper, DoorKind, WoodenDoor));
     }
