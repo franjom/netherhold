@@ -43,7 +43,7 @@ same shape (see the [[System Page Template\|System-Page-Template]]):
 
 ## Requirements at a glance
 
-- The .NET SDK selected by [`global.json`](https://github.com/franjom/netherhold/blob/master/global.json) (.NET 10).
+- The .NET SDK selected by [`global.json`](https://github.com/franjom/netherhold/blob/master/global.json) (11.0.x; the projects target net10.0).
 - Optional: the [.NET Godot editor pin](https://github.com/franjom/netherhold/blob/master/godot/godot-version.json)
   for the presentation.
 - Optional: your own original DK2 installation, pointed to by `DK2_DIR`, for

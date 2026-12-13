@@ -17,8 +17,9 @@ work](docs/HANDOFF.md) and the [implementation plan](DK2_REIMPLEMENTATION_PLAN.m
 
 ## Build and test
 
-Install the .NET SDK selected by [global.json](global.json) (.NET 10 or a newer
-SDK allowed by its roll-forward policy), then run these commands from the
+Install the .NET SDK selected by [global.json](global.json) (currently 11.0.x, or a
+newer feature band allowed by its roll-forward policy; an SDK 10 no longer
+satisfies it). The projects still target net10.0. Then run these commands from the
 repository root:
 
 ```sh

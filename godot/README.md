@@ -572,7 +572,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 
 ## Setting up a machine
 
-Needs the .NET 10 SDK (`global.json`; Godot 4.8 requires .NET 10) and, for Godot AI,
+Needs the .NET SDK that `global.json` selects (11.0.x; an SDK 10 no longer satisfies it). The projects target net10.0 and Godot 4.8 requires the .NET 10 runtime. Godot AI also needs
 [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```powershell

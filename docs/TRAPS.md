@@ -207,7 +207,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - `CancelKillsEveryRunningChild` observed three completions before cancellation during a 20-plus-job campaign run and passed after the watchers finished. Recheck this timing assertion with the watchers stopped.
 - A function-record body line beginning `status:` is parsed as metadata; avoid that prose line wrap.
 
-- With SDK 10.0.401, a bare relative folder passed to `dotnet format style --include` produced empty reports. Use an isolated whole-project pass and repeat until `--verify-no-changes` passes.
+- With SDK 10.0.401, a bare relative folder passed to `dotnet format style --include` produced empty reports. Use an isolated whole-project pass and repeat until `--verify-no-changes` passes. Not rechecked on SDK 11.
 
 - Function records on disk need one `evidence:` line per path; comma-separated evidence is `kb_upsert` input syntax and becomes an invalid anchor in a record file.
 
