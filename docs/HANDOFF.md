@@ -26,7 +26,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 - **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
   Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
   standing priority), the bot's Levels 5–6 passes, and about 270 open or partly open question
-  rows, counted at 855; 862 rows now, to Q926. Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
+  rows, counted at 855; 863 rows now, to Q927. Owner acceptance of the classic presentation (ADR-0497) and of possession is open.
 - **Binary still to read.** The census (2026-12-10, before the triage records) found
   records for 2,301 of the core's 3,565 functions, 85% of its bytes, and at most 632 unread
   core functions (79 KB) reachable from the turn, the action table or the loader; triage
@@ -110,6 +110,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
+  Latest PR review: [#1567–#1582](research/openkeeper-pr-audit-1567-1582.md); follow-up Q927.
 - Presented-world P1 and its follow-ups are merged. Measurements and remaining
   performance targets: [presented-world result](plans/2026-11-06-presented-world.md#result-measured-2026-11-06)
   and [performance policy](PERFORMANCE.md).
