@@ -19560,7 +19560,8 @@ generated room knowledge. Earlier saves are refused.
 **Date:** 2026-11-18 | **Status:** accepted | **Systems:** hud-front-end, presentation-godot
 **Context.** The [native HUD](research/possession-hud.md) matches the owner's 4:3 screenshots.
 Applying its width-derived sizes directly to a 1920x1080 viewport overflows health and cuts off
-the lower group button. The native scaler's upstream viewport meaning remains Q876.
+the lower group button. The [mode-width writer is established](research/functions/005581B0.md)
+(Q876); final native physical presentation remains Q935.
 ADR-0497 already chooses a height-scaled HUD with extra width given to the world view.
 **Decision.** Evaluate the possession HUD against a 4:3 content plane fitted by height on
 widescreens, with width capped by the available viewport. Apply the same content scale

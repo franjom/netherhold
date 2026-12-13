@@ -245,7 +245,7 @@ pointer, centred on it), described in [0x0042E590](functions/0042E590.md).
 DK2's strip and popup share style 0x00741320, whose file DK2 picks by width through
 0x00553690 (base 10 at widths other than 400/512/800/1024; 14 at 1024). Ours is the
 owner's choice, not DK2's: the strip uses the largest shipped size within height/60,
-vertically centred, and the popup half that, height/120. On 2026-10-19 the owner
+vertically centred, and the popup uses a target of 1.3 × height/120. On 2026-10-19 the owner
 approved that size and rejected a DK2-proportioned height/96, top-aligned trial. Scrolling is time-based at 60 pixels
 per second, approximating the original's one-pixel-per-callback motion (0x0042E140).
 Ordinary room templates, doors, traps, dead bodies and the Casino/Prison
@@ -284,3 +284,57 @@ stands on a neighbouring tile. `PlayerInputSnapshot.ForHover` narrows the
 already permitted target list to that selected kind/id and uses the cursor
 tile for the existing translator. It does not admit hidden, held, carried or
 otherwise filtered objects again, and does not change simulation commands.
+
+## Level5 tooltip size investigation (Q935)
+
+CONFIRMED from the owner's Godot recording: at **23:12 (1392.000 s)** the
+Create Imp tooltip reads the reported grade 2/cost 15000 text. The client image
+is 1920×1080 inside the 1922×1112 desktop recording. Original-frame white glyph
+pixels span 230 pixels horizontally and 12 rows (y 981..992); the adjacent rows are empty. Extraction is
+`screen-desktop.mkv` in [the second owner recording](l5-owner-fidelity.md#second-recording-sentry-construction-investigation-q931); temporary extracts are not evidence originals.
+
+STRONGLY INFERRED, whole-body binary reads: [00402D00](functions/00402D00.md)
+initializes the GUI through [0052B8F0](functions/0052B8F0.md) and loads styles
+through [005534D0](functions/005534D0.md) → [00553690](functions/00553690.md).
+The tooltip uses style 00741320, base 10. Width 400/512 selects 8, 800 selects 12,
+1024 selects 14; other widths including 1920 retain 10. Attachment/reset/colour
+leaves 0062C470/0062C440/0062C3C0 introduce no demonstrated enlargement.
+[0042E590](functions/0042E590.md) measures/copies this style and submits through
+0042CAB0 → 0042CB60; 0062C2D0 copies its fields. GUI offset is width×60/640,
+world offset 98/640; left flip uses 30/640 at the 40/640 margin, with vertical
+clamps 40×height/480 and 10×height/480. Measurement/layout callees are not all closed.
+
+Text tiles `0042CEE0` → `0059B0C0` → queue `00579180` → constructor
+`00576940` retain pixel extents. The constructor makes no calls; its vtable
+slot +4 draws through `00577640` → `00576A10`/`00576E50`/`00577400`
+(float vertices, coordinates multiplied by 16, or integer blit rectangle).
+The rotated-queue path `00578EC0` → `00579170` was read separately.
+These producers add no 2× or height-dependent scale; final surface/compositor
+presentation remains unclosed. System width/height globals 00756EEC/00756EF0
+come from the mode validated by 005581B0 (stores 0055849D/005584A0). Startup
+00557CB0 supplies configured dimensions with 640×480 fallback. 00557B70,
+00557FB0, 005580E0, 005B4390 and 00556330 were read within this bounded chain.
+
+The native install's current read-only Video registry settings are 1024×768
+fullscreen 32-bit; that selects font 14. This does not establish the mode used
+for the owner's comparison. Fullscreen desktop upscaling is a HYPOTHESIS.
+
+The clone chooses resource 10 at height 1080
+(`src/DK2.Presentation/BitmapText.cs:96`); `src/DK2.Presentation/HoverHud.cs:244` divides raster
+dimensions by HUD scale and Godot `godot/DK2.Godot/ClassicHoverHud.cs:132`
+and `godot/DK2.Godot/HudCanvas.cs:278` multiply them back.
+`godot/DK2.Godot/HudCanvas.Atlas.cs:57` uses one texel per pixel;
+`godot/DK2.Godot/HudCanvas.Font.cs:100` excludes this HudText
+from replacement labels. No double downscale was found at UI scale 100. Its
+height-based font-selection and placement policies remain deviations at other
+resolutions; a 1920 enlargement is not justified by this read. No font/render
+behaviour changed. [Q608](open-questions.md) retains the separate measurement/layout
+boundary. Q935 also requires a native tooltip frame with the actual render
+mode and physical glyph dimensions, plus final surface/compositor closure,
+before choosing the requested correction.
+
+All six unchanged-code Release suites pass: 12749 tests passed, 5 skipped,
+including the Tools style and Core license-header gates. The independent
+reviewer accepted the bounded findings with no remaining objections. Hash/save
+remain 606. This investigation does not claim that bug 4 is fixed or that native
+and Godot glyph dimensions match in the owner's comparison mode.

@@ -142,8 +142,9 @@ key path's action 36 is inert and is represented by no queued command.
 The [interface initializer](functions/00402D00.md) supplies interface `+0x10C6`
 to [the menu-tree loader](functions/0052B8F0.md). The loader copies globals
 `0x00756EEC/0x00756EF0` to receiver `+4/+8` without a 4:3 clamp in those writes.
-Its separate 640x480 rectangle is not those dimension fields. The remaining
-upstream viewport contract is [Q876](open-questions.md).
+Its separate 640x480 rectangle is not those dimension fields. The mode source
+is established by [005581B0](functions/005581B0.md) ([Q876](open-questions.md));
+final physical presentation remains Q935.
 
 The bounded search also checked [interface construction](functions/00402670.md),
 [reset](functions/004033F0.md), [frame input](functions/004036E0.md),
@@ -227,5 +228,5 @@ and remake Level1 fixture differ in state and mode-specific counters.
 Earlier 1920-wide `*-final` recordings are INTERMEDIATE FAILED LAYOUT evidence,
 retained with `wide-layout-INTERMEDIATE.txt`; their names do not establish final
 validation. The six fit recordings supersede them. Owner acceptance remains open,
-as do native integer-rounding parity and Q875/Q876. The 18 native BMPs establish
+as do native integer-rounding parity and Q875/Q935. The 18 native BMPs establish
 original appearance, not acceptance of the remake.
