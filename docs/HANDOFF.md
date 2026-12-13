@@ -36,7 +36,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   are done (hash 587 to 602): 19 built, 1 already mirrored, 8 recorded as unreachable on
   shipped data; what stays unbuilt and why is in its [round 1](plans/2026-12-10-unread-core-tier1-todo.md#round-1-rows-1-28)
   section. Since then row 29 (the multiplayer mana gift, hash 603) is built and row 30 (the
-  direct terrain set) is recorded as dormant; rows 31-63 remain. Suspected original defects
+  direct terrain set) and row 31 (object triggers) are recorded as dormant; rows 32-63 remain. Suspected original defects
   DK2-062 to DK2-082 are filed in issue #2.
 
 ## Current state

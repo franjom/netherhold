@@ -184,20 +184,67 @@ are not reported.
 
 ### Objects carry a root too, reached only by an event (Q285, read 2026-10-04)
 
-The object dumper `0x0049D310` prints `TriggerRoot` (`+0x144`, a signed word) and
-`TriggerRootRepeatCount` (`+0x137`). The object's owner setter `0x0049C850` (vtable
-data at `0x0066D678`) calls `0x004A3F50(18, 0, 0)` when an object owned by the
-neutral player `[0x006F2548]` gets a new owner. `0x004A3F50` is the creature filter's
-shape over the object's root: for each active record of the event's type on the
-top-level chain it walks the children through `0x004A3E90` with the record's own
-`+0x0F`. That walker uses the world condition dispatcher `0x00518270` (type 18 is
-answered false) and the world action dispatcher, and returns 0. **STRONGLY INFERRED.** No
-per-turn walk reaches `+0x144`. Its only writer found is the object initialiser `0x0049B1C0`, which zeroes it
-(`0x0049B390`); no store of a non-zero value turned up in instruction scans of `.text`
-and `cseg` (whole-record copies not checked). Neither the object
-THINGS handler `0x00520BB0` nor the door handler `0x00520F40` reads its record's
-trigger word. Our reach count (`dk2tools kwd unreached`) has no object roots, and the
-executor no event 18 (Q285).
+STRONGLY INFERRED from the binary: the object event entry is
+`0x004A3F50`; `0x004A3F94` is its child-walker call, not a function entry.
+Its sole direct caller is the owner setter `0x0049C850`: event 18 fires
+when ownership changes away from neutral, after unlinking the old owner
+and before linking the new one. It selects active matching event siblings
+from object root `+0x144` and walks their children. See the function records
+for traversal and repeat handling.
+
+Type `0x12` is that owner-change event. The object child walker
+`0x004A3E90` forces it false below the event root; the creature walker
+`0x0049A980` delegates conditions to its evaluator. The intent of this
+special case is UNKNOWN; no original defect is established.
+
+The object initializer `0x0049B1C0` zeros `+0x144`. The level loader
+`0x00520BB0` ignores the placed object's trigger word (payload `+0x14`,
+record `+0x2C`). Direct-offset scans found no object-root setter;
+whole-record copies were not exhaustively checked.
+
+STRONGLY INFERRED from shipped data: the 2026-12-13 loader census of all
+66 map KWDs under `E:/GogGames/Dungeon Keeper 2/Data/editor/maps` found
+788 placed objects and zero nonzero object roots. Thus there are no attached
+object events, conditions or actions to enumerate. Row 31 remains unbuilt;
+hash/save stays 603. `ObjectTriggerCensusTests` pins the map count, total
+object count and every zero root. Counts below are placed objects, including
+levels with none; all have zero roots.
+
+| Level | Objects | Level | Objects |
+|---|---:|---|---:|
+| Alcatraz | 2 | Bottleneck | 2 |
+| Caverns | 0 | Circlet | 26 |
+| Clover | 0 | FrontEnd3DLevel | 0 |
+| Frosty's Castle | 285 | Frosty's Lair | 0 |
+| Frosty's Realm | 0 | Furnace | 4 |
+| Gonzalez | 0 | HeroCove | 0 |
+| Hopping | 10 | Islands | 0 |
+| King Of The Hill | 0 | Level10 | 23 |
+| Level13 | 11 | Level14 | 9 |
+| Level15a | 14 | Level16 | 44 |
+| Level17 | 26 | Level19 | 32 |
+| Level20 | 8 | Level6a | 28 |
+| Level6b | 56 | Level9 | 5 |
+| MPD6 | 17 | No Mans Land | 6 |
+| Olympia | 4 | Onslaught | 4 |
+| Patrol | 8 | Platform | 0 |
+| Pressure | 0 | Secret1 | 0 |
+| Secret2 | 0 | Secret3 | 1 |
+| Secret4 | 0 | Secret5 | 0 |
+| Siege | 3 | Small | 2 |
+| Spiral | 0 | Swiss Cheese | 8 |
+| The Deep End | 0 | The Pass | 5 |
+| TrapTime | 4 | U Turn | 1 |
+| Warrens | 3 | level1 | 1 |
+| level11A | 3 | level11B | 0 |
+| level11C | 3 | level12 | 24 |
+| level15b | 10 | level18 | 6 |
+| level2 | 1 | level3 | 1 |
+| level4 | 18 | level5 | 6 |
+| level7 | 6 | level8 | 27 |
+| mpd1 | 3 | mpd2 | 4 |
+| mpd3 | 1 | mpd4 | 8 |
+| mpd5 | 4 | mpd7 | 11 |
 
 ## A tree's context decides only part of its meaning
 

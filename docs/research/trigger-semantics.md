@@ -5,7 +5,7 @@ systems: [campaign-triggers]
 
 **Scope:** the two 16-byte TRIGGERS records in the shipped v1.70 editor data.
 This is a static-data reading. It does not specify when a trigger fires or add
-trigger execution to the reimplementation.
+trigger execution to the reimplementation. See [object events and shipped roots](trigger-walkers.md#objects-carry-a-root-too-reached-only-by-an-event-q285-read-2026-10-04) for the event-only object context.
 
 ## Summary of confidence
 
