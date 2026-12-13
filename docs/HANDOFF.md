@@ -45,6 +45,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 ## Current state
 
 - Level 5 owner-session interaction corrections and remaining Q928–Q930: [audit and verification](research/l5-owner-fidelity.md).
+  The second recording's Sentry investigation remains open as [Q931](research/l5-owner-fidelity.md#second-recording-sentry-construction-investigation-q931); no bug-1 fix is claimed.
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation

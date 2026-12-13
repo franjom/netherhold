@@ -208,3 +208,47 @@ The documentation gate reports `no budget violations in what changed since HEAD.
 The KB gate reports `kb check: 3868 records, no findings.` Its unchanged-citation
 reading notices remain informational. The generated function index was refreshed.
 Rendered owner-session and native visual acceptance remain open.
+
+## Second recording: Sentry construction investigation (Q931)
+
+Evidence: `F:\DK2Evidence\studies\l5-owner-godot-20261213-1550`,
+`replay/level5-modern.yaml` and `replay/tied.journal`. The unmodified
+hash-604 replay matches all 6997 recorded hashes. Its `destroyed` ending is
+the window closing, not a reproduced gameplay failure. This recording is
+separate from the earlier session above.
+
+Fresh whole-body reads: placement `004C3860` → queue `005066E0`;
+job entry `00470080` → finder/room-route calls; category hook `0047B190` →
+credit `004C3200` → destination search/head pop/crate-maker calls.
+The five function records own those **STRONGLY INFERRED** body-level findings;
+the complete transitive input, job, delivery, arming and drawing chain has
+not been reread. Existing downstream research is in [Workshop crates](workshop-crates.md).
+
+Measured remake behavior: the first two blueprints are at `(19,37)` on
+tick 2017 and `(17,37)` on 2022. The sampled world contains no Troll at 2025;
+Troll 29 appears by 2150. A Workshop drop selects Manufacture at 2221;
+the first crate is made at 2321. Imps build these traps at 2812 and 2410.
+Frame-log tick → play-time pairs are 2017 → 504.608 s, 2022 → 505.853 s,
+2221 → 555.607 s, 2321 → 580.606 s, 2410 → 602.851 s and 2812 → 703.356 s.
+These are not independently aligned desktop-video times.
+
+All 23 queued trap/door items are manufactured in the recorded prefix.
+At tick 4000 the queue is empty, while Sentry blueprints 18 `(25,39)` and
+19 `(24,39)` remain. Crates 218 and 224 are loose, owner 0, on tiles 1958
+and 1908, both on neutral-owner-2 ground. At tick 5000 crate 224 is carried
+on keeper-3 ground and `(25,39)` is built
+at 5099; `(24,39)` is built at 6207. Crate 218 remains loose at 6975,
+while a later blueprint 21 `(16,13)` is still unbuilt.
+
+Relevant managed boundaries: `ManufactureRules.Credit`
+(`src/DK2.Simulation/ManufactureRules.cs:197`), `TryTakeBlueprint` and
+`UpdateCarryingCrate` (`src/DK2.Simulation/Systems/ImpTaskSystem.Crates.cs:33`
+and `:358`), and `CrateRules.Unlist` (`src/DK2.Simulation/CrateRules.cs:334`).
+No manufacture timing or priority change is justified by these observations.
+Q931 retains the unfinished loose-crate recovery/eligibility investigation;
+this section does not claim that bug 1 is fixed.
+
+Checkpoint verification: all six Release suites pass, 12726 tests passed and
+5 skipped, including the Tools style and Core license-header gates. The
+independent reviewer accepted the bounded findings with no blocking objections;
+the complete downstream binary chain remains open. Hash/save stay 604.
