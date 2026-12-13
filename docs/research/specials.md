@@ -270,8 +270,10 @@ All 31 carrying/pin cases pass with both corrections. The deterministic pin is
 Known remaining differences: Library placement still uses its existing
 one-object-per-tile approximation rather than the native shelf search; stored
 special scale 0x960, zero stores at thing+0x58/+0x5C and draw offset Z 0x1300 from `004E12A0` are
-not applied. Class 2 drag membership/height remains Q925. These are not claims
-of complete hauling or rendered equivalence.
+not applied. Class 2 drag membership/height remains Q925. The
+[ordinary carry-animation correction](l5-owner-fidelity.md#workshop-admission-work-and-carry-animation-continuation)
+also covers hauled specials. These are not claims of complete hauling or
+rendered equivalence.
 
 With the fix, the same 6997 recorded input ticks at 605 show Heal All carried by
 Imp 13 at sampled tick 2800 and stored by sampled 2875: owner 3, Library tile 1538,

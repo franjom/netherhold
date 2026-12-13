@@ -54,8 +54,10 @@ distance (strict `<`, the second continuing from the first's best):
    `((wall side + 2) & 3) × 0x200 + 0x180`. The point is the object's position plus
    `(sin·r) >> 16`, `−(cos·r) >> 16` with `r = (objdef Width / 2 + footprint / 2) × 100 / 100`; with
    no free side, the object's position. It returns 0 with the object and the point.
-3. Neither: it clears the seeker's mode and searches again, without end. A Workshop holds a place
-   only while it has furniture (ADR-0205), so a holder never meets an empty one.
+3. Neither: it clears the seeker's mode and retries without a bound. Clearing its own
+   reservation can make progress; capacity0 excludes admission without machines.
+   Dynamic last-machine removal and holder cleanup remain Q936, so a reachable
+   nonprogressing loop has not been established.
 
 ## 4. 63, the chooser `0x00470110` — STRONGLY INFERRED
 

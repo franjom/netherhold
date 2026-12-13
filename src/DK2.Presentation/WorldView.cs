@@ -2123,9 +2123,18 @@ public sealed partial class WorldView
             bool entranceAnimation = creature.Dk2StateId == PortalRules.JoiningState;
             bool bedExitPose = IsBedExitPose(creature, world.CurrentTick);
             bool downedPose = UsesDownedPose(creature);
-            bool playsAnimation = !bedExitPose && !downedPose && PlaysMappedAnimation(creature, world.CurrentTick);
-            AssetRef animation = AnimationFor(creature, world.CurrentTick);
+            bool playsAnimation = !bedExitPose && !downedPose && PlaysMappedAnimation(world, creature, world.CurrentTick);
+            AssetRef animation = AnimationFor(world, creature, world.CurrentTick);
             bool draggingAnimation = animation == _creatureAnimations[creature.CreatureTypeId]["carrying_body"];
+            if (draggingAnimation)
+            {
+                playsAnimation = true;
+                meleeAnimation = false;
+                castAnimation = false;
+                trainingAnimation = false;
+                entranceAnimation = false;
+                bedExitPose = false;
+            }
             bool stationaryMovement = animation == _creatureAnimations[creature.CreatureTypeId]["movement_idle"];
             // The marks are the requested walk (1) or run (2) slot's (0x0048C5D0 indexes them by the slot asked for, whatever clip
             // the fallback resolver installs); the other clips this view plays have no authored footsteps it can name.
@@ -2178,12 +2187,12 @@ public sealed partial class WorldView
                 mesh,
                 animation,
                 creature.GoldHeld, height, yaw, pitch, roll, previousX, previousY,
-                playsAnimation || creationJump, creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
+                playsAnimation || creationJump, draggingAnimation || (creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
                     && !IsFallbackLanding(creature) && !trainingAnimation && !entranceAnimation
                     && !IsDropRecoveryAnimation(creature) && !creationJump && !SlapRules.IsReaction(creature.Dk2StateId)
                     && !UsesRawActionAnimation(creature) && !reaperAction
-                    && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp),
-                creationJump ? new GameTick(creature.StateEnteredTick + 1)
+                    && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp)),
+                draggingAnimation ? null : creationJump ? new GameTick(creature.StateEnteredTick + 1)
                     : reaperAction ? ReaperActionStart(creature, definition)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
@@ -2195,6 +2204,7 @@ public sealed partial class WorldView
                 !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation && !stationaryMovement && !draggingAnimation
                     && IsTravelAnimation(creature) ? MovementAnimationSpeed(creature) : null,
                 animationPaused: creature.FrozenTicks > 0,
+                animationDeferred: draggingAnimation,
                 previousHeight: previousHeight,
                 animationInitialMovementSpeed: !stationaryMovement && !draggingAnimation && IsTravelAnimation(creature)
                     ? new Fp32(creature.Body.MaxSpeed >> 4) : null,
@@ -2210,7 +2220,8 @@ public sealed partial class WorldView
             {
                 // Segmented clips use the current segment for both endpoints:
                 // the runtime keeps no previous segment flags.
-                AnimationPose = UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown
+                AnimationPose = !draggingAnimation && (UsesRawActionAnimation(creature)
+                    || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown)
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
                 Alpha = ReaperDrawAlpha(creature, definition),
@@ -2221,6 +2232,15 @@ public sealed partial class WorldView
                 FloorHeight = FloorHeightRules.At(world, _database, creature.PosX, creature.PosY),
             };
         }
+    }
+
+    /// <summary>Objects attached through the native drag slot share art 19 with bodies (0x0048BE50).
+    /// The managed object slot also holds the Portal Gem through native +0x3C3, which does not select drag art.</summary>
+    private static bool IsDraggingThing(WorldState world, CreatureState creature)
+    {
+        return creature.CarriedCreatureId >= 0
+            || (creature.CarriedObjectId >= 0 && world.ObjectById(creature.CarriedObjectId) is ObjectState thing
+                && ObjectCarryRules.IsAttachable(thing));
     }
 
     /// <summary>
@@ -2276,8 +2296,12 @@ public sealed partial class WorldView
     /// asserted equal by <c>AssetCatalogueTests</c> — so a new activity fails a
     /// test rather than silently rendering as nothing.</para>
     /// </summary>
-    public AssetRef AnimationFor(CreatureState creature, GameTick tick)
+    public AssetRef AnimationFor(WorldState world, CreatureState creature, GameTick tick)
     {
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
         if (creature is null)
         {
             throw new ArgumentNullException(nameof(creature));
@@ -2287,6 +2311,12 @@ public sealed partial class WorldView
         if (UsesDownedPose(creature))
         {
             return _creatureAnimations[creature.CreatureTypeId]["dead"];
+        }
+        if (IsDraggingThing(world, creature) && !CreatureDeathRules.IsDying(creature)
+            && !IsCreationJump(creature, tick) && !creature.PossessionFlightForm && creature.ChickenTicks == 0
+            && creature.IdleAction != IdleActionId.TortureChair && ReaperActionArt(creature, definition) is null)
+        {
+            return _creatureAnimations[creature.CreatureTypeId]["carrying_body"];
         }
         if (UsesRawActionAnimation(creature))
         {
@@ -2367,10 +2397,6 @@ public sealed partial class WorldView
         {
             clip = "eating";
         }
-        else if (creature.CarriedCreatureId >= 0)
-        {
-            clip = "carrying_body";
-        }
         else if (creature.ActionArtSlot == OrdinaryStandingArtSlot && !CreatureCurrentAction.IsRunning(creature, tick))
         {
             clip = "movement_idle";
@@ -2409,9 +2435,17 @@ public sealed partial class WorldView
 
     // Enable only the existing source mappings whose action is represented by this view.
     // Other job actions still need their own art slots and clocks.
-    public bool PlaysMappedAnimation(CreatureState creature, GameTick tick)
+    public bool PlaysMappedAnimation(WorldState world, CreatureState creature, GameTick tick)
     {
-        return creature.CarriedCreatureId >= 0 || UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+        if (creature is null)
+        {
+            throw new ArgumentNullException(nameof(creature));
+        }
+        return IsDraggingThing(world, creature) || UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
         || ReaperActionArt(creature, _database.CreatureById(creature.CreatureTypeId)) is not null
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)

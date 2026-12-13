@@ -291,10 +291,10 @@ otherwise filtered objects again, and does not change simulation commands.
 Measured remake evidence: at **23:12 (1392.000s)** in the owner's external
 `screen-desktop.mkv`, the reported Create Imp grade2/cost15000 tooltip has
 bright glyph bounds230×12 pixels (x474..703,y981..992) in a1920×1080 client.
-The owner reports a1920×1080 capture and supplied a tooltip crop. Confirmation
-of whether that crop is native DK2 or Godot is pending; no native glyph measurement
-is established by it yet. The current native registry setting1024×768 fullscreen
-is configuration evidence, not the reference image's established render mode.
+The owner supplied the original-DK2 reference crop and reports a 1920×1080
+capture. Its physical glyph bounds and internal render mode remain unmeasured
+here. The current native registry setting 1024×768 fullscreen is configuration
+evidence, not the reference image's established render mode.
 
 The following native findings are **STRONGLY INFERRED**, from the recorded
 whole bodies, explicit instruction-only entries and shipped data; they are
@@ -362,8 +362,8 @@ them back. `HudCanvas.Atlas.cs:57–58,93–107` uses one texel per pixel;
 `HudCanvas.Font.cs:100–103` excludes HudText from replacement labels.
 No second downscale was found at UI scale100. Its height-based font-selection
 and placement policies remain deviations at other resolutions. No font/render
-behaviour changed. Q935 requires the actual native reference image, its glyph
-measurement and remaining final-display boundary before a size correction;
+behaviour changed. Q935 requires physical-pixel measurement of the supplied
+native reference and the remaining final-display mapping before a size correction;
 general layout/overflow acceptance remains Q608.
 
 Three independent review passes accepted the bounded font/style/lifetime,

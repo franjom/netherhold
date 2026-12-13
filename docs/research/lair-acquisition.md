@@ -76,7 +76,7 @@ That is exactly the relation ADR-0054 moved this project to, when
 The finder (`FUN_004e0470`, on the player) walks the keeper's rooms, keeps only
 lairs that are **reachable** and have **a free slot** (`FUN_004e53b0(1)`: used
 + 1 ≤ the room's slot count), and measures each from the creature to the
-**room's centre**. It keeps two answers at once: the nearest such lair of any
+**centred first slab** (room `+0x2D/+0x2E`, whole-body reread 2026-12-13). It keeps two answers at once: the nearest such lair of any
 kind, and the nearest that also holds **no bed whose owner is of the other
 alignment** — for each bed object in the room (`TypeLair` flag), the owner
 creature is tested with `FUN_0045c640`: *if I am good, is it evil? if I am evil,
@@ -237,8 +237,8 @@ before their first job.
 shortcut; [scope and verification](lair-departure.md#implementation-and-verification)
 retain full finder limits. `LairRules.ArrivalTile` remains a centre-nearest tile
 for the finder's approximate reach test, not the final departure destination.
-The finder itself is unchanged: reachability, centre and ties remain adapter
-limits (Q473). ADR-0702 builds the [sleep-need caller gate](bedless-sleep-need.md).
+The managed finder is unchanged: reachability, its use of room centre instead
+of the native first slab, and ties remain adapter limits (Q473). ADR-0702 builds the [sleep-need caller gate](bedless-sleep-need.md).
 ADR-0703 adds the [unconditional stored-resume80 refusal](lair-resume-gate.md) to
 `LairSeeker.CanAttempt`; [0046F390](functions/0046F390.md) remains PARTIAL for other adapters. The idle fallback deadline,
 room-walk order and later bed-placement/relocation details retain their own scopes.
