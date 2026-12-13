@@ -57,7 +57,7 @@ above, at hash 587, with the 2026-12-13 record counts at hash 604 where marked:
   whose output our code takes another way.
 - **Creature states:** 219 of 281 built, 38 unreachable in DK2, 24 unbuilt. **Creature
   actions:** 62 of 81 built, 5 unreachable, 14 never begun by any state.
-- **Research notes (2026-12-13):** 176 of 365 name the code that implements them, 189 are research only.
+- **Research notes (2026-12-13):** 176 of 366 name the code that implements them, 190 are research only.
 - **Open questions:** 855 rows to Q919 when counted (863 rows to Q927 on 2026-12-13). About 560 are answered, built, withdrawn or cut.
   About 270 are open or partly open: 184 OPEN, 13 UNKNOWN, about 55 partly answered,
   and 13 waiting on the owner.

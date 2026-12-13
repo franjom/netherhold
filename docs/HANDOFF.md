@@ -22,8 +22,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   trigger types nothing carries out (`dk2tools kwd unreached`), possession's carry and
   throw, the remaining room-effect stream draws (Torture, Temple, Graveyard), DK2 `.SAV`
   import, a level-editor UI, an external mod format, replacement assets beyond the Imp, the
-  debug tooling of gap 10, and multiplayer transport (M14). Research notes with no
-  implementation: 189 of 365 (`dk2tools coverage`).
+  debug tooling of gap 10, and multiplayer transport (M14). Research-only notes are
+  counted in [research status](RESEARCH_STATUS.md).
 - **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
   Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
   standing priority), the bot's Levels 5–6 passes, and about 270 open or partly open question
