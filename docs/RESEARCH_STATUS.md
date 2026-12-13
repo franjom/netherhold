@@ -49,7 +49,8 @@ above, at hash 587, with the 2026-12-13 record counts at hash 602 where marked:
 - **Since the census (2026-12-13).** Triage recorded 610 of the 632, so the core range now
   holds 2,928 records: 1,031 BUILT, 422 PARTIAL, 1,473 READ. The
   [unread-core todo](plans/2026-12-10-unread-core-tier1-todo.md) has worked rows 1-28 (19
-  built, 1 already mirrored, 8 unreachable on shipped data); rows 29-63 remain.
+  built, 1 already mirrored, 8 unreachable on shipped data), then row 29 (built, hash 603) and row
+  30 (dormant); rows 31-63 remain.
 - **Read but not mirrored** (census split). Of the gameplay records, 881 are BUILT, 326 PARTIAL and 720
   READ. A READ record is read and not built, so it is also work to do. Some are helpers
   whose output our code takes another way.

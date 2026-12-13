@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-13, hash 602
+## Project state at a glance — 2026-12-13, hash 603
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -35,7 +35,9 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 - **Unread-core todo.** Rows 1-28 of the [reviewed todo](plans/2026-12-10-unread-core-tier1-todo.md)
   are done (hash 587 to 602): 19 built, 1 already mirrored, 8 recorded as unreachable on
   shipped data; what stays unbuilt and why is in its [round 1](plans/2026-12-10-unread-core-tier1-todo.md#round-1-rows-1-28)
-  section. Rows 29-63 remain. Suspected original defects DK2-062 to DK2-081 are filed in issue #2.
+  section. Since then row 29 (the multiplayer mana gift, hash 603) is built and row 30 (the
+  direct terrain set) is recorded as dormant; rows 31-63 remain. Suspected original defects
+  DK2-062 to DK2-082 are filed in issue #2.
 
 ## Current state
 
