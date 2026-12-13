@@ -1,5 +1,8 @@
 # Traps
 
+- `Copy-Item` preserves source timestamps: after restoring a mutation, touch the restored files or force a rebuild so incremental compilation cannot keep the mutated DLL.
+- A stalled context-mode connection can leave `ctx_execute` and `ctx_doctor` waiting while direct commands already work; bound diagnostic waits.
+
 - A sandbox identity can differ from the checkout owner; use per-command `git -c safe.directory=<verified checkout path>` instead of changing the global trust list.
 - Build a fresh comparison checkout before baseline runs: a journal's commit comes from the scenario tree, not the loaded binaries (`JournalHeader.GitState`).
 - Some historical Markdown is not UTF-8; use exact byte replacements for ASCII-only anchor edits instead of decoding unrelated files.

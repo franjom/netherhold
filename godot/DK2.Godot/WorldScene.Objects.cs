@@ -844,7 +844,7 @@ public partial class WorldScene
     }
 
     /// <summary>What a thing's draw takes its looks from: an object's pose, a structure's view, a creature's, torch's or
-    /// lock's plain model, or an effect's model under its element's tint (<see cref="ModelSlot.SetEffectTint"/>).</summary>
+    /// lock's plain model, or an effect's model under its element's look (<see cref="ModelSlot.SetEffectLook"/>).</summary>
     private enum SlotKind { Object, Structure, Creature, Plain, Effect }
 
     /// <summary>One drawn model: a node showing the shared model or a clip's segment and its surfaces' materials; a blended
@@ -1048,7 +1048,8 @@ public partial class WorldScene
             ObjectView pose = Pose;
             bool phased = Kind == SlotKind.Object && (Animation?.ShowsMain ?? true);
             ObjectModelPasses.Build(_shown.Model.Materials, _shown.SubmeshCount, phased ? pose.DrawnTexturePhase : null, _scene._passes);
-            byte alpha = Kind == SlotKind.Object ? pose.Alpha : Kind == SlotKind.Creature ? CreatureAlpha : byte.MaxValue;
+            byte alpha = Kind == SlotKind.Object ? pose.Alpha : Kind == SlotKind.Creature ? CreatureAlpha
+                : Kind == SlotKind.Effect ? (byte)(_effectLook.Alpha * byte.MaxValue) : byte.MaxValue;
             Node.Visible = ObjectMaterialLook.IsDrawn(alpha);
             bool plan = Kind == SlotKind.Structure && Structure.Plan != BlueprintTint.None;
             ObjectMaterialLook?[] environment = _scene.EnvironmentPasses(_shown.SubmeshCount);
@@ -1064,7 +1065,7 @@ public partial class WorldScene
 
             ModelInstanceLook instance = Kind == SlotKind.Object ? ModelInstanceLook.Object(pose.AddedLight, alpha)
                 : Kind == SlotKind.Structure ? ModelInstanceLook.Structure(Structure.InstanceTint, plan)
-                : Kind == SlotKind.Effect ? new ModelInstanceLook(_effectTint, 1f)
+                : Kind == SlotKind.Effect ? _effectLook
                 : Kind == SlotKind.Creature ? ModelInstanceLook.Creature(alpha, CreatureWhite)
                 : ModelInstanceLook.None;
             _alphaBlended = false;
@@ -1143,20 +1144,28 @@ public partial class WorldScene
             if (red != _red) { _red = red; Node.SetInstanceShaderParameter(RedParameter, red); }
         }
 
-        /// <summary>An effect's model lit by its element's tint more: the light
-        /// added to each surface that takes added light, as an instance uniform; an additive surface is at full white.</summary>
-        public void SetEffectTint(NVector3 tint)
+        /// <summary>The element's tint and lifetime alpha; crossing the fade threshold changes the materials once,
+        /// and subsequent fade steps update only the instance uniforms.</summary>
+        public void SetEffectLook(ModelInstanceLook look)
         {
-            if (tint == _effectTint)
+            if (look == _effectLook)
             {
                 return;
             }
 
-            _effectTint = tint;
-            SetInstanceLook(new ModelInstanceLook(tint, 1f));
+            bool materialsChanged = look.Faded != _effectLook.Faded;
+            _effectLook = look;
+            if (materialsChanged)
+            {
+                ApplyLooks();
+            }
+            else
+            {
+                SetInstanceLook(look);
+            }
         }
 
-        private NVector3 _effectTint;
+        private ModelInstanceLook _effectLook = ModelInstanceLook.None;
         private ModelInstanceLook _instance = ModelInstanceLook.None;
         private Vector2 _red;
         // Whether a surface is alpha-blended: its red draws as a next pass, which a material change brings.

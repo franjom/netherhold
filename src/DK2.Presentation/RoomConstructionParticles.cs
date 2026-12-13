@@ -541,6 +541,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             VelocityX = (int)(speed * Math.Sin(direction)), VelocityY = -(int)(speed * Math.Cos(direction)),
             VelocityZ = DrawInclusive(element.MinSpeedYz, element.MaxSpeedYz),
             Health = health, InitialHealth = health,
+            AlphaFadeThreshold = health - health * element.FadePercentage / 100,
             InitialScale = scale, ScaleTarget = scaleTarget, ScaleIncrement = scaleIncrement,
             InitialPhase = phase, FrameDuration = (element.ArtResource.Flags & 4) != 0 ? frames : 0,
             Red = red, Green = green, Blue = blue,
@@ -702,13 +703,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             ApplyFallingSway(particle);
             if (!ApplyWallContact(particle) || !ApplyFloorContact(particle) || particle.Health <= 0)
             { RemoveParticle(i, particle); continue; }
-            if ((particle.Definition.Flags & 8) != 0
-                && Math.Max(particle.Red, Math.Max(particle.Green, particle.Blue)) >= particle.Health)
-            {
-                particle.Red = (byte)(particle.Red * (particle.Health - 1) / particle.Health);
-                particle.Green = (byte)(particle.Green * (particle.Health - 1) / particle.Health);
-                particle.Blue = (byte)(particle.Blue * (particle.Health - 1) / particle.Health);
-            }
+            particle.UpdateFade();
         }
         for (int i = existingEmitters - 1; i >= 0; i--)
         {
@@ -1183,6 +1178,41 @@ public sealed class ConstructionParticle
     public byte Red { get; internal set; }
     public byte Green { get; internal set; }
     public byte Blue { get; internal set; }
+    public byte Alpha { get; internal set; } = byte.MaxValue;
+    internal int AlphaFadeThreshold { get; set; }
+
+    /// <summary>The fade's render-item flag (0x00436566): only art types 2, 3 and 5 switch
+    /// to source-alpha blending; other types still receive the stored alpha.</summary>
+    public bool AlphaBlendOverride
+    {
+        get
+        {
+            return Alpha < byte.MaxValue && Definition.ArtResource.Type is AlphaSpriteArtType or AdditiveSpriteArtType or StaticMeshArtType;
+        }
+    }
+
+    private const byte AlphaSpriteArtType = 2, AdditiveSpriteArtType = 3, StaticMeshArtType = 5;
+    private const uint FadeFlag = 8;
+
+    /// <summary>0x00436430: definition flag 8 gates both fades; RGB darkens separately from
+    /// the alpha ramp below the lifetime threshold installed by 0x00435F20.</summary>
+    internal void UpdateFade()
+    {
+        if ((Definition.Flags & FadeFlag) == 0 || Health <= 0)
+        {
+            return;
+        }
+        if (Math.Max(Red, Math.Max(Green, Blue)) >= Health)
+        {
+            Red = (byte)(Red * (Health - 1) / Health);
+            Green = (byte)(Green * (Health - 1) / Health);
+            Blue = (byte)(Blue * (Health - 1) / Health);
+        }
+        if (AlphaFadeThreshold > 0 && Health < AlphaFadeThreshold)
+        {
+            Alpha = (byte)(Health * byte.MaxValue / AlphaFadeThreshold);
+        }
+    }
     public int PhaseRaw
     {
         get

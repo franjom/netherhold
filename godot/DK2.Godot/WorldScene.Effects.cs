@@ -321,7 +321,7 @@ public partial class WorldScene : ISimulationEventSink
                     EffectBillboard billboard = _effects.Billboard(particle, at, batch.Shape, right, up);
                     EffectDrawList.AddBillboardQuad(_effectQuad, particle, billboard, right, up, batch.Frames);
                 }
-                batch.Add(this, _effectQuad);
+                batch.Add(this, particle, _effectQuad);
             }
         }
         // Only the models shown last frame and not this one are hidden.
@@ -377,8 +377,7 @@ public partial class WorldScene : ISimulationEventSink
         _itemGrowthBytes += GC.GetAllocatedBytesForCurrentThread() - loading;
         ModelSlot slot = mesh.Slots[mesh.Used++];
         slot.Show(shown, shown.Mesh);
-        EffectColour tint = EffectDrawList.Tint(particle);
-        slot.SetEffectTint(ObjectMaterialLook.InstanceTintLight(tint.Red, tint.Green, tint.Blue));
+        slot.SetEffectLook(EffectDrawList.ModelLook(particle));
         float size = EffectDrawList.Size(particle);
         slot.Place(EffectDrawList.Position(particle, fraction), MeshOrientation.Particle(particle, fraction), new Vector3(size, size, size));
         if (mesh.Used > mesh.Shown)
@@ -528,9 +527,9 @@ public partial class WorldScene : ISimulationEventSink
     /// blend (<see cref="EffectDrawList.Blend"/>: ONE, ONE; SRCALPHA, INVSRCALPHA; or ONE, ZERO), drawn as blended items.</summary>
     private sealed class EffectSpriteBatch
     {
-        private readonly ShaderMaterial _material;
+        private readonly Dictionary<EffectSpriteBlend, (ShaderMaterial Material, ItemBatch Items)> _batches = new Dictionary<EffectSpriteBlend, (ShaderMaterial, ItemBatch)>();
         private readonly ImageTexture _texture;
-        private readonly ItemBatch _items;
+        private readonly EffectSpriteBlend _blend;
         public EffectSpriteShape Shape { get; }
         public int Frames { get; }
 
@@ -540,13 +539,25 @@ public partial class WorldScene : ISimulationEventSink
             _texture = texture;
             Shape = EffectSpriteShape.Of(definition, sprite);
             Frames = frames;
-            int blend = sprite.Blend == EffectSpriteBlend.Additive ? 0 : sprite.Blend == EffectSpriteBlend.Alpha ? 1 : 2;
+            _blend = sprite.Blend;
+            Items(scene, _blend);
+        }
+
+        private ItemBatch Items(WorldScene scene, EffectSpriteBlend requested)
+        {
+            if (_batches.TryGetValue(requested, out (ShaderMaterial Material, ItemBatch Items) cached))
+            {
+                return cached.Items;
+            }
+            int blend = requested == EffectSpriteBlend.Additive ? 0 : requested == EffectSpriteBlend.Alpha ? 1 : 2;
             SpriteShaders[blend] ??= GD.Load<Shader>(blend == 0 ? "res://Shaders/EffectSpriteAdd.gdshader"
                 : blend == 1 ? "res://Shaders/EffectSpriteMix.gdshader" : "res://Shaders/EffectSpriteOpaque.gdshader");
-            _material = new ShaderMaterial { Shader = SpriteShaders[blend] };
-            _material.SetShaderParameter("frame_texture", texture);
-            _items = scene.CreateItemBatch(scene.EffectQuadMesh(), _material.GetRid(),
+            var material = new ShaderMaterial { Shader = SpriteShaders[blend] };
+            material.SetShaderParameter("frame_texture", _texture);
+            ItemBatch items = scene.CreateItemBatch(scene.EffectQuadMesh(), material.GetRid(),
                 blend == 0 ? BlendedItemBlend.Additive : BlendedItemBlend.Ordered);
+            _batches.Add(requested, (material, items));
+            return items;
         }
 
         public static EffectSpriteBatch? Create(WorldScene scene, IEffectSpriteProvider provider, AssetRef key, EffectElementDef definition)
@@ -576,7 +587,7 @@ public partial class WorldScene : ISimulationEventSink
         }
 
         /// <summary>One quad of <see cref="EffectQuadBuffer"/> (corners 0, 1 and 3 span it) as an instance at its centre.</summary>
-        public void Add(WorldScene scene, EffectQuadBuffer quad)
+        public void Add(WorldScene scene, ConstructionParticle particle, EffectQuadBuffer quad)
         {
             ReadOnlySpan<NVector3> vertices = quad.Vertices;
             Vector3 origin = ToGodot(RightHandedFrame.Point(vertices[0]));
@@ -588,14 +599,18 @@ public partial class WorldScene : ISimulationEventSink
             }
 
             EffectColour tint = quad.Colours[0];
-            scene.AddItem(_items, origin + (x + y) * 0.5f, 0.5f * Mathf.Sqrt(x.LengthSquared() + y.LengthSquared()), new Transform3D(new Basis(x, y, x.Cross(y).Normalized()), origin),
-                new Color(tint.Red / 255f, tint.Green / 255f, tint.Blue / 255f),
+            ItemBatch items = Items(scene, EffectDrawList.SpriteBlend(particle, _blend));
+            scene.AddItem(items, origin + (x + y) * 0.5f, 0.5f * Mathf.Sqrt(x.LengthSquared() + y.LengthSquared()), new Transform3D(new Basis(x, y, x.Cross(y).Normalized()), origin),
+                new Color(tint.Red / 255f, tint.Green / 255f, tint.Blue / 255f, tint.Alpha / 255f),
                 new Color(quad.Uvs[0].X, quad.Uvs[1].X, quad.Uvs[0].Y, quad.Uvs[3].Y));
         }
 
         public void Free()
         {
-            _material.Dispose();
+            foreach ((ShaderMaterial Material, ItemBatch Items) batch in _batches.Values)
+            {
+                batch.Material.Dispose();
+            }
             _texture.Dispose();
         }
     }

@@ -161,11 +161,12 @@ STRONGLY INFERRED, binary/data rechecked 2026-12-13 after
 Installed `Data/Editor/EffectElements.kwd` element 294, Blood Pool Element,
 has HP 128, RGB 10/10/10, flags `0xD`, fade percentage 70 (fields `0x9C`–`0xB3`).
 Its threshold is 39: alpha stays 255 at remaining HP 39 and becomes 248 at 38.
-Unbuilt: `RoomConstructionParticles` never reads `EffectElementDef.FadePercentage`,
-and `EffectDrawList.EffectColour` contains RGB only. This affects the shared
-engine's blood pool, though the two construction elements have zero thresholds.
-Carry alpha through particles, draw lists and Godot, including the native blend
-change; test threshold boundaries and fade percentage 100. Native visuals untested.
+Built: `RoomConstructionParticles` stores the threshold and updates lifetime alpha;
+`EffectDrawList` carries RGBA through lit sprites, flat quads and effect models.
+Godot caches sprite blend variants over one atlas; native fade overrides use
+alpha blending without depth writes, leaving the environment-material policy unchanged.
+`EffectElementFadeTests` pins boundaries, flags, delayed updates and draw transport.
+Native visual acceptance remains open; the two construction elements have zero thresholds.
 
 ## 4. Sprite animation and stored textures
 

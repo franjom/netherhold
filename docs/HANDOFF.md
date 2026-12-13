@@ -113,7 +113,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
-  Latest PR review: [#1567–#1582](research/openkeeper-pr-audit-1567-1582.md); follow-up Q927.
+  Latest PR review: [#1567–#1582](research/openkeeper-pr-audit-1567-1582.md); Q927 is built, with native visual acceptance open.
 - Presented-world P1 and its follow-ups are merged. Measurements and remaining
   performance targets: [presented-world result](plans/2026-11-06-presented-world.md#result-measured-2026-11-06)
   and [performance policy](PERFORMANCE.md).
