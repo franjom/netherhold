@@ -11,7 +11,8 @@ namespace DK2.Presentation;
 /// level gems' idle effects for the turns crossed (<see cref="AfterPresent"/>); then the scene frame's requests, a Heart's
 /// mana effect and a gem carrier's sparkle (<see cref="RequestFromScene"/>); then the shots' bodies and the updates due
 /// (<see cref="Advance"/>). A scene request or an advance out of order throws; a present after a frame that never
-/// advanced (an exception mid-frame) abandons that frame. The simulation's own events reach the model as emitted.</summary>
+/// advanced (an exception mid-frame) abandons that frame. Simulation events reach the model when forwarded;
+/// the Godot adapter defers terrain-opening requests until navigation has settled.</summary>
 public sealed class EffectFrame
 {
     private readonly EffectDrawList _effects;

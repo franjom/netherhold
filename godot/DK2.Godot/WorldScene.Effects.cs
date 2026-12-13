@@ -22,8 +22,9 @@ public partial class WorldScene : ISimulationEventSink
     private EffectDrawList? _effects;
     private IEffectSpriteProvider? _effectSprites;
     private ISimulationEventSink? _effectDownstream, _effectSink;
+    private TerrainEffectQueue? _terrainEffectQueue;
     private GameSimulation? _effectSimulation;
-    // Process loose-gem idle effects, then scene requests, then advance the model.
+    // Replay queued terrain effects, then process loose gems, scene requests and the model.
     private EffectFrame? _effectFrame;
     private PlayerId _effectViewer;
     private readonly Dictionary<AssetRef, EffectSpriteBatch?> _effectBatches = new Dictionary<AssetRef, EffectSpriteBatch?>();
@@ -73,7 +74,9 @@ public partial class WorldScene : ISimulationEventSink
         RoomConstructionParticles model = _effects.Model;
         OpenLightning(model, view, unchecked((uint)seed));
         view.LocalPickups.DustRequested += request => model.RequestPickupDust(request);
-        _effectSink = new LocalPickupEffectSink(view.LocalPickups, model);
+        _terrainEffectQueue = new TerrainEffectQueue(world, database, simulation.Navigation,
+            new LocalPickupEffectSink(view.LocalPickups, model));
+        _effectSink = _terrainEffectQueue;
         _effectFrame = new EffectFrame(_effects, new LevelGemIdleEffects(database));
         return new VisibilityEventSink(view, world, viewer, this);
     }
@@ -232,11 +235,12 @@ public partial class WorldScene : ISimulationEventSink
     }
 
     /// <summary>Step 1 of the frame's effect requests (<see cref="EffectFrame"/>), after the present and before the scene
-    /// frame: the loose gems' idle effects for the turns crossed.</summary>
+    /// frame: replay queued terrain effects, then the loose gems' idle effects for the turns crossed.</summary>
     private void PresentEffects()
     {
         if (_effectSimulation != null)
         {
+            _terrainEffectQueue?.Replay();
             _effectFrame?.AfterPresent(_effectSimulation.World);
         }
     }
