@@ -150,8 +150,11 @@ owns the local-feedback count correction, which this change does not alter.
 
 Measured remake evidence is the second recording at
 `F:/DK2Evidence/studies/l5-owner-godot-20261213-1550`. At hash 604, Imp 14 is
-prepared at tick 1324 and inserted at 1326. Frame-log play times for ticks
-1324, 1325 and 1326 are 331.602 s, 331.856 s and 332.106 s. Moving insertion
+prepared at tick 1324 and inserted at 1326. The first settled frames after
+processing ticks 1324, 1325 and 1326 occur at play times 331.602 s, 331.856 s
+and 332.106 s; their CSV `render_tick` values are 1325.0095, 1326.0222 and
+1327.0253. `CurrentTick` advances after processing; the rendered clock includes
+interpolation debt. Moving insertion
 from T+2 start to the T+1 keeper phase removes the modeled extra 250 ms of
 membership delay in that interval. These are frame-log/state measurements,
 not an aligned desktop-video or native click-to-pixel measurement.
