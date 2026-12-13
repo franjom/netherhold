@@ -11,8 +11,9 @@ functions, one loader). The 133 gameplay and unclear records were then each re-r
 against the binary and our C# by a reviewer: 115 confirmed, 6 downgraded, 9 disputed
 (the reviewer was right in each case; records corrected), 3 missing records written
 (`0x004CCB30`, `0x005133A0`, `0x005134E0`). Every function had a result. Records
-were updated with `kb_upsert`. `GameSimulation.HashVersion` is 587 at the time of
-writing; every "yes" below means one bump per landed change.
+were updated with `kb_upsert`. `GameSimulation.HashVersion` was 587 at the time of
+writing; every "yes" below means one bump per landed change. Rows 1-28 were worked
+2026-12-10 to 2026-12-13 and ended at hash 602; see [round 1](#round-1-rows-1-28).
 
 ## Todo
 
@@ -86,6 +87,46 @@ items.
 | 61 | [0x00462660 HeroJob_TargetPlayer](../research/functions/00462660.md) | Job 13 target: `+0x40D` thing or strongest player; stale state pointer when no score > 0. | Leave unless a level reaches the all-zero case (ours returns null). | no | - |
 | 62 | [0x0048FCF0 Creature_FightCentre](../research/functions/0048FCF0.md) | Midpoint of creature and live `+0x502` opponent, else own position. | `MusicWorldObserver` (`src/DK2.Presentation/MusicWorldObserver.cs`) join and Recenter: use the midpoint (per-axis sum / 2 truncating). | no (presentation) | - |
 | 63 | [0x005129A0 GameAction_TagTiles](../research/functions/005129A0.md) | Action 0x28: rectangle tag with sign-extended corner words, clamped by `0x00512A20`. | `PacketLog.PackedTile` (`src/DK2.Tools/PacketLog.cs`) cases 40/41: sign-extend and let `TagTilesCommand.Rect` clamp. | no (decode only) | - |
+
+## Round 1: rows 1-28
+
+Worked 2026-12-10 to 2026-12-13, hash 587 to 602, one branch per row or pair, each
+independently reviewed against DKII.EXE before merging. Nothing was checked against the
+running game: every result rests on the binary read and the tests.
+
+| Outcome | Rows |
+|---|---|
+| Built (hash bump) | 3, 4, 5, 6, 8, 9, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25 |
+| Built in the computer keeper (no bump, ADR-0244) | 1, 2 |
+| Already mirrored, record corrected | 7 |
+| Unreachable on shipped data, recorded and not built | 10, 11, 12, 13, 14, 26, 27, 28 |
+
+**Why the unbuilt rows stay unbuilt.** Row 10: no shipped level gives job 27
+(`JailBreakJobOnRealDataTests`). Rows 11-14: no shipped shot uses damage type 3, 4, 5 or
+8 (`GameDatabaseTests`). Row 26: nothing in shipped play sends action 0x3A. Row 27: no
+shipped control can aim action 0x3C at a body, so a keeper cannot lift a corpse. Row 28:
+the senders of action 0x2A need interface flag `+0x13CF`, which nothing found sets.
+Rows 26 and 28 rest on a search for direct writes; a computed sender is not excluded.
+
+**Parts of built rows still missing.**
+- Row 15: the forced hit on an object and Chicken possession, so every object cast is
+  refused before payment (`ObjectCastRefusal`, a recorded deviation); the shot height for
+  an object target.
+- Row 9: about 25 consumers still treat a dragged casualty as off the map (Q924); object
+  dragging still uses the pickup model (Q925); the body path is observation Q923.
+- Rows 20-22: the rest of `Heart_OnDestroyed`'s bookkeeping and the local campaign
+  collapse `0x004DAE40`; native room capacity counters; front-end option wiring.
+- Row 24: the Hero Lair control's creature walk (state 55 only); the hand's three-turn
+  slap state is not persisted.
+- Row 23: reward placement and some reward branches; the reward type 4 contradiction.
+- Row 8: the alert timer `+0x45B` of the busy gate.
+- Row 19: the lever command is addressed by tile, not by object.
+- Row 6: the speech cancel is presentation, and the 0x8000 branch has no caller.
+- Open readings: a dying neutral (row 4); the Magic Door's shot height and Q920-Q921
+  (row 5).
+
+**Suspected original defects** found in the round were filed in issue #2 as DK2-062 to
+DK2-081, after an independent review or with their review status stated.
 
 ## Divergences in built code
 
