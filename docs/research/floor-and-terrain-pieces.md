@@ -114,7 +114,7 @@ loaded as `TerrainDef.TextureVariants` (2026-10-22).
 
 STRONGLY INFERRED in the disassembly at `0x0043F1B6..0x0043FC21` (sides), `0x0043FC21..0x0043FE30`
 (top and water) and `0x0043FF5A..0x00440315` (quarters); the secret-door prelude
-(`0x0043E8FC..0x0043F1A8`) is HYPOTHESIS (decompile only); the hero-wall scheme's run-on tests were
+(`0x0043E8FC..0x0043F1A8`) remains HYPOTHESIS from the earlier decompile-only interpretation; the hero-wall scheme's run-on tests were
 read from the instructions at `0x0043F3A0..0x0043F50F` (2026-10-21).
 
 - A terrain with side art (`+0x1CB` bit 1) or PlayerColouredWall draws art 1 on each side whose
@@ -136,7 +136,7 @@ read from the instructions at `0x0043F3A0..0x0043F50F` (2026-10-21).
   d−2 is nav-solid (vt `+0x208`) or a closed secret door (`0x004434F0`) and the diagonal d−1 is
   neither; toward B likewise with d+2 and d+1. Both: one whole piece, 8 where (s even and x even) or
   (s odd and y odd), else 7. Otherwise two halves: quadrant s takes A ? 6 : 5, quadrant s+1 takes
-  B ? 6 : 4, all turned to s. The pieces come from world vt `+0x2A0(n)`, unread; the names are the
+  B ? 6 : 4, all turned to s. The pieces come from world vt `+0x2A0(n)`, [005097A0](functions/005097A0.md); the companion shared-phase getter is [005097D0](functions/005097D0.md). The names are the
   install's (Meshes.WAD holds exactly Part4..8). **BUILT 2026-10-21** (`WorldView.HeroWallFacesOf`,
   carried in `TileView.Walls`): Level 1's Lord's hall is ringed by hero Reinforced Wall, which DK2
   draws as brick where our plain "CLAIMED WALL" face was blue-grey stone (owner's SHOT0065..0078).
@@ -214,7 +214,7 @@ Matched native coverage and the earlier Level 2 report remain open.
   is unread). The top is 4
   player-coloured quarters "claimed top{owner}_{0..4}" chosen by the live
   open-neighbour mask. For the hero owner the faces are HeroWall_…Part4..8
-  instead. STRONGLY INFERRED: the player tables at +0x10AA/+0x10BE were not
+  instead, with the shared phase described below rather than tile-health decay on that builder path. STRONGLY INFERRED: the player tables at +0x10AA/+0x10BE were not
   traced to their loader; that they hold the "claimed floor/top P_i" meshes
   rests on the mesh names (7 players × 5).
 - **Claimed Path.** 4 quarters "claimed floor{owner}_{i}". The mask is the tile
@@ -258,3 +258,43 @@ frame, the Prison door piece and the Heart's destroyed set follow state.
 
 The room tile codes, the remaining room builders, the liquid beds and the liquid surface
 (read 2026-10-09) are in `room-floors-and-liquids.md`.
+
+## Level5 hero-wall degradation investigation (Q934)
+
+STRONGLY INFERRED, binary/shipped data: the whole face builder
+[0043E860](functions/0043E860.md) reads ordinary decay through
+[004419D0](functions/004419D0.md) → [00441990](functions/00441990.md),
+but its hero half/whole branches replace that value with world slot +0x2A8,
+[005097D0](functions/005097D0.md), copied from world +0xA34B into piece +0x11.
+The whole loader [004C2620](functions/004C2620.md) loads Parts4..8; its campaign
+branch initializes that shared phase to `floor(((LevelNumber % 20) * 4096) / 20)`. It is independent
+of tile health on this path. All writers and the final material consumer are not
+yet closed; this does not prove a native hero-wall health transition is impossible.
+
+Shipped Reinforced Wall 9 has health 900, four variants, destroyed type Rock 2 and
+no destruction effect. Rock 2 has effect 6. `_DECAY` material names alone do not
+establish that hero faces use the attacked tile's health. The fresh terrain-work
+reads ([00496E00](functions/00496E00.md), [00453D10](functions/00453D10.md),
+[004508D0](functions/004508D0.md)) do not close every upstream task/attack branch.
+
+The clone computes health decay in `WorldView.DecayStage`
+(`src/DK2.Presentation/WorldView.cs:1020`), passes ordinary faces' `FaceTexture`
+in `src/DK2.Presentation/TerrainTileBuilder.cs:208`, and includes it in
+`TerrainTileState.GeometryEquals` (`src/DK2.Presentation/TerrainTileState.cs:25`).
+Hero `AddHeroFaces` (`src/DK2.Presentation/TerrainTileBuilder.cs:276`) uses the
+provider's default texture index 0. Passing ordinary health decay there would
+contradict the native branch read above. The shared campaign phase is not yet built.
+
+Replay 604's recorded 9→2 events at 142, 152, 735, 1343 and 5672 are `DigOwnWall`,
+not a proven enemy hero-wall destruction. At 142, a separate 2→3 Dig event in
+the same tick emits effect 6; it is not an effect of the 9→2 transition. Whether
+same-tick work ordering matches native action scheduling remains unread.
+The owner's reported episode remains unpinned; no missing health-stage fix is
+justified by those events. Q934 keeps the
+writer/material and episode checks open. No simulation or renderer behaviour changed.
+
+Investigation verification: all six unchanged-code Release suites pass,
+12749 tests passed and 5 skipped, including the Tools style and Core
+license-header gates. The independent reviewer accepted the bounded findings
+with no remaining objections. Hash/save remain 606; this is an investigation
+checkpoint, not a bug-6 fix or native rendered acceptance.
