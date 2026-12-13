@@ -471,3 +471,5 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Source-scanning tests such as `SimMatrixTests.TwoRunsWriteTheSameBytes` need a stable source tree; adding files between their scans changes the file-count header.
 
 - Context-mode can omit blank lines from rendered output; use `repr` or indexed raw lines when checking required license-header spacing.
+
+- Ghidra MCP can report an undefined vtable code target as not found: verify analyzed metadata, missing function symbol and table references, then read the complete instruction entry; do not blindly retry or write the database.

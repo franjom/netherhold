@@ -134,9 +134,9 @@ public readonly record struct BitmapTextLine(string Text, int Width);
 
 /// <summary>
 /// Lays text out in a <see cref="BitmapFont"/>. A glyph's width on the line is its advance.
-/// A character the font lacks takes no space. That rule, and finding a glyph by its record's
-/// character, are INFERRED: DK2's font methods take a glyph index, and the mapping from
-/// character to index lives in the unread layout <c>0x0062CAE0</c>.
+/// The missing-character and Unicode lookup rules remain INFERRED. The selected native
+/// plain-popup traversal through <c>0x0062CAE0</c> is now read; its scope and remaining
+/// general-layout boundary are in <c>docs/research/world-hover-text.md</c>, Q608/Q935.
 /// </summary>
 public static class BitmapTextLayout
 {
@@ -155,7 +155,8 @@ public static class BitmapTextLayout
     /// Word-wraps <paramref name="text"/> to <paramref name="maxWidth"/>, breaking at
     /// spaces and inside a word only when the word alone is too wide. Spaces inside a line
     /// are kept, as DK2 keeps the double space after a full stop (the 1600 x 1200 capture).
-    /// That DK2's layout <c>0x0062CAE0</c> wraps this way is INFERRED. It is unread.
+    /// This general wrapping policy remains INFERRED; the selected plain-popup read through
+    /// <c>0x0062CAE0</c> does not close Q608's oversized-line and general-layout boundary.
     /// </summary>
     public static IReadOnlyList<BitmapTextLine> Wrap(BitmapFont font, string text, int maxWidth)
     {
