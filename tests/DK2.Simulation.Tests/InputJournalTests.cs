@@ -13,6 +13,19 @@ namespace DK2.Simulation.Tests;
 /// journal cut off at any byte still reads up to its last whole record.</summary>
 public class InputJournalTests
 {
+    [Fact]
+    public void SignedManaGiftSurvivesTheJournal()
+    {
+        var gift = new GiveManaCommand(new PlayerId(3), new PlayerId(4), new ManaAmount(-200));
+        using var stream = new MemoryStream();
+        using (var writer = new InputJournalWriter(stream, new Dictionary<string, string>()))
+        {
+            writer.WriteFrame(1, InputFrame.Of(gift));
+        }
+
+        var journal = InputJournal.Read(new MemoryStream(stream.ToArray()));
+        Assert.Equal(gift, Assert.Single(journal.FrameAt(1).All));
+    }
     private static readonly PlayerId P = new PlayerId(3);
 
     [Fact]

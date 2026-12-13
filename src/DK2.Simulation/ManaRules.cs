@@ -14,6 +14,28 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/mana.md")]
 public static class ManaRules
 {
+    /// <summary>Player_AddMana (0x004C19C0): a debit floors at zero; a credit caps at the ceiling.</summary>
+    public static void Add(GameDatabase database, ref PlayerState player, ManaAmount amount, bool debit = false)
+    {
+        // Native signed arithmetic wraps for hostile packet amounts, including negating int.MinValue.
+        int change = unchecked(debit ? -amount.Value : amount.Value);
+        int result = unchecked(player.Mana + change);
+        player.Mana = change < 0 ? Math.Max(0, result) : Math.Min(Threshold(database), result);
+    }
+
+    /// <summary>Action 120 (0x005141B0): debit then credit, even for negative amounts or self-gifts.
+    /// DK2 omits sign and target validation; the unchecked target lookup is intentional (ADR-0783).
+    /// A target at its ceiling discards excess mana.</summary>
+    public static void Give(GameDatabase database, WorldState world, Commands.GiveManaCommand command)
+    {
+        ref PlayerState issuer = ref world.Player(command.PlayerId);
+        var amount = new ManaAmount(Math.Min(command.Amount.Value, issuer.Mana));
+        Add(database, ref issuer, amount, debit: true);
+        Add(database, ref world.Player(command.Target), amount);
+        world.Messages.Post(world, command.PlayerId.Value, PlayerMessageKind.MultiplayerTransfer, 6, command.TargetMessageData);
+        world.Messages.Post(world, command.Target.Value, PlayerMessageKind.MultiplayerTransfer, 7, command.PlayerId.Value);
+    }
+
     // 0x455C2A tests these exact terrain ids, not room-placement flags. Mods with
     // bridge-like flags on other ids do not earn this bonus (00455B90.md).
     private static bool HasBridgeBonus(byte terrainId)

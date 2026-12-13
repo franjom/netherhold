@@ -72,7 +72,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Door/trap death-effect requests and newest-first door health updates are built (hash/save 529;
   [doors](research/door-blocking.md#6-health-recovery-and-the-two-kills), [traps](research/traps.md#3-the-update-0x004a84e0-in-its-order)).
   Mana running words and non-training experience loss are built
-  ([mana](research/mana.md), [training](research/training.md#10-implementation)).
+  ([mana](research/mana.md), [training](research/training.md#10-implementation));
+  multiplayer mana controls and their admission/launch limits: [scope](research/mana.md#multiplayer-mana-gifts).
   A hand drop into a Lair remembers no job (ADR-0815). The possession branch has merged
   that change and renumbered its three bumps above 530; see the current composition above.
   Captive healing and state-flag mood guards are built (ADR-0814),

@@ -19,6 +19,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**603** - `0x3D724005977E1DA2`. FormatVersion also 603. Action120 mirrors multiplayer mana gifts: signed minimum, sequential directional clamps and both type82 messages. No new state fields. See [mana gifts](mana.md#multiplayer-mana-gifts).
 **602** - `0xB3D5833AF6256AF4`. FormatVersion also 602. Object and trap slap commands follow the native hand and trap reactions, including owner slap counts, object knockback and directional trap firing. The Hero Lair selector creature walk remains unbuilt. See [object reaction](functions/0049C2A0.md) and [trap reaction](functions/004A7E70.md).
 
 **601** - `0x54E699110F7035A5`. FormatVersion also 601. Action 135 offers a keeper spell to the room under its point; click/cursor check Temple interior and affordability without payment or ownership. Existing recipe/reward code is reused; room knowledge and the Level 1 journal are refreshed. See [sacrifice](sacrifice.md#keeper-spell-offering-hashsave-601).
@@ -391,10 +392,9 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **333** - `0x78BE0375DDCD7C95`. FormatVersion also 333. A creature that gave up chasing a retreating target (`+0x53B`) passes over candidates in state 6 resuming 251 or 202 in the Blocker, Support and Flanker arms, and the record lapses after 60 turns (`AvoidRetreatersCounter`, `+0x53E`, new hashed and saved field); retreating is `0x0045F000`, no longer state 203; the chase count (`+0x53D`) is left over the limit at the give-up and zeroed only on a creature target that is not retreating, in state 8 and in the fight (ADR-0584). `RetreatTrackingTests` covers it.
 
-**332** - `0x57C44CA19C21077D`. FormatVersion also 332. Behavior only: Thunderbolt checks captive binding/resolved dying category after damage before stun; states 255/256 check expiry before the first-handler dazed effect (ADR-0581, Q675). No fields added; saves/journals from 331 are refused. `ThunderboltStunTests` covers bound prison/pit states and the zero/one/two-turn effect boundary.
 
 
 
 
 
-Versions 300–331, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–332, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

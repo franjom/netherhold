@@ -3,8 +3,10 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data.Model;
+using DK2.Core;
 using DK2.Presentation;
 using DK2.Simulation;
+using DK2.Simulation.Commands;
 using Godot;
 
 namespace DK2.GodotAdapter;
@@ -16,6 +18,10 @@ public partial class ClassicMessageTabs : Node
     private MessageTabsHud? _hud;
     private HudCanvas? _canvas;
     private HudScaleLayout _layout;
+    private MultiplayerManaGiftHud? _gifts;
+    private WorldState? _world;
+    private PlayerId _viewer;
+    private Action<PlayerCommand>? _send;
     private float _scale = 1;
     /// <summary>Screen pixel of the canvas's local (0, 0), rounded as drawn; the pointer is measured from it.</summary>
     private Vector2 _origin;
@@ -58,6 +64,24 @@ public partial class ClassicMessageTabs : Node
         AddChild(_canvas);
     }
 
+    public void BindMultiplayer(WorldState world, PlayerId viewer, Func<byte, string> playerName, Action<PlayerCommand> send,
+        InstallBottomPanelArt art)
+    {
+        if (world.GameMode != GameMode.Multiplayer)
+        {
+            return;
+        }
+
+        _world = world;
+        _viewer = viewer;
+        _send = send;
+        _gifts = new MultiplayerManaGiftHud(art.Font, art.Text, playerName);
+        foreach (HudImage image in MultiplayerManaGiftHud.Images())
+        {
+            _canvas!.Preload(image);
+        }
+    }
+
     /// <summary>The hovered tab's message text, or the Review Objective button's own texts, for the status line.</summary>
     public HoverTextSnapshot HoverText
     {
@@ -76,7 +100,7 @@ public partial class ClassicMessageTabs : Node
         }
 
         (float x, float y) = ToVirtual(screenPosition);
-        return _hud.ContainsPointer(x, y);
+        return _gifts?.ContainsPointer(x, y) == true || _hud.ContainsPointer(x, y);
     }
 
     /// <summary>Lays the tabs out for the viewport and presents them.</summary>
@@ -105,8 +129,11 @@ public partial class ClassicMessageTabs : Node
         _origin = new Vector2(0, _layout.BottomOriginPixels);
         (float px, float py) = ToVirtual(GetViewport().GetMousePosition());
         _frame.Clear();
+        CaptureGifts();
         _hud.Build(screen, width, visibility, collapsed, indicators,
-            (px, py, Input.IsMouseButtonPressed(MouseButton.Left)), _frame, optionsOpen, optionsObjective);
+            (px, py, Input.IsMouseButtonPressed(MouseButton.Left)), _frame, optionsOpen || _gifts?.Open == true, optionsObjective);
+        _gifts?.Build(screen, visibility, collapsed, optionsOpen || optionsObjective,
+            (px, py, Input.IsMouseButtonPressed(MouseButton.Left)), _frame);
         _canvas.Present(_frame, _origin, _scale, _layout.Factor);
         _hud.Repick();
     }
@@ -136,9 +163,33 @@ public partial class ClassicMessageTabs : Node
         }
 
         (float bx, float by) = ToVirtual(button.Position);
+        CaptureGifts();
+        if (_gifts?.PointerDown(bx, by, index, out GiveManaCommand? gift) == true)
+        {
+            if (gift != null)
+            {
+                _send!(gift);
+            }
+
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_gifts?.Open == true)
+        {
+            return;
+        }
         if (_hud.PointerDown(bx, by, index))
         {
             GetViewport().SetInputAsHandled();
+        }
+    }
+
+    private void CaptureGifts()
+    {
+        if (_world != null && _gifts != null)
+        {
+            _gifts.Capture(_world.GameMode, _viewer, new ManaAmount(_world.Player(_viewer).Mana), _world.ActivePlayerOrder);
         }
     }
 

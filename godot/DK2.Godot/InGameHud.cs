@@ -465,6 +465,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             messageText.Resolve, messageText.Briefing, message => messageView.LocationOncePerTick(simulation.World, message),
             (x, y) => StartGlide(new TilePos((int)Math.Floor(x), (int)Math.Floor(y))), PlayerNames.From(level.Players));
         AddChild(_messages);
+        _messages.BindMultiplayer(simulation.World, _viewer, PlayerNames.From(level.Players), _pending.Add, _art!);
     }
 
     private Task OpenSoundAndBattleTab(string install, CampaignLevelData level, string[] args)

@@ -1,4 +1,4 @@
-﻿---
+---
 systems: [simulation-core, hud-front-end]
 ---
 # Mechanic: the game action table — every player command, and what handles it
@@ -153,7 +153,7 @@ event `0x74`. For a replay these are
 | `0x28` | `0x005129a0` tag a tile for digging | `0x46` | `0x00505b30` | `0x79` | `0x00514240` |
 | `0x29` | `0x005129e0` untag | `0x47` | `0x00505bb0` | `0x7a` | `0x00513f60` |
 | `0x2a` | [gold-vein tag; dormant sender gate](functions/00512EE0.md) | `0x48` | `0x00505c30` | `0x7b` | `0x00513ff0` |
-| `0x2b` | `0x00512770` set a tile's terrain ([record](functions/00512770.md)) | `0x49` | `0x00505c90` | `0x7c` | `0x00514280` |
+| `0x2b` | `0x00512770` dormant terrain tool ([record](functions/00512770.md)) | `0x49` | `0x00505c90` | `0x7c` | `0x00514280` |
 | `0x2c` | `0x005172b0` | `0x4a` | `0x00505d00` | `0x7d` | `0x00512940` |
 | `0x2d` | `0x005127b0` | `0x4b` | `0x00505d70` reveal the map after a result (§3.1) | `0x81` | `0x005142e0` cancel Call To Arms ([record](functions/005142E0.md)) |
 | `0x2e` | `0x00512800` | `0x4c` | `0x00505da0` | `0x82` | `0x00514320` level indicator, partial read ([record](functions/00514320.md)) |
@@ -179,3 +179,9 @@ unused ids or actions handled somewhere else entirely.
 handlers pass the tile (x low, y high) and the id in the next field's low byte, to `0x004C33B0`
 (door) and `0x004C3860` (trap). Level 3's capture (`level3-live1`) shows it: DK2's door records
 appear on the five tiles of action 50 at ticks 1223–1270, its trap records on the fourteen of 52.
+
+## Mana gift and dormant terrain tool
+
+Action120 is built; its menu42 sender and mode restriction are in
+[mana](mana.md#multiplayer-mana-gifts). Action43 remains unbuilt: the
+[handler record](functions/00512770.md) owns the dormant mode2 sender audit.
