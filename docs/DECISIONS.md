@@ -15710,7 +15710,7 @@ is called:
   has pillars, as a Hatchery does, after the applier changes a tile's terrain (`0x00453221`, `0x004533C0`)
   and again after a dig strike reaches zero (`0x0049716B`).
 
-`Room_TransferOwnership` (`0x004E5650`) only re-owns the coops. Ours added missing coops once a second,
+`Room_TransferOwnership` (`0x004E5650`) re-owns the room's auto-placed objects, the coops among them, and does not rebuild them. Ours added missing coops once a second,
 with no draw. The native Level 4 draw log has the site as six clusters of four draws in 500 turns: a
 two-coop Hatchery refreshed twice by a dug wall.
 
@@ -15720,7 +15720,8 @@ two-coop Hatchery refreshed twice by a dug wall.
 - from `InitializeLevelStart`;
 - through `AfterNeighbourWork`, from `TileWorkSystem`, `TremorRules` and the reinforcement fill.
 
-`ReownCoops` handles transfers. `HatcherySystem` and `AutoFurnitureSystem` no longer touch coops.
+`ReownCoops` handled transfers; since hash 610 `RoomHealthRules.ReownAutoPlacedObjects` re-owns every auto-placed object
+of a transferred room, coops included (record 004E5650). `HatcherySystem` and `AutoFurnitureSystem` no longer touch coops.
 
 **Consequences.**
 - Coops get new ids in chain order on every rebuild, so the full room's random coop launch picks as

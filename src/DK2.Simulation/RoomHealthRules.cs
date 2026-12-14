@@ -104,9 +104,30 @@ public static class RoomHealthRules
         return RoomHealthOutcome.TookOver;
     }
 
+    /// <summary><c>Room_TransferOwnership</c> (<c>0x004E5650</c>, <c>0x004E582C</c>) hands every object on the room's
+    /// auto-placed list (<c>+0x0E</c>) to the new owner through <c>Object_SetOwner</c> (<c>0x0049C850</c>, object vtable
+    /// <c>0x0066D654</c> slot <c>+0x24</c>), then <c>Room_RelinkTileObjects</c> (<c>0x004E59B0</c>) puts the room tiles'
+    /// auto-placed objects back on the list without re-owning them. Coops, beds, machines, levers, the Prison's door
+    /// objects and the rest change hands; stored objects (<c>+0x0C</c>) do not. Nothing is placed again (ADR-0672).</summary>
+    /// <remarks>Ours keeps no list: an auto-placed object on one of the room's tiles is on it. <c>Object_SetOwner</c>
+    /// does nothing for an object the new owner already holds, which ours mirrors by leaving it alone. DK2's loop
+    /// would not end there (it waits for the call to unlink the head); see record 004E5650. Its object trigger
+    /// event 18 never fires in DK2: the test reads the owner after it was cleared (record 0049C850).</remarks>
+    internal static void ReownAutoPlacedObjects(WorldState world, RoomInstance room, PlayerId owner)
+    {
+        foreach (ObjectState thing in world.Objects)
+        {
+            if (thing.AutoPlaced && thing.OwnerPlayerId != owner.Value && room.Contains(thing.TileIndex))
+            {
+                thing.OwnerPlayerId = owner.Value;
+            }
+        }
+    }
+
     /// <summary>The part of <c>Room_TransferOwnership</c> (<c>0x004E5650</c>) built here: every tile
-    /// to the new owner, a portal's clock restarted (<see cref="PortalRules.OnOwnerChanged"/>) and
-    /// both keepers told (<see cref="PostTransfer"/>); a Treasury's gold is re-banked for the new owner
+    /// to the new owner, a portal's clock restarted (<see cref="PortalRules.OnOwnerChanged"/>), the room's
+    /// auto-placed objects re-owned (<see cref="ReownAutoPlacedObjects"/>) and both keepers told
+    /// (<see cref="PostTransfer"/>); a Treasury's gold is re-banked for the new owner
     /// (<see cref="GoldStore.Recapture"/>, ADR-0668). It never writes the health, so world action 49
     /// calls it directly and the room keeps its damage (ADR-0760).</summary>
     internal static void TransferOwnership(WorldState world, GameDatabase database, RoomInstance room, PlayerId playerId,
@@ -140,7 +161,7 @@ public static class RoomHealthRules
 
         // The type's slot +0x0D kicks every place-holder (room-return-states.md §1, ADR-0406); a
         // Treasury's re-banks its gold for the new owner (0x004F3C40, ADR-0668).
-        HatcheryRules.ReownCoops(world, room, playerId);
+        ReownAutoPlacedObjects(world, room, playerId);
         SlabChain.Kick(world, room);
         if (room.Definition.TypeId == RoomTypeId.CombatPit && context is not null)
         {
