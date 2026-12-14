@@ -102,7 +102,7 @@ public sealed class SpecialIdleTests
             PlayerIds.FirstKeeper, new TilePos(3, 3));
         worker.PosZ = 123;
         ObjectCarryRules.TakeHold(worker, box);
-        ObjectAppearanceRules.StoreSpecial(box);
+        ObjectAppearanceRules.StoreLibraryItem(sim.Database.ObjectById(box.ObjectTypeId)!, box);
         sim.Run(6);
         GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), sim.Database, [new ObjectMovementSystem()]);
         var restoredSink = new ListEventSink();

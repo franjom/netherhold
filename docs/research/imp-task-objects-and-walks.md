@@ -69,19 +69,10 @@ Because the entry is per tile and the distance per object, two objects on one ti
 give two answers against one holder, as with gold. The handler reads nothing about what
 the imp is carrying or holding.
 
-**What our engine must change** (`ImpTaskSystem.TryTakeObject`; built in ADR-0294 except the
-in-its-room skip and the walk to the object's own position):
-
-- take the tile when it is the keeper's **or water**; ours takes only its own (Q170);
-- drop the refusals ours adds: DK2 does not refuse an imp that holds gold or carries
-  something here;
-- pick by the handler's order: tiles in the ring scan's order, then the tile's thing list
-  in list order, the flag order `0x04`, `0x10`, `0x08`, and the two latches; ours ranks by
-  path length and breaks ties by the lower object id;
-- skip a `0x04` object already in the room it stands in, and a dragged object;
-- file one kind-8 entry per tile with slot `[0][0]`, steal by the object-position rule
-  and kick first; ours has no entry and no stealing for kind 8;
-- walk to the object's own position with resume 30, not to the tile.
+The current bounded implementation is in the [Library storage section](specials.md#library-storage-hashsave608).
+At608 the handler walks tile-link order, skips registered Specials already in their room and waits
+for the pickup route to finish before destination selection. Broader route/task-pool boundaries and
+other carry kinds remain explicit there; this is not a complete kind8 parity claim.
 
 `0x04` things go to a Library in the binary. `ObjectFlags` calls bit 2 `TypeSpecial`, and
 objects 117–129 and 140 carry it: the specials. The owner has seen imps drag them to a

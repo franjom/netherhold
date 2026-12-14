@@ -12,22 +12,30 @@ public static class ObjectAppearanceRules
 {
     public const int BirthPickupLift = 819;
     public const int StoredSpecialScale = 2400;
-    public const int StoredSpecialLift = 4864;
+    public const int StoredLibraryLift = 4864;
     public const int ReleasedLibraryLift = 682;
     private const ObjectFlags FloatingPickups = ObjectFlags.TypeSpecial | ObjectFlags.TypeSpellBook | ObjectFlags.TypeCrate;
 
     public static void Initialize(ObjectDef definition, ObjectState thing)
     {
-        if ((definition.Flags & FloatingPickups) != 0)
+        if (IsFloatingPickup(definition))
         {
             thing.DrawHeightOffset = new Fp32(BirthPickupLift);
         }
     }
 
-    public static void StoreSpecial(ObjectState thing)
+    public static bool IsFloatingPickup(ObjectDef definition)
     {
-        thing.RenderScaleOverride = new Fp32(StoredSpecialScale);
-        thing.DrawHeightOffset = new Fp32(StoredSpecialLift);
+        return (definition.Flags & FloatingPickups) != 0;
+    }
+
+    public static void StoreLibraryItem(ObjectDef definition, ObjectState thing)
+    {
+        if (definition.IsSpecial)
+        {
+            thing.RenderScaleOverride = new Fp32(StoredSpecialScale);
+        }
+        thing.DrawHeightOffset = new Fp32(StoredLibraryLift);
     }
 
     public static void ReleaseLibrary(ObjectDef definition, ObjectState thing)

@@ -294,3 +294,74 @@ current hash version and historical tuning revision are recorded in
 ## Level5 special hover and idle
 
 See [special-object display](special-object-display.md) for the cursor, rocking, idle effect and shared identity chains.
+
+## Library storage (hash/save608)
+
+The bounded Special-hauling Library kernel is built. The earlier605 neutral-owner correction is
+followed by destination, admission, refusal and pair-placement handling; broader boundaries remain
+explicit below.
+
+`0046B9C0` checks room feasibility by worker position before task filing; `00466BC0` releases the
+matching task and asks `0046E480` to choose a destination. That helper uses `004C6610` owner-room
+order, shared capacity, strict unsigned fixed-point distance to room2B/2C and options0 reachability.
+It then uses `004E1D60` to find the valid shelf nearest the object, walking slab order without RNG.
+
+Keep distinct predicates: randomized `004E1AC0` includes registered dragged objects; drop validation
+`004E1A10` and pair placement exclude dragged objects. Both count type4 books/Special-flag objects
+with matching stored-room membership, at most two per cell. `00454110` Library membership/interior
+guards reach a direct success leaf.
+
+`00466F30` drops before validating room/point, then requires `004E12A0`; any destination refusal
+retries `0046E480`. Furniture admission `004E11A0` requires stored count < twice type64 bookcases.
+Admission precedes owner change; later `004E5FF0` refusal reasserts the Library owner. Its capacity
+check runs randomized shelf search before numeric shared6B capacity. Counted creature claims and
+stored objects both contribute to6B; research delivery's separate `004E5480` uses object-only6F.
+Independent native counters can diverge from membership sums after guarded release or uncounted
+insertion. All15 shipped Specials have definition RoomCapacity0 and no SpellBook flag.
+
+Exactly two eligible stored objects on a cell are repositioned in tile thing-chain order to
+centre±(682,682), requestedZ0 through the ordinary setter. Single insertion retains the dropped
+point. Successful Special display writes are in [special-object display](special-object-display.md).
+
+Furniture-refusal notification25 is attempted only after unsigned room age exceeds four game seconds
+and no build/sale queue is active. Native construction/size changes store the processed turn at
+room+9F; engine initial0/runtimeT correspond to native initial1/runtimeT+1, so elapsed subtraction
+uses the engine endpoints consistently. Save/load preserves the0x72-byte (114decimal) room block
+containing+9F. Retained capturea01turn2 confirms all9initialized room stamps1;
+`native-room-stamps-receipt.json` records hashes and null thing-table slot0.
+
+Candidate [DK2-086](https://github.com/franjom/netherhold/issues/2#issuecomment-7680833046),
+binary-read/defer: notification25 supplies room tag in Data1 and0 in Data2, but `004C4BE0` reads
+Data2 for goto. Null resolution leaves no valid location; `00424660` hides goto and `00424720`
+submits no focus. This was independently instruction-checked; the notification was not reproduced in
+native play. Informational-only intent remains possible. Preserve the existing Data2 selector.
+Generic speech playback and final rendering descendants remain outside this new reading.
+
+Implementation: `LibraryStorageRules.cs:21` selects the worker's room and `:46` selects the object's
+shelf; `:69` validates drop positions and `:101` enforces furniture admission.
+`ResearchTreeRules.cs:316` uses execution hooks for capacity draws, preserves the refusal owner and
+marks duplicate books health0. `ImpTaskSystem.Carrying.cs:235` waits for pickup-route completion;
+`:367` drops before validation, retries refused storage and publishes success only after admission.
+Successful storage returns to task-selection state10. `LibraryBookRemovalSystem` removes health-zero
+books newest-first in the later class2 phase; broader generic object cleanup remains partial.
+
+Stored books receive the common lift4864 without the Special scale override. Their process21 handler
+is recorded at [004A15B0](functions/004A15B0.md), but its execution is not implemented. Legacy book
+loose-owner0 handling, full route-backend parity, task-pool edge cases and native visual acceptance
+remain outside this bounded Special correction.
+
+The hash-free [owner command-prefix fixture](../../tests/DK2.Behavior.Tests/Fixtures/level5-owner-special/level5.yaml)
+retains397 recorded command frames before tick4000, with source-study/hash604 provenance; it contains
+no native assets or recorded hashes. [OwnerLevel5SpecialTests](../../tests/DK2.Behavior.Tests/OwnerLevel5SpecialTests.cs)
+pins object1/type128: Imp13 picks it up at2786, storage succeeds at2863 on anchor1434/tile(7,29), and
+it remains stored at4000. Disabling the Library floor predicate changes the store tick to2865 and
+fails the regression. These ticks describe the current remake replay, not native timing or a
+hash604 equivalence proof.
+
+Verification at hash/save608: all six Release suites pass12796 tests with5 skips; Godot Debug builds
+with zero warnings/errors. The pin is `0x03B234C4100929BB`. The Level1 journal retains2793 ticks
+and64 command frames with2794 independently matching hashes; commands/header are unchanged. Playbook
+seeds1/2/3 win at1830/1706/1860 ticks with ReachedPickup, without a build-receipt acceptance claim.
+Targeted mutations of pickup waiting, common book lift and newest-first book removal each fail their
+corresponding regression; restoring the implementation passes. These are remake regression results,
+not native visual confirmation.

@@ -400,11 +400,7 @@ public class ImpStateTests
         // for a spell book, 33 for a Special; the carry state stores it and sets 10.
         GameDatabase db = Dk2TerrainFixture.Database();
         (GameSimulation sim, ListEventSink events) = Start(new TilePos(2, 2));
-        foreach (TilePos p in new TilePos[] { new TilePos(3, 3), new TilePos(3, 2) })
-        {
-            ref TileState tile = ref sim.World.Tile(p);
-            RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Library), Keeper);
-        }
+        Dk2TerrainFixture.LibraryRoom(sim.World, db, new TilePos(3, 1), Keeper);
 
         byte looseOwner = db.ObjectById(type)?.IsSpecial == true ? PlayerIds.Neutral : PlayerIds.Unowned;
         sim.World.SpawnObject(db, type, looseOwner, (1 * sim.World.Width) + 1);

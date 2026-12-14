@@ -65,7 +65,8 @@ public sealed class LibraryCapacityTests
         {
             for (int i = 0; i < ResearchTreeRules.ShelfCapacity; i++)
             {
-                world.SpawnObject(Db, ResearchTreeRules.BookObjectTypeId, Keeper, tile);
+                ObjectState book = world.SpawnObject(Db, ResearchTreeRules.BookObjectTypeId, Keeper, tile);
+                RoomStoredObjects.Link(book, room);
             }
         }
     }

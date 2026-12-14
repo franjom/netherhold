@@ -1,4 +1,6 @@
 # Traps
+- For a non-player journal, replay length follows scenario `DurationTicks`, not recorded `TicksRun`; cap owner diagnostics explicitly after loading (6997 ticks for the Level5 owner study).
+- When writing with Python `utf-8-sig`, decode with `utf-8-sig` first: retaining a decoded U+FEFF and adding another BOM fails the license-header gate.
 - In `.claude/worktrees/`, use `rg --no-ignore-parent` for directory-wide searches; the main checkout's ignore rule can otherwise hide tracked worktree sources.
 - Locate C# partial/helper files with `rg --files --no-ignore-parent` before opening them: filenames often differ from type names (carried-object handlers are in `ImpTaskSystem.Carrying.cs`).
 

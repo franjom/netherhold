@@ -1060,7 +1060,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 - The room → object mapping is read backwards: each room lists its objects (Library 64 and 58, Workshop 16/15/46, Prison 49/50/51, Graveyard 31–34); `HomeRoomFor` walks the rooms. The original goes from the object's definition, so OBJECTS presumably has an unidentified room field (second pair read from the wrong end, after the bed's owner Q130).
 - Delivery makes the object the keeper's; "loose" means owned by nobody. No "shelved" flag.
 - A worker that stops being a worker (picked up, killed) puts its load down where it stands, still loose. Fixed a latent ADR-0063 bug: an imp lifted while dragging a body kept hold of it and the body stopped being anybody's problem.
-- Ours: one object per tile (DK2 stores `UsedObjectCapacity` on the room and `RoomCapacity` per object definition, unread); the first room in table order wins an ambiguous object (Q169 — 49 and 50 are listed by both Prison and Combat Pit); own floor only, not "own floor or water" (Q170).
+- Current Library destination, capacity and two-object shelf handling supersede the initial one-object-per-tile adapter; see [Library storage](research/specials.md#library-storage-hashsave608) and ADR-0183 for definition-flag destinations.
 
 **Consequences.**
 - `HashVersion`/`FormatVersion` 24 → 25.

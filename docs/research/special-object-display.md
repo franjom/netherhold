@@ -117,7 +117,8 @@ position then attaches exact carrier XYZ and opposite heading, and `0048B500` â†
 clears the bit after placement. Our carrier height is ordinary-floor-relative; object logical Z is
 absolute. `0059C2A0` adds the current render lift to both previous/current draw points.
 `PoseInterpolator.cs:58` adds it after logical-height interpolation; effects retain logical
-coordinates. Common position-setter clamps and full class2 membership parity remain partial.
+coordinates. Take-hold now retains class2 tile membership at608; generic carry pickup still unlinks. Common
+position-setter clamps and broader lifetime parity remain partial.
 
 `NativeThingSlotPool.cs:61` initializes the shared allocator; ordinary allocation visits1..4094,
 wrapping before4095; release does not rewind. Fixed player/creature/room reservations occupy1..1127
@@ -132,12 +133,9 @@ Tags1128..1163 are already free; their constructor/release history is unread. Do
 arbitrary36-tag gap to align a snapshot. The add-only `initial-specials-extract-receipt.json`
 records the source capture/memory and extract hashes.
 
-Library destination/admission remains incomplete: `0046E480` chooses a room by worker position
-through `004C6610`, then a valid shelf point by object position through `004E1D60`. `004E11A0`
-admits fewer than two stored books/specials per type64 bookcase. `004E1A10` permits two registered
-undragged objects per valid shelf cell; `004E12A0` positions a pair at opposite682 XY offsets. The
-remake still uses nearest empty tiles and does not implement these gates/pair placement. These are
-Q932, not a closed hauling claim.
+The [Library kernel correction at608](specials.md#library-storage-hashsave608) implements room/shelf
+selection, admission, refusal and pair placement. Broader route, lifecycle and native visual
+comparisons remain Q932.
 
 Verification: removing only the idle dispatch fails six SpecialIdleTests cases; restoring it passes.
 Snapshot/copy tests preserve tag phase, flags and appearance; the render-copy allocation budget

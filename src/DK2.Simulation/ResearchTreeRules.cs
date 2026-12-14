@@ -30,7 +30,7 @@ public static class ResearchTreeRules
     public const byte BookObjectTypeId = 4;
 
     /// <summary>A shelf holds fewer than this many books and Specials (<c>0x004E1AC0</c>).</summary>
-    public const int ShelfCapacity = 2;
+    public const int ShelfCapacity = LibraryStorageRules.ObjectsPerShelf;
 
     private const int Researchable = 2;
 
@@ -295,35 +295,54 @@ public static class ResearchTreeRules
         ObjectState book = world.SpawnObject(context.Database, BookObjectTypeId, PlayerIds.Neutral, shelf);
         book.ResearchKind = (byte)entry.Kind;
         book.ResearchTypeId = (byte)entry.TypeId;
-        bool kept = Shelve(world, context.Database, owner, book);
+        bool kept = Shelve(context, owner, book);
         context.Emit(SystemName, "research_completed",
             $"player={owner} kind={entry.Kind} type={entry.TypeId} book={(kept ? book.Id : -1)}");
     }
 
     /// <summary><c>0x004E12A0</c>: a Library takes a book. It becomes the room owner's, and
     /// unless it is a Special its item becomes AVAILABLE. A spell book for a spell the keeper
-    /// already has is destroyed instead. Returns whether the book was kept.</summary>
+    /// already has is marked health0 for the later removal sweep. Returns whether it was kept.</summary>
     public static bool Shelve(WorldState world, GameDatabase database, PlayerId ownerPlayerId, ObjectState book)
     {
+        return Shelve(new StateHookContext(world, database), ownerPlayerId, book);
+    }
+
+    public static bool Shelve(SimulationContext context, PlayerId ownerPlayerId, ObjectState book)
+    {
+        return Shelve(context.Hooks, ownerPlayerId, book);
+    }
+
+    private static bool Shelve(in StateHookContext hooks, PlayerId ownerPlayerId, ObjectState book)
+    {
+        WorldState world = hooks.World;
+        GameDatabase database = hooks.Database;
+        RoomInstance? library = RoomIndex.RoomAt(world, database, book.TileIndex);
+        if (library?.Definition.TypeId != RoomTypeId.Library
+            || library.OwnerPlayerId != ownerPlayerId
+            || !LibraryStorageRules.HasFurnitureSpace(world, database, library))
+        {
+            return false;
+        }
         book.OwnerPlayerId = ownerPlayerId.Value;
+        int units = database.ObjectById(book.ObjectTypeId)!.RoomCapacity;
+        if (!RoomCapacityRules.HasRoom(hooks, library, units: units))
+        {
+            return false;
+        }
+        RoomStoredObjects.Link(book, library);
         AvailabilityKind kind = AvailabilityKindOf(book.ResearchKind);
 
         if (book.ObjectTypeId == BookObjectTypeId && book.ResearchKind == KindSpell
             && world.Availability(ownerPlayerId, kind, book.ResearchTypeId) == Available)
         {
-            world.RemoveObject(book.Id);
+            RoomStoredObjects.Unlink(book);
+            book.Health = 0;
             return false;
         }
 
-        if (RoomIndex.RoomAt(world, database, book.TileIndex) is { } library
-            && library.Definition.TypeId == RoomTypeId.Library)
-        {
-            RoomStoredObjects.Link(book, library);
-            if (database.ObjectById(book.ObjectTypeId)?.IsSpecial == true)
-            {
-                ObjectAppearanceRules.StoreSpecial(book);
-            }
-        }
+        ObjectAppearanceRules.StoreLibraryItem(database.ObjectById(book.ObjectTypeId)!, book);
+        LibraryStorageRules.PositionPair(world, database, library, world.TilePosition(book.TileIndex));
         if (kind != 0 && database.ObjectById(book.ObjectTypeId)?.IsSpecial != true)
         {
             world.SetAvailability(ownerPlayerId, kind, book.ResearchTypeId, Available);
@@ -436,30 +455,6 @@ public static class ResearchTreeRules
     private static bool HasShelfSpace(
         WorldState world, GameDatabase database, RoomInstance library, HashSet<int> slots, int tile)
     {
-        if (!slots.Contains(tile))
-        {
-            return false;
-        }
-
-        int stored = 0;
-        foreach (ObjectState thing in world.Objects)
-        {
-            if (thing.TileIndex != tile || thing.InHand || thing.CarriedByCreatureId >= 0)
-            {
-                continue;
-            }
-
-            if (thing.OwnerPlayerId != library.OwnerPlayerId)
-            {
-                continue;
-            }
-
-            if (thing.ObjectTypeId == BookObjectTypeId || database.ObjectById(thing.ObjectTypeId)?.IsSpecial == true)
-            {
-                stored++;
-            }
-        }
-
-        return stored < ShelfCapacity;
+        return LibraryStorageRules.HasCapacityPoint(world, database, library, world.TilePosition(tile), slots);
     }
 }

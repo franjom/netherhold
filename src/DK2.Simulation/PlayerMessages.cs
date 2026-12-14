@@ -41,6 +41,9 @@ public enum PlayerMessageKind : uint
     CreatureAngry = 18,
     CreatureLeft = 20,
 
+    /// <summary>Type25: Library furniture cannot admit a book or Special; Data1 is the room tag.</summary>
+    LibraryStorageUnavailable = 25,
+
     /// <summary>Type 52: Data1 is the warning stage 1–4 (subtable <c>0x006A0610</c>).</summary>
     LowManaWarning = 52,
 
@@ -295,6 +298,7 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.TempleOffering when data1 is >= 1 and <= 46 => (uint)SimulationTiming.TicksFromSeconds(5),
             PlayerMessageKind.TempleOffering => uint.MaxValue,
             PlayerMessageKind.HeartAttacked => (uint)SimulationTiming.TicksFromSeconds(120),
+            PlayerMessageKind.LibraryStorageUnavailable => (uint)SimulationTiming.TicksFromSeconds(300),
             PlayerMessageKind.CombatStarted => 0,
             PlayerMessageKind.CombatPitFightOver => (uint)SimulationTiming.TicksFromSeconds(50),
             PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech =>

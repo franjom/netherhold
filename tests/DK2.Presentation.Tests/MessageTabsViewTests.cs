@@ -17,6 +17,25 @@ namespace DK2.Presentation.Tests;
 public sealed class MessageTabsViewTests
 {
     [InstallFact]
+    public void TheLibraryFurnitureWarningGetsItsTabButRetainsTheNativeMissingGoto()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        WorldState world = MessageWorld();
+        RoomInstance room = RoomIndex.Build(world, database).First(r => r.OwnerPlayerId == PlayerIds.FirstKeeper);
+        int roomTag = SlabChain.FirstSlab(world, room);
+        PlayerMessage warning = world.Messages.Post(world, PlayerIds.FirstKeeper,
+            PlayerMessageKind.LibraryStorageUnavailable, roomTag, 0) ?? throw new InvalidOperationException("Warning refused.");
+        var view = new MessageTabsView(PlayerIds.FirstKeeper, database);
+
+        view.Capture(world, 1000);
+
+        Assert.Equal(1, Assert.Single(view.Tabs).Graphic);
+        Assert.Equal(-10394, MessageTypeTable.StringReference(25, roomTag));
+        Assert.Null(view.Location(world, warning));
+        Assert.NotNull(view.Location(world, warning with { Data2 = roomTag }));
+    }
+
+    [InstallFact]
     public void ASlidingTabRequestsStartSlideAndLandingOnOneVoice()
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);

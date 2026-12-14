@@ -61,6 +61,9 @@ public sealed class ResearchTreeTests
                     RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Library), Keeper);
                 }
             }
+            ObjectState bookcase = world.SpawnObject(db, Dk2TerrainFixture.BookCaseObjectId, Keeper,
+                world.TileIndex(Shelf));
+            bookcase.AutoPlaced = true;
         }
 
         return world;
@@ -94,6 +97,12 @@ public sealed class ResearchTreeTests
     private static List<ObjectState> Books(WorldState world)
     {
         return [.. world.Objects.Where(o => o.ObjectTypeId == ResearchTreeRules.BookObjectTypeId)];
+    }
+
+    private static void RegisterBook(GameDatabase database, WorldState world, TilePos tile)
+    {
+        ObjectState book = world.SpawnObject(database, ResearchTreeRules.BookObjectTypeId, Keeper, world.TileIndex(tile));
+        RoomStoredObjects.Link(book, RoomIndex.RoomAt(world, database, world.TileIndex(tile))!);
     }
 
     [Fact]
@@ -224,9 +233,8 @@ public sealed class ResearchTreeTests
         // Two books on the only floor slot fill it (0x004E1AC0: fewer than two).
         GameDatabase db = Db(cost: 40);
         WorldState world = World(db);
-        int shelf = (Shelf.Y * world.Width) + Shelf.X;
-        world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, Keeper, shelf);
-        world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, Keeper, shelf);
+        RegisterBook(db, world, Shelf);
+        RegisterBook(db, world, Shelf);
         Researcher(db, world);
         (GameSimulation sim, ListEventSink events) = Simulation(db, world);
 
@@ -247,11 +255,10 @@ public sealed class ResearchTreeTests
     {
         GameDatabase db = Db(cost: 40);
         WorldState world = World(db);
-        int shelf = (Shelf.Y * world.Width) + Shelf.X;
         if (!shelfFree)
         {
-            world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, Keeper, shelf);
-            world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, Keeper, shelf);
+            RegisterBook(db, world, Shelf);
+            RegisterBook(db, world, Shelf);
         }
         CreatureState it = Researcher(db, world);
         it.HeldPlace = new RoomPlace(it.JobTileIndex, RoomCapacityRules.Units);   // the enter hook's claim
@@ -318,15 +325,19 @@ public sealed class ResearchTreeTests
     // ---- books ------------------------------------------------------------
 
     [Fact]
-    public void ABookForASpellAlreadyHeldIsDestroyedWhenShelved()
+    public void ABookForASpellAlreadyHeldIsMarkedDeadThenRemovedByTheLaterSweep()
     {
         GameDatabase db = Db();
         WorldState world = World(db, createImp: Available);
-        ObjectState book = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, 0);
+        ObjectState book = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, world.TileIndex(Shelf));
         book.ResearchKind = ResearchTreeRules.KindSpell;
         book.ResearchTypeId = CreateImp;
 
         Assert.False(ResearchTreeRules.Shelve(world, db, Keeper, book));
+        Assert.Equal(0, book.Health);
+        Assert.Equal(-1, book.StoredRoomAnchorTileIndex);
+        Assert.Same(book, Assert.Single(Books(world)));
+        new GameSimulation(db, world, 1, [new LibraryBookRemovalSystem()]).Tick();
         Assert.Empty(Books(world));
     }
 
@@ -335,10 +346,10 @@ public sealed class ResearchTreeTests
     {
         GameDatabase db = Db();
         WorldState world = World(db);
-        ObjectState first = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, 0);
+        ObjectState first = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, world.TileIndex(Shelf));
         first.ResearchKind = ResearchTreeRules.KindDoor;
         first.ResearchTypeId = WoodenDoor;
-        ObjectState second = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, 0);
+        ObjectState second = world.SpawnObject(db, ResearchTreeRules.BookObjectTypeId, PlayerIds.Unowned, world.TileIndex(Shelf));
         second.ResearchKind = ResearchTreeRules.KindDoor;
         second.ResearchTypeId = WoodenDoor;
         Assert.True(ResearchTreeRules.Shelve(world, db, Keeper, first));

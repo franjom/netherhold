@@ -1735,12 +1735,13 @@ public sealed partial class WorldState
             ProcessState = definition.IsSpecial || objectTypeId is HatcheryRules.ChickenObjectId or RatRules.RatObjectId ? definition.StartState : (byte)0,
         };
 
-        if (definition.IsSpecial || objectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId or RatRules.RatObjectId)
+        if (ObjectAppearanceRules.IsFloatingPickup(definition)
+            || objectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId or RatRules.RatObjectId)
         {
             TilePos position = TilePosition(tileIndex);
             instance.PosX = CreatureState.CentreOf(position.X);
             instance.PosY = CreatureState.CentreOf(position.Y);
-            if (definition.IsSpecial)
+            if (ObjectAppearanceRules.IsFloatingPickup(definition))
             {
                 instance.PosZ = FloorHeightRules.At(this, database, instance.PosX, instance.PosY);
             }
@@ -2124,7 +2125,8 @@ public sealed partial class WorldState
 
     private int ChainTileOf(ObjectState thing)
     {
-        return thing.InHand || thing.CarriedByCreatureId >= 0 || (uint)thing.TileIndex >= (uint)_tiles.Length ? -1 : thing.TileIndex;
+        return thing.InHand || thing.CarriedByCreatureId >= 0 && !thing.BeingDragged
+            || (uint)thing.TileIndex >= (uint)_tiles.Length ? -1 : thing.TileIndex;
     }
 
     // DK2 takes the tile as the position's bits 12 and up (0x004B505C); off the map is off the chain here.

@@ -2063,6 +2063,21 @@ internal static class Dk2TerrainFixture
     /// <summary>The Heart's tile in <see cref="HeartRoom"/>.</summary>
     public static readonly TilePos HeartTile = new TilePos(3, 3);
 
+    public static RoomInstance LibraryRoom(WorldState world, GameDatabase database, TilePos minimum, PlayerId owner)
+    {
+        for (int y = minimum.Y; y < minimum.Y + 3; y++)
+        {
+            for (int x = minimum.X; x < minimum.X + 3; x++)
+            {
+                RoomRules.Place(database, ref world.Tile(x, y), database.Room(RoomTypeId.Library), owner);
+            }
+        }
+        TilePos shelf = minimum + new TilePos(1, 1);
+        ObjectState bookcase = world.SpawnObject(database, BookCaseObjectId, owner, world.TileIndex(shelf));
+        bookcase.AutoPlaced = true;
+        return RoomIndex.RoomAt(world, database, world.TileIndex(shelf))!;
+    }
+
     /// <summary>Widens the starting room to the claimed 5 by 5 at (1..5, 1..5) for <paramref name="owner"/>,
     /// with a one-tile Dungeon Heart at <see cref="HeartTile"/> unless <paramref name="heart"/> is false.
     /// A free imp is cast two tiles from the Heart (0x004BB2A0); in a shipped level that point stays

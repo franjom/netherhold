@@ -82,7 +82,9 @@ public static class RoomCapacityRules
             }
         }
 
-        return Occupants(world, room, exceptId) + rememberedGuards + units <= capacity;
+        int storedUnits = room.Definition.TypeId == RoomTypeId.Library
+            ? RoomStoredObjects.UsedCapacity(world, database, room) : 0;
+        return Occupants(world, room, exceptId) + rememberedGuards + storedUnits + units <= capacity;
     }
 
     /// <summary>The execution capacity test: Library shelf search before numeric fullness.
