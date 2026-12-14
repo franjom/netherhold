@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using DK2.Simulation;
+using DK2.Core;
 
 namespace DK2.Presentation;
 
@@ -80,12 +81,13 @@ public sealed class TerrainChunkScheduler
     {
     }
 
-    public TerrainChunkScheduler(ITerrainPieceSource pieces, int width, int height, TerrainLattice? lattice, bool stateTexture)
-        : this(pieces, width, height, lattice, null, stateTexture) { }
+    public TerrainChunkScheduler(ITerrainPieceSource pieces, int width, int height, TerrainLattice? lattice, bool stateTexture,
+        Fp32 heroWallTexturePhase = default)
+        : this(pieces, width, height, lattice, null, stateTexture, heroWallTexturePhase) { }
 
     /// <param name="now">The flush budget's clock in milliseconds (tests); the stopwatch when null.</param>
     internal TerrainChunkScheduler(ITerrainPieceSource pieces, int width, int height, TerrainLattice? lattice,
-        Func<double>? now, bool stateTexture = false)
+        Func<double>? now, bool stateTexture = false, Fp32 heroWallTexturePhase = default)
     {
         _stateTexture = stateTexture;
         if (width <= 0)
@@ -98,7 +100,7 @@ public sealed class TerrainChunkScheduler
             throw new ArgumentOutOfRangeException(nameof(height));
         }
 
-        Builder = new TerrainTileBuilder(pieces, width, height, lattice, stateTexture);
+        Builder = new TerrainTileBuilder(pieces, width, height, lattice, stateTexture, heroWallTexturePhase);
         _lattice = lattice;
         _width = width;
         _height = height;

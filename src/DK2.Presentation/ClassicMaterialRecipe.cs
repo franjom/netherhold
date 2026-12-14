@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Art.Kmf;
+using DK2.Core;
 
 namespace DK2.Presentation;
 
@@ -49,6 +50,12 @@ public readonly record struct ClassicMaterialRecipe(string Texture, KmfBlend Ble
         {
             return Blend == KmfBlend.Additive ? 0f : SelfIllumination;
         }
+    }
+
+    /// <summary>Selects a material frame by normalized phase (00586190/00581B80), retaining its blend and light.</summary>
+    public static ClassicMaterialRecipe FromKmf(KmfMaterial? kmf, Fp32 texturePhase)
+    {
+        return FromKmf(kmf, kmf is null ? 0 : DungeonHeartVisual.TextureIndex(texturePhase, kmf.TextureNames.Count));
     }
 
     /// <summary>A model material's recipe: the first named texture (alternative <paramref name="textureIndex"/>,

@@ -117,9 +117,9 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// <summary>Builds the level's terrain and the camera at <paramref name="focus"/> (the level start's), from the
     /// install's models and textures (<see cref="InstallArtProvider"/>).</summary>
     public void Open(string install, CampaignLevelData level, WorldState world, WorldView view, PlayerId viewer,
-        NVector3 focus, int scrollSpeed)
+        NVector3 focus, int scrollSpeed, Fp32 heroWallTexturePhase)
     {
-        OpenWorld(install, level, world, view, viewer, StatusFlowerArt.Entries);
+        OpenWorld(install, level, world, view, viewer, StatusFlowerArt.Entries, heroWallTexturePhase);
         CameraThing? profile = ClassicCameraSetup.Preset(
             GameDatabaseLoader.LoadCameraPresets(install, level.Name), ClassicCameraMode.Dungeon);
         if (profile == null)
@@ -138,13 +138,14 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// <summary>The world without its camera: terrain, liquids, objects, lights, shadows and the blended stream, with the
     /// install's art and <paramref name="additionalArt"/> (the front end's lands and markers).</summary>
     private void OpenWorld(string install, CampaignLevelData level, WorldState world, WorldView view, PlayerId viewer,
-        IEnumerable<ArtEntry>? additionalArt)
+        IEnumerable<ArtEntry>? additionalArt, Fp32 heroWallTexturePhase = default)
     {
         _art = InstallArtProvider.Open(install, level.Database, additionalArt);
         // Bend the terrain with the lattice and draw DK2's high walls by default.
         var lattice = new TerrainLattice(level.Database, world, viewer) { HighWalls = true };
         _lattice = lattice;
-        _terrain = new TerrainChunkScheduler(new InstallTerrainPieces(_art), world.Width, world.Height, lattice, stateTexture: true);
+        _terrain = new TerrainChunkScheduler(new InstallTerrainPieces(_art), world.Width, world.Height, lattice,
+            stateTexture: true, heroWallTexturePhase: heroWallTexturePhase);
         OpenChunkUpload(_terrain);
         _terrainOverlayChunks = new MeshInstance3D?[_terrain.ChunkCount];
         _liquids = new LiquidSurfaceField(world.Width, world.Height);

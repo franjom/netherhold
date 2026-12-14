@@ -50,7 +50,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Godot excavation debris survives the [event-time navigation gate](research/terrain-digging-debris.md#godot-event-time-navigation-gate-owner-level-5-recording); rendered acceptance remains open.
   Timed pickup now completes in the [following keeper phase at hash/save 606](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606); broader hand/drop parity remains Q930.
   The [special-object display](research/special-object-display.md) now includes the contextual cursor, ordinary stationary rocking, shared-tag idle emission and persistent scale/lift at hash/save 607. Constructor-phase equality and other integration/visual comparisons remain Q933; the bounded Library kernel is built; broader hauling boundaries remain Q932.
-  The [hero-wall investigation](research/floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934) explains the native texture selector and recorded support releases; the shared campaign material phase remains unbuilt, and callback timing remains Q934. No health-stage patch is justified.
+  The [hero-wall investigation](research/floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934) records the support releases and implemented profile-derived campaign material phase. Support callback timing, noncampaign phases and native visual comparison remain Q934. No health-stage patch is justified.
   The [tooltip-size investigation](research/world-hover-text.md#level5-tooltip-size-investigation-q935) leaves font/render behavior unchanged; physical-size measurement and remaining layout/display mapping are Q608/Q935.
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).

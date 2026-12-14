@@ -4,6 +4,7 @@
 
 using System.Numerics;
 using DK2.Assets;
+using DK2.Core;
 using DK2.Data.Model;
 
 namespace DK2.Presentation;
@@ -28,6 +29,7 @@ public sealed class TerrainTileBuilder
     private static readonly int[] SideDx = [0, 1, 0, -1], SideDy = [-1, 0, 1, 0];
 
     private readonly ITerrainPieceSource _pieces;
+    private readonly Fp32 _heroWallTexturePhase;
     private readonly TerrainLattice? _lattice;
     private readonly int _width, _height;
     private readonly bool _stateTexture;
@@ -36,9 +38,11 @@ public sealed class TerrainTileBuilder
     public TerrainTileBuilder(ITerrainPieceSource pieces, int width, int height, TerrainLattice? lattice = null)
         : this(pieces, width, height, lattice, false) { }
 
-    public TerrainTileBuilder(ITerrainPieceSource pieces, int width, int height, TerrainLattice? lattice, bool stateTexture)
+    public TerrainTileBuilder(ITerrainPieceSource pieces, int width, int height, TerrainLattice? lattice, bool stateTexture,
+        Fp32 heroWallTexturePhase = default)
     {
         _stateTexture = stateTexture;
+        _heroWallTexturePhase = heroWallTexturePhase;
         _pieces = pieces ?? throw new ArgumentNullException(nameof(pieces));
         if (width <= 0 || height <= 0)
         {
@@ -285,13 +289,13 @@ public sealed class TerrainTileBuilder
         {
             if (faces.IsWhole(side))
             {
-                Add(geometry, _pieces.Piece(keys.HeroFace(faces.WholePiece(side))), side, centre, tagged, tile.AmbientTint);
+                Add(geometry, _pieces.Piece(keys.HeroFace(faces.WholePiece(side)), _heroWallTexturePhase), side, centre, tagged, tile.AmbientTint);
             }
             else if (faces.HasWall(side))
             {
-                Add(geometry, _pieces.Piece(keys.HeroFace(SwapHeroHalf(faces.HalfAPiece(side)))), side,
+                Add(geometry, _pieces.Piece(keys.HeroFace(SwapHeroHalf(faces.HalfAPiece(side))), _heroWallTexturePhase), side,
                     Quadrant(centre, side), tagged, tile.AmbientTint);
-                Add(geometry, _pieces.Piece(keys.HeroFace(SwapHeroHalf(faces.HalfBPiece(side)))), side,
+                Add(geometry, _pieces.Piece(keys.HeroFace(SwapHeroHalf(faces.HalfBPiece(side))), _heroWallTexturePhase), side,
                     Quadrant(centre, (side + 1) & 3), tagged, tile.AmbientTint);
             }
         }

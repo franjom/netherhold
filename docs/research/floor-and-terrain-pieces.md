@@ -278,8 +278,12 @@ four-MIP texture surface from material+0x4. It does not geometrically scale
 the wall. Tile health is not an input on this hero branch. Authored material
 order follows `0057D390` → `0057C340` → `0057C850` → `0057C420`.
 Parts4/5/7/8 have two-frame ordinary/DECAY lists; Part6 also has single-frame
-materials and a 20-entry Hero_id list. Level 5 phase 1024 selects frame 0 of the
-two-frame lists. This is a static data/binary calculation, not native capture.
+materials and a20-entry Hero_id list. Profile slot5 gives phase1024: frame0 for the
+two-frame lists and frame5 for the20-entry list. The profile slot is not necessarily
+the loaded map's number: **CONFIRMED** retained nativea01turn2 loads packet Level5
+while profile00759B38 is1 and world+A34B is204. The add-only study's
+`native-hero-material-phase.json`, reader and hash receipt retain this observation
+in `F:/DK2Evidence/studies/l5-tooltip-mode-20261213-a01`.
 
 The writer census finds two direct phase stores, both in 004C2620, and no
 absolute-world aliases. Indexed adjacent setters could alias the phase at
@@ -310,10 +314,20 @@ has no damaged-wall stages in native either. No wall destruction effect is
 requested; room transfer's separate effect 8 is floor capture.
 
 Managed ordinary health decay remains in `WorldView.cs:1020`, face transport
-in `TerrainTileBuilder.cs:208`, and rebuild comparison in
-`TerrainTileState.cs:25`. Hero `AddHeroFaces` at `TerrainTileBuilder.cs:276`
-uses texture index 0, agreeing with the inspected Level 5 two-frame selector.
-The general campaign phase is not built. Support predicates are in
+in `TerrainTileBuilder.cs:208`, and rebuild comparison in `TerrainTileState.cs:25`.
+Previously `AddHeroFaces` fixed all materials to frame0, omitting the campaign phase.
+`HeroWallMaterial.CampaignPhase` (`HeroWallMaterial.cs:15`) reads the stored
+`CampaignProfile.LevelNumber`. Godot session setup (`InGameHud.cs:384–392`) freezes
+it before the first turn; `WorldScene.cs:148` and `TerrainChunkScheduler.cs:103`
+pass it to the builder. Whole and half hero faces (`TerrainTileBuilder.cs:292–298`)
+ask `InstallTerrainPieces` (`TerrainPiece.cs:111`) for that phase, using a separate
+cache. Each material selects its own frame through the existing exact conversion
+(`ClassicMaterialRecipe.cs:56`). A missing profile uses the existing session loader,
+including direct launches.
+Later profile changes do not mutate the loaded world's phase. Noncampaign name-derived
+phase branches remain unbuilt and retain the prior first-frame adapter behavior.
+
+Support predicates are in
 `WallSupportRules.cs:23`, replacement in `TileWork.cs:224`, and destination
 health in `TileWork.cs:908`. Adding health-driven hero face stages would
 contradict the native branch and would not fix these recorded releases.
@@ -321,8 +335,14 @@ contradict the native branch and would not fix these recorded releases.
 Q934 retains exact support-callback tick comparison: native state 20 waits
 for its action-running gate; `TileWorkSystem.cs:98` also releases immediately
 on floor destruction. Other attack/action-runner paths and a native rendered
-comparison are not claimed closed. No simulation or renderer behavior changed.
+comparison are not claimed closed. The campaign material correction changes presentation;
+simulation health and support scheduling are unchanged.
 
-Verification: all six Release suites pass (12749 passed, 5 skipped), including
-style and license gates. Independent review approved the bounded findings.
-Hash/save remain 606; this continuation changes research only.
+Verification: 13 focused hero-material cases pass, including the shipped Part6
+20-entry material. Removing phase transport fails both whole/half face cases; forcing
+frame0 fails the synthetic and shipped per-material cases. Restored code passes.
+Independent review reproduced the native extract/hash and checked profile lifecycle,
+material conversion, phase caches and Godot texture binding. All six Release suites
+pass 12809 tests with 5 skipped; Godot Debug builds with 0 warnings/errors. Logs are
+in `%TEMP%/l5-seven-tests-hero-material-final`. Hash/save 608 is unchanged; native
+rendered acceptance remains open.
