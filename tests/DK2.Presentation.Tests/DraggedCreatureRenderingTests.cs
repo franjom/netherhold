@@ -14,6 +14,10 @@ namespace DK2.Presentation.Tests;
 
 public sealed class DraggedCreatureRenderingTests
 {
+    private const int TravelToPointState = 6;
+    private const int Fixed16One = 65536;
+    private const int DragArtSlot = 19;
+
     [InstallFact]
     public void ABodyCarrierBindsTheAuthoredImpDragClipInsteadOfTheWalkClip()
     {
@@ -61,6 +65,116 @@ public sealed class DraggedCreatureRenderingTests
         int initial = clock.Phase;
         clock.Advance();
         Assert.True(clock.Phase > initial);
+    }
+
+    [InstallTheory]
+    [InlineData("Crate Sentry", Fixed16One, 0)]
+    [InlineData("Crate Sentry", 0, 0)]
+    [InlineData("Crate Sentry", 0, 39)]
+    [InlineData("Special [ Heal All ]", Fixed16One, 0)]
+    [InlineData("Special [ Heal All ]", 0, 0)]
+    [InlineData("Special [ Heal All ]", 0, 39)]
+    public void AnObjectCarrierUsesTheDragClipAndNominalPlayback(string objectName, int velocity, byte retainedArtSlot)
+    {
+        (GameDatabase database, WorldState world, CreatureState carrier) = Carrier();
+        ObjectDef definition = database.Objects.Values.Single(o => o.Name == objectName);
+        ObjectState thing = world.SpawnObject(database, definition.ObjectId, PlayerIds.Neutral, 12);
+        ObjectCarryRules.TakeHold(carrier, thing);
+        carrier.Dk2StateId = TravelToPointState;
+        carrier.StateBeforeUtilityState = ImpStates.PickingUpObject;
+        carrier.UtilityNewState = ImpStates.CarryingStateFor(definition.Flags);
+        carrier.ActionArtSlot = retainedArtSlot;
+        carrier.Running = true;
+        carrier.Body.PathTotalCount = 1;
+        carrier.Body.PathTotalDist = Fixed16One;
+        carrier.Body.Vel = new DK2.Simulation.Steering.Fixed16Vector(velocity, 0);
+
+        CreatureView rendered = Assert.Single(new WorldView(database).Creatures(world));
+
+        Assert.Equal(AssetRef.ForCreature("Imp", AssetKind.Animation, "carrying_body"), rendered.Animation);
+        Assert.True(rendered.PlaysAnimation);
+        Assert.True(rendered.AnimationLoops);
+        Assert.True(rendered.AnimationDeferred);
+        Assert.Null(rendered.AnimationPose);
+        Assert.Null(rendered.AnimationStartedAt);
+        Assert.Null(rendered.AnimationMovementSpeed);
+        Assert.Null(rendered.AnimationInitialMovementSpeed);
+        Assert.Equal(default, rendered.FootstepMarks);
+        Dk2ArtResource resource = Dk2ArtCatalogue.Load(Dk2InstallGate.Path).Creatures[carrier.CreatureTypeId][DragArtSlot - 1];
+        var clock = new RenderAnimationClock(new CreatureAnimationTiming
+            { ResourceType = resource.Type, FrameCount = resource.FrameCount, FramesPerSecond = resource.FramesPerSecond },
+            rendered.PlaysAnimation, CreatureAnimationArt.AuthoredMovementScale(resource, rendered.AnimationMovementSpeed));
+        int initial = clock.Phase;
+        clock.Advance();
+        Assert.True(clock.Phase > initial);
+    }
+
+    [InstallTheory]
+    [InlineData("Crate Sentry")]
+    [InlineData("Special [ Heal All ]")]
+    public void DraggingPrecedesAnOrdinaryRecoveryAction(string objectName)
+    {
+        (GameDatabase database, WorldState world, CreatureState carrier) = Carrier();
+        ObjectDef definition = database.Objects.Values.Single(o => o.Name == objectName);
+        ObjectState thing = world.SpawnObject(database, definition.ObjectId, PlayerIds.Neutral, 12);
+        ObjectCarryRules.TakeHold(carrier, thing);
+        carrier.IdleAction = IdleActionId.GetUp;
+        carrier.ActionArtSlot = 27;
+
+        CreatureView rendered = Assert.Single(new WorldView(database).Creatures(world));
+
+        Assert.Equal(AssetRef.ForCreature("Imp", AssetKind.Animation, "carrying_body"), rendered.Animation);
+        Assert.True(rendered.AnimationLoops);
+        Assert.True(rendered.AnimationDeferred);
+        Assert.Null(rendered.AnimationPose);
+        Assert.Null(rendered.AnimationStartedAt);
+    }
+
+    [InstallTheory]
+    [InlineData("Crate Sentry")]
+    [InlineData("Special [ Heal All ]")]
+    public void TheCreationJumpRetainsPriorityOverDragging(string objectName)
+    {
+        (GameDatabase database, WorldState world, CreatureState carrier) = Carrier();
+        ObjectDef definition = database.Objects.Values.Single(o => o.Name == objectName);
+        ObjectState thing = world.SpawnObject(database, definition.ObjectId, PlayerIds.Neutral, 12);
+        ObjectCarryRules.TakeHold(carrier, thing);
+        carrier.Dk2StateId = ImpCreationRules.FallingState;
+        carrier.StateEnteredTick = 0;
+        new GameSimulation(database, world, 1, Array.Empty<ISimulationSystem>()).Tick();
+
+        CreatureView rendered = Assert.Single(new WorldView(database).Creatures(world));
+
+        Assert.Equal(AssetRef.ForCreature("Imp", AssetKind.Animation, "creation_jump"), rendered.Animation);
+    }
+
+    [InstallFact]
+    public void ThePortalGemUsesItsHoldingSlotWithoutSelectingDragArt()
+    {
+        (GameDatabase database, WorldState world, CreatureState carrier) = Carrier();
+        ObjectState gem = world.SpawnObject(database, TriggerExecutor.PortalGemObjectId, PlayerIds.Neutral, 12);
+        ObjectCarryRules.PickUp(carrier, gem);
+        carrier.GemCarrier = true;
+        carrier.Dk2StateId = TravelToPointState;
+        carrier.UtilityNewState = CreatureStateMachine.Idle;
+        carrier.Body.PathTotalCount = 1;
+        carrier.Body.PathTotalDist = Fixed16One;
+        carrier.Body.Vel = new DK2.Simulation.Steering.Fixed16Vector(Fixed16One, 0);
+
+        CreatureView rendered = Assert.Single(new WorldView(database).Creatures(world));
+
+        Assert.NotEqual(AssetRef.ForCreature("Imp", AssetKind.Animation, "carrying_body"), rendered.Animation);
+    }
+
+    private static (GameDatabase Database, WorldState World, CreatureState Carrier) Carrier()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        byte floor = database.Terrain.Values.Single(t => t.Name == "Claimed Path").TerrainId;
+        var world = WorldState.FromMap(database, new LevelMap(5, 5,
+            [.. Enumerable.Repeat(new MapTile(floor, PlayerIds.FirstKeeper, 0, 0), 25)]), [PlayerIds.FirstKeeper]);
+        CreatureState carrier = world.SpawnCreature(database, database.CreatureByName("Imp")!.CreatureId,
+            PlayerIds.FirstKeeper, new TilePos(2, 2));
+        return (database, world, carrier);
     }
 
     [InstallFact]

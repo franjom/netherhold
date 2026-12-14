@@ -1,10 +1,11 @@
 # Traps
+- In `.claude/worktrees/`, use `rg --no-ignore-parent` for directory-wide searches; the main checkout's ignore rule can otherwise hide tracked worktree sources.
 
 - `Copy-Item` preserves source timestamps: after restoring a mutation, touch the restored files or force a rebuild so incremental compilation cannot keep the mutated DLL.
 - A stalled context-mode connection can leave `ctx_execute` and `ctx_doctor` waiting while direct commands already work; bound diagnostic waits.
 
 - A sandbox identity can differ from the checkout owner; use per-command `git -c safe.directory=<verified checkout path>` instead of changing the global trust list.
-- Build a fresh comparison checkout before baseline runs: a journal's commit comes from the scenario tree, not the loaded binaries (`JournalHeader.GitState`).
+- Existing `bin/Release` DLLs can predate checkout HEAD: rebuild the selected commit in an isolated worktree before DLL-reference or `--no-build` baseline probes; `JournalHeader.GitState` names the scenario tree, not the loaded binaries.
 - Some historical Markdown is not UTF-8; use exact byte replacements for ASCII-only anchor edits instead of decoding unrelated files.
 - Resolve diagnostic log paths and assert they stay under the OS temp run directory before opening them; a positional argument mix-up can otherwise write into the main checkout.
 - A frozen campaign runtime can still resolve live keeper knowledge from its working directory. Pass `--player-knowledge` with the frozen copy's path and record its hash.
@@ -470,3 +471,5 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Source-scanning tests such as `SimMatrixTests.TwoRunsWriteTheSameBytes` need a stable source tree; adding files between their scans changes the file-count header.
 
 - Context-mode can omit blank lines from rendered output; use `repr` or indexed raw lines when checking required license-header spacing.
+
+- Ghidra MCP can report an undefined vtable code target as not found: verify analyzed metadata, missing function symbol and table references, then read the complete instruction entry; do not blindly retry or write the database.

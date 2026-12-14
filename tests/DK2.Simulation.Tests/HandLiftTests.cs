@@ -11,7 +11,7 @@ using DK2.Simulation.Systems;
 namespace DK2.Simulation.Tests;
 
 /// <summary>Hand state 1: a pick-up command only prepares the creature (state 75, the lift sound), and the
-/// creature enters the hand two turns later or at the keeper's next hand command (ADR-0731).</summary>
+/// creature enters the hand in the following keeper phase or at its next valid hand command (ADR-0731).</summary>
 public class HandLiftTests
 {
     private const byte Keeper = PlayerIds.FirstKeeper;
@@ -19,7 +19,44 @@ public class HandLiftTests
     private static readonly TilePos Floor = new TilePos(2, 2);
 
     [Fact]
-    public void APickUpPreparesTheCreatureAndTheHandTakesItAtTheStartOfTheSecondTickAfter()
+    public void APickUpEntersTheHandAfterTheFollowingCreatureSweep()
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
+        var sweeps = new List<(int State, bool Held, IdleActionId Action)>();
+        List<ISimulationSystem> systems = [.. SimulationSystems.Default()];
+        int creatureSweep = systems.FindIndex(system => system is CreatureUpdateSystem);
+        Assert.True(creatureSweep >= 0);
+        systems.Insert(creatureSweep + 1, new Observer(() =>
+            sweeps.Add((goblin.Dk2StateId, goblin.InHand, goblin.IdleAction))));
+        var sim = new GameSimulation(db, world, seed: 42, systems);
+        long commandTick = sim.CurrentTick.Value;
+
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, goblin.Id)));
+        AssertPrepared(world, goblin, commandTick);
+        sim.Tick();
+
+        Assert.Equal(2, sweeps.Count);
+        Assert.All(sweeps, observed =>
+        {
+            Assert.Equal(75, observed.State);
+            Assert.False(observed.Held);
+            Assert.NotEqual(IdleActionId.Held, observed.Action);
+        });
+        Assert.True(goblin.InHand);
+        Assert.Equal([HandItem.Of(goblin)], world.Player(Keeper).Hand);
+        Assert.Equal(commandTick + 1, goblin.PickupTick);
+        Assert.NotEqual(IdleActionId.Held, goblin.IdleAction);
+
+        sim.Tick();
+
+        Assert.Equal(78, sweeps[2].State);
+        Assert.True(sweeps[2].Held);
+        Assert.Equal(IdleActionId.Held, sweeps[2].Action);
+    }
+
+    [Fact]
+    public void APickUpPreparesTheCreatureAndTheHandTakesItInTheFollowingKeeperPhase()
     {
         (GameDatabase db, WorldState world) = World();
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
@@ -42,14 +79,11 @@ public class HandLiftTests
         world.Player(Keeper).PendingLiftCreatureId = goblin.Id;
 
         sim.Tick();
-        AssertPrepared(world, goblin, commandTick);
-
-        sim.Tick();
         Assert.True(goblin.InHand);
         Assert.Equal(commandTick + 1, goblin.PickupTick);
         Assert.Equal([HandItem.Of(goblin)], world.Player(Keeper).Hand);
         Assert.Equal((0, 0L), (world.Player(Keeper).PendingLiftCreatureId, world.Player(Keeper).PendingLiftTick));
-        Assert.Contains(sink.Events, e => e.Kind == "picked_up" && e.Tick.Value == commandTick + 2);
+        Assert.Contains(sink.Events, e => e.Kind == "picked_up" && e.Tick.Value == commandTick + 1);
     }
 
     [Fact]
@@ -80,6 +114,46 @@ public class HandLiftTests
         Assert.Equal(["lift_prepared", "picked_up", "lift_prepared"], order);
     }
 
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(PlayerIds.Good, false, false)]
+    [InlineData(PlayerIds.Good, true, true)]
+    public void TimedInsertionUsesTheKeeperFrameDefeatGuard(byte killedBy, bool continued, bool taken)
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
+        (GameSimulation sim, _) = Simulation(db, world);
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, goblin.Id)));
+        world.Player(Keeper).KilledByPlayerId = killedBy;
+        world.Player(Keeper).KeeperFrameAfterDefeat = continued;
+
+        sim.Run(2);
+
+        Assert.Equal(taken, goblin.InHand);
+        Assert.Equal(taken ? 0 : goblin.Id, world.Player(Keeper).PendingLiftCreatureId);
+    }
+
+    [Theory]
+    [InlineData(PlayerIds.Good)]
+    [InlineData(PlayerIds.Neutral)]
+    public void HeroAndNeutralPlayersDoNotRunTimedHandInsertion(byte playerNumber)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(),
+            [PlayerIds.Good, PlayerIds.Neutral, Keeper]);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
+        goblin.Dk2StateId = 75;
+        var player = new PlayerId(playerNumber);
+        world.Player(player).PendingLiftCreatureId = goblin.Id;
+        world.Player(player).PendingLiftTick = 0;
+        var sim = new GameSimulation(db, world, seed: 42, [new HandActionSystem()]);
+
+        sim.Run(2);
+
+        Assert.False(goblin.InHand);
+        Assert.Equal(goblin.Id, world.Player(player).PendingLiftCreatureId);
+    }
+
     private static void AssertPrepared(WorldState world, CreatureState goblin, long commandTick)
     {
         Assert.Equal(75, goblin.Dk2StateId);
@@ -99,13 +173,10 @@ public class HandLiftTests
 
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, goblin.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
-        Assert.False(goblin.InHand);
-        Assert.False(goblin.LandingPending);
-        Assert.Equal(goblin.Id, world.Player(Keeper).PendingLiftCreatureId);
-        Assert.DoesNotContain(sink.Events, e => e.Kind is "picked_up" or "dropped_falling");
-
-        sim.Tick();
         Assert.True(goblin.InHand);
+        Assert.False(goblin.LandingPending);
+        Assert.Equal(0, world.Player(Keeper).PendingLiftCreatureId);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "dropped_falling");
         Assert.Equal(new TilePos(3, 3), goblin.Tile);
     }
 
@@ -146,7 +217,8 @@ public class HandLiftTests
 
     private static (GameSimulation, ListEventSink) Simulation(GameDatabase db, WorldState world)
     {
-        var sim = new GameSimulation(db, world, seed: 42, [new HandSystem()]);
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new HandSystem { CompletesInPlayerFrame = true }, new HandActionSystem()]);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
         return (sim, sink);

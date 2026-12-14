@@ -406,7 +406,8 @@ public class ImpStateTests
             RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Library), Keeper);
         }
 
-        sim.World.SpawnObject(db, type, PlayerIds.Unowned, (1 * sim.World.Width) + 1);
+        byte looseOwner = db.ObjectById(type)?.IsSpecial == true ? PlayerIds.Neutral : PlayerIds.Unowned;
+        sim.World.SpawnObject(db, type, looseOwner, (1 * sim.World.Width) + 1);
 
         Assert.Equal(
             [(Select, 0, 0), (Walk, Select, ImpStates.PickingUpObject),

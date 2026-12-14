@@ -14,8 +14,9 @@ namespace DK2.Simulation.Systems;
 /// <remarks>
 /// <para>Runs before anything a creature does of its own accord, so a creature
 /// being lifted this tick (state 75, in the hand a turn later, ADR-0731) takes no step and
-/// one dropped onto marked work can start on it at once. DK2's own order is UNKNOWN (the standing caveat on
-/// <see cref="ISimulationSystem"/>); this order is declared, not inferred.</para>
+/// one dropped onto marked work can start on it at once. Packet commands precede the creature sweep;
+/// timed insertion follows in the keeper phase (ADR-0731). The complete native system order remains
+/// partly unread; see <see cref="ISimulationSystem"/>.</para>
 /// <para>Evidence, addresses and open questions: docs/research/hand-of-evil.md.
 /// Decisions: ADR-0062.</para>
 /// </remarks>
@@ -24,6 +25,7 @@ public sealed class HandSystem : ISimulationSystem
 {
     private const string SystemName = "Hand";
     private const byte FallingObjectProcess = 1;
+    private const int PickupPreparationTicks = 1;
 
     /// <summary>Effect 32, Gold From Hand: the glint of gold leaving the hand (<c>0x004BC9CA</c>).</summary>
     public static readonly EffectId GoldFromHandEffect = new EffectId(32);
@@ -48,6 +50,9 @@ public sealed class HandSystem : ISimulationSystem
     /// <summary>Whether the creature sweep (<see cref="CreatureUpdateSystem"/>) lands last turn's drops
     /// (<see cref="LandDue"/>); a host without it leaves this off and they land here.</summary>
     public bool LandsInCreatureUpdate { get; init; }
+    /// <summary>The full pipeline completes timed pickups in <see cref="HandActionSystem"/>.
+    /// Isolated command-only hosts retain their start-of-tick fallback.</summary>
+    public bool CompletesInPlayerFrame { get; init; }
 
     /// <summary>A drop due this turn lands at the start of the creature's own update.</summary>
     internal static void LandDue(SimulationContext context, CreatureState creature)
@@ -89,15 +94,17 @@ public sealed class HandSystem : ISimulationSystem
             }
         }
 
-        // Hand state 1 lasts one turn: last turn's keeper frame (0x004C0AA0), after the creatures, took
-        // a creature prepared the turn before.
-        long now = context.Tick.Value;
-        for (int i = 0; i < context.World.PlayerCount; i++)
+        // Isolated hosts without the late player phase retain their existing command-phase fallback.
+        if (!CompletesInPlayerFrame)
         {
-            ref PlayerState keeper = ref context.World.PlayerAtIndex(i);
-            if (keeper.PendingLiftCreatureId != 0 && now - keeper.PendingLiftTick >= 2)
+            long now = context.Tick.Value;
+            for (int i = 0; i < context.World.PlayerCount; i++)
             {
-                CompleteLift(context, keeper.PlayerId, now - 1);
+                ref PlayerState keeper = ref context.World.PlayerAtIndex(i);
+                if (keeper.PendingLiftCreatureId != 0 && now - keeper.PendingLiftTick >= PickupPreparationTicks + 1)
+                {
+                    CompleteLift(context, keeper.PlayerId, new GameTick(now - 1));
+                }
             }
         }
 
@@ -294,7 +301,7 @@ public sealed class HandSystem : ISimulationSystem
         context.Emit(SystemName, "lift_prepared", $"player={command.PlayerId} creature={creature.Id}");
         if (direct)
         {
-            CompleteLift(context, playerId, context.Tick.Value);
+            CompleteLift(context, playerId, context.Tick);
         }
     }
 
@@ -303,13 +310,13 @@ public sealed class HandSystem : ISimulationSystem
     /// the callers run this after that test.</summary>
     private static void LeaveHandState(SimulationContext context, PlayerId playerId)
     {
-        CompleteLift(context, playerId, context.Tick.Value);
+        CompleteLift(context, playerId, context.Tick);
     }
 
     /// <summary>Hand state 1's exit (<c>0x004C0EA0</c>, <c>Hand_PickUp</c> <c>0x004BC500</c>): the prepared
     /// creature enters state 78 before the hand flag is set. Its own refusals are tested here,
     /// not at the command. A creature that left state 75 meanwhile may still be taken.</summary>
-    private static void CompleteLift(SimulationContext context, PlayerId playerId, long pickupTick)
+    private static void CompleteLift(SimulationContext context, PlayerId playerId, GameTick pickupTick)
     {
         WorldState world = context.World;
         ref PlayerState keeper = ref world.Player(playerId);
@@ -351,12 +358,8 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
-        // The job and the load both go before the creature does. An imp lifted
-        // off a seam has stopped mining it; a worker lifted while carrying a
-        // book or a body leaves both on the floor where it stood, because a
-        // body carried up into the hand would be somewhere no rule could reach
-        // (ADR-0065). Hand_PickUp (0x004BC500) kicks to state 78 first (0x004BC656) and returns before any
-        // of its side effects when that is refused, so a refused lift leaves the creature as it was.
+        // Native insertion enters state 78 before changing the load, job or hand
+        // membership (0x004BC656). Refused state entry leaves those untouched.
         if (!CreatureStateMachine.TrySetState(context.Hooks, creature, HandRules.HeldState, context.Tick.Value))
         {
             context.Emit(SystemName, "pickup_refused",
@@ -371,12 +374,22 @@ public sealed class HandSystem : ISimulationSystem
         TrainingStep.CancelAction(creature);
 
         creature.InHand = true;
-        creature.PickupTick = pickupTick;
+        creature.PickupTick = pickupTick.Value;
         world.Player(command.PlayerId).Hand.Add(HandItem.Of(creature));
 
         context.Emit(SystemName, "picked_up",
             $"player={command.PlayerId} creature={creature.Id} " +
             $"held={world.Player(command.PlayerId).Hand.Count}");
+    }
+
+    internal static void AdvanceTimedPickup(SimulationContext context, PlayerId playerId)
+    {
+        ref PlayerState keeper = ref context.World.Player(playerId);
+        if (keeper.PendingLiftCreatureId != 0
+            && context.Tick.Value - keeper.PendingLiftTick >= PickupPreparationTicks)
+        {
+            CompleteLift(context, playerId, context.Tick);
+        }
     }
 
     /// <summary>Lifts a loose object into the hand — a chicken out of a

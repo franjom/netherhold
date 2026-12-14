@@ -102,6 +102,7 @@ public class SimulationSystemsOrderTests
             "RatSpawnSystem",
             "ManaSystem",
             "ImpSupplySystem",
+            "HandActionSystem",
             "RoomBuildWaveSystem",
             "RoomSellWaveSystem",
             "ResearchSystem",

@@ -159,8 +159,9 @@ object's methods `0x006335B0`-`0x006336A0`, and the blitter `0x006337A0`
   the width and height, signed x and y offsets from the pen, and the advance;
 - pixels are 4-bit, 0 clear to 15 full, high nibble first. They run on across rows
   with no row padding. This is STRONGLY INFERRED from the data: every unpacked size
-  is `ceil(w * h / 2)`, and odd widths draw sheared if padded. The five blitters
-  behind `0x006337A0` are unread;
+  is `ceil(w * h / 2)`, and odd widths draw sheared if padded. The five format leaves
+  are now read; see [the raster record](../../docs/research/functions/006337A0.md)
+  for their bounded pixel geometry and RGB565 candidate;
 - flag bit 0 is a nibble RLE: a non-zero nibble is one pixel, and `0 n v` is `v`
   repeated `n` times. `0 0` ends the glyph. 177 of the 2,250 RLE glyphs stop one
   nibble short. The missing nibble is the low half of a byte whose high half the

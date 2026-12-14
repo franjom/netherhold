@@ -85,9 +85,9 @@ public class ReaperFinaleViewTests
         CreatureView drawn = view.Creatures(world).Single(c => c.Id == lord.Id);
 
         Assert.False(drawn.GemCarrier);
-        Assert.NotEqual(view.AnimationFor(lord, world.CurrentTick).ToString(),
+        Assert.NotEqual(view.AnimationFor(world, lord, world.CurrentTick).ToString(),
             AssetRef.ForCreature("Lord Of The Land", AssetKind.Animation, "fighting").ToString());
-        Assert.False(view.PlaysMappedAnimation(lord, world.CurrentTick));
+        Assert.False(view.PlaysMappedAnimation(world, lord, world.CurrentTick));
     }
 
     [InstallFact]

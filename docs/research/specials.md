@@ -13,8 +13,7 @@ Original version: DK2 v1.70 (GOG)
 
 Built: Increase Level and Receive Imps (`SpecialSystem`, `ActivateSpecialCommand`, ADR-0441), and the hand's arm
 (2026-10-21): a hand click on a special on the keeper's own tile activates it, a special is never lifted, and
-hovering one shows the pointing hand (owner report, 2026-10-21; the hover cursor's code is unread); the `+0x74` predicate is not mirrored, and 127/140 post
-the activation instead of entering targeting. Locate Hidden Land (129) and Transfer Creature (140) are built (hash 311): 129 counts in `WorldState.Carry` and the host applies it to the profile; 140 runs in campaign mode only (`WorldState.GameMode`) and kills its target bodyless. The hand's targeting mode (`+0x13DB` = 5) is built in `PlayerInputTranslator.Targeting`: a click on 127 or 140 waits for a creature (140 an own one, 127 another's, `0x00408D07`), posts the activation with its target and returns to the hand; the right button or another tool cancels. The spells panel's route (`0x0040A280`) is built too: `BottomPanelView.StoredSpecials` lists the Libraries' specials after the visible spells (full-colour GUI icon, hover shows the plain name), a click posts action 88 or, for 127/140, enters the hand's targeting mode, and the Spells tab ignores specials as DK2 does (`0x00416E20`). The packet replay reads action 88's target, the low word of the action's second dword (`0x00513760`). Ours stands in for Room_AddObject's head push by listing a Library's newest object first (we keep no room object list) and filters to the keeper's own boxes, which DK2 does not test. No shipped level places 127 or 140, and 129 is on levels 5 and 7 only. The computer keeper's step is built (ADR-0743). Every other arm of `0x004A3FC0` is built in `SpecialSystem` (ADR-0747) and asks its §5 sound, and action 88 uses up any special, armless object 7 too. Not modelled: the effects, message 49, and the unread words `+0x10EE` (122) and `+0x457` (126). Increase Gold, Heal All and Stun Imps also differ from DK2 as the ADR lists.
+hovering one shows the pointing hand (owner report, 2026-10-21; [current cursor scope](#level5-special-hover-and-idle)); the activation `+0x74` predicate remains outside that cursor mirror. Locate Hidden Land (129) and Transfer Creature (140) are built (hash 311): 129 counts in `WorldState.Carry` and the host applies it to the profile; 140 runs in campaign mode only (`WorldState.GameMode`) and kills its target bodyless. The hand's targeting mode (`+0x13DB` = 5) is built in `PlayerInputTranslator.Targeting`: a click on 127 or 140 waits for a creature (140 an own one, 127 another's, `0x00408D07`), posts the activation with its target and returns to the hand; the right button or another tool cancels. The spells panel's route (`0x0040A280`) is built too: `BottomPanelView.StoredSpecials` lists the Libraries' specials after the visible spells (full-colour GUI icon, hover shows the plain name), a click posts action 88 or, for 127/140, enters the hand's targeting mode, and the Spells tab ignores specials as DK2 does (`0x00416E20`). The packet replay reads action 88's target, the low word of the action's second dword (`0x00513760`). Ours stands in for Room_AddObject's head push by listing a Library's newest object first (stored membership uses a room anchor, not native linked-list order) and filters to the keeper's own boxes, which DK2 does not test. No shipped level places 127 or 140, and 129 is on levels 5 and 7 only. The computer keeper's step is built (ADR-0743). Every other arm of `0x004A3FC0` is built in `SpecialSystem` (ADR-0747) and asks its §5 sound, and action 88 uses up any special, armless object 7 too. Not modelled: the effects, message 49, and the unread words `+0x10EE` (122) and `+0x457` (126). Increase Gold, Heal All and Stun Imps also differ from DK2 as the ADR lists.
 
 ## 1. What a player sees — CONFIRMED (owner, 2026-10-09)
 
@@ -227,3 +226,161 @@ Message 49 presumably carries the mentor's line for the special; its consumer is
 
 Direct terrain action43 is a separate dormant tool path, not a shipped Special
 input; see [the sender audit](functions/00512770.md).
+
+## Level5 special hauling (hash/save605)
+
+The 1550 recording is `F:/DK2Evidence/studies/l5-owner-godot-20261213-1550`.
+The baseline reproduces all 6997 hashes at 604. At tick 4000 object 1 is Heal All
+(type 128), neutral owner 2, on keeper 3 terrain 8 at tile 2668, uncarried and
+unregistered. The other four authored boxes are Mana Boost 122, Make Happy 125,
+Receive Imps 124 and Locate Hidden Land 129; these are specials, not research books.
+This is measured remake state, not native observation.
+
+Fresh whole-body reads, **STRONGLY INFERRED**, cover the changed link:
+`0046B9C0` neutral candidate → room search `004C6610` → capacity `004E53B0`;
+arrival `00466BC0` checks neutral again → destination `0046E480` → Library
+point selector `004E1D60` → slot test `004E1A10`. Delivery state 33 `00466F30`
+drops the dragged thing, validates the room/point and calls `004E12A0` →
+`004E5FF0` to register the object. Attachment `0048B5F0` copies the carrier
+position and a half-turn heading. Draw dispatcher `0059B880` selects static
+mesh `0059CCF0`; shipped boxes use type 5 art. Function records own the details.
+Library validation `004E11A0`, task-pool, routing, floor-slot geometry and final mesh-constructor leaves have
+not all been reread for this task; Q932 retains those boundaries.
+
+Before: `ObjectCarryRules.IsLoose` accepted only owner 0, excluding these
+neutral boxes both when taking a task and when arriving at it. Delivery
+called the Library storage routine only for books, leaving a delivered special
+outside stored membership. Fix: specials use neutral owner 2 and delivery calls
+the existing `ResearchTreeRules.Shelve` for both books and specials; only books
+request the book-storage sound. Other loose kinds retain their legacy owner 0
+representation. No priority or destination approximation was changed.
+
+Managed sites: `src/DK2.Simulation/ObjectCarryRules.cs:65`,
+`src/DK2.Simulation/Systems/ImpTaskSystem.Carrying.cs:84`, `:212`, `:336`,
+and `src/DK2.Simulation/ResearchTreeRules.cs:306`. The existing world draw is
+`WorldView.Objects`; the existing spells panel reads stored specials through
+`BottomPanelView.CaptureStoredSpecials`.
+
+Four ownership regression cases distinguish neutral 2, owner 0, keeper and rival.
+Before the predicate fix, neutral refusal and erroneous owner 0 retrieval fail;
+after it, a separate membership assertion fails until the Library call is added.
+All 31 carrying/pin cases pass with both corrections. The deterministic pin is
+`0xFB0CA582E4F32E4D`; hash/save 605 changes no field layout.
+
+Known remaining differences: Library placement still uses its existing
+one-object-per-tile approximation rather than the native shelf search; stored
+special scale 0x960, zero stores at thing+0x58/+0x5C and draw offset Z 0x1300 from `004E12A0` are
+not applied. Class 2 drag membership/height remains Q925. The
+[ordinary carry-animation correction](l5-owner-fidelity.md#workshop-admission-work-and-carry-animation-continuation)
+also covers hauled specials. These are not claims of complete hauling or
+rendered equivalence.
+
+With the fix, the same 6997 recorded input ticks at 605 show Heal All carried by
+Imp 13 at sampled tick 2800 and stored by sampled 2875: owner 3, Library tile 1538,
+stored-room anchor 1434, no carrier. Hashes diverge as expected across the
+behavior/version change; this is a diagnostic replay, not native equivalence.
+Room knowledge is regenerated and the Level 1 journal verifies 2794 hashes with
+all 64 command frames and its header unchanged.
+All six Release suites pass: 12730 tests passed, 5 skipped, including the Tools
+style and Core license-header gates. The independent reviewer accepted the
+bounded fix with no blocking findings.
+
+At hash 605, the Level 1 playbook won seeds 1, 2 and 3 at ticks 1830, 1706
+and 1860, respectively, each with finale ReachedPickup. The parameters,
+current hash version and historical tuning revision are recorded in
+[the playbook](../../knowledge/playbooks/level1.yaml).
+
+## Level5 special hover and idle
+
+The contextual cursor correction is built; stationary rocking is now read but
+**not implemented**. Idle 204 emission and its shared tag producer remain unimplemented; exact
+native-session phase equality is a separate comparison boundary.
+The binary findings below are **STRONGLY INFERRED**, not native visual confirmation.
+
+Cursor chain: `0040AE80` → `0040C1E0` → `0049C160` → `004B7250`;
+binding `004B7190`, vtable 0066D654+0x74; neutral-player producer
+`0051EF80` → `004C2340` (level-loader read `00513870`). Context/channel
+publication follows `0040ABC0`/`0040E3C0` → `0040ACD0` → `0040AAE0` →
+`005B2BD0` → `005BB2A0` → `005DBAC0` → `005DC120`, placed by `005DC580`.
+A qualifying special uses contextual state 3, `Idle.png` (the finger).
+The use arm has no health or hand-capacity gate.
+
+Rendered picking is read through `005992B0` → `00572820` → `00588A60` →
+static vtable 0066FD1C+0xC=`00582D30`; fallback `0044DEC0`. Mode 1 admits
+triangles by oriented edge tests and ranks mean vertex depth; mode 0 uses
+mesh-centre depth only if no first-pass candidate accepted. Generic screen-plane
+intersection, lazy mesh loading and final backend parity are not claimed closed.
+
+Rocking/reset chain: `0049B1C0` installs floor art immediately through
+`004B37D0`; the immediate tail resets private seed/readiness. Deferred
+installation bypasses that reset. `0040C290` invokes `004B4430` before
+use/publication ownership permission. First refresh captures angle bases and
+consumes no randomness; later refreshes make three range 50 calls to `005558D0`
+on the private render seed, applying `base + draw − 25` modulo 2048. World randomness
+is not consumed. Static drawing uses pitch/roll+0x20/+0x24; jittered +0x22 is
+unused by this mesh path. The function records contain the exact field/reset writes.
+
+Cadence is host-based: `00525370` → active getter `00559670`
+(`005567F0`/`005B4330`) → `00526590` → interface slot+0x10=`004039A0` →
+`0040BFF0` → `0040C290`. All three normal HUD passes refresh the pointer;
+`00406530` can add refreshes for unconsumed world pointer events. This happens
+before the simulation-turn loop and accepted-render gate, including while paused.
+A stationary qualifying hit captures once then jitters twice in the first host
+iteration, and jitters three times in later iterations, plus eligible pointer events.
+
+On the ordinary stationary path, `004B7830` → `0049BD20` → process 36
+`004A2C00`, physics `004B2030` and auxiliary animation
+`004B3AD0`/`004B3B40` retain the jittered pose. Static
+`0059B880` → `0059CCF0` supplies identical previous/current pitch and roll.
+There is no unhover reset on this inspected path; immediate art installation
+resets seed/readiness without restoring current pitch/roll. Moving, held and
+externally altered-state lifetimes are not promoted to that same conclusion.
+Neutral specials do not receive ordinary red hover tint: rocking precedes the
+ownership gate. Do not invent a red glow or zero angles when hover ends.
+
+Idle chain: process 36 table arm in `0049E600`; `0049B1C0`, `0049BD20` →
+`0049EED0` → `004A2C00` → `00509580` → `0050E490` → `00440420` →
+`00440350` → `00434700`. The handler emits fixed effect 204 when
+`(turn + nativeTag) & 15` is zero. The tag is not included in its effect payload.
+Shipped Special Crate Idle 204 generates Sparklea element 370/type 3; its recipe
+already exists. Sprite drawing was followed through `0059C360` → `0057F1E0`
+→ `0057F7E0` → `0057F3D0`; final projection/light/backend helpers remain scoped.
+
+Identity chain: `004B7A90` → `004B7190` → `004B5EF0` → `00507850`.
+The allocator scans shared occupancy from its cursor; release `00507920`/
+`00507970` does not rewind it. Loader `00513870` establishes players, then
+448 creature slots (`004B5A10`), then 672 room slots (`004EC000`/`004E3790`)
+before the final KWD pass. With a fresh empty table and no intervening constructor,
+7+448+672 persistent reservations occupy 1..1127; creature/room reuse retains tags.
+Dynamic objects, shots, doors, traps, action points, effect generators and bodies
+share subsequent allocation. A sidecar allocator could preserve existing entity
+IDs. Feeding it actual remake construction/release events is a valid partial
+mirror of the read allocator and cadence; exact native-session phase equality is
+not a prerequisite for drawing 204. Allocation coverage and native alignment
+remain explicit comparisons. A frame-snapshot reconciliation does not establish
+constructor order. `ObjectState.Id` is not an established phase substitute.
+
+The cursor-only correction remains at hash/save 606: `SpecialHover.CanUse`
+(`src/DK2.Presentation/SpecialHover.cs:17`) mirrors flag 0x100, no drag,
+viewer/neutral object ownership and own floor. `HoverCursorResolver.cs:196`
+uses it; `HandCursor.cs:60` maps the result to `Idle.png`. Current carrier-link
+representation stands in for BeingDragged pending Q925. Rocking must follow the
+resolved special hit rather than this stricter use predicate.
+
+Eight owner/floor/flag/drag cases plus two health/full-hand controls cover that
+cursor predicate. Restoring only the old resolver fails the two permitted cases;
+the fixed hover-resolver set passes 33 cases. This does not claim that a full hand's
+contextual channel overrides its visible holding animation.
+
+The implementation gap is explicit: `WorldScene.Hover.cs:100` applies material
+overlays; `WorldScene.Objects.cs:235` places the ordinary interpolated pose.
+Neither applies the now-read private rocking state/refresh contract. Q933 retains
+that implementation work, shared allocation/construction/release/restore
+integration, remaining picking/pointer/backend boundaries and native hover-frame
+alignment. Exact phase parity must not be used to block a real shared producer
+fed by our construction events. The recording's object 1/tick 4000
+identity is in the [hauling section](#level5-special-hauling-hashsave605).
+
+Verification: all six Release suites pass (12749 passed, 5 skipped), including
+style and license gates. Independent review approved the bounded findings.
+Hash/save remain 606; this continuation changes research only.

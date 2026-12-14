@@ -1,5 +1,5 @@
 ---
-systems: [imps-tile-work, art-assets]
+systems: [imps-tile-work, art-assets, presentation-godot]
 ---
 # Terrain destruction debris
 
@@ -53,7 +53,8 @@ materials, with per-element mesh particle groups and reusable submission
 buffers. Sprite effects retain their existing path. Mesh orientation uses
 the same coordinate mapping as objects; interpolation is view-only.
 No original asset is copied into the repository. These requests and their
-presentation RNG are neither saved nor hashed; gameplay remains version240.
+presentation RNG are neither saved nor hashed; current simulation composition
+is listed in [hash versions](hash-versions.md).
 
 ## 4. Dust, progress and keeper color — STRONGLY INFERRED within the work chain
 
@@ -86,7 +87,60 @@ is a distinct definition, not the rock dust element.
 
 Current `TileWorkSystem` preserves destruction-only requests and the
 worker owner. `RoomConstructionParticles` applies the raw art-color flag;
-`EffectDrawList` takes its resulting sprite RGB, and `ClassicConstructionEffects` submits it with the
-resolved resource. The previous red ordinary-rock cloud was caused by the
+`EffectDrawList` takes its resulting sprite RGB, and Godot's `WorldScene.Effects`
+submits it with the resolved resource. The previous red ordinary-rock cloud was caused by the
 incorrect colour mask, corrected in ec92cfae; it is not native keeper colouring.
 The remaining prominence comparison is Q593.
+
+## Godot event-time navigation gate (owner Level 5 recording)
+
+**STRONGLY INFERRED**, independent whole binary reads and ordering disassembly:
+`00452F60` calls terrain setter `0044FC40` before its destruction request at
+`004532B9`. The setter writes navigation through `004D1930` or `004D1970`;
+the notifying setter stores the byte before retriangulation. Effect creation
+`00440420` rejects solid through world slot +0x20C, `005090C0`, which reads
+that updated navigation byte. These six function records own the contracts.
+The parent/element generation and rendering scope remains in sections 1–3.
+
+The Godot code already had mesh dispatch, resource resolution, transforms and
+material submission (`godot/DK2.Godot/WorldScene.Effects.cs:349`, `DrawEffectMesh`).
+The loss occurred earlier: `TileWorkSystem` emitted synchronously after changing
+terrain, while `WorldEffectVisibility.Effect` still read the old solid navigation
+byte. `RoomConstructionParticles.Request` discarded the whole request.
+Unity at dabfbd2c8 defaulted to worker ticking and replayed DeferredEventSink
+after the batch, delaying that visibility check; Godot's recorded session used
+synchronous ticking.
+
+Measured remake evidence: `F:/DK2Evidence/studies/l5-owner-godot-20261213-1550`.
+The first eight effect 6 requests are ticks 142 `(16,22)`, 152 `(13,24)`,
+161 `(12,24)`, 168 `(12,25)`, 176 `(11,24)`, 182 `(11,25)`, 189 `(12,26)`,
+197 `(11,26)`. Every request sees live open terrain but cached solid navigation;
+after its tick all eight navigation bytes are open. Tick 142 is frame-log play
+35.865 s; desktop-video alignment is not established.
+
+`TerrainEffectQueue` now holds only unplaced TileWork effects meeting that
+stale-solid/open-terrain condition. Godot replays them after the settled world
+present, before gem/scene requests. Other effects, ordinary events and local
+pickup dust retain their immediate paths. Presentation never refreshes the
+simulation navigation. Queued terrain requests retain FIFO order; their order
+relative to other immediate effects is not claimed equivalent to DK2.
+
+A recorded 200-tick diagnostic with the actual visibility predicate/generator
+now accepts all 8 requests and produces 576 particles, 384 meshes. This is a
+presentation probe against recorded remake inputs, not native-state or rendered
+acceptance. The Rock regression fails with immediate delivery (0 instead of 72)
+and passes with 72 particles/48 meshes; a second test covers FIFO, one-time
+replay, immediate Hand/ordinary events and unchanged state hash. A third test
+checks that downstream failure does not repeat an attempted delivery; moving
+dequeue after forwarding makes that regression fail. Hash/save stay 605.
+
+Managed fix sites are `src/DK2.Presentation/TerrainEffectQueue.cs:29` and
+`:43`, wired by `godot/DK2.Godot/WorldScene.Effects.cs:77` and replayed at
+`:243`. Other observers receive events immediately through `WorldScene.Emit`.
+The full generation/rendering transitive audit is not closed by these six
+ordering reads, and native/owner rendered acceptance remains open.
+
+All six Release suites pass: 12733 tests passed, 5 skipped, including the Tools
+style and Core license-header gates. The final Godot Debug build has zero
+warnings and errors. The independent reviewer accepted the bounded fix with
+no remaining findings.

@@ -430,6 +430,111 @@ public class ClaimAndBedEffectTests
     }
 
     [InstallFact]
+    public void ExcavationDebrisSurvivesNavigationThatIsStillSolidAtTheWorkEvent()
+    {
+        (GameDatabase db, WorldState world) = Load();
+        var at = new TilePos(3, 3);
+        TerrainDef rock = db.TerrainById(2);
+        world.Tile(at).TerrainId = rock.TerrainId;
+        world.Tile(at).OwnerPlayerId = PlayerIds.Neutral;
+        world.Tile(at).Health = rock.StartingHealth;
+        var sim = new GameSimulation(db, world, 1,
+            [new TileWorkSystem(), new CreatureMovementSystem()]);
+        var model = new RoomConstructionParticles(db, 7, () => new EffectTime(0),
+            effectVisible: request => !DK2.Pathfinding.NavBytes.IsSolid(
+                sim.Navigation.NavByte(request.Tile.X, request.Tile.Y)));
+        var effects = new TerrainEffectQueue(world, db, sim.Navigation, model);
+        sim.ObserveWith(effects);
+
+        for (int i = 0; i < 500 && world.Tile(at).TerrainId == rock.TerrainId; i++)
+        {
+            world.QueueWork(at.X, at.Y, TileWorkKind.Dig, PlayerIds.FirstKeeper);
+            sim.Tick();
+            effects.Replay();
+        }
+
+        Assert.Equal(rock.DestroyedTypeTerrainId, world.Tile(at).TerrainId);
+        ConstructionParticle[] particles = CollectBirths(model);
+        Assert.Equal(72, particles.Length);
+        Assert.Equal(48, particles.Count(p => p.Definition.ArtResource.Type == 5));
+    }
+
+    [InstallFact]
+    public void TerrainEffectQueuePreservesQueuedOrderWithoutDelayingOtherEventsOrChangingNavigation()
+    {
+        (GameDatabase db, WorldState world) = Load();
+        var at = new TilePos(3, 3);
+        world.Tile(at).TerrainId = db.TerrainById(2).TerrainId;
+        var sim = new GameSimulation(db, world, 1, []);
+        sim.Navigation.Refresh();
+        world.Tile(at).TerrainId = db.TerrainById(2).DestroyedTypeTerrainId;
+        var heard = new ListEventSink();
+        var queue = new TerrainEffectQueue(world, db, sim.Navigation, heard);
+        var request = ViewEffectRequest.AtTileCentre(new EffectId(6), PlayerIds.FirstKeeper, at, new Fp32(Fp32.One));
+        var first = new SimEvent(new GameTick(142), "TileWork", "effect_requested", "first") { EffectRequest = request };
+        SimEvent second = first with { Detail = "second" };
+        SimEvent pickup = first with { System = "Hand", Detail = "pickup" };
+        SimEvent ordinary = first with { EffectRequest = null, Detail = "ordinary" };
+        ulong before = sim.StateHash();
+
+        queue.Emit(first);
+        queue.Emit(pickup);
+        queue.Emit(second);
+        queue.Emit(ordinary);
+        Assert.Equal([pickup, ordinary], heard.Events);
+        queue.Replay();
+        Assert.Equal([pickup, ordinary, first, second], heard.Events);
+        queue.Replay();
+
+        Assert.Equal(4, heard.Events.Count);
+        Assert.Equal(before, sim.StateHash());
+    }
+
+    [InstallFact]
+    public void TerrainEffectQueueDoesNotRepeatAnAttemptedDeliveryAfterTheSinkThrows()
+    {
+        (GameDatabase db, WorldState world) = Load();
+        var at = new TilePos(3, 3);
+        world.Tile(at).TerrainId = db.TerrainById(2).TerrainId;
+        var sim = new GameSimulation(db, world, 1, []);
+        sim.Navigation.Refresh();
+        world.Tile(at).TerrainId = db.TerrainById(2).DestroyedTypeTerrainId;
+        var received = new List<SimEvent>();
+        var queue = new TerrainEffectQueue(world, db, sim.Navigation, new ThrowingEffectSink(received));
+        var request = ViewEffectRequest.AtTileCentre(new EffectId(6), PlayerIds.FirstKeeper, at, new Fp32(Fp32.One));
+        var first = new SimEvent(new GameTick(142), "TileWork", "effect_requested", "first") { EffectRequest = request };
+        SimEvent second = first with { Detail = "second" };
+        queue.Emit(first);
+        queue.Emit(second);
+
+        Assert.Throws<InvalidOperationException>(() => queue.Replay());
+        queue.Replay();
+
+        Assert.Equal([first, second], received);
+    }
+
+    private sealed class ThrowingEffectSink : ISimulationEventSink
+    {
+        private readonly List<SimEvent> _received;
+        private bool _throw = true;
+
+        public ThrowingEffectSink(List<SimEvent> received)
+        {
+            _received = received;
+        }
+
+        public void Emit(in SimEvent simEvent)
+        {
+            _received.Add(simEvent);
+            if (_throw)
+            {
+                _throw = false;
+                throw new InvalidOperationException("effect delivery interrupted");
+            }
+        }
+    }
+
+    [InstallFact]
     public void CompletingFloorClaimShowsItsTwoOriginalParticleWaves()
     {
         (GameDatabase db, WorldState world) = Load();

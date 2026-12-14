@@ -333,13 +333,15 @@ public sealed partial class ImpTaskSystem
 
         ObjectCarryRules.Deliver(creature, thing, creature.OwnerPlayerId, here);
 
-        // A book joining a Library is the room's take (0x004E12A0): it makes its item
-        // available, or is destroyed when it duplicates a spell the keeper already has.
-        if (context.Database.ObjectById(thing.ObjectTypeId)?.IsSpellBook == true)
+        // States 31 and 33 both call the Library take (0x004E12A0), registering stored membership.
+        ObjectDef? definition = context.Database.ObjectById(thing.ObjectTypeId);
+        if (definition is { IsSpellBook: true } or { IsSpecial: true })
         {
             ResearchTreeRules.Shelve(world, context.Database, creature.OwnerPlayerId, thing);
-            // State 31 (0x00466DC7) sounds after the take; state 33, a Special, requests nothing.
-            ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.ImpStoredItem);
+            if (definition.IsSpellBook)
+            {
+                ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.ImpStoredItem);
+            }
         }
 
         context.Emit(SystemName, "object_stored",

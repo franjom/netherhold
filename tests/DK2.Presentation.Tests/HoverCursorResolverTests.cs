@@ -80,6 +80,78 @@ public sealed class HoverCursorResolverTests
         return Build(db, PressFixture.World(db));
     }
 
+    private static (Rig Rig, ObjectState Box, WorldHoverHit Hit) SpecialFixture(
+        PlayerId owner, PlayerId floorOwner, bool pickable = true)
+    {
+        GameDatabase source = PressFixture.Database();
+        source.Variables.Misc[VariableTypeId.MaxNumberOfThingsInHand] =
+            new MiscVariable(VariableTypeId.MaxNumberOfThingsInHand, 2, 0, 0);
+        var definition = new ObjectDef
+        {
+            Name = "special fixture", ObjectId = 128,
+            Flags = ObjectFlags.TypeSpecial | (pickable ? ObjectFlags.CanBePickedUp : ObjectFlags.None),
+            Hp = 100, ManaValue = 0, RoomCapacity = 0, StartState = 36, PickUpPriority = 0,
+            Width = new Fp32(1), Height = new Fp32(1), Mass = new Fp32(1), Speed = new Fp32(0),
+            NameStringId = 0, TooltipStringId = 0,
+        };
+        var database = new GameDatabase(source.Terrain.Values, source.Rooms.Values, source.Creatures.Values,
+            source.Variables, objects: [definition]);
+        WorldState world = PressFixture.World(database);
+        var at = new TilePos(3, 3);
+        world.Tile(at).OwnerPlayerId = floorOwner.Value;
+        ObjectState box = world.SpawnObject(database, definition.ObjectId, owner, world.TileIndex(at));
+        return (Build(database, world), box, new WorldHoverHit(WorldHoverKind.Object, at, box.Id));
+    }
+
+    [Theory]
+    [InlineData(PlayerIds.Neutral, PlayerIds.FirstKeeper, true, false, true)]
+    [InlineData(PlayerIds.FirstKeeper, PlayerIds.FirstKeeper, true, false, true)]
+    [InlineData(PlayerIds.Unowned, PlayerIds.FirstKeeper, true, false, false)]
+    [InlineData(PlayerIds.FirstKeeper + 1, PlayerIds.FirstKeeper, true, false, false)]
+    [InlineData(PlayerIds.Neutral, PlayerIds.Neutral, true, false, false)]
+    [InlineData(PlayerIds.FirstKeeper, PlayerIds.Neutral, true, false, false)]
+    [InlineData(PlayerIds.Neutral, PlayerIds.FirstKeeper, false, false, false)]
+    [InlineData(PlayerIds.Neutral, PlayerIds.FirstKeeper, true, true, false)]
+    public void SpecialHoverSelectsTheUseFingerByOwnerFloorAndDragPermission(
+        byte owner, byte floorOwner, bool pickable, bool dragged, bool permitted)
+    {
+        (Rig rig, ObjectState box, WorldHoverHit hit) = SpecialFixture(owner, floorOwner, pickable);
+        if (dragged)
+        {
+            box.CarriedByCreatureId = 7;
+        }
+
+        HoverFeedback feedback = rig.Resolve(hit);
+
+        Assert.Equal(permitted ? HandCursorKind.Pickup : HandCursorKind.Point, feedback.Cursor);
+        if (owner == PlayerIds.Neutral)
+        {
+            Assert.False(feedback.Tinted);
+        }
+        if (permitted)
+        {
+            Assert.Equal("Idle.png", HandCursor.Sprite(feedback.Cursor).FileName);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(100, true)]
+    public void SpecialUsePermissionDoesNotTestHealthOrHandCapacity(int health, bool fullHand)
+    {
+        (Rig rig, ObjectState box, _) = SpecialFixture(PlayerIds.Neutral, Keeper);
+        box.Health = health;
+        int capacity = fullHand ? HandRules.Capacity(rig.Database) : 0;
+        for (int i = 0; i < capacity; i++)
+        {
+            ObjectState held = rig.World.SpawnObject(rig.Database, box.ObjectTypeId, Keeper, box.TileIndex);
+            held.InHand = true;
+            rig.World.Player(Keeper).Hand.Add(HandItem.Of(held));
+        }
+
+        Assert.True(SpecialHover.CanUse(rig.World, rig.Database.ObjectById(box.ObjectTypeId)!, box, Keeper));
+    }
+
     /// <summary>The small finger over the GUI in every tool is 0x0040BBE0's, a HYPOTHESIS with its producer partly read.</summary>
     [Fact]
     public void OverTheHudTheHandShowsTheSmallFingerAndNoIconAsHypothesised()
@@ -386,7 +458,7 @@ public sealed class HoverCursorResolverTests
     }
 
     [InstallFact]
-    public void AnOwnGoldPileTakesThePickupHandAndASpecialOnlyThePointingOne()
+    public void OwnGoldAndSpecialBoxesBothTakeTheUseFinger()
     {
         (Rig? rig, CreatureState _) = Goblin();
         ObjectState gold = rig.World.SpawnObject(rig.Database, 1, Keeper, rig.World.TileIndex(new TilePos(1, 1)));
@@ -395,7 +467,7 @@ public sealed class HoverCursorResolverTests
 
         HoverFeedback onGold = rig.Resolve(new WorldHoverHit(WorldHoverKind.Object, new TilePos(1, 1), gold.Id));
         Assert.Equal((HandCursorKind.Pickup, true, CreatureQueryTarget.None), (onGold.Cursor, onGold.Tinted, onGold.HoveredCreature));
-        Assert.Equal(HandCursorKind.Point,
+        Assert.Equal(HandCursorKind.Pickup,
             rig.Resolve(new WorldHoverHit(WorldHoverKind.Object, new TilePos(3, 1), special.Id)).Cursor);
     }
 

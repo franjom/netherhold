@@ -116,7 +116,8 @@ public sealed class ImpJobSoundTests
         GameDatabase db = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, 1, PlayerIds.Neutral, Keeper]);
         Paint(db, world, RoomTypeId.Library, new TilePos(3, 3), new TilePos(3, 2));
-        world.SpawnObject(db, objectType, PlayerIds.Unowned, (1 * world.Width) + 1);
+        byte looseOwner = db.ObjectById(objectType)?.IsSpecial == true ? PlayerIds.Neutral : PlayerIds.Unowned;
+        world.SpawnObject(db, objectType, looseOwner, (1 * world.Width) + 1);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(2, 2));
         var run = new Run(db, world, new HandSystem(), new TileTagSystem(), new CreatureMovementSystem(),
             new ImpTaskSystem(), new TileWorkSystem(), new CarriedThingSoundSystem());

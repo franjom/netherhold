@@ -217,8 +217,9 @@ text_box-tlMM0 and text_box-mMM0 are **16×16**.
 `gui/windows/text_box-{tl,t,tr,l,m,r,bl,b,br}`. The cache retains these nine
 pieces and their alpha. Popup rendering starts about 98 reference pixels to
 the cursor's right at width 640, flips left near the right edge, and clamps
-vertically. Exact piece scaling and all layout helper semantics remain
-**UNKNOWN**; `HoverHud` uses a nine-slice approximation. DK2 scales
+vertically. General layout/overflow acceptance remains Q608; the
+[selected plain-tooltip chain](#level5-tooltip-size-investigation-q935) is read.
+`HoverHud` uses a nine-slice approximation. DK2 scales
 the Hand by width/640 too; ours scales the Hand by height/480, so `HoverHud` scales
 the 98/30/40 offsets by height/480 to keep the gap the Hand's size (owner, 2026-10-19). The 98 is read as the
 Point hand's reach (82 wide, hotspot 2) plus 18; over the HUD the 42-wide small pointer uses 58 (owner, 2026-10-20). Since the claw tip went on the pointer (owner, 2026-10-24, [hand-cursor-rendering.md](hand-cursor-rendering.md)), the reach is `HandCursor.Reach`, the frame width minus the least tip X over the loop: Point 82 (offset 100), SmallPoint 42 (offset 60), Idle 83 (offset 101).
@@ -245,7 +246,7 @@ pointer, centred on it), described in [0x0042E590](functions/0042E590.md).
 DK2's strip and popup share style 0x00741320, whose file DK2 picks by width through
 0x00553690 (base 10 at widths other than 400/512/800/1024; 14 at 1024). Ours is the
 owner's choice, not DK2's: the strip uses the largest shipped size within height/60,
-vertically centred, and the popup half that, height/120. On 2026-10-19 the owner
+vertically centred, and the popup uses a target of 1.3 × height/120. On 2026-10-19 the owner
 approved that size and rejected a DK2-proportioned height/96, top-aligned trial. Scrolling is time-based at 60 pixels
 per second, approximating the original's one-pixel-per-callback motion (0x0042E140).
 Ordinary room templates, doors, traps, dead bodies and the Casino/Prison
@@ -284,3 +285,88 @@ stands on a neighbouring tile. `PlayerInputSnapshot.ForHover` narrows the
 already permitted target list to that selected kind/id and uses the cursor
 tile for the existing translator. It does not admit hidden, held, carried or
 otherwise filtered objects again, and does not change simulation commands.
+
+## Level5 tooltip size investigation (Q935)
+
+Measured remake evidence: at **23:12 (1392.000s)** in the owner's external
+`screen-desktop.mkv`, the reported Create Imp grade2/cost15000 tooltip has
+bright glyph bounds230×12 pixels (x474..703,y981..992) in a1920×1080 client.
+The owner supplied the original-DK2 reference crop and reports a 1920×1080
+capture. Its physical glyph bounds and internal render mode remain unmeasured
+here. The current native registry setting 1024×768 fullscreen is configuration
+evidence, not the reference image's established render mode.
+
+The following native findings are **STRONGLY INFERRED**, from the recorded
+whole bodies, explicit instruction-only entries and shipped data; they are
+not a native execution or final physical glyph measurement. Widget picking
+and hover-message scheduling were not transitively reread here; this finding
+settles the selected plain-popup glyph path.
+
+Style/loading:00402D00→005534D0→00553690 selects style00741320, base10.
+Width400/512 selects8,800 selects12,1024 selects14; width1920 retains10.
+0042E590 GUI and world measurement/draw operands all select1320, with no1370
+branch.0062C470 attaches the font;0062C440 resets style+0x10;
+0062C3C0 tests cached style+8 mask0x2 and sets colour/mode1.
+
+Font resource chain:0062DFF0→00630160/0062FE40→00630140→0062FEB0
+→0062FF50→006336D0→006334D0. Registration0062FCE0 binds the type4
+factory. BF4 vtable0067BAF8 supplies glyph-index decoder00633560, advance
+and line-height getter006335D0, and height getter00633630. Slot+0x24
+00633660 returns14 loaded/3 unloaded; that cached attribute is not point size
+or height. Glyph records/pixels006336A0/00633670 retain source dimensions.
+
+Formatter chain:0042EA70→0062D820→00630170→0062D6F0→006302E0.
+Create Imp spell4 names string1866 (scoped004F7CE0 field mapping); template
+1785 is the grade/mana form. Raw chunks use literals, substitutions0/2/1 and
+termination.0062D920 selects writers0062DBB0/0062DB60;006301A0 copies
+name bytes, while00634E90 requests decimal formatting and00630230→
+0062E0E0/0062E0F0→00630200 encodes digits. Applying the native00633560
+formula to the reconstructed shipped output excludes decoded glyph token0x13
+and newline0x0D. No formatter font switch is established. CRT/codec lifetime
+internals and unrelated definition getters remain outside this finding.
+
+Draw traversal:0042CB60→0062CAE0→vertical handler0062F6C0→0062F510
+→horizontal0062F230/0062EF30→006305E0→00630640→0062EC30/0062EC90
+→token0062E5F0/0062E610→0062FBB0→006337A0. Measurement uses0062CD80,
+0062F680,0062F1F0,006305A0,0062EBF0 and0062E5B0 counterparts, ending
+at raw font slot+0x1C. Constructors/selectors and packed-entry helpers have
+individual records; they do not supply a guessed font multiplier. The popup
+uses a fresh stack layout, with balanced font references through0062C9B0
+→0062FB20→0062C2B0; no active-popup reference defect is established.
+
+Raster selection0062FB30 uses wrapper+0x14 (embedded style+0x10)=0,
+mode 1 and loaded-font mode 4: index 13 in table006C8E64 selects object007A5638,
+vtable0067BA80. This is the raster kernel.006337A0 uses clip helper00633F30,
+pure state-pointer getter005B3700 and rectangle helper005B6FD0, and decodes
+nibbles through006340B0/00634090/00634040. All five format leaves are
+read:00631480,00631600,006316F0,006319F0,00631860. Successful leaves
+write one destination pixel per crop column/row;319F0 rejects its format.
+No glyph resampling occurs there. Runtime surface BPP is still unproven,
+but the geometry finding does not depend on choosing a BPP. RGB565's missing
+mask is separately tracked as [DK2-084](functions/00631600.md), binary-read/defer;
+intent and normal-play reachability remain unknown. No reproduction or fix is claimed.
+
+0042C7D0 allocates rounded backing storage;005B5270 initializes the format,
+supplied pixels, requested dimensions and pitch. Tiles0042CEE0→0059B0C0
+→00579180 use constructor00576940 (no calls), then vtable+4→00577640
+→00576A10/00576E50/00577400 retain pixel extents. Mode writer
+005581B0 establishes00756EEC/00756EF0 (Q876); final surface/compositor
+presentation remains unclosed.0042E590 GUI offset is width×60/640, world
+98/640; left flip uses30/640 at the40/640 margin, with vertical clamps
+40×height/480 and10×height/480. General layout/overflow acceptance remains Q608.
+
+The clone's height policy1.3×height/120 selects font10 at1080
+(`BitmapText.cs:96–113`). `HoverHud.cs:244` divides raster dimensions by HUD
+scale; Godot `ClassicHoverHud.cs:132–133` and `HudCanvas.cs:278–281` multiply
+them back. `HudCanvas.Atlas.cs:57–58,93–107` uses one texel per pixel;
+`HudCanvas.Font.cs:100–103` excludes HudText from replacement labels.
+No second downscale was found at UI scale100. Its height-based font-selection
+and placement policies remain deviations at other resolutions. No font/render
+behaviour changed. Q935 requires physical-pixel measurement of the supplied
+native reference and the remaining final-display mapping before a size correction;
+general layout/overflow acceptance remains Q608.
+
+Three independent review passes accepted the bounded font/style/lifetime,
+raster and formatter/parser readings after corrections. The unchanged-code
+six-suite repeat passed 12749 tests with 5 skipped; no native visual parity
+or rendered reference-image acceptance is claimed.

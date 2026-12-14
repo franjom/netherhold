@@ -35,7 +35,7 @@ public static class SimulationSystems
         return [
         // Hand first: one being lifted this tick takes no step, and one dropped onto
         // marked work starts on it at once (ADR-0062).
-        new HandSystem { StoredCommandPickups = storedPickups, LandsInCreatureUpdate = true },
+        new HandSystem { StoredCommandPickups = storedPickups, LandsInCreatureUpdate = true, CompletesInPlayerFrame = true },
         new RescuePrioritySystem(), // command-driven casualty marks before worker selection (ADR-0261)
         // A picked Special changes levels before this tick's movement and combat.
         new SpecialSystem(),
@@ -216,6 +216,7 @@ public static class SimulationSystems
         // on N attracts on N. The free imp next, in the same player update.
         new ManaSystem(),
         new ImpSupplySystem(),
+        new HandActionSystem(), // timed hand insertion after creatures, before construction (0x004BB60D)
         new RoomBuildWaveSystem(), // keeper frame after mana, before its research chooser (0x004BB614)
         new RoomSellWaveSystem(), // the sell wave 0x004C7160, right after the build wave in the keeper frame
         new ResearchSystem(), // the same player frame chooses a research target when it has none

@@ -79,12 +79,12 @@ All Ghidra, STRONGLY INFERRED unless stated.
   tick".
 - **Slap ([#1188](https://github.com/tonihele/OpenKeeper/pull/1188)).** Covered: [0x0048B8A0] sets
   150 % speed for 400 ticks (variable 19 * 100) when `+0x459` is 0.
-- **Hover wobble ([#1329](https://github.com/tonihele/OpenKeeper/pull/1329)).** Covered by
-  [0x004B4430]: a hovered special (def `+0xF4` bit 2) gets each angle set to base +/- 25. Nothing in
-  `src/` mirrors it. What clears the stored base was not found.
-- **Idle star ring ([#1333](https://github.com/tonihele/OpenKeeper/pull/1333)).** [0x004A2C00]
-  emits effect 204 every 16 ticks and is suppressed over Lava on one arm. Our record is HYPOTHESIS, sits
-  under `prison-rats.md`, and does not say process 36 is the special box.
+- **Hover wobble ([#1329](https://github.com/tonihele/OpenKeeper/pull/1329)).** The native
+  [rocking/reset/cadence chain](specials.md#level5-special-hover-and-idle) is read but unbuilt;
+  [0x004B4430] carries the kernel and its implementation boundary.
+- **Idle star ring ([#1333](https://github.com/tonihele/OpenKeeper/pull/1333)).** The special
+  process36/[effect204 chain and remaining identity-phase scope](specials.md#level5-special-hover-and-idle)
+  replace the former unidentified-process reading; see [0x004A2C00].
 - **Trap idle animation ([#1360](https://github.com/tonihele/OpenKeeper/pull/1360)).** No record.
   Trap_Update step 8 (0x004A8C6B) sets no playback rate itself (HYPOTHESIS that it comes from the
   shared timing).

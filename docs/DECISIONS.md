@@ -17127,26 +17127,29 @@ command's encoding is unchanged: it already carried the point. Recorded
 journals move; the Level 1 win journal is re-recorded. The keeper AI's drops
 get the same fall although DK2 passes them no height (unconfirmed deviation).
 ## ADR-0731 - take a prepared creature into the hand a turn after the pick-up
+
 **Date:** 2026-11-10 | **Status:** accepted | **Systems:** creatures, combat, simulation-core
 
-**Context.** `hand-pickup-turn.md`: DK2's pick-up puts the creature in state
-75 and the hand takes it before the keeper's next hand command, or a turn
-later. Until then its fight scan counts. The scan also precedes the state
-handler, so the turn a stun ends has no count. Ours inserted at once and ran
-the stun's handlers before the scan; dropped creatures fought a turn off.
+**Context.** [Pickup timing](research/hand-pickup-turn.md) places timed
+insertion after the following creature/room sweeps. Deferring it to the next
+tick start left the authoritative hand list late even while creature states
+matched. The earlier recovery correction places stun handlers after the fight scan.
 
-**Decision.** The pick-up prepares and records a pending lift on the keeper;
-`HandSystem.CompleteLift` inserts it before that keeper's next hand command or
-at the start of the second tick after; a command leaves the pending state
-only once it passes DK2's own test, so a drop with nothing else held does
-nothing. The computer keeper's routines insert directly in DK2, so they issue
-a new `TakeCreatureCommand`. The handlers of 255, 256 and 257 move to
-`CreatureStatusSystem.Recovery`, after the combat states.
+**Decision.** A pick-up prepares the creature and records a pending lift on
+the keeper. The next valid hand command completes it before entering its own
+state; otherwise `HandActionSystem` completes it in the following keeper phase,
+after creatures/rooms and before construction, with that turn's stamp. This
+phase applies the keeper-only and defeat-frame guards. Isolated command-only
+hosts retain an explicit start-of-T+2 fallback. A drop with only a pending
+lift still does nothing. Computer keepers retain direct `TakeCreatureCommand`
+insertion. Recovery handlers 255, 256 and 257 run after combat states.
 
-**Consequences.** Hash/save 460 adds the pending lift and its turn. The
-pick-up's encoding is unchanged; the take is codec kind 36 and refused from a
-peer. The hand's refusals are tested at the insert.
-Recorded journals move; the Level 1 win journal is re-recorded.
+**Consequences.** Hash/save 460 introduced the pending lift and its turn;
+606 corrects its completion phase without adding fields. The pickup encoding
+is unchanged; take remains codec kind 36 and refused from a peer. Admission
+is checked at insertion. Version artifacts and measured scope are linked from
+[pickup timing](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606).
+
 ## ADR-0732 - collapse in the thing pass and pick the fall heading
 **Date:** 2026-11-10 | **Status:** accepted | **Systems:** creatures, combat, simulation-core
 
@@ -19557,7 +19560,8 @@ generated room knowledge. Earlier saves are refused.
 **Date:** 2026-11-18 | **Status:** accepted | **Systems:** hud-front-end, presentation-godot
 **Context.** The [native HUD](research/possession-hud.md) matches the owner's 4:3 screenshots.
 Applying its width-derived sizes directly to a 1920x1080 viewport overflows health and cuts off
-the lower group button. The native scaler's upstream viewport meaning remains Q876.
+the lower group button. The [mode-width writer is established](research/functions/005581B0.md)
+(Q876); final native physical presentation remains Q935.
 ADR-0497 already chooses a height-scaled HUD with extra width given to the world view.
 **Decision.** Evaluate the possession HUD against a 4:3 content plane fitted by height on
 widescreens, with width capped by the available viewport. Apply the same content scale

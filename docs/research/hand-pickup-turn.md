@@ -89,12 +89,16 @@ These native steps remain separate; the local dust timing choice is ADR-0808.
 - `HandSystem.PickUp` prepares: state 75, the sound, the job, load and marks
   let go, the body stopped, a pending landing cancelled. The keeper's
   `PendingLiftCreatureId` and `PendingLiftTick` are hashed and saved.
-- `HandSystem.CompleteLift` inserts: before that keeper's next hand command
-  once that command has passed the test DK2's action makes before entering a
-  state (a live creature or object, gold on the tile, a hand that already holds
-  something for a drop, the counter's pile made), or at the start of the second
-  tick after the command, stamped with the turn before. A drop with only the
-  lift pending does nothing.
+- `HandSystem.CompleteLift` inserts before that keeper's next valid hand command,
+  or through `HandActionSystem` in the following late keeper phase after the
+  creature/room sweeps and before construction. The elapsed threshold is one
+  turn, and the insertion stamp is that phase's current turn. Command-time
+  interruption still requires the action's own admission test; a drop with only
+  the lift pending does nothing.
+- The full pipeline sets `CompletesInPlayerFrame`. Timed insertion visits only
+  keepers, using the existing defeat-frame guard; hero and neutral players do
+  not run it. An isolated command-only host without the late phase retains an
+  explicit start-of-T+2 fallback stamped T+1.
 - `TakeCreatureCommand` is the computer keeper's lift: its routines call
   `0x004BFBD0` and then `0x004BC500` with no hand state, so ours prepares and
   inserts in the command's tick. The five keeper steps issue it; a network
@@ -122,16 +126,65 @@ These native steps remain separate; the local dust timing choice is ADR-0808.
   wave at 50 ms. `LocalPickupEffectSink` consumes one matching Hand echo by keeper and
   source creature; other effects pass through. Tokens survive hand acknowledgement,
   expire after 2001 ms and clear on reset. Without a dust renderer, no echo is consumed.
-  These changes add no simulation state or RNG and leave hash/save 521 unchanged.
+  Local dust feedback adds no simulation state or RNG; current composition is
+  listed in [hash versions](hash-versions.md).
 
-Deviations: the timed insert (`HandSystem.Execute`) runs at the start of the
-second tick after the command, stamped one turn earlier; DK2's runs in the
-keeper's frame of the first turn after it, once that turn's sweep is done. The
-creature is in 75 through that sweep and in 78 for the next in both; only the
-hand's list differs in between. A creature that left 75 before the insert is
-still taken if entry to78 succeeds ([held-state scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547));
-a mint-wage command does not leave the hand's state (unread). Accepted-drop
-cursor animation retains ADR-0582's execution-time policy; packet-submit timing remains partial.
+Remaining limits: a creature that left 75 before insertion is still taken if
+entry to 78 succeeds ([held-state scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547)).
+A mint-wage command does not leave the hand's state (unread). Accepted-drop
+cursor animation retains ADR-0582's execution-time policy; packet-submit timing
+and general pickup/drop feel remain partial under Q930. The full pipeline no
+longer defers authoritative hand membership to T+2.
+
+## Level 5 owner-session delay correction (hash/save 606)
+
+Fresh frame-order and membership reads are **STRONGLY INFERRED** within the
+recorded function contracts. Input/preparation follows `004075E0` → `0040DD20`
+→ `00513480` → `004C09F0` → `004C0BE0` → `004BFBD0`. The timed route is
+`0050A450` → `004C2310` → `004B9EC0` → `004BB2A0` → `004C0AA0` →
+`004C0EA0` → `004BC500`. The dangle path `0040CAE0` → `0040D670` reads
+actual-hand getters `005094B0`/`005094D0`/`005094F0`, with
+`00508C40`/`004BCAB0`; the pending UI queue does not supply that membership.
+Function records own the detailed contracts. The earlier [panel-count audit](l5-owner-fidelity.md#1-pickup-count)
+owns the local-feedback count correction, which this change does not alter.
+
+Measured remake evidence is the second recording at
+`F:/DK2Evidence/studies/l5-owner-godot-20261213-1550`. At hash 604, Imp 14 is
+prepared at tick 1324 and inserted at 1326. The first settled frames after
+processing ticks 1324, 1325 and 1326 occur at play times 331.602 s, 331.856 s
+and 332.106 s; their CSV `render_tick` values are 1325.0095, 1326.0222 and
+1327.0253. `CurrentTick` advances after processing; the rendered clock includes
+interpolation debt. Moving insertion
+from T+2 start to the T+1 keeper phase removes the modeled extra 250 ms of
+membership delay in that interval. These are frame-log/state measurements,
+not an aligned desktop-video or native click-to-pixel measurement.
+
+The changed managed boundary is `HandSystem.AdvanceTimedPickup`
+(`src/DK2.Simulation/Systems/HandSystem.cs:385`), called by the new
+`HandActionSystem` (`src/DK2.Simulation/Systems/HandActionSystem.cs:22`) and
+wired by `SimulationSystems.Default` (`src/DK2.Simulation/Systems/SimulationSystems.cs:219`).
+The existing reader `HeldCreatureDangle.Held`
+(`src/DK2.Presentation/HeldCreatureDangle.cs:59`) sees the authoritative list;
+Godot consumes it through `godot/DK2.Godot/InGameHud.HeldDangle.cs:40`. This corrects the
+simulation phase rather than drawing a speculative held creature.
+
+Regression controls cover state 75 through the following creature sweep,
+actual membership and its current-turn stamp afterward, and held-action
+selection on the next sweep. They also cover the keeper defeat-frame guard,
+hero/neutral exclusion and existing valid-command interruption. Direct
+computer-keeper takes and isolated-host fallback retain their declared paths.
+Broader drop/cursor and native rendered acceptance remain Q930.
+
+Hash/save 606 adds no state fields; its deterministic pin is recorded in
+[hash versions](hash-versions.md). Room knowledge is regenerated. The Level 1
+winning journal retains its 64 command frames and header and verifies all
+2794 recorded hashes across 2793 ticks. The playbook wins seeds 1, 2 and 3
+at ticks 1830, 1706 and 1860, each reaching the finale pickup; its proof
+metadata now names 606 while retaining the historical tuning revision.
+All six Release suites pass: 12739 tests passed, 5 skipped, including the
+Tools style and Core license-header gates. The final Godot Debug build has
+zero warnings and errors. The independent reviewer accepted the bounded fix
+with no remaining objections.
 
 ## Local dust verification (2026-11-15)
 
@@ -143,9 +196,10 @@ logs and manifest are in `build/pickup-feedback-verification/` (`pickup-red.txt`
 
 ## Unknown
 
-Whether the call at `0x004BA0B4` (the keeper tick's route to the timed
-completion) depends on the player's kind. The interface capacity gate is recorded
-in [0040DD20](functions/0040DD20.md).
+General drop-input, cursor-lifetime and rendered hand-feel parity remain Q930.
+The keeper-only timed-completion route is now covered by the fresh frame-chain
+read and its keeper/defeat-guard controls. The interface capacity gate is
+recorded in [0040DD20](functions/0040DD20.md).
 
 ## Control
 
