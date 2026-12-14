@@ -292,9 +292,13 @@ Measured remake evidence: at **23:12 (1392.000s)** in the owner's external
 `screen-desktop.mkv`, the reported Create Imp grade2/cost15000 tooltip has
 bright glyph bounds230×12 pixels (x474..703,y981..992) in a1920×1080 client.
 The owner supplied the original-DK2 reference crop and reports a 1920×1080
-capture. Its physical glyph bounds and internal render mode remain unmeasured
-here. The current native registry setting 1024×768 fullscreen is configuration
-evidence, not the reference image's established render mode.
+capture. The supplied743×429 image does not establish its original physical glyph bounds
+or internal rendering mode; the reported capture resolution is retained as owner evidence.
+The separate retained native startup capturea01turn2 **CONFIRMS** internal1024×768×32,
+fullscreen flag0 and style00741320→BF4 vtable0067BAF8. Its17172font bytes exactly match
+`FONT_INGAME14.bf4` (SHA256be3362c8…4492565), line height25. The add-only study's
+`tooltip-font-mode-extract.json`, reader and hash receipt reproduce this observation.
+This capture is not the owner's earlier reference image.
 
 The following native findings are **STRONGLY INFERRED**, from the recorded
 whole bodies, explicit instruction-only entries and shipped data; they are
@@ -341,17 +345,31 @@ pure state-pointer getter005B3700 and rectangle helper005B6FD0, and decodes
 nibbles through006340B0/00634090/00634040. All five format leaves are
 read:00631480,00631600,006316F0,006319F0,00631860. Successful leaves
 write one destination pixel per crop column/row;319F0 rejects its format.
-No glyph resampling occurs there. Runtime surface BPP is still unproven,
-but the geometry finding does not depend on choosing a BPP. RGB565's missing
-mask is separately tracked as [DK2-084](functions/00631600.md), binary-read/defer;
+No glyph resampling occurs there. The popup glyph backing surface BPP remains
+unproven; captured display depth 32 alone does not settle it. The geometry
+finding does not depend on choosing a BPP. RGB565's missing mask is separately
+tracked as [DK2-084](functions/00631600.md), binary-read/defer;
 intent and normal-play reachability remain unknown. No reproduction or fix is claimed.
 
 0042C7D0 allocates rounded backing storage;005B5270 initializes the format,
 supplied pixels, requested dimensions and pitch. Tiles0042CEE0→0059B0C0
 →00579180 use constructor00576940 (no calls), then vtable+4→00577640
 →00576A10/00576E50/00577400 retain pixel extents. Mode writer
-005581B0 establishes00756EEC/00756EF0 (Q876); final surface/compositor
-presentation remains unclosed.0042E590 GUI offset is width×60/640, world
+005581B0 establishes00756EEC/00756EF0 (Q876) after005B4390/fullscreen or
+00556330/windowed setup.00588C40 queues triangle indices/materials;00588B60 allocates
+integer-blit commands. Neither changes vertex XY.005B4D40 updates palette entries and
+005B5420 descriptor bookkeeping, without glyph geometry changes.
+005B4B00 presents through surface slots: the captured flags0x4A use+0x2C. The actual
+captured primary-surface vtable binds this to installed `patch.dll` RVA2E60, which copies
+the frame then invokesRVA1760's final Blt. WholeRVA17F0 computes the destination rectangle
+from the client rectangle/aspect setting; RVA15D20 supplies truncating conversion.
+ModuleSHA2560022e3aa…38f00c4 and relocated code bytes forRVA1760/17F0/2E60/30A0
+match the retained process. That capture has aspect1, source1024×768 and destination
+(760,0,2680,1440):1920×1440, **not** a measured1920×1080 frame. The final Blt reaches
+an additional installed DirectDraw wrapper; its implementation and final compositor mapping
+remain unread. Conditional aspect-fit arithmetic at a1920×1080 client gives
+(240,0,1680,1080), but that is **STRONGLY INFERRED**, not an observed reference mode.
+0042E590 GUI offset is width×60/640, world
 98/640; left flip uses30/640 at the40/640 margin, with vertical clamps
 40×height/480 and10×height/480. General layout/overflow acceptance remains Q608.
 
@@ -360,13 +378,17 @@ The clone's height policy1.3×height/120 selects font10 at1080
 scale; Godot `ClassicHoverHud.cs:132–133` and `HudCanvas.cs:278–281` multiply
 them back. `HudCanvas.Atlas.cs:57–58,93–107` uses one texel per pixel;
 `HudCanvas.Font.cs:100–103` excludes HudText from replacement labels.
-No second downscale was found at UI scale100. Its height-based font-selection
-and placement policies remain deviations at other resolutions. No font/render
-behaviour changed. Q935 requires physical-pixel measurement of the supplied
-native reference and the remaining final-display mapping before a size correction;
-general layout/overflow acceptance remains Q608.
+No second downscale was found at UI scale100. Height-based font selection and popup
+placement remain adapter policies. The capture proves a font14 plus wrapper
+mapping for its own mode; it does not justify applying that combination to the supplied reference.
+No font/render behaviour changed. Q935 retains the reference's physical glyph measurement and
+internal-to-output mapping; widget picking/hover scheduling and Q608 layout/overflow acceptance
+are not transitively closed by this pixel-path reading.
 
-Three independent review passes accepted the bounded font/style/lifetime,
-raster and formatter/parser readings after corrections. The unchanged-code
-six-suite repeat passed 12749 tests with 5 skipped; no native visual parity
-or rendered reference-image acceptance is claimed.
+Independent review accepted the bounded font/style/lifetime, raster and
+formatter/parser readings, then reproduced all 11 mode/presentation bodies,
+the five installed-patch bodies and the retained capture extract after corrections.
+The unchanged-code six-suite repeat passed 12796 tests with 5 skipped; Godot
+Debug built with 0 warnings/errors (`%TEMP%/l5-seven-tests-tooltip-mode-final`).
+Hash/save 608 is unchanged. No native visual parity or rendered reference-image
+acceptance is claimed.
