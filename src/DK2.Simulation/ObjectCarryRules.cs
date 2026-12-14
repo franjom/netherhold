@@ -71,6 +71,7 @@ public static class ObjectCarryRules
         return !thing.InHand
         && thing.OwnerPlayerId == looseOwner
         && !thing.BeingDragged
+        && thing.CarriedByCreatureId < 0
         && thing.CreatureId == 0
         && thing.GoldHeld == 0
         && HomeRoomFor(database, thing.ObjectTypeId) is not null;

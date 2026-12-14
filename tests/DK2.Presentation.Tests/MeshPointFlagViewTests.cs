@@ -84,5 +84,8 @@ public class MeshPointFlagViewTests
         var burning = new ScenePresenter.ObjectVisual(thing with { HeadFire = true });
         Assert.False(still.Equals(burning));
         Assert.NotEqual(still.GetHashCode(), burning.GetHashCode());
+        var raised = new ScenePresenter.ObjectVisual(thing with { DrawHeightOffset = new Fp32(819) });
+        Assert.False(still.Equals(raised));
+        Assert.NotEqual(still.GetHashCode(), raised.GetHashCode());
     }
 }
