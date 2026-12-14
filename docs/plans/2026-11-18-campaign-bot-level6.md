@@ -3305,8 +3305,57 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     (AI 1044, Behavior 843 with 5 skipped, Simulation 6750, Presentation
     3785, Tools 247, Core 60).
 
-    Next. Keep gold back for the next bridge while income lasts; then more
-    Imps and income (step 2, money).
+    Next. Step 38 keeps the way south open, which was the blocker for seeds
+    3 and 5; keeping gold back for bridges and then more Imps and income
+    (step 2, money) remain.
+
+38. **Level 5 pass, part 3: keep the way out to the south (2026-12-14).**
+    Uncommitted on `feature/bot-defence`; hash 606.
+
+    Evidence. The owner: "keep the way out to the south". The closed-layout
+    bot plans its rooms at tick 5, while the land is fog, and their walls
+    closed the Heart in on every side (seeds 3 and 5: Treasury east, Lair and
+    a Hatchery south, Workshop west). No take route reached the hero Prison
+    at (24,42); seed 5 logged "no way found toward (24,42)" at tick 1769
+    with 28k gold in the Treasury, so the way out, not gold, was the blocker
+    in step 37's seeds 3 and 5.
+
+    Built. `CampaignPlayer.WayOut.cs`: when the playbook names a take target
+    in the closed layout, the first 10 tiles of a straight line from the
+    Heart's centre along the axis the nearest not-yet-own target lies furthest
+    along (past Heart floor, stopping before known water, lava or rock that
+    cannot be dug) are kept. `ChooseRoomSite` refuses scanned and fogged room
+    sites whose floor and ring cover a corridor tile (a grown room only for
+    tiles its original does not cover) and writes a "room site" thought with
+    the refusal count when it changes. Guidance rectangles and guard-room
+    squares are not held to it. `PlanTakeRoute`: in the closed layout the
+    playbook's take route may start from own Heart or Portal floor through
+    its wall (`allowNativeRoomRoot`), and such a route is kept between
+    refreshes while its first step is the room's own wall (`NativeRouteRoot`).
+    Tests: `ARoomIsNotSitedWhereItsWallsWouldCloseTheWayOutToTheTakeTarget`
+    and `AClosedDungeonsWayToTheTakeTargetStartsOutOfTheHeartThroughItsWall`,
+    both red without their fix.
+
+    Tried and dropped. A shortest-way length check per room site refused
+    nothing (fog counts as open, and each room adds only a small detour). A
+    slanting corridor lost Level 5 seed 1 (the Lair waited until tick 2073,
+    defeated at 4131). Following the playbook's take itinerary instead of the
+    nearest target dropped Level 6b from 3 wins in 6 to 1. Keeping gold for
+    bridges (the owner's earlier request) was not built.
+
+    Results, closed layout, 57600 ticks. Level 5 seeds 1-6: before 2 wins
+    (seed 1 at 9719, seed 2 at 12113; seeds 3-5 no result; seed 6 defeated
+    at 4231); after 6 wins (11496, 10408, 10406, 8418, 10264, 13506). Gold
+    released by tick 10000 per seed: 97k-121k (12k-105k before). Level 6b
+    seeds 1-6 identical to a build of 7cf9a91ed (seeds 3, 4 and 6 won at
+    15120, 18649 and 26140; seeds 1, 2 and 5 no result). Level 4 seeds 1-6
+    all won; Level 1 seed 1 won at 1830, unchanged. All six suites pass (AI
+    1046, Behavior 845 with 5 skipped, Simulation 6787, Presentation 3840,
+    Tools 247, Core 60).
+
+    Next. Step 3, R107 patrol defence (a Guard Room per side). Step 4, R106
+    (Skeletons on Fear traps). Keeping gold back for bridges if a run stalls
+    on it again.
 
 ## Open
 

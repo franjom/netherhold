@@ -848,6 +848,8 @@ public sealed partial class CampaignPlayer
                 && (excavate || !NeedsRoomExcavation(observation, complete))) { Consider(complete, 0); }
         }
         if (best is not null) { return best; }
+        List<TilePos> wayOut = WayOutCorridor(observation, home, out TilePos wayOutGoal);
+        int wayOutRefused = 0;
         int maximum = _options.Knowledge.Room(room) is RoomFacts facts
             ? Math.Max(facts.Sizes.Count > 0 ? facts.Sizes.Max(size => size.Side) : 0, facts.Rectangles.Count > 0 ? facts.Rectangles.Max(size => Math.Max(size.Width, size.Height)) : 0)
             : Math.Max((int)Math.Ceiling(Math.Sqrt(Math.Max(_strategy.TileTargets.GetValueOrDefault(room), Math.Max(OwnedTiles(observation, room) + (grow ? 1 : 0), NonWorkers(observation) * Math.Max(_strategy.LairTilesPerCreature, 1) + _strategy.FreeBeds)))),
@@ -902,6 +904,7 @@ public sealed partial class CampaignPlayer
         {
             if (best is not null && (priority, distance, area).CompareTo((score.Priority, score.Distance, score.Area)) > 0) { break; }
             Site? original = candidate.ExtendedFrom is TilePos from ? existing.First(value => value.Corner == from) : null;
+            if (wayOut.Count > 0 && ClosesWayOut(wayOut, candidate, original)) { wayOutRefused++; continue; }
             if (TryCreateWalledSite(observation, room, candidate.Corner, candidate.Width, candidate.Height, original, out Site connected)
                 && (excavate || !NeedsRoomExcavation(observation, connected)))
             {
@@ -959,12 +962,19 @@ public sealed partial class CampaignPlayer
             {
                 if (prospectiveScore is { } before && (priority, distance, area).CompareTo((before.Priority, before.Distance, before.Area)) > 0) { break; }
                 Site? original = candidate.ExtendedFrom is TilePos from ? existing.First(value => value.Corner == from) : null;
+                if (wayOut.Count > 0 && ClosesWayOut(wayOut, candidate, original)) { wayOutRefused++; continue; }
                 if (!TryCreateProspectiveSite(observation, candidate, original, out Site planned)) { continue; }
                 int work = RoomInterior(planned).Count(at => !observation.Tiles[at].IsKnown || (observation.Tiles[at].Flags & PlayerTileFlags.Solid) != 0)
                     + planned.Connector.Count(at => (observation.Tiles[at].Flags & PlayerTileFlags.Solid) != 0);
                 (int Priority, long Distance, int Area, int Work, int Y, int X) rank = (priority, distance, area, work, candidate.Corner.Y, candidate.Corner.X);
                 if (prospectiveScore is null || rank.CompareTo(prospectiveScore.Value) < 0) { prospectiveScore = rank; best = planned; }
             }
+        }
+        if (wayOutRefused > 0 && _wayOutTold.GetValueOrDefault(room) != (wayOutRefused, wayOutGoal))
+        {
+            _wayOutTold[room] = (wayOutRefused, wayOutGoal);
+            _thoughts.Add(new PlayerThought("room site", false,
+                $"{room}: {wayOutRefused} site(s) refused, they would close the way out toward {wayOutGoal} ({wayOut[0]} to {wayOut[^1]})"));
         }
         return best;
 

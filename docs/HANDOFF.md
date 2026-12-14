@@ -307,7 +307,7 @@ These are entry points, not a new priority order.
   R104; base layout seed 1 won 12707), from the
   owner's won recording `l4-owner-20261209-1730` (turn 8913; the run was long only because no Goblins came for a long
   time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 2785, 2665 and 3062, Level 3 2711, 3088 and 2833.
-  Level 5's pass has begun ([Level 6 plan, step 36](plans/2026-11-18-campaign-bot-level6.md)): with the closed
+  Level 5's pass has begun ([Level 6 plan, steps 36-38](plans/2026-11-18-campaign-bot-level6.md)): with the closed
   layout the bot bridges along its take route once four fighters can hold the crossing, and R105 sends it across the
   water to a gold field when the gold within reach on foot runs low (needs a claimed Portal). The route toward that
   field was never found before (`FindTakeRoute` kept one cheapest path, through the Portal's floor, and hid the west
@@ -315,16 +315,13 @@ These are entry points, not a new priority order.
   measured and rejected). The bot's fog hid most gold, so a playbook's `plan.gold` names a tile in each field and
   R105 falls back on the nearest one (set aside for 6000 ticks when the dungeon's open ground comes no nearer for
   1600); `level5.yaml` names the seven fields the owner bridged to in his Godot play (`l5-owner-godot-20261213-1550`,
-  replayed tick for tick; a played game uses `random: modern`, a bot-watched one `random: dk2`). Historical hash606 Level 5 seeds 1-6,
-  closed layout, 57600 ticks: with `plan.gold` seeds 1 (9719) and 2 (12113) win and 418k gold is mined by tick 10000
-  in all (369k without); without it seeds 1, 3 and 5 won. Seeds 3 and 5 spend their gold by tick 12000 and then cannot
-  afford bridges (they need gold above the payday reserve), so nothing is reached. The owner held about 60k with 25
-  Imps by tick 6000 and 72 bridge tiles by 6600; the bot reaches 13-17 Imps (Create Imp is refused as too dear for net
-  mana while mana sits capped). Tried and dropped, seeds 1-6: a Level 5 Imp minimum of 25 (2 wins against 3), and
-  accepting a room site's dug but unclaimed planned entrance (the Treasury stood at tick 4609 because of that
-  rejection, 4033 with the fix, but Level 5 fell to 0 wins and Level 4 seed 4 was defeated). Next: keep gold back for the
-  next bridge while income lasts, then more income, R107's patrol defence and R106's Skeletons on Fear traps (R106
-  and R107 are proposed, not built; the owner's won
+  replayed tick for tick; a played game uses `random: modern`, a bot-watched one `random: dk2`). Level 5 seeds 1-6 (hash 606, closed layout, 57600 ticks): the bot's rooms, planned at tick 5 while the land was fog,
+  walled the Heart in on every side and no take route reached the hero Prison, so a 10-tile corridor out of the Heart
+  toward the nearest take target is kept free of room sites and a closed dungeon's take route may start out of the Heart or
+  Portal through its wall ([step 38](plans/2026-11-18-campaign-bot-level6.md)): all six win (11496, 10408, 10406, 8418,
+  10264, 13506; two before) and 97k-121k gold is released by tick 10000 per seed (12k-105k before). Level 6b seeds 1-6
+  are identical to the build before (3 wins), Level 4 seeds 1-6 win, Level 1 seed 1 wins at 1830. Next: R107's patrol
+  defence and R106's Skeletons on Fear traps (R106 and R107 are proposed, not built; the owner's won
   recording is `l5-owner-20261211-1526`). Level 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated
   at 6261 (identical without the trap change), seed 2 won at 31405, seed 3 no result ([step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
   this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3

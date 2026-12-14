@@ -99,9 +99,12 @@ public sealed partial class CampaignPlayer
 
         GameTick now = observation.Stamp.Tick;
         if (_routedTake == goal && _takeRouteAt is GameTick last && now.Value - last.Value < TakeRouteRefreshTicks
-            && (_takeRoute is not TakeRoute existing || grid.Contains(existing.Steps[0]) && grid[existing.Steps[0]].Owner != self
+            && (_takeRoute is not TakeRoute existing || grid.Contains(existing.Steps[0])
+                && (grid[existing.Steps[0]].Owner != self
+                    // A route out of the Heart or the Portal starts through the room's own wall.
+                    || (grid[existing.Steps[0]].Flags & PlayerTileFlags.Solid) != 0 && NativeRouteRoot(observation, existing.Landing))
                 && (!existing.SurveyOnly || !grid[existing.Steps[0]].IsKnown)
-                && grid.Contains(existing.Landing) && CanLandOnRoute(observation, existing.Landing)))
+                && grid.Contains(existing.Landing) && (CanLandOnRoute(observation, existing.Landing) || NativeRouteRoot(observation, existing.Landing))))
         {
             return;
         }
@@ -110,7 +113,10 @@ public sealed partial class CampaignPlayer
         TilePos? from = index > 0 ? _strategy.TakeAt[index - 1] : null;
         _takeRouteFrom = from;
         List<(TakeRoute Route, long Cost)> routes = [];
-        _takeRoute = FindTakeRoute(observation, goal, from, routes) ?? FindTakeSurvey(observation, goal, from, routes);
+        // In the closed layout the way to the playbook's target may start out of the Heart or the Portal through its wall, as
+        // the plan connector's does: a dungeon of rooms and their walls has no corridor floor on the outside to start from
+        // (Level 5 seed 5, hash 606: "no way found toward (24,42)" at tick 1769, the water beyond the Heart's east wall open).
+        _takeRoute = FindTakeRoute(observation, goal, from, routes, allowNativeRoomRoot: ClosedLayout) ?? FindTakeSurvey(observation, goal, from, routes);
         LogRoutePlan(observation, goal, from, routes);
     }
 
@@ -225,6 +231,13 @@ public sealed partial class CampaignPlayer
             }
             return TakeTerrainTravelCost(tile, self);
         }
+    }
+
+    /// <summary>Whether <paramref name="at"/> is own Heart or Portal floor a closed dungeon's take route may start from.</summary>
+    private bool NativeRouteRoot(PlayerObservation observation, TilePos at)
+    {
+        PlayerTile tile = observation.Tiles[at];
+        return ClosedLayout && PlayerActionRoutines.IsOwnFloor(tile, observation.Stamp.Player) && tile.Room is RoomTypeId.DungeonHeart or RoomTypeId.Portal;
     }
 
     private static int TakeTerrainTravelCost(PlayerTile tile, PlayerId self)

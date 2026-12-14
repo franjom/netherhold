@@ -49,6 +49,7 @@ public partial class CampaignPlayerTests
                     'd' => new PlayerTile(PlayerTileFlags.Known, default, default),   // dirt path: not ownable, so no owner shows
                     'h' => new PlayerTile(PlayerTileFlags.Known, Heroes, default),   // hero-owned floor
                     'H' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid, Me, RoomTypeId.DungeonHeart),
+                    'q' => new PlayerTile(PlayerTileFlags.Known, Me, RoomTypeId.DungeonHeart),   // own Heart floor
                     '#' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable, default, default),
                     '$' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable | PlayerTileFlags.GoldSeam, default, default),
                     'S' => new PlayerTile(PlayerTileFlags.Known | PlayerTileFlags.Solid | PlayerTileFlags.Diggable | PlayerTileFlags.GoldSeam | PlayerTileFlags.Tagged, default, default),

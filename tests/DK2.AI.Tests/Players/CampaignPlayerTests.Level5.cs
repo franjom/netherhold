@@ -78,4 +78,77 @@ public sealed partial class CampaignPlayerTests
         Assert.DoesNotContain(earlyNotes, n => n.StartsWith("set aside", StringComparison.Ordinal));
         Assert.Contains("gold across the water: the playbook's field at (9,1)", notes);
     }
+
+    [Fact]
+    public void ARoomIsNotSitedWhereItsWallsWouldCloseTheWayOutToTheTakeTarget()
+    {
+        // The only way to the take target at (8,20) is the diggable channel x 6..9 below the Heart, between rock that cannot
+        // be dug; a walled Lair anywhere in it spans the channel with its ring. The nearest site is just below the Heart; the
+        // Lair goes north instead. Level 5's rooms walled the Heart off from the hero Prison (hash 606, seeds 3 and 5).
+        string[] map =
+        [
+            "RRRRRRRRRRRRRRRRR",
+            "R###############R",
+            "R###############R",
+            "R###############R",
+            "R###############R",
+            "RRRRRRRR#RRRRRRRR",
+            "RRRRRRRR#RRRRRRRR",
+            "RRRRRR#...#RRRRRR",
+            "RRRRRR#.H.#RRRRRR",
+            "RRRRRR#...#RRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRR####RRRRRRR",
+            "RRRRRRRRRRRRRRRRR",
+        ];
+        CampaignPlayer player = RoomPlanner();
+        player.Apply(player.Strategy with { TakeAt = [new TilePos(8, 20)], TakeRooms = [], PlanGoldRoutes = false });
+
+        PlayerDecision decision = player.Decide(Observe(map: map, rooms: [Offer(RoomTypeId.Lair)]));
+
+        string thoughts = string.Join(" | ", decision.Thoughts.Select(t => t.Routine + ": " + t.Note));
+        PlayerAction.TagArea[] squares = [.. decision.Actions.OfType<PlayerAction.TagArea>().Where(mark => mark.To.X - mark.From.X >= 2 && mark.To.Y - mark.From.Y >= 2)];
+        Assert.True(squares.Length > 0, thoughts);
+        Assert.All(squares, mark => Assert.True(mark.To.Y < 6, thoughts));
+        Assert.Contains("would close the way out toward (8,20)", thoughts, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AClosedDungeonsWayToTheTakeTargetStartsOutOfTheHeartThroughItsWall()
+    {
+        // The Heart and its walls are the whole dungeon: no corridor floor touches the outside. The way to the hero Prison at
+        // (3,8) leaves the Heart's floor through its south wall at (3,5), and that wall is marked to dig. Level 5 seed 5 found
+        // "no way" so at tick 1769 (hash 606).
+        string[] map =
+        [
+            "RRRRRRR",
+            "R%%%%%R",
+            "R%qqq%R",
+            "R%qHq%R",
+            "R%qqq%R",
+            "R%%%%%R",
+            "R#####R",
+            "R#####R",
+            "RRRpRRR",
+        ];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], TakeRooms = [], PlanGoldRoutes = false, TakeAt = [new TilePos(3, 8)], RouteTake = 1 });
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 9)];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, owned: owned, gold: 1000, tick: 100));
+
+        string thoughts = string.Join(" | ", decision.Thoughts.Select(t => t.Routine + ": " + t.Note));
+        Assert.DoesNotContain("no way found toward (3,8)", thoughts, StringComparison.Ordinal);
+        Assert.Contains(decision.Thoughts, t => t.Routine == "route-plan" && t.Note.Contains(">(3,5):", StringComparison.Ordinal));
+        Assert.True(decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => mark.From.X <= 3 && mark.To.X >= 3 && mark.From.Y <= 5 && mark.To.Y >= 5), thoughts);
+    }
 }
