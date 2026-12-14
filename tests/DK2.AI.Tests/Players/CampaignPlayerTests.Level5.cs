@@ -42,4 +42,40 @@ public sealed partial class CampaignPlayerTests
         Assert.Contains("bridge: toward (2,1)", thoughts, StringComparison.Ordinal);
         Assert.DoesNotContain("no way found", thoughts, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void WithNoKnownGoldTheClosedDungeonGoesForTheNearestFieldThePlaybookNames()
+    {
+        // No gold is in view; the playbook names fields at (8,1) and (9,1), both still in the fog.
+        string[] map = ["RRRRRR????", "RHU..#ww??", "RRRRRR????"];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], TakeRooms = [], PlanGoldRoutes = false, GoldAt = [new TilePos(9, 1), new TilePos(8, 1)] });
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Portal, 1)];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, owned: owned, gold: 1000, tick: 100));
+
+        Assert.Contains(decision.Thoughts, t => t.Note == "gold across the water: the playbook's field at (8,1)");
+    }
+
+    [Fact]
+    public void ANamedFieldTheDungeonComesNoNearerToIsSetAsideForTheNext()
+    {
+        string[] map = ["RRRRRR????", "RHU..#ww??", "RRRRRR????"];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], TakeRooms = [], PlanGoldRoutes = false, GoldAt = [new TilePos(9, 1), new TilePos(8, 1)] });
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Portal, 1)];
+        var notes = new List<string>();
+        var earlyNotes = new List<string>();
+
+        // The ground never moves: after 1600 ticks without coming nearer, (8,1) gives way to (9,1).
+        for (int tick = 100; tick <= 1800; tick += 50)
+        {
+            notes.AddRange(player.Decide(Observe(tick / 50, map: map, owned: owned, gold: 1000, tick: tick)).Thoughts.Select(t => t.Note));
+            if (tick == 1650) { earlyNotes.AddRange(notes); }
+        }
+
+        Assert.Contains(notes, n => n.StartsWith("set aside the playbook's field at (8,1)", StringComparison.Ordinal));
+        Assert.DoesNotContain(earlyNotes, n => n.StartsWith("set aside", StringComparison.Ordinal));
+        Assert.Contains("gold across the water: the playbook's field at (9,1)", notes);
+    }
 }

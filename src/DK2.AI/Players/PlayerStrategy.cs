@@ -169,6 +169,10 @@ public sealed record PlayerStrategy
     /// playbook, R66), dug toward the same way until own floor touches them.</summary>
     public IReadOnlyList<TilePos> TakeAt { get; init; } = [];
 
+    /// <summary>A tile in each gold field the playbook names (plan gold): the gold across the water (R105) goes for the nearest
+    /// one not yet reached when no field of known gold is worth the crossing.</summary>
+    public IReadOnlyList<TilePos> GoldAt { get; init; } = [];
+
     /// <summary>The one-based final take index for step-by-step routing. Earlier named takes after the first are owned
     /// in order as route waypoints. Zero uses the ordinary frontier.</summary>
     public int RouteTake { get; init; }

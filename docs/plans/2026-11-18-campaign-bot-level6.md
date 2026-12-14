@@ -3258,10 +3258,55 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     (29-39,33-49) is unseen, so never chosen; hero patrols at the Portal's
     west doorway refuse the landing there (R107 not built).
 
-    Next. The seed 2 and 4 stalls above. Step 2, money: stop training while
-    short of payday; more income, not fewer fighters (owner, 2026-12-12).
-    Step 3, R107 patrol defence (a Guard Room per side). Step 4, R106
-    (Skeletons on Fear traps). Passes for Levels 6a and 6b stay open.
+    Next. Step 37 names the gold fields so the stalls above no longer
+    hide the owner's south-east field. Step 3, R107 patrol defence (a Guard
+    Room per side). Step 4, R106 (Skeletons on Fear traps). Passes for
+    Levels 6a and 6b stay open.
+
+37. **Level 5 pass, part 2: the playbook names the gold fields (2026-12-14).**
+    Uncommitted on `feature/bot-defence`; no simulation change.
+
+    Evidence. The owner played Level 5 in our Godot build with an input
+    journal (`F:/DK2Evidence/studies/l5-owner-godot-20261213-1550`; replayed
+    tick for tick in the harness, all 6997 hashes matching, on a scenario copy
+    with `random: modern`: a played game uses the default generator, only a
+    bot-watched one `random: dk2`). His economy: Treasury 16 tiles at tick
+    1200, the hero Prison taken at 2200, 72 bridge tiles by 6600 toward five
+    gold fields, 25 Imps by 6000, gold held near 60k. The bot's stalls come
+    from knowing no more gold: the fields stay in its fog. The owner approved
+    letting the playbook name them.
+
+    Built. A playbook's `plan.gold: [[x, y], ...]` (`PlaybookFile`,
+    `Playbook.Gold`, `PlayerStrategy.GoldAt`). In `GoldAcrossWater`, when no
+    field of known gold is worth the crossing, `NamedGoldField` picks the
+    nearest named tile that is not own, not beside own floor, not known
+    non-gold, not under enemy trap cover and not set aside.
+    `NamedGoldGivenUp`: when the dungeon's nearest open tile comes no nearer
+    for 1600 ticks the field is set aside for 6000 (a field unchecked for more
+    than 100 ticks restarts its count). `level5.yaml` names seven tiles,
+    (18,46) (32,42) (11,10) (29,34) (27,3) (32,22) (16,13), each terrain 6
+    (gold) in the level's map file. Other levels have no `plan.gold` and are
+    unaffected.
+
+    Tried and dropped (seeds 1-6): a Level 5 Imp minimum and maximum of 25 (2
+    wins against 3; the bot reached only 13-17 Imps, Create Imp refused as
+    "too dear for net mana" while mana sat capped), and accepting a room
+    site's dug but unclaimed planned entrance (the Treasury was rejected four
+    times for exactly that and stood only at tick 4609; the fix built it at
+    4033, but Level 5 fell to 0 wins and Level 4 seed 4 was defeated).
+
+    Results, closed layout, 57600 ticks, Level 5 seeds 1-6. The committed
+    build won seeds 1, 3 and 5 and mined 369k gold by tick 10000 in total;
+    with `plan.gold` it wins seed 1 (9719) and seed 2 (12113) and mines 418k;
+    seed 4's total is 96k against 51k. Seeds 3 and 5 now lose: they spend
+    their gold by tick 12000 and then cannot afford bridges (bridges need
+    gold above the payday reserve), so the give-up fires (seed 5 sets aside
+    (18,46), (32,42) and (27,3)) but nothing is reached. All six suites pass
+    (AI 1044, Behavior 843 with 5 skipped, Simulation 6750, Presentation
+    3785, Tools 247, Core 60).
+
+    Next. Keep gold back for the next bridge while income lasts; then more
+    Imps and income (step 2, money).
 
 ## Open
 

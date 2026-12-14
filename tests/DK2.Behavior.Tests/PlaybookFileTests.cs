@@ -316,6 +316,24 @@ public class PlaybookFileTests
     }
 
     [Fact]
+    public void TheGoldFieldsAPlaybookNamesBecomeTheStrategysGoldTiles()
+    {
+        string path = Temp("level: campaign:level1\navailable: { start: [], creatures: [], may-change: [] }\n"
+            + "plan: { gold: [[18, 46], [32, 42]] }\n");
+        try
+        {
+            Playbook playbook = PlaybookFile.Load(path, Hash).Playbook;
+            Assert.Equal([new TilePos(18, 46), new TilePos(32, 42)], playbook.Gold);
+            Assert.Equal([new TilePos(18, 46), new TilePos(32, 42)], playbook.Apply(new PlayerStrategy()).GoldAt);
+            Assert.Empty(new PlayerStrategy().GoldAt);
+            File.WriteAllText(path, "level: campaign:level1\navailable: { start: [], creatures: [], may-change: [] }\nplan: { gold: [[18]] }\n");
+            Assert.Contains("plan gold: each entry is [x, y]",
+                Assert.Throws<FormatException>(() => PlaybookFile.Load(path, Hash)).Message, StringComparison.Ordinal);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void APlaybookMaySwitchOnOnlyARuleThatWaitsForOne()
     {
         string knowledge = Path.Combine(ScenarioCorpus.RepositoryRoot(), KeeperKnowledgeFile.DirectoryName);

@@ -2111,8 +2111,16 @@ public sealed partial class CampaignPlayer : IPlayerController
                 }
             }
         }
+        // No known field worth the crossing: the nearest field the playbook names that the dungeon has not reached (a player who
+        // knows the level knows where its gold lies; the owner's Level 5 bridged to five fields still in the bot's fog).
+        string? named = null;
+        if (best is null && NamedGoldField(observation, home) is TilePos known)
+        {
+            best = known;
+            named = $"gold across the water: the playbook's field at {known}";
+        }
         _goldAcross = best;
-        string chosen = best is TilePos field ? $"gold across the water: the field at {field}, worth {bestValue}" : "gold across the water: no field worth the crossing";
+        string chosen = named ?? (best is TilePos field ? $"gold across the water: the field at {field}, worth {bestValue}" : "gold across the water: no field worth the crossing");
         if (chosen != _goldAcrossWhy) { _thoughts.Add(new PlayerThought("gold across", false, chosen)); _goldAcrossWhy = chosen; }
         return best;
 
@@ -2138,6 +2146,91 @@ public sealed partial class CampaignPlayer : IPlayerController
             return grid[at].IsKnown && IsGold(grid[at]) && !_covered.Contains(at) && !onFoot.Contains(at)
                 && !PlayerActionRoutines.ThreatNear(observation, at, _options.EngagedTiles + 1);
         }
+    }
+
+    /// <summary>The playbook's gold field (<see cref="PlayerStrategy.GoldAt"/>) nearest home that is still worth going for: not
+    /// own, not beside own floor (normal mining takes over there), not known to be mined out, not under enemy trap cover, not set
+    /// aside; null when none. Unlike a field of known gold it is not refused for an enemy in sight: it is mostly still in the fog.</summary>
+    private TilePos? NamedGoldField(PlayerObservation observation, TilePos home)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        TilePos? nearest = null;
+        long nearestDistance = long.MaxValue;
+        foreach (TilePos at in _strategy.GoldAt)
+        {
+            if (!grid.Contains(at) || grid[at].Owner == self || PlayerActionRoutines.BesideOwnFloor(grid, at, self)
+                || grid[at].IsKnown && !IsGold(grid[at]) || _covered.Contains(at)
+                || _namedGoldRefused.TryGetValue(at, out GameTick until) && observation.Stamp.Tick.Value < until.Value)
+            {
+                continue;
+            }
+            long distance = PlayerActionRoutines.DistanceSquared(at, home);
+            if (distance < nearestDistance)
+            {
+                nearest = at;
+                nearestDistance = distance;
+            }
+        }
+        if (nearest is TilePos goal && NamedGoldGivenUp(observation, goal))
+        {
+            return NamedGoldField(observation, home);
+        }
+        return nearest;
+    }
+
+    /// <summary>R105: a named field the dungeon's ground comes no nearer to for this long is set aside (Level 5 seed 5, 2026-12-14:
+    /// the south field at (18,46) was bridged toward from the dungeon's far side from tick 4721 on, and nothing more was mined).</summary>
+    private const int NamedGoldGiveUpTicks = 1600;
+
+    /// <summary>R105: how long a named field set aside stays out of the choice.</summary>
+    private const int NamedGoldRefuseTicks = 6000;
+
+    /// <summary>A named field unchecked for longer than this starts its progress count again.</summary>
+    private const int NamedGoldSeenGapTicks = 100;
+
+    /// <summary>Per named field chosen: the nearest the dungeon's open ground has come (Chebyshev tiles) and when it last came nearer.</summary>
+    private readonly Dictionary<TilePos, (int Nearest, GameTick Since, GameTick Seen)> _namedGoldProgress = [];
+
+    /// <summary>Named fields set aside, with the tick each may be chosen again.</summary>
+    private readonly Dictionary<TilePos, GameTick> _namedGoldRefused = [];
+
+    /// <summary>Whether <paramref name="goal"/> has gone <see cref="NamedGoldGiveUpTicks"/> without the dungeon's open ground coming
+    /// nearer; if so it is set aside for <see cref="NamedGoldRefuseTicks"/>.</summary>
+    private bool NamedGoldGivenUp(PlayerObservation observation, TilePos goal)
+    {
+        PlayerTileGrid grid = observation.Tiles;
+        PlayerId self = observation.Stamp.Player;
+        GameTick now = observation.Stamp.Tick;
+        int nearest = int.MaxValue;
+        for (int y = 0; y < grid.Height; y++)
+        {
+            for (int x = 0; x < grid.Width; x++)
+            {
+                var at = new TilePos(x, y);
+                if (grid[at].Owner == self && (grid[at].Flags & PlayerTileFlags.Solid) == 0)
+                {
+                    nearest = Math.Min(nearest, Chebyshev(at, goal));
+                }
+            }
+        }
+        // A field not chosen for a while starts its count again when it is chosen anew.
+        if (!_namedGoldProgress.TryGetValue(goal, out (int Nearest, GameTick Since, GameTick Seen) progress) || nearest < progress.Nearest
+            || now.Value - progress.Seen.Value > NamedGoldSeenGapTicks)
+        {
+            _namedGoldProgress[goal] = (nearest, now, now);
+            return false;
+        }
+        _namedGoldProgress[goal] = progress with { Seen = now };
+        if (now.Value - progress.Since.Value < NamedGoldGiveUpTicks)
+        {
+            return false;
+        }
+        var until = new GameTick(now.Value + NamedGoldRefuseTicks);
+        _namedGoldRefused[goal] = until;
+        _namedGoldProgress.Remove(goal);
+        _thoughts.Add(new PlayerThought("gold across", false, $"set aside the playbook's field at {goal} until tick {until.Value}: ground came no nearer than {nearest} tiles for {NamedGoldGiveUpTicks} ticks"));
+        return true;
     }
 
     private void LayBridge(PlayerObservation observation, List<PlayerAction> actions, PlayerAction.BuildRoom span)

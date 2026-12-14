@@ -147,6 +147,7 @@ public static class PlaybookFile
             Rooms = Rooms("rooms", d.Plan?.Rooms),
             ExtraRooms = Rooms("extra-rooms", d.Plan?.ExtraRooms),
             Take = Tiles("take", d.Plan?.Take),
+            Gold = Tiles("gold", d.Plan?.Gold),
             Attack = d.Plan?.Attack is not { } attack ? null
                 : attack is [int x, int y] && x >= 0 && y >= 0 ? new TilePos(x, y)
                 : throw new FormatException("plan attack: [x, y] with x and y not negative"),
@@ -159,8 +160,8 @@ public static class PlaybookFile
         };
     }
 
-    /// <summary>A plan list of tiles, each <c>[x, y]</c>: the rooms to take (R66) or the later attack objectives; null
-    /// when the plan names none.</summary>
+    /// <summary>A plan list of tiles, each <c>[x, y]</c>: the rooms to take (R66), the gold fields to cross to (R105) or the
+    /// later attack objectives; null when the plan names none.</summary>
     private static IReadOnlyList<TilePos>? Tiles(string what, List<List<int>>? at)
     {
         if (at is null)
@@ -234,6 +235,7 @@ public static class PlaybookFile
         public List<string>? Rooms { get; set; }
         public List<string>? ExtraRooms { get; set; }
         public List<List<int>>? Take { get; set; }
+        public List<List<int>>? Gold { get; set; }
         public List<int>? Attack { get; set; }
         public List<List<int>>? ThenAttack { get; set; }
         public List<string>? Rules { get; set; }

@@ -145,6 +145,9 @@ public sealed record Playbook
     public IReadOnlyList<RoomTypeId>? ExtraRooms { get; init; }
     /// <summary>Tiles of rooms to take on this level (R66), known before they are seen; null keeps the player's default.</summary>
     public IReadOnlyList<TilePos>? Take { get; init; }
+    /// <summary>A tile in each gold field the level holds beyond the dungeon, known before it is seen (a player who knows the level
+    /// knows where its gold is); null keeps none.</summary>
+    public IReadOnlyList<TilePos>? Gold { get; init; }
     /// <summary>The tile the army goes for on this level (R20); null keeps the player's default (none).</summary>
     public TilePos? Attack { get; init; }
     /// <summary>The objectives the army goes for after <see cref="Attack"/>, in order: each once the player owns the one
@@ -324,6 +327,11 @@ public sealed record Playbook
         if (Take is not null)
         {
             strategy = strategy with { TakeAt = Take };
+        }
+
+        if (Gold is not null)
+        {
+            strategy = strategy with { GoldAt = Gold };
         }
 
         if (Attack is not null)
