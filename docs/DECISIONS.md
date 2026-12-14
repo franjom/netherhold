@@ -15263,7 +15263,7 @@ which calls `0x004E4480` at `0x004ECB1D`) and the owner-change slot `0x004DE5D0`
 equal for a whole room, but a partial conversion is unread. All of this is STRONGLY INFERRED from the
 disassembly; no capture covers a Hatchery change. Not mirrored:
 - `Object_SetOwner`'s owner-list relink (`0x004B4D40`, `0x004B4C30`);
-- the object trigger event 18 it fires for a formerly neutral bird; ours has no object roots;
+- the object trigger event 18 it means to fire for a formerly neutral bird, which never fires (its test reads the owner after the unlink cleared it, record 0049C850); ours has no object roots;
 - adoption at level load, where DK2 inserts room tiles one by one; process 6 registers such birds on
   their first turn.
 
