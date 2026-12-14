@@ -975,6 +975,7 @@ public sealed partial class WorldState
     private readonly List<TileWorkOrder> _pendingWork = [];
     private readonly List<CreatureState> _creatures = [];
     internal CreatureSlotPool CreatureSlots { get; } = new CreatureSlotPool();
+    internal NativeThingSlotPool ThingSlots { get; } = NativeThingSlotPool.CreateForLevel();
     private readonly List<CreatureState> _creaturesByOwnership = [];
     private readonly List<ObjectState> _objects = [];
     private readonly List<ActionPointState> _actionPoints = [];
@@ -1638,6 +1639,8 @@ public sealed partial class WorldState
             }
 
             ReleaseCreatureSlot(_creatures[i]);
+            ThingSlots.Release(_creatures[i].BodyNativeTag);
+            _creatures[i].BodyNativeTag = NativeThingTag.None;
             _creaturesByOwnership.Remove(_creatures[i]);
             _creatures[i].LinkWorld = null;
             _creatures[i].TileLink = ThingTileLink.None;
@@ -1714,7 +1717,7 @@ public sealed partial class WorldState
         // Refused rather than placed: an unknown object would answer "not a bed,
         // not gold, not food" to every rule that asks a type flag, which is a
         // silent wrong answer rather than a loud one.
-        if (database.ObjectById(objectTypeId) is null)
+        if (database.ObjectById(objectTypeId) is not ObjectDef definition)
         {
             throw new KeyNotFoundException(
                 $"No object definition with id {objectTypeId}.");
@@ -1723,18 +1726,25 @@ public sealed partial class WorldState
         var instance = new ObjectState
         {
             Id = _nextObjectId++,
+            NativeTag = ThingSlots.Take(),
             ObjectTypeId = objectTypeId,
             OwnerPlayerId = ownerPlayerId.Value,
             TileIndex = tileIndex,
-            Health = database.ObjectById(objectTypeId)!.Hp,
+            Health = definition.Hp,
             ChickenCanEscape = objectTypeId == HatcheryRules.ChickenObjectId,
-            ProcessState = objectTypeId is HatcheryRules.ChickenObjectId or RatRules.RatObjectId ? database.ObjectById(objectTypeId)!.StartState : (byte)0,
+            ProcessState = definition.IsSpecial || objectTypeId is HatcheryRules.ChickenObjectId or RatRules.RatObjectId ? definition.StartState : (byte)0,
         };
 
-        if (objectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId or RatRules.RatObjectId)
+        if (ObjectAppearanceRules.IsFloatingPickup(definition)
+            || objectTypeId is HatcheryRules.ChickenObjectId or HatcheryRules.EggObjectId or RatRules.RatObjectId)
         {
-            instance.PosX = CreatureState.CentreOf(tileIndex % Width);
-            instance.PosY = CreatureState.CentreOf(tileIndex / Width);
+            TilePos position = TilePosition(tileIndex);
+            instance.PosX = CreatureState.CentreOf(position.X);
+            instance.PosY = CreatureState.CentreOf(position.Y);
+            if (ObjectAppearanceRules.IsFloatingPickup(definition))
+            {
+                instance.PosZ = FloorHeightRules.At(this, database, instance.PosX, instance.PosY);
+            }
         }
 
         if (objectTypeId == HatcheryRules.ChickenObjectId)
@@ -1746,6 +1756,8 @@ public sealed partial class WorldState
         {
             ChickenSizeRules.Initialize(instance, random);
         }
+
+        ObjectAppearanceRules.Initialize(definition, instance);
 
         _objects.Add(instance);
         instance.LinkWorld = this;
@@ -1768,6 +1780,8 @@ public sealed partial class WorldState
             }
 
             ObjectRemoving?.Invoke(_objects[i]);
+            ThingSlots.Release(_objects[i].NativeTag);
+            _objects[i].NativeTag = NativeThingTag.None;
             _objects[i].LinkWorld = null;
             _objects[i].TileLink = ThingTileLink.None;
             _objects.RemoveAt(i);
@@ -1805,6 +1819,7 @@ public sealed partial class WorldState
 
     internal void AddActionPoint(ActionPointState actionPoint)
     {
+        actionPoint.NativeTag = ThingSlots.Take();
         _actionPoints.Add(actionPoint);
     }
 
@@ -1925,7 +1940,7 @@ public sealed partial class WorldState
     /// <summary>A new shot at a position, with the next id; the caller fills the rest.</summary>
     public ShotState SpawnShot(byte shotTypeId, PlayerId ownerPlayerId, int x, int y)
     {
-        var shot = new ShotState { Id = _nextShotId++, ShotTypeId = shotTypeId, OwnerPlayerId = ownerPlayerId.Value, PosX = x, PosY = y };
+        var shot = new ShotState { Id = _nextShotId++, NativeTag = ThingSlots.Take(), ShotTypeId = shotTypeId, OwnerPlayerId = ownerPlayerId.Value, PosX = x, PosY = y };
         _shots.Add(shot);
         shot.LinkWorld = this;
         Relink(shot);
@@ -1941,6 +1956,8 @@ public sealed partial class WorldState
                 continue;
             }
 
+            ThingSlots.Release(_shots[i].NativeTag);
+            _shots[i].NativeTag = NativeThingTag.None;
             _shots[i].LinkWorld = null;
             _shots[i].TileLink = ThingTileLink.None;
             _shots.RemoveAt(i);
@@ -1961,6 +1978,7 @@ public sealed partial class WorldState
     /// <summary>Adds a door with the next id, which <see cref="DoorState.Id"/> keeps for its life.</summary>
     internal void AddDoor(DoorState door)
     {
+        door.NativeTag = ThingSlots.Take();
         door.TileLink = NewLink(Contains(door.X, door.Y) ? (door.Y * Width) + door.X : -1);
         _doors.Add(door);
     }
@@ -1980,7 +1998,12 @@ public sealed partial class WorldState
     /// <summary>Takes a dead door out of the world (DK2's removal <c>0x004B7BD0</c>).</summary>
     internal void RemoveDoor(DoorState door)
     {
-        _doors.Remove(door);
+        if (ReferenceEquals(_doors.ById(door.Id), door))
+        {
+            _doors.Remove(door);
+            ThingSlots.Release(door.NativeTag);
+            door.NativeTag = NativeThingTag.None;
+        }
     }
 
     /// <summary>Navigation bytes a writer other than the terrain left on a tile, which outlive the
@@ -2036,6 +2059,7 @@ public sealed partial class WorldState
 
     internal void AddTrap(TrapState trap)
     {
+        trap.NativeTag = ThingSlots.Take();
         trap.TileLink = NewLink(Contains(trap.X, trap.Y) ? (trap.Y * Width) + trap.X : -1);
         _traps.Add(trap);
     }
@@ -2055,7 +2079,12 @@ public sealed partial class WorldState
 
     internal void RemoveTrap(TrapState trap)
     {
-        _traps.Remove(trap);
+        if (ReferenceEquals(_traps.ById(trap.Id), trap))
+        {
+            _traps.Remove(trap);
+            ThingSlots.Release(trap.NativeTag);
+            trap.NativeTag = NativeThingTag.None;
+        }
     }
 
     /// <summary>The last tile-chain link given (<see cref="CreatureState.ChainOrder"/>).</summary>
@@ -2096,7 +2125,8 @@ public sealed partial class WorldState
 
     private int ChainTileOf(ObjectState thing)
     {
-        return thing.InHand || thing.CarriedByCreatureId >= 0 || (uint)thing.TileIndex >= (uint)_tiles.Length ? -1 : thing.TileIndex;
+        return thing.InHand || thing.CarriedByCreatureId >= 0 && !thing.BeingDragged
+            || (uint)thing.TileIndex >= (uint)_tiles.Length ? -1 : thing.TileIndex;
     }
 
     // DK2 takes the tile as the position's bits 12 and up (0x004B505C); off the map is off the chain here.
@@ -2226,6 +2256,7 @@ public sealed partial class WorldState
 
     internal void AddEffectGenerator(EffectGeneratorState generator)
     {
+        generator.NativeTag = ThingSlots.Take();
         _effectGenerators.Add(generator);
     }
 
@@ -2675,6 +2706,7 @@ public sealed partial class WorldState
         hash.Add(_creatures.Count);
         hash.Add(_nextCreatureId);
         CreatureSlots.HashInto(ref hash);
+        ThingSlots.HashInto(ref hash);
         foreach (CreatureState c in _creatures)
         {
             c.HashInto(ref hash);

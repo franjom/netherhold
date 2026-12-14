@@ -14,6 +14,9 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hero-parties-and-effect-generators.md")]
 public sealed partial class EffectGeneratorState
 {
+    /// <summary>Shared native thing tag, separate from the managed ID.</summary>
+    public NativeThingTag NativeTag;
+
     public const int Unknown001ELength = 6;
 
     public int X { get; init; }
@@ -58,6 +61,7 @@ public sealed partial class EffectGeneratorState
     /// are never read, so they are kept for the round trip and not hashed.</summary>
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(NativeTag.Value);
         hash.Add(X); hash.Add(Y);
         hash.Add(Unknown_0010); hash.Add(Unknown_0012);
         hash.Add(EffectIds.Count);

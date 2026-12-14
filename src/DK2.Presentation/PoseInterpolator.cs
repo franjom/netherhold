@@ -12,10 +12,8 @@ public readonly record struct DrawPoint(float X, float Y, float Height);
 
 /// <summary>Where a creature or an object is drawn between two simulation ticks. Render only: pure functions of the
 /// views passed in; nothing here reads or writes the world.</summary>
-/// <remarks>Creatures interpolate their position only and are drawn at their last tick's turns
-/// (<see cref="MeshOrientation.Mesh"/> of <see cref="CreatureView.MeshYaw"/>); objects also interpolate their turns
-/// (<see cref="ObjectTurn"/>). Whether that difference is a rule or an accident is undecided (godot step 2 audit,
-/// open points), so both are kept as they were drawn.</remarks>
+/// <remarks>Hand falls interpolate heading as well as position. Other creature turns remain discrete;
+/// the native animated mesh interpolates them too (0x00583120), a remaining presentation gap.</remarks>
 public static class PoseInterpolator
 {
     private const int HalfTurn = 1024;
@@ -55,7 +53,7 @@ public static class PoseInterpolator
     {
         return new DrawPoint(
         Tiles(pose.PreviousPosX, pose.PosX, fraction), Tiles(pose.PreviousPosY, pose.PosY, fraction),
-        Tiles(pose.PreviousHeight, pose.Height, fraction));
+        Tiles(pose.PreviousHeight, pose.Height, fraction) + pose.DrawHeightOffset.Raw / (float)Fp32.One);
     }
 
     /// <summary>The signed turn from <paramref name="previous"/> to <paramref name="current"/> the short way round,
@@ -65,6 +63,34 @@ public static class PoseInterpolator
         return ((current - previous + HalfTurn) & TurnMask) - HalfTurn;
     }
 
+    /// <summary>The hand fall's native animated yaw (0x0059C880 → 0x00583120), with float endpoints
+    /// and a strict pi comparison. Unlike integer ShortestArc, this retains native half-turn tie behavior.</summary>
+    public static RenderEuler CreatureTurn(in CreatureView pose, float fraction)
+    {
+        if (pose.PreviousHeading is not Dk2Angle previousHeading)
+        {
+            return MeshOrientation.Mesh(pose.MeshYaw, pose.Pitch, pose.Roll);
+        }
+        const float nativePi = MathF.PI;
+        const double fullTurn = 2d * nativePi;
+        double previous = NativeYaw(previousHeading);
+        double current = NativeYaw(new Dk2Angle((ushort)(pose.MeshYaw + HalfTurn)));
+        if (current - previous > nativePi)
+        {
+            previous += fullTurn;
+        }
+        if (previous - current > nativePi)
+        {
+            current += fullTurn;
+        }
+        float nativeYaw = (float)(previous + (current - previous) * fraction);
+        RenderEuler turn = MeshOrientation.Mesh(pose.MeshYaw, pose.Pitch, pose.Roll);
+        return turn with { Yaw = -nativeYaw * 180f / nativePi };
+    }
+    private static float NativeYaw(Dk2Angle heading)
+    {
+        return (float)(-(heading.Value + HalfTurn) * (double)MathF.PI / HalfTurn);
+    }
     /// <summary>An object's turns between two ticks: heading, pitch and roll each the short way round, the heading
     /// from <see cref="ObjectView.PreviousHeading"/> plus the half turn of <see cref="ObjectView.MeshYaw"/>. The
     /// fraction is used as given.</summary>

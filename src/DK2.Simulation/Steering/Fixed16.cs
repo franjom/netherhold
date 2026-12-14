@@ -12,6 +12,12 @@ public readonly record struct Fixed16Vector(int X, int Y)
 {
     public static readonly Fixed16Vector Zero = new Fixed16Vector(0, 0);
 
+    public static Fixed16Vector FromWorldPoint(FpPosition3 point)
+    {
+        const int unitsPerWorldUnit = Fixed16.One / Fp32.One;
+        return new Fixed16Vector(point.X.Raw * unitsPerWorldUnit, point.Y.Raw * unitsPerWorldUnit);
+    }
+
     public static Fixed16Vector operator +(Fixed16Vector a, Fixed16Vector b)
     {
         return new Fixed16Vector(a.X + b.X, a.Y + b.Y);

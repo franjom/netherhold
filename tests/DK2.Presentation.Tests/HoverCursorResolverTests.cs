@@ -119,6 +119,7 @@ public sealed class HoverCursorResolverTests
         if (dragged)
         {
             box.CarriedByCreatureId = 7;
+            box.BeingDragged = true;
         }
 
         HoverFeedback feedback = rig.Resolve(hit);

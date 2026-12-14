@@ -12,6 +12,19 @@ namespace DK2.Simulation.Tests;
 public class SnapshotTests
 {
     [Fact]
+    public void PreviousCreatureHeadingAffectsTheHashAndSurvivesCopyAndSave()
+    {
+        GameSimulation original = TestWorld.Simulation();
+        CreatureState creature = original.World.Creatures[0];
+        ulong before = original.StateHash();
+        creature.PreviousHeading = 256;
+        Assert.NotEqual(before, original.StateHash());
+        Assert.Equal(256, creature.Clone().PreviousHeading);
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(original), TestWorld.Database());
+        Assert.Equal(256, restored.World.Creatures[0].PreviousHeading);
+        Assert.Equal(original.StateHash(), restored.StateHash());
+    }
+    [Fact]
     public void LastSackedTypeChangesTheHashAndSurvivesRestore()
     {
         GameSimulation sim = TestWorld.Simulation();

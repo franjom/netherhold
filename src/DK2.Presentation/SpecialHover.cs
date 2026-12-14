@@ -13,7 +13,7 @@ namespace DK2.Presentation;
 public static class SpecialHover
 {
     /// <summary>Special arm of 0x0049C160: flag0x100, not dragged, viewer/neutral ownership and own floor.
-    /// Object hauling currently represents dragging by its carrier link (Q925).</summary>
+    /// Only the native dragged flag gates this arm; generic arms identity is separate.</summary>
     public static bool CanUse(WorldState world, ObjectDef definition, ObjectState box, PlayerId viewer)
     {
         if (world is null)
@@ -30,7 +30,7 @@ public static class SpecialHover
         }
 
         return definition.IsSpecial && definition.CanBePickedUp
-            && box.CarriedByCreatureId < 0
+            && !box.BeingDragged
             && (box.OwnerPlayerId == viewer.Value || box.OwnerPlayerId == PlayerIds.Neutral)
             && world.TileAtIndex(box.TileIndex).OwnerPlayerId == viewer.Value;
     }

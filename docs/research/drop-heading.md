@@ -110,3 +110,75 @@ Deviations of that build from the reading:
 `controlled462-v2`: the four Fireballs leave on DK2's turns (1715, 1717 three
 times), the Wizard collapses on 1720 with its fall-heading draws in place, and
 the ordered draw prefix grows from 5360 through 1719 to 5471 through 1722.
+
+## Hand fall interpolation (hash/save609)
+
+The release/yaw findings are STRONGLY INFERRED from whole-body rereads on
+2026-12-14; earlier linked input/state/art research is reused where applicable.
+Individual KB records retain each function's confidence and reading scope.
+This section closes ordinary hand-fall yaw interpolation, not general drop parity.
+
+Input and state chain: secondary click `00408EE0` → permission `0040D8F0` →
+`0040DAB0` (camera interface `+D0`, angle word `+D84`) → `004346E0` →
+`00527130` → `00525F00` (18-byte record, 32-slot queue). The recorded packet
+is action61, with the heading in the third argument's upper word. Packet dispatch
+`0050A450` → `005119C0` → `00513650` checks a nonempty hand before entering
+state4 through `004C09F0`. Its table `004C06F0` selects `004C0EE0`, which
+extracts the eleven-bit heading and calls `004BC710`. The release tail writes
+both current `+F4` and previous `+102` headings, after stopping the body.
+The existing stopped-route turn and its deviations are described above.
+
+Update and clip chain: `00488930` copies current heading before dispatching
+`00476FC0` → state76 `0046EAB0`; its ordinary fall/contact arms are in
+[hand-drop-landing](hand-drop-landing.md). The full chooser `0048BE50` selects
+slot24 for ordinary unladen state76, slot20 for an evil worker, ahead of
+ordinary retained-action art. Form/chair/carrier and final Horny overrides
+remain. Existing resource resolution `00494860` → `00494880`, installation
+`004B37D0` and advance `004B3AD0` keep their documented contracts; no clip
+selection changes in this fix.
+
+Draw chain: `00599C10` → `0059B880` obtains previous heading through vtable
+slot `+54`. CONFIRMED by the retained native capture: creature instances use
+table `0066D524`, whose slot is `004B5D50` (returns `this+102`), supplying distinct
+endpoints. Type6 dispatch `0059C880` → `00583120` converts both headings into
+float radians, wraps their difference only when strictly greater than float pi,
+and interpolates using frame fraction `00760B7C`. It stores the resulting float
+before `0041C580` axis2 builds the sin/cos matrix. This is not integer
+ShortestArc's unconditional negative direction at an exact half-turn.
+The native constructor's other matrix/animation paths remain as recorded in
+its KB entry; no claim of general animation or raster parity follows.
+
+Before: `PreviousPositionStep` discarded the heading copy, and Godot's frame
+placement moved the creature without changing its orientation between ticks.
+Built: `CreatureState.PreviousHeading` is copied, saved and hashed. Release
+(`HandSystem.cs:708`) retains the input heading before our existing command-phase
+turn; landing retains its starting heading. `WorldView.cs:2230` exposes the pair
+only during a hand fall/landing. `PoseInterpolator.cs:68` supplies
+`SceneFrame.cs:170` and Godot `WorldScene.Creatures.cs:227` with the native
+float-yaw interpolation. Ordinary movement still has discrete turns; its native
+interpolation is a known unbuilt presentation boundary.
+
+The hash604 replay of the owner's journal found152 creature drops. Dark Elf18 is dropped at
+command tick1415 with heading256 on GuardRoom terrain18; the post-update
+world tick1416 has heading0. The bounded replay regression pins that command
+and the retained pair, with draw fractions0/.5/1 giving yaw225/202.5/180 degrees.
+These are remake replay ticks and binary-derived draw expectations, not native
+video measurements. The original source is the Level5 evidence path in
+[the owner audit](l5-owner-fidelity.md). Tests also cover exact half-turn and
+north-wrap directions, renderer delivery, save/hash/copy and landing capture.
+
+The command-phase steering approximation, zero-speed gate, Temple/flyer and
+room-specific movement, general cursor lifetimes and native visual acceptance
+remain Q930. Native copies the heading after action/combat processing; our
+landing copy still precedes those steps, so landing/combat interpolation is
+not closed. No new timing claim is inferred from mismatched replay hashes.
+
+Independent review accepted the bounded math, concrete vtable, matrix and renderer
+transport. All six Release suites pass 12820 tests with 5 skipped, including
+style/license gates; Godot Debug builds with 0 warnings/errors. Logs are in
+`%TEMP%/l5-seven-tests-drop609-verified`. Both guarded mutations fail their
+intended assertions; restored bytes pass. The hash/save609 Level1 journal has
+2793 ticks, 64 command frames and 2794 matching hashes, with unchanged commands.
+Room knowledge was regenerated. Level1 playbook seeds
+1/2/3 win at1830/1706/1860 with finale `ReachedPickup`; this is not build-receipt
+acceptance. See [hash versions](hash-versions.md) for the hash/save609 pin.

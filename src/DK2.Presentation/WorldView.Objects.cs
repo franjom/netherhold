@@ -424,10 +424,14 @@ public sealed partial class WorldView
         // (Creature_UpdateCarriedThing 0x0048B5F0, once a creature update), not on its tile's centre. Set
         // down (Creature_DropDraggedThing 0x0048B500), it lies at the point and heading it was dropped at:
         // DK2 draws every thing at its own +0x1A (object-drawing.md section 4).
+        if (definition?.IsSpecial == true)
+        {
+            z = thing.PosZ;
+        }
         if (IsAttached(thing))
         {
             (posX, posY, heading) = (thing.PosX, thing.PosY, thing.Heading);
-            z = CreatureGroundHeight(world, new FpPosition3(new Fp32(posX), new Fp32(posY), default)).Raw;
+            z = thing.PosZ;
         }
         else if (ObjectCarryRules.StandsAtOwnPoint(_database, world.Width, thing))
         {
@@ -442,6 +446,10 @@ public sealed partial class WorldView
             heading = LevelGemIdle.Heading(thing.Heading, gemTurn);
         }
 
+        if (thing.RenderScaleOverride is Fp32 drawScale)
+        {
+            scale = drawScale.Raw;
+        }
         int previousX = posX, previousY = posY, previousHeading = heading;
         int previousZ = z, previousPitch = pitch, previousRoll = roll;
         bool stateAnimation = thing.ObjectTypeId == EggId && thing.ProcessState == 32
@@ -509,6 +517,7 @@ public sealed partial class WorldView
             addedLight: thing.AutoPlaced ? RoomObjectAddedLight(world, tileIndex) : default)
         {
             HoverTexture = HoverTexture(thing.ObjectTypeId),
+            DrawHeightOffset = thing.DrawHeightOffset,
             SparksShow = ChairSparks.Shows(thing.TortureChairPulse, world.TortureDetails),
             HeadFire = FireyHead.BoulderBurns(world, _database, thing),
         };

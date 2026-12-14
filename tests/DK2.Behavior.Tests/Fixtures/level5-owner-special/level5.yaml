@@ -1,0 +1,10 @@
+id: level5-owner-special-prefix
+question: Owner command prefix through tick4000; regression of neutral Special hauling, not native timing evidence.
+map: campaign:level5
+seed: 1
+random: modern
+fog_of_war: true
+viewing_player: 3
+duration_ticks: 4000
+setup:
+  placed_things: true

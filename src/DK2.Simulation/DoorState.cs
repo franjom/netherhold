@@ -14,6 +14,9 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/doors-and-traps.md")]
 public sealed partial class DoorState
 {
+    /// <summary>Shared native thing tag, separate from the managed ID.</summary>
+    public NativeThingTag NativeTag;
+
     /// <summary>The door's id, given by <see cref="WorldState.AddDoor"/> from 1 and never reused,
     /// so a blueprint, a crate's order and a forced target name it across a removal. Ours: DK2's
     /// id is a slot in the one thing table every class shares.</summary>
@@ -119,6 +122,7 @@ public sealed partial class DoorState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(NativeTag.Value);
         hash.Add(Id);
         hash.Add(X);
         hash.Add(Y);

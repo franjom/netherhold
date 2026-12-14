@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data.Model;
 
 namespace DK2.Simulation.Systems;
 
@@ -28,6 +29,17 @@ public sealed class ObjectMovementSystem : ISimulationSystem
         for (int i = context.World.Objects.Count - 1; i >= 0; i--)
         {
             ObjectState thing = context.World.Objects[i];
+            if (thing.ProcessState == 0 && context.Database.ObjectById(thing.ObjectTypeId) is ObjectDef { IsSpecial: true } definition)
+            {
+                thing.ProcessState = definition.StartState;
+                thing.ProcessAgeTicks = 0;
+                continue;
+            }
+            if (thing.ProcessState == SpecialIdleRules.Process)
+            {
+                SpecialIdleRules.Tick(context, thing);
+                continue;
+            }
             // State 18 (0x004A13F0) is an object process like the others, dispatched by state whatever the type
             // and run in the same pass in thing order (0x0049BD20): its first random(2) falls among the birds' draws (Q803).
             if (thing.ProcessState == ObjectReactionRules.StruckProcess && !thing.InHand && thing.CarriedByCreatureId < 0)

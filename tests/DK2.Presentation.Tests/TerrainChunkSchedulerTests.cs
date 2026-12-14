@@ -417,6 +417,11 @@ public class TerrainChunkSchedulerTests
 
     private sealed class NoPieces : ITerrainPieceSource
     {
+        public TerrainPiece? Piece(DK2.Assets.AssetRef key, Fp32 texturePhase)
+        {
+            return null;
+        }
+
         public TerrainPiece? Piece(DK2.Assets.AssetRef key, int textureIndex = -1)
         {
             return null;

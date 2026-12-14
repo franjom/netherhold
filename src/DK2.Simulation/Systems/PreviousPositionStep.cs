@@ -17,7 +17,7 @@ namespace DK2.Simulation.Systems;
 /// copy: the pair native compares at the next update's entry, one update early (as before). A rule that sets
 /// the position later in the update (a landing, a fall) sets the copy with it. The copy takes z into
 /// <c>+0xFE</c> too (<see cref="CreatureState.LastPosZ"/>; the imp's creation fall and a party's arrival rewrite
-/// it in their own steps), and the heading word <c>+0xF4</c> into <c>+0x102</c>, which ours does not hold.</remarks>
+/// it in their own steps), and the heading word <c>+0xF4</c> into <c>+0x102</c>, retained for mesh interpolation.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00488930.md")]
 public sealed class PreviousPositionStep : ICreatureUpdateStep
 {
@@ -44,6 +44,7 @@ public sealed class PreviousPositionStep : ICreatureUpdateStep
         if (!creature.LandingPending && !context.LandedThisTick.Contains(creature))
         {
             creature.LastPosZ = creature.PosZ;
+            creature.PreviousHeading = creature.Heading;
         }
     }
 }

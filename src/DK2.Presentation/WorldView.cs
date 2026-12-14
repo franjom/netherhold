@@ -281,6 +281,8 @@ public readonly struct CreatureView
     public Fp32? AnimationInitialMovementSpeed { get; }
     public bool AnimationPaused { get; }
     public bool AnimationDeferred { get; }
+    /// <summary>The native previous heading on a hand drop or its landing; other creature turns remain discrete.</summary>
+    public Dk2Angle? PreviousHeading { get; init; }
     /// <summary>An authoritative pose override while a supported simulation action owns the clip; null uses ordinary playback.</summary>
     public CreatureAnimationPose? AnimationPose { get; init; }
 
@@ -440,6 +442,7 @@ public readonly struct ObjectView
 
     public Fp32? TexturePhase { get; }
     public Fp32 AnimationInitialPhase { get; }
+    public Fp32 DrawHeightOffset { get; init; }
     public TerrainLightColour AddedLight { get; }
     public KwdLight? Light { get; }
     public DungeonHeartVisual? HeartVisual { get; }
@@ -2224,6 +2227,8 @@ public sealed partial class WorldView
                     || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown)
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
+                PreviousHeading = creature.LandingPending || IsLandingTurn(creature, world.CurrentTick)
+                    ? new Dk2Angle((ushort)creature.PreviousHeading) : null,
                 Alpha = ReaperDrawAlpha(creature, definition),
                 WhiteTint = (definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny,
                 FireFeet = HornyFireFeet.KindOf(creature, definition, _database.TerrainById(world.Tile(position).TerrainId)),
@@ -2240,7 +2245,7 @@ public sealed partial class WorldView
     {
         return creature.CarriedCreatureId >= 0
             || (creature.CarriedObjectId >= 0 && world.ObjectById(creature.CarriedObjectId) is ObjectState thing
-                && ObjectCarryRules.IsAttachable(thing));
+                && thing.BeingDragged);
     }
 
     /// <summary>
@@ -2260,7 +2265,7 @@ public sealed partial class WorldView
 
         foreach (ObjectState instance in world.Objects)
         {
-            if (instance.InHand || LevelGemIdle.IsInCarrierArms(instance))
+            if (!instance.DrawEnabled || instance.InHand || LevelGemIdle.IsInCarrierArms(instance))
             {
                 continue;
             }

@@ -239,7 +239,8 @@ public class JobRoomFinderMessageTests
         int middle = 2 * world.Width + 6;
         for (int i = 0; i < 2; i++)
         {
-            world.SpawnObject(Db, ResearchTreeRules.BookObjectTypeId, Keeper, middle);
+            ObjectState book = world.SpawnObject(Db, ResearchTreeRules.BookObjectTypeId, Keeper, middle);
+            RoomStoredObjects.Link(book, RoomIndex.RoomAt(world, Db, middle)!);
         }
 
         PlayerMessage message = Seek(world, RoomTypeId.Library)!.Value;

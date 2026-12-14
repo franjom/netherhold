@@ -29,8 +29,7 @@ public class ObjectCarryingTests
     private const int Second = SimulationTiming.TicksPerSecond;
 
     // The fixture map's walkable ground is a 3x3 claimed room at (1..3, 1..3).
-    private static readonly TilePos Shelf = new TilePos(3, 3);
-    private static readonly TilePos Shelf2 = new TilePos(3, 2);
+    private static readonly TilePos Shelf = new TilePos(4, 2);
     private static readonly TilePos Loose = new TilePos(1, 1);
     private static readonly TilePos Middle = new TilePos(2, 2);
 
@@ -76,6 +75,19 @@ public class ObjectCarryingTests
         }
     }
 
+    private static void Library(GameDatabase database, WorldState world)
+    {
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 3; x <= 5; x++)
+            {
+                RoomRules.Place(database, ref world.Tile(x, y), database.Room(RoomTypeId.Library), Keeper);
+            }
+        }
+        ObjectState bookcase = world.SpawnObject(database, Dk2TerrainFixture.BookCaseObjectId, Keeper, world.TileIndex(Shelf));
+        bookcase.AutoPlaced = true;
+    }
+
     private static ObjectState Drop(
         GameDatabase db, WorldState world, TilePos at, byte type = SpellBook,
         byte owner = PlayerIds.Unowned)
@@ -113,7 +125,7 @@ public class ObjectCarryingTests
         GameDatabase db = Db;
         WorldState world = World(db);
         Paint(db, world, RoomTypeId.Lair, Loose);
-        Paint(db, world, RoomTypeId.Library, Shelf);
+        Library(db, world);
 
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Loose);
         Assert.True(LairRules.TryPlaceBedInAnyLair(world, db, goblin));
@@ -125,7 +137,7 @@ public class ObjectCarryingTests
             sim.Tick();
         }
 
-        ObjectState bed = Assert.Single(world.Objects);
+        ObjectState bed = Assert.Single(world.Objects, o => o.ObjectTypeId == Dk2TerrainFixture.GoblinBedObjectId);
         Assert.Equal(goblin.Id, bed.CreatureId);
         Assert.Equal(-1, bed.CarriedByCreatureId);
     }
@@ -141,7 +153,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
         imp.GoldHeld = 500;
@@ -166,14 +178,13 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         world.Player(Keeper).Blueprints.Clear();
+        Drop(db, world, Loose);
         if (crateFirst)
         {
             Drop(db, world, Loose, Dk2TerrainFixture.AlarmCrateObjectId);
         }
-
-        Drop(db, world, Loose);
         world.SpawnCreature(db, ImpId, Keeper, Middle);
 
         var sink = new ListEventSink();
@@ -188,7 +199,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         world.SpawnCreature(db, ImpId, Keeper, Middle);
 
@@ -201,7 +212,7 @@ public class ObjectCarryingTests
 
         // On a library tile, and the keeper's rather than nobody's - which is
         // what takes it out of IsLoose and stops it being fetched for ever.
-        Assert.Equal((Shelf2.Y * world.Width) + Shelf2.X, book.TileIndex);
+        Assert.Equal(world.TileIndex(Shelf), book.TileIndex);
         Assert.Equal(Keeper, book.OwnerPlayerId);
         Assert.Equal(-1, book.CarriedByCreatureId);
         Assert.Contains(sink.Events, e => e.Kind == "object_stored");
@@ -216,7 +227,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState box = Drop(db, world, Loose,
             Dk2TerrainFixture.RevealMapSpecialObjectId, objectOwner);
         world.SpawnCreature(db, ImpId, Keeper, Middle);
@@ -227,7 +238,7 @@ public class ObjectCarryingTests
         Assert.Equal(stored, sink.Events.Any(e => e.Kind == "object_stored"));
         Assert.Equal(stored ? Keeper : objectOwner, box.OwnerPlayerId);
         Assert.Equal(-1, box.CarriedByCreatureId);
-        Assert.Equal(stored ? world.TileIndex(Shelf2) : world.TileIndex(Loose), box.TileIndex);
+        Assert.Equal(stored ? world.TileIndex(Shelf) : world.TileIndex(Loose), box.TileIndex);
         Assert.Equal(stored, box.StoredRoomAnchorTileIndex >= 0);
     }
 
@@ -236,7 +247,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Shelf, owner: Keeper);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
 
@@ -277,8 +288,10 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf);
-        Drop(db, world, Shelf, owner: Keeper);
+        Library(db, world);
+        RoomInstance library = RoomIndex.RoomAt(world, db, world.TileIndex(Shelf))!;
+        RoomStoredObjects.Link(Drop(db, world, Shelf, owner: Keeper), library);
+        RoomStoredObjects.Link(Drop(db, world, Shelf, owner: Keeper), library);
 
         ObjectState book = Drop(db, world, Loose);
         world.SpawnCreature(db, ImpId, Keeper, Middle);
@@ -302,7 +315,7 @@ public class ObjectCarryingTests
         // under the book and then comes back for it.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
 
         world.Tile(Loose.X, Loose.Y).OwnerPlayerId = Rival;
         ObjectState book = Drop(db, world, Loose);
@@ -325,6 +338,62 @@ public class ObjectCarryingTests
         Assert.Equal(Keeper, book.OwnerPlayerId);
     }
 
+    [Fact]
+    public void ARefusedSpecialDeliveryRetriesWithoutPublishingAStoreOrTakingOwnership()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Library(db, world);
+        ObjectState box = Drop(db, world, Loose, Dk2TerrainFixture.HealAllSpecialObjectId, PlayerIds.Neutral);
+        world.SpawnCreature(db, ImpId, Keeper, Middle);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        for (int tick = 0; tick < 200 && box.CarriedByCreatureId < 0; tick++)
+        {
+            sim.Tick();
+        }
+        Assert.True(box.BeingDragged);
+        int[] bookcases = [.. world.Objects.Where(o => o.ObjectTypeId == Dk2TerrainFixture.BookCaseObjectId).Select(o => o.Id)];
+        foreach (int id in bookcases)
+        {
+            world.RemoveObject(id);
+        }
+
+        sim.Run(80);
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "object_stored");
+        Assert.Equal(PlayerIds.Neutral, box.OwnerPlayerId);
+        Assert.Equal(-1, box.StoredRoomAnchorTileIndex);
+        Assert.Contains(world.Messages.Entries, m => m.Kind == PlayerMessageKind.LibraryStorageUnavailable);
+    }
+
+    [Fact]
+    public void EnteringTheObjectsTileDoesNotFinishAnUncompletedPickupRoute()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Library(db, world);
+        ObjectState box = Drop(db, world, Loose, Dk2TerrainFixture.HealAllSpecialObjectId, PlayerIds.Neutral);
+        CreatureState worker = world.SpawnCreature(db, ImpId, Keeper, Loose);
+        StatePlacement.Place(worker, 6);
+        worker.UtilityNewState = 30;
+        worker.TargetObjectId = box.Id;
+        worker.TargetTileIndex = box.TileIndex;
+        worker.Body.PathTotalCount = 1;
+        worker.Body.PathTotalDist = DK2.Simulation.Steering.Fixed16.One;
+        worker.Body.PathFinished = false;
+        Assert.True(worker.HasRoute);
+        Assert.Equal(CreatureActivity.FetchingObject, worker.Activity);
+
+        new GameSimulation(db, world, 42, [new ImpTaskSystem()]).Tick();
+
+        Assert.True(worker.HasRoute);
+        Assert.Equal(CreatureActivity.FetchingObject, worker.Activity);
+        Assert.Equal(-1, worker.CarriedObjectId);
+        Assert.False(box.BeingDragged);
+        Assert.Equal(PlayerIds.Neutral, box.OwnerPlayerId);
+    }
+
     // ---- the ordering, which is the interesting part -------------------------
 
     [Fact]
@@ -336,7 +405,7 @@ public class ObjectCarryingTests
         // would fail if somebody quietly moved it down the list.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
 
@@ -361,7 +430,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState first = Drop(db, world, Loose);
         ObjectState second = Drop(db, world, new TilePos(1, 2));
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
@@ -389,7 +458,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
 
@@ -416,7 +485,7 @@ public class ObjectCarryingTests
         // the book is attached, not standing on the imp's tile centre.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
 
@@ -485,7 +554,8 @@ public class ObjectCarryingTests
         GameDatabase db = Db;
         WorldState world = World(db);
         ObjectState book = Drop(db, world, Loose);
-        Assert.False(ObjectCarryRules.StandsAtOwnPoint(db, world.Width, book));
+        Assert.True(ObjectCarryRules.StandsAtOwnPoint(db, world.Width, book));
+        Assert.Equal((CreatureState.CentreOf(Loose.X), CreatureState.CentreOf(Loose.Y)), (book.PosX, book.PosY));
 
         // A point left on another tile is not the thing's own any more (the hand's drop, a relisting).
         book.PosX = CreatureState.CentreOf(Middle.X) + 0x100;
@@ -559,7 +629,7 @@ public class ObjectCarryingTests
         // there with it would be somewhere no rule could reach.
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
 
@@ -599,7 +669,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         Assert.True(ObjectCarryRules.IsLoose(db, book));
         book.InHand = true;
@@ -620,7 +690,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
         var sink = new ListEventSink();
@@ -644,7 +714,7 @@ public class ObjectCarryingTests
     {
         GameDatabase db = Db;
         WorldState world = World(db);
-        Paint(db, world, RoomTypeId.Library, Shelf, Shelf2);
+        Library(db, world);
         ObjectState book = Drop(db, world, Loose);
         CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Middle);
 

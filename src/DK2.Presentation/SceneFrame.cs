@@ -19,9 +19,9 @@ public interface ISceneFrameHost
     /// <summary>The Hearts' queued health steps (<see cref="HeartPulse.TryTakeHealthAdvance"/>).</summary>
     void AdvanceHeartHealth();
 
-    /// <summary>Step 1: the creature's model at <paramref name="drawn"/>, its turns kept from its last tick; false when it
+    /// <summary>Step 1: the creature's model at <paramref name="drawn"/>, with its interpolated hand-drop turn; false when it
     /// has no model, which skips its other steps.</summary>
-    bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn);
+    bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn, RenderEuler turn);
 
     /// <summary>Step 2: the creature's clip drawn at <paramref name="seconds"/> of the draw clock.</summary>
     void DrawCreatureClip(CreatureId creature, in CreatureView pose, double seconds);
@@ -166,8 +166,8 @@ public sealed class SceneFrame
         {
             CreatureId creature = entry.Key;
             CreatureView pose = entry.Value;
-            // Position only: a creature keeps its last tick's turns (PoseInterpolator).
-            if (!_host.PlaceCreature(creature, pose, PoseInterpolator.Position(pose, fraction)))
+            // The hand fall retains both heading endpoints alongside its position.
+            if (!_host.PlaceCreature(creature, pose, PoseInterpolator.Position(pose, fraction), PoseInterpolator.CreatureTurn(pose, fraction)))
             {
                 continue;
             }

@@ -106,6 +106,7 @@ public static class SimulationSystems
         // The thing pass's second walk: whatever is dead now is removed this turn (0x004B7830).
         new CreatureRemovalSystem(),
         new HeartDestructionSystem(), // object class 2's cleanup, after creature class 0's removal
+        new LibraryBookRemovalSystem(),
         new TrapRemovalSystem(),
         new DoorRemovalSystem(),
         new ReaperRemovalSystem(),

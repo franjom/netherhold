@@ -261,6 +261,9 @@ public enum CreatureSpeedMode : byte
 /// <see cref="TileState"/>.</para></remarks>
 public sealed partial class CreatureState
 {
+    /// <summary>The corpse constructor's shared tag; the live creature pool record remains reserved.</summary>
+    public NativeThingTag BodyNativeTag;
+
     /// <summary>Stable identity for the life of the level. Assigned by <see cref="WorldState"/>.</summary>
     public int Id;
     /// <summary>Native thing tag +4 for constructor phase; zero after its creature slot is freed.</summary>
@@ -369,6 +372,8 @@ public sealed partial class CreatureState
     /// <summary>Facing, 2048 to a full turn (<see cref="Steering.Bearing"/>). A creature turns to
     /// face its waypoint before it moves (steering-behaviours.md §5.3).</summary>
     public int Heading;
+    /// <summary>The previous heading word, native +0x102, retained for animated mesh interpolation.</summary>
+    public int PreviousHeading;
 
     /// <summary>The option word of this creature's last route request
     /// (<see cref="Navigation.MoveOptions"/>): its door bits stay with the creature, as
@@ -1683,6 +1688,7 @@ public sealed partial class CreatureState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(BodyNativeTag.Value);
         hash.Add(Id);
         hash.Add(NativeSlotTag);
         hash.Add(CreatureTypeId);
@@ -1699,6 +1705,7 @@ public sealed partial class CreatureState
         hash.Add(PhysicalVelocityX);
         hash.Add(PhysicalVelocityY);
         hash.Add(Heading);
+        hash.Add(PreviousHeading);
         hash.Add((int)RouteOptions);
         hash.Add(HeartTargetPlayerId);
         hash.Add(DeathShotFired);

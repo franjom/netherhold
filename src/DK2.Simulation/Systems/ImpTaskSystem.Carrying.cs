@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Franjo Misetic
+﻿// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -66,7 +66,6 @@ public sealed partial class ImpTaskSystem
     /// strictly farther from the object, the holder kicked first (imp-task-objects-and-walks.md §1).
     /// A crate's blueprint branch (<c>0x00468910</c>) runs before the shared latch is tested, and
     /// its success returns at once: no route check, no task, no holder taken from (ADR-0381).
-    /// Not built: a special already standing in its room is not skipped (ours keeps no room id).
     /// </summary>
     private bool TryObjectAt(SimulationContext context, CreatureState creature, WorldPathGrid grid, TilePos at)
     {
@@ -78,8 +77,17 @@ public sealed partial class ImpTaskSystem
             return false;
         }
 
+        _looseTileObjects.Clear();
+        foreach (ObjectState candidate in world.Objects)
+        {
+            if (candidate.TileLink.TileIndex == index)
+            {
+                _looseTileObjects.Add(candidate);
+            }
+        }
+        _looseTileObjects.Sort(static (a, b) => b.TileLink.Order.CompareTo(a.TileLink.Order));
         bool specialsFailed = false, othersFailed = false;
-        foreach (ObjectState thing in world.Objects)
+        foreach (ObjectState thing in _looseTileObjects)
         {
             if (thing.TileIndex != index || !ObjectCarryRules.IsLoose(context.Database, thing))
             {
@@ -90,12 +98,17 @@ public sealed partial class ImpTaskSystem
 
             if (((flags & ObjectFlags.TypeSpecial) == ObjectFlags.TypeSpecial))
             {
+                if (RoomIndex.RoomAt(world, context.Database, index) is RoomInstance currentRoom
+                    && currentRoom.Contains(thing.StoredRoomAnchorTileIndex))
+                {
+                    continue;
+                }
                 if (specialsFailed)
                 {
                     continue;
                 }
 
-                if (ObjectCarryRules.TryDestinationFor(world, context.Database, creature, thing) < 0)
+                if (ObjectCarryRules.TryDestinationFor(context, creature, thing) < 0)
                 {
                     specialsFailed = true;
                     continue;
@@ -115,7 +128,7 @@ public sealed partial class ImpTaskSystem
                     continue;
                 }
 
-                if (ObjectCarryRules.TryDestinationFor(world, context.Database, creature, thing) < 0)
+                if (ObjectCarryRules.TryDestinationFor(context, creature, thing) < 0)
                 {
                     othersFailed = true;
                     continue;
@@ -219,14 +232,13 @@ public sealed partial class ImpTaskSystem
             return;
         }
 
+        if (creature.HasRoute)
+        {
+            return;
+        }
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         if (here != thing.TileIndex)
         {
-            if (creature.HasRoute)
-            {
-                return;
-            }
-
             context.Emit(SystemName, "object_abandoned",
                 $"imp={creature.Id} object={thing.Id} reason=out_of_reach");
             creature.TargetObjectId = -1;
@@ -238,7 +250,7 @@ public sealed partial class ImpTaskSystem
         StateShadow.Arrive(context, SystemName, creature);
         int destination = CrateRules.IsCrate(context.Database, thing)
             ? CrateHome(context, creature)
-            : ObjectCarryRules.TryDestinationFor(world, context.Database, creature, thing);
+            : ObjectCarryRules.TryDestinationFor(context, creature, thing);
 
         if (destination < 0 || !RouteTo(context, creature, grid, destination))
         {
@@ -282,6 +294,15 @@ public sealed partial class ImpTaskSystem
 
         ObjectCarryRules.FollowCarrier(world, creature, thing);
 
+        if (context.Database.ObjectById(thing.ObjectTypeId) is { IsSpecial: true } or { IsSpellBook: true })
+        {
+            if (!creature.HasRoute)
+            {
+                StoreLibraryObject(context, creature, grid, thing);
+            }
+            return;
+        }
+
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         if (here != creature.TargetTileIndex)
         {
@@ -292,7 +313,7 @@ public sealed partial class ImpTaskSystem
 
             int destination = CrateRules.IsCrate(context.Database, thing)
                 ? CrateHome(context, creature)
-                : ObjectCarryRules.TryDestinationFor(world, context.Database, creature, thing);
+                : ObjectCarryRules.TryDestinationFor(context, creature, thing);
 
             if (destination >= 0 && RouteTo(context, creature, grid, destination))
             {
@@ -333,17 +354,6 @@ public sealed partial class ImpTaskSystem
 
         ObjectCarryRules.Deliver(creature, thing, creature.OwnerPlayerId, here);
 
-        // States 31 and 33 both call the Library take (0x004E12A0), registering stored membership.
-        ObjectDef? definition = context.Database.ObjectById(thing.ObjectTypeId);
-        if (definition is { IsSpellBook: true } or { IsSpecial: true })
-        {
-            ResearchTreeRules.Shelve(world, context.Database, creature.OwnerPlayerId, thing);
-            if (definition.IsSpellBook)
-            {
-                ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.ImpStoredItem);
-            }
-        }
-
         context.Emit(SystemName, "object_stored",
             $"imp={creature.Id} player={creature.OwnerPlayerId} object={thing.Id} " +
             $"type={ObjectName(context, thing)} " +
@@ -353,6 +363,43 @@ public sealed partial class ImpTaskSystem
         WorkEnded(context, creature);
         GoIdle(creature);
     }
+
+    private void StoreLibraryObject(SimulationContext context, CreatureState creature, WorldPathGrid grid, ObjectState thing)
+    {
+        WorldState world = context.World;
+        StateShadow.Arrive(context, SystemName, creature);
+        ObjectCarryRules.Drop(world, creature, thing);
+        RoomInstance? library = RoomIndex.RoomAt(world, context.Database, thing.TileIndex);
+        bool stored = library?.OwnerPlayerId == creature.OwnerPlayerId
+            && LibraryStorageRules.CanStoreAt(world, context.Database, library, creature.Tile)
+            && ResearchTreeRules.Shelve(context, creature.OwnerPlayerId, thing);
+        if (stored)
+        {
+            if (context.Database.ObjectById(thing.ObjectTypeId)!.IsSpellBook)
+            {
+                ThingSoundRules.Request(context, SystemName, creature, ThingSoundEvent.ImpStoredItem);
+            }
+            context.Emit(SystemName, "object_stored",
+                $"imp={creature.Id} player={creature.OwnerPlayerId} object={thing.Id} " +
+                $"type={ObjectName(context, thing)} {Describe(world, thing.TileIndex)}");
+        }
+        else
+        {
+            int destination = ObjectCarryRules.TryDestinationFor(context, creature, thing);
+            if (destination >= 0 && RouteTo(context, creature, grid, destination))
+            {
+                BeginTaskWalk(context, creature,
+                    ImpStates.CarryingStateFor(context.Database.ObjectById(thing.ObjectTypeId)!.Flags), noTeleport: true);
+                ObjectCarryRules.TakeHold(creature, thing);
+                creature.TargetTileIndex = destination;
+                return;
+            }
+        }
+        WorkEnded(context, creature);
+        GoIdle(creature);
+    }
+
+    private readonly List<ObjectState> _looseTileObjects = [];
 
     // ---------------------------------------------------------------- carrying
 

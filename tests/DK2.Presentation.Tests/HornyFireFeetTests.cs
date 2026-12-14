@@ -20,7 +20,7 @@ public class HornyFireFeetTests
 
         public void BeginFrame() { }
         public void AdvanceHeartHealth() { }
-        public bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn)
+        public bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn, RenderEuler turn)
         {
             return true;
         }

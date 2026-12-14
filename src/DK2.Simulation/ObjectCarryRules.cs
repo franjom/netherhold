@@ -70,7 +70,7 @@ public static class ObjectCarryRules
             ? PlayerIds.Neutral : PlayerIds.Unowned;
         return !thing.InHand
         && thing.OwnerPlayerId == looseOwner
-        && thing.CarriedByCreatureId < 0
+        && !thing.BeingDragged
         && thing.CreatureId == 0
         && thing.GoldHeld == 0
         && HomeRoomFor(database, thing.ObjectTypeId) is not null;
@@ -116,53 +116,6 @@ public static class ObjectCarryRules
         return IsLoose(database, thing);
     }
 
-    /// <summary>A tile with nothing standing on it in <paramref name="playerId"/>'s nearest room of
-    /// the right kind, or -1 when there is nowhere to put it. Chosen before the walk starts, like a
-    /// bed, a cell and a graveyard tile, so an imp with nowhere to put a book does not cross the
-    /// dungeon first. One object per tile is ours, the same occupancy rule every room here uses
-    /// (Q166): DK2 stores <c>UsedObjectCapacity</c> on the room and each object definition carries
-    /// its own <c>RoomCapacity</c>, so the original's accounting is finer and has not been read.</summary>
-    public static int FreeTileFor(
-        WorldState world, GameDatabase database, PlayerId playerId, RoomTypeId type, TilePos from)
-    {
-        int best = -1;
-        long bestDistance = long.MaxValue;
-
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
-        {
-            if (room.OwnerPlayerId != playerId)
-            {
-                continue;
-            }
-
-            if (room.Definition.TypeId != type)
-            {
-                continue;
-            }
-
-            foreach (int tileIndex in room.TileIndices)
-            {
-                if (ObjectOn(world, tileIndex) is not null)
-                {
-                    continue;
-                }
-
-                long dx = (tileIndex % world.Width) - from.X;
-                long dy = (tileIndex / world.Width) - from.Y;
-                long distance = (dx * dx) + (dy * dy);
-                if (distance >= bestDistance)
-                {
-                    continue;
-                }
-
-                bestDistance = distance;
-                best = tileIndex;
-            }
-        }
-
-        return best;
-    }
-
     /// <summary>The object standing on one tile, or null. Ties go to the lower id.</summary>
     public static ObjectState? ObjectOn(WorldState world, int tileIndex)
     {
@@ -190,9 +143,14 @@ public static class ObjectCarryRules
     /// <summary>Where <paramref name="thing"/> has to go, as a tile index, or -1. A crate goes to
     /// the first crate tile of <see cref="WorkshopFor"/>; the carry itself picks a random one
     /// (ADR-0214).</summary>
-    public static int TryDestinationFor(
-        WorldState world, GameDatabase database, CreatureState worker, ObjectState thing)
+    public static int TryDestinationFor(SimulationContext context, CreatureState worker, ObjectState thing)
     {
+        WorldState world = context.World;
+        GameDatabase database = context.Database;
+        if (thing.BeingDragged || thing.StoredRoomAnchorTileIndex >= 0)
+        {
+            return -1;
+        }
         if (HomeRoomFor(database, thing.ObjectTypeId) is not { } type)
         {
             return -1;
@@ -200,7 +158,8 @@ public static class ObjectCarryRules
 
         if (type != RoomTypeId.Workshop)
         {
-            return FreeTileFor(world, database, worker.OwnerPlayerId, type, worker.Tile);
+            return LibraryStorageRules.FindDestination(context, worker, thing) is TilePos destination
+                ? world.TileIndex(destination) : -1;
         }
 
         if (WorkshopFor(world, database, worker) is not { } workshop)
@@ -259,6 +218,7 @@ public static class ObjectCarryRules
     {
         worker.CarriedObjectId = -1;
         thing.CarriedByCreatureId = -1;
+        thing.BeingDragged = false;
     }
 
     /// <summary><c>Creature_DropDraggedThing</c> (<c>0x0048B500</c>): the thing is set at the carrier's own point
@@ -273,6 +233,7 @@ public static class ObjectCarryRules
         {
             thing.PosX = worker.PosX;
             thing.PosY = worker.PosY;
+            thing.PosZ = FloorHeightRules.Ordinary + worker.PosZ;
         }
         else
         {
@@ -289,6 +250,7 @@ public static class ObjectCarryRules
     /// Portal Gem's route (<c>0x0048B350</c>), which never attaches.</summary>
     public static void TakeHold(CreatureState worker, ObjectState thing)
     {
+        thing.BeingDragged = true;
         PickUp(worker, thing);
         Attach(worker, thing);
     }
@@ -303,7 +265,7 @@ public static class ObjectCarryRules
     /// <summary>A held thing that follows its carrier: carried, and not the Portal Gem.</summary>
     public static bool IsAttached(ObjectState thing)
     {
-        return thing.CarriedByCreatureId >= 0 && IsAttachable(thing);
+        return thing.CarriedByCreatureId >= 0 && thing.BeingDragged;
     }
 
     /// <summary>Attaches a carried object to its carrier, as <c>Creature_UpdateCarriedThing</c>
@@ -314,6 +276,7 @@ public static class ObjectCarryRules
     {
         thing.PosX = worker.PosX;
         thing.PosY = worker.PosY;
+        thing.PosZ = FloorHeightRules.Ordinary + worker.PosZ;
         thing.Heading = (worker.Heading - CarriedHeadingTurn) & 0x7FF;
     }
 
@@ -331,7 +294,7 @@ public static class ObjectCarryRules
 
     /// <summary>Whether a loose crate, book or Special is drawn at its own point and heading (DK2 draws every
     /// thing at <c>+0x1A</c>, object-drawing.md §4) and not on its tile's centre: a carrier set it down, which
-    /// leaves its point, and that point still lies on its tile. A thing never held keeps none.</summary>
+    /// leaves its point, and that point still lies on its tile. Pickup objects also receive their centred point at birth.</summary>
     public static bool StandsAtOwnPoint(GameDatabase database, int width, ObjectState thing)
     {
         return thing.CarriedByCreatureId < 0 && (thing.PosX != 0 || thing.PosY != 0)

@@ -476,6 +476,14 @@ public class TerrainTileBuilderTests
             }
         }
 
+        public Dictionary<AssetRef, Fp32> PhaseReads { get; } = new Dictionary<AssetRef, Fp32>();
+
+        public TerrainPiece? Piece(AssetRef key, Fp32 texturePhase)
+        {
+            PhaseReads[key] = texturePhase;
+            return Piece(key);
+        }
+
         public TerrainPiece? Piece(AssetRef key, int textureIndex = -1)
         {
             if (key.IsEmpty)

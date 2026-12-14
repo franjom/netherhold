@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-13, hash 606
+## Project state at a glance — 2026-12-14, hash 609
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -46,11 +46,11 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 
 - Level 5 owner-session interaction corrections and remaining Q928–Q930: [audit and verification](research/l5-owner-fidelity.md).
   The second recording's [Sentry waiting episode](research/l5-owner-fidelity.md#second-recording-sentry-construction-investigation-q931) and initial admission are explained. Ordinary hauled objects now select native drag art 19; remaining pipeline comparison is Q931, with no manufacture timing fix justified.
-  Special-box hauling has a [bounded correction at hash/save 605](research/specials.md#level5-special-hauling-hashsave605); remaining destination and drawing parity is Q932.
+  Special-box hauling now includes the [Library destination, admission and pair-placement correction at hash/save 608](research/specials.md#library-storage-hashsave608); broader route, lifecycle and visual boundaries remain Q932.
   Godot excavation debris survives the [event-time navigation gate](research/terrain-digging-debris.md#godot-event-time-navigation-gate-owner-level-5-recording); rendered acceptance remains open.
-  Timed pickup now completes in the [following keeper phase at hash/save 606](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606); broader hand/drop parity remains Q930.
-  The [special-box contextual cursor](research/specials.md#level5-special-hover-and-idle) is corrected; the now-read rocking and shared idle producer remain unbuilt under Q933, alongside picking and native visual comparisons.
-  The [hero-wall investigation](research/floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934) explains the native texture selector and recorded support releases; the shared campaign material phase remains unbuilt, and callback timing remains Q934. No health-stage patch is justified.
+  Timed pickup now completes in the [following keeper phase at hash/save 606](research/hand-pickup-turn.md#level-5-owner-session-delay-correction-hashsave-606). [Ordinary hand-fall yaw interpolation is built at hash/save 609](research/drop-heading.md#hand-fall-interpolation-hashsave609); broader hand/drop parity remains Q930.
+  The [special-object display](research/special-object-display.md) now includes the contextual cursor, ordinary stationary rocking, shared-tag idle emission and persistent scale/lift at hash/save 607. Constructor-phase equality and other integration/visual comparisons remain Q933; the bounded Library kernel is built; broader hauling boundaries remain Q932.
+  The [hero-wall investigation](research/floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934) records the support releases and implemented profile-derived campaign material phase. Support callback timing, noncampaign phases and native visual comparison remain Q934. No health-stage patch is justified.
   The [tooltip-size investigation](research/world-hover-text.md#level5-tooltip-size-investigation-q935) leaves font/render behavior unchanged; physical-size measurement and remaining layout/display mapping are Q608/Q935.
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
@@ -315,7 +315,7 @@ These are entry points, not a new priority order.
   measured and rejected). The bot's fog hid most gold, so a playbook's `plan.gold` names a tile in each field and
   R105 falls back on the nearest one (set aside for 6000 ticks when the dungeon's open ground comes no nearer for
   1600); `level5.yaml` names the seven fields the owner bridged to in his Godot play (`l5-owner-godot-20261213-1550`,
-  replayed tick for tick; a played game uses `random: modern`, a bot-watched one `random: dk2`). Level 5 seeds 1-6,
+  replayed tick for tick; a played game uses `random: modern`, a bot-watched one `random: dk2`). Historical hash606 Level 5 seeds 1-6,
   closed layout, 57600 ticks: with `plan.gold` seeds 1 (9719) and 2 (12113) win and 418k gold is mined by tick 10000
   in all (369k without); without it seeds 1, 3 and 5 won. Seeds 3 and 5 spend their gold by tick 12000 and then cannot
   afford bridges (they need gold above the payday reserve), so nothing is reached. The owner held about 60k with 25

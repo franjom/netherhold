@@ -194,6 +194,6 @@ public static class ObjectModelPasses
     /// texture <see cref="DungeonHeartVisual.TextureIndex"/> picks from its list.</summary>
     public static ClassicMaterialRecipe TexturePhase(KmfMaterial? kmf, Fp32 phase)
     {
-        return ClassicMaterialRecipe.FromKmf(kmf, kmf is null ? 0 : DungeonHeartVisual.TextureIndex(phase, kmf.TextureNames.Count));
+        return ClassicMaterialRecipe.FromKmf(kmf, phase);
     }
 }

@@ -155,6 +155,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>The live campaign profile, loaded on the first save or load from
     /// <see cref="_profilePath"/>.</summary>
     private CampaignProfileStore? _profiles;
+    private Fp32 _heroWallTexturePhase;
     private string _profilePath = "";
     private SessionContext? _context;
     /// <summary>The level end: the carry, the statistics, the result and Space back to
@@ -380,6 +381,16 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             LevelTicksPerSecond = level.Level.TicksPerSecond,
         };
         _resultFlow.Prepare(_simulation!, _viewer, resumed);
+        _heroWallTexturePhase = default;
+        if (_simulation!.World.GameMode == GameMode.Campaign)
+        {
+            if (_profiles.Profile is null)
+            {
+                LoadProfile();
+            }
+            // DK2 freezes the profile-derived material phase while loading, before the first turn.
+            _heroWallTexturePhase = HeroWallMaterial.CampaignPhase(_profiles.Profile!);
+        }
         // Game settings live beside the campaign profile by default.
         _settingsPath = folders.Settings;
         _settings = LoadSettings(_settingsPath);
@@ -602,7 +613,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         bool probeShift = Array.IndexOf(args, "--light-probe-shift") >= 0;
         _reportTicks = _world!.ProbeWithoutTorches || probeShift || Array.IndexOf(args, "--light-probe") >= 0;
         // The first frame's terrain, built whole; each frame's Present pushes the changes since.
-        _world!.Open(install, level, _simulation!.World, _worldView!, _viewer, startFocus, _settings.ScrollSpeed);
+        _world!.Open(install, level, _simulation!.World, _worldView!, _viewer, startFocus, _settings.ScrollSpeed, _heroWallTexturePhase);
         _world!.FramePath = FrameFinalePath;
         TabletMesh? tabletMesh = _world!.LoadTabletMesh();
         OpenWinScreen(install, level.Database.Level, tabletMesh);
@@ -786,6 +797,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _devHoverTile = null;
         SamplePointer();
         PlayKeyScript();
+        for (int refresh = 0; refresh < SpecialRocking.HostRefreshes; refresh++)
+        {
+            RefreshSpecialHover(_pointer);
+        }
         JournalBeginFrame(delta);
         // The ticks for the time since the last frame, at that frame's engine time.
         int tickCount = RunFrameTicks(delta, (long)(_elapsed * 1000), out double tickMs);

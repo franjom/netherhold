@@ -15,6 +15,18 @@ namespace DK2.Simulation;
 /// which <see cref="HashInto"/> enforces by hashing all of them unconditionally. Fields arrive with the mechanic that reads them, as in <see cref="TileState"/>; DK2's header has eight more, listed in the research doc.</para></summary>
 public sealed partial class ObjectState
 {
+    /// <summary>Shared native thing tag, separate from the managed ID.</summary>
+    public NativeThingTag NativeTag;
+
+    /// <summary>Native object+146 mask0x2, set by take-hold and cleared by its drop callback.</summary>
+    public bool BeingDragged;
+
+    /// <summary>The native draw bit retained by process36 while dragged.</summary>
+    public bool DrawEnabled = true;
+
+    public Fp32? RenderScaleOverride;
+    public Fp32 DrawHeightOffset;
+
     /// <summary>Unique within a level, in spawn order, <b>never reused</b> (like
     /// <see cref="CreatureState.Id"/>): a recycled id lets a stale reference point silently at a different thing.</summary>
     public int Id;
@@ -223,6 +235,12 @@ public sealed partial class ObjectState
 
     public void HashInto(ref Hash64 hash)
     {
+        hash.Add(NativeTag.Value);
+        hash.Add(BeingDragged);
+        hash.Add(DrawEnabled);
+        hash.Add(RenderScaleOverride.HasValue);
+        hash.Add(RenderScaleOverride?.Raw ?? 0);
+        hash.Add(DrawHeightOffset.Raw);
         hash.Add(Id);
         hash.Add(ObjectTypeId);
         hash.Add(OwnerPlayerId);

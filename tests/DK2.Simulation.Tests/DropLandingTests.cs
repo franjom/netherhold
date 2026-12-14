@@ -410,6 +410,21 @@ public class DropLandingTests
         Assert.Equal((0, 0), (goblin.PosZ, goblin.LastPosZ));
     }
 
+    [Fact]
+    public void TheDropRetainsItsInputHeadingBeforeTheFirstStoppedRouteTurn()
+    {
+        (GameDatabase db, WorldState world) = World();
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
+        (GameSimulation sim, _) = Simulation(db, world);
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, goblin.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor, Heading: new Dk2Angle(256))));
+        Assert.True(goblin.LandingPending);
+        Assert.Equal(256, goblin.PreviousHeading);
+        Assert.NotEqual(goblin.PreviousHeading, goblin.Heading);
+        int fallingHeading = goblin.Heading;
+        sim.Tick();
+        Assert.Equal(fallingHeading, goblin.PreviousHeading);
+    }
     private static (GameDatabase, WorldState) World()
     {
         var slots = new CreatureAnimationTiming[CreatureDef.ArtSlotCount];

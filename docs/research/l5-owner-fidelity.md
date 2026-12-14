@@ -136,12 +136,12 @@ is cycle-based and limited to the viewer's last held creature.
 Newly identified differences are fixed in sections 1, 2 and 4. Existing fall,
 release/contact sounds and cursor timing findings retain their canonical
 [drop presentation comparison](hand-drop-presentation.md#7-ours-against-this-adr-0831-built-2026-12-09-not-watched).
-The unblended fall turn, Temple-slot descent and flyer descent remain there.
-They were not independently closed by this change.
+The [ordinary fall turn is now interpolated at hash/save609](drop-heading.md#hand-fall-interpolation-hashsave609).
+Temple-slot and flyer descent remain in that comparison.
 
-The complete drop-input/fall/sound leaf chain, all cursor lifetimes and cooldowns
-have not yet been re-read for this task. Q930 tracks that work; general hand-feel
-parity is not claimed.
+The bounded input/state/draw chain for ordinary fall yaw is read in the linked
+heading section. General drop-input/fall/sound parity, cursor lifetimes and
+cooldowns remain Q930; this interpolation correction does not close them.
 
 ## 6. Thunderbolt target highlight
 
@@ -178,7 +178,7 @@ Native retained-hover-id behavior and reverse-target flag 4 remain existing
 | 2 | `src/DK2.Presentation/ScenePresenter.cs:151`, `src/DK2.Presentation/CreatureAnimationPose.cs:11`; consumer `godot/DK2.Godot/WorldScene.Creatures.cs:234` |
 | 3 | `src/DK2.Presentation/WorldView.cs:2724`; remaining speed difference `src/DK2.Simulation/TrapRules.cs:368` |
 | 4 | `src/DK2.Art/ArtSourceMap.cs:408`, `src/DK2.Presentation/WorldView.cs:2125`; unchanged attachment `src/DK2.Simulation/CarryRules.cs:185` |
-| 5 | Existing comparison in `docs/research/hand-drop-presentation.md:137`; no general drop-rule change |
+| 5 | `HandSystem.cs:708`, `WorldView.cs:2230`, `PoseInterpolator.cs:68`, `SceneFrame.cs:170`, Godot `WorldScene.Creatures.cs:227`; regression `OwnerLevel5HandTests.cs:18`. [Bounded hash609 correction](drop-heading.md#hand-fall-interpolation-hashsave609); remaining drop comparison linked above |
 | 6 | `src/DK2.Presentation/HoverCursorResolver.cs:227`; consumer `godot/DK2.Godot/WorldScene.Hover.cs:100` |
 
 ## Verification

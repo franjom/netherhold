@@ -705,6 +705,7 @@ public sealed class HandSystem : ISimulationSystem
         // The drop writes the command's angle to the heading (0x004BCA08) after stopping the body at its
         // own point. That turn's Follow Path then turns once toward the stop's bearing, 0; the update's
         // steering gate (0x0048A225) leaves an Imp out, so an Imp keeps the angle (drop-heading.md).
+        creature.PreviousHeading = angle?.Value ?? creature.Heading;
         if (angle is Dk2Angle dropAngle)
         {
             int heading = dropAngle.Value;
@@ -736,6 +737,7 @@ public sealed class HandSystem : ISimulationSystem
         WorldState world = context.World;
         var player = new PlayerId(creature.LandingDropperPlayerId);
         creature.LandingPending = false;
+        creature.PreviousHeading = creature.Heading;
         // Lifted again before it landed, or dying: 76 sends a dying creature to its death fall instead.
         if (creature.InHand)
         {

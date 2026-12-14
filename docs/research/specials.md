@@ -267,10 +267,11 @@ after it, a separate membership assertion fails until the Library call is added.
 All 31 carrying/pin cases pass with both corrections. The deterministic pin is
 `0xFB0CA582E4F32E4D`; hash/save 605 changes no field layout.
 
-Known remaining differences: Library placement still uses its existing
-one-object-per-tile approximation rather than the native shelf search; stored
-special scale 0x960, zero stores at thing+0x58/+0x5C and draw offset Z 0x1300 from `004E12A0` are
-not applied. Class 2 drag membership/height remains Q925. The
+Known remaining differences: Library destination/admission and two-object
+shelf placement remain Q932. The [persistent appearance correction](special-object-display.md#process36-and-persistent-appearance-hashsave607)
+now carries storage/release scale and lift; the zero stores at thing+0x58/+0x5C
+from `004E12A0` remain outside that mirror. Common class-2 membership and
+position-setter parity remains Q925. The
 [ordinary carry-animation correction](l5-owner-fidelity.md#workshop-admission-work-and-carry-animation-continuation)
 also covers hauled specials. These are not claims of complete hauling or
 rendered equivalence.
@@ -292,95 +293,75 @@ current hash version and historical tuning revision are recorded in
 
 ## Level5 special hover and idle
 
-The contextual cursor correction is built; stationary rocking is now read but
-**not implemented**. Idle 204 emission and its shared tag producer remain unimplemented; exact
-native-session phase equality is a separate comparison boundary.
-The binary findings below are **STRONGLY INFERRED**, not native visual confirmation.
+See [special-object display](special-object-display.md) for the cursor, rocking, idle effect and shared identity chains.
 
-Cursor chain: `0040AE80` → `0040C1E0` → `0049C160` → `004B7250`;
-binding `004B7190`, vtable 0066D654+0x74; neutral-player producer
-`0051EF80` → `004C2340` (level-loader read `00513870`). Context/channel
-publication follows `0040ABC0`/`0040E3C0` → `0040ACD0` → `0040AAE0` →
-`005B2BD0` → `005BB2A0` → `005DBAC0` → `005DC120`, placed by `005DC580`.
-A qualifying special uses contextual state 3, `Idle.png` (the finger).
-The use arm has no health or hand-capacity gate.
+## Library storage (hash/save608)
 
-Rendered picking is read through `005992B0` → `00572820` → `00588A60` →
-static vtable 0066FD1C+0xC=`00582D30`; fallback `0044DEC0`. Mode 1 admits
-triangles by oriented edge tests and ranks mean vertex depth; mode 0 uses
-mesh-centre depth only if no first-pass candidate accepted. Generic screen-plane
-intersection, lazy mesh loading and final backend parity are not claimed closed.
+The bounded Special-hauling Library kernel is built. The earlier605 neutral-owner correction is
+followed by destination, admission, refusal and pair-placement handling; broader boundaries remain
+explicit below.
 
-Rocking/reset chain: `0049B1C0` installs floor art immediately through
-`004B37D0`; the immediate tail resets private seed/readiness. Deferred
-installation bypasses that reset. `0040C290` invokes `004B4430` before
-use/publication ownership permission. First refresh captures angle bases and
-consumes no randomness; later refreshes make three range 50 calls to `005558D0`
-on the private render seed, applying `base + draw − 25` modulo 2048. World randomness
-is not consumed. Static drawing uses pitch/roll+0x20/+0x24; jittered +0x22 is
-unused by this mesh path. The function records contain the exact field/reset writes.
+`0046B9C0` checks room feasibility by worker position before task filing; `00466BC0` releases the
+matching task and asks `0046E480` to choose a destination. That helper uses `004C6610` owner-room
+order, shared capacity, strict unsigned fixed-point distance to room2B/2C and options0 reachability.
+It then uses `004E1D60` to find the valid shelf nearest the object, walking slab order without RNG.
 
-Cadence is host-based: `00525370` → active getter `00559670`
-(`005567F0`/`005B4330`) → `00526590` → interface slot+0x10=`004039A0` →
-`0040BFF0` → `0040C290`. All three normal HUD passes refresh the pointer;
-`00406530` can add refreshes for unconsumed world pointer events. This happens
-before the simulation-turn loop and accepted-render gate, including while paused.
-A stationary qualifying hit captures once then jitters twice in the first host
-iteration, and jitters three times in later iterations, plus eligible pointer events.
+Keep distinct predicates: randomized `004E1AC0` includes registered dragged objects; drop validation
+`004E1A10` and pair placement exclude dragged objects. Both count type4 books/Special-flag objects
+with matching stored-room membership, at most two per cell. `00454110` Library membership/interior
+guards reach a direct success leaf.
 
-On the ordinary stationary path, `004B7830` → `0049BD20` → process 36
-`004A2C00`, physics `004B2030` and auxiliary animation
-`004B3AD0`/`004B3B40` retain the jittered pose. Static
-`0059B880` → `0059CCF0` supplies identical previous/current pitch and roll.
-There is no unhover reset on this inspected path; immediate art installation
-resets seed/readiness without restoring current pitch/roll. Moving, held and
-externally altered-state lifetimes are not promoted to that same conclusion.
-Neutral specials do not receive ordinary red hover tint: rocking precedes the
-ownership gate. Do not invent a red glow or zero angles when hover ends.
+`00466F30` drops before validating room/point, then requires `004E12A0`; any destination refusal
+retries `0046E480`. Furniture admission `004E11A0` requires stored count < twice type64 bookcases.
+Admission precedes owner change; later `004E5FF0` refusal reasserts the Library owner. Its capacity
+check runs randomized shelf search before numeric shared6B capacity. Counted creature claims and
+stored objects both contribute to6B; research delivery's separate `004E5480` uses object-only6F.
+Independent native counters can diverge from membership sums after guarded release or uncounted
+insertion. All15 shipped Specials have definition RoomCapacity0 and no SpellBook flag.
 
-Idle chain: process 36 table arm in `0049E600`; `0049B1C0`, `0049BD20` →
-`0049EED0` → `004A2C00` → `00509580` → `0050E490` → `00440420` →
-`00440350` → `00434700`. The handler emits fixed effect 204 when
-`(turn + nativeTag) & 15` is zero. The tag is not included in its effect payload.
-Shipped Special Crate Idle 204 generates Sparklea element 370/type 3; its recipe
-already exists. Sprite drawing was followed through `0059C360` → `0057F1E0`
-→ `0057F7E0` → `0057F3D0`; final projection/light/backend helpers remain scoped.
+Exactly two eligible stored objects on a cell are repositioned in tile thing-chain order to
+centre±(682,682), requestedZ0 through the ordinary setter. Single insertion retains the dropped
+point. Successful Special display writes are in [special-object display](special-object-display.md).
 
-Identity chain: `004B7A90` → `004B7190` → `004B5EF0` → `00507850`.
-The allocator scans shared occupancy from its cursor; release `00507920`/
-`00507970` does not rewind it. Loader `00513870` establishes players, then
-448 creature slots (`004B5A10`), then 672 room slots (`004EC000`/`004E3790`)
-before the final KWD pass. With a fresh empty table and no intervening constructor,
-7+448+672 persistent reservations occupy 1..1127; creature/room reuse retains tags.
-Dynamic objects, shots, doors, traps, action points, effect generators and bodies
-share subsequent allocation. A sidecar allocator could preserve existing entity
-IDs. Feeding it actual remake construction/release events is a valid partial
-mirror of the read allocator and cadence; exact native-session phase equality is
-not a prerequisite for drawing 204. Allocation coverage and native alignment
-remain explicit comparisons. A frame-snapshot reconciliation does not establish
-constructor order. `ObjectState.Id` is not an established phase substitute.
+Furniture-refusal notification25 is attempted only after unsigned room age exceeds four game seconds
+and no build/sale queue is active. Native construction/size changes store the processed turn at
+room+9F; engine initial0/runtimeT correspond to native initial1/runtimeT+1, so elapsed subtraction
+uses the engine endpoints consistently. Save/load preserves the0x72-byte (114decimal) room block
+containing+9F. Retained capturea01turn2 confirms all9initialized room stamps1;
+`native-room-stamps-receipt.json` records hashes and null thing-table slot0.
 
-The cursor-only correction remains at hash/save 606: `SpecialHover.CanUse`
-(`src/DK2.Presentation/SpecialHover.cs:17`) mirrors flag 0x100, no drag,
-viewer/neutral object ownership and own floor. `HoverCursorResolver.cs:196`
-uses it; `HandCursor.cs:60` maps the result to `Idle.png`. Current carrier-link
-representation stands in for BeingDragged pending Q925. Rocking must follow the
-resolved special hit rather than this stricter use predicate.
+Candidate [DK2-086](https://github.com/franjom/netherhold/issues/2#issuecomment-7680833046),
+binary-read/defer: notification25 supplies room tag in Data1 and0 in Data2, but `004C4BE0` reads
+Data2 for goto. Null resolution leaves no valid location; `00424660` hides goto and `00424720`
+submits no focus. This was independently instruction-checked; the notification was not reproduced in
+native play. Informational-only intent remains possible. Preserve the existing Data2 selector.
+Generic speech playback and final rendering descendants remain outside this new reading.
 
-Eight owner/floor/flag/drag cases plus two health/full-hand controls cover that
-cursor predicate. Restoring only the old resolver fails the two permitted cases;
-the fixed hover-resolver set passes 33 cases. This does not claim that a full hand's
-contextual channel overrides its visible holding animation.
+Implementation: `LibraryStorageRules.cs:21` selects the worker's room and `:46` selects the object's
+shelf; `:69` validates drop positions and `:101` enforces furniture admission.
+`ResearchTreeRules.cs:316` uses execution hooks for capacity draws, preserves the refusal owner and
+marks duplicate books health0. `ImpTaskSystem.Carrying.cs:235` waits for pickup-route completion;
+`:367` drops before validation, retries refused storage and publishes success only after admission.
+Successful storage returns to task-selection state10. `LibraryBookRemovalSystem` removes health-zero
+books newest-first in the later class2 phase; broader generic object cleanup remains partial.
 
-The implementation gap is explicit: `WorldScene.Hover.cs:100` applies material
-overlays; `WorldScene.Objects.cs:235` places the ordinary interpolated pose.
-Neither applies the now-read private rocking state/refresh contract. Q933 retains
-that implementation work, shared allocation/construction/release/restore
-integration, remaining picking/pointer/backend boundaries and native hover-frame
-alignment. Exact phase parity must not be used to block a real shared producer
-fed by our construction events. The recording's object 1/tick 4000
-identity is in the [hauling section](#level5-special-hauling-hashsave605).
+Stored books receive the common lift4864 without the Special scale override. Their process21 handler
+is recorded at [004A15B0](functions/004A15B0.md), but its execution is not implemented. Legacy book
+loose-owner0 handling, full route-backend parity, task-pool edge cases and native visual acceptance
+remain outside this bounded Special correction.
 
-Verification: all six Release suites pass (12749 passed, 5 skipped), including
-style and license gates. Independent review approved the bounded findings.
-Hash/save remain 606; this continuation changes research only.
+The hash-free [owner command-prefix fixture](../../tests/DK2.Behavior.Tests/Fixtures/level5-owner-special/level5.yaml)
+retains397 recorded command frames before tick4000, with source-study/hash604 provenance; it contains
+no native assets or recorded hashes. [OwnerLevel5SpecialTests](../../tests/DK2.Behavior.Tests/OwnerLevel5SpecialTests.cs)
+pins object1/type128: Imp13 picks it up at2786, storage succeeds at2863 on anchor1434/tile(7,29), and
+it remains stored at4000. Disabling the Library floor predicate changes the store tick to2865 and
+fails the regression. These ticks describe the current remake replay, not native timing or a
+hash604 equivalence proof.
+
+Verification at hash/save608: all six Release suites pass12796 tests with5 skips; Godot Debug builds
+with zero warnings/errors. The pin is `0x03B234C4100929BB`. The Level1 journal retains2793 ticks
+and64 command frames with2794 independently matching hashes; commands/header are unchanged. Playbook
+seeds1/2/3 win at1830/1706/1860 ticks with ReachedPickup, without a build-receipt acceptance claim.
+Targeted mutations of pickup waiting, common book lift and newest-first book removal each fail their
+corresponding regression; restoring the implementation passes. These are remake regression results,
+not native visual confirmation.

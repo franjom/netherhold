@@ -2,7 +2,6 @@
 systems: [simulation-core]
 ---
 # State-hash versions
-
 `GameSimulation.HashVersion` numbers the shape of the simulation state that
 `GameSimulation.StateHash()` folds, and `WorldSnapshot.FormatVersion` is kept
 equal to it. `DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines` pins
@@ -19,6 +18,9 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**609** - `0xC3676FA0AAEB3B2F`. FormatVersion also 609. Creatures save and hash the previous heading; hand drops retain the input angle before the existing stopped-route turn and expose it for frame interpolation. See [drop heading](drop-heading.md#hand-fall-interpolation-hashsave609).
+**608** - `0x03B234C4100929BB`. FormatVersion also 608. Library hauling chooses a reachable room by worker position, then a shelf by object position; storage validates furniture/capacity, permits two registered objects per shelf and honors refusal. Dragged objects retain tile membership; stored books share the Library lift and marked duplicate books leave in the later removal phase. See [Library storage](specials.md#library-storage-hashsave608).
+**607** - `0xC7DB99E4CA21609B`. FormatVersion also 607. Shared native thing-tag allocation and occupancy, corpse tags, object drag/draw flags, and persistent display lift/scale are saved and hashed. Special process36 emits effect204 on its tag-staggered sixteen-turn phase and suppresses undragged boxes over lava. Native-session constructor chronology remains partial; see [special display](special-object-display.md).
 **606** - `0x9F558AD127951AC7`. FormatVersion also 606. Timed creature pickup completes in the following keeper phase after the creature sweep, with that turn's stamp, rather than at the next tick start. No new state fields. See [pickup timing](hand-pickup-turn.md#built-adr-0731).
 **605** - `0xFB0CA582E4F32E4D`. FormatVersion also 605. Neutral-owned special boxes enter the Imp loose-object hauling path, and delivery registers them in the Library stored-object list. Books and crates retain their existing legacy loose-owner representation. No new state fields. See [special hauling](specials.md#level5-special-hauling-hashsave605).
 **604** - `0x6440E3D717EE344D`. FormatVersion also 604. Possessed free-aim shots preserve their cast marker and request effect1 on Training Target overlap; the ahead probe discards the same search. This auxiliary search applies no damage. See [shot collision](shots.md#4a-collision-0x004abd60).
@@ -392,7 +394,6 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 **335** - `0x03BE5BF8D88D4C94`. FormatVersion also 335. State 84 completes the Mistress bed exit (ADR-0586). New saved/hashed `LastBedExitTick` is modern completion-pose provenance, default -1; read, write and hash coverage are tested. See [adapter contract](object-drawing.md#81-state-84-adapter-adr-0586) and Q685 for inferred timing limits. Version 334 saves and journals are refused.
 
 **334** - `0x39D79860F86C6E73`. FormatVersion also 334. Behaviour only: attackability tests the state table's flag bit 2 (`NotAttackable`, `0x0045A948`) in place of the lair and sleep activities, and an Imp passes over a hero whose target is anything but itself (`0x0045C07B`; ADR-0585). No fields added; the pin fixture moves by the version only. `StateFlagAttackabilityTests` and `CombatNonFighterTests.AnImpPassesOverAHeroBusyWithAThing_AndWithdrawsFromOneWithNoTarget` cover it.
-
 
 
 
