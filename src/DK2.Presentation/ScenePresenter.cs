@@ -137,6 +137,7 @@ public sealed class ScenePresenter
             GoldHeld = creature.GoldHeld;
             Height = creature.Height;
             MeshYaw = creature.MeshYaw;
+            PreviousHeading = creature.PreviousHeading;
             Pitch = creature.Pitch;
             Roll = creature.Roll;
             PreviousPosX = creature.PreviousPosX;
@@ -165,6 +166,7 @@ public sealed class ScenePresenter
         public int GoldHeld { get; }
         public int Height { get; }
         public int MeshYaw { get; }
+        public Dk2Angle? PreviousHeading { get; }
         public int Pitch { get; }
         public int Roll { get; }
 
@@ -199,6 +201,7 @@ public sealed class ScenePresenter
             && GoldHeld == other.GoldHeld
             && Height == other.Height
             && MeshYaw == other.MeshYaw
+            && PreviousHeading == other.PreviousHeading
             && Pitch == other.Pitch
             && Roll == other.Roll
             && PreviousPosX == other.PreviousPosX
@@ -230,7 +233,7 @@ public sealed class ScenePresenter
             Mesh, Animation, PosX, PosY, OwnerPlayerId, GoldHeld,
             HashCode.Combine(Height, MeshYaw, Pitch, Roll, PreviousPosX, PreviousPosY, PlaysAnimation,
                 HashCode.Combine(AnimationLoops, AnimationStartedAt, AnimationMovementSpeed, AnimationPaused, AnimationDeferred, PreviousHeight, Alpha)),
-            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle, AnimationPose));
+            HashCode.Combine(FireFeet, FloorHeight, WhiteTint, HeadFire, ChairCrackle, AnimationPose, PreviousHeading));
         }
     }
 

@@ -13,6 +13,46 @@ namespace DK2.Presentation.Tests;
 public class PoseInterpolatorTests
 {
     [Theory]
+    [InlineData(0f, 225f)]
+    [InlineData(.5f, 202.5f)]
+    [InlineData(1f, 180f)]
+    public void TheOwnersDarkElfDropTurnsThroughoutTheDrawnFrame(float fraction, float yaw)
+    {
+        var pose = new CreatureView(18, new PlayerId(3), 0, 0, default, default, 0, meshYaw: 1024)
+        {
+            PreviousHeading = new Dk2Angle(256)
+        };
+        Assert.Equal(yaw, PoseInterpolator.CreatureTurn(pose, fraction).Yaw, 3);
+    }
+    [Theory]
+    [InlineData(2000, 40)]
+    [InlineData(40, 2000)]
+    public void AHandFallCrossesNorthByTheShortArc(ushort previous, ushort current)
+    {
+        var pose = new CreatureView(1, new PlayerId(3), 0, 0, default, default, 0,
+            meshYaw: new Dk2Angle((ushort)(current + 1024)).Value)
+        {
+            PreviousHeading = new Dk2Angle(previous)
+        };
+        Assert.Equal(179.296875f, PoseInterpolator.CreatureTurn(pose, .5f).Yaw, 3);
+    }
+    [Fact]
+    public void AnimatedYawKeepsTheNativeExactHalfTurnDirection()
+    {
+        var pose = new CreatureView(1, new PlayerId(3), 0, 0, default, default, 0, meshYaw: 0)
+        {
+            PreviousHeading = new Dk2Angle(0)
+        };
+        Assert.Equal(270f, PoseInterpolator.CreatureTurn(pose, .5f).Yaw, 3);
+    }
+    [Fact]
+    public void ACreatureWithoutRetainedDropHeadingKeepsItsDiscreteOrientation()
+    {
+        var pose = new CreatureView(1, new PlayerId(3), 0, 0, default, default, 0,
+            meshYaw: 1536, pitch: 512, roll: 256);
+        Assert.Equal(new RenderEuler(270f, 45f, -90f), PoseInterpolator.CreatureTurn(pose, .1f));
+    }
+    [Theory]
     [InlineData(.5f, 2.625)]
     [InlineData(1.5f, 2.75)]
     [InlineData(-.2f, 2.5)]

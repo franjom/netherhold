@@ -142,7 +142,7 @@ found on the hand's side.
 | drawn height | blended from previous to current, so 0.94 of a tile in the first turn | `WorldView` draws a `LandingPending` creature at the ordinary floor plus `LastPosZ` to `PosZ`, and the landing turn (`IsLandingTurn`) from the fall's height to the ground |
 | clip, non-Imp | `-Fallback` at once, once, running on through the landing into the stun | `IsFallbackLanding`: immediate, once, from `DroppedTick`; a stun entered the turn after the drop (`IsDropStun`) keeps that clip and start |
 | clip, Imp | `Idle1`, looping | the same (`idle` resolves to catalogue index 19) |
-| turn toward 0 | in the creature's update, blended over the fall | applied inside the drop command, not blended over the fall. Not built |
+| turn toward 0 | in the creature's update, blended over the fall | applied inside the drop command; [hand-fall yaw interpolation](drop-heading.md#hand-fall-interpolation-hashsave609) is built at hash609, update-phase placement remains |
 | sounds | `0xC4` at release, `0xF6` at contact | both requested by `HandSystem` |
 | Temple floor slot | a turn longer | one turn everywhere. Not built |
 | flyer | two even steps | the same fall as a walker. Not built |
@@ -151,5 +151,5 @@ found on the hand's side.
 
 - What animation `+0x4C` bit 0 does.
 - What ours' "odd arc" on a non-Imp was (Q916). DK2's own motion is the fall, the turn toward 0 and
-  `-Fallback`; nobody identified the arc the owner saw, and ours now draws the fall without the blended turn.
+  `-Fallback`; nobody identified the arc the owner saw, and the later hand-fall interpolation fix does not identify that earlier report.
 - The fall over a Temple slot and a flyer's descent have no capture.

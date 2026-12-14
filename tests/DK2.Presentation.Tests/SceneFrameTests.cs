@@ -23,6 +23,7 @@ public class SceneFrameTests
         public readonly Dictionary<(int, uint), Vector3> Points = [];
         public bool TakesGemSparkles { get; set; } = true;
         public long Clock;
+        public RenderEuler LastTurn;
 
         private void Log(string call)
         {
@@ -39,8 +40,9 @@ public class SceneFrameTests
             Log("hearts");
         }
 
-        public bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn)
+        public bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn, RenderEuler turn)
         {
+            LastTurn = turn;
             Log(string.Create(CultureInfo.InvariantCulture, $"place {creature.Value} {drawn.X} {drawn.Y} {drawn.Height}"));
             return !WithoutModel.Contains(creature.Value);
         }
@@ -132,7 +134,7 @@ public class SceneFrameTests
             {
                 CreatureView pose = entry.Value;
                 DrawPoint drawn = PoseInterpolator.Position(pose, fraction);
-                if (!_host.PlaceCreature(new CreatureId(entry.Key), pose, drawn))
+                if (!_host.PlaceCreature(new CreatureId(entry.Key), pose, drawn, PoseInterpolator.CreatureTurn(pose, fraction)))
                 {
                     continue;
                 }
@@ -173,6 +175,19 @@ public class SceneFrameTests
         }
     }
 
+    [Fact]
+    public void TheFramePassesTheInterpolatedDropTurnToItsRenderer()
+    {
+        var host = new RecordingHost();
+        var frame = new SceneFrame(host);
+        var pose = new CreatureView(18, new PlayerId(3), 0, 0, default, default, 0, meshYaw: 1024)
+        {
+            PreviousHeading = new Dk2Angle(256)
+        };
+        frame.Add(new CreatureId(18), pose);
+        frame.Draw(new GameTick(1416), .5f);
+        Assert.Equal(202.5f, host.LastTurn.Yaw, 3);
+    }
     private static CreatureView Creature(int id, int x = 3, bool burning = false, bool gem = false)
     {
         return new CreatureView(id, new PlayerId(1), posX: x * Fp32.One, posY: 5 * Fp32.One, default, default, 0, height: Fp32.One / 2,
@@ -353,7 +368,7 @@ public class SceneFrameTests
     {
         public void BeginFrame() { }
         public void AdvanceHeartHealth() { }
-        public bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn)
+        public bool PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn, RenderEuler turn)
         {
             return true;
         }

@@ -2,7 +2,6 @@
 systems: [simulation-core]
 ---
 # State-hash versions
-
 `GameSimulation.HashVersion` numbers the shape of the simulation state that
 `GameSimulation.StateHash()` folds, and `WorldSnapshot.FormatVersion` is kept
 equal to it. `DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines` pins
@@ -19,6 +18,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**609** - `0xC3676FA0AAEB3B2F`. FormatVersion also 609. Creatures save and hash the previous heading; hand drops retain the input angle before the existing stopped-route turn and expose it for frame interpolation. See [drop heading](drop-heading.md#hand-fall-interpolation-hashsave609).
 **608** - `0x03B234C4100929BB`. FormatVersion also 608. Library hauling chooses a reachable room by worker position, then a shelf by object position; storage validates furniture/capacity, permits two registered objects per shelf and honors refusal. Dragged objects retain tile membership; stored books share the Library lift and marked duplicate books leave in the later removal phase. See [Library storage](specials.md#library-storage-hashsave608).
 **607** - `0xC7DB99E4CA21609B`. FormatVersion also 607. Shared native thing-tag allocation and occupancy, corpse tags, object drag/draw flags, and persistent display lift/scale are saved and hashed. Special process36 emits effect204 on its tag-staggered sixteen-turn phase and suppresses undragged boxes over lava. Native-session constructor chronology remains partial; see [special display](special-object-display.md).
 **606** - `0x9F558AD127951AC7`. FormatVersion also 606. Timed creature pickup completes in the following keeper phase after the creature sweep, with that turn's stamp, rather than at the next tick start. No new state fields. See [pickup timing](hand-pickup-turn.md#built-adr-0731).

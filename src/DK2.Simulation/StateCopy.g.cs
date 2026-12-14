@@ -66,6 +66,7 @@ namespace DK2.Simulation
             TileLink = other.TileLink;
             Body.CopyFrom(other.Body);
             Heading = other.Heading;
+            PreviousHeading = other.PreviousHeading;
             RouteOptions = other.RouteOptions;
             HeartTargetPlayerId = other.HeartTargetPlayerId;
             DeathShotFired = other.DeathShotFired;

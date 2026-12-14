@@ -147,7 +147,7 @@ public partial class WorldScene : ISceneFrameHost
     }
 
     /// <summary>A model stands at the creature's point and height, modelled in tiles about
-    /// its feet, turned by <see cref="MeshOrientation.Mesh"/>; each frame then moves it between turns, keeping the turns.</summary>
+    /// its feet, turned by <see cref="MeshOrientation.Mesh"/>; each frame then moves it between turns, interpolating the retained hand-fall turns.</summary>
     private static void PlaceCreature(ModelSlot slot, in CreatureView creature)
     {
         slot.Place(new NVector3(creature.PosX / (float)Fp32.One, creature.Height / (float)Fp32.One, -creature.PosY / (float)Fp32.One),
@@ -214,14 +214,22 @@ public partial class WorldScene : ISceneFrameHost
     }
 
 
-    bool ISceneFrameHost.PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn)
+    bool ISceneFrameHost.PlaceCreature(CreatureId creature, in CreatureView pose, DrawPoint drawn, RenderEuler turn)
     {
         if (!_creatures.TryGetValue(creature.Value, out _drawn))
         {
             return false;
         }
 
-        _drawn.Slot.MoveTo(new NVector3(drawn.X, drawn.Height, -drawn.Y));
+        var position = new NVector3(drawn.X, drawn.Height, -drawn.Y);
+        if (pose.PreviousHeading.HasValue)
+        {
+            _drawn.Slot.Place(position, turn, Vector3.One);
+        }
+        else
+        {
+            _drawn.Slot.MoveTo(position);
+        }
         return true;
     }
 
