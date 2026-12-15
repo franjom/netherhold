@@ -169,7 +169,7 @@ public static class SkirmishStartupRules
         for (int i = 0; i < settings.Traps.Count; i++)
         {
             // DK2 passes the row's number, not its type (0x0050CAF7), so Jack In The Box's value, twelfth in the
-            // list, lands on trap 12. Suspected DK2 defect: unfiled (docs/research/functions/0050C800.md).
+            // list, lands on trap 12. Suspected DK2 defect: DK2-093 (docs/research/functions/0050C800.md).
             byte trap = unchecked((byte)(i + 1));
             if (database.Traps.ContainsKey(trap))
             {
@@ -188,7 +188,7 @@ public static class SkirmishStartupRules
     private static void ApplyTeams(WorldState world, SkirmishSettings settings, IReadOnlySet<PlayerId> computers)
     {
         // DK2 asks of the last player no computer runs, not of the one in hand, whether it is the neutral one
-        // (0x0050CCC8): a computer keeper met straight after it is left out. Suspected DK2 defect: unfiled.
+        // (0x0050CCC8): a computer keeper met straight after it is left out. Suspected DK2 defect: DK2-096.
         PlayerId lastHuman = PlayerIds.Unowned;
         foreach (PlayerId player in world.ActivePlayerOrder)
         {
