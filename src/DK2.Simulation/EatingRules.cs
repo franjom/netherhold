@@ -73,6 +73,18 @@ public static class EatingRules
             CreatureLevelRules.Percent(database, CreatureStatId.HungerFill, level));
     }
 
+    /// <summary>Adds this many level-scaled helpings to a creature's hunger at once, as creature
+    /// trigger action 29 (<c>0x0049AE90</c>, one) and shot process 8 (<c>0x004AE7C0</c>, five) do
+    /// through <c>0x00477B10</c>: a plain 32-bit add, no cap and no event. The helping is scaled and
+    /// truncated before it is multiplied.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00477B10.md")]
+    public static void AddHelpings(GameDatabase database, CreatureState creature, int helpings)
+    {
+        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
+        int fill = HungerFill(database, definition, creature.Level);
+        creature.HungerNeed = unchecked(creature.HungerNeed + (fill * helpings));
+    }
+
     /// <summary>Seconds between one helping of hunger and the next — the record's
     /// <c>HungerRate</c>, which is 180 for a Goblin and 220 for a Bile Demon.
     /// <para>The original converts it to ticks as it loads the record

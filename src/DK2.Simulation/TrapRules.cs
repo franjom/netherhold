@@ -165,7 +165,7 @@ public static class TrapRules
         ShotRules.LightningProcess, ShotRules.InvulnerableProcess, ShotRules.FreezeProcess, ShotRules.ChickenProcess,
         ShotRules.InvisibleProcess, ShotRules.ReaperStunProcess, ShotRules.InfernoProcess, ShotRules.InstantProcess,
         ShotRules.DrainProcess, ShotRules.PoisonProcess, ShotRules.AlarmProcess, ShotRules.FearProcess, ShotRules.GasProcess,
-        ShotRules.BoulderProcess, ShotRules.JackInTheBoxProcess,
+        ShotRules.BoulderProcess, ShotRules.JackInTheBoxProcess, ShotRules.HungerProcess,
     ];
 
     // ------------------------------------------------------------------ the constructor and completion

@@ -80,7 +80,11 @@ public sealed class ShotSystem : ISimulationSystem
         }
 
         // Step 4: the pre-move event (an instant shot moves onto its target here).
-        ShotRules.Process(context, shot, definition, ShotRules.PreMoveEvent, null);
+        if (!ShotRules.Process(context, shot, definition, ShotRules.PreMoveEvent, null))
+        {
+            return;   // 0x004AB314: neither moved nor counted down
+        }
+
         if (shot.Health <= 0)
         {
             ShotRules.RequestEffectsAfterProcessKill(context, shot, definition, start);
@@ -209,7 +213,11 @@ public sealed class ShotSystem : ISimulationSystem
 
         if (shot.Health <= 0)
         {
-            Die(context, shot, definition, deathShot: !stopped, showDeathEffect: !stopped);
+            bool tail = Die(context, shot, definition, deathShot: !stopped, showDeathEffect: !stopped);
+            if (!tail)
+            {
+                return;   // 0x004AB667
+            }
         }
 
         if (!stopped)
@@ -284,7 +292,9 @@ public sealed class ShotSystem : ISimulationSystem
 
     /// <summary>Two half-steps along the velocity, each refused by a solid tile (§4a, §6). False when
     /// the world stopped the shot this tick and its <c>Flags</c> bit 0 destroyed it; a shot stopped
-    /// without that bit goes on to the countdown and the flying death, as DK2's falls through.</summary>
+    /// without that bit goes on to the countdown and the flying death, as DK2's falls through. Also false,
+    /// with the shot's health kept, when the hit-solid event (0x8) ends the update. A bounce raises none; DK2 raises it for one that
+    /// leaves the shot under 0x80 of speed (0x004B2675), a stop ours does not have.</summary>
     private static bool Move(SimulationContext context, ShotState shot, ShotDef definition, FpPosition3 start)
     {
         WorldState world = context.World;
@@ -293,7 +303,7 @@ public sealed class ShotSystem : ISimulationSystem
         {
             ShotRules.RequestShotEffect(context, shot, new EffectId(definition.HitSolidEffectId), start);
             ShotRules.RequestShotSound(context, shot, definition, ThingSoundEvent.ShotHitSolid);   // 0x004AB49B, standing as moving shots' hit-solid effect is
-            return true;
+            return ShotRules.Process(context, shot, definition, ShotRules.HitSolidEvent, null);
         }
 
         int halfX = shot.VelX / 2, halfY = shot.VelY / 2;
@@ -333,6 +343,11 @@ public sealed class ShotSystem : ISimulationSystem
             shot.VelX = 0;
             shot.VelY = 0;
             context.Emit(SystemName, "shot_stopped", $"shot={shot.Id} type={definition.ShotId} at={shot.PosX},{shot.PosY}");
+            if (!ShotRules.Process(context, shot, definition, ShotRules.HitSolidEvent, null))
+            {
+                return false;   // 0x004AB4AA: not destroyed, not aged
+            }
+
             if ((definition.Flags & ShotRules.DiesOnSolid) == 0)
             {
                 return true;
@@ -355,8 +370,9 @@ public sealed class ShotSystem : ISimulationSystem
     }
 
     /// <summary>Death (§4 step 7): the death shot for a shot spent on a thing or its lifetime, none
-    /// for one the world stopped; then the thing is gone.</summary>
-    private static void Die(SimulationContext context, ShotState shot, ShotDef definition, bool deathShot,
+    /// for one the world stopped; then the thing is gone. False when the death event ends the update
+    /// before its tail.</summary>
+    private static bool Die(SimulationContext context, ShotState shot, ShotDef definition, bool deathShot,
         bool showDeathEffect = true)
     {
         // The flying death (§4 step 7): the death shot, then process event 0x80; a shot the
@@ -366,14 +382,16 @@ public sealed class ShotSystem : ISimulationSystem
             ShotRules.RequestShotSound(context, shot, definition, ThingSoundEvent.ShotEnded);   // 0x004AB509, before the death effect
             ShotRules.RequestShotEffect(context, shot, new EffectId(definition.DeathEffectId), shot.ViewPosition);
         }
+        bool tail = true;
         if (deathShot)
         {
             ShotRules.Chain(context, shot, definition.DeathShotId);
-            ShotRules.Process(context, shot, definition, ShotRules.DeathEvent, null);
+            tail = ShotRules.Process(context, shot, definition, ShotRules.DeathEvent, null);
         }
         // Shot_Teardown (0x004AAF9F), on removal, whichever way it died: the same group with the second handle.
         ShotRules.RequestShotSound(context, shot, definition, ThingSoundEvent.ShotEnded, SoundSourceKind.ShotSecond);
         context.World.RemoveShot(shot.Id);
         context.Emit(SystemName, "shot_died", $"shot={shot.Id} type={definition.ShotId} age={shot.Age}");
+        return tail;
     }
 }

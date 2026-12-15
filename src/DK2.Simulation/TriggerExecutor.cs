@@ -1416,6 +1416,19 @@ public sealed class TriggerExecutor
             GivePortalGem(_world, _database, run.Creature);
             return true;
         }
+        // Action 29 (0x0049AE90): one level-scaled HungerFill onto the hunger, no test, returns 1.
+        // No shipped trigger carries it.
+        if (context == TriggerContext.Creature && record.Type == 29 && run.Creature is not null)
+        {
+            run.CreatureActions.Add(new BlockedTrigger(record.Tag, record.Type, record.TriggerId, context));
+            if (_database is null)
+            {
+                return Unperformed(record, context, run.Partial);
+            }
+
+            EatingRules.AddHelpings(_database, run.Creature, helpings: 1);
+            return true;
+        }
         // Action 30 (0x0049AF08): turn + turns-per-second x Value, modulo 32 bits. That our tick equals
         // the native turn is STRONGLY INFERRED (0048E830.md).
         if (context == TriggerContext.Creature && record.Type == 30 && run.Creature is not null)

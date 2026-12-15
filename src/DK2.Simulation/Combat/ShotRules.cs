@@ -57,6 +57,10 @@ public static partial class ShotRules
     public const byte InstantProcess = 34;
     public const byte SpeedProcess = 4;
     public const byte ArmourProcess = 5;
+    /// <summary>Type 8, <c>0x004AE7C0</c>: <see cref="HungerProcessHelpings"/> helpings of hunger on the
+    /// target creature. Returns 0. No shipped shot has it.</summary>
+    public const byte HungerProcess = 8;
+    private const int HungerProcessHelpings = 5;
     public const byte LightningProcess = 9;
     public const byte InvulnerableProcess = 10;
     public const byte FreezeProcess = 11;
@@ -729,11 +733,14 @@ public static partial class ShotRules
     /// creature struck, else the shot's target creature (<c>+0x147</c>, which a hit overwrites). The
     /// data words are the spell's; seconds become ticks at the original rate. Types without a
     /// creature side built (28 guided, 34 instant, and the unread ones) do nothing (Q394, Q395).</summary>
-    public static void Process(SimulationContext context, ShotState shot, ShotDef definition, uint eventBit, CreatureState? struck)
+    /// <returns>False when DK2's handler returns 0 and ours honours it, which is
+    /// <see cref="HungerProcess"/> alone: the pre-move, hit-solid and death callers then end the shot's
+    /// update (<c>0x004AB314</c>, <c>0x004AB4AA</c>, <c>0x004AB667</c>). The other handlers' results are not mirrored.</returns>
+    public static bool Process(SimulationContext context, ShotState shot, ShotDef definition, uint eventBit, CreatureState? struck)
     {
         if ((definition.ShotProcessFlags & eventBit) == 0)
         {
-            return;
+            return true;
         }
 
         WorldState world = context.World;
@@ -756,65 +763,75 @@ public static partial class ShotRules
                     viewerOnlyFor: new PlayerId(shot.OwnerPlayerId));
             }
 
-            return;
+            return true;
         }
         if (definition.ProcessType == ReaperRules.ProcessType)
         {
             ReaperRules.Create(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == TremorProcess)
         {
             TremorRules.Start(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == CreateObjectProcess)
         {
             CreateObject(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == InfernoProcess)
         {
             InfernoRules.Burn(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == AlarmProcess)
         {
             world.Messages.Post(world, shot.OwnerPlayerId, PlayerMessageKind.AlarmRaised, shot.PosX >> 12, shot.PosY >> 12);
             context.Emit(SystemName, "alarm_raised_by_trap", $"shot={shot.Id} player={shot.OwnerPlayerId} at={shot.PosX >> 12},{shot.PosY >> 12}");
-            return;
+            return true;
         }
         if (definition.ProcessType is FearProcess or GasProcess)
         {
-            return;
+            return true;
         }
 
         if (definition.ProcessType == BoulderProcess)
         {
             BoulderRules.Launch(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == JackInTheBoxProcess)
         {
             JackInTheBoxRules.Spring(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == WindRules.ProcessType)
         {
             WindRules.Blow(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType == RaiseDeadRules.ProcessType)
         {
             RaiseDeadRules.Raise(context, shot);
-            return;
+            return true;
         }
         if (definition.ProcessType is ImpCreationRules.CreateCreatureProcess or ImpCreationRules.CreateSingleCreatureProcess)
         {
             ImpCreationRules.FromShot(context, shot);
-            return;
+            return true;
         }
         CreatureState? target = struck ?? (shot.TargetKind == FightTargetKind.Creature ? world.CreatureById(shot.TargetId) : null);
+        if (definition.ProcessType == HungerProcess)
+        {
+            if (target is not null && !CreatureDeathRules.IsCorpse(target))
+            {
+                EatingRules.AddHelpings(context.Database, target, HungerProcessHelpings);
+                context.Emit(SystemName, "shot_hunger_added", $"shot={shot.Id} target={target.Id} hunger={target.HungerNeed}");
+            }
+
+            return false;
+        }
         if (target is null)
         {
             if (definition.ProcessType == InstantProcess)
@@ -822,7 +839,7 @@ public static partial class ShotRules
                 shot.Health = 0;
             }
 
-            return;
+            return true;
         }
         CreatureDef definitionOfTarget = context.Database.CreatureById(target.CreatureTypeId);
         int perSecond = SimulationTiming.OriginalTicksPerGameSecond;
@@ -859,6 +876,8 @@ public static partial class ShotRules
             case TurncoatRules.ProcessType: TurncoatRules.Strike(context, shot, target, definitionOfTarget); break;
             case PossessionRules.ProcessType: PossessionRules.Strike(context, target); break;
         }
+
+        return true;
     }
 
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/keeper-spell-create-gold.md")]
