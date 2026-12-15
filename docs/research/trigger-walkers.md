@@ -186,9 +186,10 @@ are not reported.
 
 STRONGLY INFERRED from the binary: the object event entry is
 `0x004A3F50`; `0x004A3F94` is its child-walker call, not a function entry.
-Its sole direct caller is the owner setter `0x0049C850`: event 18 fires
-when ownership changes away from neutral, after unlinking the old owner
-and before linking the new one. It selects active matching event siblings
+Its sole direct caller is the owner setter `0x0049C850`, which means to raise
+event 18 when ownership changes away from neutral. Its test reads the owner
+after unlinking has zeroed it, so the event never fires (record 0049C850,
+DK2-084). It selects active matching event siblings
 from object root `+0x144` and walks their children. See the function records
 for traversal and repeat handling.
 

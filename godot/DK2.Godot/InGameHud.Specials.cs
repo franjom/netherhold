@@ -10,7 +10,8 @@ namespace DK2.GodotAdapter;
 
 public partial class InGameHud
 {
-    private void RefreshSpecialHover(Vector2 at)
+    /// <summary>One hover resolve for <paramref name="refreshes"/> host refreshes: the inputs do not change between them.</summary>
+    private void RefreshSpecialHover(Vector2 at, int refreshes)
     {
         if (_simulation == null || _world == null || _worldView == null || _scriptedView == null
             || !Focused || !_pointerInWindow || PossessionPointerHeld || _world.View == null)
@@ -24,14 +25,14 @@ public partial class InGameHud
         {
             return;
         }
-        _world.RefreshSpecialHover(ResolveWorldHover(at, tile, visibility), _simulation.Database);
+        _world.RefreshSpecialHover(ResolveWorldHover(at, tile, visibility), _simulation.Database, refreshes);
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (RefreshesSpecialHover(@event) && @event is InputEventMouse mouse)
         {
-            RefreshSpecialHover(mouse.Position);
+            RefreshSpecialHover(mouse.Position, 1);
         }
     }
 

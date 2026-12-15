@@ -401,20 +401,6 @@ public static class HatcheryRules
         }
     }
 
-    /// <summary><c>Room_TransferOwnership</c> (<c>0x004E5650</c>) re-owns the room's auto-placed objects (list
-    /// <c>+0x0E</c>, each through <c>Object_SetOwner</c>) without a rebuild: a Hatchery's coops change hands
-    /// and none is placed again, so nothing is drawn (ADR-0672).</summary>
-    internal static void ReownCoops(WorldState world, RoomInstance room, PlayerId owner)
-    {
-        foreach (ObjectState thing in world.Objects)
-        {
-            if (thing.ObjectTypeId == CoopObjectId && thing.AutoPlaced && room.Contains(thing.TileIndex))
-            {
-                thing.OwnerPlayerId = owner.Value;
-            }
-        }
-    }
-
     /// <summary><c>Room_DeleteAutoPlacedObjects</c> (<c>0x004E6BC0</c>) and <c>Room_OnFreed</c>
     /// (<c>0x004E39C0</c>) for a Hatchery: every coop the room placed on <paramref name="tiles"/> goes.</summary>
     internal static void RemoveAutoPlacedCoops(WorldState world, IEnumerable<int> tiles)

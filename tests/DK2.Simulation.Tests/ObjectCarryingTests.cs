@@ -685,6 +685,21 @@ public class ObjectCarryingTests
         Assert.DoesNotContain(sink.Events, e => e.Kind == "object_claimed");
     }
 
+    /// <summary>An object in a creature's arms without the drag flag (the portal gem's
+    /// <see cref="ObjectCarryRules.PickUp"/> path) is not loose either.</summary>
+    [Fact]
+    public void ABookCarriedWithoutTheDragFlagIsNotLoose()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Library(db, world);
+        ObjectState book = Drop(db, world, Loose);
+        CreatureState carrier = world.SpawnCreature(db, ImpId, Keeper, Middle);
+        ObjectCarryRules.PickUp(carrier, book);
+        Assert.False(book.BeingDragged);
+        Assert.False(ObjectCarryRules.IsLoose(db, book));
+    }
+
     [Fact]
     public void AnImpWalkingToABookTheKeeperLiftsGivesUp()
     {

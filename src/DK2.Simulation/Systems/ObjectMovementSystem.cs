@@ -29,6 +29,15 @@ public sealed class ObjectMovementSystem : ISimulationSystem
         for (int i = context.World.Objects.Count - 1; i >= 0; i--)
         {
             ObjectState thing = context.World.Objects[i];
+            // Falling process 1 (0x0049EF90) with the fall collapsed: the object has landed. The gold and
+            // Chicken arms already ran at the drop; the default arm returns 0, which the dispatcher
+            // (0x0049EED0) turns into state 0, so the start state is picked again on the next update.
+            if (thing.ProcessState == HandSystem.FallingObjectProcess && !thing.InHand && thing.CarriedByCreatureId < 0)
+            {
+                thing.ProcessAgeTicks++;
+                thing.ProcessState = 0;
+                continue;
+            }
             if (thing.ProcessState == 0 && context.Database.ObjectById(thing.ObjectTypeId) is ObjectDef { IsSpecial: true } definition)
             {
                 thing.ProcessState = definition.StartState;

@@ -17,7 +17,8 @@ public partial class WorldScene
     // The models whose hover looks were asked for or applied: tried each commit, dropped once they show none.
     private readonly List<ModelSlot> _hoverSlots = new List<ModelSlot>();
 
-    public void RefreshSpecialHover(WorldHoverHit hit, GameDatabase database)
+    /// <summary>Runs <paramref name="refreshes"/> rocking refreshes on the hovered special, then places it once.</summary>
+    public void RefreshSpecialHover(WorldHoverHit hit, GameDatabase database, int refreshes)
     {
         if (hit.Kind != WorldHoverKind.Object || !_objects.TryGetValue(hit.EntityId, out ModelSlot? slot)
             || database.ObjectById(slot.Pose.ObjectTypeId)?.IsSpecial != true)
@@ -25,7 +26,10 @@ public partial class WorldScene
             return;
         }
         slot.Rocking ??= new SpecialRocking();
-        slot.Rocking.Refresh(slot.Pose);
+        for (int refresh = 0; refresh < refreshes; refresh++)
+        {
+            slot.Rocking.Refresh(slot.Pose);
+        }
         RenderEuler turn = slot.Rocking.Apply(PoseInterpolator.ObjectTurn(slot.Pose, _objectDrawFraction));
         NVector3 scale = slot.RenderScale;
         slot.Place(slot.RenderPosition, turn, new Godot.Vector3(scale.X, scale.Y, scale.Z));

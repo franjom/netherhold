@@ -24,7 +24,7 @@ namespace DK2.Simulation.Systems;
 public sealed class HandSystem : ISimulationSystem
 {
     private const string SystemName = "Hand";
-    private const byte FallingObjectProcess = 1;
+    public const byte FallingObjectProcess = 1;
     private const int PickupPreparationTicks = 1;
 
     /// <summary>Effect 32, Gold From Hand: the glint of gold leaving the hand (<c>0x004BC9CA</c>).</summary>

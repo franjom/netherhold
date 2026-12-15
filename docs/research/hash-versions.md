@@ -18,6 +18,9 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**611** - `0x318B4FB50F66CC04`. FormatVersion also 611. Behaviour only: a room changing hands re-owns every auto-placed object on its tiles, not only a Hatchery's coops, as `Room_TransferOwnership` does through `Object_SetOwner` ([004E5650](functions/004E5650.md), [0049C850](functions/0049C850.md)); objects the room did not place keep their owner, and one the new owner already holds is left alone. The transfer (world action 49, room capture) and the defeat arm both use `RoomHealthRules.ReownAutoPlacedObjects`. No new fields; the pin fixture moves by the version only. Room knowledge regenerated; the Level 1 journal refreshed with unchanged commands. `RoomTransferObjectTests` covers it.
+
+**610** - `0x7B3B7FE8F4DAD4EC`. FormatVersion also 610. Behaviour only: an object the hand drops leaves falling process 1 on its next object update, as the landing's default arm returns 0 and the dispatcher zeroes the state ([0049EF90](functions/0049EF90.md), 0x0049EED0); a Special then restarts process 36. A carried object without the drag flag is no longer loose. No new fields; the pin moves by the version and the landing. Room knowledge regenerated (version line only); the Level 1 journal refreshed with 2,794 matching hashes and unchanged commands; the Level 1 playbook re-won seeds 1-3 at 1830, 1706 and 1860. `SpecialIdleTests` and `ObjectCarryingTests` cover it.
 **609** - `0xC3676FA0AAEB3B2F`. FormatVersion also 609. Creatures save and hash the previous heading; hand drops retain the input angle before the existing stopped-route turn and expose it for frame interpolation. See [drop heading](drop-heading.md#hand-fall-interpolation-hashsave609).
 **608** - `0x03B234C4100929BB`. FormatVersion also 608. Library hauling chooses a reachable room by worker position, then a shelf by object position; storage validates furniture/capacity, permits two registered objects per shelf and honors refusal. Dragged objects retain tile membership; stored books share the Library lift and marked duplicate books leave in the later removal phase. See [Library storage](specials.md#library-storage-hashsave608).
 **607** - `0xC7DB99E4CA21609B`. FormatVersion also 607. Shared native thing-tag allocation and occupancy, corpse tags, object drag/draw flags, and persistent display lift/scale are saved and hashed. Special process36 emits effect204 on its tag-staggered sixteen-turn phase and suppresses undragged boxes over lava. Native-session constructor chronology remains partial; see [special display](special-object-display.md).
@@ -389,15 +392,9 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **337** - `0xA82A80816886C62A`. FormatVersion also 337. Behaviour only: unlinking an engagement drops a held forced target (the chase give-up and the hypnosis release now do); a forced fighter out of reach keeps and walks to its target; the forced cannot-cast arm is built (ADR-0591). No fields added; saves and journals from 336 are refused. `CombatCategoryHooksTests.UnlinkingAnEngagement_DropsAHeldForcedTarget` and `AForcedFighterOutOfReach_KeepsItsForcedTarget_AndApproachesIt` cover the first two; `CombatPitTests` and `DoorCombatTests` cover the cannot-cast arm.
 
-**336** - `0x34C0EB3B02D6D0C0`. FormatVersion also 336. Behavior only: approach entry retains the byte-wrapping chase count; the fight resets it only out of reach after selection of a non-retreating creature; giving up resumes 199 and retains incoming attackers (ADR-0590). No fields added; saves and journals from 335 are refused. `RetreatTrackingTests` pins re-entry, the reset boundary and give-up.
-
-**335** - `0x03BE5BF8D88D4C94`. FormatVersion also 335. State 84 completes the Mistress bed exit (ADR-0586). New saved/hashed `LastBedExitTick` is modern completion-pose provenance, default -1; read, write and hash coverage are tested. See [adapter contract](object-drawing.md#81-state-84-adapter-adr-0586) and Q685 for inferred timing limits. Version 334 saves and journals are refused.
-
-**334** - `0x39D79860F86C6E73`. FormatVersion also 334. Behaviour only: attackability tests the state table's flag bit 2 (`NotAttackable`, `0x0045A948`) in place of the lair and sleep activities, and an Imp passes over a hero whose target is anything but itself (`0x0045C07B`; ADR-0585). No fields added; the pin fixture moves by the version only. `StateFlagAttackabilityTests` and `CombatNonFighterTests.AnImpPassesOverAHeroBusyWithAThing_AndWithdrawsFromOneWithNoTarget` cover it.
 
 
 
 
 
-
-Versions 300–333, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–336, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

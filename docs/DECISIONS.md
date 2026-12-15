@@ -15263,7 +15263,7 @@ which calls `0x004E4480` at `0x004ECB1D`) and the owner-change slot `0x004DE5D0`
 equal for a whole room, but a partial conversion is unread. All of this is STRONGLY INFERRED from the
 disassembly; no capture covers a Hatchery change. Not mirrored:
 - `Object_SetOwner`'s owner-list relink (`0x004B4D40`, `0x004B4C30`);
-- the object trigger event 18 it fires for a formerly neutral bird; ours has no object roots;
+- the object trigger event 18 it means to fire for a formerly neutral bird, which never fires (its test reads the owner after the unlink cleared it, record 0049C850); ours has no object roots;
 - adoption at level load, where DK2 inserts room tiles one by one; process 6 registers such birds on
   their first turn.
 
@@ -15710,7 +15710,7 @@ is called:
   has pillars, as a Hatchery does, after the applier changes a tile's terrain (`0x00453221`, `0x004533C0`)
   and again after a dig strike reaches zero (`0x0049716B`).
 
-`Room_TransferOwnership` (`0x004E5650`) only re-owns the coops. Ours added missing coops once a second,
+`Room_TransferOwnership` (`0x004E5650`) re-owns the room's auto-placed objects, the coops among them, and does not rebuild them. Ours added missing coops once a second,
 with no draw. The native Level 4 draw log has the site as six clusters of four draws in 500 turns: a
 two-coop Hatchery refreshed twice by a dug wall.
 
@@ -15720,7 +15720,8 @@ two-coop Hatchery refreshed twice by a dug wall.
 - from `InitializeLevelStart`;
 - through `AfterNeighbourWork`, from `TileWorkSystem`, `TremorRules` and the reinforcement fill.
 
-`ReownCoops` handles transfers. `HatcherySystem` and `AutoFurnitureSystem` no longer touch coops.
+`ReownCoops` handled transfers; since hash 610 `RoomHealthRules.ReownAutoPlacedObjects` re-owns every auto-placed object
+of a transferred room, coops included (record 004E5650). `HatcherySystem` and `AutoFurnitureSystem` no longer touch coops.
 
 **Consequences.**
 - Coops get new ids in chain order on every rebuild, so the full room's random coop launch picks as

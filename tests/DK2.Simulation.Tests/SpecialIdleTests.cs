@@ -81,6 +81,34 @@ public sealed class SpecialIdleTests
     }
 
     [Fact]
+    public void AHandDroppedSpecialLandsThenRestartsItsIdleProcess()
+    {
+        (GameSimulation sim, ListEventSink sink, ObjectState box) = Start();
+        box.ProcessState = HandSystem.FallingObjectProcess;
+        box.ProcessAgeTicks = 0;
+
+        sim.Tick();
+        Assert.Equal(0, box.ProcessState);
+        sim.Tick();
+        Assert.Equal(SpecialIdleRules.Process, box.ProcessState);
+        Assert.Equal(0, box.ProcessAgeTicks);
+
+        int before = Requests(sink).Length;
+        sim.Run(SpecialIdleRules.CadenceTicks);
+        Assert.Equal(before + 1, Requests(sink).Length);
+    }
+
+    [Fact]
+    public void AFallingSpecialStillInTheHandDoesNotLand()
+    {
+        (GameSimulation sim, ListEventSink _, ObjectState box) = Start();
+        box.ProcessState = HandSystem.FallingObjectProcess;
+        box.InHand = true;
+        sim.Run(4);
+        Assert.Equal(HandSystem.FallingObjectProcess, box.ProcessState);
+    }
+
+    [Fact]
     public void ACarriedIdentityWithoutTheDraggedFlagDoesNotBypassLavaSuppression()
     {
         (GameSimulation sim, ListEventSink sink, ObjectState box) = Start(lava: true);
