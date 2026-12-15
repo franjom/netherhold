@@ -76,6 +76,13 @@ commands:                        # real player input, scheduled by tick
   - { at_tick: 90, player: 3, remove_call_to_arms: true }
 computer_keepers: [4]            # campaign maps only: keepers driven by their PLAYERS records
 keeper_personalities: { 4: Psychotic }  # optional: a listed keeper takes a lobby personality instead
+skirmish:                        # optional: start the shipped map as a skirmish — see below
+  slots: { 4: Conqueror, 5: empty }   # players 4 up: a personality, human or empty; left out, the lobby's opening one
+  fog_of_war: true               # these five show their defaults
+  impenetrable_walls: false
+  gold_density: normal           # halved, normal, doubled
+  lose_heart: none               # none or transfer
+  duration_minutes: 0
 work:                            # harness-injected tile work — see below
   - { at_tick: 8, player: 3, kind: Dig, at: [5, 5] }
   - { at_tick: 12, until_tick: 25, player: 3, kind: Reinforce, at: [5, 4], repeat: 1 }
@@ -98,6 +105,11 @@ observation nothing produces. `expect` entries are checked after the run and lis
 (`MasterKeeper`, `Conqueror`, `Psychotic`, `Stalwart`, `Greyman`, `Idiot`, `Guardian`,
 `ThickSkinned`, `Paranoid`; `DK2.AI.KeeperAIPersonality`), remapped by the level's name as the
 game remaps it; the slot needs a PLAYERS record but not its AI flag.
+
+`skirmish` needs a `campaign:` map and `setup.placed_things`. It replaces `computer_keepers`,
+`keeper_personalities` and `fog_of_war`: every computer slot is played by a `DK2.AI.KeeperAI`, and a run that cannot
+honour the block stops. The pools and availability are the lobby's for that map
+(`docs/research/skirmish-startup.md`).
 
 `map: flat_WxH` builds a synthetic dungeon — impenetrable border, dirt path inside;
 `rock_WxH` is the same thing filled with diggable rock, which is what a dig
@@ -248,6 +260,7 @@ death, lairs, jobs, the hand, prisons, graveyards and the wage bill.
 played only under `run --campaign-player 3` (without it a file is Level 1 with nobody playing).
 A run claims acceptance only with `--player-receipt` from `tools/build_receipt.py` and an unmodified
 start; see the [harness README](../src/DK2.Harness/README.md).
+`scenarios/skirmish/` starts a shipped map as a skirmish.
 `scenarios/keepers/` runs computer keepers on shipped levels (`computer_keepers`),
 and `scenarios/spells/` casts Call to Arms. `scenarios/triggers/` checks that placed
 trigger roots run each game turn. `scenarios/smoke/` loads campaign level 1, with

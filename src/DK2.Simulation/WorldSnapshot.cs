@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 615;
+    private const int FormatVersion = 616;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -256,6 +256,8 @@ public static class WorldSnapshot
         w.Write(world.FogOfWarEnabled);
         w.Write((byte)world.GameMode);
         w.Write((byte)world.HeartDefeatDisposition);
+        w.Write(world.SessionRules.ImpenetrableWalls);
+        w.Write((byte)world.SessionRules.GoldDensity);
         w.Write(world.ActivePlayerOrder.Count);
         foreach (PlayerId id in world.ActivePlayerOrder)
         {
@@ -1299,6 +1301,7 @@ public static class WorldSnapshot
         bool fogOfWarEnabled = r.ReadBoolean();
         var gameMode = (GameMode)r.ReadByte();
         var heartDefeatDisposition = (HeartDefeatDisposition)r.ReadByte();
+        var sessionRules = new SessionRules { ImpenetrableWalls = r.ReadBoolean(), GoldDensity = (GoldDensity)r.ReadByte() };
         var activePlayerOrder = new PlayerId[SaveReader.Count(r, "active players", 1, byte.MaxValue + 1)];
         for (int i = 0; i < activePlayerOrder.Length; i++)
         {
@@ -1347,6 +1350,7 @@ public static class WorldSnapshot
         var world = WorldState.FromParts(width, height, tiles, players, fogOfWarEnabled);
         world.GameMode = gameMode;
         world.HeartDefeatDisposition = heartDefeatDisposition;
+        world.SessionRules = sessionRules;
         world.ActivePlayerOrderSlots = activePlayerOrder;
         world.NextSlabOrder = nextSlabOrder;
         world.NextRoomListPosition = nextRoomListPosition;

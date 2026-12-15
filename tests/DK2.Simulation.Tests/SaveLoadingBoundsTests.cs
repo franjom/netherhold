@@ -11,8 +11,8 @@ namespace DK2.Simulation.Tests;
 
 public class SaveLoadingBoundsTests
 {
-    // Format 600 adds the Heart defeat disposition byte after game mode.
-    private const int ActivePlayerCountOffset = 60;
+    // Format 600 adds the Heart defeat disposition byte after game mode, and 616 the two session rules.
+    private const int ActivePlayerCountOffset = 62;
     [Theory]
     [InlineData(0)]
     [InlineData(3)]

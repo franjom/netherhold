@@ -4,7 +4,7 @@ systems: [simulation-core, computer-keeper, hud-front-end]
 # Skirmish and multiplayer start: the lobby settings and `0x0050C800`
 
 Source: `DKII.EXE` v1.70 (GOG), read with Ghidra on 2026-12-15, and the 66 shipped levels. Facts in our own
-words (ADR-0046). Confidence: **STRONGLY INFERRED** unless a line says otherwise. Nothing here is built.
+words (ADR-0046). Confidence: **STRONGLY INFERRED** unless a line says otherwise. What ours builds is in §9.
 
 `0x0050C800` ([record](functions/0050C800.md)) runs once per level start, from `Level_InitTriggersAndStart`
 at `0x0050B5D5`: after the level's records are loaded and before the first creature event. The mode is
@@ -100,7 +100,8 @@ one Master Keeper, every other slot empty.
 **What an empty slot does.** The Heart object dies on the first object sweep. The killer stamped is the keeper
 itself, so nobody is credited and neither `LoseHeartType` arm runs. The next keeper frame ends it as *conquered*
 (win-and-defeat.md §6), and its rooms and land go neutral. The last keeper left playing wins at once, so a start with every slot
-but the human's empty is won on that frame. The Heart's `Damageable` flag and player bit 4 are assumed, as in win-and-defeat.md §3.
+but the human's empty is won on that frame. The Heart's `Damageable` flag is
+assumed, as in win-and-defeat.md §3; player bit 4 (`HeartInvulnerable`) is clear at a start, as only a cheat sets it.
 
 ## 6. Restoring a save
 
@@ -122,5 +123,22 @@ marked in the [record](functions/0050C800.md).
 ## 8. What the lobby must hand over
 
 The map; the eight settings of §1; the five lists after editing; for players 4 to 9 the slot value; and, in
-multiplayer, the team bytes. Ours starts no skirmish outside tests: `GameSessionRequest` knows only the campaign
-and My Pet Dungeon, and the harness passes no mode (2026-12-15).
+multiplayer, the team bytes.
+
+## 9. What is built (hash/save 616, ADR-0832)
+
+`SkirmishSettings` is what the lobby hands over, with the defaults of §1 and, from `ForMap`, the lists of §3.
+`SkirmishStartupRules.Apply` runs blocks 3 and 5 to 10 in order between placing the level and starting the
+simulation; `CampaignSimulationFactory.Create` calls it when given settings. The simulation plays on
+`GameDatabase.ForSession`, so a host must read definitions from `GameSimulation.Database`, not its own copy. The host
+runs a `KeeperAI` for each player `ComputersOf` names. A scenario's `skirmish:` key does all of it on a shipped map.
+
+In the campaign nothing changes: ours already had block 1's values and reads block 4's variable directly, and it runs
+at block 2's default speed.
+
+Not built: the lobby screens, networking and the Godot side (`GameSessionRequest` knows only the campaign and My Pet
+Dungeon); the game speed; `ManaRegeneration` (mode 3); and the four Specials of `LoseHeartType` 1.
+
+Open (HYPOTHESIS): a fallen keeper's Imps on land it still owns linger in ours, killed every turn from the fifth and
+healed before they are removed; Circlet's empty seat shows it. DK2's order is the same: the kill (`0x004DAE35`) is in
+the player tick `0x004C2310`, after the thing pass `0x004B7830`, whose next run heals before it removes. Not watched.

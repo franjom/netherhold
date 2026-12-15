@@ -19822,3 +19822,26 @@ a turn after the cry. A slap during a running recoil keeps the reaction's entry 
 starter keeps the clip. The campaign player's slaps carry no angle. Not watched
 against DK2. The Godot build reads the install's art as it runs; a converted asset set needs converting again
 for the recoil clip.
+
+## ADR-0832 - start a skirmish from a settings record, on a session copy of the database
+**Date:** 2026-12-15 | **Status:** accepted | **Systems:** simulation-core, computer-keeper
+
+**Context.** `0x0050C800` applies the lobby's settings to a loaded level
+([skirmish-startup.md](research/skirmish-startup.md)). Two of them, impenetrable walls and gold density, work by
+editing definitions already loaded, and ours' database is immutable and supplied again on a restore. On a restored
+save DK2 also runs the time limit and the slots again, so the limit starts over and dead keepers are replaced by
+whatever the process last held.
+
+**Decision.**
+- `SkirmishSettings` holds what a lobby hands over, immutable and without front-end types, with DK2's defaults.
+  `SkirmishStartupRules.Apply` runs DK2's blocks in order once the level is placed, in modes 2 and 3 only.
+- The world stores, saves and hashes the two definition settings (`WorldState.SessionRules`), and `GameSimulation`
+  plays on `GameDatabase.ForSession` of them: at the start, after a restore and on a copy alike. A level's own
+  database is returned unchanged.
+- **The restored-save defects are left out** (the owner, 2026-12-15), an exception to ADR-0783: a loaded game keeps
+  its time left and its slots. The trap-row and neutral-alliance defects of the same routine are built as DK2 has them.
+- Left out by the owner the same day: the game speed, since ours runs at a fixed four turns a second; and, for later,
+  multiplayer mana regeneration and the four random Specials of `LoseHeartType` 1, which is carried and does nothing.
+
+**Consequences.** Hash/save 616. The campaign is unchanged. A host reads definitions from `GameSimulation.Database`;
+its own copy would show a Gold seam's authored worth. Nothing outside the harness and tests starts a skirmish yet.

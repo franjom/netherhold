@@ -352,7 +352,7 @@ public class Level17PrisonConstructionTests
             SimulationSystems.Default(), builder.ResolveShippedTriggers(scenario, "level17"));
         var events = new ListEventSink();
         simulation.ObserveWith(events);
-        KeeperAI keeper = Assert.Single(inputs.CreateComputerKeepers(scenario, "level17", world, unsupported));
+        KeeperAI keeper = Assert.Single(inputs.CreateComputerKeepers(scenario, skirmish: null, "level17", world, unsupported));
         var staging = new KeeperStaging();
         IReadOnlyList<PlayerCommand> pending = [];
         var commands = new List<PlayerCommand>();

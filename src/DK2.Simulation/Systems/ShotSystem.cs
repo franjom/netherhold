@@ -345,7 +345,7 @@ public sealed class ShotSystem : ISimulationSystem
             context.Emit(SystemName, "shot_stopped", $"shot={shot.Id} type={definition.ShotId} at={shot.PosX},{shot.PosY}");
             if (!ShotRules.Process(context, shot, definition, ShotRules.HitSolidEvent, null))
             {
-                return false;   // 0x004AB4AA: not destroyed, not aged
+                return false;   // 0x004AB4AA: not destroyed, its health kept
             }
 
             if ((definition.Flags & ShotRules.DiesOnSolid) == 0)

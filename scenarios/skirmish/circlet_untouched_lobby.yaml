@@ -1,0 +1,35 @@
+# A skirmish on Circlet as the lobby opens: the human (player 3) against one Master Keeper (player 4), the
+# third seat (player 5) empty. Everything else is the lobby's default, with fog on (skirmish-startup.md).
+#
+# What this run does NOT establish: that DK2's keeper does the same things in the same turns. No original
+# skirmish has been compared.
+id: skirmish-circlet-untouched-001
+question: >
+  Does an untouched skirmish lobby start: the empty seat's Heart lost at once, the computer keeper playing,
+  and the game going on?
+map: campaign:Circlet
+seed: 12345
+duration_ticks: 600
+viewing_player: 3
+skirmish: {}
+setup:
+  placed_things: true
+observe:
+  - state_hash
+  - events
+expect:
+  - event: conquered
+    detail: "player=5 by=5"
+    at_tick: 0
+    count: 1
+    because: >
+      An empty slot's Heart loses its full health in its own keeper's name, and the next keeper frame ends it as
+      conquered (DKII.EXE 0x0050CBC9, 0x004BB2A0; skirmish-startup.md section 5).
+  - event: won
+    absent: true
+    because: >
+      Two keepers are left, so the last-keeper award does not run (0x004BB39A; win-and-defeat.md section 6).
+  - event: built
+    detail: "player=4"
+    because: >
+      Slot 1 holds a Master Keeper, which the start hands to the computer (0x004BB800, 0x004BB850).

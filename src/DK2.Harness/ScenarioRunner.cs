@@ -319,8 +319,10 @@ public sealed class ScenarioRunner
             playerIds = ActivationOrder(playerIds, GameDatabaseLoader.LoadCampaignPlayers(_installDir, campaignLevel));
         }
 
+        SkirmishSettings? skirmish = inputs.ResolveSkirmish(scenario, campaignLevel);
         var world = WorldState.FromMap(
-            _database, map, playerIds, fogOfWarEnabled: scenario.FogOfWar);
+            _database, map, playerIds, fogOfWarEnabled: skirmish is not null || scenario.FogOfWar,
+            gameMode: skirmish is null ? GameMode.Campaign : GameMode.Skirmish);
 
         // The level's own contents before the scenario's, so a scenario that
         // asks for both is adding to the shipped level rather than racing it.
@@ -333,6 +335,10 @@ public sealed class ScenarioRunner
         builder.SpawnCreatures(scenario, world, unsupported);
 
         TriggerTree? triggers = builder.ResolveShippedTriggers(scenario, campaignLevel);
+        if (skirmish is not null)
+        {
+            SkirmishStartupRules.Apply(world, _database, skirmish, inputs.ComputersOf(skirmish, campaignLevel!));
+        }
 
         // Registration order is part of the simulation's definition, and there
         // is exactly one of it — see SimulationSystems. A harness that ran the
@@ -367,7 +373,7 @@ public sealed class ScenarioRunner
 
         List<ScenarioWork> work = ScenarioInputBuilder.ResolveWork(scenario, world, unsupported);
         List<KeeperAI> keepers = replay is null
-            ? inputs.CreateComputerKeepers(scenario, campaignLevel, world, unsupported)
+            ? inputs.CreateComputerKeepers(scenario, skirmish, campaignLevel, world, unsupported)
             : [];
         var emitted = new List<PlayerCommand>();
         var staging = new KeeperStaging();
@@ -406,7 +412,7 @@ public sealed class ScenarioRunner
             {
                 foreach (KeeperAI keeper in keepers)
                 {
-                    next.AddRange(keeper.Think(_database, world, staging));
+                    next.AddRange(keeper.Think(simulation.Database, world, staging));
                 }
 
                 return next;
@@ -476,7 +482,7 @@ public sealed class ScenarioRunner
                         continue;
                     }
 
-                    IReadOnlyList<PlayerCommand> decided = controller.Decide(new KeeperView(_database, world, controller.PlayerId, staging: staging))
+                    IReadOnlyList<PlayerCommand> decided = controller.Decide(new KeeperView(simulation.Database, world, controller.PlayerId, staging: staging))
                         ?? throw new InvalidOperationException($"Controller '{controller.Name}' returned null; return an empty list.");
                     foreach (PlayerCommand command in decided)
                     {

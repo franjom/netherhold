@@ -1037,6 +1037,9 @@ public sealed partial class WorldState
 
     public HeartDefeatDisposition HeartDefeatDisposition { get; set; }
 
+    /// <summary>The session settings the simulation's database is built under (<see cref="GameDatabase.ForSession"/>).</summary>
+    public SessionRules SessionRules { get; internal set; } = SessionRules.Unchanged;
+
     /// <summary>DK2's active player list (<c>world+0x7A</c>, next <c>+0x3A</c>): activation prepends
     /// (<c>0x004C2460</c>) and the level loader activates one player per PLAYERS record in file
     /// order, in every mode (win-and-defeat.md §7), so hosts pass the records' order. The verdict
@@ -1251,6 +1254,27 @@ public sealed partial class WorldState
             player.Availabilities[i] = entry with { Value = value };
             return;
         }
+    }
+
+    /// <summary>As <see cref="SetAvailability"/>, making the row when there is none. DK2's tables hold a row for
+    /// every defined type; ours hold only those the level names, so a write to an unnamed type adds it, in
+    /// the table's order of kind and type.</summary>
+    internal void SetOrAddAvailability(PlayerId playerId, AvailabilityKind kind, int typeId, int value)
+    {
+        List<AvailabilityState> rows = Player(playerId).Availabilities;
+        int at = 0;
+        while (at < rows.Count && (rows[at].Kind < kind || (rows[at].Kind == kind && rows[at].TypeId < typeId)))
+        {
+            at++;
+        }
+
+        if (at < rows.Count && rows[at].Kind == kind && rows[at].TypeId == typeId)
+        {
+            rows[at] = rows[at] with { Value = value };
+            return;
+        }
+
+        rows.Insert(at, new AvailabilityState(kind, typeId, value));
     }
 
     /// <summary>A row's <see cref="AvailabilityState.Upgraded"/>, or false when no row
@@ -2644,6 +2668,8 @@ public sealed partial class WorldState
         hash.Add(FogOfWarEnabled ? (byte)1 : (byte)0);
         hash.Add((byte)GameMode);
         hash.Add((byte)HeartDefeatDisposition);
+        hash.Add(SessionRules.ImpenetrableWalls ? (byte)1 : (byte)0);
+        hash.Add((byte)SessionRules.GoldDensity);
         hash.Add(ActivePlayerOrderSlots.Length);
         foreach (PlayerId id in ActivePlayerOrderSlots)
         {

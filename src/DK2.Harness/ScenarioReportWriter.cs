@@ -24,7 +24,7 @@ internal static class ScenarioReportWriter
             Path.Combine(outputDir, "events.log"),
             result.Events.Select(e => e.ToString()));
 
-        if (result.Scenario.ComputerKeepers.Count > 0)
+        if (result.Scenario.ComputerKeepers.Count > 0 || result.KeeperCommandLog.Count > 0)
         {
             File.WriteAllLines(Path.Combine(outputDir, "keeper-commands.tsv"),
                 result.KeeperCommandLog.Select(e =>
@@ -77,7 +77,7 @@ internal static class ScenarioReportWriter
         report.AppendLine($"- ticks run: {result.TicksRun}");
         report.AppendLine($"- final state hash: {result.FinalStateHash:x16}");
         report.AppendLine($"- events recorded: {result.Events.Count}");
-        if (result.Scenario.ComputerKeepers.Count > 0)
+        if (result.Scenario.ComputerKeepers.Count > 0 || result.KeeperCommandLog.Count > 0)
         {
             report.AppendLine($"- keeper commands emitted: {result.KeeperCommandLog.Count} (keeper-commands.tsv)");
         }

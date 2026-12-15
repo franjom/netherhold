@@ -27,10 +27,11 @@ public static class StateGraph
     };
 
     /// <summary>The immutable members a cloned thing may share with the original: a hero party's
-    /// members and name, an effect generator's ids, and the unread bytes a level record carries.</summary>
+    /// members and name, an effect generator's ids, the unread bytes a level record carries, and the
+    /// session's rules.</summary>
     public static readonly IReadOnlySet<string> WorldShared = new HashSet<string>
     {
-        "Members", "Name", "EffectIds", "_unknown001E", "_unknown0011",
+        "Members", "Name", "EffectIds", "_unknown001E", "_unknown0011", "SessionRules",
     };
 
     /// <summary>Asserts <paramref name="copy"/> is a deep copy of <paramref name="original"/>.

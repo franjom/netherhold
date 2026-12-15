@@ -21,7 +21,7 @@ namespace DK2.Simulation;
 /// </remarks>
 public sealed class GameSimulation
 {
-    private const ulong HashVersion = 615;
+    private const ulong HashVersion = 616;
 
     /// <summary><c>HashVersion</c>, read at run time: a const would be compiled into a caller and
     /// go stale when this assembly is replaced without it (journal headers, ADR-0552).</summary>
@@ -94,6 +94,9 @@ public sealed class GameSimulation
             throw new ArgumentException("A hand that completes pickups in the player frame needs a HandActionSystem.", nameof(systems));
         }
 
+        // Blocks 5 and 6 of 0x0050C800 edit the loaded definitions: the game plays on its own copy, at the
+        // start and after a restore alike.
+        database = database.ForSession(world.SessionRules);
         Database = database;
         World = world;
         Rng = rng;

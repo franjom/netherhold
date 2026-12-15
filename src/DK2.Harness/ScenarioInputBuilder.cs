@@ -24,8 +24,13 @@ internal sealed class ScenarioInputBuilder
     }
 
     public List<KeeperAI> CreateComputerKeepers(
-        Scenario scenario, string? campaignLevel, WorldState world, List<string> unsupported)
+        Scenario scenario, SkirmishSettings? skirmish, string? campaignLevel, WorldState world, List<string> unsupported)
     {
+        if (skirmish is not null)
+        {
+            return CreateSkirmishKeepers(scenario, skirmish, campaignLevel!, world);
+        }
+
         var result = new List<KeeperAI>();
         if (scenario.ComputerKeepers.Count == 0)
         {
@@ -51,10 +56,7 @@ internal sealed class ScenarioInputBuilder
             if (scenario.KeeperPersonalities.TryGetValue(id, out string? name))
             {
                 // The lobby's setter (0x004F8C60) takes the slot whatever its record says.
-                KeeperPersonality? named = Enum.GetValues<KeeperPersonality>()
-                    .Select(p => (KeeperPersonality?)p)
-                    .FirstOrDefault(p => string.Equals(p.ToString(), name, StringComparison.OrdinalIgnoreCase));
-                if (named is not KeeperPersonality personality)
+                if (PersonalityNamed(name) is not KeeperPersonality personality)
                 {
                     unsupported.Add($"keeper_personalities: '{name}' is not one of the nine personalities");
                     continue;
@@ -72,6 +74,116 @@ internal sealed class ScenarioInputBuilder
             result.Add(new KeeperAI(id, parameters, new SimRandom(scenario.Seed ^ id),
                 playerActivationOrder: players!.Select(p => new PlayerId(p.PlayerId))));
         }
+        return result;
+    }
+
+    /// <summary>The scenario's <c>skirmish</c> block as the settings a lobby would hand over, or null without one.
+    /// A block this build cannot honour stops the run: it would not be the game the file describes.</summary>
+    public SkirmishSettings? ResolveSkirmish(Scenario scenario, string? campaignLevel)
+    {
+        if (scenario.Skirmish is not { } asked)
+        {
+            return null;
+        }
+
+        if (campaignLevel is null || _installDir is null || !scenario.Setup.PlacedThings)
+        {
+            throw Refused(scenario, "needs a campaign: map, the DK2 installation and setup.placed_things");
+        }
+
+        if (scenario.ComputerKeepers.Count > 0 || scenario.KeeperPersonalities.Count > 0 || scenario.FogOfWar)
+        {
+            throw Refused(scenario, "replaces computer_keepers, keeper_personalities and fog_of_war");
+        }
+
+        SkirmishSettings settings = SkirmishSettings.ForMap(_database) with
+        {
+            FogOfWar = asked.FogOfWar,
+            DurationMinutes = asked.DurationMinutes,
+            LoseHeart = asked.LoseHeart switch
+            {
+                "none" => HeartDefeatDisposition.None,
+                "transfer" => HeartDefeatDisposition.TransferDungeon,
+                _ => throw Refused(scenario, $"has lose_heart '{asked.LoseHeart}'; expected none or transfer"),
+            },
+            Rules = new SessionRules
+            {
+                ImpenetrableWalls = asked.ImpenetrableWalls,
+                GoldDensity = asked.GoldDensity switch
+                {
+                    "halved" => GoldDensity.Halved,
+                    "normal" => GoldDensity.Normal,
+                    "doubled" => GoldDensity.Doubled,
+                    _ => throw Refused(scenario, $"has gold_density '{asked.GoldDensity}'; expected halved, normal or doubled"),
+                },
+            },
+        };
+        return asked.Slots is null ? settings
+            : settings with { Slots = asked.Slots.ToDictionary(s => new PlayerId(s.Key), s => SlotNamed(scenario, s.Key, s.Value)) };
+    }
+
+    private static SkirmishSlot SlotNamed(Scenario scenario, byte player, string name)
+    {
+        if (player <= PlayerIds.FirstKeeper)
+        {
+            throw Refused(scenario, $"names a slot for player {player}; slots are for players 4 and up");
+        }
+
+        return name.ToLowerInvariant() switch
+        {
+            "human" => SkirmishSlot.Human,
+            "empty" => SkirmishSlot.Empty,
+            _ => PersonalityNamed(name) is { } personality
+                ? SkirmishSlot.Computer((byte)personality)
+                : throw Refused(scenario, $"has slot '{name}'; expected human, empty or one of the nine personalities"),
+        };
+    }
+
+    private static InvalidDataException Refused(Scenario scenario, string why)
+    {
+        return new InvalidDataException($"'{scenario.SourcePath}': scenario '{scenario.Id}': skirmish {why}.");
+    }
+
+    private static KeeperPersonality? PersonalityNamed(string name)
+    {
+        return Enum.GetValues<KeeperPersonality>().Select(p => (KeeperPersonality?)p)
+            .FirstOrDefault(p => string.Equals(p.ToString(), name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public IReadOnlySet<PlayerId> ComputersOf(SkirmishSettings skirmish, string campaignLevel)
+    {
+        return SkirmishStartupRules.ComputersOf(skirmish, Players(campaignLevel));
+    }
+
+    private List<PlayerDef> Players(string campaignLevel)
+    {
+        return GameDatabaseLoader.LoadCampaignPlayers(_installDir!, campaignLevel)
+            ?? throw new InvalidOperationException($"No PLAYERS file for '{campaignLevel}'.");
+    }
+
+    /// <summary>One computer keeper for each player the computer runs: a computer slot on its personality, a human
+    /// slot the level marks as a computer on the level's own parameters.</summary>
+    private List<KeeperAI> CreateSkirmishKeepers(Scenario scenario, SkirmishSettings skirmish, string campaignLevel, WorldState world)
+    {
+        List<PlayerDef> players = Players(campaignLevel);
+        IReadOnlySet<PlayerId> computers = SkirmishStartupRules.ComputersOf(skirmish, players);
+        var activation = players.Select(p => new PlayerId(p.PlayerId)).ToList();
+        var result = new List<KeeperAI>();
+        foreach (PlayerDef player in players.Where(p => computers.Contains(new PlayerId(p.PlayerId)) && world.HasPlayer(p.PlayerId)))
+        {
+            SkirmishSlot slot = skirmish.SlotOf(new PlayerId(player.PlayerId));
+            if (slot == SkirmishSlot.Empty)
+            {
+                continue;
+            }
+
+            KeeperAIParameters parameters = slot.IsComputer
+                ? KeeperAIPersonality.Parameters((KeeperPersonality)slot.Value, campaignLevel, _database, world.Width, world.Height)
+                : player.Ai;
+            result.Add(new KeeperAI(player.PlayerId, parameters, new SimRandom(scenario.Seed ^ player.PlayerId),
+                playerActivationOrder: activation));
+        }
+
         return result;
     }
 

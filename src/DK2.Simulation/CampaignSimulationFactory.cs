@@ -16,24 +16,34 @@ public static class CampaignSimulationFactory
         GameDatabase database, LevelMap map, LevelDef level,
         IReadOnlyList<PlayerDef> players, IReadOnlyList<ThingRecord> things,
         IReadOnlyList<TriggerRecord> triggers, ulong seed, bool fogOfWarEnabled = false,
-        GameMode gameMode = GameMode.Campaign)
+        GameMode gameMode = GameMode.Campaign, SkirmishSettings? skirmish = null)
     {
-        return Create(database, map, level, players, things, triggers, new SimRandom(seed), fogOfWarEnabled, gameMode);
+        return Create(database, map, level, players, things, triggers, new SimRandom(seed), fogOfWarEnabled, gameMode, skirmish);
     }
 
-    /// <summary>As the seeded <see cref="Create(GameDatabase, LevelMap, LevelDef, IReadOnlyList{PlayerDef}, IReadOnlyList{ThingRecord}, IReadOnlyList{TriggerRecord}, ulong, bool, GameMode)"/>,
+    /// <summary>As the seeded <see cref="Create(GameDatabase, LevelMap, LevelDef, IReadOnlyList{PlayerDef}, IReadOnlyList{ThingRecord}, IReadOnlyList{TriggerRecord}, ulong, bool, GameMode, SkirmishSettings)"/>,
     /// on the random stream <paramref name="random"/> (a watched campaign player run takes the harness's).</summary>
     public static GameSimulation Create(
         GameDatabase database, LevelMap map, LevelDef level,
         IReadOnlyList<PlayerDef> players, IReadOnlyList<ThingRecord> things,
         IReadOnlyList<TriggerRecord> triggers, SimRandom random, bool fogOfWarEnabled = false,
-        GameMode gameMode = GameMode.Campaign)
+        GameMode gameMode = GameMode.Campaign, SkirmishSettings? skirmish = null)
     {
         ArgumentNullException.ThrowIfNull(random);
+        if (skirmish is not null && gameMode is not (GameMode.Skirmish or GameMode.Multiplayer))
+        {
+            throw new ArgumentException("Skirmish settings need the skirmish or multiplayer mode.", nameof(skirmish));
+        }
+
         var world = WorldState.FromMap(database, map,
-            players.Select(p => p.PlayerId), fogOfWarEnabled: fogOfWarEnabled, gameMode: gameMode);
+            players.Select(p => p.PlayerId), fogOfWarEnabled: fogOfWarEnabled || skirmish is not null, gameMode: gameMode);
         ThingProjection.Place(world, database, things,
             players.ToDictionary(p => p.PlayerId, p => p.StartingGold));
+        if (skirmish is not null)
+        {
+            SkirmishStartupRules.Apply(world, database, skirmish, SkirmishStartupRules.ComputersOf(skirmish, players));
+        }
+
         return new GameSimulation(database, world, random, SimulationSystems.Default(), Triggers(level, players, things, triggers));
     }
 

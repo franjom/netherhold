@@ -336,10 +336,15 @@ public static class TileWorkRules
 
     /// <summary>Action 1's non-Imp arm (<c>0x00496E00</c>): the stored <c>DigOwnWallHealth</c> (the
     /// tabled value over variable 19, truncated) times six (<c>LEA ECX,[EDI+EDI*2]; SHL ECX,0xD</c>),
-    /// times the work rate and floored, for any wall's owner and never multiplied, while global
-    /// <c>0x0075AE93</c> is 0 (its meaning UNREAD; ours takes it as 0, the campaign's).</summary>
+    /// times the work rate and floored, for any wall's owner and never multiplied. Nothing while the
+    /// session's walls are impenetrable (<c>0x0075AE93</c>, tested at <c>0x00496E68</c>).</summary>
     public static int NonImpDigPerApplication(GameDatabase database, int efficiency)
     {
+        if (database.Session.ImpenetrableWalls)
+        {
+            return 0;
+        }
+
         int stored = PerSecond(database, TileWorkKind.DigOwnWall) / SimulationTiming.OriginalTicksPerGameSecond;
         return (int)(((long)stored * NonImpDigFactor * efficiency) >> 12);
     }

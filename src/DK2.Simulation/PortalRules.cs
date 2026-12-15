@@ -571,6 +571,17 @@ public static class PortalRules
         AddDrawn(world.Player(creature.OwnerPlayerId).CreaturePoolDrawn, creature.CreatureTypeId, -1);
     }
 
+    /// <summary>Sets a type's pool to <paramref name="count"/>, as the skirmish start does for every row of its
+    /// list: <c>0x00506520</c> clears the count, then <c>0x00506460</c> adds. Ours keeps what was drawn from the
+    /// level's count, so both are entries there: all that is left is drawn, then the count comes back.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/skirmish-startup.md#3-the-five-lists-block-8")]
+    internal static void ResetPool(WorldState world, GameDatabase database, PlayerId playerId, byte creatureTypeId, int count)
+    {
+        List<CreaturePoolDraw> drawn = world.Player(playerId).CreaturePoolDrawn;
+        AddDrawn(drawn, creatureTypeId, PoolRemaining(world, database, playerId, creatureTypeId));
+        AddDrawn(drawn, creatureTypeId, -count);
+    }
+
     private static int FindDraw(List<CreaturePoolDraw> drawn, byte creatureTypeId)
     {
         for (int i = 0; i < drawn.Count; i++)
@@ -585,6 +596,11 @@ public static class PortalRules
 
     private static void AddDrawn(List<CreaturePoolDraw> drawn, byte creatureTypeId, int delta)
     {
+        if (delta == 0)
+        {
+            return;
+        }
+
         int row = FindDraw(drawn, creatureTypeId);
         if (row < 0)
         {

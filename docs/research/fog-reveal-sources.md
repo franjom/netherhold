@@ -321,7 +321,7 @@ Sight presentation is separate (`keeper-spell-sight.md`).
 | §3.1 scanned circle | Built with exact position, per-term `>>12`, prisoner exclusion and source-tile closed-door guard (2026-10-14). Per-tick cadence and `InHand` exclusion stay ours | none |
 | §3.1 cadence | Tile-change and event-driven in DK2, every tick in ours; this can reveal earlier or re-explore after a clear | native request cadence |
 | §3.2 terrain change | Built in `TileWork.Convert` and `RoomRules.Place`/`Unmake`: ownership reveal and old-terrain re-shroud | remaining direct defeat/script terrain writes |
-| §3.3 seed | `WorldState.FromMap` applies terrain ownership reveal only; the separate mode-gated seed remains unbuilt | game mode, neighbour/flag/border seed |
+| §3.3 seed | `WorldState.FromMap` applies terrain ownership reveal; the mode-gated seed is `SkirmishStartupRules` (hash/save 616) | none |
 | §3.3 action points | Built: `ThingProjection`, flag `0x10`, inclusive rectangle for every viewer | none |
 | §3.4 heart disc | do not build while var 19 is 4 (Q434) | — |
 | §3.5 room owner | Built: `RoomHealthRules.TransferOwnership` explores each slab for its new owner | remaining direct defeat ownership writes |

@@ -215,6 +215,27 @@ public sealed class ScenarioWork
     public int UntilTick { get; set; } = -1;
 }
 
+/// <summary>A skirmish start on a shipped map: what its lobby would hand the level (docs/research/skirmish-startup.md).
+/// The availability lists and creature pools are the map's own; a key left out keeps the lobby's default.</summary>
+public sealed class ScenarioSkirmish
+{
+    /// <summary>Players 4 and up: a personality name, <c>human</c> or <c>empty</c>. A player not named is empty.
+    /// Left out altogether, the lobby's opening one: player 4 a Master Keeper.</summary>
+    public Dictionary<byte, string>? Slots { get; set; }
+
+    public bool FogOfWar { get; set; } = true;
+    public bool ImpenetrableWalls { get; set; }
+
+    /// <summary><c>halved</c>, <c>normal</c> or <c>doubled</c>.</summary>
+    public string GoldDensity { get; set; } = "normal";
+
+    /// <summary><c>none</c> or <c>transfer</c> (<c>specials</c> is not built).</summary>
+    public string LoseHeart { get; set; } = "none";
+
+    /// <summary>Minutes; 0 is no limit.</summary>
+    public ushort DurationMinutes { get; set; }
+}
+
 /// <summary>One behavioural claim a run must satisfy — the thing that turns a scenario
 /// from a description into a regression test.
 /// <para><b><c>because</c> is mandatory and is the whole point.</b> An expectation with no
@@ -306,6 +327,10 @@ public sealed class Scenario
     /// name, in place of its PLAYERS record's parameters, as a skirmish slot is.</summary>
     public Dictionary<byte, string> KeeperPersonalities { get; set; } = [];
 
+    /// <summary>Starts the map as a skirmish. Its computer slots are run as computer keepers, so it stands in for
+    /// <see cref="ComputerKeepers"/>, <see cref="KeeperPersonalities"/> and <see cref="FogOfWar"/>.</summary>
+    public ScenarioSkirmish? Skirmish { get; set; }
+
     /// <summary>Harness-injected tile work, standing in for a creature that does not exist yet.</summary>
     public List<ScenarioWork> Work { get; set; } = [];
 
@@ -324,7 +349,7 @@ public sealed class Scenario
     public string SourcePath { get; private set; } = "";
 
     private static readonly string[] KnownKeys =
-        ["id", "question", "map", "seed", "random", "duration_ticks", "fog_of_war", "viewing_player", "setup", "commands", "computer_keepers", "keeper_personalities", "work", "observe", "expect"];
+        ["id", "question", "map", "seed", "random", "duration_ticks", "fog_of_war", "viewing_player", "setup", "commands", "computer_keepers", "keeper_personalities", "skirmish", "work", "observe", "expect"];
 
     public static Scenario Load(string path)
     {

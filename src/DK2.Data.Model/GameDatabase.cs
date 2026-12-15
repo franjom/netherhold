@@ -263,6 +263,11 @@ public sealed class GameDatabase
     /// exists so the next record cannot repeat it.</remarks>
     public GameDatabase ForLevel(GlobalVariables? levelVariables, LevelDef? level = null)
     {
+        if (Session != SessionRules.Unchanged)
+        {
+            throw new InvalidOperationException("A level is applied before the session's rules, not after.");
+        }
+
         return levelVariables is null && level is null
             ? this
             : new GameDatabase(
@@ -280,6 +285,52 @@ public sealed class GameDatabase
                 EffectElements.Values,
                 level ?? Level,
                 CameraPathFrames);
+    }
+
+    private const byte GoldSeamTerrainId = 6;
+
+    /// <summary>The session settings this database carries; <see cref="SessionRules.Unchanged"/> for a level's own.</summary>
+    public SessionRules Session { get; private init; } = SessionRules.Unchanged;
+
+    /// <summary>This database as a game under <paramref name="rules"/> plays it, or this instance when they
+    /// change nothing or are applied already. Impenetrable walls zero <c>DigEnemyWallHealth</c>; gold density
+    /// halves or doubles terrain 6's 16-bit <c>GoldValue</c>, and leaves Gems alone (<c>0x0050C928</c>).</summary>
+    public GameDatabase ForSession(SessionRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        if (rules == Session)
+        {
+            return this;
+        }
+
+        if (Session != SessionRules.Unchanged)
+        {
+            throw new ArgumentException("This database already carries other session settings.", nameof(rules));
+        }
+
+        GlobalVariables variables = Variables.MergedWith(null);
+        if (rules.ImpenetrableWalls && variables.Misc.TryGetValue(VariableTypeId.DigEnemyWallHealth, out MiscVariable? wall))
+        {
+            variables.Misc[VariableTypeId.DigEnemyWallHealth] = wall with { Value = 0 };
+        }
+
+        return new GameDatabase(
+            Terrain.Values.Select(t => t.TerrainId == GoldSeamTerrainId ? t with { GoldValue = Scaled(t.GoldValue, rules.GoldDensity) } : t),
+            Rooms.Values, Creatures.Values, variables, KeeperSpells.Values, Objects.Values, Doors.Values, Traps.Values,
+            CreatureSpells.Values, Shots.Values, Effects.Values, EffectElements.Values, Level, CameraPathFrames)
+        {
+            Session = rules,
+        };
+    }
+
+    private static ushort Scaled(ushort goldValue, GoldDensity density)
+    {
+        return density switch
+        {
+            GoldDensity.Halved => (ushort)(goldValue / 2),
+            GoldDensity.Doubled => unchecked((ushort)(goldValue * 2)),
+            _ => goldValue,
+        };
     }
 
     /// <summary>The level's VARIABLES id 77 records, in file order (<c>0x0051DD10</c> then
