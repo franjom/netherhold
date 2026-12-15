@@ -373,6 +373,8 @@ remain unbuilt. The ruined Heart stays listed; condition type 25's exclusion rem
   `WorldState.DamageHeart` is the death handler's stamp, called by the melee blow
   (`FightRules`), a shot's contact (`ShotRules`) and the Boulder (ADR-0164, ADR-0333).
 - `HeartDestructionSystem` performs hand cleanup, destruction credit and the skirmish/multiplayer setting-2 handover; see [scope](heart-destruction.md#dungeon-handover-hashsave-600).
+- An empty skirmish slot's Heart takes its full health in damage as the keeper's own kill, so the keeper is conquered
+  on the first frame (`SkirmishStartupRules`, [skirmish-startup.md](skirmish-startup.md) section 5).
 - `DungeonHeartSystem`, last in the tick: regeneration every fifth turn (`PlayerState.HeartRegenCountdown`), ruin one
   turn after death, verdict from the killer's side, last keeper standing.
 - A ruined Heart room, whoever owns it, has no gold capacity (`GoldStore`) and is claimable

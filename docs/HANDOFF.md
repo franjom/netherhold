@@ -22,7 +22,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   trigger types nothing carries out (`dk2tools kwd unreached`), possession's carry and
   throw, the remaining room-effect stream draws (Torture, Temple, Graveyard), DK2 `.SAV`
   import, a level-editor UI, an external mod format, replacement assets beyond the Imp, the
-  debug tooling of gap 10, and multiplayer transport (M14). Research-only notes are
+  debug tooling of gap 10, and multiplayer transport (M14). The skirmish start is built headless
+  (ADR-0832, scenario `skirmish:`); its lobby screens and a Godot session are not. Research-only notes are
   counted in [research status](RESEARCH_STATUS.md).
 - **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
   Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
@@ -40,7 +41,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   direct terrain set) and row 31 (object triggers) are recorded as dormant. Row 32 builds the
   [possessed-shot Training Target effect](research/shots.md#4a-collision-0x004abd60) at hash 604;
   row 33 records the [door/trap ownership overrides as unreachable](research/doors-and-traps.md#owner-change-reachability-rows-3233-audit).
-  Rows 34-63 remain. Suspected original defects DK2-062 to DK2-083 are filed in issue #2.
+  Rows 34-37 are built (hash 614 to 616): scripted hunger, the collapsed arrival and the
+  [skirmish start](research/skirmish-startup.md#9-what-is-built-hashsave-616-adr-0832); the later rows carry their own status. Suspected original defects DK2-062 to DK2-083 are filed in issue #2.
 
 ## Current state
 

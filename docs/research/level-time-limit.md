@@ -85,6 +85,8 @@ panel slots, icon buttons, mana and gold) and what clears it are in [tab-alerts.
   emitting `level_time_up` at zero; `LevelTimeUp` is the world bit.
 - On running out in skirmish or multiplayer every keeper loses in active-list order through
   `VerdictRules.End` (ADR-0547); the campaign only sets the bit.
+- A skirmish or multiplayer start sets the limit from the lobby's minutes (`SkirmishStartupRules`,
+  [skirmish-startup.md](skirmish-startup.md) section 2); a restored game keeps its saved time, where DK2 starts the limit over.
 - `SpecialInfoNextRoomTypeId` is set by action 47.
 - The Mentor's countdown speech at 1800 to 1 s left (`0x004B9740`, switched by world action 51) is built as `TimeLimitCountdown` (ADR-0767; record `functions/004B9740.md`).
 - Both are hashed and snapshotted (`HashVersion` 122).

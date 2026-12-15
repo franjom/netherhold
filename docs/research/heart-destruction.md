@@ -77,7 +77,7 @@ writers and margin are in [004BA720](functions/004BA720.md) and
 `HeartDestructionSystem` now calls `HeartDungeonTransferRules` after destruction
 credit, before room frames and the later `DefeatRules` tail. Persisted
 `HeartDefeatDisposition.TransferDungeon` selects it explicitly on the host. The
-native setting and its default are in [skirmish-startup.md](skirmish-startup.md); menu wiring and
+native setting and its default are in [skirmish-startup.md](skirmish-startup.md); `SkirmishSettings.LoseHeart` carries it, and the lobby screen and
 random-Specials setting 1 remain unbuilt. This does not replace the later
 neutral/destroyed-terrain consequence; transferred tiles no longer belong to
 the defeated player when that later walk checks them.

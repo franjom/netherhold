@@ -63,7 +63,9 @@ from `DK2.Data`; `DK2.Assets` has no Data dependency. The `.csproj` references a
    (`DK2.Data.Model`). A literal balance constant in simulation code is a bug,
    and `GameDatabase[VariableTypeId.X]` throws rather than defaulting. The one
    sanctioned exception is `ObservedCorrections` (ADR-0023), which lists five
-   admission conditions.
+   admission conditions. A skirmish start plays on a session copy of the database
+   (`GameDatabase.ForSession`, ADR-0832), so a host reads definitions from
+   `GameSimulation.Database`, not from its own instance.
 4. Gameplay math is integer/fixed-point. `float` is presentation-only (ADR-0001).
 5. Every implemented DK2 mechanic carries `[Dk2Behavior(confidence, note)]`
    pointing at its research note in `docs/research/`.

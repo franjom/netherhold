@@ -54,7 +54,7 @@ constructor `0x004F82E0` and the two-pointer init `0x004F8330`). Whether it ever
    the slot human, `9` initialises the slot as *no player*, and any other value
    switches the slot to AI and calls the **personality setter** `0x004F8C60` with that
    value (§3.2) — one of **nine built-in personalities**. Defaults and the empty slot:
-   `docs/research/skirmish-startup.md` §5.
+   `docs/research/skirmish-startup.md` §5; ours is `SkirmishStartupRules` (ADR-0832).
 
 Before either, `0x004F8360` writes the **defaults** (§3.3).
 
@@ -1062,7 +1062,7 @@ the simulation's stream. The delay and separate stream are deliberate deviations
 | `LineWalker` (+ `WalkOutcome`) | §5.2's corridor digger, with wall-hugging and the two-way trial | **exists** |
 | `GoldScanner` | cardinal seams, gold totals, centroid correction and historical admission cutoff | **exists**; remaining position and border limits: management research §12 |
 | `RoomPlanner` | §5.5's room choice, ideal neighbours, directions, claimable neutral rooms | **exists** |
-| `KeeperAIPersonality` | the nine skirmish rows of §3.2 as typed static data, producing a `KeeperAIParameters` plus the computed `RoomList` | built (ADR-0410): every column decoded from the seven tables' bytes, the remap, the room list, the skill cap; scenarios take it through `keeper_personalities` |
+| `KeeperAIPersonality` | the nine skirmish rows of §3.2 as typed static data, producing a `KeeperAIParameters` plus the computed `RoomList` | built (ADR-0410): every column decoded from the seven tables' bytes, the remap, the room list, the skill cap; scenarios take it through `keeper_personalities` and `skirmish:` |
 | `ThreatEvaluator` | Pure strength, drop-site and response arithmetic (§5.4) | **exists**; live inputs and messages arrive through `KeeperThreatResponder` (ADR-0278, `research/computer-keeper-threat.md` section 5) |
 | `KeeperMoodRemedies` | §5.3's make happy and dispose for 17/18, as pick-up, mint and drop commands | **exists** (ADR-0353) |
 | `KeeperAttackPlanner`, `KeeperReadiness` | §5.5's attack planner, front and management; the readiness grants as commands | **exist** (ADR-0298) |

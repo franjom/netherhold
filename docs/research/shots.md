@@ -340,6 +340,9 @@ Health handler 3 (§8, the heal and the Disruption); the finder's overlap box (�
 **(ADR-0287):** §4a's forced collision as `ShotState.ForcedCollision`, set by the instant
 handler and a keeper's cast at a thing, hitting the target tag if live and spent either way;
 handler 3's `SetState(1)` with its four exclusions (`keeper-spell-casting.md` §4).
+**(hash/save 614):** the solid-hit event 0x8 is raised for a stopped and for a standing shot, and handler 8 (hunger, §8) is
+the one handler whose 0 result ends the update, where DK2 tests it at `0x004AB314`, `0x004AB4AA` and `0x004AB667`
+([004AB180](functions/004AB180.md)).
 **(ADR-0596):** shot view requests and trail lifetime are built without changing gameplay,
 state hashing or simulation draws. Scope, restored-pose fallback and remaining effect-engine
 work: [shot-effects.md section7](shot-effects.md#7-ours).

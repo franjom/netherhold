@@ -100,7 +100,8 @@ level's `CreaturePool` records ADD to it through the kind-1 variables handler
 keeper, and no shipped level uses it: all 1285 entries of the 66 levels name players 3 to 7). It is
 **not** seeded by `World_ApplyModeStartupRules` (`0x0050CA35`, `0x0050CA48`): that block is skipped
 unless the game mode is 2 or 3 (`0x0050C9C2`), the campaign being mode 1, and it reads the
-skirmish/multiplayer setup profile list. `+0x110D` is the table's own initialised flag. The pick (`0x004DBF90`) admits a
+skirmish/multiplayer setup profile list; ours builds that block as `PortalRules.ResetPool`, run by
+`SkirmishStartupRules` ([skirmish-startup.md](skirmish-startup.md) section 3). `+0x110D` is the table's own initialised flag. The pick (`0x004DBF90`) admits a
 type while its count is not 0 (`0x00506400`). The creator `0x004DC9A0`, the only
 caller of the decrement, takes one at `0x004DCA6D` (nothing below 1), the
 action-28 arrival included, then marks the creature (`+0x3E6` bit 1). The death
