@@ -43,8 +43,8 @@ public static class ClassicCreatureQueryRules
         return queryTool && target != CreatureQueryTarget.None && !pathPlaying && !modal;
     }
 
-    /// <summary>The query click's turn: the camera's yaw becomes <see cref="FollowHeading"/>'s, unless the preset locks
-    /// rotation (<see cref="ClassicCamera.Rotate"/>).</summary>
+    /// <summary>The turn a follow starts and ends with (<c>0x004427D0</c>): the camera's yaw becomes
+    /// <see cref="FollowHeading"/>'s, whatever the preset locks (<c>0x00449F50</c>).</summary>
     public static void TurnToFollowHeading(ClassicCamera camera)
     {
         if (camera is null)
@@ -52,8 +52,7 @@ public static class ClassicCreatureQueryRules
             throw new ArgumentNullException(nameof(camera));
         }
 
-        var yaw = new Dk2Angle((ushort)(camera.Yaw.Value & 2047));
-        camera.Rotate(new Dk2Angle(unchecked((ushort)(FollowHeading(yaw).Value - yaw.Value))));
+        camera.Face(FollowHeading(camera.Yaw));
     }
 }
 

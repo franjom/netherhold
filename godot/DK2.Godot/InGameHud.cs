@@ -194,6 +194,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private Action<HeartHealthChange>? _heartHealthObserver;
     /// <summary>Action 26's focus glide, on this scene's engine-time clock.</summary>
     private readonly CameraGlide _glide = new CameraGlide();
+    private readonly CreatureFollowCamera _followCamera = new CreatureFollowCamera();
+    private int _followedCreatureId;
+    private double _cameraDelta;
+    private bool _followedQuery;
     /// <summary>The camera pointer last frame, y up, and the wheel since then.</summary>
     private System.Numerics.Vector2 _cameraPointer;
     private float _cameraWheel;
@@ -970,8 +974,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // is drawn, so the view and the minimap below draw the same focus; the camera is placed again only if it moved,
         // then the blended draws are sorted for it.
         System.Numerics.Vector3 focus = _world!.Focus;
-        FollowQueriedCreature();
-        if (_world!.Focus != focus)
+        bool turnedToQuery = FollowQueriedCreature();
+        if (turnedToQuery || _world!.Focus != focus)
         {
             _world!.PlaceCamera();
         }
@@ -1525,6 +1529,17 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         float wheel = _cameraWheel;
         _cameraWheel = 0;
         if (controls == null || _world == null || _scriptedView == null || _simulation == null) { _cameraPointer = pointer; return; }
+        _cameraDelta = delta;
+        if (_scriptedView.FollowedCreatureId != _followedCreatureId)
+        {
+            // Game action 17 sets the yaw as it starts or ends the follow (0x004427D0).
+            _followedCreatureId = _scriptedView.FollowedCreatureId;
+            if (_world.ClassicCamera is ClassicCamera turned)
+            {
+                ClassicCreatureQueryRules.TurnToFollowHeading(turned);
+            }
+        }
+
         if (_glideTo is TilePos target && _elapsed >= 1 && !_scriptedView.PathPlaying)
         {
             _glideTo = null;
@@ -1556,6 +1571,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _world.Focus = _world.TryGetCreaturePosition(new CreatureQueryTarget(followed.Id), out System.Numerics.Vector3 drawn)
                 ? new System.Numerics.Vector3(drawn.X, _world.Focus.Y, drawn.Z)
                 : CameraFocus.Over(new Fp32(followed.PosX), new Fp32(followed.PosY), _world.Focus.Y);
+            TurnToward(followed);
         }
 
         if (visibility.AllowOrdinaryInput && !_hudControls.Modal && !PossessionCameraHeld && width > 0 && height > 0)
@@ -1585,22 +1601,43 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>While <see cref="ClassicCreatureQueryRules.Follows"/>, the focus keeps
     /// the queried creature where the frame drew it (<see cref="WorldScene.TryGetCreaturePosition"/>, between turns), so
     /// the focus does not step against the model.</summary>
-    private void FollowQueriedCreature()
+    /// <returns>Whether the camera turned.</returns>
+    private bool FollowQueriedCreature()
     {
         if (_world == null || _queryView == null || _scriptedView == null)
         {
-            return;
+            return false;
         }
 
+        bool queried = _tools.QueryTool && _queryView.Target != CreatureQueryTarget.None;
+        if (_followedQuery && !queried && _world.ClassicCamera is ClassicCamera released)
+        {
+            // Ending a query submits session 17 with no creature (0x004094C0), which sets the yaw as its start does.
+            _followedQuery = false;
+            ClassicCreatureQueryRules.TurnToFollowHeading(released);
+            return true;
+        }
+
+        _followedQuery = queried;
         if (!ClassicCreatureQueryRules.Follows(_tools.QueryTool, _queryView.Target, _scriptedView.PathPlaying, _hudControls.Modal))
         {
-            return;
+            return false;
         }
 
         if (_world.TryGetCreaturePosition(_queryView.Target, out System.Numerics.Vector3 drawn))
         {
             _world.Focus = new System.Numerics.Vector3(drawn.X, _world.Focus.Y, drawn.Z);
         }
+
+        return _scriptedView.FollowedCreatureId == 0 && !_glide.Active
+            && _simulation?.World.CreatureById(_queryView.Target.Value) is CreatureState creature && TurnToward(creature);
+    }
+
+    /// <summary>Turns the camera toward the creature it follows (<see cref="CreatureFollowCamera"/>).</summary>
+    private bool TurnToward(CreatureState creature)
+    {
+        return !PossessionCameraHeld && _world?.ClassicCamera is ClassicCamera camera && _simulation != null
+            && _followCamera.Advance(camera, _simulation.World, _simulation.Database, creature, TimeSpan.FromSeconds(_cameraDelta));
     }
 
     /// <summary>The Hand's light follows the pick (<see cref="HoverCursorResolver.TryHandLightPoint"/>).

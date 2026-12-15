@@ -300,3 +300,28 @@ pixel measurements. Owner-session confirmation of the final mapping is pending.
 Native HUD principal-point placement during a combined letterbox remains
 unmeasured. Matching the
 reference coverage does not remove perspective distortion inherent in DK2.
+
+## 9. Following a creature, 2026-12-15
+
+STRONGLY INFERRED (`Camera_Update` [0044BED0](functions/0044BED0.md), arm
+`0x0044CAF5`-`0x0044CD9F`). It runs while camera `+0xE02` names a live creature and no
+glide is running: for the finale's Reaper (game action 17) and a queried creature of the viewer's own
+([minimap-controls.md](minimap-controls.md#query-selection-strongly-inferred-callback-chain-partial-presentation)).
+
+- **Start and end.** Both go through `0x004427D0`, which sets the id and at once sets the yaw
+  to its remainder modulo 64.
+- **Focus.** The creature's position, blended between turns.
+- **Viewpoint** (`+0xE04`). It stays while no solid tile lies between it and the creature
+  (`0x004512F0` with flags 1 and 1), and the creature is not standing on that exact point.
+  Otherwise it becomes the farthest tile centre within three tiles on each axis that is not
+  solid and is in sight, closed doors blocking (`0x00452710`, flags 0 and 1). Ties go to the
+  high corner, y before x. With none, it is the creature's own position.
+- **Turn.** The target yaw is the bearing from the viewpoint to the creature. Each update moves
+  an eighth of the gap, rounded toward zero, at most 32 of 2048, the short way round. When the
+  viewpoint is the creature's own position the yaw is 0x400 at once.
+
+Built as `CreatureFollowCamera`. DK2 steps once per drawn frame; ours steps once per
+`ClassicCameraControls.NativeFramePeriod` (ADR-0828), so the turning speed is that choice, not a
+measured rate. Not yet compared with DK2 on screen. Differences: ours also follows a queried rival or hero,
+where DK2's click takes only hover kind 2, the viewer's own (`0x00599723`); ours keeps the preset
+focus height, where DK2 takes the creature's.

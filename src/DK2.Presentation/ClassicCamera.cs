@@ -182,7 +182,7 @@ public sealed class ClassicCamera
         (from.Yaw + 4) & 0xFFF8, _profile.AnglePitch, _profile.AngleRoll);
     }
 
-    /// <summary>Takes the yaw a timed move ended on, whatever the preset locks.</summary>
+    /// <summary>Takes a yaw the camera is given outright, whatever the preset locks.</summary>
     public void Face(Dk2Angle yaw)
     {
         _yaw = new Dk2Angle((ushort)(yaw.Value & 2047));

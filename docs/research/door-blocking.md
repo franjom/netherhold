@@ -109,6 +109,10 @@ thing blocks unless it is a barricade (`def+0x8B` bit 6).
 An open door and a blueprint leave floor, so they let sight through (corrected 2026-11-05, ADR-0683;
 ADR-0318 had them block). With `f1 = 1` and `f2 = 1` no door blocks, only Solid.
 
+**After a saved game is loaded** every built door's tile carries a shut door's byte, open or
+not, until the door next opens or shuts ([004A55B0](functions/004A55B0.md), built in
+`WorldSnapshot.LoadGame`).
+
 ## 5. The swing and other damage
 
 Swing action `0x00498E30` gates on `+0x16 != 2` of the action's target and its virtual `+0x34`

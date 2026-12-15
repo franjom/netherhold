@@ -32,6 +32,20 @@ public static class DoorRules
         return door.Health <= 0;
     }
 
+    /// <summary>What loading a saved game does to the doors: each one's after-load hook (<c>0x004A55B0</c>, from
+    /// <c>0x004B7690</c>) writes its tile's navigation byte as a shut door's when it is built, whether it stands open or
+    /// not. The byte then stays until the open state next changes, as for a Secret Door that was seen.</summary>
+    internal static void AsLoaded(WorldState world)
+    {
+        foreach (DoorState door in world.Doors)
+        {
+            if (door.Open && !door.UnderConstruction)
+            {
+                door.SeenWhileOpen = true;
+            }
+        }
+    }
+
     /// <summary>Whether a creature at (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) is
     /// inside a closed, completed door's body (<c>0x004529A0</c>): a barricade fills its tile below a
     /// height of <c>0x1801</c>; another door is a plate across the passage, the middle <c>0xC00</c> of

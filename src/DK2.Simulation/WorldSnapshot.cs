@@ -2347,7 +2347,8 @@ public static class WorldSnapshot
     /// <summary>A saved game loaded as DK2 loads one, where <see cref="FromBytes"/> restores an exact
     /// checkpoint. DK2's load (<c>0x0044F4C0</c>) re-adds every room tile row by row, each to its saved
     /// room, so every chain comes back row-major (<see cref="SlabChain.AsLoaded"/>). The owner saw a
-    /// dragged Prison's door move to the west end on a reload (room-slab-chain.md §6).</summary>
+    /// dragged Prison's door move to the west end on a reload (room-slab-chain.md §6). It then rewrites every
+    /// finished door's navigation byte as a shut door's, open or not (<see cref="DoorRules.AsLoaded"/>).</summary>
     public static GameSimulation LoadGame(
         byte[] bytes,
         GameDatabase database,
@@ -2356,6 +2357,7 @@ public static class WorldSnapshot
     {
         GameSimulation simulation = FromBytes(bytes, database, systems, triggers);
         SlabChain.AsLoaded(simulation.World);
+        DoorRules.AsLoaded(simulation.World);
         return simulation;
     }
 }

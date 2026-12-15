@@ -60,7 +60,8 @@ public sealed partial class DoorState
     /// <summary>An open Secret Door an enemy has seen since it last opened or shut. Seeing it makes
     /// DK2 write the tile's navigation byte as a shut door's (<c>0x004A66F0(1)</c> at
     /// <c>0x004A6625</c>) although the door stands open, and nothing writes it back to floor until
-    /// the door's open state next changes (<c>0x004A6081</c>). Not a field of DK2's door: it stands
+    /// the door's open state next changes (<c>0x004A6081</c>). Loading a saved game does the same to every open door
+    /// (<see cref="DoorRules.AsLoaded"/>). Not a field of DK2's door: it stands
     /// for that byte, which ours derives instead of storing.</summary>
     public bool SeenWhileOpen { get; set; }
 

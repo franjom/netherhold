@@ -291,6 +291,64 @@ public sealed class SecretDoorSeenTests
     }
 
     [Fact]
+    public void LoadingASavedGameLeavesAnOpenDoorReadingAsShutUntilItNextChanges()
+    {
+        // 0x004B7690 calls each door's slot +0x10, 0x004A55B0, which writes the shut byte for any built door.
+        (GameSimulation? sim, WorldState _, DoorState? door, ListEventSink _) = Start();
+        CreatureState friend = Goblin(sim, Rival, DoorTile);
+        sim.Tick();
+        Assert.True(door.Open);
+        Assert.False(door.SeenWhileOpen);
+
+        byte[] saved = WorldSnapshot.ToBytes(sim);
+        GameSimulation checkpoint = WorldSnapshot.FromBytes(saved, sim.Database, [new DoorSystem()]);
+        Assert.Equal(0, NavByteOfTheDoor(checkpoint) & 0xF0);
+
+        GameSimulation loaded = WorldSnapshot.LoadGame(saved, sim.Database, [new DoorSystem()]);
+        Assert.True(loaded.World.Doors[0].Open);
+        Assert.Equal(ShutDoorOfTheRival, NavByteOfTheDoor(loaded) & 0xF0);
+        loaded.Tick();
+        Assert.True(loaded.World.Doors[0].Open);
+        Assert.Equal(ShutDoorOfTheRival, NavByteOfTheDoor(loaded) & 0xF0);
+
+        loaded.World.RemoveCreature(friend.Id);
+        loaded.Tick();
+        Assert.False(loaded.World.Doors[0].Open);
+        Goblin(loaded, Rival, DoorTile);
+        loaded.Tick();
+        Assert.True(loaded.World.Doors[0].Open);
+        Assert.Equal(0, NavByteOfTheDoor(loaded) & 0xF0);
+    }
+
+    [Fact]
+    public void LoadingASavedGameShutsAnOpenPlainDoorToo()
+    {
+        (GameSimulation? sim, WorldState world, DoorState? _, ListEventSink _) = Start();
+        var at = new TilePos(DoorTile.X + 2, DoorTile.Y);
+        PlaceDoor(world, sim.Database, at, PlainDoorId);
+        Goblin(sim, Rival, at);
+        sim.Tick();
+        DoorState plain = world.Doors.Single(d => d.DoorId == PlainDoorId);
+        Assert.True(plain.Open);
+        Assert.False(plain.SeenWhileOpen);
+
+        GameSimulation loaded = WorldSnapshot.LoadGame(WorldSnapshot.ToBytes(sim), sim.Database);
+        var navigation = new WorldSteering(sim.Database, loaded.World);
+        navigation.Refresh();
+        Assert.Equal(ShutDoorOfTheRival, navigation.NavByte(at.X, at.Y));
+    }
+
+    [Fact]
+    public void LoadingASavedGameLeavesAShutDoorAndABlueprintAlone()
+    {
+        (GameSimulation? sim, WorldState world, DoorState? door, ListEventSink _) = Start();
+        Assert.False(WorldSnapshot.LoadGame(WorldSnapshot.ToBytes(sim), sim.Database).World.Doors[0].SeenWhileOpen);
+        door.UnderConstruction = true;
+        door.Open = true;
+        Assert.False(WorldSnapshot.LoadGame(WorldSnapshot.ToBytes(sim), sim.Database).World.Doors[0].SeenWhileOpen);
+    }
+
+    [Fact]
     public void TheSeenMarkSurvivesASnapshot()
     {
         (GameSimulation? sim, WorldState _, DoorState? door, ListEventSink _) = Start();

@@ -412,12 +412,13 @@ public class CameraRulesTests
     }
 
     [Fact]
-    public void ARotationLockedPresetKeepsItsYawOnAQuery()
+    public void AQueryTurnsARotationLockedPresetToo()
     {
+        // 0x00449F50 writes the yaw with no test of the preset's lock.
         var camera = new ClassicCamera(Profile() with { Flags = 0x27 });
         camera.Face(new Dk2Angle(300));
         ClassicCreatureQueryRules.TurnToFollowHeading(camera);
-        Assert.Equal(300, camera.Yaw.Value);
+        Assert.Equal(300 % 64, camera.Yaw.Value);
     }
 
     // --- The front end's field of view ---
