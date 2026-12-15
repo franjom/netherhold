@@ -307,7 +307,7 @@ These are entry points, not a new priority order.
   R104; base layout seed 1 won 12707), from the
   owner's won recording `l4-owner-20261209-1730` (turn 8913; the run was long only because no Goblins came for a long
   time). Level 1 seeds 1-3 won 1830, 1706 and 1860, Level 2 2785, 2665 and 3062, Level 3 2711, 3088 and 2833.
-  Level 5's pass has begun ([Level 6 plan, steps 36-38](plans/2026-11-18-campaign-bot-level6.md)): with the closed
+  Level 5's pass has begun ([Level 6 plan, steps 36-39](plans/2026-11-18-campaign-bot-level6.md)): with the closed
   layout the bot bridges along its take route once four fighters can hold the crossing, and R105 sends it across the
   water to a gold field when the gold within reach on foot runs low (needs a claimed Portal). The route toward that
   field was never found before (`FindTakeRoute` kept one cheapest path, through the Portal's floor, and hid the west
@@ -317,11 +317,15 @@ These are entry points, not a new priority order.
   1600); `level5.yaml` names the seven fields the owner bridged to in his Godot play (`l5-owner-godot-20261213-1550`,
   replayed tick for tick; a played game uses `random: modern`, a bot-watched one `random: dk2`). Level 5 seeds 1-6 (hash 606, closed layout, 57600 ticks): the bot's rooms, planned at tick 5 while the land was fog,
   walled the Heart in on every side and no take route reached the hero Prison, so a 10-tile corridor out of the Heart
-  toward the nearest take target is kept free of room sites and a closed dungeon's take route may start out of the Heart or
-  Portal through its wall ([step 38](plans/2026-11-18-campaign-bot-level6.md)): all six win (11496, 10408, 10406, 8418,
-  10264, 13506; two before) and 97k-121k gold is released by tick 10000 per seed (12k-105k before). Level 6b seeds 1-6
-  are identical to the build before (3 wins), Level 4 seeds 1-6 win, Level 1 seed 1 wins at 1830. Next: R107's patrol
-  defence and R106's Skeletons on Fear traps (R106 and R107 are proposed, not built; the owner's won
+  toward the nearest take target is kept free of room sites ([step 38](plans/2026-11-18-campaign-bot-level6.md)): all
+  six win (11496, 10408, 10406, 8418, 10264, 13506; two before) and 97k-121k gold is released by tick 10000 per seed
+  (12k-105k before). Level 6b seeds 1-6 are identical to the build before (3 wins), Level 4 seeds 1-6 win, Level 1 seed 1
+  wins at 1830. With no corridor floor, a closed dungeon's take route may start out of the Heart or Portal through its
+  wall, and the span toward its own gold field no longer waits for the payday reserve ([step 39](plans/2026-11-18-campaign-bot-level6.md),
+  measured before the hash 611 merge): Level 5 seeds 1-18 win 17 (16 before, 10 with the wall route alone), no defeats,
+  seed 4 no result (10-20k gold, no walled rectangle for the Training Room, five fighters). Level 6b still wins 3 of 6.
+  Next: Level 5 seed 4, Level 6b, R107's patrol defence (Dark Elf cap six, owner 2026-12-15) and R106's Skeletons on Fear
+  traps (R106 and R107 are proposed, not built; the owner's won
   recording is `l5-owner-20261211-1526`). Level 6a seeds 1-3 no result; Level 6b with its playbook: seed 1 Defeated
   at 6261 (identical without the trap change), seed 2 won at 31405, seed 3 no result ([step 35](plans/2026-11-18-campaign-bot-level6.md)). Measured before ADR-0831 (hash 585, the slap and hand-drop change), on
   this work's former 585: Level 1 seeds 1-3 won at 2141, 2005 and 2104, Level 2 seed 1 at 4802, Level 3

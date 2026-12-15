@@ -3310,7 +3310,7 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     (step 2, money) remain.
 
 38. **Level 5 pass, part 3: keep the way out to the south (2026-12-14).**
-    Uncommitted on `feature/bot-defence`; hash 606.
+    Commit 56d215926 on `feature/bot-defence`; hash 606.
 
     Evidence. The owner: "keep the way out to the south". The closed-layout
     bot plans its rooms at tick 5, while the land is fog, and their walls
@@ -3332,6 +3332,10 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     playbook's take route may start from own Heart or Portal floor through
     its wall (`allowNativeRoomRoot`), and such a route is kept between
     refreshes while its first step is the room's own wall (`NativeRouteRoot`).
+    `PlanTakeRoute` runs only when `strategy.route-take` is set, which only
+    Level 6b's playbook does, so this part had no effect on Level 5; Level 5's
+    gain came from the corridor alone (step 39 gives Level 5 the way through
+    the wall).
     Tests: `ARoomIsNotSitedWhereItsWallsWouldCloseTheWayOutToTheTakeTarget`
     and `AClosedDungeonsWayToTheTakeTargetStartsOutOfTheHeartThroughItsWall`,
     both red without their fix.
@@ -3341,7 +3345,9 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     slanting corridor lost Level 5 seed 1 (the Lair waited until tick 2073,
     defeated at 4131). Following the playbook's take itinerary instead of the
     nearest target dropped Level 6b from 3 wins in 6 to 1. Keeping gold for
-    bridges (the owner's earlier request) was not built.
+    bridges (the owner's earlier request) was not built; that held only while
+    the dungeon was walled in, and step 39 shows the request was right once
+    the way out was open.
 
     Results, closed layout, 57600 ticks. Level 5 seeds 1-6: before 2 wins
     (seed 1 at 9719, seed 2 at 12113; seeds 3-5 no result; seed 6 defeated
@@ -3353,9 +3359,59 @@ A Portal (6..8,35..37) lies unclaimed far west. About 360k of gold.
     1046, Behavior 845 with 5 skipped, Simulation 6787, Presentation 3840,
     Tools 247, Core 60).
 
-    Next. Step 3, R107 patrol defence (a Guard Room per side). Step 4, R106
-    (Skeletons on Fear traps). Keeping gold back for bridges if a run stalls
-    on it again.
+    Next. Step 39. Step 3, R107 patrol defence (a Guard Room per side). Step
+    4, R106 (Skeletons on Fear traps).
+
+39. **Level 5 pass, part 4: out through the Heart's or the Portal's wall, and a
+    bridge to the gold field (2026-12-15).**
+    Uncommitted on `feature/bot-defence`; no hash change recorded here (master
+    has since moved to hash 611; these numbers were measured before that merge
+    and it will be measured separately).
+
+    Evidence. Level 5's Portal (16,21) stands two tiles north of the Heart
+    with only the Heart's wall between. `MarkTakeRoute` found no ordinary take
+    route, the bot logged "no way found toward (16,21)" at tick 5 and did
+    almost nothing from about tick 400 to 2000 on every seed (first Lair at
+    about 2100-2300; the owner had it by about 600). Step 38's `PlanTakeRoute`
+    change never ran on Level 5 (no `strategy.route-take`).
+
+    Built. (1) `CampaignPlayer.TakeRoute.cs`, `MarkTakeRoute`: when no
+    ordinary take route exists, a closed dungeon's route may start on own
+    Heart or Portal floor and dig out through that room's wall
+    (`allowNativeRoomRoot`). A miss is searched again only after 16 ticks
+    (`_nativeRouteMiss`), because it searches the whole map. (2)
+    `CampaignPlayer.cs`, `Bridge`: the span toward the bot's own gold-field
+    goal (`OwnGoal`) no longer waits for the payday reserve, only for what the
+    same decision already ordered (traps, counted once). Every other span
+    still waits. With only (1), 8 of 18 Level 5 seeds laid no bridge and went
+    broke (seed 12 held 1737 gold against a payday need of 4116 with a field 8
+    tiles away).
+    Tests: `AClosedDungeonWithNoCorridorDigsOutThroughTheHeartsOrThePortalsWall`
+    (Heart and Portal cases) and
+    `OnlyTheBridgeToAGoldFieldIsLaidBeforeThePaydayIsCovered` (its other case
+    checks the reserve still holds for other goals), red without the change.
+
+    Declined in review. Opening the Heart's wall only when no corridor floor
+    exists anywhere: on seed 1 a corridor existed but was walled in, which is
+    the case being fixed.
+
+    Results, closed layout, 57600 ticks (build before the hash 611 merge).
+    Level 5 seeds 1-18: step 38's commit won 16 (seed 7 Defeated at 3581 with
+    no fighter, seed 16 no result); (1) alone won 10, no defeats, 8 no result;
+    both won 17, no defeats, seed 4 no result. Seeds 7-18 had not been looked
+    at before step 38 was committed, and won 10 of 12 there. Level 4 seeds 1-6
+    all win (7498, 7821, 7424, 7777, 7923, 9067). Level 6b seeds 1-6 unchanged
+    (wins on 3, 4 and 6 at 15120, 18649, 26140; the others no result). Level 1
+    seeds 1-3 win at 1830, 1706, 1860; Level 2 at 2679, 2590, 3216; Level 3 at
+    2711, 2457, 2833. Suites pass (AI 1050, Behavior 845 with 5 skipped,
+    Simulation 6787, Presentation 3840, Tools 247, Core 60).
+
+    The owner raised Level 5's Dark Elf cap from four to six (2026-12-15;
+    R107 and `level5.yaml`); the bot does not enforce it, R107 is not built.
+
+    Next. Level 5 seed 4 holds 10-20k gold but finds "no fitting walled
+    rectangle for TrainingRoom" and stays at five fighters. Then Level 6b (3
+    of 6), R107 and R106.
 
 ## Open
 

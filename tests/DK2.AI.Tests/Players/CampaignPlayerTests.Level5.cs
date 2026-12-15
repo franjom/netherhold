@@ -151,4 +151,67 @@ public sealed partial class CampaignPlayerTests
         Assert.Contains(decision.Thoughts, t => t.Routine == "route-plan" && t.Note.Contains(">(3,5):", StringComparison.Ordinal));
         Assert.True(decision.Actions.OfType<PlayerAction.TagArea>().Any(mark => mark.From.X <= 3 && mark.To.X >= 3 && mark.From.Y <= 5 && mark.To.Y >= 5), thoughts);
     }
+
+    [Theory]
+    [InlineData('q', RoomTypeId.DungeonHeart)]
+    [InlineData('U', RoomTypeId.Portal)]
+    public void AClosedDungeonWithNoCorridorDigsOutThroughTheHeartsOrThePortalsWall(char floor, RoomTypeId room)
+    {
+        // Only walls lie between the room's floor and the floor to take at (3,7): no corridor floor to start from. Level 5's
+        // Portal lies so above the Heart, and the dungeon stood idle until tick 2000, "no way found toward (16,21)" (2026-12-15).
+        string[] map =
+        [
+            "RRRRRRRRRRR",
+            "R%%%%%RRRRR",
+            "R%qqq%RRHRR",
+            "R%qqq%RRRRR",
+            "R%qqq%RRRRR",
+            "R%%%%%RRRRR",
+            "R#####RRRRR",
+            "RRRnRRRRRRR",
+        ];
+        map = [.. map.Select(row => row.Replace('q', floor))];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], TakeRooms = [], PlanGoldRoutes = false, TakeAt = [new TilePos(3, 7)], RouteTake = 0 });
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(room, 9)];
+
+        PlayerDecision decision = player.Decide(Observe(map: map, owned: owned, gold: 1000, tick: 100));
+
+        string thoughts = string.Join(" | ", decision.Thoughts.Select(t => t.Routine + ": " + t.Note));
+        Assert.DoesNotContain("no way found", thoughts, StringComparison.Ordinal);
+        Assert.Contains(decision.Actions.OfType<PlayerAction.TagArea>(), mark => mark.From == new TilePos(3, 5));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyTheBridgeToAGoldFieldIsLaidBeforeThePaydayIsCovered(bool goldField)
+    {
+        // 1000 gold against a payday need of 6000. The span leads to the gold at (2,1), or, without gold there, to the same
+        // tile as the playbook's take target. Level 5 seed 12 held 1737 against 4116, laid no span and went broke.
+        string[] map =
+        [
+            "???????",
+            goldField ? "??$?RRR" : "??#?RRR",
+            "?w#?RRR",
+            "RwnRRRR",
+            "R.U.HRR",
+            "RRRRRRR",
+        ];
+        PlayerRoomOffer[] bridge = [new PlayerRoomOffer(RoomTypeId.WoodenBridge, new GoldAmount(20), true)];
+        PlayerRoomSummary[] owned = [new PlayerRoomSummary(RoomTypeId.DungeonHeart, 1), new PlayerRoomSummary(RoomTypeId.Portal, 1)];
+        PlayerCreatureSummary[] four = [.. Enumerable.Range(1, 4).Select(i => new PlayerCreatureSummary(Goblin, new TilePos(3, 4), false, null, Level: 2, Petals: 6))];
+        CampaignPlayer player = ClosedPlayer();
+        player.Apply(player.Strategy with { Rooms = [], TakeRooms = [], PlanGoldRoutes = false, TakeAt = goldField ? [] : [new TilePos(2, 1)] });
+
+        PlayerDecision Decide(int wageBill)
+        {
+            CampaignPlayer fresh = ClosedPlayer();
+            fresh.Apply(player.Strategy);
+            return fresh.Decide(Observe(map: map, rooms: bridge, owned: owned, creatures: four, gold: 1000, wageBill: wageBill, tick: 100));
+        }
+
+        Assert.Single(Decide(wageBill: 0).Actions.OfType<PlayerAction.BuildRoom>());
+        Assert.Equal(goldField ? 1 : 0, Decide(wageBill: 5000).Actions.OfType<PlayerAction.BuildRoom>().Count());
+    }
 }

@@ -692,12 +692,24 @@ public sealed partial class CampaignPlayer
     /// <summary>The last take target no route reached, so its thought is told once.</summary>
     private TilePos? _noTakeRoute;
 
+    /// <summary>The last take target not reached out of the Heart or the Portal either, and when that was searched.</summary>
+    private (TilePos Target, GameTick At)? _nativeRouteMiss;
+
     private int MarkTakeRoute(PlayerObservation observation, List<PlayerAction> actions, ref int remainingMarks)
     {
         TakeRoute? planned = _takeRoute;
         if (ClosedLayout && planned is null && TakeTarget(observation, PlayerActionRoutines.Home(observation)) is TilePos target)
         {
+            // With no corridor floor to start from, out of the Heart or the Portal through its wall: Level 5's Portal stands
+            // two tiles north of the Heart, and the dungeon stood idle until tick 2000 with "no way found toward (16,21)".
+            // A miss searches the whole map, so that second search is not repeated on every decision.
             planned = FindTakeRoute(observation, target, null, [], ownGoal: OwnGoal(target));
+            GameTick now = observation.Stamp.Tick;
+            if (planned is null && !(_nativeRouteMiss is (TilePos missed, GameTick at) && missed == target && now.Value - at.Value < TakeRouteRefreshTicks))
+            {
+                planned = FindTakeRoute(observation, target, null, [], allowNativeRoomRoot: true, ownGoal: OwnGoal(target));
+                _nativeRouteMiss = planned is null ? (target, now) : null;
+            }
             ExploreRouted(target, planned is not null);
             if (planned is null)
             {

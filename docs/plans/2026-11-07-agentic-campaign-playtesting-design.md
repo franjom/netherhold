@@ -4,6 +4,8 @@
 **Purpose:** reduce the owner's repeated playtesting with a capable campaign bot that
 needs no AI model, while establishing a reusable foundation for external agents and a
 future Enhanced keeper.
+**The campaign bot's goal (owner, 2026-12-15):** a tester that plays all the levels as the project progresses. Acceptable
+is that the bot plays cleanly, by the rules, and wins the level.
 **Goals:** 2 (campaign compatibility), 6 (oracle testing) and 10 (agent interface),
 with support for 5 (fidelity), 9 (determinism) and 11 (presentation modes).
 **Implementation:** stages 1-2 plan, Task 1 (detached player contract), task 2 (visibility-safe observation builder), task 3 (action admission and receipts), task 4 (tick-loop integration, replay identity, run manifest), task 5 (the `CampaignPlayer` controller), task 6 (`run --campaign-player`, limits, evidence folder, verdicts) and task 7 (the Level 1 acceptance: seeds 1-3 won headless, each with the finale reaching the gem pickup, journals replayed without the controller) are built and merged to master. Stages 3 onward are not built.

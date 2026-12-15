@@ -1845,7 +1845,7 @@ public sealed partial class CampaignPlayer : IPlayerController
             return false;
         }
 
-        long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0;
+        long keep = _strategy.GoldBudget == 1 ? GoldNeed(observation) : 0, ordered = 0;
         foreach (PlayerAction action in actions)
         {
             if (RoadPost is not null && action is PlayerAction.BuildRoom { Room: RoomTypeId.GuardRoom })
@@ -1858,12 +1858,13 @@ public sealed partial class CampaignPlayer : IPlayerController
                 {
                     if (offer.Kind == PlayerWorkshopKind.Trap && offer.Id == trap.Trap)
                     {
-                        keep += offer.Cost.Value;
+                        ordered += offer.Cost.Value;
                         break;
                     }
                 }
             }
         }
+        keep += ordered;
 
         if (BodyBridge(observation, actions, keep))
         {
@@ -1879,11 +1880,12 @@ public sealed partial class CampaignPlayer : IPlayerController
         // goal (R104)) is bridged where it meets the water; that route is planned afresh, not held in _takeRoute (Level 5:
         // the tunnel toward the hero Prison stopped at the water's edge at (14,38) and no bridge followed).
         // A bridge opens the dungeon to whoever is across: it waits for a party to hold it (Level 5 seed 1 bridged toward the
-        // hero Prison with no fighter yet and lost the Heart to the heroes who crossed; the owner had creatures and traps first).
+        // hero Prison with no fighter yet and lost the Heart to the heroes who crossed). The span to a gold field waits only
+        // for what this decision ordered, not the payday's need (seed 12: 1737 gold against 4116, no span, broke).
         if (ClosedLayout && _takeRoute is null && NonWorkers(observation) >= _strategy.AssaultParty
             && TakeTarget(observation, home) is TilePos closedGoal
             && FindTakeRoute(observation, closedGoal, null, [], ownGoal: OwnGoal(closedGoal)) is TakeRoute closedRoute
-            && BridgeAlong(observation, closedRoute, keep) is PlayerAction.BuildRoom closedSpan)
+            && BridgeAlong(observation, closedRoute, OwnGoal(closedGoal) ? ordered : keep) is PlayerAction.BuildRoom closedSpan)
         {
             LayBridge(observation, actions, closedSpan);
             Note($"toward {closedGoal}: {closedSpan.Room} from {closedSpan.From} to {closedSpan.To}");
