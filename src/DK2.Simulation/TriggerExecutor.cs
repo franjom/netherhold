@@ -2017,11 +2017,12 @@ public sealed class TriggerExecutor
     /// <para>From the world arm <c>0x00518B12</c>. <b>The coordinates are zero-based</b>,
     /// where type 22's are one-based: nothing decrements them before <c>FUN_00519B20</c>
     /// makes each a tile centre. <c>Level</c> is one-based and applied by repetition — the
-    /// arm calls the level-up routine <c>Level - 1</c> times, so 0 and 1 both leave a
+    /// arm calls the level-up routine <c>0x0048B120</c> <c>Level - 1</c> times, so 0 and 1 both leave a
     /// level-1 creature.</para>
-    /// <para><b>Every record reports partial</b>, because the <c>Flag</c> byte the same arm
-    /// writes onto the creature is dropped and bit 0 of it is <c>DestroysRooms</c>, which
-    /// all 268 set (Q302–Q305).</para>
+    /// <para>The <c>Flag</c> byte follows (<c>0x00518BDB</c>-<c>0x00518C59</c>): bits 0 and 3 to 7 land on
+    /// the creature's own <c>Flags</c>, bit 0 is also <c>DestroysRooms</c> and bit 2 <c>DieInstantly</c>;
+    /// bit 1 is never read. Bit 7 then lays the creature down
+    /// (<see cref="Systems.CreatureHealthSystem.ArriveCollapsed"/>).</para>
     /// </remarks>
     private bool CreateCreature(
         TriggerRecord record, TriggerContext context,
@@ -2039,6 +2040,7 @@ public sealed class TriggerExecutor
         }
 
         byte creatureTypeId = checked((byte)p["CreatureId"]);
+        // DK2 takes the owner from the player record the byte picks: the same player (Q305).
         PlayerId playerId = checked((byte)p["PlayerId"]);
         // 0x00519B20's gate step-off, for a hero made on a gate (HeroPartyRules.StepOff).
         if (HeroPartyRules.StepOff(_world, _database, _rng, playerId, ref at, out _) == HeroPartyRules.StepOffResult.Refused)
@@ -2052,20 +2054,38 @@ public sealed class TriggerExecutor
             return Unperformed(record, context, run.Partial);
         }
 
-        // The player byte selects the record at index PlayerId - 1 and the creature is
-        // created with the word at its +0x04, TagId. Passed through as the id itself
-        // here, which is the same number for every shipped level (Q305).
-        // Bit 2 of the flag byte is DieInstantly (0x0048E140). The other bits land on
-        // the creature's own Flags byte, which nothing here reads yet (Q302).
-        creature.DieInstantly = (checked((byte)p["Flag"]) & 0x04) != 0;
-
+        var hooks = new StateHookContext(_world, _database, this, EffectRequested, SoundRequested) { Rng = _rng };
+        CreatureDef definition = _database.CreatureById(creatureTypeId);
         int level = CreatureLevelRules.Clamp(checked((int)p["Level"]));
-        creature.Level = level;
-        creature.Health = CreatureLevelRules.MaxHealth(
-            _database, _database.CreatureById(creatureTypeId), level);
+        bool rose = true;
+        while (rose && creature.Level < level)
+        {
+            rose = CreatureLevelRules.LevelUp(hooks, definition, creature);
+        }
 
-        return Unperformed(record, context, run.Partial);
+        byte flag = checked((byte)p["Flag"]);
+        creature.Flags = (byte)(flag & ScriptedCreatureFlagMask);
+        creature.DestroysRooms = (flag & ScriptedDestroysRooms) != 0;
+        creature.DieInstantly = (flag & ScriptedDiesInstantly) != 0;
+        if ((flag & CreatureDeathRules.ArrivesCollapsedFlag) == 0)
+        {
+            return true;
+        }
+
+        if (Context is null)
+        {
+            return Unperformed(record, context, run.Partial);
+        }
+
+        Systems.CreatureHealthSystem.ArriveCollapsed(Context, creature);
+        return true;
     }
+
+    /// <summary>The bits of action 1's <c>Flag</c> byte its six setters copy to the creature's
+    /// <c>Flags</c>; the other two keep the constructor's zero.</summary>
+    private const byte ScriptedCreatureFlagMask = RescueRules.OtherCreatureFlagMask;
+    private const byte ScriptedDestroysRooms = 0x01;
+    private const byte ScriptedDiesInstantly = 0x04;
 
     /// <summary>Action type 22 — write a terrain type onto one tile (ADR-0136, ADR-0363).</summary>
     /// <remarks>

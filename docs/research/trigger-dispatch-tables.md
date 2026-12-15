@@ -222,18 +222,20 @@ byte's layout is shared rather than type 1's own.
 
 The **same byte** reaches a creature from three places — trigger action type 1,
 action type 14's party members, and the placed-things loader — and the shipped
-data uses only four values of it. Read from all 66 THINGS files, 919 placed
-creatures:
+data uses eight values of it. Read from all 66 THINGS files, 1,944 placed
+creatures (recounted 2026-12-15; an earlier count had 919):
 
 | value | bits | placed | note |
 |---|---|---:|---|
-| `0x09` | 0, 3 | 673 | **the default**: the constructor at `0x00487718` writes `0x09` outright |
-| `0x29` | 0, 3, 5 | 159 | |
-| `0x49` | 0, 3, 6 | 57 | |
-| `0x69` | 0, 3, 5, 6 | 30 | |
+| `0x09` | 0, 3 | 1261 | **the default**: the constructor at `0x00487718` writes `0x09` outright |
+| `0x29` | 0, 3, 5 | 523 | |
+| `0x49` | 0, 3, 6 | 63 | |
+| `0x69` | 0, 3, 5, 6 | 66 | |
+| `0x39`, `0x38`, `0x19` | 4, with 3 and some of 0, 5 | 20, 6, 4 | Good only: Patrol, Level16, TrapTime, Level15a, Level6b |
+| `0x28` | 3, 5 | 1 | Level13 |
 
-So bits 0 and 3 are on every creature in the game and carry no information, and
-only **5 and 6** vary. Bits 1, 2, 4 and 7 are never set on a placed creature,
+So bit 3 is on every placed creature and bit 0 on all but seven;
+**4, 5 and 6** vary. Bits 1, 2 and 7 are never set on a placed creature,
 though action type 1 does set 2 (`DieInstantly`) and 7 (arrive collapsed).
 
 **Each of the two has a tiny reader set**, from a scan of every instruction
@@ -280,7 +282,8 @@ at `0x0052040F`, `0x0052086C` and `0x00520B6B`.
 
 **The window is the health it keeps.** `0x0048B770` writes no health, and the arm stores no countdown first, where
 the ordinary death stores 240 turns (`0x004B2FA0`). State 217 then takes one a turn, so the creature dies that many
-turns after it lies down: a sixth of its maximum or less. The clamp is exact, as a fresh creature has no multiplier.
+turns after it lies down: a sixth of its maximum or less. The clamp is exact for an owner
+without Crypt occupants, as the Good player is ([004B2CE0](functions/004B2CE0.md)); a Horned Reaper takes none.
 
 **Shipped use.** Eleven records, all in one Level15a subtree (trigger 2, once flag 19 is 3), all Good and level 1,
 lying on tiles (8..13, 8..11) around a neutral level-7 Black Knight: four Knights (window 666 turns), four Fairies (250),
@@ -309,11 +312,12 @@ Reginald and Lord Of The Land are decided differently by them (Q303).
 
 ### What is built
 
-ADR-0137 creates the creature — type, owner, zero-based tile, level and the
-health that level carries. **All 268 records report partial**, and not because
-the creature is missing: the `Flag` byte is dropped, and its bit 0 is
-`DestroysRooms` on every one of them (Q302). The collapsed arrival, the `TagId`
-indirection and the Good-player relocation are not modelled (Q303–Q305).
+All of it since hash/save 615: the creature, its level through the level-up routine, the `Flag` byte and the
+collapsed arrival (`TriggerExecutor.CreateCreature`, `CreatureHealthSystem.ArriveCollapsed`), with the gate step-off of
+Q304. DK2 keeps the countdown in the health field; ours starts `DyingTicks` that many turns short of the level's window,
+so it is negative for a window over 240. The placed loaders' tail runs once as the level starts, after event 3
+(HYPOTHESIS that the order shows nowhere; no shipped record). A rescued arrival would keep what is left of
+its window as health in DK2 (Q728, unbuilt). `TagId` names the same player as the byte (Q305).
 
 ## Action type 17 explores or conceals a rectangle
 

@@ -152,7 +152,7 @@ public static class WorldResync
                     CreatureStateMachine.TrySetState(context.Hooks, ours, CreatureDeathRules.DyingState);
                 }
 
-                ours.DyingTicks = Math.Max(0, CreatureDeathRules.DyingWindowTicks(database) - native.Health);
+                CreatureDeathRules.StartWindowAt(database, ours, native.Health);
                 placed++;
                 continue;
             }

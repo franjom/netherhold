@@ -108,13 +108,13 @@ otherwise, anyone else measures Chebyshev tiles to `DungeonHeartPosition`; not
 `IsFearless` (`def+0x686` bit 18); the turn past `FearlessUntil`; **more than 5
 tiles**; and health under a sixth of the level-scaled `Hp` (`0x0048F250`, `max * 100 / 600`). In
 `spFighting` the state must also be a turn old; then the withdraw state (§5)
-takes over and, succeeding, the handler returns 1. **Bit 4 is never set in the shipped
-game** (read 2026-10-04): its one setter `0x0048E060` is called only by trigger action 1
+takes over and, succeeding, the handler returns 1. **Bit 4 is rare in the shipped
+game** (corrected 2026-12-15): its one setter `0x0048E060` is called only by trigger action 1
 (`0x00518C3F`) and the neutral, Good and keeper placed-creature loaders (`0x005203C2`,
 `0x005207D7`, `0x00520B1E`), each copying bit 4 of the authored `Flags` byte; the
-constructor writes `0x09` and hero-party creation does not copy the bit. No placed creature
-or type-1 action sets it (`trigger-dispatch-tables.md`); party members' `Flags` do, uncopied.
-So a hero never withdraws and never runs to its gate, as the owner saw and as ours does.
+constructor writes `0x09` and hero-party creation does not copy the bit. No type-1
+action sets it, and party members' `Flags` do, uncopied; but 30 placed Good creatures do (Patrol 12, Level16 9,
+TrapTime 6, Level15a 2, Level6b 1). Those may withdraw to a hero gate in DK2; ours never lets a hero withdraw.
 
 ### 3.3 The counter (`0x0045EC80`)
 
@@ -313,7 +313,7 @@ terrain test `0x0048EBF0` (water, lava) is not asked, only solid tiles; the pers
 `0x00555990` is lossy above components of `0x800`, which no step back reaches; and a slide
 into a solid tile stops at the last free sub-step where DK2 reflects and halves the rest, the
 same for one sub-step, which every step back is (vectors under 16384). A hero's flag bit 4 is
-absent, as in every shipped level (§3.2). The room
+not read, though 30 placed heroes carry it (§3.2). The room
 word `+0x27/+0x29` is `RoomInstance.CentreFieldX/Y` since ADR-0323 (§5 step 3).
 
 The stunned gate is built (ADR-0559), beside the chicken's (ADR-0302): a stunned creature's

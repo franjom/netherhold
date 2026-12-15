@@ -2801,6 +2801,9 @@ never have caught it.
 routine `Level - 1` times, so 0 and 1 are the same request and anything past 10
 saturates there. Health follows from the level rather than from the record.
 
+**Superseded in part (2026-12-15, hash/save 615):** the `Flag` byte and the collapsed arrival are built, and
+the action is performed (`docs/research/trigger-dispatch-tables.md`, "What is built").
+
 **Every record reports partial, and not because the creature is missing.** The
 same arm copies the body's `Flag` byte onto the creature's own `Flags` byte at
 `+0x46F`, and bit 0 of it is `DestroysRooms` — set by all 268, and a named DK2

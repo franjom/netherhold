@@ -225,6 +225,27 @@ public static class CreatureDeathRules
         return creature.DyingTicks >= DyingWindowTicks(database);
     }
 
+    /// <summary>The creature <c>Flags</c> bit (<c>+0x46F</c>) that makes a scripted or placed creature
+    /// arrive lying down (<c>0x00518C62</c>, <c>0x00520403</c>, <c>0x00520860</c>, <c>0x00520B5F</c>).</summary>
+    public const byte ArrivesCollapsedFlag = 0x80;
+
+    /// <summary>The most health a creature that arrives collapsed keeps: a sixth of its level-scaled
+    /// maximum, <c>max * 100 / 600</c> rounded down (<c>0x0048F1D0</c>).</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/0048F1D0.md")]
+    public static int ArrivalHealthLimit(GameDatabase database, CreatureDef definition, CreatureState creature)
+    {
+        const uint percent = 100, share = 6;
+        uint max = (uint)CreatureHealthRules.MaxHealth(database, definition, creature);
+        return (int)(max * percent / share / percent);
+    }
+
+    /// <summary>Gives a creature that has just collapsed <paramref name="turns"/> turns to live, however
+    /// the level's own window compares: the count starts that far short of the window's end.</summary>
+    internal static void StartWindowAt(GameDatabase database, CreatureState creature, int turns)
+    {
+        creature.DyingTicks = DyingWindowTicks(database) - turns;
+    }
+
     /// <summary>What is left of a dying creature's window: the number DK2 keeps in its health field.</summary>
     public static int DyingCountdown(GameDatabase database, CreatureState creature)
     {

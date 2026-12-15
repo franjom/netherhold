@@ -155,7 +155,8 @@ public static class FearRules
 
     /// <summary><c>0x0045EDA0</c>: hurt below a sixth of my level-scaled health (<c>0x0048F250</c>), more than five tiles
     /// from my heart, not fearless (by definition or a Casino win) and not a Combat Pit fighter. A hero
-    /// counts as six tiles away only with a creature flag this simulation does not carry, so here a
+    /// counts as six tiles away only with <see cref="CreatureState.Flags"/> bit 4, which 30 placed heroes
+    /// carry and nothing here reads yet, so in ours a
     /// hero never withdraws (Q372).</summary>
     public static bool ShouldWithdraw(WorldState world, GameDatabase database, HeartSites hearts, CreatureState me, CreatureDef mine)
     {

@@ -487,7 +487,9 @@ public sealed partial class CreatureState
     /// the creature to its bed or, for an enemy, to a prison. While
     /// <see cref="CreatureActivity.Dead"/>, the corpse window
     /// <c>DeadBodyDiesAfterSeconds</c> (also 60). Reset to zero at the
-    /// transition, so a corpse gets its own full sixty seconds.</para></summary>
+    /// transition, so a corpse gets its own full sixty seconds.</para>
+    /// <para>Negative for a creature that arrived collapsed on more health than the window has turns:
+    /// DK2's countdown is the health it lies down with (<see cref="CreatureDeathRules.StartWindowAt"/>).</para></summary>
     public int DyingTicks;
     /// <summary>State +0xA7: the pit loser's sinking/rising phase.</summary>
     public PitTransportPhase PitTransportPhase;
@@ -1571,8 +1573,8 @@ public sealed partial class CreatureState
 
     /// <summary>DK2's creature <c>Flags</c> byte (<c>+0x46F</c>, Q302): bits 0 and 3 the fight bits
     /// (<see cref="CreatureFightFlags"/>, combat reads them: ADR-0615), bit 1 party leader, bit 2
-    /// follower, bit 5 frees friends (<see cref="RescueRules"/>), bit 6 unread here. A party spawn and
-    /// a placed creature write it (ADR-0201); the constructor seeds bits 0 and 3 (ADR-0262).</summary>
+    /// follower, bit 5 frees friends (<see cref="RescueRules"/>), bit 6 unread here, bit 7 arrives collapsed
+    /// (<see cref="CreatureDeathRules.ArrivesCollapsedFlag"/>). A party spawn, a placed creature and trigger action 1 write it (ADR-0201); the constructor seeds bits 0 and 3 (ADR-0262).</summary>
     public byte Flags = 9;
 
     /// <summary>A party member's or placed hero's <c>Flags2</c> bits on the second flag dword: <c>DestroysRooms</c>

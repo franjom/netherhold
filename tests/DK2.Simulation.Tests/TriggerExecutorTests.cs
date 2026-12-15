@@ -1224,22 +1224,16 @@ public class TriggerExecutorTests
             made.Health);
     }
 
-    /// <summary>Creating a creature is reported <b>partial for every record</b>, and the
-    /// reason is not that the creature is missing. The same arm copies the body's
-    /// <c>Flag</c> byte onto the creature's <c>Flags</c> at <c>+0x46F</c>, and its bit 0
-    /// — set by all 268 shipped records — is <c>DestroysRooms</c>, which nothing here
-    /// reads (Q302). A census that called this performed would overstate the fidelity.
-    /// </summary>
+    /// <summary>Action 1 is performed whole: the creature, its level and its <c>Flag</c> byte (Q302;
+    /// <see cref="CollapsedArrivalTests"/> covers the byte).</summary>
     [Fact]
-    public void CreateCreatureReportsPartialBecauseTheFlagByteIsDropped()
+    public void CreateCreatureIsPerformed()
     {
         (WorldState world, GameDatabase database) = CreatureWorld();
         TriggerRunResult result = RunCreate(world, database, x: 4, y: 3);
 
-        Assert.Single(world.Creatures);
-        BlockedTrigger partial = Assert.Single(result.Partial);
-        Assert.Equal(1, partial.Type);
-        Assert.Equal(TriggerContext.World, partial.Context);
+        Assert.Equal(0x29, Assert.Single(world.Creatures).Flags);
+        Assert.Empty(result.Partial);
         Assert.Empty(result.Unhandled);
     }
 

@@ -154,7 +154,7 @@ public sealed class CreatureHealthSystem : ISimulationSystem
 
         if (CreatureDeathRules.HasDyingState(context.World, context.Database, creature, state))
         {
-            Collapse(context, creature, state);
+            Collapse(context, creature, state, CreatureDeathRules.DyingWindowTicks(context.Database), struckDown: true);
         }
         else
         {
@@ -298,18 +298,50 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         }
     }
 
+    /// <summary>The tail of a scripted or placed arrival whose <c>Flags</c> bit 7 is set
+    /// (<c>0x00518C62</c>-<c>0x00518C9E</c>; the level's loaders share it): health above a sixth of the
+    /// maximum is cut to it in the owner's name, then <c>Creature_Collapse</c> <c>0x0048B770</c> runs bare.
+    /// It stores no countdown, so the health kept is the rescue window, a turn a point. A creature that
+    /// dies instantly has its health zeroed instead.</summary>
+    /// <remarks>The health routine's own gates (a body to leave, the room, the reincarnation, a party's
+    /// knock-out) are not asked: the arrival does not die, it is laid down.</remarks>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/trigger-dispatch-tables.md")]
+    internal static void ArriveCollapsed(SimulationContext context, CreatureState state)
+    {
+        CreatureDef creature = context.Database.CreatureById(state.CreatureTypeId);
+        int limit = CreatureDeathRules.ArrivalHealthLimit(context.Database, creature, state);
+        // 0x004B2D67: the health routine refuses a loss to a Horned Reaper, which keeps all of its health.
+        if (state.Health > limit && (creature.Flags & CreatureFlags.IsHorny) == 0)
+        {
+            CreatureHealthRules.Apply(context.Database, creature, state, limit - state.Health, state.OwnerPlayerId);
+        }
+
+        if (CreatureDeathRules.DiesInstantly(creature, state))
+        {
+            // 0x0048B770's vtable +0x20 (0x004B2AD0) only zeroes the health; the removal walk's bookkeeping follows.
+            state.Health = 0;
+            Die(context, SystemName, creature, state);
+            return;
+        }
+
+        Collapse(context, creature, state, window: state.Health, struckDown: false);
+    }
+
     /// <summary>
     /// Drops a creature to the floor. It is still alive, still its keeper's, and
     /// still holds its bed, but its gold falls out: the state-216 entry 0x004596D0
     /// calls 0x0048F930, so a rescued creature comes back with empty hands.
+    /// <paramref name="struckDown"/> is false for an arrival, which skips the health routine's own tail.
     /// </summary>
     private static void Collapse(
-        SimulationContext context, CreatureDef creature, CreatureState state)
+        SimulationContext context, CreatureDef creature, CreatureState state, int window, bool struckDown)
     {
         if (!CreatureDeathRules.Collapse(context.Hooks, state))
         {
             return;
         }
+
+        CreatureDeathRules.StartWindowAt(context.Database, state, window);
         // Only when 216 took: 0x004596D0 returns before the picks and the drop if SetState refuses it.
         int carried = state.GoldHeld;
         int dropped = 0;
@@ -323,7 +355,10 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             // held when the blow came never lands.
             CollapseActionRules.Begin(context, state);
         }
-        HeroPartyRules.KnockedOut(context.Hooks, state);
+        if (struckDown)
+        {
+            HeroPartyRules.KnockedOut(context.Hooks, state);
+        }
 
         // Creature event 16, "dying", from the countdown start 0x0048B770 (trigger-walkers.md,
         // "Who fires what"). Level 2 counts four of its heroes going down this way.
@@ -332,8 +367,7 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         context.Emit(SystemName, "creature_collapsed",
             $"creature={state.Id} type={creature.Name} " +
             $"player={state.OwnerPlayerId} at=({state.Tile.X},{state.Tile.Y}) " +
-            $"rescue_window={CreatureDeathRules.DyingWindowTicks(context.Database)
-                / SimulationTiming.TicksPerSecond}s " +
+            $"rescue_window={window / SimulationTiming.TicksPerSecond}s " +
             $"bed={LairRules.BedTileIndex(context.World, context.Database, state)} " +
             $"gold_dropped={dropped} gold_lost_to_rounding={carried - dropped}");
     }

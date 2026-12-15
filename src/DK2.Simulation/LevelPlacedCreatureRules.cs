@@ -14,6 +14,22 @@ public static class LevelPlacedCreatureRules
 {
     public const byte PlacedAsDropped = 0x40;
 
+    /// <summary>The placed-creature loaders' tail (<c>0x0052040F</c>, <c>0x0052086C</c>, <c>0x00520B6B</c>):
+    /// a creature whose record sets <see cref="CreatureDeathRules.ArrivesCollapsedFlag"/> is laid down as
+    /// the level starts. DK2 does it as each is loaded; ours once the trigger roots are attached, so
+    /// its "created" event comes first. HYPOTHESIS that the order shows nowhere: no shipped record sets the bit.</summary>
+    internal static void LayDownCollapsed(SimulationContext context)
+    {
+        // A creature that dies instantly leaves the list here.
+        foreach (CreatureState creature in context.World.Creatures.ToArray())
+        {
+            if ((creature.Flags & CreatureDeathRules.ArrivesCollapsedFlag) != 0 && !CreatureDeathRules.IsDying(creature))
+            {
+                CreatureHealthSystem.ArriveCollapsed(context, creature);
+            }
+        }
+    }
+
     internal static void Land(SimulationContext context)
     {
         if (context.Tick.Value != 0)
