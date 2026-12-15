@@ -249,6 +249,101 @@ public class JobRoomFinderMessageTests
             (message.Kind, message.Data1, message.Data2, message.Timeout));
     }
 
+    private static void QueueABuild(WorldState world)
+    {
+        RoomBuildWaveState?[] slots = Assert.IsType<RoomBuildWaveState?[]>(world.RoomBuildWaves);
+        slots[^1] = new RoomBuildWaveState(RoomTypeId.Treasury, new TilePos(1, 1), new TilePos(1, 1), GameTick.Zero, 0);
+    }
+
+    private static void QueueASale(WorldState world)
+    {
+        RoomSellWaveState?[] slots = Assert.IsType<RoomSellWaveState?[]>(world.RoomSellWaves);
+        slots[^1] = new RoomSellWaveState(new TilePos(1, 1), new TilePos(1, 1), GameTick.Zero);
+    }
+
+    [Fact]
+    public void AQueuedSaleWithholdsEveryJobRoomMessage()
+    {
+        // Each finder asks 0x004C7340 and 0x004C7360 before each of its posts.
+        WorldState none = World();
+        RoomTypeId[] types = [RoomTypeId.TrainingRoom, RoomTypeId.Temple, RoomTypeId.TortureChamber, RoomTypeId.Casino,
+            RoomTypeId.Workshop, RoomTypeId.Library, RoomTypeId.Lair];
+        foreach (RoomTypeId type in types)
+        {
+            Available(none, type);
+        }
+
+        QueueASale(none);
+        foreach (RoomTypeId type in types[..^1])
+        {
+            Assert.Null(Seek(none, type));
+        }
+
+        Assert.Null(Seek(none, RoomTypeId.TortureChamber, creatureType: RoomNeedRules.MistressCreatureId));
+        Assert.Empty(none.Messages.Entries);
+
+        foreach (bool furnished in new[] { true, false })
+        {
+            WorldState training = FullTraining(furnished);
+            QueueASale(training);
+            Assert.Null(Seek(training, RoomTypeId.TrainingRoom));
+            Assert.Empty(training.Messages.Entries);
+        }
+    }
+
+    [Theory]
+    [InlineData(RoomTypeId.Casino, PlayerMessageKind.RoomFull)]
+    [InlineData(RoomTypeId.Library, PlayerMessageKind.RoomFull)]
+    [InlineData(RoomTypeId.Workshop, PlayerMessageKind.RoomUnequipped)]
+    [InlineData(RoomTypeId.TortureChamber, PlayerMessageKind.RoomUnequipped)]
+    public void AQueuedBuildWithholdsWhatARoomThatStandsWouldPost(RoomTypeId type, PlayerMessageKind kind)
+    {
+        foreach (bool queued in new[] { false, true })
+        {
+            WorldState world = World();
+            Available(world, type);
+            Available(world, RoomTypeId.Lair);
+            Room(world, type, 5, 1);
+            world.Player(Keeper).ResearchTarget = 1;
+            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.TrapKind, 1, 100));
+            if (queued)
+            {
+                QueueABuild(world);
+            }
+
+            Assert.Equal(queued ? null : kind, Seek(world, type)?.Kind);
+        }
+    }
+
+    [Fact]
+    public void AQueuedSaleWithholdsTheFightersPitMessageAfterItsSearchHasDrawn()
+    {
+        static (int Draws, PlayerMessage? Posted) Ask(bool sale)
+        {
+            WorldState world = World();
+            Available(world, RoomTypeId.CombatPit);
+            Room(world, RoomTypeId.CombatPit, 5, 1);
+            CreatureState seeker = world.SpawnCreature(Db, GoblinId, Keeper, new TilePos(2, 2));
+            new GameSimulation(Db, world, 1, []).Run(30);
+            world.SpawnCreature(Db, GoblinId, Keeper, new TilePos(6, 2));
+            if (sale)
+            {
+                QueueASale(world);
+            }
+
+            var draws = new Counting();
+            PlayerMessage? posted = null;
+            new GameSimulation(Db, world, new SimRandom(draws), [new Probe(c =>
+                posted = RoomNeedRules.NoFightingPitFor(c, seeker, Db.CreatureById(GoblinId)))]).Tick();
+            return (draws.ByBound.Values.Sum(), posted);
+        }
+
+        (int draws, PlayerMessage? posted) = Ask(sale: false);
+        Assert.Equal(PlayerMessageKind.RoomFull, posted?.Kind);
+        Assert.NotEqual(0, draws);
+        Assert.Equal((draws, null), Ask(sale: true));
+    }
+
     private sealed class Counting : IRandomAlgorithm
     {
         public readonly Dictionary<int, int> ByBound = [];

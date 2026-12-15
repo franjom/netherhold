@@ -840,7 +840,7 @@ public sealed class TriggerExecutor
 
         if (context == TriggerContext.Creature && CreatureOwnsCondition(record.Type))
         {
-            return EvaluateCreatureCondition(record, run.Creature!, _database!);
+            return EvaluateCreatureCondition(record, run.Creature!, _world, _database!);
         }
 
         // A world arm every context reaches by delegation; it needs the creatures, so it is
@@ -913,25 +913,31 @@ public sealed class TriggerExecutor
 
     [Dk2Behavior(Confidence.StronglyInferred, "docs/research/trigger-walkers.md")]
     private static TriggerConditionResult EvaluateCreatureCondition(
-        TriggerRecord record, CreatureState creature, GameDatabase database)
+        TriggerRecord record, CreatureState creature, WorldState? world, GameDatabase database)
     {
         if (CreatureConditionIsConstantFalse(record.Type))
         {
             return TriggerConditionResult.Unsatisfied;
         }
 
+        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
         int measured = record.Type switch
         {
-            36 => creature.Health * 100 / CreatureLevelRules.MaxHealth(
-                database, database.CreatureById(creature.CreatureTypeId), creature.Level),
-            37 => creature.GoldHeld * 100 / CreatureLevelRules.MaxGoldHeld(
-                database, database.CreatureById(creature.CreatureTypeId), creature.Level),
+            36 => Percent(CreatureDeathRules.HealthField(world, database, definition, creature),
+                CreatureLevelRules.MaxHealth(database, definition, creature.Level)),
+            37 => Percent(creature.GoldHeld, CreatureLevelRules.MaxGoldHeld(database, definition, creature.Level)),
             49 => creature.Level,
             _ => throw new ArgumentOutOfRangeException(nameof(record), record.Type, null),
         };
         return Result(TriggerState.Compare(
             Byte(record.Parameters, "Comparison"), measured,
             unchecked((int)record.Parameters["Value"])));
+
+        // An unsigned DIV (0x0049AB44, 0x0049ABD2) under a signed compare: a negative health reads as a huge percent.
+        static int Percent(int value, int max)
+        {
+            return unchecked((int)((uint)(value * 100) / (uint)max));
+        }
     }
 
     /// <summary>Creature condition types whose jump-table entries return zero without

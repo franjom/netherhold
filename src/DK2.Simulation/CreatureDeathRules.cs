@@ -225,6 +225,35 @@ public static class CreatureDeathRules
         return creature.DyingTicks >= DyingWindowTicks(database);
     }
 
+    /// <summary>What is left of a dying creature's window: the number DK2 keeps in its health field.</summary>
+    public static int DyingCountdown(GameDatabase database, CreatureState creature)
+    {
+        return Math.Max(0, DyingWindowTicks(database) - creature.DyingTicks);
+    }
+
+    /// <summary>DK2's health field (<c>+0x40</c>) for a creature. The collapse writes the dying window into
+    /// it (<c>0x004B2FA0</c>) and state 217 counts it down, where ours holds zero and counts
+    /// <see cref="CreatureState.DyingTicks"/>. The collapse is inside the damage call, so a creature whose
+    /// <see cref="CreatureState.CollapseDue"/> is still set already holds the whole window there, or zero for one
+    /// that dies instantly (<c>0x0048B770</c>).</summary>
+    /// <remarks>STRONGLY INFERRED. Not the same after a rescue, where DK2 keeps what was left as ordinary health
+    /// (Q728, unbuilt), nor for a struck Vampire before its reincarnation runs.</remarks>
+    internal static int HealthField(WorldState? world, GameDatabase database, CreatureDef definition, CreatureState creature)
+    {
+        if (IsDying(creature))
+        {
+            return DyingCountdown(database, creature);
+        }
+
+        if (!creature.CollapseDue || world is null || !HasCollapsed(creature) || CanBeResurrected(definition)
+            || !HasDyingState(world, database, definition, creature))
+        {
+            return creature.Health;
+        }
+
+        return DiesInstantly(definition, creature) ? 0 : DyingWindowTicks(database);
+    }
+
     /// <summary>Whether a corpse has lain there long enough to disappear.</summary>
     public static bool BodyWindowElapsed(GameDatabase database, CreatureState creature)
     {

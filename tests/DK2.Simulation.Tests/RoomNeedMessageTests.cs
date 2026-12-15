@@ -310,6 +310,72 @@ public class RoomNeedMessageTests
         Assert.Null(GoblinFindsNoLair(reachable));
     }
 
+    /// <summary>Puts a room placement or a sale in the last of the keeper's three slots.</summary>
+    private static void Queue(WorldState world, bool sale)
+    {
+        var at = new TilePos(1, 1);
+        int slot = (Array.IndexOf([0, PlayerIds.Neutral, Keeper], Keeper) * 3) + 2;
+        if (sale)
+        {
+            Assert.IsType<RoomSellWaveState?[]>(world.RoomSellWaves)[slot] = new RoomSellWaveState(at, at, GameTick.Zero);
+        }
+        else
+        {
+            Assert.IsType<RoomBuildWaveState?[]>(world.RoomBuildWaves)[slot] = new RoomBuildWaveState(RoomTypeId.Treasury, at, at, GameTick.Zero, 0);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AQueuedWaveWithholdsTheLairs41ButNotIts42Or43(bool sale)
+    {
+        // 0x004E0624 and 0x004E0633 sit in the no-Lair arm alone.
+        WorldState none = World();
+        Availability(none, RoomTypeId.Lair, 3);
+        Queue(none, sale);
+        Assert.Null(GoblinFindsNoLair(none));
+        Assert.Empty(none.Messages.Entries);
+
+        WorldState full = WithAFullLair();
+        Queue(full, sale);
+        Assert.Equal(PlayerMessageKind.RoomFull, GoblinFindsNoLair(full, ticksBefore: (4 * Second) + 1)?.Kind);
+
+        WorldState unreachable = World();
+        Availability(unreachable, RoomTypeId.Lair, 3);
+        Room(unreachable, RoomTypeId.Lair, 9, 8);
+        Queue(unreachable, sale);
+        Assert.Equal(PlayerMessageKind.RoomUnreachable, GoblinFindsNoLair(unreachable)?.Kind);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AQueuedWaveWithholdsEveryHatcheryMessage(bool sale)
+    {
+        WorldState none = World();
+        Availability(none, RoomTypeId.Hatchery, 3);
+        WorldState empty = WithAnEmptyHatchery();
+        WorldState unreachable = WithAnEmptyHatchery();
+        Room(unreachable, RoomTypeId.Hatchery, 9, 8);
+        Put(unreachable, HatcheryRules.ChickenObjectId, 9, 8);
+        foreach (WorldState world in new[] { none, empty, unreachable })
+        {
+            Queue(world, sale);
+            Assert.Null(GoblinFindsNoHatchery(world, ticksBefore: (4 * Second) + 1));
+            Assert.Empty(world.Messages.Entries);
+        }
+    }
+
+    [Fact]
+    public void AnotherKeepersQueuedWaveWithholdsNothing()
+    {
+        WorldState world = World();
+        Availability(world, RoomTypeId.Lair, 3);
+        Assert.IsType<RoomSellWaveState?[]>(world.RoomSellWaves)[0] = new RoomSellWaveState(new TilePos(1, 1), new TilePos(1, 1), GameTick.Zero);
+        Assert.Equal(PlayerMessageKind.RoomNeeded, GoblinFindsNoLair(world)?.Kind);
+    }
+
     // ---- the Hatchery finder (0x004DED00) ------------------------------------------------
 
     private static PlayerMessage? GoblinFindsNoHatchery(WorldState world, int ticksBefore = 0)

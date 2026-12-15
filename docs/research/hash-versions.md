@@ -18,6 +18,7 @@ Rationale: `docs/architecture/simulation-loop.md`.
 new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
+**612** - `0x4241FF6CFCA9FDB7`. FormatVersion also 612. Behaviour only. Every room finder withholds its messages while its keeper has a room placement or sale queued, except the Lair's 42 and 43 ([004C7360](functions/004C7360.md)). A creature trigger's health condition reads a dying creature's remaining window, and both percents divide unsigned ([0049AAA0](functions/0049AAA0.md)). Temple recipes close up empty ingredient slots, and one with none always matches ([0051DB30](functions/0051DB30.md)). Room knowledge regenerated (version line only); the Level 1 journal replays with its commands unchanged.
 **611** - `0x318B4FB50F66CC04`. FormatVersion also 611. Behaviour only: a room changing hands re-owns every auto-placed object on its tiles, not only a Hatchery's coops, as `Room_TransferOwnership` does through `Object_SetOwner` ([004E5650](functions/004E5650.md), [0049C850](functions/0049C850.md)); objects the room did not place keep their owner, and one the new owner already holds is left alone. The transfer (world action 49, room capture) and the defeat arm both use `RoomHealthRules.ReownAutoPlacedObjects`. No new fields; the pin fixture moves by the version only. Room knowledge regenerated; the Level 1 journal refreshed with unchanged commands. `RoomTransferObjectTests` covers it.
 
 **610** - `0x7B3B7FE8F4DAD4EC`. FormatVersion also 610. Behaviour only: an object the hand drops leaves falling process 1 on its next object update, as the landing's default arm returns 0 and the dispatcher zeroes the state ([0049EF90](functions/0049EF90.md), 0x0049EED0); a Special then restarts process 36. A carried object without the drag flag is no longer loose. No new fields; the pin moves by the version and the landing. Room knowledge regenerated (version line only); the Level 1 journal refreshed with 2,794 matching hashes and unchanged commands; the Level 1 playbook re-won seeds 1-3 at 1830, 1706 and 1860. `SpecialIdleTests` and `ObjectCarryingTests` cover it.
@@ -390,11 +391,4 @@ sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove cove
 
 **338** - `0xA4D1AE2F7AA19CDE`. FormatVersion also 338. Behaviour only: a fighter with no target runs `SelectAVictim` before the victory arm, so a killer with another enemy in sight fights on and celebrates only when none is found (ADR-0592). No fields added; saves and journals from 337 are refused. `CombatApproachTests.AKillerWithAnotherEnemyInSightFightsOn_AndDoesNotCelebrate` covers it.
 
-**337** - `0xA82A80816886C62A`. FormatVersion also 337. Behaviour only: unlinking an engagement drops a held forced target (the chase give-up and the hypnosis release now do); a forced fighter out of reach keeps and walks to its target; the forced cannot-cast arm is built (ADR-0591). No fields added; saves and journals from 336 are refused. `CombatCategoryHooksTests.UnlinkingAnEngagement_DropsAHeldForcedTarget` and `AForcedFighterOutOfReach_KeepsItsForcedTarget_AndApproachesIt` cover the first two; `CombatPitTests` and `DoorCombatTests` cover the cannot-cast arm.
-
-
-
-
-
-
-Versions 300–336, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.
+Versions 300–337, 250–299, 170–249 and 9–169 are in this file's git history, with their pins and reasons.

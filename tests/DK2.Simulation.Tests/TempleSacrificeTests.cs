@@ -308,6 +308,32 @@ public class TempleSacrificeTests
         Assert.DoesNotContain(world.Creatures, c => c.CreatureTypeId == Dk2TerrainFixture.VampireCreatureId);
     }
 
+    [Fact]
+    public void ARecipeWithNoIngredientsMatchesTheFirstOfferingThatReachesIt()
+    {
+        // 0x004F168E: with a count of 0 the compare loop is skipped and the match stands.
+        (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+        db.Variables.Sacrifices.Add(new SacrificeEntry(3, 9, 0, 0, 0, 0, 1, 20, Dk2TerrainFixture.VampireCreatureId));
+        db.Variables.Sacrifices.Add(new SacrificeEntry(0, 0, 0, 0, 0, 0, 1, 21, Dk2TerrainFixture.GoblinCreatureId));
+        new GameSimulation(db, world, seed: 42, [new KeeperSpellSystem()]).Tick(InputFrame.Of(Offering(Floor)));
+
+        Assert.Equal(Dk2TerrainFixture.GoblinCreatureId, Assert.Single(world.Creatures).CreatureTypeId);
+        Assert.Equal(0, Assert.Single(world.TempleSacrifices).Count);
+    }
+
+    [Theory]
+    [InlineData(0, 3, 0)]
+    [InlineData(0, 0, 3)]
+    public void AnEmptyIngredientSlotIsClosedUp(byte first, byte second, byte third)
+    {
+        // 0x0051DB30 stores only the slots with a type and counts them.
+        (GameDatabase db, WorldState world, GameSimulation _) = Pools(Floor);
+        db.Variables.Sacrifices.Add(new SacrificeEntry(first, 0, second, 4, third, 4, 1, 20, Dk2TerrainFixture.GoblinCreatureId));
+        new GameSimulation(db, world, seed: 42, [new KeeperSpellSystem()]).Tick(InputFrame.Of(Offering(Floor)));
+
+        Assert.Single(world.Creatures);
+    }
+
     private static SacrificeEntry OneCreatureRecipe(byte input, byte output, byte speech)
     {
         return new SacrificeEntry(1, input, 0, 0, 0, 0, 1, speech, output);

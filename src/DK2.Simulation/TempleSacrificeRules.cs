@@ -137,10 +137,11 @@ public static class TempleSacrificeRules
 
         SacrificeEntry? match = null;
         int ingredientCount = 0;
+        Span<(byte Type, byte Id)> ingredients = stackalloc (byte, byte)[3];
         foreach (SacrificeEntry recipe in database.Variables.Sacrifices)
         {
-            int count = IngredientCount(recipe);
-            if (count == 0 || count > history.Count || !Matches(history, recipe, count))
+            int count = PackIngredients(recipe, ingredients);
+            if (count > history.Count || !Matches(history, ingredients[..count]))
             {
                 continue;
             }
@@ -211,12 +212,11 @@ public static class TempleSacrificeRules
         }
     }
 
-    private static bool Matches(TempleSacrificeState history, SacrificeEntry recipe, int count)
+    private static bool Matches(TempleSacrificeState history, ReadOnlySpan<(byte Type, byte Id)> ingredients)
     {
-        for (int newestOffset = 0; newestOffset < count; newestOffset++)
+        for (int newestOffset = 0; newestOffset < ingredients.Length; newestOffset++)
         {
-            int recipeIndex = count - 1 - newestOffset;
-            (byte type, byte id) = IngredientAt(recipe, recipeIndex);
+            (byte type, byte id) = ingredients[ingredients.Length - 1 - newestOffset];
             SacrificeIngredient offered = history.Newest(newestOffset);
             if (offered.Type != type || offered.Id != id)
             {
@@ -226,29 +226,27 @@ public static class TempleSacrificeRules
         return true;
     }
 
-    private static int IngredientCount(SacrificeEntry recipe)
+    /// <summary>The recipe's ingredients as the level loader packs them (<c>0x0051DB30</c>): the slots with a
+    /// type, in order and without gaps, counted at recipe <c>+0x12</c>. One with none is kept and matches every
+    /// offering that reaches it (<c>0x004F1694</c>); no shipped recipe has an empty slot before a filled one.</summary>
+    private static int PackIngredients(SacrificeEntry recipe, Span<(byte Type, byte Id)> packed)
     {
-        if (recipe.Type1 == 0)
+        int count = 0;
+        if (recipe.Type1 != 0)
         {
-            return 0;
+            packed[count++] = (recipe.Type1, recipe.Id1);
         }
 
-        if (recipe.Type2 == 0)
+        if (recipe.Type2 != 0)
         {
-            return 1;
+            packed[count++] = (recipe.Type2, recipe.Id2);
         }
 
-        return recipe.Type3 == 0 ? 2 : 3;
-    }
-
-    private static (byte Type, byte Id) IngredientAt(SacrificeEntry recipe, int index)
-    {
-        return index switch
+        if (recipe.Type3 != 0)
         {
-            0 => (recipe.Type1, recipe.Id1),
-            1 => (recipe.Type2, recipe.Id2),
-            2 => (recipe.Type3, recipe.Id3),
-            _ => throw new ArgumentOutOfRangeException(nameof(index)),
-        };
+            packed[count++] = (recipe.Type3, recipe.Id3);
+        }
+
+        return count;
     }
 }

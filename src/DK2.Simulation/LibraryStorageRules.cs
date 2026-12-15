@@ -130,13 +130,9 @@ public static class LibraryStorageRules
         {
             return;
         }
-        for (int slot = 0; slot < RoomBuildWaveRules.SlotsPerPlayer; slot++)
+        if (RoomNeedRules.HasQueuedWave(world, room.OwnerPlayerId))
         {
-            if (world.RoomBuildWave(room.OwnerPlayerId, (RoomBuildSlot)slot).HasValue
-                || world.RoomSellWave(room.OwnerPlayerId, slot).HasValue)
-            {
-                return;
-            }
+            return;
         }
         // DK2-086 deliberately retains room in Data1 and zero Data2, so the warning has no goto.
         world.Messages.Post(world, room.OwnerPlayerId, PlayerMessageKind.LibraryStorageUnavailable,

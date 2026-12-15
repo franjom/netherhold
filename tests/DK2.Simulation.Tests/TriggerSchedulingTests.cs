@@ -293,6 +293,81 @@ public class TriggerSchedulingTests
         }
     }
 
+    /// <summary>Walks a creature's root once: a type-36 (health) or type-37 (purse) condition over a flag.</summary>
+    private static bool CreaturePercentIs(
+        GameDatabase db, WorldState world, CreatureState creature, byte comparison, int value, byte type = 36)
+    {
+        creature.TriggerId = 1;
+        world.Triggers.Write(8, FlagWriteMode.Assign, 0);
+        TriggerRecord condition = Condition(1, type, 65534, new Dictionary<string, long>() { ["Comparison"] = comparison, ["Value"] = value }) with { RepeatCount = 255 };
+        new TriggerExecutor(new TriggerTree([condition, SetFlag(65534, 8)], 0), world.Triggers, world, db).Run(1);
+        return world.Triggers.Read(8) == 1;
+    }
+
+    [Fact]
+    public void ADyingCreaturesHealthPercentIsItsRemainingWindow()
+    {
+        // 0x004B2FA0 puts the 240-turn window in +0x40, which 0x0049AADC reads.
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
+        CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(2, 2));
+        int max = CreatureLevelRules.MaxHealth(db, db.CreatureById(creature.CreatureTypeId), creature.Level);
+        int window = CreatureDeathRules.DyingWindowTicks(db);
+        Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), creature));
+        Assert.Equal(0, creature.Health);
+
+        Assert.NotEqual(0, window * 100 / max);
+        Assert.True(CreaturePercentIs(db, world, creature, 3, window * 100 / max));
+        Assert.False(CreaturePercentIs(db, world, creature, 3, 0));
+
+        creature.DyingTicks = window - 100;
+        Assert.True(CreaturePercentIs(db, world, creature, 3, 100 * 100 / max));
+        creature.DyingTicks = window;
+        Assert.True(CreaturePercentIs(db, world, creature, 3, 0));
+    }
+
+    [Fact]
+    public void AFatalBlowNotYetCollapsedReadsTheWholeWindow()
+    {
+        // DK2 collapses inside the damage call (0x004B2FB5), so no walk sees the overkill of one that falls.
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
+        CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(2, 2));
+        CreatureDef definition = db.CreatureById(creature.CreatureTypeId);
+        int max = CreatureLevelRules.MaxHealth(db, definition, creature.Level);
+        CreatureHealthRules.Apply(db, definition, creature, -(max + 50), PlayerIds.Neutral);
+        Assert.True(creature.CollapseDue);
+
+        Assert.True(CreaturePercentIs(db, world, creature, 3, CreatureDeathRules.DyingWindowTicks(db) * 100 / max));
+    }
+
+    [Fact]
+    public void ANegativeHealthThatDoesNotFallReadsAsAHugePercent()
+    {
+        // 0x0049AB44, 0x0049ABD2: DIV, then the signed compare 0x00519980.
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
+        CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(2, 2));
+        creature.Health = -50;
+
+        Assert.False(CreaturePercentIs(db, world, creature, 1, 100));
+        Assert.True(CreaturePercentIs(db, world, creature, 4, 1000));
+    }
+
+    [Fact]
+    public void OrdinaryHealthAndPursePercentsAreUnchanged()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
+        CreatureState creature = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(2, 2));
+        CreatureDef definition = db.CreatureById(creature.CreatureTypeId);
+        creature.Health = CreatureLevelRules.MaxHealth(db, definition, creature.Level) / 2;
+        creature.GoldHeld = CreatureLevelRules.MaxGoldHeld(db, definition, creature.Level);
+
+        Assert.True(CreaturePercentIs(db, world, creature, 3, creature.Health * 100 / CreatureLevelRules.MaxHealth(db, definition, creature.Level)));
+        Assert.True(CreaturePercentIs(db, world, creature, 3, 100, type: 37));
+    }
+
     private static TriggerRecord SetFlag(ushort id, byte flag)
     {
         return new ActionTriggerRecord(new byte[16])

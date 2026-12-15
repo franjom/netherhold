@@ -99,10 +99,8 @@ public static class RoomNeedRules
     /// 41; else a Lair with a free slot that no route ignoring doors reaches posts 43; else a full Lair
     /// the respect-doors route reaches, more than <see cref="FullRoomGraceSeconds"/> past its last size
     /// change, posts 42. A reachable Lair with a slot is one DK2 would have chosen. Data1 is Lair.</summary>
-    /// <remarks>DK2 also withholds 41 while a build or sale wave is queued (<c>0x004C7340</c>,
-    /// <c>0x004C7360</c>). Ours queues build and sale waves across ticks (<c>RoomBuildWaveState</c>,
-    /// <c>RoomSellWaveState</c>, ADR-0653) but does not test them here, so it can post 41 in ticks
-    /// where DK2 withholds it.</remarks>
+    /// <remarks>Only 41 waits for a queued wave (<see cref="HasQueuedWave"/>, <c>0x004E0624</c>); 42 and 43
+    /// are posted regardless, unlike every other finder's.</remarks>
     public static PlayerMessage? NoLairFor(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
@@ -116,7 +114,7 @@ public static class RoomNeedRules
             .Where(r => r.OwnerPlayerId == player && LairRules.IsLairRoom(context.Database, r)).ToList();
         if (lairs.Count == 0)
         {
-            return Post(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.Lair);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.Lair);
         }
 
         bool fullAndSettled = false;
@@ -156,8 +154,7 @@ public static class RoomNeedRules
     /// else an empty one the respect-doors route reaches, that has laid an egg and is more than
     /// <see cref="FullRoomGraceSeconds"/> past its last size change, posts 42. A reachable one holding
     /// a chicken is one DK2 would have chosen. Data1 is Hatchery.</summary>
-    /// <remarks>DK2 withholds all three while a build or sale wave is queued (<c>0x004C7340</c>,
-    /// <c>0x004C7360</c>); as for the Lair, ours queues waves across ticks but does not test them here.</remarks>
+    /// <remarks>All three wait for a queued wave (<see cref="HasQueuedWave"/>).</remarks>
     public static PlayerMessage? NoHatcheryFor(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         WorldState world = context.World;
@@ -171,7 +168,7 @@ public static class RoomNeedRules
             .Where(r => EatingRules.IsHatcheryOf(r, player.Value) && r.TileIndices.Count > 0).ToList();
         if (hatcheries.Count == 0)
         {
-            return Post(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.Hatchery);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.Hatchery);
         }
 
         bool emptyAndSettled = false;
@@ -200,11 +197,11 @@ public static class RoomNeedRules
             if (EatingRules.HoldsAChicken(world, hatchery)
                 && !CanReachRoom(context, creature, definition, hatchery, IgnoreDoors))
             {
-                return Post(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.Hatchery);
+                return PostUnlessQueued(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.Hatchery);
             }
         }
 
-        return emptyAndSettled ? Post(context, player, PlayerMessageKind.RoomFull, RoomTypeId.Hatchery) : null;
+        return emptyAndSettled ? PostUnlessQueued(context, player, PlayerMessageKind.RoomFull, RoomTypeId.Hatchery) : null;
     }
 
     /// <summary>The rescue selector's verdict on a room type (<c>0x0046D810</c>, cached on the worker's
@@ -318,7 +315,7 @@ public static class RoomNeedRules
 
     /// <summary>The creature type <c>0x004F2B80</c> tests (<c>+0x36F == 4</c>): the Mistress, whose
     /// missing Torture Chamber is message 99, not 41, when its owner (<c>+0x28</c>) is the searching
-    /// player, as it always is here: ours searches for the creature's owner. Ours does not carry 99.</summary>
+    /// player, as it always is here: ours searches for the creature's owner.</summary>
     public const byte MistressCreatureId = 4;
 
     /// <summary>A job-room finder found no room (computer-keeper-messages.md §2): Training
@@ -358,7 +355,7 @@ public static class RoomNeedRules
             .Where(r => r.OwnerPlayerId == player && r.Definition.TypeId == wants && r.TileIndices.Count > 0).ToList();
         if (rooms.Count == 0)
         {
-            return Post(context, player, wants == RoomTypeId.TortureChamber && creature.CreatureTypeId == MistressCreatureId
+            return PostUnlessQueued(context, player, wants == RoomTypeId.TortureChamber && creature.CreatureTypeId == MistressCreatureId
                 ? PlayerMessageKind.RoomWanted : PlayerMessageKind.RoomNeeded, wants);
         }
 
@@ -414,17 +411,17 @@ public static class RoomNeedRules
             if (HasPlace(world, context.Database, room, creature, forUnreachable: true)
                 && !CanReachRoom(context, creature, definition, room, IgnoreDoors))
             {
-                return Post(context, player, PlayerMessageKind.RoomUnreachable, wants);
+                return PostUnlessQueued(context, player, PlayerMessageKind.RoomUnreachable, wants);
             }
         }
 
         if (full)
         {
-            return Post(context, player, PlayerMessageKind.RoomFull, wants);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomFull, wants);
         }
 
         return unequipped is null ? null
-            : Post(context, player, PlayerMessageKind.RoomUnequipped, wants, SlabChain.FirstSlab(world, unequipped));
+            : PostUnlessQueued(context, player, PlayerMessageKind.RoomUnequipped, wants, SlabChain.FirstSlab(world, unequipped));
     }
 
     /// <summary>The Library finder <c>0x004E2500</c>, which <c>Job_TryResearch</c> calls with a research
@@ -530,7 +527,7 @@ public static class RoomNeedRules
 
         if (libraries.Count == 0)
         {
-            return Post(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.Library);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.Library);
         }
         // The finder's own +0x213 test; Job_TryResearch, like JobRules.Refused, has already asked it.
         if (world.Player(player).ResearchTarget == 0)
@@ -544,21 +541,21 @@ public static class RoomNeedRules
                 && RoomCapacityRules.HasRoom(context.Hooks, room, creature)
                 && !CanReachRoom(context, creature, definition, room, IgnoreDoors))
             {
-                return Post(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.Library);
+                return PostUnlessQueued(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.Library);
             }
         }
 
         if (storage)
         {
-            return Post(context, player, PlayerMessageKind.RoomStorageFull, RoomTypeId.Library, SlabChain.FirstSlab(world, last!));
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomStorageFull, RoomTypeId.Library, SlabChain.FirstSlab(world, last!));
         }
 
         if (full)
         {
-            return Post(context, player, PlayerMessageKind.RoomFull, RoomTypeId.Library);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomFull, RoomTypeId.Library);
         }
 
-        return unequipped ? Post(context, player, PlayerMessageKind.RoomUnequipped, RoomTypeId.Library, SlabChain.FirstSlab(world, last!)) : null;
+        return unequipped ? PostUnlessQueued(context, player, PlayerMessageKind.RoomUnequipped, RoomTypeId.Library, SlabChain.FirstSlab(world, last!)) : null;
     }
 
     /// <summary>The spectator finder (<c>0x004D8510</c>, job 26) found no Combat Pit: only pits with a
@@ -614,17 +611,17 @@ public static class RoomNeedRules
             if (CombatPitSpectatorRules.FightOn(context, pit) && !CanReachRoom(context, creature, definition, pit, IgnoreDoors)
                 && RoomCapacityRules.HasRoom(world, context.Database, pit, creature.Id))
             {
-                return Post(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.CombatPit);
+                return PostUnlessQueued(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.CombatPit);
             }
         }
 
         if (full)
         {
-            return Post(context, player, PlayerMessageKind.RoomFull, RoomTypeId.CombatPit);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomFull, RoomTypeId.CombatPit);
         }
 
         return unequipped is null ? null
-            : Post(context, player, PlayerMessageKind.RoomUnequipped, RoomTypeId.CombatPit, SlabChain.FirstSlab(world, unequipped));
+            : PostUnlessQueued(context, player, PlayerMessageKind.RoomUnequipped, RoomTypeId.CombatPit, SlabChain.FirstSlab(world, unequipped));
     }
 
     /// <summary>The fighter's pit finder (<c>CombatPit_FindForCreature</c>, <c>0x004D8870</c>), which
@@ -676,24 +673,24 @@ public static class RoomNeedRules
 
         if (pits.Count == 0)
         {
-            return Post(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.CombatPit);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomNeeded, RoomTypeId.CombatPit);
         }
 
         foreach (RoomInstance pit in pits)
         {
             if (!CanReachRoom(context, creature, definition, pit, IgnoreDoors) && RandomFloorSlot(context, pit) && DropTest(world, pit))
             {
-                return Post(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.CombatPit);
+                return PostUnlessQueued(context, player, PlayerMessageKind.RoomUnreachable, RoomTypeId.CombatPit);
             }
         }
 
         if (full)
         {
-            return Post(context, player, PlayerMessageKind.RoomFull, RoomTypeId.CombatPit);
+            return PostUnlessQueued(context, player, PlayerMessageKind.RoomFull, RoomTypeId.CombatPit);
         }
 
         return unequipped is null ? null
-            : Post(context, player, PlayerMessageKind.RoomUnequipped, RoomTypeId.CombatPit, SlabChain.FirstSlab(world, unequipped));
+            : PostUnlessQueued(context, player, PlayerMessageKind.RoomUnequipped, RoomTypeId.CombatPit, SlabChain.FirstSlab(world, unequipped));
     }
 
     /// <summary><c>0x004E8210(1, 0)</c>'s answer: whether the room has a floor slot, drawing one of them
@@ -816,6 +813,37 @@ public static class RoomNeedRules
         var from = new Steering.Fixed16Vector(creature.PosX << 4, creature.PosY << 4);
         var to = new Steering.Fixed16Vector(CreatureState.CentreOf(tile.X) << 4, CreatureState.CentreOf(tile.Y) << 4);
         return context.Navigation.Route(from, to, WorldSteering.ProfileOf(definition, creature.OwnerPlayerId, options), []);
+    }
+
+    /// <summary>Whether the keeper has a room placement (<c>0x004C7340</c>, player <c>+0x1C2</c>) or a sale
+    /// (<c>0x004C7360</c>, player <c>+0xE97</c>) waiting in any of its three slots of each.</summary>
+    internal static bool HasQueuedWave(WorldState world, PlayerId player)
+    {
+        for (int slot = 0; slot < RoomBuildWaveRules.SlotsPerPlayer; slot++)
+        {
+            if (world.RoomBuildWave(player, (RoomBuildSlot)slot).HasValue)
+            {
+                return true;
+            }
+        }
+
+        for (int slot = 0; slot < RoomSellWaveRules.SlotsPerPlayer; slot++)
+        {
+            if (world.RoomSellWave(player, slot).HasValue)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A room finder's post: nothing while <see cref="HasQueuedWave"/>. The finders ask after the
+    /// whole search, so its draws have happened either way.</summary>
+    private static PlayerMessage? PostUnlessQueued(
+        SimulationContext context, PlayerId player, PlayerMessageKind kind, RoomTypeId room, int roomTag = 0)
+    {
+        return HasQueuedWave(context.World, player) ? null : Post(context, player, kind, room, roomTag);
     }
 
     /// <summary>Posts, and reports a new record; a retained duplicate comes back unchanged and unreported.</summary>

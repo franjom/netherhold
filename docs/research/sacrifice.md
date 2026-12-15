@@ -107,8 +107,8 @@ no computer-keeper or trigger sender. This is a binary-search result, not a
 running-game confirmation.
 
 The command reuses the existing ring, first-match walk and partial reward
-mirror. [004F1660](functions/004F1660.md) records the empty-recipe and
-no-creature-average differences; [004F1780](functions/004F1780.md) records
+mirror. [004F1660](functions/004F1660.md) records the no-creature-average
+difference; [004F1780](functions/004F1780.md) records
 random reward placement and unbuilt reward/effect cases. Histories use the
 same anchor identity for every room, including a non-Temple reached by a packet.
 
@@ -119,6 +119,8 @@ For each recipe it compares the newest offering with the recipe's last
 ingredient, then walks backwards. Consequences:
 
 - ingredient order is exact and chronological, not a set;
+- the loader ([0051DB30](functions/0051DB30.md)) closes up empty ingredient slots, and a
+  recipe with none matches any offering that reaches it (no shipped recipe has either);
 - a two-item recipe matches the newest two entries even when a third, older
   unmatched entry remains in the buffer;
 - type and id must both match;

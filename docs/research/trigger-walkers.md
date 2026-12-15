@@ -275,8 +275,9 @@ not a convenience.**
 What each context owns is its own:
 
 - **creature conditions:** types 3–16, 50, 54, 55, 63 and 65 return false on
-  the per-turn path; 36 compares health percent, 37 carried-gold percent and 49
-  level. The event filter is the separate path above.
+  the per-turn path; 36 compares health percent (a dying
+  creature's is its remaining window, [0049AAA0](functions/0049AAA0.md)), 37
+  carried-gold percent and 49 level. The event filter is the separate path above.
 
 - **player conditions:** 19–33, 47, 48, 52, 53, 56–61, 68, 71, 72, 73, 74.
   Eight of them — 48, 53, 56–61 — have a jump-table entry that **is** the
