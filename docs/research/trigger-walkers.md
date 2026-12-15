@@ -189,7 +189,7 @@ STRONGLY INFERRED from the binary: the object event entry is
 Its sole direct caller is the owner setter `0x0049C850`, which means to raise
 event 18 when ownership changes away from neutral. Its test reads the owner
 after unlinking has zeroed it, so the event never fires (record 0049C850,
-suspected DK2 defect). It selects active matching event siblings
+DK2-084). It selects active matching event siblings
 from object root `+0x144` and walks their children. See the function records
 for traversal and repeat handling.
 
