@@ -55,6 +55,8 @@ public sealed class SimulationContext
     /// <summary>The creatures a hand drop landed this tick: <see cref="Systems.PreviousPositionStep"/> keeps the
     /// previous height the landing wrote. Cleared each tick; not saved or hashed.</summary>
     internal HashSet<CreatureState> LandedThisTick { get; } = [];
+    /// <summary>The creatures a developer cheat's slot <c>+0x20</c> zeroed this turn (<see cref="DeveloperCheatRules"/>).</summary>
+    internal HashSet<CreatureState> HealthZeroedThisTick { get; } = [];
     internal HashSet<CreatureState> ReinforcementActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> ClaimActionsPolledThisTick { get; } = [];
     internal HashSet<CreatureState> ClaimActionsAdvancedThisTick { get; } = [];

@@ -13797,7 +13797,7 @@ saves will be converted; the redesigned snapshot format starts at 1. Its writer 
 be kept in the field tables rather than hand-mirrored.
 
 ## ADR-0589 - Cheats: DK2's phrases behind a visible entry box, and a tamper-evident record
-**Date:** 2026-10-30 · **Status:** accepted, not built (owner) · Hash/save change when built · Research: `research/cheats.md`, Q688.
+**Date:** 2026-10-30 · **Status:** accepted, partly built (owner) · Hash/save 613 · Research: `research/cheats.md`, Q688.
 
 **Context.** DK2 opens cheat entry with Ctrl+Alt+C and matches eight typed phrases; each fires an
 ordinary game action (`0x0040A760` through `0x004346E0`). Nothing on screen shows the typing, and
@@ -13822,6 +13822,12 @@ recalls it freezing.
   running totals in `PlayerState`), whose finding enters as an input; then replay verification,
   where a save's level, seed and journal must replay to its state hash.
 - Undecided (owner): how the flags are shown, and how a cheated game is scored.
+- **Developer console (owner, 2026-12-15).** The seven cheat actions DK2 registers but never sends
+  (`cheats.md` §8) are console commands, opened with the key left of 1 and refused in multiplayer.
+  The console exists only in development builds (`OS.IsDebugBuild()`), not in a release export.
+  Each sets the `CheatFlags` console bit. Built so far: the console and that flag, hashed and saved
+  in the world. Not built: the eight phrases, and the flag's copies in the save header, profile and
+  hi-score entry.
 
 **Consequences.** This departs from DK2, which marks nothing; the departure is the record and the
 entry box, not the cheats. Adding `CheatFlags` bumps the hash and the save layout.

@@ -22,6 +22,9 @@ public enum HumanCommandClass
     /// alliances, the casino lever, message acknowledgement and rescue priority).</summary>
     NoHumanPathYet,
 
+    /// <summary>The developer console issues it; nothing in DK2 does.</summary>
+    DeveloperConsole,
+
     /// <summary>Only the computer keeper issues it; no human action corresponds.</summary>
     ComputerKeeperOnly,
 }
@@ -31,13 +34,13 @@ public enum HumanCommandClass
 /// derived from the input paths that build them. <c>HumanCommandPolicyTests</c> fails when a
 /// command type is unclassified, or when any file under <see cref="SourceRoots"/> names a command
 /// that is not <see cref="HumanCommandClass.Play"/>, <see cref="HumanCommandClass.OutsidePlay"/>
-/// or <see cref="HumanCommandClass.MultiplayerOnly"/>.
+/// <see cref="HumanCommandClass.MultiplayerOnly"/> or <see cref="HumanCommandClass.DeveloperConsole"/>.
 /// The Godot files cannot be referenced from <c>src/</c>, so they are read as source text.
 /// </summary>
 public static class HumanCommandPolicy
 {
     /// <summary>Bumped whenever a classification changes; the fuzzer's name carries it.</summary>
-    public const int Version = 6;
+    public const int Version = 7;
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, including the shared input rules and adapter input handlers.</summary>
@@ -46,6 +49,7 @@ public static class HumanCommandPolicy
     public static readonly IReadOnlyDictionary<Type, HumanCommandClass> Classes = new Dictionary<Type, HumanCommandClass>
     {
         [typeof(GiveManaCommand)] = HumanCommandClass.MultiplayerOnly,
+        [typeof(DeveloperCheatCommand)] = HumanCommandClass.DeveloperConsole,
         // PlayerInputTranslator: drags (tag, untag, build, sell), clicks (hand, slap, create imp), drops.
         [typeof(TagTilesCommand)] = HumanCommandClass.Play,
         [typeof(BuildRoomCommand)] = HumanCommandClass.Play,

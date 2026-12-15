@@ -178,7 +178,7 @@ poller is involved: the class-wide `<= 0` predicate is the Q363 missing link.
 
 **Built (hash-neutral):** `WorldState.DamageHeart` is step 3 flat with the source stamped
 first; `RegenerateHeart` stamps the owner; the `heart_hit`/`shot_heart_hit` events stand
-for notification 1. Not built: the invulnerable flag (no writer read), the two
+for notification 1; step 2 is `PlayerState.HeartInvulnerable` (hash 613). Not built: the two
 percentage notices. Pillar targeting is built (Q363); death visuals and the
 remaining decoration-lifetime boundary are in [Heart destruction](heart-destruction.md).
 

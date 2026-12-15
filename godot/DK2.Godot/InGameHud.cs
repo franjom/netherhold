@@ -639,6 +639,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // --record-frames <dir> enables per-frame CSV telemetry.
         _recorder = FrameRecorder.Attach(this, args, levelName, seed);
         OpenDevOverlay(args, level);
+        // Development builds only (owner): the editor and debug exports, never a release export.
+        if (OS.IsDebugBuild())
+        {
+            DevConsole.Attach(this, _viewer, () => _simulation!.World.GameMode,
+                () => _simulation != null && !_failed && !Watching && !_hudControls.Modal,
+                () => { _keyboard.ReleaseAll(); _journalHeld.Clear(); }, _pending.Add);
+        }
         // Use the frame's real interval. Godot otherwise bends it toward its
         // 60 Hz physics clock (main_timer_sync.cpp), so the draw clock stepped evenly across uneven frames. No physics runs
         // here. Movie Maker keeps the engine's setting, whose fixed steps its captures were made with.

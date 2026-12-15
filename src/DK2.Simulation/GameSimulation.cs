@@ -21,7 +21,7 @@ namespace DK2.Simulation;
 /// </remarks>
 public sealed class GameSimulation
 {
-    private const ulong HashVersion = 612;
+    private const ulong HashVersion = 613;
 
     /// <summary><c>HashVersion</c>, read at run time: a const would be compiled into a caller and
     /// go stale when this assembly is replaced without it (journal headers, ADR-0552).</summary>
@@ -298,6 +298,7 @@ public sealed class GameSimulation
         _context.NeutralAdoptedThisTick.Clear();
         _context.LandingDueThisTick.Clear();
         _context.LandedThisTick.Clear();
+        _context.HealthZeroedThisTick.Clear();
         _context.ReinforcementActionsPolledThisTick.Clear();
         _context.ClaimActionsPolledThisTick.Clear();
         _context.ClaimActionsAdvancedThisTick.Clear();
@@ -356,6 +357,10 @@ public sealed class GameSimulation
             else if (command is Commands.GiveManaCommand gift)
             {
                 ManaRules.Give(Database, World, gift);
+            }
+            else if (command is Commands.DeveloperCheatCommand cheat)
+            {
+                DeveloperCheatRules.Apply(_context, cheat);
             }
         }
         // Action 0x72 (0x00513EB0): a HUD button fires player event 53 with its pair, from the turn's

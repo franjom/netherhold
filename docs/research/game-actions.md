@@ -101,7 +101,7 @@ player 3's `Status` go from 2 back to 0. Both carry zero fields.
   view of the issuing player's own map.
 - **The cheat issues 75 too.** "now the rain has gone" queues 75, so it reveals the map as
   the result screen does, and travels in the packet record like any action. Entry, the
-  eight phrases and their actions: [cheats.md](cheats.md).
+  eight phrases and their actions, and the seven cheat actions nothing sends: [cheats.md](cheats.md).
 - **134 lets the player carry on.** Handler `0x00512950` calls `0x004C0120` on the
   player and clears bit `0x10` of an interface field (`+0xE3C`), then calls
   `0x0044DB90(0)`. `0x004C0120` sets player `+0x76` bits: `0x440000` after a win,

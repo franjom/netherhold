@@ -169,3 +169,42 @@ Recollection and play experience, not binary evidence or a controlled test:
   stored.
 - **Whether fit the best leaves some traps or doors locked**: not known. The skip bits in §3
   row 4 stay UNKNOWN.
+
+## 8. Seven cheat actions nothing sends
+
+DK2 registers handlers for more cheat-like actions than the eight phrases use. These seven have
+no sender in the shipped executable:
+
+| Action | Handler | Effect |
+|---|---|---|
+| `0x42` | [00505830](functions/00505830.md) | Issues `0x43` to `0x4B`: 10000 gold, 10000 mana, every room, trap, door and spell available, trap and door blueprints finished, map revealed |
+| `0x49` | [00505C90](functions/00505C90.md) | Finishes the player's trap blueprints |
+| `0x4A` | [00505D00](functions/00505D00.md) | Finishes the player's door blueprints |
+| `0x4C` | [00505DA0](functions/00505DA0.md) | Makes the player's Dungeon Heart invulnerable |
+| `0x4F` | [00505E80](functions/00505E80.md) | Zeroes the health of every hero creature |
+| `0x52` | [00505F80](functions/00505F80.md) | Issues `0x4F`, `0x50` ([neutral creatures](functions/00505EC0.md)) and `0x51` ([every other keeper's](functions/00505F00.md)) |
+| `0x53` | [00506050](functions/00506050.md) | Zeroes the health of every other keeper's Heart |
+
+**No sender: STRONGLY INFERRED (binary, 2026-12-15; independently reviewed).** The game builds
+actions for the queue `0x004346E0` (143 call sites; it is the only caller of `0x00527130`) and for the
+dispatcher `0x0050E5C0` (52). The remaining routes, the turn packet `0x005119C0` and the network and
+recording code that fills it, pass on ids built elsewhere. The action id at each site is a constant, or a register traced to one. The
+only sites that use an id in this table are the two bundles `0x42` and `0x52` themselves. The
+handlers have no direct caller; the registration `0x00511A80` is the only code naming them. The
+same scan finds the phrases' ids in `0x0040A760`, its control. A packet from another machine or a
+recording could carry any id, but this executable writes none of these. `0x4D` (`0x00505DD0`,
+zeroes `+0x445` on each of the player's creatures) has no sender either and is not built.
+
+**Ours (owner, 2026-12-15): a developer console.** The key left of 1 opens it in a level,
+in development builds only (`DeveloperConsole`, `DevConsole`); it refuses cheats in multiplayer, as DK2 refuses the typed
+ones (§5). Each command queues one action (`DeveloperCheatCommand`), which
+`DeveloperCheatRules` applies before the turn's walk as the handler does, and sets the player's
+`CheatFlags` (ADR-0589). Consequences of mirroring the handlers:
+
+- The zeroing writes health alone, and each creature's own update runs before the dead are
+  removed. A creature that regenerates on its own land (`0x00488A73`; only the Imp and King
+  Reginald, [creature-needs.md](creature-needs.md)) is above 0 again by then and survives there.
+- The zeroing names no attacker, so a Heart's recorded killer is whoever changed its health last:
+  nobody if it was never struck, which brings no verdict, and its own keeper if it has regenerated
+  since ([win-and-defeat.md](win-and-defeat.md)).
+- A Secret Door finished by `0x4A` does not hide its tile, as a crate-built one does.

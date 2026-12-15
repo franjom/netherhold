@@ -70,7 +70,8 @@ public class HumanCommandPolicyTests
         Assert.NotEmpty(built);
         foreach (string name in built)
         {
-            Assert.True(HumanCommandPolicy.Classes[byName[name]] is HumanCommandClass.Play or HumanCommandClass.OutsidePlay or HumanCommandClass.MultiplayerOnly,
+            Assert.True(HumanCommandPolicy.Classes[byName[name]] is HumanCommandClass.Play or HumanCommandClass.OutsidePlay or HumanCommandClass.MultiplayerOnly
+                or HumanCommandClass.DeveloperConsole,
                 $"{name} is named by a human input file but classified {HumanCommandPolicy.Classes[byName[name]]}");
         }
 

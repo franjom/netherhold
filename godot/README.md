@@ -468,6 +468,15 @@ its first 60 shown frames, 0 B in a 1,440-frame `--perf-report` run and a 340-fr
 Alegreya Sans draws old-style figures, so a 1 reads close to an i. DK2's default keys bind F3 and F4 to the Oblique and User Camera 1 views, which
 the remake does not wire yet; porting those must move the overlay's keys.
 
+### Developer console
+
+Ours, not DK2's, and only in a development build (`OS.IsDebugBuild()`: the editor and debug exports); a release export
+has no console. In a level, the key left of 1 opens and closes it; Escape closes it too, and Up and Down recall
+earlier lines. `help` lists its commands. They are the seven cheat actions DK2's code holds but never sends
+([cheats](../docs/research/cheats.md#8-seven-cheat-actions-nothing-sends)), take effect on the next game turn and mark
+the keeper's game as cheated (ADR-0589). It does not open over a menu or in a watched run, and multiplayer refuses
+its cheats. `DeveloperConsole` (`DK2.Presentation`) holds the text and the commands; `DevConsole.cs` draws it and reads the keys.
+
 ### The watched campaign player
 
     <console exe> --path godot/DK2.Godot res://InGameHud.tscn -- --level Level6b --seed 1 --campaign-player 3
@@ -523,6 +532,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 | `DK2.Godot/InGameHud.CampaignPlayer.cs`, `CampaignPlayerOverlay.cs` | the [watched campaign player](#the-watched-campaign-player): its launch, the controller's input per tick, the dropped owner commands, the hand-mark rings and the F9 overlay |
 | `DK2.Godot/FailureScreen.cs` | the [failure screens](#failure-screens): `GameFailureCopy`'s words and choices in the launcher's theme |
 | `DK2.Godot/DevOverlay.cs`, `InGameHud.DevOverlay.cs` | the [developer overlay](#developer-overlay) and its in-game host: the frame's part timings shared with `--record-frames`, the facts and the F4 hash, `--fail-tick` |
+| `DK2.Godot/DevConsole.cs` | the [developer console](#developer-console) |
 | `DK2.Godot/WorldScene.cs` | the 3D world: `TerrainTileBuilder`'s chunks through `RightHandedFrame`, rebuilt by `TerrainChunkScheduler` (`ITerrainChunkSink`) with shared recipe materials on the world shader (`ShaderFor`, `WorldMaterial`), the liquids waved by `WorldLiquid.gdshader` (`LiquidLayer`, `LiquidSurfaceField`), the blended runs (`BlendedTerrainStream`, `ViewFrustum`, one `RenderingServer` instance per run), the gamma-space output `Environment`, the selection cage (`CageRibbon`, `TileHoverOutline.Build`'s ribbon with Godot's own additive shader), `TryPickRay` (the pointer's ray), and the classic `Camera3D`, placed once a frame at the focus the scene moves |
 | `DK2.Godot/WorldScene.ChunkUpload.cs` | the opaque terrain chunks' upload (audit item 12): `ChunkPacker`, the scheduler's `ITerrainChunkPacker`, gathers each rebuilt chunk's opaque surfaces on the build task and writes them as Godot's uncompressed vertex, attribute and index bytes (`PackedSurface`, the layout checked against a surface Godot built at open); the frame's thread hands them to `RenderingServer.MeshAddSurface`, one mesh and instance per chunk |
 | `DK2.Godot/WorldScene.TerrainState.cs` | the persistent tile-state image, dirty-frame texture upload, state shader parameters and static overlay chunk batches (3p-b); mapping and state comparison belong to `DK2.Presentation` |

@@ -256,7 +256,8 @@ public static class GoldStore
     /// store pile takes (<see cref="PutOn"/>); null at level load, where DK2's draws are not
     /// modelled (the stream's seeding against the THINGS load is unread).</summary>
     public static int FillAlongChain(
-        WorldState world, GameDatabase database, RoomInstance room, int amount, SimRandom? rng = null)
+        WorldState world, GameDatabase database, RoomInstance room, int amount, SimRandom? rng = null,
+        SimulationContext? context = null)
     {
         int left = amount;
         foreach (int tile in SlabChain.Order(world, room))
@@ -266,7 +267,7 @@ public static class GoldStore
                 break;
             }
 
-            left -= PutOn(world, database, room, tile, left, rng);
+            left -= PutOn(world, database, room, tile, left, rng, context);
         }
         return Math.Max(0, left);
     }

@@ -16,7 +16,7 @@ public static class HeartSoundRules
 {
     /// <summary>A blow on a heart, <see cref="WorldState.DamageHeart"/> with the sounds of
     /// <c>Player_ModifyHeartHealth</c> (<c>0x004DA200</c>): <c>0x329</c> for any loss while the heart has
-    /// health, before the invulnerability test (ours has none), and <c>0xDA</c> when it dies
+    /// health, before the invulnerability test, and <c>0xDA</c> when it dies
     /// (<c>Heart_OnDestroyed</c>, <c>0x004DA5B2</c>). A heart with no object left, health 0, sounds nothing.</summary>
     public static bool Damage(SimulationContext context, string system, PlayerId owner, int amount, PlayerId attacker)
     {
@@ -38,6 +38,19 @@ public static class HeartSoundRules
         }
 
         return killed;
+    }
+
+    /// <summary>A heart zeroed through its slot <c>+0x20</c> (<see cref="WorldState.ZeroHeart"/>): only the
+    /// destruction's <c>0xDA</c>, since no damage call ran.</summary>
+    internal static void Zero(SimulationContext context, string system, PlayerId owner)
+    {
+        if (context.World.Player(owner).HeartHealth <= 0)
+        {
+            return;
+        }
+
+        context.World.ZeroHeart(owner);
+        Request(context, system, owner, ThingSoundEvent.HeartDestroyed, voiced: true, height: null);
     }
 
     /// <summary>The two gates of <c>0x004DA200</c>'s <c>0x329</c> request (<c>0x004DA2AB</c>, <c>0x004DA2B3</c>-<c>0x004DA2BA</c>):

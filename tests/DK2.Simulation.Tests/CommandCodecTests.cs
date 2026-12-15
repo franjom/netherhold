@@ -80,6 +80,7 @@ public class CommandCodecTests
         new SetKeeperRescuePriorityCommand(P, new CreatureId(48), true),
         new ContinueAfterResultCommand(P),
         new RevealMapCommand(P),
+        new DeveloperCheatCommand(P, DeveloperCheat.KillOthersCreatures),
         new ActivateSpecialCommand(P, 49, 50),
         new WithdrawCounterGoldCommand(P, new GoldAmount(1_234_567)),
         new GuiButtonCommand(P, GuiButtonTarget.Trap(3)),

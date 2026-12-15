@@ -85,7 +85,7 @@ internal sealed class StateModel
         ["SulkHooksCheckedThisTick"] = Caches, ["SulkDispatchEndedThisTick"] = Caches,
         ["SulkCategoryUpdatedThisTick"] = Caches,
         ["TortureCategoryUpdatedThisTick"] = Caches,
-        ["LandingDueThisTick"] = Caches, ["LandedThisTick"] = Caches,
+        ["LandingDueThisTick"] = Caches, ["LandedThisTick"] = Caches, ["HealthZeroedThisTick"] = Caches,
         ["DyingStatesUpdatedThisTick"] = Caches, ["CorpseSinkTurnThisTick"] = Caches,
         ["ReinforcementActionsPolledThisTick"] = Caches, ["WorkerPreludeProcessedThisTick"] = Caches, ["CreaturesUpdatedThisTick"] = Caches,
         ["ClaimActionsPolledThisTick"] = Caches, ["ClaimActionsAdvancedThisTick"] = Caches,

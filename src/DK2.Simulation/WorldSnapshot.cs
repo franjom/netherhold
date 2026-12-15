@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 612;
+    private const int FormatVersion = 613;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -459,6 +459,8 @@ public static class WorldSnapshot
             w.Write(p.KeeperRefresh.NextRefreshTick.Value);
             w.Write(p.KeeperRefresh.Requested);
             w.Write(p.KeeperFrameAfterDefeat);
+            w.Write(p.HeartInvulnerable);
+            w.Write((byte)p.CheatFlags);
         }
     }
 
@@ -1540,6 +1542,8 @@ public static class WorldSnapshot
             }
             players[i].KeeperRefresh = new KeeperRefreshClock(new GameTick(r.ReadInt64()), new GameTick(r.ReadInt64()), r.ReadBoolean());
             players[i].KeeperFrameAfterDefeat = r.ReadBoolean();
+            players[i].HeartInvulnerable = r.ReadBoolean();
+            players[i].CheatFlags = (CheatFlags)r.ReadByte();
         }
         return players;
     }

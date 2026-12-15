@@ -504,6 +504,13 @@ public struct PlayerState
     /// <summary>Player +0x76 bit22: the keeper frame continues despite a recorded killer.</summary>
     public bool KeeperFrameAfterDefeat;
 
+    /// <summary>Player +0x76 bit 4, <c>DungeonHeartIsInvulnerable</c>: no health change reaches the Heart.
+    /// Only action 0x4C (<c>0x00505DA0</c>) sets it, and nothing clears it.</summary>
+    public bool HeartInvulnerable;
+
+    /// <summary>Whether this player's game was cheated (ADR-0589). Ours, not DK2's. Never cleared.</summary>
+    public CheatFlags CheatFlags;
+
     /// <summary>DK2's <c>player+0x14A</c>, <c>HeroesDestroyed</c> (weight 50 in the level
     /// score): the heroes this player is credited with killing, which the Heroes Killed HUD box
     /// shows. The death bookkeeping (<c>0x00487C70</c>, <c>0x004882DC</c>) adds one when an
@@ -741,6 +748,8 @@ public struct PlayerState
         hash.Add(KeeperRefresh.NextRefreshTick.Value);
         hash.Add(KeeperRefresh.Requested);
         hash.Add(KeeperFrameAfterDefeat);
+        hash.Add(HeartInvulnerable);
+        hash.Add((byte)CheatFlags);
         hash.Add(HeroesDestroyed);
         hash.Add(SlapCount);
         hash.Add(PossessedCreatureId);
@@ -1306,13 +1315,12 @@ public sealed partial class WorldState
     /// routine itself, the source is stamped first (<c>+0x36</c>, the killer at death) and the delta
     /// lands flat — no multiplier, no armour. At zero the heart is dead: <c>KilledByPlayerId</c> and
     /// <c>GameTickDied</c> are stamped as the object death handler does (<c>0x0049B5E0</c>, type 13
-    /// arm); the ruin and the verdict follow in <see cref="Systems.DungeonHeartSystem"/>. Not modelled
-    /// (2026-09-23): the <c>DungeonHeartIsInvulnerable</c> player flag, whose writer is game action
-    /// <c>0x4C</c> (<c>0x00505DA0</c>).</summary>
+    /// arm); the ruin and the verdict follow in <see cref="Systems.DungeonHeartSystem"/>. An invulnerable
+    /// heart (<see cref="PlayerState.HeartInvulnerable"/>) takes neither the delta nor the source.</summary>
     public bool DamageHeart(PlayerId playerId, int amount, PlayerId attackerPlayerId)
     {
         ref PlayerState player = ref Player(playerId);
-        if (player.HeartHealth <= 0)
+        if (player.HeartHealth <= 0 || player.HeartInvulnerable)
         {
             return false;
         }
@@ -1325,10 +1333,27 @@ public sealed partial class WorldState
             return false;
         }
 
-        player.HeartHealth = 0;
-        player.KilledByPlayerId = attackerPlayerId.Value;
-        player.HeartDiedTick = CurrentTick;
+        StampHeartDeath(ref player);
         return true;
+    }
+
+    /// <summary>The Heart object's slot <c>+0x20</c> (<c>0x004B2AD0</c>): health 0 and nothing else, so the
+    /// invulnerability is not asked and the killer stamped at its removal is whoever struck it last, 0 for
+    /// a heart never struck, which brings no verdict.</summary>
+    public void ZeroHeart(PlayerId playerId)
+    {
+        ref PlayerState player = ref Player(playerId);
+        if (player.HeartHealth > 0)
+        {
+            StampHeartDeath(ref player);
+        }
+    }
+
+    private void StampHeartDeath(ref PlayerState player)
+    {
+        player.HeartHealth = 0;
+        player.KilledByPlayerId = player.HeartLastAttackerPlayerId;
+        player.HeartDiedTick = CurrentTick;
     }
 
     /// <summary>The positive half of the same routine, as the heart room's frame calls it
@@ -1337,6 +1362,11 @@ public sealed partial class WorldState
     public void RegenerateHeart(PlayerId playerId, int amount)
     {
         ref PlayerState player = ref Player(playerId);
+        if (player.HeartInvulnerable)
+        {
+            return;
+        }
+
         player.HeartLastAttackerPlayerId = playerId.Value;
         player.HeartHealth += amount;
         HeartHealthChanged?.Invoke(new HeartHealthChange(playerId, player.HeartHealth));
