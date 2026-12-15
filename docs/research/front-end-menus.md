@@ -97,11 +97,11 @@ command: `0x00538000`'s switch, table `0x005384A8`, low word of widget +0x1A) or
 | 6 | (back icon) | S16: path 260 "1st left to Entry" -> state 0x1C -> path 274 -> page 1 | `0x006B2208` |
 | 7 Briefing | shown by `0x0053A010` with D0x2B; 1408 Main Objective, 1409 Sub Objective (titles); back icon D10; go icon D0xC (launch the level) | back (campaign): path 254 "1st right to Table" -> map; go: §5 | `0x006AF160`, `0x006AF1B0` |
 | 8 Load | 83 Name, 2730 Date, 30 Time columns; OK (9) D7 (`0x00532090`), Cancel (10) D0x13 (path 272 -> page 2) | | `0x006BB3F0`, `0x006BB3A0` |
-| 9 Lobby | 270 Kick Player, 1547 Add Computer Player, 1495 Change map, 1496 Random map, 2803 Game Settings, start `0x005475A0` | skirmish/MP setup | `0x006AD6A0` |
+| 9 Lobby | 270 Kick Player, 1547 Add Computer Player, 1495 Change map, 1496 Random map, 2803 Game Settings, computer personality `0x005475A0`; see [skirmish-startup.md](skirmish-startup.md) | skirmish/MP setup | `0x006AD6A0` |
 | 0x25 (37) | campaign map overlay, back D0x59 (path 252 "Table to Entry" -> page 2) | hand-off: `campaign-map-and-progression.md` | `0x006AD6E8` |
 | 0x26 (38) | MPD level buttons (`0x00542070`), back D0x5D (path 263 -> page 1) | MPD table: path 269 -> `0x0053A010(1)` | `0x006B3370` |
 | 10, 11, 0x27 | multiplayer session lists (Join, Create, Refresh, Address Book) | unread | |
-| 0x20-0x23 | multiplayer/skirmish lobby, map and game settings (Creatures, Rooms, Spells, Traps, Doors, Gain Mana) | unread | |
+| 0x20-0x23 | multiplayer/skirmish lobby, map and game settings (Creatures, Rooms, Spells, Traps, Doors, Gain Mana) | settings and lists: [skirmish-startup.md](skirmish-startup.md) | |
 | 18, 40, 0x2C | high scores, credits, generic yes/no dialog (`0x00536BA0`) | | |
 | 26, 27, 30, 42, 45-48 | single-button or list pages, roles unread | | UNKNOWN |
 

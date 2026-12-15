@@ -195,8 +195,8 @@ lair and hatchery ties are cut, and unless a room it is in refuses, **health :=
 `0x0048B770` sets body bit 21 — the dying countdown `creature-death.md` follows.
 The Stone Knight's blow path (`0x00490120`, taken by the melee handler only for a
 type-28 target): the delta twice when stunned, half of it given back when
-armoured or possessed, and at ≤ 0 health := a sixth of level-scaled `Hp` and the
-same `0x0048B770`.
+armoured or possessed, and below 0 health := a sixth of level-scaled `Hp` and the
+same `0x0048B770`, which kills this type outright, so it never lies dying.
 
 ## 4. Built and not built
 

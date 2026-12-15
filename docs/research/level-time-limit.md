@@ -57,7 +57,8 @@ world dispatcher `0x00518AD0` (byte table `0x00519930`, jump table `0x005198C4`)
   (`0x00509660`, `MOV EAX,[ECX+0x72AA]`) and compares it with the raw `Value` dword under the
   record's comparison code. There is no started test, no seconds scale and no flag test.
 - **The other writers** are the world initialiser `0x005099A0` (`0x00509BFE`) and the level
-  setup `0x0050C800` (`0x0050C9BC`). The values they store are not read here. Besides slot
+  setup `0x0050C800` (`0x0050C9BC`), which stores the lobby's `GameDuration` minutes in turns
+  ([skirmish-startup.md](skirmish-startup.md)). The initialiser's value is not read here. Besides slot
   `+0x34C`, it is read by the world dumper and by `0x0050F3D0` (`0x0050F567`), which is also
   not read.
 

@@ -53,7 +53,8 @@ constructor `0x004F82E0` and the two-pointer init `0x004F8330`). Whether it ever
    and 3, reads a per-slot lobby setting for every player with id ≥ 4: `0xFF` leaves
    the slot human, `9` initialises the slot as *no player*, and any other value
    switches the slot to AI and calls the **personality setter** `0x004F8C60` with that
-   value (§3.2) — one of **nine built-in personalities**.
+   value (§3.2) — one of **nine built-in personalities**. Defaults and the empty slot:
+   `docs/research/skirmish-startup.md` §5.
 
 Before either, `0x004F8360` writes the **defaults** (§3.3).
 

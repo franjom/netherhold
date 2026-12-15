@@ -210,7 +210,7 @@ positions. Bit 1 is never read. The other two are named fields:
 | 0 | `Flags` bit 0 **and** `+0x3EA` bit 7, **`DestroysRooms`** | all 268 |
 | 2 | `+0x3EA` bit 11, **`DieInstantly`** | 22 |
 | 3 | `Flags` bit 3 | all 268 |
-| 5 | `Flags` bit 5 | 218 |
+| 5 | `Flags` bit 5: breaks allies out of a Prison or Torture Chamber it walks into (`0x004E8660`, built) | 218 |
 | 7 | `Flags` bit 7, and the collapsed arrival below | 11 |
 | 4, 6 | `Flags` bits 4 and 6 | never |
 
@@ -261,6 +261,13 @@ lead, not a finding**: the next two reads are state 76's handler `0x0046EAB0` an
 the identity of the world method, whose strings (`WEAPON_METAL`, `GLOBAL\`) hint
 at level initialisation.
 
+### Whom the byte can affect (2026-12-15)
+
+Counted over the 268 records. **Bits 0 and 3** match what the constructor already wrote. **`DestroysRooms`** acts only
+for a Good owner ([room-health.md](room-health.md) section 5): 49 records, on Level14 (4), Level15a (23) and Secret2 (22).
+**Bit 5** acts for any owner, on every level with action 1 but Secret5: level8, 11A, 11B, 11C, 13, 14, 15a, 17, mpd1,
+Olympia, Secret2 and Siege.
+
 ### Bit 7 makes the creature arrive collapsed
 
 The tail runs only when `Flags` bit 7 is set: clamp health down to
@@ -270,6 +277,16 @@ when a creature's health runs out and it is not to die outright — so bit 7
 creates a creature already in the dying, rescuable state rather than standing.
 The clamp-then-call idiom appears three more times, in the placed-things loader
 at `0x0052040F`, `0x0052086C` and `0x00520B6B`.
+
+**The window is the health it keeps.** `0x0048B770` writes no health, and the arm stores no countdown first, where
+the ordinary death stores 240 turns (`0x004B2FA0`). State 217 then takes one a turn, so the creature dies that many
+turns after it lies down: a sixth of its maximum or less. The clamp is exact, as a fresh creature has no multiplier.
+
+**Shipped use.** Eleven records, all in one Level15a subtree (trigger 2, once flag 19 is 3), all Good and level 1,
+lying on tiles (8..13, 8..11) around a neutral level-7 Black Knight: four Knights (window 666 turns), four Fairies (250),
+two Monks (416) and a Dwarf (166). No placed creature (1,944) or party member sets the bit. They carry no trigger, and no
+Level15a condition counts their types, so nothing waits on them. An imp of player 3 can carry one to a Prison
+(state 44); otherwise they die where they lie.
 
 Two field identifications fall out. **`creature+0x40` is Health**: `ModifyHealth`
 writes it at that transition and the level-up routine reads it against the same

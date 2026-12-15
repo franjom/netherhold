@@ -76,8 +76,8 @@ writers and margin are in [004BA720](functions/004BA720.md) and
 [004C5F60](functions/004C5F60.md). Campaign mode 1 and MPD mode 4 skip this arm.
 `HeartDestructionSystem` now calls `HeartDungeonTransferRules` after destruction
 credit, before room frames and the later `DefeatRules` tail. Persisted
-`HeartDefeatDisposition.TransferDungeon` selects it explicitly on the host. Native
-menu selection/default investigation is [Q926](open-questions.md); menu wiring and
+`HeartDefeatDisposition.TransferDungeon` selects it explicitly on the host. The
+native setting and its default are in [skirmish-startup.md](skirmish-startup.md); menu wiring and
 random-Specials setting 1 remain unbuilt. This does not replace the later
 neutral/destroyed-terrain consequence; transferred tiles no longer belong to
 the defeated player when that later walk checks them.
