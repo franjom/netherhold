@@ -99,44 +99,44 @@ public static class PeerCommands
     {
         // GiveManaCommand and GiveGoldCommand await session validation of recipient membership and UI amount bounds.
         return command is
-        TagTilesCommand 
-        or BuildRoomCommand 
-        or SellRoomCommand 
-        or GuiButtonCommand 
+        TagTilesCommand
+        or BuildRoomCommand
+        or SellRoomCommand
+        or GuiButtonCommand
         or CreateImpCommand
-        or PickUpCreatureCommand 
-        or PickUpObjectCommand 
-        or PickUpStoreGoldCommand 
+        or PickUpCreatureCommand
+        or PickUpObjectCommand
+        or PickUpStoreGoldCommand
         or DropCommand
-        or SlapCreatureCommand 
-        or SlapObjectCommand 
-        or SlapTrapCommand 
-        or OfferSpellToTempleCommand 
-        or CastSpellAtPlaceCommand 
-        or CastSpellOnCreatureCommand 
+        or SlapCreatureCommand
+        or SlapObjectCommand
+        or SlapTrapCommand
+        or OfferSpellToTempleCommand
+        or CastSpellAtPlaceCommand
+        or CastSpellOnCreatureCommand
         or CastSpellOnObjectCommand
-        or RemoveCallToArmsCommand 
-        or PlaceDoorCommand 
-        or PlaceTrapCommand 
+        or RemoveCallToArmsCommand
+        or PlaceDoorCommand
+        or PlaceTrapCommand
         or LockDoorCommand
-        or PullCasinoLeverCommand 
-        or TogglePrisonCommand 
+        or PullCasinoLeverCommand
+        or TogglePrisonCommand
         or SkipCameraPathCommand
-        or AcknowledgePlayerMessageCommand 
-        or LeavePossessionCommand 
+        or AcknowledgePlayerMessageCommand
+        or LeavePossessionCommand
         or ActPossessedCreatureCommand
-        or DismissFollowersCommand 
-        or ToggleSneakCommand 
-        or HypnotiseCommand 
+        or DismissFollowersCommand
+        or ToggleSneakCommand
+        or HypnotiseCommand
         or SetSniperModeCommand
-        or SetCreepingCommand 
-        or TogglePossessionFormCommand 
+        or SetCreepingCommand
+        or TogglePossessionFormCommand
         or TogglePossessionPrayerCommand
-        or FrightenPossessedCreatureCommand 
+        or FrightenPossessedCreatureCommand
         or OpenPossessedPrisonCommand
-        or SetRescuePriorityCommand 
+        or SetRescuePriorityCommand
         or ContinueAfterResultCommand
-        or ActivateSpecialCommand 
+        or ActivateSpecialCommand
         or WithdrawCounterGoldCommand;
     }
 }

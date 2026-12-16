@@ -175,7 +175,7 @@ public static class CreaturePhysicsRules
 
     /// <summary>One sub-step per <see cref="SubStepLength"/> of the vector's length, plus one, at most
     /// <see cref="MaxSubSteps"/>. The length is read unsigned (<c>SHR</c> at <c>0x004B211F</c>).</summary>
-    private static int SubStepCount(int velocityX, int velocityY, int velocityZ)
+    internal static int SubStepCount(int velocityX, int velocityY, int velocityZ)
     {
         uint length = (uint)IntegerMath.Length(velocityX, velocityY, velocityZ);
         return (int)Math.Min(MaxSubSteps, (length / SubStepLength) + 1);

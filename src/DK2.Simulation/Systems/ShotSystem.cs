@@ -371,7 +371,7 @@ public sealed class ShotSystem : ISimulationSystem
     private const int SlowestBounce = 0x80 / VelocityPerTick;
 
     /// <summary>How many of DK2's velocity units move a thing one position unit a tick. Ours keeps a shot's ground
-    /// velocity by the tick and its vertical one in DK2's units.</summary>
+    /// velocity by the tick and its vertical one in DK2's units, so a halving drops a bit sooner than DK2's.</summary>
     private const int VelocityPerTick = 16;
 
     /// <summary>The stepper's reflect arm (<c>0x004B2030</c>), for a shot with the bounce flag: the tick's way in sub-steps,
@@ -419,11 +419,10 @@ public sealed class ShotSystem : ISimulationSystem
         return true;
     }
 
-    /// <summary>The stepper's sub-steps (<c>0x004B211F</c>): the whole velocity's length over 0x4000, plus one, at most 16.</summary>
+    /// <summary>The stepper's sub-steps for this tick's velocity (<see cref="CreaturePhysicsRules.SubStepCount"/>).</summary>
     private static int SubSteps(ShotState shot)
     {
-        long x = (long)shot.VelX * VelocityPerTick, y = (long)shot.VelY * VelocityPerTick, z = shot.VelZ;
-        return (int)Math.Min((ShotRules.Isqrt((x * x) + (y * y) + (z * z)) >> 14) + 1, 16);
+        return CreaturePhysicsRules.SubStepCount(shot.VelX * VelocityPerTick, shot.VelY * VelocityPerTick, shot.VelZ);
     }
 
     /// <summary>Death (§4 step 7): the death shot for a shot spent on a thing or its lifetime, none

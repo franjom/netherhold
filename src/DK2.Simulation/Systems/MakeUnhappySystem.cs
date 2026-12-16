@@ -6,7 +6,7 @@ using DK2.Core;
 
 namespace DK2.Simulation.Systems;
 
-/// <summary>The last step of a creature's update (<c>0x0048AAAF</c>, after the state handler, the mover and the
+/// <summary>The last of our steps in a creature's update (<c>0x0048AAAF</c>, after the state handler, the mover and the
 /// carrying steps): the Make Unhappy special runs down (<see cref="CreatureAngerRules.StepMakeUnhappy"/>).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/specials.md")]
 public sealed class MakeUnhappySystem : ICreatureUpdateStep

@@ -30,6 +30,8 @@ public sealed class GoldGiftTests
         return GoldStore.Total(world, player);
     }
 
+    /// <summary>The last row is a forged packet: its gold comes back from the target, into the issuer's store where
+    /// DK2 pays outside any.</summary>
     [Theory]
     [InlineData(1000, 0, 200, 800, 200)]
     [InlineData(1000, 0, 5000, 0, 1000)]

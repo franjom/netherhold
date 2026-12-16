@@ -276,12 +276,16 @@ public sealed class SpecialSystemTests
         Assert.NotEqual(before, sim.StateHash());
         theirs.MakeUnhappyTicks++;
 
+        WorldState copy = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, []).World;
+        Assert.Equal(99, copy.CreatureById(theirs.Id)!.MakeUnhappyTicks);
+
         sim.Run(98);
         Assert.Equal((1, CreatureAngerRules.Saturation), (theirs.MakeUnhappyTicks, theirs.Anger[AngerBucket.Hunger]));
         sim.Run(1);
 
         Assert.Equal((0, 0), (theirs.MakeUnhappyTicks, theirs.Anger.Max));
         Assert.Equal(CreatureMood.Content, CreatureAngerRules.MoodOf(db.CreatureById(theirs.CreatureTypeId), theirs));
+        Assert.Equal(0, calm.MakeUnhappyTicks);
         Assert.Equal(500, mine.Anger[AngerBucket.Hunger]);
     }
 

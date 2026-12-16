@@ -57,8 +57,15 @@ public static class CombatMessageRules
         world.Messages.Post(world, destroyer.Value, PlayerMessageKind.EnemyHeartDestroyed, x, y);
     }
 
+    /// <summary>A blow on a Heart tells its keeper (<c>0x004DA323</c>), unless the Heart is invulnerable: DK2 then skips
+    /// the damage and the message together (<c>0x004DA2E5</c>).</summary>
     public static void HeartDamaged(SimulationContext context, PlayerId player)
     {
+        if (context.World.Player(player).HeartInvulnerable)
+        {
+            return;
+        }
+
         if (context.World.Messages.Unexpired(player.Value, PlayerMessageKind.HeartAttacked) is not null)
         {
             return;

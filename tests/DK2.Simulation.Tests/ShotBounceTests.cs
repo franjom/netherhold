@@ -111,6 +111,18 @@ public sealed class ShotBounceTests
         Assert.Equal(0x1004, shot.PosX);
     }
 
+    /// <summary>The sub-steps follow DK2's own length (<c>0x00555990</c>), short of the true one: 11600 each way is 16405 long,
+    /// yet below 0x4000 by that routine, so the tick is one sub-step and the shot stays where it was.</summary>
+    [Fact]
+    public void TheSubStepsFollowTheOriginalLength()
+    {
+        (GameSimulation simulation, ShotState shot, _) = Throw(0x1200, 0x2800, -725, 725);
+
+        simulation.Tick();
+
+        Assert.Equal((0x1200, 0x2800, 362, 725), (shot.PosX, shot.PosY, shot.VelX, shot.VelY));
+    }
+
     [Fact]
     public void AShotWithoutTheFlagStopsAtTheWall()
     {

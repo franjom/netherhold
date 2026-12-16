@@ -141,8 +141,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
 /// and the ruin when the Heart object is gone. The handler draws nothing of its own; the destroyed Heart's
 /// hand cleanup, credit and mode-specific handover (<c>0x004DA560</c>) run in
 /// <see cref="HeartDestructionSystem"/>. Its random draws remain
-/// unbuilt, and the message post at
-/// <c>0x004D9AFD</c> (0x27 at half health, 0x28 at a tenth) has no counterpart. <see cref="DungeonHeartSystem"/> runs it itself
+/// unbuilt. <see cref="DungeonHeartSystem"/> runs it itself
 /// when it runs without a room walk.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/win-and-defeat.md")]
 public sealed class HeartFrameStep : IRoomTickStep

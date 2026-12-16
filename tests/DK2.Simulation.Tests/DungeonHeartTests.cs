@@ -379,6 +379,21 @@ public class DungeonHeartTests
             (message.PlayerId, message.Kind, message.Data1, message.Data2));
     }
 
+    [Fact]
+    public void AnInvulnerableHeartIsStruckWithoutDamageOrMessage()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = NewWorld(db);
+        GiveHeart(world, db, Keeper, new TilePos(5, 5));
+        world.Player(Keeper).HeartInvulnerable = true;
+        int before = world.Player(Keeper).HeartHealth;
+
+        new GameSimulation(db, world, 1, [new HeartShot()]).Tick();
+
+        Assert.Equal(before, world.Player(Keeper).HeartHealth);
+        Assert.Empty(world.Messages.Entries);
+    }
+
     /// <summary>The Heart room's update tells its keeper at exactly 50 and 10 per cent of the whole health
     /// (<c>0x004D9A84</c>-<c>0x004D9AFD</c>), truncated, from the first turn on.</summary>
     [Theory]

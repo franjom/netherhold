@@ -47,11 +47,11 @@ public class JobRoomFinderMessageTests
         }
     }
 
-    private static void Room(WorldState world, RoomTypeId type, int x0, int y0)
+    private static void Room(WorldState world, RoomTypeId type, int x0, int y0, int size = 3)
     {
-        for (int y = y0; y < y0 + 3; y++)
+        for (int y = y0; y < y0 + size; y++)
         {
-            for (int x = x0; x < x0 + 3; x++)
+            for (int x = x0; x < x0 + size; x++)
             {
                 RoomRules.Place(Db, ref world.Tile(x, y), Db.Room(type), Keeper);
             }
@@ -115,26 +115,52 @@ public class JobRoomFinderMessageTests
 
     /// <summary>Two furnished Training Rooms at <paramref name="first"/> and <paramref name="second"/> columns, and where a
     /// content goblin at <paramref name="from"/> goes to train with the first one's place held by <paramref name="occupant"/>.</summary>
-    private static int TrainsAtColumn(int first, int second, TilePos from, byte? occupant)
+    private static int TrainsAtColumn(int first, int second, TilePos from, byte? occupant, int newest = 0)
     {
+        return GoesToColumn(JobType.Train, first, second, from, occupant, newest);
+    }
+
+    /// <summary>The same for any job with a room of its own; <paramref name="newest"/> names the column of the room built last.</summary>
+    private static int GoesToColumn(JobType job, int first, int second, TilePos from, byte? occupant, int newest = 0, bool party = false,
+        int top = 4, int size = 3)
+    {
+        RoomTypeId room = JobRules.RoomFor(job)!.Value;
+        var database = new GameDatabase(Db.Terrain.Values, Db.Rooms.Values,
+            Db.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { HappyJobs = [new CreatureJobPreference(job, 0, 0, 100)] } : c),
+            Db.Variables, objects: Db.Objects.Values);
         WorldState world = World();
-        Room(world, RoomTypeId.TrainingRoom, first, 4);
-        Room(world, RoomTypeId.TrainingRoom, second, 4);
+        Room(world, room, first, top, size);
+        Room(world, room, second, top, size);
         Dk2TerrainFixture.FurnishRooms(Db, world);
-        if (occupant is byte type)
+        if (newest != 0)
         {
-            CreatureState trainee = world.SpawnCreature(Db, type, Keeper, new TilePos(first + 1, 5));
-            Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, Db), trainee, JobRules.StateFor(JobType.Train)!.Value));
+            RoomInstance last = RoomIndex.RoomAt(world, Db, world.TileIndex(new TilePos(newest, top)))!;
+            foreach (int tile in last.TileIndices)
+            {
+                world.TileAtIndex(tile).RoomListPosition = new RoomListPosition(1000);
+            }
         }
 
-        CreatureState goblin = world.SpawnCreature(Db, GoblinId, Keeper, from);
-        var simulation = new GameSimulation(Db, world, 1, [new CreatureJobSystem()]);
-        for (int i = 0; i < 200 && goblin.CurrentJob != JobType.Train; i++)
+        if (party)
+        {
+            world.Player(Keeper).CasinoParties = 2;
+            world.Tile(first, 4).CasinoParty = world.Tile(second, 4).CasinoParty = 1;
+        }
+
+        if (occupant is byte type)
+        {
+            CreatureState trainee = world.SpawnCreature(Db, type, Keeper, new TilePos(first + 1, top + 1));
+            Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, Db), trainee, JobRules.StateFor(job)!.Value));
+        }
+
+        CreatureState goblin = world.SpawnCreature(database, GoblinId, Keeper, from);
+        var simulation = new GameSimulation(database, world, 1, [new CreatureJobSystem()]);
+        for (int i = 0; i < 200 && goblin.CurrentJob != job; i++)
         {
             simulation.Tick();
         }
 
-        Assert.Equal(JobType.Train, goblin.CurrentJob);
+        Assert.Equal(job, goblin.CurrentJob);
         return RoomIndex.RoomAt(world, Db, goblin.JobTileIndex)!.MinX;
     }
 
@@ -155,6 +181,45 @@ public class JobRoomFinderMessageTests
     public void RoomsAreRankedByTheirFirstSlab()
     {
         Assert.Equal(6, TrainsAtColumn(1, 6, new TilePos(4, 4), occupant: null));
+    }
+
+    /// <summary>Equal in company and distance, the room built last wins: DK2 walks its list newest first and asks for strictly nearer.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    public void ATieGoesToTheNewestRoom(int newest)
+    {
+        Assert.Equal(newest, TrainsAtColumn(1, 7, new TilePos(4, 4), occupant: null, newest));
+    }
+
+    /// <summary>The other finders: the Temple's is the Training Room's, the Guard Room's ranks by the middle
+    /// (<c>0x004C6AE0</c>).</summary>
+    [Theory]
+    [InlineData(JobType.Praying, 9, 6)]
+    [InlineData(JobType.Guard, 9, 1)]
+    public void EachFinderHasItsOwnRanking(JobType job, int pastAGoodOccupant, int between)
+    {
+        Assert.Equal(pastAGoodOccupant, GoesToColumn(job, 3, 9, new TilePos(2, 2), Dk2TerrainFixture.KnightCreatureId));
+        Assert.Equal(between, GoesToColumn(job, 1, 6, new TilePos(4, 4), occupant: null));
+    }
+
+    /// <summary>The Torture Chamber's finder (<c>0x004F2B80</c>) ranks by the first slab and asks nothing about company. It
+    /// wants two free places, so the chambers are 5x5; their middles are equally far and the other one is newer.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Dk2TerrainFixture.KnightCreatureId)]
+    public void ATorturerTakesTheNearerFirstSlabWhateverTheCompany(byte? occupant)
+    {
+        Assert.Equal(7, GoesToColumn(JobType.Torture, 7, 1, new TilePos(6, 2), occupant, newest: 1, top: 3, size: 5));
+    }
+
+    /// <summary>While a party is on, the oldest Casino with one is taken, near or far (<c>0x004D75F0</c>: the last of the list).</summary>
+    [Theory]
+    [InlineData(3, 9)]
+    [InlineData(9, 3)]
+    public void APartyDrawsToTheOldestCasino(int newest, int oldest)
+    {
+        Assert.Equal(oldest, GoesToColumn(JobType.Drink, 3, 9, new TilePos(2, 2), occupant: null, newest, party: true));
     }
 
     [Fact]

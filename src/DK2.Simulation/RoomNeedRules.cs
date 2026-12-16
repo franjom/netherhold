@@ -795,7 +795,7 @@ public static class RoomNeedRules
 
     /// <summary><c>0x00471740</c>: a point in the room (<c>0x004E5000</c>, the first standable tile along
     /// its chain) and the creature's route test to it (<c>0x004D0E60</c>) with the given options.</summary>
-    private static bool CanReachRoom(SimulationContext context, CreatureState creature, CreatureDef definition,
+    internal static bool CanReachRoom(SimulationContext context, CreatureState creature, CreatureDef definition,
         RoomInstance room, Navigation.MoveOptions options)
     {
         int? point = StealGoldRules.FirstStandable(context.World, context.Database, definition, room);
