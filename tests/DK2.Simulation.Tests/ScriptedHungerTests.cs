@@ -167,7 +167,7 @@ public sealed class ScriptedHungerTests
         ShotState shot = Fire(db, world, FightTargetKind.Creature, goblin.Id, tileX: 1);
         shot.VelX = -4096;
 
-        Shots(db, world).Run(1);
+        new GameSimulation(db, world, 1, [new ShotBounceTests.NavigationRefresh(), new ShotSystem()]).Run(1);
 
         Assert.Equal(2048, shot.VelX);
         Assert.Equal(1, goblin.HungerNeed);

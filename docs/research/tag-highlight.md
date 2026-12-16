@@ -257,7 +257,7 @@ on AP17 (18,30)-(30,43), AP20 (1,46)-(12,58) or AP21 (37,46)-(48,58) with Value 
 Binary read: the action-16 arm (`0x005191F8`) passes the low word of the Value dword, scaled from seconds by the loader, to [00510040](functions/00510040.md);
 [0050A450](functions/0050A450.md) counts each positive slot word at world+0x7289 down once per turn while
 `[world+0x723B]` reads 0 (`0x00509850`, vtable +0x4C). Read that way, Value 4 is 16 turns (4 s); ours ran it as 4
-turns until hash 628 and now scales it.
+turns until hash 629 and now scales it.
 
 Not established: whether 4 s matches the owner's "a long time", what sets +0x723B
 (`0x00510E90` is a hypothesis), and whether anything re-arms the slot. Next: capture the slot bytes +0x7285/+0x7289

@@ -293,8 +293,8 @@ public sealed class ShotSystem : ISimulationSystem
     /// <summary>Two half-steps along the velocity, each refused by a solid tile (§4a, §6). False when
     /// the world stopped the shot this tick and its <c>Flags</c> bit 0 destroyed it; a shot stopped
     /// without that bit goes on to the countdown and the flying death, as DK2's falls through. Also false,
-    /// with the shot's health kept, when the hit-solid event (0x8) ends the update. A bounce raises none; DK2 raises it for one that
-    /// leaves the shot under 0x80 of speed (0x004B2675), a stop ours does not have.</summary>
+    /// with the shot's health kept, when the hit-solid event (0x8) ends the update. A shot that bounces moves by
+    /// <see cref="MoveBouncing"/> instead.</summary>
     private static bool Move(SimulationContext context, ShotState shot, ShotDef definition, FpPosition3 start)
     {
         WorldState world = context.World;
@@ -306,55 +306,28 @@ public sealed class ShotSystem : ISimulationSystem
             return ShotRules.Process(context, shot, definition, ShotRules.HitSolidEvent, null);
         }
 
-        int halfX = shot.VelX / 2, halfY = shot.VelY / 2;
-        for (int step = 0; step < 2; step++)
+        if ((definition.Flags & ShotRules.Bounces) != 0)
         {
-            int dx = step == 0 ? halfX : shot.VelX - halfX;
-            int dy = step == 0 ? halfY : shot.VelY - halfY;
-            int nx = shot.PosX + dx, ny = shot.PosY + dy;
-            if (ShotRules.Passable(world, navigation, nx, ny))
+            if (!MoveBouncing(context, shot))
             {
+                return StopAtSolid(context, shot, definition, start);
+            }
+        }
+        else
+        {
+            int halfX = shot.VelX / 2, halfY = shot.VelY / 2;
+            for (int step = 0; step < 2; step++)
+            {
+                int nx = shot.PosX + (step == 0 ? halfX : shot.VelX - halfX);
+                int ny = shot.PosY + (step == 0 ? halfY : shot.VelY - halfY);
+                if (!ShotRules.Passable(world, navigation, nx, ny))
+                {
+                    return StopAtSolid(context, shot, definition, start);
+                }
+
                 shot.PosX = nx;
                 shot.PosY = ny;
-                continue;
             }
-
-            ShotRules.RequestShotEffect(context, shot, new EffectId(definition.HitSolidEffectId), start);
-            ShotRules.Chain(context, shot, definition.HitSolidShotId);
-            ShotRules.RequestShotSound(context, shot, definition, ThingSoundEvent.ShotHitSolid);   // 0x004AB49B, after the hit-solid shot
-            if ((definition.Flags & ShotRules.Bounces) != 0)
-            {
-                bool xBlocked = !ShotRules.Passable(world, navigation, nx, shot.PosY);
-                bool yBlocked = !ShotRules.Passable(world, navigation, shot.PosX, ny);
-                if (xBlocked || !yBlocked)
-                {
-                    shot.VelX = -shot.VelX / 2;
-                }
-
-                if (yBlocked || !xBlocked)
-                {
-                    shot.VelY = -shot.VelY / 2;
-                }
-
-                context.Emit(SystemName, "shot_bounced", $"shot={shot.Id} at={shot.PosX},{shot.PosY}");
-                return true;
-            }
-
-            shot.VelX = 0;
-            shot.VelY = 0;
-            context.Emit(SystemName, "shot_stopped", $"shot={shot.Id} type={definition.ShotId} at={shot.PosX},{shot.PosY}");
-            if (!ShotRules.Process(context, shot, definition, ShotRules.HitSolidEvent, null))
-            {
-                return false;   // 0x004AB4AA: not destroyed, its health kept
-            }
-
-            if ((definition.Flags & ShotRules.DiesOnSolid) == 0)
-            {
-                return true;
-            }
-
-            shot.Health = 0;
-            return false;
         }
 
         // The stepper adds a sixteenth of the velocity a tick, truncated toward zero (shots.md section 6).
@@ -367,6 +340,90 @@ public sealed class ShotSystem : ISimulationSystem
             shot.VelZ = (int)((long)shot.VelZ * keep / Fp32.One);   // the stepper truncates toward zero (0x004B26B2)
         }
         return true;
+    }
+
+    /// <summary>The world stops a shot (<c>0x004AB3F7</c> on): the hit-solid effect, child and sound, then the event. False
+    /// when the event ends the update, the shot's health kept, or <c>Flags</c> bit 0 destroys it.</summary>
+    private static bool StopAtSolid(SimulationContext context, ShotState shot, ShotDef definition, FpPosition3 start)
+    {
+        ShotRules.RequestShotEffect(context, shot, new EffectId(definition.HitSolidEffectId), start);
+        ShotRules.Chain(context, shot, definition.HitSolidShotId);
+        ShotRules.RequestShotSound(context, shot, definition, ThingSoundEvent.ShotHitSolid);   // 0x004AB49B, after the hit-solid shot
+        shot.VelX = 0;
+        shot.VelY = 0;
+        context.Emit(SystemName, "shot_stopped", $"shot={shot.Id} type={definition.ShotId} at={shot.PosX},{shot.PosY}");
+        if (!ShotRules.Process(context, shot, definition, ShotRules.HitSolidEvent, null))
+        {
+            return false;   // 0x004AB4AA: not destroyed, its health kept
+        }
+
+        if ((definition.Flags & ShotRules.DiesOnSolid) == 0)
+        {
+            return true;
+        }
+
+        shot.Health = 0;
+        return false;
+    }
+
+    /// <summary>The ground speed a bouncing shot must keep, a tick: 0x80 of DK2's velocity (<c>0x004B2617</c>), of which a
+    /// shot moves a sixteenth a tick.</summary>
+    private const int SlowestBounce = 0x80 / VelocityPerTick;
+
+    /// <summary>How many of DK2's velocity units move a thing one position unit a tick. Ours keeps a shot's ground
+    /// velocity by the tick and its vertical one in DK2's units.</summary>
+    private const int VelocityPerTick = 16;
+
+    /// <summary>The stepper's reflect arm (<c>0x004B2030</c>), for a shot with the bounce flag: the tick's way in sub-steps,
+    /// one to a tile and a quarter of length or less. A sub-step into a wall turns one part of the velocity round
+    /// at half its size, the one along y when a move along y alone is refused and else the one along x; what is left
+    /// of the tick goes on from the last free spot with the new velocity. A bounce raises no hit-solid event. False
+    /// when it leaves the shot too slow: it then stops where the tick began, as at a wall.</summary>
+    private static bool MoveBouncing(SimulationContext context, ShotState shot)
+    {
+        int startX = shot.PosX, startY = shot.PosY;
+        int fromX = startX, fromY = startY, atX = startX, atY = startY;
+        int steps = SubSteps(shot), step = 1;
+        while (step <= steps)
+        {
+            int dx = (int)((long)shot.VelX * step / steps), dy = (int)((long)shot.VelY * step / steps);
+            if (ShotRules.Passable(context.World, context.Navigation, fromX + dx, fromY + dy))
+            {
+                (atX, atY) = (fromX + dx, fromY + dy);
+                step++;
+                continue;
+            }
+
+            if (ShotRules.Passable(context.World, context.Navigation, startX, startY + dy))
+            {
+                shot.VelX = -(shot.VelX / 2);
+            }
+            else
+            {
+                shot.VelY = -(shot.VelY / 2);
+            }
+
+            context.Emit(SystemName, "shot_bounced", $"shot={shot.Id} at={atX},{atY}");
+            (fromX, fromY) = (atX, atY);
+            steps -= step;
+            step = 1;
+        }
+
+        if (Math.Abs(shot.VelX) + Math.Abs(shot.VelY) is > 0 and < SlowestBounce)
+        {
+            return false;
+        }
+
+        shot.PosX = atX;
+        shot.PosY = atY;
+        return true;
+    }
+
+    /// <summary>The stepper's sub-steps (<c>0x004B211F</c>): the whole velocity's length over 0x4000, plus one, at most 16.</summary>
+    private static int SubSteps(ShotState shot)
+    {
+        long x = (long)shot.VelX * VelocityPerTick, y = (long)shot.VelY * VelocityPerTick, z = shot.VelZ;
+        return (int)Math.Min((ShotRules.Isqrt((x * x) + (y * y) + (z * z)) >> 14) + 1, 16);
     }
 
     /// <summary>Death (§4 step 7): the death shot for a shot spent on a thing or its lifetime, none
