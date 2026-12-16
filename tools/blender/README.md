@@ -136,7 +136,13 @@ It neither rigs nor judges deformation.
 .blend. It bakes the body and the straps into one re-packed texture set, with the wrap studs and
 strap rivets painted in from temporary bake-only domes. It runs a temporary ankle bend test
 (`--bend`, degrees) and writes `imp_footwear.glb`, `footwear.blend`, `report.json` and sheets to a
-new `--out` folder. The decisions are in `docs/plans/2026-10-07-imp-footwear.md`.
+new `--out` folder.
+
+The owner accepted footwear v001 (2026-10-08): the ankle wraps stay part of the body, studs and rivets are painted,
+the leather shares the body's material. The game's own Imp has bare feet; DK2's portrait shows a cloth wrap and a brown
+band across the instep, toes bare, and the approved concepts add the detail (ADR-0398). Left open: the strap does not climb
+the heel into the wrap as the rear concept shows, it is a few pixels at gameplay size, the studs read dark in the review
+light, and deformation is untested until there is a rig.
 
 `evaluate_candidate.py` approves nothing. The trial plan and commands are in
 `docs/plans/2026-10-07-imp-image-to-3d-trial.md`.

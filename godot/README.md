@@ -65,7 +65,7 @@ clip timed by `CreatureAnimationPlayer`, with one shared mesh and RGBF position 
 (`WorldScene.VertexAnimation.cs`). The world vertex shader interpolates by each instance's phase before lighting;
 control points and lightning sample individual CPU vertices, and picking lazily samples the full pose after sphere rejection.
 Clip-wide bounds cover every frame while blended ordering keeps the first-frame centre. Measurements and capture scope:
-[modern-rendering audit item 8](../docs/plans/2026-11-18-godot-modern-rendering-audit.md). The scene hosts the shared `SceneFrame` (`ISceneFrameHost`), whose creature steps are
+[modern-rendering audit item 8](#rendering-choices-already-measured). The scene hosts the shared `SceneFrame` (`ISceneFrameHost`), whose creature steps are
 each creature's place from `PoseInterpolator` (through `RightHandedFrame`), its clip, then its head point. A creature that dies
 or leaves is removed, and an idle creature's clip swap keeps the node and restarts the clip. A gem carrier's sparkle and a burning creature's head fire are
 requested from the frame (3k), the rolling Boulder's over lava from the object pass; crackle, a seated chair victim's included, uses the shared `LightningDrawList` in that order (3l). Footsteps sound through the level's sound driver (step 4);
@@ -209,6 +209,25 @@ optional user arguments after `--`:
 `--glide-to x,y` to glide the camera to a tile one second in (a check; it waits for the opening path to end), `--light-probe-no-torches` and `--light-probe-shift` for lighting comparison captures (no torch lights; the camera moved by (1, 0, 1), its shifted frames), each printing the frame each turn is first drawn on, as `--light-probe` alone does, `--light-fill` to add Godot's fill (off by default, as native ambient is in the owner's chosen look), `--light-perpixel` for continuous fragment point lighting over DK2's sources (classic per-vertex lighting stays the default; [scope](../docs/research/godot-torch-light-artifacts.md)), `--light-shadows` with `--light-perpixel` for real torch shadows (step 2, `WorldScene.Shadows.cs`; nothing without per-pixel light), `--light-post` for filtered compute ambient occlusion before transparency ([pipeline and probes](#torch-light-and-ao-probes)), `--pointer-path "frame:x,y[:LlRr];..."` to drive the pointer from a script in place of the OS one (a check, below: keys in strictly increasing frames of this scene counted from 0, x and y in screen pixels from the top left, a straight line between keys, `L`/`l` pressing and releasing the primary button and `R`/`r` the secondary; a malformed value warns and the OS pointer is used), `--query-first-creature` to show the query details, `--possess-first-creature` to focus the ordinary camera on the viewer's first eligible creature before staging possession and its authored creation request (an unpaid check, `PossessionStaging`; [scope](../docs/research/possession-entry-effect.md)), `--stage-battle` to show the battle tab, `--stage-lightning` for the lightning fixture described below, `--open-options [Entry]` to open the options menu at an entry, `Save` or `Load` for those pages, `--saves <dir>` for the saves directory the pages list, `--save-as <name>` with `--save-tick <n>` to save under that name once the turn reaches n (a check, through the Save page), `--load <name>` to load a save of that name on the first frame, `--hash-at <n>` to print the state hash at turn n (a resumed instance ignores `--save-as` and `--load`; a `--load` run overwrites the profile file, so pass `--profile <temp file>`), `--settings <file>` for the settings file, `--profile <file>` and `--hiscores <file>` for the front end's profile and hi-score table (every scene takes all four of `--profile`, `--settings`, `--saves` and `--hiscores`, through `UserFolders`), `--open-full-map` to open the full map, `--from-map` to start the level as the campaign map launches it (it plays the profile's slot and runs `CampaignResultFlow`; the level end then writes the profile, so pass `--profile <temp file>`), `--stage-win` or `--stage-loss` to end the viewer's game after the first turn, `--leave-result` to press Space once the result is recorded, `--escape-result` to press Escape once on the result, print the commands it posted, and then press Space (the three result checks need `--from-map`; Godot prints the viewer's status changes and a camera path's start and end). `--record-frames <dir>` writes per-frame telemetry ([Probes](#probes)). `--no-warm-up` skips the level-load warm-up ([Measuring performance](#measuring-performance)). `--campaign-player <keeper>` lets the harness's campaign player play the viewer's keeper while you watch, with its `--playbook`, `--player-out` and `--player-*` limits ([The watched campaign player](#the-watched-campaign-player)). `--input-journal <dir>` writes the session's input journals (`frames.journal` and `input.journal`) into a new folder there. The header carries `source=godot`, `keys=Godot.Key` and `godot.version`. `--dk2Install <path>` names the install (*The launcher*)). An exported game cannot name a scene, so `Main.tscn` handles `--level` and [`--dk2-save <path>`](#importing-an-original-dk2-save) and starts `InGameHud.tscn` with the same arguments (*Exporting*).
 Why the toolchain looks like this: ADR-0810. Agents working here: `.claude/agents/godot-developer.md`.
 
+### Rendering choices already measured
+
+The modern-rendering audit (ADR-0813, finished 2026-11-24; its measurements are in git history as
+`docs/plans/2026-11-18-godot-modern-rendering-audit.md`) settled these. Item numbers are the audit's.
+
+- **Rejected by the owner's eye (2026-11-18):** a linear HDR output with tone mapping (1), and 128 real lights in
+  place of DK2's light model (2). DK2's model stays; `--light-perpixel`, `--light-shadows` and `--light-post` move it to
+  modern means. **Open:** whether they become the default, the owner's call.
+- **Not worth it:** texture arrays for terrain (4). Hiding all opaque chunks saves at most 0.15 ms of render CPU on
+  Level1 and 0.29 ms on Level7, so an array could save less. Glow and depth fog were tried and dropped (2).
+- **Kept on purpose:** terrain chunks built on the CPU and merged, because the lattice bends the pieces and picking
+  needs the geometry; no MultiMesh per piece, occlusion culling, mesh LOD or lossy vertex compression (12). The C#
+  frustum tests, since hover admission is a DK2 rule (13). The HUD drawn from `HudFrame` triangles (14).
+- **Done:** tile state as texels (3), blended order by distance (5), effects and flames on `MultiMesh` (6), GPU
+  vertex animation (8), liquid waves in the shader (9), the minimap on the GPU (10), HUD text, gauges and glows (11),
+  chunk bytes packed on the build task (12), shader files in place of code strings (15), the
+  `skip_vertex_transform` workaround removed (16) and item 17.
+- **Open measurement:** GPU cost of the minimap and of items 9 and 12 was inside the noise or not recorded.
+
 ### Creature shadows
 
 The Graphics page's Shadows slider switches projected creature shadows live. Level 0 turns them off and levels 1 through 3
@@ -261,7 +280,7 @@ nothing, so the frames with every setting off are HEAD's. Under MSAA, `--light-p
 own image and a full-screen draw multiplies it into every sample, because Godot resolves the multisampled colour again
 after the transparent pass. TAA and FSR 2 are not offered: the vertex-animation phase and the in-place vertex rewrites give
 no previous positions, so animated surfaces would have no motion vectors (audit item 17). Costs and captures:
-[modern-rendering audit item 17](../docs/plans/2026-11-18-godot-modern-rendering-audit.md#items).
+[modern-rendering audit item 17](#rendering-choices-already-measured).
 
 ### Sound
 
@@ -338,7 +357,7 @@ baked once per label or image as two textures (the full glow and quarters 1-3's 
 through `Shaders/HudGlow.gdshader` with the second as the draw's normal map, so the hardware filters each quarter as it
 filtered the four separate textures. Front-end label bitmaps stay one texture per label: they are drawn scaled and
 bilinearly filtered across glyph edges, which pieces cannot reproduce, and they change only with the page. Captures and
-costs: [modern-rendering audit item 11](../docs/plans/2026-11-18-godot-modern-rendering-audit.md#items).
+costs: [modern-rendering audit item 11](#rendering-choices-already-measured).
 
 ### GPU minimap
 `ClassicMinimap` presents `MinimapGpuDisc`'s reused RGBA8 `SubViewport`: a base `canvas_item` shader
@@ -349,7 +368,7 @@ Each covered marker quad recomposes preceding markers and rounds RGB to bytes ex
 alpha. `Shaders/MinimapMath.gdshaderinc` preserves the CPU operation boundaries and compensates division and
 square root across Vulkan and D3D12. `MinimapDiscImage` remains the independent, unchanged CPU oracle.
 Classification, clocks, navigation and hit testing remain shared rules. Acceptance measurements live in
-[modern-rendering audit item 10](../docs/plans/2026-11-18-godot-modern-rendering-audit.md).
+[modern-rendering audit item 10](#rendering-choices-already-measured).
 
 The synthetic GPU/CPU parity scene needs no DK2 install. From the repository root, after building the Godot project:
 
@@ -771,7 +790,7 @@ state hash is the same with and without it, `LevelWarmUpTests`); the load waits 
 skips them for an A/B run. The export's runtime config sets `TieredPGO` off and `CallCountingDelayMs` 0 (`DK2.Godot.csproj`), so the
 ticks' methods reach optimised code in the first seconds. The first drawn frame still pays Godot's own first draw.
 
-Texture arrays remain deferred after measurement; see [modern-rendering audit item 4](../docs/plans/2026-11-18-godot-modern-rendering-audit.md#items).
+Texture arrays remain deferred after measurement; see [modern-rendering audit item 4](#rendering-choices-already-measured).
 
 ## Probes
 

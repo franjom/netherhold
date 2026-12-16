@@ -6385,7 +6385,7 @@ the loser walking its old route on. `TaskStealingTests` pins the rules, each
 negative-controlled.
 
 ## ADR-0290 — Function records are the one home for per-function knowledge
-**Date:** 2026-09-30 · **Status:** accepted · Design: `docs/plans/2026-09-30-function-knowledge-base-design.md` · **Systems:** tooling-process
+**Date:** 2026-09-30 · **Status:** accepted · Design: `docs/plans/2026-09-30-function-knowledge-base-design.md` (in git history) · **Systems:** tooling-process
 
 **Context.** An inventory on 2026-09-30 found that neither Ghidra project had ever had
 a function renamed: 4,923 named symbols each, all imports, CRT and RTTI, and identical
@@ -9152,7 +9152,7 @@ system. The converted originals stay the classic look (Goal 11), unchanged.
 **Deliberate departures from the original**, each the owner's choice:
 - skin colour (olive, not the texture's tan-orange); ears, teeth, riveted braces and a buckled
   belt, which the mesh does not show; ankle wraps and leather foot straps, which the DK2 portrait
-  shows and the in-game mesh's bare feet do not (`docs/plans/2026-10-07-imp-footwear.md`);
+  shows and the in-game mesh's bare feet do not (`docs/plans/2026-10-07-imp-footwear.md` (in git history));
 - the concept's **smaller, higher sack** by default; the original's large sack is kept as a
   possible equipment variant;
 - an optional **left-handed** variant (ADR-0399).
@@ -12757,7 +12757,7 @@ Replay depends only on recorded commands. Stage B builds the input journal plann
 the complete merged frame per tick, and a replay verb that keeps the scenario's `work`
 injection but skips its YAML `commands`. Stage C adds a fuzzer limited to human-issuable
 commands, runtime coverage (`TrackTriggerReach`, state and event histograms) and invariants
-that each cite a source. The plan is `plans/2026-10-27-autonomous-playtesting.md`.
+that each cite a source. The plan is `plans/2026-10-27-autonomous-playtesting.md` (in git history).
 
 **Consequences.** `ScenarioControllerTests` covers delayed input equivalence and refusals.
 Controller state stays outside the hash; full-world views test the game, not competitive play.
@@ -16400,7 +16400,7 @@ first frame of play is the 1.3–1.5 s art-loading frame, so the work lands wher
 
 **Date:** 2026-11-06. **Status:** accepted. No hash change. · **Systems:** simulation-core
 
-**Context.** The presented world (docs/plans/2026-11-06-presented-world.md, P1 of the parallelism plan)
+**Context.** The presented world (docs/plans/2026-11-06-presented-world.md, in git history; P1 of the parallelism plan)
 needs a second `WorldState` that the frame reads while the worker ticks the first, brought up to date
 after every tick batch. The state is `WorldState` and fourteen classes under it, `CreatureState` alone
 with 273 members; a copy written by hand would be the third list of those fields beside `HashInto` and
@@ -16440,7 +16440,7 @@ beside the live one with equal state hashes (`PresentedWorldOnRealDataTests`, Le
 **Context.** On the worker-thread path (ADR-0458) every frame joined the tick started at the end of
 the frame before. Above 60 FPS the tick (6–15 ms on the owner's laptop, Level6a) no longer fits in a
 frame: uncapped and windowed, 137 frames in 40 s waited for it, 5.8 ms p50 and up to 20 ms, and 54 of
-the 56 frames over 16.67 ms were that wait (docs/plans/2026-11-06-presented-world.md). A frame cap of
+the 56 frames over 16.67 ms were that wait (docs/plans/2026-11-06-presented-world.md, in git history). A frame cap of
 60 hides it; nothing above does.
 
 **Decision.** `DungeonRunner` holds three worlds. The simulation's own is the worker's: the frame
@@ -19469,7 +19469,7 @@ body follow the carrier's last attach, which the binary sets from the carrier's 
 vertex-lit shader over DK2's tile light tables, a sorting-order scheme for blended objects, per-state materials and
 CPU-lerped creature meshes. Owner, 2026-11-18: "my stance in general, we use all the modern features a new modern engine
 gives us... no gimmicky BS from 20y ago, that enables us a better tuning experience to gain as much of performance as
-possible". The audit that follows from it is [the modern-rendering audit](plans/2026-11-18-godot-modern-rendering-audit.md).
+possible". The audit that follows from it is the modern-rendering audit (`plans/2026-11-18-godot-modern-rendering-audit.md`, in git history).
 
 **Decision.**
 1. **Scope.** Godot's rendering and presentation. DK2's game rules, simulation, AI and determinism stay faithful, and

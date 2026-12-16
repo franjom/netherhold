@@ -57,8 +57,8 @@ A run can also take test controllers (`ScenarioRunner.Run(scenario, controllers)
 `ScenarioController` is a player, a decision interval and a function from `KeeperView` to
 commands, and its commands join the next tick's input after the computer keepers'. From code
 they are passed as above; on the command line `--fuzz` builds one. Their commands are journaled
-like any others, so `replay` needs no controller. See ADR-0552 and
-`docs/plans/2026-10-27-autonomous-playtesting.md`.
+like any others, so `replay` needs no controller. See ADR-0552; what is
+not built is in `docs/plans/2026-10-18-crash-and-debug-tooling.md`.
 
 `RunOptions.PlayerRun` (null by default; legacy runs are unchanged) adds a detached player
 through `PlayerRunCoordinator`. Its journals carry `player.run.schema=1`, `replay` runs exactly

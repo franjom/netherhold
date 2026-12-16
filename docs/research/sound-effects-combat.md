@@ -5,7 +5,7 @@ systems: [audio]
 
 Sources: DKII.EXE v1.70, read through Ghidra on 2026-11-02; shipped `Data/Sound/Sfx/Global/*SFX.map` and
 `Data/editor/{KeeperSpells,Shots,CreatureSpells}.kwd`. Plan Phase W6 of
-[world-sounds](../plans/2026-10-31-world-sounds.md). Conventions as in
+world-sounds. Conventions as in
 [sound-effects.md section 6](sound-effects.md#6-the-hand-and-its-cursor): a request is one slot `+0x20` call of the
 sound manager (handle, category, event, position); a row is silent when no `SFX.map` holds the group with samples.
 Sections 1 and 2 are the keeper spells and the Tremor, 3 the shots, 4 a creature's spell, 5 the swing, death and

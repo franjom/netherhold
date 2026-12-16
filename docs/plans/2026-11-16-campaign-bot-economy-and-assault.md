@@ -3,7 +3,7 @@
 > For the owner's review (2026-11-16). T0, E1-E3 (with the bank, the bridge and recruiting), A1, A2 and A4's push are built (Status); A3, A4's Horny talisman, D6, R10, R13 and the offence at the army's peak (R20) are not. Source of every rule: the owner's directions in
 > [the strategy notes](2026-11-15-campaign-bot-owner-strategy.md) (R10-R14) and the Level 6a recording
 > (`F:/DK2Evidence/studies/l6a-owner-20261115-1821--2026-11-15--001`). Follows
-> [the defence plan](2026-11-15-campaign-bot-defence.md) (D1-D4 built; D6 and D5 move here).
+> the defence plan (done, in git history) (D1-D4 built; D6 and D5 move here).
 
 **Goal:** the bot wins the campaign levels it loses today (Level 4 1 of 3; 6a, 15a lost; 7, 11a no result at the
 57600-tick limit, seeds 1-3) by keeping a working economy and an army that fits its rooms, and by breaking hero

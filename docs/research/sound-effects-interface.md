@@ -3,7 +3,7 @@ systems: [audio]
 ---
 # Sound effects: the interface and global requests of phase W8
 
-Read 2026-11-03 for the last phase of [the world-sounds plan](../plans/2026-10-31-world-sounds.md). These are the requests the
+Read 2026-11-03 for the last phase of the world-sounds plan. These are the requests the
 slot scan of the sound manager (`0x0075B468`, [sound-effects.md](sound-effects.md)) found outside any thing's code: widgets, the
 front end, the player's per-turn update. Nothing here is decompiler text (ADR-0046). Request shape as in
 [sound-effects.md section 6](sound-effects.md#6-the-hand-and-its-cursor): slot `+0x24` is `(handle, category, event)` without a position, slot

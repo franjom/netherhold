@@ -7,8 +7,8 @@ blockouts (v001–v015) did not reach
 the approved concepts (ADR-0398) and are paused. Geometry now goes the §6
 provider route: an image-to-3D candidate whose shape the owner accepted, a
 retopologised and baked light mesh, and its footwear
-(`docs/plans/2026-10-07-imp-image-to-3d-trial.md`,
-`docs/plans/2026-10-07-imp-footwear.md`). This is the
+(`docs/plans/2026-10-07-imp-image-to-3d-trial.md`; the footwear, accepted by the
+owner 2026-10-08, is in `tools/blender/README.md`). This is the
 initial architecture, to be tested on three assets (§10) before anything is
 generalised.
 

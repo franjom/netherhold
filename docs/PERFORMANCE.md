@@ -198,5 +198,18 @@ and returns files for review (ADR-0691):
 A desktop-tier number is still only as good as the capture behind it: a
 tester's FPS counter is not one, and the policy above does not accept it. Evidence from another machine goes to
 `F:\DK2Evidence\` like any capture that cannot be regenerated here.
-Measurements so far, all on the owner's laptop and headless, are in the
-[parallelism plan](plans/2026-10-17-parallelism-design.md), addendum 2026-11-06.
+Measurements before the Godot move are in git history
+(`docs/plans/2026-10-17-parallelism-design.md`).
+
+## The frame and the tick (2026-11-06, Unity)
+
+In Unity the frame read a copy of the world while a worker ran the tick (ADR-0693, ADR-0694). Godot runs the tick on
+the main thread; the world's own copy (`WorldState.CopyFrom`) is still there if it has to move. What it gained, on
+Level6a, 40 s, uncapped, before and after: 159 to 186 FPS, frame p99 16.8 to 12.0 ms, frames over 16.67 ms 56 to 6, waits on the tick over
+1 ms 137 to 0.
+
+Rules for any further parallel work, none of which is planned:
+- The tick itself stays serial: creatures read what earlier ones wrote in the same tick. Keep the RNG order, and
+  never re-pin a hash to accept parallelism.
+- Give workers immutable inputs and separate outputs; scene objects change on the main thread only.
+- Try the serial saving first, and change one thing at a time against the per-frame gate (ADR-0537).

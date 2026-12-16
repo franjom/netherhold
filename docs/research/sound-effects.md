@@ -117,7 +117,7 @@ The native flag/parameter contract is canonical in
 
 ## 6. The hand and its cursor
 
-Read 2026-11-02 for plan Phase W2 ([world-sounds plan](../plans/2026-10-31-world-sounds.md)).
+Read 2026-11-02 for plan Phase W2 (world-sounds plan).
 Every request is one slot `+0x20` call (positional) at the site named; the category is the
 requester's definition, so a row is silent when no shipped `SFX.map` of that category has the
 group with samples (checked across every non-speech category).

@@ -4,7 +4,7 @@ systems: [audio]
 # Sound effects: footsteps, the action table, loops and first person
 
 Sources: DKII.EXE v1.70, read through Ghidra on 2026-11-03; shipped `Data/Sound/Sfx/Global/*SFX.map`, `Data/editor/Creatures.kwd`.
-Plan Phase W7 of [world-sounds](../plans/2026-10-31-world-sounds.md). Conventions as in
+Plan Phase W7 of world-sounds. Conventions as in
 [sound-effects.md section 6](sound-effects.md#6-the-hand-and-its-cursor): a request is one slot `+0x20` call of the sound manager
 (handle, category, event, position); a row is silent when no `SFX.map` holds the group with samples. Section 1 is the footsteps,
 2 the action table, 3 the looping sounds, 4 the terrain ambience grid and first person.

@@ -1,9 +1,8 @@
 # Crash and debug tooling — plan for later
 
 **Status: item 1 built (harness and, unverified in the editor, Unity); item 6 partly built; the rest not started.** Written 2026-10-18.
-It is listed as gap 10 in `docs/GOAL_ALIGNMENT.md`. Item 1's harness half is built as Stage B of
-`2026-10-27-autonomous-playtesting.md` (ADR-0552), which also covers parts of items 2 and 5
-for headless runs; change the two plans together. The Unity half is built as ADR-0553 Phase 1
+It is listed as gap 10 in `docs/GOAL_ALIGNMENT.md`. Item 1's harness half is built with
+autonomous playtesting (ADR-0552), which also covers parts of items 2 and 5 for headless runs. The Unity half is built as ADR-0553 Phase 1
 (`DungeonRunner` writes the same journal, off by default; not yet run in the editor, and
 replaying it in the harness is Phase 1b). The rolling snapshot is not built.
 
@@ -189,3 +188,10 @@ that core. The Unity replay mode comes once journals exist from real play.
 Items 1 and 2 together first: any Unity bug becomes a headless repro. Item 3
 before M14 work begins. Items 4 and 5 when a hard bug calls for them. Item 6's
 core and CLI can follow item 1 straight away; the Unity replay mode after that.
+
+## Left from autonomous playtesting (ADR-0552)
+
+Its controller hook, journal, replay and legal-action fuzzer are built. Not built:
+- periodic snapshots in a failure bundle (with item 2);
+- invariants about DK2's behaviour, each with a cited source (with item 5);
+- a fuzzer that uses Specials, objects and store gold in the hand, and tags under fog.

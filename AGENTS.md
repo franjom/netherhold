@@ -276,8 +276,8 @@ When a record gains
 a reading, `kb check` notes the files that cite its address and are not in the
 change: read each one, because code and prose written against the old reading
 do not update themselves. `INDEX.md` there is
-generated (`dk2tools kb index`); never edit it by hand. Design:
-`docs/plans/2026-09-30-function-knowledge-base-design.md`.
+generated (`dk2tools kb index`); never edit it by hand. The decision is
+ADR-0290.
 
 ### Replace, do not append
 

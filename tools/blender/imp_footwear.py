@@ -3,7 +3,7 @@
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/imp_footwear.py -- \
         --blend <retopo .blend> --out <new folder> [--bend <deg> ...]
 
-Owner decisions, 2026-10-07 (docs/plans/2026-10-07-imp-footwear.md):
+Owner decisions, 2026-10-07 (tools/blender/README.md):
 - add a leather strap per foot, as in the DK2 portrait and the approved concepts;
 - the cloth ankle wraps stay part of the body;
 - the wraps' studs and the straps' rivets are painted detail: small metal domes exist only as bake

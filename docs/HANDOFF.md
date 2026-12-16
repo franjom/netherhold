@@ -137,12 +137,11 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
   Latest PR review: [#1567–#1582](research/openkeeper-pr-audit-1567-1582.md); Q927 is built, with native visual acceptance open.
-- Presented-world P1 and its follow-ups are merged. Measurements and remaining
-  performance targets: [presented-world result](plans/2026-11-06-presented-world.md#result-measured-2026-11-06)
-  and [performance policy](PERFORMANCE.md).
+- The presented world (frame and tick apart) was built for Unity; Godot runs the tick on the main thread. Measurements and
+  performance targets: [performance policy](PERFORMANCE.md#the-frame-and-the-tick-2026-11-06-unity).
 
 ## Active continuation
-- The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [replacement order](plans/2026-11-18-godot-modern-rendering-audit.md#revised-order). Minimap implementation and acceptance are tracked in item 10 there.
+- The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.
 At hash 524 with ADR-0811, with the replay inputs including the five hero guards
@@ -246,9 +245,14 @@ These are entry points, not a new priority order.
   the [adapter guide](../godot/README.md). The
   [performance targets](PERFORMANCE.md) cover the tester export, draw clock and
   gameplay frame budgets.
-- World-sound coverage and pending hearing checks: [world-sounds plan](plans/2026-10-31-world-sounds.md).
-  Check the current code and Git history before relying on its branch-status prose.
-- Autonomous playtesting: [Stages A–C](plans/2026-10-27-autonomous-playtesting.md).
+- World sounds are built; what still waits is marked *waits* in the [sound notes](research/sound-effects.md) and its
+  four companions. **No listening check by the owner is recorded.** To hear in Level 1 or 3: the hand (tag, slap, lift,
+  drop); digging, claiming, building and selling; Imps carrying, storing and installing; creatures eating, training,
+  praying, gambling and being paid; doors, traps and a rolling boulder; each spell, melee by weapon and target;
+  footsteps on land and in water, and the hum of water and lava; chimes, sliders and the campaign map. Open: whether
+  an Imp's carrying, digging and mining sounds repeat as busily as the original's, and whether the boulder's roll
+  drowns its crash.
+- Autonomous playtesting: stages A–C are built (ADR-0552; [what is left](plans/2026-10-18-crash-and-debug-tooling.md#left-from-autonomous-playtesting-adr-0552)).
   Input replay/extraction
   and rendered-HUD automation remain follow-up work; use the completion acceptance
   record above for the integrated walkthrough and its journals.
@@ -364,7 +368,7 @@ These are entry points, not a new priority order.
   seeds 1-3 show no gain yet; Q834, Q835, Q838 open). Imp creation, R8, is built too
   (`strategy.create-imps`, on by default with `strategy.min-imps` 10 since the owner's rule R17; Level 6a seeds 1-3 showed no gain; Q842 open;
   [plan](plans/2026-11-14-campaign-bot-stage3.md)). The bot defends its whole dungeon (an enemy within 8 tiles of own ground, the one nearest the Heart
-  first, Q847) and drops fighters in a formation by fighting style ([defence plan](plans/2026-11-15-campaign-bot-defence.md), D1-D4 built;
+  first, Q847) and drops fighters in a formation by fighting style (the defence plan's D1-D4, built;
   Q848-Q850 answered by the owner). It also places traps on the corridors the
   attacks take (`strategy.max-traps`, 8; the trap for a site follows its kind, Q851; Q852 open). The
   [economy and assault plan](plans/2026-11-16-campaign-bot-economy-and-assault.md) is built through E3, A2, A4's push and recruiting
