@@ -289,6 +289,21 @@ public static class ManaRules
         return upkeep;
     }
 
+    /// <summary>The two rates a keeper's HUD shows. The red one is <c>0x004C17A0</c>: the upkeep and whatever spells,
+    /// traps and the like have cost since the last payment. The green one is <c>0x004C1770</c>: what the land brings
+    /// in and everything in the red one but the imps and traps, up to the income cap. So a spell just paid for shows
+    /// in both until <see cref="Systems.ManaSystem"/> next pays.</summary>
+    /// <remarks>Not shown: DK2 also adds one-shot gains (<c>+0x10EE</c>, the Mana Boost) to the green one.</remarks>
+    public static (ManaPerSecond Income, ManaPerSecond Upkeep) ShownRates(WorldState world, GameDatabase database, int playerIndex)
+    {
+        ref PlayerState player = ref world.PlayerAtIndex(playerIndex);
+        int running = UpkeepPerSecondByPlayerIndex(world, database, world.CurrentTick)[playerIndex];
+        int impsAndTraps = ImpAndTrapUpkeepPerSecondByPlayerIndex(world, database)[playerIndex];
+        int upkeep = running + player.OneShotManaSpent;
+        int income = GainPerSecondByPlayerIndex(world, database)[playerIndex] + upkeep - impsAndTraps;
+        return (new ManaPerSecond(Math.Min(income, GainCapPerSecond(database, player))), new ManaPerSecond(upkeep));
+    }
+
     /// <summary>The imp (<c>+0x10D2</c>) and completed-trap (<c>+0x10D6</c>) part of the drain,
     /// which <c>0x004C10E0</c> also holds back from the mana a possession must be paid from.</summary>
     public static int[] ImpAndTrapUpkeepPerSecondByPlayerIndex(WorldState world, GameDatabase database)

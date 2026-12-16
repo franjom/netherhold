@@ -473,7 +473,8 @@ public struct PlayerState
     public PlayerId PlayerId;
     public int Mana;
 
-    /// <summary>Cumulative one-shot mana loss, player +0x10F2 (keeper-spell-casting.md).</summary>
+    /// <summary>The one-shot mana loss since the last payment, player +0x10F2 (keeper-spell-casting.md):
+    /// only the HUD reads it (<see cref="ManaRules.ShownRates"/>).</summary>
     public int OneShotManaSpent;
     public bool OneShotReaperUsed;
 

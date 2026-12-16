@@ -222,6 +222,35 @@ public sealed class KeeperResourceViewTests
         Assert.Equal(300, view.Capture(world).Mana.Value);
     }
 
+    /// <summary>A spell just paid for shows in both rates (<c>0x004C17A0</c>, <c>0x004C1770</c>), the green one up to
+    /// the income cap, until the next payment, which does not charge it again (<c>0x004C1137</c>).</summary>
+    [InstallFact]
+    public void OneShotManaShowsInBothRatesUntilTheNextPayment()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        LevelMap map = GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!;
+        var world = WorldState.FromMap(database, map, [PlayerIds.FirstKeeper], fogOfWarEnabled: false);
+        ref PlayerState player = ref world.Player(PlayerIds.FirstKeeper);
+        player.Mana = 10_000;
+        int income = ManaRules.GainPerSecondByPlayerIndex(world, database)[0];
+        int upkeep = ManaRules.UpkeepPerSecondByPlayerIndex(world, database)[0];
+        int cap = ManaRules.GainCapPerSecond(database, player);
+        Assert.True(income + 5 < cap);
+
+        player.OneShotManaSpent = 5;
+        KeeperResourceSnapshot small = new KeeperResourceView(database, PlayerIds.FirstKeeper).Capture(world);
+        Assert.Equal((income + 5, upkeep + 5), (small.Income.Value, small.Upkeep.Value));
+
+        player.OneShotManaSpent = 5000;
+        KeeperResourceSnapshot large = new KeeperResourceView(database, PlayerIds.FirstKeeper).Capture(world);
+        Assert.Equal((cap, upkeep + 5000), (large.Income.Value, large.Upkeep.Value));
+
+        new GameSimulation(database, world, 1, [new Simulation.Systems.ManaSystem()]).Run(SimulationTiming.TicksPerSecond);
+        Assert.Equal((0, 10_000 + income - upkeep), (player.OneShotManaSpent, player.Mana));
+        KeeperResourceSnapshot after = new KeeperResourceView(database, PlayerIds.FirstKeeper).Capture(world);
+        Assert.Equal((income, upkeep), (after.Income.Value, after.Upkeep.Value));
+    }
+
     [InstallFact]
     public void MissingViewerDoesNotReadAnotherKeepersResources()
     {

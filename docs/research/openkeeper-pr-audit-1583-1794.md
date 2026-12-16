@@ -72,6 +72,7 @@ In the order worth building.
 8. **Mana just spent shows in the HUD** ([#1751](https://github.com/tonihele/OpenKeeper/pull/1751)). [004C17A0](functions/004C17A0.md) ends by adding `+0x10F2`, which
    the mana update clears first, so a paid spell shows in the red and green figures until the next update.
    `OneShotManaSpent` is written and hashed, never cleared and never read.
+   **Built:** hash 626, `ManaRules.ShownRates`; the green figure's upkeep terms were missing too.
 9. **Possessed Imp teleport effects** ([#1709](https://github.com/tonihele/OpenKeeper/pull/1709)). [00514830](functions/00514830.md) asks 0x141 at the creature and
    0x142 at the landing tile. Not settled: whether action 25 has already moved the creature when 0x141 is asked.
 10. **Giving gold** ([#1744](https://github.com/tonihele/OpenKeeper/pull/1744)). Action 0x77 ([00514100](functions/00514100.md)), sent by a button beside Give Mana

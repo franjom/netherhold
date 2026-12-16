@@ -21,11 +21,13 @@ shown independently as the red outgoing rate. These are **gross incoming and
 outgoing rates**, not positive/negative versions of a net value. `+0x10E2`
 already has ordinary imp/trap costs subtracted; adding upkeep recovers gross.
 See `imps-and-mana.md` and the existing mana function records for payment rules.
-Our simulation's `ManaRules.GainPerSecondByPlayerIndex` is already gross:
-**do not add upkeep to its result**. Use its separate upkeep result for red.
-The native upkeep helper evaluates Call to Arms against the **current game
+Both sums hold `+0x10F2`, the one-shot spending since the last payment, so a
+spell just paid for shows in both until `0x004C1137` clears it. Ours is
+`ManaRules.ShownRates` (hash 626): `GainPerSecondByPlayerIndex` is already gross
+of imps and traps, so only the rest of the red figure is added to the green one.
+`+0x10EE`, one-shot gains, is not kept. The native upkeep helper evaluates Call to Arms against the **current game
 turn**: its prepaid clock must be strictly earlier before that upkeep appears.
-The HUD therefore uses the scoped `UpkeepPerSecondByPlayerIndex` overload with
+`ShownRates` therefore uses the `UpkeepPerSecondByPlayerIndex` overload with
 `world.CurrentTick`, rather than the default overload's next-tick evaluation.
 This affects the displayed red rate at the prepaid boundary; simulation
 payments retain their existing timing. The native gross helper uses the same

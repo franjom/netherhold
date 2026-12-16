@@ -101,8 +101,7 @@ public sealed class KeeperResourceView
             index++;
         }
 
-        int[] income = ManaRules.GainPerSecondByPlayerIndex(world, _database);
-        int[] upkeep = ManaRules.UpkeepPerSecondByPlayerIndex(world, _database, world.CurrentTick);
+        (ManaPerSecond income, ManaPerSecond upkeep) = ManaRules.ShownRates(world, _database, index);
         byte? heartTerrain = ManaRules.DungeonHeartTerrainId(_database);
         int minX = world.Width, minY = world.Height, maxX = -1, maxY = -1;
         for (int i = 0; i < world.TileCount; i++)
@@ -133,7 +132,7 @@ public sealed class KeeperResourceView
         }
 
         _snapshot = new KeeperResourceSnapshot(new GoldAmount(GoldStore.Total(world, _viewer)),
-            new ManaAmount(player.Mana), new ManaPerSecond(income[index]), new ManaPerSecond(upkeep[index]),
+            new ManaAmount(player.Mana), income, upkeep,
             new HudGaugeFraction(hasHeart ? player.HeartHealth : 0, _database[VariableTypeId.DungeonHeartObjectHealth]),
             new HudGaugeFraction((int)Math.Clamp(remaining, 0, int.MaxValue), (int)Math.Clamp(interval, 0, int.MaxValue)),
             new GoldAmount(CasinoJackpotRules.WageBill(world, _database, _viewer)), _tick, player.LastPaydayTick,
