@@ -10,6 +10,7 @@ using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
+using DK2.Simulation.Commands;
 using DK2.TestSupport;
 
 namespace DK2.Presentation.Tests;
@@ -30,7 +31,7 @@ public class ObjectPlacementTests
         string dir = Dk2InstallGate.Path;
         GameDatabase db = GameDatabaseLoader.Load(dir);
         LevelMap map = GameDatabaseLoader.LoadCampaignMap(dir, "Level1")!;
-        var world = WorldState.FromMap(db, map, [0, 1]);
+        var world = WorldState.FromMap(db, map, [0, 1, 3]);
         byte wall = db.Terrain.Values.Single(t => t.Name == "Reinforced Wall").TerrainId;
         byte floor = db.Room(type).TerrainId;
         for (int y = Y0; y <= Y0 + height + 1; y++)
@@ -347,6 +348,51 @@ public class ObjectPlacementTests
 
         Assert.Equal(door.Tile, bar.Tile);
         Assert.Equal((0x400, 0x400), (door.Heading, bar.Heading));
+    }
+
+    /// <summary>The owner's DK2 play of 2026-12-16 (Level 6b): the bar lights up under the pointer, and a prisoner dropped with
+    /// it lit lands in the cell every time. Ours dropped the prisoner on the bar's rim tile and freed it.</summary>
+    [InstallFact]
+    public void APrisonsDoorBarIsPointedAtLitClickedAndDropsACaptiveIntoTheCell()
+    {
+        Room room = Carve(RoomTypeId.Prison, 3, 3);
+        var keeper = new PlayerId(3);
+        ObjectView bar = Decorations(room, 116).Single();
+        var cell = new TilePos(bar.Tile.X, bar.Tile.Y + 1);
+        var hit = new WorldHoverHit(WorldHoverKind.Object, bar.Tile, bar.Id);
+        Assert.True(HoverPickRules.Rendered(room.World, room.Database, hit.Kind, hit.EntityId));
+        Assert.True(HoverPickRules.Resolves(room.World, hit, keeper));
+        Assert.False(HoverPickRules.Resolves(room.World, hit, new PlayerId(4)));
+        Assert.True(HoverTint.Applies(room.World, room.Database, hit, keeper));
+
+        PlayerCommand? Press(TilePos at, bool secondary)
+        {
+            PlayerInputSnapshot snapshot = PlayerInputSnapshot.Capture(room.View, room.World, keeper, room.Database, pointerTile: at)
+                .ForHover(WorldHoverPicker.OnPointerTile(hit, at));
+            var intent = new PlayerIntent(keeper, PlayerToolMode.Hand, at,
+                secondary ? PointerButtonTransition.None : PointerButtonTransition.Pressed, 0,
+                SecondaryButton: secondary ? PointerButtonTransition.Pressed : PointerButtonTransition.None,
+                PointerPosition: new FpPosition2(new Fp32(Centre(at.X) + 64), new Fp32(Centre(at.Y))));
+            return new PlayerInputTranslator().Translate(intent, snapshot).All.SingleOrDefault();
+        }
+
+        Assert.Equal(new TogglePrisonCommand(keeper, bar.Tile), Press(bar.Tile, secondary: false));
+        Assert.Equal(new TogglePrisonCommand(keeper, bar.Tile), Press(cell, secondary: false));
+
+        CreatureState wizard = room.World.SpawnCreature(room.Database, room.Database.CreatureByName("Wizard")!.CreatureId, PlayerIds.Good, cell);
+        wizard.PrisonOwnerPlayerId = keeper.Value;
+        wizard.InHand = true;
+        room.World.Player(keeper).Hand.Add(HandItem.Of(wizard));
+        DropCommand rim = Assert.IsType<DropCommand>(Press(bar.Tile, secondary: true));
+        Assert.Equal((cell, cell), (rim.Tile, rim.Position!.Value.Tile));
+        Assert.Equal(Centre(bar.Tile.X) + 64, rim.Position.Value.X.Raw);
+        // Lit from a tile beside the rim's, it is still the bar that takes the drop.
+        Assert.Equal(cell, Assert.IsType<DropCommand>(Press(new TilePos(bar.Tile.X + 1, bar.Tile.Y), secondary: true)).Tile);
+        Assert.Equal(cell, Assert.IsType<DropCommand>(Press(cell, secondary: true)).Tile);
+
+        // The keeper's own creature is no captive: it goes where the pointer is.
+        wizard.OwnerPlayerId = keeper.Value;
+        Assert.Equal(bar.Tile, Assert.IsType<DropCommand>(Press(bar.Tile, secondary: true)).Tile);
     }
 
     [InstallFact]

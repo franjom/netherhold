@@ -116,6 +116,12 @@ public sealed class WorldHoverText
             _tokens[73] = Number(world.TileAtIndex(pileTile).GoldHeld);
             return new HoverTextSnapshot(Substitute(_resolve(2543u), _tokens), _resolve(pile.NameStringId), hit);
         }
+        if (hit.Kind == WorldHoverKind.Object && WorldView.HoverDecorationType(hit.EntityId) == PrisonBoltObjectId
+            && RoomAt(WorldView.DecorationTileIndex(hit.EntityId)) is { } barred
+            && _database.ObjectById(PrisonBoltObjectId) is { NameStringId: > 0 } bolt)
+        {
+            return new HoverTextSnapshot(PrisonBoltStatus(world, barred), _resolve(bolt.NameStringId), hit);
+        }
         int tileIndex = world.TileIndex(hit.Tile);
         foreach (RoomInstance room in _rooms)
         {
@@ -196,15 +202,19 @@ public sealed class WorldHoverText
             case AutoFurnitureRules.CasinoLeverObjectId:
                 return RoomAt(obj.TileIndex) is null ? "" : _resolve(obj.Setting == 0 ? 2508u : 2509u);
             case PrisonBoltObjectId:
-                return RoomAt(obj.TileIndex) is { } prison
-                    ? _resolve((JailBreakRules.DoorOf(world, prison) & JailBreakRules.Activated) != 0 ? 2504u : 2503u) : "";
+                return RoomAt(obj.TileIndex) is { } prison ? PrisonBoltStatus(world, prison) : "";
             default:
                 return definition.TooltipStringId == 0 ? "" : Substitute(_resolve(definition.TooltipStringId), _tokens);
         }
     }
 
+    private string PrisonBoltStatus(WorldState world, RoomInstance prison)
+    {
+        return _resolve((JailBreakRules.DoorOf(world, prison) & JailBreakRules.Activated) != 0 ? 2504u : 2503u);
+    }
+
     /// <summary>The Prison door's bolt object, the second fixture arm of <c>0x0049C8C0</c>.</summary>
-    public const int PrisonBoltObjectId = 116;
+    public const byte PrisonBoltObjectId = WorldView.PrisonDoorBarObjectId;
 
     private RoomInstance? RoomAt(int tileIndex)
     {

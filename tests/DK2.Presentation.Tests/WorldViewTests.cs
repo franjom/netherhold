@@ -346,6 +346,34 @@ public class WorldViewTests
         Assert.NotEqual(walking.PosY, walking.PreviousPosY);
     }
 
+    /// <summary>An Imp updates and moves its body, then the older body copies that new point as its previous one, so the
+    /// body alone would jump a whole turn's step (owner, 2026-12-16, Level 6b: "they stutter").</summary>
+    [InstallFact]
+    public void ACarriedBodyGlidesWithItsCarrier()
+    {
+        if (RealLevel() is not var (database, world))
+        {
+            return;
+        }
+
+        TilePos tile = FirstWalkableTile(database, world);
+        CreatureState body = world.SpawnCreature(database, database.CreatureByName("Wizard")!.CreatureId, PlayerIds.Good, tile);
+        CreatureState imp = world.SpawnCreature(database, database.CreatureByName("Imp")!.CreatureId, PlayerIds.FirstKeeper, tile);
+        body.CarriedByCreatureId = imp.Id;
+        imp.CarriedCreatureId = body.Id;
+        imp.LastPosX = imp.PosX;
+        imp.LastPosY = imp.PosY;
+        imp.PosX += 600;
+        body.PosX = body.LastPosX = imp.PosX;
+        body.PosY = body.LastPosY = imp.PosY;
+
+        IReadOnlyList<CreatureView> drawn = [.. new WorldView(database).Creatures(world)];
+        CreatureView carrier = drawn.Single(c => c.Id == imp.Id), carried = drawn.Single(c => c.Id == body.Id);
+
+        Assert.Equal(600, carried.PosX - carried.PreviousPosX);
+        Assert.Equal((carrier.PreviousPosX, carrier.PreviousPosY), (carried.PreviousPosX, carried.PreviousPosY));
+    }
+
     [InstallTheory]
     [InlineData(255, "stunned")]
     [InlineData(257, "getting_up")]

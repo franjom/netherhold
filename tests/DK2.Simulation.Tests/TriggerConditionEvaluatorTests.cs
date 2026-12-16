@@ -178,11 +178,16 @@ public class TriggerConditionEvaluatorTests
         Assert.Equal(
             TriggerConditionResult.NotEvaluated,
             TriggerConditionEvaluator.Evaluate(unsupported, state, currentTick: 0));
-        // Id 16 is LevelTimeLimit, compared raw with Value (here >= 1), started or not (Q232).
+        // Id 16 is LevelTimeLimit in turns, compared with Value seconds (here >= 1 s, 4 turns), started or not: the loader
+        // scales every type-2 Value, whatever its timer id (0x0050C302).
         Assert.Equal(
             TriggerConditionResult.Unsatisfied,
             TriggerConditionEvaluator.Evaluate(specialTimer, state, currentTick: 0));
-        state.LevelTimeLimit = 1;
+        state.LevelTimeLimit = 3;
+        Assert.Equal(
+            TriggerConditionResult.Unsatisfied,
+            TriggerConditionEvaluator.Evaluate(specialTimer, state, currentTick: 0));
+        state.LevelTimeLimit = 4;
         Assert.Equal(
             TriggerConditionResult.Satisfied,
             TriggerConditionEvaluator.Evaluate(specialTimer, state, currentTick: 0));

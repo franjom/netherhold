@@ -25,18 +25,18 @@ public class TutorialTileHighlightTests
     }
 
     [Theory]
-    [InlineData(2, 2)]
-    [InlineData(1, 1)]
+    [InlineData(2, 8)]
+    [InlineData(1, 4)]
     [InlineData(-2, 20)]
-    public void FiniteDurationsCountGameTicksAndNegativeDurationsRemain(int durationTicks, int ticks)
+    public void FiniteDurationsAreSecondsAndNegativeDurationsRemain(int durationSeconds, int ticks)
     {
         (GameDatabase? db, WorldState? world) = Setup();
-        Run(db, world, 1, true, durationTicks);
+        Run(db, world, 1, true, durationSeconds);
         var sim = new GameSimulation(db, world, 1, []);
         sim.Run(ticks - 1);
         Assert.True(world.TileHighlights.HasActive);
         sim.Tick();
-        Assert.Equal(durationTicks < 0, world.TileHighlights.HasActive);
+        Assert.Equal(durationSeconds < 0, world.TileHighlights.HasActive);
     }
 
     [Fact]
@@ -45,8 +45,8 @@ public class TutorialTileHighlightTests
         (GameDatabase? db, WorldState? world) = Setup();
         var sim = new GameSimulation(db, world, 1, [], new TriggerTree([Record(1, true, 1) with { RepeatCount = 1 }], 0xFFFF));
         sim.Tick();
-        Assert.Equal(1, world.TileHighlights.Slots[0].RemainingTicks);
-        sim.Tick();
+        Assert.Equal(4, world.TileHighlights.Slots[0].RemainingTicks);
+        sim.Run(4);
         Assert.False(world.TileHighlights.HasActive);
     }
 
@@ -88,7 +88,7 @@ public class TutorialTileHighlightTests
         GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db);
         Assert.Equal(sim.StateHash(), restored.StateHash());
         Assert.Equal(world.TileHighlights.Slots.ToArray(), restored.World.TileHighlights.Slots.ToArray());
-        sim.Run(2); restored.Run(2);
+        sim.Run(11); restored.Run(11);
         Assert.Equal(sim.StateHash(), restored.StateHash());
         Assert.Equal(ActionPointId.None, restored.World.TileHighlights.Slots[0].ActionPoint);
         Assert.Equal(new ActionPointId(2), restored.World.TileHighlights.Slots[1].ActionPoint);
@@ -118,19 +118,19 @@ public class TutorialTileHighlightTests
         return (db, world);
     }
 
-    private static ActionTriggerRecord Record(byte id, bool enabled, int durationTicks)
+    private static ActionTriggerRecord Record(byte id, bool enabled, int durationSeconds)
     {
         return new ActionTriggerRecord(new byte[16])
         {
             Body = new byte[8],
             Type = 16,
             TriggerId = 0xFFFF,
-            Parameters = new Dictionary<string, long> { ["ActionPointId"] = id, ["Available"] = enabled ? 1 : 0, ["Value"] = durationTicks },
+            Parameters = new Dictionary<string, long> { ["ActionPointId"] = id, ["Available"] = enabled ? 1 : 0, ["Value"] = durationSeconds },
         };
     }
 
-    private static void Run(GameDatabase db, WorldState world, byte id, bool enabled, int durationTicks)
+    private static void Run(GameDatabase db, WorldState world, byte id, bool enabled, int durationSeconds)
     {
-        new TriggerExecutor(new TriggerTree([Record(id, enabled, durationTicks)], 0xFFFF), world.Triggers, world, db).Run(1);
+        new TriggerExecutor(new TriggerTree([Record(id, enabled, durationSeconds)], 0xFFFF), world.Triggers, world, db).Run(1);
     }
 }

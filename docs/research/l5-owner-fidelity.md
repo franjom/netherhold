@@ -108,6 +108,10 @@ There is no dragged-creature skip in that sweep or at the copy. A victim updated
 after its carrier can overwrite the attachment's previous point in DK2 too.
 Changing that order merely because it looks wrong would be unsupported.
 
+Ours draws a carried body between its carrier's previous and current points (`WorldView.Creatures`),
+because the body's own previous point is already this turn's when it updates after its carrier. That
+is our presentation choice; DK2's look is not captured (owner's Level 6b play, 2026-12-16).
+
 Before: `ArtSourceMap` mapped `carrying_body` to walk art. The view supplied walk
 speed scaling; the shipped `Imp-Drag1` has movement scale zero, so changing only
 the resource would freeze its clock. A settled dying creature also kept the

@@ -91,3 +91,6 @@ Its three callers, each passing the player who made the change:
 The build wave also reaches that close when a tile's money test refuses (-1, `0x004C775F`), and the
 computer keeper's wrapper calls `0x004F04F0` after every tile, built or not. Selling does not reach
 the reset: the sell closer `0x004F09B0` does not call it. Ours is `WalkerResetRules` (ADR-0654).
+
+Checked against the owner's Level 6b play (2026-12-16): the reset after a blueprint is DK2's, and the path
+stays open. A counterfactual replay without the blueprints has both Goblins walk through.

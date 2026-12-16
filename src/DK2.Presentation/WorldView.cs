@@ -2077,11 +2077,15 @@ public sealed partial class WorldView
             _creatureMeshes.TryGetValue(creature.CreatureTypeId, out AssetRef mesh);
 
             int posX = creature.PosX, posY = creature.PosY;
+            // A carried body stands on its carrier and moves with it. Its own previous point is already this turn's when it
+            // updates after its carrier, so it is drawn between the carrier's points (our choice; DK2's look is not captured).
+            CreatureState mover = creature.CarriedByCreatureId >= 0 && world.CreatureById(creature.CarriedByCreatureId) is { } carrier
+                ? carrier : creature;
             bool flying = WaterSpeedRules.IsFlying(_database.CreatureById(creature.CreatureTypeId), creature);
             int height = flying ? FloorZ : CreatureGroundHeight(world,
                 new FpPosition3(new Fp32(posX), new Fp32(posY), new Fp32(FloorZ))).Raw;
             int previousHeight = flying ? FloorZ : CreatureGroundHeight(world,
-                new FpPosition3(new Fp32(creature.LastPosX), new Fp32(creature.LastPosY), new Fp32(FloorZ))).Raw;
+                new FpPosition3(new Fp32(mover.LastPosX), new Fp32(mover.LastPosY), new Fp32(FloorZ))).Raw;
             // State 75 raises the creature before insertion into the hand (0x0046EA60).
             if (creature.Dk2StateId == HandRules.PreparationState)
             {
@@ -2113,7 +2117,7 @@ public sealed partial class WorldView
                 height = FloorZ + creature.PosZ;
                 previousHeight = FloorZ + creature.LastPosZ;
             }
-            int previousX = creature.LastPosX, previousY = creature.LastPosY;
+            int previousX = mover.LastPosX, previousY = mover.LastPosY;
             if (PortalExitIsRelocation(world, creature))
             {
                 previousX = posX;
@@ -2147,7 +2151,10 @@ public sealed partial class WorldView
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
             bool reaperAction = ReaperActionArt(creature, definition) is not null;
             if (stationaryMovement || bedExitPose || UsesRawActionAnimation(creature) || reaperAction
-                || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp)
+                || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+                // Between pulses the chair shows art 25 (0x0048C124), which the install ships as a still, seated model, not a clip:
+                // the art is the model to draw (ElectricChairRenderingTests reads the file).
+                || creature is { IdleAction: IdleActionId.TortureChair, TortureVisualVariant: CreatureState.NoTortureVisualVariant })
             {
                 mesh = animation;
             }

@@ -73,7 +73,7 @@ public static class HoverPickRules
                 && RenderedCreature(database.CreatureById(creature.CreatureTypeId).Flags, IsDying(creature), objectsOnly),
             WorldHoverKind.Object => world.ObjectById(id) is { } thing
                 ? RenderedObject(ObjectFlagsOf(database, thing.ObjectTypeId))
-                : WorldView.IsStorePile(id) && RenderedObject(ObjectFlagsOf(database, ObjectHoverHighlight.StorePileObjectId)),
+                : WorldView.HoverDecorationType(id) is > 0 and byte drawn && RenderedObject(ObjectFlagsOf(database, drawn)),
             WorldHoverKind.Door or WorldHoverKind.Trap => true,
             _ => false,
         };
@@ -101,7 +101,7 @@ public static class HoverPickRules
 
     /// <summary>Whether a rendered-hit winner becomes the hover entity (0x005992B0): doors and traps by
     /// <see cref="ResolvesStructure"/>; objects by <see cref="ResolvesObject"/> on the tile they stand on
-    /// (a store pile, which has no object record, is taken to be owned by its room tile's owner: our assumption, unread); creatures always
+    /// (a store pile or Door Bar, which has no object record, is taken to be owned by its room tile's owner: our assumption, unread); creatures always
     /// (kind 2 own, 3 other). A dead body would need kind 6, which no rendered hit can carry
     /// (<see cref="Rendered"/>).</summary>
     public static bool Resolves(WorldState world, WorldHoverHit hit, PlayerId viewer)
@@ -117,7 +117,7 @@ public static class HoverPickRules
                         && ResolvesObject(thing.OwnerPlayerId, world.TileAtIndex(thing.TileIndex).OwnerPlayerId, viewer);
                 }
 
-                if (!WorldView.IsStorePile(hit.EntityId) || !world.Contains(hit.Tile))
+                if (WorldView.HoverDecorationType(hit.EntityId) == 0 || !world.Contains(hit.Tile))
                 {
                     return false;
                 }
@@ -156,8 +156,7 @@ public static class HoverPickRules
                 && FallbackCreature(creature.CreatureTypeId, IsDying(creature), creature.Dk2StateId, objectsOnly),
             WorldHoverKind.Object => world.ObjectById(id) is { } thing
                 ? FallbackObject(ObjectFlagsOf(database, thing.ObjectTypeId), thing.ObjectTypeId)
-                : WorldView.IsStorePile(id)
-                  && FallbackObject(ObjectFlagsOf(database, ObjectHoverHighlight.StorePileObjectId), ObjectHoverHighlight.StorePileObjectId),
+                : WorldView.HoverDecorationType(id) is > 0 and byte swept && FallbackObject(ObjectFlagsOf(database, swept), swept),
             _ => false,
         };
     }

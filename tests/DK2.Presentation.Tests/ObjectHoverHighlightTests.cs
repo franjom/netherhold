@@ -100,6 +100,7 @@ public sealed class ObjectHoverHighlightTests
     {
         Assert.True(ObjectHoverHighlight.IsHoverTarget(7, 49));
         Assert.True(ObjectHoverHighlight.IsHoverTarget(-1, ObjectHoverHighlight.StorePileObjectId));
+        Assert.True(ObjectHoverHighlight.IsHoverTarget(-15, WorldView.PrisonDoorBarObjectId));
         Assert.False(ObjectHoverHighlight.IsHoverTarget(-2, 13)); // the Heart, a decoration
         Assert.False(ObjectHoverHighlight.IsHoverTarget(-21, 76)); // a room pillar
     }

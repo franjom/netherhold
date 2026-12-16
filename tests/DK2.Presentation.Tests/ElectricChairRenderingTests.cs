@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Art;
+using DK2.Art.Kmf;
 using DK2.Assets;
 using DK2.Core;
 using DK2.Data;
@@ -36,6 +38,9 @@ public sealed class ElectricChairRenderingTests
         CreatureView seated = view.Creatures(simulation.World).Single(c => c.Id == victim.Id);
         Assert.Equal(AssetRef.ForCreature("Wizard", AssetKind.Animation, "electrocuted"), seated.Animation);
         Assert.True(seated.PlaysAnimation);
+        // Art 25 is a seated static mesh, so it is the model drawn too (owner, 2026-12-16: the standing model came up through
+        // the chair between pulses).
+        Assert.Equal(seated.Animation, seated.Mesh);
         Assert.Equal(1024, seated.MeshYaw);
         Assert.Equal((CreatureState.CentreOf(chairTile.X), CreatureState.CentreOf(chairTile.Y)), (seated.PosX, seated.PosY));
 
@@ -48,8 +53,31 @@ public sealed class ElectricChairRenderingTests
         simulation.Run(PulseTicks);
 
         Assert.Equal(CreatureState.NoTortureVisualVariant, victim.TortureVisualVariant);
-        Assert.Equal(AssetRef.ForCreature("Wizard", AssetKind.Animation, "electrocuted"),
-            view.Creatures(simulation.World).Single(c => c.Id == victim.Id).Animation);
+        CreatureView reseated = view.Creatures(simulation.World).Single(c => c.Id == victim.Id);
+        Assert.Equal(AssetRef.ForCreature("Wizard", AssetKind.Animation, "electrocuted"), reseated.Animation);
+        Assert.Equal(reseated.Animation, reseated.Mesh);
+    }
+
+    /// <summary>What the install ships for the two looks: art 25 is a still model (type 5), seated, lower than the standing
+    /// one; a pulse's art is a clip (type 6), which plays by itself, so only art 25 must also be the model.</summary>
+    [InstallFact]
+    public void TheChairArtIsAStillSeatedModelAndThePulseArtAClip()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        using var art = InstallArtProvider.Open(Dk2InstallGate.Path, database);
+
+        (byte Type, float Top) Look(AssetRef look)
+        {
+            Assert.True(art.TryResolve(look, out ResolvedAsset asset));
+            Assert.True(art.TryGetResource(asset, out Dk2ArtResource resource));
+            Assert.True(art.TryLoadModel(asset, out KmfModel? model));
+            return ((byte)resource.Type, RenderMesh.FromModel(model).Positions.Max(p => p.Y));
+        }
+
+        (byte chair, float seatedTop) = Look(AssetRef.ForCreature("Wizard", AssetKind.Animation, "electrocuted"));
+        Assert.Equal(5, chair);
+        Assert.True(seatedTop < Look(AssetRef.ForCreature("Wizard", AssetKind.Mesh)).Top);
+        Assert.Equal(6, Look(AssetRef.ForCreature("Wizard", AssetKind.Animation, "electrocute_flash_1")).Type);
     }
 
     /// <summary>A five by five chamber furnishes itself on the first turn; the victim is strapped onto one of the

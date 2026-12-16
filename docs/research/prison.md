@@ -224,7 +224,7 @@ support (Q171).
   insertion regardless of the roll.
 - **A refused body waits for a free cell**: with every Prison full it has no destination, and once a cell frees an imp carries it in (ADR-0354; ADR-0148's guard is gone). A body lying on a Prison floor slot sinks and rises on a rim tile, as in a Combat Pit ([combat-pit.md](combat-pit.md) section 4; `CorpseSinkRules`).
 - **The Door Bar is the keeper's lock**: a click sends `TogglePrisonCommand` (`0x00514280`) to
-  `JailBreakRules.ToggleLock` (`0x004E3680`); the routed search (`0x004C6610`) skips a locked Prison.
+  `JailBreakRules.ToggleLock` (`0x004E3680`); the routed search (`0x004C6610`) skips a locked Prison. The bar is also a hand target ([prison-gate.md](prison-gate.md#5-the-door-bar-as-a-hand-target)).
   `SafeCreatureCapacity` has no interface, so overcrowding is a keeper dropping into a full prison.
 - **Freed where they stand**, not at the door (§4).
 - **No torture chamber or combat pit.** DK2 permits both destinations, but here

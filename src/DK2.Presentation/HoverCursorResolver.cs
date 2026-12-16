@@ -170,7 +170,7 @@ public sealed class HoverCursorResolver
         PlacementFeedback placement = PlacementFeedback.None;
         CreatureQueryTarget hovered = CreatureQueryTarget.None;
         SoundRequest? sound = null;
-        bool tinted = false, blended = false;
+        bool tinted = false, blended = false, bar = false;
         WorldHoverHit? device = null;
         // The held thing hangs from the pointer in the ordinary Hand mode, off the GUI (0x0040CBB2..0x0040CBCA).
         bool dangle = frame.Allowed && !frame.OverHud && active == PlayerToolMode.Hand && !_tools.QueryTool && _tools.PanelChoice is null
@@ -205,6 +205,9 @@ public sealed class HoverCursorResolver
                 pickup = HandRules.MayReachStoreGold(world, pileTile, _viewer)
                     && HandRules.CanPickUpStoreGold(world, database, pileTile, _viewer);
             }
+            // A Prison's Door Bar is used, not lifted: the finger, and over a held thing too (owner, DK2, 2026-12-16).
+            bar = hit.Kind == WorldHoverKind.Object && WorldView.HoverDecorationType(hit.EntityId) == WorldView.PrisonDoorBarObjectId
+                && HoverTint.Applies(world, database, hit, _viewer);
             bool dig = HandCursor.ShowsDig(world, database, tile, _viewer);
             if (active == PlayerToolMode.Hand)
             {
@@ -234,7 +237,7 @@ public sealed class HoverCursorResolver
             placement = HoverCaged(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);
             placement = HeldIcons(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);
             // Not over something the hand may pick up (0x0040C1E0), nor over a dig tile, which hides the icons too.
-            dangle &= !pickup && !(hit.Kind == WorldHoverKind.Tile && dig);
+            dangle &= !pickup && !bar && !(hit.Kind == WorldHoverKind.Tile && dig);
             // The held-creature arm of 0x0040AE80 replaces the hover id with a Torture Chamber's free
             // device. It runs in the ordinary Hand mode only (table 0x0040BD10, index 0) and is not
             // reached over a dig-taggable tile with nothing to pick up (0x0040AEDE).
@@ -287,7 +290,7 @@ public sealed class HoverCursorResolver
 
         if (active == PlayerToolMode.Hand && !_tools.QueryTool && !_controls.Modal && !spellArmed)
         {
-            cursor = _cursor.Resolve(cursor, holding, _view.LocalPickups.HoldingGold(world, _viewer), frame.PrimaryHeld,
+            cursor = _cursor.Resolve(cursor, holding && !bar, _view.LocalPickups.HoldingGold(world, _viewer), frame.PrimaryHeld,
                 frame.Milliseconds, frame.PointerWorld);
         }
         else

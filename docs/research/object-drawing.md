@@ -314,7 +314,7 @@ draws the first torture frame with the wheel's transforms and mode-1 offsets. Or
 floor therefore draws the victim at `0x1200`, a wall wheel at `0x1800`. Full clip
 playback remains classic look step 4. Chair pulse/variant simulation is built
 ([scope](creature-action-table.md#torture-actions3637-implementation)), and the view gives a
-chair's victim its `electrocuted` clip (art 25) or `electrocute_flash_N` while a pulse holds.
+chair's victim its seated `electrocuted` model (art 25, a still, so also the model drawn) or the `electrocute_flash_N` clip while a pulse holds.
 Built: the chair's sparks while `TortureChairPulse` holds ([record](functions/005A3AA0.md); rate Q896).
 Unbuilt: the pulse art's per-turn restart and scale (Q895), the `g_` art and hidden device. ADR-0420.
 

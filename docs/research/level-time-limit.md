@@ -9,9 +9,9 @@ systems: [campaign-triggers]
 
 ## Result in one sentence
 
-Action type 23 sets a countdown in game turns that the world counts down once a turn. The
-"timer" conditions that name id 16 read it. When it runs out, a world bit is set and, in game
-modes 2 and 3 only, every keeper loses.
+Action type 23 sets a countdown, authored in seconds and scaled to game turns by the level
+initialiser, that the world counts down once a turn. The "timer" conditions that name id 16 read
+it. When it runs out, a world bit is set and, in game modes 2 and 3 only, every keeper loses.
 
 ## 1. Where the three actions go — STRONGLY INFERRED
 
@@ -23,7 +23,7 @@ world dispatcher `0x00518AD0` (byte table `0x00519930`, jump table `0x005198C4`)
 |---|---|---|
 | 9 | `0x005191A3` | `Available` (byte 2) non-zero: `0x00510260(MakeType, TargetId, Value)`; zero: reset the block at `world+0x7291` |
 | 15 | failure exit `0x00519893` | nothing at world level; the creature dispatcher handles it |
-| 23 | `0x0051916F` | `world+0x72AA := Value` (dword 4); the timer id byte is not read |
+| 23 | `0x0051916F` | `world+0x72AA := Value` (dword 4, already in turns: section 2); the timer id byte is not read |
 | 47 | `0x005197B1` | world slot `+0x378` = `0x005098C0`: `world+0x72BC := TargetId` (byte 0) |
 
 ## 2. `LevelTimeLimit`, `world+0x72AA` — STRONGLY INFERRED
@@ -54,8 +54,15 @@ world dispatcher `0x00518AD0` (byte table `0x00519930`, jump table `0x005198C4`)
   verdict (`win-and-defeat.md`), then an event through the world's handler table at `+0x1684`.
   In single player (mode 1) only the bit is set.
 - **The condition.** Type 2 with timer id 16 (`0x005184EB`) reads it through slot `+0x34C`
-  (`0x00509660`, `MOV EAX,[ECX+0x72AA]`) and compares it with the raw `Value` dword under the
-  record's comparison code. There is no started test, no seconds scale and no flag test.
+  (`0x00509660`, `MOV EAX,[ECX+0x72AA]`) and compares it with the `Value` dword under the
+  record's comparison code. There is no started test and no flag test.
+- **The unit** is turns, not the file's seconds. The level initialiser
+  [0050B5B0](functions/0050B5B0.md) multiplies the `Value` dword in place by `[0x006F2590]`, the
+  turns a second, for conditions of types 2 and `0x22` (`0x0050C2EC`-`0x0050C31D`) and actions of
+  types `0x10` and `0x17` (`0x0050C32A`-`0x0050C35B`). The consumers read the scaled dword: action 23
+  (`0x0051916F`), the type 2 test (`0x005184EB`, `0x005184F8`) and action 16 (`0x005191F8`-`0x00519248`,
+  which keeps the low word, 0 meaning endless). STRONGLY INFERRED: the reviewer re-derived both loops
+  and the consumers on 2026-12-16.
 - **The other writers** are the world initialiser `0x005099A0` (`0x00509BFE`) and the level
   setup `0x0050C800` (`0x0050C9BC`), which stores the lobby's `GameDuration` minutes in turns
   ([skirmish-startup.md](skirmish-startup.md)). The initialiser's value is not read here. Besides slot
@@ -80,7 +87,10 @@ panel slots, icon buttons, mana and gold) and what clears it are in [tab-alerts.
 
 ## 5. Ours
 
-- `TriggerState.LevelTimeLimit` is set by action 23. `GameSimulation.Tick` counts it down just
+- `TriggerState.LevelTimeLimit` is set by action 23, whose `Value` the executor scales to turns
+  (`SimulationTiming.TicksFromSeconds`; the timer 16 condition scales its own, as every other
+  type 2 condition does at comparison; hash 621). Level 6b's limit therefore runs 40 minutes, where it
+  ran 10; those of Levels 9, 10, Secret1-5 and My Pet Dungeon also run four times as long as before. `GameSimulation.Tick` counts it down just
   before the trigger run, as `0x0050A450` does (`0x0050A64E` before the walk at `0x0050A745`),
   emitting `level_time_up` at zero; `LevelTimeUp` is the world bit.
 - On running out in skirmish or multiplayer every keeper loses in active-list order through

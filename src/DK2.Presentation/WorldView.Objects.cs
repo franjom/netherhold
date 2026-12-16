@@ -125,6 +125,18 @@ public sealed partial class WorldView
         return objectId < 0 && (-objectId - 1) % DecorSlots == PileSlot;
     }
 
+    /// <summary>The object type of a decoration the hand may point at: a store pile (Gold Pile 1) or a Prison's Door Bar,
+    /// both real objects in DK2; 0 for every other id.</summary>
+    public static byte HoverDecorationType(int objectId)
+    {
+        return objectId >= 0 ? (byte)0 : ((-objectId - 1) % DecorSlots) switch
+        {
+            PileSlot => ObjectHoverHighlight.StorePileObjectId,
+            BarSlot => PrisonDoorBarId,
+            _ => (byte)0,
+        };
+    }
+
     // Per object type: 0 unknown, 1 no, 2 yes (ObjectHoverHighlight.UsesHoverTexture).
     private readonly byte[] _hoverTexture = new byte[256];
 

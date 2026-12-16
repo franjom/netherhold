@@ -67,7 +67,8 @@ public enum PlayerInputTargetKind : byte
 
 /// <summary>An entity the player's current view permits the pointer to target. <paramref name="Origin"/>
 /// is the tile the entity itself is on, for a store pile, which the hand lifts by tile. <paramref name="TypeId"/>
-/// is a special's object type; <paramref name="Own"/> marks a creature of the viewing keeper.</summary>
+/// is a special's object type; <paramref name="Own"/> marks a creature of the viewing keeper. <paramref name="DropInto"/>
+/// is the cell tile a captive in the hand goes to when dropped on a Prison's Door Bar.</summary>
 public readonly record struct PlayerInputTarget(
     PlayerInputTargetKind Kind,
     int Id,
@@ -75,7 +76,8 @@ public readonly record struct PlayerInputTarget(
     TilePos Origin = default,
     byte TypeId = 0,
     bool Own = false,
-    bool CanSlap = true);
+    bool CanSlap = true,
+    TilePos? DropInto = null);
 
 /// <summary>Tool mode 5 (<c>+0x13DB</c>): a special that needs a creature, waiting for the click that
 /// names it (specials.md §3). <paramref name="TypeId"/> is DK2's subtype <c>+0x13EA</c>, the object
@@ -133,7 +135,8 @@ public sealed class PlayerInputSnapshot
         foreach (PlayerInputTarget target in Targets)
         {
             if ((target.Kind == kind || kind == PlayerInputTargetKind.Object
-                    && target.Kind is PlayerInputTargetKind.Special or PlayerInputTargetKind.StoreGold)
+                    && target.Kind is PlayerInputTargetKind.Special or PlayerInputTargetKind.StoreGold
+                        or PlayerInputTargetKind.PrisonSwitch)
                 && target.Id == hit.EntityId)
             {
                 return new PlayerInputSnapshot(IsHolding, [target with { Tile = hit.Tile }], Excavation);
@@ -141,6 +144,16 @@ public sealed class PlayerInputSnapshot
         }
 
         return new PlayerInputSnapshot(IsHolding, NoTargets, Excavation);
+    }
+
+    private static bool HoldsCaptive(WorldState world, PlayerId player, IReadOnlyList<PlayerCommand>? pending)
+    {
+        int top = world.Player(player).Hand is { Count: > 0 } hand && !hand[^1].IsObject ? hand[^1].Id : -1;
+        foreach (PlayerCommand command in pending ?? [])
+        {
+            if (command is PickUpCreatureCommand pickUp && pickUp.PlayerId == player) { top = pickUp.CreatureId; }
+        }
+        return world.CreatureById(top) is { } held && held.OwnerPlayerId != player && PrisonRules.HasKeeperBinding(held);
     }
 
     /// <summary>
@@ -252,7 +265,8 @@ public sealed class PlayerInputSnapshot
                 if (pile.ObjectTypeId == WorldView.PrisonDoorBarObjectId && pile.OwnerPlayerId == playerId
                     && world.Contains(pile.Tile) && world.Tile(pile.Tile).OwnerPlayerId == playerId)
                 {
-                    targets.Add(new PlayerInputTarget(PlayerInputTargetKind.PrisonSwitch, pile.Id, pile.Tile, pile.Tile, TypeId: pile.ObjectTypeId));
+                    targets.Add(new PlayerInputTarget(PlayerInputTargetKind.PrisonSwitch, pile.Id, pile.Tile, pile.Tile, TypeId: pile.ObjectTypeId,
+                        DropInto: HoldsCaptive(world, playerId, pendingCommands) ? new TilePos(pile.Tile.X, pile.Tile.Y + 1) : null));
                 }
             }
         }
@@ -537,7 +551,7 @@ public sealed class PlayerInputTranslator
             // Hand_Click's object arm: object 116, the Prison Door Bar, posts action 0x7C (0x00407C92).
             if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.PrisonSwitch) is PlayerInputTarget bar)
             {
-                return new TogglePrisonCommand(intent.PlayerId, bar.Tile);
+                return new TogglePrisonCommand(intent.PlayerId, bar.Origin);
             }
 
             PlayerInputTarget? instance = TargetAt(
@@ -560,6 +574,11 @@ public sealed class PlayerInputTranslator
         return null;
     }
 
+    private static Fp32 Into(Fp32 at, int tile)
+    {
+        return new Fp32(Math.Clamp(at.Raw, tile * Fp32.One, (tile * Fp32.One) + Fp32.One - 1));
+    }
+
     private static PlayerCommand? SecondaryClick(in PlayerIntent intent, PlayerInputSnapshot snapshot)
     {
         if (intent.Tool != PlayerToolMode.Hand || intent.PointerTile is not TilePos tile)
@@ -570,6 +589,15 @@ public sealed class PlayerInputTranslator
         PlayerInputTarget? creature = TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.Creature);
         if (snapshot.IsHolding)
         {
+            // A captive dropped with the Door Bar lit lands in the cell (owner, DK2, 2026-12-16). The bar stands over the edge
+            // between its rim tile and the cell, so the pointer may be beside the cell; ours takes the nearest point in it.
+            // How DK2 gets there is unread: its drop test 0x0040D8F0 alone would take the rim (HYPOTHESIS).
+            if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.PrisonSwitch) is { DropInto: TilePos cell } && tile != cell)
+            {
+                FpPosition2 at = intent.PointerPosition ?? new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)));
+                return new DropCommand(intent.PlayerId, cell, 0, new FpPosition2(Into(at.X, cell.X), Into(at.Y, cell.Y)));
+            }
+
             return new DropCommand(intent.PlayerId, tile, creature?.Id ?? 0, intent.PointerPosition);
         }
 

@@ -146,7 +146,8 @@ object +0x138: the Casino lever 95 reads 2508 when the room's payout setting
 (`0x004D6880`) is 0, else 2509; the Prison bolt 116 reads 2503 when the room's
 activation +0x59 is 0, else 2504. With no linked room the status is empty.
 Ours links the room the object stands in and reads the lever's display
-projection of the persisted room setting; the bolt is not spawned by our simulation yet. Crates, chickens,
+projection of the persisted room setting. The bolt is not a simulation object: the view draws it as a
+decoration and the hover reads the Prison its tile belongs to (2503 or 2504, with the bolt's name). Crates, chickens,
 spell books and other objects use the default tooltip. Object
 NameStringId is a separate field and controls short popup eligibility.
 A hovered store pile (the Treasury or Heart gold decoration) reads "N Gold"

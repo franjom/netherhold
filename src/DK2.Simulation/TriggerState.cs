@@ -128,7 +128,7 @@ public sealed partial class TriggerState
 
     /// <summary>DK2's <c>LevelTimeLimit</c> (<c>world+0x72AA</c>, named by the world dumper at
     /// <c>0x0050ED6A</c>), in game turns. Action type 23 sets it to its <c>Value</c>
-    /// (<c>0x00519177</c>); the per-turn world update counts it down while it is not zero
+    /// (<c>0x00519177</c>), authored in seconds and scaled to turns by the loader (<c>0x0050C350</c>); the per-turn world update counts it down while it is not zero
     /// (<c>0x0050A64E</c>), see <see cref="CountDownLevelTimeLimit"/>.</summary>
     public int LevelTimeLimit { get; set; }
 

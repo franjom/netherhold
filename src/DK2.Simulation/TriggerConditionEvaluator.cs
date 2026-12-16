@@ -103,12 +103,12 @@ public static class TriggerConditionEvaluator
         int currentTick)
     {
         byte timerId = Byte(parameters, "TimerId");
-        // Id 16 is the level time limit, compared raw against the Value dword: no flag test,
-        // no seconds, no started check (0x005184F8).
+        // Id 16 is the level time limit, compared with the Value dword with no flag test and no started check
+        // (0x005184F8). The loader has scaled that dword from seconds: it scales every type-2 record (0x0050C302).
         if (timerId == TriggerState.SpecialTimerId)
         {
             return Result(TriggerState.Compare(
-                Byte(parameters, "Comparison"), state.LevelTimeLimit, Int(parameters, "Value")));
+                Byte(parameters, "Comparison"), state.LevelTimeLimit, SimulationTiming.TicksFromSeconds(Int(parameters, "Value"))));
         }
 
         if (!state.IsStarted(timerId))

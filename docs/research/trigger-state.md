@@ -316,8 +316,8 @@ clock — so a write naming 16 does not reach the bank either.
 
 **It is the level time limit (Q232, answered 2026-09-26, ADR-0235).** Slot `+0x34C`
 is `0x00509660`, which returns `world+0x72AA`, DK2's own `LevelTimeLimit`. All 86
-action type 23 records set it, and the five type 2 conditions compare it raw with
-their `Value`. The world update counts it down once a turn; `level-time-limit.md`
+action type 23 records set it, and the five type 2 conditions compare it with
+their `Value`; the loader has scaled both from seconds to turns. The world update counts it down once a turn; `level-time-limit.md`
 has the whole mechanism.
 
 ## 6. Where evaluation happens — once per game turn

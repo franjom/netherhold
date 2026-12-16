@@ -1738,8 +1738,9 @@ public sealed class TriggerExecutor
                 return Unperformed(record, context, partial);
             }
 
-            short durationTicks = Byte(p, "Available") == 0 ? (short)0
-                : unchecked((short)p["Value"]) == 0 ? (short)-1 : unchecked((short)p["Value"]);
+            // Seconds in the file, scaled by the loader as type 23's is.
+            short authored = unchecked((short)SimulationTiming.TicksFromSeconds((int)p["Value"]));
+            short durationTicks = Byte(p, "Available") == 0 ? (short)0 : authored == 0 ? (short)-1 : authored;
             _world.TileHighlights.Set(_world, new ActionPointId(Byte(p, "ActionPointId")), durationTicks);
             return true;
         }
@@ -1820,8 +1821,9 @@ public sealed class TriggerExecutor
         }
         if (record.Type == 23)
         {
-            // 0x0051916F: the Value dword into world+0x72AA; the timer id byte is not read.
-            _state.LevelTimeLimit = unchecked((int)p["Value"]);
+            // 0x0051916F: the Value dword into world+0x72AA; the timer id byte is not read. The file holds seconds: the
+            // loader scales the dword in place by variable 19 for action types 16 and 23 (0x0050C33D-0x0050C350).
+            _state.LevelTimeLimit = SimulationTiming.TicksFromSeconds(unchecked((int)p["Value"]));
             return true;
         }
         if (record.Type == 47)

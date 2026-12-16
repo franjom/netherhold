@@ -1958,7 +1958,8 @@ public class TriggerExecutorTests
         Assert.Empty(result.Unhandled);
     }
 
-    /// <summary>Action 23 writes the level time limit (<c>0x0051916F</c>), not a timer slot; action
+    /// <summary>Action 23 writes the level time limit (<c>0x0051916F</c>), not a timer slot. The file's value is seconds,
+    /// which DK2's loader turns into turns (<c>0x0050C345</c>-<c>0x0050C350</c>): Level 6b's 2400 is 40 minutes. Action
     /// 47 writes <c>SpecialInfoNextRoomTypeId</c> (<c>0x005097B1</c>). Neither is partial.</summary>
     [Fact]
     public void ActionTwentyThreeSetsTheLevelTimeLimit_AndFortySevenTheNextRoomInfo()
@@ -1978,7 +1979,7 @@ public class TriggerExecutorTests
         TriggerRunResult first = new TriggerExecutor(new TriggerTree([limit], 0xFFFF), state).Run(1);
         TriggerRunResult second = new TriggerExecutor(new TriggerTree([info], 0xFFFE), state).Run(2);
 
-        Assert.Equal(300, state.LevelTimeLimit);
+        Assert.Equal(1200, state.LevelTimeLimit);
         Assert.Equal(9, state.SpecialInfoNextRoomTypeId);
         Assert.Empty(first.Partial);
         Assert.Empty(second.Partial);

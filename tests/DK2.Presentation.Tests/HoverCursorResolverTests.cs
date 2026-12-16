@@ -400,6 +400,29 @@ public sealed class HoverCursorResolverTests
         Assert.Equal(chair.Id, refused.DeviceTint!.Value.EntityId);
     }
 
+    /// <summary>Owner, DK2, 2026-12-16: over a Prison's Door Bar the pointer is the finger although the hand holds a creature.</summary>
+    [InstallFact]
+    public void AHeldCreatureOverAPrisonsDoorBarShowsTheFingerAndTheBarLit()
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        Hold(rig.World, goblin);
+        TilePos corner = Floor22;
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                RoomRules.Place(rig.Database, ref rig.World.Tile(corner.X + x, corner.Y + y), rig.Database.Room(RoomTypeId.Prison), Keeper);
+            }
+        }
+        ObjectView bar = rig.View.Decorations(rig.World).Single(o => o.ObjectTypeId == WorldView.PrisonDoorBarObjectId);
+
+        Assert.Equal(HandCursorKind.HoldThing, rig.Resolve(TileHit(bar.Tile)).Cursor);
+        HoverFeedback lit = rig.Resolve(new WorldHoverHit(WorldHoverKind.Object, bar.Tile, bar.Id));
+        Assert.Equal(HandCursorKind.Point, lit.Cursor);
+        Assert.True(lit.Tinted);
+        Assert.False(lit.Dangle);
+    }
+
     [InstallFact]
     public void ADeviceWithAVictimOnItOrAHandWhoseTopIsNoCreatureTintsNothing()
     {

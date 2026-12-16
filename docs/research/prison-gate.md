@@ -64,3 +64,23 @@ into the body through `0x004B5560`, and the imp is on the door tile. The earlier
 the rim) came from 44's exit 3 alone. Both are "on the rim". **Record:** Level 6a, a 3x3 or 5x5 Prison with
 one place free, an imp carrying a captive; fill the last place by hand drop while the imp is a few tiles
 from the door. Look at which tile the body lies on: the door tile (north edge of the cell) or another rim tile.
+
+## 5. The Door Bar as a hand target
+
+Owner, in DK2 on Level 6b (2026-12-16): "pointer changed to index finger pointing and prison door beam was
+highlighted ... when I did throw him he always landed inside prison", on two or three drops with the beam
+lit. The study `l6b-owner-20261216-1949` (F:/DK2Evidence/studies/l6b-owner-20261216-1949--2026-12-16--001)
+holds six drops of thing 431, all in tile (58,80); it does not say which had the bar lit.
+
+Ours, since hash 621 (the Prison Door Bar, object 116, is drawn by the view as a decoration):
+- The bar is a hover target: pick, red tint, hover text ([world-hover-text.md](world-hover-text.md)) and the
+  finger pointer, with a creature held too.
+- A left click on it toggles the Prison (`TogglePrisonCommand`, [00514280](functions/00514280.md)); the click
+  never reached it before.
+- A captive dropped with the bar lit lands in the cell tile south of the bar tile, at the point of it nearest the
+  pointer. Any other drop goes to the tile under the pointer.
+
+The redirect is a **HYPOTHESIS**: [0040D8F0](functions/0040D8F0.md) alone would allow the drop on the rim
+tile, and the drop from the bar in [00408EE0](functions/00408EE0.md) is unread. Open: Q939 (how DK2 lands the
+drop in the cell), Q940 (a click on the bar with a creature held), Q938 (a step back through the bars).
+

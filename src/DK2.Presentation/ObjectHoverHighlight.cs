@@ -56,12 +56,12 @@ public static class ObjectHoverHighlight
         return DungeonHeartVisual.TextureIndex(HoverTexturePhase, textureCount);
     }
 
-    /// <summary>Whether a drawn object may be the pick: any simulation object, or the store pile
-    /// decoration that stands for DK2's Gold Pile 1 (SHOT0228 and SHOT0230 hover it). Other
-    /// decorations stay out of the pick, as before.</summary>
+    /// <summary>Whether a drawn object may be the pick: any simulation object, the store pile decoration that stands for
+    /// DK2's Gold Pile 1 (SHOT0228 and SHOT0230 hover it), or a Prison's Door Bar (owner, DK2, 2026-12-16: it lights up and
+    /// the pointer becomes the finger). Other decorations stay out of the pick.</summary>
     public static bool IsHoverTarget(int objectId, byte objectTypeId)
     {
-        return objectId > 0 || (WorldView.IsDecoration(objectId) && objectTypeId == StorePileObjectId);
+        return objectId > 0 || (WorldView.IsDecoration(objectId) && objectTypeId is StorePileObjectId or WorldView.PrisonDoorBarObjectId);
     }
 }
 
@@ -147,7 +147,8 @@ public static class HoverTint
                         thing.OwnerPlayerId, world.TileAtIndex(thing.TileIndex).OwnerPlayerId, viewer);
                 }
 
-                if (!WorldView.IsStorePile(hit.EntityId))
+                byte decoration = WorldView.HoverDecorationType(hit.EntityId);
+                if (decoration == 0)
                 {
                     return false;
                 }
@@ -159,8 +160,7 @@ public static class HoverTint
                 }
 
                 byte keeper = world.TileAtIndex(tile).OwnerPlayerId;
-                return ObjectPublished(database.ObjectById(ObjectHoverHighlight.StorePileObjectId),
-                    ObjectHoverHighlight.StorePileObjectId, keeper, keeper, viewer);
+                return ObjectPublished(database.ObjectById(decoration), decoration, keeper, keeper, viewer);
             case WorldHoverKind.Door:
                 foreach (DoorState door in world.Doors)
                 {
