@@ -1791,6 +1791,7 @@ internal static class Dk2TerrainFixture
         Set(vars, VariableTypeId.BoulderSpeedToHealthRatio, 50);
         Set(vars, VariableTypeId.BoulderFearAmount, 701);
         Set(vars, VariableTypeId.BoulderFearRange, 4);
+        Set(vars, VariableTypeId.DeathWhenPossessingManaReduction, 100);
 
         // The corpse timer, which nothing reads: a body is an object (M6). Here
         // so CreatureDeathRules.BodyWindowTicks can be pinned rather than only

@@ -64,6 +64,29 @@ public sealed class PossessionTests
         Assert.Equal(Keeper, target.OwnerPlayerId);
     }
 
+    /// <summary>The death bookkeeping (<c>0x00488112</c>-<c>0x00488136</c>) takes variable 111 from the keeper of a
+    /// creature that dies possessed, floored at zero mana, and counts the whole of it as a one-shot loss.</summary>
+    [Theory]
+    [InlineData(1500, true, 1400, 100)]
+    [InlineData(60, true, 0, 100)]
+    [InlineData(1500, false, 1500, 0)]
+    public void APossessedCreaturesDeathCostsItsKeeperMana_StronglyInferredFromBinary(
+        int mana, bool possessed, int left, int spent)
+    {
+        (GameDatabase db, WorldState world, CreatureState target) = Setup();
+        world.Player(Keeper).Mana = mana;
+        target.Possessed = possessed;
+        world.Player(Keeper).PossessedCreatureId = possessed ? target.Id : 0;
+        target.DieInstantly = true;
+        target.Health = 0;
+        var sim = new GameSimulation(db, world, 1, [new CreatureHealthSystem()]);
+
+        sim.Run(8);
+
+        Assert.True(CreatureDeathRules.IsCorpse(target));
+        Assert.Equal((left, spent), (world.Player(Keeper).Mana, world.Player(Keeper).OneShotManaSpent));
+    }
+
     [Fact]
     public void ExistingPossessionRefusesEffectAfterOrdinaryCastPayment_StronglyInferredFromBinary()
     {

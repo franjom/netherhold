@@ -23,6 +23,16 @@ public static class ManaRules
         player.Mana = change < 0 ? Math.Max(0, result) : Math.Min(Threshold(database), result);
     }
 
+    /// <summary>A creature that dies possessed costs its keeper <c>DeathWhenPossessingManaReduction</c>
+    /// (variable 111), <c>0x00488112</c>-<c>0x00488136</c>. Mana stops at zero, but the whole amount
+    /// counts as a one-shot loss.</summary>
+    internal static void ChargePossessedDeath(GameDatabase database, ref PlayerState keeper)
+    {
+        var cost = new ManaAmount((ushort)database[VariableTypeId.DeathWhenPossessingManaReduction]);
+        Add(database, ref keeper, cost, debit: true);
+        keeper.OneShotManaSpent += cost.Value;
+    }
+
     /// <summary>Action 120 (0x005141B0): debit then credit, even for negative amounts or self-gifts.
     /// DK2 omits sign and target validation; the unchecked target lookup is intentional (ADR-0783).
     /// A target at its ceiling discards excess mana.</summary>

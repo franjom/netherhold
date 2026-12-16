@@ -24,7 +24,7 @@ OpenKeeper is facts only (ADR-0003).
 
 ## Bugs of ours
 
-All STRONGLY INFERRED from the binary; none is fixed yet.
+All STRONGLY INFERRED from the binary.
 
 | PR | What we do | What DK2 does | Reach |
 |---|---|---|---|
@@ -40,6 +40,7 @@ In the order worth building.
    ([00487C70](functions/00487C70.md)) debits variable 111 (shipped 100) and adds it to `+0x10F2`.
    `CreatureHealthSystem.Die` only leaves possession; nothing in `src/` reads
    `DeathWhenPossessingManaReduction`. Changes mana, so it needs a hash bump.
+   **Built:** hash 619, `ManaRules.ChargePossessedDeath`.
 2. **Make Unhappy wears off** ([#1589](https://github.com/tonihele/OpenKeeper/pull/1589)). It sets creature word `+0x457` to 100 for every creature of the other
    players, `NeverAngered` ones included ([004A4C90](functions/004A4C90.md)). Creature_Update counts it down and
    at 0 clears all six anger counters (0x0048AAAF, [00488930](functions/00488930.md)), older anger too.

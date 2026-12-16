@@ -390,7 +390,9 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         PossessionRules.CreatureFreed(context.World, state);
         if (state.Possessed && context.World.HasPlayer(state.OwnerPlayerId))
         {
-            PossessionRules.Leave(context, ref context.World.Player(state.OwnerPlayerId));
+            ref PlayerState keeper = ref context.World.Player(state.OwnerPlayerId);
+            PossessionRules.Leave(context, ref keeper);
+            ManaRules.ChargePossessedDeath(context.Database, ref keeper);
         }
         // 0x00487CCB: +0x3E6 bit 0x40 jumps past the killed event (0x00487CF5).
         if (!state.DeathUncounted)
