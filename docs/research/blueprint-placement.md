@@ -70,7 +70,7 @@ The same, with:
   is not built.
 - **Not built:**
   - `player+0x177`;
-  - message `0x37`, the cost display, the sounds;
+  - message `0x37` variant 6 ("not enough gold"), the cost display, the sounds;
   - the computer keeper's placement.
 
 ## 5. The walker reset, `0x004E8D30` — STRONGLY INFERRED

@@ -261,7 +261,7 @@ Each runs with the shot as `this`; the target is `+0x147`, `t/s` variable 19.
 | 12 | (keeper) | effect 0x2F at the tile; a UI call for the local player |
 | 15 | Chicken (keeper spell 11) — `0x004AE2A0` | a live, non-`IsImmuneToChicken` creature target: `ChickenTimer` `+0x44B` = data1 × t/s, then `SetState(96)` (`keeper-spell-inferno-chicken.md` §3) |
 | 20 | the Invisibles (15) | creature `+0x44F` = data1 × t/s; `0x0045EE60(creature)` drops every attacker's hold on it and its targetable bit clears while the ticks run (`creature-status-effects.md` §2) |
-| 28 | the Guided Bolts | every eighth turn the velocity is re-aimed at the target with the shot's speed; wired to event 0x4 only in the shipped flags — how it homes in flight is UNKNOWN (Q395) |
+| 28 | the Guided Bolts | every eighth turn the velocity is re-aimed at the target with the shot's speed; wired to event 0x4, the hit, only in the shipped flags, so it flies straight ([004AF3A0](functions/004AF3A0.md)) |
 | 30 | Inferno (keeper spell 9) — `0x004AF660` | each tick before the move: every creature of any owner on non-solid tiles within data2 tiles, unless `CanWalkOnLava` without `CanFly`, takes data1 and one tick of burning; first tick at half the radius² (`keeper-spell-inferno-chicken.md` §4) |
 | 34 | the Heals, Hail Storm, Skeleton Army | **instant**: the shot is moved onto the target and `+0x14D` forced, so §4a hits it this tick; no target or a room → health 0 |
 | 35 | Drain (25) | `d = min(target health, data1% of its level-scaled Hp)`; the target loses `d` and the caster gains `d`, both through the health routine; refused on a dying target |
@@ -398,5 +398,5 @@ a creature already on its tile stand in the chain (Q761).
 **STRONGLY INFERRED (binary, 2026-10-04):** §8's Web body and the five raised events; §10's list
 order and shot kind.
 
-**UNKNOWN:** Q395 (how the Guided Bolt homes in flight, handler 18, body bit 16), Q397 (`0x004B32A0` with the never-loaded word
+**UNKNOWN:** Q395 (handler 18, body bit 16), Q397 (`0x004B32A0` with the never-loaded word
 `+0x52`).

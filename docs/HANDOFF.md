@@ -136,7 +136,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
-  Latest PR review: [#1567–#1582](research/openkeeper-pr-audit-1567-1582.md); Q927 is built, with native visual acceptance open.
+  Latest PR review: [#1583–#1794](research/openkeeper-pr-audit-1583-1794.md), with three bugs and ten new gaps of ours, none built yet. Q927 from the review before is built, with native visual acceptance open.
 - The presented world (frame and tick apart) was built for Unity; Godot runs the tick on the main thread. Measurements and
   performance targets: [performance policy](PERFORMANCE.md#the-frame-and-the-tick-2026-11-06-unity).
 
