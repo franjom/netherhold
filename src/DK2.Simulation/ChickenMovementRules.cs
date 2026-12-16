@@ -257,6 +257,20 @@ public static class ChickenMovementRules
         }
     }
 
+    /// <summary>A Hatchery's slot <c>+0x0D</c> (<c>0x004DE5D0</c>), run by <c>Room_TransferOwnership</c> once the tiles
+    /// are the new owner's: the room lets go of every bird it held, then takes in those on its tiles for that owner.</summary>
+    internal static void ChangeHands(WorldState world, GameDatabase database, RoomInstance room)
+    {
+        if (room.Definition.TypeId != RoomTypeId.Hatchery)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> chain = SlabChain.Order(world, room);
+        ReleaseHatcheryBirds(world, chain);
+        AdoptOnChain(world, database, chain);
+    }
+
     /// <summary><c>Hatchery_AdoptChickens</c> (<c>0x004DEB70</c>), the tail of the Hatchery's slot +0x09
     /// (<c>0x004DE560</c>) that <c>Room_OnTilesChanged</c> (<c>0x004E4480</c>) runs after a tile is added,
     /// rooms are merged or a room is cut. It walks the room's slab chain and each tile's thing list head

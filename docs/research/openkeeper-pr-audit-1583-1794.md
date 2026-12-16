@@ -68,6 +68,7 @@ In the order worth building.
 7. **A captured Hatchery keeps its chickens** ([#1696](https://github.com/tonihele/OpenKeeper/pull/1696)). [004DE5D0](functions/004DE5D0.md) empties the room's object
    list and adopts the birds on its tiles for the new owner. `RoomHealthRules.TransferOwnership` does not, even
    when the Hatchery joins another.
+   **Built:** hash 625, `ChickenMovementRules.ChangeHands`.
 8. **Mana just spent shows in the HUD** ([#1751](https://github.com/tonihele/OpenKeeper/pull/1751)). [004C17A0](functions/004C17A0.md) ends by adding `+0x10F2`, which
    the mana update clears first, so a paid spell shows in the red and green figures until the next update.
    `OneShotManaSpent` is written and hashed, never cleared and never read.
