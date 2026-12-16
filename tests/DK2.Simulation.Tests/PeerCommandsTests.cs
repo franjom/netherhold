@@ -16,6 +16,7 @@ public class PeerCommandsTests
     /// <summary>Command types a peer may never send, with the reason. Every other type is allowed.</summary>
     private static readonly HashSet<Type> Refused =
     [
+        typeof(GiveGoldCommand), // as the mana gift
         typeof(GiveManaCommand), // until the session validates recipient membership and UI amount bounds
         typeof(GrantCreatureLevelCommand), // computer keeper only
         typeof(MintWageCommand), // computer keeper only

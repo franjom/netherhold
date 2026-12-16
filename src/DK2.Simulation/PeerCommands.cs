@@ -97,18 +97,46 @@ public static class PeerCommands
     /// </summary>
     public static bool IsAllowedFromPeer(PlayerCommand command)
     {
-        // GiveManaCommand awaits session validation of recipient membership and UI amount bounds.
+        // GiveManaCommand and GiveGoldCommand await session validation of recipient membership and UI amount bounds.
         return command is
-        TagTilesCommand or BuildRoomCommand or SellRoomCommand or GuiButtonCommand or CreateImpCommand
-        or PickUpCreatureCommand or PickUpObjectCommand or PickUpStoreGoldCommand or DropCommand
-        or SlapCreatureCommand or SlapObjectCommand or SlapTrapCommand or OfferSpellToTempleCommand or CastSpellAtPlaceCommand or CastSpellOnCreatureCommand or CastSpellOnObjectCommand
-        or RemoveCallToArmsCommand or PlaceDoorCommand or PlaceTrapCommand or LockDoorCommand
-        or PullCasinoLeverCommand or TogglePrisonCommand or SkipCameraPathCommand
-        or AcknowledgePlayerMessageCommand or LeavePossessionCommand or ActPossessedCreatureCommand
-        or DismissFollowersCommand or ToggleSneakCommand or HypnotiseCommand or SetSniperModeCommand
-        or SetCreepingCommand or TogglePossessionFormCommand or TogglePossessionPrayerCommand
-        or FrightenPossessedCreatureCommand or OpenPossessedPrisonCommand
-        or SetRescuePriorityCommand or ContinueAfterResultCommand
-        or ActivateSpecialCommand or WithdrawCounterGoldCommand;
+        TagTilesCommand 
+        or BuildRoomCommand 
+        or SellRoomCommand 
+        or GuiButtonCommand 
+        or CreateImpCommand
+        or PickUpCreatureCommand 
+        or PickUpObjectCommand 
+        or PickUpStoreGoldCommand 
+        or DropCommand
+        or SlapCreatureCommand 
+        or SlapObjectCommand 
+        or SlapTrapCommand 
+        or OfferSpellToTempleCommand 
+        or CastSpellAtPlaceCommand 
+        or CastSpellOnCreatureCommand 
+        or CastSpellOnObjectCommand
+        or RemoveCallToArmsCommand 
+        or PlaceDoorCommand 
+        or PlaceTrapCommand 
+        or LockDoorCommand
+        or PullCasinoLeverCommand 
+        or TogglePrisonCommand 
+        or SkipCameraPathCommand
+        or AcknowledgePlayerMessageCommand 
+        or LeavePossessionCommand 
+        or ActPossessedCreatureCommand
+        or DismissFollowersCommand 
+        or ToggleSneakCommand 
+        or HypnotiseCommand 
+        or SetSniperModeCommand
+        or SetCreepingCommand 
+        or TogglePossessionFormCommand 
+        or TogglePossessionPrayerCommand
+        or FrightenPossessedCreatureCommand 
+        or OpenPossessedPrisonCommand
+        or SetRescuePriorityCommand 
+        or ContinueAfterResultCommand
+        or ActivateSpecialCommand 
+        or WithdrawCounterGoldCommand;
     }
 }

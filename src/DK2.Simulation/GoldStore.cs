@@ -628,6 +628,31 @@ public static class GoldStore
     }
 
 
+    /// <summary>Action 119 (<c>0x00514100</c>): the issuer pays the smaller of the request and all its gold, and the
+    /// target is paid it at its Heart, where what its stores cannot hold falls as a pile. Both then hear of it.
+    /// DK2 tests neither the sign nor the target (ADR-0783); its panel sends neither.</summary>
+    /// <remarks>A negative request, which only a forged packet holds, takes the target's gold: DK2 pays it to the
+    /// issuer outside any store, ours stores what fits.</remarks>
+    public static void Give(SimulationContext context, Commands.GiveGoldCommand command)
+    {
+        WorldState world = context.World;
+        int amount = Math.Min(command.Amount.Value, Total(world, command.PlayerId));
+        if (amount < 0)
+        {
+            Deposit(world, context.Database, command.PlayerId, -amount);
+            Spend(world, context.Database, command.Target, -amount);
+        }
+        else
+        {
+            Spend(world, context.Database, command.PlayerId, amount);
+            (ushort x, ushort y) = ManaRemovalLifecycle.HeartTile(world, context.Database, command.Target);
+            DepositRoomTransaction(context, command.Target, new TilePos(x, y), amount);
+        }
+
+        world.Messages.Post(world, command.PlayerId.Value, PlayerMessageKind.MultiplayerTransfer, 6, command.TargetMessageData);
+        world.Messages.Post(world, command.Target.Value, PlayerMessageKind.MultiplayerTransfer, 7, command.PlayerId.Value);
+    }
+
     /// <summary>The spend of <c>Player_ChangeGold</c> (<c>0x004BA420</c>) with flag 0 and no tile:
     /// passes over the player's Treasuries and unruined Heart, each giving min(remaining over
     /// Treasuries + 1, its gold), or up to the whole remainder when that share is 0, from its

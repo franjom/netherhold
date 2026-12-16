@@ -9,10 +9,10 @@ using DK2.Simulation.Commands;
 
 namespace DK2.Presentation;
 
-/// <summary>Menu 42's selected-player gift button and percentage control (0x00426680).
+/// <summary>Menu 42's selected-player gift buttons and percentage controls: mana (0x00426680) and gold (0x00426730).
 /// The panel opens only in multiplayer (0x00425070); no alliance or human-recipient test.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/mana.md")]
-public static class MultiplayerManaGiftInput
+public static class MultiplayerGiftInput
 {
     public static GiveManaCommand? Press(GameMode mode, PlayerId issuer, PlayerId selectedPlayer, ManaAmount issuerMana, int percentage)
     {
@@ -22,6 +22,20 @@ public static class MultiplayerManaGiftInput
         }
 
         return new GiveManaCommand(issuer, selectedPlayer, Amount(issuerMana, percentage));
+    }
+
+    public static GiveGoldCommand? Press(GameMode mode, PlayerId issuer, PlayerId selectedPlayer, GoldAmount issuerGold, int percentage)
+    {
+        return mode != GameMode.Multiplayer || selectedPlayer == PlayerIds.Unowned
+            ? null : new GiveGoldCommand(issuer, selectedPlayer, Amount(issuerGold, percentage));
+    }
+
+    public static GoldAmount Amount(GoldAmount issuerGold, int percentage)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(percentage, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(percentage, 100);
+        // The native product is unsigned here, where the mana gift's is signed.
+        return new GoldAmount((int)(unchecked((uint)(percentage * issuerGold.Value)) / 100));
     }
 
     public static ManaAmount Amount(ManaAmount issuerMana, int percentage)

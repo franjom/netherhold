@@ -32,17 +32,20 @@ public sealed class PacketLogTests
         }
     }
     [Fact]
-    public void ManaGiftPacketPreservesSignedAmountAndTargetWord()
+    public void ManaAndGoldGiftPacketsPreserveSignedAmountAndTargetWord()
     {
         var bytes = new List<byte>(new byte[69]);
-        Turn(bytes, 2, (0xFEED0004, unchecked((uint)-200), 0, 120));
+        Turn(bytes, 2, (0xFEED0004, unchecked((uint)-200), 0, 120), (0xFEED0004, unchecked((uint)-200), 0, 119));
         Turn(bytes, 3);
         string path = Path.GetTempFileName();
         try
         {
             File.WriteAllBytes(path, [.. bytes]);
             var packet = PacketLog.Read(path, 1, 69);
-            GiveManaCommand command = Assert.IsType<GiveManaCommand>(Assert.Single(packet.At(1, new PacketEntityMap()).All));
+            IReadOnlyList<PlayerCommand> gifts = [.. packet.At(1, new PacketEntityMap()).All];
+            Assert.Equal(2, gifts.Count);
+            GiveManaCommand command = Assert.IsType<GiveManaCommand>(gifts[0]);
+            Assert.Equal(new GiveGoldCommand(new PlayerId(3), new PlayerId(4), new GoldAmount(-200)) { TargetHighWord = 0xFEED }, gifts[1]);
             Assert.Equal(new PlayerId(3), command.PlayerId);
             Assert.Equal(new PlayerId(4), command.Target);
             Assert.Equal(new ManaAmount(-200), command.Amount);
