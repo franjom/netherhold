@@ -75,7 +75,7 @@ Each row describes our code at hash 618; each is built since, and the hash is on
    `OneShotManaSpent` is written and hashed, never cleared and never read.
    **Built:** hash 626, `ManaRules.ShownRates`; the green figure's upkeep terms were missing too.
 9. **Possessed Imp teleport effects** ([#1709](https://github.com/tonihele/OpenKeeper/pull/1709)). [00514830](functions/00514830.md) asks 0x141 and 0x142, both
-   at the landing tile: action 25 has already moved the creature when 0x141 is asked, a suspected DK2 defect.
+   at the landing tile: action 25 has already moved the creature when 0x141 is asked, a suspected DK2 defect (DK2-100).
    **Built:** `PossessionRules.TeleportHome`, presentation only, no hash change.
 10. **Giving gold** ([#1744](https://github.com/tonihele/OpenKeeper/pull/1744)). Action 0x77 ([00514100](functions/00514100.md)), sent by a button beside Give Mana
     ([00426730](functions/00426730.md)); mode 3 only. Our mana gift is built, the gold one is not.
