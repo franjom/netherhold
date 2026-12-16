@@ -272,6 +272,11 @@ public sealed partial class CreatureState
     /// <summary>Index into the CREATURES table — the definition this creature is an instance of.</summary>
     public byte CreatureTypeId;
 
+    /// <summary>DK2's creature <c>+0x36F</c>, written once by the allocator (<c>0x004B79EA</c>): the definition's
+    /// <see cref="CreatureDef.BaseTypeId"/>, so a Unique counts as its base type. Follows from
+    /// <see cref="CreatureTypeId"/>; not hashed or saved.</summary>
+    public byte BaseTypeId;
+
     // Change a live creature's owner through WorldState.ChangeCreatureOwner so list order follows it.
     public byte OwnerPlayerId;
 

@@ -323,7 +323,8 @@ public static class ManaRules
                 continue;
             }
 
-            if (((database.CreatureById(creature.CreatureTypeId).Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker))
+            // 0x004C1AE0 and 0x004C1B20 are called for creature type 1 alone: a keeper's Dwarf costs nothing.
+            if (creature.CreatureTypeId == Combat.CombatRules.ImpCreatureTypeId && !CreatureDeathRules.IsCorpse(creature))
             {
                 upkeep[player] += perImp;
             }

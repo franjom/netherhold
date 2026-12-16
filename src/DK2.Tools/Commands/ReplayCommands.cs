@@ -270,7 +270,7 @@ internal static class ReplayCommands
         // dig the same tile at the same rate and reach the second one very differently.
         foreach (PlayerDef p in players)
         {
-            int imps = ImpSupplyRules.ImpCount(world, database, p.PlayerId);
+            int imps = ImpSupplyRules.ImpCount(world, p.PlayerId);
             if (imps > 0)
             {
                 Console.WriteLine($"  imps: player {p.PlayerId} has {imps}");

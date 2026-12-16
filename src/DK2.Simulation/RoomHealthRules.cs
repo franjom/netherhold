@@ -172,6 +172,7 @@ public static class RoomHealthRules
         if (RoomIndex.RoomAt(world, database, room.TileIndices[0]) is { } merged)
         {
             RoomLists.Set(world, merged.TileIndices, listPosition);
+            CrateRules.Rehome(world, database, SlabChain.Order(world, merged), room.OwnerPlayerId, context);
             if (room.Definition.TypeId == RoomTypeId.CombatPit)
             {
                 CombatPitRoomStep.Place(world, merged.TileIndices, pit);

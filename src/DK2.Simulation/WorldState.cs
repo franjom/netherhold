@@ -832,6 +832,7 @@ public struct PlayerState
             blueprint.HashInto(ref hash);
         }
 
+
         hash.Add(Hand.Count);
         foreach (HandItem held in Hand)
         {
@@ -1596,6 +1597,7 @@ public sealed partial class WorldState
             NativeSlotTag = slot.Value,
             FightProcessCounter = slot.InitialFightPhase,
             CreatureTypeId = creatureTypeId,
+            BaseTypeId = database.CreatureById(creatureTypeId).BaseTypeId,
             OwnerPlayerId = ownerPlayerId.Value,
             PosX = CreatureState.CentreOf(at.X),
             PosY = CreatureState.CentreOf(at.Y),

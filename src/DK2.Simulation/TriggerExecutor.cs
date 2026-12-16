@@ -1206,7 +1206,7 @@ public sealed class TriggerExecutor
         int count = 0;
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.OwnerPlayerId != playerId)
+            if (creature.OwnerPlayerId != playerId || CreatureDeathRules.IsCorpse(creature))
             {
                 continue;
             }
@@ -1243,13 +1243,11 @@ public sealed class TriggerExecutor
 
     /// <summary>Condition type 19 — how many creatures this keeper owns
     /// (<c>0x004C7B9D</c>). <b>The two paths are not the same count</b>: a named type
-    /// reads a cached per-type total, id 0 reads the owned total <i>minus every
+    /// reads the per-type total, id 0 reads the owned total <i>minus every
     /// worker</i>. So workers are excluded from the total and counted when asked for by
     /// name, which is DK2's asymmetry and not ours. trigger-semantics.md, ADR-0113.
     /// </summary>
-    /// <remarks>UNVERIFIED: whether DK2 keeps a creature in the owned list while a hand
-    /// holds it. Ours does not, so a keeper mid-pickup may count one fewer (Q268).
-    /// </remarks>
+    /// <remarks>A creature in the hand stays owned and counts (Q268); a corpse has left the list.</remarks>
     private static int CreatureCount(
         IReadOnlyDictionary<string, long> parameters,
         WorldState world,
@@ -1257,22 +1255,16 @@ public sealed class TriggerExecutor
         PlayerId playerId)
     {
         byte wanted = Byte(parameters, "CreatureId");
+        if (wanted != 0)
+        {
+            return PortalRules.CreatureCountOfType(world, playerId, wanted);
+        }
+
         int count = 0;
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.OwnerPlayerId != playerId)
-            {
-                continue;
-            }
-
-            if (wanted != 0)
-            {
-                if (creature.CreatureTypeId != wanted)
-                {
-                    continue;
-                }
-            }
-            else if (IsWorker(database, creature.CreatureTypeId))
+            if (creature.OwnerPlayerId != playerId || CreatureDeathRules.IsCorpse(creature)
+                || IsWorker(database, creature.CreatureTypeId))
             {
                 continue;
             }
@@ -1300,7 +1292,7 @@ public sealed class TriggerExecutor
                 continue;
             }
 
-            if (wanted != 0 && creature.CreatureTypeId != wanted)
+            if (wanted != 0 && creature.BaseTypeId != wanted)
             {
                 continue;
             }

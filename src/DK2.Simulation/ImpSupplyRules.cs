@@ -32,40 +32,27 @@ public static class ImpSupplyRules
             database[VariableTypeId.TimeBeforeFreeImpGeneratedSeconds]);
     }
 
-    /// <summary>How many imps this player has right now. An imp held in the Hand of Evil still
+    /// <summary>How many imps this player has right now: the count of type 1
+    /// (<c>0x004BB427</c>), so a keeper's Dwarf, the other
+    /// worker, is not one. An imp held in the Hand of Evil still
     /// counts: CONFIRMED (owner, 2026-09-05) — holding one of exactly four produces no fifth, and
     /// the original's tally moves only when a thing gains or loses an owner. DK2 keeps two counts,
     /// this one and the imp portrait's, which visibly excludes held imps; reusing the interface
     /// count would let a player hold one imp and farm a fifth, and nothing here enforces it (Q148).</summary>
-    public static int ImpCount(WorldState world, GameDatabase database, PlayerId playerId)
+    public static int ImpCount(WorldState world, PlayerId playerId)
     {
-        int count = 0;
-        EntityList<CreatureState> creatures = world.Creatures;
-        for (int i = 0; i < creatures.Count; i++)
-        {
-            CreatureState creature = creatures[i];
-            if (creature.OwnerPlayerId != playerId)
-            {
-                continue;
-            }
-
-            if (((database.CreatureById(creature.CreatureTypeId).Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker))
-            {
-                count++;
-            }
-        }
-        return count;
+        return PortalRules.CreatureCountOfType(world, playerId, Combat.CombatRules.ImpCreatureTypeId);
     }
 
     /// <summary>What the next Create Imp would cost this keeper: <c>base × (imps − minimum + 1)</c>.
     /// CONFIRMED (Q54) in two halves — the base is DK2's own 1500, and the owner's "1500, then 3000,
     /// then 4500" gives the rise. The four free imps do not raise the cost and the price falls back
     /// when imps die, which rules out counting how many a keeper has ever bought: a function of the
-    /// current roster needs no counter and cannot drift from one.</summary>
+    /// current roster needs no counter and cannot drift from one. The rise is
+    /// <see cref="KeeperSpellRules.ManaCost"/>'s (<c>0x004BE560</c>).</summary>
     public static int CreateImpCost(WorldState world, GameDatabase database, PlayerId playerId)
     {
-        return ScaledCreateImpCost(database, database.RequireKeeperSpell(KeeperSpellName.CreateImp),
-            ImpCount(world, database, playerId));
+        return KeeperSpellRules.ManaCost(world, database, playerId, database.RequireKeeperSpell(KeeperSpellName.CreateImp));
     }
 
     internal static int ScaledCreateImpCost(GameDatabase database, KeeperSpellDef spell, int ownedCreatureCount)

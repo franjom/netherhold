@@ -453,7 +453,10 @@ public static class PortalRules
         return space;
     }
 
-    /// <summary>How many of one creature type this keeper holds.</summary>
+    /// <summary>How many of one creature type this keeper holds: <c>CPlayer::GetNumberOfCreaturesOfType</c>
+    /// (<c>0x004BA7D0</c>), kept by <c>0x004B4C30</c> and <c>0x004B4D40</c>, and the portal's walk of the creature
+    /// list (<c>0x004DC1F5</c>), which agrees. A Unique is its base type (<see cref="CreatureState.BaseTypeId"/>)
+    /// and a corpse has left the list.</summary>
     public static int CreatureCountOfType(WorldState world, PlayerId playerId, byte creatureTypeId)
     {
         int count = 0;
@@ -461,7 +464,8 @@ public static class PortalRules
         for (int i = 0; i < creatures.Count; i++)
         {
             CreatureState creature = creatures[i];
-            if (creature.OwnerPlayerId == playerId && creature.CreatureTypeId == creatureTypeId)
+            if (creature.OwnerPlayerId == playerId && creature.BaseTypeId == creatureTypeId
+                && !CreatureDeathRules.IsCorpse(creature))
             {
                 count++;
             }

@@ -255,7 +255,8 @@ public static class PrisonRules
         int held = 0;
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.OwnerPlayerId == keeper && creature.CreatureTypeId == skeletonTypeId)
+            if (creature.OwnerPlayerId == keeper && creature.BaseTypeId == skeletonTypeId
+                && !CreatureDeathRules.IsCorpse(creature))
             {
                 held++;
             }

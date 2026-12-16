@@ -232,7 +232,7 @@ public class ClassicRoomInitializationTests
         (GameDatabase db, WorldState world) = LevelEight();
         Assert.True(world.Player(4).HeartRuined);
         new GameSimulation(db, world, 1, [new ImpSupplySystem()]).Run(41);
-        Assert.Equal(0, ImpSupplyRules.ImpCount(world, db, new PlayerId(4)));
+        Assert.Equal(0, ImpSupplyRules.ImpCount(world, new PlayerId(4)));
         Assert.True(world.Player(4).NextFreeImpTick.Value > 40);
     }
 

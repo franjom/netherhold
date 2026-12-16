@@ -265,6 +265,11 @@ public static class SlabChain
         }
 
         bool workshopRoom = WorkshopTimerRules.IsWorkshop(database.RoomByTerrain(terrain));
+        if (workshopRoom)
+        {
+            CrateRules.ReleaseOn(world, database, freed, owner);
+        }
+
         // A tile with no neighbour starts a room, and a Workshop's constructor draws its four timers (0x004F4A60).
         if (chain is null && workshopRoom && world.RoomConstructionRandom is { } rng)
         {
@@ -321,6 +326,11 @@ public static class SlabChain
 
             ChickenMovementRules.AdoptOnChain(world, database, chain);
         }
+        if (workshopRoom)
+        {
+            CrateRules.Rehome(world, database, chain, owner, context);
+        }
+
         // Room_AddTile's 0x004E4480 (0x004ED2D8): a Treasury's slot +0x09 banks its floor gold, an
         // absorbed room's store emptied first (ADR-0669).
         GoldStore.BankFloorGold(world, database, chain, freed, stream, context);
@@ -420,6 +430,11 @@ public static class SlabChain
         if (room.TypeId == RoomTypeId.CombatPit && context is not null)
         {
             Systems.CombatPitSystem.ReleaseAttached(context, place => place.TileIndex == tileIndex || old.Contains(place.TileIndex));
+        }
+
+        if (room.TypeId == RoomTypeId.Workshop)
+        {
+            CrateRules.ReleaseOn(world, database, [.. old, tileIndex], owner);
         }
 
         var chainOf = new Dictionary<int, List<int>>(order.Length);
@@ -544,6 +559,12 @@ public static class SlabChain
             {
                 Systems.CombatPitSystem.Reset(context, piecePit);
             }
+
+            if (room.TypeId == RoomTypeId.Workshop)
+            {
+                CrateRules.Rehome(world, database, chain, owner, context);
+            }
+
             // The old room was freed and emptied (0x004D9670); each piece banks what lies on it (0x004ED76C).
             if (room.TypeId == RoomTypeId.Treasury)
             {
@@ -677,6 +698,8 @@ public static class SlabChain
         return world.Contains(x, y) ? (y * world.Width) + x : -1;
     }
 
+    /// <summary>The neighbour test of <c>0x0044F5D0</c>: a room of the type and owner. Ours compares the
+    /// terrain, which names one room type each in the shipped data.</summary>
     private static bool Same(WorldState world, int tile, byte terrain, PlayerId owner)
     {
         ref TileState t = ref world.TileAtIndex(tile);

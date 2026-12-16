@@ -206,6 +206,9 @@ public sealed partial class ObjectState
     public int HatcheryRoomAnchorTileIndex = -1;
     /// <summary>Stored-object membership (+0x138), represented by a stable room tile.</summary>
     public int StoredRoomAnchorTileIndex = -1;
+    /// <summary>A crate's place in its Workshop's stored list, which runs from the highest down
+    /// (<see cref="CrateRules"/>); 0 for none.</summary>
+    public int CrateListSerial;
     public int ChickenReactionTicks;
 
     /// <summary><c>+0x146</c> bit 0 cleared: no death effect when the object's health runs out. Object_Init sets
@@ -276,6 +279,7 @@ public sealed partial class ObjectState
         hash.Add(ChickenCanEscape);
         hash.Add(HatcheryRoomAnchorTileIndex);
         hash.Add(StoredRoomAnchorTileIndex);
+        hash.Add(CrateListSerial);
         hash.Add(ChickenScared);
         hash.Add(ChickenReactionTicks);
         hash.Add(DeathEffectCleared);

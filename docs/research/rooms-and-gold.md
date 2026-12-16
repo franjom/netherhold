@@ -295,14 +295,13 @@ exactly the 50 % per tile the owner measured in the original. **Trap:
 100 for four sessions and nearly produced an override for a number that was never
 missing. Check `dk2tools kwd vars` before recording a number as absent.
 
-**`ReturnPercentage` is a gate, not a rate.** It takes two values across all 26
+**`ReturnPercentage` is a gate, not a rate**. It takes two values across all 26
 rooms — 100 and 0 — and the zero rows are **precisely** the hero gates, asserted in
 both directions by
 `RoomsOnRealDataTests.ReturnPercentageIsZeroForExactlyTheRoomsAKeeperCannotSell`
-so that "the field is always 100" cannot fit the same evidence. Whether it
-multiplies the global rate or replaces it is **indistinguishable on shipped
-data**, no room carrying a middle value; `RoomRules.RefundPerTile` multiplies,
-per-room gate first, and every shipped room divides exactly either way. Sellable
+so that "the field is always 100" cannot fit the same evidence. DK2's
+sale takes no part of it: `0x004EBF20` is the price times the global rate over
+100, and `RoomRules.RefundPerTile` does the same (hash 617). Sellable
 means `Buildable`, so `RoomRules.CanSell` names no room: on shipped data it admits
 the 17 rooms a keeper builds and refuses the portals, hearts and hero gates.
 

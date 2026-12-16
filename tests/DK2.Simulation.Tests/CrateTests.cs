@@ -84,6 +84,90 @@ public class CrateTests
         };
     }
 
+    private static List<int> Listed(GameDatabase db, WorldState world)
+    {
+        var crates = new List<ObjectState>();
+        CrateRules.CratesIn(world, db, Workshop(db, world), crates);
+        return [.. crates.Select(c => c.Id)];
+    }
+
+    private static ObjectState Store(GameDatabase db, WorldState world, byte crate = DoorCrate)
+    {
+        ObjectState thing = world.SpawnObject(db, crate, PlayerIds.Unowned, world.Width + 1);
+        Assert.True(CrateRules.List(new StateHookContext(world, db), Workshop(db, world), thing));
+        return thing;
+    }
+
+    [Fact]
+    public void ACrateThatComesBackGoesToTheHeadOfTheList()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState first = Store(db, world), second = Store(db, world);
+        Assert.Equal([second.Id, first.Id], Listed(db, world));
+
+        CrateRules.Unlist(world, db, Workshop(db, world), first);
+        Assert.True(CrateRules.List(new StateHookContext(world, db), Workshop(db, world), first));
+
+        Assert.Equal([first.Id, second.Id], Listed(db, world));
+        Assert.Same(first, CrateRules.CrateIn(world, db, Workshop(db, world), CrateRules.DoorKind, DoorCrate));
+    }
+
+    [Fact]
+    public void AWorkshopThatGrowsAdoptsItsCratesAfresh()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState loose = world.SpawnObject(db, TrapCrate, PlayerIds.Unowned, (2 * world.Width) + 4);
+        ObjectState first = Store(db, world), second = Store(db, world);
+
+        BuildWorkshopTile(db, world, new TilePos(4, 2));
+
+        // The release leaves the second crate on the first tile, then moves the first one up to it; both were
+        // there already, so the tile still has the second on top, and it is adopted before the first.
+        Assert.Equal([loose.Id, first.Id, second.Id], Listed(db, world));
+        Assert.Equal(Keeper, loose.OwnerPlayerId);
+    }
+
+    [Fact]
+    public void ACrateOnASoldTileBelongsToNobodyAndTheRestStayListed()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState kept = Store(db, world), sold = Store(db, world);
+        (sold.TileIndex, sold.PosX, sold.PosY) = ((3 * world.Width) + 3, CreatureState.CentreOf(3), CreatureState.CentreOf(3));
+
+        ref TileState tile = ref world.Tile(3, 3);
+        byte terrain = tile.TerrainId;
+        RoomRules.Unmake(world, db, ref tile);
+        SlabChain.Changed(world, db, (3 * world.Width) + 3, terrain, Keeper);
+
+        Assert.Equal([kept.Id], Listed(db, world));
+        Assert.Equal(PlayerIds.Unowned, sold.OwnerPlayerId);
+    }
+
+    [Fact]
+    public void ACapturedWorkshopsCratesAreTheNewKeepers()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db);
+        ObjectState crate = Store(db, world);
+
+        RoomHealthRules.Apply(world, db, Workshop(db, world), int.MinValue / 2, PlayerIds.Good);
+
+        Assert.Equal(PlayerIds.Good, crate.OwnerPlayerId);
+        Assert.Equal([crate.Id], Listed(db, world));
+    }
+
+    private static void BuildWorkshopTile(GameDatabase db, WorldState world, TilePos at)
+    {
+        ref TileState tile = ref world.Tile(at);
+        byte terrain = tile.TerrainId;
+        PlayerId owner = tile.OwnerPlayerId;
+        RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Workshop), Keeper);
+        SlabChain.Changed(world, db, world.TileIndex(at), terrain, owner);
+    }
+
     private static RoomInstance Workshop(GameDatabase db, WorldState world)
     {
         return RoomIndex.RoomAt(world, db, world.Width + 1)!;

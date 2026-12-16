@@ -245,9 +245,11 @@ public static class PlacementCursor
                     continue;
                 }
 
-                if (RoomRules.CanSell(database, world.Tile(tile), player, out RoomDef? room) == RoomSale.Allowed && room is not null)
+                if (RoomRules.CanSell(database, world.Tile(tile), player, out RoomDef? room) == RoomSale.Allowed && room is not null
+                    && (room.Flags & RoomFlags.Buildable) != 0
+                    && world.Availability(player, AvailabilityKind.Room, room.RoomId) == RoomNeedRules.Available)
                 {
-                    refund += RoomRules.RefundPerTile(database, room);
+                    refund += RoomRules.RefundPerTile(database, room) & 0xFFFF;
                 }
             }
         }

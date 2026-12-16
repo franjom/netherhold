@@ -36,7 +36,7 @@ public sealed class KeeperView : INavByteGrid
         Height = world.Height;
         Gold = GoldStore.Total(world, playerId);
         Mana = world.Player(playerId).Mana;
-        ImpCount = ImpSupplyRules.ImpCount(world, database, playerId);
+        ImpCount = ImpSupplyRules.ImpCount(world, playerId);
         Messages = Array.AsReadOnly(world.Messages.Entries.Where(m => m.PlayerId == playerId).ToArray());
         _tiles = new KeeperTileView[world.TileCount];
         _availability = [.. world.Player(playerId).Availabilities];

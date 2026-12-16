@@ -67,7 +67,7 @@ public sealed class ImpSupplySystem : ISimulationSystem
                 continue;
             }
 
-            if (ImpSupplyRules.ImpCount(world, database, playerId) >= minimum)
+            if (ImpSupplyRules.ImpCount(world, playerId) >= minimum)
             {
                 continue;
             }

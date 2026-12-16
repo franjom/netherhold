@@ -14,6 +14,8 @@ public static partial class KeeperSpellRules
 {
     private const byte CreateImpSpellId = 4;
 
+    /// <summary>A spell's cost for this keeper (<c>0x004BE560</c>): the definition's, or for a Create Imp whose
+    /// shot makes a creature, that many times one plus the owned count of the creature's type above the floor.</summary>
     public static int ManaCost(WorldState world, GameDatabase database, PlayerId player, KeeperSpellDef spell)
     {
         if (spell.KeeperSpellId != CreateImpSpellId || spell.ShotTypeId == 0

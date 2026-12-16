@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 616;
+    private const int FormatVersion = 617;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -968,6 +968,7 @@ public static class WorldSnapshot
             w.Write(o.ChickenCanEscape);
             w.Write(o.HatcheryRoomAnchorTileIndex);
             w.Write(o.StoredRoomAnchorTileIndex);
+            w.Write(o.CrateListSerial);
             w.Write(o.ChickenScared);
             w.Write(o.ChickenReactionTicks);
             w.Write(o.DeathEffectCleared);
@@ -1265,6 +1266,12 @@ public static class WorldSnapshot
         WorldState world = ReadWorld(r, database, tick);
         ReadPendingWork(r, world);
         ReadCreatures(r, world);
+        foreach (CreatureState creature in world.Creatures)
+        {
+            creature.BaseTypeId = database.Creatures.TryGetValue(creature.CreatureTypeId, out CreatureDef? definition)
+                ? definition.BaseTypeId : creature.CreatureTypeId;
+        }
+
         ReadShots(r, world);
         ReadObjects(r, world);
         ReadActionPoints(r, world);
@@ -2069,6 +2076,7 @@ public static class WorldSnapshot
                 ChickenCanEscape = r.ReadBoolean(),
                 HatcheryRoomAnchorTileIndex = r.ReadInt32(),
                 StoredRoomAnchorTileIndex = r.ReadInt32(),
+                CrateListSerial = r.ReadInt32(),
                 ChickenScared = r.ReadBoolean(),
                 ChickenReactionTicks = r.ReadInt32(),
                 DeathEffectCleared = r.ReadBoolean(),

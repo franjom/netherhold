@@ -47,7 +47,7 @@ public class HeartStartOnRealDataTests
 
         Assert.Equal(0, simulation.World.Player(4).HeartHealth);
         Assert.NotEqual(0, simulation.World.Player(4).KilledByPlayerId);
-        Assert.Equal(0, ImpSupplyRules.ImpCount(simulation.World, db, new PlayerId(4)));
+        Assert.Equal(0, ImpSupplyRules.ImpCount(simulation.World, new PlayerId(4)));
         // Object_Update 0x0049BD20 requests the Heart's authored death effect before deletion.
         SimEvent explosion = Assert.Single(events.Events,
             e => e.EffectRequest?.EffectId.Value == 76 && e.EffectRequest.Value.Owner.Value == 4);
@@ -70,18 +70,18 @@ public class HeartStartOnRealDataTests
         ThingProjection.Place(world, db, things);
         Assert.Equal(new PlayerId[] { new PlayerId(4), new PlayerId(3), new PlayerId(2), new PlayerId(1) }, world.ActivePlayerOrder);
         Assert.Equal(1000, world.Player(4).HeartHealth);
-        Assert.Equal(0, ImpSupplyRules.ImpCount(world, db, new PlayerId(4)));
+        Assert.Equal(0, ImpSupplyRules.ImpCount(world, new PlayerId(4)));
         var simulation = new GameSimulation(db, world, 7,
             [new DungeonHeartSystem(), new ShotSystem(), new ImpSupplySystem()]);
 
         simulation.Run(37);
-        Assert.Equal(0, ImpSupplyRules.ImpCount(world, db, new PlayerId(4)));
+        Assert.Equal(0, ImpSupplyRules.ImpCount(world, new PlayerId(4)));
         Assert.Equal(new DK2.Core.GameTick(37), world.Player(4).NextFreeImpTick);
         simulation.Tick(); // The cast: the shipped Create Creature shot, no imp yet.
         Assert.Contains(world.Shots, s => s.OwnerPlayerId == 4);
-        Assert.Equal(0, ImpSupplyRules.ImpCount(world, db, new PlayerId(4)));
+        Assert.Equal(0, ImpSupplyRules.ImpCount(world, new PlayerId(4)));
         simulation.Tick(); // It dies and its process makes the imp (ADR-0635).
-        Assert.Equal(1, ImpSupplyRules.ImpCount(world, db, new PlayerId(4)));
+        Assert.Equal(1, ImpSupplyRules.ImpCount(world, new PlayerId(4)));
     }
 
     [InstallFact]

@@ -387,17 +387,13 @@ public static class RoomRules
     /// <summary>Gold returned for selling one tile of <paramref name="room"/>:
     /// <b>half what it cost</b>. CONFIRMED from the data and the owner (Q34, ADR-0029)
     /// — <c>RoomSellValuePercentageOfCost</c> is <b>50</b>, matching an observed 50%
-    /// refund per tile. <c>RoomDef.ReturnPercentage</c> is a per-room gate on top of
-    /// that rate, not a rival reading of it: 100 for every buildable room and <b>0 for
-    /// exactly the hero gates</b>, which a keeper cannot sell. Whether they multiply or
-    /// the per-room value overrides is indistinguishable on shipped data, where no room
-    /// carries anything but 100 or 0; multiplied here, per-room gate first, and every
-    /// shipped room divides exactly either way.</summary>
+    /// refund per tile. DK2's <c>0x004EBF20</c> reads the price and that rate alone: the
+    /// definition's <c>ReturnPercentage</c> (100, or 0 for the hero gates, which a keeper
+    /// cannot sell) takes no part.</summary>
     public static int RefundPerTile(GameDatabase database, RoomDef room)
     {
         int standardRate = database[VariableTypeId.RoomSellValuePercentageOfCost];
-        int afterRoomGate = CostPerTile(room) * room.ReturnPercentage / 100;
-        return afterRoomGate * standardRate / 100;
+        return CostPerTile(room) * standardRate / 100;
     }
 
     /// <summary>Whether this room is a ruin, DK2's room <c>+0x9A</c> bit 0: a Dungeon Heart whose heart was

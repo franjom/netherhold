@@ -49,6 +49,7 @@ namespace DK2.Simulation
             Id = other.Id;
             NativeSlotTag = other.NativeSlotTag;
             CreatureTypeId = other.CreatureTypeId;
+            BaseTypeId = other.BaseTypeId;
             OwnerPlayerId = other.OwnerPlayerId;
             NameIndex = other.NameIndex;
             BloodGroupIndex = other.BloodGroupIndex;
@@ -420,6 +421,7 @@ namespace DK2.Simulation
             ChickenScared = other.ChickenScared;
             HatcheryRoomAnchorTileIndex = other.HatcheryRoomAnchorTileIndex;
             StoredRoomAnchorTileIndex = other.StoredRoomAnchorTileIndex;
+            CrateListSerial = other.CrateListSerial;
             ChickenReactionTicks = other.ChickenReactionTicks;
             DeathEffectCleared = other.DeathEffectCleared;
             MoveResumeState = other.MoveResumeState;

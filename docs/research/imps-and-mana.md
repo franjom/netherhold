@@ -332,8 +332,9 @@ and `KeeperSpells.kwd` was then scanned instead. The tooling was kept:
 ### What it changed
 
 Implemented as `ManaRules.ImpUpkeepPerSecond` and
-`ManaRules.UpkeepPerSecondByPlayerIndex` (ADR-0022), charged for anything carrying
-`IsWorker` rather than for the Imp by name.
+`ManaRules.UpkeepPerSecondByPlayerIndex` (ADR-0022), charged for creature type 1 alone, as
+`0x004C1AE0`'s callers are: a keeper's Dwarf carries `IsWorker` too and costs nothing. The free
+supply (`0x004BB427`) and the price (`0x004BE560`) also count Imps only.
 
 **The income cap and the ceiling** are in [mana.md](mana.md#the-income-cap-and-the-upkeep-terms):
 the binary adds the upkeep terms before the `MaximumManaGainPerSecond` (500) cap and takes them off

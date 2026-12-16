@@ -25,6 +25,14 @@ Changing this owner-order representation does not establish the original global
 creature update order. `WorldState.Creatures` and its existing consumers retain
 their current update order.
 
+## The count of each type
+
+Joining a keeper adds one to the type's row of its creature table (`+0x52`, count `+9`, `0x004B4C30`), and
+leaving takes one away (`0x004B4D40`). A Unique creature counts as its base type throughout: the allocator
+`0x004B7900` stores the base type at `+0x36F`, and the portal's and the Prison's walks of the list compare the
+same field. STRONGLY INFERRED (binary). A corpse has left the list and is in no count. Ours recounts the
+living by that type (`PortalRules.CreatureCountOfType`, hash 617).
+
 ## Integration boundary
 
 `WorldState.OwnedCreatures` returns the verified per-owner order. Creation,

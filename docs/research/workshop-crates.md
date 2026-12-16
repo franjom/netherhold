@@ -358,7 +358,11 @@ does not move it.
 
 **Ours:**
 - A crate is listed while its keeper owns it and it lies on one of that keeper's Workshop
-  tiles. Newest means the highest id.
+  tiles. The list order is DK2's (`ObjectState.CrateListSerial`, hash 617): the last to join is first, and
+  a change of the room's tiles or owner empties the list and adopts every crate on its tiles again
+  (`0x004F5530`, `0x004F5940`, `0x004F59E0`), so a captured Workshop's crates are the new keeper's. A crate
+  on a sold tile belongs to nobody (DK2: the neutral player). After a sale DK2 adds the other tiles back one at
+  a time and re-adopts for each; ours adopts once, so the order and tiles can differ there.
 - Rooms are taken in `RoomIndex` order. Distances are to a room's first tile.
 - Tiles are walked in chain order (ADR-0243).
 - The task hold is read from the other imps' states.

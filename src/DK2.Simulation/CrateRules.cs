@@ -24,7 +24,7 @@ public readonly record struct BlueprintRef(byte Kind, int Id)
 /// by kind and by its object being the blueprint's crate (§1). A listed crate is owned by its
 /// keeper and lies three to a tile off the furniture slots; an unlisted one is loose (§3, §4).
 /// Ours has no room list: a crate is listed while its keeper owns it and it lies on one of the
-/// keeper's Workshop tiles, and the newest is the highest id.</remarks>
+/// keeper's Workshop tiles, and <see cref="ObjectState.CrateListSerial"/> is its place in the list.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/workshop-crates.md")]
 public static class CrateRules
 {
@@ -210,7 +210,7 @@ public static class CrateRules
         && workshop.Contains(thing.TileIndex) && IsCrate(database, thing);
     }
 
-    /// <summary>The crates listed in <paramref name="workshop"/>, newest first.</summary>
+    /// <summary>The crates listed in <paramref name="workshop"/> in list order, the last to join first.</summary>
     public static void CratesIn(WorldState world, GameDatabase database, RoomInstance workshop, List<ObjectState> into)
     {
         into.Clear();
@@ -222,7 +222,36 @@ public static class CrateRules
             }
         }
 
-        into.Sort((a, b) => b.Id.CompareTo(a.Id));
+        into.Sort(ListOrder);
+    }
+
+    /// <summary>The stored list is inserted at its head (<c>0x004E5FF0</c>). A crate that never joined one, a
+    /// level's own, comes after those that did (HYPOTHESIS: whether DK2 lists one is unread).</summary>
+    private static int ListOrder(ObjectState a, ObjectState b)
+    {
+        return a.CrateListSerial != b.CrateListSerial
+            ? b.CrateListSerial.CompareTo(a.CrateListSerial) : b.Id.CompareTo(a.Id);
+    }
+
+    /// <summary>Gives the crate to the Workshop's keeper at the head of the list.</summary>
+    private static void Join(WorldState world, RoomInstance workshop, ObjectState crate)
+    {
+        int highest = 0;
+        foreach (ObjectState thing in world.Objects)
+        {
+            highest = Math.Max(highest, thing.CrateListSerial);
+        }
+
+        crate.CrateListSerial = highest + 1;
+        crate.OwnerPlayerId = workshop.OwnerPlayerId;
+    }
+
+    /// <summary>The crate leaves the list. DK2 gives it to the neutral player; ours to nobody, the loose owner of
+    /// every crate here (<see cref="ObjectCarryRules.IsLoose"/>).</summary>
+    private static void Release(ObjectState crate)
+    {
+        crate.OwnerPlayerId = PlayerIds.Unowned;
+        crate.CrateListSerial = 0;
     }
 
     /// <summary><c>0x004F5B00</c> and <c>0x004F5B70</c>: the first crate in the room's list of
@@ -230,7 +259,7 @@ public static class CrateRules
     public static ObjectState? CrateIn(
         WorldState world, GameDatabase database, RoomInstance workshop, byte kind, byte crateObjectId)
     {
-        ObjectState? newest = null;
+        ObjectState? first = null;
         foreach (ObjectState thing in world.Objects)
         {
             if (thing.ObjectTypeId != crateObjectId || !IsListedIn(world, database, workshop, thing))
@@ -243,13 +272,13 @@ public static class CrateRules
                 continue;
             }
 
-            if (newest is null || thing.Id > newest.Id)
+            if (first is null || ListOrder(thing, first) < 0)
             {
-                newest = thing;
+                first = thing;
             }
         }
 
-        return newest;
+        return first;
     }
 
     /// <summary>The Workshop's part of the capacity test, <c>0x004F6140</c>: its crates, three to a
@@ -309,35 +338,143 @@ public static class CrateRules
     {
         WorldState world = hooks.World;
         GameDatabase database = hooks.Database;
-        int units = database.ObjectById(crate.ObjectTypeId)?.RoomCapacity ?? 0;
-        if (!RoomCapacityRules.HasRoom(world, database, workshop, units: units))
+        if (!HasSpace(world, database, workshop, crate, hooks))
         {
-            CreatureState? worker = RoomCapacityRules.FirstOccupant(world, workshop);
-            if (worker != null)
-            {
-                CreatureStateMachine.TrySetState(hooks, worker, CreatureStateMachine.Idle);
-            }
-
-            if (!RoomCapacityRules.HasRoom(world, database, workshop, units: units))
-            {
-                return false;
-            }
+            return false;
         }
 
-        crate.OwnerPlayerId = workshop.OwnerPlayerId;
+        Join(world, workshop, crate);
         Arrange(world, database, workshop);
         return true;
+    }
+
+    /// <summary>The capacity test, asked again after one working creature was sent to idle.</summary>
+    private static bool HasSpace(
+        WorldState world, GameDatabase database, RoomInstance workshop, ObjectState crate, StateHookContext? hooks)
+    {
+        int units = database.ObjectById(crate.ObjectTypeId)?.RoomCapacity ?? 0;
+        if (RoomCapacityRules.HasRoom(world, database, workshop, units: units))
+        {
+            return true;
+        }
+
+        if (hooks is { } live && RoomCapacityRules.FirstOccupant(world, workshop) is { } worker)
+        {
+            CreatureStateMachine.TrySetState(live, worker, CreatureStateMachine.Idle);
+        }
+
+        return RoomCapacityRules.HasRoom(world, database, workshop, units: units);
     }
 
     /// <summary><c>0x004F5860</c>: the crate leaves the room and belongs to nobody, and the rest are
     /// set down again.</summary>
     public static void Unlist(WorldState world, GameDatabase database, RoomInstance workshop, ObjectState crate)
     {
-        crate.OwnerPlayerId = PlayerIds.Unowned;
+        Release(crate);
         Arrange(world, database, workshop);
     }
 
-    /// <summary><c>0x004F5040</c>: the room's crates, newest first, three to a tile along the
+    /// <summary>A Workshop tile's room is freed (<c>0x004F58A0</c>): the crates of
+    /// <paramref name="owner"/> on <paramref name="tiles"/> belong to nobody.</summary>
+    /// <remarks>DK2 also sets the rest down again after each, and after a sale adds the remaining tiles back one at
+    /// a time with a <see cref="Rehome"/> for each. Here the crates stay where they lie and the finished pieces
+    /// adopt once, so after a sale the order and the tiles can differ from DK2's.</remarks>
+    internal static void ReleaseOn(WorldState world, GameDatabase database, IReadOnlyCollection<int> tiles, PlayerId owner)
+    {
+        if (tiles.Count == 0)
+        {
+            return;
+        }
+
+        foreach (ObjectState thing in world.Objects)
+        {
+            if (thing.OwnerPlayerId == owner && IsSetDown(thing) && tiles.Contains(thing.TileIndex) && IsCrate(database, thing))
+            {
+                Release(thing);
+            }
+        }
+    }
+
+    /// <summary>The Workshop's slots +0x09 (<c>0x004F5530</c>, its tiles changed) and +0x0D
+    /// (<c>0x004F5940</c>, its owner changed): every crate on the list, from the head, belongs to nobody and the
+    /// rest are set down again; then <c>0x004F59E0</c> walks the room's chain and adopts each crate on a tile
+    /// that is not the keeper's, setting them down after each. The list comes out in a new order, and a
+    /// captured Workshop's crates are the new keeper's.</summary>
+    /// <param name="chain">The room's tiles in chain order.</param>
+    /// <param name="listOwner">The keeper the listed crates belong to: the old one when the owner changed.</param>
+    /// <remarks>A crate in an imp's hold is passed over, where DK2's walk does not ask.</remarks>
+    internal static void Rehome(
+        WorldState world, GameDatabase database, IReadOnlyList<int> chain, PlayerId listOwner, SimulationContext? context)
+    {
+        if (chain.Count == 0 || RoomIndex.RoomAt(world, database, chain[0]) is not { } workshop
+            || workshop.Definition.TypeId != RoomTypeId.Workshop)
+        {
+            return;
+        }
+
+        var crates = new List<ObjectState>();
+        foreach (ObjectState thing in world.Objects)
+        {
+            if (IsSetDown(thing) && workshop.Contains(thing.TileIndex) && IsCrate(database, thing))
+            {
+                crates.Add(thing);
+            }
+        }
+
+        if (crates.Count == 0)
+        {
+            return;
+        }
+
+        List<ObjectState> listed = crates.FindAll(c => c.OwnerPlayerId == listOwner);
+        listed.Sort(ListOrder);
+        while (listed.Count > 0)
+        {
+            Release(listed[0]);
+            listed.RemoveAt(0);
+            Arrange(world, database, workshop, listed);
+        }
+
+        foreach (int tile in chain)
+        {
+            while (AdoptOn(world, database, workshop, crates, tile, context))
+            {
+            }
+        }
+    }
+
+    /// <summary>One pass of <c>0x004F59E0</c> over a tile's things, the newest on it first: adopts the first crate
+    /// not the keeper's that the Workshop has space for.</summary>
+    private static bool AdoptOn(WorldState world, GameDatabase database, RoomInstance workshop, List<ObjectState> crates,
+        int tile, SimulationContext? context)
+    {
+        ObjectState? next = null;
+        foreach (ObjectState crate in crates)
+        {
+            if (crate.TileIndex == tile && crate.OwnerPlayerId != workshop.OwnerPlayerId
+                && (next is null || crate.TileLink.Order > next.TileLink.Order))
+            {
+                next = crate;
+            }
+        }
+
+        // Every crate takes the same units, none, so one refusal answers for the tile.
+        if (next is null || !HasSpace(world, database, workshop, next, context?.Hooks))
+        {
+            return false;
+        }
+
+        Join(world, workshop, next);
+        Arrange(world, database, workshop);
+        return true;
+    }
+
+    private static bool IsSetDown(ObjectState thing)
+    {
+        return thing.CarriedByCreatureId < 0 && !thing.InHand;
+    }
+
+    /// <summary><c>0x004F5040</c>: the room's crates in list order, three to a tile along the
     /// room's tiles that are neither a floor-furniture slot (<c>0x00454110</c>) nor a
     /// wall-furniture slot (<c>0x00454230</c>). Crates past the last such tile stay where they
     /// are. Tiles are visited in the room's chain order. Each crate is set at its tile's centre
@@ -348,6 +485,11 @@ public static class CrateRules
     {
         var crates = new List<ObjectState>();
         CratesIn(world, database, workshop, crates);
+        Arrange(world, database, workshop, crates);
+    }
+
+    private static void Arrange(WorldState world, GameDatabase database, RoomInstance workshop, List<ObjectState> crates)
+    {
         if (crates.Count == 0)
         {
             return;

@@ -72,6 +72,16 @@ public sealed record CreatureDef
     public required string Name { get; init; }
     public required byte CreatureId { get; init; }
 
+    /// <summary>The type DK2's allocator gives a creature of this definition (<c>0x004B7917</c>): the base
+    /// archetype for a Unique, else its own.</summary>
+    public byte BaseTypeId
+    {
+        get
+        {
+            return (Flags & CreatureFlags.IsUnique) != 0 ? _baseCreatureId : CreatureId;
+        }
+    }
+
     /// <summary>
     /// The ordinary creature archetype represented by a unique definition
     /// (CREATURES record offset <c>0xD3B</c>); zero for non-unique definitions.

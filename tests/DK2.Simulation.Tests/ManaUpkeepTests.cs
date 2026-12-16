@@ -46,7 +46,7 @@ public class ManaUpkeepTests
         {
             get
             {
-                return ImpSupplyRules.ImpCount(World, Db, Keeper);
+                return ImpSupplyRules.ImpCount(World, Keeper);
             }
         }
 
