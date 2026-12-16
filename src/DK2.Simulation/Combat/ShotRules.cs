@@ -510,10 +510,10 @@ public static partial class ShotRules
     }
 
     /// <summary>Contact damage on a door: the data word flat, as the health routine applies a door's
-    /// delta (<c>0x004B2CE0</c>).</summary>
+    /// delta (<c>0x004B2CE0</c>). The shooter's own door takes nothing (<c>0x004AC420</c>).</summary>
     public static void ContactDamageDoor(SimulationContext context, ShotState shot, ShotDef definition, DoorState door)
     {
-        if (definition.DamageType != ContactDamageType || shot.Data1 <= 0)
+        if (definition.DamageType != ContactDamageType || shot.Data1 <= 0 || door.PlayerId == shot.OwnerPlayerId)
         {
             return;
         }

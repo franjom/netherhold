@@ -89,7 +89,7 @@ panel slots, icon buttons, mana and gold) and what clears it are in [tab-alerts.
 
 - `TriggerState.LevelTimeLimit` is set by action 23, whose `Value` the executor scales to turns
   (`SimulationTiming.TicksFromSeconds`; the timer 16 condition scales its own, as every other
-  type 2 condition does at comparison; hash 629). Level 6b's limit therefore runs 40 minutes, where it
+  type 2 condition does at comparison; hash 630). Level 6b's limit therefore runs 40 minutes, where it
   ran 10; those of Levels 9, 10, Secret1-5 and My Pet Dungeon also run four times as long as before. `GameSimulation.Tick` counts it down just
   before the trigger run, as `0x0050A450` does (`0x0050A64E` before the walk at `0x0050A745`),
   emitting `level_time_up` at zero; `LevelTimeUp` is the world bit.
