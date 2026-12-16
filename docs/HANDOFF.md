@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-14, hash 609
+## Project state at a glance — 2026-12-16, hash 618
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -23,7 +23,9 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   throw, the remaining room-effect stream draws (Torture, Temple, Graveyard), DK2 `.SAV`
   import, a level-editor UI, an external mod format, replacement assets beyond the Imp, the
   debug tooling of gap 10, and multiplayer transport (M14). The skirmish start is built headless
-  (ADR-0832, scenario `skirmish:`); its lobby screens and a Godot session are not. Research-only notes are
+  (ADR-0832, scenario `skirmish:`); its lobby screens and a Godot session are not. The eight typed
+  cheats and the cheat mark's copies in the profile and hi-scores (ADR-0589) are not either; the
+  developer console is. Research-only notes are
   counted in [research status](RESEARCH_STATUS.md).
 - **Needs analysis.** Parity past Level 5's matched prefix (Q772, Q853 at turn 2335; Q773,
   Q774), Level 4's Guard-room exposure (Q710), Level 7 Imp casualties (Q582, the owner's
@@ -34,15 +36,25 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   core functions (79 KB) reachable from the turn, the action table or the loader; triage
   then recorded 610 of those. Current record counts are in [research status](RESEARCH_STATUS.md);
   breakdown and method: [binary census](research/binary-census.md) §1.
-- **Unread-core todo.** Rows 1-28 of the [reviewed todo](plans/2026-12-10-unread-core-tier1-todo.md)
-  are done (hash 587 to 602): 19 built, 1 already mirrored, 8 recorded as unreachable on
-  shipped data; what stays unbuilt and why is in its [round 1](plans/2026-12-10-unread-core-tier1-todo.md#round-1-rows-1-28)
-  section. Since then row 29 (the multiplayer mana gift, hash 603) is built and row 30 (the
-  direct terrain set) and row 31 (object triggers) are recorded as dormant. Row 32 builds the
-  [possessed-shot Training Target effect](research/shots.md#4a-collision-0x004abd60) at hash 604;
-  row 33 records the [door/trap ownership overrides as unreachable](research/doors-and-traps.md#owner-change-reachability-rows-3233-audit).
-  Rows 34-37 are built (hash 614 to 616): scripted hunger, the collapsed arrival and the
-  [skirmish start](research/skirmish-startup.md#9-what-is-built-hashsave-616-adr-0832); the later rows carry their own status. Suspected original defects DK2-062 to DK2-083 are filed in issue #2.
+- **Unread core functions: done.** The reviewed todo of 63 functions (2026-12-10 to 2026-12-16, hash 587
+  to 618) is finished and deleted; each result is in its function record. Nothing in it was checked
+  against the running game. Twelve stay unbuilt because shipped data or play cannot reach
+  them; for game actions that rests on a search for direct senders. Parts of built rows still missing:
+  - **Hand and dragging:** a dragged casualty is off the map for about 25 consumers (Q924), object dragging
+    (Q925), the creature walk of the [Hero Lair control](research/functions/005136E0.md).
+  - **Spells on objects:** every [object cast](research/functions/004BBBC0.md) is refused before payment
+    (`ObjectCastRefusal`), so no Chicken possession.
+  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (messages, mana transfer,
+    Specials, the Portal Gem) and the local campaign collapse `0x004DAE40`.
+  - **Temple:** reward placement and some reward branches ([004F1660](research/functions/004F1660.md)).
+  - **Health after a Lair rescue** (Q728) and the alert timer `+0x45B` of the Lair guard's busy gate
+    ([00491880](research/functions/00491880.md)).
+  - **Workshop sale:** crates are re-adopted once, not once for each remaining tile
+    ([004F58A0](research/functions/004F58A0.md)).
+  - **Floor changes:** a room attack's close and a creature caught in the air
+    ([004EDF20](research/functions/004EDF20.md)).
+  - **To watch in Godot:** the camera turning after a queried creature, and a loose Special when a Combat
+    Pit is built under it.
 
 ## Current state
 
