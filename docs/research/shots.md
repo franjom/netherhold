@@ -189,8 +189,9 @@ The drag hook `vtable+0x64`; force and transitive velocities summed; the step is
 divided into `|v| >> 14 + 1` sub-steps, at most 16; each sub-step tests the next
 spot (`vtable+0x200`) and lava/water; a blocked spot with slot `+0x84` set → health
 0 and return 0 — slot `+0x84` is `0x00402AD0`, 0 for every shot — otherwise, without the
-bounce slot `+0x60` (bit 3), return 0 (the solid hit of §4 step 7), and with it the
-velocity is halved and reflected (a bounce, STRONGLY INFERRED from the sign flips; §10). A shot slower
+bounce slot `+0x60` (bit 3), return 0 (the solid hit of §4 step 7), and with it one part of the
+velocity is halved and turned (y when the y-only step is refused, else x) and the tick goes on from the
+last free sub-step (`ShotSystem.MoveBouncing`, hash 628). A shot slower
 than 0x80 a tick returns 0 too. Each sub-step's position is set through
 `0x004B5560`; the last position is the previous tick's.
 
