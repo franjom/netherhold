@@ -273,10 +273,9 @@ the binary alone (Q57 is the missing original run).
 
 Read this before adding to `ManaRules`.
 
-- **Spells other than Create Imp, Thunderbolt, Call to Arms, Heal, Inferno and Chicken.** Possess, Summon
-  Horny and research/possession upkeep (`ManaCostInFirstPersonPerSecond`) all
-  spend mana in DK2 and none of them exists here; the same spell column that gave
-  the imp its 7 holds 2000 a second for Summon Horny. Call To Arms' 90 is charged
+- **Spell upkeep is built:** possession (`PossessionRules.UpkeepPerSecond`), and a possessed
+  creature's death costs variable 111 (hash 619); the Reaper's 2000 a second from the same
+  spell column that gave the imp its 7 (`ReaperRules.UpkeepPerSecond`). Call To Arms' 90 is charged
   after its prepaid period (`call-to-arms.md`, ADR-0279). Trap drain is owner-reported and uninvestigated.
 - **A heart's fall is built** (ADR-0162; `win-and-defeat.md` §7): the verdict, the ruin,
   the defeated keeper's workers killed and the rest walked to a portal (Q40). Alliances

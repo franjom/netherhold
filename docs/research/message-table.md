@@ -124,7 +124,7 @@ What OpenKeeper adds, and what this census says of it:
 | 79 | `0x4F` | `0x2032` | 50 | 1 | speech 505 | **none** |  |
 | 80 | `0x50` | `0x2032` | 50 | 1 | speech 503 | **none** |  |
 | 81 | `0x51` | `0x2032` | 50 | 1 | speech 1348 | **none** |  |
-| 82 | `0x52` | `0xE000` | 0 | 5 | list `0x006a0950`: 7 keys, 30 s, no default | (no function, 0x513F2F)`513F2F`; (no function, 0x513FC5)`513FC5`; (no function, 0x513FDD)`513FDD`; (no function, 0x514072)`514072`; (no function, 0x51408A)`51408A`; GameAction119_GiveGold`51417A`; GameAction_GiveGold`514192`; fn 0x005141b0`51420A`; fn 0x005141b0`514222` |  |
+| 82 | `0x52` | `0xE000` | 0 | 5 | list `0x006a0950`: 7 keys, 30 s, no default | (no function, 0x513F2F)`513F2F`; (no function, 0x513FC5)`513FC5`; (no function, 0x513FDD)`513FDD`; (no function, 0x514072)`514072`; (no function, 0x51408A)`51408A`; GameAction119_GiveGold`51417A`; GameAction_GiveGold`514192`; fn 0x005141b0`51420A`; fn 0x005141b0`514222` | MultiplayerTransfer |
 | 83 | `0x53` | `0x6032` | 50 | 5 | speech 1515 | (no function, 0x5140DB)`5140DB` |  |
 | 84 | `0x54` | `0x2032` | 50 | 1 | speech 1322 | fn 0x00455da0`455E3A`; Creature_IdleChooser89`477A10` | CallToArmsUnreachable |
 | 85 | `0x55` | `0x6032` | 50 | 6 | speech 1513 | fn 0x00510e90`510F18` |  |

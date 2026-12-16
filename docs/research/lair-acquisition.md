@@ -241,7 +241,7 @@ The managed finder is unchanged: reachability, its use of room centre instead
 of the native first slab, and ties remain adapter limits (Q473). ADR-0702 builds the [sleep-need caller gate](bedless-sleep-need.md).
 ADR-0703 adds the [unconditional stored-resume80 refusal](lair-resume-gate.md) to
 `LairSeeker.CanAttempt`; [0046F390](functions/0046F390.md) remains PARTIAL for other adapters. The idle fallback deadline,
-room-walk order and later bed-placement/relocation details retain their own scopes.
+room-walk order and later bed-placement/relocation details retain their own scopes. A bedded creature whose route to its bed's room fails posts message 43 (hash 624, `CreatureSleepSystem.GoToBed`; limits in [0046F440](functions/0046F440.md)).
 
 **Not added deliberately:** an implementation plan drawn from this note by
 another tool required the lair to be *"valid/functional according to the

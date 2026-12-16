@@ -245,7 +245,7 @@ refuses) → nothing. The spell id from 0x004943F0 is zero, or the record is
 missing → return, no stamp. The target is world +0x338, 0x00515520, friendly = flags
 bit 2; flags bit 7 replaces it with self after the scan. Bit 5 (teleport) runs
 Player_NearestRoomOfType(keeper, 5 Dungeon Heart) from the creature, and on success
-action25 with a zero packed word at that tile's centre, between effects 0x141/0x142.
+action25 with a zero packed word at that tile's centre, which moves the creature at once; effects 0x141 and 0x142 are asked at the landing tile after it ([00514830](functions/00514830.md); `PossessionRules.TeleportHome`).
 Bit 6 runs 0x0048CAD0(data1, data2) and sets SpeedBlurTimer +0x4DD = data1 when
 data1 > 100. Otherwise a target means Begin(16, slot, target). No target means
 BeginAt(15, pose + unnormalised aim, slot, pitch, range). range = 0x3000 when

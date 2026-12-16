@@ -223,10 +223,12 @@ Remembered-job priority and bounded Guard room reuse are built in [guard-job-mem
 
 **Ours, and stated as such at the call sites:**
 
-- **The walk to the room.** Copied from the hatchery walk tile for tile —
-  nearest room by squared distance to its centre, first reachable one wins,
-  arrive at the centre or at the lowest tile index when the centre is not in the
-  room. The original's job states each travel for themselves and none was read.
+- **The walk to the room.** The first reachable room wins, in the finders' order
+  (`CreatureJobSystem.Rank`, hash 621): rooms holding nobody the creature objects to
+  first, then the nearest by squared distance to the first slab (to the centre for a
+  Guard Room), then the newest. It arrives at the centre or at the lowest tile index
+  when the centre is not in the room, copied from the hatchery walk. The original's
+  job states each travel for themselves and none was read.
 - **One state where DK2 has one per job**, composed the way `SeekingWages`
   composes payday's three.
 - **How long a creature keeps a job** — until the room stops being its keeper's,

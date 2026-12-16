@@ -396,7 +396,7 @@ event exists in our simulation):
 | 17, 18 | every anger path of ours (`CreatureAngerRules`, `AngerComplaint`) | make happy, dispose | yes (`KeeperMoodRemedies`) | — (`0x004D6A40`, the percentage site, is not ours) |
 | 32/33, 35 | the room transfer and the defeat handover (`RoomHealthRules.PostTransfer`) | Lair request, chooser | yes (`KeeperRoomRequests`) | — (`0x0044FC40`'s terrains 31/32 are not ours) |
 | 34 | the hero blow and the worker's state 17 admission | room reader `0x004FA000` | yes (`EvaluateRoom`) | — |
-| 41, 42 | carrier, sale refund, Lair, Hatchery, the claim's 42, the Training, Temple, Torture and Casino finders, Library and Workshop at 41 (`RoomNeedRules.NoJobRoomFor`) | room request | yes (ADR-0327) | Q542 rescue, Q543 finder gates, Q544 Graveyard; Lair-bed state 79 has no entry; door and trap sales, action 0x77 and `0x00499E50` are not ours |
+| 41, 42 | carrier, sale refund, Lair, Hatchery, the claim's 42, the Training, Temple, Torture and Casino finders, Library and Workshop at 41 (`RoomNeedRules.NoJobRoomFor`) | room request | yes (ADR-0327) | Q542 rescue, Q543 finder gates, Q544 Graveyard; Lair-bed state 79 has no entry; door and trap sales and `0x00499E50` are not ours; action 0x77 is (hash 627) |
 | 47 | Alarm | position reader | yes (`KeeperThreatResponder`) | — |
 
 The suppression fields in section 1 remain unimplemented.

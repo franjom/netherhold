@@ -181,7 +181,7 @@ handler returns 1 (the table's handlers read here), so a room's border and healt
   draws. `HeartFrameStep` runs the opening, regeneration and ruin at the Heart's turn. `Room_Ruin`'s Heart arm
   (`0x004E9130`) only toggles `+0x9A` bit 0 and recodes tiles. `Heart_OnDestroyed` (`0x004DA560`) draws, but its only
   caller is `Object_OnDelete`, in the thing pass: **ours omits those draws.** The message post at `0x004D9AFD`
-  (`0x27` at 50% health, `0x28` at 10%) has no counterpart in ours, which has only HeartAttacked.
+  (`0x27` at 50% health, `0x28` at 10%) is built in `CombatMessageRules.HeartHealthStands` (hash 623).
   `DungeonHeartSystem(frames: false)` keeps the verdict tail at the tick's end; DK2 runs it from `Player_Tick`
   (`0x004BA0B4`), in the middle of each player's frame: an approximation.
 - **Portal.** The pick (`0x004DBF90`) recounts the owner's portal-born creatures (list `+6`, link `+0x10`,

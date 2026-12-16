@@ -324,7 +324,7 @@ The owner watched three things in a prison (Q172); two are §6, and this is the 
 | **117** (`0x75`) | `FUN_00473550`. Walk the prison's own tile chain; on each tile walk that tile's object list; keep every object of kind `2` whose definition carries flag `0x80` at `+0xf4`; rank by **straight-line squared distance** and take the smallest. Issue a move to it, resuming in **118**. Found nothing → apply `AngerNoFood`, tell the interface, drop back to **116** |
 | **118** (`0x76`) | `FUN_00473750`. A food-flagged object on the tile underfoot: zero its health (its own update deletes it that turn, [hatchery-roaming.md](hatchery-roaming.md#6-how-a-meal-removes-the-bird--strongly-inferred-q796)), and pay off hunger by **the whole of `HungerFill`**. Still owing → back to **117**; filled (the hunger routine `0x00477AD0` returns 0) → action 26 if the definition's action 13 allows it, then **119**. **Nothing there → also back to 117** (re-read 2026-09-30) |
 
-**117 is a walk, not a meal**: `FUN_00471890(object + 0x1a, 0x76, 0x80)` is a move order with a resume state, and 0x76 is 118. State 119's built action wait and return to 117 are in eating-action.md.
+**117 is a walk, not a meal**: `FUN_00471890(object + 0x1a, 0x76, 0x80)` is a move order with a resume state, and 0x76 is 118. State 119's built action wait and return to 117 are in eating-action.md. A Chicken landed in the cage first sends every captive to 117, hungry or not (Prison process 3, [0049F550](functions/0049F550.md), [004E3230](functions/004E3230.md); `ChickenMovementRules.EnterCage`, `PrisonRules.CallToFood`, hash 622).
 
 ### 7.2 The race is the absence of a reservation
 

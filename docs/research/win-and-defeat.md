@@ -176,10 +176,10 @@ earlier by the object update; see [heart-destruction.md](heart-destruction.md). 
 the missing object causes the ruin transition in §4. No Heart-specific health
 poller is involved: the class-wide `<= 0` predicate is the Q363 missing link.
 
-**Built (hash-neutral):** `WorldState.DamageHeart` is step 3 flat with the source stamped
+**Built:** `WorldState.DamageHeart` is step 3 flat with the source stamped
 first; `RegenerateHeart` stamps the owner; the `heart_hit`/`shot_heart_hit` events stand
-for notification 1; step 2 is `PlayerState.HeartInvulnerable` (hash 613). Not built: the two
-percentage notices. Pillar targeting is built (Q363); death visuals and the
+for notification 1; step 2 is `PlayerState.HeartInvulnerable` (hash 613) and skips notification 1 too (hash 631).
+The two percentage notices are `CombatMessageRules.HeartHealthStands` (hash 623). Pillar targeting is built (Q363); death visuals and the
 remaining decoration-lifetime boundary are in [Heart destruction](heart-destruction.md).
 
 ## 4. Ruin: Q263 answered

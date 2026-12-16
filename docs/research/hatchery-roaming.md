@@ -167,8 +167,9 @@ standing there does not count, ADR-0790). A tile add, a merge and a removal rele
 (`0x004E39C0`: the absorbed rooms, or the whole old room) and then adopt the birds standing on the
 Hatchery's tiles (`Hatchery_AdoptChickens`, `0x004DEB70`; `ChickenMovementRules.AdoptOnChain`,
 ADR-0652, STRONGLY INFERRED, no capture covers a change). An adopted bird stops decaying. A capture
-conversion (`Room_MergeNeighbours`, `0x004EC900`, and the owner-change slot `0x004DE5D0`) runs through
-ours' removal and re-add; a partial conversion is unread. Unbuilt: `Object_SetOwner`'s owner-list relink,
+conversion (`Room_MergeNeighbours`, `0x004EC900`) runs through ours' removal and re-add. The owner-change slot
+`0x004DE5D0` is `ChickenMovementRules.ChangeHands` (hash 625), run from `RoomHealthRules.TransferOwnership` and
+`DefeatRules`; a partial conversion is unread. Unbuilt: `Object_SetOwner`'s owner-list relink,
 the object trigger event 18 (which never fires in DK2: record 0049C850), adoption at level load (process 6 registers such birds on their first
 turn). Laying capacity counts chickens only and none by tile, as the
 original's used capacity does ([hatchery.md §3](hatchery.md#3-where-an-egg-appears)).

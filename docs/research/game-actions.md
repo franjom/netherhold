@@ -180,8 +180,8 @@ handlers pass the tile (x low, y high) and the id in the next field's low byte, 
 (door) and `0x004C3860` (trap). Level 3's capture (`level3-live1`) shows it: DK2's door records
 appear on the five tiles of action 50 at ticks 1223–1270, its trap records on the fourteen of 52.
 
-## Mana gift and dormant terrain tool
+## Mana and gold gifts and dormant terrain tool
 
-Action120 is built; its menu42 sender and mode restriction are in
+Action120 (Give Mana) and action119 (Give Gold, hash 627, [00514100](functions/00514100.md)) are built; their menu42 senders and mode restriction are in
 [mana](mana.md#multiplayer-mana-gifts). Action43 remains unbuilt: the
 [handler record](functions/00512770.md) owns the dormant mode2 sender audit.

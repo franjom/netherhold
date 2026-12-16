@@ -10,8 +10,9 @@ stacked, so only each PR's own commits were considered.
 Eight topic passes compared every PR's claims with this checkout and the function KB. DKII.EXE was read again
 where our code differed, the record was missing or disagreed, or the claim's key number was not recorded. The
 bugs and gaps below were then read a second time in the binary and in our code. A match marked `record` rests
-on our existing record and was not read again. No PR was checked by playing the game, and nothing was built.
-OpenKeeper is facts only (ADR-0003).
+on our existing record and was not read again. No PR was checked by playing the game. Every bug and new gap
+below is built since (hashes 619-631, [hash-versions.md](hash-versions.md)), and nothing built was run in the game
+either. OpenKeeper is facts only (ADR-0003).
 
 | Verdict | PRs |
 |---|---|
@@ -24,7 +25,7 @@ OpenKeeper is facts only (ADR-0003).
 
 ## Bugs of ours
 
-All STRONGLY INFERRED from the binary.
+All STRONGLY INFERRED from the binary. Each row describes our code at hash 618; each is fixed since.
 
 | PR | What we do | What DK2 does | Reach |
 |---|---|---|---|
@@ -34,7 +35,7 @@ All STRONGLY INFERRED from the binary.
 
 ## New gaps
 
-In the order worth building.
+Each row describes our code at hash 618; each is built since, and the hash is on its row.
 
 1. **A possessed creature's death costs its keeper mana** ([#1718](https://github.com/tonihele/OpenKeeper/pull/1718)). 0x00488112-0x00488136
    ([00487C70](functions/00487C70.md)) debits variable 111 (shipped 100) and adds it to `+0x10F2`.
@@ -139,7 +140,7 @@ Do not copy these.
 | PR | Upstream title | Ours | Evidence |
 |---|---|---|---|
 | [#1584](https://github.com/tonihele/OpenKeeper/pull/1584) | Forget the attack target when a creature stops fighting | `CombatRules.cs` | record: [0045ADC0](functions/0045ADC0.md), [0047A980](functions/0047A980.md) |
-| [#1585](https://github.com/tonihele/OpenKeeper/pull/1585) | Let the Increase Level special also heal every creature to full health, as DK II does | `SpecialSystem.cs:474` | read: [0048B120](functions/0048B120.md) |
+| [#1585](https://github.com/tonihele/OpenKeeper/pull/1585) | Let the Increase Level special also heal every creature to full health, as DK II does | `SpecialSystem.cs:476` | read: [0048B120](functions/0048B120.md) |
 | [#1586](https://github.com/tonihele/OpenKeeper/pull/1586) | Make the Kill Creatures special take all the health of an enemy creature it is used on | `SpecialSystem.cs:379` | record: [004A4D80](functions/004A4D80.md) |
 | [#1587](https://github.com/tonihele/OpenKeeper/pull/1587) | Keep keeper spells out of the middle of Portals, Hearts, Prisons, Temples and Combat Pits, and let them land on an ally's land | `KeeperSpellRules.cs:552` | record: [005174A0](functions/005174A0.md), [00517580](functions/00517580.md) |
 | [#1588](https://github.com/tonihele/OpenKeeper/pull/1588) | Don't let Heal and the other own-creature spells target the Horned Reaper | `KeeperSpellRules.cs:385` | record |
@@ -155,7 +156,7 @@ Do not copy these.
 | [#1601](https://github.com/tonihele/OpenKeeper/pull/1601) | Set the creatures the Inferno burns alight | `InfernoRules.cs:75` | record: [004AF660](functions/004AF660.md) |
 | [#1603](https://github.com/tonihele/OpenKeeper/pull/1603) | Let the Reaper Fireball knock its target down | `ShotRules.cs:870` | record |
 | [#1604](https://github.com/tonihele/OpenKeeper/pull/1604) | Let healing do nothing to a Horned Reaper | `ShotRules.cs:925` | read |
-| [#1605](https://github.com/tonihele/OpenKeeper/pull/1605) | Put the Receive Imps special's imps in a ring round the Dungeon Heart | `SpecialSystem.cs:500` | record |
+| [#1605](https://github.com/tonihele/OpenKeeper/pull/1605) | Put the Receive Imps special's imps in a ring round the Dungeon Heart | `SpecialSystem.cs:502` | record |
 | [#1606](https://github.com/tonihele/OpenKeeper/pull/1606) | Let a sight trap keep aiming at its victim | `TrapRules.cs:804` | read: [004A9400](functions/004A9400.md) |
 | [#1607](https://github.com/tonihele/OpenKeeper/pull/1607) | Cut the playing sound effects when they are turned off | `ClassicSoundMixer.cs:299` | record: [00567DE0](functions/00567DE0.md) |
 | [#1608](https://github.com/tonihele/OpenKeeper/pull/1608) | Queue at most 16 lines of speech and none twice | `SpeechQueue.cs:31` | record: [00568390](functions/00568390.md) |
@@ -165,7 +166,7 @@ Do not copy these.
 | [#1612](https://github.com/tonihele/OpenKeeper/pull/1612) | Play a trap's trigger sound when it fires, the Magic Door's too | `MagicDoorRules.cs:165` | record: [004A80E0](functions/004A80E0.md) |
 | [#1613](https://github.com/tonihele/OpenKeeper/pull/1613) | Clink the coins when a creature puts gold in a Treasury | `ImpTaskSystem.Gold.cs:449` | record: [00466AC0](functions/00466AC0.md) |
 | [#1614](https://github.com/tonihele/OpenKeeper/pull/1614) | Play the worker's sound when it arms a trap or builds a door | `ImpTaskSystem.Crates.cs:399` | read |
-| [#1617](https://github.com/tonihele/OpenKeeper/pull/1617) | Count the kills, the losses and the research for the Player Information window | `CreatureHealthSystem.cs:515` | record: [00487C70](functions/00487C70.md), [004C2DC0](functions/004C2DC0.md) |
+| [#1617](https://github.com/tonihele/OpenKeeper/pull/1617) | Count the kills, the losses and the research for the Player Information window | `CreatureHealthSystem.cs:517` | record: [00487C70](functions/00487C70.md), [004C2DC0](functions/004C2DC0.md) |
 | [#1619](https://github.com/tonihele/OpenKeeper/pull/1619) | Let an instant shot act on its target, once | `ShotRules.cs:837` | record: [004ADB30](functions/004ADB30.md), [004AFCB0](functions/004AFCB0.md) |
 | [#1627](https://github.com/tonihele/OpenKeeper/pull/1627) | Casters fight in melee when an enemy is within a tile | `CombatTargetRules.cs:533` | record: [0045CB00](functions/0045CB00.md) |
 | [#1629](https://github.com/tonihele/OpenKeeper/pull/1629) | Gamblers become fearless after a long enough stay in the Casino | `CasinoRules.cs:107` | record: [0045EDA0](functions/0045EDA0.md), [0047AD70](functions/0047AD70.md), [0047AF20](functions/0047AF20.md) |
@@ -179,7 +180,7 @@ Do not copy these.
 | [#1644](https://github.com/tonihele/OpenKeeper/pull/1644) | Close the other branch of Level 6, 11 and 15 once one is won | `CampaignProgression.cs:176` | record: [004BE630](functions/004BE630.md) |
 | [#1647](https://github.com/tonihele/OpenKeeper/pull/1647) | Let a shot run its work when it hits a wall or dies | `ShotSystem.cs:304` | read: [004AB180](functions/004AB180.md), [004AD730](functions/004AD730.md) |
 | [#1648](https://github.com/tonihele/OpenKeeper/pull/1648) | Hold a picked door open, even a locked one, for the door picked time | `DoorSystem.cs:41` | record: [004A55F0](functions/004A55F0.md), [004A6DF0](functions/004A6DF0.md) |
-| [#1649](https://github.com/tonihele/OpenKeeper/pull/1649) | Let a keeper give mana to another keeper | `ManaRules.cs:29` | record: [005141B0](functions/005141B0.md) |
+| [#1649](https://github.com/tonihele/OpenKeeper/pull/1649) | Let a keeper give mana to another keeper | `ManaRules.cs:39` | record: [005141B0](functions/005141B0.md) |
 | [#1650](https://github.com/tonihele/OpenKeeper/pull/1650) | Stop creating creatures once 448 exist on the map | `CreatureSlotPool.cs:29` | record: [004B7900](functions/004B7900.md) |
 | [#1651](https://github.com/tonihele/OpenKeeper/pull/1651) | Research moves on when the current item has become ours | `ResearchTreeRules.cs:55` | record: [004C2DC0](functions/004C2DC0.md) |
 | [#1654](https://github.com/tonihele/OpenKeeper/pull/1654) | Show a badly damaged wall as a reinforce job, not a repair job | `ImpTaskSystem.Selection.cs:1461` | record: [00453E90](functions/00453E90.md), [0046AEA0](functions/0046AEA0.md) |
@@ -205,9 +206,9 @@ Do not copy these.
 | [#1689](https://github.com/tonihele/OpenKeeper/pull/1689) | Let the gas cloud and the Trigger Trap scare the enemies | `ShotRules.cs:85` | record: [004AF8E0](functions/004AF8E0.md), [004B32A0](functions/004B32A0.md) |
 | [#1690](https://github.com/tonihele/OpenKeeper/pull/1690) | Let the lightning, freeze, chicken, tremor and guided shots scare too | `ShotRules.cs` | read |
 | [#1693](https://github.com/tonihele/OpenKeeper/pull/1693) | Let reinforced walls deteriorate at random when the level asks for it | `WallDeteriorationRules.cs:28` | record: [004BB6D0](functions/004BB6D0.md) |
-| [#1694](https://github.com/tonihele/OpenKeeper/pull/1694) | Show the Casino's pay out in its tooltip | `WorldHoverText.cs:509` | record: [004D6890](functions/004D6890.md), [004E9250](functions/004E9250.md) |
+| [#1694](https://github.com/tonihele/OpenKeeper/pull/1694) | Show the Casino's pay out in its tooltip | `WorldHoverText.cs:519` | record: [004D6890](functions/004D6890.md), [004E9250](functions/004E9250.md) |
 | [#1695](https://github.com/tonihele/OpenKeeper/pull/1695) | Keep a room of another keeper beside a room out of it | `RoomIndex.cs:115` | record: [004EC900](functions/004EC900.md) |
-| [#1697](https://github.com/tonihele/OpenKeeper/pull/1697) | Make a free-range chicken run from the creatures next to it | `ChickenMovementRules.cs:623` | record: [0049CEC0](functions/0049CEC0.md) |
+| [#1697](https://github.com/tonihele/OpenKeeper/pull/1697) | Make a free-range chicken run from the creatures next to it | `ChickenMovementRules.cs:663` | record: [0049CEC0](functions/0049CEC0.md) |
 | [#1698](https://github.com/tonihele/OpenKeeper/pull/1698) | Move the chickens one tile at a time | `ChickenMovementRules.cs` | record: [004A1F30](functions/004A1F30.md), [004A26D0](functions/004A26D0.md) |
 | [#1699](https://github.com/tonihele/OpenKeeper/pull/1699) | Send a creature under the Chicken spell to its keeper's Hatchery | `ChickenRules.cs:79` | record: [00463BE0](functions/00463BE0.md) |
 | [#1700](https://github.com/tonihele/OpenKeeper/pull/1700) | Let the Casino's big winner collect from a room that holds its winnings | `CasinoJackpotRules.cs:405` | record: [00457010](functions/00457010.md) |
@@ -238,12 +239,12 @@ Do not copy these.
 | [#1742](https://github.com/tonihele/OpenKeeper/pull/1742) | Add the gold density option of skirmish and multiplayer games | `GameDatabase.cs:290` | record: [0050C800](functions/0050C800.md) |
 | [#1750](https://github.com/tonihele/OpenKeeper/pull/1750) | Warn the keeper of low mana and pop imps when it stays low | `ManaPressureRules.cs:33` | record: [004C10E0](functions/004C10E0.md) |
 | [#1752](https://github.com/tonihele/OpenKeeper/pull/1752) | Compare a spell's cost with the mana alone | `KeeperSpellRules.cs:195` | record: [004C1740](functions/004C1740.md) |
-| [#1753](https://github.com/tonihele/OpenKeeper/pull/1753) | Limit the mana gain per second | `ManaRules.cs:231` | record: [004C10E0](functions/004C10E0.md) |
-| [#1754](https://github.com/tonihele/OpenKeeper/pull/1754) | Charge for possession like DK II | `ManaRules.cs:343` | record: [004C10E0](functions/004C10E0.md), [004C17A0](functions/004C17A0.md) |
+| [#1753](https://github.com/tonihele/OpenKeeper/pull/1753) | Limit the mana gain per second | `ManaRules.cs:241` | record: [004C10E0](functions/004C10E0.md) |
+| [#1754](https://github.com/tonihele/OpenKeeper/pull/1754) | Charge for possession like DK II | `ManaRules.cs:368` | record: [004C10E0](functions/004C10E0.md), [004C17A0](functions/004C17A0.md) |
 | [#1755](https://github.com/tonihele/OpenKeeper/pull/1755) | Add the fog of war option of skirmish and multiplayer games | `SkirmishStartupRules.cs:51` | record: [0050C800](functions/0050C800.md) |
 | [#1757](https://github.com/tonihele/OpenKeeper/pull/1757) | Send creatures on the Destroy Enemy Rooms job to wreck their target's rooms | `RoomAttackRules.cs` | record: [004582C0](functions/004582C0.md), [00497DF0](functions/00497DF0.md) |
 | [#1758](https://github.com/tonihele/OpenKeeper/pull/1758) | Charge the Call to Arms the same way, and end possession on the mana less the upkeep | `ManaSystem.cs:48` | record: [004C0090](functions/004C0090.md), [004C10E0](functions/004C10E0.md), [004C17A0](functions/004C17A0.md) |
-| [#1760](https://github.com/tonihele/OpenKeeper/pull/1760) | Hold the mentor messages in DK II's message queue | `PlayerMessages.cs:188` | read |
+| [#1760](https://github.com/tonihele/OpenKeeper/pull/1760) | Hold the mentor messages in DK II's message queue | `PlayerMessages.cs:203` | read |
 | [#1761](https://github.com/tonihele/OpenKeeper/pull/1761) | Show each message's tab with DK II's icon, at most eight of them | `MessageTypeTable.cs:41` | record |
 | [#1764](https://github.com/tonihele/OpenKeeper/pull/1764) | Tell the owner when an enemy Imp starts taking a room over | `ImpTaskSystem.Work.cs:115` | record: [00466080](functions/00466080.md) |
 | [#1765](https://github.com/tonihele/OpenKeeper/pull/1765) | Tell the keeper when the battle in the Combat Pit is over | `CombatPitRoomStep.cs:61` | record: [004D7A60](functions/004D7A60.md) |
@@ -254,13 +255,13 @@ Do not copy these.
 | [#1772](https://github.com/tonihele/OpenKeeper/pull/1772) | Tell the keeper a Combat Pit is needed when a creature has outgrown the Training Room | `CreatureJobSystem.cs:604` | read |
 | [#1773](https://github.com/tonihele/OpenKeeper/pull/1773) | Tell the keeper when a creature finds no room for its job | `CreatureJobSystem.cs:594` | record: [004D8870](functions/004D8870.md), [004E0470](functions/004E0470.md) |
 | [#1774](https://github.com/tonihele/OpenKeeper/pull/1774) | Tell the keeper when a creature that wants to gamble finds no Casino | `JobRules.cs:196` | record: [004560F0](functions/004560F0.md) |
-| [#1775](https://github.com/tonihele/OpenKeeper/pull/1775) | Send no more messages to a keeper whose game has ended | `PlayerMessages.cs:344` | read: [004C4600](functions/004C4600.md) |
+| [#1775](https://github.com/tonihele/OpenKeeper/pull/1775) | Send no more messages to a keeper whose game has ended | `PlayerMessages.cs:362` | read: [004C4600](functions/004C4600.md) |
 | [#1776](https://github.com/tonihele/OpenKeeper/pull/1776) | Make the other keepers lose when a keeper wins a skirmish | `VerdictRules.cs:33` | record: [004BE630](functions/004BE630.md) |
 | [#1777](https://github.com/tonihele/OpenKeeper/pull/1777) | Let the last side standing win when a keeper loses by the level script | `VerdictRules.cs:47` | record: [004BE630](functions/004BE630.md) |
 | [#1780](https://github.com/tonihele/OpenKeeper/pull/1780) | Tell the keeper when the Casino's big winner can't be paid | `CasinoJackpotRules.cs:525` | record: [00457560](functions/00457560.md) |
-| [#1782](https://github.com/tonihele/OpenKeeper/pull/1782) | Tell the keeper of its own win or loss before the messages stop | `PlayerMessages.cs:344` | read |
+| [#1782](https://github.com/tonihele/OpenKeeper/pull/1782) | Tell the keeper of its own win or loss before the messages stop | `PlayerMessages.cs:362` | read |
 | [#1783](https://github.com/tonihele/OpenKeeper/pull/1783) | Tell the keeper when a possession ends for want of mana | `PossessionRules.Upkeep.cs:17` | record: [004C10E0](functions/004C10E0.md) |
-| [#1784](https://github.com/tonihele/OpenKeeper/pull/1784) | Tell the keepers whether a room was claimed, taken over or lost | `RoomHealthRules.cs:185` | record: [004E5650](functions/004E5650.md) |
+| [#1784](https://github.com/tonihele/OpenKeeper/pull/1784) | Tell the keepers whether a room was claimed, taken over or lost | `RoomHealthRules.cs:187` | record: [004E5650](functions/004E5650.md) |
 | [#1785](https://github.com/tonihele/OpenKeeper/pull/1785) | Tell the keeper about a missing job room when a liked job is checked | `CreatureJobSystem.cs:594` | record: [004D8870](functions/004D8870.md), [004E0470](functions/004E0470.md) |
 | [#1786](https://github.com/tonihele/OpenKeeper/pull/1786) | Don't ask for a Casino for a creature without the stake | `JobRules.cs:196` | record: [004560F0](functions/004560F0.md) |
 
