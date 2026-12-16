@@ -394,8 +394,9 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
 
     /// <summary>The bed route of Job_Sleep (<c>0x0046F440</c>): the room helper with resume 81. Shared
     /// by the needs routine's tired attempt and the chooser's Sleep job
-    /// (<see cref="CreatureJobSystem"/>), which in DK2 is the same call. False when there is no bed or
-    /// no route, where the handler returns 0.</summary>
+    /// (<see cref="CreatureJobSystem"/>), which in DK2 is the same call; both have tested the sleep latch.
+    /// False when there is no bed or no route, where the handler returns 0. With no route to the bed's room the
+    /// keeper hears that the Lair cannot be reached (<c>0x0046F4D9</c>).</summary>
     internal static bool GoToBed(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
@@ -410,6 +411,11 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
 
         if (!context.Navigation.TryRoute(creature, bed, Navigation.MoveOptions.ExactSpot))
         {
+            if (!InBedsRoom(context, creature))
+            {
+                RoomNeedRules.Post(context, creature.OwnerPlayerId, PlayerMessageKind.RoomUnreachable, RoomTypeId.Lair);
+            }
+
             return false;
         }
 

@@ -280,6 +280,11 @@ public static class CreaturePhysicsRules
     /// tile to its own, or to the tile it ends on (<c>0x0048EBF0</c>, with option bits 1 and 2 clear and respect-doors
     /// from the creature's last route word). A creature that cannot even stay where it stands, inside a
     /// locked own door, is moved regardless.</summary>
+    internal static bool CommitAllowed(WorldSteering navigation, CreatureDef definition, CreatureState creature, int x, int y)
+    {
+        return CommitAllowed(navigation, definition, creature, NavByteAt(navigation, creature.PosX, creature.PosY), x, y);
+    }
+
     private static bool CommitAllowed(
         WorldSteering navigation, CreatureDef definition, CreatureState creature, byte startNav, int x, int y)
     {

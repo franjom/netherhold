@@ -445,7 +445,7 @@ public static class RoomNeedRules
         PlayerId player = creature.OwnerPlayerId;
         var libraries = RoomIndex.Build(world, database)
             .Where(r => r.OwnerPlayerId == player && r.Definition.TypeId == RoomTypeId.Library && r.TileIndices.Count > 0).ToList();
-        CreatureFlags against = ((definition.Flags & CreatureFlags.IsGood) == CreatureFlags.IsGood) ? CreatureFlags.IsEvil : CreatureFlags.IsGood;
+        CreatureFlags against = AlignmentObjectedTo(definition);
 
         bool storage = false, full = false, unequipped = false;
         RoomInstance? last = null, nearest = null, friendly = null;
@@ -500,9 +500,15 @@ public static class RoomNeedRules
         return null;
     }
 
-    /// <summary><c>0x004E2500</c>'s holder test, <c>Creature_ObjectsToAlignment</c> over the room's
+    /// <summary>The alignment a creature objects to (<c>0x0045C640</c>): evil for a good one, else good.</summary>
+    internal static CreatureFlags AlignmentObjectedTo(CreatureDef definition)
+    {
+        return (definition.Flags & CreatureFlags.IsGood) == CreatureFlags.IsGood ? CreatureFlags.IsEvil : CreatureFlags.IsGood;
+    }
+
+    /// <summary>The finders' holder test, <c>Creature_ObjectsToAlignment</c> over the room's
     /// occupants: one of the other alignment holds a place in it.</summary>
-    private static bool HoldsOneItObjectsTo(WorldState world, GameDatabase database, RoomInstance room, CreatureFlags against)
+    internal static bool HoldsOneItObjectsTo(WorldState world, GameDatabase database, RoomInstance room, CreatureFlags against)
     {
         foreach (CreatureState c in world.Creatures)
         {

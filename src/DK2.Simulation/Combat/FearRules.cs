@@ -674,6 +674,8 @@ public static class FearRules
         WorldSteering navigation = context.Navigation;
         WorldState world = context.World;
         (int vx, int vy) = StepBackVector(me, length);
+        // The first route test stores its word's door bits on the creature (0x004D0E8C), and the commit reads them back.
+        me.RouteOptions = me.RouteOptions.WithDoorRulesOf(MoveOptions.Loose);
 
         if (CombatTargetRules.CanReach(navigation, me, mine, me.PosX + vx, me.PosY + vy, int.MaxValue, scratch, MoveOptions.Loose))
         {
@@ -709,8 +711,10 @@ public static class FearRules
     /// and the body's velocity are left alone: the steering still runs in 203 the same turn (gate bit 0,
     /// <c>0x0048A23B</c>), and the pass only writes the body's position (<c>0x004B2702</c>). A sub-step into a
     /// solid tile ends the slide where the last one left it; DK2 reflects and halves the rest, the same for
-    /// one sub-step, which every step back here is. DK2's commit also asks the creature's terrain test
-    /// (<c>0x0048EBF0</c>, water and lava); ours asks only for a solid tile (Q373).</summary>
+    /// one sub-step, which every step back here is. The commit then asks whether the creature may step from its tile to
+    /// the final one (<see cref="CreaturePhysicsRules.CommitAllowed(WorldSteering, CreatureDef, CreatureState, int, int)"/>):
+    /// a Prison's cell edge, water, lava and a foreign door refuse the whole slide. So does a live Heart's
+    /// keep-out disk, which is ours (ADR-0830).</summary>
     public static void Slide(SimulationContext context, CreatureState me, int vx, int vy)
     {
         long lengthSq = ((long)vx * vx) + ((long)vy * vy);
@@ -731,6 +735,10 @@ public static class FearRules
 
             x = nx;
             y = ny;
+        }
+        if (!CreaturePhysicsRules.CommitAllowed(context.Navigation, context.Database.CreatureById(me.CreatureTypeId), me, x, y))
+        {
+            return;
         }
         me.PosX = x;
         me.PosY = y;

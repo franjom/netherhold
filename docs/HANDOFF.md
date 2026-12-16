@@ -44,7 +44,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
     (Q925), the creature walk of the [Hero Lair control](research/functions/005136E0.md).
   - **Spells on objects:** every [object cast](research/functions/004BBBC0.md) is refused before payment
     (`ObjectCastRefusal`), so no Chicken possession.
-  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (messages, mana transfer,
+  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (message 0x57, mana transfer,
     Specials, the Portal Gem) and the local campaign collapse `0x004DAE40`.
   - **Temple:** reward placement and some reward branches ([004F1660](research/functions/004F1660.md)).
   - **Health after a Lair rescue** (Q728) and the alert timer `+0x45B` of the Lair guard's busy gate
@@ -67,11 +67,12 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   The [hero-wall investigation](research/floor-and-terrain-pieces.md#level5-hero-wall-degradation-investigation-q934) records the support releases and implemented profile-derived campaign material phase. Support callback timing, noncampaign phases and native visual comparison remain Q934. No health-stage patch is justified.
   The [tooltip-size investigation](research/world-hover-text.md#level5-tooltip-size-investigation-q935) leaves font/render behavior unchanged; physical-size measurement and remaining layout/display mapping are Q608/Q935.
 
-- Level 6b owner play (2026-12-16, recording `D:/DK2Play/l6b`, hash/save 621): trigger actions 16 and 23 and the timer 16 condition read
+- Level 6b owner play (2026-12-16, recording `D:/DK2Play/l6b`, hash/save 627): trigger actions 16 and 23 and the timer 16 condition read
   their Value as seconds, so the level's time limit runs 40 minutes ([level-time-limit.md](research/level-time-limit.md) section 2; Q919 narrowed);
   the Torture Chair shows its seated model between pulses ([0048BE50](research/functions/0048BE50.md)); a carried body is drawn between
   its carrier's points ([l5-owner-fidelity.md](research/l5-owner-fidelity.md)); a Prison's Door Bar is a hand target
-  ([prison-gate.md](research/prison-gate.md#5-the-door-bar-as-a-hand-target)). Open: Q938-Q940.
+  ([prison-gate.md](research/prison-gate.md#5-the-door-bar-as-a-hand-target)), and nothing is pushed
+  through its bars any more (Q938-Q940 answered).
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation

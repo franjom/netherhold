@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -110,6 +111,50 @@ public class JobRoomFinderMessageTests
         }
 
         return world;
+    }
+
+    /// <summary>Two furnished Training Rooms at <paramref name="first"/> and <paramref name="second"/> columns, and where a
+    /// content goblin at <paramref name="from"/> goes to train with the first one's place held by <paramref name="occupant"/>.</summary>
+    private static int TrainsAtColumn(int first, int second, TilePos from, byte? occupant)
+    {
+        WorldState world = World();
+        Room(world, RoomTypeId.TrainingRoom, first, 4);
+        Room(world, RoomTypeId.TrainingRoom, second, 4);
+        Dk2TerrainFixture.FurnishRooms(Db, world);
+        if (occupant is byte type)
+        {
+            CreatureState trainee = world.SpawnCreature(Db, type, Keeper, new TilePos(first + 1, 5));
+            Assert.True(CreatureStateMachine.TrySetState(new StateHookContext(world, Db), trainee, JobRules.StateFor(JobType.Train)!.Value));
+        }
+
+        CreatureState goblin = world.SpawnCreature(Db, GoblinId, Keeper, from);
+        var simulation = new GameSimulation(Db, world, 1, [new CreatureJobSystem()]);
+        for (int i = 0; i < 200 && goblin.CurrentJob != JobType.Train; i++)
+        {
+            simulation.Tick();
+        }
+
+        Assert.Equal(JobType.Train, goblin.CurrentJob);
+        return RoomIndex.RoomAt(world, Db, goblin.JobTileIndex)!.MinX;
+    }
+
+    /// <summary>The finders take the nearest room whose occupants raise no alignment objection (<c>0x0045C640</c>)
+    /// and any other only when there is none (<c>0x004F3560</c>).</summary>
+    [Fact]
+    public void AnEvilCreaturePassesOverTheNearerRoomAGoodOneTrainsIn()
+    {
+        var from = new TilePos(2, 2);
+        Assert.Equal(3, TrainsAtColumn(3, 9, from, occupant: null));
+        Assert.Equal(3, TrainsAtColumn(3, 9, from, occupant: GoblinId));
+        Assert.Equal(9, TrainsAtColumn(3, 9, from, occupant: Dk2TerrainFixture.KnightCreatureId));
+    }
+
+    /// <summary>The distance is to a room's first slab (<c>+0x2D</c>), not to its middle: from (4, 4) the left room's
+    /// middle is nearer and the right room's first slab.</summary>
+    [Fact]
+    public void RoomsAreRankedByTheirFirstSlab()
+    {
+        Assert.Equal(6, TrainsAtColumn(1, 6, new TilePos(4, 4), occupant: null));
     }
 
     [Fact]

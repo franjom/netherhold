@@ -346,11 +346,12 @@ public sealed class PlayerObservation
     public PlayerResult Result { get; init; }
     public GoldAmount Gold { get; init; }
     public ManaAmount Mana { get; init; }
-    /// <summary>The mana orb's income figure: mana gained per second (<c>ManaRules.GainPerSecondByPlayerIndex</c>, as
-    /// the HUD's <c>KeeperResourceView</c> shows it; schema 5).</summary>
+    /// <summary>The mana orb's income figure: mana gained per second from land
+    /// (<c>ManaRules.GainPerSecondByPlayerIndex</c>; schema 5).</summary>
     public ManaPerSecond ManaIncome { get; init; }
     /// <summary>The mana orb's upkeep figure: mana spent per second on Imps, traps and spells held
-    /// (<c>ManaRules.UpkeepPerSecondByPlayerIndex</c>, as the HUD shows it; schema 5).</summary>
+    /// (<c>ManaRules.UpkeepPerSecondByPlayerIndex</c>; schema 5): the running cost, without the one-shot
+    /// spending the HUD adds for a second (<c>ManaRules.ShownRates</c>).</summary>
     public ManaPerSecond ManaUpkeep { get; init; }
     /// <summary>Items in the hand; the held creatures are flagged in <see cref="Creatures"/>.</summary>
     public int HandCount { get; init; }

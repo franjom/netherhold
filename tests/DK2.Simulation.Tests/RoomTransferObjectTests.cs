@@ -72,14 +72,35 @@ public sealed class RoomTransferObjectTests
         Assert.Equal(Rival, held.OwnerPlayerId);
     }
 
-    private static (WorldState, GameDatabase) Start()
+    /// <summary>A Hatchery's slot <c>+0x0D</c> (<c>0x004DE5D0</c>): it lets go of every bird it held and takes in the ones
+    /// on its tiles for the new owner; a bird of its own that is out stays its old keeper's, in no room.</summary>
+    [Fact]
+    public void ACapturedHatcheryHandsOverTheBirdsOnItsTiles()
+    {
+        (WorldState world, GameDatabase db) = Start(RoomTypeId.Hatchery);
+        ObjectState inside = Place(db, world, Chicken, 3, 3, autoPlaced: false);
+        ObjectState wandering = Place(db, world, Chicken, 4, 2, autoPlaced: false);
+        ObjectState outside = Place(db, world, Chicken, 6, 2, autoPlaced: false);
+        RoomInstance hatchery = RoomIndex.RoomAt(world, db, world.TileIndex(new TilePos(3, 2)))!;
+        RoomStoredObjects.Link(inside, hatchery);
+        RoomStoredObjects.Link(outside, hatchery);
+
+        Transfer(world, db);
+
+        Assert.Equal((Rival, Rival, Keeper), (inside.OwnerPlayerId, wandering.OwnerPlayerId, outside.OwnerPlayerId));
+        Assert.True(hatchery.Contains(inside.HatcheryRoomAnchorTileIndex));
+        Assert.True(hatchery.Contains(wandering.HatcheryRoomAnchorTileIndex));
+        Assert.Equal(-1, outside.HatcheryRoomAnchorTileIndex);
+    }
+
+    private static (WorldState, GameDatabase) Start(RoomTypeId type = RoomTypeId.Library)
     {
         GameDatabase db = Dk2TerrainFixture.Database();
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper, Rival]);
         foreach ((int x, int y) in RoomTiles)
         {
             ref TileState tile = ref world.Tile(x, y);
-            tile.TerrainId = Dk2TerrainFixture.LibraryTerrain;
+            tile.TerrainId = db.Room(type).TerrainId;
             tile.OwnerPlayerId = Keeper;
         }
 

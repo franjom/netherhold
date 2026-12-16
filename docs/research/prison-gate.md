@@ -72,7 +72,7 @@ highlighted ... when I did throw him he always landed inside prison", on two or 
 lit. The study `l6b-owner-20261216-1949` (F:/DK2Evidence/studies/l6b-owner-20261216-1949--2026-12-16--001)
 holds six drops of thing 431, all in tile (58,80); it does not say which had the bar lit.
 
-Ours, since hash 621 (the Prison Door Bar, object 116, is drawn by the view as a decoration):
+Ours, since hash 627 (the Prison Door Bar, object 116, is drawn by the view as a decoration):
 - The bar is a hover target: pick, red tint, hover text ([world-hover-text.md](world-hover-text.md)) and the
   finger pointer, with a creature held too.
 - A left click on it toggles the Prison (`TogglePrisonCommand`, [00514280](functions/00514280.md)); the click
@@ -80,7 +80,7 @@ Ours, since hash 621 (the Prison Door Bar, object 116, is drawn by the view as a
 - A captive dropped with the bar lit lands in the cell tile south of the bar tile, at the point of it nearest the
   pointer. Any other drop goes to the tile under the pointer.
 
-The redirect is a **HYPOTHESIS**: [0040D8F0](functions/0040D8F0.md) alone would allow the drop on the rim
-tile, and the drop from the bar in [00408EE0](functions/00408EE0.md) is unread. Open: Q939 (how DK2 lands the
-drop in the cell), Q940 (a click on the bar with a creature held), Q938 (a step back through the bars).
-
+The redirect is **our deviation**, the owner's wish. DK2 has none (STRONGLY INFERRED): a creature's drop is posted at
+the pointer's ground point whatever is lit ([0040DAB0](functions/0040DAB0.md), Q939), and the owner's six all had
+that point in the cell. The click with a creature held is DK2's (owner, Q940). Nothing is pushed across the cell's edge
+either: the physical pass's commit gate refuses it (Q938, [004B2030](functions/004B2030.md)).

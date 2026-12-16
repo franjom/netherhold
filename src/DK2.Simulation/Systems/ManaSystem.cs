@@ -47,6 +47,11 @@ public sealed class ManaSystem : ISimulationSystem
         for (int i = 0; i < world.PlayerCount; i++)
         {
             ref PlayerState player = ref world.PlayerAtIndex(i);
+            if (PlayerIds.IsKeeper(player.PlayerId.Value))
+            {
+                player.OneShotManaSpent = 0; // 0x004C1137, ahead of the payment, which never counts it
+            }
+
             int changed = ManaRules.ApplyOneSecond(context.Database, ref player, gain[i], upkeep[i],
                 upkeepInsideCap: upkeep[i] - impAndTrapUpkeep[i]);
 

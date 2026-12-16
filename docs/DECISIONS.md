@@ -5245,7 +5245,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
   - no time-up bit;
   - the comparison's operands swapped.
 - **`HashVersion` and `FormatVersion` 122,** pin `0xED95A480A9DB92C5`.
-- **Amendment, 2026-12-16 (hash 621; STRONGLY INFERRED, reviewer re-derived).** "Sets it to its `Value`" and "compares the limit raw with its `Value`" hold for the dword the loader has already scaled from seconds to turns in place ([0050B5B0](research/functions/0050B5B0.md)). Ours now multiplies at execution (action 23) and at comparison (the timer 16 condition). Level 6b's limit ran 10 minutes and now runs 40. Research: `level-time-limit.md` section 2.
+- **Amendment, 2026-12-16 (hash 627; STRONGLY INFERRED, reviewer re-derived).** "Sets it to its `Value`" and "compares the limit raw with its `Value`" hold for the dword the loader has already scaled from seconds to turns in place ([0050B5B0](research/functions/0050B5B0.md)). Ours now multiplies at execution (action 23) and at comparison (the timer 16 condition). Level 6b's limit ran 10 minutes and now runs 40. Research: `level-time-limit.md` section 2.
 
 ## ADR-0236 — Trigger action 15 sets a hero's standing job
 **Date:** 2026-09-26 · **Status:** accepted · extends ADR-0216 · Research: `docs/research/level-time-limit.md` §6

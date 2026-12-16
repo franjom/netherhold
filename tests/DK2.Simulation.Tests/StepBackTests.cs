@@ -81,6 +81,17 @@ public class StepBackTests
         Assert.Equal(x - 0x3000 / 16, vampire.PosX);
     }
 
+    /// <summary>The step back's route test leaves the door rule on the creature (<c>0x004D0E8C</c>), whatever it last walked with.</summary>
+    [Fact]
+    public void AStepBackRespectsDoorsWhateverTheLastWalkDid()
+    {
+        (GameDatabase db, WorldState world) = Open(wallRow: 8);
+        CreatureState vampire = Facing(db, world, heading: 0);
+        vampire.RouteOptions = Navigation.MoveOptions.PassOwnLockedDoors;
+        Assert.True(Run(db, world, vampire));
+        Assert.Equal(Navigation.MoveOptions.Loose, vampire.RouteOptions & Navigation.MoveOptions.DoorRules);
+    }
+
     /// <summary>The slide stops short of a solid tile (ours: DK2's pass reflects and halves, Q373).</summary>
     [Fact]
     public void TheSlideStopsAtASolidTile()
@@ -92,6 +103,41 @@ public class StepBackTests
         var sim = new GameSimulation(db, world, 1, [new Probe(context => FearRules.Slide(context, vampire, 0, 9808))]);
         sim.Tick();
         Assert.Equal(y, vampire.PosY);
+    }
+
+    /// <summary>The commit's last gate (<c>0x004B265C</c>, <c>0x0048EBF0</c>): no slide crosses a Prison's bars, either way. The
+    /// owner's loose Wizard (Level 6b, 2026-12-16) stepped back from the rim into the cell and lay there out of any Imp's reach.</summary>
+    [Theory]
+    [InlineData(2, 9808, false)]    // on the rim, pushed south into the cell
+    [InlineData(3, -9808, false)]   // in the cell, pushed north out of it
+    [InlineData(1, 9808, true)]     // outside, pushed onto the rim
+    public void NoSlideCrossesAPrisonsBars(int row, int push, bool moves)
+    {
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 12), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+        for (int y = 1; y < world.Height - 1; y++)
+        {
+            for (int x = 1; x < world.Width - 1; x++)
+            {
+                ref TileState tile = ref world.Tile(x, y);
+                tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+                tile.OwnerPlayerId = Keeper;
+                if (x is >= 9 and <= 11 && y is >= 2 and <= 4)
+                {
+                    RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Prison), Keeper);
+                }
+            }
+        }
+        CreatureState vampire = world.SpawnCreature(db, Dk2TerrainFixture.VampireCreatureId, Rival, new TilePos(10, row));
+        int from = vampire.PosY = (push > 0 ? ((row + 1) * Fp32.One) - 100 : (row * Fp32.One) + 100);
+
+        new GameSimulation(db, world, 1, [new Probe(context =>
+        {
+            context.Navigation.Refresh();
+            FearRules.Slide(context, vampire, 0, push);
+        })]).Tick();
+
+        Assert.Equal(moves, vampire.PosY != from);
     }
 
     /// <summary>A routed point is not enough: with both <c>(x, y+vy)</c> and <c>(x+vx, y)</c> solid the

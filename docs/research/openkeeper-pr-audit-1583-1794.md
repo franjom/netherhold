@@ -51,24 +51,31 @@ In the order worth building.
    occupants the creature objects to, else the nearest, measured to the first slab. `CreatureJobSystem.TrySetOut`
    ranks by distance to the centre only. Per their records the Temple and Guard Room finders do the same.
    Library and Combat Pit already have it.
+   **Built:** hash 621, `CreatureJobSystem.Rank`, for the Workshop too.
 4. **Food dropped in a Prison calls every prisoner** ([#1671](https://github.com/tonihele/OpenKeeper/pull/1671)). Prison process 3
    ([0049F550](functions/0049F550.md)) sends every occupant to state 117 through
    [004E3230](functions/004E3230.md), hungry or not, before a Chicken walks off. Ours sends hungry ones only.
    Process 3 was known unbuilt (Q584); this effect was not.
+   **Built:** hash 622, `ChickenMovementRules.EnterCage` and `PrisonRules.CallToFood`.
 5. **The Heart's half and tenth messages** ([#1749](https://github.com/tonihele/OpenKeeper/pull/1749)). [004D9A60](functions/004D9A60.md) posts 0x27 at exactly 50%
    and 0x28 at exactly 10%, every turn, so healing through either value also posts. Messages 2 and 3 for a
    destroyed Heart were known unbuilt ([004DA560](functions/004DA560.md)); message 3 carries the Heart's tile,
    which the PR denies.
+   **Built:** hash 623, `CombatMessageRules`, messages 2 and 3 too.
 6. **A bed that cannot be reached** ([#1779](https://github.com/tonihele/OpenKeeper/pull/1779)). [0046F440](functions/0046F440.md) posts 0x2B, Lair, when the route to
    the bed's room fails. `CreatureSleepSystem.GoToBed` fails silently.
+   **Built:** hash 624, `CreatureSleepSystem.GoToBed`.
 7. **A captured Hatchery keeps its chickens** ([#1696](https://github.com/tonihele/OpenKeeper/pull/1696)). [004DE5D0](functions/004DE5D0.md) empties the room's object
    list and adopts the birds on its tiles for the new owner. `RoomHealthRules.TransferOwnership` does not, even
    when the Hatchery joins another.
+   **Built:** hash 625, `ChickenMovementRules.ChangeHands`.
 8. **Mana just spent shows in the HUD** ([#1751](https://github.com/tonihele/OpenKeeper/pull/1751)). [004C17A0](functions/004C17A0.md) ends by adding `+0x10F2`, which
    the mana update clears first, so a paid spell shows in the red and green figures until the next update.
    `OneShotManaSpent` is written and hashed, never cleared and never read.
-9. **Possessed Imp teleport effects** ([#1709](https://github.com/tonihele/OpenKeeper/pull/1709)). [00514830](functions/00514830.md) asks 0x141 at the creature and
-   0x142 at the landing tile. Not settled: whether action 25 has already moved the creature when 0x141 is asked.
+   **Built:** hash 626, `ManaRules.ShownRates`; the green figure's upkeep terms were missing too.
+9. **Possessed Imp teleport effects** ([#1709](https://github.com/tonihele/OpenKeeper/pull/1709)). [00514830](functions/00514830.md) asks 0x141 and 0x142, both
+   at the landing tile: action 25 has already moved the creature when 0x141 is asked, a suspected DK2 defect.
+   **Built:** `PossessionRules.TeleportHome`, presentation only, no hash change.
 10. **Giving gold** ([#1744](https://github.com/tonihele/OpenKeeper/pull/1744)). Action 0x77 ([00514100](functions/00514100.md)), sent by a button beside Give Mana
     ([00426730](functions/00426730.md)); mode 3 only. Our mana gift is built, the gold one is not.
 

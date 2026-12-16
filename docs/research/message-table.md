@@ -44,8 +44,8 @@ What OpenKeeper adds, and what this census says of it:
 |---:|---|---|---:|---:|---|---|---|
 | 0 | `0x00` | `0x2000` | 0 | 0 | speech none (ref 1) | **none** |  |
 | 1 | `0x01` | `0x2078` | 120 | 3 | speech 345 | Player_ModifyHeartHealth`4DA323` | HeartAttacked |
-| 2 | `0x02` | `0x2032` | 50 | 1 | speech 1290 | Heart_OnDestroyed`4DA5D0` |  |
-| 3 | `0x03` | `0x2014` | 20 | 1 | speech 1161 | Heart_OnDestroyed`4DA776` |  |
+| 2 | `0x02` | `0x2032` | 50 | 1 | speech 1290 | Heart_OnDestroyed`4DA5D0` | HeartDestroyed |
+| 3 | `0x03` | `0x2014` | 20 | 1 | speech 1161 | Heart_OnDestroyed`4DA776` | EnemyHeartDestroyed |
 | 4 | `0x04` | `0xA000` | 0 | 1 | list `0x0069ff60`: 4 keys, 20 s, no default | **none** |  |
 | 5 | `0x05` | `0xA000` | 0 | 1 | list `0x0069ff88`: 4 keys, 20 s, no default | HeroParty_Spawn`51A2B0` (variant 1 only, section 6) |  |
 | 6 | `0x06` | `0x2000` | 0 | 0 | speech none (ref 1) | Combat_EngagingState`45EBFA` | CombatStarted |
@@ -81,8 +81,8 @@ What OpenKeeper adds, and what this census says of it:
 | 36 | `0x24` | `0xA000` | 0 | 1 | list `0x006a02b8`: 17 keys, 20 s, default 108 | CreatureAction_AttackRoom`497FA5`† |  |
 | 37 | `0x25` | `0xA000` | 0 | 1 | list `0x006a0348`: 17 keys, 20 s, default 123 | CreatureAction_AttackRoom`497FA5` |  |
 | 38 | `0x26` | `0x2032` | 50 | 1 | speech 1344 | **none** |  |
-| 39 | `0x27` | `0x2032` | 50 | 1 | speech 346 | DungeonHeart_Update`4D9AFD`† |  |
-| 40 | `0x28` | `0x2032` | 50 | 1 | speech 344 | DungeonHeart_Update`4D9AFD` |  |
+| 39 | `0x27` | `0x2032` | 50 | 1 | speech 346 | DungeonHeart_Update`4D9AFD`† | HeartAtHalf |
+| 40 | `0x28` | `0x2032` | 50 | 1 | speech 344 | DungeonHeart_Update`4D9AFD` | HeartAtATenth |
 | 41 | `0x29` | `0xA000` | 0 | 1 | list `0x006a03d8`: 13 keys, 180/300/420/600 s, no default | Imp_ChooseGoldStore`46461E`; Worker_SelectCorpseOnTile`46D311`; Worker_SelectCorpse`46D760`; Worker_SelectRescue`46DAFE`†; Worker_SelectRescue`46DD2D`†; Worker_SelectRescue`46E0BD`†; Player_ChangeGold`4BA4AC`; Player_ChangeGold`4BA5AF`; Casino_FindForGambler`4D7A07`†; CombatPit_FindForCreature`4D8BB5`†; Hatchery_FindForCreature`4DEF1C`†; Lair_FindForCreature`4E06ED`†; Library_FindForCreature`4E286D`†; Temple_FindForCreature`4F1CFF`†; Torture_FindForCreature`4F2E74`†; Training_FindForCreature`4F383F`†; Workshop_FindForCreature`4F650B`† | RoomNeeded |
 | 42 | `0x2A` | `0xA000` | 0 | 1 | list `0x006a04b8`: 13 keys, 90/240/300 s, default 212 | Imp_ChooseGoldStore`4645B2`; Worker_SelectCorpseOnTile`46D33A`; Worker_SelectCorpse`46D789`; Worker_SelectRescue`46DAFE`; Worker_SelectRescue`46DD2D`; Worker_SelectRescue`46E0BD`; Lair_SeekBedSlot`46F670`; Player_ChangeGold`4BA5AF`†; Casino_FindForGambler`4D7A07`†; CombatPit_FindForSpectator`4D884D`†; CombatPit_FindForCreature`4D8BB5`†; Graveyard_HasRoom`4DDD5F`; Hatchery_FindForCreature`4DEF1C`; Lair_FindForCreature`4E06ED`; Library_FindForCreature`4E286D`†; Room_ClaimPlace`4E5C72`; Room_ClaimPlace`4E5D82`; Temple_FindForCreature`4F1CFF`†; Torture_FindForCreature`4F2E74`†; Training_FindForCreature`4F383F`†; Workshop_FindForCreature`4F650B`† | RoomFull |
 | 43 | `0x2B` | `0xA000` | 0 | 1 | list `0x006a0528`: 14 keys, 300/360 s, no default | Imp_ChooseGoldStore`4645E4`; Worker_SelectRescue`46DAFE`†; Worker_SelectRescue`46DD2D`†; Worker_SelectRescue`46E0BD`†; Job_Sleep`46F4D9`; Payday_FindMoney`472673`; Job_StartSulk`482F69`; Casino_FindForGambler`4D7A07`†; CombatPit_FindForSpectator`4D884D`†; CombatPit_FindForCreature`4D8BB5`†; Hatchery_FindForCreature`4DEF1C`†; Lair_FindForCreature`4E06ED`†; Library_FindForCreature`4E286D`†; Temple_FindForCreature`4F1CFF`†; Torture_FindHoldingVictim`4F2B62`; Torture_FindForCreature`4F2E74`†; Training_FindForCreature`4F383F`†; Workshop_FindForCreature`4F650B`† | RoomUnreachable |

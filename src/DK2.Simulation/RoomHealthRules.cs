@@ -126,7 +126,8 @@ public static class RoomHealthRules
 
     /// <summary>The part of <c>Room_TransferOwnership</c> (<c>0x004E5650</c>) built here: every tile
     /// to the new owner, a portal's clock restarted (<see cref="PortalRules.OnOwnerChanged"/>), the room's
-    /// auto-placed objects re-owned (<see cref="ReownAutoPlacedObjects"/>) and both keepers told
+    /// auto-placed objects re-owned (<see cref="ReownAutoPlacedObjects"/>), a Hatchery's birds handed over
+    /// (<see cref="ChickenMovementRules.ChangeHands"/>) and both keepers told
     /// (<see cref="PostTransfer"/>); a Treasury's gold is re-banked for the new owner
     /// (<see cref="GoldStore.Recapture"/>, ADR-0668). It never writes the health, so world action 49
     /// calls it directly and the room keeps its damage (ADR-0760).</summary>
@@ -163,6 +164,7 @@ public static class RoomHealthRules
         // Treasury's re-banks its gold for the new owner (0x004F3C40, ADR-0668).
         ReownAutoPlacedObjects(world, room, playerId);
         SlabChain.Kick(world, room);
+        ChickenMovementRules.ChangeHands(world, database, room);
         if (room.Definition.TypeId == RoomTypeId.CombatPit && context is not null)
         {
             Systems.CombatPitSystem.ReleaseAttached(context, place => place.In(room));

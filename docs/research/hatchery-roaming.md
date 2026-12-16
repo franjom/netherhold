@@ -107,7 +107,8 @@ Hatchery corner geometry at 441, with its ordering and lifecycle limits kept sep
 Hatching on an owned Hatchery starts
 process 6, matching `0x004A1CF0`'s owned-room branch. The [Egg art clock and birth draws](chicken-birth-clock.md)
 are built at 439; broader hatch-destination checks remain partial. Object initialization retains Chicken
-`+0x14A = 1`. Loose process 10 is built (ADR-0647) and so is free-range decay (§5); Prison process 3 remains unbuilt.
+`+0x14A = 1`. Loose process 10 is built (ADR-0647), and so are free-range decay (§5) and Prison process 3
+([0049F550](functions/0049F550.md), hash 622).
 
 Hand drop selects falling process 1 (`0x004BC710`). On landing without a
 recipient, `0x0049EF90` selects the room's nonzero field-21 handler

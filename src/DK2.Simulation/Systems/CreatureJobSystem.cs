@@ -652,10 +652,9 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
 
     /// <summary>Chooses the room and sets off for it.</summary>
     /// <remarks>The keeper's own rooms only — an ally's library is no use to a
-    /// creature, exactly as an ally's hatchery is not. Nearest first by squared
-    /// distance to the room's centre, the first one this creature can actually
-    /// reach over its own <see cref="WorldPathGrid"/> wins, equal distances
-    /// broken by the lowest tile index. The walk ends at the room point
+    /// creature, exactly as an ally's hatchery is not. Ranked as DK2's finders do
+    /// (<see cref="Rank"/>), the first one this creature can actually reach over its
+    /// own <see cref="WorldPathGrid"/> wins. The walk ends at the room point
     /// <see cref="RoomWalkRules.ArrivalTile"/>, as DK2's room walk does.</remarks>
     private static bool TrySetOut(
         SimulationContext context, CreatureState creature, CreatureDef definition,
@@ -664,27 +663,13 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         WorldState world = context.World;
         GameDatabase database = context.Database;
 
-        var candidates = new List<(long Distance, int FirstTile, RoomInstance Room)>();
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        var candidates = new List<RoomInstance>();
+        foreach (RoomInstance room in RoomLists.Of(world, database, creature.OwnerPlayerId))
         {
-            if (room.OwnerPlayerId != creature.OwnerPlayerId)
+            if (room.Definition.TypeId == wants && room.TileIndices.Count > 0)
             {
-                continue;
+                candidates.Add(room);
             }
-
-            if (room.Definition.TypeId != wants)
-            {
-                continue;
-            }
-
-            if (room.TileIndices.Count == 0)
-            {
-                continue;
-            }
-
-            candidates.Add((
-                EatingRules.DistanceSquared(world, creature.Tile, CentreTileIndex(world, room)),
-                room.TileIndices[0], room));
         }
 
         // The torture handler 0x00483AE0: while the keeper has victims, the nearest chamber
@@ -700,45 +685,42 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             candidates.Clear();
             if (RoomNeedRules.FindLibrary(context, creature, definition, out _) is { } library)
             {
-                candidates.Add((0, library.TileIndices[0], library));
+                candidates.Add(library);
             }
         }
         else if (party)
         {
-            candidates.RemoveAll(c => !CasinoJackpotRules.IsPartyOn(world, c.Room)
-                || !(RoomCapacityRules.HasRoom(world, database, c.Room, creature.Id) || CasinoRules.Lever(world, c.Room) is not null));
+            candidates.RemoveAll(room => !CasinoJackpotRules.IsPartyOn(world, room)
+                || !(RoomCapacityRules.HasRoom(world, database, room, creature.Id) || CasinoRules.Lever(world, room) is not null));
             candidates.Reverse();
         }
-        else if (job == JobType.Torture && candidates.Any(c => HoldsAVictim(world, c.Room)))
+        else if (job == JobType.Torture && candidates.Any(room => HoldsAVictim(world, room)))
         {
-            candidates.RemoveAll(c => !HoldsAVictim(world, c.Room));
+            candidates.RemoveAll(room => !HoldsAVictim(world, room));
         }
         else
         {
             int units = job == JobType.Torture ? 2 * RoomCapacityRules.Units : RoomCapacityRules.Units;
-            candidates.RemoveAll(c => !RoomCapacityRules.HasRoom(world, database, c.Room, creature.Id, units));
+            candidates.RemoveAll(room => !RoomCapacityRules.HasRoom(world, database, room, creature.Id, units));
         }
 
         if (!party)
         {
-            candidates.Sort((a, b) =>
-                a.Distance != b.Distance
-                    ? a.Distance.CompareTo(b.Distance)
-                    : a.FirstTile.CompareTo(b.FirstTile));
+            candidates = Rank(world, database, creature, definition, wants, candidates);
         }
 
         RoomInstance? savedGuardRoom = job == JobType.Guard && creature.ReturnToJob == JobType.Guard
             ? creature.ReturnRoom.Resolve(world, database, creature.OwnerPlayerId, RoomTypeId.GuardRoom) : null;
         if (savedGuardRoom is not null && RoomCapacityRules.HasRoom(world, database, savedGuardRoom, creature.Id))
         {
-            candidates.Insert(0, (0, savedGuardRoom.TileIndices[0], savedGuardRoom));
+            candidates.Insert(0, savedGuardRoom);
         }
         else
         {
             savedGuardRoom = null;
         }
 
-        foreach ((_, _, RoomInstance room) in candidates)
+        foreach (RoomInstance room in candidates)
         {
             bool reusingGuardRoom = savedGuardRoom is not null;
             savedGuardRoom = null;
@@ -792,6 +774,34 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         }
 
         return false;
+    }
+
+    /// <summary>The order the job-room finders choose in: rooms whose occupants the creature accepts before any
+    /// other, however far, then the nearest; a tie goes to the newest room. The distance is to the first slab
+    /// (Training <c>0x004F3560</c>, Temple <c>0x004F1A20</c>, Workshop <c>0x004F6200</c>, Casino
+    /// <c>0x004D75F0</c>), but to the centre for a Guard Room (<c>0x004C6AE0</c>). The Torture Chamber's two
+    /// finders (<c>0x004F2B80</c>, <c>0x004F29A0</c>) ask nothing about company.</summary>
+    /// <param name="rooms">Newest first, as <see cref="RoomLists.Of"/> gives them.</param>
+    private static List<RoomInstance> Rank(WorldState world, GameDatabase database, CreatureState creature,
+        CreatureDef definition, RoomTypeId type, List<RoomInstance> rooms)
+    {
+        if (rooms.Count < 2)
+        {
+            return rooms;
+        }
+
+        CreatureFlags against = RoomNeedRules.AlignmentObjectedTo(definition);
+        // OrderBy is stable, which leaves ties in the list's order.
+        return [.. rooms
+            .OrderBy(room => type != RoomTypeId.TortureChamber && RoomNeedRules.HoldsOneItObjectsTo(world, database, room, against))
+            .ThenBy(room => DistanceTo(world, creature, room, toCentre: type == RoomTypeId.GuardRoom))];
+    }
+
+    private static long DistanceTo(WorldState world, CreatureState creature, RoomInstance room, bool toCentre)
+    {
+        int first = SlabChain.FirstSlab(world, room);
+        (int x, int y) = toCentre ? (room.CentreFieldX, room.CentreFieldY) : (first % world.Width, first / world.Width);
+        return Combat.CombatRules.DistanceSquared(creature.PosX, creature.PosY, CreatureState.CentreOf(x), CreatureState.CentreOf(y));
     }
 
     // -------------------------------------------------------------- working
@@ -1497,11 +1507,5 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
     private static bool OnTheSecond(SimulationContext context)
     {
         return (context.Tick.Value + 1) % SimulationTiming.TicksPerSecond == 0;
-    }
-
-    private static int CentreTileIndex(WorldState world, RoomInstance room)
-    {
-        return ((room.MinY + ((room.MaxY - room.MinY) / 2)) * world.Width)
-        + room.MinX + ((room.MaxX - room.MinX) / 2);
     }
 }

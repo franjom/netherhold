@@ -589,9 +589,9 @@ public sealed class PlayerInputTranslator
         PlayerInputTarget? creature = TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.Creature);
         if (snapshot.IsHolding)
         {
-            // A captive dropped with the Door Bar lit lands in the cell (owner, DK2, 2026-12-16). The bar stands over the edge
-            // between its rim tile and the cell, so the pointer may be beside the cell; ours takes the nearest point in it.
-            // How DK2 gets there is unread: its drop test 0x0040D8F0 alone would take the rim (HYPOTHESIS).
+            // A captive dropped with the Door Bar lit goes into the cell, at the point nearest the pointer. Ours, the owner's wish
+            // (2026-12-16): DK2 drops at the pointer's ground point whatever is lit (0x0040DAB0, Q939), which the owner always
+            // had in the cell, while the bar stands over the edge between its rim tile and the cell.
             if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.PrisonSwitch) is { DropInto: TilePos cell } && tile != cell)
             {
                 FpPosition2 at = intent.PointerPosition ?? new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)));

@@ -525,8 +525,13 @@ public static partial class PossessionRules
         me.SpellStamps[slot] = now;
     }
 
-    /// <summary>The teleport arm: the keeper's nearest Dungeon Heart by its first tile, then action 25
-    /// with a zero word at that tile's centre (effects 0x141/0x142 are presentation).</summary>
+    /// <summary>What a teleport leaves behind and what it arrives in.</summary>
+    private const ushort TeleportDepartureEffect = 0x141, TeleportArrivalEffect = 0x142;
+
+    /// <summary>The teleport arm (<c>0x0051516D</c>): the keeper's nearest Dungeon Heart by its first tile, then
+    /// action 25 with a zero word at that tile's centre, then the two effects.</summary>
+    /// <remarks>DK2 asks for the departure where the creature stands only after action 25 has moved it, so both
+    /// effects show at the Heart and none where it left. It looks unintended and is built as it is (ADR-0783).</remarks>
     private static void TeleportHome(SimulationContext context, byte keeper, CreatureState me)
     {
         RoomInstance? heart = StealGoldRules.NearestRoomOfType(context, keeper, RoomTypeId.DungeonHeart, me);
@@ -538,6 +543,10 @@ public static partial class PossessionRules
         int anchor = heart.TileIndices[0], width = context.World.Width;
         var centre = new FpPosition3(new Fp32(CreatureState.CentreOf(anchor % width)), new Fp32(CreatureState.CentreOf(anchor / width)), new Fp32(0));
         Move(context, me, new PossessionPose(centre, new Dk2Angle(0)));
+        var heading = new Dk2Angle((ushort)me.Heading);
+        var standing = new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(me.PosZ + FloorHeightRules.Ordinary));
+        context.RequestEffect(ActSystem, new ViewEffectRequest(new EffectId(TeleportDepartureEffect), me.OwnerPlayerId, standing, heading));
+        context.RequestEffect(ActSystem, new ViewEffectRequest(new EffectId(TeleportArrivalEffect), me.OwnerPlayerId, centre, heading));
         context.Emit(ActSystem, "possessed_teleport", $"creature={me.Id} heart_tile={anchor}");
     }
 
