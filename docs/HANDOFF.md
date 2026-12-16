@@ -44,7 +44,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
     (Q925), the creature walk of the [Hero Lair control](research/functions/005136E0.md).
   - **Spells on objects:** every [object cast](research/functions/004BBBC0.md) is refused before payment
     (`ObjectCastRefusal`), so no Chicken possession.
-  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (messages, mana transfer,
+  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (message 0x57, mana transfer,
     Specials, the Portal Gem) and the local campaign collapse `0x004DAE40`.
   - **Temple:** reward placement and some reward branches ([004F1660](research/functions/004F1660.md)).
   - **Health after a Lair rescue** (Q728) and the alert timer `+0x45B` of the Lair guard's busy gate

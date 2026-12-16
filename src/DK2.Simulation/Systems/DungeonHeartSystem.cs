@@ -181,6 +181,7 @@ public sealed class HeartFrameStep : IRoomTickStep
         WorldState world = context.World;
         GameDatabase database = context.Database;
         ref PlayerState player = ref world.Player(room.OwnerPlayerId);
+        CombatMessageRules.HeartHealthStands(world, database, player);
         // Object_Update 0x0049BD20 requests the object's authored death effect before
         // deletion, independently of the room opening and the stamped killer.
         // The central Heart pit has floor zero (0x004545C0), preserving its creation Z0.

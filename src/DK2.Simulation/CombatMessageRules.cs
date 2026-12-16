@@ -27,6 +27,36 @@ public static class CombatMessageRules
             creature.Tile.X, creature.Tile.Y);
     }
 
+    /// <summary>The head of the Heart room's update (<c>0x004D9A84</c>-<c>0x004D9AFD</c>): its keeper hears when the
+    /// Heart stands at exactly half or a tenth of its health. Asked every turn and of the whole per cent, so healing
+    /// past either tells them too; only the message still standing keeps it from repeating.</summary>
+    public static void HeartHealthStands(WorldState world, GameDatabase database, in PlayerState keeper)
+    {
+        PlayerMessageKind? kind = (keeper.HeartHealth * 100 / database[VariableTypeId.DungeonHeartObjectHealth]) switch
+        {
+            50 => PlayerMessageKind.HeartAtHalf,
+            10 => PlayerMessageKind.HeartAtATenth,
+            _ => null,
+        };
+        if (kind is PlayerMessageKind stands)
+        {
+            world.Messages.Post(world, keeper.PlayerId.Value, stands, 0, 0);
+        }
+    }
+
+    /// <summary>The destroyer's half of <c>Heart_OnDestroyed</c> (<c>0x004DA71A</c>): any player but the Heart's own
+    /// hears that it fell, with the Heart's tile.</summary>
+    public static void HeartFellTo(WorldState world, GameDatabase database, PlayerId victim, PlayerId destroyer)
+    {
+        if (destroyer == victim || !world.HasPlayer(destroyer))
+        {
+            return;
+        }
+
+        (ushort x, ushort y) = ManaRemovalLifecycle.HeartTile(world, database, victim);
+        world.Messages.Post(world, destroyer.Value, PlayerMessageKind.EnemyHeartDestroyed, x, y);
+    }
+
     public static void HeartDamaged(SimulationContext context, PlayerId player)
     {
         if (context.World.Messages.Unexpired(player.Value, PlayerMessageKind.HeartAttacked) is not null)

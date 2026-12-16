@@ -61,6 +61,7 @@ In the order worth building.
    and 0x28 at exactly 10%, every turn, so healing through either value also posts. Messages 2 and 3 for a
    destroyed Heart were known unbuilt ([004DA560](functions/004DA560.md)); message 3 carries the Heart's tile,
    which the PR denies.
+   **Built:** hash 623, `CombatMessageRules`, messages 2 and 3 too.
 6. **A bed that cannot be reached** ([#1779](https://github.com/tonihele/OpenKeeper/pull/1779)). [0046F440](functions/0046F440.md) posts 0x2B, Lair, when the route to
    the bed's room fails. `CreatureSleepSystem.GoToBed` fails silently.
 7. **A captured Hatchery keeps its chickens** ([#1696](https://github.com/tonihele/OpenKeeper/pull/1696)). [004DE5D0](functions/004DE5D0.md) empties the room's object

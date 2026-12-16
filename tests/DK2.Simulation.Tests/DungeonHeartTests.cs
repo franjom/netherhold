@@ -379,6 +379,57 @@ public class DungeonHeartTests
             (message.PlayerId, message.Kind, message.Data1, message.Data2));
     }
 
+    /// <summary>The Heart room's update tells its keeper at exactly 50 and 10 per cent of the whole health
+    /// (<c>0x004D9A84</c>-<c>0x004D9AFD</c>), truncated, from the first turn on.</summary>
+    [Theory]
+    [InlineData(51, 0, null)]
+    [InlineData(51, -1, PlayerMessageKind.HeartAtHalf)]
+    [InlineData(50, 0, PlayerMessageKind.HeartAtHalf)]
+    [InlineData(50, -1, null)]
+    [InlineData(10, 0, PlayerMessageKind.HeartAtATenth)]
+    [InlineData(10, -1, null)]
+    public void AKeeperHearsItsHeartStandAtHalfAndATenth(int percent, int difference, PlayerMessageKind? expected)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = NewWorld(db);
+        GiveHeart(world, db, Keeper, new TilePos(5, 5));
+        world.Player(Keeper).HeartHealth = (db[VariableTypeId.DungeonHeartObjectHealth] * percent / 100) + difference;
+
+        Simulation(db, world).Run(3);
+
+        if (expected is PlayerMessageKind kind)
+        {
+            PlayerMessage message = Assert.Single(world.Messages.Entries);
+            Assert.Equal((kind, Keeper, 0, 0), (message.Kind, message.PlayerId, message.Data1, message.Data2));
+            Assert.Equal((uint)SimulationTiming.TicksFromSeconds(50), message.Timeout);
+        }
+        else
+        {
+            Assert.Empty(world.Messages.Entries);
+        }
+    }
+
+    /// <summary><c>Heart_OnDestroyed</c> (<c>0x004DA560</c>) tells the owner (2, no tile), then whoever struck the Heart
+    /// down (3, its tile), unless that was its owner.</summary>
+    [Theory]
+    [InlineData(Rival)]
+    [InlineData(Keeper)]
+    public void ADestroyedHeartTellsItsOwnerAndItsDestroyer(byte destroyer)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = NewWorld(db);
+        GiveHeart(world, db, Keeper, new TilePos(5, 5));
+        var simulation = new GameSimulation(db, world, 1, [new HeartDestructionSystem()]);
+        simulation.Tick();
+        world.DamageHeart(new PlayerId(Keeper), world.Player(Keeper).HeartHealth, new PlayerId(destroyer));
+        simulation.Tick();
+
+        (PlayerMessageKind, byte, int, int)[] told = [.. world.Messages.Entries.Select(m => (m.Kind, m.PlayerId.Value, m.Data1, m.Data2))];
+        (PlayerMessageKind, byte, int, int) own = (PlayerMessageKind.HeartDestroyed, Keeper, 0, 0);
+        Assert.Equal(destroyer == Keeper ? [own] : [own, (PlayerMessageKind.EnemyHeartDestroyed, destroyer, 5, 5)], told);
+        Assert.Equal(destroyer == Keeper ? 0 : 1, world.Player(Rival).Statistics.DungeonHeartsDestroyed);
+    }
+
     [Fact]
     public void MeleeHeartDamagePostsOnceWithoutRefreshingTheFirstPayload()
     {

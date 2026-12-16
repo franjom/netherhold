@@ -11,6 +11,21 @@ public enum PlayerMessageKind : uint
 {
     MultiplayerTransfer = 82,
     HeartAttacked = 1,
+
+    /// <summary>Type 2: the recipient's own Heart is destroyed (<c>0x004DA5D0</c>); zero payload. Row
+    /// <c>0x2032</c>: fifty seconds, tab, no duplicates. The names of 2, 3, 39 and 40 are ours.</summary>
+    HeartDestroyed = 2,
+
+    /// <summary>Type 3: the recipient destroyed another player's Heart (<c>0x004DA776</c>); Data1 and Data2
+    /// are its tile. Row <c>0x2014</c>: twenty seconds, tab, no duplicates.</summary>
+    EnemyHeartDestroyed = 3,
+
+    /// <summary>Type 39: the recipient's Heart stands at exactly half its health (<c>0x004D9ADE</c>); zero
+    /// payload. Row <c>0x2032</c>: fifty seconds, tab, no duplicates.</summary>
+    HeartAtHalf = 39,
+
+    /// <summary>Type 40: as 39, at exactly a tenth (<c>0x004D9AF5</c>).</summary>
+    HeartAtATenth = 40,
     TempleOffering = 71,
     CombatStarted = 6,
     CombatPitFightOver = 9,
@@ -298,6 +313,9 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.TempleOffering when data1 is >= 1 and <= 46 => (uint)SimulationTiming.TicksFromSeconds(5),
             PlayerMessageKind.TempleOffering => uint.MaxValue,
             PlayerMessageKind.HeartAttacked => (uint)SimulationTiming.TicksFromSeconds(120),
+            PlayerMessageKind.HeartDestroyed or PlayerMessageKind.HeartAtHalf or PlayerMessageKind.HeartAtATenth =>
+                (uint)SimulationTiming.TicksFromSeconds(50),
+            PlayerMessageKind.EnemyHeartDestroyed => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.LibraryStorageUnavailable => (uint)SimulationTiming.TicksFromSeconds(300),
             PlayerMessageKind.CombatStarted => 0,
             PlayerMessageKind.CombatPitFightOver => (uint)SimulationTiming.TicksFromSeconds(50),
