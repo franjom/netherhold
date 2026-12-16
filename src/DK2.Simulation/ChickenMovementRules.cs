@@ -17,7 +17,7 @@ public enum ObjectMoveFlags : byte { None = 0, Turning = 1, Interruptible = 2 }
 public readonly record struct ObjectMovePoint(Fp32 X, Fp32 Y);
 
 /// <summary>The Chicken object's processes: the owned-room loop (6, 8, 9) and the loose roam (10,
-/// <c>0x004A26D0</c>, ADR-0647); Prison process 3 remains unbuilt.</summary>
+/// <c>0x004A26D0</c>, ADR-0647), and the Prison's process 3.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hatchery-roaming.md")]
 public static class ChickenMovementRules
 {
@@ -111,6 +111,13 @@ public static class ChickenMovementRules
                 break;
             case ChickenProcess.Reaction:
                 React(context, chicken);
+                break;
+            case ChickenProcess.Prison:
+                if (!EnterCage(context, chicken))
+                {
+                    SetProcess(chicken, ChickenProcess.None);
+                }
+
                 break;
             case ChickenProcess.Loose:
                 // A process that returns 0 is cleared, and the next update restarts it (0x0049EED0).
@@ -350,6 +357,25 @@ public static class ChickenMovementRules
         {
             SetProcess(chicken, ChickenProcess.None);
         }
+    }
+
+    /// <summary>Process 3 (<c>0x0049F550</c>): on a cage tile of a Prison, whoever owns it, the bird calls the
+    /// captives (<see cref="PrisonRules.CallToFood"/>) and sets off for the middle of a random tile of the room,
+    /// its rim included (<c>0x004E4D90(room, 1, 0)</c>, one draw). False on the rim or with nowhere to go.</summary>
+    private static bool EnterCage(SimulationContext context, ObjectState chicken)
+    {
+        WorldState world = context.World;
+        int here = world.TileIndex(TileOf(chicken));
+        if (RoomIndex.RoomAt(world, context.Database, here) is not { Definition.TypeId: RoomTypeId.Prison } prison
+            || !AutoFurnitureRules.IsFloorSlot(world, prison, here))
+        {
+            return false;
+        }
+
+        PrisonRules.CallToFood(context, prison);
+        int tile = SlabChain.Order(world, prison)[context.Rng.NextInt(prison.TileCount)];
+        var middle = new ObjectMovePoint(new Fp32(CreatureState.CentreOf(tile % world.Width)), new Fp32(CreatureState.CentreOf(tile / world.Width)));
+        return StartMove(context, chicken, middle, ChickenProcess.Reaction, default, interruptible: true);
     }
 
     private static int EdgeMargin(NeighbourMask otherRoom, NeighbourMask edge)

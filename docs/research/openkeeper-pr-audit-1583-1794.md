@@ -56,6 +56,7 @@ In the order worth building.
    ([0049F550](functions/0049F550.md)) sends every occupant to state 117 through
    [004E3230](functions/004E3230.md), hungry or not, before a Chicken walks off. Ours sends hungry ones only.
    Process 3 was known unbuilt (Q584); this effect was not.
+   **Built:** hash 622, `ChickenMovementRules.EnterCage` and `PrisonRules.CallToFood`.
 5. **The Heart's half and tenth messages** ([#1749](https://github.com/tonihele/OpenKeeper/pull/1749)). [004D9A60](functions/004D9A60.md) posts 0x27 at exactly 50%
    and 0x28 at exactly 10%, every turn, so healing through either value also posts. Messages 2 and 3 for a
    destroyed Heart were known unbuilt ([004DA560](functions/004DA560.md)); message 3 carries the Heart's tile,

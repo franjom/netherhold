@@ -69,6 +69,21 @@ public static class PrisonRules
     /// in <see cref="EatingState"/>; with none, the hunger anger and back to 116.</summary>
     public const int SeekingFoodState = 117;
 
+    /// <summary>Food in the cage (<c>0x004E3230</c>): everyone holding a place in the room drops what it is doing
+    /// for <see cref="SeekingFoodState"/>, hungry or not, the newest captive first.</summary>
+    internal static void CallToFood(SimulationContext context, RoomInstance prison)
+    {
+        foreach (CreatureState captive in context.World.Creatures.Where(c => c.HeldPlace.In(prison))
+            .OrderByDescending(c => c.HeldPlaceSerial).ToArray())
+        {
+            if (CreatureStateMachine.TrySetState(context.Hooks, captive, SeekingFoodState, context.Tick.Value))
+            {
+                captive.TargetObjectId = EatingRules.NoChicken;
+                captive.StopMoving();
+            }
+        }
+    }
+
     /// <summary>118: eats the chicken underfoot, then <see cref="AfterEatingState"/> once
     /// filled; still owing, or with no bird there, straight back to 117 (0x00473750).</summary>
     public const int EatingState = 118;

@@ -1578,6 +1578,53 @@ public class PrisonTests
             db, HatcheryRules.ChickenObjectId, Keeper, (at.Y * world.Width) + at.X);
     }
 
+    /// <summary>Prison process 3 (<c>0x0049F550</c>): a chicken landed in the cage sends every captive to 117, hungry or
+    /// not (<c>0x004E3230</c>), then walks to the middle of a tile of the room and reacts; on the rim it does neither.</summary>
+    [Theory]
+    [InlineData(5, 4, true)]
+    [InlineData(3, 2, false)]
+    public void AChickenInTheCageCallsEveryCaptiveHungryOrNot(int x, int y, bool called)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState captive = Prisoner(db, world, CellA), fetching = Prisoner(db, world, CellC);
+        fetching.TargetObjectId = 1234;
+        Assert.False(EatingRules.IsHungry(db, db.CreatureById(GoblinId), captive));
+        ObjectState bird = Chicken(db, world, new TilePos(x, y));
+        bird.ProcessState = (byte)ChickenProcess.Prison;
+
+        new GameSimulation(db, world, 42, [new ObjectMovementSystem()]).Tick();
+
+        Assert.Equal(called, captive.Dk2StateId == PrisonRules.SeekingFoodState);
+        Assert.Equal(called, fetching.Dk2StateId == PrisonRules.SeekingFoodState);
+        Assert.Equal(called ? EatingRules.NoChicken : 1234, fetching.TargetObjectId);
+        Assert.Equal(called ? ChickenProcess.Moving : ChickenProcess.None, (ChickenProcess)bird.ProcessState);
+        if (called)
+        {
+            Assert.Equal((0x800, 0x800), (bird.MoveDestinationX & 0xFFF, bird.MoveDestinationY & 0xFFF));
+            Assert.Equal(RoomTypeId.Prison, RoomIndex.RoomAt(world, db,
+                world.TileIndex(new TilePos(bird.MoveDestinationX >> 12, bird.MoveDestinationY >> 12)))?.Definition.TypeId);
+        }
+    }
+
+    [Fact]
+    public void APrisonerThatIsNotHungryEatsAChickenDroppedInTheCage()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState captive = Prisoner(db, world, CellA);
+        ObjectState bird = Chicken(db, world, CellC);
+        bird.ProcessState = (byte)ChickenProcess.Prison;
+        GameSimulation sim = Simulation(db, world, last: new ObjectMovementSystem());
+
+        sim.Run(20 * Second);
+
+        Assert.Null(world.ObjectById(bird.Id));
+        Assert.True(captive.PrisonOwnerPlayerId == Keeper);
+    }
+
     [Fact]
     public void AHungryPrisonerWalksToAChickenAndEatsIt()
     {
