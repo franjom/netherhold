@@ -51,6 +51,7 @@ In the order worth building.
    occupants the creature objects to, else the nearest, measured to the first slab. `CreatureJobSystem.TrySetOut`
    ranks by distance to the centre only. Per their records the Temple and Guard Room finders do the same.
    Library and Combat Pit already have it.
+   **Built:** hash 621, `CreatureJobSystem.Rank`, for the Workshop too.
 4. **Food dropped in a Prison calls every prisoner** ([#1671](https://github.com/tonihele/OpenKeeper/pull/1671)). Prison process 3
    ([0049F550](functions/0049F550.md)) sends every occupant to state 117 through
    [004E3230](functions/004E3230.md), hungry or not, before a Chicken walks off. Ours sends hungry ones only.
