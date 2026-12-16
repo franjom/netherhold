@@ -45,6 +45,7 @@ In the order worth building.
    players, `NeverAngered` ones included ([004A4C90](functions/004A4C90.md)). Creature_Update counts it down and
    at 0 clears all six anger counters (0x0048AAAF, [00488930](functions/00488930.md)), older anger too.
    `SpecialSystem.InfuriateOthers` leaves the creatures angry.
+   **Built:** hash 620, `MakeUnhappySystem`.
 3. **Job rooms prefer company the creature accepts** ([#1687](https://github.com/tonihele/OpenKeeper/pull/1687)). The Training and Casino finders
    ([004F3560](functions/004F3560.md), [004D75F0](functions/004D75F0.md)) return the nearest room none of whose
    occupants the creature objects to, else the nearest, measured to the first slab. `CreatureJobSystem.TrySetOut`

@@ -164,7 +164,8 @@ public static class SimulationSystems
             // The creature update's carrying steps (0x0048A4AE): after every state handler and the mover, the
             // carried thing takes the carrier's point in any state, then the carrying sound.
             new CarriedThingAttachSystem(),
-            new CarriedThingSoundSystem());
+            new CarriedThingSoundSystem(),
+            new MakeUnhappySystem()); // 0x0048AAAF: the update's last countdown
     }
 
     /// <summary>Tile work queued this tick and not yet resolved, and what burns after it.</summary>

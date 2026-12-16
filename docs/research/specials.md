@@ -144,8 +144,8 @@ activator. That includes allies, heroes and the neutral player.
   definition is `NeverAngered` (`+0x68A` bit 2), `0x0048B870` calls `0x00486ED0`. Under the same
   gate, that raises all six counters to their 65533 saturation, so the mood is angry. It also
   fires creature event 11. The creature's word `+0x457` is set to 100 regardless. Creature_Update counts
-  it down and at 0 clears all six counters (`0x0048AAAF`), so the anger lasts 100 updates. Ours does
-  not keep the word ([audit](openkeeper-pr-audit-1583-1794.md#new-gaps)).
+  it down and at 0 clears all six counters (`0x0048AAAF`), so the anger lasts 100 updates
+  (`MakeUnhappySystem`, hash 620).
 - **127 Kill Creatures.** It is targeted: it takes one creature, the action's parameter. If that
   creature exists and is not the keeper's, it plays its effect at the target and deals minus the
   target's health through the health routine. Otherwise it returns 0, and the box is still

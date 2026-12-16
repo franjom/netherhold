@@ -61,6 +61,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/ImpTaskSystem",
             "CreatureUpdateSystem/CarriedThingAttachSystem",
             "CreatureUpdateSystem/CarriedThingSoundSystem",
+            "CreatureUpdateSystem/MakeUnhappySystem",
             "CollapseSystem",
             "TrainingActionSystem",
             "ShotSystem",

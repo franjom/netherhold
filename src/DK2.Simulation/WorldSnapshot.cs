@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 619;
+    private const int FormatVersion = 620;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -774,6 +774,7 @@ public static class WorldSnapshot
             w.Write(c.HeldPlaceStamp);
             w.Write(c.HeldPlaceSerial);
             w.Write(c.DrunkTicks);
+            w.Write(c.MakeUnhappyTicks);
             w.Write(c.JackpotDeadlineTicks);
             w.Write(c.JackpotWinnings);
             w.Write(c.CasinoBigWinnerSlappedCount);
@@ -1861,6 +1862,7 @@ public static class WorldSnapshot
                 HeldPlaceStamp = r.ReadInt64(),
                 HeldPlaceSerial = r.ReadInt64(),
                 DrunkTicks = r.ReadInt32(),
+                MakeUnhappyTicks = r.ReadInt32(),
                 JackpotDeadlineTicks = r.ReadInt32(),
                 JackpotWinnings = r.ReadInt32(),
                 CasinoBigWinnerSlappedCount = r.ReadByte(),

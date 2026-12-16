@@ -254,6 +254,37 @@ public sealed class SpecialSystemTests
         Assert.Equal(CreatureMood.Angry, CreatureAngerRules.MoodOf(db.CreatureById(theirs.CreatureTypeId), theirs));
     }
 
+    /// <summary>Make Unhappy lasts a hundred creature updates (<c>0x0048AAAF</c>): the last one clears all six
+    /// counters, older grievances and those of a never-angered creature's timer alike, and a save keeps the count.</summary>
+    [Fact]
+    public void MakeUnhappy_0048AAAF_EndsAfterAHundredUpdatesAndForgetsEveryGrievance()
+    {
+        (GameDatabase? db, WorldState? world, _) = World();
+        CreatureState mine = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, PlayerIds.FirstKeeper, new TilePos(2, 2));
+        CreatureState theirs = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, 1, new TilePos(2, 2));
+        CreatureState calm = world.SpawnCreature(db, Dk2TerrainFixture.SkeletonCreatureId, 1, new TilePos(2, 2));
+        mine.Anger[AngerBucket.Hunger] = 500;
+        theirs.Anger[AngerBucket.Hunger] = 500;
+        var sim = new GameSimulation(db, world, 1, [new SpecialSystem(), new MakeUnhappySystem()]);
+
+        // The box is used before the creatures' update, which counts the same turn.
+        Use(sim, world, db, Dk2TerrainFixture.MakeUnhappySpecialObjectId);
+        Assert.Equal((0, 99, 99), (mine.MakeUnhappyTicks, theirs.MakeUnhappyTicks, calm.MakeUnhappyTicks));
+
+        ulong before = sim.StateHash();
+        theirs.MakeUnhappyTicks--;
+        Assert.NotEqual(before, sim.StateHash());
+        theirs.MakeUnhappyTicks++;
+
+        sim.Run(98);
+        Assert.Equal((1, CreatureAngerRules.Saturation), (theirs.MakeUnhappyTicks, theirs.Anger[AngerBucket.Hunger]));
+        sim.Run(1);
+
+        Assert.Equal((0, 0), (theirs.MakeUnhappyTicks, theirs.Anger.Max));
+        Assert.Equal(CreatureMood.Content, CreatureAngerRules.MoodOf(db.CreatureById(theirs.CreatureTypeId), theirs));
+        Assert.Equal(500, mine.Anger[AngerBucket.Hunger]);
+    }
+
     /// <summary>Special 128 (<c>0x004A4E50</c>): the keeper's creatures return to their level-scaled maximum.</summary>
     [Fact]
     public void HealAll_004A4E50_HealsTheKeepersCreaturesToTheirLevelMaximumOnly()

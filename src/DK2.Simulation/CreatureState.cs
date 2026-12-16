@@ -1361,6 +1361,10 @@ public sealed partial class CreatureState
     /// 146's count of drunk occupants is its one simulation reader (casino.md §4).</summary>
     public int DrunkTicks;
 
+    /// <summary>What is left of the Make Unhappy special, DK2's <c>AngrySpecialTimer</c> (<c>+0x457</c>), in turns;
+    /// as it reaches zero the creature forgets every grievance (<see cref="CreatureAngerRules.StepMakeUnhappy"/>).</summary>
+    public int MakeUnhappyTicks;
+
     /// <summary>A jackpot winner's deadline <c>+0x3F2</c>, turns: counted down each turn; at zero the
     /// keeper's creatures are angered (casino.md §10). Zero when the creature has no winnings owed.</summary>
     public int JackpotDeadlineTicks;
@@ -1941,6 +1945,7 @@ public sealed partial class CreatureState
         hash.Add(HeldPlaceStamp);
         hash.Add(HeldPlaceSerial);
         hash.Add(DrunkTicks);
+        hash.Add(MakeUnhappyTicks);
         hash.Add(JackpotDeadlineTicks);
         hash.Add(JackpotWinnings);
         hash.Add(CasinoBigWinnerSlappedCount);

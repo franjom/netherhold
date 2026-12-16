@@ -423,7 +423,8 @@ public sealed class SpecialSystem : ISimulationSystem
     /// <summary>Special 126, <c>0x004A4C90</c>: every creature of every other player, through
     /// <c>0x0048B870</c>: unless <c>NeverAngered</c>, <c>0x00486ED0</c> adds 0xFFFE to each counter
     /// behind the world's switch (clamped at <see cref="CreatureAngerRules.Saturation"/>, no message)
-    /// and creature event 11 fires. DK2 also sets the creature word <c>+0x457</c> to 100, unread here.</summary>
+    /// and creature event 11 fires. Every one of them, <c>NeverAngered</c> too, starts the timer that ends the
+    /// special (<see cref="CreatureAngerRules.StepMakeUnhappy"/>).</summary>
     private static int InfuriateOthers(SimulationContext context, PlayerId playerId)
     {
         WorldState world = context.World;
@@ -435,6 +436,7 @@ public sealed class SpecialSystem : ISimulationSystem
                 continue;
             }
 
+            creature.MakeUnhappyTicks = CreatureAngerRules.MakeUnhappyDurationTicks;
             CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
             if (!CreatureAngerRules.CanBeAngered(definition))
             {

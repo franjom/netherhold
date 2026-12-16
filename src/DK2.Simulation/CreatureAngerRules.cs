@@ -131,6 +131,19 @@ public static class CreatureAngerRules
         }
     }
 
+    /// <summary>How long the Make Unhappy special lasts, in turns (<c>0x004A4C90</c>).</summary>
+    public const int MakeUnhappyDurationTicks = 100;
+
+    /// <summary>The end of the creature update (<c>0x0048AAAF</c>): the Make Unhappy special runs down, and as it
+    /// ends the creature forgets all six grievances, those it held before the special too.</summary>
+    public static void StepMakeUnhappy(WorldState world, CreatureDef creature, CreatureState state)
+    {
+        if (state.MakeUnhappyTicks > 0 && --state.MakeUnhappyTicks == 0)
+        {
+            ForgetAll(world, creature, state);
+        }
+    }
+
     /// <summary>Saturates all six grievances: DK2's <c>0x00486ED0</c>, each counter plus 0xFFFE through
     /// the clamp to <see cref="Saturation"/>, behind the world switch, posting nothing. The Make Unhappy
     /// special's call (<c>0x0048B870</c>) tests <c>NeverAngered</c> before it, as <see cref="Apply(CreatureDef, CreatureState, AngerBucket, int)"/> does.</summary>

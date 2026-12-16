@@ -17594,7 +17594,7 @@ in the box owner's name, collapsing at once, and its sound only on a kill; Heal 
 Deviations: Increase Gold fills tiles in index order, skips a ruined Heart and puts the rest in
 the box's cell; Heal All skips a creature at or below zero and the health routine's heal refusals;
 Stun Imps uses a compressed starter; [current action52 scope and limits](research/creature-action-table.md#stun-action52-implementation). Mana
-Boost's `+0x10EE` and Make Unhappy's `+0x457` are unkept; effects and message 49 are not modelled.
+Boost's `+0x10EE` is unkept; effects and message 49 are not modelled.
 
 ## ADR-0748 - level scripts make objects; a level-placed Portal Gem is not loaded
 **Date:** 2026-11-11 | **Status:** accepted | **Systems:** campaign-triggers, data-formats

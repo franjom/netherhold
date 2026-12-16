@@ -263,6 +263,7 @@ namespace DK2.Simulation
             HeldPlaceStamp = other.HeldPlaceStamp;
             HeldPlaceSerial = other.HeldPlaceSerial;
             DrunkTicks = other.DrunkTicks;
+            MakeUnhappyTicks = other.MakeUnhappyTicks;
             JackpotDeadlineTicks = other.JackpotDeadlineTicks;
             JackpotWinnings = other.JackpotWinnings;
             CasinoBigWinnerSlappedCount = other.CasinoBigWinnerSlappedCount;
