@@ -64,6 +64,7 @@ In the order worth building.
    **Built:** hash 623, `CombatMessageRules`, messages 2 and 3 too.
 6. **A bed that cannot be reached** ([#1779](https://github.com/tonihele/OpenKeeper/pull/1779)). [0046F440](functions/0046F440.md) posts 0x2B, Lair, when the route to
    the bed's room fails. `CreatureSleepSystem.GoToBed` fails silently.
+   **Built:** hash 624, `CreatureSleepSystem.GoToBed`.
 7. **A captured Hatchery keeps its chickens** ([#1696](https://github.com/tonihele/OpenKeeper/pull/1696)). [004DE5D0](functions/004DE5D0.md) empties the room's object
    list and adopts the birds on its tiles for the new owner. `RoomHealthRules.TransferOwnership` does not, even
    when the Hatchery joins another.

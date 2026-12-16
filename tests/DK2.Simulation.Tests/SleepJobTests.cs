@@ -71,6 +71,39 @@ public sealed class SleepJobTests
         AssertOutOfBed(goblin, sink);
     }
 
+    /// <summary>A failed route to the bed's room posts 43, Lair (<c>0x0046F4D9</c>), from the job and from the
+    /// tired attempt alike; a rested creature asks for no route and posts nothing.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AKeeperHearsThatABedCannotBeReached(bool tired, bool throughTheJob)
+    {
+        (GameSimulation sim, CreatureState goblin, _) = Start(withPayday: false);
+        sim.World.Tile(5, 2).TerrainId = Dk2TerrainFixture.Rock;
+        goblin.StopMoving();
+        goblin.PosX = CreatureState.CentreOf(OtherLair.X);
+        goblin.PosY = CreatureState.CentreOf(OtherLair.Y);
+        goblin.SleepDebtTicks = tired ? SimulationTiming.TicksFromSeconds(3) : 0;
+        if (throughTheJob)
+        {
+            goblin.NextSleepTryTick = new GameTick(1_000_000);
+            goblin.DroppedToDoJob = JobType.Sleep;
+        }
+
+        sim.Run(SimulationTiming.TicksPerSecond * 10);
+
+        if (tired)
+        {
+            PlayerMessage message = Assert.Single(sim.World.Messages.Entries);
+            Assert.Equal((PlayerMessageKind.RoomUnreachable, RoomTypeId.Lair, Keeper), (message.Kind, message.Room!.Value, message.PlayerId.Value));
+        }
+        else
+        {
+            Assert.Empty(sim.World.Messages.Entries);
+        }
+    }
+
     [Fact]
     public void TheSleepJobIsRefusedForARestedBeddedCreatureAndForgotten()
     {
