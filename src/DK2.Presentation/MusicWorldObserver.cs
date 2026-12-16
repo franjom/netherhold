@@ -256,7 +256,7 @@ public sealed class MusicWorldObserver
         {
             FightTargetKind.Creature when world.CreatureById(creature.FightTargetId) is { } target
                 && CreatureStateMachine.HasState(target) => (target.PosX, target.PosY),
-            FightTargetKind.Door when world.DoorById(creature.FightTargetId) is { } door 
+            FightTargetKind.Door when world.DoorById(creature.FightTargetId) is { } door
                 => (CreatureState.CentreOf(door.X), CreatureState.CentreOf(door.Y)),
             FightTargetKind.Trap when world.TrapById(creature.FightTargetId) is { } trap => (trap.PosX, trap.PosY),
             FightTargetKind.Heart when HeartPillarRules.TryResolve(world, database, creature.FightTargetPlayerId,
