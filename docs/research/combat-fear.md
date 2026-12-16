@@ -308,7 +308,7 @@ the current baseline and unmatched original comparison are in combat-acquisition
 
 **Approximated, named:** the step back's vector, tests and slide are DK2's (§4 step 8,
 `FearRules.StepBack`, `FearRules.Slide`, ADR-0593, ADR-0594), the commit's step
-test `0x0048EBF0` included since hash 627; the persistent vector
+test `0x0048EBF0` included since hash 628; the persistent vector
 `+0x104` is taken as zero for a grounded creature (STRONGLY INFERRED, its writers not counted);
 `0x00555990` is lossy above components of `0x800`, which no step back reaches; and a slide
 into a solid tile stops at the last free sub-step where DK2 reflects and halves the rest, the

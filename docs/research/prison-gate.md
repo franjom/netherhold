@@ -72,7 +72,7 @@ highlighted ... when I did throw him he always landed inside prison", on two or 
 lit. The study `l6b-owner-20261216-1949` (F:/DK2Evidence/studies/l6b-owner-20261216-1949--2026-12-16--001)
 holds six drops of thing 431, all in tile (58,80); it does not say which had the bar lit.
 
-Ours, since hash 627 (the Prison Door Bar, object 116, is drawn by the view as a decoration):
+Ours, since hash 628 (the Prison Door Bar, object 116, is drawn by the view as a decoration):
 - The bar is a hover target: pick, red tint, hover text ([world-hover-text.md](world-hover-text.md)) and the
   finger pointer, with a creature held too.
 - A left click on it toggles the Prison (`TogglePrisonCommand`, [00514280](functions/00514280.md)); the click

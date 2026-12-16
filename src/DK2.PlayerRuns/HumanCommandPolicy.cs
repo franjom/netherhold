@@ -49,6 +49,7 @@ public static class HumanCommandPolicy
     public static readonly IReadOnlyDictionary<Type, HumanCommandClass> Classes = new Dictionary<Type, HumanCommandClass>
     {
         [typeof(GiveManaCommand)] = HumanCommandClass.MultiplayerOnly,
+        [typeof(GiveGoldCommand)] = HumanCommandClass.MultiplayerOnly,
         [typeof(DeveloperCheatCommand)] = HumanCommandClass.DeveloperConsole,
         // PlayerInputTranslator: drags (tag, untag, build, sell), clicks (hand, slap, create imp), drops.
         [typeof(TagTilesCommand)] = HumanCommandClass.Play,

@@ -10,7 +10,7 @@ namespace DK2.Presentation;
 
 /// <summary>Menu39's message tabs and Review Objective button, the message panel (menu40 in message mode),
 /// the level indicators and the objective panel (menu33), engine-free (ADR-0805); docs/research/message-tabs.md.
-/// MultiplayerManaGiftHud supplies the Ally opener; name substitution for types 82..87 is not built.
+/// MultiplayerGiftHud supplies the Ally opener; name substitution for types 82..87 is not built.
 /// Built back to front from quads for text, clipping and the tiled frame.</summary>
 public sealed class MessageTabsHud
 {

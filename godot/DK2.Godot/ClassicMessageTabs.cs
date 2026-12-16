@@ -18,7 +18,7 @@ public partial class ClassicMessageTabs : Node
     private MessageTabsHud? _hud;
     private HudCanvas? _canvas;
     private HudScaleLayout _layout;
-    private MultiplayerManaGiftHud? _gifts;
+    private MultiplayerGiftHud? _gifts;
     private WorldState? _world;
     private PlayerId _viewer;
     private Action<PlayerCommand>? _send;
@@ -75,8 +75,8 @@ public partial class ClassicMessageTabs : Node
         _world = world;
         _viewer = viewer;
         _send = send;
-        _gifts = new MultiplayerManaGiftHud(art.Font, art.Text, playerName);
-        foreach (HudImage image in MultiplayerManaGiftHud.Images())
+        _gifts = new MultiplayerGiftHud(art.Font, art.Text, playerName);
+        foreach (HudImage image in MultiplayerGiftHud.Images())
         {
             _canvas!.Preload(image);
         }
@@ -164,7 +164,7 @@ public partial class ClassicMessageTabs : Node
 
         (float bx, float by) = ToVirtual(button.Position);
         CaptureGifts();
-        if (_gifts?.PointerDown(bx, by, index, out GiveManaCommand? gift) == true)
+        if (_gifts?.PointerDown(bx, by, index, out PlayerCommand? gift) == true)
         {
             if (gift != null)
             {
@@ -189,7 +189,8 @@ public partial class ClassicMessageTabs : Node
     {
         if (_world != null && _gifts != null)
         {
-            _gifts.Capture(_world.GameMode, _viewer, new ManaAmount(_world.Player(_viewer).Mana), _world.ActivePlayerOrder);
+            _gifts.Capture(_world.GameMode, _viewer, new ManaAmount(_world.Player(_viewer).Mana),
+                new GoldAmount(GoldStore.Total(_world, _viewer)), _world.ActivePlayerOrder);
         }
     }
 

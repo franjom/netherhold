@@ -78,6 +78,8 @@ In the order worth building.
    **Built:** `PossessionRules.TeleportHome`, presentation only, no hash change.
 10. **Giving gold** ([#1744](https://github.com/tonihele/OpenKeeper/pull/1744)). Action 0x77 ([00514100](functions/00514100.md)), sent by a button beside Give Mana
     ([00426730](functions/00426730.md)); mode 3 only. Our mana gift is built, the gold one is not.
+   **Built:** hash 627, `GoldStore.Give` and `MultiplayerGiftHud`.
+
 
 ## Gaps already recorded
 

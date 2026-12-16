@@ -8,13 +8,13 @@ using DK2.Simulation;
 
 namespace DK2.Presentation.Tests;
 
-public sealed class MultiplayerManaGiftInputTests
+public sealed class MultiplayerGiftInputTests
 {
     [Fact]
     public void NoSelectedRecipientDisablesTheGiftButZeroComputedManaDoesNot()
     {
-        Assert.Null(MultiplayerManaGiftInput.Press(GameMode.Multiplayer, new PlayerId(3), default, new ManaAmount(12345), 25));
-        DK2.Simulation.Commands.GiveManaCommand? gift = MultiplayerManaGiftInput.Press(GameMode.Multiplayer, new PlayerId(3), new PlayerId(4), new ManaAmount(99), 1);
+        Assert.Null(MultiplayerGiftInput.Press(GameMode.Multiplayer, new PlayerId(3), default, new ManaAmount(12345), 25));
+        DK2.Simulation.Commands.GiveManaCommand? gift = MultiplayerGiftInput.Press(GameMode.Multiplayer, new PlayerId(3), new PlayerId(4), new ManaAmount(99), 1);
         Assert.NotNull(gift);
         Assert.Equal(new ManaAmount(0), gift.Amount);
     }
@@ -25,7 +25,7 @@ public sealed class MultiplayerManaGiftInputTests
     [InlineData(GameMode.Multiplayer, true)]
     public void GiftButtonExistsOnlyInMultiplayer(GameMode mode, bool emits)
     {
-        DK2.Simulation.Commands.GiveManaCommand? gift = MultiplayerManaGiftInput.Press(mode, new PlayerId(3), new PlayerId(4), new ManaAmount(12345), 25);
+        DK2.Simulation.Commands.GiveManaCommand? gift = MultiplayerGiftInput.Press(mode, new PlayerId(3), new PlayerId(4), new ManaAmount(12345), 25);
         Assert.Equal(emits, gift is not null);
         if (gift is not null)
         {

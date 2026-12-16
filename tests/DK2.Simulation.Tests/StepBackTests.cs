@@ -89,7 +89,7 @@ public class StepBackTests
         CreatureState vampire = Facing(db, world, heading: 0);
         vampire.RouteOptions = Navigation.MoveOptions.PassOwnLockedDoors;
         Assert.True(Run(db, world, vampire));
-        Assert.Equal(Navigation.MoveOptions.Loose, vampire.RouteOptions & Navigation.MoveOptions.DoorRules);
+        Assert.Equal(Navigation.MoveOptions.Loose, vampire.RouteOptions & Navigation.MoveOptionsExtensions.DoorRules);
     }
 
     /// <summary>The slide stops short of a solid tile (ours: DK2's pass reflects and halves, Q373).</summary>

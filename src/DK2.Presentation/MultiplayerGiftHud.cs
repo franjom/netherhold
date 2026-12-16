@@ -10,10 +10,10 @@ using DK2.Simulation.Commands;
 
 namespace DK2.Presentation;
 
-/// <summary>Menu 42's mana subsection and menu 39's mode-3 Ally opener.
+/// <summary>Menu 42's mana and gold gifts and menu 39's mode-3 Ally opener.
 /// Native static widgets at 0x00692148 supply the row, gift and slider rectangles.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/mana.md")]
-public sealed class MultiplayerManaGiftHud
+public sealed class MultiplayerGiftHud
 {
     private sealed class LabelCell
     {
@@ -28,30 +28,26 @@ public sealed class MultiplayerManaGiftHud
     }
 
     private static readonly HudRect Panel = new HudRect(280, 240, 2080, 1120);
-    private static readonly HudRect Gift = new HudRect(320, 900, 256, 128);
-    private static readonly HudRect Slider = new HudRect(750, 940, 800, 64);
-    private const int SliderSide = 64, ThumbWidth = 16, MinimumPercent = 1, MaximumPercent = 100;
+    private readonly MultiplayerGiftControl _manaGift = new MultiplayerGiftControl("GUI\\Options\\share_mana", 900);
+    private readonly MultiplayerGiftControl _goldGift = new MultiplayerGiftControl("GUI\\Options\\share_gold", 1060);
     private readonly Func<int, BitmapFont> _font;
     private readonly Func<uint, string> _text;
     private readonly Func<byte, string> _name;
     private readonly PlayerId[] _players = new PlayerId[4];
     private readonly LabelCell?[] _labels = new LabelCell?[4];
     private readonly string?[] _names = new string?[4];
-    private LabelCell? _title, _amountText, _minimum, _maximum;
+    private LabelCell? _title, _manaText, _goldText, _minimum, _maximum;
     private HudScreen _screen;
     private HudRect _opener;
     private HudVisibility _visibility;
     private GameMode _mode;
     private PlayerId _issuer;
-    private ManaAmount _mana, _shownAmount;
+    private ManaAmount _mana;
+    private GoldAmount _gold;
+    private int _shownMana, _shownGold;
     private int _count, _height;
-    private float _thumbOffset;
-    private float _dragThumbX;
-    private int _heldArrow;
-    private bool _pressPending;
-    private bool _dragging;
 
-    public MultiplayerManaGiftHud(Func<int, BitmapFont> font, Func<uint, string> text, Func<byte, string> name)
+    public MultiplayerGiftHud(Func<int, BitmapFont> font, Func<uint, string> text, Func<byte, string> name)
     {
         _font = font;
         _text = text;
@@ -60,20 +56,30 @@ public sealed class MultiplayerManaGiftHud
 
     public bool Open { get; private set; }
     public PlayerId SelectedPlayer { get; private set; }
-    public int Percentage { get; private set; } = MinimumPercent;
+
+    public int ManaPercentage
+    {
+        get { return _manaGift.Percentage; }
+    }
+
+    public int GoldPercentage
+    {
+        get { return _goldGift.Percentage; }
+    }
 
     public static IEnumerable<HudImage> Images()
     {
-        return ["GUI\\Tabs\\Messages\\mt-ally-00", "GUI\\Tabs\\Messages\\mt-ally-01", "GUI\\Options\\share_mana",
+        return ["GUI\\Tabs\\Messages\\mt-ally-00", "GUI\\Tabs\\Messages\\mt-ally-01", "GUI\\Options\\share_mana", "GUI\\Options\\share_gold",
             "GUI\\Scroll Bars\\h-scroll_bar_bg", "GUI\\Scroll Bars\\h-scroll_bar",
             "GUI\\Scroll Bars\\h-left_arrow", "GUI\\Scroll Bars\\h-right_arrow"];
     }
 
-    public void Capture(GameMode mode, PlayerId issuer, ManaAmount mana, IReadOnlyList<PlayerId> activePlayers)
+    public void Capture(GameMode mode, PlayerId issuer, ManaAmount mana, GoldAmount gold, IReadOnlyList<PlayerId> activePlayers)
     {
         _mode = mode;
         _issuer = issuer;
         _mana = mana;
+        _gold = gold;
         _count = 0;
         for (int p = 0; p < activePlayers.Count; p++)
         {
@@ -107,8 +113,8 @@ public sealed class MultiplayerManaGiftHud
     public void Close()
     {
         Open = false;
-        _dragging = false;
-        _heldArrow = 0;
+        _manaGift.Release();
+        _goldGift.Release();
     }
 
     public void Build(HudScreen screen, HudVisibility visibility, bool collapsed, bool blocked,
@@ -140,26 +146,12 @@ public sealed class MultiplayerManaGiftHud
             _title = Label(_text(58));
             _minimum = Label("1");
             _maximum = Label("100");
-            _amountText = null;
+            _manaText = _goldText = null;
             Array.Clear(_labels);
         }
 
-        if (!pointer.LeftHeld)
-        {
-            _dragging = false;
-            _heldArrow = 0;
-        }
-        else if (_dragging && Track.Contains(pointer.X, pointer.Y))
-        {
-            SetFromPointer(pointer.X);
-        }
-        else if (_heldArrow != 0 && !_pressPending
-            && (_heldArrow < 0 ? LeftArrow : RightArrow).Contains(pointer.X, pointer.Y))
-        {
-            Percentage = Math.Clamp(Percentage + _heldArrow, MinimumPercent, MaximumPercent);
-        }
-
-        _pressPending = false;
+        _manaGift.Hold(pointer);
+        _goldGift.Hold(pointer);
 
         // The unimplemented alliance/chat controls retain their space in the native panel.
         DrawLabel(frame, _title!, 320, 240, HudColor.White);
@@ -170,30 +162,35 @@ public sealed class MultiplayerManaGiftHud
             DrawLabel(frame, _labels[i]!, row.X, row.Y, RowTint(_players[i]));
         }
 
-        Quad(frame, "GUI\\Options\\share_mana", Gift, SelectedPlayer == default ? HudColor.Grey(100) : HudColor.White);
-        Quad(frame, "GUI\\Scroll Bars\\h-scroll_bar_bg", Track, HudColor.White);
-        Quad(frame, "GUI\\Scroll Bars\\h-left_arrow", LeftArrow, HudColor.White);
-        Quad(frame, "GUI\\Scroll Bars\\h-right_arrow", RightArrow, HudColor.White);
-        Quad(frame, "GUI\\Scroll Bars\\h-scroll_bar", Thumb, HudColor.White);
-        DrawLabel(frame, _minimum!, Slider.X - _screen.Virtual(33), Slider.Y, HudColor.White);
-        DrawLabel(frame, _maximum!, Slider.X + Slider.Width + _screen.Virtual(3), Slider.Y, HudColor.White);
-        ManaAmount amount = MultiplayerManaGiftInput.Amount(_mana, Percentage);
-        if (_amountText == null || amount != _shownAmount)
+        DrawGift(frame, _manaGift, MultiplayerGiftInput.Amount(_mana, _manaGift.Percentage).Value, ref _shownMana, ref _manaText);
+        DrawGift(frame, _goldGift, MultiplayerGiftInput.Amount(_gold, _goldGift.Percentage).Value, ref _shownGold, ref _goldText);
+    }
+
+    private void DrawGift(HudFrame frame, MultiplayerGiftControl gift, int amount, ref int shown, ref LabelCell? text)
+    {
+        Quad(frame, gift.Image, gift.Button, SelectedPlayer == default ? HudColor.Grey(100) : HudColor.White);
+        Quad(frame, "GUI\\Scroll Bars\\h-scroll_bar_bg", gift.Track, HudColor.White);
+        Quad(frame, "GUI\\Scroll Bars\\h-left_arrow", gift.LeftArrow, HudColor.White);
+        Quad(frame, "GUI\\Scroll Bars\\h-right_arrow", gift.RightArrow, HudColor.White);
+        Quad(frame, "GUI\\Scroll Bars\\h-scroll_bar", gift.Thumb, HudColor.White);
+        DrawLabel(frame, _minimum!, gift.Slider.X - _screen.Virtual(33), gift.Slider.Y, HudColor.White);
+        DrawLabel(frame, _maximum!, gift.Slider.X + gift.Slider.Width + _screen.Virtual(3), gift.Slider.Y, HudColor.White);
+        if (text == null || amount != shown)
         {
-            _shownAmount = amount;
-            _amountText = Label(amount.Value.ToString(CultureInfo.InvariantCulture));
+            shown = amount;
+            text = Label(amount.ToString(CultureInfo.InvariantCulture));
         }
 
-        DrawLabel(frame, _amountText, 1040, 1008, HudColor.White);
+        DrawLabel(frame, text, gift.AmountPosition.X, gift.AmountPosition.Y, HudColor.White);
     }
 
     public bool ContainsPointer(float x, float y)
     {
         return _mode == GameMode.Multiplayer && _visibility.ShowNormalHud
-            && (_opener.Contains(x, y) || Open && (Panel.Contains(x, y) || _dragging));
+            && (_opener.Contains(x, y) || Open && (Panel.Contains(x, y) || _manaGift.Dragging || _goldGift.Dragging));
     }
 
-    public bool PointerDown(float x, float y, int button, out GiveManaCommand? command)
+    public bool PointerDown(float x, float y, int button, out PlayerCommand? command)
     {
         command = null;
         if (_mode != GameMode.Multiplayer || !_visibility.ShowNormalHud || !_visibility.AllowOrdinaryInput || button != 0)
@@ -201,9 +198,8 @@ public sealed class MultiplayerManaGiftHud
             return false;
         }
 
-        _heldArrow = 0;
-        _dragging = false;
-        _pressPending = false;
+        _manaGift.Release();
+        _goldGift.Release();
 
         if (_opener.Contains(x, y))
         {
@@ -231,35 +227,18 @@ public sealed class MultiplayerManaGiftHud
             }
         }
 
-        if (Gift.Contains(x, y))
+        if (_manaGift.Button.Contains(x, y))
         {
-            command = MultiplayerManaGiftInput.Press(_mode, _issuer, SelectedPlayer, _mana, Percentage);
+            command = MultiplayerGiftInput.Press(_mode, _issuer, SelectedPlayer, _mana, _manaGift.Percentage);
         }
-        else if (LeftArrow.Contains(x, y))
+        else if (_goldGift.Button.Contains(x, y))
         {
-            Percentage = Math.Max(MinimumPercent, Percentage - 1);
-            _heldArrow = -1;
-            _pressPending = true;
+            command = MultiplayerGiftInput.Press(_mode, _issuer, SelectedPlayer, _gold, _goldGift.Percentage);
         }
-        else if (RightArrow.Contains(x, y))
+        else
         {
-            Percentage = Math.Min(MaximumPercent, Percentage + 1);
-            _heldArrow = 1;
-            _pressPending = true;
-        }
-        else if (Slider.Contains(x, y))
-        {
-            if (Thumb.Contains(x, y))
-            {
-                _thumbOffset = x - Thumb.X;
-                _dragThumbX = Thumb.X;
-                _dragging = true;
-                SetFromPointer(x);
-            }
-            else
-            {
-                Percentage = Math.Clamp(Percentage + (x < Thumb.X ? -1 : 1), MinimumPercent, MaximumPercent);
-            }
+            _manaGift.PressSlider(x, y);
+            _goldGift.PressSlider(x, y);
         }
 
         return true;
@@ -279,33 +258,6 @@ public sealed class MultiplayerManaGiftHud
         }
 
         return new HudColor(red, green, blue);
-    }
-
-    private HudRect LeftArrow
-    {
-        get { return new HudRect(Slider.X, Slider.Y, SliderSide, SliderSide); }
-    }
-
-    private HudRect RightArrow
-    {
-        get { return new HudRect(Slider.X + Slider.Width - SliderSide, Slider.Y, SliderSide, SliderSide); }
-    }
-
-    private static HudRect Track
-    {
-        get { return new HudRect(Slider.X + SliderSide, Slider.Y, Slider.Width - 2 * SliderSide, SliderSide); }
-    }
-
-    private HudRect Thumb
-    {
-        get { return new HudRect(_dragging ? _dragThumbX : Track.X + (Percentage - MinimumPercent) * (Track.Width - ThumbWidth) / (MaximumPercent - MinimumPercent), Slider.Y, ThumbWidth, SliderSide); }
-    }
-
-    private void SetFromPointer(float x)
-    {
-        _dragThumbX = Math.Clamp(x - _thumbOffset, Track.X, Track.X + Track.Width - ThumbWidth);
-        Percentage = Math.Clamp(MinimumPercent + (int)((x - Track.X) * (MaximumPercent - MinimumPercent + 1)
-            / Track.Width), MinimumPercent, MaximumPercent);
     }
 
     private LabelCell Label(string text)

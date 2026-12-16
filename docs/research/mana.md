@@ -386,10 +386,11 @@ Action 120 is mirrored at hash/save 603, including signed requests, sequential
 clamps and both notifications. The [handler record](functions/005141B0.md) owns
 the behavior and DK2-082; the [sender record](functions/00426680.md) owns the
 mode-3 menu42 button, selected recipient and percentage-control evidence.
-`MultiplayerManaGiftHud` implements the Ally opener, recipient rows, percentage
-slider and gift button; `ClassicMessageTabs` queues its commands through the
+`MultiplayerGiftHud` implements the Ally opener, recipient rows, percentage
+slider and gift button, and below them the gold gift's own pair (action 119, [00514100](functions/00514100.md),
+hash 627, `GoldGiftTests`); `ClassicMessageTabs` queues its commands through the
 Godot host. Alliance and chat controls, a mode-3 session launcher and multiplayer
 visual acceptance remain unbuilt or unverified. `ManaGiftTests` cover the
 transfer; the codec, journal and PacketLog preserve its signed amount and the
 first notification's full target payload. The single-player human policy excludes
-this command; peer admission waits for world-aware recipient and amount validation.
+both commands; peer admission waits for world-aware recipient and amount validation.
