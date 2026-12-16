@@ -609,10 +609,16 @@ public sealed class PossessionActTests
 
         CreatureState me = Possess(db, world, Dk2TerrainFixture.PossessorCreatureId, 12, 12);
         GameSimulation sim = Sim(db, world);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
         long now = sim.CurrentTick.Value;
         (int x0, int y0) = (me.PosX, me.PosY);
         sim.Tick(InputFrame.Of(Act(me, melee: false, slot: 0)));
         Assert.Equal(now, me.SpellStamps[0]);
+        // Both effects at the Heart: DK2 asks for the departure only once the creature has moved (0x005151DD, 0x00515206).
+        (ushort, int, int, int)[] effects = [.. events.Events.Where(e => e.EffectRequest is not null)
+            .Select(e => e.EffectRequest!.Value).Select(r => (r.EffectId.Value, r.Position.X.Raw, r.Position.Y.Raw, r.Position.Z.Raw))];
+        Assert.Equal(heart ? [(0x141, me.PosX, me.PosY, FloorHeightRules.Ordinary), (0x142, me.PosX, me.PosY, 0)] : [], effects);
         if (!heart)
         {
             Assert.Equal((x0, y0), (me.PosX, me.PosY));
