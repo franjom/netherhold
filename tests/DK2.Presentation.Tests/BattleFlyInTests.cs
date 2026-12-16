@@ -188,6 +188,28 @@ public sealed class BattleFlyInTests
         Assert.Equal(1, observer.ViewerBattleEntries);
     }
 
+    /// <summary>A battle's centre is the mean of its members' fight centres, each halfway to its opponent
+    /// (<c>0x0048FCF0</c>), and a fighter whose opponent is gone counts where it stands.</summary>
+    [InstallFact]
+    public void ABattleIsCentredBetweenTheFighters()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
+            [1, 3], fogOfWarEnabled: false);
+        byte knight = db.Creatures.Values.Single(c => c.Name == "Knight").CreatureId;
+        CreatureState mine = world.SpawnCreature(db, knight, new PlayerId(3), new TilePos(10, 10));
+        CreatureState hero = world.SpawnCreature(db, knight, new PlayerId(1), new TilePos(16, 10));
+        Fight(mine, hero);
+        var observer = new MusicWorldObserver(new PlayerId(3), new MusicDirector());
+
+        observer.Capture(world, db, new GameTick(100));
+        Assert.Equal(new TilePos(13, 10), Assert.Single(observer.Battles, b => b.MemberCount != 0).Centre);
+
+        world.RemoveCreature(hero.Id);
+        observer.Capture(world, db, new GameTick(101));
+        Assert.Equal(new TilePos(10, 10), Assert.Single(observer.Battles, b => b.MemberCount != 0).Centre);
+    }
+
     private static void Fight(CreatureState fighter, CreatureState target)
     {
         fighter.Dk2StateId = 199;

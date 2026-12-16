@@ -64,7 +64,7 @@ The world holds **eight** records of `0x26` bytes at `+0x9C50`; world slot `+0x2
 | offset | field |
 |---|---|
 | `+0x04` | u16 first member; members link through creature `+0x240` (next) and `+0x23E` (previous) |
-| `+0x06` / `+0x0A` / `+0x0E` | mean member position, x / y / z |
+| `+0x06` / `+0x0A` / `+0x0E` | mean of the members' fight centres (`0x0048FCF0`: halfway to the opponent), x / y / z |
 | `+0x12` / `+0x16` / `+0x1A` | dwords zeroed with the record; no other reader found |
 | `+0x1E` | member count; non-zero means live |
 | `+0x22` | age in turns, +1 per turn while the record has members |

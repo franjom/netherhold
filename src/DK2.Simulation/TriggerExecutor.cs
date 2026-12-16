@@ -2135,6 +2135,7 @@ public sealed class TriggerExecutor
             int displaced = RoomRules.Unmake(_world, _database, ref tile);
             SlabChain.Changed(_world, _database, index, soldTerrain, soldOwner, _rng);
             FloorGold.Drop(_world, _database, index, displaced);
+            FloorSettleRules.SaleClosed(_world, _database, at, at);   // 0x005194FC, 0x00519637: before the new terrain
         }
 
         if (room is null)
@@ -2155,6 +2156,7 @@ public sealed class TriggerExecutor
             RoomRules.Place(_world, _database, ref tile, room, player);
             SlabChain.Changed(_world, _database, index, terrainBefore, ownerBefore, _rng);
             // Then the one-tile rectangle is closed (0x005195F0), whose last step is the walker reset.
+            FloorSettleRules.BuildClosed(_world, _database, at, at);
             WalkerResetRules.Reset(new StateHookContext(_world, _database, this, EffectRequested, SoundRequested) { Rng = _rng },
                 _world, _world.CurrentTick.Value, player);
         }

@@ -125,6 +125,7 @@ public sealed class RoomBuildSystem : ISimulationSystem
                     // A -1 refusal jumps to the press-corner close too (0x004C775F), sum, reset and all.
                     ShowSum(context, playerId, press, wave);
                     slot = null;
+                    FloorSettleRules.BuildClosed(world, context.Database, press, RoomBuildWaveRules.ClampRelease(wave.Release, world));
                     WalkerResetRules.Reset(context, SystemName, playerId);
                     return;
                 }
@@ -137,6 +138,7 @@ public sealed class RoomBuildSystem : ISimulationSystem
                     {
                         ShowSum(context, playerId, press, wave);
                         slot = null;
+                        FloorSettleRules.BuildClosed(world, context.Database, press, RoomBuildWaveRules.ClampRelease(wave.Release, world));
                         WalkerResetRules.Reset(context, SystemName, playerId);
                         return;
                     }
@@ -154,6 +156,7 @@ public sealed class RoomBuildSystem : ISimulationSystem
                 {
                     ShowSum(context, playerId, press, wave);
                     slot = null;
+                    FloorSettleRules.BuildClosed(world, context.Database, press, RoomBuildWaveRules.ClampRelease(wave.Release, world));
                     // 0x004F04F0 closes the rectangle and ends with the keeper's walker reset.
                     WalkerResetRules.Reset(context, SystemName, playerId);
                     // Completion exits the entire player drain; later slots do not catch up next tick.
@@ -281,6 +284,8 @@ public sealed class RoomBuildSystem : ISimulationSystem
                 Count(refusals, RoomPlacement.NotEnoughGold);
                 continue;
             }
+
+            FloorSettleRules.BuildClosed(world, context.Database, pos, pos);
 
             if (built++ == 0)
             {

@@ -133,7 +133,7 @@ public sealed class MusicWorldObserver
                     threat += FearRules.ThreatAtLevel(database, definition, creature.Level);
                 }
             }
-            Recenter(battle, world);
+            Recenter(battle, world, database);
             if (threat >= database[VariableTypeId.MusicLevelFourThreatThreshold])
             {
                 _music.Raise(MusicLevel.Reaper);
@@ -163,14 +163,15 @@ public sealed class MusicWorldObserver
                     continue;
                 }
 
+                (int centreX, int centreY) = FightCentre(world, database, creature);
                 Battle? nearest = null;
                 long distance = long.MaxValue;
                 foreach (Battle battle in _battles)
                 {
                     if (battle.Members.Count != 0)
                     {
-                        long dx = Math.Abs((long)battle.X - creature.PosX) / 4;
-                        long dy = Math.Abs((long)battle.Y - creature.PosY) / 4;
+                        long dx = Math.Abs((long)battle.X - centreX) / 4;
+                        long dy = Math.Abs((long)battle.Y - centreY) / 4;
                         long squared = (dx * dx >> 12) + (dy * dy >> 12);
                         if (squared < distance) { distance = squared; nearest = battle; }
                     }
@@ -184,7 +185,7 @@ public sealed class MusicWorldObserver
                 }
 
                 chosen.Members.Add(creature.Id, tick.Value + 4 * SimulationTiming.TicksPerSecond);
-                Recenter(chosen, world);
+                Recenter(chosen, world, database);
             }
         }
         for (int i = 0; i < _battles.Length; i++)
@@ -247,14 +248,32 @@ public sealed class MusicWorldObserver
         && creature.Dk2StateId != 202 && creature.UtilityNewState != 202 && !creature.CombatPitFighter;
     }
 
-    private static void Recenter(Battle battle, WorldState world)
+    /// <summary><c>0x0048FCF0</c>: halfway between the creature and what it fights, or its own position when that
+    /// is gone. What only a possessed creature fights (a shot, body or object) counts as gone.</summary>
+    private static (int X, int Y) FightCentre(WorldState world, GameDatabase database, CreatureState creature)
+    {
+        (int X, int Y)? other = creature.FightTargetKind switch
+        {
+            FightTargetKind.Creature when world.CreatureById(creature.FightTargetId) is { } target
+                && CreatureStateMachine.HasState(target) => (target.PosX, target.PosY),
+            FightTargetKind.Door when world.DoorById(creature.FightTargetId) is { } door 
+                => (CreatureState.CentreOf(door.X), CreatureState.CentreOf(door.Y)),
+            FightTargetKind.Trap when world.TrapById(creature.FightTargetId) is { } trap => (trap.PosX, trap.PosY),
+            FightTargetKind.Heart when HeartPillarRules.TryResolve(world, database, creature.FightTargetPlayerId,
+                new HeartPillarId(creature.FightTargetId), out HeartPillarTarget pillar) => (pillar.X.Raw, pillar.Y.Raw),
+            _ => null,
+        };
+        return other is { } at ? ((creature.PosX + at.X) / 2, (creature.PosY + at.Y) / 2) : (creature.PosX, creature.PosY);
+    }
+
+    private static void Recenter(Battle battle, WorldState world, GameDatabase database)
     {
         if (battle.Members.Count == 0) { battle.X = battle.Y = 0; return; }
         long x = 0, y = 0;
         foreach (int id in battle.Members.Keys)
         {
-            CreatureState creature = world.CreatureById(id)!;
-            x += creature.PosX; y += creature.PosY;
+            (int centreX, int centreY) = FightCentre(world, database, world.CreatureById(id)!);
+            x += centreX; y += centreY;
         }
         battle.X = (int)(x / battle.Members.Count); battle.Y = (int)(y / battle.Members.Count);
     }

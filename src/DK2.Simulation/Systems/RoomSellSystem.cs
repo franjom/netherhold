@@ -99,6 +99,7 @@ public sealed class RoomSellSystem : ISimulationSystem
                 if (pos == end)
                 {
                     slot = null;
+                    FloorSettleRules.SaleClosed(world, context.Database, end, RoomBuildWaveRules.ClampRelease(wave.Max, world));
                     return;
                 }
             }
@@ -217,6 +218,7 @@ public sealed class RoomSellSystem : ISimulationSystem
         foreach (TilePos pos in command.Tiles)
         {
             TileSale sale = SellOne(context, command.PlayerId, pos);
+            FloorSettleRules.SaleClosed(world, context.Database, pos, pos); // 0x005128D4, sold or not
             if (sale.Verdict != RoomSale.Allowed)
             {
                 Count(refusals, sale.Verdict);

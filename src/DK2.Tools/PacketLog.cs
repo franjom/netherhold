@@ -135,12 +135,15 @@ public sealed class PacketLog
         return new PacketLog(turns, [.. records]);
     }
 
+    /// <summary>Where a caller that does not know the map cuts a tag's second corner: past any shipped map.</summary>
+    private const int LargestMap = 256;
+
     /// <param name="goldOnTile">Our floor gold pile on a tile index, 0 for none; needed only
     /// when the recording takes gold into the hand (action 59).</param>
     /// <param name="dropAt">Where a drop the recording makes on a tile goes on our side; the
     /// replay's stand-in for the player, who would not drop where it cannot land.</param>
     public InputFrame At(long turn, PacketEntityMap entityIds, Func<int, int>? goldOnTile = null,
-        Func<byte, TilePos, TilePos>? dropAt = null)
+        Func<byte, TilePos, TilePos>? dropAt = null, int mapWidth = LargestMap, int mapHeight = LargestMap)
     {
         if (!_turns.TryGetValue(turn, out List<PacketAction>? raw))
         {
@@ -157,8 +160,9 @@ public sealed class PacketLog
             {
                 case 40:
                 case 41:
-                    commands.Add(TagTilesCommand.Rect(
-                        player, first.X, first.Y, second.X, second.Y, a.Kind == 40));
+                    // 0x00512A20 cuts the first corner at 0 and the second at the map's far edge.
+                    commands.Add(TagTilesCommand.Rect(player, Math.Max(first.X, 0), Math.Max(first.Y, 0),
+                        Math.Min(second.X, mapWidth - 1), Math.Min(second.Y, mapHeight - 1), a.Kind == 40));
                     break;
                 case 47:
                     commands.Add(BuildRoomCommand.Rect(
@@ -174,9 +178,11 @@ public sealed class PacketLog
                     // Place a door (50, 0x00513210 to 0x004C33B0) or a trap (52, 0x00513270 to 0x004C3860)
                     // blueprint: the tile packed as x and y, then the id in the next field's low byte.
                     // Level 3's capture puts DK2's door records on 50's tiles and its traps on 52's.
+                    // These two handlers load the words unsigned.
+                    var on = new TilePos((int)(a.First & 0xffff), (int)(a.First >> 16));
                     commands.Add(a.Kind == 50
-                        ? new PlaceDoorCommand(player, first, (byte)a.Second)
-                        : new PlaceTrapCommand(player, first, (byte)a.Second));
+                        ? new PlaceDoorCommand(player, on, (byte)a.Second)
+                        : new PlaceTrapCommand(player, on, (byte)a.Second));
                     break;
                 case 54:
                     // Cast at a place: spell id (flags above it), then x and y in 1/4096 tile.
@@ -345,9 +351,11 @@ public sealed class PacketLog
         }
     }
 
+    /// <summary>A corner's two words, signed as the tag, build and sell handlers load them (<c>MOVSX</c>,
+    /// <c>0x005129AC</c>).</summary>
     private static TilePos PackedTile(uint packed)
     {
-        return new TilePos((int)(packed & 0xffff), (int)(packed >> 16));
+        return new TilePos(unchecked((short)packed), unchecked((short)(packed >> 16)));
     }
 
     private static uint U32(byte[] data, int at)

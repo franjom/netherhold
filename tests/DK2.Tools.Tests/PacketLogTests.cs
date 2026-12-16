@@ -603,6 +603,30 @@ public sealed class PacketLogTests
         return x | y << 16;
     }
 
+    [Theory]
+    [InlineData(40u)]
+    [InlineData(41u)]
+    public void ATagsCornersAreSignedAndCutToTheMap(uint kind)
+    {
+        var bytes = new List<byte>(new byte[69]);
+        Turn(bytes, 2, (0x0001FFFF, 0x7FFF0001, 0, kind));
+        Turn(bytes, 3);
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. bytes]);
+            TagTilesCommand command = Assert.IsType<TagTilesCommand>(Assert.Single(
+                PacketLog.Read(path, 1, 69).At(1, new PacketEntityMap(), mapWidth: 4, mapHeight: 3).All));
+            Assert.Equal(kind == 40, command.Tagged);
+            Assert.Equal([new TilePos(0, 1), new TilePos(0, 2), new TilePos(1, 1), new TilePos(1, 2)],
+                command.Tiles.OrderBy(t => t.X).ThenBy(t => t.Y));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static void Turn(List<byte> bytes, uint turn,
         params (uint First, uint Second, uint Third, uint Kind)[] actions)
     {

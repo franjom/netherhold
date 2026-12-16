@@ -139,7 +139,7 @@ internal static class ReplayCommands
                 long turn = simulation.CurrentTick.Value + 1;
                 simulation.Tick(options.Packet is null
                     ? Merge(options.Log?.At(turn), options.Rooms?.At(turn))
-                    : Blueprints(turn, options.Packet.At(turn, entityIds ?? new PacketEntityMap(), GoldOnTile, DropAt)));
+                    : Blueprints(turn, options.Packet.At(turn, entityIds ?? new PacketEntityMap(), GoldOnTile, DropAt, world.Width, world.Height)));
 
                 if (options.Births is not null && entityIds is not null)
                 {

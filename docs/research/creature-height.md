@@ -116,6 +116,10 @@ at turn 1864 has floor word 3924 under `z` 4096.
   `HeartSoundRules`, `ThingSoundRules`, `HandSystem`, `ImpSupplySystem`, `TortureSystem` and
   `TriggerExecutor`'s object z. The Heart's blow sound is now at z 0 at the Heart's centre.
 
+- `FloorSettleRules` (hash 618): the end of a room build or sale runs `0x004EDF20` over its rectangle, the
+  sale's grown by one tile. Ours does it for Specials, books, crates and dead bodies, whose stored height
+  nothing else refreshes.
+
 ## 6. Not built
 
 - The flying slot's worker bit-8 and five-animation arms remain unsupported; the Vampire form arm is built
