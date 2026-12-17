@@ -9098,7 +9098,7 @@ from the creature's art: `CreatureDef.ArtSlots` holds every block and `Animation
 resolves a missing slot by DK2's switch; a counted action plays count + 1 times (LIKELY, as the
 prison's flourish). DK2's literals stay literals: 25 % and 45 seconds drunk (the shipped drink
 variables have no reader), 90 seconds of party, 10 of celebration. Deviates: a kicked creature's
-new state runs from the next turn; sounds, the wheel's spin (its draw kept), the drunk walk and
+new state runs from the next turn; sounds, the wheel's spin (its draw kept) and
 effects are not kept; DK2's room object order breaks a finder tie, ours the world's; the party
 branch's finder messages are not built. A drinker stands 45°–135° from its alcove whatever its
 wall, so a south wall's alcove refuses the walk (Q572).

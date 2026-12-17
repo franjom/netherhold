@@ -443,6 +443,10 @@ public readonly struct ObjectView
     public Fp32? TexturePhase { get; }
     public Fp32 AnimationInitialPhase { get; }
     public Fp32 DrawHeightOffset { get; init; }
+
+    /// <summary>A still model drawn on its clip's last frame rather than its first: the animation phase words
+    /// (<c>+0xD4</c>/<c>+0xD8</c>) at 0xFFF with rate 0, as a locked Prison's bar is placed (<c>0x004E3585</c>).</summary>
+    public bool HoldsLastFrame { get; init; }
     public TerrainLightColour AddedLight { get; }
     public KwdLight? Light { get; }
     public DungeonHeartVisual? HeartVisual { get; }
@@ -639,8 +643,20 @@ public sealed partial class WorldView
                 animations[clip] = AssetRef.ForCreature(entry.Value.Name, AssetKind.Animation, clip);
             }
 
+            foreach (string? role in MovementArtRoles)
+            {
+                if (role is not null)
+                {
+                    animations[role] = AssetRef.ForCreature(entry.Value.Name, AssetKind.Animation, role);
+                }
+            }
+
             _creatureAnimations[entry.Key] = animations;
         }
+
+        _batArt = database.Objects.TryGetValue(BatId, out ObjectDef? bat) ? AssetRef.ForObject(bat.Name, AssetKind.Mesh) : null;
+        _chickenArt = database.Objects.TryGetValue(ChickenId, out ObjectDef? chicken)
+            ? AssetRef.ForObject(chicken.Name, AssetKind.Mesh) : null;
 
         foreach (KeyValuePair<byte, ObjectDef> entry in database.Objects)
         {
@@ -2132,6 +2148,16 @@ public sealed partial class WorldView
             bool downedPose = UsesDownedPose(creature);
             bool playsAnimation = !bedExitPose && !downedPose && PlaysMappedAnimation(world, creature, world.CurrentTick);
             AssetRef animation = AnimationFor(world, creature, world.CurrentTick);
+            bool formArt = FormArt(creature, world.CurrentTick) is not null;
+            if (formArt)
+            {
+                playsAnimation = true;
+                meleeAnimation = false;
+                castAnimation = false;
+                trainingAnimation = false;
+                entranceAnimation = false;
+                bedExitPose = false;
+            }
             bool draggingAnimation = animation == _creatureAnimations[creature.CreatureTypeId]["carrying_body"];
             if (draggingAnimation)
             {
@@ -2146,11 +2172,11 @@ public sealed partial class WorldView
             // The marks are the requested walk (1) or run (2) slot's (0x0048C5D0 indexes them by the slot asked for, whatever clip
             // the fallback resolver installs); the other clips this view plays have no authored footsteps it can name.
             bool travelling = !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation
-                && !stationaryMovement && !draggingAnimation && IsTravelAnimation(creature);
-            int footstepSlot = travelling ? (animation == _creatureAnimations[creature.CreatureTypeId]["running"] ? 2 : 1) : 0;
+                && !stationaryMovement && !draggingAnimation && !formArt && IsTravelAnimation(creature);
             CreatureDef definition = _database.CreatureById(creature.CreatureTypeId);
+            int footstepSlot = travelling ? (int)OrdinaryMovementArt.SlotFor(world, definition, creature) : 0;
             bool reaperAction = ReaperActionArt(creature, definition) is not null;
-            if (stationaryMovement || bedExitPose || UsesRawActionAnimation(creature) || reaperAction
+            if (stationaryMovement || bedExitPose || formArt || UsesRawActionAnimation(creature) || reaperAction
                 || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
                 // Between pulses the chair shows art 25 (0x0048C124), which the install ships as a still, seated model, not a clip:
                 // the art is the model to draw (ElectricChairRenderingTests reads the file).
@@ -2197,12 +2223,12 @@ public sealed partial class WorldView
                 mesh,
                 animation,
                 creature.GoldHeld, height, yaw, pitch, roll, previousX, previousY,
-                playsAnimation || creationJump, draggingAnimation || (creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
+                playsAnimation || creationJump, draggingAnimation || formArt || (creature.Activity != CreatureActivity.Dying && !meleeAnimation && !castAnimation
                     && !IsFallbackLanding(creature) && !trainingAnimation && !entranceAnimation
                     && !IsDropRecoveryAnimation(creature) && !creationJump && !SlapRules.IsReaction(creature.Dk2StateId)
                     && !UsesRawActionAnimation(creature) && !reaperAction
                     && creature.IdleAction is not (IdleActionId.Knockdown or IdleActionId.GetUp)),
-                draggingAnimation ? null : creationJump ? new GameTick(creature.StateEnteredTick + 1)
+                draggingAnimation || formArt ? null : creationJump ? new GameTick(creature.StateEnteredTick + 1)
                     : reaperAction ? ReaperActionStart(creature, definition)
                     : trainingAnimation ? new GameTick(creature.TrainingActionStartedTick)
                     : meleeAnimation || castAnimation ? new GameTick(creature.SwingStartTick)
@@ -2212,11 +2238,11 @@ public sealed partial class WorldView
                         || IsWorkshopWorkAnimation(creature, world.CurrentTick)) && creature.StateEnteredTick >= 0
                     ? new GameTick(creature.StateEnteredTick) : null,
                 !meleeAnimation && !castAnimation && !trainingAnimation && !entranceAnimation && !stationaryMovement && !draggingAnimation
-                    && IsTravelAnimation(creature) ? MovementAnimationSpeed(creature) : null,
+                    && !formArt && IsTravelAnimation(creature) ? MovementAnimationSpeed(creature) : null,
                 animationPaused: creature.FrozenTicks > 0,
                 animationDeferred: draggingAnimation,
                 previousHeight: previousHeight,
-                animationInitialMovementSpeed: !stationaryMovement && !draggingAnimation && IsTravelAnimation(creature)
+                animationInitialMovementSpeed: !stationaryMovement && !draggingAnimation && !formArt && IsTravelAnimation(creature)
                     ? new Fp32(creature.Body.MaxSpeed >> 4) : null,
                 // DK2's body is a new thing (0x00487C70) without +0x92, and LOL-DiePose has no point 10001: a corpse
                 // gives off no gem dust, though our creature keeps the bit (Q907).
@@ -2230,7 +2256,7 @@ public sealed partial class WorldView
             {
                 // Segmented clips use the current segment for both endpoints:
                 // the runtime keeps no previous segment flags.
-                AnimationPose = !draggingAnimation && (UsesRawActionAnimation(creature)
+                AnimationPose = !draggingAnimation && !formArt && (UsesRawActionAnimation(creature)
                     || creature.IdleAction is IdleActionId.GetUp or IdleActionId.Whip or IdleActionId.Knockdown)
                     ? new CreatureAnimationPose(creature.ActionAnimationPreviousPhase, creature.ActionAnimationPhase,
                         creature.ActionAnimationFlags, creature.ActionAnimationFlags) : null,
@@ -2324,6 +2350,10 @@ public sealed partial class WorldView
         {
             return _creatureAnimations[creature.CreatureTypeId]["dead"];
         }
+        if (FormArt(creature, tick) is AssetRef form)
+        {
+            return form;
+        }
         if (IsDraggingThing(world, creature) && !CreatureDeathRules.IsDying(creature)
             && !IsCreationJump(creature, tick) && !creature.PossessionFlightForm && creature.ChickenTicks == 0
             && creature.IdleAction != IdleActionId.TortureChair && ReaperActionArt(creature, definition) is null)
@@ -2371,6 +2401,7 @@ public sealed partial class WorldView
 
         string clip = creature.Activity == CreatureActivity.CarryingBody && creature.CarriedCreatureId < 0
             ? "moving_to_job" : ActivityKeySegment(creature.Activity);
+        bool plainMovement = false;
         if (creature.Dk2StateId == PortalRules.JoiningState)
         {
             clip = "entrance";
@@ -2413,15 +2444,23 @@ public sealed partial class WorldView
         {
             clip = "movement_idle";
         }
-        else if (!creature.Possessed && IsTravelAnimation(creature) && MovementAnimationSpeed(creature).Raw == 0)
+        // A still shuffler keeps its shuffle: the chooser's standing arm excludes mode 2 (0x0048C32B).
+        else if (!creature.Possessed && IsTravelAnimation(creature) && MovementAnimationSpeed(creature).Raw == 0
+            && creature.SpeedMode != CreatureSpeedMode.Shuffle)
         {
             clip = "movement_idle";
+        }
+        else if (IsStillShuffle(creature, tick))
+        {
+            clip = "moving_to_job";
+            plainMovement = true;
         }
         else if (creature.Activity is CreatureActivity.Imprisoned or CreatureActivity.AtWork or CreatureActivity.PitFighting or CreatureActivity.Idle or CreatureActivity.Fighting
                      or CreatureActivity.Following
             && IsTravelAnimation(creature))
         {
             clip = creature.Running ? "running" : "moving_to_job";
+            plainMovement = true;
         }
         else if (creature.Activity == CreatureActivity.Working
             && definition.Name.Equals("Imp", StringComparison.OrdinalIgnoreCase))
@@ -2440,10 +2479,76 @@ public sealed partial class WorldView
         else if (creature.Running && IsTravelAnimation(creature))
         {
             clip = "running";
+            plainMovement = true;
+        }
+        else if (IsTravelAnimation(creature))
+        {
+            plainMovement = true;
         }
 
+        if (plainMovement && !CreatureCurrentAction.IsRunning(creature, tick))
+        {
+            return OrdinaryMovementAnimation(world, creature, definition, clip);
+        }
         return _creatureAnimations[creature.CreatureTypeId][clip];
     }
+
+    /// <summary>The chooser's moving arms with no action running (0x0048C3AB-0x0048C4E2, <see cref="OrdinaryMovementArt"/>):
+    /// the drunk (34), shuffle (38) and enemy-floor (40) walks draw their own art. A slot the creature lacks resolves as
+    /// 0x00494880 does, to the walk (slot 1), so a drunk runner without art 34 walks. Otherwise the travel clip stands.</summary>
+    private AssetRef OrdinaryMovementAnimation(WorldState world, CreatureState creature, CreatureDef definition, string clip)
+    {
+        MovementArtSlot asked = OrdinaryMovementArt.SlotFor(world, definition, creature);
+        int resolved = AnimationTimingRules.ResolveArtSlot(definition, (int)asked);
+        Dictionary<string, AssetRef> clips = _creatureAnimations[creature.CreatureTypeId];
+        // Drawn only as a clip: every shipped 34, 38 and 40 is a type-6 animation, a still resource would keep the travel clip.
+        if (resolved is (int)MovementArtSlot.Drunken or (int)MovementArtSlot.Shuffling or (int)MovementArtSlot.EnemyFloor
+            && definition.ArtSlot(resolved).ResourceType == AnimatedArtType)
+        {
+            return clips[MovementArtRoles[resolved]!];
+        }
+        return resolved == (int)MovementArtSlot.Walking && asked == MovementArtSlot.Drunken && clip == "running"
+            ? clips["moving_to_job"] : clips[clip];
+    }
+
+    /// <summary>A creature in shuffle mode (+0x3BB 2) with no route and no action running: the chooser asks its shuffle art
+    /// still or moving (0x0048C32B). Not mirrored, the declared low residue of Q994: the action table's gate on the
+    /// override (0x006E41AC, unread) and the earlier carrier and state-76 arms, which the view orders by its own clips.</summary>
+    private static bool IsStillShuffle(CreatureState creature, GameTick tick)
+    {
+        return creature.SpeedMode == CreatureSpeedMode.Shuffle && !creature.Possessed && !IsTravelAnimation(creature)
+            && !CreatureCurrentAction.IsRunning(creature, tick);
+    }
+
+    private const byte AnimatedArtType = 6;
+
+    /// <summary>The preview role of each movement art slot (34, 38, 40), indexed by slot; null elsewhere.</summary>
+    private static readonly string?[] MovementArtRoles = BuildMovementArtRoles();
+
+    private static string?[] BuildMovementArtRoles()
+    {
+        string?[] roles = new string?[CreatureDef.ArtSlotCount];
+        foreach (MovementArtSlot slot in new[] { MovementArtSlot.Drunken, MovementArtSlot.Shuffling, MovementArtSlot.EnemyFloor })
+        {
+            roles[(int)slot] = AssetCatalogue.CreaturePreviewAnimation((int)slot);
+        }
+        return roles;
+    }
+
+    /// <summary>The chooser's form arms, after its dying arm and a new worker's jump (0x0048C080, 0x0048C0B0): a creature
+    /// in flight form (+0x3E6 bit 11) draws object 12's art #0 (the Bat's), one under the Chicken spell (timer +0x44B)
+    /// object 9's (the Chicken's), whatever its state or action; null otherwise. A body is a separate thing (0x004B0F20).
+    /// The Chicken's rate scalar (its body speed) is not mirrored: the clip plays at its own rate.</summary>
+    private AssetRef? FormArt(CreatureState creature, GameTick tick)
+    {
+        if (creature.Activity is CreatureActivity.Dying or CreatureActivity.Dead || IsCreationJump(creature, tick))
+        {
+            return null;
+        }
+        return creature.PossessionFlightForm ? _batArt : creature.ChickenTicks > 0 ? _chickenArt : null;
+    }
+
+    private readonly AssetRef? _batArt, _chickenArt;
 
     // Enable only the existing source mappings whose action is represented by this view.
     // Other job actions still need their own art slots and clocks.
@@ -2457,7 +2562,7 @@ public sealed partial class WorldView
         {
             throw new ArgumentNullException(nameof(creature));
         }
-        return IsDraggingThing(world, creature) || UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
+        return FormArt(creature, tick) is not null || IsStillShuffle(creature, tick) || IsDraggingThing(world, creature) || UsesRawActionAnimation(creature) || creature.IdleAction is IdleActionId.Knockdown or IdleActionId.GetUp
         || ReaperActionArt(creature, _database.CreatureById(creature.CreatureTypeId)) is not null
         || creature.Dk2StateId is DropLandingRules.LandingState or PortalRules.JoiningState || IsTrainingAnimation(creature)
         || IsMeleeAnimation(creature, tick) || IsCastAnimation(creature, tick)

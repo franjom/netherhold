@@ -56,7 +56,7 @@ ADR-0819 added these state fields under hash/save 532: both flags, the active pr
 and the fear timer/amount/source are saved and hashed. New journal command tags are 38-41.
 The five special animation exclusions in the flying accessor remain outside the existing
 flight abstraction. Trap selection now consumes the same supported subset ([traps](traps.md#5-the-selectors), ADR-0820).
-The flight-form model substitution is not wired to Godot yet. The inherited
+The view draws the flight form as object 12's art (`WorldView.FormArt`, Q995). The inherited
 Crypt occupant discount in fear remains unbuilt; no shipped level has a Crypt (combat-fear.md).
 Native packet actions 27, 29-31, 38-39 and 137 decode to the shared commands; action 137 requires
 observed mappings for both creature ids. Native action 136's room-id mapping remains unsupported.

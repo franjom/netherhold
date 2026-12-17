@@ -137,7 +137,7 @@ public partial class WorldScene
         {
             slot.HasClip = false;
             slot.StopAnimation();
-            if (Model(mesh, lastFrame: false) is ModelMesh model)
+            if (Model(mesh, pose.HoldsLastFrame) is ModelMesh model)
             {
                 slot.ShowStatic(model);
             }

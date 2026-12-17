@@ -130,7 +130,7 @@ per creature it releases, and on the no-door path only when a rim tile is found.
 - **Not built:**
   - the door objects and their frames;
   - the shut when the room's tiles change (`0x004E2B7E`);
-  - message `0x42`, the redraw, and the bar's states 46/47 (it is drawn static);
+  - message `0x42`, the redraw, and the bar's states 46/47 (the view draws the bar at the pose of its placement, last frame for a locked Prison, and keeps it across toggles; HYPOTHESIS, Q974);
   - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile, unreachable) (it asked `0x80` until
     2026-12-03, which cannot cross a shipped Prison's cell edge; the fixture's Prison had no wall).
 

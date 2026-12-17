@@ -181,9 +181,9 @@ Readers:
   as one.
 - Target selector 6 (`0x00517AB0`, Possession) refuses a chicken.
 - The animation chooser `0x0048BE50` asks world slot `+0x188` (`0x0050DB20`, a
-  table looked up by id) for record 9. Object 9 is the Chicken, so the creature
-  most likely takes the Chicken object's art. This is presentation, and the
-  identification is STRONGLY INFERRED.
+  table looked up by id) for record 9 while the timer runs, whatever the state, and takes
+  its def `+0x51`, the Chicken object's art #0 (`0x0048C0B0`, STRONGLY INFERRED). The view
+  draws it (`WorldView.FormArt`, Q995).
 - A `Possessed` creature's update posts message `0x15` to its owner (`0x00489FA6`).
 - The dumper (`ChickenTimer`).
 
@@ -297,8 +297,8 @@ both from captured permissions. Approximations: the Hatchery is measured from it
 centroid tile rather than `NavigationPos`, and the tile box clamps to the last
 column. Burning simulation is built (ADR-0595); its presentation and native stream
 acceptance are in [shot-effects.md section5](shot-effects.md#5-the-inferno). The health
-source stamp and local bridge command 10 presentation are built (ADR-0601). Not modelled:
-chicken art and `+0xF2`. Level 18's Nemesis casts both unaided
+source stamp and local bridge command 10 presentation are built (ADR-0601), and the view draws
+the chicken art (Q995). Not modelled: the chicken art's rate after the advance (from its body speed, `0x0048C754`) and `+0xF2`. Level 18's Nemesis casts both unaided
 (`scenarios/keepers/level18_nemesis_inferno_chicken.yaml`). Inferno needs a stationary 30-tick
 shot with process 30. The battle step's predicted permission for Chicken is
 Thunderbolt's location test with target 3, and for Inferno the location test alone,

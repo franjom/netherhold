@@ -270,8 +270,10 @@ public sealed class ScenePresenter
             SparksShow = instance.SparksShow;
             HeadFire = instance.HeadFire;
             DrawHeightOffset = instance.DrawHeightOffset;
+            HoldsLastFrame = instance.HoldsLastFrame;
         }
 
+        public bool HoldsLastFrame { get; }
         public bool SparksShow { get; }
         public Fp32 DrawHeightOffset { get; }
         public bool HeadFire { get; }
@@ -324,7 +326,7 @@ public sealed class ScenePresenter
             && HeartVisual == other.HeartVisual && Alpha == other.Alpha && AddedLight == other.AddedLight
             && AnimationInitialPhase == other.AnimationInitialPhase && TexturePhase == other.TexturePhase
             && SparksShow == other.SparksShow && HeadFire == other.HeadFire
-            && DrawHeightOffset == other.DrawHeightOffset;
+            && DrawHeightOffset == other.DrawHeightOffset && HoldsLastFrame == other.HoldsLastFrame;
         }
 
         public override bool Equals(object? obj)
@@ -338,7 +340,7 @@ public sealed class ScenePresenter
             Mesh, Tile, OwnerPlayerId, GoldHeld, HashCode.Combine(PosX, PosY, Height, Heading, Scale, Pitch, Roll),
             HashCode.Combine(PreviousPosX, PreviousPosY, PreviousHeading, PlaysAnimation, AnimationStartedAt, AnimationLoops,
                 HashCode.Combine(PreviousHeight, PreviousPitch, PreviousRoll, HeartVisual, Alpha, AddedLight, AnimationInitialPhase,
-                    HashCode.Combine(TexturePhase, SparksShow, HeadFire, DrawHeightOffset))));
+                    HashCode.Combine(TexturePhase, SparksShow, HeadFire, DrawHeightOffset, HoldsLastFrame))));
         }
     }
 

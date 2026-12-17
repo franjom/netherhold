@@ -57,6 +57,13 @@ public sealed class Dk2ArtCatalogue
     /// <summary>The noncontiguous native slot37 (file +0xFD1), used by MPD display action77.</summary>
     public IReadOnlyDictionary<byte, Dk2ArtResource> CreatureArt37 { get; init; } =
         new Dictionary<byte, Dk2ArtResource>();
+    /// <summary>Slot 38 (file <c>+0x12CF</c>), the shuffle's art, and slot 40 (file <c>+0x1437</c>), the walk on another player's
+    /// floor; the late chooser asks them (0x0048C3CE, 0x0048C4D5). In shipped data 36 definitions have a 38 (-Walkback) and
+    /// three a 40 (the Thief's and Rogues'), all type-6 clips.</summary>
+    public IReadOnlyDictionary<byte, Dk2ArtResource> CreatureArt38 { get; init; } =
+        new Dictionary<byte, Dk2ArtResource>();
+    public IReadOnlyDictionary<byte, Dk2ArtResource> CreatureArt40 { get; init; } =
+        new Dictionary<byte, Dk2ArtResource>();
     /// <summary>Each creature's Icon1Resource (file <c>+0xC44</c>, e.g. <c>gui\creatures\evil\imp</c>), the
     /// compact definition's art at <c>+0x510</c> that the Hand's held-item icon draws (<c>0x0040D450</c>).</summary>
     public IReadOnlyDictionary<byte, Dk2ArtResource> CreatureIcons { get; init; } =
@@ -96,6 +103,12 @@ public sealed class Dk2ArtCatalogue
                 .ToDictionary(pair => pair.Key, pair => pair.Value[0]),
             CreatureArt37 = Read(Path.Combine(editor, "Creatures.kwd"), KwdRecordType.Creatures,
                 expectedStride: 5449, idOffset: 0xF4B, artOffset: 0xFD1, artCount: 1)
+                .ToDictionary(pair => pair.Key, pair => pair.Value[0]),
+            CreatureArt38 = Read(Path.Combine(editor, "Creatures.kwd"), KwdRecordType.Creatures,
+                expectedStride: 5449, idOffset: 0xF4B, artOffset: 0x12CF, artCount: 1)
+                .ToDictionary(pair => pair.Key, pair => pair.Value[0]),
+            CreatureArt40 = Read(Path.Combine(editor, "Creatures.kwd"), KwdRecordType.Creatures,
+                expectedStride: 5449, idOffset: 0xF4B, artOffset: 0x1437, artCount: 1)
                 .ToDictionary(pair => pair.Key, pair => pair.Value[0]),
             CreatureIcons = Read(Path.Combine(editor, "Creatures.kwd"), KwdRecordType.Creatures,
                 expectedStride: 5449, idOffset: 0xF4B, artOffset: 0xC44, artCount: 1)

@@ -311,9 +311,15 @@ public static class ArtSourceMap
 
             foreach (int slot in AssetCatalogue.CreaturePreviewSlots)
             {
+                Dk2ArtResource? special = slot switch
+                {
+                    37 => art.CreatureArt37.GetValueOrDefault(creature.CreatureId),
+                    38 => art.CreatureArt38.GetValueOrDefault(creature.CreatureId),
+                    40 => art.CreatureArt40.GetValueOrDefault(creature.CreatureId),
+                    _ => null,
+                };
                 Dk2ArtResource resource = slot is > 0 and <= 36 && slot <= resources.Count ? resources[slot - 1]
-                    : slot == 37 && art.CreatureArt37.TryGetValue(creature.CreatureId, out Dk2ArtResource? special)
-                        ? special : new Dk2ArtResource("", 0);
+                    : special ?? new Dk2ArtResource("", 0);
                 entries.Add(Model(AssetRef.ForCreature(creature.Name, AssetKind.Animation,
                     AssetCatalogue.CreaturePreviewAnimation(slot)), resource, "MPD preview resolved art slot"));
             }

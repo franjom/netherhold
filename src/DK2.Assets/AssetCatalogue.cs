@@ -98,8 +98,9 @@ public static class AssetCatalogue
 
 
     /// <summary>Raw resolved slots used by the MPD preview, counted actions and their one-step fallbacks, and the Reaper's
-    /// own actions: the landing's art 3 (fallback 10), the pickup's 23 and the roar's 35 (fallback 8).</summary>
-    public static readonly int[] CreaturePreviewSlots = [0, 1, 3, 5, 8, 9, 10, 14, 19, 20, 23, 28, 29, 31, 35, 37];
+    /// own actions: the landing's art 3 (fallback 10), the pickup's 23 and the roar's 35 (fallback 8); and the chooser's
+    /// drunk (34), shuffle (38) and enemy-floor (40) walks (<c>OrdinaryMovementArt</c>).</summary>
+    public static readonly int[] CreaturePreviewSlots = [0, 1, 3, 5, 8, 9, 10, 14, 19, 20, 23, 28, 29, 31, 34, 35, 37, 38, 40];
 
     public static string CreaturePreviewAnimation(int slot)
     {

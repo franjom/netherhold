@@ -110,7 +110,7 @@ the 45 are literals.
 
 **The drunk timer** is counted down by `Creature_Update` (`0x0048AA22`), set by the constructor
 and the state above, and read by the walk animation selector `0x0048BE50` (`0x0048C311`), which
-chooses the drunk walk art: presentation. Its one simulation reader is 146's count.
+chooses the drunk walk art (34), which the view draws (Q994). Its one simulation reader is 146's count.
 
 **147.** After `Age` 1, a creature that moved since the last turn (`+0xB4`/`+0xB8` against its
 position) ends its action (`0x00496D20`). It stores its position. While the action runs it holds
@@ -309,7 +309,7 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
   [scope and validation limits](casino-winner-slap.md#implementation-boundary).
 - Not modelled, all presentation: the table's four-second sound (it needs the wheel objects; the other creature sounds and the party's pop are built, see [sound-effects.md sections 9 and 12](sound-effects.md#12-rooms-creature-states); the pop is in the view, [sound-effects.md section 9](sound-effects.md#9-workshop-casino-prison-and-portal)), the music and its null-handle kick (ours takes the
   music as started), the tile flash and
-  effects, the wheel's spin (its `random(2)` is drawn), the drunk walk, 156's turn result beyond
+  effects, the wheel's spin (its `random(2)` is drawn), 156's turn result beyond
   waiting for it.
 - 154, the eviction a Casino's sale, loss or neighbour's change starts (`0x004D70D0`, `0x004D7100`,
   `0x004E44E0`), has a built return handler (ADR-0402, ADR-0406); neighbour

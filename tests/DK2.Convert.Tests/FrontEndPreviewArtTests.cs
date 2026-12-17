@@ -22,8 +22,14 @@ public class FrontEndPreviewArtTests
         {
             foreach (int slot in AssetCatalogue.CreaturePreviewSlots)
             {
-                Dk2ArtResource? expected = slot == 0 ? null : slot == 37 ? art.CreatureArt37[creature.CreatureId]
-                    : art.Creatures[creature.CreatureId][slot - 1];
+                Dk2ArtResource? expected = slot switch
+                {
+                    0 => null,
+                    37 => art.CreatureArt37[creature.CreatureId],
+                    38 => art.CreatureArt38[creature.CreatureId],
+                    40 => art.CreatureArt40[creature.CreatureId],
+                    _ => art.Creatures[creature.CreatureId][slot - 1],
+                };
                 ArtEntry entry = entries[AssetRef.ForCreature(creature.Name, AssetKind.Animation,
                     AssetCatalogue.CreaturePreviewAnimation(slot))];
                 Assert.Equal(expected is not null && !expected.IsEmpty, entry.HasSource);

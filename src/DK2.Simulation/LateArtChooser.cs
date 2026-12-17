@@ -16,15 +16,8 @@ internal static class LateArtChooser
     /// <summary>The entity keeps velocity at 1/16 of the body's (0x004D5AF0).</summary>
     private const int EntityVelocityShift = 4;
 
-    private enum OrdinaryArtSlot : byte
-    {
-        Standing = 39,
-        Walking = 1,
-        Running = 2,
-        Shuffling = 38,
-        Drunken = 34,
-        EnemyFloor = 40,
-    }
+    /// <summary>The standing art the stationary arm asks (0x0048C33A); the moving arms are <see cref="OrdinaryMovementArt"/>.</summary>
+    private const byte StandingArtSlot = 39;
 
     /// <summary>Returns whether the creature's art advances this turn. Native returns before the advance when the
     /// chosen slot's resolved record is absent (+0xB bit 0, 0x0048C41A and 0x0048C4E4), keeping the old clip. The
@@ -38,12 +31,12 @@ internal static class LateArtChooser
             return false;
         }
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        OrdinaryArtSlot slot = SelectOrdinaryArt(context, creature, definition);
-        if (!AnimationTimingRules.ResolvesPresent(definition, (byte)slot))
+        byte slot = SelectOrdinaryArt(context, creature, definition);
+        if (!AnimationTimingRules.ResolvesPresent(definition, slot))
         {
             return false;
         }
-        ActionAnimationClock.ChooseImmediateArt(creature, definition, (byte)slot, context.Rng);
+        ActionAnimationClock.ChooseImmediateArt(creature, definition, slot, context.Rng);
         return true;
     }
 
@@ -52,36 +45,15 @@ internal static class LateArtChooser
     internal static bool HasOrdinaryArt(SimulationContext context, CreatureState creature)
     {
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-        return AnimationTimingRules.ResolvesPresent(definition, (byte)SelectOrdinaryArt(context, creature, definition));
+        return AnimationTimingRules.ResolvesPresent(definition, SelectOrdinaryArt(context, creature, definition));
     }
 
-    private static OrdinaryArtSlot SelectOrdinaryArt(SimulationContext context, CreatureState creature, CreatureDef definition)
+    private static byte SelectOrdinaryArt(SimulationContext context, CreatureState creature, CreatureDef definition)
     {
         // Body_GetVelocity (0x004D5AF0) shifts each component arithmetically: still means both lie in 0..15.
         bool stationary = (creature.Body.Vel.X >> EntityVelocityShift) == 0 && (creature.Body.Vel.Y >> EntityVelocityShift) == 0;
-        bool drunken = creature.DrunkTicks > 0;
-        OrdinaryArtSlot slot;
-        if (stationary && creature.SpeedMode != CreatureSpeedMode.Shuffle)
-        {
-            slot = OrdinaryArtSlot.Standing;
-        }
-        else if (creature.SpeedMode == CreatureSpeedMode.Run)
-        {
-            slot = drunken ? OrdinaryArtSlot.Drunken : OrdinaryArtSlot.Running;
-        }
-        else if (creature.SpeedMode == CreatureSpeedMode.Shuffle)
-        {
-            slot = drunken ? OrdinaryArtSlot.Drunken : OrdinaryArtSlot.Shuffling;
-        }
-        else
-        {
-            slot = drunken ? OrdinaryArtSlot.Drunken : OrdinaryArtSlot.Walking;
-            if (AnimationTimingRules.HasArt(definition, (byte)OrdinaryArtSlot.EnemyFloor)
-                && context.World.Tile(creature.Tile).OwnerPlayerId != creature.OwnerPlayerId)
-            {
-                slot = OrdinaryArtSlot.EnemyFloor;
-            }
-        }
-        return slot;
+        return stationary && creature.SpeedMode != CreatureSpeedMode.Shuffle
+            ? StandingArtSlot
+            : (byte)OrdinaryMovementArt.SlotFor(context.World, definition, creature);
     }
 }

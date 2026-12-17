@@ -49,7 +49,7 @@ public sealed partial class WorldView
     }
 
     // Object types the placement switches on (Objects.kwd ids).
-    private const byte FloorGoldId = 1, GoldBagId = 2, StorePileId = 3, TortureWheelId = 8, ChickenId = 9, EggId = 47,
+    private const byte FloorGoldId = 1, GoldBagId = 2, StorePileId = 3, TortureWheelId = 8, ChickenId = 9, BatId = 12, EggId = 47,
         DungeonHeartId = 13, TrainingDummyId = 14, RouletteWheelId = 30, CoopId = 35, WorkBenchId = 46,
         SkullId = 49, LavatoryId = 51, BookCaseId = 64, TempleHandId = 66, GuardPostId = 70, CryptId = 75,
         HeartArchesId = 86, RouletteTableId = 87, BigStepsId = 88, ArchPillarId = 94, CasinoLeverId = 95,
@@ -585,6 +585,30 @@ public sealed partial class WorldView
         return _wallSides.TryGetValue(tileIndex, out side) ? side : -1;
     }
 
+    private readonly Dictionary<(int BarId, int RoomTiles), bool> _placedBarPoses = [];
+    private WorldState? _placedBarWorld;
+
+    /// <summary>Placing the bar (0x004E357E-0x004E35AF) writes its phase words once: 0xFFF, rate 0, when the room's Activation
+    /// (+0x59) is 0, else 0. So the pose is the Activation the bar was placed with, taken when this view first draws the room
+    /// (or the room's size changes, standing in for Room_Rebuild's re-placing). HYPOTHESIS, declared: after a toggle DK2 runs
+    /// the bar's states 46 (0x004A3760, phase zeroed) and 47 (0x004A3840, phase kept), whose end pose is unread and unbuilt;
+    /// ours keeps the placed pose across toggles.</summary>
+    private bool PlacedBarHoldsLastFrame(WorldState world, RoomInstance room, int barId)
+    {
+        if (!ReferenceEquals(_placedBarWorld, world))
+        {
+            _placedBarPoses.Clear();
+            _placedBarWorld = world;
+        }
+        (int, int) key = (barId, room.TileIndices.Count);
+        if (!_placedBarPoses.TryGetValue(key, out bool lastFrame))
+        {
+            lastFrame = (JailBreakRules.DoorOf(world, room) & JailBreakRules.Activated) == 0;
+            _placedBarPoses.Add(key, lastFrame);
+        }
+        return lastFrame;
+    }
+
     private static int Spread(int id, int range)
     {
         return (int)((unchecked((uint)id * 0x9E3779B1u) >> 8) % (uint)range);
@@ -620,7 +644,8 @@ public sealed partial class WorldView
                 }
 
                 into.Add(door);
-                into.Add(Decoration(world, facts.DoorTile, BarSlot, PrisonDoorBarId, owner, 0, 0, -1, 0x400));
+                ObjectView bar = Decoration(world, facts.DoorTile, BarSlot, PrisonDoorBarId, owner, 0, 0, -1, 0x400);
+                into.Add(bar with { HoldsLastFrame = PlacedBarHoldsLastFrame(world, room, bar.Id) });
                 break;
             case RoomTypeId.Crypt:
                 DecorateCryptBell(world, room, owner, into);
