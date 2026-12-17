@@ -42,8 +42,8 @@ built shows in the code that cites it, which the
   e.g. Q41. See [[Open Questions|Open-Questions]].
 - **Function record** (KB record): one file per `DKII.EXE` function in
   [`docs/research/functions/`](https://github.com/franjom/netherhold/tree/master/docs/research/functions),
-  named by its address, with its role, confidence, status, evidence and history.
-  See [[KB Coverage|KB-Coverage]].
+  named by its address, with its role, confidence, status, evidence and history, and
+  optionally a `verified:` stamp from a deep check of its code (ADR-0833). See [[KB Coverage|KB-Coverage]].
 - **Research note**: a document in
   [`docs/research/`](https://github.com/franjom/netherhold/tree/master/docs/research)
   on one mechanic, with its sources and confidence.

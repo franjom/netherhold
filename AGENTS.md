@@ -279,6 +279,15 @@ do not update themselves. `INDEX.md` there is
 generated (`dk2tools kb index`); never edit it by hand. The decision is
 ADR-0290.
 
+A record may carry a `verified:` stamp from a deep check (ADR-0833): the day, the
+commit checked, and `ok`, `not-ok` or `not-needed`, with one `gap:` line per gap, each
+naming an open-question row or a "won't build" reason. On a stamped record BUILT means
+mirrored whole and reached by a real input, so `kb check` rejects a BUILT record with a
+`not-ok` stamp and reports a stamp gone stale when its `implements:` files change. A
+record with no stamp has not been checked that way, whatever its status says. The check and the
+stamp's syntax are the `verify-function` skill (`.agents/skills/verify-function/SKILL.md`);
+whoever built the code does not verify it.
+
 ### Replace, do not append
 
 **The rule that matters most.** It is what produced a 6,491-line handoff and a

@@ -29,9 +29,9 @@ FOLDER_REL = "docs/research/functions"
 FOLDER = ROOT / FOLDER_REL
 DLL = ROOT / "src" / "DK2.Tools" / "bin" / "Release" / "net10.0" / "DK2.Tools.dll"
 
-HEADER_ORDER = ["address", "name", "role", "confidence", "status", "evidence", "implements"]
+HEADER_ORDER = ["address", "name", "role", "confidence", "status", "evidence", "implements", "verified", "gap"]
 TOKEN_KEYS = {"address", "confidence", "status", "evidence", "implements"}
-LIST_KEYS = {"evidence", "implements"}
+LIST_KEYS = {"evidence", "implements", "gap"}  # verified/gap: the deep check's stamp (ADR-0833), edited as a file
 CONFIDENCES = ("CONFIRMED", "STRONGLY INFERRED", "HYPOTHESIS", "UNKNOWN", "DISPUTED")  # ADR-0642
 STATUSES = ("READ", "PARTIAL", "BUILT", "SUPERSEDED")  # ADR-0660
 HISTORY_HEADING = "## History"
@@ -331,7 +331,7 @@ def make_server():
 
     @mcp.tool()
     def kb_get(address: str) -> dict:
-        """One function record: address, fields (header; evidence and implements as lists, other keys as strings),
+        """One function record: address, fields (header; evidence, implements and gap as lists, other keys as strings),
         reasoning (the body) and history (the '- YYYY-MM-DD agent: text' lines). Empty dict if there is no record.
         address: 0x0050EA70, 0050ea70 or FUN_0050EA70."""
         addr = normalize_address(address)

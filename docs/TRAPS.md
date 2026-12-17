@@ -8,6 +8,8 @@
 
 - `Copy-Item` preserves source timestamps: after restoring a mutation, touch the restored files or force a rebuild so incremental compilation cannot keep the mutated DLL.
 - A stalled context-mode connection can leave `ctx_execute` and `ctx_doctor` waiting while direct commands already work; bound diagnostic waits.
+- The context-mode hook cuts a `Read` or Bash result above a few kilobytes to its "best-matching parts" with no error; print a long file through `ctx_execute` to see all of it.
+- A `verified:` stamp names the commit that was read: after merging master, stamps whose `implements:` files moved read stale and `kb check` fails the records your change touches. Re-check the changed lines and restamp at the merged commit (ADR-0833).
 
 - A sandbox identity can differ from the checkout owner; use per-command `git -c safe.directory=<verified checkout path>` instead of changing the global trust list.
 - Existing `bin/Release` DLLs can predate checkout HEAD: rebuild the selected commit in an isolated worktree before DLL-reference or `--no-build` baseline probes; `JournalHeader.GitState` names the scenario tree, not the loaded binaries.

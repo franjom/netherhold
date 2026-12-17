@@ -20,6 +20,8 @@ and refresh both the lock and Claude metadata when a skill changes.
 
 Local cleanup policy and procedure: [housekeeping](housekeeping/SKILL.md).
 
+Local deep check of a function record, and its `verified:` stamp: [verify-function](verify-function/SKILL.md).
+
 Local remote-worker integration: [delegate-qwen](delegate-qwen/SKILL.md).
 Its installation and shared adapter are in [tools/qwen](../../tools/qwen/README.md).
 

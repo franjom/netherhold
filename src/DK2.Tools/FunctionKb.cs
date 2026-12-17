@@ -19,9 +19,12 @@ public sealed record FunctionRecord(
     {
         get
         {
-            return string.Join("\n", Name, Role, Confidence, Status, string.Join(",", Evidence), string.Join(",", Implements));
+            return string.Join("\n", Name, Role, Confidence, Status, string.Join(",", Evidence), string.Join(",", Implements), Verified?.Key ?? "");
         }
     }
+
+    /// <summary>The deep check's stamp (ADR-0833), or null for a record nobody has checked that way.</summary>
+    public Verification? Verified { get; init; }
 }
 
 public static partial class FunctionKb
@@ -40,7 +43,7 @@ public static partial class FunctionKb
     const string HistoryRule = "History line must be '- YYYY-MM-DD agent: text' (agent is lower-case letters, digits, hyphens)";
     /// <summary>Header keys whose value is a token, so a trailing ' # comment' can be stripped; name and role are prose.</summary>
     static readonly string[] TokenKeys = ["address", "confidence", "status", "evidence", "implements"];
-    static readonly string[] HeaderKeys = ["address", "name", "role", "confidence", "status", "evidence", "implements"];
+    static readonly string[] HeaderKeys = ["address", "name", "role", "confidence", "status", "evidence", "implements", "verified", "gap"];
 
     [GeneratedRegex(@"^0[xX](00[4-6][0-9A-F]{5})$")] private static partial Regex AddressRx();
     [GeneratedRegex(@"^- (\d{4}-\d{2}-\d{2}) ([a-z][a-z0-9-]*): (.+)$")] private static partial Regex HistoryRx();
@@ -164,7 +167,10 @@ public static partial class FunctionKb
             errors.Add($"{relativePath}: History is empty");
         }
 
-        return new FunctionRecord(relativePath, address, name, role, confidence, status, Many("evidence"), Many("implements"), body, history);
+        return new FunctionRecord(relativePath, address, name, role, confidence, status, Many("evidence"), Many("implements"), body, history)
+        {
+            Verified = ParseVerified(relativePath, Many("verified"), Many("gap"), status, errors),
+        };
     }
 
     /// <summary>Every FUN_00xxxxxx in the text, as eight upper-case hex digits.</summary>

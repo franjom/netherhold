@@ -6,7 +6,7 @@ using System.Diagnostics;
 
 namespace DK2.Tools;
 
-/// <summary>dk2tools kb check|index|apply-names. The gate half of AGENTS.md's knowledge-base rule.</summary>
+/// <summary>dk2tools kb check|index|verified|apply-names. The gate half of AGENTS.md's knowledge-base rule.</summary>
 static class FunctionKbCommand
 {
     const string Pointer = "See AGENTS.md, the function knowledge base rule: a function named in a change has a record; a changed verdict has a dated History line.";
@@ -19,6 +19,7 @@ static class FunctionKbCommand
         {
             "check" => Check(root, args),
             "index" => Index(root),
+            "verified" => Verified(root),
             "apply-names" => ApplyNames(root, args.Contains("--dry-run")),
             _ => Usage(),
         };
@@ -26,7 +27,7 @@ static class FunctionKbCommand
 
     static int Usage()
     {
-        Console.Error.WriteLine("usage: dk2tools kb check [--all|--staged|--since REF] | kb index | kb apply-names [--dry-run]");
+        Console.Error.WriteLine("usage: dk2tools kb check [--all|--staged|--since REF] | kb index | kb verified | kb apply-names [--dry-run]");
         return 2;
     }
 
@@ -182,7 +183,7 @@ static class FunctionKbCommand
             return relative.EndsWith("/INDEX.md", StringComparison.Ordinal);
         }
 
-        static HashSet<string> Paths(string text)
+        internal static HashSet<string> Paths(string text)
         {
             return text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToHashSet(StringComparer.Ordinal);
         }
@@ -193,7 +194,7 @@ static class FunctionKbCommand
         return [.. source.RecordPaths().Select(p => FunctionKb.Parse(p, source.Lines(p), errors))];
     }
 
-    static int Check(string root, string[] args)
+    internal static int Check(string root, string[] args)
     {
         try { return CheckCore(root, args); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -223,6 +224,10 @@ static class FunctionKbCommand
         }
         findings.AddRange(FunctionKb.CheckSet(records, source.Exists, source.Lines));
         var notes = new List<string>();
+        Dictionary<string, string> questions = FunctionKb.QuestionStates(source.Lines(FunctionKb.QuestionsFile));
+        findings.AddRange(FunctionKb.UntrackedGaps(records, questions));
+        List<StampState> stamps = Stamps(root, records, staged);
+        var staleFailed = new HashSet<string>(StringComparer.Ordinal);
 
         if (!all)
         {
@@ -257,6 +262,11 @@ static class FunctionKbCommand
                 FunctionRecord? merged = mergedLines.Length == 0 ? null : FunctionKb.Parse(relative, mergedLines, []);
                 IReadOnlyCollection<DateOnly> days = staged ? [today] : [today, .. Repo.CommitDays(root, baseRef, relative)];
                 findings.AddRange(FunctionKb.HistoryRequired(now, before, days, merged));
+                // A stamp that came in by merge as the other side wrote it was judged there, like its header.
+                if (merged is null || merged.HeaderKey != now.HeaderKey)
+                {
+                    staleFailed.Add(relative);
+                }
                 if (FunctionKb.StatusMismatch(now, before, merged) is { } mismatch)
                 {
                     findings.Add(mismatch);
@@ -268,8 +278,17 @@ static class FunctionKbCommand
                 }
             }
             findings.AddRange(FunctionKb.MissingRecords(changes, recorded));
+            if (!staged && baseRef != "HEAD")
+            {
+                staleFailed.ExceptWith(stamps
+                    .Where(s => s.Stale && staleFailed.Contains(s.Record.RelativePath) && !StaleAsLastCommitted(root, baseRef, s))
+                    .Select(s => s.Record.RelativePath).ToList());
+            }
+
+            findings.AddRange(FunctionKb.StaleTouched(stamps, staleFailed));
             notes.AddRange(CitersNote(root, source, reread, changedFiles));
         }
+        notes.AddRange(StampNotes(records, stamps, questions, all));
 
         if (findings.Count == 0)
         {
@@ -298,6 +317,104 @@ static class FunctionKbCommand
     }
 
     const int CitersShown = 12;
+    const int StaleShown = 12;
+
+    /// <summary>Every stamp against the tree, or against the index in staged mode. Three git calls per distinct
+    /// stamped commit (resolve it, its file list, what differs from it), whatever the number of records.</summary>
+    internal static List<StampState> Stamps(string root, IEnumerable<FunctionRecord> records, bool staged)
+    {
+        var commits = new Dictionary<string, (IReadOnlySet<string>, IReadOnlySet<string>)?>(StringComparer.Ordinal);
+        return FunctionKb.StampStates(records, commit =>
+        {
+            if (commits.TryGetValue(commit, out (IReadOnlySet<string>, IReadOnlySet<string>)? known))
+            {
+                return known;
+            }
+
+            string full = Repo.RunGit(root, "rev-parse", "-q", "--verify", commit + "^{commit}").Trim();
+            if (full.Length == 0)
+            {
+                return commits[commit] = null;
+            }
+
+            // --no-renames: a moved file must show under the path the record names, as deleted.
+            string[] diff = staged ? ["diff", "--cached", "--no-renames", "--name-only", full] : ["diff", "--no-renames", "--name-only", full];
+            return commits[commit] = (Source.Paths(Repo.RunGit(root, "ls-tree", "-r", "--name-only", full)), Source.Paths(Repo.RunGit(root, diff)));
+        });
+    }
+
+    /// <summary>A range check (CI's <c>--since</c>) runs after the commits were made: a stamp fresh when the
+    /// range last touched its record, and stale only through a later commit to the code, was not stale in the
+    /// change that touched it. True when the record is touched in the working tree only.</summary>
+    internal static bool StaleAsLastCommitted(string root, string baseRef, StampState state)
+    {
+        if (!state.CommitKnown)
+        {
+            return true;
+        }
+
+        string last = Repo.RunGit(root, "log", "-1", "--format=%H", $"{baseRef}..HEAD", "--", state.Record.RelativePath).Trim();
+        if (last.Length == 0)
+        {
+            return true;
+        }
+
+        string[] diff = ["diff", "--no-renames", "--name-only", state.Record.Verified!.Commit, last, "--", .. state.ChangedSince];
+        return Repo.RunGit(root, diff).Trim().Length > 0;
+    }
+
+    /// <summary>The counts, the stale stamps (the first few unless <paramref name="all"/>) and the gaps whose
+    /// question has closed. Nothing when no record carries a stamp.</summary>
+    static IEnumerable<string> StampNotes(List<FunctionRecord> records, List<StampState> stamps,
+        Dictionary<string, string> questions, bool all)
+    {
+        if (stamps.Count == 0)
+        {
+            yield break;
+        }
+
+        yield return "kb check: " + FunctionKb.Count(records, stamps);
+        var stale = stamps.Where(s => s.Stale).ToList();
+        foreach (StampState s in all ? stale : stale.Take(StaleShown))
+        {
+            yield return $"  stale 0x{s.Record.Address}: {s.Why}";
+        }
+
+        if (!all && stale.Count > StaleShown)
+        {
+            yield return $"  (and {stale.Count - StaleShown} more stale; kb verified lists them)";
+        }
+
+        foreach (string closed in FunctionKb.ClosedGaps(records, questions))
+        {
+            yield return "  " + closed;
+        }
+    }
+
+    /// <summary>dk2tools kb verified: the counts, then every not-ok record with its gaps and every stale stamp.</summary>
+    static int Verified(string root)
+    {
+        var errors = new List<string>();
+        List<FunctionRecord> records = Load(new Source(root, staged: false), errors);
+        if (errors.Count > 0) { foreach (string e in errors) { Console.Error.WriteLine(e); } return 1; }
+        List<StampState> stamps = Stamps(root, records, staged: false);
+        Console.WriteLine($"kb verified: {records.Count} records, {FunctionKb.Count(records, stamps)}");
+        foreach (StampState s in stamps.Where(s => s.Record.Verified!.Verdict == Verification.NotOk))
+        {
+            Console.WriteLine($"not-ok 0x{s.Record.Address} {s.Record.Name} ({s.Record.Status}, {s.Record.Verified!.Date} {s.Record.Verified.Commit})");
+            foreach (VerificationGap gap in s.Record.Verified.Gaps)
+            {
+                Console.WriteLine($"  {(gap.WontBuild ? "won't build:" : gap.Question)} {gap.Text}");
+            }
+        }
+
+        foreach (StampState s in stamps.Where(s => s.Stale))
+        {
+            Console.WriteLine($"stale 0x{s.Record.Address} {s.Record.Name}: {s.Why}");
+        }
+
+        return 0;
+    }
 
     /// <summary>The files a changed record's address is cited in and this change leaves alone, as a note:
     /// they were written against the old reading (<see cref="FunctionKb.UntouchedCiters"/>).</summary>

@@ -6425,6 +6425,9 @@ gives a record that is neither CONFIRMED nor STRONGLY INFERRED its name with the
 are applied per reviewed cluster of a sweep (owner, 2026-10-14). Look a function up by
 address, or find it with `search_symbols_by_name` on the plain name.
 
+**Amendment (2026-12-16, ADR-0833).** The header may also carry `verified:` and `gap:` lines, the stamp of a
+deep check; BUILT then means mirrored whole and reached by a real input.
+
 ## ADR-0291 — Tier B is the ring scan with the per-tile chain
 **Date:** 2026-09-30 · **Status:** accepted · Research: `imp-claim-path.md` §2, `imp-task-stealing.md` §4
 
@@ -19846,3 +19849,49 @@ whatever the process last held.
 
 **Consequences.** Hash/save 616. The campaign is unchanged. A host reads definitions from `GameSimulation.Database`;
 its own copy would show a Gold seam's authored worth. Nothing outside the harness and tests starts a skirmish yet.
+
+## ADR-0833 - a function record carries a verified stamp from a deep check
+**Date:** 2026-12-16 | **Status:** accepted | **Systems:** tooling-process
+
+**Context.** On 2026-12-16 the owner played Level 6b and found four bugs in code whose records said BUILT
+or PARTIAL. Three were not misreadings. The loader's record (`0x0050B5B0`) said it converts trigger types 16
+and 23 from seconds to turns while the dispatcher's record (`0x00518AD0`) said the value is used as found,
+and nothing compared the two. The mover's record (`0x004B2030`) said in words that a step test was "not
+modelled", and no question tracked it. The Prison Door Bar click (`0x004075E0`) was built and unit-tested
+while the hover picker excluded the bar, so no click reached it. A record's status said a reading had been
+mirrored; nothing checked that all of it was, or that a real input reaches it.
+
+**Decision.**
+1. **The stamp.** A record's header may carry `verified: <day> <commit> <verdict>` and, under it, `gap:`
+   lines. The commit is the one whose code was read. The verdict is `ok` (every branch is ours or a declared
+   deviation, every input agrees at both ends, a real input reaches it), `not-ok` (at least one gap) or
+   `not-needed` followed by the reason. A gap is `Q<number> text`, naming a row of `open-questions.md`, or
+   `won't build: reason`. A stamp, like any header line, needs a History line dated the day it changes.
+2. **On a stamped record, BUILT means built whole and reachable.** `kb check` rejects a BUILT record with a
+   `not-ok` stamp: build the gap or set PARTIAL. A stamped PARTIAL record lists at least one gap and cannot
+   be `not-needed`, `ok` takes no open gap, a READ record cannot be `ok`, and a gap must name an existing
+   question row. The check turns each hole a record's prose admits into a `gap:` line; the gate reads the
+   lines, not the prose. An unstamped record keeps ADR-0660's meaning, which nobody has checked.
+3. **Stale.** A stamp is stale when a file on the record's `implements:` lines differs from the stamped
+   commit, or the clone lacks that commit. `kb check` reports stale stamps and fails only on a record the
+   change itself touches: re-check it, or remove the `verified:` and `gap:` lines. Failing on every stale
+   stamp would block each commit to a shared file until all its records were read again. The rule watches
+   the mirroring files only: a change to a picker, a command poster or the test that proved the reach does
+   not stale an `ok` stamp.
+4. **The check** is the `verify-function` skill: the whole function re-read from disassembly before its
+   record is opened, every branch mapped to our code, every input traced to its writer, and a test or replay
+   named that enters where a real session does. The verifier is not whoever built the code.
+5. **Counts.** `kb check`, `kb verified` and `status` print verified ok, not-ok, not-needed, stale and
+   unverified (BUILT and PARTIAL records with no stamp). `kb verified` lists each not-ok record and its gaps.
+
+**Why a commit and not a date.** "Changed since" needs a point in history; a date cannot say which side of
+a same-day commit was read.
+
+**Consequences.** A stamp names an existing commit, so it lands in a commit after the code it checks: a fix
+and its new stamp are two commits, and between them the record is unverified. A rebase or squash that
+rewrites the stamped commit orphans the stamp, which then reads stale: stamp again at the rewritten commit.
+A record whose code changes often goes stale often; that is the stamp saying nobody has read the function
+against the code as it now is. The check reads rules, timing and state. It does not see how the game looks
+or sounds: the wrong model on the torture chair passed a test of the animation name, and only a
+side-by-side capture catches that. `INDEX.md` is unchanged. The gate acts only on records that carry a
+stamp; whether the check runs over the whole knowledge base is a separate decision of the owner's.

@@ -112,6 +112,7 @@ internal static class StatusCommand
         Console.WriteLine($"  reserved ADR ids      {DescribeGaps(adrIds)}");
         Console.WriteLine($"  research docs         {researchDocs}");
         Console.WriteLine($"  question rows         {questionRows}, highest Q{highestQuestion}");
+        Console.WriteLine($"  function records      {FunctionRecordsLine(root)}");
         Console.WriteLine($"  HashVersion           {(hashVersion.Success ? hashVersion.Groups[1].Value : "?")}");
         Console.WriteLine($"  determinism pin       {(pin.Success ? pin.Groups[1].Value : "?")}");
         Console.WriteLine();
@@ -378,6 +379,14 @@ internal static class StatusCommand
         {
             return a == b ? $"ADR-{a:D4}" : $"ADR-{a:D4} \u2026 ADR-{b:D4}";
         }
+    }
+
+    /// <summary>The function records by status, and where their verified stamps stand (ADR-0833).</summary>
+    static string FunctionRecordsLine(string root)
+    {
+        List<FunctionRecord> records = FunctionKbCommand.Load(new FunctionKbCommand.Source(root, staged: false), []);
+        List<StampState> stamps = FunctionKbCommand.Stamps(root, records, staged: false);
+        return $"{records.Count}: {FunctionKb.Count(records, stamps)}";
     }
 
     /// <summary>The ids skipped between runs, which are the reserved ones.</summary>

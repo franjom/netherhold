@@ -172,6 +172,17 @@ These are hard failures:
   Release`, report pass, fail and skip counts as printed, and note that a
   second worktree skips the capture tests.
 
+## 4a. A deep check of one function (the `verified:` stamp)
+
+When the caller asks for a deep check of a record, not a branch review, follow
+`.agents/skills/verify-function/SKILL.md` instead of sections 0 to 2: read the
+whole function before its record, map every branch to our code, trace who
+writes each input, and prove a real input reaches our code. You still write
+nothing in the repository; the caller writes the stamp from your report. In a
+branch review, a changed `verified:` or `gap:` line is a claim like any other:
+the stamped commit must be the code that was read, and every gap must be one
+the binary shows.
+
 ## 5. Ghidra etiquette
 
 Use the pyghidra-mcp tools, never `tools/ghidra/ghidra.py` headless runs.

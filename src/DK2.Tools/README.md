@@ -10,7 +10,8 @@ the usage. Families: `kwd` (read, round-trip and rewrite KWD/KLD files), `wad`, 
 `str` (list archive and string contents), `convert` and `where` (asset conversion and
 lookup, via `DK2.Convert`), `capture-diff`, `trigger-diff`, `trigger-run`, `replay`
 and `decide` (comparing simulation runs with recorded captures), `coverage`, `kb`
-(the function knowledge base), `docs` (doc budgets and the system tags of ADR-0643),
+(the function knowledge base: `check`, `index`, and `verified`, which counts the `verified:`
+stamps and lists each not-ok record with its gaps and each stale stamp, ADR-0833), `docs` (doc budgets and the system tags of ADR-0643),
 `wiki` (the generated wiki pages, `Wiki/`), `simmatrix` (which simulation system reads and
 writes which state, `SimMatrix/`; `wiki` writes it too), `status`, `sgmap` and
 `verification-ledger`, `journal-report` (offline comparison of a journal with supplied
