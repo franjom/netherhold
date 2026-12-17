@@ -32,6 +32,7 @@ records use the same scale, plus DISPUTED (ADR-0642).
 | Research notes built against research only, and stale claims | `dk2tools coverage` |
 | Creature states and actions built, unreachable or unbuilt | `dk2tools coverage states`, `dk2tools coverage actions` |
 | Function records by status (READ / PARTIAL / BUILT) | `grep -h '^status:' docs/research/functions/*.md \| sort \| uniq -c` |
+| Function records with a `verified:` stamp: ok, not-ok, stale, and BUILT or PARTIAL with none | `dk2tools kb verified` |
 | How much of DKII.EXE has no record | the census, `tools/kb/census.py` ([binary-census.md](research/binary-census.md) §1) |
 
 ## How much of the binary is read — measured 2026-12-10, updated 2026-12-16
@@ -46,13 +47,17 @@ above, at hash 587, with later counts where marked:
   through vtables, and every lead read from the ranked list so far was presentation or
   plumbing. The largest groups sit beside World, Player, Object, Kwd-loader and
   ComputerPlayer functions.
-- **Since the census (2026-12-16, hash 618).** Triage recorded 610 of the 632, so the core range now
-  holds 2,959 records: 1,061 BUILT, 466 PARTIAL, 1,430 READ and 2 superseded. The 63 gameplay
-  functions it found with work to do are finished; what is still missing from them is in
-  [HANDOFF](HANDOFF.md#project-state-at-a-glance--2026-12-16-hash-618). The 451 non-gameplay triage
+- **Since the census (2026-12-16, hash 618).** Triage recorded 610 of the 632. Recounted on 2026-12-17
+  (hash 631), the core range holds 2,967 records: 1,046 BUILT, 490 PARTIAL, 1,429 READ and 2 superseded.
+  The 63 gameplay functions it found with work to do are finished; what is still missing from them is in
+  [HANDOFF](HANDOFF.md#project-state-at-a-glance--2026-12-16-hash-631). The 451 non-gameplay triage
   records (plumbing, loader, debug, presentation, network) have had one reading and no review.
 - **Read but not mirrored.** A READ record is read and not built, so it is also work to do, unless it is
   a helper whose output our code takes another way.
+- **Built, and checked as built.** A BUILT or PARTIAL status is a claim that has had no second look unless the
+  record carries a `verified:` stamp (ADR-0833). Of the 1,821 BUILT and PARTIAL records, 50 do: 9 ok, 41 not-ok
+  (the pilot of 2026-12-16, [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16)).
+  `dk2tools kb verified` prints the counts.
 - **Creature states:** 219 of 281 built, 38 unreachable in DK2, 24 unbuilt. **Creature
   actions:** 62 of 81 built, 5 unreachable, 14 never begun by any state.
 - **Research notes (2026-12-16):** 178 of 369 name the code that implements them, 191 are research only.

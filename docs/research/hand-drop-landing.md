@@ -116,8 +116,8 @@ all unbuilt).** [0046EAB0](functions/0046EAB0.md) runs the Heart push, then the
 Torture snap, Temple splash and Combat Pit scatter, then the flyer's descent
 and the predicted-at-floor gate, then the landing work. The conditions are
 decompile reads.
-- **Heart (type 5),** when the state's `+0x1C` is 1, the tile is not an inner
-  Heart tile and the definition's `+0x686` bit 0 or bit 7 is clear
+- **Heart (type 5),** when the state's `+0x1C` is 1, the tile is an inner
+  Heart tile (`0x004DA150` returns 0 there; Q988) and the definition's `+0x686` bit 0 or bit 7 is clear
   (`0x0046EAE4..0x0046EB4A`): it finds the room's first object of type 0xD and
   adds a physical velocity of magnitude `0x8000` away from it. Age 1 is the
   first update after the turn the state was set (255's note, not re-read), so

@@ -19894,4 +19894,6 @@ A record whose code changes often goes stale often; that is the stamp saying nob
 against the code as it now is. The check reads rules, timing and state. It does not see how the game looks
 or sounds: the wrong model on the torture chair passed a test of the animation name, and only a
 side-by-side capture catches that. `INDEX.md` is unchanged. The gate acts only on records that carry a
-stamp; whether the check runs over the whole knowledge base is a separate decision of the owner's.
+stamp; whether the check runs over the whole knowledge base is a separate decision of the owner's. The
+pilot's verdicts, cost and a proposed order are in [VERIFICATION_SWEEP_PLAN.md](VERIFICATION_SWEEP_PLAN.md),
+section 8.

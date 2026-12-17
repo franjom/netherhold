@@ -1,8 +1,9 @@
 # Verification sweep of everything built
 
-- **Status:** underway, with no progress since the 2026-10-05 audit (checked 2026-10-15).
+- **Status:** underway, with no progress on the rule ledger since the 2026-10-05 audit (checked 2026-10-15).
   The ledger exists and checks A, B and a D pilot have run as audits (§2); no rule has passed
-  all four, and the ledger's A-D cells are still blank except one C entry.
+  all four, and the ledger's A-D cells are still blank except one C entry. A second check, on function
+  records and not on rules, had a pilot on 2026-12-16 (§8, ADR-0833).
 - **Why:** the ADR-0232 audit found a built rule resting on a misread "only writer" claim: a
   heartless player's heart was taken to be the origin, and DK2 uses (1, 1). The earlier checks
   had been done one feature at a time. This sweep checks every built rule once, in a fixed order,
@@ -153,3 +154,68 @@ blind readings; the omissions were early returns, flags and mode parameters, not
    relabelling as the pass reaches them.
 7. **Limits.** At most two agents at once, each given a whole unit (about 13 records); the
    comparison runs after both blind readings of a unit are written.
+
+## 8. The deep check and the verified stamp: pilot of 2026-12-16
+
+Section 7 asks whether a record reads the binary right. The deep check asks what the four Level 6b bugs
+showed nobody asked: was all of the function built, and can a real input reach it (ADR-0833; the steps
+are the `verify-function` skill). A verifier that did not build the code re-reads the whole function
+before its record, maps every branch to our code, traces who writes each input, and names a test or
+replay that enters where DK2's own route does. The caller re-reads what a player would notice, writes
+the `verified:` stamp and gives every gap a question row.
+
+**Pilot.** 50 records around the Prison, the torture devices, the hand and trigger loading; 33 checked
+at `6d2fca767` and 17 at `8f2050bf7`, 13 of those re-checked after master changed their code.
+
+| | records |
+|---|---|
+| ok | 9, all BUILT |
+| not-ok | 41: 19 that said BUILT are now PARTIAL, 19 were PARTIAL, 3 were READ |
+| not-ok on lesser gaps only | 20 |
+| gap lines | 77 (30 medium, 47 low) on 60 question rows, 57 of them new (Q941 to Q997) |
+
+**The known bugs, on the code before their fix.** The time limit running four times too fast: found, with
+the action-point highlight (the Q919 symptom) and timer 16 beside it. The step back through Prison bars:
+the mechanism found (the slide skips the pass's tests), rated medium, the Prison not named. The Prison
+Door Bar click: not found. Every link from the click to the command existed, so a static read counted
+the arm as ours; the picker never offered the bar. The check listed "no test enters through the real
+pick" (Q965) and no more. The prompts of the first two units pointed at the step that finds the bug;
+only the third was a blind test. Line coverage of the owner's recorded Level 6b session, replayed
+headless, showed the lock toggle unreached at once: 0 of its 18 lines.
+
+**What a finding is worth.** The caller re-read 16 medium or high findings, the cited instructions for 14
+and our side alone for 2, and all held. A second reviewer then re-derived some twenty gaps from the
+binary: all held in substance, one was misfiled (a "landing push" that is the Heart push) and three
+sentences were imprecise. One further medium finding was overstated, shown by another unit's reading of
+the sender. A
+verifier's count of branches and its line numbers are approximate. Findings read once are marked so in
+the records.
+
+**Cost, measured.** 43 records in ten metered units: 2.94 million tokens and 179 agent-minutes, so about
+68,000 tokens and 4.2 minutes a record (median function 2.8 minutes, from 20 seconds to 14 minutes). A
+unit costs 240,000 to 360,000 tokens whether it holds two functions or six. The caller's triage and
+writing took about as long again and was not metered. Re-checking 13 records after their code changed:
+211,000 tokens and 11 minutes for all of them.
+
+**Extrapolation.** The pilot's records are about twice the usual size, so for the 1,821 BUILT and PARTIAL
+records: 60 to 125 million tokens and 30 to 65 hours with two verifiers. The 2,300 READ records name no
+code and need only steps 1 and 5; the whole knowledge base is 110 to 205 million tokens. The pilot wrote
+57 new question rows for 50 records; at that rate the BUILT and PARTIAL records give about 2,000, fewer
+if smaller functions hold fewer gaps.
+
+**What it does not catch.** How the game looks, sounds and feels: the wrong model on the torture chair is
+in the function the pilot checked last, and the check cannot see it. That needs a side-by-side capture.
+A click that never arrives needs a replay through the adapter's own pick, or the coverage of a recorded
+session.
+
+**Cheaper checks to run first.**
+- A text scan: 76 BUILT records say "not built", "not modelled" or the like in their own body, 71 of them
+  in a sentence that cites no question. No binary is needed to list them.
+- Coverage of the owner's recordings. A journal replays headless under the test projects' collector in
+  about a minute and gives, per file and method, the lines real play reached.
+
+**Order for a full run.** Records whose `implements:` files the owner's recordings execute come first:
+about 1,130 of the BUILT and PARTIAL records for the Level 6b session alone. Within those, BUILT before
+PARTIAL (a PARTIAL record already admits gaps), and input-driven functions (the hand, possession, the
+picker) not before a replay through the adapter's pick exists, since without it each ends at Q965. Then
+the rest by subsystem. Two verifiers at once, three to six related records a unit.

@@ -74,6 +74,12 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   ([prison-gate.md](research/prison-gate.md#5-the-door-bar-as-a-hand-target)), and nothing is pushed
   through its bars any more (Q938-Q940 answered).
 
+- Function records checked against the code (ADR-0833; `verify-function` skill): a record may carry a `verified:` stamp.
+  The pilot of 2026-12-16 stamped 50 records, 9 ok and 41 not-ok, and opened Q941 to Q997 for their gaps. The 1,772
+  other BUILT and PARTIAL records have not had that check, whatever their status says. `kb check` and `dk2tools kb verified`
+  print the counts and each not-ok record's gaps. Results, cost and a proposed order for the rest, which is the owner's
+  decision: [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16).
+
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
   coverage. Neither counts nor historical test totals are maintained here.

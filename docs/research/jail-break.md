@@ -90,7 +90,8 @@ Over the room's floor tiles, each thing on the ground, not dying, whose owner is
 any, with `all`):
 - **With a door:** a random point of the tile **south of the door** (`random(0x1000)` on each
   axis, x first), walked to resuming 121: options `0x68` if `0x0048EBF0` accepts the tile,
-  otherwise `0x6C`.
+  `0x6C` as the retry if that route fails, no route if it refuses the tile
+  ([004E2E70](functions/004E2E70.md), Q972).
 - **Without:** a random rim tile (`0x004E8430`), walked to resuming 121.
 
 With `message` it posts `0x42` to the room's owner. It calls `0x004E2D40(1)` inside its loop, once

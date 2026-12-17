@@ -151,8 +151,8 @@ category's per-tick effect, and every other walk has none. Built as
 
 ## 6. What is still open
 
-- **`+0x3c`'s meaning** (§5). The next step is the caller at `0x004BFBD0`, which
-  is the shortest of the three and the one that compares against `0x4B`.
+- **`+0x3c`'s meaning** (§5). The caller that compares against `0x4B` is `0x004BFBD0`,
+  read in [its record](functions/004BFBD0.md) (Q768).
 - Naming the six categories `CreatureStateCategory` still leaves as `UnnamedNN`.
   All 36 hook bodies are now read (§7.2, `state-category-hooks.md`) and settle
   none of them: five of the six have no hook at all. The **state handlers** are

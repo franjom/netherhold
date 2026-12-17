@@ -177,7 +177,7 @@ The two gates in [0x005992B0](functions/005992B0.md): `[0x006ED540 + tag]` is th
 of the thing table, which ours meets by looking every candidate up by id (nothing to build); sink
 `+0xD1` is set while binding 26 is held (default PAGE UP, probably the manual's "Pick up Objects
 (Not creatures)", see controls.md) through the setter [0x0059C130](functions/0059C130.md): creatures
-leave the rendered list, a non-creature winner falls to the sweep and the sweep runs object-only.
+leave the rendered list, the class-0 winner falls to the sweep and the sweep runs object-only.
 Not built (ours has no binding 26). The entity arms run only with a tile under the pointer; ours
 calls `PickHoverEntity` only when `ScreenToTile` returns one, the same outcome (HYPOTHESIS).
 
