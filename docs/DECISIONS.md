@@ -18133,8 +18133,8 @@ non-combat state is harmless: entering Combat ends it and only the fight states 
 **Consequences.** Hash/save 490. A fighter that flees or changes combat state within its hold stays busy
 as DK2's does; the Imp states 22, 16, 18 and 20 read the same busy test. Level 5: a fighter that swung and
 moves to a flee or another combat state within about ten turns without a route start. The pick-up skips
-the end when the activity code (`0x00478A20`) is 0x4B (`0x004BFBF8`), state 75's category's; ours tests
-state 75, the other states sharing that code unread (Q768). Tests: `MeleeHoldEndTests` (five, three fail on
+the end when the activity code (`0x00478A20`) is 0x4B (`0x004BFBF8`), which no code is (DK2-101, Q768;
+[004BFBD0](research/functions/004BFBD0.md)); ours tests state 75. Tests: `MeleeHoldEndTests` (five, three fail on
 the old code); `WorldViewTests` follow.
 
 ## ADR-0763 - a lifted creature stays attackable until its own update refreshes the bit
@@ -18299,8 +18299,8 @@ counting paths only: the main path after its NumberOfSlaps count (`0x0048BCAA`, 
 `0x0048BCB2`/`0x0048BCC0`), states 209 and 255 before theirs (events `0x0048BD08`/`0x0048BD16`,
 count `0x0048BD77`). The damage-only and refused arms fire nothing. `Hand_PrepareCreature`
 (`0x004BFBD0`), once it takes state 75 afresh, stamps `+0x2CC` and fires player event 58 to the
-lifting keeper (`0x004BFCB0`) and creature event 65 (`0x004BFCBD`); a creature already in 75
-jumps past all of it (`0x004BFBFB`) to the lift sound alone. All before the hand's capacity test.
+lifting keeper (`0x004BFCB0`) and creature event 65 (`0x004BFCBD`); its jump past all of it to the
+lift sound alone (`0x004BFBFB`) tests an activity code against 0x4B and never fires (DK2-101). All before the hand's capacity test.
 The hand callback `0x004C0BE0` stops the creature afterwards (`0x004C0C82..0x004C0C95`). Both events run the trees at once. Shipped users:
 Level 1's triggers 212 (event 60, speech 29) and 257 (event 58, speech 60), Level 6a's creature
 trigger 24 (event 65). STRONGLY INFERRED: read in DKII.EXE (disassembly re-read 2026-11-13).
@@ -18313,7 +18313,8 @@ the creature's velocity is zeroed after the events.
 
 **Consequences.** Hash/save 495, pin `0xDFC50CFE61D3FADF`; no new state. Level 1's tutorial now
 speaks at the first slap and the first lift. Ours keys "already in 75" on the state id where DK2
-tests the activity code 0x4B (Q768), so a state sharing that code would fire events in ours.
+tests the activity code 0x4B, which no code equals (DK2-101, Q768), so a creature already in 75 fires
+nothing in ours and all of it again in DK2.
 
 ## ADR-0771 - the Call to Arms flag's recall raises effect 330 every third pass
 **Date:** 2026-11-13 | **Status:** accepted | **Systems:** keeper-spells, camera-lighting
