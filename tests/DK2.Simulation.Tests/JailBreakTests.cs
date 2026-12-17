@@ -24,9 +24,18 @@ public sealed class JailBreakTests
     private static readonly TilePos Outside = new TilePos(10, 4);
     private static readonly TilePos Rim = new TilePos(8, 4);
 
-    private static (GameDatabase, WorldState) World(int size = 5)
+    private static (GameDatabase, WorldState) World(int size = 5, bool convertible = false)
     {
         GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        if (convertible)
+        {
+            // The shipped Prison terrain is an attackable room, which a rival's worker converts.
+            db = new GameDatabase(db.Terrain.Values.Select(t => t.TerrainId == Dk2TerrainFixture.PrisonTerrain
+                    ? t with { Flags = t.Flags | TerrainFlags.Room | TerrainFlags.Attackable } : t),
+                db.Rooms.Values, db.Creatures.Values, db.Variables, db.KeeperSpells.Values,
+                objects: db.Objects.Values, shots: db.Shots.Values);
+        }
+
         var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, Hero, PlayerIds.Neutral, Keeper, Rival]);
         for (int y = 1; y <= 8; y++)
         {
@@ -183,6 +192,80 @@ public sealed class JailBreakTests
 
         Assert.False(PrisonRules.IsImprisoned(comrade));
         Assert.True(PrisonRules.IsImprisoned(stranger));
+    }
+
+    /// <summary>Q971: a Prison taken by its captive's keeper runs its slot <c>+0x0D</c> (<c>0x004E2C30</c>),
+    /// which after the kick calls <c>0x004E2E70(0, new owner, 0)</c>: the taker's creature on the cell floor
+    /// walks out through the door in 121 and is free once off the floor; another side's captive stays.</summary>
+    [Fact]
+    public void APrisonTakenByItsCaptivesKeeperLetsTheCaptiveWalkOutThroughTheDoor()
+    {
+        (GameDatabase db, WorldState world) = World(convertible: true);
+        CreatureState captive = Prisoner(db, world, Rival, Cell);
+        CreatureState stranger = Prisoner(db, world, Hero, new TilePos(7, 5));
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new TileWorkSystem(), new CreatureMovementSystem(), new PrisonSystem(), new PrisonerWanderSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        for (int i = 0; i < 2000 && Prison(db, world).OwnerPlayerId != Rival; i++)
+        {
+            world.QueueWork(Rim.X, Rim.Y, TileWorkKind.ConvertRoom, Rival);
+            sim.Tick();
+        }
+
+        Assert.Equal(Rival, Prison(db, world).OwnerPlayerId);
+        Assert.True(JailBreakRules.IsEscaping(captive));
+        Assert.Contains(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={captive.Id} ", StringComparison.Ordinal));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={stranger.Id} ", StringComparison.Ordinal));
+
+        bool crossedTheDoor = false;
+        for (int i = 0; i < 400 && PrisonRules.IsImprisoned(captive); i++)
+        {
+            sim.Tick();
+            crossedTheDoor |= captive.Tile == Door;
+        }
+
+        Assert.False(PrisonRules.IsImprisoned(captive));
+        Assert.True(crossedTheDoor, "the captive did not leave through the door");
+        Assert.Contains(sink.Events, e => e.Kind == "prisoner_freed" && e.Detail.StartsWith($"creature={captive.Id} ", StringComparison.Ordinal)
+            && e.Detail.Contains("reason=walked_out"));
+    }
+
+    /// <summary>Q976: the overcrowding break calls <c>0x004E2E70(1, 0, 1)</c>, which asks a creature's
+    /// container state and owner, not captivity: the keeper's own creature standing in the cell walks
+    /// out with the captives and is idle once off the floor.</summary>
+    [Fact]
+    public void AnOvercrowdingBreakSendsOutTheKeepersOwnCreatureStandingInTheCell()
+    {
+        (GameDatabase db, WorldState world) = World(3);   // one floor tile, (6, 4): capacity two
+        var floor = new TilePos(6, 4);
+        for (int i = 0; i < 4; i++)
+        {
+            Prisoner(db, world, Rival, floor);
+        }
+
+        CreatureState visitor = world.SpawnCreature(db, GoblinId, Keeper, floor);
+        (GameSimulation sim, ListEventSink sink) = Simulation(db, world);
+
+        for (int i = 0; i < SimulationTiming.TicksPerSecond * 3 && !sink.Events.Any(e => e.Kind == "jail_break"); i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Contains(sink.Events, e => e.Kind == "jail_break");
+        Assert.Contains(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={visitor.Id} ", StringComparison.Ordinal));
+        Assert.True(JailBreakRules.IsEscaping(visitor));
+
+        RoomInstance prison = Prison(db, world);
+        for (int i = 0; i < 400 && JailBreakRules.IsEscaping(visitor); i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.False(JailBreakRules.IsEscaping(visitor));
+        Assert.False(prison.IsInterior(Index(world, visitor.Tile)));
+        Assert.Equal(CreatureStateMachine.Idle, visitor.Dk2StateId);
     }
 
     [Fact]

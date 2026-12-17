@@ -152,13 +152,55 @@ public class PrisonRescueMessageTests
     [Fact]
     public void APrisonWithActivationOffTakesNoPrisoner()
     {
+        // 0x004C6610 skips a Prison whose Activation (+0x59) is off (0x004C6651-0x004C6656).
+        Assert.True(TakesThePrisoner(activated: true));
+        Assert.False(TakesThePrisoner(activated: false));
+    }
+
+    /// <summary>A keeper's imp and a fallen rival beside one Prison: whether the search finds the Prison's
+    /// door for the body, and whether the imp, through the turn, sets out for the body.</summary>
+    private static bool TakesThePrisoner(bool activated)
+    {
         WorldState world = World();
         Floor(world, 4, 3);
         Prison(world, 4, 4, 6, 6);
-        Assert.NotEqual(-1, PrisonRules.FreeTileIn(world, Db, Keeper, new TilePos(2, 3)));
+        if (!activated)
+        {
+            JailBreakRules.DoorOf(world, PrisonAt(world, 5, 5)) = 0;
+        }
 
-        JailBreakRules.DoorOf(world, PrisonAt(world, 5, 5)) = 0;
-        Assert.Equal(-1, PrisonRules.FreeTileIn(world, Db, Keeper, new TilePos(2, 3)));
+        CreatureState body = Fallen(world, Rival);
+        CreatureState imp = world.SpawnCreature(Db, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(2, 3));
+        int gate = int.MinValue;
+        var sim = new GameSimulation(Db, world, 42,
+            [new SearchProbe(c => gate = PrisonRules.GateTileIn(c, imp, body, Navigation.MoveOptions.Loose)), new ImpTaskSystem()]);
+        sim.Tick(InputFrame.Empty); // 1 hands the imp to 10, which chooses on the next tick
+        sim.Tick(InputFrame.Empty);
+        Assert.Equal(activated, gate >= 0);
+        return imp.TargetBodyId == body.Id;
+    }
+
+    private sealed class SearchProbe : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _act;
+
+        public SearchProbe(Action<SimulationContext> act)
+        {
+            _act = act;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "SearchProbe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _act(context);
+        }
     }
 
     // ---- the selector's messages ----------------------------------------------------------

@@ -176,9 +176,9 @@ public static class ChickenRules
         return best;
     }
 
-    /// <summary><c>0x00471630</c> with options <c>0x80</c>: the creature's route to the tile's centre.</summary>
+    /// <summary><c>0x00471630</c> with options <c>0x80</c>, or the caller's: the creature's route to the tile's centre.</summary>
     internal static bool Reachable(SimulationContext context, CreatureState creature, CreatureDef definition, TilePos at,
-        List<Fixed16Vector> scratch)
+        List<Fixed16Vector> scratch, MoveOptions options = MoveOptions.Loose)
     {
         if (creature.Tile == at)
         {
@@ -189,7 +189,7 @@ public static class ChickenRules
         var from = new Fixed16Vector(creature.PosX << 4, creature.PosY << 4);
         var to = new Fixed16Vector(CreatureState.CentreOf(at.X) << 4, CreatureState.CentreOf(at.Y) << 4);
         return context.Navigation.Route(from, to,
-            WorldSteering.ProfileOf(definition, creature.OwnerPlayerId, MoveOptions.Loose), scratch);
+            WorldSteering.ProfileOf(definition, creature.OwnerPlayerId, options), scratch);
     }
 
     /// <summary>A room's integer centroid tile when it is the room's, else the room tile nearest it.</summary>

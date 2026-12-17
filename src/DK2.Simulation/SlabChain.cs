@@ -209,7 +209,7 @@ public static class SlabChain
         var taken = new HashSet<int> { tileIndex };
         List<int>? chain = null;
         RoomListPosition listPosition = default;
-        byte door = 0, party = 0, casinoSetting = 0;
+        byte door = 0, party = 0, casinoSetting = 0, closeCount = 0;
         bool ruined = false;
         long partyStart = 0;
         long hatcheryStamp = world.CurrentTick.Value + 1;
@@ -244,6 +244,7 @@ public static class SlabChain
                 {
                     ref TileState kept = ref world.TileAtIndex(t);
                     door |= kept.PrisonDoor;
+                    closeCount = Math.Max(closeCount, kept.PrisonDoorCloseCount);
                     party |= kept.CasinoParty;
                     partyStart = Math.Max(partyStart, kept.CasinoPartyStartTick);
                 }
@@ -301,7 +302,7 @@ public static class SlabChain
             world.TileAtIndex(t).RoomRuined = ruined;
         }
 
-        int lowest = KeepDoor(world, chain, door);
+        int lowest = KeepDoor(world, chain, door, closeCount: closeCount);
         ref TileState head = ref world.TileAtIndex(lowest);
         (head.CasinoParty, head.CasinoPartyStartTick) = (party, partyStart);
         head.CasinoSetting = casinoSetting;
@@ -356,9 +357,9 @@ public static class SlabChain
         world.TileAtIndex(chain[0]).PrisonDoor |= JailBreakRules.Activated;
     }
 
-    /// <summary>Puts a room's door byte on its lowest tile and clears it and the Casino's party from
+    /// <summary>Puts a room's door byte and the given auto-close count (the joined room's, 0x004ECB70 keeps no absorbed room's) on its lowest tile and clears them and the Casino's party from
     /// every tile; returns the lowest.</summary>
-    private static int KeepDoor(WorldState world, List<int> chain, byte door, long animationTick = 0)
+    private static int KeepDoor(WorldState world, List<int> chain, byte door, long animationTick = 0, byte closeCount = 0)
     {
         int lowest = int.MaxValue;
         foreach (int t in chain)
@@ -366,6 +367,7 @@ public static class SlabChain
             ref TileState tile = ref world.TileAtIndex(t);
             animationTick = Math.Max(animationTick, tile.PrisonDoorAnimationTick);
             tile.PrisonDoorAnimationTick = 0;
+            tile.PrisonDoorCloseCount = 0;
             (tile.PrisonDoor, tile.CasinoParty, tile.CasinoPartyStartTick) = (0, 0, 0);
             tile.CasinoSetting = 0;
             lowest = Math.Min(lowest, t);
@@ -373,6 +375,7 @@ public static class SlabChain
 
         world.TileAtIndex(lowest).PrisonDoor = door;
         world.TileAtIndex(lowest).PrisonDoorAnimationTick = animationTick;
+        world.TileAtIndex(lowest).PrisonDoorCloseCount = closeCount;
         return lowest;
     }
 
@@ -495,9 +498,12 @@ public static class SlabChain
         foreach (int tile in old)
         {
             animationTick = Math.Max(animationTick, world.TileAtIndex(tile).PrisonDoorAnimationTick);
+            // Room_Construct zeroes +0x49..+0x66 and the restore keeps only +0x59/+0x5D: no piece keeps the count.
+            world.TileAtIndex(tile).PrisonDoorCloseCount = 0;
         }
 
         leaving.PrisonDoorAnimationTick = 0;
+        leaving.PrisonDoorCloseCount = 0;
         (leaving.WorkshopSteamTimer, leaving.WorkshopSmokeTimer, leaving.WorkshopLavaBubblingTimer, leaving.WorkshopLavaSpillTimer) = (0, 0, 0, 0);
         leaving.HatcheryLastGeneratedTick = 0;
         leaving.HatcheryStartupIntervalTicks = 0;

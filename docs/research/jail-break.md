@@ -121,14 +121,16 @@ per creature it releases, and on the no-door path only when a rim tile is found.
   stood.
 - A prisoner on a 3x3 Prison's rim is not on its floor, and no release reaches it, as in DK2.
   `PrisonTests` now puts all three on the floor tile.
-- The release takes only prisoners, where DK2 takes every creature of that side standing on the
-  floor.
+- The release takes every creature of the side standing on the floor, captive or not, and 121
+  runs for any of them (Q976, hash 632). A Prison that changes owner releases the new owner's
+  creatures after the kick (`0x004E2C30`, Q971).
+- The imps' door arms open the door with the auto-close count, which `PrisonDoorStep` counts down
+  from the turn of the opening (Q975, ADR-0834).
 - A prisoner pushed past the door off the room is freed by the cell-gone check instead.
 - **Not built:**
   - the door objects and their frames;
-  - the imps' door arms, with their auto-close;
+  - the shut when the room's tiles change (`0x004E2B7E`);
   - message `0x42`, the redraw, and the bar's states 46/47 (it is drawn static);
-  - `0x004E2C30`'s path;
   - the `0x68`/`0x6C` option choice: ours asks `0x6C` for its three walks (DK2 has a fourth, `0x80` on the door tile, unreachable) (it asked `0x80` until
     2026-12-03, which cannot cross a shipped Prison's cell edge; the fixture's Prison had no wall).
 

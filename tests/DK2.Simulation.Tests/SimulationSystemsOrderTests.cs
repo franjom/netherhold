@@ -97,6 +97,7 @@ public class SimulationSystemsOrderTests
             "RoomTickSystem/HatedCompanySystem",
             "RoomTickSystem/WorkshopTimerSystem",
             "RoomTickSystem/CombatPitRoomStep",
+            "RoomTickSystem/PrisonDoorStep",
             "RoomTickSystem/RoomBorderFlameSystem",
             "RoomTickSystem/RoomHealthSystem",
             "PlayerTriggerSystem",

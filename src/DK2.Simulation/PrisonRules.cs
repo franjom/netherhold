@@ -223,9 +223,8 @@ public static class PrisonRules
     /// <para>Read, not fitted: DK2's per-room-type capacity routine counts the tiles a
     /// "nothing is standing here" predicate accepts and adds one if the count is
     /// non-zero, into the field its dump calls <c>SafeCreatureCapacity</c>; the
-    /// furniture takes the rim. Not a per-tile rule, so <see cref="FreeTileIn"/> giving
-    /// each arrival its own tile is about where a body is dropped, not what limits the
-    /// room. The rim is counted rather than derived from the bounding box
+    /// furniture takes the rim. Not a per-tile rule: which cell a body lands on is about
+    /// where it is dropped, not what limits the room. The rim is counted rather than derived from the bounding box
     /// (<see cref="RoomInstance.InteriorTileCount"/>) so an L-shape answers sensibly; whether DK2 furnishes one the same way is UNKNOWN.</para></summary>
     public static int Capacity(RoomInstance prison)
     {
@@ -313,81 +312,55 @@ public static class PrisonRules
         return (JailBreakRules.DoorOf(world, prison) & JailBreakRules.Activated) != 0;
     }
 
-    /// <summary>A free tile in <paramref name="playerId"/>'s nearest prison, or -1
-    /// when every prison is full and -1 when there is no prison at all — the manual's
-    /// "imps look for the next nearest prison with space in it". Prisons rank by
-    /// straight-line distance from <paramref name="from"/> (Q25) and the lowest free
-    /// tile index wins inside one — row-major, stable, the tie-break
-    /// <see cref="LairRules"/> uses.
-    /// <para>The carry's destination: with none, no imp sets off (ADR-0354: the owner, 2026-10-05,
-    /// and the rescue selector <c>0x0046D810</c>'s no-place result).</para></summary>
-    public static int FreeTileIn(
-        WorldState world, GameDatabase database, PlayerId playerId, TilePos from)
+    /// <summary>Whether the Prison has a place for one more: its used capacity plus one unit within
+    /// <c>SafeCreatureCapacity</c> (<c>+0x6B</c> + <c>def+0x672</c> &lt;= <c>+0x4B</c>; every shipped
+    /// creature takes one unit, so a head count against <see cref="Capacity"/>).</summary>
+    public static bool HasPlaceFor(WorldState world, RoomInstance prison)
     {
-        return NearestWithSpace(world, database, playerId, from, out _);
+        return PrisonerCount(world, prison) < Capacity(prison);
     }
 
-    /// <summary>Where an imp carrying an enemy sets off to: the <b>door tile</b> of
-    /// <paramref name="playerId"/>'s nearest Prison with space (<see cref="FreeTileIn"/>'s choice), or -1
-    /// when there is none. State 43 (<c>0x00467DD0</c>) walks to the room's entry point
-    /// (<c>0x004E3290</c>, the centre of <see cref="JailBreakRules.DoorTile"/>) and only from there
-    /// steps south into the cell; the cell's floor is navigation bit 2, which no other walk crosses. A
-    /// Prison with no door (a cell on the map's top row) falls back to the free cell tile.</summary>
+    /// <summary>Where an imp carrying an enemy sets off to, or -1 when nowhere: the <b>door tile</b> of the
+    /// Prison <c>0x004C6610</c> picks for the worker's keeper from the body's position
+    /// (<see cref="RoomNeedRules.NearestPrisonWithSpace"/>; the room position nearest, reached with
+    /// <paramref name="options"/>). State 43 (<c>0x00467DD0</c>) walks to the room's entry point
+    /// (<c>0x004E3290</c>, the centre of <see cref="JailBreakRules.DoorTile"/>) and only from there steps
+    /// south into the cell; the cell's floor is navigation bit 2, which no other walk crosses. A Prison
+    /// with no door (a cell on the map's top row) falls back to its free cell tile nearest the body.
+    /// <para>With none, no imp sets off (ADR-0354: the owner, 2026-10-05, and the rescue selector
+    /// <c>0x0046D810</c>'s no-place result).</para></summary>
     public static int GateTileIn(
-        WorldState world, GameDatabase database, PlayerId playerId, TilePos from)
+        SimulationContext context, CreatureState worker, CreatureState body, Navigation.MoveOptions options)
     {
-        int tile = NearestWithSpace(world, database, playerId, from, out RoomInstance? room);
-        if (tile < 0 || room is null)
+        WorldState world = context.World;
+        if (RoomNeedRules.NearestPrisonWithSpace(context, worker, body, options) is not { } room)
         {
             return -1;
         }
 
         int door = JailBreakRules.DoorTile(world, room);
-        return door >= 0 ? door : tile;
+        return door >= 0 ? door : FreeCellNearest(world, room, body.Tile);
     }
 
-    private static int NearestWithSpace(
-        WorldState world, GameDatabase database, PlayerId playerId, TilePos from, out RoomInstance? prison)
+    /// <summary>The door-less fallback: the room's interior tile with no prisoner on it nearest
+    /// <paramref name="from"/>, the lowest index on a tie; -1 with none.</summary>
+    private static int FreeCellNearest(WorldState world, RoomInstance room, TilePos from)
     {
         int best = -1;
         long bestDistance = long.MaxValue;
-        prison = null;
-
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        foreach (int tileIndex in room.InteriorTileIndices)
         {
-            if (!IsPrisonOf(room, playerId))
+            if (PrisonerOn(world, tileIndex) is not null)
             {
                 continue;
             }
 
-            if (PrisonerCount(world, room) >= Capacity(room))
+            long dx = (tileIndex % world.Width) - from.X;
+            long dy = (tileIndex / world.Width) - from.Y;
+            long distance = (dx * dx) + (dy * dy);
+            if (distance < bestDistance)
             {
-                continue;
-            }
-
-            if (!IsActivated(world, room))
-            {
-                continue;
-            }
-
-            foreach (int tileIndex in room.InteriorTileIndices)
-            {
-                if (PrisonerOn(world, tileIndex) is not null)
-                {
-                    continue;
-                }
-
-                long dx = (tileIndex % world.Width) - from.X;
-                long dy = (tileIndex / world.Width) - from.Y;
-                long distance = (dx * dx) + (dy * dy);
-                if (distance >= bestDistance)
-                {
-                    continue;
-                }
-
-                bestDistance = distance;
-                best = tileIndex;
-                prison = room;
+                (best, bestDistance) = (tileIndex, distance);
             }
         }
 
@@ -432,7 +405,7 @@ public static class PrisonRules
             return false;
         }
 
-        return PrisonerCount(world, room) < Capacity(room);
+        return HasPlaceFor(world, room);
     }
 
     /// <summary>State 44's third exit (<c>0x00468010</c>): the imp stands on a Prison whose entry point

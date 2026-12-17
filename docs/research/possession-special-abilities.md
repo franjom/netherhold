@@ -66,7 +66,7 @@ observed mappings for both creature ids. Native action 136's room-id mapping rem
 The earlier Library label was wrong: room type 11 is the **Prison**, while Library is 6 in
 the shipped room data. [The client helper](functions/00410020.md) posts action 136 for that
 room. [The handler](functions/00514420.md) unlocks and opens the Prison if needed and invokes
-[the all-prisoner release](functions/004E2E60.md). No special-ability-kind test gates the key.
+[the release of every creature of the side on the floor](functions/004E2E60.md). No special-ability-kind test gates the key.
 `OpenPossessedPrisonCommand` captures the creature's Prison tile when the key is read and uses the existing
 `JailBreakRules` door/release model. Its inherited scope limits are in [jail-break.md](jail-break.md).
 Outside a Prison the key's action 36 is inert; it does not unlock ordinary doors.

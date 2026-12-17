@@ -279,6 +279,11 @@ public struct TileState
     public byte PrisonDoor;
     public long PrisonDoorAnimationTick;
 
+    /// <summary>The Prison door's auto-close count in turns (<c>room+0x61</c>), on the same tile as
+    /// <see cref="PrisonDoor"/>: armed by the imps' door arms, counted down by the room tick
+    /// (<see cref="JailBreakRules.AutoClose"/>).</summary>
+    public byte PrisonDoorCloseCount;
+
     /// <summary>A Workshop's four effect countdowns in turns (<c>room+0x49</c>, <c>+0x55</c>, <c>+0x4D</c>,
     /// <c>+0x51</c>, the dumper's Steam, LavaSpill, Smoke and LavaBubbling counters), on the room's lowest
     /// tile like <see cref="HatcheryLastGeneratedTick"/> and zero elsewhere. Each is seeded by the room's
@@ -441,6 +446,7 @@ public struct TileState
         hash.Add(CasinoPartyStartTick);
         hash.Add(PrisonDoor);
         hash.Add(PrisonDoorAnimationTick);
+        hash.Add(PrisonDoorCloseCount);
         hash.Add(WorkshopSteamTimer);
         hash.Add(WorkshopLavaSpillTimer);
         hash.Add(WorkshopSmokeTimer);

@@ -239,7 +239,7 @@ type's tick handler, which `Room_Tick` calls before the common health step.
 | 8 Wooden Bridge | `0x004D5FA0` | not read here | |
 | 9 Guard Room | `0x004DDD70` | hated company; its posts' object state | `HatedCompanySystem` |
 | 10 Workshop | `0x004F4B20` | hated company; four effect timers that draw the world stream ([workshop-timers.md](workshop-timers.md)) | `HatedCompanySystem`, `WorkshopTimerSystem` |
-| 11 Prison | `0x004E2AC0` | the door's auto-close | |
+| 11 Prison | `0x004E2AC0` | the door's auto-close | `PrisonDoorStep` (ADR-0834) |
 | 12 Torture, 13 Temple, 14 Graveyard, 21 hero gate | see their records | effects; the first three draw the world stream (workshop-timers.md section 7) | none |
 | 15 Casino | `0x004D6270` | ends parties, settles gold | `CasinoSystem` (the lever is a command) |
 | 16 Combat Pit | `0x004D7A60` | the pit (`combat-pit.md` section 8) | `CombatPitRoomStep` |

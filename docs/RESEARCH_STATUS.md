@@ -48,15 +48,15 @@ above, at hash 587, with later counts where marked:
   plumbing. The largest groups sit beside World, Player, Object, Kwd-loader and
   ComputerPlayer functions.
 - **Since the census (2026-12-16, hash 618).** Triage recorded 610 of the 632. Recounted on 2026-12-17
-  (hash 631), the core range holds 2,967 records: 1,046 BUILT, 490 PARTIAL, 1,429 READ and 2 superseded.
+  (hash 632), the core range holds 2,967 records: 1,048 BUILT, 491 PARTIAL, 1,426 READ and 2 superseded.
   The 63 gameplay functions it found with work to do are finished; what is still missing from them is in
-  [HANDOFF](HANDOFF.md#project-state-at-a-glance--2026-12-16-hash-631). The 451 non-gameplay triage
+  [HANDOFF](HANDOFF.md#project-state-at-a-glance--2026-12-17-hash-632). The 451 non-gameplay triage
   records (plumbing, loader, debug, presentation, network) have had one reading and no review.
 - **Read but not mirrored.** A READ record is read and not built, so it is also work to do, unless it is
   a helper whose output our code takes another way.
 - **Built, and checked as built.** A BUILT or PARTIAL status is a claim that has had no second look unless the
-  record carries a `verified:` stamp (ADR-0833). Of the 1,821 BUILT and PARTIAL records, 50 do: 9 ok, 41 not-ok
-  (the pilot of 2026-12-16, [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16)).
+  record carries a `verified:` stamp (ADR-0833). Of the 1,824 BUILT and PARTIAL records, 40 do: 2 ok, 31 not-ok, 7 stale
+  (the pilot of 2026-12-16 stamped 50; a stamp is removed when the code its record mirrors changes and is set again by a later check; [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16)).
   `dk2tools kb verified` prints the counts.
 - **Creature states:** 219 of 281 built, 38 unreachable in DK2, 24 unbuilt. **Creature
   actions:** 62 of 81 built, 5 unreachable, 14 never begun by any state.

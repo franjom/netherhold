@@ -19899,6 +19899,25 @@ stamp; whether the check runs over the whole knowledge base is a separate decisi
 pilot's verdicts, cost and a proposed order are in [VERIFICATION_SWEEP_PLAN.md](VERIFICATION_SWEEP_PLAN.md),
 section 8.
 
+## ADR-0834 - count the Prison door's auto-close from the turn it opens
+**Date:** 2026-12-17 | **Status:** accepted | **Systems:** rooms, imps-tile-work
+
+**Context.** Q975: when an imp admits a captive, state 44's worker arm `0x004E29E0` opens the Prison door and
+sets the room's auto-close count `+0x61` to twice the ticks per second; the carrier arm `0x004E2940` does the
+same for an imp of the owner in state 43 on the door tile. The Prison's tick handler `0x004E2AC0` takes one
+off the count each turn the door object (109) stands in process state 0, and at none shuts the door. The
+door object enters state 44 when the door opens and leaves it when its opening clip ends (`0x004A3640`), so
+the count starts only after the clip. Ours has no door object and no clip length in the simulation: the
+door's animation is a presentation stamp (`PrisonDoorAnimationTick`).
+
+**Decision.** The count is a byte on the room's door tile (`TileState.PrisonDoorCloseCount`, hashed and
+saved, hash 632). A grown room keeps the joined room's count and drops an absorbed one's (`0x004ECB70`); it is zeroed when a tile leaves the room (`Room_Construct` zeroes
+`+0x49`..`+0x66`; the restore in `0x004ED440` keeps only `+0x59` and `+0x5D`). `PrisonDoorStep` runs the
+handler in the room ticks and counts from the turn the door opens, as if the door object were idle at once.
+
+**Consequences.** Our door shuts sooner than DK2's by the opening clip's length in turns. Closing that needs
+the clip length of object 109's art #0 in the simulation, or a native capture of the door's open time.
+
 ## ADR-0840 - the deep check runs in tiers, and a stamp commit needs only the gates
 **Date:** 2026-12-17 | **Status:** accepted | **Systems:** tooling-process
 

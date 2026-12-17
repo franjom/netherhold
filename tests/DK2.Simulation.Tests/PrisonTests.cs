@@ -599,15 +599,14 @@ public class PrisonTests
 
         Prisoner(db, world, CellA);
 
-        // One in, one to go - and the tile it goes on is the single fenced one,
-        // because a prisoner never reaches the rim (owner, 2026-09-11).
-        Assert.NotEqual(-1, PrisonRules.FreeTileIn(world, db, Keeper, Floor));
+        // One in, one to go.
+        Assert.True(PrisonRules.HasPlaceFor(world, prison));
 
         Prisoner(db, world, CellB);
         Assert.Equal(2, PrisonRules.PrisonerCount(world, prison));
 
         // Full at two, with seven empty tiles still in the room.
-        Assert.Equal(-1, PrisonRules.FreeTileIn(world, db, Keeper, Floor));
+        Assert.False(PrisonRules.HasPlaceFor(world, prison));
     }
 
     [Theory]

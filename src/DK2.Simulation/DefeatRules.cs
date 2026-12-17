@@ -101,6 +101,7 @@ public static class DefeatRules
             }
             RoomHealthRules.ReownAutoPlacedObjects(world, room, PlayerIds.Neutral);   // its auto-placed objects (ADR-0672)
             SlabChain.Kick(world, room);   // Room_TransferOwnership's slot +0x0D (ADR-0406)
+            JailBreakRules.OnOwnerChanged(context, "Defeat", room, PlayerIds.Neutral);   // a Prison's (0x004E2C30)
             ChickenMovementRules.ChangeHands(world, database, room);   // a Hatchery's
             GoldStore.Recapture(world, database, room, context.Rng, context);   // a Treasury's (ADR-0668)
             rooms++;

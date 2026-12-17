@@ -588,8 +588,10 @@ public sealed partial class ImpTaskSystem
             // A corpse goes to the graveyard already found; a collapsed
             // creature goes to its own bed, which is a per-body question and a
             // cheap one.
-            // A bedless body's Lair is chosen at the pick-up; the selector has settled it has one.
-            if (!bedless && (corpses ? graveyard : CarryRules.TryDestinationFor(world, context.Database, worker, body)) < 0)
+            // A bedless body's Lair is chosen at the pick-up; the selector has settled it has one. So has an
+            // enemy's Prison: result 4 is a reachable Prison with space, and 0x0046D810 asks nothing more.
+            bool enemy = !corpses && body.OwnerPlayerId != worker.OwnerPlayerId;
+            if (!bedless && !enemy && (corpses ? graveyard : CarryRules.TryDestinationFor(context, worker, body, Navigation.MoveOptions.Loose)) < 0)
             {
                 continue;
             }
@@ -716,7 +718,7 @@ public sealed partial class ImpTaskSystem
         StateShadow.Arrive(context, SystemName, creature);
         int destination = IsOwnCasualty(creature, body) ? RouteOwnCasualty(context, creature, grid, body)
             : CreatureDeathRules.IsCorpse(body) ? GraveyardRules.CorpseDestination(context, creature.OwnerPlayerId)
-            : CarryRules.TryDestinationFor(world, context.Database, creature, body);
+            : CarryRules.TryDestinationFor(context, creature, body, Navigation.MoveOptions.Loose);
         if (destination < 0 || (!IsOwnCasualty(creature, body) && !RouteTo(context, creature, grid, destination)))
         {
             context.Emit(SystemName, "body_abandoned",
@@ -804,7 +806,7 @@ public sealed partial class ImpTaskSystem
             // failing that, put the body down where it stands.
             int destination = own ? RouteOwnCasualty(context, creature, grid, body)
                 : corpse ? GraveyardRules.CorpseRedirect(context, creature, context.Database.CreatureById(creature.CreatureTypeId))
-                : CarryRules.TryDestinationFor(world, context.Database, creature, body);
+                : CarryRules.TryDestinationFor(context, creature, body, Navigation.MoveOptions.Plain);
             if (destination >= 0 && (own || RouteTo(context, creature, grid, destination)))
             {
                 // 41, 43 and 45 each re-route to themselves.
@@ -881,6 +883,8 @@ public sealed partial class ImpTaskSystem
                     $"imp={creature.Id} player={creature.OwnerPlayerId} body={body.Id} " +
                     $"type={definition.Name} owner={body.OwnerPlayerId} " +
                     $"{Describe(world, cell)} health={body.Health}");
+                // 0x004E29E0 (0x00468124): the imp south of the door opens it to walk out.
+                JailBreakRules.WorkerOpensDoor(context, SystemName, RoomIndex.RoomAt(world, context.Database, cell)!);
                 if (LeaveByTheDoor(context, creature, cell))
                 {
                     return;
@@ -894,9 +898,9 @@ public sealed partial class ImpTaskSystem
                 return;
             }
 
-            // Exit 2: the nearest other Prison with space (0x004C6610 from the body's position),
-            // carried on to and resumed in 43. Ours ranks by tile and asks the route after.
-            int next = PrisonRules.GateTileIn(world, context.Database, creature.OwnerPlayerId, body.Tile);
+            // Exit 2: the nearest reachable Prison with space (0x004C6610 from the body's position,
+            // option 0), carried on to and resumed in 43.
+            int next = PrisonRules.GateTileIn(context, creature, body, Navigation.MoveOptions.Plain);
             if (next >= 0 && RouteTo(context, creature, grid, next))
             {
                 creature.TargetTileIndex = next;
@@ -1097,7 +1101,8 @@ public sealed partial class ImpTaskSystem
 
     /// <summary>State 43 once the walk has ended (<c>0x00467DD0</c>, ADR-0681). On a Prison's door tile with
     /// the Prison open and room for the body: walk south into the cell (option <c>0xE4</c>), resuming 44, which
-    /// admits it. Otherwise the nearest other Prison with space, resuming 43 at its door; with none the body is
+    /// admits it. On another tile of such a Prison, its carrier door arm and a walk to the door. Otherwise the
+    /// nearest reachable Prison with space, resuming 43 at its door; with none the body is
     /// put down where the imp stands and the imp goes idle. False when the imp stands in a cell, where
     /// <see cref="Deliver"/> runs.</summary>
     private bool AtThePrisonGate(
@@ -1123,8 +1128,22 @@ public sealed partial class ImpTaskSystem
                 return true;
             }
         }
+        else if (prison && PrisonRules.IsActivated(world, room!) && PrisonRules.HasPlaceFor(world, room!))
+        {
+            // Another tile of an open Prison with room: 0x004E2940 (0x00467F4E), then the walk to its door
+            // (0xE0, resuming 43); a walk that does not start falls through to the search (0x00467F78).
+            JailBreakRules.CarrierOpensDoor(context, SystemName, room!);
+            int door = JailBreakRules.DoorTile(world, room!);
+            if (door >= 0 && RouteTo(context, creature, grid, door))
+            {
+                creature.TargetTileIndex = door;
+                StateShadow.Arrive(context, SystemName, creature);
+                BeginTaskWalk(context, creature, ImpStates.CarryingToPrison, noTeleport: true);
+                return true;
+            }
+        }
 
-        int next = PrisonRules.GateTileIn(world, context.Database, creature.OwnerPlayerId, body.Tile);
+        int next = PrisonRules.GateTileIn(context, creature, body, Navigation.MoveOptions.Plain);
         if (next >= 0 && next != here && RouteTo(context, creature, grid, next))
         {
             creature.TargetTileIndex = next;

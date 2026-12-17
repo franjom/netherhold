@@ -13,10 +13,10 @@ namespace DK2.Simulation;
 /// north of the first interior tile whose three northern neighbours are not interior
 /// (<c>0x004E32C0</c>). A rescuer stepping into an enemy Prison that holds an ally goes to 122: it
 /// walks to the door, faces the cell, unlocks and opens the door, and releases its side's
-/// prisoners (<c>0x004E2E70</c>). A released prisoner walks out in 121 and is free once it stands
-/// off the cell's floor.</summary>
-/// <remarks>Not built: the door objects' animations (the bar's states 46/47), the imps' door arms and
-/// the auto-close count they set, message <c>0x42</c>, and the broken prison's redraw.</remarks>
+/// creatures on the floor (<c>0x004E2E70</c>). A released creature walks out in 121 and, a prisoner,
+/// is free once it stands off the cell's floor.</summary>
+/// <remarks>Not built: the door objects' animations (the bar's states 46/47), the shut when the room's
+/// tiles change (<c>0x004E2B7E</c>), message <c>0x42</c>, and the broken prison's redraw.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/jail-break.md")]
 public static class JailBreakRules
 {
@@ -224,11 +224,13 @@ public static class JailBreakRules
         return true;
     }
 
-    /// <summary><c>0x004E2E70(message, player, all)</c>: every prisoner on the cell's floor, not down,
-    /// of <paramref name="player"/> (or any, with <paramref name="all"/>), sets out in 121: to a
-    /// random point of the tile south of the door, or with no door to a random rim tile
-    /// (<c>0x004E8430</c>). The room is marked broken (<c>0x004E2D40(1)</c>). Ours releases only
-    /// prisoners, where DK2 takes every creature of the side standing there.</summary>
+    /// <summary><c>0x004E2E70(message, player, all)</c>: every thing in a floor tile's list that is a
+    /// creature (class <c>+0x12</c> 0), not down (<c>+0x3E6</c> bit <c>0x200000</c>) and of
+    /// <paramref name="player"/> (or any, with <paramref name="all"/>), sets out in 121: to a random
+    /// point of the tile south of the door, or with no door to a random rim tile (<c>0x004E8430</c>).
+    /// Captivity is not asked (<c>0x004E2EF2</c>-<c>0x004E2F1B</c>), so a worker or visitor in the cell
+    /// walks out too. The room is marked broken (<c>0x004E2D40(1)</c>). A creature in the hand is off
+    /// every tile list (the pick-up unlinks it); a rescue-dragged one keeps its link and is taken.</summary>
     public static void Release(SimulationContext context, string system, RoomInstance room, PlayerId player, bool all)
     {
         WorldState world = context.World;
@@ -236,12 +238,7 @@ public static class JailBreakRules
         int w = world.Width;
         foreach (CreatureState c in world.Creatures)
         {
-            if ((!PrisonRules.HasKeeperBinding(c) || !PrisonRules.IsPrisonInmate(c)) || HandRules.IsHeld(c) || CreatureDeathRules.IsDown(c))
-            {
-                continue;
-            }
-
-            if (TortureRules.IsBeingTortured(c))
+            if (c.InHand || CreatureDeathRules.IsDown(c))
             {
                 continue;
             }
@@ -277,6 +274,120 @@ public static class JailBreakRules
 
             context.Emit(system, "prisoner_released", $"creature={c.Id} owner={c.OwnerPlayerId} held_by={c.PrisonOwnerPlayerId}");
         }
+    }
+
+    /// <summary>The Prison's slot <c>+0x0D</c> (<c>0x004E2C30</c>), after the kick of its place-holders
+    /// (<see cref="SlabChain.Kick"/>): <c>0x004E2E70(0, room owner, 0)</c>. The owner is already the new
+    /// one (<c>0x004E5650</c> writes it first), so the new keeper's creatures on the cell floor walk out.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E2C30.md")]
+    internal static void OnOwnerChanged(SimulationContext context, string system, RoomInstance room, PlayerId newOwner)
+    {
+        if (room.Definition.TypeId == RoomTypeId.Prison)
+        {
+            Release(context, system, room, newOwner, all: false);
+        }
+    }
+
+    /// <summary>The auto-close count the imps' door arms set: twice <c>TicksPerSecond</c>
+    /// (<c>[0x006F2590] &lt;&lt; 1</c>, stored in a byte).</summary>
+    private static byte CloseCount(GameDatabase database)
+    {
+        return unchecked((byte)(CombatPitRules.NativeTicksPerGameSecond(database) * 2));
+    }
+
+    /// <summary>The worker arm <c>0x004E29E0</c>, which state 44 runs as it admits a captive
+    /// (<c>0x00468124</c>): with a door off both map edges' zero and shut, an Imp (<c>+0x36F</c> 1) of the
+    /// room's owner standing on the map on the tile south of the door unlocks a locked Prison (the bar
+    /// to state 46, <c>Activation</c> on), opens the door (<see cref="OpenOrShut"/>) and arms the
+    /// auto-close count. 44 tests <c>Activation</c> first, so the unlock does not happen from there.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E29E0.md")]
+    internal static void WorkerOpensDoor(SimulationContext context, string system, RoomInstance room)
+    {
+        WorldState world = context.World;
+        ref byte flags = ref DoorOf(world, room);
+        if (!PrisonRules.HasEntryPoint(world, room) || (flags & Open) != 0)
+        {
+            return;
+        }
+
+        int door = DoorTile(world, room);
+        if (!AnImpOfTheOwnerOn(world, room, door + world.Width, state: null))
+        {
+            return;
+        }
+
+        if ((flags & Activated) == 0)
+        {
+            flags |= Activated;
+            BarEcho(context, system, room, locking: false);
+        }
+
+        OpenForImp(context, system, room);
+    }
+
+    /// <summary>The carrier arm <c>0x004E2940</c>, which state 43 runs for an imp on a Prison tile that
+    /// is not the door (<c>0x00467F4E</c>): with <c>Activation</c> on, a door off both map edges' zero
+    /// and shut, and an Imp of the room's owner in state 43 standing on the map on the door tile itself,
+    /// it opens the door and arms the auto-close count.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E2940.md")]
+    public static void CarrierOpensDoor(SimulationContext context, string system, RoomInstance room)
+    {
+        WorldState world = context.World;
+        byte flags = DoorOf(world, room);
+        if ((flags & Activated) == 0 || (flags & Open) != 0 || !PrisonRules.HasEntryPoint(world, room))
+        {
+            return;
+        }
+
+        if (AnImpOfTheOwnerOn(world, room, DoorTile(world, room), ImpStates.CarryingToPrison))
+        {
+            OpenForImp(context, system, room);
+        }
+    }
+
+    /// <summary>The Prison's tick handler <c>0x004E2AC0</c>: with the count armed and the door open,
+    /// one less each turn the door object stands in process state 0; at none it shuts the door.
+    /// Ours has no door object, so it counts from the turn of the opening, where DK2 waits for the
+    /// opening clip (object state 44) to end (ADR-0834).</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004E2AC0.md")]
+    internal static void AutoClose(SimulationContext context, string system, RoomInstance room)
+    {
+        WorldState world = context.World;
+        ref TileState tile = ref world.TileAtIndex(room.TileIndices[0]);
+        if (tile.PrisonDoorCloseCount == 0 || (tile.PrisonDoor & Open) == 0)
+        {
+            return;
+        }
+
+        if (--tile.PrisonDoorCloseCount == 0)
+        {
+            OpenOrShut(context, system, room);
+            context.Emit(system, "prison_door_closed", $"player={room.OwnerPlayerId}");
+        }
+    }
+
+    private static void OpenForImp(SimulationContext context, string system, RoomInstance room)
+    {
+        OpenOrShut(context, system, room);
+        context.World.TileAtIndex(room.TileIndices[0]).PrisonDoorCloseCount = CloseCount(context.Database);
+        context.Emit(system, "prison_door_opened", $"player={room.OwnerPlayerId} by=imp");
+    }
+
+    /// <summary>The arms' scan of one tile's thing list: a creature (class <c>+0x12</c> 0; one in the hand is off the list), the Imp's type, the room's owner,
+    /// and with <paramref name="state"/> that state (<c>+0x25E</c>).</summary>
+    private static bool AnImpOfTheOwnerOn(WorldState world, RoomInstance room, int tile, int? state)
+    {
+        var at = new TilePos(tile % world.Width, tile / world.Width);
+        foreach (CreatureState c in world.Creatures)
+        {
+            if (c.Tile == at && !c.InHand && c.BaseTypeId == Combat.CombatRules.ImpCreatureTypeId
+                && c.OwnerPlayerId == room.OwnerPlayerId && (state is null || c.Dk2StateId == state))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The Prison's lock toggle, <c>Prison_ToggleDoor</c> (<c>0x004E3680</c>), shared by the
@@ -376,7 +487,16 @@ public static class JailBreakRules
             context.Emit(system, "prisoner_freed",
                 $"creature={prisoner.Id} owner={prisoner.OwnerPlayerId} was_held_by={prisoner.PrisonOwnerPlayerId} " +
                 $"at=({prisoner.Tile.X},{prisoner.Tile.Y}) reason=walked_out");
-            PrisonRules.Release(context.Hooks, prisoner);
+            if (PrisonRules.HasKeeperBinding(prisoner))
+            {
+                PrisonRules.Release(context.Hooks, prisoner);
+            }
+            else
+            {
+                // A worker or visitor the release took (Q976): the handler's 0, idle.
+                StateShadow.ToIdle(context, system, prisoner);
+            }
+
             return;
         }
 

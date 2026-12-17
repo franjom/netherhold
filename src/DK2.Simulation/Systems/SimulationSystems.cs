@@ -199,6 +199,7 @@ public static class SimulationSystems
             new HatedCompanySystem(), // the Library, Training Room, Guard Room and Workshop handlers' shared step
             new WorkshopTimerSystem(), // the Workshop handler's four effect timers, which draw the world stream (workshop-timers.md)
             new CombatPitRoomStep(),
+            new PrisonDoorStep(), // the Prison's handler: the door's auto-close (0x004E2AC0)
             new RoomBorderFlameSystem(), // the room tick's border flames (0x004E7CD0), before its health step
             new RoomHealthSystem()), // the room tick's health step (0x004E4B00)
     ];

@@ -30,7 +30,7 @@ through one way" is this.
 2. **State 43 (`0x00467DD0`).** On a Prison tile whose door is activated (`+0x59`) and which has room: if the
    imp is **on the door tile**, walk to the centre of the tile **south** of it, option `0xE4`, resuming 44,
    and clear the imp's two fight bits. If it is on another Prison tile, open the door
-   (`0x004E2940`, an owner's worker in 43 on the door tile) and walk to the door tile again (`0xE0`, 43).
+   (`0x004E2940`, an Imp of the owner in 43 on the door tile) and walk to the door tile again (`0xE0`, 43).
    Anywhere else, or a Prison without room: the nearest other Prison with space, to its door tile (`0xE0`,
    43); with none, `Creature_DropDraggedThing` and the handler returns 0.
 3. **State 44 (`0x00468010`).** On the cell tile it admits the body (exit 1), then walks to the door tile with
@@ -45,15 +45,16 @@ Before ADR-0681 the carry's destination was a free cell tile, routed with `0xE4`
 stood, so it crossed the cell's edge from any rim tile; and state 46's walk was elided, leaving the imp on a
 cell tile that no ordinary walk can leave.
 
-Now `PrisonRules.GateTileIn` names the door tile of the nearest Prison with space, `RouteTo` walks it with
-`0xE0`, and `AtThePrisonGate` runs 43's arrival test. Admission walks back to the door with `0xEC`.
+Now `PrisonRules.GateTileIn` names the door tile of the Prison `0x004C6610` picks (room position nearest the
+body, reached with option 0 from 43 and 44, `0x80` at the pick-up; Q977), `RouteTo` walks it with `0xE0`, and
+`AtThePrisonGate` runs 43's arrival test, with its non-door arm and `0x004E2940`. Admission opens the door
+(`0x004E29E0`) and walks back to it with `0xEC` (Q975).
 
 - A Prison that fills before the imp reaches the door sends it on to another, else the body is put down **on
   the door tile** and the imp goes idle (43's branch). Before, it was put down on a random rim tile (state
   47's room point), which is 44's exit 3 and is reached now only if the Prison fills during the one step in.
-- Still elided: 44's exits 2 to 4 and 47/48's walks (the imp stays in the cell on those races), the door
-  object and its opening (`0x004E2940`'s toggle, the auto-close count), 43's `Prison_CarrierOpensDoor` for an
-  imp on a rim tile.
+- Still elided: 44's exits 2 to 4 and 47/48's walks (the imp stays in the cell on those races) and the door
+  object's own states (ADR-0834).
 - **Declared deviation.** Native refuses the pick-up for a Prison with no door tile (§2, `0x0046E786`). Ours falls
   back to the free cell tile, so the imp carries the body to a Prison DK2 would not use (a cell on the map's top row).
 

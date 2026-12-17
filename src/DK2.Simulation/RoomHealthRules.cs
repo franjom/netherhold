@@ -164,6 +164,11 @@ public static class RoomHealthRules
         // Treasury's re-banks its gold for the new owner (0x004F3C40, ADR-0668).
         ReownAutoPlacedObjects(world, room, playerId);
         SlabChain.Kick(world, room);
+        if (context is not null)
+        {
+            JailBreakRules.OnOwnerChanged(context, "RoomHealth", room, playerId);   // a Prison's (0x004E2C30)
+        }
+
         ChickenMovementRules.ChangeHands(world, database, room);
         if (room.Definition.TypeId == RoomTypeId.CombatPit && context is not null)
         {

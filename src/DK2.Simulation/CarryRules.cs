@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data.Model;
+using DK2.Simulation.Navigation;
 
 namespace DK2.Simulation;
 
@@ -69,13 +70,16 @@ public static class CarryRules
     /// <item>Collapsed, the carrier's keeper's own — its own bed, not any free lair tile; it kept
     /// that bed through the collapse so this walk would have a destination
     /// (<see cref="CreatureDeathRules.Collapse"/>).</item>
-    /// <item>Collapsed, somebody else's — the door tile of the worker's keeper's nearest Prison
-    /// with space (<see cref="PrisonRules.GateTileIn"/>, ADR-0681); none when every Prison is
-    /// full (ADR-0354).</item>
+    /// <item>Collapsed, somebody else's — the door tile of the worker's keeper's nearest reachable Prison
+    /// with space (<see cref="PrisonRules.GateTileIn"/>, ADR-0681), the reach asked with
+    /// <paramref name="prisonReach"/>: <c>0x80</c> at the pick-up (<c>0x0046E610</c>), 0 in state 43;
+    /// none when every Prison is full (ADR-0354).</item>
     /// <item>A corpse — the keeper's nearest Graveyard tile.</item></list></summary>
     public static int TryDestinationFor(
-        WorldState world, GameDatabase database, CreatureState worker, CreatureState body)
+        SimulationContext context, CreatureState worker, CreatureState body, MoveOptions prisonReach)
     {
+        WorldState world = context.World;
+        GameDatabase database = context.Database;
         if (CreatureDeathRules.IsCorpse(body))
         {
             return NearestGraveyardTile(world, database, worker);
@@ -88,7 +92,7 @@ public static class CarryRules
         // fills during the walk refuses at the door, onto the rim (ADR-0148).
         if (body.OwnerPlayerId != worker.OwnerPlayerId)
         {
-            return PrisonRules.GateTileIn(world, database, worker.OwnerPlayerId, worker.Tile);
+            return PrisonRules.GateTileIn(context, worker, body, prisonReach);
         }
 
         return LairRules.BedTileIndex(world, database, body);

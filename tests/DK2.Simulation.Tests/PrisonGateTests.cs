@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -68,6 +69,7 @@ public class PrisonGateTests
             new PrisonSystem(),
             new PrisonerEatSystem(),
             new PrisonerWanderSystem(),
+            new PrisonDoorStep(),
         ]);
         sim.ObserveWith(sink);
         return sim;
@@ -169,6 +171,179 @@ public class PrisonGateTests
         Assert.True(imprisoned);
         Assert.True(leftByDoor, "the imp never stepped from the cell onto the door tile");
         Assert.False(s.Prison.IsInterior(Index(world, s.Imp.Tile)), "the imp is still inside the cell");
+    }
+
+    /// <summary>Q975: state 44 admits the captive and runs the worker arm <c>0x004E29E0</c>
+    /// (<c>0x00468124</c>): the imp south of the door opens it and arms the auto-close count at twice
+    /// the ticks per second; the Prison's tick handler <c>0x004E2AC0</c> counts it down and shuts the door.</summary>
+    [Fact]
+    public void TheImpOpensTheDoorAsItAdmitsTheCaptive_AndTheDoorShutsItselfEightTurnsLater()
+    {
+        Setup s = Arrange(new TilePos(2, 4), new TilePos(1, 1));
+        WorldState world = s.World;
+        ref TileState doorState = ref world.TileAtIndex(s.Prison.TileIndices[0]);
+        for (int i = 0; i < 40 * Second && !s.Sink.Events.Any(e => e.Kind == "creature_imprisoned"); i++)
+        {
+            Assert.Equal(0, doorState.PrisonDoor & JailBreakRules.Open);
+            s.Sim.Tick();
+        }
+
+        Assert.Contains(s.Sink.Events, e => e.Kind == "creature_imprisoned");
+        Assert.Contains(s.Sink.Events, e => e.Kind == "prison_door_opened" && e.Detail.Contains("by=imp"));
+        Assert.Contains(s.Sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.DoorOpened });
+        Assert.NotEqual(0, doorState.PrisonDoor & JailBreakRules.Open);
+        // Armed at 2 x 4 and counted once by the room tick of the same turn.
+        Assert.Equal(2 * SimulationTiming.OriginalTicksPerGameSecond - 1, doorState.PrisonDoorCloseCount);
+
+        for (int i = 0; i < 6; i++)
+        {
+            s.Sim.Tick();
+        }
+
+        Assert.NotEqual(0, doorState.PrisonDoor & JailBreakRules.Open);
+        s.Sim.Tick();
+        Assert.Equal(0, doorState.PrisonDoor & JailBreakRules.Open);
+        Assert.Equal(0, doorState.PrisonDoorCloseCount);
+        Assert.Contains(s.Sink.Events, e => e.Kind == "prison_door_closed");
+        Assert.Contains(s.Sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.DoorClosed });
+    }
+
+    /// <summary>Q975: the carrier arm <c>0x004E2940</c> opens the door only for an Imp of the owner in
+    /// state 43 standing on the door tile itself, with the Prison unlocked and the door shut.</summary>
+    [Fact]
+    public void TheCarrierArmOpensTheDoorForAnImpInFortyThreeOnTheDoorTile()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        BigPrison(db, world);
+        RoomInstance prison = RoomIndex.Build(world, db).Single(r => r.Definition.TypeId == RoomTypeId.Prison);
+        int door = JailBreakRules.DoorTile(world, prison);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(door % world.Width, door / world.Width));
+        var sim = new GameSimulation(db, world, seed: 42, [new Probe(c => JailBreakRules.CarrierOpensDoor(c, "test", prison))]);
+
+        sim.Tick();
+        Assert.Equal(0, JailBreakRules.DoorOf(world, prison) & JailBreakRules.Open);   // not in 43
+
+        imp.Dk2StateId = ImpStates.CarryingToPrison;
+        sim.Tick();
+        Assert.NotEqual(0, JailBreakRules.DoorOf(world, prison) & JailBreakRules.Open);
+        Assert.Equal(2 * SimulationTiming.OriginalTicksPerGameSecond, world.TileAtIndex(prison.TileIndices[0]).PrisonDoorCloseCount);
+    }
+
+    /// <summary>Q975, Q978: state 43's arm for an imp that ends its walk on a Prison tile that is not the door
+    /// (<c>0x00467F4A</c>-<c>0x00467F78</c>). The keeper sells the Prison's west column while the imp carries
+    /// to the door, so the door moves east and the imp arrives on a plain rim tile; another carrier waits in
+    /// 43 on the new door tile. The arm runs <c>0x004E2940</c>, which opens the door, and walks on to the door.</summary>
+    [Fact]
+    public void AnImpArrivingOnARimTileOpensTheDoorForTheCarrierOnItAndWalksOnToIt()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = World(db);
+        BigPrison(db, world);
+        CreatureState body = world.SpawnCreature(db, GoblinId, Rival, new TilePos(1, 1));
+        body.Health = 0;
+        Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), body));
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(2, 4));
+        var waiting = new TilePos(5, 2);
+        CreatureState waiter = world.SpawnCreature(db, ImpId, Keeper, waiting);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new RoomSellSystem(), new CreatureMovementSystem(), new ImpTaskSystem(), new PrisonSystem(), new PrisonDoorStep()]);
+        sim.ObserveWith(sink);
+        int oldDoor = Index(world, new TilePos(4, 2));
+        Assert.Equal(oldDoor, JailBreakRules.DoorTile(world, RoomIndex.RoomAt(world, db, oldDoor)!));
+
+        void Pin()
+        {
+            waiter.PosX = CreatureState.CentreOf(waiting.X);
+            waiter.PosY = CreatureState.CentreOf(waiting.Y);
+            waiter.StopMoving();
+            waiter.Dk2StateId = ImpStates.CarryingToPrison;
+            waiter.Possessed = true;   // so the imp task step leaves the waiter's state alone
+        }
+
+        bool sold = false;
+        for (int i = 0; i < 40 * Second && !sink.Events.Any(e => e.Kind == "prison_door_opened"); i++)
+        {
+            Pin();
+            if (!sold && imp.Activity == CreatureActivity.CarryingBody && imp.TargetTileIndex == oldDoor)
+            {
+                sold = true;
+                sim.Tick(InputFrame.Of(new SellRoomCommand(Keeper,
+                    [new TilePos(3, 2), new TilePos(3, 3), new TilePos(3, 4), new TilePos(3, 5), new TilePos(3, 6)])));
+                RoomInstance shrunk = RoomIndex.RoomAt(world, db, oldDoor)!;
+                Assert.Equal(Index(world, waiting), JailBreakRules.DoorTile(world, shrunk));
+                Assert.False(shrunk.IsInterior(oldDoor));
+                continue;
+            }
+
+            sim.Tick();
+        }
+
+        Assert.True(sold);
+        Assert.Contains(sink.Events, e => e.Kind == "prison_door_opened" && e.Detail.Contains("by=imp"));
+        Assert.Equal(oldDoor, Index(world, imp.Tile));
+        Assert.Equal(Index(world, waiting), imp.TargetTileIndex);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_redirected");
+    }
+
+    /// <summary>Q977: <c>0x004C6610</c> ranks the keeper's Prisons by room position from the body and
+    /// accepts a nearer one only if the worker reaches it (<c>0x004C6700</c>-<c>0x004C671A</c>). A Prison
+    /// nearer the body but sealed in rock is passed over for the reachable one.</summary>
+    [Fact]
+    public void AnImpPassesOverANearerPrisonItCannotReach()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        BigPrison(db, world);
+        // A 3x3 Prison in the rock south-east, nearer the body than the open one and cut off by rock.
+        for (int y = 8; y <= 10; y++)
+        {
+            for (int x = 10; x <= 12; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Prison), Keeper);
+            }
+        }
+
+        CreatureState body = world.SpawnCreature(db, GoblinId, Rival, new TilePos(8, 8));
+        body.Health = 0;
+        Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), body));
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, new TilePos(2, 4));
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        RoomInstance open = RoomIndex.RoomAt(world, db, Index(world, new TilePos(5, 4)))!;
+
+        for (int i = 0; i < 60 * Second && !sink.Events.Any(e => e.Kind == "creature_imprisoned"); i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Contains(sink.Events, e => e.Kind == "creature_imprisoned");
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "body_abandoned");
+        Assert.True(open.IsInterior(Index(world, body.Tile)));
+    }
+
+    private sealed class Probe : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _act;
+
+        public Probe(Action<SimulationContext> act)
+        {
+            _act = act;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "Probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _act(context);
+        }
     }
 
     [Fact]

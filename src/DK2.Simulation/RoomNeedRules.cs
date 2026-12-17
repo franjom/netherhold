@@ -270,18 +270,42 @@ public static class RoomNeedRules
     internal static RoomInstance? NearestLairWithSpace(
         SimulationContext context, CreatureState worker, CreatureDef definition, CreatureState body)
     {
+        return NearestWithSpace(context, worker, definition, body, RoomTypeId.Lair, MoveOptions.Loose);
+    }
+
+    /// <summary><c>Player_FindNearestRoomWithSpace</c> (<c>0x004C6610</c>) for a Prison: of the worker's
+    /// keeper's Prisons with <c>Activation</c> on and a place for one (<c>+0x6B</c> + 1 within
+    /// <c>+0x4B</c>), the one whose position is strictly nearest the body and whose position the
+    /// worker reaches with <paramref name="options"/>, or null. States 43 and 44 pass option 0
+    /// (<c>0x00467F7F</c>), the casualty chooser <c>0x0046E610</c> option <c>0x80</c>.</summary>
+    internal static RoomInstance? NearestPrisonWithSpace(
+        SimulationContext context, CreatureState worker, CreatureState body, MoveOptions options)
+    {
+        return NearestWithSpace(context, worker, context.Database.CreatureById(worker.CreatureTypeId), body,
+            RoomTypeId.Prison, options);
+    }
+
+    [ThreadStatic] private static List<Steering.Fixed16Vector>? s_reachScratch;
+
+    /// <summary>The search of <c>0x004C6610</c>: the keeper's rooms of the type with space, measured by the
+    /// squared distance from the body to the centre of each room's position tile (<see cref="RoomNavigationRules.Position"/>),
+    /// each axis's square shifted down 12; a nearer room is kept only if <c>0x00471630</c> reaches its position
+    /// with <paramref name="options"/> (<c>0x004C6700</c>-<c>0x004C671A</c>), and a tie keeps the earlier room.
+    /// DK2 tests the space before the distance; ours measures first, which picks the same room.</summary>
+    private static RoomInstance? NearestWithSpace(SimulationContext context, CreatureState worker, CreatureDef definition,
+        CreatureState body, RoomTypeId type, MoveOptions options)
+    {
         WorldState world = context.World;
+        GameDatabase database = context.Database;
         RoomInstance? best = null;
         long bestDistance = long.MaxValue;
-        var scratch = new List<Steering.Fixed16Vector>();
-        foreach (RoomInstance room in RoomIndex.Build(world, context.Database))
+        List<Steering.Fixed16Vector> scratch = s_reachScratch ??= [];
+        IReadOnlyList<RoomInstance> rooms = RoomIndex.Build(world, database);
+        for (int i = 0; i < rooms.Count; i++)
         {
-            if (room.OwnerPlayerId != worker.OwnerPlayerId || !LairRules.IsLairRoom(context.Database, room))
-            {
-                continue;
-            }
-
-            if (!LairRules.HasFreeSlot(world, context.Database, room))
+            RoomInstance room = rooms[i];
+            bool ofType = type == RoomTypeId.Lair ? LairRules.IsLairRoom(database, room) : room.Definition.TypeId == type;
+            if (room.OwnerPlayerId != worker.OwnerPlayerId || !ofType)
             {
                 continue;
             }
@@ -289,7 +313,8 @@ public static class RoomNeedRules
             TilePos at = RoomNavigationRules.Position(world, room);
             long dx = (long)CreatureState.CentreOf(at.X) - body.PosX, dy = (long)CreatureState.CentreOf(at.Y) - body.PosY;
             long distance = ((dx * dx) >> 12) + ((dy * dy) >> 12);
-            if (distance >= bestDistance || !ChickenRules.Reachable(context, worker, definition, at, scratch))
+            if (distance >= bestDistance || !HasSpace(world, database, room, type)
+                || !ChickenRules.Reachable(context, worker, definition, at, scratch, options))
             {
                 continue;
             }
@@ -298,6 +323,15 @@ public static class RoomNeedRules
         }
 
         return best;
+    }
+
+    /// <summary>0x004C6610's space test: a Prison's <c>Activation</c> and place for one; any other type its
+    /// <c>Room_HasCapacity</c> (for a Lair, a free bed).</summary>
+    private static bool HasSpace(WorldState world, GameDatabase database, RoomInstance room, RoomTypeId type)
+    {
+        return type == RoomTypeId.Prison
+            ? PrisonRules.IsActivated(world, room) && PrisonRules.HasPlaceFor(world, room)
+            : LairRules.HasFreeSlot(world, database, room);
     }
 
     /// <summary>The selector's message for a body it meets (<c>0x0046D810</c>): 41, 43 or 42 for results

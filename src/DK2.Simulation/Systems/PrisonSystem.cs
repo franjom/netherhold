@@ -87,6 +87,13 @@ public sealed class PrisonSystem : ISimulationSystem
                 continue;
             }
 
+            // Walking out in 121, which frees it off the floor: a Prison taken from its jailer
+            // releases the new owner's creatures that way (0x004E2C30, Q971).
+            if (JailBreakRules.IsEscaping(creature))
+            {
+                continue;
+            }
+
             if (StandsInItsOwnPrison(context, creature))
             {
                 continue;
@@ -101,7 +108,7 @@ public sealed class PrisonSystem : ISimulationSystem
         }
     }
 
-    /// <summary>121, once a turn, for every released prisoner (ADR-0229).</summary>
+    /// <summary>121, once a turn, for every creature a release sent out (ADR-0229).</summary>
     private static void WalkOut(SimulationContext context)
     {
         EntityList<CreatureState> creatures = context.World.Creatures;
@@ -113,7 +120,8 @@ public sealed class PrisonSystem : ISimulationSystem
                 continue;
             }
 
-            if ((!PrisonRules.HasKeeperBinding(creature) || !PrisonRules.IsPrisonInmate(creature)) || !JailBreakRules.IsEscaping(creature))
+            // Any creature the release took, captive or not (0x004E2E70, Q976).
+            if (!JailBreakRules.IsEscaping(creature))
             {
                 continue;
             }
