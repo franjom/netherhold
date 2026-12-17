@@ -2886,7 +2886,7 @@ the inner ring, so its outermost tiles carry no bars and are outside the cell**
 gate rather than appearing outside.
 
 **Decision.** Confine a prisoner to the room's **interior** — the tiles whose
-four orthogonal neighbours are all part of the room. `FreeTileIn` offers only
+eight neighbours all have the room's terrain and owner (four orthogonal ones until hash 633, Q993). `FreeTileIn` offers only
 those, and `TryWanderStep` steps only onto them.
 
 **The substitution is the same one `Capacity` already makes.** DK2 counts the
@@ -4955,7 +4955,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 **Consequences.**
 - **Tests changed to the new sequence.** Seven tests and one scenario now wait out the stun. `AFreezeIsTwoEighteen_…` ends in 250 off a room.
 - The need-grace test uses a Goblin with the shipped one-second stun, since the fixture's five seconds is a deliberate test value.
-- **Not built:** the other rooms' drop states on getting up (they idle; the pit's: ADR-0227), Call To Arms (built later, ADR-0279), `+0x2CC`, and the landing's sound and fall. Pit scatter is built (`combat-pit.md` section 9). The worker combat attempt is built under ADR-0698.
+- **Not built:** the other rooms' drop states on getting up (they idled; the pit's: ADR-0227; what is still missing is in [004E8DA0](research/functions/004E8DA0.md)), Call To Arms (built later, ADR-0279), `+0x2CC`, and the landing's sound and fall. Pit scatter is built (`combat-pit.md` section 9). The worker combat attempt is built under ADR-0698.
 - Three new tests. Six negative controls each fail a named test: no stun, no 250, a zero-length 250, a freed prisoner stunned, a worker stunned, and the room ignored on getting up.
 - No new state; `HashVersion` stays **117**.
 
@@ -9234,6 +9234,8 @@ the Hand offers a creature in the pool at the drop, where DK2 offers it in 101 a
 **Measured** (hash 200) against the branch at `5e504d86` (M-D), both sides run: Level 1 20/20 and
 20/20, Level 2 5/20 and 5/20 (seeds 3, 5, 10, 13, 14), Level 3 seed 01 won at 3600 and 3676 (DK2
 3683).
+
+**Amendment, 2026-12-17.** A creature on a Temple floor slot is not stunned: the query arm `0x004E8ECE` takes it over and 76 skips the stun at `0x0046F173` (Q951). Whether the own-pool offering should go through the landing is open for the owner.
 
 ## ADR-0401 — The slap's state moves: 67, 77 and 120 and their reaction
 **Date:** 2026-10-07 · **Status:** accepted · Research: `slap-states.md`
@@ -18134,7 +18136,8 @@ non-combat state is harmless: entering Combat ends it and only the fight states 
 as DK2's does; the Imp states 22, 16, 18 and 20 read the same busy test. Level 5: a fighter that swung and
 moves to a flee or another combat state within about ten turns without a route start. The pick-up skips
 the end when the activity code (`0x00478A20`) is 0x4B (`0x004BFBF8`), which no code is (DK2-101, Q768;
-[004BFBD0](research/functions/004BFBD0.md)); ours tests state 75. Tests: `MeleeHoldEndTests` (five, three fail on
+[004BFBD0](research/functions/004BFBD0.md)), so the end runs for a creature already in 75; ours does the same
+since hash 633 (ADR-0783). Tests: `MeleeHoldEndTests` (five, three fail on
 the old code); `WorldViewTests` follow.
 
 ## ADR-0763 - a lifted creature stays attackable until its own update refreshes the bit
@@ -18298,7 +18301,7 @@ the slapped creature and then player event 60 to its owner (`creature+0x2A`), on
 counting paths only: the main path after its NumberOfSlaps count (`0x0048BCAA`, events
 `0x0048BCB2`/`0x0048BCC0`), states 209 and 255 before theirs (events `0x0048BD08`/`0x0048BD16`,
 count `0x0048BD77`). The damage-only and refused arms fire nothing. `Hand_PrepareCreature`
-(`0x004BFBD0`), once it takes state 75 afresh, stamps `+0x2CC` and fires player event 58 to the
+(`0x004BFBD0`), once it takes state 75, stamps `+0x2CC` and fires player event 58 to the
 lifting keeper (`0x004BFCB0`) and creature event 65 (`0x004BFCBD`); its jump past all of it to the
 lift sound alone (`0x004BFBFB`) tests an activity code against 0x4B and never fires (DK2-101). All before the hand's capacity test.
 The hand callback `0x004C0BE0` stops the creature afterwards (`0x004C0C82..0x004C0C95`). Both events run the trees at once. Shipped users:
@@ -18306,15 +18309,15 @@ Level 1's triggers 212 (event 60, speech 29) and 257 (event 58, speech 60), Leve
 trigger 24 (event 65). STRONGLY INFERRED: read in DKII.EXE (disassembly re-read 2026-11-13).
 
 **Decision.** `HandSystem.Slap` fires both slap events for the Full and Short outcomes, Full
-after the count and Short before it. `HandSystem.PickUp` fires both lift events only when it
-takes 75 afresh, after the lift's own clean-up (load, job, Pit mark), which DK2 runs in
+after the count and Short before it. `HandSystem.PickUp` fires both lift events whenever it
+takes 75, a creature already in 75 included (hash 633, ADR-0783), after the lift's own clean-up (load, job, Pit mark), which DK2 runs in
 SetState(75) and the prepare body before them; the sound keeps its condition and position, and
 the creature's velocity is zeroed after the events.
 
 **Consequences.** Hash/save 495, pin `0xDFC50CFE61D3FADF`; no new state. Level 1's tutorial now
-speaks at the first slap and the first lift. Ours keys "already in 75" on the state id where DK2
-tests the activity code 0x4B, which no code equals (DK2-101, Q768), so a creature already in 75 fires
-nothing in ours and all of it again in DK2.
+speaks at the first slap and the first lift. DK2's skip for a creature already in 75 tests the
+activity code 0x4B, which no code equals (DK2-101, Q768), so such a creature fires both events again;
+ours does the same since hash 633.
 
 ## ADR-0771 - the Call to Arms flag's recall raises effect 330 every third pass
 **Date:** 2026-11-13 | **Status:** accepted | **Systems:** keeper-spells, camera-lighting
@@ -18876,7 +18879,7 @@ mechanism is unread). STRONGLY INFERRED: read, not captured.
 adds it to the new context set `IdledByEatHandlerThisTick` (cleared each tick, read by `SimulationContext.IdleHandlerWaits`
 beside the combat and lair sets, registered in the SimMatrix `StateModel`). It is true for the 94 exit, 92's route failure, and
 92's not-in-hatchery exit only when the creature is not still travelling (a walk not yet handed to 92 is not 92's). The
-fed-on-the-way exit (`!StillOwesFood`) claims no wait. See
+fed-on-the-way exit that ours had (`!StillOwesFood`) is gone since hash 633: 92 asks nothing of hunger. See
 [travel-states.md section 8](research/travel-states.md#8-worked-example-a-hungry-creature-eats--strongly-inferred).
 
 **Consequences.** Hash and save 507 (with ADR-0791). Level 5 seed 1 (controlled555, both fixes): 10217 draws match through
@@ -19057,7 +19060,7 @@ turn later natively (CONFIRMED that native defers; STRONGLY INFERRED that nothin
 state table at `0x0047DD24`), where ours straps, enters 131 and fires event 8 in the same tick; state 7's arrival tests the room
 type and ours cannot test the id, so a walk ending in another hatchery than its target differs (HYPOTHESIS); state 92 has a third
 gate, `0x004DEC40`, after the owner test and before the bird loop (`0x0046355C`-`0x00463566`), which counts things of resolved
-category 8 over the room's tiles and returns 0 unless the count is at most `room+0xA7`; unmodelled, meaning undecoded (Q806).
+category 8 over the room's tiles and returns 0 unless the count is at most `room+0xA7`; built at hash 633 (Q806).
 Tests: `TorturerTests.AMistressArrivingAtTheVictimStandsInOneTwentyEightForATurnBeforeTheWhip` (fails with the old `TorturerStep`),
 the self-strap test (130 for a turn, then 131), `EatingTests.TheWalksAreDk2sStateSevenToTheRoomAndStateSixToTheBird` (92 seen a
 turn), `TwoHungryGoblinsRace...` (the loser idles, `hatchery_empty`) and

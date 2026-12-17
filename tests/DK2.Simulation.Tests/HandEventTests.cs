@@ -36,12 +36,12 @@ public sealed class HandEventTests
     }
 
     /// <summary>The lift fires both events at the prepare step, before the hand's capacity test, once
-    /// it takes state 75 afresh; a creature already in 75 skips them (<c>0x004BFBFB</c>) and gets only
-    /// the lift sound.</summary>
+    /// it takes state 75. A creature already in 75 fires them again: the skip at <c>0x004BFBF8</c>
+    /// compares the activity code with state id 0x4B and never fires (DK2-101, built as DK2 does it).</summary>
     [Theory]
     [InlineData(CreatureStateMachine.Idle, 1)]
-    [InlineData(HandRules.PreparationState, 0)]
-    public void ALiftFiresBothEvents_UnlessTheCreatureIsAlreadyPrepared(int state, int fired)
+    [InlineData(HandRules.PreparationState, 1)]
+    public void ALiftFiresBothEvents_AlsoForACreatureAlreadyPrepared(int state, int fired)
     {
         (GameSimulation sim, CreatureState goblin) = Simulation(
             playerEvent: (byte)PlayerTriggerEvent.CreaturePickedUp, creatureEvent: (byte)CreatureTriggerEvent.PickedUp,

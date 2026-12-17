@@ -177,6 +177,26 @@ public sealed class PossessionInputTests
         Assert.False(sneaker.InHand);
     }
 
+    /// <summary><c>Hand_PickUp</c> tests the disguise (<c>0x004BC5EF</c>) before the dying bit and states
+    /// 51 and 52 (<c>0x004BC62E</c>): a sneaker that began teleporting while the lift was pending is
+    /// still unmasked, and still not taken.</summary>
+    [Fact]
+    public void AnotherKeepersHandUnmasksATeleportingSneakerBeforeRefusingIt()
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState sneaker = world.SpawnArrived(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(10, 10));
+        sneaker.SneakingAs = Rival;
+        var sim = new GameSimulation(db, world, 1, [new HandSystem()]);
+
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Rival, sneaker.Id)));
+        sneaker.Dk2StateId = 51;
+        sim.Run(2);
+
+        Assert.Equal(0, sneaker.SneakingAs);
+        Assert.False(sneaker.InHand);
+        Assert.Equal(51, sneaker.Dk2StateId);
+    }
+
     [Fact]
     public void LeavingPossessionEndsTheDisguiseAndSniperMode_ConfirmedFromBinary()
     {

@@ -54,6 +54,24 @@ public class HandPreparationTests
         Assert.NotEqual(Data.Model.CreatureStateCategory.Combat, NeedRules.ResolvedCategory(fighter));
     }
 
+    /// <summary>A creature a full hand left in 75 and clicked again is stamped again (<c>+0x2CC</c>,
+    /// <c>0x004BFCAA</c>): the already-prepared skip at <c>0x004BFBF8</c> never fires (DK2-101).</summary>
+    [Fact]
+    public void ACreatureLeftInTheLiftingStateIsStampedAgainWhenClickedAgain()
+    {
+        (GameDatabase db, WorldState world, CreatureState fighter) = Fight();
+        Fill(db, world, fighter);
+        var sim = new GameSimulation(db, world, 1, [new HandSystem()]);
+
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, fighter.Id)));
+        long first = fighter.StateDeadlineTick;
+        sim.Run(3);
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, fighter.Id)));
+
+        Assert.Equal(HandRules.PreparationState, fighter.Dk2StateId);
+        Assert.Equal(first + 4, fighter.StateDeadlineTick);
+    }
+
     [Fact]
     public void ARefusedPermissionPreparesNothingAndAPreparedCreatureIsLiftedOnceThereIsRoom()
     {

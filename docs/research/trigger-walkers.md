@@ -158,7 +158,7 @@ editor's; `CreatureTriggerEvent`/`PlayerTriggerEvent` carry them in code.
 | 16 | dying | countdown start `0x0048B770` |
 | 54 | hunger sated | hunger decrement `0x00477AD0` at zero |
 | 63 | sacked | entrance arrival 196 `0x0045A0D0`, gate 197 `0x00459D50`, with player 61 |
-| 65 | picked up | hand pick-up `0x004BFBD0` when it takes state 75 afresh, with player 58 to the lifting keeper; ours: `HandSystem.PickUp` (ADR-0770) |
+| 65 | picked up | hand pick-up `0x004BFBD0` when it takes state 75 (a creature already in 75 included, DK2-101), with player 58 to the lifting keeper; ours: `HandSystem.PickUp` (ADR-0770) |
 | P46 | pay day | `0x004BE1A0`, after notification 46 |
 | P53 | GUI button | `0x00513EB0`, posted by `0x00422600` (`GuiButtonCommand`, ADR-0670) |
 | P56/57 | dungeon breached / enemy breached | [tile work before conversion](functions/00452F60.md), plus [action 9's supplemental post-work pair](functions/00498BB0.md); the records distinguish recipients and gates |

@@ -25,6 +25,9 @@ public static class RoomIndex
     /// <summary>Orthogonal only — two tiles joined at a corner are two rooms.</summary>
     private static readonly int[] NeighbourDx = [0, -1, 1, 0];
     private static readonly int[] NeighbourDy = [-1, 0, 0, 1];
+
+    /// <summary>The eight directions of <c>0x006BC370</c>, which the room tile's kind mask walks.</summary>
+    private static readonly (int Dx, int Dy)[] EightNeighbours = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
     private static readonly TilePos[] CentreSpiralSteps = [new TilePos(1, 0), new TilePos(0, 1), new TilePos(-1, 0), new TilePos(0, -1)];
 
     [ThreadStatic] private static bool[]? s_visited;
@@ -351,7 +354,7 @@ public static class RoomIndex
         var geometry = new RoomGeometry(new TilePos(minX, minY), new TilePos(maxX, maxY),
             FindOrdinaryCentre(world, indices));
         var room = new RoomInstance(definition, ownerPlayerId, indices, geometry);
-        int[] interior = SurroundedWithin(world, indices);
+        int[] interior = WhollySurrounded(world, indices);
         room.InteriorTileIndices = interior;
         room.InteriorRimTileCount = interior.Length - SurroundedWithin(world, interior).Length;
         return room;
@@ -398,14 +401,52 @@ public static class RoomIndex
         }
     }
 
+    /// <summary>The room's interior: the tiles whose byte <c>+0xC</c> is 0xFF, the kind mask the room tile
+    /// writers (<c>0x004EFCE0</c>, <c>0x004EFF00</c>, <c>0x004EFDE0</c> under <c>Room_TileCode</c>
+    /// <c>0x004EDC10</c>) build from all eight neighbours: each on the map with this tile's terrain id and
+    /// owner. So an L-shaped room's inner corner is rim, and a tile of another room of the same type and
+    /// owner counts. Read by <c>Room_IsFloorSlot</c> (<c>0x00454125</c>).</summary>
+    private static int[] WhollySurrounded(WorldState world, int[] members)
+    {
+        var interior = new List<int>(members.Length);
+        foreach (int index in members)
+        {
+            if (KindMaskIsFull(world, index))
+            {
+                interior.Add(index);
+            }
+        }
+
+        return [.. interior];
+    }
+
+    /// <summary>Whether the room tile writers would give this tile byte <c>+0xC</c> = 0xFF: every one of its
+    /// eight neighbours on the map, with its terrain id and owner (<c>0x004EFF48</c>-<c>0x004EFFBA</c>).</summary>
+    internal static bool KindMaskIsFull(WorldState world, int index)
+    {
+        ref TileState tile = ref world.TileAtIndex(index);
+        int cx = index % world.Width, cy = index / world.Width;
+        foreach ((int dx, int dy) in EightNeighbours)
+        {
+            if (!world.Contains(cx + dx, cy + dy))
+            {
+                return false;
+            }
+
+            ref TileState neighbour = ref world.Tile(cx + dx, cy + dy);
+            if (neighbour.TerrainId != tile.TerrainId || neighbour.OwnerPlayerId != tile.OwnerPlayerId)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>
-    /// The members whose four orthogonal neighbours are all members too. Everything
-    /// else is rim — including a tile against the map border, which counts that side
-    /// as rim rather than as room.
-    /// <para>Applied to a room's tiles this gives the interior; applied to that
-    /// interior it gives the interior's own core, and what is left is the ring a
-    /// graveyard puts its graves on (Q60). One function, so both rings generalise to
-    /// an L-shape the same way rather than by a bounding-box formula.</para>
+    /// The members whose four orthogonal neighbours are all members too. Applied to the
+    /// interior it gives the interior's own core, and what is left is the ring a graveyard
+    /// puts its graves on (Q60).
     /// <para><paramref name="members"/> is ascending, so membership is a binary search.</para>
     /// </summary>
     private static int[] SurroundedWithin(WorldState world, int[] members)

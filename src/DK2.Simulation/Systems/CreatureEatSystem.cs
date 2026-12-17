@@ -59,13 +59,18 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
         }
 
         CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
-        if (!CreatureHealthRules.CanGetHungry(definition))
+        // The eating states' handlers belong to the states, not to hunger: a creature that never hungers
+        // still runs them when the Hatchery's drop state (0x004E8DA0) puts it in 92. It has no clock and
+        // never asks to eat.
+        bool hungers = CreatureHealthRules.CanGetHungry(definition);
+        if (!hungers && creature.Activity is not (CreatureActivity.SeekingFood or CreatureActivity.FetchingChicken)
+            && creature.Dk2StateId != EatingRules.AfterMealState)
         {
             return;
         }
 
         // The clock first, ahead of the attempt and of every state handler (0x00477C20 under 0x00476FC0).
-        if (!CreatureDeathRules.IsDying(creature) && !CreatureDeathRules.IsCorpse(creature))
+        if (hungers && !CreatureDeathRules.IsDying(creature) && !CreatureDeathRules.IsCorpse(creature))
         {
             Clock(context, definition, creature);
         }
@@ -371,12 +376,14 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
             return;
         }
 
-        // Nothing left to pay off — fed on the way, or the last bird went down
-        // last tick. Note this is StillOwesFood and not IsHungry: it takes a
-        // whole helping to set out and none at all to keep eating.
-        if (!EatingRules.StillOwesFood(creature))
+        // 92 asks nothing of hunger: after the tile, only whether the room holds no more creatures in the
+        // Eating category than its capacity (0x004DEC40 via 0x00463566); over it returns 0.
+        if (!EatingRules.EatersWithinCapacity(world, room))
         {
-            GiveUp(context, creature);
+            context.Emit(SystemName, "food_attempt_failed",
+                $"creature={creature.Id} type={definition.Name} player={creature.OwnerPlayerId} " +
+                $"at=({creature.Tile.X},{creature.Tile.Y}) need={creature.HungerNeed} reason=hatchery_full");
+            GiveUp(context, creature, handlerReturnedZero: true);
             return;
         }
 
@@ -547,7 +554,7 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
     /// <summary>Out of the eating states entirely, and idle: state 1. When it stands for state 92's or 94's
     /// handler returning 0 (94's at <c>0x0046374B</c>, 92's at <c>0x0046370D</c>), the dispatcher drops it to 1
     /// (<c>0x004772B0</c>) after its one handler call (<c>0x004772AA</c>), so 1's own handler waits for the next
-    /// turn (Q799). The fed-on-the-way exit has no counterpart in 92's body and does not claim the wait.</summary>
+    /// turn (Q799). 92 has no hunger test, so no fed-on-the-way exit reaches here.</summary>
     private static void GiveUp(SimulationContext context, CreatureState creature, bool handlerReturnedZero = false)
     {
         creature.TargetObjectId = EatingRules.NoChicken;

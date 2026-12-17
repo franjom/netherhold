@@ -561,33 +561,14 @@ public static class AutoFurnitureRules
         return tiles;
     }
 
+    /// <summary><c>Room_IsFloorSlot</c>'s guard (<c>0x00454125</c>): a tile of the room whose byte <c>+0xC</c> is
+    /// 0xFF, which the writer builds from the eight neighbours' terrain and owner, not the room instance
+    /// (<see cref="RoomIndex.KindMaskIsFull"/>), so a tile of another room of the same type and owner counts.</summary>
     internal static bool IsSurroundedByRoom(
         WorldState world, RoomInstance room, TilePos tile)
     {
-        int x = tile.X;
-        int y = tile.Y;
-        if (x <= 0 || y <= 0 || x >= world.Width - 1 || y >= world.Height - 1 || !room.Contains(world.TileIndex(tile)))
-        {
-            return false;
-        }
-
-        for (int dy = -1; dy <= 1; dy++)
-        {
-            for (int dx = -1; dx <= 1; dx++)
-        {
-            if (dx == 0 && dy == 0)
-                {
-                    continue;
-                }
-
-                if (!room.Contains(world.TileIndex(new TilePos(x + dx, y + dy))))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
+        return world.Contains(tile) && room.Contains(world.TileIndex(tile))
+            && RoomIndex.KindMaskIsFull(world, world.TileIndex(tile));
     }
 
     /// <summary>An object's position, its <c>+0x1A</c>: its tile's centre, moved <see cref="WallInset"/>

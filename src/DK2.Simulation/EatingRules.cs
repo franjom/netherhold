@@ -157,6 +157,30 @@ public static class EatingRules
         return IsHatcheryOf(room, creature.OwnerPlayerId) ? room : null;
     }
 
+    /// <summary><c>0x004DEC40</c>, state 92's room test: the creatures standing on the room's tiles whose
+    /// resolved category is Eating (8) number no more than the room's capacity (<c>+0xA7</c>, the Hatchery's
+    /// slab count). The asker counts itself.</summary>
+    public static bool EatersWithinCapacity(WorldState world, RoomInstance room)
+    {
+        if (!AutoFurnitureRules.TryTotalCapacity(world, room, out int capacity))
+        {
+            return true;
+        }
+
+        int eaters = 0;
+        foreach (CreatureState c in world.Creatures)
+        {
+            if (!c.InHand && CreatureStateMachine.HasState(c) && world.Contains(c.Tile)
+                && NeedRules.ResolvedCategory(c) == CreatureStateCategory.Eating
+                && Contains(room, world.TileIndex(c.Tile)))
+            {
+                eaters++;
+            }
+        }
+
+        return eaters <= capacity;
+    }
+
     /// <summary>A hatchery of this keeper's, and not of an ally's.</summary>
     public static bool IsHatcheryOf(RoomInstance? room, int playerId)
     {

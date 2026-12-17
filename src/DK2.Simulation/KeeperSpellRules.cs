@@ -581,7 +581,8 @@ public static partial class KeeperSpellRules
         switch (room.Definition.TypeId)
         {
             case RoomTypeId.Portal:
-                return room.IsInterior(index);
+                // Code 4 of the 3x3 writer (0x004EF730): same room on all four orthogonal sides.
+                return OrthogonallySurrounded(world, room, at);
             case RoomTypeId.DungeonHeart:
                 int first = SlabChain.FirstSlab(world, room);
                 int dx = at.X - first % world.Width, dy = at.Y - first / world.Width;
@@ -605,5 +606,20 @@ public static partial class KeeperSpellRules
             default:
                 return false;
         }
+    }
+
+    private static bool OrthogonallySurrounded(WorldState world, RoomInstance room, TilePos at)
+    {
+        ReadOnlySpan<(int Dx, int Dy)> sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+        foreach ((int dx, int dy) in sides)
+        {
+            int x = at.X + dx, y = at.Y + dy;
+            if (!world.Contains(x, y) || !room.TileIndices.Contains((y * world.Width) + x))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -210,10 +210,12 @@ public sealed class HeldActionTests
         Assert.Equal(expectedPrevious, creature.ActionAnimationPreviousPhase);
     }
 
+    /// <summary>The stamp is renewed for a creature already in 75 too: the skip at <c>0x004BFBF8</c>
+    /// never fires (DK2-101).</summary>
     [Theory]
     [InlineData(false, 9)]
-    [InlineData(true, 123)]
-    public void PickupPreparationStampsOnlyANewPreparation(bool alreadyPrepared, long expectedStamp)
+    [InlineData(true, 9)]
+    public void PickupPreparationStampsEveryPreparation(bool alreadyPrepared, long expectedStamp)
     {
         (GameDatabase database, WorldState world, CreatureState creature) = Setup();
         creature.InHand = false;

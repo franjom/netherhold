@@ -78,9 +78,21 @@ public static class HandRules
     /// follow in <see cref="HandSystem"/> as for every pick-up, including the state 75 and 78 transitions.</summary>
     public static bool StoredPickupAccepts(CreatureState creature)
     {
-        return creature.Health >= 1 && !creature.InHand && !CreatureDeathRules.HasCollapsed(creature)
-        && creature.Dk2StateId is not (CreatureDeathRules.FallingState or CreatureDeathRules.DyingState
-            or CreatureStateMachine.NoState or 51 or 52);
+        return InsertionFindsCreature(creature) && !InsertionRefusesState(creature);
+    }
+
+    /// <summary><c>Hand_PickUp</c>'s (<c>0x004BC500</c>) tests before the disguise: not already in the
+    /// hand (the slot loop), a thing at all, and not dead by the virtual <c>+0x28</c>.</summary>
+    public static bool InsertionFindsCreature(CreatureState creature)
+    {
+        return creature.Health >= 1 && !creature.InHand && CreatureStateMachine.HasState(creature);
+    }
+
+    /// <summary><c>Hand_PickUp</c>'s tests after the disguise (<c>0x004BC62E</c>-<c>0x004BC650</c>): the dying
+    /// bit (<c>+0x3E6</c> bit 21, ours the fall and dying states) and states 51 and 52.</summary>
+    public static bool InsertionRefusesState(CreatureState creature)
+    {
+        return creature.Dk2StateId is CreatureDeathRules.FallingState or CreatureDeathRules.DyingState or 51 or 52;
     }
 
     /// <summary>The represented creature-permission gates, independent of hand capacity.

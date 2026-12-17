@@ -146,8 +146,8 @@ public sealed class RoomInstance
         }
     }
 
-    /// <summary>Tiles with at least one orthogonal neighbour outside the room — the rim, and a
-    /// temple's capacity (Q60). CONFIRMED against three tooltip readings: 3x3 holds 8, 4x4 holds 12,
+    /// <summary>Tiles that are not interior (some one of the eight neighbours is off the map, or of another
+    /// terrain or owner, Q993) — the rim, and a temple's capacity (Q60). CONFIRMED against three tooltip readings: 3x3 holds 8, 4x4 holds 12,
     /// 5x5 holds 16, which is <c>2(w+h) − 4</c> for a solid rectangle. Counting the boundary rather
     /// than evaluating the formula lets an L-shaped temple answer too; the room is a pool with a walkway, and creatures stand on the walkway.</summary>
     public int EdgeTileCount
@@ -158,7 +158,8 @@ public sealed class RoomInstance
         }
     }
 
-    /// <summary>The tiles wholly surrounded by the room, in ascending order. <b>A set, not a
+    /// <summary>The tiles whose eight neighbours are all on the map with their terrain and owner (the kind
+    /// mask <c>0x00454110</c> tests is 0xFF, Q993), in ascending order. <b>A set, not a
     /// count</b>, because a prison's rim is where its bars are: a prisoner is confined to these
     /// and a Skeleton raised from one leaves through the gate (owner, 2026-09-11, Q306).</summary>
     public IReadOnlyList<int> InteriorTileIndices { get; internal set; } = [];

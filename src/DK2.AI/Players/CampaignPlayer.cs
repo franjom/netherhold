@@ -3232,8 +3232,8 @@ public sealed partial class CampaignPlayer : IPlayerController
     private const int InformantsOnRack = 2;
 
     /// <summary>The own Prisons' capacity as a player reads it off their shape: each room's interior tiles (all four
-    /// orthogonal neighbours in the room, as the simulation's room index counts them; whether DK2 counts four or eight is
-    /// open) plus one (PrisonRules.Capacity; the Skeleton cap is their sum, prison.md).</summary>
+    /// orthogonal neighbours in the room; the simulation's room index asks all eight since hash 633, Q993, so an
+    /// L-shape's inner corner differs) plus one (PrisonRules.Capacity; the Skeleton cap is their sum, prison.md).</summary>
     private static int PrisonCapacity(PlayerTileGrid grid, PlayerId self)
     {
         int capacity = 0;

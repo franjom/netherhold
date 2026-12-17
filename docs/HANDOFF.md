@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-17, hash 632
+## Project state at a glance — 2026-12-17, hash 633
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -75,7 +75,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   through its bars any more (Q938-Q940 answered).
 
 - Function records checked against the code (ADR-0833; `verify-function` skill): a record may carry a `verified:` stamp.
-  The pilot of 2026-12-16 stamped 50 records, 9 ok and 41 not-ok, and opened Q941 to Q997 for their gaps. The 1,772
+  The pilot of 2026-12-16 stamped 50 records, 9 ok and 41 not-ok, and opened Q941 to Q997 for their gaps. The 1,774
   other BUILT and PARTIAL records have not had that check, whatever their status says. `kb check` and `dk2tools kb verified`
   print the counts and each not-ok record's gaps. The rest are to be checked in slices of 50 by the lighter process of
   ADR-0840 (`dk2tools kb slice` picks the records, `kb stamp` writes a verifier's sheet; run plan

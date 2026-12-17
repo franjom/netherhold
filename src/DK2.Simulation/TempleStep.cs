@@ -16,8 +16,8 @@ namespace DK2.Simulation;
 /// takes a holder back in after its Temple changed. The prayer hook runs under all but 107
 /// (<see cref="Systems.CreatureJobSystem"/>).</summary>
 /// <remarks>Ours: a state entered this turn runs from the next. The Hand offers a creature dropped into
-/// the pool at once, where DK2 offers it in 101 after the drop's stun; 107 is seen at the holder's
-/// next turn (§8).</remarks>
+/// the pool at once, where DK2's landing hands it to 101 with no stun and 101 offers it (Q951); 107
+/// is seen at the holder's next turn (§8).</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/temple-states.md")]
 public static class TempleStep
 {
@@ -130,7 +130,8 @@ public static class TempleStep
     {
         TempleSacrificeRules.Reconcile(context.World, context.Database);
         // State 101 asks for the offering's sound (0x004729FB) before the creature goes. DK2 reaches it for a
-        // creature dropped in the pool only after its stun; ours offers it at the drop, so that sound is early.
+        // creature dropped in the pool a turn after the landing hands it to 101 (Q951); ours offers it at
+        // the drop, so that sound is early.
         ThingSoundRules.Request(context, system, creature, ThingSoundEvent.Sacrificed);
         byte type = creature.CreatureTypeId;
         SacrificeResult result = TempleSacrificeRules.OfferCreature(context.World, context.Database, temple, creature, tile);

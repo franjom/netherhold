@@ -112,11 +112,106 @@ public static class DropLandingRules
         };
     }
 
+    /// <summary>A room record's job, <c>+0x25</c>, for the rooms whose drop state is not their job's work
+    /// state (table <c>0x006A1E9F</c>, stride <c>0x29</c>): the Hatchery's Eat (2) and the Torture
+    /// Chamber's 7; the Treasury's is 0.</summary>
+    public static JobType RoomDropJob(RoomTypeId type)
+    {
+        return type switch
+        {
+            RoomTypeId.Hatchery => JobType.Eat,
+            RoomTypeId.TortureChamber => JobType.Torture,
+            _ => JobType.None,
+        };
+    }
+
+    /// <summary><c>0x004E8DA0(0)</c>'s table arm for the Treasury (188) and the Hatchery (92): refused while
+    /// the Casino's big-winner count runs (<c>0x004E8F06</c>) and for a keeper's creature that hates the
+    /// room's job (<c>0x00494480</c>; a hero or a neutral skips the test, <c>0x004E8FD2</c>); otherwise
+    /// 1 then the drop state (<c>0x004E9025</c>-<c>0x004E903A</c>), and once both took the job goes into
+    /// <see cref="CreatureState.DroppedToDoJob"/> (<c>0x004E906F</c>). A refused one is left idle.</summary>
+    private static void DropIntoRoomState(
+        SimulationContext context, string system, CreatureState creature, CreatureDef definition, int state, JobType job)
+    {
+        StateShadow.ToIdle(context, system, creature);
+        if (creature.CasinoBigWinnerTicks != 0 || HatesRoomJob(creature, definition, job)
+            || !StateShadow.TryMove(context, system, creature, state))
+        {
+            return;
+        }
+
+        creature.DroppedToDoJob = job;
+        context.Emit(system, "dropped_to_room",
+            $"creature={creature.Id} state={state} job={job} at=({creature.Tile.X},{creature.Tile.Y})");
+    }
+
+    /// <summary>The Torture Chamber's drop over a free device: 1, 130 and 131 (<see cref="TortureRules.TryStrapOwn"/>,
+    /// whose refusals are 130's), with job 7 remembered once it took.</summary>
+    private static void DropOnADevice(
+        SimulationContext context, string system, CreatureState creature, CreatureDef definition, int here)
+    {
+        StateShadow.ToIdle(context, system, creature);
+        if (creature.CasinoBigWinnerTicks != 0 || HatesRoomJob(creature, definition, JobType.Torture)
+            || !TortureRules.TryStrapOwn(context.Hooks, creature, here))
+        {
+            return;
+        }
+
+        creature.DroppedToDoJob = JobType.Torture;
+        context.Emit(system, "dropped_to_room",
+            $"creature={creature.Id} state={TortureRules.StrappingState} job={JobType.Torture} at=({creature.Tile.X},{creature.Tile.Y})");
+    }
+
+    /// <summary>The Torture Chamber's drop with no free device in the room: 1 then 130 and job 7 remembered
+    /// (<c>0x004E9025</c>-<c>0x004E906F</c>). 130's handler is the torturer's step (<see cref="TorturerStep"/>,
+    /// <c>0x00484110</c>), which finds no device next turn and idles it.</summary>
+    private static void DropWithNoDevice(
+        SimulationContext context, string system, CreatureState creature, CreatureDef definition, int here)
+    {
+        StateShadow.ToIdle(context, system, creature);
+        if (creature.CasinoBigWinnerTicks != 0 || HatesRoomJob(creature, definition, JobType.Torture)
+            || !StateShadow.TryMove(context, system, creature, TortureRules.StrappingState))
+        {
+            return;
+        }
+
+        creature.DroppedToDoJob = JobType.Torture;
+        creature.CurrentJob = JobType.Torture;
+        creature.JobTileIndex = here;
+        context.Emit(system, "dropped_to_room",
+            $"creature={creature.Id} state={TortureRules.StrappingState} job={JobType.Torture} at=({creature.Tile.X},{creature.Tile.Y}) device=none");
+    }
+
+    /// <summary><c>0x004F2180</c>'s answer: whether any device of the room (objects 8 and 61) has no creature
+    /// in 131 or 136 on its tile.</summary>
+    private static bool AnyFreeDevice(WorldState world, GameDatabase database, RoomInstance room, int creatureId)
+    {
+        foreach (int tile in room.TileIndices)
+        {
+            if (TortureRules.FreeDeviceAt(world, database, room.OwnerPlayerId, tile, creatureId) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary><c>0x00494480</c> on the room's job, asked of a keeper's creature only (<c>0x004E8FD2</c>); job 0
+    /// is never hated.</summary>
+    private static bool HatesRoomJob(CreatureState creature, CreatureDef definition, JobType job)
+    {
+        return job != JobType.None && creature.OwnerPlayerId is not (PlayerIds.Good or PlayerIds.Neutral)
+            && definition.HateJobs.Contains(job);
+    }
+
     /// <summary>257's tail, <c>0x004E8DA0(0)</c>. On a room with a drop state: the job rooms' state
     /// through 1, with the job remembered (<see cref="JobRules.TryDropOnARoom"/>); the Lair's 79
-    /// through 1 with job 0, so none is remembered; and the Combat Pit's 137 through 1 (ADR-0227).
-    /// Portal/Hero Portal enters 197 after the Casino gate;
-    /// its job 0 is never hated (ADR-0603). Remaining unbuilt states idle. With none, a keeper's creature goes to 250, its
+    /// through 1 with job 0, so none is remembered; the Combat Pit's 137 through 1 (ADR-0227); the
+    /// Treasury's 188, the Hatchery's 92 and the Torture Chamber's 130 unless a free device stands on
+    /// another tile. Portal/Hero
+    /// Portal enters 197 after the Casino gate; its job 0 is never hated (ADR-0603). The Prison's 114 and the
+    /// Crypt's 274 are not built and idle (Q952). With none, a keeper's creature goes to 250, its
     /// <c>FightProcessCounter</c> at 10; a hero or a neutral creature idles, and so does a
     /// keeper's while its Call To Arms is on (ADR-0279).</summary>
     public static void AfterGettingUp(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
@@ -172,13 +267,41 @@ public static class DropLandingRules
                 return;
             }
 
-            if (JobRules.TryDropOnARoom(context.Hooks, creature, definition, here) is { } job)
+            if (type is RoomTypeId.Treasury or RoomTypeId.Hatchery)
             {
-                context.Emit(system, "dropped_to_job", $"creature={creature.Id} job={job} at=({creature.Tile.X},{creature.Tile.Y})");
+                DropIntoRoomState(context, system, creature, definition, RoomDropState(type)!.Value, RoomDropJob(type));
                 return;
             }
-            StateShadow.ToIdle(context, system, creature);
-            return;
+
+            // The Torture Chamber's arm (0x004E8F66-0x004E8FC6) asks 0x004F2180 for a free device in the room:
+            // one under the creature keeps 130 (+0x4F6 cleared); one on another tile zeroes the drop state, and
+            // the creature stands; none at all (the call returns 0) keeps 130 too, so the creature is set to
+            // 130, whose handler (0x00484110) finds no device the next turn and returns 0 to idle, its job 7
+            // remembered. Built as read (suspected DK2 defect, unfiled: the polarity of 0x004E8F86).
+            if (type == RoomTypeId.TortureChamber)
+            {
+                if (TortureRules.FreeDeviceAt(world, context.Database, room.OwnerPlayerId, here, creature.Id) is not null)
+                {
+                    DropOnADevice(context, system, creature, definition, here);
+                    return;
+                }
+
+                if (!AnyFreeDevice(world, context.Database, room, creature.Id))
+                {
+                    DropWithNoDevice(context, system, creature, definition, here);
+                    return;
+                }
+            }
+            else
+            {
+                if (JobRules.TryDropOnARoom(context.Hooks, creature, definition, here) is { } job)
+                {
+                    context.Emit(system, "dropped_to_job", $"creature={creature.Id} job={job} at=({creature.Tile.X},{creature.Tile.Y})");
+                    return;
+                }
+                StateShadow.ToIdle(context, system, creature);
+                return;
+            }
         }
         if (creature.OwnerPlayerId is PlayerIds.Good or PlayerIds.Neutral)
         {
@@ -201,6 +324,53 @@ public static class DropLandingRules
             return;
         }
         context.Emit(system, "standing", $"creature={creature.Id} until={creature.StateDeadlineTick + StandTicks}");
+    }
+
+    /// <summary>The push off a Heart's platform, <c>0x8000</c> (<c>0x0046EBA4</c>): a sixteenth of it, half a
+    /// tile, the first turn through the physical pass.</summary>
+    public const int HeartPushSpeed = 0x8000;
+
+    /// <summary>76's first turn (<c>0x0046EAE7</c>-<c>0x0046EC1F</c>): on a Heart's inner 3×3, where
+    /// <c>0x004DA150</c> answers 0, a creature gets a velocity of <see cref="HeartPushSpeed"/> away from the
+    /// room's Heart object (the first thing of kind <c>0xD</c> in the room's list). Ours keeps no Heart thing:
+    /// the point stands in as the centre of the tile two past the first slab on each axis, while the Heart
+    /// is not ruined (an approximation; the object's own position is not read),
+    /// along the table bearing (<c>0x0065FB54</c>) through the sine tables (<c>0x004B1F20</c> adds it). An
+    /// evil worker is left where it fell (<c>0x0046EB02</c>). Ours reaches it only past the hand's drop gate,
+    /// which keeps every other creature off the inner 3×3 (<see cref="HandRules.CanDrop"/>).</summary>
+    public static void PushOffTheHeart(SimulationContext context, string system, CreatureState creature)
+    {
+        WorldState world = context.World;
+        CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
+        const CreatureFlags evilWorker = CreatureFlags.IsWorker | CreatureFlags.IsEvil;
+        if ((definition.Flags & evilWorker) == evilWorker || !world.Contains(creature.Tile)
+            || RoomIndex.RoomAt(world, context.Database, world.TileIndex(creature.Tile)) is not { Definition.TypeId: RoomTypeId.DungeonHeart } heart
+            || RoomRules.IsRuined(world, heart))
+        {
+            return;
+        }
+
+        int first = SlabChain.FirstSlab(world, heart);
+        var firstSlab = new TilePos(first % world.Width, first / world.Width);
+        if (!IsHeartInner(firstSlab, creature.Tile))
+        {
+            return;
+        }
+
+        int heartX = CreatureState.CentreOf(firstSlab.X + 2);
+        int heartY = CreatureState.CentreOf(firstSlab.Y + 2);
+        int away = Steering.Bearing.Of(creature.PosX - heartX, creature.PosY - heartY);
+        creature.PhysicalVelocityX += (int)(((long)HeartPushSpeed * TrapRules.Sine(away)) >> 16);
+        creature.PhysicalVelocityY -= (int)(((long)HeartPushSpeed * TrapRules.Cosine(away)) >> 16);
+        context.Emit(system, "pushed_off_heart", $"creature={creature.Id} at=({creature.Tile.X},{creature.Tile.Y}) bearing={away}");
+    }
+
+    /// <summary><c>0x004DA150</c>'s inner 3×3: one to three tiles past the room's first slab (<c>+0x2D</c>,
+    /// <c>+0x2E</c>) on each axis.</summary>
+    private static bool IsHeartInner(TilePos firstSlab, TilePos tile)
+    {
+        int dx = tile.X - firstSlab.X, dy = tile.Y - firstSlab.Y;
+        return dx is >= 1 and <= 3 && dy is >= 1 and <= 3;
     }
 
     /// <summary>The Dungeon Heart's drop state (<c>0x00459180</c>, refused-states.md §3).</summary>

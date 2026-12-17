@@ -1,0 +1,278 @@
+// Copyright (C) 2026 Franjo Misetic
+// SPDX-License-Identifier: GPL-3.0-or-later
+// See LICENSE in the project root for the full license text.
+
+using DK2.Core;
+using DK2.Data.Model;
+using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
+
+namespace DK2.Simulation.Tests;
+
+/// <summary>The room drop <c>0x004E8DA0</c> for the rooms whose drop state is not their job's work state
+/// (Q952), the Temple's take-over at the landing (Q951) and the push off a Heart's platform (Q988).</summary>
+public sealed class DropRoomStateTests
+{
+    private const byte Keeper = PlayerIds.FirstKeeper;
+    private const byte Ally = PlayerIds.FirstKeeper + 1;
+    private const byte DroppedId = 61;
+    private static readonly TilePos Rim = new TilePos(1, 3);
+    private static readonly TilePos Centre = new TilePos(3, 3);
+    private static readonly TilePos Aside = new TilePos(8, 3);
+
+    private static GameDatabase Db(params JobType[] hates)
+    {
+        return Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
+        {
+            CreatureId = DroppedId,
+            Name = "Dropped",
+            HateJobs = hates,
+        });
+    }
+
+    /// <summary>A 5×5 room of <paramref name="kind"/> owned by <paramref name="owner"/>, and an aisle of
+    /// that owner's path beside it.</summary>
+    private static WorldState World(GameDatabase db, RoomTypeId kind, byte owner = Keeper)
+    {
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, (byte)1, PlayerIds.Neutral, Keeper, Ally]);
+        for (int y = 1; y <= 5; y++)
+        {
+            for (int x = 1; x <= 5; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(kind), owner);
+            }
+        }
+
+        for (int x = 6; x <= 9; x++)
+        {
+            world.Tile(x, 3).TerrainId = Dk2TerrainFixture.ClaimedPath;
+            world.Tile(x, 3).OwnerPlayerId = owner;
+        }
+
+        return world;
+    }
+
+    private static GameSimulation Simulation(GameDatabase db, WorldState world, ListEventSink sink, bool stored = false)
+    {
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new HandSystem { StoredCommandPickups = stored }, new CreatureStatusSystem(), new CreatureMovementSystem(), new CreatureJobSystem()]);
+        sim.ObserveWith(sink);
+        return sim;
+    }
+
+    /// <summary>Taken, dropped, stunned (76 to 255), and up again through 257's room drop.</summary>
+    private static void DropAndGetUp(GameSimulation sim, CreatureState creature, TilePos at)
+    {
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, creature.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, at)));
+        sim.Tick();
+        Assert.Equal(255, creature.Dk2StateId);
+        for (int t = 0; t < 400 && creature.Dk2StateId is 255 or 257; t++)
+        {
+            sim.Tick();
+        }
+    }
+
+    [Theory]
+    [InlineData(RoomTypeId.Treasury, PaydayRules.ArrivingState, JobType.None)]
+    [InlineData(RoomTypeId.Hatchery, EatingRules.InHatcheryState, JobType.Eat)]
+    public void ACreatureGettingUpInTheRoomEntersItsDropState_AndRemembersItsJob(RoomTypeId kind, int state, JobType job)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, kind);
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        dropped.DroppedToDoJob = JobType.Research;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        DropAndGetUp(sim, dropped, Rim);
+
+        Assert.Equal(state, dropped.Dk2StateId);
+        Assert.Equal(job, dropped.DroppedToDoJob);
+        Assert.Contains(sink.Events, e => e.Kind == "dropped_to_room");
+    }
+
+    [Fact]
+    public void AKeepersCreatureThatHatesEatingIsLeftIdleInTheHatchery_WithItsOldJob()
+    {
+        GameDatabase db = Db(JobType.Eat);
+        WorldState world = World(db, RoomTypeId.Hatchery);
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        dropped.DroppedToDoJob = JobType.Research;
+        GameSimulation sim = Simulation(db, world, new ListEventSink());
+
+        DropAndGetUp(sim, dropped, Rim);
+
+        Assert.NotEqual(EatingRules.InHatcheryState, dropped.Dk2StateId);
+        Assert.Equal(JobType.Research, dropped.DroppedToDoJob);
+    }
+
+    /// <summary>The Torture Chamber's arm (<c>0x004E8F66</c>-<c>0x004E8FC6</c>): a free device on another
+    /// tile takes the drop state away, and a keeper's creature stands in 250.</summary>
+    [Fact]
+    public void ACreatureGettingUpInATortureChamberWithAFreeDeviceElsewhereStands()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, RoomTypeId.TortureChamber);
+        world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, world.TileIndex(Centre));
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        GameSimulation sim = Simulation(db, world, new ListEventSink());
+
+        DropAndGetUp(sim, dropped, Rim);
+
+        Assert.Equal(DropLandingRules.StandingState, dropped.Dk2StateId);
+    }
+
+    /// <summary>With no free device anywhere in the room <c>0x004F2180</c> answers 0, and the arm keeps 130
+    /// (<c>0x004E8F86</c>): the creature is set to 130 with job 7 remembered, and 130's handler
+    /// (<c>0x00484110</c>) finds no device and idles it. Built as read; suspected DK2 defect.</summary>
+    [Fact]
+    public void ACreatureGettingUpInATortureChamberWithNoDeviceIsSetTo130_ThenIdles()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, RoomTypeId.TortureChamber);
+        // A trough, not a device: the room has a place for 130's claim (its furniture count) and no device.
+        world.SpawnObject(db, TortureRules.CoalsTroughObjectId, Keeper, world.TileIndex(Centre)).AutoPlaced = true;
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        DropAndGetUp(sim, dropped, Rim);
+
+        Assert.Equal(TortureRules.StrappingState, dropped.Dk2StateId);
+        Assert.Equal(JobType.Torture, dropped.DroppedToDoJob);
+        sim.Run(2);
+        Assert.NotEqual(TortureRules.StrappingState, dropped.Dk2StateId);
+        Assert.NotEqual(DropLandingRules.StandingState, dropped.Dk2StateId);
+    }
+
+    /// <summary>State 92 (<c>0x00463500</c>) asks nothing of hunger: a creature that never hungers, dropped
+    /// in a Hatchery with a chicken, sets off for the chicken through the eating system's turn.</summary>
+    [Fact]
+    public void ANeverHungryCreatureDroppedInAHatcheryGoesForTheChicken()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
+        {
+            CreatureId = DroppedId,
+            Name = "Dropped",
+            HungerFill = 0,
+        });
+        WorldState world = World(db, RoomTypeId.Hatchery);
+        world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, world.TileIndex(Centre));
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        Assert.False(CreatureHealthRules.CanGetHungry(db.CreatureById(DroppedId)));
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new HandSystem(), new CreatureStatusSystem(), new CreatureMovementSystem(), new CreatureEatSystem(), new CreatureJobSystem()]);
+        sim.ObserveWith(sink);
+
+        DropAndGetUp(sim, dropped, Rim);
+        Assert.Equal(EatingRules.InHatcheryState, dropped.Dk2StateId);
+        sim.Run(2);
+
+        Assert.Contains(sink.Events, e => e.Kind == "chicken_chosen" && e.Detail.Contains($"creature={dropped.Id}"));
+    }
+
+    /// <summary>An ally's creature lifted by a stored pick-up and put down on the ally's own Temple pool:
+    /// the Temple's query arm (<c>0x004E8ECE</c>) takes it over, so it lands in 101 with the Praying job and
+    /// no stun, and 101 offers it on the pool.</summary>
+    [Fact]
+    public void ACreatureDroppedOnItsKeepersTemplePoolIsTakenInToPrayWithNoStun()
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, RoomTypeId.Temple, Ally);
+        world.SetAllied(Keeper, Ally, true);
+        world.SetAllied(Ally, Keeper, true);
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Ally, Aside);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink, stored: true);
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, dropped.Id)));
+        Assert.True(dropped.InHand);
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Centre)));
+        sim.Tick();
+
+        Assert.Equal(TempleStep.EnteringState, dropped.Dk2StateId);
+        Assert.Equal(JobType.Praying, dropped.DroppedToDoJob);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "dropped_stunned");
+        sim.Run(2);
+        Assert.Null(world.CreatureById(dropped.Id));
+    }
+
+    /// <summary>76's first turn on a Heart's inner 3×3: a velocity of 0x8000 away from the Heart, along the
+    /// table bearing; an evil worker is left alone (<c>0x0046EAE7</c>-<c>0x0046EC1F</c>).</summary>
+    [Theory]
+    [InlineData(false, -DropLandingRules.HeartPushSpeed)]
+    [InlineData(true, 0)]
+    public void ACreatureLandingWestOfTheHeartIsPushedWest_ButNotAnImp(bool imp, int expectedX)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, (byte)1, PlayerIds.Neutral, Keeper]);
+        for (int y = 1; y <= 5; y++)
+        {
+            for (int x = 1; x <= 5; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.DungeonHeart), Keeper);
+            }
+        }
+
+        CreatureState creature = world.SpawnCreature(db, imp ? Dk2TerrainFixture.ImpCreatureId : Dk2TerrainFixture.GoblinCreatureId,
+            Keeper, new TilePos(2, 3));
+        new GameSimulation(db, world, 1, [new Push(creature)]).Tick();
+
+        Assert.Equal(expectedX, creature.PhysicalVelocityX);
+        Assert.Equal(0, creature.PhysicalVelocityY);
+    }
+
+    /// <summary>Byte <c>+0xC</c> is 0xFF only with all eight neighbours of the room's terrain and owner
+    /// (<c>0x004EFDE0</c>), which <c>Room_IsFloorSlot</c> tests (<c>0x00454125</c>): an L-shaped Prison's inner
+    /// corner is rim, so it holds one cell and one attraction fewer than four neighbours would give.</summary>
+    [Fact]
+    public void AnLShapedPrisonsInnerCornerIsNotACell()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, (byte)1, PlayerIds.Neutral, Keeper]);
+        for (int y = 1; y <= 6; y++)
+        {
+            for (int x = 1; x <= 6; x++)
+            {
+                if (x < 4 || y > 3)
+                {
+                    RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Prison), Keeper);
+                }
+            }
+        }
+
+        RoomInstance prison = RoomIndex.Build(world, db).Single(r => r.Definition.TypeId == RoomTypeId.Prison);
+        int innerCorner = world.TileIndex(new TilePos(3, 4));
+
+        Assert.False(prison.IsInterior(innerCorner));
+        Assert.False(AutoFurnitureRules.IsFloorSlot(world, prison, innerCorner));
+        // (2,2) to (2,5), (3,5), (4,5) and (5,5); four neighbours would add (3,4).
+        Assert.Equal(7, prison.InteriorTileCount);
+        Assert.Equal(8, PrisonRules.Capacity(prison));
+    }
+
+    private sealed class Push : ISimulationSystem
+    {
+        private readonly CreatureState _creature;
+
+        public Push(CreatureState creature)
+        {
+            _creature = creature;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "heart push test";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            DropLandingRules.PushOffTheHeart(context, Name, _creature);
+        }
+    }
+}

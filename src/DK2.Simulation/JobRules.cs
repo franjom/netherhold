@@ -78,10 +78,10 @@ public static class JobRules
     /// and the job becomes its <see cref="CreatureState.DroppedToDoJob"/>. Returns the job, or
     /// null when the drop is an ordinary one.</summary>
     /// <remarks>Built for the rooms whose state is the one their job works in: the Library,
-    /// Training Room, Guard Room, Workshop, Temple and Casino. The Combat Pit's 137, a Torture
-    /// Chamber's devices and the no-room drop to 250 are <see cref="DropLandingRules.AfterGettingUp"/>'s;
-    /// the Hatchery (92), Treasury, Lair, Portal, Heart and Prison arms are not built, and no
-    /// shipped level holds a Crypt (Q375). The room's capacity is the work state's enter
+    /// Training Room, Guard Room, Workshop, Temple and Casino. The Treasury, Hatchery, Torture
+    /// Chamber, Lair, Portal, Heart and Combat Pit arms and the no-room drop to 250 are
+    /// <see cref="DropLandingRules.AfterGettingUp"/>'s; the Prison's 114 for a non-captive is not
+    /// built, and no shipped level holds a Crypt (Q952). The room's capacity is the work state's enter
     /// hook's, so a full room sends the creature to idle with its job still remembered.</remarks>
     public static JobType? TryDropOnARoom(
         in StateHookContext hooks, CreatureState creature, CreatureDef definition, int tileIndex)

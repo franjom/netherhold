@@ -112,7 +112,8 @@ off were the pick-up's turn and the fight scan's order (ADR-0731,
 [hand-pickup-turn.md](hand-pickup-turn.md)).
 
 **Arms before the landing (STRONGLY INFERRED, whole handler read 2026-11-10;
-all unbuilt).** [0046EAB0](functions/0046EAB0.md) runs the Heart push, then the
+the Heart push built in `HandSystem.Land` through `DropLandingRules.PushOffTheHeart`
+on 2026-12-17, the rest unbuilt).** [0046EAB0](functions/0046EAB0.md) runs the Heart push, then the
 Torture snap, Temple splash and Combat Pit scatter, then the flyer's descent
 and the predicted-at-floor gate, then the landing work. The conditions are
 decompile reads.
@@ -166,7 +167,7 @@ After its landing work (the pit scatter, the fall, and the sound gate above), it
 
 **`0x004E8DA0(1)`, "does this tile take the creature over".** It returns 0 (yes) for:
 - a Portal (type3 only) tile whose cell byte `+0xC` is4; Hero Portal reaches its table state after getting up,
-- a Prison tile the cell test `0x00454110` accepts, i.e. an interior floor cell (the Prison arm `0x004E8E82` returns 0 when the test is true; re-read 2026-11-13), and a Temple tile under its own arm `0x004E8ECE` (not re-read),
+- a Prison tile the cell test `0x00454110` accepts, i.e. an interior floor cell (the Prison arm `0x004E8E82` returns 0 when the test is true; re-read 2026-11-13), and a Temple tile the same test accepts (its arm `0x004E8ECE`, read twice; the landing then calls the room drop with no stun, built for a creature's own or a neutral tile, Q951),
 - a free torture device under the creature (`0x004F2180`),
 - a Combat Pit tile the cell test refuses (its floor).
 
@@ -191,7 +192,9 @@ It runs only while `CasinoBigWinnerGameTickRemaining` (`+0x3F2`) is 0.
 
 **On a room with a drop state** (`+0x19`, `portals-room-handler-table.md`):
 - A keeper's creature is refused if it hates the room's job (`0x00494480(+0x25)`).
-- Otherwise it goes to 1 and then the state, and `DroppedToDoJobId` takes the job.
+- Otherwise it goes to 1 and then the state, and `DroppedToDoJobId` takes the job. Built for every such
+  room but the Prison's 114 (a non-captive) and the Crypt's 274; the Treasury's 188, the Hatchery's 92 and
+  the Torture Chamber's 130 came at hash 633 ([004E8DA0](functions/004E8DA0.md), Q952).
 - Job 0 is never hated: whole `0x00494480` returns 0 before reading its list.
   The Lair record (type 2, `0x006A1EF1`) has drop state 79 (`+0x19`) and job 0
   (`+0x25`, byte `0x006A1F16`, static read, no capture): a Lair drop stores 0 in
@@ -230,8 +233,8 @@ Portal and Combat Pit guards already deferred those handlers.
 
 - **Kept arms.** The Combat Pit floor, the torture devices and the Prison arms stay the direct arms they were. A captive now goes through 1, where it went through 77.
 - **Lair drops** run state 79 with no job remembered and no hate refusal
-  (ADR-0815); see lair-acquisition.md §9 and ADR-0450. Other
-  unsupported room drop states still idle. The Combat Pit's 137 is built
+  (ADR-0815); see lair-acquisition.md §9 and ADR-0450. The
+  Prison's 114 for a non-captive and the Crypt's 274 still idle (Q952). The Combat Pit's 137 is built
   (ADR-0227); the Heart's 71 is built under ADR-0400.
 - **Workers.** A worker getting up on a Heart enters state 71 (ADR-0400) and holds it a turn before its handler runs, then holds the 11 it sets a turn more, as `q747a.dk2cap` shows (ADR-0799, `refused-states.md` §3); the hand's Heart-centre disposal (76's arm) is still immediate. Other rooms' drop states are kicked the same way and not checked against ours; an owned Portal/Hero Portal centre runs 197. Elsewhere it takes the room-drop tail like any creature, which has no worker exclusion (`0x00481351`): a keeper's Imp stunned off any room stands in 250 (Q759, the owner's capture). The shared combat attempt runs before this fallback, and before keeper-worker landing dispatch (ADR-0698).
 - **The stun's count and stars** (ADR-0480): 255 and 256 count from the turn after they are set; the first counted turn asks for effect 101 once only while the duration hold remains active (zero duration skips it), at the creature's position on the floor, tied to the creature's mesh point 5000. Point 5000 is a KMF CTRL point, the head: slot `+0x10C` is the engine interface's `0x0059D380` (that the callers' object is that interface is HYPOTHESIS), which searches the drawn mesh's tagged points (`0x0059D260`); an animated entry is (primitive, vertex) evaluated at the drawn frame (`0x005835E0`). The view keeps each drawn creature's head and moves the effect and its stars with it each update, as `0x00434E80` does; a creature drawn with a static mesh is not resolved, so its stars stay where they were asked for.

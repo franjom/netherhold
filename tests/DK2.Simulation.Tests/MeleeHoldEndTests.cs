@@ -75,7 +75,7 @@ public class MeleeHoldEndTests
     }
 
     [Fact]
-    public void APickUpOfACreatureAlreadyInState75KeepsTheHold()
+    public void APickUpOfACreatureAlreadyInState75EndsTheHoldToo()
     {
         (GameDatabase db, WorldState world, CreatureState fighter, CreatureDef def) = Fight();
         var hooks = new StateHookContext(world, db);
@@ -86,9 +86,10 @@ public class MeleeHoldEndTests
 
         sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, fighter.Id)));
 
-        // 0x004BFBF8 compares the activity code with 0x4B, state 75's, and skips the preparation and the end.
+        // 0x004BFBF8 compares the activity code with state id 0x4B, which no code equals, so the skip
+        // never fires and 75 is set and the action ended again (DK2-101).
         Assert.Equal(HandRules.PreparationState, fighter.Dk2StateId);
-        Assert.True(FightRules.MeleeActionIsRunning(fighter, def, now));
+        Assert.False(FightRules.MeleeActionIsRunning(fighter, def, now));
     }
 
     [Fact]

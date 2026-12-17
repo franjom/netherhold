@@ -129,7 +129,7 @@ releases each place as it goes, which is what empties the list.
   landing state 4 (`0x0049F600`) asks the same through the tile's byte `+0xC` (`0x0049F632`). A
   creature in 101 on one is offered (`TempleStep.Sacrifice`). The Hand offers a creature or an
   object dropped on a pool tile at once (`TempleSacrificeRules`, ADR-0149); DK2 offers the creature
-  in 101 after the drop's stun. Dropped on the rim, a creature lands and the Temple's drop state
+  in 101, which its landing sets with no stun (Q951). Dropped on the rim, a creature lands and the Temple's drop state
   takes it in to pray. Neither DK2 test asks whose Temple: 101 offers in any Temple's pool, and ours
   too. The Hand's offering stays on the dropper's own Temple (`TempleSacrificeRules.IsTemple`), as a
   drop is refused off the keeper's own land before it is tested.

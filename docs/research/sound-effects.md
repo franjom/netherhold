@@ -356,7 +356,7 @@ Read 2026-11-02 for plan Phase W4. Handle, category and position are the creatur
 
 Samples: `0xD3` in 25 creature categories, `0xE2` in 26 (the imp's included), `0xD4` in 22, `0xE1`, `0xD5` and `0xCA` in 24
 (none of these but `0xE2` in the imp's), `0xC3` one in `object_gold`. Deviations: the Hand's drop of a creature into a Temple's pool is
-offered at the drop, where DK2 offers it in state 101 after the stun, so its `0xE2` is early; the roulette's four-second `0xD5` is not
+offered at the drop, where DK2 offers it in state 101 a turn after the landing hands it there (no stun, Q951), so its `0xE2` is early; the roulette's four-second `0xD5` is not
 built. A live handle retains an equal-priority request (section 10), and the wage's two requests share the creature's handle as
 DK2's do, so whether `0xCA` is heard depends on the priority of `0xC3`'s group (untested).
 

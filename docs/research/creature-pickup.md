@@ -112,7 +112,8 @@ it. That path is action 57 (`0x00513480`), hand state 1's callback `0x004C0BE0` 
 - an id already held, or a full hand;
 - a dying creature, or one in state 51 or 52;
 - a failed kick to state 78 (now required by `CompleteLift`).
-It unmasks a disguised enemy and refuses it. Two more facts about the path:
+It unmasks a disguised enemy and refuses it, before the dying and 51/52 tests (Q984; built on the direct
+path, while the stored path above refuses a dying or 51/52 creature first). Two more facts about the path:
 - `0x004C0BE0` also stops when the creature refuses state 75 and the retry through idle
   (`0x004BFBD0`, `0x004BFC24`). Ours goes ahead with the pick-up; that refusal is not modelled.
 - The dead test comes before that preparation. Bit 21 and states 51/52 come after it, in

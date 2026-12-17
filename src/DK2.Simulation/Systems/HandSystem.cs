@@ -242,8 +242,10 @@ public sealed class HandSystem : ISimulationSystem
 
         // 0x004BFBD0 runs before 0x004BC500 tests the hand: state 75, through idle when the
         // current category is outside its mask, so a full hand still takes a fighter out of
-        // its fight and leaves it there (HandRules.PreparationState).
-        bool alreadyPrepared = creature.Dk2StateId == HandRules.PreparationState;   // 0x004BFBF8: activity code 0x4B (state 75's) skips the end (Q768)
+        // its fight and leaves it there (HandRules.PreparationState). Its skip for a creature
+        // already prepared compares the activity code with state id 0x4B (0x004BFBF8), which no
+        // code equals: the skip never fires, so a creature already in 75 runs the whole block
+        // again. Built as DK2 does it (DK2-101, ADR-0783).
         bool prepared = CreatureStateMachine.TrySetState(context.Hooks, creature, HandRules.PreparationState, context.Tick.Value);
         if (!prepared)
         {
@@ -251,12 +253,11 @@ public sealed class HandSystem : ISimulationSystem
             prepared = CreatureStateMachine.TrySetState(context.Hooks, creature, HandRules.PreparationState, context.Tick.Value);
         }
         // 0x004BFBD0 ends a running action once 75 is taken (0x004BFC44), a melee hold included.
-        if (prepared && !alreadyPrepared)
+        if (prepared)
         {
             CreatureStateMachine.EndAction(creature);
         }
 
-        bool lifted = prepared || creature.Activity == CreatureActivity.BeingLifted;
         var liftedAt = new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ));
         // Leaving its state lets go of the job and the load, and the creature stops where it stands
         // (0x004C0BE0); 75 replaces a landing still pending.
@@ -270,19 +271,15 @@ public sealed class HandSystem : ISimulationSystem
             creature.LandingPending = false;
             creature.PosZ = creature.LastPosZ = 0;
         }
-        // 0x004BFBD0, once it has taken 75 afresh, ends its block with the +0x2CC stamp, player event
-        // 58 to the lifting keeper (0x004BFCB0) and creature event 65 (0x004BFCBD); a creature already
-        // in 75 jumps past them (0x004BFBFB) to the lift sound alone. All before the capacity test;
-        // only a refusal of 75 itself leaves it silent (ADR-0770). Handle 0: the creature's own voice
-        // is not used.
-        if (prepared && !alreadyPrepared)
+        // 0x004BFBD0, once it has taken 75, ends its block with the +0x2CC stamp, player event 58 to the
+        // lifting keeper (0x004BFCB0), creature event 65 (0x004BFCBD) and the lift sound, a creature
+        // already in 75 included (DK2-101). All before the capacity test; only a refusal of 75 itself
+        // leaves it silent (ADR-0770). Handle 0: the creature's own voice is not used.
+        if (prepared)
         {
             creature.StateDeadlineTick = context.Tick.Value;
             context.FirePlayerEvent(command.PlayerId, PlayerTriggerEvent.CreaturePickedUp);
             context.FireCreatureEvent(creature, CreatureTriggerEvent.PickedUp);
-        }
-        if (lifted)
-        {
             ThingSoundRules.RequestUnvoiced(context, SystemName, creature, ThingSoundEvent.PickedUp, liftedAt);
         }
         // 0x004C0BE0 requests the human callback's dust after preparation, before stopping the body.
@@ -335,7 +332,10 @@ public sealed class HandSystem : ISimulationSystem
         }
 
         var command = new PickUpCreatureCommand(playerId, id);
-        if (!HandRules.StoredPickupAccepts(creature))
+        // Hand_PickUp's order: already held, the capacity, dead (0x004BC562), then the disguise
+        // (0x004BC5EF) before the dying bit and states 51 and 52 (0x004BC62E), so a disguised creature
+        // that is dying or teleporting is still unmasked.
+        if (!HandRules.InsertionFindsCreature(creature))
         {
             context.Emit(SystemName, "pickup_refused",
                 $"player={playerId} creature={id} held={keeper.Hand.Count} reason=state");
@@ -355,6 +355,12 @@ public sealed class HandSystem : ISimulationSystem
             context.Emit(SystemName, "pickup_refused",
                 $"player={command.PlayerId} creature={command.CreatureId} " +
                 $"held={world.Player(command.PlayerId).Hand.Count} reason=disguise");
+            return;
+        }
+        if (HandRules.InsertionRefusesState(creature))
+        {
+            context.Emit(SystemName, "pickup_refused",
+                $"player={playerId} creature={id} held={keeper.Hand.Count} reason=state");
             return;
         }
 
@@ -744,6 +750,9 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
+        // 76's first update (age 1) is the landing's: the push off a Heart's platform comes first.
+        DropLandingRules.PushOffTheHeart(context, SystemName, creature);
+
         // 0x0046EE5F: the contact thud 0xF6 (0x0046EEA9), voiced in the creature's category, unless its cell
         // is a Temple floor slot (0x00453A20(0xD), 0x00454110). It precedes the dying test, so a dying one thuds.
         int cell = world.Contains(creature.Tile) ? world.TileIndex(creature.Tile) : -1;
@@ -904,6 +913,28 @@ public sealed class HandSystem : ISimulationSystem
             context.Emit(SystemName, "dropped_in_pit",
                 $"player={command.PlayerId} creature={creature.Id} " +
                 $"tile={command.Tile.X},{command.Tile.Y} held={hand.Count}");
+            return;
+        }
+
+        // The Temple's query arm (0x004E8ECE) takes over a creature landing on one of its floor slots
+        // (0x00454110), and 76 calls the room drop (0x004E8DA0(0), 0x0046F18A) with no stun: 1, then 101
+        // and the remembered Praying job, or idle when that is refused. The tile's owner is the creature's
+        // or neutral here; on another player's Temple 76's enemy arm comes first (not built, Q951).
+        if (ordinaryRoomDrop && (tileOwner == creature.OwnerPlayerId || tileOwner == PlayerIds.Neutral)
+            && RoomIndex.RoomAt(world, context.Database, landingTileIndex) is { Definition.TypeId: RoomTypeId.Temple } landingTemple
+            && AutoFurnitureRules.IsFloorSlot(world, landingTemple, landingTileIndex))
+        {
+            if (freed)
+            {
+                PrisonRules.Release(context.Hooks, creature);
+            }
+
+            JobType? prayer = creature.CasinoBigWinnerTicks == 0
+                ? JobRules.TryDropOnARoom(context.Hooks, creature, definition, landingTileIndex)
+                : null;
+            context.Emit(SystemName, "dropped_in_temple",
+                $"player={command.PlayerId} creature={creature.Id} tile={command.Tile.X},{command.Tile.Y} " +
+                $"job={prayer?.ToString() ?? "none"} held={hand.Count}");
             return;
         }
 
