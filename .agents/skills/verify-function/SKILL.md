@@ -19,9 +19,33 @@ at the end.
   function address, the record's `implements:` paths and the checkout to read.
   Do not say what the function is believed to do, what bug is suspected, or
   what a fix branch changed.
-- **The verifier is read-only.** It writes its report outside the clone; the
-  caller writes the stamp. At most two verifiers at once, each with a whole
-  unit of related records (owner rule, 2026-09-30).
+- **The verifier is read-only.** It writes only its stamp sheet (below), in
+  the worktree's git-ignored `build/` folder or outside the clone; the caller
+  applies it with `kb stamp`. At most two verifiers at
+  once, each with a whole unit of records (owner rule, 2026-09-30).
+
+## How much check a function gets (ADR-0840)
+
+`kb slice` names the next records and packs them into units; `FuncFacts.py`
+gives each function's instruction count, which sets its tier.
+
+| tier | instructions | check |
+|---|---|---|
+| S | up to 40 | **light**: one pass. Read the disassembly whole, compare it with ours line by line, and do step 3 only for a value whose unit could differ. For step 4 name one caller of ours and the test that reaches that caller; `ok` needs it, as for any tier. |
+| M | 41 to 250 | the five steps |
+| L | over 250, or any dispatcher | the five steps, the jump tables read entry by entry, in a unit of its own (`kb slice` isolates by size only: treat a small dispatcher as L yourself) |
+
+What is not done twice:
+
+- **Our file is read once a unit.** A unit's records name the same file, or
+  two at a file boundary.
+- **A callee stamped `ok` and not stale is not read again.** Cite its record.
+- **A route already walked is cited.** Step 4 walks up only until it meets an
+  origin or a function whose stamp names a reaching test.
+- **One reading stands.** A finding is written as "read once". The second
+  reading belongs to whoever builds the gap, who must read the binary before
+  writing code. The caller reads again only the cited instructions of a
+  `medium` or `high` gap, and no second reviewer re-derives a slice.
 
 ## The five steps
 
@@ -129,25 +153,64 @@ the gap as presentation, to be settled by a side-by-side capture.
 
 Confidence does not move on a reading alone: CONFIRMED needs the running game.
 
-## The verifier's report
+## The stamp sheet (the verifier)
 
-One file per record, outside the clone, in this shape:
+One file a unit, at the path the caller gives (`build/verification/<run>/uNN.sheet`
+in the worktree, which git ignores), in
+the form `kb stamp` reads: one block a record, blocks parted by a blank line.
 
 ```
-address, name, checked commit, started and ended (clock time)
-verdict
-branches: listed / ours / deviation / gap
-branch table: # | binary (address, condition) | ours path:line, deviation or GAP
-inputs:       input | DK2 writer (address, unit) | our writer path:line | agree?
-reach:        origin -> ... -> our code, each link path:line; the test or replay that enters at the origin
-gaps:         what a player sees | binary evidence | our path:line | already written in the record? | tracked by Q?
-record:       claims the binary contradicts; disagreements with other records
-suspected DK2 defects (AGENTS.md, Fidelity)
+record: 004B2030
+commit: 4b44cc7d7
+verdict: not-ok
+reach: StepBackTests.AFighterSlidesBack (melee through the turn)
+gap: Q947 medium: the step back is not summed into the pass
+gap: @egg medium: a slapped object that is not an egg keeps its impulse
+gap: @lesser low: the debug arm at 0x004B2A10 is not built (proposed won't build: it writes MESSAGE.LOG)
+implements: src/DK2.Simulation/CreaturePhysicsRules.cs
+note: 41 branches: 36 ours, 2 deviations (ADR-0594), 3 gaps. Inputs agree. The gaps show at 0x004B2411 and 0x004B2A10.
+
+row: @egg **Does a slapped object that is not an egg move?** | Yes: `0x004B2411` spends the impulse on any object; ours moves eggs only. | A test that slaps a gold pile.
+row: @lesser **Which lesser arms do the physics records leave out?** | They are listed on the records' `gap:` lines. | Each built or declared.
 ```
 
-## Writing the stamp (the caller)
+- `commit`: the commit whose code was read, nine hex digits or more.
+- `verdict`: `ok`, `not-ok` or `not-needed <reason>`.
+- `reach`: the test or replay that enters at the origin, or the caller it is
+  reached through and the test that reaches that caller, or `none` (then it
+  is a gap, and `kb stamp` refuses `ok`).
+- `gap`: an existing row (`Q947`) or a label (`@egg`) for a row this sheet
+  opens. The text starts with `high:`, `medium:` or `low:` and names the
+  scene and the addresses; `kb stamp` refuses one without the prefix. **A gap a player would notice gets its own row;
+  a unit's lesser gaps share one row** (`@lesser`). A row already open for
+  the same hole is cited, not copied.
+- `row`: `@label **Question?** | what is known | how to close`, under 800
+  characters with its number and prefix. A bar inside a cell is written `\|`.
+- `implements`: a file that mirrors the function and the record does not name.
+- `note`: what a later reader needs: the branch counts, what the record had
+  wrong, where each gap shows. It becomes a body paragraph marked "read once".
+- A sheet cannot say "won't build": only the owner decides one. Propose it in
+  the gap's text, on the unit's shared row. A `won't build` already on the
+  record is kept when the record is stamped again.
+- No listing and no decompiler text in a sheet (ADR-0046): addresses, numbers
+  and our own words.
 
-Edit the record file; do not use `kb_upsert` for the stamp.
+A claim in the record that the binary contradicts is not a sheet line: the
+verifier names it in `note`, and the caller corrects the body sentence by hand.
+
+## Applying it (the caller)
+
+```
+dotnet run --project src/DK2.Tools -c Release --no-build -- kb stamp build/verification/<run>/u03.sheet --agent codex
+```
+
+`kb stamp` numbers the new rows after the highest number in any worktree,
+writes the `verified:` and `gap:` lines after the `implements:` lines, sets
+the status the verdict gives (a record with an open gap is PARTIAL, one with
+none is BUILT), adds the note and a History line, and writes nothing unless
+every record then passes the record rules and its stamp is fresh.
+`--dry-run` shows what it would write. The stamp's own syntax, for a hand
+edit (do not use `kb_upsert` for it):
 
 ```
 verified: 2026-12-16 6d2fca767 not-ok
@@ -155,34 +218,31 @@ gap: Q947 high: the step back moves outside the pass, past the step tests
 gap: won't build: the debug arm writes MESSAGE.LOG
 ```
 
-- `verified: <day> <commit checked> <ok|not-ok|not-needed [reason]>`, after
-  the `implements:` lines. The commit is the one whose code the verifier read,
-  nine hex digits or more, and it must already hold that code: a stamp written
-  in the same commit as a change to the mirroring files is stale at once. So a
-  fix and its stamp are two commits. A commit that changes both a stamped
-  record and the code it names removes the `verified:` and `gap:` lines; the
-  next check puts a stamp back. After a rebase or squash, stamp again at the
-  rewritten commit.
-- One `gap:` line per gap: `Q<number> <what is missing>`, with a row for that
-  number in `docs/research/open-questions.md` (take the next free number,
-  checked against every worktree), or `won't build: <reason>`. By convention
-  the text starts with `high:`, `medium:` or `low:` (the gate does not check it). A gap a player would notice gets its own
-  row; a record's lesser gaps may share one. A row already open for the same
-  hole is cited, not copied. Only the owner decides a "won't build".
-- Say in the record's body, per gap, which addresses show it and whether it
-  was read once (the verifier) or twice (the caller read the cited
-  instructions again). The verifier's report is not kept.
-- A record with a `not-ok` stamp is not BUILT: set PARTIAL, or build the gap
-  and check again. `ok` takes no open gap.
-- Add a History line dated that day: who checked, the commit, the verdict, the
-  test or replay that reaches it, and each gap in a few words.
-- Run `dotnet run --project src/DK2.Tools -c Release -- kb check`. It rejects a
-  malformed stamp, a BUILT record with a `not-ok` verdict, a stamped PARTIAL
-  record with no gap or with `not-needed`, and a gap that names no question row. It reports stamps
-  gone **stale** (a file on the `implements:` lines changed after the stamped
-  commit) and fails on a stale stamp only when the change touches that record:
-  check it again, or remove the `verified:` and `gap:` lines. `kb verified`
-  lists every not-ok and stale record.
+- The stamped commit must already hold the code that was read: a stamp
+  written in the same commit as a change to the mirroring files is stale at
+  once. So a fix and its stamp are two commits. A commit that changes both a
+  stamped record and the code it names removes the `verified:` and `gap:`
+  lines; the next check puts a stamp back. After a rebase or squash, stamp
+  again at the rewritten commit.
+- `kb check` rejects a malformed stamp, a BUILT record with a `not-ok`
+  verdict, a stamped PARTIAL record with no gap or with `not-needed`, and a
+  gap that names no question row. It reports stamps gone **stale** (a file on
+  the `implements:` lines changed after the stamped commit) and fails on one
+  only when the change touches that record. `kb verified` lists every not-ok
+  and stale record.
+- **A stale stamp** is renewed cheaply: read `git diff <stamped commit> HEAD`
+  for the record's files. If no hunk touches the code that mirrors the
+  function, write a sheet with the same verdict and gaps at the new commit.
+  If one does, check the changed branches only.
+
+## What a stamp commit needs, and what it does not (ADR-0840)
+
+A commit that only stamps records (records, question rows, no code) needs the
+two gates, which the commit hook runs: `kb check` and `docs`. It does not need
+a separate reviewer (the verifier was the independent reader), the documenter
+(unless a sentence outside the records was found wrong) or the test suites
+(no code changed). Everything else keeps the full order in AGENTS.md.
 
 Do not fix a gap in the change that stamps it. The stamp records what the check
-found; the fix is its own task, with its own review, and a new check after it.
+found; the fix is its own task. The fix's reviewer checks the changed branches
+again, and that is the new stamp's check: no third reading.

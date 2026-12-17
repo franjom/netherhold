@@ -345,14 +345,14 @@ public sealed class FunctionKbVerifiedTests
         }
     }
 
-    static void Write(string root, string relative, string text)
+    internal static void Write(string root, string relative, string text)
     {
         string path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text.Replace("\r\n", "\n"));
     }
 
-    static string NewRepository()
+    internal static string NewRepository()
     {
         string root = Path.Combine(Path.GetTempPath(), "dk2-kb-verified-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -364,7 +364,7 @@ public sealed class FunctionKbVerifiedTests
         return root;
     }
 
-    static void Remove(string root)
+    internal static void Remove(string root)
     {
         foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
@@ -374,7 +374,7 @@ public sealed class FunctionKbVerifiedTests
         Directory.Delete(root, recursive: true);
     }
 
-    static string Commit(string root, string message)
+    internal static string Commit(string root, string message)
     {
         Git(root, "add", "-A");
         Git(root, "commit", "-q", "--no-verify", "-m", message);
@@ -440,7 +440,7 @@ public sealed class FunctionKbVerifiedTests
         }
     }
 
-    static string Git(string root, params string[] arguments)
+    internal static string Git(string root, params string[] arguments)
     {
         var psi = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (string a in arguments)

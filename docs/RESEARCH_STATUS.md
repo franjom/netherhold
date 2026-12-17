@@ -32,7 +32,7 @@ records use the same scale, plus DISPUTED (ADR-0642).
 | Research notes built against research only, and stale claims | `dk2tools coverage` |
 | Creature states and actions built, unreachable or unbuilt | `dk2tools coverage states`, `dk2tools coverage actions` |
 | Function records by status (READ / PARTIAL / BUILT) | `grep -h '^status:' docs/research/functions/*.md \| sort \| uniq -c` |
-| Function records with a `verified:` stamp: ok, not-ok, stale, and BUILT or PARTIAL with none | `dk2tools kb verified` |
+| Function records with a `verified:` stamp: ok, not-ok, stale, and BUILT or PARTIAL with none | `dk2tools kb verified`; the next records to check: `dk2tools kb slice` |
 | How much of DKII.EXE has no record | the census, `tools/kb/census.py` ([binary-census.md](research/binary-census.md) §1) |
 
 ## How much of the binary is read — measured 2026-12-10, updated 2026-12-16

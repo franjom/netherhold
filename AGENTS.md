@@ -286,7 +286,8 @@ mirrored whole and reached by a real input, so `kb check` rejects a BUILT record
 `not-ok` stamp and reports a stamp gone stale when its `implements:` files change. A
 record with no stamp has not been checked that way, whatever its status says. The check and the
 stamp's syntax are the `verify-function` skill (`.agents/skills/verify-function/SKILL.md`);
-whoever built the code does not verify it.
+whoever built the code does not verify it. A commit that only stamps records needs the
+`kb check` and `docs` gates and no separate reviewer, documenter or suite run (ADR-0840).
 
 ### Replace, do not append
 
@@ -368,7 +369,8 @@ so anything meant for both goes in the graph, and traps go in `docs/TRAPS.md`.
 
 The order for each implemented task is: implement, run the `reviewer` subagent
 (the verifier), fix its objections, then run the `documenter` subagent
-(`.claude/agents/documenter.md`), then commit. The documenter rewrites every
+(`.claude/agents/documenter.md`), then commit (a commit that only stamps function
+records is the one exception, ADR-0840). The documenter rewrites every
 document the change made stale and runs the `docs` and `kb check` gates; it
 makes no new claim about DKII.EXE. The session that ran the implementation
 invokes it (a subagent cannot spawn one, so its caller does), passing the diff

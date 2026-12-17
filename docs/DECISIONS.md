@@ -19898,3 +19898,41 @@ side-by-side capture catches that. `INDEX.md` is unchanged. The gate acts only o
 stamp; whether the check runs over the whole knowledge base is a separate decision of the owner's. The
 pilot's verdicts, cost and a proposed order are in [VERIFICATION_SWEEP_PLAN.md](VERIFICATION_SWEEP_PLAN.md),
 section 8.
+
+## ADR-0840 - the deep check runs in tiers, and a stamp commit needs only the gates
+**Date:** 2026-12-17 | **Status:** accepted | **Systems:** tooling-process
+
+**Context.** The pilot of ADR-0833 cost about 68,000 tokens and 4.2 minutes a record for the verifier
+alone, and as much again unmetered for the caller. Much of it was the same finding handled again: each
+medium gap was read by the verifier, by the caller and by a second reviewer, and all three agreed on all
+but one; the caller rewrote every finding by hand into stamps and question rows; a documenter and all six
+suites ran for commits that changed no code; a verifier unit cost 240,000 to 360,000 tokens whether it
+held two functions or six; and fifty records opened 57 question rows. At that rate the 1,772 unstamped
+BUILT and PARTIAL records cost 60 to 125 million tokens. The owner asked on 2026-12-17 for the repeated
+steps to go, and agreed to a lighter process for this work.
+
+**Decision.**
+1. **Tiers.** A function of up to 40 instructions gets a one-pass light check, one of 41 to 250 the five
+   steps, a larger one or a dispatcher the five steps in a unit of its own. `kb slice` picks the next
+   records (unstamped BUILT and PARTIAL, file by file so our code is read once, simulation files first)
+   and packs units to about 800 instructions or 12 records from `FuncFacts.py`'s counts.
+2. **One reading stands.** A finding is recorded as read once. The caller reads again only the cited
+   instructions of a medium or high gap. No second reviewer re-derives a slice; the second reading is the
+   builder's, who must read the binary before building the gap. A callee stamped `ok` is not read again.
+3. **The verifier writes the final form.** Its stamp sheet holds the verdict, the gaps and the new
+   question rows; `kb stamp` numbers the rows, writes the records and refuses a sheet whose result the
+   gate would reject. A sheet cannot declare a "won't build": it proposes, the owner decides.
+4. **Fewer rows.** A gap a player would notice gets its own question row; a unit's lesser gaps share one.
+5. **A stamp-only commit** (records and question rows, no code) needs `kb check` and `docs`, which the
+   hook runs. It needs no separate reviewer, no documenter unless a sentence outside the records was found
+   wrong, and no suite run. This is the one exception to "reviewer, documenter, suites before each commit".
+6. **A fix is checked once.** The reviewer of the change that builds a gap re-checks the changed
+   branches, and that is the new stamp's check.
+7. **Sampling replaces re-derivation.** Whoever accepts a slice from another agent re-checks one record
+   in ten, chosen by them, blind. A unit with a wrong verdict in the sample is checked again whole.
+
+**Consequences.** A finding read once can be wrong, as one of the pilot's 77 was; the record says "read
+once" and the builder's reading catches it before code is written. The tier limits and the unit budget
+are first values: each slice logs its cost a unit, and they move when the log says so. The method is the
+`verify-function` skill; the run order for a slice is
+[plans/2026-12-17-kb-deep-check-slices.md](plans/2026-12-17-kb-deep-check-slices.md).

@@ -161,8 +161,9 @@ Section 7 asks whether a record reads the binary right. The deep check asks what
 showed nobody asked: was all of the function built, and can a real input reach it (ADR-0833; the steps
 are the `verify-function` skill). A verifier that did not build the code re-reads the whole function
 before its record, maps every branch to our code, traces who writes each input, and names a test or
-replay that enters where DK2's own route does. The caller re-reads what a player would notice, writes
-the `verified:` stamp and gives every gap a question row.
+replay that enters where DK2's own route does. In the pilot the caller re-read what a player would
+notice, wrote the `verified:` stamp and gave every gap a question row; from the order below on, the
+verifier writes a stamp sheet and `kb stamp` applies it (ADR-0840).
 
 **Pilot.** 50 records around the Prison, the torture devices, the hand and trigger loading; 33 checked
 at `6d2fca767` and 17 at `8f2050bf7`, 13 of those re-checked after master changed their code.
@@ -214,8 +215,12 @@ session.
 - Coverage of the owner's recordings. A journal replays headless under the test projects' collector in
   about a minute and gives, per file and method, the lines real play reached.
 
-**Order for a full run.** Records whose `implements:` files the owner's recordings execute come first:
-about 1,130 of the BUILT and PARTIAL records for the Level 6b session alone. Within those, BUILT before
-PARTIAL (a PARTIAL record already admits gaps), and input-driven functions (the hand, possession, the
-picker) not before a replay through the adapter's pick exists, since without it each ends at Q965. Then
-the rest by subsystem. Two verifiers at once, three to six related records a unit.
+**Order for a full run (owner, 2026-12-17).** Not by recordings: the aim is a knowledge base whose
+statuses can be trusted. `kb slice` gives the order (unstamped BUILT and PARTIAL records, file by file,
+simulation files first), in slices of 50, by the lighter process of ADR-0840. How a slice is run and
+accepted is [plans/2026-12-17-kb-deep-check-slices.md](plans/2026-12-17-kb-deep-check-slices.md). The
+READ records follow the BUILT and PARTIAL ones.
+
+| slice | records | units | verifier tokens | minutes | tokens a record | ok / not-ok / not-needed | rows opened |
+|---|---|---|---|---|---|---|---|
+| 01 (pilot, full process) | 50 (43 metered) | 12 | 2.94 million | 179 | 68,000 | 9 / 41 / 0 | 57 |

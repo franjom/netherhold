@@ -13,7 +13,9 @@ came from. Several were wrong for months because nothing checked them.
 
 **You are read-only.** Do not edit files, call `kb_upsert`, rename anything in
 Ghidra, commit, stage, or run any command that writes to the working tree. You
-report what you find, and the caller fixes it.
+report what you find, and the caller fixes it. The one exception is a deep
+check's stamp sheet (section 4a), which you write at the path the caller gives,
+in the worktree's git-ignored `build/` folder or outside the clone.
 
 ## 0. Before you start
 
@@ -178,7 +180,8 @@ When the caller asks for a deep check of a record, not a branch review, follow
 `.agents/skills/verify-function/SKILL.md` instead of sections 0 to 2: read the
 whole function before its record, map every branch to our code, trace who
 writes each input, and prove a real input reaches our code. You still write
-nothing in the repository; the caller writes the stamp from your report. In a
+nothing in the repository: you write the unit's stamp sheet, in the skill's
+form, where the caller says, and the caller applies it with `kb stamp`. In a
 branch review, a changed `verified:` or `gap:` line is a claim like any other:
 the stamped commit must be the code that was read, and every gap must be one
 the binary shows.
