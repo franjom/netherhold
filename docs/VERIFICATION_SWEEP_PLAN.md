@@ -226,3 +226,4 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | slice | records | units | verifier tokens | minutes | tokens a record | ok / not-ok / not-needed | rows opened |
 |---|---|---|---|---|---|---|---|
 | 01 (pilot, full process) | 50 (43 metered) | 12 | 2.94 million | 179 | 68,000 | 9 / 41 / 0 | 57 |
+| 02 (tiered) | 45 checked; 5 without a Ghidra function | 19 | unavailable | ~254 agent-min | unavailable | 12 / 33 / 0 | 28 |
