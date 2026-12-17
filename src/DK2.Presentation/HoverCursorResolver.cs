@@ -21,7 +21,7 @@ namespace DK2.Presentation;
 /// <param name="Milliseconds">The host's wall clock, in milliseconds.</param>
 /// <param name="PointerWorld">Where the hand last pointed in the world, for the cursor's positional sounds.</param>
 public readonly record struct HoverCursorInput(WorldHoverHit? Hit, bool Allowed, bool OverHud, bool PrimaryHeld, int Gold,
-    long Milliseconds, FpPosition2? PointerWorld);
+    long Milliseconds, FpPosition2? PointerWorld, bool Remembered = false);
 
 /// <summary>What the pointer shows this frame: the hand's cursor, the placement cursor (cage, tool icon, price), the creature the
 /// status flowers stamp as hovered, the hovered creature's sound, and whether the hit takes the Hand's red tint (and the 0x400
@@ -178,8 +178,9 @@ public sealed class HoverCursorResolver
         if (frame.Allowed && !frame.OverHud && frame.Hit is WorldHoverHit hit)
         {
             TilePos tile = hit.Tile;
-            // Hand_UpdateHoverTarget (0x0040C290) asks the hovered own creature's sound on each refresh of a qualifying turn.
-            sound = CreatureHoverSound.For(world, database, hit, _viewer);
+            // Hand_UpdateHoverTarget (0x0040C290) asks the hovered own creature's sound on each refresh of a qualifying turn;
+            // a creature the hover memory put back (0x0040C600) asks none.
+            sound = frame.Remembered ? null : CreatureHoverSound.For(world, database, hit, _viewer);
             bool pickup = false;
             // The flower's hover stamp reads the same hover id as the tint, in any tool (0x0043B7F1).
             if (hit.Kind == WorldHoverKind.Creature)

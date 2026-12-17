@@ -17,7 +17,7 @@ namespace DK2.Presentation;
 /// the pointer's travel this frame in host pixels, Y down the screen, before Mouse Sensitivity.</summary>
 public readonly record struct PossessionInput(
     bool Allowed, long ClockMilliseconds, double FrameMilliseconds, Vector2 PointerDelta,
-    bool PrimaryPressed, bool SecondaryReleased, GameBindingInput Keys, int MouseSensitivity, bool InvertMouse);
+    bool PrimaryPressed, bool SecondaryPressed, GameBindingInput Keys, int MouseSensitivity, bool InvertMouse);
 
 /// <summary>What a frame changed for the host. <paramref name="Entered"/>: a possession began, so a
 /// pointer gesture in progress is dropped. <paramref name="Ended"/>: one ended. <paramref name="OrdinaryFocus"/>:
@@ -306,8 +306,9 @@ public sealed class PossessionSession : ITurnPoseSource
     private void Step(CreatureState creature, PlayerId viewer, in PossessionInput input, bool lookAllowed,
         ICollection<PlayerCommand> commands, ICollection<SoundRequest> sounds)
     {
-        // The right button leaves: the owner's recollection (2026-11-14); the binary's sender of the leave action is unread.
-        if (input.SecondaryReleased)
+        // Hand_HandleSecondary posts the leave (action 0x15) on the right button's press, and only on a level whose flag word
+        // has bit 2 (global 0x006F2957 bit 0, 0x00408FE5-0x00408FF9; installed by 0x0051E781), the bit the upkeep reads too.
+        if (input.SecondaryPressed && ((_database.Level?.Flags ?? 0) & PossessionRules.UpkeepLevelFlag) != 0)
         {
             commands.Add(new LeavePossessionCommand(viewer));
         }

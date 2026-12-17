@@ -43,10 +43,19 @@ public sealed class WorldClickCommands
     private readonly BottomPanelView _panel;
     private readonly PlayerId _viewer;
     private readonly IWorldClickHost _host;
+    private readonly Func<bool>? _castRefused;
 
+    /// <summary>The Horned Reaper's two spell entries (the panel's talisman), after whose place cast the tool is cancelled.</summary>
+    public const byte HornedReaperSpell = 5, OneShotReaperSpell = 14;
+
+    /// <param name="castRefused">The cursor's verdict on the hovered cast (<see cref="HoverCursorResolver.SpellRefused"/>), standing in
+    /// for the test DK2's click asks before it posts (world slot <c>+0x254</c> with the spell and flags | 2, <c>0x00408BAD</c>).
+    /// Not the same test: the cursor's (<c>0x0040B7F0</c>) adds a map bound and a Temple-interior shortcut (Q957). Null takes
+    /// every cast as permitted.</param>
     public WorldClickCommands(HudToolState tools, PlayerInputTranslator input, CreatureQueryView query, BottomPanelView panel,
-        PlayerId viewer, IWorldClickHost host)
+        PlayerId viewer, IWorldClickHost host, Func<bool>? castRefused = null)
     {
+        _castRefused = castRefused;
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _input = input ?? throw new ArgumentNullException(nameof(input));
         _query = query ?? throw new ArgumentNullException(nameof(query));
@@ -166,6 +175,12 @@ public sealed class WorldClickCommands
             {
                 output.Add(new CastSpellAtPlaceCommand(_viewer, choice.Value,
                 CreatureState.CentreOf(tile.X), CreatureState.CentreOf(tile.Y)));
+                // A permitted place cast of the Reaper cancels the tool (Hand_Click 0x00408C3E-0x00408C52, 0x004094C0).
+                // Ours posts a refused cast too, which the simulation drops, and asks the cursor's verdict, not slot +0x254.
+                if (choice.Value is HornedReaperSpell or OneShotReaperSpell && _castRefused?.Invoke() != true)
+                {
+                    _tools.CancelSelectedTool(_panel);
+                }
             }
         }
         return true;

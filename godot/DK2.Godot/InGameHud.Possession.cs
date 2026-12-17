@@ -119,7 +119,7 @@ public partial class InGameHud
 
         bool allowed = visibility.AllowOrdinaryInput && !_hudControls.Modal && !_scriptedView.PathPlaying;
         var input = new PossessionInput(allowed && Focused, milliseconds, delta * 1000d,
-            new System.Numerics.Vector2(moved.X, moved.Y), _primaryDown, _secondaryUp,
+            new System.Numerics.Vector2(moved.X, moved.Y), _primaryDown, _secondaryDown,
             _keyboard.Read(_settings), _settings.MouseSensitivity, _settings.InvertMouse);
         PossessionUpdate update = _possession.Update(_simulation.World, _viewer, input, _world.ClassicCamera, _world.Focus,
             _pending, _possessionSounds);

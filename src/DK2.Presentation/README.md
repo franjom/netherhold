@@ -15,7 +15,8 @@ choice, the query tool, the selected corner) and `HudActionRouter` (a HUD action
 (the pickup sequence), `BattleTabView.Click` and the navigation entries (`RoomNavigation.Entries`,
 `ThingNavigation.DoorEntries` and `TrapEntries`). World hover to the hand cursor: `HoverCursorResolver`
 (`Resolve`: cursor, placement, hovered creature, hover sound, tint and the `Dangle` gate; `FogHit`, `TryHandLightPoint`),
-and `HeldCreatureDangle` (the held creature's swing as a screen mesh at the pointer).
+and `HeldCreatureDangle` (the held creature's swing as a screen mesh at the pointer). The pointer's pick, shared by the Godot HUD and the
+test harness: `WorldPointerPick` (`Resolve`: the bare-tile exits, then the host's drawn things through `IHoverPickScene`) and `HandHoverMemory` (the 300 ms hover memory).
 The front end's stores and glue: `CampaignProfileStore` (`Load`, `Save`, `Track`, `Adopt`, `SecretFiveAvailable`),
 `HiScoreStore` (its own file, then the install's, then empty), `FrontEndHost` (`OpenCampaign`, `TypeName`,
 `FillPickSlots`, `CreatureFrame`, `MovieGallery`) and `FrontEndStartupGate`.

@@ -163,7 +163,7 @@ strictly within a quarter tile (definition flag `+0xF4 & 0x100` or object id13).
 A creature supersedes the object candidate. Object-only mode instead searches
 eligible objects within half a tile. This is not arbitrary same-tile picking.
 Built (2026-10-23) as `HoverPickRules` (both stages' eligibility) and `RenderedPick` (triangle hit
-over centre) in src/DK2.Presentation/HoverPickRules.cs, and driven by `WorldHoverPicker` (candidate offering, the rendered winner, the 3x3 sweep; the adapters, `DungeonScene.PickHoverEntity` and `WorldScene.PickHoverEntity`, only measure the meshes, through `PickBox`, `PickSphere` and `PickTriangles`).
+over centre) in src/DK2.Presentation/HoverPickRules.cs, and driven by `WorldHoverPicker` (candidate offering, the rendered winner, the 3x3 sweep). `WorldPointerPick` (`src/DK2.Presentation`) runs the pick's steps for the Godot HUD and the pointer test harness: the bare-tile exits (Q962) and the 300 ms hover memory (Q967). The adapter, `WorldScene.PickHoverEntity`, only measures the meshes, through `PickBox`, `PickSphere` and `PickTriangles`.
 **Picking leftovers (read 2026-10-24).** The screen circle is the projected bounding sphere
 (STRONGLY INFERRED): the animated draw ([0x00584900](functions/00584900.md)) takes the model's KMF Origin
 through the draw matrix plus the draw position as centre and BoundsScale times the draw scale

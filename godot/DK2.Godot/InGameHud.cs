@@ -67,7 +67,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private ClassicPlacementOverlay? _placement;
     private InstallHandCursorSheets? _cursorSheets;
     /// <summary>The world pick for the hover: the drawn entities (<see cref="WorldScene.PickHoverEntity"/>), else the tile under the pointer.</summary>
-    private readonly WorldHoverPicker _picker = new WorldHoverPicker();
+    private WorldPointerPick? _pointerPick;
+    // The HUD clock of this frame, which the pick's hover memory reads.
+    private long _frameMilliseconds;
     /// <summary>The last world point under the hand, used to position its sounds.</summary>
     private FpPosition2? _pointerWorld;
     /// <summary>The Hand's excavation drag's far end; off the map it keeps the last tile the pointer was on.</summary>
@@ -208,10 +210,6 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private WorldHoverText? _typeText;
     // Names used for the hovered creature's own name.
     private IClassicCreatureNames? _identityNames;
-    // The picker's eligibility (HoverPickRules), made once so a frame's pick allocates nothing, and the objects-only key.
-    private Func<WorldHoverKind, int, bool>? _renderedPick, _fallbackPick;
-    private Func<WorldHoverHit, bool>? _resolvesPick;
-    private bool _objectsOnlyPick;
     // What the world hover's pick and tint allocated (the exit report): frames over the world after the first 60, and
     // the bytes; the text capture is shared code that builds its text again when the turn changes, so it is not counted.
     private long _pickBytes;
@@ -441,6 +439,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Add the overview between the bottom panel and the tabs so it draws between them.
         var overviewArt = new InstallCreatureOverviewArt(install, level.Database, _art.Image, _art.Text);
         _worldView = new WorldView(level.Database, _viewer);
+        _pointerPick = new WorldPointerPick(_worldView);
         _overviewView = new CreatureOverview(level.Database, _viewer, overviewArt.Name, overviewArt.Order,
             _worldView.LocalPickups);
         _overview = new ClassicCreatureOverview { Name = "CreatureOverview" };
@@ -456,7 +455,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Draw the battle tab above the bottom and creature panels and below the tab strip's rail.
         _pickups = new PickupFlow(_worldView, _cursorFeedback);
         _presses = new HudPressRouter(_hudControls, _tools, _overviewView, _view, _pickups, _viewer, this);
-        _worldClicks = new WorldClickCommands(_tools, _input, _queryView, _view, _viewer, this);
+        _worldClicks = new WorldClickCommands(_tools, _input, _queryView, _view, _viewer, this,
+            castRefused: () => _hoverCursor?.SpellRefused == true);
         _hoverCursor = new HoverCursorResolver(_tools, _input, _hudControls, _view, _worldView, _cursorFeedback, _viewer);
         _worldPointer = new WorldPointerInput(_input, _tools, _presses, _worldClicks, _pickups, _worldView, _cursorFeedback,
             _hoverCursor, _journal, this);
@@ -819,6 +819,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Engine time, so a fixed-fps Movie Maker capture is repeatable.
         _elapsed += delta;
         long milliseconds = (long)(_elapsed * 1000);
+        _frameMilliseconds = milliseconds;
         UpdateFrameSound(milliseconds);
         // Capture the minimap grid once per settled turn before drawing the HUD. The full map shares it.
         bool minimapCaptured = _minimap.Capture(_simulation.World, _worldView, _simulation.Navigation);
@@ -1050,7 +1051,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     {
         FrameHover target = ReadFrameHover(visibility, menuVisibility, milliseconds);
         HoverFeedback feedback = _hoverCursor!.Resolve(_simulation!.World, _simulation!.Database, _simulation!.Navigation,
-            new HoverCursorInput(target.Pick, target.FeedbackAllowed, target.OverHud, PrimaryHeld, _resourceFacts.Gold.Value, milliseconds, _pointerWorld));
+            new HoverCursorInput(target.Pick, target.FeedbackAllowed, target.OverHud, PrimaryHeld, _resourceFacts.Gold.Value, milliseconds, _pointerWorld,
+                Remembered: target.Remembered));
         long tintBefore = GC.GetAllocatedBytesForCurrentThread();
         if (feedback.DeviceTint is WorldHoverHit device)
         {
@@ -1148,11 +1150,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             hover = _hudHover!.Capture(this, _resourceFacts);
         }
 
-        return new FrameHover(allowed, entryFeedback, feedbackAllowed, overHud, pick, hover);
+        return new FrameHover(allowed, entryFeedback, feedbackAllowed, overHud, pick, hover,
+            pick != null && _pointerPick?.Memory.Restored == true);
     }
 
     private readonly record struct FrameHover(bool Allowed, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,
-        WorldHoverHit? Pick, HoverTextSnapshot Text);
+        WorldHoverHit? Pick, HoverTextSnapshot Text, bool Remembered);
 
     /// <summary>Advance simulation time through <see cref="FrameDriver"/>. Apply ready drops, then
     /// observe the tick gate. The gate prevents turns from running or accruing while it holds.
@@ -1852,44 +1855,24 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         return TileTopPlane.PositionOn(origin, direction, tile, _worldView.TileAt(_simulation.World, tile.X, tile.Y).Solid);
     }
 
-    /// <summary>An unexplored tile is the bare tile. For an explored tile, use the ray's hit on its top
-    /// plane bounds the pick (<see cref="WorldHoverPicker.TryCastTerrain"/>), which the drawn things are offered to under
-    /// <see cref="HoverPickRules"/> (<see cref="WorldScene.PickHoverEntity"/>), culled by the placed view.</summary>
+    /// <summary>The shared pick (<see cref="WorldPointerPick"/>) along the camera's ray through <paramref name="at"/>, over
+    /// the drawn things (<see cref="WorldScene.PickHoverEntity"/>), culled by the placed view.</summary>
     private WorldHoverHit ResolveWorldHover(Vector2 at, TilePos tile, HudVisibility visibility)
     {
         var bare = new WorldHoverHit(WorldHoverKind.Tile, tile);
-        if (_simulation == null || _world == null || _worldView == null)
-        {
-            return bare;
-        }
-
-        WorldState world = _simulation.World;
-        if (HoverCursorResolver.FogHit(world, _viewer, tile) is WorldHoverHit fogged)
-        {
-            return fogged;
-        }
-
-        if (!_world.TryPickRay(at, out System.Numerics.Vector3 origin, out System.Numerics.Vector3 direction)
+        if (_simulation == null || _world == null || _pointerPick == null
+            || !_world.TryPickRay(at, out System.Numerics.Vector3 origin, out System.Numerics.Vector3 direction)
             || _world.View is not MinimapCameraView view)
         {
+            _pointerPick?.Memory.NoPick();
             return bare;
         }
 
-        if (!WorldHoverPicker.TryCastTerrain(origin, direction, _worldView.TileAt(world, tile.X, tile.Y).Solid,
-                out float terrainDistance, out System.Numerics.Vector3 ground))
-        {
-            return bare;
-        }
-
-        _objectsOnlyPick = HoverCursorResolver.ObjectsOnlyKeyCounts(visibility, _hudControls.Modal)
+        bool objectsOnly = HoverCursorResolver.ObjectsOnlyKeyCounts(visibility, _hudControls.Modal)
             && _keyboard.Read(_settings).Held(GameAction.ObjectsOnly, exactModifiers: true);
-        _renderedPick ??= (kind, id) => HoverPickRules.Rendered(_simulation.World, _simulation.Database, kind, id, _objectsOnlyPick);
-        _fallbackPick ??= (kind, id) => HoverPickRules.Fallback(_simulation.World, _simulation.Database, kind, id, _objectsOnlyPick);
-        _resolvesPick ??= candidate => HoverPickRules.Resolves(_simulation.World, candidate, _viewer);
-        _picker.Begin(new HoverPickRay(origin, direction, System.Numerics.Vector3.Normalize(view.Forward)), terrainDistance, tile,
-            ground, _renderedPick, _fallbackPick, _resolvesPick, _objectsOnlyPick, _world.PickFrustum);
-        WorldHoverHit hit = _world.PickHoverEntity(_picker, origin, direction);
-        return WorldHoverPicker.OnPointerTile(hit, tile);
+        var input = new WorldPointerPickInput(tile, new HoverPickRay(origin, direction, System.Numerics.Vector3.Normalize(view.Forward)),
+            objectsOnly, _world.PickFrustum, HandHoverMemory.ToolRemembers(_tools, _input), _frameMilliseconds);
+        return _pointerPick.Resolve(_simulation.World, _simulation.Database, _viewer, input, _world);
     }
 
     /// <summary>Whether the window counts as focused: always under a scripted pointer, which a capture must not lose to
@@ -2536,7 +2519,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
         if (_optionsPages != null) { _optionsPages.Applied -= ApplySettings; _optionsPages.SaveRequested -= SaveSettings; }
         _battleTab = null; _battles = null; _options = null; _saveLoad = null; _saves = null; _fullMap = null;
-        _minimap = null; _worldView = null;
+        _minimap = null; _worldView = null; _pointerPick = null;
         if (_scriptedView != null)
         {
             _scriptedView.GuiVisibilityRequested -= _hudControls.SetGuiVisible; _scriptedView.ZoomRequested -= ScriptZoom;

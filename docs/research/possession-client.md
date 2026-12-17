@@ -335,7 +335,8 @@ move in has landed, as in the original (§6b).
 Three things the reads above do not settle, as the owner remembers the original (not
 re-observed that day, so not CONFIRMED):
 
-- The right mouse button leaves possession.
+- The right mouse button leaves possession. Since read: on its press, and only on a level whose
+  flag word has bit 2 (`0x00408FE5`, [00408EE0](functions/00408EE0.md), Q958).
 - The view starts facing the way the creature faced. Since read: `Camera_SetMode` targets
   the creature's heading (`0x0044B638`).
 - A possession starts with melee selected.

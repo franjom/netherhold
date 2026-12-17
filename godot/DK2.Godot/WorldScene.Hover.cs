@@ -11,7 +11,7 @@ using NVector3 = System.Numerics.Vector3;
 namespace DK2.GodotAdapter;
 
 /// <summary>Picks drawn creatures, objects, doors and traps for hover. Draws the tint and burning overlays selected by the shared presentation logic.</summary>
-public partial class WorldScene
+public partial class WorldScene : IHoverPickScene
 {
     private readonly HoverOverlayPlan _hoverOverlay = new HoverOverlayPlan();
     // The models whose hover looks were asked for or applied: tried each commit, dropped once they show none.

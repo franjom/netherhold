@@ -201,6 +201,18 @@ public sealed class HudToolState
             throw new ArgumentNullException(nameof(panel));
         }
 
+        CancelSelectedTool(panel);
+    }
+
+    /// <summary>Hud_CancelSelectedTool (<c>0x004094C0</c>) as a cast calls it: the choice and the corner are dropped and the
+    /// hand taken, which the panel shows.</summary>
+    public void CancelSelectedTool(BottomPanelView panel)
+    {
+        if (panel is null)
+        {
+            throw new ArgumentNullException(nameof(panel));
+        }
+
         PanelChoice = null; Tool = DungeonToolMode.Hand; SelectedCorner = ClassicHudAction.None;
         panel.SelectTool(PlayerToolMode.Hand);
     }

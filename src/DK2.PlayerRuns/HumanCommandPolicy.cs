@@ -19,7 +19,7 @@ public enum HumanCommandClass
     OutsidePlay,
 
     /// <summary>DK2's human can do it, but no input path of ours issues it yet (the possessed
-    /// alliances, the casino lever, message acknowledgement and rescue priority).</summary>
+    /// alliances, message acknowledgement and rescue priority).</summary>
     NoHumanPathYet,
 
     /// <summary>The developer console issues it; nothing in DK2 does.</summary>
@@ -40,7 +40,7 @@ public enum HumanCommandClass
 public static class HumanCommandPolicy
 {
     /// <summary>Bumped whenever a classification changes; the fuzzer's name carries it.</summary>
-    public const int Version = 7;
+    public const int Version = 8;
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, including the shared input rules and adapter input handlers.</summary>
@@ -81,7 +81,8 @@ public static class HumanCommandPolicy
         [typeof(SkipCameraPathCommand)] = HumanCommandClass.OutsidePlay,
         [typeof(RevealMapCommand)] = HumanCommandClass.OutsidePlay,
         [typeof(ContinueAfterResultCommand)] = HumanCommandClass.OutsidePlay,
-        [typeof(PullCasinoLeverCommand)] = HumanCommandClass.NoHumanPathYet,
+        // The Hand's click on a Casino lever, object 95 (Hand_Click 0x00407BE4, action 0x71; version 8).
+        [typeof(PullCasinoLeverCommand)] = HumanCommandClass.Play,
         // The Hand's click on the Prison Door Bar, object 116 (Hand_Click 0x00407C92, action 0x7C).
         [typeof(TogglePrisonCommand)] = HumanCommandClass.Play,
         [typeof(SetAllianceCommand)] = HumanCommandClass.NoHumanPathYet,

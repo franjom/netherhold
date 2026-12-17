@@ -163,9 +163,11 @@ public sealed class PossessionSessionTests
         }
     }
 
-    private static Rig Level1(bool withOrdinaryCamera)
+    /// <param name="levelFlags">The LEVEL flag word in place of Level1's own, which has bit 2 set.</param>
+    private static Rig Level1(bool withOrdinaryCamera, ushort? levelFlags = null)
     {
-        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        LevelDef level = GameDatabaseLoader.LoadCampaignLevel(Dk2InstallGate.Path, "Level1")!;
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path).ForLevel(null, level with { Flags = levelFlags ?? level.Flags });
         var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
             [1, 3, 4], fogOfWarEnabled: false);
         // A plain open tile with plain open ground on all four sides.
@@ -265,6 +267,23 @@ public sealed class PossessionSessionTests
         rig.Frame(allowed: false, primary: true, secondary: true, held: [GameAction.Sniper]);
         Assert.Empty(rig.Commands);
         Assert.False(rig.Session.PointerLockWanted);
+    }
+
+    /// <summary>Hand_HandleSecondary (0x00408FE5-0x00408FF9): the right button's press leaves, and on a level whose flag word
+    /// lacks bit 2 (global 0x006F2957 bit 0) it does nothing.</summary>
+    [InstallFact]
+    public void TheRightPressLeavesOnlyOnALevelWithFlagBitTwo_StronglyInferredFromBinary()
+    {
+        Assert.NotEqual(0, GameDatabaseLoader.LoadCampaignLevel(Dk2InstallGate.Path, "Level1")!.Flags & PossessionRules.UpkeepLevelFlag);
+        Rig rig = Level1(withOrdinaryCamera: false);
+        rig.Frame();
+        rig.Frame(secondary: true);
+        Assert.IsType<LeavePossessionCommand>(Assert.Single(rig.Commands));
+
+        Rig gated = Level1(withOrdinaryCamera: false, levelFlags: 0);
+        gated.Frame();
+        gated.Frame(secondary: true);
+        Assert.Empty(gated.Commands);
     }
 
     [InstallFact]

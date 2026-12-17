@@ -29,9 +29,31 @@ public static class SpecialHover
             throw new ArgumentNullException(nameof(box));
         }
 
-        return definition.IsSpecial && definition.CanBePickedUp
-            && !box.BeingDragged
-            && (box.OwnerPlayerId == viewer.Value || box.OwnerPlayerId == PlayerIds.Neutral)
-            && world.TileAtIndex(box.TileIndex).OwnerPlayerId == viewer.Value;
+        return definition.IsSpecial && MayUseObject(world, definition, box, viewer);
+    }
+
+    /// <summary>0x0049C160 for any object but the Call to Arms flag (type 10) and a definition whose byte <c>+0x113</c> is
+    /// 0x82, neither built: flag 0x100, not dragged, the viewer's or the neutral player's, on the viewer's own tile. Hand_Click
+    /// asks it before a non-special object's arms (0x00407BD1), the Casino lever's among them.</summary>
+    public static bool MayUseObject(WorldState world, ObjectDef definition, ObjectState thing, PlayerId viewer)
+    {
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+
+        if (definition is null)
+        {
+            throw new ArgumentNullException(nameof(definition));
+        }
+
+        if (thing is null)
+        {
+            throw new ArgumentNullException(nameof(thing));
+        }
+
+        return definition.CanBePickedUp && !thing.BeingDragged
+            && (thing.OwnerPlayerId == viewer.Value || thing.OwnerPlayerId == PlayerIds.Neutral)
+            && world.TileAtIndex(thing.TileIndex).OwnerPlayerId == viewer.Value;
     }
 }

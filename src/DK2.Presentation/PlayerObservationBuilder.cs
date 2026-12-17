@@ -378,6 +378,11 @@ public sealed class PlayerObservationBuilder
                 // The bar is listed as the object it is; the observation has no action for the switch yet.
                 return new PlayerVisibleThing(handle, PlayerThingKind.Object, target.Tile, _player, PlayerThingActions.None,
                     objectType: target.TypeId);
+            case PlayerInputTargetKind.CasinoLever:
+                // The lever is listed as the object it is; the observation has no action for the pull yet.
+                ObjectState lever = world.ObjectById(target.Id)!;
+                return new PlayerVisibleThing(handle, PlayerThingKind.Object, target.Tile, lever.OwnerPlayerId, PlayerThingActions.None,
+                    objectType: lever.ObjectTypeId);
             default:
                 throw new InvalidOperationException($"No observation for input target kind {target.Kind}.");
         }

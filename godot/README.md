@@ -71,7 +71,7 @@ or leaves is removed, and an idle creature's clip swap keeps the node and restar
 requested from the frame (3k), the rolling Boulder's over lava from the object pass; crackle, a seated chair victim's included, uses the shared `LightningDrawList` in that order (3l). Footsteps sound through the level's sound driver (step 4);
 the possessed model's hide is 3m's (`WorldScene.Possession.cs`). Entity hover
 (`WorldScene.Hover.cs`, step 3h) offers the creatures, hover-target objects, doors and traps to the shared `WorldHoverPicker`
-(the 3x3 sweep as its fallback); the Hand's red pass, and the burning red, is the model's `dk2_red` instance uniform, added in the
+(the 3x3 sweep as its fallback), which `InGameHud` reaches through the shared `WorldPointerPick` (`IHoverPickScene`; the bare-tile exits and the hover memory); the Hand's red pass, and the burning red, is the model's `dk2_red` instance uniform, added in the
 world shader over each surface the plan reds (an alpha-blended surface takes it, with its environment pass, as one additive
 next pass over the whole triangle; step 3p), and a hovered gold object swaps to its texture twin, both re-applied only
 when the hover state changes. The

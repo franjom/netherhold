@@ -219,7 +219,9 @@ session.
 statuses can be trusted. `kb slice` gives the order (unstamped BUILT and PARTIAL records, file by file,
 simulation files first), in slices of 50, by the lighter process of ADR-0840. How a slice is run and
 accepted is [plans/2026-12-17-kb-deep-check-slices.md](plans/2026-12-17-kb-deep-check-slices.md). The
-READ records follow the BUILT and PARTIAL ones.
+READ records follow the BUILT and PARTIAL ones. Input-driven functions (the hand, possession, the picker) are reached through
+`PointerHarness` (`tests/DK2.Presentation.Tests`), which enters at the pointer through the real input path
+and the shared pick; the adapter's camera ray and mesh measures stay outside it (Q965).
 
 | slice | records | units | verifier tokens | minutes | tokens a record | ok / not-ok / not-needed | rows opened |
 |---|---|---|---|---|---|---|---|

@@ -63,6 +63,9 @@ public enum PlayerInputTargetKind : byte
     /// hand's click locks or unlocks (<c>Hand_Click</c> <c>0x00407C92</c>, game action <c>0x7C</c>).</summary>
     PrisonSwitch,
     Trap,
+    /// <summary>A Casino's lever (object 95), which the hand's click pulls (<c>Hand_Click</c> <c>0x00407BE4</c>, game
+    /// action <c>0x71</c>).</summary>
+    CasinoLever,
 }
 
 /// <summary>An entity the player's current view permits the pointer to target. <paramref name="Origin"/>
@@ -136,7 +139,7 @@ public sealed class PlayerInputSnapshot
         {
             if ((target.Kind == kind || kind == PlayerInputTargetKind.Object
                     && target.Kind is PlayerInputTargetKind.Special or PlayerInputTargetKind.StoreGold
-                        or PlayerInputTargetKind.PrisonSwitch)
+                        or PlayerInputTargetKind.PrisonSwitch or PlayerInputTargetKind.CasinoLever)
                 && target.Id == hit.EntityId)
             {
                 return new PlayerInputSnapshot(IsHolding, [target with { Tile = hit.Tile }], Excavation);
@@ -204,8 +207,10 @@ public sealed class PlayerInputSnapshot
                 continue;
             }
 
+            CreatureState state = world.CreatureById(creature.Id)!;
+            // Hand_HandleSecondary does nothing when the slap predicate 0x004918B0 refuses (0x004092B2): no slap, no swing.
             targets.Add(new PlayerInputTarget(PlayerInputTargetKind.Creature, creature.Id, creature.Tile,
-                Own: world.CreatureById(creature.Id)!.OwnerPlayerId == playerId));
+                Own: state.OwnerPlayerId == playerId, CanSlap: database is null || HandRules.CanSlap(database, state, playerId)));
         }
 
         foreach (ObjectView instance in view.Objects(world))
@@ -213,6 +218,17 @@ public sealed class PlayerInputSnapshot
             ObjectState? thing = world.ObjectById(instance.Id);
             if (thing is null || thing.InHand || thing.CarriedByCreatureId >= 0)
             {
+                continue;
+            }
+
+            // Hand_Click's object arm: a Casino lever the hand may use (0x0049C160) is pulled, never lifted (0x00407BE4).
+            if (thing.ObjectTypeId == AutoFurnitureRules.CasinoLeverObjectId && database?.ObjectById(thing.ObjectTypeId) is { } lever)
+            {
+                if (SpecialHover.MayUseObject(world, lever, thing, playerId))
+                {
+                    targets.Add(new PlayerInputTarget(PlayerInputTargetKind.CasinoLever, instance.Id, instance.Tile, instance.Tile));
+                }
+
                 continue;
             }
 
@@ -352,8 +368,8 @@ public sealed class PlayerInputTranslator
         return ChooseStoredSpecial(playerId, (special ?? throw new ArgumentNullException(nameof(special))).ObjectId, special.Key.Value, panel);
     }
 
-    /// <summary>The release clamps' limit, the database's <c>RubberBandAreaLimit</c>: the room release
-    /// pulls the end toward the anchor (<see cref="PlacementCursor.ClampDrag"/>), the sell release
+    /// <summary>The release clamps' limit, the database's <c>RubberBandAreaLimit</c>: the room, tag and untag
+    /// releases pull the end toward the anchor (<see cref="PlacementCursor.ClampDrag"/>), the sell release
     /// keeps the low corner (<see cref="PlacementCursor.DragRectangle"/>). Unbounded until set.</summary>
     public int RubberBandLimit { get; set; } = int.MaxValue;
 
@@ -457,7 +473,8 @@ public sealed class PlayerInputTranslator
                 {
                     PlayerToolMode.BuildRoom => Drag(drag, PlacementCursor.ClampDrag(drag.Tile, end, RubberBandLimit)),
                     PlayerToolMode.SellRoom => SellArea(drag, PlacementCursor.DragRectangle(drag.Tile, end, RubberBandLimit)),
-                    _ => Drag(drag, end),
+                    // The tag and untag release clamps the end the same way (0x00407E41-0x00407E96).
+                    _ => Drag(drag, PlacementCursor.ClampDrag(drag.Tile, end, RubberBandLimit)),
                 };
             }
 
@@ -552,6 +569,12 @@ public sealed class PlayerInputTranslator
             if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.PrisonSwitch) is PlayerInputTarget bar)
             {
                 return new TogglePrisonCommand(intent.PlayerId, bar.Origin);
+            }
+
+            // Object 95, a Casino lever, posts action 0x71 (0x00407BE4); ours names it by its tile.
+            if (TargetAt(snapshot.Targets, tile, PlayerInputTargetKind.CasinoLever) is PlayerInputTarget lever)
+            {
+                return new PullCasinoLeverCommand(intent.PlayerId, lever.Origin);
             }
 
             PlayerInputTarget? instance = TargetAt(
