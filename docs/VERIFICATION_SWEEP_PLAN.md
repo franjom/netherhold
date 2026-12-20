@@ -228,4 +228,4 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 01 (pilot, full process) | 50 (43 metered) | 12 | 2.94 million | 179 | 68,000 | 9 / 41 / 0 | 57 |
 | 02 (tiered) | 45 checked; 5 without a Ghidra function | 19 | unavailable | ~254 agent-min | unavailable | 12 / 33 / 0 | 28 |
 | 03 (TrapRules only) | 26 | 7 | unavailable | ~55.05 agent-min | unavailable | 10 / 16 / 0 | 10 |
-| 04 (standard, no eligible A/B pairs) | 50 | 19 | unavailable | ~192.48 agent-min | unavailable | 24 / 25 / 1 | 57 |
+| 04 (standard, no eligible A/B pairs) | 50 | 19 | unavailable | ~200.27 agent-min | unavailable | 24 / 25 / 1 | 59 |
