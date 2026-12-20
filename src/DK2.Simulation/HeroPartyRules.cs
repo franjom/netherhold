@@ -432,7 +432,7 @@ public static class HeroPartyRules
 
         byte party = fallen.PartyId;
 
-        if ((fallen.Flags & 0x02) == 0)
+        if (!HeroJobRules.IsPartyLeader(fallen))
         {
             fallen.PartyId = 0;
             fallen.LeaderId = -1;
@@ -440,11 +440,11 @@ public static class HeroPartyRules
             return;
         }
 
-        // DK2's hero list holds the living; a corpse is a separate CDeadBody there and one of ours here.
+        // Both walks start at the owner's head, most recently acquired first.
         CreatureState? heir = null;
-        foreach (CreatureState c in world.Creatures)
+        foreach (CreatureState c in world.OwnedCreatures(PlayerIds.Good))
         {
-            if (!InPartyAsFollower(c, party))
+            if (c.PartyId != party || !HeroJobRules.IsFollower(c))
             {
                 continue;
             }
@@ -473,9 +473,9 @@ public static class HeroPartyRules
         CreatureStateMachine.TrySetState(hooks, heir, CreatureStateMachine.Idle);
 
         byte k = 0;
-        foreach (CreatureState c in world.Creatures)
+        foreach (CreatureState c in world.OwnedCreatures(PlayerIds.Good))
         {
-            if (!InPartyAsFollower(c, party))
+            if (c.PartyId != party || !HeroJobRules.IsFollower(c))
             {
                 continue;
             }
@@ -484,11 +484,5 @@ public static class HeroPartyRules
             c.PositionInParty = ++k;
         }
         heir.PositionInParty = k;
-    }
-
-    private static bool InPartyAsFollower(CreatureState c, byte party)
-    {
-        return c.OwnerPlayerId == PlayerIds.Good && c.PartyId == party && (c.Flags & 0x04) != 0
-        && !CreatureDeathRules.IsCorpse(c);
     }
 }

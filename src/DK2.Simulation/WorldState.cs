@@ -1540,6 +1540,12 @@ public sealed partial class WorldState
             return;
         }
 
+        // Leaving Good clears membership before the owner lists change (0x0048D114).
+        if (creature.OwnerPlayerId == Data.Model.PlayerIds.Good)
+        {
+            creature.PartyId = HeroPartyRules.NoParty;
+        }
+
         creature.OwnerPlayerId = playerId.Value;
         _creaturesByOwnership.Remove(creature);
         _creaturesByOwnership.Insert(0, creature);

@@ -843,14 +843,9 @@ public sealed class TriggerExecutor
             return EvaluateCreatureCondition(record, run.Creature!, _world, _database!);
         }
 
-        // A world arm every context reaches by delegation; it needs the creatures, so it is
-        // answered here rather than by the bank-only evaluator.
-        if (record.Type == 64 && _world is not null)
+        if (record.Type is 45 or 64 && _world is not null)
         {
-            return Result(TriggerState.Compare(
-                Byte(record.Parameters, "Comparison"),
-                PartyMembersMissing(_world, Byte(record.Parameters, "PartyId")),
-                unchecked((int)record.Parameters["Value"])));
+            return EvaluatePartyCondition(_world, record);
         }
 
         bool reachesPlayer = context is TriggerContext.Player or TriggerContext.Creature;
@@ -1103,14 +1098,19 @@ public sealed class TriggerExecutor
         return count;
     }
 
-    /// <summary>Condition type 64's measure (<c>0x005187AD</c>, trigger-dispatch-tables.md): the
-    /// party's occupied member templates minus its creatures still active. Every owner counts,
-    /// since DK2 walks the world list and the Good player's own; a member is inactive only when
-    /// dying (bit 21) or a corpse, which DK2 holds as a separate dead-body thing. A knocked-out
-    /// hero therefore counts as missing at once, as a Level 2 playback showed (ADR-0248).</summary>
-    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/trigger-dispatch-tables.md")]
-    internal static int PartyMembersMissing(WorldState world, byte partyId)
+    /// <summary>Both conditions subtract members from one roster across all spawns.
+    /// Captured (45, 0x00518690) counts Good's members even while dying.
+    /// Missing (64, 0x005187AD) counts non-dying members of every owner.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00518270.md")]
+    private static TriggerConditionResult EvaluatePartyCondition(WorldState world, TriggerRecord record)
     {
+        byte comparison = Byte(record.Parameters, "Comparison");
+        if (comparison is < 1 or > 6)
+        {
+            return TriggerConditionResult.Unsatisfied;
+        }
+
+        byte partyId = Byte(record.Parameters, "PartyId");
         int templates = 0;
         foreach (HeroPartyState party in world.HeroParties)
         {
@@ -1130,22 +1130,24 @@ public sealed class TriggerExecutor
             break;
         }
 
-        int active = 0;
+        bool captured = record.Type == 45;
+        int present = 0;
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.PartyId != partyId)
+            if (creature.PartyId != partyId || CreatureDeathRules.IsCorpse(creature))
             {
                 continue;
             }
 
-            if (CreatureDeathRules.IsDying(creature) || CreatureDeathRules.IsCorpse(creature))
+            if (captured ? creature.OwnerPlayerId == PlayerIds.Good : !CreatureDeathRules.IsDying(creature))
             {
-                continue;
+                present++;
             }
-
-            active++;
         }
-        return templates - active;
+
+        // Repeated spawns can overflow the byte counter. The subtraction itself is signed.
+        int difference = templates - unchecked((byte)present);
+        return Result(TriggerState.Compare(comparison, difference, unchecked((int)record.Parameters["Value"])));
     }
 
     /// <summary>Condition type 47 — <b>has this keeper been killed, and by whom</b>

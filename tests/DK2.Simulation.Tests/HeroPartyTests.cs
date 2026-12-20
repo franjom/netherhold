@@ -179,7 +179,7 @@ public class HeroPartyTests
         Assert.True(HeroPartyRules.Spawn(
             new StateHookContext(world, database), null, Tree(0, 0), world.HeroParties[0], PointId, partyType: 0, _ => { }));
         var sim = new GameSimulation(database, world, 7,
-            [new Systems.CreatureHealthSystem()], MissingTree(partyId: 0, atLeast: 1));
+            [new Systems.CreatureHealthSystem()], PartyCountTree(64, partyId: 0, value: 1));
 
         sim.Run(SimulationTiming.TicksPerSecond);
         Assert.Equal(0, world.Triggers.Read(10));
@@ -191,21 +191,106 @@ public class HeroPartyTests
         Assert.Equal(1, world.Triggers.Read(10));
     }
 
-    /// <summary>DK2 walks the world list for every owner but Good, then Good's own list, so a
-    /// member now owned by a keeper still counts as present.</summary>
+    [Theory]
+    [InlineData(45)]
+    [InlineData(64)]
+    public void PermanentConversionRemovesPartyMembershipEvenAfterReturningToGood(byte condition)
+    {
+        (WorldState world, GameDatabase database) = World();
+        Place(world, database, partyId: 7, members:
+            [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B, party: 7)]);
+        Assert.True(HeroPartyRules.Spawn(
+            new StateHookContext(world, database), null, Tree(7, 0), world.HeroParties[0], PointId, partyType: 0, _ => { }));
+        CreatureState hero = Assert.Single(world.Creatures);
+        world.ChangeCreatureOwner(database, hero, PlayerIds.Good);
+        Assert.Equal(7, hero.PartyId);
+
+        world.ChangeCreatureOwner(database, hero, Keeper);
+        Assert.Equal(HeroPartyRules.NoParty, hero.PartyId);
+        world.ChangeCreatureOwner(database, hero, PlayerIds.Good);
+        var sim = new GameSimulation(database, world, 7, [], PartyCountTree(condition, partyId: 7, value: 1));
+        sim.Tick();
+        Assert.Equal(1, world.Triggers.Read(10));
+    }
+
     [Fact]
-    public void Condition64CountsAMemberOfAnyOwner_NotOnlyTheHeroPlayers()
+    public void Condition45CountsADyingLeaderUntilItLeavesTheOwnerList()
+    {
+        (WorldState world, GameDatabase database) = World();
+        Place(world, database, partyId: 3, members:
+            [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B, party: 3)]);
+        Assert.True(HeroPartyRules.Spawn(
+            new StateHookContext(world, database), null, Tree(3, 0), world.HeroParties[0], PointId, partyType: 0, _ => { }));
+        CreatureState leader = Assert.Single(world.Creatures);
+        leader.Health = 0;
+        var sim = new GameSimulation(database, world, 7, [new Systems.CreatureHealthSystem()],
+            PartyCountTree(45, partyId: 3, value: 1));
+        sim.Run(SimulationTiming.TicksPerSecond * 2);
+        Assert.True(CreatureDeathRules.IsDying(leader));
+        Assert.Equal(0, world.Triggers.Read(10));
+
+        CreatureDeathRules.BecomeCorpse(world, database, leader);
+        sim.Tick();
+        Assert.Equal(1, world.Triggers.Read(10));
+    }
+
+    [Fact]
+    public void Condition45SubtractsBothSpawnsFromOneRosterInThePartyTree()
+    {
+        (WorldState world, GameDatabase database) = World();
+        var party = new HeroPartyThing(new byte[555])
+        {
+            Name = "party", TriggerId = 5, PartyId = 8,
+            Members = [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B, party: 8)],
+        };
+        ThingProjection.Place(world, database, [party]);
+        TriggerTree spawn = Tree(partyId: 8, partyType: 0);
+        Assert.True(HeroPartyRules.Spawn(
+            new StateHookContext(world, database), null, spawn, world.HeroParties[0], PointId, partyType: 0, _ => { }));
+        TriggerTree count = PartyCountTree(45, partyId: 8, value: -1, comparison: 3);
+        var tree = new TriggerTree(
+        [
+            .. spawn.Records,
+            count.Records[0] with { TriggerId = 5, ChildTriggerId = 0xFFFE },
+            count.Records[1] with { TriggerId = 0xFFFE },
+        ], 1, parties: [party]);
+        var sim = new GameSimulation(database, world, 7, [], tree);
+        sim.Tick();
+        Assert.Equal(2, world.Creatures.Count);
+        Assert.Equal(1, world.Triggers.Read(10));
+    }
+
+    [Theory]
+    [InlineData(45, 1)]
+    [InlineData(64, 0)]
+    public void OnlyCondition64CountsAMatchingKeeperCreatureAsPresent(byte condition, int expectedFlag)
     {
         (WorldState world, GameDatabase database) = World();
         Place(world, database, partyId: 0, members: [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B)]);
-        Assert.True(HeroPartyRules.Spawn(
-            new StateHookContext(world, database), null, Tree(0, 0), world.HeroParties[0], PointId, partyType: 0, _ => { }));
-        world.Creatures[0].OwnerPlayerId = Keeper;
-        var sim = new GameSimulation(database, world, 7, [], MissingTree(partyId: 0, atLeast: 1));
+        CreatureState keeperMember = world.SpawnCreature(database, Goblin, Keeper, new TilePos(7, 5));
+        keeperMember.PartyId = 0;
+        var sim = new GameSimulation(database, world, 7, [], PartyCountTree(condition, partyId: 0, value: 1));
 
-        sim.Run(SimulationTiming.TicksPerSecond);
+        sim.Tick();
 
-        Assert.Equal(0, world.Triggers.Read(10));
+        Assert.Equal(expectedFlag, world.Triggers.Read(10));
+    }
+
+    [Theory]
+    [InlineData(45)]
+    [InlineData(64)]
+    public void TheMembershipCountWrapsAt256BeforeSubtraction(byte condition)
+    {
+        (WorldState world, GameDatabase database) = World();
+        Place(world, database, partyId: 0, members: [Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B)]);
+        for (int i = 0; i < 256; i++)
+        {
+            world.SpawnCreature(database, Goblin, PlayerIds.Good, new TilePos(7, 5)).PartyId = 0;
+        }
+
+        var sim = new GameSimulation(database, world, 7, [], PartyCountTree(condition, partyId: 0, value: 1, comparison: 3));
+        sim.Tick();
+        Assert.Equal(1, world.Triggers.Read(10));
     }
 
     /// <summary>Condition 64 in a creature tree measures the party it names, not the one the
@@ -272,18 +357,18 @@ public class HeroPartyTests
         ], 0, playerRoots: []);
     }
 
-    /// <summary>A world root asking <c>missing members of the party &gt;= atLeast</c>, setting flag 10.</summary>
-    private static TriggerTree MissingTree(byte partyId, int atLeast)
+    /// <summary>The selected party condition sets flag 10 when its comparison succeeds.</summary>
+    private static TriggerTree PartyCountTree(byte condition, byte partyId, int value, byte comparison = 5)
     {
         return new TriggerTree(
         [
             new GenericTriggerRecord(new byte[16])
             {
-                Body = new byte[8], TriggerId = 1, Type = 64, RepeatCount = 1,
+                Body = new byte[8], TriggerId = 1, Type = condition, RepeatCount = 1,
                 ChildTriggerId = 0xFFFF, NextTriggerId = 0,
                 Parameters = new Dictionary<string, long>
                 {
-                    ["Comparison"] = 5, ["PartyId"] = partyId, ["Value"] = atLeast,
+                    ["Comparison"] = comparison, ["PartyId"] = partyId, ["Value"] = value,
                 },
             },
             new ActionTriggerRecord(new byte[16])

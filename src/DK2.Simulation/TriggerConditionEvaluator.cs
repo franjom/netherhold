@@ -25,12 +25,8 @@ public enum TriggerConditionResult
 /// Types 1, 2 and 34 follow the parameter reads established in trigger-state.md
 /// and trigger-semantics.md; every other type remains distinguishable from a
 /// false condition.
-/// <para>Six of the world context's nine computed types are still missing — 35,
-/// 43, 44, 45, 64 and 67 — and the other 57 types the corpus ships fail in the
-/// retail engine too, at the default arm <c>0x00518929</c>, so declining them is
-/// not a gap (trigger-semantics.md, "The world context computes only nine
-/// condition types"). Of the six, 64 is answered by <see cref="TriggerExecutor"/>,
-/// which holds the creatures (ADR-0248).</para>
+/// <para><see cref="TriggerExecutor"/> evaluates party conditions 45 and 64
+/// with the world's creatures and party rosters.</para>
 /// </summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/trigger-state.md")]
 public static class TriggerConditionEvaluator

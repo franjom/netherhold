@@ -89,6 +89,11 @@ public class KwdAdditionalRecordTests
         Assert.Equal(9, generic52.Parameters["Level"]);
         Assert.DoesNotContain("PlayerId", generic52.Parameters.Keys);
 
+        TriggerRecord generic45 = Trigger(213, 45, [3, 17, 2, 3, 0xff, 0xff, 0xff, 0xff]);
+        Assert.Equal(17, generic45.Parameters["PartyId"]);
+        Assert.Equal(-1, generic45.Parameters["Value"]);
+        Assert.DoesNotContain("PlayerId", generic45.Parameters.Keys);
+
         TriggerRecord generic64 = Trigger(213, 64, [5, 7, 2, 3, 4, 0, 0, 0]);
         Assert.Equal(7, generic64.Parameters["PartyId"]);
         Assert.DoesNotContain("PlayerId", generic64.Parameters.Keys);

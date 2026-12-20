@@ -16,7 +16,7 @@ public class HeroKnockOutTests
     private const byte Party = 3;
 
     [Fact]
-    public void AFallenLeadersFirstFollowerLeads_WithItsJobAndTrigger_AndTheRestAreRenumbered()
+    public void TheNewestFollowerInheritsTheJobAndTrigger_AndTheRestAreRenumberedNewestFirst()
     {
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState leader = Member(db, world, 0x02, 3);
@@ -24,10 +24,10 @@ public class HeroKnockOutTests
         leader.GoodJobPlayerId = PlayerIds.FirstKeeper;
         leader.GoodJobActionPointId = 7;
         leader.TriggerId = 41;
-        CreatureState heir = Member(db, world, 0x04, 4);
-        heir.GoodJob = JobType.Wait;
+        CreatureState third = Member(db, world, 0x04, 4);
         CreatureState second = Member(db, world, 0x04, 5);
-        CreatureState third = Member(db, world, 0x04, 6);
+        CreatureState heir = Member(db, world, 0x04, 6);
+        heir.GoodJob = JobType.Wait;
         HeroPartyRules.LinkFollowers(world, Party);
         CreatureStateMachine.TrySetState(new StateHookContext(world, db), heir, HeroJobRules.FollowingState);
 
@@ -45,6 +45,11 @@ public class HeroKnockOutTests
         Assert.Equal((heir.Id, 2), (third.LeaderId, (int)third.PositionInParty));
         // The fallen leader is not detached.
         Assert.Equal((Party, 0x02), (leader.PartyId, leader.Flags & 0x06));
+
+        KnockOut(db, world, heir);
+        Assert.Equal((Party, 0x02), (heir.PartyId, heir.Flags & 0x06));
+        Assert.Equal(0x02, second.Flags & 0x06);
+        Assert.Equal((second.Id, 1), (third.LeaderId, (int)third.PositionInParty));
     }
 
     /// <summary><c>0x0049A950</c> snapshots the root's repeat byte beside the id; the heir held no root.</summary>
@@ -130,8 +135,8 @@ public class HeroKnockOutTests
     {
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState leader = Member(db, world, 0x02, 3);
-        CreatureState dead = Member(db, world, 0x04, 4);
-        CreatureState heir = Member(db, world, 0x04, 5);
+        CreatureState heir = Member(db, world, 0x04, 4);
+        CreatureState dead = Member(db, world, 0x04, 5);
         HeroPartyRules.LinkFollowers(world, Party);
         dead.Health = 0;
         CreatureDeathRules.BecomeCorpse(world, db, dead);
