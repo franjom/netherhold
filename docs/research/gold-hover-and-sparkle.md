@@ -118,7 +118,8 @@ effect **34, Gold Sparkle**, made by [0x004F3A00](functions/004F3A00.md):
   the room's word `+0x1D` (owner, HYPOTHESIS), the object's position raised by the
   definition's Height `+0xFA`, and heading 0.
 
-So only Treasury and Heart gold sparkles, never a loose pile. Effect 34: generation
+This store-tick helper sparkles Treasury and Heart gold. The separate finale response has a
+released-pile gap, Q1214 ([004F48E0](functions/004F48E0.md)). Effect 34: generation
 type 4, one element a turn, HP 3, element 19 `Gold Sparkle` with art `GSparkle`.
 STRONGLY INFERRED from Effects.kwd/EffectElements.kwd.
 

@@ -85,7 +85,8 @@ at once in game mode 3.
    mode 3), **4** with the gem tile (glide the focus there), **6** (`0x5800`, 1000: zoom to
    `0x5800` over 1000 ms). Player `+0x76 |= 0x40` is set either way (`0x004BF886` jumps to
    the `OR` at `0x004BF94A`).
-7. Always (with or without a gem): action **`0x74`** with 1 (raise the letterbox).
+7. Action **`0x74`** with 1 (raise the letterbox), including when no gem is found;
+   Reaper creation failure skips this request (see [004BF410](functions/004BF410.md)).
 
 Which shipped campaign maps have a gem (STRONGLY INFERRED, triggers and things corpus):
 creature action 20 hands one to a creature in 14 levels (1-5, 6a, 6b, 7, 8, 9, 14, 15a,
@@ -114,8 +115,9 @@ A gem a level script makes with world action 2 stands at its tile's centre and f
 ## 3. The Reaper's states 228-234
 
 State-table rows 228-234 (`creature-state-table.md`). Age = state `+0x1C`, incremented
-by the dispatcher before the handler; `TPS` = 4. All read in disassembly (only 228 is a
-Ghidra function). STRONGLY INFERRED unless noted.
+by the dispatcher before the handler; `TPS` = 4. All read in disassembly. The current
+Ghidra project recognizes the complete state-229 body ([00474100](functions/00474100.md)).
+STRONGLY INFERRED unless noted.
 
 | State | Handler | What it does | Leaves for |
 |---|---|---|---|
@@ -123,9 +125,8 @@ Ghidra function). STRONGLY INFERRED unless noted.
 | 229 | `0x00474100` | Holds (age kept) while the camera mode `+0xDA8` is `0x12` (a path playing); from age 4, view action 4 with the landing tile (`+0xB29/+0xB2D` >> 12) | 230 |
 | 230 | `0x004741D0` | Holds while the camera's timed move (`+0xDFA`) runs. Age 1: clears `+0x3EA` bit `0x80000`; `Thing_SetPositionThunk` to the landing point; effect 126 *Horny Grand Entrance Effect*; sound `0x32D` from the definition's bank (`+0x6E3`); view action `0x73` path **100** at its tile; view action **17** with its id (the camera follows it); creature action 59 once; draw bit on, alpha 0. Later ages: alpha += 16 (cap 255); when the action ends, alpha 255 and `+0x9F` bit 0 off | 231 |
 | 231 | `0x004743C0` | Age 1: creature action 46 once (the arrival roar, art 35, [keeper-spell-reaper.md](keeper-spell-reaper.md) §1) and sound `0x12C`. Waits for the action to end | 232 |
-| 232 | `0x00474430` | If thing `+0xB3D` is gone or no longer class 2, returns 0 and stays (what the dispatcher does with 0 is unread). When the position test or the route request
-fails it returns 1 with no change, so the Reaper retries every tick. If the gem's position passes `Thing_PositionAllowsCreation` `0x004B35C0` and `Creature_RequestRoute` `0x004D0F60` (options `0x26`) succeeds: state 234 with next state 233 (`+0xDF`) and target (`+0xE3/+0xE7`) | 234 |
-| 234 | `0x00474F80` | The walk: on its own tile and the four beside it (the loop skips a tile whose x and y offsets are both non-zero, `0x00474FAA`), a trap without `+0x10C` bit `0x20` is destroyed (slot `+0x20`); a door with `+0x109` = 0 is unlocked (`Door_SetLockMode(0)`) when it is the Reaper's owner's and locked, or else has its lock-pick timer started (`0x004A6DF0`, `DoorPickedTimeSeconds` · TPS). Then the en-route step `State06_EnRoute` `0x00470C80` (HYPOTHESIS: it resumes the saved 233 on arrival) and `Tile_SetExploredAndRefresh` on its tile | 233 |
+| 232 | `0x00474430` | If thing `+0xB3D` is gone or no longer class 2, returns 0; the dispatcher requests idle state 1 (managed return-contract gap Q1202; [00474430](functions/00474430.md)). When the position test or the route request fails it returns 1 with no change, so the Reaper retries every tick. If the gem's position passes `Thing_PositionAllowsCreation` `0x004B35C0` and `Creature_RequestRoute` `0x004D0F60` (options `0x26`) succeeds: state 234 with next state 233 (`+0xDF`) and target (`+0xE3/+0xE7`) | 234 |
+| 234 | `0x00474F80` | The walk: on its own tile and the four beside it (the loop skips a tile whose x and y offsets are both non-zero, `0x00474FAA`), a trap without `+0x10C` bit `0x20` has its health zeroed (slot `+0x20`), with removal deferred ([00474F80](functions/00474F80.md)); a door with `+0x109` = 0 is unlocked (`Door_SetLockMode(0)`) when it is the Reaper's owner's and locked, or else has its lock-pick timer started (`0x004A6DF0`, `DoorPickedTimeSeconds` · TPS). Then the en-route step `State06_EnRoute` `0x00470C80` (HYPOTHESIS: it resumes the saved 233 on arrival) and `Tile_SetExploredAndRefresh` on its tile | 233 |
 | 233 | `0x004744F0` | Age 1: heading `0x400`; view action 17 with 0 (stop following); view action `0x73` path **101** at its tile; view action `0x84` (view `+0x1221 |= 0x10`, unread); creature action 47 once; `+0xF1` bit 3; the gem is removed through its slot `+0x20` (probably destruction, as `0x004A5290` uses it); sound `0x32E`, handle kept at `+0x2E`. Then the age is held. When the game turn exceeds action start `+0x3A5` + 13·TPS (13 s): `+0x3EA |= 0x80000`, and if the renderer gives its mesh point 8000 (bridge slot `+0x10C`, `0x00441AA0`, forwarding to the render sink; point id HYPOTHESIS) effect 258 *Horny End of level* there. One turn later, once: **interface slot `+0x40`** `0x0042BE40`, the win screen (§5) | stays in 233 |
 
 The Reaper stays in 233 until the player continues (§6), when `Player_ContinueAfterResult`
@@ -309,9 +310,10 @@ State 270's update handler is `Stub_ReturnTrue` `0x004B4C20` ([state-categories.
 1. **Win dispatch** (§1): after `RecordResult`, mode 1 local player: LEVEL flag `0x20` →
    Secret Levels Completed[SpecialLevelIndex low byte - 1] and the celebration; `0x40`
    → Special Levels Completed and the celebration; else the finale. MPD → celebration.
-2. **Finale setup** (§2) as one deterministic simulation step: gem search order, the
-   500-try landing search on the simulation stream (two draws per try), Reaper reuse or
-   level-1 creation, flag writes, state 228. Hash and save the new player fields
+2. **Finale setup** (§2) as one deterministic simulation step: the landing search, Reaper
+   reuse or level-1 creation, flag writes and state 228. Gem selection and reuse-motion
+   mismatches are Q1206–Q1207; remaining producer limits are Q1208
+   ([004BF410](functions/004BF410.md)). Hash and save the new player fields
    (`+0xB29..+0xB3D`, `+0x76` bits `0x40`/`0x800`).
 3. **States 228-234** (§3) with their holds: 229 and 230 hold on the *view's* camera
    state, so the simulation needs a camera-busy input per player (path playing, glide

@@ -73,8 +73,9 @@ The Casino's room record lists objects 87, 59, 67 and 68 in its first four slots
   110 / 100` (`objdef+0xF8`, `def+0x63A`, signed division) and `a` is `(random(2) + 1) << 10` for
   a Roulette Table (87; `0` or `1024`, either side) and `random(0x800)` otherwise; the offset is
   `(cos·r) >> 16`, `(sin·r) >> 16` from `0x006C1C88` and `0x006C1488`. The walk resumes 148 with
-  options `0x80`. It returns 1 either way. 145's second argument (the object's angle `>> 9`) is
-  never read.
+  options `0x80`. With a found object it returns 1; on a missing object it returns the
+  state setter's result (see [00456500](functions/00456500.md)). 145's second
+  argument (the object's angle `>> 9`) is never read.
 - **`0x00456690`, the walk to an alcove.** The first object of type 68 on the found object's tile;
   none, `SetState(145)`. `+0xB1` = its id; `r` as above; `a = (random(0x200) + ((sbyte)((angle
   >> 2) & 0xFF) << 9) + 0x100) & 0x7FF`. Room_Rebuild's wall pass gives every wall object the

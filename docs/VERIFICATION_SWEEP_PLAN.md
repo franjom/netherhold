@@ -231,4 +231,9 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 04 (standard, no eligible A/B pairs) | 50 | 19 | unavailable | ~200.27 agent-min | unavailable | 24 / 25 / 1 | 59 |
 | 05 (tiered; blind repairs) | 50 | 19 parts + 2 rechecks | unavailable | ~80.60 reported agent-min + unmeasured | unavailable | 18 / 32 / 0 | 32 |
 | 06 (tiered; 1 blind replacement) | 50 selected / 45 checked (5 excluded) | 20 units + 1 discarded/replaced check + 1 correction | unavailable | ~105.83 measured agent-min + unmeasured | unavailable | 14 / 31 / 0 | 29 opened; 28 retained (1 withdrawn) |
+| 07 (tiered; no exclusions) | 50 | 16 + 1 focused followup | unavailable | 102.49 measured verifier agent-min + unmeasured | unavailable | 6 / 43 / 1 | 62 (Q1173–Q1234) |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
+
+Slice 07 read 6,054 instructions in 16 independent units. Its measured cost includes the 2.13-minute
+focused u03 followup; parent corroboration, gates and the documentation pass were unmetered and
+excluded. Tokens were unavailable.

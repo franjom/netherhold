@@ -38,6 +38,8 @@ in `Paths.WAD` (`Engine Path Info.txt.txt`, entries 250-274).
 | Then the front-end resources (`0x00534210`), the page tree (`Gui_LoadMenuTree 0x0052B8F0` over the table `0x006AE4E0`), and the return router `0x00534F70`: in its default branch (return page `0x00759B30` not one of the routed values) it first calls `0x005321A0(page)` when the page is not 1, then sets `0x00759B30` = 1 and state 1, which plays path 250 "Intro to 3D Front End" and then shows the main menu (page 1). | `0x00534F70`, `0x005384F0` | STRONGLY INFERRED |
 | **Attract mode:** if the mouse has not moved for strictly more than 180 s and the active page is not 10, 11, 0x20, 0x23, 0x27 or 0x2C (multiplayer pages), the tick replays `BullfrogIntro.tgq` the first time and `Intro.tgq` the next, alternately. Any key also resets the idle timer. | `0x00533D30`, `0x0052FAF0` | STRONGLY INFERRED |
 
+Startup implementation scope and remaining gaps: [0052F140](functions/0052F140.md).
+
 ## 3. Pages, items and stations
 
 ### 3.1 How menus are defined: hard-coded tables in the exe

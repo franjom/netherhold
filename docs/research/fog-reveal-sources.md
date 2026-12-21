@@ -165,7 +165,7 @@ Before either pass, a closed door at the source tile ends the update too
 - The breach check `0x00498BB0`.
 - The shot processor `0x004AD7A0`, and `0x004AFE50` after a creature is
   created and levelled.
-- An alliance walk (`0x004BF410`, under `0x004BE630`).
+- The campaign finale ([004BF410](functions/004BF410.md), under `0x004BE630`).
 - A game-action handler at `0x00514816`, whenever a position update moves the
   creature onto a different tile.
 

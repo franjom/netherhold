@@ -223,7 +223,7 @@ tests the room index, and no test reaches it.
 | room `0xF4`, same place | same function, `0x004C5F29`: the refundless sale (a worked-down room tile, trigger actions) | STRONGLY INFERRED site; no group outside `room_dungeon_heart` | nothing |
 | room `0x2F8`, lowest corner of the rectangle, height `0x1000` | [0x00442960](functions/00442960.md) at `0x00442D57`: command-table handler for the human rectangle build, after its pre-check passes | STRONGLY INFERRED site; issue side HYPOTHESIS | `RoomBuildSystem.RequestAcceptedSound` |
 | room `0xF7`, nonpositional | [0x004E5650](functions/004E5650.md) at `0x004E570C`: a room changes owner, the room's handle `+0x14`, definition `+0x449` | STRONGLY INFERRED site | silent: no `SFX.map` has `0xF7` |
-| room `0xF8` | [0x004E7FE0](functions/004E7FE0.md) at `0x004E81BE` | STRONGLY INFERRED site | silent: no `SFX.map` has `0xF8` |
+| room `0xF8` | [0x004E7FE0](functions/004E7FE0.md) at `0x004E81BE` | STRONGLY INFERRED site | silent in the surveyed room categories: no room-category `SFX.map` sample found (Q1213) |
 
 `0xF1` has one sample in every buildable room category and the heart, `0xF5` two in each buildable one
 (not the heart or portal), so building and selling sound for every room a keeper can lay. `0x2F8`, the

@@ -209,7 +209,8 @@ contact and area hit now passes, the invulnerable word refused by all three; §2
 setters from the shot's process events 0x40 and 0x4, on the thing struck (a hit
 writes it into the target word, `0x004ABE7D`); `Frozen` and `Stunned` as standing
 activities the fight gate and the job systems refuse (`CombatRules.Preoccupied`);
-`IsAttackable` refusing an invisible creature and `DropAttackers` letting its
+`RefreshAttackable` clearing the cached bit for an invisible creature, `IsAttackable`
+reading it ([0045A8B0](functions/0045A8B0.md)), and `DropAttackers` letting its
 attackers' targets go; Haste and Slow as a percent on the movement cap with the
 quarter-walk floor; Lightning on the first tick, doubled on water, immune for
 `CreatureFlags2` bit 0; Drain through the health routine both ways. Gate B's division

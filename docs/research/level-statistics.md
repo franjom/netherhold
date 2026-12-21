@@ -238,6 +238,8 @@ Page 18's colours, read from [0x0053DBD0](functions/0053DBD0.md):
 - The top row is the label colour.
 - The other rows are `+0x3032D`.
 
+Implementation scope and remaining gaps: [004BE630](functions/004BE630.md).
+
 ## Statistics paragraph source
 
 STRONGLY INFERRED read,2026-10-29: `0x0053CAF0` treats front-end `+0x3118E` as a
