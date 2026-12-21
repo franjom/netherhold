@@ -19,9 +19,9 @@ namespace DK2.Simulation;
 /// <see cref="VariableTypeId.GravityConstant"/> x 256 downward on the vertical vector, which no friction
 /// damps; the commit's position setter (<c>0x004B5020</c>) clamps the height to the floor
 /// (<see cref="FloorHeightRules"/>) and zeroes that vector, and every commit, a fall alone included, puts
-/// the steering body back on the entity (Q795). Not built: the temporary vector
-/// (<see cref="Combat.FearRules.Slide"/> spends its own); the imp's creation fall, a party's arrival and a
-/// hand drop's landing keep their own height rules.</summary>
+/// the steering body back on the entity (Q795). The step back's impulse is the temporary vector, spent here
+/// with the persistent one (<see cref="AddTemporaryImpulse"/>, Q947). The imp's creation fall, a party's arrival
+/// and a hand drop's landing keep their own height rules.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/door-push.md")]
 public static class CreaturePhysicsRules
 {
@@ -53,8 +53,21 @@ public static class CreaturePhysicsRules
     /// <inheritdoc cref="CeilingHeight"/>
     private const int AboveCeilingHeight = (2 * Fp32.One) - FloorHeightRules.Ordinary;
 
+    /// <summary><c>0x004B1F60</c>: adds one turn's impulse to the temporary vector, which the creature's next
+    /// physical pass spends with the persistent one and clears. The step back is its creature writer.</summary>
+    public static void AddTemporaryImpulse(CreatureState creature, int velocityX, int velocityY)
+    {
+        creature.TemporaryVelocityX += velocityX;
+        creature.TemporaryVelocityY += velocityY;
+    }
+
     public static void Step(SimulationContext context, CreatureState creature)
     {
+        // 0x004B20CF-0x004B20E2: the move is the persistent vector plus the temporary one, which every pass
+        // clears. A reflect halves the persistent component and the summed one; the small-motion gate and the
+        // friction read the persistent vector alone, so a pure impulse always commits and leaves nothing.
+        int impulseX = creature.TemporaryVelocityX, impulseY = creature.TemporaryVelocityY;
+        creature.TemporaryVelocityX = creature.TemporaryVelocityY = 0;
         if (!creature.TileLink.IsLinked)
         {
             return;
@@ -92,7 +105,7 @@ public static class CreaturePhysicsRules
             velocityZ = creature.CreationVelocityZ;
         }
 
-        int velocityX = creature.PhysicalVelocityX, velocityY = creature.PhysicalVelocityY;
+        int velocityX = creature.PhysicalVelocityX + impulseX, velocityY = creature.PhysicalVelocityY + impulseY;
         if (velocityX == 0 && velocityY == 0 && velocityZ == 0)
         {
             return;

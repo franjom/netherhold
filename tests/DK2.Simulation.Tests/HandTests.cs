@@ -1419,23 +1419,14 @@ public class HandTests
             RoomInstance room = RoomIndex.RoomAt(world, db, Index(world, Floor))!;
             Assert.True(AutoFurnitureRules.IsFloorSlot(world, room, Index(world, Floor)));
         }
-        // Our own Temple's floor slot is its pool, where the drop sacrifices at once (HandSystem), so the Temple
-        // case starts from the fall: 76 pending over the slot, as a creature thrown in falls into 76.
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, temple ? Floor : new TilePos(4, 4));
+        // Taken and dropped in both cases: on our own Temple's floor slot the creature lands and 101 offers it later
+        // (ADR-0847), so the landing's thud is what is tested.
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(4, 4));
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
-        if (temple)
-        {
-            goblin.PosZ = goblin.LastPosZ = DropLandingRules.FallingHeight;
-            goblin.LandingPending = true;
-            goblin.LandingDropperPlayerId = Keeper;
-        }
-        else
-        {
-            sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, goblin.Id)));
-            sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
-            Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.DropLanded);
-        }
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, goblin.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
+        Assert.DoesNotContain(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.DropLanded);
         sim.Tick();
 
         Assert.False(goblin.LandingPending);

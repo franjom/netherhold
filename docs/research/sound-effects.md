@@ -347,7 +347,7 @@ Read 2026-11-02 for plan Phase W4. Handle, category and position are the creatur
 | Request | Where it runs | Verdict | Built as |
 |---|---|---|---|
 | `0xD3` | [0x004855B0](functions/004855B0.md) at `0x004857CD`: state 111's request, the melee arm only (the dummy, art 5, action 30), after SetState(112); both actions' begins (30, 31) also ask `0xD3` ([sound-effects-continuous.md section 2](sound-effects-continuous.md#2-the-action-table)) | STRONGLY INFERRED | `TrainingStep.AtMachine` |
-| `0xE2` | [0x00472930](functions/00472930.md) at `0x004729FB`: state 101 on a Temple pool cell, after the offering is registered, before the creature goes | STRONGLY INFERRED | `TempleStep.Sacrifice` (the Hand's drop into the pool calls it too) |
+| `0xE2` | [0x00472930](functions/00472930.md) at `0x004729FB`: state 101 on a Temple pool cell, after the offering is registered, before the creature goes | STRONGLY INFERRED | `TempleStep.Sacrifice`, reached by a dropped creature through its landing (ADR-0847) |
 | `0xD4` | [0x00472D30](functions/00472D30.md) at `0x00472E70`: state 104 once action 27 begins (art 23 present) | STRONGLY INFERRED | `TempleStep.Face` |
 | `0xE1` | [0x00456D60](functions/00456D60.md) at `0x00456DF0`: state 147 while its action runs, at ages that are multiples of eight game seconds | STRONGLY INFERRED | `CasinoStep.Wait` |
 | `0xD5` | [0x00456980](functions/00456980.md) at `0x00456B37`: state 149 while its action runs, at multiples of eight seconds; at `0x00456AE9` every fourth second when its table is a Roulette Table with a Roulette Wheel (object 30) on its tile | STRONGLY INFERRED; casino.md had 149 silent | `CasinoStep.Wait` for the eight-second request; the wheel's waits (no wheel objects) |
@@ -355,8 +355,7 @@ Read 2026-11-02 for plan Phase W4. Handle, category and position are the creatur
 | `0xC3`, `0xCA` | [0x00472740](functions/00472740.md) at `0x00472803` (the gold object's category, the creature's own handle) and `0x0047287A` (the creature's category, the handle the first request returned): state 189 once the wage is off the floor | STRONGLY INFERRED | `PaydaySystem.Take` |
 
 Samples: `0xD3` in 25 creature categories, `0xE2` in 26 (the imp's included), `0xD4` in 22, `0xE1`, `0xD5` and `0xCA` in 24
-(none of these but `0xE2` in the imp's), `0xC3` one in `object_gold`. Deviations: the Hand's drop of a creature into a Temple's pool is
-offered at the drop, where DK2 offers it in state 101 a turn after the landing hands it there (no stun, Q951), so its `0xE2` is early; the roulette's four-second `0xD5` is not
+(none of these but `0xE2` in the imp's), `0xC3` one in `object_gold`. Deviations: the roulette's four-second `0xD5` is not
 built. A live handle retains an equal-priority request (section 10), and the wage's two requests share the creature's handle as
 DK2's do, so whether `0xCA` is heard depends on the priority of `0xC3`'s group (untested).
 

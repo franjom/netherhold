@@ -1365,8 +1365,8 @@ public sealed class TriggerExecutor
     /// <para>Rule: whether an action succeeds is decided by the jump table, not by what
     /// its arm does. The world dispatcher has one success exit (<c>0x0051988C</c>) and one
     /// failure exit that prints <c>Unhandled Trigger When</c> (<c>0x00519893</c>); the
-    /// player dispatcher's thirteen own arms all set <c>EAX</c> to 1 and the rest delegate
-    /// to the world one. trigger-semantics.md, "What an arm returns".</para>
+    /// player dispatcher's own arms set <c>EAX</c> to 1, but for arm 28, which returns the
+    /// creature it made or 0, and the rest delegate to the world one. trigger-semantics.md, "What an arm returns".</para>
     /// <para>So a type nobody has implemented can still return what DK2 returns, and does.
     /// What that buys is the one-shot retire below and an honest census — <b>not</b> reach:
     /// all 5,408 shipped action records are leaves, so no shipped walk has ever descended
@@ -1768,9 +1768,10 @@ public sealed class TriggerExecutor
                 return Unperformed(record, context, partial);
             }
 
-            PortalRules.CreateScriptedArrival(new StateHookContext(_world, _database, this, EffectRequested, SoundRequested) { Rng = _rng }, player,
-                Byte(p, "CreatureId"), Byte(p, "Level"));
-            return true;
+            // 0x004C8851 returns what 0x004DC8F0 returns: the creature, or 0 with no Portal or a refused creation,
+            // and the walker leaves a failed action armed to run again (Q945).
+            return PortalRules.CreateScriptedArrival(new StateHookContext(_world, _database, this, EffectRequested, SoundRequested) { Rng = _rng }, player,
+                Byte(p, "CreatureId"), Byte(p, "Level")) is not null;
         }
         if (record.Type is 24 or 26 or 31 or 38)
         {

@@ -92,17 +92,37 @@ public class StepBackTests
         Assert.Equal(Navigation.MoveOptions.Loose, vampire.RouteOptions & Navigation.MoveOptionsExtensions.DoorRules);
     }
 
-    /// <summary>The slide stops short of a solid tile (ours: DK2's pass reflects and halves, Q373).</summary>
+    /// <summary>A step back is one sub-step (its length is under a quarter tile in body units), so a wall inside it
+    /// is met on the only sub-step: the pass reflects and halves the blocked component (<c>0x004B2404</c>-<c>0x004B2450</c>)
+    /// with no sub-step left, and the creature stays where it was. The impulse is spent either way.</summary>
     [Fact]
-    public void TheSlideStopsAtASolidTile()
+    public void AStepBackIntoAWallIsSpentWhereTheCreatureStands()
     {
         (GameDatabase db, WorldState world) = Open(wallRow: 6);
         CreatureState vampire = Facing(db, world, heading: 0);
         vampire.PosY = CreatureState.CentreOf(5) + 1800;   // 248 short of the wall row
         int y = vampire.PosY;
-        var sim = new GameSimulation(db, world, 1, [new Probe(context => FearRules.Slide(context, vampire, 0, 9808))]);
+        var sim = new GameSimulation(db, world, 1, [new Probe(context => Push(context, vampire, 0, 9808))]);
         sim.Tick();
         Assert.Equal(y, vampire.PosY);
+        Assert.Equal((0, 0), (vampire.TemporaryVelocityX, vampire.TemporaryVelocityY));
+        Assert.Equal((0, 0), (vampire.PhysicalVelocityX, vampire.PhysicalVelocityY));
+    }
+
+    /// <summary>The temporary vector is summed with the persistent one (<c>0x004B20CF</c>): a creature still
+    /// sliding from a slap moves by both in one pass, and only the persistent vector loses its friction.</summary>
+    [Fact]
+    public void AStepBackIsSummedWithTheSlideItIsAlreadyIn()
+    {
+        (GameDatabase db, WorldState world) = Open(wallRow: -1);
+        CreatureState vampire = Facing(db, world, heading: 0);
+        vampire.PhysicalVelocityX = 0x1000;
+        int x = vampire.PosX, y = vampire.PosY;
+        var sim = new GameSimulation(db, world, 1, [new Probe(context => Push(context, vampire, 0, 9808))]);
+        sim.Tick();
+        Assert.Equal((x + (0x1000 / 16), y + (9808 / 16)), (vampire.PosX, vampire.PosY));
+        Assert.Equal(0, vampire.PhysicalVelocityY);
+        Assert.True(vampire.PhysicalVelocityX is > 0 and < 0x1000);
     }
 
     /// <summary>The commit's last gate (<c>0x004B265C</c>, <c>0x0048EBF0</c>): no slide crosses a Prison's bars, either way. The
@@ -134,10 +154,101 @@ public class StepBackTests
         new GameSimulation(db, world, 1, [new Probe(context =>
         {
             context.Navigation.Refresh();
-            FearRules.Slide(context, vampire, 0, push);
+            Push(context, vampire, 0, push);
         })]).Tick();
 
         Assert.Equal(moves, vampire.PosY != from);
+    }
+
+    /// <summary>Through the turn: a Goblin backing off west from a Bile Demon toward its own closed door. The fight sets
+    /// the impulse and the physical pass spends it; the pass's sub-step test (<c>0x004B2317</c>) stops a sub-step that
+    /// would carry it from outside into the door's body, and the reflect (<c>0x004B2404</c>-<c>0x004B2450</c>) turns it
+    /// back. The route test passes the door, as an own unlocked door routes, and the commit gate allows an own door:
+    /// the old slide asked only for a solid tile and went in. The probe spends the impulse where the movement step's
+    /// own pass would (its first act), so the steering that follows cannot be mistaken for the pass.</summary>
+    [Fact]
+    public void AFighterBackingOffTowardItsOwnClosedDoorIsNeverPushedIntoTheDoorsBody()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 20), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+        var doorTile = new TilePos(10, 12);
+        for (int y = 1; y < world.Height - 1; y++)
+        {
+            for (int x = 1; x < world.Width - 1; x++)
+            {
+                world.Tile(x, y).TerrainId = x == doorTile.X ? Dk2TerrainFixture.Rock : Dk2TerrainFixture.DirtPath;
+            }
+        }
+        ref TileState at = ref world.Tile(doorTile);
+        at.TerrainId = Dk2TerrainFixture.ClaimedPath;
+        at.OwnerPlayerId = Keeper;
+        ThingProjection.Place(world, db, [new DoorThing(new byte[20])
+            { X = doorTile.X, Y = doorTile.Y, PlayerId = Keeper, DoorId = 1, Unknown_0011 = new byte[3] }]);
+        Assert.Equal(0, world.Doors[0].Orientation);
+
+        CreatureState goblin = world.SpawnArrived(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(11, 12));
+        CreatureState demon = world.SpawnArrived(db, Dk2TerrainFixture.BileDemonCreatureId, Rival, goblin.Tile);
+        goblin.PosX = ((doorTile.X + 1) * Fp32.One) + 100;   // 612 east of the door's body
+        Navigation.WorldSteering.SyncBody(goblin);
+        demon.PosX = goblin.PosX + 1300;
+        var spent = new List<(int FromX, int ImpulseX, int ToX)>();
+        var pass = new Probe(context =>
+        {
+            if (goblin.TemporaryVelocityX == 0 && goblin.TemporaryVelocityY == 0)
+            {
+                return;
+            }
+
+            (int fromX, int impulseX) = (goblin.PosX, goblin.TemporaryVelocityX);
+            bool outside = !DoorRules.BlocksAt(context, goblin.PosX, goblin.PosY, goblin.PosZ, out _);
+            CreaturePhysicsRules.Step(context, goblin);
+            Assert.False(outside && DoorRules.BlocksAt(context, goblin.PosX, goblin.PosY, goblin.PosZ, out _), $"pushed into the body at {goblin.PosX}");
+            spent.Add((fromX, impulseX, goblin.PosX));
+        });
+        var sim = new GameSimulation(db, world, 1, [new Systems.CombatSystem(), pass, new Systems.CreatureMovementSystem()]);
+        sim.Run(80);
+
+        // The Goblin's step back is 0x6000, two sub-steps of 1536 / 2: the first lands in the body, the reflect sends
+        // half of it back east (-(v / 2)) over the one sub-step left, and the Goblin glances off 768 east of where it was.
+        (int from, int impulse, int to) = spent[0];
+        Assert.Equal(-0x6000, impulse);
+        Assert.Equal(from + 768, to);
+    }
+
+    /// <summary>Through the turn, the owner's Level 6b case (Q938): a Rival Goblin on a Prison's rim backing off south
+    /// from a Bile Demon toward the cell never crosses the cell's edge; the pass's commit gate refuses the step.</summary>
+    [Fact]
+    public void AFighterBackingOffOnAPrisonsRimNeverCrossesIntoTheCell()
+    {
+        GameDatabase db = Dk2TerrainFixture.WalledPrisonDatabase();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(20, 14), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+        for (int y = 1; y < world.Height - 1; y++)
+        {
+            for (int x = 1; x < world.Width - 1; x++)
+            {
+                ref TileState tile = ref world.Tile(x, y);
+                tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+                tile.OwnerPlayerId = Keeper;
+                if (x is >= 9 and <= 11 && y is >= 4 and <= 6)
+                {
+                    RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Prison), Keeper);
+                }
+            }
+        }
+        CreatureState goblin = world.SpawnArrived(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(10, 4));
+        CreatureState demon = world.SpawnArrived(db, Dk2TerrainFixture.BileDemonCreatureId, Keeper, goblin.Tile);
+        demon.PosY = goblin.PosY - 1300;
+        int southward = 0;
+        var count = new Probe(_ => southward += goblin.TemporaryVelocityY > 0 ? 1 : 0);
+        var sim = new GameSimulation(db, world, 1, [new Systems.CombatSystem(), count, new Systems.CreatureMovementSystem()]);
+
+        for (int t = 0; t < 80; t++)
+        {
+            sim.Tick();
+            Assert.NotEqual(new TilePos(10, 5), goblin.Tile);
+        }
+
+        Assert.True(southward > 0);
     }
 
     /// <summary>A routed point is not enough: with both <c>(x, y+vy)</c> and <c>(x+vx, y)</c> solid the
@@ -176,6 +287,13 @@ public class StepBackTests
         vampire.Heading = heading;
         world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(10, 4));
         return vampire;
+    }
+
+    /// <summary>The step back's impulse and the pass that spends it, without the route tests in front of them.</summary>
+    private static void Push(SimulationContext context, CreatureState me, int vx, int vy)
+    {
+        CreaturePhysicsRules.AddTemporaryImpulse(me, vx, vy);
+        CreaturePhysicsRules.Step(context, me);
     }
 
     private static bool Run(GameDatabase db, WorldState world, CreatureState me, bool step = true)

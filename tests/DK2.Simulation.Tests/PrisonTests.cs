@@ -576,11 +576,21 @@ public class PrisonTests
 
         CreatureState captive = Prisoner(db, world, CellB);
 
-        GameSimulation sim = Simulation(db, world);
+        // Through DK2's route (ADR-0847): no offering at the drop; 76's enemy arm (0x0046EF29-0x0046EF99) sets 101
+        // with the Temple's owner in the jailer word, and 101 offers it the turn after.
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42, Systems.SimulationSystems.Default());
+        sim.ObserveWith(sink);
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, captive.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(2, 7))));
+        Assert.Contains(world.Creatures, c => c.Id == captive.Id);
+        sim.Tick();
+        Assert.Equal(TempleStep.EnteringState, captive.Dk2StateId);
+        Assert.Equal(Keeper, captive.PrisonOwnerPlayerId);
+        sim.Run(2);
 
         Assert.DoesNotContain(world.Creatures, c => c.Id == captive.Id);
+        Assert.Contains(sink.Events, e => e.Kind == "sacrificed_in_pool" && e.Detail.Contains($"creature={captive.Id} "));
     }
     [Fact]
     public void ThreeByThreeIsDk2sSmallestPrisonAndItHoldsTwo()

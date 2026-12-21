@@ -63,8 +63,8 @@ and copied. While it falls the creature does not act (`HandRules.IsHeld`), is
 not in the hand (it can be hurt, healed and hit by a forced shot) and shows
 the computer keeper state 76. Ours requests state76 at release and retains the
 action until contact ([held-action scope](creature-pickup.md#held-state-and-action-implementation-hashsave-547)); a flyer's descent has no capture and ours falls it like any
-other. Deviations: the Temple pool's sacrifice is still immediate (DK2's arm waits
-for the floor); the arms below are not built, among them the Torture Chamber
+other. Deviations: an object dropped on the Temple pool is still offered at once, while a creature is
+not (it lands and 101 offers it, ADR-0847); the arms below are not built, among them the Torture Chamber
 tile's snap to its centre in the air. The view draws the fall from the release height to the ground
 (ADR-0831; [hand-drop-presentation.md](hand-drop-presentation.md) section 7). The computer keeper's tile drops (ten call sites of
 [004BC710](functions/004BC710.md) read) pass
@@ -167,7 +167,7 @@ After its landing work (the pit scatter, the fall, and the sound gate above), it
 
 **`0x004E8DA0(1)`, "does this tile take the creature over".** It returns 0 (yes) for:
 - a Portal (type3 only) tile whose cell byte `+0xC` is4; Hero Portal reaches its table state after getting up,
-- a Prison tile the cell test `0x00454110` accepts, i.e. an interior floor cell (the Prison arm `0x004E8E82` returns 0 when the test is true; re-read 2026-11-13), and a Temple tile the same test accepts (its arm `0x004E8ECE`, read twice; the landing then calls the room drop with no stun, built for a creature's own or a neutral tile, Q951),
+- a Prison tile the cell test `0x00454110` accepts, i.e. an interior floor cell (the Prison arm `0x004E8E82` returns 0 when the test is true; re-read 2026-11-13), and a Temple tile the same test accepts (its arm `0x004E8ECE`, read twice; the landing then takes it in with no stun, built for every creature: the room drop for its own or a neutral tile, 76's worker switch, the enemy arm; Q951, ADR-0847),
 - a free torture device under the creature (`0x004F2180`),
 - a Combat Pit tile the cell test refuses (its floor).
 

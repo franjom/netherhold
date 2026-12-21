@@ -641,25 +641,9 @@ public sealed class HandSystem : ISimulationSystem
         // Hand_Drop 0x004BC81D ends every creature drop on C4, at the supplied position and with handle 0.
         ThingSoundRules.RequestUnvoiced(context, SystemName, creature, ThingSoundEvent.Dropped, DropPoint(world, command));
 
-        // A captive IS an offering, and the Temple is ADR-0064's one exception:
-        // a wizard prisoner dropped on a Temple is sacrificed, not freed (Q314,
-        // CONFIRMED owner 2026-09-16). The intake is tested before the release.
-        int landingTileIndex = (command.Tile.Y * world.Width) + command.Tile.X;
-        TempleSacrificeRules.Reconcile(world, context.Database);
-        RoomInstance? temple = RoomIndex.RoomAt(world, context.Database, landingTileIndex);
-        // Only into the pool (temple-states.md §3, owner 2026-10-07); off it the creature lands and
-        // the Temple's drop state takes it in to pray.
-        if (TempleSacrificeRules.IsTemple(temple, command.PlayerId) && TempleStep.InThePool(world, temple!, landingTileIndex))
-        {
-            hand.RemoveAt(hand.Count - 1);
-            creature.InHand = false;
-            SacrificeResult result = TempleSacrificeRules.OfferCreature(
-                world, context.Database, temple!, creature, landingTileIndex);
-            EmitSacrifice(context, command.PlayerId, "creature", creature.CreatureTypeId,
-                command.Tile, hand.Count, result);
-            return;
-        }
-
+        // A captive IS an offering, and the Temple is ADR-0064's one exception (Q314, CONFIRMED owner 2026-09-16).
+        // No creature is offered here: it lands, and on a Temple floor slot 76 hands it to 101, which offers it
+        // (an own creature through the room drop, any other through 76's enemy arm; ADR-0847).
         var point = new FpPosition3(
             new Fp32(command.Position?.X.Raw ?? CreatureState.CentreOf(command.Tile.X)),
             new Fp32(command.Position?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y)),
@@ -891,6 +875,18 @@ public sealed class HandSystem : ISimulationSystem
             {
                 return;
             }
+
+            // 76's worker switch, on a tile of the worker's keeper: a Temple floor slot sets the Temple's drop state,
+            // 101, with no job (0x0046F101-0x0046F12E); 101 offers it on the pool the turn after.
+            if (tileOwner == creature.OwnerPlayerId
+                && RoomIndex.RoomAt(world, context.Database, landingTileIndex) is { Definition.TypeId: RoomTypeId.Temple } workerTemple
+                && AutoFurnitureRules.IsFloorSlot(world, workerTemple, landingTileIndex)
+                && CreatureStateMachine.TrySetState(context.Hooks, creature, TempleStep.EnteringState, context.Tick.Value))
+            {
+                context.Emit(SystemName, "dropped_in_temple",
+                    $"player={command.PlayerId} creature={creature.Id} tile={command.Tile.X},{command.Tile.Y} job=none held={hand.Count}");
+                return;
+            }
         }
         if (creature.OwnerPlayerId == command.PlayerId
             && TortureRules.TryStrapOwn(context.Hooks, creature, landingTileIndex))
@@ -898,6 +894,21 @@ public sealed class HandSystem : ISimulationSystem
             // A Torture Chamber's drop state is 130 for any creature but a Horned Reaper (ADR-0200).
             context.Emit(SystemName, "own_strapped",
                 $"player={command.PlayerId} creature={creature.Id} " +
+                $"tile={command.Tile.X},{command.Tile.Y} held={hand.Count}");
+            return;
+        }
+
+        // 76's enemy arm (0x0046EF29-0x0046EF99) on a Temple floor slot: a creature whose owner is neither the tile's
+        // nor neutral, the room drop's query taking it over (0x004E8ECE), is set to 1, then the room's second state
+        // (the Temple's row 0x006A20B4: 101), and the room's owner goes in its jailer word (+0x3CB). 101 offers it.
+        if (enemyPit
+            && RoomIndex.RoomAt(world, context.Database, landingTileIndex) is { Definition.TypeId: RoomTypeId.Temple } enemyTemple
+            && AutoFurnitureRules.IsFloorSlot(world, enemyTemple, landingTileIndex)
+            && CreatureStateMachine.TrySetState(context.Hooks, creature, TempleStep.EnteringState, context.Tick.Value))
+        {
+            creature.PrisonOwnerPlayerId = enemyTemple.OwnerPlayerId;
+            context.Emit(SystemName, "dropped_in_enemy_temple",
+                $"player={command.PlayerId} creature={creature.Id} owner={creature.OwnerPlayerId} " +
                 $"tile={command.Tile.X},{command.Tile.Y} held={hand.Count}");
             return;
         }
@@ -919,7 +930,7 @@ public sealed class HandSystem : ISimulationSystem
         // The Temple's query arm (0x004E8ECE) takes over a creature landing on one of its floor slots
         // (0x00454110), and 76 calls the room drop (0x004E8DA0(0), 0x0046F18A) with no stun: 1, then 101
         // and the remembered Praying job, or idle when that is refused. The tile's owner is the creature's
-        // or neutral here; on another player's Temple 76's enemy arm comes first (not built, Q951).
+        // or neutral here; on another player's Temple 76's enemy arm took it above (Q951).
         if (ordinaryRoomDrop && (tileOwner == creature.OwnerPlayerId || tileOwner == PlayerIds.Neutral)
             && RoomIndex.RoomAt(world, context.Database, landingTileIndex) is { Definition.TypeId: RoomTypeId.Temple } landingTemple
             && AutoFurnitureRules.IsFloorSlot(world, landingTemple, landingTileIndex))

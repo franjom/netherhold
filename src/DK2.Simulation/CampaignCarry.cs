@@ -91,3 +91,41 @@ public static class TransferCreatureRules
         return creature;
     }
 }
+
+/// <summary>The reward for the hidden lands (docs/research/campaign-map-and-progression.md §2.4).</summary>
+[Dk2Behavior(Confidence.StronglyInferred, "docs/research/campaign-map-and-progression.md")]
+public static class SecretLevelRewardRules
+{
+    /// <summary>The number of secret levels won that brings the reward: exactly this many, so a fifth (the moon's) takes it away.</summary>
+    public const int RewardedCount = 4;
+
+    /// <summary><c>Level_InitTriggersAndStart</c> <c>0x0050C643</c>-<c>0x0050C678</c>, in campaign mode and on a restored
+    /// save as well: when <c>0x00561680</c> counts exactly <see cref="RewardedCount"/> non-zero Secret Levels Completed
+    /// entries in the profile (<c>+0x51</c>, 16 dwords, written on a secret level's win by <c>0x005615F0</c>), the local
+    /// keeper's Chicken spell is made available (<c>0x004BAF40</c>, availability 3). True when it was.</summary>
+    public static bool Grant(WorldState world, PlayerId keeper, IReadOnlyList<uint> secretLevelsCompleted)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(secretLevelsCompleted);
+        int won = 0;
+        for (int i = 0; i < secretLevelsCompleted.Count && i < ProfileEntries; i++)
+        {
+            won += secretLevelsCompleted[i] != 0 ? 1 : 0;
+        }
+
+        if (won != RewardedCount)
+        {
+            return false;
+        }
+
+        // DK2's spell table holds a row for every spell; ours only those the level names.
+        world.SetOrAddAvailability(keeper, AvailabilityKind.Spell, KeeperSpellRules.Chicken, AvailableValue);
+        return true;
+    }
+
+    /// <summary>The table's AVAILABLE, as trigger action 6 writes it.</summary>
+    private const int AvailableValue = 3;
+
+    /// <summary>The profile array's length, all of which <c>0x00561680</c> counts.</summary>
+    private const int ProfileEntries = 16;
+}

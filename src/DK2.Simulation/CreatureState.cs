@@ -357,6 +357,11 @@ public sealed partial class CreatureState
     /// drops <see cref="CreatureDef.AirFriction"/> of it per turn.</summary>
     public int PhysicalVelocityX, PhysicalVelocityY;
 
+    /// <summary>The temporary horizontal vector (<c>+0x110</c>, <c>+0x114</c>), one turn's impulse: the step back
+    /// adds to it (<c>0x004B1F60</c>), and the next physical pass sums it with the persistent vector and clears it
+    /// (<see cref="CreaturePhysicsRules.AddTemporaryImpulse"/>). Its vertical third is never written for a creature.</summary>
+    public int TemporaryVelocityX, TemporaryVelocityY;
+
     private int _posX, _posY;
     private bool _inHand;
     private int _carriedByCreatureId = -1;
@@ -1715,6 +1720,8 @@ public sealed partial class CreatureState
         hash.Add(ArrivalHeightActive);
         hash.Add(PhysicalVelocityX);
         hash.Add(PhysicalVelocityY);
+        hash.Add(TemporaryVelocityX);
+        hash.Add(TemporaryVelocityY);
         hash.Add(Heading);
         hash.Add(PreviousHeading);
         hash.Add((int)RouteOptions);

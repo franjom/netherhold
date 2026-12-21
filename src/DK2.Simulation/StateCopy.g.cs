@@ -60,6 +60,8 @@ namespace DK2.Simulation
             ArrivalHeightActive = other.ArrivalHeightActive;
             PhysicalVelocityX = other.PhysicalVelocityX;
             PhysicalVelocityY = other.PhysicalVelocityY;
+            TemporaryVelocityX = other.TemporaryVelocityX;
+            TemporaryVelocityY = other.TemporaryVelocityY;
             _posX = other._posX;
             _posY = other._posY;
             _inHand = other._inHand;

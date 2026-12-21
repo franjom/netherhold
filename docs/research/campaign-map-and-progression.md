@@ -29,7 +29,7 @@ at exit" step for these values).
 | `+0x0E` | `0x00759B3A` | `Transfer Creature ID` | byte | Creature type waiting for the next level (0 none) | 0 | `0x00560820`; read `0x0050C683` | STRONGLY INFERRED |
 | `+0x0F` | `0x00759B3B` | `Transfer Creature Level` | byte | Its experience level | 0 | `0x005608B0`; read `0x0050C787` | STRONGLY INFERRED |
 | `+0x10` | | `Secret Levels` | 16 dwords | Secret level n-1 unlocked (index 4 is overridden by the moon, §2.4) | zeros | `0x00561420`, getter `0x005613F0`, clear `0x005614B0` | STRONGLY INFERRED |
-| `+0x51` | | `Secret Levels Completed` | 16 dwords | Secret level won | zeros | set `0x005615F0`, clear `0x00561540` | STRONGLY INFERRED |
+| `+0x51` | | `Secret Levels Completed` | 16 dwords | Secret level won | zeros | set `0x005615F0`, clear `0x00561540`, counted by `0x00561680` (Q942) | STRONGLY INFERRED |
 | `+0x91` | | `Special Levels Completed` | 16 dwords | Won a level flagged "special" (§2.4) | zeros | set `0x00561750` | STRONGLY INFERRED |
 | `+0xD1` | | `Pet Dungeon Levels Completed` | 7 dwords | MPD level i (0-based) open | `[0]=1`, rest 0 | load `0x005600CB`; set `0x00561890`; count `0x00561920` | STRONGLY INFERRED |
 | `+0xED`..`+0x109` | | `Invert Mouse`, `Alternative Scroll`, `Mouse Sensitivity`, `ScrollSpeed`, `Message Tabs Enabled`, `World Tooltips Enabled`, `Use Blood`, `Language` (word, `+0x109`) | dwords | Options (sibling scope) | 0,0,2,10,1,1,1,9 | `0x0055F6D0` | STRONGLY INFERRED |
@@ -187,6 +187,7 @@ Built (F5 stage C, hash 311): `TransferCreatureRules.Arrive` does the arrival; n
 | Launch | `0x0053A010`: Level Number = slot, game mode 1, file name from `0x006B83EC`, objective shots loaded, menu 7 shown, command `0x2B` issued. No movie plays before a level | `0x0053A010` | STRONGLY INFERRED |
 | Entrance camera | From the level's own script (trigger action 31, paths 201-222), not from the front end | `camera-paths.md` §2 | STRONGLY INFERRED |
 | Transfer creature | §4 | | |
+| Hidden lands' reward | In campaign mode, with exactly four Secret Levels Completed entries set, the local keeper's Chicken spell (11) is made available at level start, on a restored save too; a fifth (the moon's) takes it away, a suspected DK2 defect (DK2-103). Built as `SecretLevelRewardRules.Grant` (hash 635, Q942) | `0x0050C643`-`0x0050C678`, count `0x00561680` | STRONGLY INFERRED |
 | End (in game) | Win/loss writes §2.2; result screen and Escape/Space handling are in `game-actions.md` §3 (`0x0042BE90`, action 134, action 75) | `0x004BE630` | STRONGLY INFERRED |
 | Campaign win finale | The Horned Reaper appears near the Portal Gem, walks to it and picks it up; camera paths 100 and 101, then the win screen announcing the next level's rewards; the player leaves with Space. Levels 10, 11A-C, 12, 13 and 17 have no gem. Home: [campaign-win-sequence.md](campaign-win-sequence.md) §2-§6 | `0x004BF410`, states 228-234 | STRONGLY INFERRED |
 | Secret/MPD win | Celebration with fireworks at the Heart: [campaign-win-sequence.md](campaign-win-sequence.md) §7 | `0x004BF9E0` | STRONGLY INFERRED |

@@ -34,7 +34,8 @@ public static class PortalRules
 
     /// <summary>Action 28: use the first owned keeper Portal, bypass attraction, pool,
     /// availability, keeper capacity and closed portals (<c>0x004DC8F0</c> sets
-    /// <c>PortalsOpen</c> for its own call and restores it), then promote. No Portal still succeeds.
+    /// <c>PortalsOpen</c> for its own call and restores it), then promote. Null with no Portal or a refused
+    /// creation, which fails the action (Q945).
     /// Arrival representation and room ordering limits: portal-creature-action.md, Q473.</summary>
     public static CreatureState? CreateScriptedArrival(
         in StateHookContext hooks, PlayerId playerId, byte creatureTypeId, byte level)

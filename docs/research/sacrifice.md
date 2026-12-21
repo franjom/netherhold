@@ -9,7 +9,7 @@ CONFIRMED without an original-game observation.
 
 ## Result
 
-**Built 2026-09-15 (ADR-0149):** creature and object Hand drops, the per-room
+**Built 2026-09-15 (ADR-0149):** object Hand drops and creature offerings (a dropped creature is offered by state 101 after its landing since hash 635, ADR-0847), the per-room
 ring and matcher, shipped reward types 1/2, level inheritance, gold's bypass,
 hashing and snapshots. Hash/save 601 connects keeper-spell action `0x87`, its click/cursor and message family `0x47`. Reward types 3/4, random room reward placement and audio presentation remain outside the built boundary.
 

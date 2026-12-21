@@ -288,6 +288,18 @@ public sealed partial class ImpTaskSystem : ICreatureUpdateStep
             return;   // the stun recovery step's (Q759)
         }
 
+        // A worker 76's switch put in its Temple's drop state (ADR-0847): DK2 runs the state's handler, which offers
+        // it on the pool; ours runs the worshipper's handler here, as the job system does for a non-worker.
+        if (TempleStep.IsTempleState(creature.Dk2StateId) && !creature.InHand)
+        {
+            if (!TempleStep.Turn(context, Name, creature) && context.World.CreatureById(creature.Id) is not null)
+            {
+                CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
+            }
+
+            return;
+        }
+
         // Held: out of the dungeon until put down (ADR-0062). Down: its job was cleared when it
         // dropped, so this only stops it taking a new one (ADR-0051). A prisoner as a rule, not a
         // gap: its wandering is PrisonerWanderSystem's and its health PrisonSystem's (ADR-0073);

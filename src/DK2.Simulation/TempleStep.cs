@@ -15,9 +15,9 @@ namespace DK2.Simulation;
 /// action 27; 105 waits the prayer out and steps ahead; 106 walks a summoned creature off the pool; 107
 /// takes a holder back in after its Temple changed. The prayer hook runs under all but 107
 /// (<see cref="Systems.CreatureJobSystem"/>).</summary>
-/// <remarks>Ours: a state entered this turn runs from the next. The Hand offers a creature dropped into
-/// the pool at once, where DK2's landing hands it to 101 with no stun and 101 offers it (Q951); 107
-/// is seen at the holder's next turn (§8).</remarks>
+/// <remarks>Ours: a state entered this turn runs from the next. A keeper's own creature dropped into its pool
+/// lands, the landing hands it to 101 with no stun and 101 offers it, as DK2's (ADR-0847); another keeper's
+/// creature is still offered at the drop (Q951). 107 is seen at the holder's next turn (§8).</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/temple-states.md")]
 public static class TempleStep
 {
@@ -129,9 +129,8 @@ public static class TempleStep
     public static SacrificeResult Sacrifice(SimulationContext context, string system, RoomInstance temple, CreatureState creature, int tile)
     {
         TempleSacrificeRules.Reconcile(context.World, context.Database);
-        // State 101 asks for the offering's sound (0x004729FB) before the creature goes. DK2 reaches it for a
-        // creature dropped in the pool a turn after the landing hands it to 101 (Q951); ours offers it at
-        // the drop, so that sound is early.
+        // State 101 asks for the offering's sound (0x004729FB) before the creature goes, a turn after the
+        // landing hands a dropped creature to 101 (ADR-0847).
         ThingSoundRules.Request(context, system, creature, ThingSoundEvent.Sacrificed);
         byte type = creature.CreatureTypeId;
         SacrificeResult result = TempleSacrificeRules.OfferCreature(context.World, context.Database, temple, creature, tile);
@@ -139,6 +138,13 @@ public static class TempleStep
         if (result.RewardKind == SacrificeRewardKind.Creature && context.World.CreatureById(result.SpawnedThingId) is { } summoned)
         {
             Summon(context, system, summoned);
+        }
+
+        // Message 0x47 to the room's owner: the recipe's speech from the reward routine (0x004F1780, when not 0),
+        // or 1 from 101 itself on no match (0x00472A7E-0x00472A97).
+        if (result.SpeechId != 0)
+        {
+            context.World.Messages.Post(context.World, temple.OwnerPlayerId, PlayerMessageKind.TempleOffering, result.SpeechId, 0);
         }
 
         context.Emit(system, "sacrificed_in_pool",

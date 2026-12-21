@@ -306,13 +306,12 @@ The initial Level7 reaction in Q582 takes the NonFighter hero-avoidance path
 or the over-threat counter. Its healthy retreat decision is already observed;
 the current baseline and unmatched original comparison are in combat-acquisition.md §1.
 
-**Approximated, named:** the step back's vector, tests and slide are DK2's (§4 step 8,
-`FearRules.StepBack`, `FearRules.Slide`, ADR-0593, ADR-0594), the commit's step
-test `0x0048EBF0` included since hash 630; the persistent vector
-`+0x104` is taken as zero for a grounded creature (STRONGLY INFERRED, its writers not counted);
-`0x00555990` is lossy above components of `0x800`, which no step back reaches; and a slide
-into a solid tile stops at the last free sub-step where DK2 reflects and halves the rest, the
-same for one sub-step, which every step back is (vectors under 16384). A hero's flag bit 4 is
+**Approximated, named:** the step back's vector and tests are DK2's (§4 step 8,
+`FearRules.StepBack`, ADR-0593, ADR-0594), and since hash 635 its impulse is the temporary
+vector the physical pass sums with the persistent one and spends with all its sub-step tests,
+reflect and commit (`CreaturePhysicsRules`, Q947); its sub-step count takes the vector's length from
+`0x00555990`, which is lossy above components of `0x800` (a step back's reach `0x6000`), and ours
+computes that same length (`CreaturePhysicsRules.SubStepCount`). A hero's flag bit 4 is
 not read, though 30 placed heroes carry it (§3.2). The room
 word `+0x27/+0x29` is `RoomInstance.CentreFieldX/Y` since ADR-0323 (§5 step 3).
 

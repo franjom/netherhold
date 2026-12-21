@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 634;
+    private const int FormatVersion = 635;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -543,6 +543,8 @@ public static class WorldSnapshot
             w.Write(c.ArrivalHeightActive);
             w.Write(c.PhysicalVelocityX);
             w.Write(c.PhysicalVelocityY);
+            w.Write(c.TemporaryVelocityX);
+            w.Write(c.TemporaryVelocityY);
             w.Write(c.Heading);
             w.Write(c.PreviousHeading);
             w.Write((int)c.RouteOptions);
@@ -1622,6 +1624,8 @@ public static class WorldSnapshot
                 ArrivalHeightActive = r.ReadBoolean(),
                 PhysicalVelocityX = r.ReadInt32(),
                 PhysicalVelocityY = r.ReadInt32(),
+                TemporaryVelocityX = r.ReadInt32(),
+                TemporaryVelocityY = r.ReadInt32(),
                 Heading = r.ReadInt32(),
                 PreviousHeading = r.ReadInt32(),
                 RouteOptions = (Navigation.MoveOptions)r.ReadInt32(),

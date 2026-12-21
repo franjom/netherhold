@@ -185,6 +185,30 @@ public sealed class CampaignResultFlowTests : IDisposable
         return CampaignProfileFile.LoadOrCreate(ProfilePath);
     }
 
+    /// <summary><c>0x0050C643</c>: a campaign level starts with the local keeper's Chicken spell (11) available when the
+    /// profile counts exactly four secret levels won (<c>0x00561680</c>), a restored save included; three or five do not.
+    /// Five losing it is a suspected DK2 defect (record 0050B5B0), pinned here as DK2 does it.</summary>
+    [Theory]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, true)]
+    [InlineData(3, false, false)]
+    [InlineData(5, false, false)]   // a suspected DK2 defect (0x0050C65A tests equality), built as read
+    public void FourSecretLevelsWonMakeTheChickenSpellAvailableAtLevelStart(int won, bool resumed, bool granted)
+    {
+        uint[] completed = new uint[16];
+        for (int i = 0; i < won; i++)
+        {
+            completed[i * 2] = 1;
+        }
+
+        Rig rig = Start(new CampaignProfile { LevelNumber = 1, SecretLevelsCompleted = completed }, resumed: resumed);
+
+        int? chicken = rig.Simulation.World.Player(Viewer).Availabilities
+            .Where(a => a.Kind == AvailabilityKind.Spell && a.TypeId == KeeperSpellRules.Chicken).Select(a => (int?)a.Value).FirstOrDefault();
+        Assert.Equal(granted ? 3 : null, chicken);
+        Assert.DoesNotContain(rig.Simulation.World.Player(new PlayerId(Rival)).Availabilities, a => a.Kind == AvailabilityKind.Spell);
+    }
+
     [Fact]
     public void ALevelNotStartedFromTheMapHasNoResultAndNeverLoadsTheProfile()
     {

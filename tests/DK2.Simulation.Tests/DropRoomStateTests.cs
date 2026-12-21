@@ -199,6 +199,103 @@ public sealed class DropRoomStateTests
         Assert.Null(world.CreatureById(dropped.Id));
     }
 
+    /// <summary>The keeper's own creature dropped into its own Temple's pool is not offered at the drop (ADR-0847,
+    /// owner 2026-12-17): it lands with no stun, the floor-slot arm (<c>0x004E8ECE</c>, <c>0x0046F173</c>,
+    /// <c>0x0046F18A</c>) puts it in 101 with Praying remembered, and 101 offers it the turn after with the
+    /// offering's sound (<c>0x004729FB</c>). A keeper's worker takes 76's worker switch to 101 with no job.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKeepersOwnCreatureDroppedInItsTemplePoolLandsIn101AndIsOfferedThere(bool imp)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, RoomTypeId.Temple);
+        CreatureState dropped = world.SpawnCreature(db, imp ? Dk2TerrainFixture.ImpCreatureId : DroppedId, Keeper, Aside);
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new HandSystem(), new CreatureStatusSystem(), new ImpTaskSystem(), new CreatureMovementSystem(), new CreatureJobSystem()]);
+        sim.ObserveWith(sink);
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, dropped.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Centre)));
+        Assert.NotNull(world.CreatureById(dropped.Id));
+        Assert.DoesNotContain(sink.Events, e => e.Kind.StartsWith("sacrifice_", StringComparison.Ordinal));
+        sim.Tick();
+
+        Assert.Equal(TempleStep.EnteringState, dropped.Dk2StateId);
+        Assert.Equal(imp ? JobType.None : JobType.Praying, dropped.DroppedToDoJob);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "dropped_stunned");
+        sim.Run(2);
+        Assert.Null(world.CreatureById(dropped.Id));
+        Assert.Contains(sink.Events, e => e.Kind == "sacrificed_in_pool" && e.Detail.Contains($"creature={dropped.Id} "));
+        Assert.Contains(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.Sacrificed });
+    }
+
+    /// <summary>The room drop refuses a keeper's creature that hates the room's job (<c>0x004E8FD2</c>-<c>0x004E901F</c>):
+    /// one that hates Praying, dropped in its own pool, is left in 1, not stunned and not offered. Through the
+    /// production systems.</summary>
+    [Fact]
+    public void AKeepersCreatureThatHatesPrayingIsNotTakenIntoItsPool()
+    {
+        GameDatabase db = Db(JobType.Praying);
+        WorldState world = World(db, RoomTypeId.Temple);
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        (GameSimulation sim, ListEventSink sink) = Production(db, world);
+
+        DropOn(sim, dropped, Centre);
+
+        Assert.NotEqual(TempleStep.EnteringState, dropped.Dk2StateId);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "dropped_stunned");
+        sim.Run(3);
+        Assert.NotNull(world.CreatureById(dropped.Id));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "sacrificed_in_pool");
+    }
+
+    /// <summary>A full Temple refuses the enter hook's claim (ADR-0309): the room drop leaves a creature in 1, and
+    /// 76's worker switch, its 101 refused, sends a worker on (<c>0x0046F152</c>); neither is offered.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFullTempleTakesNoDroppedCreatureIn(bool imp)
+    {
+        GameDatabase db = Db();
+        WorldState world = World(db, RoomTypeId.Temple);
+        RoomInstance temple = RoomIndex.RoomAt(world, db, world.TileIndex(Centre))!;
+        Assert.True(AutoFurnitureRules.TryTotalCapacity(world, temple, out int capacity));
+        for (int i = 0; i < capacity / RoomCapacityRules.Units; i++)
+        {
+            world.SpawnCreature(db, DroppedId, Keeper, new TilePos(9, 3)).HeldPlace =
+                new RoomPlace(temple.TileIndices[0], RoomCapacityRules.Units);
+        }
+
+        Assert.False(RoomCapacityRules.HasRoom(world, db, temple));
+        CreatureState dropped = world.SpawnCreature(db, imp ? Dk2TerrainFixture.ImpCreatureId : DroppedId, Keeper, Aside);
+        (GameSimulation sim, ListEventSink sink) = Production(db, world);
+
+        DropOn(sim, dropped, Centre);
+
+        Assert.NotEqual(TempleStep.EnteringState, dropped.Dk2StateId);
+        sim.Run(3);
+        Assert.NotNull(world.CreatureById(dropped.Id));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "sacrificed_in_pool");
+    }
+
+    private static (GameSimulation, ListEventSink) Production(GameDatabase db, WorldState world)
+    {
+        var sim = new GameSimulation(db, world, seed: 42, SimulationSystems.Default());
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+        return (sim, sink);
+    }
+
+    /// <summary>Taken, dropped, and the landing turn.</summary>
+    private static void DropOn(GameSimulation sim, CreatureState creature, TilePos at)
+    {
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, creature.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, at)));
+        sim.Tick();
+    }
+
     /// <summary>76's first turn on a Heart's inner 3×3: a velocity of 0x8000 away from the Heart, along the
     /// table bearing; an evil worker is left alone (<c>0x0046EAE7</c>-<c>0x0046EC1F</c>).</summary>
     [Theory]

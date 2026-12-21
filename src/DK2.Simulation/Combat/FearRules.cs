@@ -667,8 +667,9 @@ public static class FearRules
     /// tiles) along y if <c>(x, y+vy)</c> routes, else along x if <c>(x+vx, y)</c> routes, signed by the
     /// component (<c>&lt; 1</c> negative). Every route test passes <c>0x80</c>, the door rule, for every
     /// creature (<c>0x00460DEA</c>, <c>0x00460ED1</c>, <c>0x00460F1F</c>). DK2 gives the body that vector
-    /// as an impulse (<c>0x004887D0(2, 0)</c> sets the shuffle speed first), spent by
-    /// <see cref="Slide"/>; the step counts as taken by the tests alone, as DK2's.</summary>
+    /// as a temporary impulse (<c>0x004887D0(2, 0)</c> sets the shuffle speed first, then <c>0x004B1F60</c>),
+    /// which the physical pass spends later in the same creature update; the step counts as taken by the
+    /// tests alone, as DK2's.</summary>
     public static bool StepBack(SimulationContext context, CreatureState me, CreatureDef mine, int length, List<Fixed16Vector> scratch)
     {
         WorldSteering navigation = context.Navigation;
@@ -681,68 +682,33 @@ public static class FearRules
         {
             if (Passable(world, navigation, me.PosX, me.PosY + vy) || Passable(world, navigation, me.PosX + vx, me.PosY))
             {
-                return Step(context, me, vx, vy);
+                return Step(me, vx, vy);
             }
 
             return false;
         }
         if (CombatTargetRules.CanReach(navigation, me, mine, me.PosX, me.PosY + vy, int.MaxValue, scratch, MoveOptions.Loose))
         {
-            return Step(context, me, 0, vy < 1 ? -StepBackLength : StepBackLength);
+            return Step(me, 0, vy < 1 ? -StepBackLength : StepBackLength);
         }
 
         if (CombatTargetRules.CanReach(navigation, me, mine, me.PosX + vx, me.PosY, int.MaxValue, scratch, MoveOptions.Loose))
         {
-            return Step(context, me, vx < 1 ? -StepBackLength : StepBackLength, 0);
+            return Step(me, vx < 1 ? -StepBackLength : StepBackLength, 0);
         }
 
         return false;
     }
 
-    private static bool Step(SimulationContext context, CreatureState me, int vx, int vy)
+    /// <summary>The step's impulse (<c>0x004B1F60</c> into <c>+0x110</c>). The physical pass
+    /// (<see cref="CreaturePhysicsRules.Step"/>, <c>0x004B2030</c>) spends it at the end of this creature
+    /// update with the persistent vector: sub-steps that stop at a portal hole, Solid terrain or a door body,
+    /// a reflect that halves the blocked component, and a commit that refuses a Prison's cell edge, water,
+    /// lava and a foreign door (Q938, Q947). The route, the heading and the body's velocity are left alone.</summary>
+    private static bool Step(CreatureState me, int vx, int vy)
     {
-        Slide(context, me, vx, vy);
+        CreaturePhysicsRules.AddTemporaryImpulse(me, vx, vy);
         return true;
-    }
-
-    /// <summary>The impulse spent (<c>0x004B1F60</c> into <c>+0x110</c>, then the physical pass
-    /// <c>0x004B2030</c> the same turn): the creature moves a sixteenth of the vector, truncated toward
-    /// zero per component, in <c>(length &gt;&gt; 14) + 1</c> sub-steps (at most 16), without turning. The route
-    /// and the body's velocity are left alone: the steering still runs in 203 the same turn (gate bit 0,
-    /// <c>0x0048A23B</c>), and the pass only writes the body's position (<c>0x004B2702</c>). A sub-step into a
-    /// solid tile ends the slide where the last one left it; DK2 reflects and halves the rest, the same for
-    /// one sub-step, which every step back here is. The commit then asks whether the creature may step from its tile to
-    /// the final one (<see cref="CreaturePhysicsRules.CommitAllowed(WorldSteering, CreatureDef, CreatureState, int, int)"/>):
-    /// a Prison's cell edge, water, lava and a foreign door refuse the whole slide. So does a live Heart's
-    /// keep-out disk, which is ours (ADR-0830).</summary>
-    public static void Slide(SimulationContext context, CreatureState me, int vx, int vy)
-    {
-        long lengthSq = ((long)vx * vx) + ((long)vy * vy);
-        int steps = 1;
-        while (steps < 16 && (long)steps * 16384 * steps * 16384 <= lengthSq)
-        {
-            steps++;
-        }
-
-        int x0 = me.PosX, y0 = me.PosY, x = x0, y = y0;
-        for (int i = 1; i <= steps; i++)
-        {
-            int nx = x0 + (i * vx / steps) / 16, ny = y0 + (i * vy / steps) / 16;
-            if (!Passable(context.World, context.Navigation, nx, ny))
-            {
-                break;
-            }
-
-            x = nx;
-            y = ny;
-        }
-        if (!CreaturePhysicsRules.CommitAllowed(context.Navigation, context.Database.CreatureById(me.CreatureTypeId), me, x, y))
-        {
-            return;
-        }
-        me.PosX = x;
-        me.PosY = y;
-        WorldSteering.SyncBody(me);
     }
 
     private static bool Passable(WorldState world, WorldSteering navigation, int x, int y)

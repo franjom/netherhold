@@ -127,11 +127,12 @@ releases each place as it goes, which is what empties the list.
 - **101's pool** (§3, the offering) is built (ADR-0400, owner 2026-10-07: only in the pool). The
   pool is the room's floor slots, the tiles whose eight neighbours are all Temple; an object's
   landing state 4 (`0x0049F600`) asks the same through the tile's byte `+0xC` (`0x0049F632`). A
-  creature in 101 on one is offered (`TempleStep.Sacrifice`). The Hand offers a creature or an
-  object dropped on a pool tile at once (`TempleSacrificeRules`, ADR-0149); DK2 offers the creature
-  in 101, which its landing sets with no stun (Q951). Dropped on the rim, a creature lands and the Temple's drop state
+  creature in 101 on one is offered (`TempleStep.Sacrifice`). The Hand offers an object dropped on
+  a pool tile at once (`TempleSacrificeRules`, ADR-0149), as object state 4 does. A keeper's own creature
+  dropped there lands and 101 offers it, as DK2's landing sets 101 with no stun (ADR-0847; a keeper's worker
+  through 76's worker switch); a creature not of the Temple's owner (a captive) takes 76's enemy arm to 101 with the jailer word set, and 101 offers it too. Dropped on the rim, a creature lands and the Temple's drop state
   takes it in to pray. Neither DK2 test asks whose Temple: 101 offers in any Temple's pool, and ours
-  too. The Hand's offering stays on the dropper's own Temple (`TempleSacrificeRules.IsTemple`), as a
+  too. The Hand's remaining offering stays on the dropper's own Temple (`TempleSacrificeRules.IsTemple`), as a
   drop is refused off the keeper's own land before it is tested.
 - **107's trigger.** Ours sees a rebuilt Temple at the holder's next turn, by the room's size stamp
   (`SlabChain.SizeChangedTick`, the turn `0x004E4480` stamps) differing from the one it held when it

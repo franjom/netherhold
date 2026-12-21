@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-20, hash 634
+## Project state at a glance — 2026-12-21, hash 635
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -72,7 +72,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   the Torture Chair shows its seated model between pulses ([0048BE50](research/functions/0048BE50.md)); a carried body is drawn between
   its carrier's points ([l5-owner-fidelity.md](research/l5-owner-fidelity.md)); a Prison's Door Bar is a hand target
   ([prison-gate.md](research/prison-gate.md#5-the-door-bar-as-a-hand-target)), and nothing is pushed
-  through its bars any more (Q938-Q940 answered).
+  through its bars any more, a step back being the physical pass itself since hash 635 (Q938-Q940 answered, Q947).
 
 - Function records checked against the code (ADR-0833; `verify-function` skill): a record may carry a `verified:` stamp.
   The pilot of 2026-12-16 stamped 50 records, 9 ok and 41 not-ok, and opened Q941 to Q997 for their gaps. The 1,774

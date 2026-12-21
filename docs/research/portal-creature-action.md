@@ -14,7 +14,7 @@ to the shipped v1.70 executable. Exports remain under `reverse-engineering/`.
 
 STRONGLY INFERRED: player dispatcher `0x004C8620`, arm `0x004C8851`, passes body
 bytes 0 and 1 (creature type and requested level) to `0x004DC8F0` and returns
-success. The latter temporarily sets player `+0x76` bit `0x400`, preserving
+what it returns: the creature, or 0, which leaves the action armed to run again (Q945). The latter temporarily sets player `+0x76` bit `0x400`, preserving
 an already-set bit. It walks head `+0x36`, next `+0x08`, stopping at the first
 room of type 3. No Portal produces nothing; failure at that Portal does not
 try another. Success increments that room's `+0x4D`, then calls `0x0048B120`
@@ -197,8 +197,8 @@ weighted pick is above.
 ## Implementation boundaries
 
 Action 28 now uses shared `PortalRules.CreateArrival` placement/tally and
-`CreatureLevelRules.LevelUp`, preserving the ordinary clock. It descends with
-no Portal and delegates from a creature to its owner. World and action-point
+`CreatureLevelRules.LevelUp`, preserving the ordinary clock. With no Portal or a refused
+creation it fails and runs again on a later walk (hash 635, Q945); it delegates from a creature to its owner. World and action-point
 contexts refuse it.
 
 The existing arrival representation remains an approximation: derived tile

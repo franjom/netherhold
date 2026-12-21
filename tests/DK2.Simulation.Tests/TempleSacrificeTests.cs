@@ -302,6 +302,7 @@ public class TempleSacrificeTests
         CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(1, 1));
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, goblin.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(1, 1))));
+        sim.Run(4);   // past the landing and the turn a 101 would offer it
 
         Assert.NotNull(world.CreatureById(goblin.Id));
         Assert.All(world.TempleSacrifices, s => Assert.Equal(0, s.Count));
@@ -350,8 +351,11 @@ public class TempleSacrificeTests
             Paint(db, world, temple);
         }
 
-        return (db, world, new GameSimulation(
-            db, world, seed: 42, [new HandSystem(), new TempleSacrificeSystem()]));
+        // The keeper's own creature dropped in the pool lands and is offered by 101 (ADR-0847), so the creature
+        // update steps follow the hand.
+        return (db, world, new GameSimulation(db, world, seed: 42,
+            [new HandSystem(), new TempleSacrificeSystem(), new CreatureStatusSystem(), new ImpTaskSystem(),
+             new CreatureMovementSystem(), new CreatureJobSystem()]));
     }
 
     private static void Paint(GameDatabase db, WorldState world, TilePos tile)
@@ -369,6 +373,13 @@ public class TempleSacrificeTests
         creature.Health = CreatureLevelRules.MaxHealth(db, db.CreatureById(creatureTypeId), level);
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, creature.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, temple)));
+        // It lands next turn in 101, which offers it the turn after.
+        for (int t = 0; t < 4 && world.CreatureById(creature.Id) is not null; t++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Null(world.CreatureById(creature.Id));
     }
 
     private static void DropObject(

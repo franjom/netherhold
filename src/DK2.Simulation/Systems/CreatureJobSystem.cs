@@ -112,6 +112,19 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return;
         }
 
+        // A captive 76's enemy arm put in 101 with the jailer word set (0x0046EF4D-0x0046EF99, ADR-0847): DK2
+        // dispatches by state, so its 101 runs and offers it on the pool; ours runs the worshipper's handler here.
+        if (TempleStep.IsTempleState(creature.Dk2StateId) && PrisonRules.HasKeeperBinding(creature)
+            && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Held | CreatureGuards.Down))
+        {
+            if (!TempleStep.Turn(context, SystemName, creature) && world.CreatureById(creature.Id) is not null)
+            {
+                StateShadow.ToIdle(context, SystemName, creature);
+            }
+
+            return;
+        }
+
         if (CreatureEligibility.IsExcluded(creature, CreatureGuards.Held | CreatureGuards.Imprisoned | CreatureGuards.Down))
         {
             return;

@@ -500,21 +500,22 @@ public class CombatFearTests
         PlaceTreasury(world, Keeper);
         CreatureState goblin = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 12, 9);
         Touching(db, world, Dk2TerrainFixture.BileDemonCreatureId, Rival, goblin);
-        GameSimulation sim = Combat(db, world);
+        GameSimulation sim = CombatAndMovement(db, world);
         var sink = new ListEventSink();
         sim.ObserveWith(sink);
 
-        for (int t = 0; t < 100 && !sink.Events.Any(e => e.Kind == "withdraws"); t++)
+        int stampedRow = goblin.Tile.Y;
+        for (int t = 0; t < 200 && !sink.Events.Any(e => e.Kind == "withdraws"); t++)
         {
+            stampedRow = goblin.Tile.Y;
             sim.Tick();
         }
 
         Assert.Contains(sink.Events, e => e.Kind == "withdraws" && e.Detail.Contains("creature=" + goblin.Id));
-        // Fled at 2 with a 60-turn back-off whose steps all slide (ADR-0594), so the timer runs out at 63
-        // two tiles back from 12; the stamp is that tile's x.
-        Assert.Equal(63, sink.Events.First(e => e.Kind == "withdraws").Tick.Value);
-        Assert.Equal(10, goblin.OldFightTileX);
+        // When and where the withdrawal comes is ours (the step backs and the Demon's pursuit, not DK2 evidence);
+        // the invariant is that the stamp's y word holds the x, though the fight's row is not its column.
         Assert.Equal(goblin.OldFightTileX, goblin.OldFightTileY);
+        Assert.NotEqual(stampedRow, goblin.OldFightTileX);
         Assert.True(goblin.OldFightTick > 0);
     }
 
@@ -527,7 +528,7 @@ public class CombatFearTests
         (GameDatabase db, WorldState world) = OpenWorld();
         CreatureState goblin = Spawn(db, world, Dk2TerrainFixture.GoblinCreatureId, Keeper, 12, 12);
         CreatureState demon = Touching(db, world, Dk2TerrainFixture.BileDemonCreatureId, Rival, goblin);
-        GameSimulation sim = Combat(db, world);
+        GameSimulation sim = CombatAndMovement(db, world);
         for (int t = 0; t < 10 && goblin.Activity != CreatureActivity.Fleeing; t++)
         {
             sim.Tick();
@@ -838,5 +839,12 @@ public class CombatFearTests
     private static GameSimulation Combat(GameDatabase db, WorldState world)
     {
         return new GameSimulation(db, world, 1, [new CombatSystem()]);
+    }
+
+    /// <summary>The fight and the movement step after it: the step back is an impulse the movement step's physical
+    /// pass spends (Q947), so a test that watches it move needs both.</summary>
+    private static GameSimulation CombatAndMovement(GameDatabase db, WorldState world)
+    {
+        return new GameSimulation(db, world, 1, [new CombatSystem(), new CreatureMovementSystem()]);
     }
 }

@@ -82,8 +82,8 @@ creature's movement step, doors after the creatures). The vertical component is 
 height, gravity and the setter's clamp (ADR-0788, [creature-height.md](creature-height.md)).
 
 Not built, and ours differs:
-- The temporary vector is not in the pass: the Imp's creation fall and party arrival keep their own height
-  code, and the flee step back its own slide (`FearRules.Slide`).
+- The Imp's creation fall and party arrival keep their own height code. The step back's temporary vector is
+  summed into the pass since hash 635 (Q947).
 - The barricade body test `z < 0x1801` is given `PosZ`, which is zero at the ordinary floor, where DK2 gives
   the absolute `z` (creature-height.md section 6).
 - Other callers of `0x004B1F20`. The pass's terrain tests (stop test, reflect arm, commit gate) are built.

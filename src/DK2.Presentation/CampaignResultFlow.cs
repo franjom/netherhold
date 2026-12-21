@@ -59,8 +59,8 @@ public sealed class CampaignResultFlow
     /// <summary>Escape asked to carry on playing and the win screen has not finished.</summary>
     public bool ContinueRequested { get; private set; }
 
-    /// <summary>At level start, before the first turn: the profile and the played slot; a restored save counts its carry
-    /// as written, and a fresh start brings the stored transfer creature in and clears it from the profile.</summary>
+    /// <summary>At level start, before the first turn: the profile and the played slot, the hidden lands' spell; a restored
+    /// save counts its carry as written, and a fresh start brings the stored transfer creature in and clears it from the profile.</summary>
     public void Prepare(GameSimulation simulation, PlayerId viewer, bool resumed)
     {
         if (simulation is null)
@@ -76,6 +76,8 @@ public sealed class CampaignResultFlow
         _loadProfile();
         if (_context.Mode == GameSessionMode.MyPetDungeon) { return; }
         _context.PlaySlotOf(_profiles.Profile!);
+        // 0x0050C643: four secret levels won make the Chicken spell available, on a restored save too.
+        SecretLevelRewardRules.Grant(simulation.World, viewer, _profiles.Profile!.SecretLevelsCompleted);
         if (resumed) { _context.CarryApplied = simulation.World.Carry; return; }
         if (_profiles.Profile!.TransferCreatureId == 0)
         {

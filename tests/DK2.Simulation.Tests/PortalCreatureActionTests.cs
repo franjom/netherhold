@@ -117,15 +117,44 @@ public class PortalCreatureActionTests
         Assert.Equal(1, world.Triggers.Read(4));
     }
 
+    /// <summary>Arm 28 (<c>0x004C8851</c>) returns what <c>0x004DC8F0</c> returns, the creature or 0, and the walker
+    /// (<c>0x004C7A17</c>) neither walks the children of an action that returns 0 nor retires it. With no Portal of
+    /// the keeper's the action fails turn after turn; the first turn after a Portal is built it brings the creature
+    /// and its child runs (Q945).</summary>
     [Fact]
-    public void MissingOwnedKeeperPortalStillDescends()
+    public void ArrivalWithNoOwnedPortalFailsAndRunsAgainUntilOneIsBuilt()
     {
         (GameDatabase? db, WorldState? world) = Setup();
         Paint(db, world, RoomTypeId.Portal, 5, 5, 4);
-        TriggerRunResult result = Run(db, world, 1);
+        var tree = new TriggerTree(Records(1), 0, playerRoots: [new TriggerPlayerRoot(3, 0xFFFF)]);
+        var sim = new GameSimulation(db, world, 1, [], tree);
+
+        sim.Run(3);
         Assert.Empty(world.Creatures);
-        Assert.Empty(result.Partial);
+        Assert.Equal(0, world.Triggers.Read(4));
+
+        Paint(db, world, RoomTypeId.Portal, 10, 8, 3);
+        sim.Tick();
+        CreatureState creature = Assert.Single(world.Creatures);
+        Assert.Equal((byte)3, creature.OwnerPlayerId);
         Assert.Equal(1, world.Triggers.Read(4));
+    }
+
+    /// <summary>A refused creation (a full pool, <c>0x004DC9A0</c> returning 0) fails the action the same way.</summary>
+    [Fact]
+    public void ARefusedArrivalFailsTheActionAndSkipsItsChild()
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        Paint(db, world, RoomTypeId.Portal, 5, 5, 3);
+        for (int i = 0; i < 448; i++)
+        {
+            world.SpawnCreature(db, 7, 3, new TilePos(1, 1));
+        }
+
+        TriggerRunResult result = Run(db, world, 1);
+        Assert.Equal(448, world.Creatures.Count);
+        Assert.Empty(result.Partial);
+        Assert.Equal(0, world.Triggers.Read(4));
     }
 
     [Fact]

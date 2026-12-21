@@ -179,7 +179,7 @@ what the arm does, so "does DK2 succeed" has a static answer per type:
 The failure column is mostly not failure. Thirteen of those types belong to the
 player dispatcher and ten to the creature dispatcher, each reaching its own
 `MOV EAX,1` before delegation is ever considered (`trigger-walkers.md`, the
-context table). Subtract both and **only types 3, 12, 13 and 19 are refused
+context table); the player's arm 28 alone returns the creature it made, or 0 (Q945). Subtract both and **only types 3, 12, 13 and 19 are refused
 everywhere — and no shipped level authors one.** Two arms were read end to end
 to check the rule rather than assume it: world type 17 (`0x00519257`) iterates
 its action point's rectangle and finishes `MOV EAX,1`, jumping to the same exit

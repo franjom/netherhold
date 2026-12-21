@@ -5712,11 +5712,10 @@ Warlock never arrived. Evidence: `research/portal-creature-action.md`.
 player. Select the first owned keeper Portal in the current derived room order,
 create through the ordinary placement path, increment its tally and promote
 with `CreatureLevelRules.LevelUp`. Bypass ordinary admission gates and leave
-the portal clock alone. With no Portal, still descend. World and action-point
-contexts refuse it.
+the portal clock alone. With no Portal, or when the creator refuses, the action fails and runs
+again (Q945, hash 635). World and action-point contexts refuse it.
 
-**Reason.** The binary invokes its creator directly and treats the spawn result
-separately from trigger success. Shared placement avoids two diverging spawn
+**Reason.** The binary invokes its creator directly. Shared placement avoids two diverging spawn
 implementations while retaining the ordinary arrival clock's own caller.
 
 **Limits.** Q473/Q474 cover the existing arrival representation and pool/allocator
@@ -9224,18 +9223,17 @@ up on a Heart goes there instead of idle), 86 (`TunnelRules.Wander`, the mixed u
 and 126 (`RoomEvictRules`, which the Temple's 107 now uses too), 135 (`CallToArmsRules.Recruit`,
 kicked before the route test), 211 (`DropDeliveryRules.Celebrate` at the Hand's gold delivery to a
 creature holding no place). 69 is unreachable. The Temple's offering is made only on a pool tile,
-one the Temple surrounds: by the Hand's drop (creature or object) and by 101 (`TempleStep.Sacrifice`).
+one the Temple surrounds: by the Hand's drop (an object) and by 101 (`TempleStep.Sacrifice`), which a dropped creature reaches through its landing (ADR-0847).
 Deviates: a rebuilt room is seen at the holder's next turn by its size stamp, and a freed room or
 new owner is left to the job's room test or the Prison's release; the neighbour-terrain trigger
 `0x004E44E0` and 76's worker arm are not built; 71 runs in the turn it is entered; the Heart object
-is a living Heart; 126's neutral owner change is not built; the Heart's responder is covered in `combat-alarm.md` §7;
-the Hand offers a creature in the pool at the drop, where DK2 offers it in 101 after the drop's stun.
+is a living Heart; 126's neutral owner change is not built; the Heart's responder is covered in `combat-alarm.md` §7.
 
 **Measured** (hash 200) against the branch at `5e504d86` (M-D), both sides run: Level 1 20/20 and
 20/20, Level 2 5/20 and 5/20 (seeds 3, 5, 10, 13, 14), Level 3 seed 01 won at 3600 and 3676 (DK2
 3683).
 
-**Amendment, 2026-12-17.** A creature on a Temple floor slot is not stunned: the query arm `0x004E8ECE` takes it over and 76 skips the stun at `0x0046F173` (Q951). Whether the own-pool offering should go through the landing is open for the owner.
+**Amendment, 2026-12-17.** A creature on a Temple floor slot is not stunned: the query arm `0x004E8ECE` takes it over and 76 skips the stun at `0x0046F173` (Q951). The own-pool offering at the drop is superseded by ADR-0847 (owner, 2026-12-17).
 
 ## ADR-0401 — The slap's state moves: 67, 77 and 120 and their reaction
 **Date:** 2026-10-07 · **Status:** accepted · Research: `slap-states.md`
@@ -13966,6 +13964,10 @@ heading kept; repeated steps; sideways `0x3000`/16; a solid tile) and `CombatFea
 from tile 10; `DK2.Simulation.Tests` 4067 passed. A scratch run of eight moves backing-off creatures
 0.090 tiles a turn; the 40-run measurement follows. Q373 closes, Q665 stays open. Also corrected:
 `CreatureStateFlags.Unread0` (bit 0) is tested, at `0x0048A23B`-`0x0048A248`, where it gates steering.
+
+**Amendment, 2026-12-21.** `FearRules.Slide` is gone. Since hash 635 the step back adds to the creature's
+temporary vector, which `CreaturePhysicsRules` sums with the persistent one and spends with all of `0x004B2030`'s sub-step
+tests, the reflect and the commit gate (Q947, combat-fear.md §4 step 8); the approximations named above are built.
 
 ## ADR-0598 - The melee hold ends on the poll turn
 **Date:** 2026-10-30 · **Status:** accepted · Hash/save 342 · amends ADR-0447 · Q665, Q376 · Research: [kmf-animation-playback.md](research/kmf-animation-playback.md#7-melee-and-chicken-playback), [combat-fight-state.md](research/combat-fight-state.md#4-the-swing-two-clocks), [level4-outcomes.md](research/level4-outcomes.md#the-imps-side-at-hash-340-q665-adr-0598); KB `00496AA0`, `004969D0`, `0045F030`, `00498E30`, `004B3C10`, `004B3AD0`
@@ -19958,3 +19960,25 @@ once" and the builder's reading catches it before code is written. The tier limi
 are first values: each slice logs its cost a unit, and they move when the log says so. The method is the
 `verify-function` skill; the run order for a slice is
 [plans/2026-12-17-kb-deep-check-slices.md](plans/2026-12-17-kb-deep-check-slices.md).
+
+## ADR-0847 - a keeper's own creature dropped in its Temple's pool is offered by 101, not by the drop
+**Date:** 2026-12-17 | **Status:** accepted | **Systems:** rooms, creatures
+
+**Context.** Since hash 200 the Hand offered a creature dropped into its keeper's Temple pool at the drop
+(ADR-0400's deviation), on the premise that DK2 offers it in 101 after the drop's stun. The binary has no
+stun there: state 76's ordinary arm asks the room drop's query first (`0x0046F173`), the Temple arm
+`0x004E8ECE` takes a floor slot over, and the room drop (`0x0046F18A`) sets 101 with Praying remembered;
+a keeper's worker takes 76's own switch to 101 with no job (`0x0046F101`-`0x0046F12E`). 101 offers the
+creature on a floor slot the turn after, with the offering's sound (`0x004729FB`, Q951).
+
+**Decision.** The owner removed the deviation on 2026-12-17. A keeper's own creature dropped on its own
+Temple pool lands and follows DK2's route: no offering at the drop, no stun, 101, then 101's offering
+(`TempleStep.Sacrifice`), whose recipe match, reward and summoned walk-off are the same rule the drop used.
+A worker in a Temple state runs the worshipper's handler from the worker step. A creature not of the tile's
+owner (a captive on its jailer's pool) takes 76's enemy arm (`0x0046EF29`-`0x0046EF99`): 1, then the Temple's
+second state 101, with the room's owner in its jailer word; the job system runs its 101, which offers it, so
+the owner's Q314 outcome holds. No creature is offered at the drop.
+
+**Consequences.** The offering and its reward come two turns after the drop, as in DK2, and the sound is
+no longer early. 101 now posts message 0x47 to the room's owner, the recipe's speech from the reward routine
+(`0x004F1780`) or 1 on no match (`0x00472A7E`-`0x00472A97`), which the drop's offering never posted. This supersedes ADR-0400's last deviation and the open point of its amendment.
