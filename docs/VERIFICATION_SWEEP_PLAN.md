@@ -229,3 +229,4 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 02 (tiered) | 45 checked; 5 without a Ghidra function | 19 | unavailable | ~254 agent-min | unavailable | 12 / 33 / 0 | 28 |
 | 03 (TrapRules only) | 26 | 7 | unavailable | ~55.05 agent-min | unavailable | 10 / 16 / 0 | 10 |
 | 04 (standard, no eligible A/B pairs) | 50 | 19 | unavailable | ~200.27 agent-min | unavailable | 24 / 25 / 1 | 59 |
+| 05 (tiered; blind repairs) | 50 | 19 parts + 2 rechecks | unavailable | ~80.60 reported agent-min + unmeasured | unavailable | 18 / 32 / 0 | 32 |
