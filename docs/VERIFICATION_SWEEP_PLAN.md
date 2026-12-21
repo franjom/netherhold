@@ -231,3 +231,4 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 04 (standard, no eligible A/B pairs) | 50 | 19 | unavailable | ~200.27 agent-min | unavailable | 24 / 25 / 1 | 59 |
 | 05 (tiered; blind repairs) | 50 | 19 parts + 2 rechecks | unavailable | ~80.60 reported agent-min + unmeasured | unavailable | 18 / 32 / 0 | 32 |
 | 06 (tiered; 1 blind replacement) | 50 selected / 45 checked (5 excluded) | 20 units + 1 discarded/replaced check + 1 correction | unavailable | ~105.83 measured agent-min + unmeasured | unavailable | 14 / 31 / 0 | 29 opened; 28 retained (1 withdrawn) |
+| skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |

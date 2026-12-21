@@ -295,7 +295,7 @@ range test is skipped at zero, so it lives up to 128 ticks or until a solid tile
 **Built** (Q886): the body-spell survey slot (`SpellRules.SurveyBody`), the neutral-corpse scan in
 `CombatTargetRules.Choose`, a body `FightTargetKind` with nibble 3, its approach and validity in
 `FightRules`, a `FireSpell` body arm, and the collide-4 finder walk in `ShotRules` (the first body
-in the walk, not the nearest; a carried or held body is not found, `0x004B59B0`). The aim height is the
+in the walk, not the nearest; a body on layer 2 is not found, `0x004B59B0`). The aim height is the
 body's own (its vtable `+0x40` returns 0), and the shot raises on the tile of the body it strikes, not the
 one it was aimed at (`0x004AB830` copies the struck thing's position into the aim on every non-forced hit).
 The reads and the one remaining choice: `combat-acquisition.md` section 6.3.
