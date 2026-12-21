@@ -38,8 +38,8 @@ keeper per tick; §7 has the dig-walk case where neither moves.
 
 | kind | handler | slot read | point measured | takes a held slot when | kick vs own walk | dead or non-creature holder |
 |---|---|---|---|---|---|---|
-| 1 from state 10 | dig walk `0x00469AF0`, kind-1 arm | each of 3 slots on each of 4 sides | taker: the task tile's centre (its ranking distance); holder: the side tile's centre | taker < holder, strictly | kick first, no re-measure | free |
-| 2 from state 10 | dig walk `0x00469AF0`, kind-2 arm (compare after `0x0046A217`) | as above | both to the side tile's corner, the taker from where it stands | taker < holder, strictly | kick first, no re-measure | free |
+| 1 from state 10 | dig walk `0x00469AF0`, kind-1 arm | each of 3 slots on each of 4 sides | taker: the task tile's centre (its ranking distance); holder: the side tile's centre | taker < holder, strictly | kick first, no re-measure | skipped during scan; free at final take |
+| 2 from state 10 | dig walk `0x00469AF0`, kind-2 arm (compare after `0x0046A217`) | as above | both to the side tile's corner, the taker from where it stands | taker < holder, strictly | kick first, no re-measure | skipped during scan; free at final take |
 | 1, 2 per tile | dig handler `0x0046A550` | as above | the slot's stance point (`0x00698A80`) | taker < holder + `0x32` | kick first | free |
 | 3 | claim `0x0046AB50` | `[0][0]` | tile centre | strictly nearer | own walk first, then kick | **refused** |
 | 14 → 3 | just-dug claim `0x00469600` | `[0][0]` of the kind-3 task it creates | tile centre | strictly nearer | kick first | refused |
@@ -140,7 +140,7 @@ writes the slot (`0x0046B5C5`). A free side is written at `0x0046B53F`, and an u
 side deletes the entry (`0x0046B3B6`). Nothing releases the slot when its holder stops
 repairing: the leave hook has no case for 23 or 24 (§5), and state 24's removal tests the
 entry's type against 6 where a repair entry's is 0x10, so a finished repair leaves entry and
-holders. Only a dig tag ends the entry: `TaskPool_Raise` kind 1 removes the tile's kind-6 and
+holders. A kind-1 dig tag also removes the entry: `TaskPool_Raise` kind 1 removes the tile's kind-6 and
 kind-16 entries (`0x00507C7B` to `0x00507D6C`); kind 2 (gold) removes none. No other removal
 was found; not every one of the ~28 `0x00508040` callers was read. Level 5 seed 1: imp 440 fled
 mid-repair at 1693 and kept the north side of wall (15,33); at 2106 imp 454 was not nearer,

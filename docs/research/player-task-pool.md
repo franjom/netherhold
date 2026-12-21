@@ -75,7 +75,7 @@ The routine at `0x00512D20` has a **third** arm pushing **11**, taken when a
 tile flag byte `+0x0B` bit 0 is set; nothing filed under it in either capture,
 so what it is remains unread (Q288).
 
-The **adder** is [0x00507BB0](functions/00507BB0.md), taking `(kind, x, y)`, and the **remover** is
+The **adder** is [0x00507BB0](functions/00507BB0.md), taking `(kind, tile-position pointer, output-id pointer)`, and the **remover** is
 [0x00507EF0](functions/00507EF0.md); their records hold allocation, duplicate,
 removal and slot-reuse ordering. Between them they own the head and live-count arrays. Their 27
 call sites push kinds 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and **16** —

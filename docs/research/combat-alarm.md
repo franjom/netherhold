@@ -65,9 +65,8 @@ already responding** (`0x004754D0`): any creature of my owner in state 251 or 25
 state 6 whose arrival state (`+0x32D`) is 251 or 254 (252, standing down, and state 7 do not
 count), at a point within `0x19000` — five tiles² — of the threat. The point is
 `0x004755C0`'s: the threat a creature in 251 or 252 stored (`state+0xA7/+0xAB`), else the creature's
-own position, a walker's current one and not its route's end ([record](functions/004754D0.md);
-its category step reads the table at `0x006DA8C7`, unmapped in Ghidra, so state 254's
-branch rests on the repo's category table). The callers of `0x004752B0` are the non-fighter
+own position, a walker's current one and not its route's end (see the [point selector](functions/004755C0.md) and
+[state-table initializer](functions/0047BBE0.md)). The callers of `0x004752B0` are the non-fighter
 arm (`0x0045C15C`) and the flee entry (`0x00460975`); a refusal there ends the flee and the
 Imp idles. Built as `FearRules.AlreadyResponding` (ADR-0609; the Guard Post's report uses it
 too). Then the **nearest Guard Room of mine** to the threat by distance² to its

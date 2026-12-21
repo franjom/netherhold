@@ -74,13 +74,10 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   ([prison-gate.md](research/prison-gate.md#5-the-door-bar-as-a-hand-target)), and nothing is pushed
   through its bars any more, a step back being the physical pass itself since hash 635 (Q938-Q940 answered, Q947).
 
-- Function records checked against the code (ADR-0833; `verify-function` skill): a record may carry a `verified:` stamp.
-  The pilot of 2026-12-16 stamped 50 records, 9 ok and 41 not-ok, and opened Q941 to Q997 for their gaps. The 1,774
-  other BUILT and PARTIAL records have not had that check, whatever their status says. `kb check` and `dk2tools kb verified`
-  print the counts and each not-ok record's gaps. The rest are to be checked in slices of 50 by the lighter process of
-  ADR-0840 (`dk2tools kb slice` picks the records, `kb stamp` writes a verifier's sheet; run plan
-  [plans/2026-12-17-kb-deep-check-slices.md](plans/2026-12-17-kb-deep-check-slices.md)); no slice beyond the pilot has run.
-  Pilot results, cost and the order: [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16).
+- Function records checked against the code use ADR-0833 and the `verify-function` skill.
+  `dk2tools kb verified` and `kb check` report current stamps and gaps. Slices use ADR-0840
+  and the [slice plan](plans/2026-12-17-kb-deep-check-slices.md); measured results and costs are in
+  [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16).
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation

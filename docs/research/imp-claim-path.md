@@ -50,18 +50,13 @@ every steal in eight captures took a task from an imp still walking (§10).
   tile, so each ring is the set at one Manhattan distance. That confirms the emulator
   reading in `imp-task-priority.md` §2.2 (corners visited, sides clockwise, start side
   from the chooser). Q488's drop rings are therefore diamonds too (§3).
-- **Start side.** `0x00469340` grades the four neighbours north, east, south, west
-  through `0x00469460` and the byte table `0x00698628` (dig or mine task 1, room tile 3,
-  rival floor 4, unowned floor 5, reinforce or repair 12, nothing 127) and keeps the
-  **first** of the best: a later side replaces the choice only when strictly better
-  (`0x0046938C`, `0x004693C9`, `0x00469408`, `0x00469442`). It is passed by the claim
-  dispatcher arm, by the drop scan and by Tier B (`0x00464031`, `0x004640C0`); only the
-  kinds 6, 7, 8 and 16 arms of `0x00468520` pass none, and then the side is a local only
-  the chooser writes, read uninitialised: whatever the stack held, not a draw (ADR-0294).
+- **Start side.** Every scan draws a random side; a supplied chooser replaces it.
+  See the [ring scan](functions/00468D10.md) and
+  [chooser](functions/00469340.md) records for the read and call sites.
 - **Radius per call site.** Step (a) and Tier A pass `0x7FFFFFFF` (§3); the drop scan
   passes `0x2000` (`0x0046402C`), which scans rings 1, 2 and 3 because the bound is
   tested after a ring with `>`; Tier B passes `0x7FFFFFFF` (`0x004640BB`). A whole-map
-  scan ends when all four sides of a ring are clipped empty (`iVar11 == 4`).
+  scan ends when all four clipped sides of a ring are empty.
 - **Stop.** The scan returns at the **first** tile whose handler returns 1. It never
   keeps looking for a nearer tile, and it has no notion of free-before-held: a held task
   in ring 2 beats a free task in ring 3, and inside a ring the walk order decides.

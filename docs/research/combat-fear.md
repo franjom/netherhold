@@ -77,7 +77,7 @@ Called once a tick per creature from the creature update (`0x00488930`), after
    `TempFear += share × (10 − r)/10` where `r` is *its* owner's `+0x108D` count,
    Crypts holding the **Maiden of the Nest** (45), when positive (read at
    `0x0045E6F2`, `0x0045E7BF`, `0x0045E876`, and `0x0045C5D3` below); a share above its `ThreatThingThreshold` records my tag as its
-   `ThreatThing`. A thing target takes the write into its own bytes.
+   `ThreatThing`. Only a creature target receives the fear and source-tag writes: its thing class at +0x12 must be zero.
 
 **A second entry, `0x0045C5D0(creature, amount, source)`**, adds `amount` to
 `TempFear` with the same `+0x108D` discount and the same `ThreatThing` rule. Two
@@ -168,7 +168,7 @@ the target and, unless `CreatureDying`, runs the withdraw state; success returns
 1. A dead target is dropped; two steering body bits cleared (`0x0046037B..0x004603A3`;
    built, ADR-0756).
 2. **`BackOffTimer == 0` → the run** (step 9). Else decrement it.
-3. Room notice; target validity as in the fight state — invalid → unlink, clear.
+3. Room notice; modes 0/1 require a live target tag here, without the fight state's off-map/attackable tests — invalid → unlink, clear.
 4. Withdraw (§3.2) with the turn-old test; success → return 1, and the body's
    `+0x10F` bit 0 is set for a keeper's creature and cleared for a hero's (built at both
    withdraw sites, `FearRules.WithdrawnBody`, ADR-0756).
@@ -184,7 +184,7 @@ the target and, unless `CreatureDying`, runs the withdraw state; success returns
 7. **The nearest attacker** (`0x0045C690`): over my attacker slots, the
    lowest distance — an eighth off across the alignments, the `Creeping`
    percentage applied — that is `IsAttackable`, not disguised as my effective combat side, seen within
-   sight (Imp: a tile) or reached within hearing (Imp: nothing), and routable.
+   sight or reached within hearing, and routable. An Imp may bypass failed sight/hearing but must still pass the final route query.
    A different one from my target: unlink, take it, register with my attack
    nibble; registration refused → clear the target, return 0.
 8. **Turn, then stand off.** One turn step toward the target's position (`0x004B2AE0` at
@@ -254,8 +254,8 @@ A destination, then a run:
    the four points are wall and the step fails: Level 3's imps landed at the heart
    6 times in 21 and at a room 15.
 4. Else **three tries** of `0x004C63D0`: `random(NumberOfRooms)` walked over the
-   room list **skipping bridges (types 8, 17, 22) without counting down**, so a
-   draw past the last non-bridge room finds nothing; the room's `+0x27/+0x29`
+   whole room list by index (see the [picker record](functions/004C63D0.md));
+   a drawn bridge finds no room. The room's `+0x27/+0x29`
    tile centre, routable as above. A failed picker exits with no destination;
    the next fallback is reached only after three selected rooms fail their
    route tests, not because the room list is empty.
