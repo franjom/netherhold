@@ -235,6 +235,7 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 07 (first repair; rejected) | 50 | 2 full units + targeted audits of 42 records | unavailable | 33.32 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 (rejected) | 2 more (Q1235–Q1236); 64 total |
 | 07 (second repair; no exclusions) | 50 | 2 full units (9 records) | unavailable | 27.27 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 | 3 more (Q1237–Q1239); 67 total |
 | 07 (returned u03 redo; accepted slice retained) | 12 | 1 full unit (664 instructions) + targeted support reviews | unavailable | 14.82 reported agent-min + unmeasured | unavailable | 3 / 9 / 0 | Q1240–Q1241; existing Q399 narrowed |
+| 08 (paired tiered) | 50 | 13 paired units / 26 verifier runs + targeted followups | unavailable | ~200.84 reported/approx agent-min + unmeasured | unavailable | 15 / 34 / 1 | 29 (Q1242–Q1270) |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
 The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured

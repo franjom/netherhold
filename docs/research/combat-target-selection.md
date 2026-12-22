@@ -179,12 +179,10 @@ straight line between them and asks `0x004511A0` per tile: the map's
 blocks unless it is a barricade. The walk, its corner rule and the door test are
 `combat-acquisition.md` §5, which `LineOfSight` reproduces.
 
-**`0x0045AFF0` is a routing query, and this is the finding.** It does not measure
-distance at all. It asks `0x004D0E60` — the navigation **request**, already
-documented in `navigation-mesh-and-search.md` §1 as the one that fills the
-per-query globals and passes positions `>> 4` with mode `-2` — with a search
-budget of `0x100`, or `0x80` for the Imp; then `0x004D0E10`, the **dispatcher**,
-builds a waypoint list into a 2 KB stack buffer. It sums the legs with the octile
+**Route reach ([0045AFF0](functions/0045AFF0.md)).** It first asks
+[004D0E60](functions/004D0E60.md) with route option `0x80` for an Imp, `0` otherwise.
+The dispatcher `0x004D0E10` then builds a waypoint list with capacity `0x100`.
+Request-state effects and remaining query limits are in the linked records. It sums the legs with the octile
 metric `|dx| + |dy| - min(|dx|,|dy|)/2` and returns whether the **path** length
 squared is under the range. Identical positions and an empty route both answer
 yes.
