@@ -356,24 +356,24 @@ already in category 22, read through a walk (`0x00478050`, ADR-0483). With no ta
 
 ## 9. Built and not built (ADR-0163)
 
-**Built (ADR-0163, extended by ADR-0164):** `CombatSystem` running `ProcessFight`'s
-gate and throttle; `SelectAVictim`'s five arms (the NonFighter since ADR-0166) —
-the dispatch scan with each arm's score (`CombatRules.Score`), the alignment
-discount, `IsAttackable`, sight and reach, the route check, the final gate, the
-commit, registration, `AttackRangeSquared`, the fight-starter's event 6, and
-`CreatureActivity.Fighting` for state 199; the spell survey and scan F
-(ADR-0167, ADR-0170); the arms' candidate walk in DK2's list order (combat-target-selection.md §2, ADR-0761); scan C's registered-attacker precedence, distance exemption,
-visibility, route and interleaved strict tie order; scan D and the fight against a trap (ADR-0340); **scan E**,
-with three virtual Arch Pillars at the builder's exact sub-tile positions
+`CombatSystem` runs the fight gate, throttle and acquisition pipeline. The spell
+surveys are built (ADR-0167, ADR-0170); the pipeline remains partial. See
+[0045CB00](functions/0045CB00.md) for scan, ordering and commit gaps,
+[0045A550](functions/0045A550.md) for fight-starter coverage, and
+[0045AFF0](functions/0045AFF0.md) for hearing-route state and query limits.
+
+Scan E uses three virtual Arch Pillars at the builder's exact sub-tile positions
 (furniture-placement.md §6). Virtual Heart target ids encode slab and pillar
-ordinal, so acquisition, approach, pending impacts and shot aim
-resolve the same point. Equal-distance pillars follow the newest-first order
-in furniture-placement.md §6. Virtual ids stand in for original object handles.
-`LineOfSight` reproduces §5's walk; `CombatTargetRules.CanReach` §5's route sum.
+ordinal, so acquisition, approach, pending impacts and shot aim resolve the same
+point. Equal-distance pillars follow the newest-first order in furniture-placement.md
+§6. Virtual ids stand in for original object handles. `LineOfSight` reproduces §5's
+walk; `CombatTargetRules.CanReach` uses §5's route sum within its recorded limits.
 What a fighting creature then does is combat-fight-state.md.
 
-**Not built:** the Turncoat skips. `SneakingAs` is built (ADR-0446), the `Creeping` weighting too (ADR-0802). The flee
-check is built since ADR-0165 (combat-fear.md §3.4).
+The ordinary Turncoat skips are implemented; the self-only friendly-arm ordering
+remains [Q1270](functions/0045CB00.md). `SneakingAs` is built (ADR-0446), the
+`Creeping` weighting too (ADR-0802). The flee check is built since ADR-0165
+(combat-fear.md §3.4); its acquisition call-site differences remain in 0045CB00.
 
 ## 10. What is left
 

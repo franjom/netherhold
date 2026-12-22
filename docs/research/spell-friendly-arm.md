@@ -208,20 +208,20 @@ The loader at `0x004F7860` copies the bit, but no analyzed behavior reads it.
 
 ## 10. Built and not built
 
-**Built (ADR-0170).** `SpellRules.SurveyFriendly` (the last castable friendly slot, §8.1),
-`SpellRules.BuffApplies` (the table of §1—§7 by `AlternativeShot`, the Combat category as
-`CombatRules.InCombat`), scan F in `CombatTargetRules` (§8.2—§8.4: the self-only arm, the walk
-over the caster's own creatures, the quarter-health gate, sight or hearing, one reach test,
-nibble 3 with no attacker slot taken) run after the hostile scans and win when an ally
-qualifies; `spFighting` step 8, the Support's re-acquisition every tick, so a healer in melee
-reach still finds its ally; the ally arm (`FightRules.CastOnAlly`: cast once, target and nibble
-cleared, the ally not told). The Heal chain is built with it: the instant handler (type 34)
-moves the shot onto its target, the death shot 4 chains, and the Modify Health handler (type 3,
-`shots.md` §8) heals the lesser of the data word and the missing health.
+**Built (ADR-0170).** `SpellRules.SurveyFriendly` implements the last castable friendly
+slot (§8.1), and `SpellRules.BuffApplies` implements the table of §1–§7 by
+`AlternativeShot`, with the Combat category represented by `CombatRules.InCombat`.
+Scan F in `CombatTargetRules` remains partial; the gate, list-order, route-state and
+self-only Turncoat ordering gaps are recorded in [0045CB00](functions/0045CB00.md).
 
-**Not built, named (Q401):** the
-pit-fighter and torture refusals; the Imp Teleport and Imp Haste paths of
-bits 5 and 6; the possessed-creature overrides. The buff shots fly as ordinary shots, so a
+`spFighting` step 8 re-acquires for a Support every tick; the ally arm
+(`FightRules.CastOnAlly`) casts once, clears the target and nibble, and does not tell
+the ally. The Heal chain is built: the instant handler (type 34) moves the shot onto
+its target, death shot 4 chains, and Modify Health (type 3, `shots.md` §8) heals the
+lesser of the data word and the missing health.
+
+For the possessed-creature overrides and direct Teleport/Haste arms, see
+[00514830](functions/00514830.md). The buff shots fly as ordinary shots, so a
 Haste at 3686 units a tick can pass a standing ally where the 2048-a-tick buffs cannot.
 
 ## Confidence

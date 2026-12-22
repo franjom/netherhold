@@ -213,12 +213,9 @@ is `spFighting`. `combat.md` §6.0's withdrawn hypothesis had the attack routine
 itself in the 281-record state table at `0x006DA8B0`; the attack is in this
 table and the state that reaches it is in that one.
 
-That `FUN_00514830` starts both 16 and 17 is worth flagging: `combat.md` §3 names
-it "the healing handler" from its `HpFromChicken` arm, and it also holds a Hero
-Lair level setter (`creature-levels.md` §2.1). Three unrelated jobs in one
-routine means **§3's name describes an arm, not the function** — and once 21 and
-25 are known to be *leave possession* and *the possession stream*, the three stop
-being unrelated (`game-actions.md` §3).
+`FUN_00514830` starts actions 16 and 17 from the possessed creature's game action 26.
+Its chicken-healing arm belongs to that dispatcher; see [00514830](functions/00514830.md)
+for the function's role and implementation boundaries.
 
 ## 5. The `+25` word is a sound id, not a label
 

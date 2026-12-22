@@ -36,9 +36,10 @@ both words ([00459560](functions/00459560.md), [004596D0](functions/004596D0.md)
 The five hostile selectors use effective combat sides for self and candidate,
 but keep actual-owner roster traversal. The NonFighter's Heart defence,
 hero-specific branch and strength counts retain actual owners
-([0045BDF0](functions/0045BDF0.md)). An active caster skips trap, Heart and
-friendly-spell scans ([0045CB00](functions/0045CB00.md)); the friendly scan's
-candidate roster otherwise stays tied to actual ownership. Fear and room/job
+([0045BDF0](functions/0045BDF0.md)). An active caster skips trap and Heart scans and the ordinary friendly ally walk.
+The self-only friendly arm precedes the timer test; the missing managed ordering is
+[Q1270 in 0045CB00](functions/0045CB00.md). The ordinary friendly candidate roster
+stays tied to actual ownership. Fear and room/job
 ownership are not globally reassigned.
 
 Enemy shot collision tests actual-owner hostility **or** an active Turncoat

@@ -73,19 +73,14 @@ becomes 0. The replay decodes it as `LockDoorCommand` (`PacketLog`, entity-map k
 
 ## 3. `FUN_00514830` is game action 26, not "the healing handler"
 
-`combat.md` §3 named it from its `HpFromChicken` arm and recorded the table's
-handler at `+0x10`. Both are corrected here: the handler is at `+4`, and the
-function is the handler for **game action `0x1A` (26)**. Its other arms start
-creature actions 16 and 17 (`creature-action-table.md`) and set a creature's
-level at a Hero Lair (`creature-levels.md` §2.1).
+`FUN_00514830` is the handler for **game action `0x1A` (26)**, the possessed creature
+acting; the handler is at `+4` in the game-action table. Its arms and current
+implementation boundaries are recorded in [00514830](functions/00514830.md).
 
-**Q340, now STRONGLY INFERRED: action 26 is the possessed creature acting.** Its
-three arms stop looking unrelated once §2.1's names land on its neighbours: 21 is
-*leave possession* and 25 is *the per-turn stream while possessing*, so 26 sits
-inside the possession cluster. A possessed creature swings (actions 16 and 17,
-the spell and melee instances) and eats a chicken (`HpFromChicken`) — two of the
-three arms are what possession does, and combat's own entry does not go through
-here (`combat-entry.md`). **Cheap confirmation, not yet run**: possess a creature
+**Q340, STRONGLY INFERRED: action 26 is the possessed creature acting.** Its
+neighbours are 21, *leave possession*, and 25, *the per-turn stream while possessing*.
+The spell/melee actions and chicken meal belong to that possession path; autonomous
+combat's entry is separate (`combat-entry.md`). **Cheap confirmation, not yet run**: possess a creature
 and attack with `-PSAVE` running; the prediction is action 26 in the stream.
 
 ## 3.1 Actions 75 and 134 are what happens after the level's result (2026-09-28)
