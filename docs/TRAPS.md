@@ -1,6 +1,7 @@
 # Traps
 
 - `kb stamp` sheet-local labels must match `@[a-z0-9-]+` (`FunctionKbStampSheet.cs:27,30`); underscores are rejected (`@crypt_wizard` became `@cryptwizard`).
+- `kb stamp` appends `Deep check` paragraphs; on a correction, manually replace superseded current-body verification prose, leaving the chronology in Git and History.
 - Byte-tied replay YAML is marked `-text`; use `git -c core.whitespace=cr-at-eol diff --check` so its intentional CRLF is not reported as trailing whitespace.
 - Context-mode can omit blank lines from displayed source; verify license-header spacing with raw line lengths before treating the display as a source defect.
 - For a non-player journal, replay length follows scenario `DurationTicks`, not recorded `TicksRun`; cap owner diagnostics explicitly after loading (6997 ticks for the Level5 owner study).
