@@ -3,9 +3,9 @@ systems: [creatures]
 ---
 # Payday
 
-**Status:** read from the binary and **BUILT**, 2026-09-06 (ADR-0078); the anger
-charge the same day (ADR-0079). Every address below was decompiled; nothing here
-is inferred from a variable's name.
+**Status:** binary reading and partial implementation; current clock eligibility
+limits are in [004BE1A0](functions/004BE1A0.md). The initial build is ADR-0078,
+and the anger charge is ADR-0079.
 
 **Implementation:** `PaydayRules`, `Systems.PaydaySystem`,
 `CreatureActivity.SeekingWages`, and `CreatureAngerRules` for the anger charge.
@@ -20,8 +20,8 @@ walk it to the money.
 
 ## 1. What it is, in one paragraph
 
-Every `PayDayFrequencySeconds` a keeper's payday falls due. Every creature it
-owns is **credited** a wage — its `Pay`, scaled by its level — and then sent to
+Every `PayDayFrequencySeconds` a keeper's payday falls due. Each eligible creature in its
+ownership chain is **credited** a wage — its `Pay`, scaled by its level — and then sent to
 **walk to a treasury and take the gold off the floor itself**. A creature that
 cannot find one, or arrives to find the tile empty, gives up after two attempts
 and stays owed. Wages **accumulate**, so a creature that misses a payday is owed
@@ -38,9 +38,9 @@ Nothing happens unless the next-payday stamp at `player+0xB53` is non-zero and
 `now` has reached it. When it has:
 
 1. Message `0x2E` — "It's payday" — is raised for the player.
-2. The player's creature chain is walked (it steps through `+0x10`). Each
-   payable creature outside the [Call to Arms exemption](functions/004BE1A0.md)
-   is handled one of two ways:
+2. The player's creature chain is walked (it steps through `+0x10`). Each creature
+   admitted by the [payroll predicate](functions/00491A70.md) and outside the
+   [Call to Arms exemption](functions/004BE1A0.md) is handled one of two ways:
    - if `creature+0x3E2` is zero, its wage is accrued (`FUN_0048b6b0`), its
      failed-attempt counter `creature+0x474` is reset to zero, and it tries to
      collect (`FUN_00472320`);
@@ -53,6 +53,9 @@ Nothing happens unless the next-payday stamp at `player+0xB53` is non-zero and
 4. The next payday is scheduled: `player+0xB53 = now + PayDayFrequencySeconds *
    ticksPerSecond`.
 5. `player+0xB4F` is set to `now`, recording when this payday began.
+
+`PaydaySystem` does not apply the native payroll predicate at this caller;
+[Q1271](functions/004BE1A0.md) records the current eligibility gap.
 
 The world frame calls the clock once per player before the creature sweep, so a creature credited
 there sets off in its own update the same turn; ours is `PaydaySystem.BeginTurn` (ADR-0554,

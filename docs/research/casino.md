@@ -218,8 +218,9 @@ if any of the keeper's creatures has a winner's deadline (`+0x3F2`). Otherwise:
 2. Player `+0xF4A` += 1; room `+0x41` = 1 and `+0x45` = now; the room's tiles are flashed
    (`0x004F0D70`, presentation).
 3. The winner's deadline `+0x3F2` = variable 207 × `v19` turns (960), its winnings `+0x3F4` =
-   the larger of variable 209 (1000) and `0x004BE290`, the keeper's wage bill (each of its
-   creatures with no `+0x3E2`, its level-scaled `Pay`), and `+0x3F6` = 0.
+   the larger of variable 209 (1000) and the keeper's
+   [wage bill](functions/004BE290.md), with its [payroll predicate](functions/00491A70.md),
+   and `+0x3F6` = 0.
 4. Message 73, data the winner's id. The winner: `KickToState(1)`, `KickToState(152)`. A sound,
    an effect and a camera event follow: presentation.
 
