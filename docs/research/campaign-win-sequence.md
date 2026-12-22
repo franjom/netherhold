@@ -312,8 +312,10 @@ State 270's update handler is `Stub_ReturnTrue` `0x004B4C20` ([state-categories.
    → Special Levels Completed and the celebration; else the finale. MPD → celebration.
 2. **Finale setup** (§2) as one deterministic simulation step: the landing search, Reaper
    reuse or level-1 creation, flag writes and state 228. Gem selection and reuse-motion
-   mismatches are Q1206–Q1207; remaining producer limits are Q1208
-   ([004BF410](functions/004BF410.md)). Hash and save the new player fields
+   mismatches are Q1206–Q1207; producer and test-coverage limits are Q1208, landing
+   occupancy is Q1238 and immediate fog cadence/guards are Q1239
+   ([004BF410](functions/004BF410.md)). Camera timing retains the declared approximation
+   in ADR-0549; unmatched view appearance remains separate. Hash and save the new player fields
    (`+0xB29..+0xB3D`, `+0x76` bits `0x40`/`0x800`).
 3. **States 228-234** (§3) with their holds: 229 and 230 hold on the *view's* camera
    state, so the simulation needs a camera-busy input per player (path playing, glide

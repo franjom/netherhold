@@ -319,7 +319,7 @@ Sight presentation is separate (`keeper-spell-sight.md`).
 | Split the layers | Built: independent masks, hash/snapshot, terrain selection and entity gates | none |
 | §3.1 explored square | Built: `DiscoverySight` reproduces the native table and angular grid; `FogOfWarSystem` applies the clamped `DistanceCanSee` square and `DiscoveryRules` the whole-room cases | none |
 | §3.1 scanned circle | Built with exact position, per-term `>>12`, prisoner exclusion and source-tile closed-door guard (2026-10-14). Per-tick cadence and `InHand` exclusion stay ours | none |
-| §3.1 cadence | Tile-change and event-driven in DK2, every tick in ours; this can reveal earlier or re-explore after a clear | native request cadence |
+| §3.1 cadence | Tile-change and event-driven in DK2, every tick in ours; this can reveal earlier or re-explore after a clear | native request cadence; finale immediate-update gap [Q1239](functions/004BF410.md) |
 | §3.2 terrain change | Built in `TileWork.Convert` and `RoomRules.Place`/`Unmake`: ownership reveal and old-terrain re-shroud | remaining direct defeat/script terrain writes |
 | §3.3 seed | `WorldState.FromMap` applies terrain ownership reveal; the mode-gated seed is `SkirmishStartupRules` (hash/save 616) | none |
 | §3.3 action points | Built: `ThingProjection`, flag `0x10`, inclusive rectangle for every viewer | none |

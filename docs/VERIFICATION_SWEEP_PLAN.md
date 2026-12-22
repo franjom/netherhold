@@ -232,20 +232,31 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 05 (tiered; blind repairs) | 50 | 19 parts + 2 rechecks | unavailable | ~80.60 reported agent-min + unmeasured | unavailable | 18 / 32 / 0 | 32 |
 | 06 (tiered; 1 blind replacement) | 50 selected / 45 checked (5 excluded) | 20 units + 1 discarded/replaced check + 1 correction | unavailable | ~105.83 measured agent-min + unmeasured | unavailable | 14 / 31 / 0 | 29 opened; 28 retained (1 withdrawn) |
 | 07 (original rejected attempt) | 50 | 16 + 1 focused followup | unavailable | 102.49 measured verifier agent-min + unmeasured | unavailable | 6 / 43 / 1 (rejected) | 62 (Q1173–Q1234) |
-| 07 (repair; no exclusions) | 50 | 2 full units + targeted audits of 42 records | unavailable | 33.32 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 | 2 more (Q1235–Q1236); 64 total |
+| 07 (first repair; rejected) | 50 | 2 full units + targeted audits of 42 records | unavailable | 33.32 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 (rejected) | 2 more (Q1235–Q1236); 64 total |
+| 07 (second repair; no exclusions) | 50 | 2 full units (9 records) | unavailable | 27.27 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 | 3 more (Q1237–Q1239); 67 total |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
 The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured
-verifier agent-minutes include the 2.13-minute u03 followup. The repair reread u02 (7 records,
-789 instructions) and u05 (1 record, 368 instructions) native-first, then audited the other 42
-records against their records and History; those audits were not whole-body rereads. Both fresh
-verifiers completed Step 5 before receiving the acceptance objections; targeted followups are
-disclosed in the [revised handback](../build/verification/slice-07/HANDBACK.md).
+verifier agent-minutes include the 2.13-minute u03 followup. The first repair, also rejected,
+reread u02 (7 records, 789 instructions) and u05 (1 record, 368 instructions) native-first,
+then audited the other 42 records against their records and History without whole-body rereads.
 
-Repair costs in `build/verification/slice-07/repair-01/cost.tsv`: u02 7.17, u05 9.70, audit A 7.63
-and audit B 7.97 agent-minutes, plus 0.85 for B reconciliation: 33.32 additional reported agent-minutes,
-135.81 combined measured agent-minutes. Parent work, gates and documentation were unmetered and
-excluded; tokens were unavailable. These targeted repair checks are not a new benchmark or projection.
-The repair changed or restamped 42 selected records; eight unchanged stamps still name base
-`257e89955`. Their implementation source is byte-identical at `45f98fbf5`, so those stamps remain fresh.
-Q1174 and Q1209 are answered; the final selected result is in the repair row above.
+The second repair reread u01 (8 records, 716 instructions) and u08 (1 record, 389 instructions)
+native-first: 9 records and 1,105 instructions. The u01 total corrects its reported 816 by summing
+the existing per-record counts; it is not a recount. Both primary sheets completed Step 5 before
+targeted rejection feedback; snapshots and followups are retained in
+`build/verification/slice-07/repair-02/`. The Casino setting discrepancy was independently found;
+the finale occupancy discrepancy was resolved after targeted followup. Two section-3 checks
+were repeated on the nine changed records, mapping all 29 flagged historical IDs (20 + 9).
+The other 41 records were not redone, at the explicit owner/Claude request; the prior 42-record
+audit remains part of the evidence. See the [handback](../build/verification/slice-07/HANDBACK.md).
+
+The first repair cost 33.32 reported agent-minutes (`repair-01/cost.tsv`). Second repair costs
+(`repair-02/cost.tsv`) are u01 10.03 + 2.31 targeted followup and u08 10.29 + 4.64 targeted
+followup: 27.27 additional reported agent-minutes, 163.08 combined reported/measured across
+all attempts. Parent work, gates, documentation and unreported effort remain unmetered;
+tokens are unavailable. These costs are not benchmark throughput or a new projection.
+All 50 selected stamps are fresh: 44 name base `45f98fbf5`; six retain `257e89955` because their
+implementation source is byte-identical. Nine records were restamped in this repair; selected
+record `004E7FE0` received a body-only correction without a unit redo or stamp change.
+Q1174 and Q1209 are answered; the selected result is in the second-repair row above.

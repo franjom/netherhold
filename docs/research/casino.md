@@ -313,7 +313,8 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
   music as started), the tile flash and effects, the wheel's appearance, and 156's turn result beyond
   waiting for it. Sound coverage is in [sound-effects.md section 12](sound-effects.md#12-rooms-creature-states).
   Wheel processing also has the simulation gap [Q1234](functions/00456980.md); drawing the gambler's
-  `random(2)` alone does not close it.
+  `random(2)` alone does not close it. The held-room/current-tile setting discrepancy and
+  unproved reach invariant are [Q1237](functions/004567D0.md).
 - 154, the eviction a Casino's sale, loss or neighbour's change starts (`0x004D70D0`, `0x004D7100`,
   `0x004E44E0`), has a built return handler (ADR-0402, ADR-0406); neighbour
   notifications retain the deferred adapter outside the [live Library path](library-neighbour-kick.md).
