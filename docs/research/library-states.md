@@ -150,9 +150,9 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
 - Ties in the finder (equal squared distance) go to the first object in `world.Objects` order; DK2
   walks the room's object list, whose order ours does not keep. Ours takes any object of the two
   types on the room's tiles.
-- 59's hurry rebuilds the intruder's speed word from its definition and level; DK2 reads the stored
-  `+0x11C`. They differ only for a creature on a party speed, and the product clamps to `0xFFF`
-  either way. The disturb walks `world.Creatures`, DK2 the room's place-holder list `room+10`; no
-  draw is made, so only the order of the kicks differs.
+- 59's hurry reads the intruder's `Body.MaxSpeed` cap when positive; otherwise it uses the
+  creature definition and speed-mode fallback. For the speed-cap producer and action40 boundaries, see
+  [the watcher](functions/00478F00.md) and [action40](functions/00499800.md).
+- For the disturbance walk, see [004E88A0](functions/004E88A0.md).
 - A speed effect stops at the word `0x0048D010` stores (`0xFFF`), in `StatusEffectRules.SpeedCap`,
   for Haste as well (ADR-0397).
