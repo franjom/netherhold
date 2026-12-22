@@ -56,10 +56,11 @@ same-turn selection at expiration, pickup permission, a stopped combat walk
 and snapshot continuation. Independent
 verification approved the implementation and its three documentation corrections through commit94b1b2d0.
 
-Disguise remains unbuilt: its watcher and selector checks use effective sides
-([0048EE90](functions/0048EE90.md), [0045C690](functions/0045C690.md)). This
-stage changes existing hostile selection and scan gates; it does not introduce
-a disguise controller. Existing global creature iteration and tick ordering
+Disguise selector gating is implemented through `PossessionRules.IsDisguisedFrom`.
+See [0048EE90](functions/0048EE90.md) for the sneak-toggle scope and
+[0045C690](functions/0045C690.md) for nearest-attacker coverage. Turncoat supplies
+effective combat sides to the existing watcher and selector checks.
+Existing global creature iteration and tick ordering
 limits remain documented in `creature-ownership.md` and `creature-status-effects.md`.
 Listing censuses establish explicit instruction
 accesses, not the absence of indirect/bulk accesses.
