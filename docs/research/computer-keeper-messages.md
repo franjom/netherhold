@@ -150,7 +150,7 @@ Data2 is a thing tag where stated, not a stable index. Every type the keeper's w
 | 12 | `0x00452F60` (`0x0045313E`) | Tile owner; x / y | Work brings to zero a tile whose terrain is Solid and Ownable and whose owner is not the worker's player; then player events `0x38`/`0x39` | built (`TileWorkSystem.PostThreat`); events `0x38`/`0x39` not |
 | 12 | [action 9](functions/00498BB0.md) | Post-work tile owner; x / y | Wall work returns zero health and the post-work owner differs from the creature's; supplemental breach events follow (see record) | `TileWorkSystem.PostWallAttackBreach`; [remaining limits](creature-action-table.md#wall-attack-implementation) |
 | 17, 18 | `0x00478B80`, 60 sites | Creature owner (`+0x28`); selector / creature tag | Not never-angry; the add changed the band and the amount is positive; band 1 posts 17, band 2 posts 18 and fires trigger event 11 | posts §4; event 11 not fired |
-| 17, 18 | `0x00478C30`, one site (`0x004D6A68`) | as above | The percentage adder `0x004870E0`, same tests | site unbuilt |
+| 17, 18 | `0x00478C30`, one site (`0x004D6A68`) | as above | The percentage adder `0x004870E0`, same tests | messages built; event 11 missing ([Q1245](functions/00478C30.md)) |
 | 32 or 33, 35 | `0x004E5650` | New owner 32 (33 when the old owner is neutral), old owner 35; room type / room tag | Whole-room transfer | §4 |
 | 32, 35 | `0x0044FC40` | New / old owner; 287 / 0 | The tile set to terrain 31 or 32 (it makes object 101 or 108 there) changes owner; skipped under world `+0x7239` bit 6 | unbuilt |
 | 34 | `0x00466080` | Room owner; room type / room tag | A worker enters state 18 against an enemy room | built (`ImpTaskSystem.PostRoomAttacked`) |

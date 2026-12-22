@@ -310,8 +310,9 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
 - The unpaid winner's slap and counter `+0x3F6` are built (ADR-0608, hash/save 350);
   [scope and validation limits](casino-winner-slap.md#implementation-boundary).
 - Other implementation gaps: the table's four-second sound, the music and its null-handle kick (ours takes
-  music as started), the tile flash and effects, the wheel's appearance, and 156's turn result beyond
-  waiting for it. Sound coverage is in [sound-effects.md section 12](sound-effects.md#12-rooms-creature-states).
+  music as started), the tile flash and effects, and the wheel's appearance. State 156's turn and
+  heading change are built; see [004574A0](functions/004574A0.md). Sound coverage is in
+  [sound-effects.md section 12](sound-effects.md#12-rooms-creature-states).
   Wheel processing also has the simulation gap [Q1234](functions/00456980.md); drawing the gambler's
   `random(2)` alone does not close it. The held-room/current-tile setting discrepancy and
   unproved reach invariant are [Q1237](functions/004567D0.md). The same question
