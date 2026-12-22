@@ -306,13 +306,12 @@ raises the alarm or withdraws, outnumbering it does nothing, and either way its 
 goes back. The three `0xEA60` exits below are those departures.
 
 **The stores.** One tentative commit (`0x0045C0AF`), two restores that go to the next
-candidate (`0x0045C17C`, `0x0045C19F`), and three copies of one inlined disengagement
-(`0x45C389`, `0x45C41D`, `0x45C509`) after the alarm or the withdraw state has taken the
-creature: each puts the stashed tag back, strikes my tag out of that creature's `+0x504`
-and `+0x514` arrays (the first through `0x0045E450`), zeroes `+0x502`, sets or clears
-bit 0 of `me+0x233` (the body's `ignore_blocker`, combat-category-hooks.md §3) by whether I am a hero, and returns **`0xEA60`** — "I left; stop
-looking", which the acquirer answers with success (§2). It is the one place the repo
-has seen the engagement arrays written.
+candidate (`0x0045C17C`, `0x0045C19F`), and three disengagement tails after a successful
+alarm or withdrawal. The alarm and near-Guard-Room withdrawal paths restore the body's
+`IgnoreBlocker` flag; the away-room withdrawal path returns without that explicit caller write.
+The departure paths return **`0xEA60`** — "I left; stop looking", which the acquirer answers
+with success (§2). For conditional target cleanup and the remaining verification limits,
+see [0045BDF0](functions/0045BDF0.md).
 
 ## 4. What Blocker settles about NonFighter
 
