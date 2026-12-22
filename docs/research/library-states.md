@@ -94,8 +94,9 @@ until it faces it. Then on a floor or wall slot action 29 with count `random(7) 
 bare tile action 29 with count `random(3) + 3` and 57. Action 29 has no handler, mode 0, art 14
 (`0x0049592E`, `0x00495927`).
 
-**56 and 57.** It turns toward the target; a Book Case is flagged and a Library Book's process set
-(presentation). After `Age` 1 a creature that moved ends its action. It remembers its position.
+**56 and 57.** It turns toward the target; for the Book Case marker and Library Book activation,
+see [the short-read handler](functions/00475E70.md) and [the shared process consumer](functions/004A1A00.md).
+After `Age` 1 a creature that moved ends its action. It remembers its position.
 While the action runs, 57 asks the finder again and, given an object, sets 53 and ends the action;
 56 just holds. When it ends: if a room-mate of another creature type is one it objects to
 (`0x004E85F0`, `0x004946C0`: a good creature objects to an evil one, anyone else to a good one) and
@@ -130,9 +131,10 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
   [retained stops and progress handovers](library-stop-route.md) extend its coverage at 448.
   The disturbed Library is `RescueSystem`'s contact test.
   The [fresh counted reading duration](counted-reading-clock.md) is built at 440;
-  state54's failed action-start guard remains unmirrored (00475D20).
-- Not modelled, all presentation: the object flags and the Library Book's process, action 40's
-  animation, 59's art test.
+  see [state54's action-start boundary](functions/00475D20.md) and the
+  [valid-action invariant](functions/004950C0.md).
+- Object flag/process activation is not modelled; see [Q1251](functions/00475E70.md).
+  For action40 and the art test in59, see [the watcher](functions/00478F00.md).
 - Room search uses the shared native-centre ranking and derived navigation point;
   see [room-search fidelity](guard-job-memory.md#room-search-fidelity-2026-12-02).
 - The Training Room's arm of the disturbed room (112 to 109) waits for the Training states.

@@ -83,9 +83,10 @@ art 22. The begin (`0x00496700`) takes the descriptor through `0x00494860`, whic
 `Creatures.kwd` gives the Troll no slot 22; its hammer is `Troll_Melee` (STRONGLY INFERRED, re-read 2026-11-05).
 
 **65** (`0x00470860`): it turns toward the target. The Anvil's sparks (below) are asked by the
-simulation; the machine's process and the other effects are presentation (STRONGLY INFERRED: type 46
-takes object state `0x1A` through `0x0049EF60` and every type the `+0x146` bit `0x20`, which
-`0x004A1A00` clears each turn; who reads state `0x1A` was not traced). When the machine found at the
+simulation; type 46 takes object state `0x1A` through `0x0049EF60` and every type the
+`+0x146` bit `0x20`. See the [marker writer](functions/0049D0B0.md) and
+[process26 consumer](functions/004A1A00.md) for the consumed state and remaining boundary.
+When the machine found at the
 target is an Anvil (`0x00470A15`) and the state's age is a multiple of four game seconds, the first
 Anvil on the creature's own tile asks its idle effect (42, Sparks) at its position, heading 0, with
 no sound ([00470860](functions/00470860.md)). When the machine is a Steel Bucket (`0x0047094E`) on the same period, that bucket itself
@@ -118,8 +119,8 @@ It remembers its position. While the action runs, 1; ended, `SetState(63)` and i
 - **The Steel Bucket's spill** is the same `WorkshopStep` hook (`AskMachineEffects`, `AnvilSparksTests`), through
   `WorkshopTimerRules.AskSpill`: placed once at the bucket's point 10002 by the view, `HYPOTHESIS` for the lookup's
   slot link ([0059D380](functions/0059D380.md)), not seen in game.
-- The machine's process states, sounds and object flags are presentation and not kept
-  (STRONGLY INFERRED: who reads object state `0x1A` and the `+0x146` bit `0x20` was not traced, §5).
+- The machine's process states, sounds and object flags are not kept; see §5 for the
+  marker/process reading and its limits.
 - The finder's endless search (§3, step 3) is ours returning none, which leaves 63 standing.
 - Ties go to the first object in `world.Objects` order; DK2 walks the room's object list.
 - 63's pass-2 test does not count a corpse on the side tile (`dying-states.md` §2), as the Temple's.
