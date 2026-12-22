@@ -194,8 +194,8 @@ original hit of approximately half an Imp's health remains unverified.
 
 `MeleeDamageRules` implements §2–§4 as pure functions and is covered by tests
 against the shipped table. **`FightRules` calls it** for every blow (ADR-0163 onward).
-Until combat existed nothing did, because a formula wired into a simulation that
-could not swing would have reported progress it had not made. (Updated 2026-09-26.)
+This formula coverage does not establish the whole action handler; its remaining implementation
+and timing limits are in [00498E30](functions/00498E30.md).
 
 `atan2` (`FUN_0065FB54`) is `Bearing.Of`, its own table reproduced; `FightRules`
 passes it to step 3 (Q370).

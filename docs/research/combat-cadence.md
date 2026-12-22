@@ -124,7 +124,9 @@ passes a zero stamp immediately and otherwise returns `stamp + interval < now`
 
 So `MeleeRecharge` is genuinely a recharge — it simply is not the one the melee
 swing waits on. Gate B gates **starting** melee action 17 in the fight state's
-melee arm; Gate A then times the blow inside it (combat-fight-state.md §4).
+melee arm; Gate A then times the blow inside it (combat-fight-state.md §4). The implementation
+lands a zero-delay swing during `StartSwing`, before the native action-poll boundary;
+see [00498E30, Q1235](functions/00498E30.md) for the reviewed timing gap.
 
 `FUN_00494EF0` itself is `__thiscall` on the definition taking the creature, and
 folds the same two instance flags `FUN_00494D00` uses for damage — `+0x3E6`

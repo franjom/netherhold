@@ -231,9 +231,21 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 04 (standard, no eligible A/B pairs) | 50 | 19 | unavailable | ~200.27 agent-min | unavailable | 24 / 25 / 1 | 59 |
 | 05 (tiered; blind repairs) | 50 | 19 parts + 2 rechecks | unavailable | ~80.60 reported agent-min + unmeasured | unavailable | 18 / 32 / 0 | 32 |
 | 06 (tiered; 1 blind replacement) | 50 selected / 45 checked (5 excluded) | 20 units + 1 discarded/replaced check + 1 correction | unavailable | ~105.83 measured agent-min + unmeasured | unavailable | 14 / 31 / 0 | 29 opened; 28 retained (1 withdrawn) |
-| 07 (tiered; no exclusions) | 50 | 16 + 1 focused followup | unavailable | 102.49 measured verifier agent-min + unmeasured | unavailable | 6 / 43 / 1 | 62 (Q1173–Q1234) |
+| 07 (original rejected attempt) | 50 | 16 + 1 focused followup | unavailable | 102.49 measured verifier agent-min + unmeasured | unavailable | 6 / 43 / 1 (rejected) | 62 (Q1173–Q1234) |
+| 07 (repair; no exclusions) | 50 | 2 full units + targeted audits of 42 records | unavailable | 33.32 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 | 2 more (Q1235–Q1236); 64 total |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
-Slice 07 read 6,054 instructions in 16 independent units. Its measured cost includes the 2.13-minute
-focused u03 followup; parent corroboration, gates and the documentation pass were unmetered and
-excluded. Tokens were unavailable.
+The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured
+verifier agent-minutes include the 2.13-minute u03 followup. The repair reread u02 (7 records,
+789 instructions) and u05 (1 record, 368 instructions) native-first, then audited the other 42
+records against their records and History; those audits were not whole-body rereads. Both fresh
+verifiers completed Step 5 before receiving the acceptance objections; targeted followups are
+disclosed in the [revised handback](../build/verification/slice-07/HANDBACK.md).
+
+Repair costs in `build/verification/slice-07/repair-01/cost.tsv`: u02 7.17, u05 9.70, audit A 7.63
+and audit B 7.97 agent-minutes, plus 0.85 for B reconciliation: 33.32 additional reported agent-minutes,
+135.81 combined measured agent-minutes. Parent work, gates and documentation were unmetered and
+excluded; tokens were unavailable. These targeted repair checks are not a new benchmark or projection.
+The repair changed or restamped 42 selected records; eight unchanged stamps still name base
+`257e89955`. Their implementation source is byte-identical at `45f98fbf5`, so those stamps remain fresh.
+Q1174 and Q1209 are answered; the final selected result is in the repair row above.

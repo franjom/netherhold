@@ -294,7 +294,8 @@ owner's *"a monk's kill is permanent at any level"*.
 **Two Horned Reaper branches**, both keyed on `def+0x686 & 0x4000`, which is
 `IsHorny` in our own enum. One fires when attacker and target share an owner
 (`word+0x28`): the attacker enters state 242, the target's virtual slot `+0x20` is called,
-and the swing returns early; that branch remains unbuilt ([00498E30](functions/00498E30.md)). The other,
+and the swing returns early. Implementation limits, including this branch and zero-delay timing,
+are in [00498E30](functions/00498E30.md). The other,
 at `0x00499289`, fires when the target's type is `0x1C` — **Stone Knight** — and
 calls `FUN_00490120`, the Stone Knight's blow path read in
 `creature-status-effects.md` §3.

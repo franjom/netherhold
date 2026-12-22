@@ -137,7 +137,8 @@ see [the starter record](functions/004567D0.md) and
 
 **149.** As 147, and every `v19 × 4` turns while the action runs, if `+0xB1`
 is a live Roulette Table, `random(2)` picks one of the Roulette Wheels (object 30) on its tile to
-spin (`0x0049EF60(0x12)`) with sound `0xD5`: presentation, but the draw is on the simulation stream.
+spin (`0x0049EF60(0x12)`) with sound `0xD5`. The missing wheel start also affects simulation RNG;
+see [149, Q1234](functions/00456980.md) for the reviewed producer/consumer boundary.
 Without a wheel, 149 still asks `0xD5` every `v19 × 8` turns ([sound-effects.md section 12](sound-effects.md#12-rooms-creature-states)).
 
 ## 6. A bare tile: 150 and 151 — STRONGLY INFERRED
@@ -180,8 +181,8 @@ and clock advancement later in that update; this is separate from action 64's re
 handover. The poor-gambler hook releases its Casino place through state 1 without cancelling
 an active 65–68, which still advances on that exit update.
 149 draws its roulette branch before the eight-second fallback sound, preserving the
-allocated-object/kind/type-87 test without adding an InHand guard. Wheel processing
-remains outside the implementation ([149](functions/00456980.md),
+allocated-object/kind/type-87 test without adding an InHand guard. The missing wheel start
+and its simulation RNG consequence remain open ([149, Q1234](functions/00456980.md),
 [category hook](functions/0047AD70.md)).
 
 The late chooser retains the signed body-velocity shift and existing ordinary-art
@@ -308,10 +309,11 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
 - Treasury gold is `TileState.GoldHeld` (ADR-0015): "a tile holding object 3" is a tile with gold.
 - The unpaid winner's slap and counter `+0x3F6` are built (ADR-0608, hash/save 350);
   [scope and validation limits](casino-winner-slap.md#implementation-boundary).
-- Not modelled, all presentation: the table's four-second sound (it needs the wheel objects; the other creature sounds and the party's pop are built, see [sound-effects.md sections 9 and 12](sound-effects.md#12-rooms-creature-states); the pop is in the view, [sound-effects.md section 9](sound-effects.md#9-workshop-casino-prison-and-portal)), the music and its null-handle kick (ours takes the
-  music as started), the tile flash and
-  effects, the wheel's spin (its `random(2)` is drawn), 156's turn result beyond
-  waiting for it.
+- Other implementation gaps: the table's four-second sound, the music and its null-handle kick (ours takes
+  music as started), the tile flash and effects, the wheel's appearance, and 156's turn result beyond
+  waiting for it. Sound coverage is in [sound-effects.md section 12](sound-effects.md#12-rooms-creature-states).
+  Wheel processing also has the simulation gap [Q1234](functions/00456980.md); drawing the gambler's
+  `random(2)` alone does not close it.
 - 154, the eviction a Casino's sale, loss or neighbour's change starts (`0x004D70D0`, `0x004D7100`,
   `0x004E44E0`), has a built return handler (ADR-0402, ADR-0406); neighbour
   notifications retain the deferred adapter outside the [live Library path](library-neighbour-kick.md).
