@@ -11,7 +11,7 @@ missing piece is tracked. This plan runs **one slice of 50 records** and stops. 
 further slice.
 
 **The method is not in this file.** How one function is checked, the stamp sheet's form and what a stamp
-commit needs are in `.agents/skills/verify-function/SKILL.md`; the decisions are ADR-0833 and ADR-0840.
+commit needs are in `.agents/skills/verify-function/SKILL.md`; the decisions are ADR-0833, ADR-0840 and ADR-0848.
 Read the skill before step 1. This file is the order of work.
 
 ## What you must not do
@@ -56,10 +56,12 @@ name and the file it is checked with. Do not reorder it, drop records from it or
 shows tier `?`, Ghidra has no function at that address: leave it out of its unit and list it in the
 hand-back note.
 
-## 2. Check each unit (two verifiers at a time)
+## 2. Check each unit (two independent verifiers a unit, ADR-0848)
 
-For each unit, write `build/verification/slice-NN/uNN.brief.md` from this template and start one
-`reviewer` subagent with it. Change only the bracketed parts.
+For each unit, write `build/verification/slice-NN/uNN.brief.md` from this template and start two
+fresh `reviewer` subagents with it at the same time, A and B, one unit at a time (they are the two
+subagents AGENTS.md allows). Neither sees the other's sheet. Change only the bracketed parts; the
+sheet path is `uNN.a.sheet` for A and `uNN.b.sheet` for B.
 
 ```
 Deep-check these function records. Follow .agents/skills/verify-function/SKILL.md exactly:
@@ -70,18 +72,25 @@ Do not open docs/research/functions/, the notes or the open questions before ste
 
 [one line per record from units.txt:  ADDRESS  tier  our file(s)]
 
-Write one stamp sheet for the whole unit to [absolute path]/build/verification/slice-NN/uNN.sheet,
+Write one stamp sheet for the whole unit to [absolute path]/build/verification/slice-NN/uNN.[a|b].sheet,
 in the skill's form, with commit: [the commit in BASE] on every record, and nothing else anywhere. Lesser gaps of this unit share one row, label @lesser.
 End your reply with: records checked, verdict counts, minutes spent, and any function you could not read.
 ```
 
-Record in `build/verification/slice-NN/cost.tsv`, one line a unit: unit, records, instructions, tokens
+Record in `build/verification/slice-NN/cost.tsv`, one line a verifier: unit and A or B, records, instructions, tokens
 the verifier used, minutes. If your harness does not report tokens, write `-` and keep the minutes.
 
 If a verifier cannot reach the binary, stop the slice and say so. Do not let it check from the record.
 
 ## 3. Adjudicate and apply (the caller, per unit)
 
+0. **Join the two sheets** into `uNN.sheet`, record by record, without reading the binary yet:
+   - the verdict is `not-ok` if either says so; `not-needed` only if both do;
+   - every gap of either sheet is kept; a difference both name is one line, at the higher severity,
+     with the clearer text;
+   - where one sheet names a `medium` or `high` gap and the other's note says that branch matches,
+     step 2 below settles it in the binary; a `low` gap of one sheet is kept without a read;
+   - both `note`s are kept, joined.
 1. `K stamp build/verification/slice-NN/uNN.sheet --agent codex --dry-run`. Fix what it refuses in the
    sheet (a row over 800 characters, a label with no row), not by hand in the record.
 2. **Read again only `medium` and `high` gaps**: for each, disassemble the addresses its text cites and

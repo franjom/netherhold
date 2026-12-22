@@ -42,10 +42,12 @@ What is not done twice:
 - **A callee stamped `ok` and not stale is not read again.** Cite its record.
 - **A route already walked is cited.** Step 4 walks up only until it meets an
   origin or a function whose stamp names a reaching test.
-- **One reading stands.** A finding is written as "read once". The second
+- **Two readings, then the builder's.** In a deep-check slice two fresh
+  verifiers read each unit independently and the caller joins their sheets
+  (ADR-0848). The caller reads again only the cited instructions of a
+  `medium` or `high` gap, or one the two readings disagree on. The next
   reading belongs to whoever builds the gap, who must read the binary before
-  writing code. The caller reads again only the cited instructions of a
-  `medium` or `high` gap, and no second reviewer re-derives a slice.
+  writing code.
 
 ## The five steps
 

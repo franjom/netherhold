@@ -19924,7 +19924,7 @@ handler in the room ticks and counts from the turn the door opens, as if the doo
 the clip length of object 109's art #0 in the simulation, or a native capture of the door's open time.
 
 ## ADR-0840 - the deep check runs in tiers, and a stamp commit needs only the gates
-**Date:** 2026-12-17 | **Status:** accepted | **Systems:** tooling-process
+**Date:** 2026-12-17 | **Status:** accepted · amended by ADR-0848: two verifiers a unit replace point 2 | **Systems:** tooling-process
 
 **Context.** The pilot of ADR-0833 cost about 68,000 tokens and 4.2 minutes a record for the verifier
 alone, and as much again unmetered for the caller. Much of it was the same finding handled again: each
@@ -19982,3 +19982,28 @@ the owner's Q314 outcome holds. No creature is offered at the drop.
 **Consequences.** The offering and its reward come two turns after the drop, as in DK2, and the sound is
 no longer early. 101 now posts message 0x47 to the room's owner, the recipe's speech from the reward routine
 (`0x004F1780`) or 1 on no match (`0x00472A7E`-`0x00472A97`), which the drop's offering never posted. This supersedes ADR-0400's last deviation and the open point of its amendment.
+
+## ADR-0848 - two independent verifiers read each deep-check unit
+**Date:** 2026-12-22 | **Status:** accepted | **Systems:** tooling-process
+
+**Context.** Under ADR-0840 one verifier's reading stands. The acceptance samples of slices 05 to 07
+found that this misses real differences: slice 07 was rejected twice, and each of its three blind
+samples found at least one concrete `medium` or `high` gap the stamp lacked (a zero-delay blow landing a
+turn early, a roulette wheel's extra shared random draw, a Casino setting read from the wrong room, a
+corpse blocking the Reaper's landing, a missing work-rate term), each of a different kind. In every
+sample the blind verifier also found every concrete gap the stamp had. The owner asked on 2026-12-22,
+before slice 08, for two verifiers a record.
+
+**Decision.** This replaces point 2 of ADR-0840 ("one reading stands") for the deep check; its other
+points hold.
+1. Every unit, of every tier, is read by two fresh verifiers, A and B, with the same brief, at the same
+   time, neither seeing the other's sheet.
+2. The caller joins the two sheets: `not-ok` if either says so; every gap of either kept, a difference
+   both name written once at the higher severity.
+3. Where one names a `medium` or `high` gap that the other says matches, the caller settles it in the
+   binary, as ADR-0840 already has it read the cited instructions of every such gap.
+4. The acceptance sample of five blind records a slice stays, and so does its rule.
+
+**Consequences.** Verifier cost about doubles a record (slice 07: about 2 x 102 agent-minutes); the
+cost table shows whether the sample's miss rate falls enough to pay for it. If two slices in a row
+pass their sample with no missed gap, the owner may decide to keep two verifiers for M and L units only.
