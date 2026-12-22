@@ -254,7 +254,8 @@ mode. Return 1.
 **Built (ADR-0167, `HashVersion` 72):** the survey's attack choice (§5) in
 `SpellRules.SurveyAttack`, run by `CombatTargetRules.Choose` for every non-worker; the
 fight-starter's nibble in `Engage` and `EngageHeart`; the cooldown gate §4 with
-the work-rate divisor, a never-cast slot being `CreatureState.NeverUsed` (−1); the spell arm §6 as
+the work-rate divisor, subject to the shared [Q1240 input gap](functions/0048C800.md),
+  a never-cast slot being `CreatureState.NeverUsed` (−1); the spell arm §6 as
 `FightRules.StartCast`, stamping the slot at the start; action 16 §7 as `CastFires`/`FireSpell`, firing when the turn is
 past start + delay, with the lead on the target's last move, from the slot's origin
 turned by the caster's heading (ADR-0489), the shot starting at the caster's height plus the slot's origin height and launched with the aim height (ADR-0728; gravity and the rest of the flight's height are Q398); the cannot-cast

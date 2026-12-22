@@ -37,7 +37,8 @@ the creature. In order:
 ## 2. Leave, `0x0047A980`, and the fight-leave routine `0x0045ADC0`
 
 The leave hook calls `0x0045ADC0(creature)`, then `0x004887D0(creature, 0, 0)`, then sets
-word `+0x3D5` = 0.
+word `+0x3D5` = 0. Managed `LeaveCombat` clears `Running` without marking
+`SpeedSetTick`; the conditional same-turn modifier gap is [Q399](functions/0047A980.md).
 
 `0x0045ADC0` takes no stack argument: it decides from the creature alone.
 
@@ -62,12 +63,16 @@ resume outside 22 (`travel-states.md` §2), because entering a walk runs no hook
 
 | DK2 word | DK2's name | Writers and readers (scan) | Ours |
 |---|---|---|---|
-| `+0x3D5` | `ReportingTo` (dumper) | written 0 by the constructor and both hooks; read only by the dumper | not modelled; nothing to model |
+| `+0x3D5` | `ReportingTo` (dumper) | written 0 by the constructor and both hooks; read only by the dumper | not modelled; no gameplay consumer proved, omission awaits disposition (Q1186) |
 | `+0x64`, `+0x66`, `+0x68` | none | three words; meaning **UNKNOWN**. `0x004A21C0` adds `0x40` to each and wraps at `0x7FF`, but it may be object code, so that is not shown to be about creatures; torture sets `+0x64` = `0x600`, the hand pick-up and torture clear them | not modelled. **Not** `CurrentlyDoingJobId`, which is state `+0x64` (creature `+0x2B2`) |
-| `+0x95`, `+0x97`, `+0x99` | none | a signed triple: torture and `0x004A7040` write it, `0x0049B9F0` reads it as three ints | not modelled |
+| `+0x95`, `+0x97`, `+0x99` | none | a signed triple: torture and `0x004A7040` write it; `0x0049B9F0` serializes an object triple, which does not prove creature gameplay consumption | not modelled; meaning UNKNOWN (Q1191) |
 | `+0x502`, slots `+0x504`/`+0x514` | — | the engagement and the attacker slots | `FightTarget*`, `EngagedMelee`/`EngagedRanged` |
 | `+0x3F9`, `+0x3E6` bit 2 | `AttackingId`, `AttackAbnormalTargets` | the forced target | the same names |
 | `+0x232` bit 7, `+0x233` bit 0 | `is_blocker`, `ignore_blocker` (body `+0x10E` bit 7, `+0x10F` bit 0; the dumper's names) | the body bits below; the older docs' "hero bit" for `+0x233` bit 0 is `ignore_blocker` | `Body.IsBlocker`, `Body.IgnoreBlocker`; the NonFighter tail, `0x004D5B30` and `0x00460A3F` are not built |
+
+The two omitted triples remain UNKNOWN, with no positive gameplay, RNG or timer
+consumer proved; their hook omissions are low gaps, not established cosmetic effects
+([0047A810](functions/0047A810.md), Q1191).
 
 **The body bits** (STRONGLY INFERRED, reviewer re-read, ADR-0756; built). Separation's arm 2
 (`navigation-and-steering.md` §3.2) reads them. `spFighting` clears both on every entry, sets

@@ -55,11 +55,11 @@ not 25%. Shared naming had grouped unlike mechanisms.
 ### What moves it
 
 Two bonuses of **ten points** each, stacking to exactly 100%. DK2 adds
-`0x199` = 409 = 0.0999 per bonus to `0x3b3` from two independent flags
-(`FUN_00488930`), plus an unimplemented third term of `205` = **0.05** per unit
-of a byte counter on another object the creature points at, most likely the
-torture tally. Also unimplemented: DK2's non-worker branch, which reads
-`DroppedToDoJobId` for a creature without `IsWorker`.
+`0x199` = 409 = 0.0999 per bonus to `+0x3B3` from two independent flags.
+`Efficiency.Bonuses` implements both worker and non-worker slap/drop paths.
+The remaining enhancement term is the conditional Crypt Wizard contribution,
+not a torture tally; see [00488930 and Q1240](functions/00488930.md).
+The independent per-level base-rate increment is [Q1241](functions/0048B120.md).
 
 - **A slap: +10, and it does not stack** — repeated slapping leaves it at 90%.
   **It lasts 25 game seconds, CONFIRMED (owner, 2026-09-06):** *"timeout for
@@ -129,18 +129,11 @@ immediately (expect 3000 → 2727, 60 health), then change exactly one thing and
 re-read the same seam — create an imp, claim or reinforce some tiles, let an imp
 level, or slap and let it wear off. Whichever moves 2727 to 2690 is the cause.
 
-### The work rate does NOT change with level
+### Work rate across levels
 
-**CONFIRMED (owner, 2026-09-05): a level-3 imp and a freshly created level-1 imp
-reinforce the same wall in 13.1 s and 13.3–13.4 s.** No level effect, and a
-13-second job could not have hidden one. The level-up routine `FUN_0048b120`
-adds a level-scaled stat to a field at `0x3af`, which predicted 7.5 to 11
-seconds at the stat table's level-3 percentages; so that reading is wrong
-somewhere — not the imp's path, or the stat is zero for imps, or the field is not
-the one the work handlers read. **The measurement is the fact and the decompile
-is the hypothesis.** An earlier pair of claim readings (level 1 at 1.30–1.40 s,
-level 2 at 1.16–1.20 s) is not support: 0.17 s of hand timing on a job whose
-work phase is 1.0 s. Recorded so nobody re-derives it from the same two numbers.
-
+CONFIRMED: the owner's level-3 and level-1 imps reinforced the same wall in 13.1 s and
+13.3–13.4 s (2026-09-05). This agrees with the shipped data's zero per-level
+work-rate increment; the additive native path and authored-data gap are
+[Q1241](functions/0048B120.md). It does not establish equivalence for custom data.
 ---
 

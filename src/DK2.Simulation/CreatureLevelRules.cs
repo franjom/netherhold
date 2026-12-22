@@ -131,8 +131,8 @@ public static class CreatureLevelRules
     /// carried across as its share of the maximum — <c>ratio = (health &lt;&lt; 12) / oldMax</c>
     /// in 12-bit fixed point, <c>new = (ratio × newMax) &gt;&gt; 12</c> — applied as a delta through
     /// the health routine, which clamps at the new maximum. A Combat Pit fighter's move to 1 at the
-    /// cap is <see cref="LeaveThePitAtTheCap"/>; the <c>+0x3AF</c> adjustment is not modelled
-    /// (Q427). Its twenty call sites include the experience adder, the party spawn and the trigger
+    /// cap is <see cref="LeaveThePitAtTheCap"/>; the omitted per-level work-rate increment is tracked
+    /// in Q1241 (docs/research/functions/0048B120.md). Its twenty call sites include the experience adder, the party spawn and the trigger
     /// actions, so every promotion goes through it. Returns whether it rose.</summary>
     public static bool LevelUp(in StateHookContext hooks, CreatureDef creature, CreatureState state)
     {

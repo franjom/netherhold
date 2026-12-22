@@ -120,7 +120,9 @@ it takes the modified `MeleeRecharge` in ticks from `0x00494EF0`, shifts it
 left by 12 into fixed point, and divides it by a dword reached through
 `creature+0x3AF` and `+0x3B3`; it then adds the stamp at `creature+0x427` and
 passes a zero stamp immediately and otherwise returns `stamp + interval < now`
-([0048C9B0](functions/0048C9B0.md)).
+([0048C9B0](functions/0048C9B0.md)). The shared work-rate input remains partial
+for custom Crypt Wizard registration (Q1240); no positive shipped reach or native
+runtime comparison was established.
 
 So `MeleeRecharge` is genuinely a recharge — it simply is not the one the melee
 swing waits on. Gate B gates **starting** melee action 17 in the fight state's

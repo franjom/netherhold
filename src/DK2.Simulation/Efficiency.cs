@@ -45,8 +45,8 @@ public static class EfficiencyRules
     /// as DK2 builds <c>WorkEnhancement</c> — a slap that has not run out, and still doing the job
     /// it was dropped onto (<see cref="CreatureState.DroppedTask"/> holds the kind of task the drop
     /// found, not merely "was dropped" — ADR-0069), or for a non-worker the job of the room it was
-    /// dropped on (<see cref="CreatureState.DroppedToDoJob"/>, ADR-0215). Not implemented: a third
-    /// term of 0.05 per keeper-held counter unit, most likely the torture tally.</summary>
+    /// dropped on (<see cref="CreatureState.DroppedToDoJob"/>, ADR-0215). The additional work-rate
+    /// term remains unimplemented; see Q1240 and docs/research/functions/00488930.md.</summary>
     public static int Percent(CreatureState creature, CreatureDef definition)
     {
         return BasePercent + (BonusPercent * Bonuses(creature, definition));

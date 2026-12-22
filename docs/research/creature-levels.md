@@ -92,12 +92,10 @@ nothing read them until 2026-09-05, so every stat in the simulation was silently
 the level-1 value. The binary agrees a level is per-creature: `Creature.cpp`'s
 debug dump prints `Level` and `ExperiencePoints` as instance fields.
 
-**A worker's work rate is NOT one of the levelled stats** (owner, 2026-09-05):
-a level-3 imp and a freshly created level-1 imp reinforce the same wall in
-13.1 s and 13.3–13.4 s. The prediction that it *would* scale came from reading
-the level-up routine as adding a level-scaled stat to the work-rate field, and
-the stopwatch refused it on a 13-second job that could not have hidden a 25%
-change. See `tile-work.md`, "The work rate does NOT change with level".
+Shipped work-rate increments are zero; the native level-up path separately adds
+the definition's per-level work-rate value. The omitted authored-data contribution
+is [Q1241](functions/0048B120.md); the shipped field's exact label remains UNKNOWN.
+See [the work-rate measurements](tile-work-efficiency.md#work-rate-across-levels).
 
 **Ten of the 32 stats are 100% at every level** — own-land regeneration among
 them, so an Imp heals at 67 a second at level 1 and at level 10. "Levels scale
@@ -175,7 +173,8 @@ DK2 sequence; pixel parity and native timing remain unmeasured.
   Speed and RunSpeed rows have no reader: `Creature_SetSpeedMode` (`0x004887D0`) takes
   the speed from the definition (`creature+0x370`, then `+0x5B4`/`+0x5B8`/`+0x5BC`), one
   record shared by every creature of a type, and `Creature_LevelUp` (`0x0048B120`)
-  rescales health only. In the Level 4 capture a walking Imp steps 0.4617 tiles a tick at
+  rescales health without changing speed (its separate work-rate increment is Q1241).
+  In the Level 4 capture a walking Imp steps 0.4617 tiles a tick at
   every level from 1 to 8, and nine creature types keep one walking and one running speed
   across their levels. **Higher-level Imps are faster** (the owner's 2026-09-04
   observation stands) **because of Imp Haste** (for the Imp; other casters of `0x0048CAD0` are

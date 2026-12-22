@@ -9,6 +9,9 @@ The Crypt is room 26, terrain 41; it is distinct from the Graveyard's object
 75, also called a crypt. Shipped-map reachability is recorded in
 [guard-room section 7](guard-room.md#7-the-rest-of-category-11-the-crypts-states-274277).
 
+The conditional Wizard occupancy/work-rate gap is [Q1240](functions/004D8E60.md).
+It has no positive shipped reach or native custom-scene comparison.
+
 ## Assets present
 
 Read the records by their own id bytes, not their position in the file.

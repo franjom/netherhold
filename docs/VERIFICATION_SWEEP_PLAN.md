@@ -234,6 +234,7 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 07 (original rejected attempt) | 50 | 16 + 1 focused followup | unavailable | 102.49 measured verifier agent-min + unmeasured | unavailable | 6 / 43 / 1 (rejected) | 62 (Q1173–Q1234) |
 | 07 (first repair; rejected) | 50 | 2 full units + targeted audits of 42 records | unavailable | 33.32 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 (rejected) | 2 more (Q1235–Q1236); 64 total |
 | 07 (second repair; no exclusions) | 50 | 2 full units (9 records) | unavailable | 27.27 additional reported agent-min + unmeasured | unavailable | 7 / 42 / 1 | 3 more (Q1237–Q1239); 67 total |
+| 07 (returned u03 redo; accepted slice retained) | 12 | 1 full unit (664 instructions) + targeted support reviews | unavailable | 14.82 reported agent-min + unmeasured | unavailable | 3 / 9 / 0 | Q1240–Q1241; existing Q399 narrowed |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
 The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured
@@ -256,7 +257,19 @@ The first repair cost 33.32 reported agent-minutes (`repair-01/cost.tsv`). Secon
 followup: 27.27 additional reported agent-minutes, 163.08 combined reported/measured across
 all attempts. Parent work, gates, documentation and unreported effort remain unmetered;
 tokens are unavailable. These costs are not benchmark throughput or a new projection.
-All 50 selected stamps are fresh: 44 name base `45f98fbf5`; six retain `257e89955` because their
+At the accepted second-repair handoff, all 50 selected stamps were fresh: 44 named base `45f98fbf5`; six retained `257e89955` because their
 implementation source is byte-identical. Nine records were restamped in this repair; selected
 record `004E7FE0` received a body-only correction without a unit redo or stamp change.
-Q1174 and Q1209 are answered; the selected result is in the second-repair row above.
+Q1174 and Q1209 are answered; the accepted selected result is in the second-repair row above.
+
+The returned u03 redo is separate from that accepted slice: a fresh native-first verifier
+reread the locked 12 records and 664 instructions. Its 35 gap lines are 31 medium and four
+low; all 53 historical items and 12 writer audits (111 omission/comment candidates) were
+adjudicated. Q1240 is conditional custom Crypt Wizard registration; Q1241 is the authored
+nonzero level-up increment. See their function records for evidence and limits.
+The Casino Q1237 and finale Q1201 corrections were targeted audits, without a unit redo.
+No executable behavior changed and no new native runtime scene was run.
+The returned-unit and targeted support reviews were clear. Cost is 8.42 + 5.73 + 0.67 =
+14.82 reported agent-minutes; tokens are unavailable, and parent work, documentation and
+gates are unmetered. Evidence and pending handback are in
+[the redo handback](../build/verification/slice-07-u03-redo/HANDBACK.md).

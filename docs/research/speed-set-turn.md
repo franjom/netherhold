@@ -99,6 +99,9 @@ walks to its bed at half speed.
   ([record](functions/004887D0.md), STRONGLY INFERRED). A tree fired from an event inside
   a handler would mark before the restore; that case is unread (one Level9 record under
   event 6).
+- The Combat leave hook also lacks the same-turn mark; a wounded or water-slowed
+  fighter can receive modifiers again before moving. Outcome remains unmeasured
+  ([0047A980](functions/0047A980.md), Q399).
 - Haste and Slow (Q399) are unchanged, with one numerically different case: a
   hasted creature in water on a marked turn is 1.5 x base in ours and base in
   DK2.

@@ -78,9 +78,11 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   `dk2tools kb verified` and `kb check` report current stamps and gaps. Slices use ADR-0840
   and the [slice plan](plans/2026-12-17-kb-deep-check-slices.md); measured results and costs are in
   [verification plan §8](VERIFICATION_SWEEP_PLAN.md#8-the-deep-check-and-the-verified-stamp-pilot-of-2026-12-16).
-  Slice 07 has a second repair after two rejected attempts; its scope, result, followup disclosures
-  and costs are there, with the [handback](../build/verification/slice-07/HANDBACK.md). No runtime check
-  or code fix accompanies it; Casino wheel RNG (Q1234) and zero-windup timing (Q1235) remain open.
+  Slice 07's second repair is accepted; its scope, results and costs are there, with
+  the [accepted handback](../build/verification/slice-07/HANDBACK.md). The separate returned-u03
+  redo awaits handback/acceptance (2026-12-22): see the [redo handback](../build/verification/slice-07-u03-redo/HANDBACK.md)
+  and verification plan. No executable fix or native runtime scene accompanies the redo;
+  Casino wheel RNG (Q1234) and zero-windup timing (Q1235) remain open.
 
 - Milestones and acceptance criteria: [reimplementation plan §8](../DK2_REIMPLEMENTATION_PLAN.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation

@@ -19,9 +19,9 @@ Whole-vein tagging: see the [action-42 decision](functions/00512EE0.md) and
 
 ## Efficiency — the work rate is a creature stat, and DK2 shows it
 
-Moved to `tile-work-efficiency.md`, with "The slap confirms the whole model, and
-quantises the bonus" and "The work rate does NOT change with level". What the
-swing arithmetic below needs:
+Moved to [tile-work-efficiency.md](tile-work-efficiency.md), including the slap
+measurement and [work rate across levels](tile-work-efficiency.md#work-rate-across-levels).
+What the swing arithmetic below needs:
 
 | Efficiency | health a swing off a seam | gold a swing | observed |
 |---|---|---|---|
