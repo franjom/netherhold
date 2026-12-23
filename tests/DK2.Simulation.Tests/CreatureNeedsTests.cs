@@ -421,80 +421,113 @@ public class CreatureNeedsTests
         Assert.Equal(20, state.LastAteTick);
     }
 
-    // ---- terrain health deltas --------------------------------------------
+    // ---- terrain health deltas (0x0048A674, every turn) ---------------------
+
+    private static GameSimulation TerrainSimulation(GameDatabase db, WorldState world, params ICreatureUpdateStep[] before)
+    {
+        return new GameSimulation(db, world, 42,
+            [new CreatureUpdateSystem([.. before, new TerrainHealthStep()]), new CollapseSystem(), new CreatureHealthSystem()]);
+    }
+
+    /// <summary>The shipped Hero Lair: terrain 35, Damage -67.</summary>
+    private static GameDatabase WithHeroLair(Func<CreatureDef, CreatureDef>? edit = null)
+    {
+        GameDatabase fixture = Db;
+        TerrainDef path = fixture.TerrainById(Dk2TerrainFixture.ClaimedPath);
+        return new GameDatabase(
+            fixture.Terrain.Values.Where(t => t.TerrainId != HeroLairRules.HeroLairTerrainId)
+                .Append(path with { TerrainId = HeroLairRules.HeroLairTerrainId, Name = "Hero Lair", Damage = -67 }),
+            fixture.Rooms.Values, fixture.Creatures.Values.Select(edit ?? (c => c)), fixture.Variables,
+            objects: fixture.Objects.Values);
+    }
+
+    private static CreatureState SpawnOn(GameDatabase db, WorldState world, byte terrain, byte creature, TilePos at, byte owner = Keeper)
+    {
+        world.Tile(at.X, at.Y).TerrainId = terrain;
+        CreatureState state = world.SpawnCreature(db, creature, owner, at);
+        // A liquid's floor is lower than the spawn height, and no mover runs here to bring it down.
+        state.PosZ = FloorHeightRules.RelativeAt(world, db, state.PosX, state.PosY);
+        return state;
+    }
 
     [Fact]
-    public void AVampireInWaterLosesAHundredHealthASecond()
+    public void AVampireInWaterLosesAHundredHealthATurn()
     {
-        // Water's TerrainDef.Damage is 100, read by nothing but the asset
-        // catalogue until the owner's observation. The creature is a Vampire
-        // because water charges only what cannot cross it, and in the shipped
+        // The creature is a Vampire because water charges only what cannot cross it, and in the shipped
         // roster that is the Vampire and the Unique Vampire and nothing else.
         GameDatabase db = Db;
         WorldState world = World(db);
-        var pond = new TilePos(3, 6);
-        world.Tile(pond.X, pond.Y).TerrainId = Dk2TerrainFixture.Water;
-
-        CreatureState vampire = world.SpawnCreature(db, VampireId, Keeper, pond);
+        CreatureState vampire = SpawnOn(db, world, Dk2TerrainFixture.Water, VampireId, new TilePos(3, 6));
         var events = new ListEventSink();
 
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
+        GameSimulation sim = TerrainSimulation(db, world);
         sim.ObserveWith(events);
-        sim.Run(Second * 3);
+        sim.Run(1);
+        Assert.Equal(2400, vampire.Health);
 
+        sim.Run(2);
         Assert.Equal(2500 - 300, vampire.Health);
-        Assert.Contains(events.Events, e => e.Kind == "creature_terrain_health");
+        Assert.Equal(3, events.Events.Count(e => e.Kind == "creature_terrain_health"));
     }
 
     /// <summary>An ordinary health change is refused for a creature that is down
-    /// (<c>0x004B2CE0</c>, mode 0 with the dying bit), so a terrain that heals, as the Hero Lair's
-    /// does, lifts a standing creature and not a collapsed one; the source is stamped either way
-    /// (<c>0x004B2CF3</c>).</summary>
+    /// (<c>0x004B2CE0</c>, mode 0 with the dying bit), so a terrain that heals lifts a standing creature
+    /// and not a collapsed one; the source is stamped either way (<c>0x004B2CF3</c>).</summary>
     [Fact]
     public void AHealingTerrainHealsTheStandingAndNotTheDown()
     {
-        GameDatabase fixture = Db;
-        var db = new GameDatabase(
-            fixture.Terrain.Values.Select(t => t.TerrainId == Dk2TerrainFixture.Water ? t with { Damage = -67 } : t),
-            fixture.Rooms.Values, fixture.Creatures.Values, fixture.Variables, objects: fixture.Objects.Values);
+        GameDatabase db = WithHeroLair();
         WorldState world = World(db);
-        TilePos pond = new TilePos(3, 6), otherPond = new TilePos(4, 6);
         const byte tileOwner = 5;
-        foreach (TilePos at in new[] { pond, otherPond })
-        {
-            world.Tile(at.X, at.Y).TerrainId = Dk2TerrainFixture.Water;
-            world.Tile(at.X, at.Y).OwnerPlayerId = tileOwner;
-        }
-
-        CreatureState standing = world.SpawnCreature(db, VampireId, Keeper, pond);
+        CreatureState standing = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(3, 6));
+        CreatureState down = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(4, 6));
+        world.Tile(3, 6).OwnerPlayerId = world.Tile(4, 6).OwnerPlayerId = tileOwner;
         standing.Health = 1000;
-        CreatureState down = world.SpawnCreature(db, VampireId, Keeper, otherPond);
         down.Health = 0;
         Assert.True(CreatureDeathRules.Collapse(new StateHookContext(world, db), down));
 
-        new GameSimulation(db, world, 42, [new CreatureHealthSystem()]).Run(Second);
+        TerrainSimulation(db, world).Run(1);
 
         Assert.Equal(1067, standing.Health);
+        Assert.Equal(tileOwner, standing.HealthSourcePlayerId);
         Assert.Equal(0, down.Health);
         Assert.Equal(tileOwner, down.HealthSourcePlayerId);
+    }
+
+    /// <summary>A hero on Hero Lair terrain takes the regeneration block's arm (<c>0x00488A8F</c>) and the
+    /// terrain block, 134 a turn; a keeper's creature the terrain block alone.</summary>
+    [Fact]
+    public void AHeroHealsTwiceATurnOnTheHeroLairAndAKeepersCreatureOnce()
+    {
+        GameDatabase db = WithHeroLair();
+        var world = WorldState.FromMap(
+            db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+        CreatureState hero = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(3, 6), PlayerIds.Good);
+        CreatureState kept = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(4, 6));
+        hero.Health = kept.Health = 1000;
+
+        GameSimulation sim = TerrainSimulation(db, world, new CreatureStatusSystem());
+        sim.Run(1);
+        Assert.Equal(1134, hero.Health);
+        Assert.Equal(1067, kept.Health);
+
+        // Both stop at the maximum.
+        sim.Run(Second * 3);
+        Assert.Equal(1500, hero.Health);
+        Assert.Equal(1500, kept.Health);
     }
 
     [Fact]
     public void AGoblinWadesTheSameWaterForNothing()
     {
         // CONFIRMED (owner, Q118): "no creature that can traverse through water
-        // looses health" — charging everything standing in water would drown an
-        // imp in five seconds doing the job the owner watched it do. Same tile and
-        // terrain as the test above, run ten times as long; one flag differs.
+        // looses health". One flag differs from the Vampire's test.
         GameDatabase db = Db;
         WorldState world = World(db);
-        var pond = new TilePos(3, 6);
-        world.Tile(pond.X, pond.Y).TerrainId = Dk2TerrainFixture.Water;
-
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, pond);
+        CreatureState goblin = SpawnOn(db, world, Dk2TerrainFixture.Water, GoblinId, new TilePos(3, 6));
         var events = new ListEventSink();
 
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
+        GameSimulation sim = TerrainSimulation(db, world);
         sim.ObserveWith(events);
         sim.Run(Second * 30);
 
@@ -506,84 +539,281 @@ public class CreatureNeedsTests
     public void AnImpCrossesWaterForFreeAndBurnsInLava()
     {
         // The pairing that makes the rule per-hazard rather than per-creature:
-        // the Imp carries CanWalkOnWater and not CanWalkOnLava, so one creature
-        // is immune to one hazard and killed by the other. Both halves are the
+        // the Imp carries CanWalkOnWater and not CanWalkOnLava. Both halves are the
         // shipped record's.
         GameDatabase db = Db;
         WorldState world = World(db);
-        var pond = new TilePos(3, 6);
-        var fire = new TilePos(4, 6);
-        world.Tile(pond.X, pond.Y).TerrainId = Dk2TerrainFixture.Water;
-        world.Tile(fire.X, fire.Y).TerrainId = Dk2TerrainFixture.Lava;
+        CreatureState wader = SpawnOn(db, world, Dk2TerrainFixture.Water, Dk2TerrainFixture.ImpCreatureId, new TilePos(3, 6));
+        CreatureState burner = SpawnOn(db, world, Dk2TerrainFixture.Lava, Dk2TerrainFixture.ImpCreatureId, new TilePos(4, 6));
 
-        CreatureState wader = world.SpawnCreature(
-            db, Dk2TerrainFixture.ImpCreatureId, Keeper, pond);
-        CreatureState burner = world.SpawnCreature(
-            db, Dk2TerrainFixture.ImpCreatureId, Keeper, fire);
-
-        // No movement system, so neither imp goes anywhere. Own-land healing is
-        // not in play either — this fixture map's water and lava belong to
-        // nobody — which matters because an Imp regenerates 67 a second at home
-        // and would otherwise outheal the lava.
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
-        sim.Run(Second * 3);
+        TerrainSimulation(db, world).Run(3);
 
         Assert.Equal(500, wader.Health);
         Assert.Equal(500 - 300, burner.Health);
     }
 
     [Fact]
-    public void ACreatureLeftInLavaLongEnoughBurnsToDeath()
+    public void ACreatureLeftInLavaBurnsToDeathInFifteenTurns()
     {
-        // Fifteen seconds for a Goblin. Which is why the cadence matters and is
-        // flagged as ours (Q118): per tick instead of per second would make
-        // hazards twenty times deadlier, and the owner's answer removed the
-        // easy way to measure it — nothing they can walk into water is charged
-        // at all.
         GameDatabase db = Db;
         WorldState world = World(db);
-        var fire = new TilePos(3, 6);
-        world.Tile(fire.X, fire.Y).TerrainId = Dk2TerrainFixture.Lava;
+        CreatureState goblin = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
 
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, fire);
-
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
-        sim.Run(Second * 15);
+        GameSimulation sim = TerrainSimulation(db, world);
+        sim.Run(14);
+        Assert.Equal(100, goblin.Health);
+        Assert.NotEqual(CreatureActivity.Dying, goblin.Activity);
 
         // Out of health, and now in the dying window rather than dead.
+        sim.Run(1);
         Assert.Equal(0, goblin.Health);
         Assert.Equal(CreatureActivity.Dying, goblin.Activity);
     }
 
+    /// <summary>DK2 collapses inside the damage call (<c>0x004B2FB5</c>): the creature is down before the rest of
+    /// its own update and before the next creature's, with no later collapse pass.</summary>
     [Fact]
-    public void TerrainIsStillAppliedToACollapsedCreatureButCannotTakeItFurther()
+    public void ACreatureTerrainFellsCollapsesInItsOwnUpdate()
     {
-        // Terrain acts on whatever is in it, down creatures included — lying in
-        // lava is no safer than walking through it — but has no observable effect
-        // during the rescue window: a creature at zero health cannot be taken
-        // lower, so the clamp makes every later second a no-op and exactly one
-        // terrain event fires, the partial hit that took it to zero. Kept unskipped
-        // because it matters the moment anything can heal a down creature in place.
         GameDatabase db = Db;
         WorldState world = World(db);
-        var fire = new TilePos(3, 6);
-        world.Tile(fire.X, fire.Y).TerrainId = Dk2TerrainFixture.Lava;
+        CreatureState older = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
+        CreatureState newer = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(4, 6));
+        older.Health = newer.Health = 50;
+        var seen = new List<(int Id, bool NewerDying)>();
 
-        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, fire);
+        new GameSimulation(db, world, 42,
+            [new CreatureUpdateSystem(new TerrainHealthStep(), new WatchStep(c => seen.Add((c.Id, CreatureDeathRules.IsDying(newer)))))]).Run(1);
+
+        Assert.Equal([(newer.Id, true), (older.Id, true)], seen);
+        Assert.True(CreatureDeathRules.IsDying(older));
+    }
+
+    /// <summary><c>0x004B2CE0</c> refuses a heal too for an <c>OnlyAttackableByHorny</c> kind (<c>0x004B2E1C</c>)
+    /// and for a dragged creature (<c>0x004B2E08</c>), on the hero's arm and the terrain block alike; a creature
+    /// in the hand is healed.</summary>
+    [Fact]
+    public void AHealIsRefusedForTheDraggedAndTheHornysPreyButNotInTheHand()
+    {
+        GameDatabase db = WithHeroLair(c => c.CreatureId == VampireId ? c with { Flags = c.Flags | CreatureFlags.OnlyAttackableByHorny } : c);
+        var world = WorldState.FromMap(
+            db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper, Rival]);
+        CreatureState prey = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, VampireId, new TilePos(3, 6), PlayerIds.Good);
+        CreatureState dragged = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(4, 6), PlayerIds.Good);
+        CreatureState held = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(5, 6));
+        prey.Health = dragged.Health = held.Health = 1000;
+        dragged.CarriedByCreatureId = prey.Id;
+        held.InHand = true;
+
+        new GameSimulation(db, world, 42, [new CreatureUpdateSystem(new CreatureStatusSystem(), new TerrainHealthStep())]).Run(1);
+
+        Assert.Equal(1000, prey.Health);
+        Assert.Equal(1000, dragged.Health);
+        Assert.Equal(1067, held.Health);
+    }
+
+    /// <summary>A Prison inmate's health is PrisonSystem's alone (ADR-0064).</summary>
+    [Fact]
+    public void AnInmateIsNotChargedByTerrain()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState inmate = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
+        inmate.Dk2StateId = PrisonRules.ReturningState;
+        Assert.True(PrisonRules.IsPrisonInmate(inmate));
+
+        new GameSimulation(db, world, 42, [new TerrainHealthStep()]).Run(1);
+
+        Assert.Equal(1500, inmate.Health);
+    }
+
+    [Fact]
+    public void TerrainCannotTakeACollapsedCreatureFurther()
+    {
+        // 0x004B2DE7: a dying creature refuses an ordinary change, so exactly one
+        // terrain event fires, the partial hit that felled it.
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState goblin = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
         goblin.Health = 50;
         var events = new ListEventSink();
 
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
+        GameSimulation sim = TerrainSimulation(db, world);
         sim.ObserveWith(events);
-        sim.Run(Second * 5);
+        sim.Run(Second * 2);
 
         Assert.Equal(CreatureActivity.Dying, goblin.Activity);
-        Assert.Equal(0, goblin.Health);
+        Assert.Contains("delta=-50", Assert.Single(events.Events, e => e.Kind == "creature_terrain_health").Detail);
+    }
 
-        // Exactly one: the 50 that was left, and nothing after.
-        Assert.Single(events.Events, e => e.Kind == "creature_terrain_health");
-        Assert.Contains("delta=-50", events.Events
-            .First(e => e.Kind == "creature_terrain_health").Detail);
+    [Fact]
+    public void AFlyerTakesNothingAndACreatureAboveTheFloorHalf()
+    {
+        GameDatabase fixture = Db;
+        var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values,
+            fixture.Creatures.Values.Select(c => c.CreatureId == VampireId ? c with { Flags = c.Flags | CreatureFlags.CanFly } : c),
+            fixture.Variables, objects: fixture.Objects.Values);
+        WorldState world = World(db);
+        CreatureState flyer = SpawnOn(db, world, Dk2TerrainFixture.Lava, VampireId, new TilePos(3, 6));
+        CreatureState falling = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(4, 6));
+        falling.PosZ = 0x800;
+
+        TerrainSimulation(db, world).Run(1);
+
+        Assert.Equal(2500, flyer.Health);
+        Assert.Equal(1450, falling.Health);
+    }
+
+    /// <summary>With the mover's gravity a creature put at the ordinary height is on lava's lower floor
+    /// before the terrain is asked, so it pays in full from its first turn.</summary>
+    [Fact]
+    public void ACreatureSettlesOntoTheLavaFloorAndPaysInFull()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState goblin = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
+        int floor = goblin.PosZ;
+        Assert.True(floor < 0);
+        goblin.PosZ = 0;
+
+        TerrainSimulation(db, world, new CreatureMovementSystem()).Run(3);
+
+        Assert.Equal(floor, goblin.PosZ);
+        Assert.Equal(1200, goblin.Health);
+    }
+
+    [Fact]
+    public void HalfOfAnOddHealRoundsTowardZero()
+    {
+        GameDatabase db = WithHeroLair();
+        WorldState world = World(db);
+        CreatureState goblin = SpawnOn(db, world, HeroLairRules.HeroLairTerrainId, GoblinId, new TilePos(3, 6));
+        goblin.Health = 1000;
+        goblin.PosZ = 0x800;
+
+        TerrainSimulation(db, world).Run(1);
+
+        Assert.Equal(1033, goblin.Health);
+    }
+
+    /// <summary>Possession never puts the height below the ordinary floor, and lava's floor lies lower:
+    /// a possessed creature standing in it is not one falling into it.</summary>
+    [Fact]
+    public void APossessedCreatureInLavaPaysInFull()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState goblin = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
+        goblin.PosZ = 0;
+        goblin.Possessed = true;
+
+        Assert.Equal(-100, CreatureHealthRules.TerrainHealthPerTurn(
+            world, db, db.CreatureById(GoblinId), goblin, db.TerrainById(Dk2TerrainFixture.Lava)));
+    }
+
+    /// <summary>The terrain is read once, before the move (<c>0x00488989</c>): the turn a creature steps in is
+    /// free and the turn it steps out is charged.</summary>
+    [Fact]
+    public void TheTerrainIsTheOneTheUpdateBeganOn()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        TilePos dry = new TilePos(2, 2), fire = new TilePos(3, 6);
+        CreatureState goblin = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, fire);
+        goblin.PosX = CreatureState.CentreOf(dry.X);
+        goblin.PosY = CreatureState.CentreOf(dry.Y);
+        var hop = new HopStep(fire);
+        GameSimulation sim = TerrainSimulation(db, world, hop);
+
+        sim.Run(1);
+        Assert.Equal(fire, goblin.Tile);
+        Assert.Equal(1500, goblin.Health);
+
+        hop.To = dry;
+        sim.Run(1);
+        Assert.Equal(dry, goblin.Tile);
+        Assert.True(goblin.Health < 1500);
+    }
+
+    [Fact]
+    public void TerrainDamageTakesTheHealthRoutinesMultiplierAndRefusals()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState armoured = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(3, 6));
+        CreatureState held = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(4, 6));
+        CreatureState dragged = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(5, 6));
+        CreatureState invulnerable = SpawnOn(db, world, Dk2TerrainFixture.Lava, GoblinId, new TilePos(6, 6));
+        armoured.ArmourTicks = 100;
+        held.InHand = true;
+        dragged.CarriedByCreatureId = armoured.Id;
+        invulnerable.InvulnerableTicks = 100;
+        world.Tile(4, 6).OwnerPlayerId = Rival;
+
+        new GameSimulation(db, world, 42, [new TerrainHealthStep()]).Run(1);
+
+        Assert.Equal(1450, armoured.Health);
+        Assert.Equal(1500, held.Health);
+        Assert.Equal(Rival, held.HealthSourcePlayerId);
+        Assert.Equal(1500, dragged.Health);
+        Assert.Equal(1400, invulnerable.Health);
+    }
+
+    private sealed class WatchStep : ICreatureUpdateStep
+    {
+        private readonly Action<CreatureState> _watch;
+
+        public WatchStep(Action<CreatureState> watch)
+        {
+            _watch = watch;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "watch";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            _watch(creature);
+        }
+    }
+
+    private sealed class HopStep : ICreatureUpdateStep
+    {
+        public HopStep(TilePos to)
+        {
+            To = to;
+        }
+
+        public TilePos To { get; set; }
+
+        public string Name
+        {
+            get
+            {
+                return "hop";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            CreatureUpdateSystem.RunAlone(context, this);
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            creature.PosX = CreatureState.CentreOf(To.X);
+            creature.PosY = CreatureState.CentreOf(To.Y);
+        }
     }
 
     [Fact]

@@ -14,7 +14,7 @@ namespace DK2.Simulation.Systems;
 /// and destruction, so a burnt bridge leaves what a sold one leaves (ADR-0031,
 /// CONFIRMED — owner, 2026-09-03, Q67).
 /// <para>The tile half only. The new lava then costs a creature standing there
-/// −100 a second via <see cref="CreatureHealthRules.TerrainHealthPerSecond"/>,
+/// −100 a turn via <see cref="CreatureHealthRules.TerrainHealthPerTurn"/>,
 /// and it is not stranded: the pathfinder enters a mover's starting tile without
 /// testing walkability. Not implemented: a dead body disappearing. UNKNOWN:
 /// gold's fate, blocked behind objects (M6, Q67).</para>

@@ -92,6 +92,14 @@ public sealed class SimulationContext
     /// Never an input to the following turn.</summary>
     internal int UpdateStartStateId { get; set; } = CreatureStateMachine.NoState;
 
+    /// <summary>The tile the creature being updated stood on when its update began: DK2 looks its tile and
+    /// terrain up once (<c>0x00488965</c>, <c>0x00488989</c>) and the terrain block reads them after the move
+    /// (<see cref="Systems.TerrainHealthStep"/>). Never an input to the following turn.</summary>
+    internal TilePos UpdateStartTile { get; set; }
+
+    /// <summary>The terrain of <see cref="UpdateStartTile"/> at that moment; 0 off the map.</summary>
+    internal byte UpdateStartTerrainId { get; set; }
+
     /// <summary>The creatures whose update has begun this tick (<see cref="Systems.CreatureUpdateSystem"/>),
     /// so a state set on one not in it is set before its own dispatch counts the Age up. Cleared
     /// before every turn; never an input to the following one.</summary>

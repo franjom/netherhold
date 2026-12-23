@@ -7,8 +7,8 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation.Systems;
 
-/// <summary>Regeneration, damage and death once per game second; the hunger clock is the needs
-/// routine's, in <see cref="CreatureEatSystem"/>.</summary>
+/// <summary>Lair healing, the cannot-sleep drain and death once per game second; terrain is every turn's, in
+/// <see cref="TerrainHealthStep"/>, and the hunger clock is the needs routine's, in <see cref="CreatureEatSystem"/>.</summary>
 /// <remarks>Zero health enters the rescue window rather than immediately creating a corpse.
 /// Lair healing follows the sleep step so a rescued sleeper can recover before collapse is booked.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/creature-needs.md")]
@@ -61,26 +61,6 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             }
 
             CreatureDef creature = database.CreatureById(state.CreatureTypeId);
-
-            // Terrain first. A creature that can cross the hazard pays nothing — which for water
-            // is all but the two vampires (CONFIRMED, Q118).
-            int terrain = CreatureHealthRules.TerrainHealthPerSecond(world, database, creature, state);
-            if (terrain != 0)
-            {
-                // 0x0048A789: the source is the owner of the tile underfoot (+8 & 0xFFF).
-                byte tileOwner = world.Tile(state.Tile.X, state.Tile.Y).OwnerPlayerId;
-                int landed = CreatureDeathRules.IsDown(state)
-                    ? CreatureHealthRules.RefuseForTheDying(state, tileOwner)
-                    : CreatureHealthRules.Apply(database, creature, state, terrain, tileOwner);
-                if (landed != 0)
-                {
-                    context.Emit(SystemName, "creature_terrain_health",
-                        $"creature={state.Id} type={creature.Name} " +
-                        $"player={state.OwnerPlayerId} delta={landed} " +
-                        $"health={state.Health}/{CreatureHealthRules.MaxHealth(database, creature, state)} " +
-                        $"at=({state.Tile.X},{state.Tile.Y})");
-                }
-            }
 
             // A dying creature does nothing but die: above all, no regeneration. A corpse counts its own clock down and does
             // nothing else — no health to regenerate, no hunger to feel, nothing
@@ -289,7 +269,8 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             return;
         }
 
-        int landed = CreatureHealthRules.Apply(context.Database, creature, state, regen, state.HealthSourcePlayerId);
+        int landed = CreatureHealthRules.ApplyOrdinary(
+            context.World, context.Database, creature, state, regen, state.HealthSourcePlayerId);
         if (landed != 0 && !ReferenceEquals(context.Events, NullEventSink.Instance))
         {
             context.Emit(SystemName, "creature_health",

@@ -17953,7 +17953,7 @@ of the capture's log matches, turns 1401-1900, 8466 draws (the log ends at 1900)
 `F:/DK2Evidence/studies/q712-thief-run--2026-11-12--001`, note `boundary-1869.md`.
 
 ## ADR-0759 - own-land regeneration is the creature update's, every turn
-**Date:** 2026-11-12 | **Status:** accepted | **Systems:** creatures, combat
+**Date:** 2026-11-12 | **Status:** accepted · amended by ADR-0849: terrain is every turn, and the hero arm of (a) is built | **Systems:** creatures, combat
 
 **Context.** Q712, Level 5: Imp 444 hit on turn 1847 went native 625, 476, 492, 508, 524, 540, +16
 a turn. Ours had 460 and then +67 a second, because `CreatureHealthSystem` regenerated once a game
@@ -18196,7 +18196,7 @@ blow left it above -16. Tests: `CollapseBookingTests` (three); `CreatureNeedsTes
 `HeroesDestroyedTests` follow (an overkill stays below zero).
 
 ## ADR-0765 - every damage path books the collapse; a slap collapses inside the command
-**Date:** 2026-11-12 | **Status:** accepted | **Systems:** creatures, combat
+**Date:** 2026-11-12 | **Status:** accepted · amended by ADR-0849: terrain collapses at once, in the creature update | **Systems:** creatures, combat
 
 **Context.** Every DK2 damage path reaches `Thing_ModifyHealth` (`0x004B2CE0`), whose collapse (`0x004B2FB5`,
 `Creature_Collapse` `0x0048B770`) is synchronous. Ours booked it (`CollapseDue`, run by `CollapseSystem`,
@@ -20007,3 +20007,28 @@ points hold.
 **Consequences.** Verifier cost about doubles a record (slice 07: about 2 x 102 agent-minutes); the
 cost table shows whether the sample's miss rate falls enough to pay for it. If two slices in a row
 pass their sample with no missed gap, the owner may decide to keep two verifiers for M and L units only.
+
+## ADR-0849 - terrain health is the creature update's, every turn
+**Date:** 2026-12-23 | **Status:** accepted | **Systems:** creatures, combat
+
+**Context.** OpenKeeper #1875 led to a re-reading of `0x0048A674..0x0048A789` in the creature update: every
+turn the terrain's Damage word goes unscaled to `0x004B2CE0`. Ours applied it once a second, to flyers
+too, past most of that routine's refusals. STRONGLY INFERRED; nothing captured or watched in DK2. Record
+`functions/00488930.md`, evidence `creature-needs.md` §3.
+
+**Decision.** `TerrainHealthStep` runs in the creature sweep, after `CarriedThingSoundSystem` and before
+`MakeUnhappySystem`. It takes the terrain of the tile the update began on (`0x00488989`), that tile's owner
+now as the source, and height and flight after the move. A flyer takes nothing; above the floor takes half,
+toward zero. `CreatureHealthRules.ApplyOrdinary` puts terrain and own-land changes through the health
+routine's mode-0 gates. A felled creature collapses at once (`CollapseSystem.Now`, `0x004B2FB5`). On terrain
+35 a hero player's creature takes the negated word in place of own-land regeneration
+(`0x00488A8F..0x00488AB3`) as well as the terrain block, 134 a turn; anyone else 67.
+
+**Ours still differs.** Prison inmates are skipped (ADR-0064). `IsFlying` lacks the worker bit and five
+animation exclusions (Q1040). The owner byte `+0x1095` is Q399, the heal effect at `0x00488BF2` Q766. A
+possessed creature is judged against the ordinary floor, standing in for DK2's physical pass. Whether DK2
+meant the hero's double heal is unknown.
+
+**Consequences.** Hash/save 636, pin `0xA66918E04256122C`, no new saved fields. Water and lava cost a
+creature that cannot cross them four times what they did. Settles Q771 for terrain only. Amends ADR-0759
+(Not built, (a)) and ADR-0765 (terrain no longer waits for the health pass).

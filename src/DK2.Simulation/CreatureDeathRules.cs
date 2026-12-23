@@ -187,6 +187,13 @@ public static class CreatureDeathRules
         return creature.Activity == CreatureActivity.Dying;
     }
 
+    /// <summary>DK2's dying bit (<c>+0x3E6</c> bit 21): the dying state, or a collapse DK2's damage call
+    /// would already have made and ours has booked (<see cref="HasDyingState"/>).</summary>
+    public static bool HasDyingBit(WorldState world, GameDatabase database, CreatureDef creature, CreatureState state)
+    {
+        return IsDying(state) || (HasCollapsed(state) && HasDyingState(world, database, creature, state));
+    }
+
     /// <summary>Whether this creature is dead and lying as a corpse — the second window, and the one an imp carries to a graveyard.</summary>
     public static bool IsCorpse(CreatureState creature)
     {

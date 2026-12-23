@@ -132,6 +132,9 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
             }
 
             context.UpdateStartStateId = creature.Dk2StateId;
+            TilePos startTile = creature.Tile;
+            context.UpdateStartTile = startTile;
+            context.UpdateStartTerrainId = context.World.Contains(startTile) ? context.World.Tile(startTile).TerrainId : (byte)0;
             context.CreaturesUpdatedThisTick.Add(creature);
             bool actionPolled = false;
             bool heldStateUpdated = false;

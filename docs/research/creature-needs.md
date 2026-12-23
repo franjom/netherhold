@@ -85,11 +85,12 @@ the Imp at 67 a second and King Reginald at 400. Everyone else is zero.
 creature's own update, every turn, not once a second (`0x00488A73..0x00488C32`, record
 `functions/00488930.md`). The loader divides the per-second value by the turn rate (unsigned, no
 floor): the Imp gains 16 a turn. The amount is level-scaled, capped at `0xFFFE`, and cut so health
-stops at the level maximum. Only a dying creature (bit 21) is skipped, not one at health 0 (ADR-0764). Level 5's Imp 444, hit on turn 1847, read 476, 492, 508, 524, 540 in
+stops at the level maximum. A dying, dragged or `OnlyAttackableByHorny` creature is refused, not one
+at health 0 (ADR-0764, ADR-0849). Level 5's Imp 444, hit on turn 1847, read 476, 492, 508, 524, 540 in
 DK2's own log. `CreatureHealthRules.OwnLandRegenPerTurn` builds it, from
 `CreatureHealthSystem.RegenerateOnOwnLand` in the creature update; the lair heal stays once a
-second. Not built: a Good creature on Hero Lair terrain (35) takes the terrain's damage word
-instead, and a heal effect spawns at `0x00488BF2` (Q766).
+second. A Good creature on Hero Lair terrain (35) takes the terrain's damage word negated instead
+(ADR-0849). Not built: the heal effect that spawns at `0x00488BF2` (Q766).
 
 Same shape as mana, where three terrain types out of 41 generate any (ADR-0017),
 and the reason to read a whole column before believing a rule is general.
@@ -139,9 +140,14 @@ a non-zero one:
 | **Hero Lair** | **−67** | **+67 health a turn**, to anything standing on it; a hero gets it twice (Q766) |
 
 Hero Lair is the entry that settles the sign: it is the hero side's answer to a
-keeper's lair, and it heals. So the column is a per-turn health delta (`0x0048A689`; ours still applies it once a second, Q118), and
-`CreatureHealthRules.TerrainHealthPerSecond` returns it negated so that positive
+keeper's lair, and it heals. So the column is a per-turn health delta, and
+`CreatureHealthRules.TerrainHealthPerTurn` returns it negated so that positive
 heals everywhere in that file.
+
+**Cadence — STRONGLY INFERRED (binary; ADR-0849).** Every creature turn, unscaled
+(`0x0048A674..0x0048A789`): 100 a turn in water and lava. The terrain is that of the tile the update
+began on. A flyer takes nothing and a creature above its floor half, toward zero. The change passes
+the health routine's refusals, and a creature it fells collapses at once. `TerrainHealthStep` builds it.
 
 **Crossing a hazard you can cross is free.** The owner, 2026-09-04: *"no creature
 that can traverse through water looses health"*. The flag that decides
@@ -170,20 +176,12 @@ to some, others are merely hindered by it."*
 
 **Lava is where the rule earns its keep.** Seven creatures carry `CanWalkOnLava`
 — Salamander, Firefly, Giant, Fairy, Horny and the unique Firefly and Salamander
-— so the other 39 burn. The Imp is the clean pair: free in water, dead in lava
-in five seconds.
+— so the other 39 burn. The Imp is the clean pair: free in water, burning in lava
+at 100 a turn.
 
-**Two things are still ours.** The **cadence** is per game second like every
-other rate here and nothing states it — and the owner's answer removed the cheap
-way to check, because nothing they can walk into water is charged at all; it
-needs a Vampire dropped in a lake (Q118). The **slowdown** is CONFIRMED to exist
-(*"water visibly slows imps and other creatures passing through it"*) and is not
-implemented, because no variable for it exists in any of the 214. The standing
-HYPOTHESIS is the unread third speed in every creature record, `ShuffleSpeed`:
-Imp 4096 against its 7536 walk, Vampire 1638 against 2867 — not a constant ratio,
-so a per-creature speed rather than a global multiplier, which is the shape a
-hindrance needs. `ShuffleSpeed` has no row in the level table, so the slowdown
-would deepen with level (`creature-levels.md` §6).
+**Not checked in DK2.** Nothing the owner can walk into water is charged, so the
+cadence needs a Vampire dropped in a lake (Q118). The **slowdown** is built from the
+binary (`WaterSpeedRules`, [steering-behaviours.md](steering-behaviours.md) §7.5).
 
 This is also why the fixture has a **Vampire**: it is the only creature a water
 test can honestly use. Adding it caught the Goblin missing `CanWalkOnWater`.
@@ -192,16 +190,17 @@ test can honestly use. Adding it caught the Goblin missing `CanWalkOnWater`.
 
 `CreatureHealthRules` + `CreatureHealthSystem`, once a game second, registered
 after every creature's update (`CreatureUpdateSystem`, ADR-0554), so a creature that claimed a
-bed this tick is not charged for the second it arrived, and before experience.
+bed this tick is not charged for the second it arrived, and before experience. Terrain and own-land
+changes are not in it: they run every turn inside the creature update.
 
 - Health seeded from `Hp` at spawn and clamped to the level-scaled maximum.
   **`WorldState.SpawnCreature` takes the `GameDatabase`** for that one line: a
   creature spawned at zero health dies on the tick it arrives, so there must be
   no overload that leaves health out.
-- Own-land regeneration, per the record, every turn and **suppressed at zero health** (§7, Q99;
+- Own-land regeneration, per the record, every turn and **suppressed for a dying creature** (§7, Q99;
   ADR-0759).
-- **Hazard and healing terrain** (`TerrainHealthPerSecond`), gated on the
-  creature's own crossing flag — §3.
+- **Hazard and healing terrain** (`TerrainHealthStep`), every turn, gated on the
+  creature's own crossing flag and on flight — §3.
 - **Beds and sleep** (`LairRules` + `CreatureSleepSystem`, ADR-0049 then
   ADR-0060): one bed per lair tile, the room chosen by distance and alignment,
   the tile found on arrival, and **healing at 100 a second only while asleep in
@@ -227,7 +226,6 @@ bed this tick is not charged for the second it arrived, and before experience.
 | **Sleeping anywhere but a bed** | A creature with no bed stays awake indefinitely and never recovers, which is CONFIRMED (owner, Q105): it cannot sleep at all. What it does instead is accrue `angerNoLair`. |
 | **Hated company** | Built under ADR-0479 (the mixed-alignment room rule); `creature-anger.md` has the bucket. |
 | **Vampire reincarnation** | Graveyard creation is built (Q165); reincarnation at a sarcophagus remains Q111. |
-| **`ShuffleSpeed` and the water slowdown** | No variable governs it (§3, Q118). |
 
 ## 6. The method that got at the binary, kept because it is reusable
 
@@ -286,7 +284,7 @@ lair healing is not**, because the owner's answer gives exactly one route off th
 floor and a bed is it. Without that, a creature at zero health near its bed
 walked there and healed and never collapsed, and an Imp on its own land could not
 be killed at home. (DK2's own skip is the dying flag, which ours books later: ours reads
-`IsDown`.)
+`CreatureDeathRules.HasDyingBit`.)
 
 ### Q100 — does regeneration care what the creature is doing? No
 
@@ -335,5 +333,5 @@ three sets of §3 and the two records of §3 by name, plus
 
 ## Open questions
 
-- **Q118** (the water slowdown and the hazard cadence),
+- **Q118** (the hazard cadence, unchecked in DK2), **Q766** (the heal effect),
   **Q152** (regeneration in combat, in the hand, under possession).

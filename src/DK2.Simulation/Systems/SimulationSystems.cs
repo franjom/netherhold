@@ -165,6 +165,7 @@ public static class SimulationSystems
             // carried thing takes the carrier's point in any state, then the carrying sound.
             new CarriedThingAttachSystem(),
             new CarriedThingSoundSystem(),
+            new TerrainHealthStep(), // 0x0048A674: lava, water and the Hero Lair, on the tile the update began on
             new MakeUnhappySystem()); // 0x0048AAAF: the update's last countdown
     }
 

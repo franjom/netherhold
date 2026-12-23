@@ -1166,7 +1166,7 @@ internal static class Dk2TerrainFixture
     /// kill. CONFIRMED (owner, from play): "vampires can't cross through water,
     /// they need bridges".</summary>
     /// <remarks>Hazard terrain charges only a creature that cannot cross it
-    /// (<c>CreatureHealthRules.TerrainHealthPerSecond</c>), and
+    /// (<c>CreatureHealthRules.TerrainHealthPerTurn</c>), and
     /// <see cref="CreatureFlags.CanWalkOnWater"/> is on 44 of the 46 creatures
     /// — the two Vampires are the exceptions, so without one here water's cost
     /// cannot be tested. Two absent flags matter as much: no

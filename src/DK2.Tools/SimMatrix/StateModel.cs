@@ -94,7 +94,7 @@ internal sealed class StateModel
         ["PossessedMeleePolledThisTick"] = Caches, ["PossessedMeleeAdvancedThisTick"] = Caches,
         ["PossessedExcavationsPolledThisTick"] = Caches, ["PossessedExcavationsAdvancedThisTick"] = Caches,
         ["WorkerPreludeClaimedThisTick"] = Caches, ["TremorRebellionStartedThisTick"] = Caches,
-        ["UpdateStartStateId"] = Caches, ["DropCombat"] = Caches,
+        ["UpdateStartStateId"] = Caches, ["UpdateStartTile"] = Caches, ["UpdateStartTerrainId"] = Caches, ["DropCombat"] = Caches,
     };
 
     /// <summary><c>SimulationContext</c> members that only hand out a reference: reading them is plumbing.</summary>

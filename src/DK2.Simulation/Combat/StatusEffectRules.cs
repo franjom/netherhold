@@ -481,7 +481,7 @@ public static class StatusEffectRules
         int dealt = water ? damage * 2 : damage;
         bool down = CreatureDeathRules.IsDown(target);
         int landed = down
-            ? CreatureHealthRules.RefuseForTheDying(target, source)
+            ? CreatureHealthRules.Refuse(target, source)
             : Hurt(world, database, targetDef, target, dealt, source); // 0x004AF2D1: the shot's owner
         context.Events.Emit(new SimEvent(context.Tick, SystemName, "lightning",
             $"target={target.Id} caster={casterId} damage={dealt} landed={landed} health={target.Health}")

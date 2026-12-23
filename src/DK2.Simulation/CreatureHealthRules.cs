@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Combat;
 
 namespace DK2.Simulation;
 
@@ -61,11 +62,9 @@ public static class CreatureHealthRules
         return Math.Max(state.Health, 0) - Math.Max(before, 0);
     }
 
-    /// <summary>An ordinary health change aimed at a creature that is down: <c>0x004B2CE0</c> stamps
-    /// the source (<c>0x004B2CF3</c>) and then returns health unchanged, for a heal or for damage,
-    /// while the dying bit (<c>+0x3E6</c> bit 21) is set and the caller passed mode 0
-    /// (<c>0x004B2DE7</c>). Only the dying countdown passes another mode. Returns what landed: nothing.</summary>
-    public static int RefuseForTheDying(CreatureState state, byte source)
+    /// <summary>A health change <c>0x004B2CE0</c> refuses: it stamps the source (<c>0x004B2CF3</c>) and
+    /// returns health unchanged, as for a dying creature in mode 0 (<c>0x004B2DE7</c>). Returns what landed: nothing.</summary>
+    public static int Refuse(CreatureState state, byte source)
     {
         state.HealthSourcePlayerId = source;
         return 0;
@@ -111,31 +110,43 @@ public static class CreatureHealthRules
     /// capped at <c>0xFFFE</c>, then cut so health stops at the level's maximum. Skipped only for a dying
     /// creature (<c>+0x3E6</c> bit 21, <c>0x0048B839</c>; ADR-0764): ours reads the bit as the dying state or a
     /// pending collapse DK2's damage call would have made (<see cref="CreatureDeathRules.HasDyingState"/>). An
-    /// Imp or a possessed creature below 1 health is healed until the removal walk. Not built: a Good
-    /// creature on Hero Lair terrain (35) takes the terrain's word instead (<c>0x00488A8F..0x00488AB3</c>),
-    /// which <see cref="TerrainHealthPerSecond"/> stands in for; and the record's heal effect (def <c>+0x774</c>, <c>0x00488BF2</c>).</summary>
+    /// Imp or a possessed creature below 1 health is healed until the removal walk. A hero player's creature on
+    /// Hero Lair terrain takes the terrain's word negated instead (<c>0x00488A8F..0x00488AB3</c>), unscaled and
+    /// under the same cap, and <see cref="TerrainHealthPerTurn"/> as well later in the update (Q766). Not built:
+    /// the record's heal effect (def <c>+0x774</c>, <c>0x00488BF2</c>).</summary>
     public static int OwnLandRegenPerTurn(
         WorldState world, GameDatabase database, CreatureDef creature, CreatureState state)
     {
         int perTurn = creature.OwnLandHealthIncreasePerSecond / SimulationTiming.OriginalTicksPerGameSecond;
-        if (perTurn == 0 || CreatureDeathRules.IsDying(state) || CreatureDeathRules.IsCorpse(state))
-        {
-            return 0;
-        }
-
-        if (CreatureDeathRules.HasCollapsed(state) && CreatureDeathRules.HasDyingState(world, database, creature, state))
+        bool hero = state.OwnerPlayerId == PlayerIds.Good;
+        if ((perTurn == 0 && !hero) || CreatureDeathRules.IsCorpse(state)
+            || CreatureDeathRules.HasDyingBit(world, database, creature, state))
         {
             return 0;
         }
 
         TilePos at = state.Tile;
-        if (!world.Contains(at) || world.Tile(at.X, at.Y).OwnerPlayerId != state.OwnerPlayerId)
+        if (!world.Contains(at))
         {
             return 0;
         }
 
-        int amount = Math.Min(Math.Max(CreatureLevelRules.Scale(perTurn,
-            CreatureLevelRules.Percent(database, CreatureStatId.OwnLandHealthIncreasePerSecond, state.Level)), 0), 0xFFFE);
+        ref readonly TileState tile = ref world.Tile(at.X, at.Y);
+        int amount;
+        if (hero && tile.TerrainId == HeroLairRules.HeroLairTerrainId)
+        {
+            amount = -database.TerrainById(tile.TerrainId).Damage;
+        }
+        else if (tile.OwnerPlayerId == state.OwnerPlayerId)
+        {
+            amount = Math.Min(Math.Max(CreatureLevelRules.Scale(perTurn,
+                CreatureLevelRules.Percent(database, CreatureStatId.OwnLandHealthIncreasePerSecond, state.Level)), 0), 0xFFFE);
+        }
+        else
+        {
+            return 0;
+        }
+
         if (amount == 0)
         {
             return 0;
@@ -145,39 +156,58 @@ public static class CreatureHealthRules
         return state.Health + amount > max ? max - state.Health : amount;
     }
 
-    /// <summary>Health per second from the terrain a creature is standing on —
-    /// <c>TerrainDef.Damage</c>, a <b>signed delta and not damage</b>, which a creature able to
-    /// cross the hazard does not pay, standing or down. Three of 41 terrains carry one and the
-    /// third is why the field's name is wrong: Water +100, Lava +100, Hero Lair −67, negated here
-    /// so positive heals. Crossing a hazard you can cross is free (CONFIRMED, owner), so
-    /// <see cref="CreatureFlags.CanWalkOnWater"/> (44 of 46, not either Vampire) and
-    /// <see cref="CreatureFlags.CanWalkOnLava"/> (seven) decide the cost. Cadence is ours: UNKNOWN, per second or per tick (Q118).</summary>
-    public static int TerrainHealthPerSecond(
-        WorldState world, GameDatabase database, CreatureDef creature, CreatureState state)
+    /// <summary>The health one turn on <paramref name="terrain"/> gives this creature (<c>0x0048A674..0x0048A789</c>,
+    /// Q118): <c>TerrainDef.Damage</c>, a <b>signed delta and not damage</b>, unscaled and negated so positive
+    /// heals. Three of 41 terrains carry one: Water +100, Lava +100, Hero Lair −67. A flyer takes nothing, a
+    /// creature that can cross the hazard (<see cref="CreatureFlags.CanWalkOnWater"/>, 44 of 46, not either
+    /// Vampire; <see cref="CreatureFlags.CanWalkOnLava"/>, seven) pays nothing (CONFIRMED, owner), and one
+    /// above the floor (<c>+0x22</c> over <c>+0x26</c>) takes half, toward zero.</summary>
+    /// <remarks>DK2's physical pass (<c>0x004B2030</c>) has no possession gate, so it drops a possessed creature
+    /// to a liquid's lower floor before this block. Ours leaves a possessed creature out of that pass
+    /// (<see cref="CreaturePhysicsRules.OwnsHeight"/>) and never puts it below the ordinary floor
+    /// (<see cref="PossessionRules.Move"/>); judging it against the ordinary floor stands in for the drop.</remarks>
+    public static int TerrainHealthPerTurn(
+        WorldState world, GameDatabase database, CreatureDef creature, CreatureState state, TerrainDef terrain)
     {
-        TilePos at = state.Tile;
-        if (!world.Contains(at))
+        if (terrain.Damage == 0
+            || (terrain.IsLava && (creature.Flags & CreatureFlags.CanWalkOnLava) != 0)
+            || (terrain.IsWater && (creature.Flags & CreatureFlags.CanWalkOnWater) != 0)
+            || WaterSpeedRules.IsFlying(creature, state))
         {
             return 0;
         }
 
-        TerrainDef terrain = database.TerrainById(world.Tile(at.X, at.Y).TerrainId);
-        if (terrain.Damage == 0)
+        int floor = FloorHeightRules.RelativeAt(world, database, state.PosX, state.PosY);
+        if (state.Possessed)
         {
-            return 0;
+            floor = Math.Max(floor, 0);
         }
 
-        if (terrain.IsWater && ((creature.Flags & CreatureFlags.CanWalkOnWater) == CreatureFlags.CanWalkOnWater))
+        return state.PosZ > floor ? -(terrain.Damage / 2) : -terrain.Damage;
+    }
+
+    /// <summary>A creature update's own health change, the terrain's or the regeneration's, through the health
+    /// routine's mode-0 gates (<c>0x004B2CE0</c>):
+    /// the source is stamped before every refusal; a dying or dragged creature is refused both ways; damage
+    /// takes <see cref="StatusEffectRules.Hurt"/>'s own refusals and multiplier; healing is refused for an
+    /// <c>OnlyAttackableByHorny</c> definition only, not in the hand. The invulnerable word is not asked.
+    /// Returns what landed.</summary>
+    public static int ApplyOrdinary(
+        WorldState world, GameDatabase database, CreatureDef creature, CreatureState state, int delta, byte source)
+    {
+        if (CreatureDeathRules.HasDyingBit(world, database, creature, state) || state.CarriedByCreatureId >= 0)
         {
-            return 0;
+            return Refuse(state, source);
         }
 
-        if (terrain.IsLava && ((creature.Flags & CreatureFlags.CanWalkOnLava) == CreatureFlags.CanWalkOnLava))
+        if (delta < 0)
         {
-            return 0;
+            return StatusEffectRules.Hurt(world, database, creature, state, -delta, source);
         }
 
-        return -terrain.Damage;
+        return (creature.Flags & CreatureFlags.OnlyAttackableByHorny) != 0
+            ? Refuse(state, source)
+            : Apply(database, creature, state, delta, source);
     }
 
     /// <summary>The sleeping adapter's health per second, gated on the creature's own bed.

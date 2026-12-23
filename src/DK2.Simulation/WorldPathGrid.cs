@@ -73,8 +73,8 @@ public sealed class WorldPathGrid : IPathGrid
     /// <para>Water and lava carry <c>Impenetrable</c> in the shipped record and that is deliberately
     /// not what is tested: impenetrable means "cannot be tunnelled through" and says nothing about
     /// wading — only <c>IsSolid</c> blocks a walker. Cost is charged elsewhere: <c>TerrainDef.Damage</c>
-    /// is 100 for water and lava, and <see cref="Systems.CreatureHealthSystem"/> charges only a
-    /// creature the hazard would stop (<see cref="CreatureHealthRules.TerrainHealthPerSecond"/>, CONFIRMED). A bridge tile carries its own terrain, so it needs no case here; the MAP bridge byte is unread (Q16).</para>
+    /// is 100 for water and lava, and <see cref="Systems.TerrainHealthStep"/> charges only a
+    /// creature the hazard would stop (<see cref="CreatureHealthRules.TerrainHealthPerTurn"/>, CONFIRMED). A bridge tile carries its own terrain, so it needs no case here; the MAP bridge byte is unread (Q16).</para>
     /// <para>The water movement cap is applied separately by <see cref="WaterSpeedRules"/>;
     /// routing follows the original's greedy terrain bias (navigation-mesh-and-search.md §3–§4).
     /// Speed evidence: steering-behaviours.md §7.5.</para></remarks>

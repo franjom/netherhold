@@ -7,7 +7,7 @@ Reviewed 2026-12-23, continuing the [audit through #1804](openkeeper-pr-audit-17
 and 41 open; the numbers missing from the range are issues. Each PR's description was compared with this
 checkout and the function KB. DKII.EXE was read again for the bug and the new gaps below. A match rests on our
 existing records, which carry their own gaps, and was not read again. No PR was checked by playing the game,
-and nothing here is built yet. OpenKeeper is facts only (ADR-0003).
+and of the findings only the bug is built (hash 636). OpenKeeper is facts only (ADR-0003).
 
 | Verdict | PRs |
 |---|---|
@@ -21,20 +21,19 @@ and nothing here is built yet. OpenKeeper is facts only (ADR-0003).
 
 ## Bug of ours
 
-**Terrain damage runs once a second, not every turn** ([#1875](https://github.com/tonihele/OpenKeeper/pull/1875)).
+**Terrain damage ran once a second, not every turn; built at hash 636, ADR-0849** ([#1875](https://github.com/tonihele/OpenKeeper/pull/1875)).
 STRONGLY INFERRED from the disassembly. [Creature_Update](functions/00488930.md) at `0x0048A674..0x0048A789`
 passes the terrain's Damage word to the health routine on every creature turn, with no timer. The loader copies
 the word unscaled (`0x004F66E0`), so the shipped values are per turn:
 
-| Terrain | DK2, a turn | DK2, a second | Ours, a second |
+| Terrain | DK2, a turn | DK2, a second | Ours at review, a second |
 |---|---|---|---|
 | Water, Lava | −100 | −400 | −100 |
 | Hero Lair, a keeper's creature | +67 | +268 | +67 |
 | Hero Lair, a hero | +134 (the regeneration arm `0x00488A8F` and this one) | +536 | +67 |
 
-`CreatureHealthSystem.Execute` applies `TerrainHealthPerSecond` behind its once-a-second gate. Two tests are
-missing from ours as well: a flying creature ([0048ED40](functions/0048ED40.md)) takes nothing, and one still
-above its floor takes half, rounded toward zero. The fix changes health, so it needs a hash bump. Q118, Q766.
+Ours at review also lacked two tests: a flying creature ([0048ED40](functions/0048ED40.md)) takes nothing, and
+one still above its floor takes half, rounded toward zero.
 
 ## New gaps
 

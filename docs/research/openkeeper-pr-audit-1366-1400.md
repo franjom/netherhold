@@ -57,7 +57,7 @@ nothing is CONFIRMED: a claim read from the instructions is STRONGLY INFERRED.
    terrain "applies to the dying". A negative delta is harmless there; the +67
    of Hero Lair terrain lifted a dying creature's health above 0, which DK2 does not. Built: terrain
    health is refused for a creature that is down and the source is still stamped
-   (`CreatureHealthRules.RefuseForTheDying`, tested in `CreatureNeedsTests`). Every other heal and damage path the reviewer traced is guarded, so
+   (`CreatureHealthRules.Refuse`; since ADR-0849 in `ApplyOrdinary`; tested in `CreatureNeedsTests`). Every other heal and damage path the reviewer traced is guarded, so
    OpenKeeper's banked-heal bug has no counterpart in ours. Not traced for a dying target:
    `CreatureLevelRules.LevelUp`, `EatingRules.Swallow`, `PossessionRules.Objects.cs:51`,
    `CreatureJobSystem.Pray`, `TortureSystem.Act`.
