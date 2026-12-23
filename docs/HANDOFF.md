@@ -153,7 +153,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
-  The [#1795–#1804 review](research/openkeeper-pr-audit-1795-1804.md) led to the hero-party succession, conversion and capture fixes in hash 634. Q927 still awaits native visual acceptance as of 2026-12-20.
+  The [#1795–#1804 review](research/openkeeper-pr-audit-1795-1804.md) led to the hero-party succession, conversion and capture fixes in hash 634. Q927 still awaits native visual acceptance as of 2026-12-20. The [#1806–#1915 review](research/openkeeper-pr-audit-1806-1915.md) found one bug (terrain damage must run every turn, Q118) and five gaps (Q1277-Q1279), none built.
 - The presented world (frame and tick apart) was built for Unity; Godot runs the tick on the main thread. Measurements and
   performance targets: [performance policy](PERFORMANCE.md#the-frame-and-the-tick-2026-11-06-unity).
 

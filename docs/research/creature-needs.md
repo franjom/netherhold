@@ -134,12 +134,12 @@ a non-zero one:
 
 | Terrain | `Damage` | What it means |
 |---|---|---|
-| Water | +100 | −100 health a second, to a creature that cannot cross water |
-| Lava | +100 | −100 health a second, to a creature that cannot cross lava |
-| **Hero Lair** | **−67** | **+67 health a second**, to anything standing on it |
+| Water | +100 | −100 health a turn, to a creature that cannot cross water |
+| Lava | +100 | −100 health a turn, to a creature that cannot cross lava |
+| **Hero Lair** | **−67** | **+67 health a turn**, to anything standing on it; a hero gets it twice (Q766) |
 
 Hero Lair is the entry that settles the sign: it is the hero side's answer to a
-keeper's lair, and it heals. So the column is a per-second health delta, and
+keeper's lair, and it heals. So the column is a per-turn health delta (`0x0048A689`; ours still applies it once a second, Q118), and
 `CreatureHealthRules.TerrainHealthPerSecond` returns it negated so that positive
 heals everywhere in that file.
 

@@ -383,9 +383,9 @@ against the install both ways.
 Everything on the tile falls into the lava; a dead body disappears; a living
 creature burns until it gets out or its health reaches zero; some creatures are
 immune. Lava's harm is not a bridge rule — it is `TerrainDef.Damage` at 100 a
-second, the same field that makes a Hero Lair heal at −67, and it is
-`CreatureHealthRules.TerrainHealthPerSecond`. Its cadence is ours and UNKNOWN:
-per second or per tick (Q118). A creature caught on a burning bridge is **not
+turn, the same field that makes a Hero Lair heal at −67, and it is
+`CreatureHealthRules.TerrainHealthPerSecond`. Ours still applies it once a second,
+not every turn (Q118). A creature caught on a burning bridge is **not
 stranded**: the pathfinder enters a mover's starting tile without testing
 walkability, so it can walk out of the lava.
 
