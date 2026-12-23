@@ -237,7 +237,8 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 07 (returned u03 redo; accepted slice retained) | 12 | 1 full unit (664 instructions) + targeted support reviews | unavailable | 14.82 reported agent-min + unmeasured | unavailable | 3 / 9 / 0 | Q1240–Q1241; existing Q399 narrowed |
 | 08 (paired tiered) | 50 | 13 paired units / 26 verifier runs + targeted followups | unavailable | ~200.84 reported/approx agent-min + unmeasured | unavailable | 15 / 34 / 1 | 29 (Q1242–Q1270) |
 | 08 (returned u04 redo; original row retained) | 7 full + 3 narrow | 1 full unit (368 instructions) / 2 fresh verifier runs + narrow checks | unavailable | 29.598 reported agent-min + unmeasured | unavailable | 4 / 3 / 0 (full unit) | 6 (Q1271–Q1276) |
-| 09 (paired tiered) | 50 | 9 paired units / 18 verifier runs | 5.39 million | 300.4 measured verifier agent-min | 108,000 (two readings a record) | 9 / 41 / 0 | 21 (Q1302–Q1297; Q1287 answered and its gap withdrawn) |
+| 09 (paired tiered; returned) | 50 | 9 paired units / 18 verifier runs | 5.39 million | 300.4 measured verifier agent-min | 108,000 (two readings a record) | 9 / 41 / 0 | 21 (Q1280–Q1297, Q1302–Q1304; Q1287 answered and its gap withdrawn) |
+| 09 (units 08 and 09 redone; low gaps audited) | 11 full + 7 narrow | 2 paired units / 4 fresh verifier runs | 1.45 million | 51.8 measured verifier agent-min | 132,000 (two readings a record) | 1 / 10 / 0 (full units); slice now 7 / 43 / 0 | 4 (Q1298–Q1301) |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
 The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured
