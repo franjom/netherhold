@@ -137,6 +137,18 @@ Read the record, its History and the notes it links. Compare:
   nowhere is how the step back through the Prison bars stayed broken
   (`0x004B2030`).
 - **Two records that disagree** about the same value: name both.
+- **What the KB already knows about what the function touches.** Search
+  `docs/research/` (`kb_search`, then grep) for the lists it walks or sits on
+  and the pass that calls it, the object, room and creature types it tests,
+  and each field it reads or writes. Do this before you write `ok`, "unread"
+  or "nothing reaches it". Ask two things of each hit: does it answer what
+  you left open, and does it say ours keeps that thing differently (a virtual
+  object, a live count, another order)? A hit that shows a difference is a
+  gap; settle a doubtful one in the binary. The `note` ends with
+  `KB search:`, the terms and the records or documents that mattered, or
+  `nothing`. In slice 09 a boulder's list order was called unread though
+  `004B7830` gives it, and a tile test was stamped `ok` though
+  `room-pillar-obstacles.md` says ours does not store room pillars.
 
 Then the verdict:
 

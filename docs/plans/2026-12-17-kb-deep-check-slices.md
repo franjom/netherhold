@@ -98,12 +98,15 @@ If a verifier cannot reach the binary, stop the slice and say so. Do not let it 
    the sheet and say so in the `note`. Do not re-read `low` gaps, `ok` verdicts or the branch counts.
 3. If two units' sheets disagree about the same value or the same function, settle it in the binary
    before applying either.
-   Then two checks on every record, `low` gaps included (slices 05-07 failed on these):
+   Then three checks on every record, `low` gaps included (slices 05-07 and 09 failed on these):
    - each item the record's History or body lists as unchecked, untested or open becomes its own gap
      line, or the `note` says which binary address and our line close it;
    - a gap worded as presentation, audit-only or cosmetic is read once more for a simulation effect
      (a random draw, a timer, a field another function reads). If it has one, the gap says so and is
-     at least `medium`; "presentation" is only for what changes no game state.
+     at least `medium`; "presentation" is only for what changes no game state;
+   - the `note` ends with the skill's `KB search:` line (step 5). Without it, or where the note or a gap
+     says "unread" or "nothing reaches it", run that search yourself before applying: a hit that shows
+     a difference becomes a gap, and an `ok` record is not stamped until its search is done.
 4. `K stamp build/verification/slice-NN/uNN.sheet --agent codex`, then `K check`.
 5. If the verifier's `note` says the record's body states something the binary contradicts, correct
    that sentence in the record by hand and add nothing else.
@@ -140,7 +143,7 @@ If a verifier cannot reach the binary, stop the slice and say so. Do not let it 
 3. Pick five records of the 50 without looking at their sheets (one L or the largest M, two M, two S)
    and check them blind with a fresh verifier. A record whose blind verdict differs, or that misses a
    `medium` gap, sends its whole unit back. Two such units reject the slice: nothing merges; the
-   caller redoes the sent-back units in full and runs the two checks of section 3 step 3 again over
+   caller redoes the sent-back units in full and runs the three checks of section 3 step 3 again over
    every other record of the slice, then hands back, and the reviewer samples five fresh records.
 4. Merge the branch to master with `--ff-only`, rebasing first if master moved. The stamps name
    the base commit, which is on master, so a rebase leaves them valid; any stamp `K check` then
