@@ -146,9 +146,7 @@ Read the record, its History and the notes it links. Compare:
   object, a live count, another order)? A hit that shows a difference is a
   gap; settle a doubtful one in the binary. The `note` ends with
   `KB search:`, the terms and the records or documents that mattered, or
-  `nothing`. In slice 09 a boulder's list order was called unread though
-  `004B7830` gives it, and a tile test was stamped `ok` though
-  `room-pillar-obstacles.md` says ours does not store room pillars.
+  `nothing`.
 
 Then the verdict:
 
