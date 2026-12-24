@@ -245,6 +245,7 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 11 redo (units 07 and 12 in full; turn order and declared deviations over the other 41, by the caller) | 8 read again | 2 paired units / 4 verifier runs | 1.25 million (verifiers only) | 37.0 measured verifier agent-min | 156,000 (two readings a record) | 15 / 34 / 0 for the whole slice | 11 (Q1375–Q1385) |
 | 12 (paired tiered) | 50 | 12 paired units / 24 verifier runs | 5.76 million (four of the counters, units 02 and 12, read 43,000 to 103,000 for 130 to 182 tool calls each, so an undercount) | 228.1 measured verifier agent-min | 115,000 (two readings a record) | 7 / 43 / 0 | 60 (Q1386–Q1445) |
 | 13 (paired tiered) | 50 | 5 paired units / 10 verifier runs | 2.47 million (three of the counters, 01 A, 02 A and 04 A, read 51,000 to 64,000 for 202 to 275 tool calls each, so an undercount) | 150.6 measured verifier agent-min | 49,000 (two readings a record) | 21 / 29 / 0 | 30 (Q1446–Q1475) |
+| 14 (paired tiered) | 50 | 14 paired units / 28 verifier runs | 6.35 million (one of the counters, 13 B, read 48,000 for 215 tool calls, so an undercount) | 322.5 measured verifier agent-min | 127,000 (two readings a record) | 15 / 35 / 0 | 40 (Q1476–Q1515) |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
 The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured
