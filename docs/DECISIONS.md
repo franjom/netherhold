@@ -6028,8 +6028,8 @@ re-read of its tile, for free.
 **Deviations, ours.** A changed flag state runs in the same tick and creatures run
 before flags, where DK2's update order is unread. The flag's effects, sound, the
 slapped flag's flight and the Heart-slab nudge are absent. A held creature is
-excluded by the hand rather than by state 78. The fade keeps the call on with a
-dead flag, which is the binary's own reading, not an observation.
+excluded by the hand rather than by state 78. The unaffordable fade keeps
+the call on with a dead flag: a misreading, as DK2 releases it (Q1444, 2026-12-24).
 
 **Limits.** No original run (Q483). Only selectors 4/4 and spell 3 at a place;
 `TortureVoluntary` recruits and the Reaper timer are not represented.

@@ -22,7 +22,7 @@ are STRONGLY INFERRED from `KeeperSpells.kwd`, `Shots.kwd` and `Objects.kwd`. Im
 | Activation | `0x004BDDA0` | flag bit 2, tile and tag written; a second flag while the first is held destroys the second; a standing first flag fades; the prepaid clock is set once; recruit walk | STRONGLY INFERRED |
 | Prepaid clock | `0x004C1A90` | `CallToArmsManaTick = turn + (cost / upkeep) × ticks per second`, integer division: 111 s shipped | STRONGLY INFERRED |
 | Upkeep | `0x004C17A0` | once the clock is past and the flag stands (`0x004C0090`), 90 (70 % upgraded) joins the second's drain | STRONGLY INFERRED |
-| Unaffordable upkeep | `0x004C10E0` | after the payment, upkeep above the mana left sends the flag to state 20 and returns; the release for a missing flag sits inside a guard that requires the flag | STRONGLY INFERRED |
+| Unaffordable upkeep | `0x004C10E0` | after the payment, upkeep above the mana left sends the flag to state 15 (`0x004C171A`), which releases the creatures, and returns without stamping `+0x9A`; the release for a missing flag sits inside a guard that requires the flag | STRONGLY INFERRED |
 | Removal by slap | action `0x3F` (63) `0x005136E0`, a slap of any live object ([record](functions/005136E0.md)) → slap action 6 `0x004C0FE0` → `0x0049C2A0`, which dispatches on the object type | on a flag: the keeper's own flag is thrown and set to state 15; refused in states 12, 15, 19, 20 or while ending | STRONGLY INFERRED |
 | Release | `0x004BDFC0` | clock and bit cleared; owned non-workers under the call, not captive or joining, idled and their bit cleared when idle took | STRONGLY INFERRED |
 | Heeding states | `0x00455DA0`, `0x00455EA0`, `0x00455F30`; hooks `0x00455E70`/`0x00455E90` | below | STRONGLY INFERRED |
@@ -96,9 +96,9 @@ sets bit 20, or posts message 84.
 - The drop landing `0x004E8DA0`: a keeper's creature with no room idles instead of 250.
 - The Scout's alarm `0x004752B0` is refused while the bit is on.
 
-Once the flag has faded, `0x004C0090` is false: no upkeep, and no release. The bit
-stays on, jobs stay refused and idle creatures keep walking to the old tile until a
-new cast replaces the dead tag. This is the code's consequence, unobserved (Q483).
+When the mana left cannot cover the upkeep, the flag goes to state 15 like a slapped one:
+the release `0x004BDFC0` clears the bit and idles the creatures, then the flag dies.
+Ours fades it (state 20) and leaves the call on: a gap, Q1444.
 
 ## 6. Built and not built
 
