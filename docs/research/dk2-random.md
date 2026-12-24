@@ -74,9 +74,9 @@ calls in 6 functions:
 
 ## 3. The seed (STRONGLY INFERRED)
 
-- **Level start sets it to 1.** `0x00513870` stores 1 at `+0x15A0`. It is
-  called from `0x00511A80`, and Flame names it the level-load action handler.
-  `0x005099A0` also stores 1; Flame calls it `create_objects`.
+- **Level start sets it to 1.** The world init `0x005099A0` stores 1 at `+0x15A0`
+  (`0x00509AA9`) before a campaign level is loaded. `0x00513870`, the handler of
+  action `0x66`, stores 1 as well (`0x005139A8`).
 - These are the only two stores that name `+0x15A0` directly. Every other
   instruction with that offset passes the seed's address to the generator, or
   to the save and load routines.
