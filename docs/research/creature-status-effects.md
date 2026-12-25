@@ -46,7 +46,7 @@ count that steps down while nonzero; the constructor (`0x004872A0`) zeroes them 
 | `+0x44F` invisible | Invisible (§2) | rendered at alpha 100; busy | — |
 | `+0x453` `TurncoatTimer` | Turncoat | count down | — |
 | `+0x459` speed effect | Haste, Slow (§2) | count down | with `+0x45B` also 0, speed := `def+0x5B4` (walk) |
-| `+0x45B` second speed timer | unread | effect 0x75 every tick | speed := walk when `+0x459` is 0 too |
+| `+0x45B` second speed timer | `0x0048CC10`, from shot process 23 (Q1813) | effect 0x75 every tick | speed := walk when `+0x459` is 0 too |
 | `+0x45D`/`+0x45F`/`+0x461` poison ticks, amount, owner | Poison Spit (§2) | **while not frozen**: health −`+0x45F` through the health routine with owner `+0x461` | — |
 | `+0x463`/`+0x465`/`+0x467` fear over time | a spell effect (`combat-fear.md` §2) | `TempFear` += `+0x465` from `+0x467` | — |
 | `+0x469`/`+0x46B` burning ticks, owner | fire (§2) | sound 0x340; three effects 0x58 at random within `def+0x63A` of me | `+0x46B` := 0, the sound stopped |
@@ -247,5 +247,5 @@ victim-or-door acquisition and room-drop fallback ([00481200](functions/00481200
 the fight gate's use of `+0x447`; the hit-driven stun-lengthening helper
 [00481360](functions/00481360.md).
 
-**UNKNOWN:** `+0x449`, `+0x44D`, `+0x451`, `+0x4D7`, `+0x45B` (their setters);
+**UNKNOWN:** what `+0x449`, `+0x44D` and `+0x451` do (set by shot processes 14, 16 and 19, which no shipped shot uses);
 the per-player byte `+0x1095`; Q393's index-31 accessor.
