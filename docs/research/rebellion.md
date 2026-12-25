@@ -220,8 +220,9 @@ ADR-0145 (Q204). What the diversion *does* was not read then, and is now: unless
 the creature is already in state **242**, the chooser puts it in state **238**
 and returns success. Both are **category 28**, whose update hook applies
 **−10 health a tick** unless the owner's `Status` is Won
-(`state-category-hooks.md`). **An angry Horned Reaper kills itself**, and the
-chooser is where that starts. Unbuilt, and not part of ADR-0172.
+(`state-category-hooks.md`). The chooser's only
+caller skips a creature with that flag (`0x004771B6`-`0x004771BF`), so an angry Horned
+Reaper never gets there, and nothing is left to build.
 
 ### 7.2 `0x0048AD30` is `SetState` on the controller
 

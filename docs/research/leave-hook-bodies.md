@@ -96,10 +96,9 @@ are covered by the linked research notes. **Built:** step 1 pulse clear, steps 3
   the tile the maker stands on, not to the maker's own.
 - **Enter:** `INC [player+0x8A]`, then clears state `+0xB9`, then the lookup and claim; a
   refused claim does not take the count back. State `+0xB9` as a byte is written 1 and 2 by
-  `0x00470110` and read nowhere in either code block. Its dword uses are other states'
+  `0x00470110` and read by the machine finder (`0x004F5D02`, `0x004F5E93`; Q1661). Its dword uses are other states'
   data: Training's `0x004857F0` keeps a last position at `+0xB5`/`+0xB9`, written by
   every call below the level cap and read only once the state is a turn old; the other dword users are not traced.
-  The clear is inert as far as read.
 - **Failed entry:** room-drop `004E8DA0` → `0048AD30` → `00476D30` has no
   rollback after `0047B0A0` increments then `004E5A70` refuses a full room;
   the idle kick while raw state is already1 bypasses the manufacture leave hook.
