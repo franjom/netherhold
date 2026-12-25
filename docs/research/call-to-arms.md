@@ -98,13 +98,14 @@ sets bit 20, or posts message 84.
 
 When the mana left cannot cover the upkeep, the flag goes to state 15 like a slapped one:
 the release `0x004BDFC0` clears the bit and idles the creatures, then the flag dies.
-Ours fades it (state 20) and leaves the call on: a gap, Q1444.
+The art 7 of a slap is installed first (`0x004C16F3`-`0x004C1715`), so the call stays on until it has
+played. Built at hash 638 (Q1444).
 
 ## 6. Built and not built
 
 Built: the cast command (action 54) with selectors 4/4, the Create Object process, the
 flag's process states, activation, recruit, release, the slap (action 63), the prepaid
-clock and the upkeep, the unaffordable fade, message 84, states 190–192 with the run
+clock and the upkeep, the unaffordable release, message 84, states 190–192 with the run
 speed hooks, the recall's effect 330 every third pass (ADR-0771), the Battle tab's cancel button (ADR-0773), and the five readers above. The observation (schema 9) carries each
 creature's `0x004888C0` answer and the keeper's call.
 

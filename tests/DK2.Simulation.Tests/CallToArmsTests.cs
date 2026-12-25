@@ -386,12 +386,24 @@ public sealed class CallToArmsTests
     [Fact]
     public void AnUpkeepTheManaCannotCoverReleasesTheFlagAndEndsTheCall()
     {
-        (GameDatabase? db, WorldState? world) = Setup();
+        (GameDatabase? fixture, WorldState? world) = Setup();
+        // The shipped "slapped away" art: 46 frames at 30 a second.
+        var slots = new CreatureAnimationTiming[9];
+        slots[7] = new CreatureAnimationTiming { ResourceType = 6, FrameCount = 46, FramesPerSecond = 30 };
+        var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values, fixture.Creatures.Values,
+            fixture.Variables, keeperSpells: fixture.KeeperSpells.Values,
+            objects: fixture.Objects.Values.Select(o => o.ObjectId == 10 ? o with { ArtSlots = slots } : o), shots: fixture.Shots.Values);
         CreatureState fighter = Goblin(world, db, 10, 10);
         var sink = new ListEventSink();
         GameSimulation sim = Sim(db, world, new ManaSystem());
         sim.ObserveWith(sink);
         sim.Tick(InputFrame.Of(Cast(Flag)));
+        for (int i = 0; i < 40 && !fighter.HeedingCallToArms; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(fighter.HeedingCallToArms);
         // Little land, so the second's income cannot cover the 90 the flag now costs.
         for (int y = 1; y < 19; y++)
         {
@@ -409,9 +421,24 @@ public sealed class CallToArmsTests
         player.Mana = 0;
         int flag = player.CallToArms.ObjectId;
 
-        sim.Run(4);
+        for (int i = 0; i < 4 && sink.Events.All(e => e.Kind != "call_to_arms_unaffordable"); i++)
+        {
+            sim.Tick();
+        }
 
         Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_unaffordable");
+        // State 15 waits for the art, and the call stays on until it ends (0x0049FD94).
+        int hold = AnimationTimingRules.FirstCycleHoldTicks(slots[7]);
+        Assert.True(hold > 1);
+        for (int i = 1; i < hold; i++)
+        {
+            sim.Tick();
+            Assert.Equal(CallToArmsRules.Releasing, world.ObjectById(flag)?.ProcessState);
+            Assert.True(world.Player(Keeper).CallToArms.On);
+            Assert.True(fighter.HeedingCallToArms);
+        }
+
+        sim.Tick();
         Assert.Null(world.ObjectById(flag));
         Assert.False(world.Player(Keeper).CallToArms.On);
         Assert.False(fighter.HeedingCallToArms);

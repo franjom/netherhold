@@ -66,7 +66,7 @@ public sealed class ManaSystem : ISimulationSystem
 
             // The warning block and the removal scan follow the payment in 0x004C10E0, which
             // runs for keepers alone: the hero and neutral tags return before it (0x004B9EC0).
-            // A Call to Arms the mana left cannot keep fades its flag, and DK2's update returns
+            // A Call to Arms the mana left cannot keep releases its flag (state 15), and DK2's update returns
             // there, before the warning block (0x004C10E0).
             // Possession is checked first, against the mana the imps and traps leave (0x004C10E0).
             if (PlayerIds.IsKeeper(player.PlayerId.Value) && PossessionRules.AfterPayment(context, SystemName, ref player, impAndTrapUpkeep[i]))

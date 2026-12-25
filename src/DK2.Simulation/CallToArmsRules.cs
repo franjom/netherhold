@@ -295,7 +295,7 @@ public static class CallToArmsRules
     /// <summary>After a keeper's payment (<c>0x004C10E0</c>): with the flag standing and the
     /// prepaid turns spent, an upkeep the mana left cannot cover releases the flag (state 15 at
     /// <c>0x004C171A</c>). Once its release animation ends, the call ends and the creatures are freed.
-    /// True when the flag was sent releasing, which ends DK2's update early.</summary>
+    /// Until then the call is on and the creatures heed it. True when the flag was sent releasing, which ends DK2's update early.</summary>
     public static bool AfterPayment(SimulationContext context, string system, ref PlayerState player)
     {
         WorldState world = context.World;
@@ -312,6 +312,7 @@ public static class CallToArmsRules
 
         ObjectState flag = world.ObjectById(player.CallToArms.ObjectId)!;
         flag.ProcessState = Releasing;
+        flag.AnimationStartedTick = context.Tick.Value;   // art 7 is installed first (0x004C1715), as for a slap
         context.Emit(system, "call_to_arms_unaffordable", $"player={player.PlayerId} upkeep={upkeep} mana={player.Mana}");
         return true;
     }
