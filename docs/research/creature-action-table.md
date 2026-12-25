@@ -28,7 +28,7 @@ Action22's sole caller is unreachable; see [the slap record](functions/0048B8A0.
 **81 records of 29 (`0x1D`) bytes based at `0x006E4198`**, running to `0x006E4AC4`
 inclusive, so indices **0–80**. It sits in the same uninitialised `.data` block
 as the creature-state table and is filled by one straight-line run of `MOV`
-instructions in `FUN_004950C0`, between `0x004950C6` and `0x00495E00`.
+instructions in `FUN_004950C0`, between `0x004950C6` and `0x0049669B`.
 
 Two independent facts agree on the bound: the last byte the filler writes is
 record 80's last byte exactly, and **the highest index any caller passes is
