@@ -409,7 +409,8 @@ public class Dk2SaveReaderTests
             }
         }
 
-        Assert.True(total > 3000, $"expected a full grid, counted {total} tiles.");
+        // Every tile of the grid counts. Its size is the level's design map's: level 1 is only 30x38.
+        Assert.Equal(loaded.Map.Width * loaded.Map.Height, total);
         Assert.True(
             (double)matched / total > 0.66,
             $"only {matched}/{total} tiles carried their terrain's starting health, " +
