@@ -340,8 +340,8 @@ was found. STRONGLY INFERRED, from the binary and the shipped data.**
   The campaign is mode 1, so neither `0x00451FD0` nor `0x00451EF0` runs; its mode 1 or 4
   branch only calls seven small setters (`0x0055D6A0`..`0x0055DA40`).
 - **The writer set is closed.** Callers of `0x00454B80` are ten (§3); `0x00454D40` has one,
-  `0x004E8B80`. The only direct stores of the explored bit are the three `OR byte [tile+9], 0x20`
-  in `0x00451FD0` (`0x0045202F`, `0x00452059`, `0x004520B0`) and the fog-off `0x00451EF0`; no other
+  `0x004E8B80`. The only direct stores of the explored bit are the five `OR byte [tile+9], 0x20`
+  in `0x00451FD0` (`0x0045202F`, `0x00452059`, `0x004520B0`, `0x004520FE`, `0x00452143`; and a word store at `0x004521A4`) and the fog-off `0x00451EF0`; no other
   `0x2000` immediate stores into a tile. None explores a neighbour of a room tile; `0x004E8B80`
   walks the room's own chain only.
 - **The loader gives the rock nothing.** `Tile_SetTerrain` compares its fourth argument, the
