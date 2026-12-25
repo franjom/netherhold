@@ -120,9 +120,10 @@ decompile reads.
 - **Heart (type 5),** when the state's `+0x1C` is 1, the tile is an inner
   Heart tile (`0x004DA150` returns 0 there; Q988) and the definition's `+0x686` bit 0 or bit 7 is clear
   (`0x0046EAE4..0x0046EB4A`): it finds the room's first object of type 0xD and
-  adds a physical velocity of magnitude `0x8000` away from it. Age 1 is the
-  first update after the turn the state was set (255's note, not re-read), so
-  it runs on the landing update, not the drop turn.
+  adds a physical velocity of magnitude `0x8000` away from it. `SetState` zeroes
+  `+0x1C` (`0x00476F98`) and the dispatcher raises it before each handler call
+  (`0x00477025`), so for a hand drop it runs on the drop turn, not the landing
+  update (deep check of 2026-12-25, Q988).
 - **Torture Chamber (type 0xC),** every update: `Creature_StopMoving` (a new
   unfinished self-route), `+0x104` and `+0x108` cleared, x and y snapped to the
   tile's centre keeping Z (skipped only when they already equal it),
