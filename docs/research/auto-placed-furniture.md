@@ -56,7 +56,9 @@ direction qualifies when:
 This excludes corners and needs a straight wall at least three tiles long.
 North/south edges keep every other x coordinate; east/west edges keep every
 other y coordinate. Each phase begins with the first eligible tile in the
-room's slab-list order (`room-object.md`). The wall type uses the same
+room's slab-list order (`room-object.md`) at the time it is first asked for: the
+room keeps it (`+0x92`, `+0x96`) through later changes of its tiles and walls, and
+the level start sets a phase still unset to 0 (`0x0050BB63`). The wall type uses the same
 coordinate selector as the floor pass.
 
 The separate byte-grid test is the cached solid-terrain classification, not an
@@ -64,9 +66,9 @@ independent wall-geometry rule. `FUN_0044FC40` derives value 8 exactly when the
 terrain has `TerrainFlags.Solid`, writes that value through `FUN_004D1930` or
 `FUN_004D1970`, and the wall predicate tests bit 8 before separately testing
 `TerrainFlags.AllowRoomWalls`. Wall-capable terrain therefore needs both flags.
-Every shipped terrain with `AllowRoomWalls` is also solid. The simulation sorts
-room tiles rather than preserving DK2's linked-list insertion order, so the
-every-other phase can differ when construction order differs.
+Every shipped terrain with `AllowRoomWalls` is also solid. The simulation
+walks the slabs in DK2's order (`SlabChain`) but works the phase out again on each
+call instead of keeping it, so wall furniture can differ after a room changes (Q1374).
 
 Each object's heading and position within its tile, for both passes and the
 room-specific passes, are in `furniture-placement.md`; they do not affect
