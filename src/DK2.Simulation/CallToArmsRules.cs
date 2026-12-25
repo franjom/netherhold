@@ -293,10 +293,9 @@ public static class CallToArmsRules
     }
 
     /// <summary>After a keeper's payment (<c>0x004C10E0</c>): with the flag standing and the
-    /// prepaid turns spent, an upkeep the mana left cannot cover fades the flag. The fade releases
-    /// nobody and leaves the call on with a dead flag: the release the update holds for a missing
-    /// flag sits behind a guard that requires the flag, so it never runs (call-to-arms.md §5).
-    /// True when the flag was sent fading, which ends DK2's update early.</summary>
+    /// prepaid turns spent, an upkeep the mana left cannot cover releases the flag (state 15 at
+    /// <c>0x004C171A</c>). Once its release animation ends, the call ends and the creatures are freed.
+    /// True when the flag was sent releasing, which ends DK2's update early.</summary>
     public static bool AfterPayment(SimulationContext context, string system, ref PlayerState player)
     {
         WorldState world = context.World;
@@ -312,7 +311,7 @@ public static class CallToArmsRules
         }
 
         ObjectState flag = world.ObjectById(player.CallToArms.ObjectId)!;
-        flag.ProcessState = Fading;
+        flag.ProcessState = Releasing;
         context.Emit(system, "call_to_arms_unaffordable", $"player={player.PlayerId} upkeep={upkeep} mana={player.Mana}");
         return true;
     }

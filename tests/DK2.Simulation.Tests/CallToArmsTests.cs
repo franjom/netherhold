@@ -384,7 +384,7 @@ public sealed class CallToArmsTests
     }
 
     [Fact]
-    public void AnUpkeepTheManaCannotCoverFadesTheFlagButLeavesTheCallOn()
+    public void AnUpkeepTheManaCannotCoverReleasesTheFlagAndEndsTheCall()
     {
         (GameDatabase? db, WorldState? world) = Setup();
         CreatureState fighter = Goblin(world, db, 10, 10);
@@ -413,14 +413,12 @@ public sealed class CallToArmsTests
 
         Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_unaffordable");
         Assert.Null(world.ObjectById(flag));
-        // DK2's release for a missing flag sits behind a guard that needs the flag (§5): the
-        // call stays on, nobody is released and no upkeep is charged.
-        Assert.True(world.Player(Keeper).CallToArms.On);
-        Assert.True(fighter.HeedingCallToArms);
-        Assert.DoesNotContain(sink.Events, e => e.Kind == "call_to_arms_removed");
+        Assert.False(world.Player(Keeper).CallToArms.On);
+        Assert.False(fighter.HeedingCallToArms);
+        Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_removed");
         int keeper = Enumerable.Range(0, world.PlayerCount).Single(i => world.PlayerAtIndex(i).PlayerId == Keeper);
         Assert.Equal(0, ManaRules.UpkeepPerSecondByPlayerIndex(world, db)[keeper]);
-        // A new cast takes the dead flag's place.
+        // A new cast starts a fresh call.
         world.Player(Keeper).Mana = 10000;
         sim.Tick(InputFrame.Of(Cast(new TilePos(12, 12))));
         Assert.NotEqual(flag, world.Player(Keeper).CallToArms.ObjectId);
