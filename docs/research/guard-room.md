@@ -43,7 +43,7 @@ Post flag.
    the direction table of §3, where **f is what `0x00462BB0` returns, the slot's facing**
    (§2; `0x00462CD3`), not the slot. So facings 0 and 1 (slots 0, 1, 2, 4, 6) take `(0x600,
    0xA00)` and facings 2 and 3 (slots 3, 5, 7) `(0xA00, 0x600)`.
-   Only the nothing-found case (8) reads the source-path string at `0x006985C8`, off the map.
+   Only the nothing-found case (8) reads past the table (`0x006985CC`), off the map.
    Level 5 seed 1, turn 1922: native creature 432 at the slot-7 post (19,21) stores facing 3 and
    routes to `(0x13A00, 0x15600)` (ADR-0780; an earlier reading here indexed by the slot).
 6. `0x00471890(&target, 98, 0x80)`: state 6, resuming 98. A failed route returns 0: idle.
@@ -73,7 +73,7 @@ corner the miss and the south-west corner's target the string (ADR-0780 corrects
 
 ## 3. State 98: round the room's edge
 
-1. Each call clears `+0x3E6` bits 22 and 24 and sets 23 and 25 (unnamed; not modelled).
+1. Each call clears `+0x3E6` bits 22 and 24 and sets 23 and 25: the fight counter becomes 10, so the next turn scans for enemies (Q1573; not modelled).
 2. **Past the deadline**, `0x00463190` (§4). If it sends the creature to a Guard Post, the
    handler returns 1. Otherwise the deadline = the turn + 75 + `random(v30)`, v30 being
    `ImpIdleDelayBeforeReevaluationSeconds` (5), also raw (`0x0051CE59`).
@@ -205,7 +205,7 @@ same shape) stops the creature, calls `SetState(+0xDF)` and returns, and the dis
 leg's), 6 into 100 (the Guard Post walk), 7 into 97 (job start). Level 5 seed 1: guard 432 holds 98 for exactly one turn at
 each arrival (ticks 1930, 1950, 1966), its heading turning toward 0 by up to 512 in that turn. `GuardStep.Turn` returns
 `StateShadow.Arrive`'s result for it; the turn toward the next leg then comes a turn later, as in the capture. 99's `Lost`
-is a plain `SetState(97)`, with no walk before it. **Not built:** the `+0x3E6` bits;
+is a plain `SetState(97)`, with no walk before it. **Not built:** the fight counter in the `+0x3E6` bits (Q1573);
 the post's effect; `state+0x3C`. §7 is unreachable in shipped play (Q375). **Ours:** the room test is our tile owner and
 room type; a target off the map is a failed route; rooms have no ids, so `+0x113` is the
 room's first slab tile and a creature's `RoomId` its held place (ADR-0309); the trap list and
@@ -216,4 +216,3 @@ The remembered-job/saved-room adapter and its remaining native identity limits a
 
 - Does a native capture show a guard at a north-west post (facing 0)? The south-west case is
   seen (Level 5 seed 1, turn 1922, ADR-0780).
-- What bits 22–25 of `+0x3E6` mean.
