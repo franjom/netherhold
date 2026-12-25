@@ -195,7 +195,7 @@ ids are §6.
 | `Player.cpp`, `0x004B9740` | `tick % (2400 × 4) == 0` — every 2400 game seconds | **12 + Random(13)** → 12..24 |
 | same | `tick == 3000 × 4` and fewer than 5 creatures pass a flag test | **1** |
 | same | `tick == 7200 × 4` | **26** |
-| `ShotProcess.cpp`, `0x004AD9E9` | a shot/effect type equals 20 | **27** |
+| `ShotProcess.cpp`, `0x004AD9E9` | a created Imp brings its owner's Imp count to 20 (`0x004AD9BC`-`0x004AD9C9`) | **27** |
 | `Entrance.cpp`, `0x004DCCC8` | a count equals 10 | **10** |
 | `0x0050A900`–`0x0050AA40` | eight sites, conditions unread | 2, 2, 4, 5, 6, … |
 
