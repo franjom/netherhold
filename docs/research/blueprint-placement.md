@@ -69,9 +69,7 @@ The same, with:
   takes it as its fourth argument. A door a trigger makes (`0x00518AD0`) is given 0; that path
   is not built.
 - **Not built:**
-  - `player+0x177`;
-  - message `0x37` variant 6 ("not enough gold"), the cost display, the sounds;
-  - the computer keeper's placement.
+  - message `0x37` variant 6 ("not enough gold", Q1622), the placement effect and sound (Q1623).
 
 ## 5. The walker reset, `0x004E8D30` — STRONGLY INFERRED
 
