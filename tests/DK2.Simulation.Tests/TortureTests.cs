@@ -111,6 +111,138 @@ public class TortureTests
         sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, creature.Id)));
         sim.Tick(InputFrame.Of(new DropCommand(Keeper, to)));
         sim.Tick();
+        sim.Tick();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADroppedVictimWaitsInOneThirtyUntilTheNextTurn(bool ownCreature)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, RimWheel)).AutoPlaced = true;
+        CreatureState victim = ownCreature
+            ? world.SpawnCreature(db, GoblinId, Keeper, Cell)
+            : Captive(db, world);
+        victim.TriggerId = EventCounterTree.Root;
+        GameSimulation sim = Simulation(db, world, triggers: EventCounterTree.For(CreatureTriggerEvent.Tortured));
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, victim.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, RimWheel)));
+        sim.Tick();
+
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        Assert.Equal(0, world.Triggers.Read(EventCounterTree.CountFlag));
+        Assert.Equal(0, victim.TortureRoll);
+        Assert.Equal(IdleActionId.None, victim.IdleAction);
+
+        sim.Tick();
+
+        Assert.Equal(TortureRules.TorturedState, victim.Dk2StateId);
+        Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
+        Assert.Equal(0x800 - 6, victim.TortureRoll);
+        Assert.Equal(IdleActionId.TortureWheel, victim.IdleAction);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APlacedVictimWaitsInOneThirtyUntilTheNextTurn(bool ownCreature)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState victim = world.SpawnCreature(db, GoblinId, ownCreature ? Keeper : Rival, Wheel);
+        victim.Flags |= LevelPlacedCreatureRules.PlacedAsDropped;
+        victim.Dk2StateId = DropLandingRules.LandingState;
+        victim.TriggerId = EventCounterTree.Root;
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new AutoFurnitureSystem(), new TortureSystem()], EventCounterTree.For(CreatureTriggerEvent.Tortured));
+
+        sim.Tick();
+
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        Assert.Equal(0, world.Triggers.Read(EventCounterTree.CountFlag));
+
+        sim.Tick();
+
+        Assert.Equal(TortureRules.TorturedState, victim.Dk2StateId);
+        Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
+    }
+
+    [Fact]
+    public void ARestrappedVictimWaitsInOneThirtyBeforeFiringTorturedAgain()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, RimWheel)).AutoPlaced = true;
+        CreatureState victim = Captive(db, world);
+        victim.TriggerId = EventCounterTree.Root;
+        GameSimulation sim = Simulation(db, world, triggers: EventCounterTree.For(CreatureTriggerEvent.Tortured));
+        Carry(sim, victim, Wheel);
+        sim.Run(2);
+        Assert.Equal(TortureRules.TorturedState, victim.Dk2StateId);
+        Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
+
+        world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
+        sim.Tick();
+
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
+
+        sim.Tick();
+
+        Assert.Equal(TortureRules.TorturedState, victim.Dk2StateId);
+        Assert.Equal(2, world.Triggers.Read(EventCounterTree.CountFlag));
+    }
+
+    [Fact]
+    public void ASavedPendingStrapRunsOnTheNextTurnAfterLoading()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState victim = Captive(db, world);
+        GameSimulation original = Simulation(db, world);
+        original.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, victim.Id)));
+        original.Tick(InputFrame.Of(new DropCommand(Keeper, Wheel)));
+        original.Tick();
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(original), db,
+            [new HandSystem(), new CreatureMovementSystem(), new PrisonSystem(), new TortureSystem()]);
+        CreatureState back = restored.World.CreatureById(victim.Id)!;
+        Assert.Equal(TortureRules.StrappingState, back.Dk2StateId);
+
+        for (int tick = 0; tick < 10; tick++)
+        {
+            original.Tick();
+            restored.Tick();
+            Assert.Equal(TortureRules.TorturedState, back.Dk2StateId);
+            Assert.Equal(original.StateHash(), restored.StateHash());
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 107)]
+    [InlineData(true, 100)]
+    public void TheRestrapWheelStepUsesTheDevicesFloorSlotAndTheFormerCellsRate(bool floorDevice, int expectedRoll)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, RimWheel)).AutoPlaced = true;
+        TilePos deviceTile = floorDevice ? Wheel : RimWheel;
+        TilePos stoodTile = floorDevice ? RimWheel : Wheel;
+        RoomInstance chamber = RoomIndex.RoomAt(world, db, Index(world, deviceTile))!;
+        Assert.Equal(floorDevice, AutoFurnitureRules.IsFloorSlot(world, chamber, Index(world, deviceTile)));
+        Assert.Equal(!floorDevice, AutoFurnitureRules.IsFloorSlot(world, chamber, Index(world, stoodTile)));
+        CreatureState victim = world.SpawnCreature(db, GoblinId, Rival, stoodTile);
+        victim.TortureRoll = 100;
+
+        TortureRules.Restrap(new StateHookContext(world, db), victim, Index(world, deviceTile));
+
+        // A wall device steps from (8,3): x+y=11 gives +7. A floor device adds no step.
+        Assert.Equal(expectedRoll, victim.TortureRoll);
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        Assert.Equal(deviceTile, victim.Tile);
     }
 
     [Fact]
@@ -176,7 +308,7 @@ public class TortureTests
         WorldState world = World(db);
         CreatureDef definition = db.CreatureById(Dk2TerrainFixture.MistressCreatureId);
         CreatureState mistress = world.SpawnCreature(db, definition.CreatureId, Keeper, Wheel);
-        Assert.True(TortureRules.TryStrapSelf(new StateHookContext(world, db), mistress));
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, db), mistress));
         Assert.False(PrisonRules.HasKeeperBinding(mistress));
         mistress.HungerNeed = EatingRules.HungerFill(db, definition, mistress.Level);
         mistress.WageOwed = 100;
@@ -209,7 +341,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1000;
         CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId, Keeper, ChamberFloor);
         var sink = new ListEventSink();
@@ -234,7 +366,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 10;
         var sim = new GameSimulation(db, world, seed: 42,
         [new TortureSystem(), new CollapseSystem(), new CreatureHealthSystem()]);
@@ -270,7 +402,7 @@ public class TortureTests
 
         CreatureState vampire = world.SpawnCreature(db, Dk2TerrainFixture.VampireCreatureId, Rival, Wheel);
         vampire.Level = level;
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), vampire, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), vampire, Keeper, Wheel));
         vampire.Health = 10;
         var sink = new ListEventSink();
         var sim = new GameSimulation(db, world, seed: 42, [new TortureSystem(), new CollapseSystem()]);
@@ -324,7 +456,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1000;
         GameSimulation sim = Simulation(db, world);
 
@@ -357,7 +489,7 @@ public class TortureTests
         }
         world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, RimWheel)).AutoPlaced = true;
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, RimWheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, RimWheel));
         captive.Health = 1500;
         return (db, world, captive);
     }
@@ -561,7 +693,7 @@ public class TortureTests
         WorldState world = World(db);
         world.SpawnObject(db, TortureRules.CoalsTroughObjectId, Keeper, Index(world, Wheel)).AutoPlaced = true;
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1500;
         captive.TortureRoll = 0x400;
         var sink = new ListEventSink();
@@ -581,7 +713,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1500;
         captive.Anger.Hunger = 9000;
         captive.Anger.Treatment = 4000;
@@ -631,7 +763,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1500;
         captive.RescuePriorityMask = 0x8044;
         CreatureState resident = world.SpawnCreature(db, GoblinId, Keeper, Cell);
@@ -662,7 +794,7 @@ public class TortureTests
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
         Assert.Equal(390, captive.Health);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
 
@@ -698,6 +830,8 @@ public class TortureTests
         Capture(db, world, captor);
         sim.Tick();
 
+        Assert.Equal(TortureRules.StrappingState, captive.Dk2StateId);
+        sim.Tick();
         Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
         Assert.Equal(captor, captive.PrisonOwnerPlayerId);
         Assert.Equal(Rival, captive.OwnerPlayerId);
@@ -743,6 +877,8 @@ public class TortureTests
         Capture(db, world, Rival);
         sim.Tick();
 
+        Assert.Equal(TortureRules.StrappingState, own.Dk2StateId);
+        sim.Tick();
         Assert.Equal(TortureRules.TorturedState, own.Dk2StateId);
         Assert.Equal(Rival, own.PrisonOwnerPlayerId);
         Assert.Equal(Keeper, own.OwnerPlayerId);
@@ -853,7 +989,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1500;
         GameSimulation sim = Simulation(db, world);
         sim.Run(10);
@@ -873,9 +1009,9 @@ public class TortureTests
         WorldState world = World(db);
         CreatureState first = Captive(db, world);
         CreatureState second = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), first, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), first, Keeper, Wheel));
 
-        Assert.False(TortureRules.TryStrap(new StateHookContext(world, db), second, Keeper, Index(world, Wheel)));
+        Assert.False(TortureTestSetup.Strap(new StateHookContext(world, db), second, Keeper, Wheel));
         Assert.Null(TortureRules.FreeDeviceAt(world, db, Keeper, Index(world, Wheel), second.Id));
     }
 
@@ -889,7 +1025,7 @@ public class TortureTests
         world.Objects.Single(o => o.ObjectTypeId == TortureRules.WheelObjectId).AutoPlaced = false;
         CreatureState captive = Captive(db, world);
 
-        Assert.False(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.False(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         Assert.Equal(CreatureStateMachine.Idle, captive.Dk2StateId);
         Assert.False(captive.HeldPlace.IsHeld);
     }
@@ -900,7 +1036,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         GameSimulation sim = Simulation(db, world);
 
         world.RemoveObject(world.Objects.Single(o => o.ObjectTypeId == TortureRules.WheelObjectId).Id);
@@ -918,7 +1054,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1000;
         StatePlacement.Place(captive, CreatureStateMachine.Idle);
 
@@ -1077,7 +1213,7 @@ public class TortureTests
         var beside = new TilePos(Wheel.X, Wheel.Y - 1);
         world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, beside)).AutoPlaced = true;
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.TriggerId = EventCounterTree.Root;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink, EventCounterTree.For(CreatureTriggerEvent.Tortured));
@@ -1085,7 +1221,10 @@ public class TortureTests
         world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
         sim.Run(1);
 
-        // 136 -> 130 -> 131 straps it on again, and 130 fires Tortured again (0x004842BE).
+        Assert.Equal(TortureRules.StrappingState, captive.Dk2StateId);
+        Assert.Equal(0, world.Triggers.Read(EventCounterTree.CountFlag));
+        sim.Tick();
+        // 130's next-turn handler straps it and fires Tortured (0x004842BE).
         Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
         Assert.True(TortureRules.IsBeingTortured(captive));
         Assert.Equal(beside, captive.Tile);
@@ -1103,7 +1242,7 @@ public class TortureTests
         GameDatabase db = Db;
         WorldState world = World(db);
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
         sim.Run(1);
@@ -1216,7 +1355,7 @@ public class TortureTests
         WorldState world = World(db);
         world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, new TilePos(Wheel.X + 1, Wheel.Y - 1))).AutoPlaced = true;
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         GameSimulation sim = Simulation(db, world);
 
         world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
@@ -1279,7 +1418,7 @@ public class TortureTests
         world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
         world.SpawnObject(db, TortureRules.ElectricChairObjectId, Keeper, Index(world, Wheel)).AutoPlaced = true;
         CreatureState captive = Captive(db, world);
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         GameSimulation sim = Simulation(db, world);
         sim.Run(1);
         captive.Heading = 1300;

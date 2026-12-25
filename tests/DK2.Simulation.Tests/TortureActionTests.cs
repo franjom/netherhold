@@ -38,7 +38,7 @@ public sealed class TortureActionTests
         ObjectState device = world.SpawnObject(database, deviceType, 3, (3 * world.Width) + 3);
         device.AutoPlaced = true;
         CreatureState creature = world.SpawnCreature(database, Dk2TerrainFixture.GoblinCreatureId, 4, new TilePos(3, 3));
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, database), creature, new PlayerId(3), device.TileIndex));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, database), creature, new PlayerId(3), world.TilePosition(device.TileIndex)));
         return (database, world, creature, device);
     }
 
@@ -337,7 +337,8 @@ public sealed class TortureActionTests
         {
             if (context.Tick.Value == 0)
             {
-                Assert.True(TortureRules.TryStrap(context.Hooks, _creature, new PlayerId(3), _device.TileIndex));
+                Assert.True(TortureTestSetup.Strap(context.Hooks, _creature, new PlayerId(3),
+                    context.World.TilePosition(_device.TileIndex)));
             }
         }
     }

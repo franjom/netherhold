@@ -112,6 +112,8 @@ public sealed class ElectricChairRenderingTests
         CreatureState victim = world.SpawnCreature(database, definition.CreatureId, PlayerIds.Good, chairTile);
         victim.Heading = 700;
         Assert.True(TortureRules.TryStrap(new StateHookContext(world, database), victim, keeper, chair.TileIndex));
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, database), victim));
+        victim.StateEnteredTick = -1;
         return (simulation, victim, chairTile);
     }
 }

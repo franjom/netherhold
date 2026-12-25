@@ -103,6 +103,8 @@ public sealed class WhipActionOnRealDataTests
         world.SpawnObject(database, TortureRules.WheelObjectId, keeper, targetIndex).AutoPlaced = true;
         CreatureState victim = world.SpawnCreature(database, definition.CreatureId, keeper, target);
         Assert.True(TortureRules.TryStrap(new StateHookContext(world, database), victim, keeper, targetIndex));
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, database), victim));
+        victim.StateEnteredTick = -1;
         CreatureState actor = world.SpawnCreature(database, definition.CreatureId, keeper, new TilePos(8, 4));
         actor.CurrentJob = JobType.Torture;
         actor.JobTileIndex = (actor.Tile.Y * width) + actor.Tile.X;

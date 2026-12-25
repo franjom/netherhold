@@ -77,6 +77,8 @@ public sealed class WhipRenderingTests
         world.SpawnObject(database, TortureRules.WheelObjectId, keeper, deviceTileIndex).AutoPlaced = true;
         CreatureState victim = world.SpawnCreature(database, definition.CreatureId, keeper, DeviceTile);
         Assert.True(TortureRules.TryStrap(new StateHookContext(world, database), victim, keeper, deviceTileIndex));
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(world, database), victim));
+        victim.StateEnteredTick = -1;
         CreatureState actor = world.SpawnCreature(database, definition.CreatureId, keeper, TorturerTile);
         actor.CurrentJob = JobType.Torture;
         actor.JobTileIndex = world.TileIndex(actor.Tile);

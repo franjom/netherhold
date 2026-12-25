@@ -1,5 +1,6 @@
 # Traps
 
+- If Concord cannot identify a Codex child session, the parent registers its subtask under the configured parent id and explicitly delegates the claimed scope; never invent a child id.
 - A fresh restore can fail NU1903 at unchanged BASE; retain that failure and run docs-only gates with a SHA-verified existing Tools runtime from identical source, without waiving audit.
 - KB citer audits must use `FunctionKb.CitationRx` leading-zero normalization; a literal eight-digit address search misses shortened hex references.
 - `kb stamp` sheet-local labels must match `@[a-z0-9-]+` (`FunctionKbStampSheet.cs:27,30`); underscores are rejected (`@crypt_wizard` became `@cryptwizard`).

@@ -30,7 +30,8 @@ Ordered by shipped use and ordinary gameplay first.
    88 shipped records. Fresh read:
    [0x00484110](functions/00484110.md) fires it at `0x004842BE`, once per strap
    and again on each re-strap, also for a keeper's own creature. Built
-   (ADR-0739) in `TortureRules.EnterTheDevice`, `Restrap` and `TryStrapSelf`.
+   (ADR-0739) through `TortureRules.TryStrapAtCurrentDevice`; current timing is in
+   [00484110](functions/00484110.md).
 3. **Torture conversion messages and event 9 ([#1001](https://github.com/tonihele/OpenKeeper/pull/1001), [#1017](https://github.com/tonihele/OpenKeeper/pull/1017)).**
    Fresh read of [0x004F2800](functions/004F2800.md): message 0x39 to the old owner,
    owner change, anger clear, message 0x3A to the new owner, creature event 9.
@@ -132,7 +133,7 @@ Source files are relative to `src/DK2.Simulation/` unless qualified.
 | [1003](https://github.com/tonihele/OpenKeeper/pull/1003) | Gap: slap events 5 and P60 | Fresh read of [0x0048B8A0](functions/0048B8A0.md): sites `0x0048BCB2` (main path) and `0x0048BD08` (states 209/255), P60 to the slapped creature's owner; the damage-only arm fires nothing. Built (ADR-0770) in `HandSystem.Slap`. |
 | [1005](https://github.com/tonihele/OpenKeeper/pull/1005) | Covered: stunned event 15 | `Combat/StatusEffectRules.Stun/StunInto`; [0x00491830](functions/00491830.md). Tree-level test: `TriggerEventProducerTests`. |
 | [1008](https://github.com/tonihele/OpenKeeper/pull/1008) | Covered: imprisoned event 7 | `CategoryHooks` Prison enter; `PrisonImprisonedEventTests`. The rim drop is built (ADR-0775); the full-Prison divergence stands (Q504). |
-| [1011](https://github.com/tonihele/OpenKeeper/pull/1011) | Gap: tortured event 8 | Fresh read of [0x00484110](functions/00484110.md), fire site `0x004842BE`. 88 shipped records. Built (ADR-0739) in `TortureRules.EnterTheDevice/Restrap/TryStrapSelf`. |
+| [1011](https://github.com/tonihele/OpenKeeper/pull/1011) | Gap: tortured event 8 | Fresh read of [0x00484110](functions/00484110.md), fire site `0x004842BE`. 88 shipped records. Built (ADR-0739); current producer and timing: [00484110](functions/00484110.md). |
 | [1013](https://github.com/tonihele/OpenKeeper/pull/1013) | Deliberate OpenKeeper deviation | Fresh reads of [0x00484110](functions/00484110.md) and [0x004F2180](functions/004F2180.md): the strap needs the device on the creature's own cell within one tile. OpenKeeper's move to a device elsewhere is not native. Ours matches. Room-drop coverage is recorded in [004E8DA0](functions/004E8DA0.md). |
 | [1015](https://github.com/tonihele/OpenKeeper/pull/1015) | Covered: attacked event 6, two known deviations | `CombatTargetRules.Engage`; `TriggerEventTests`; [0x0045A550](functions/0045A550.md). Ours fires only on a new engagement and not on a failed registration. |
 | [1018](https://github.com/tonihele/OpenKeeper/pull/1018) | Gap: pick-up events P58 and 65 | [0x004BFBD0](functions/004BFBD0.md) fires both before any capacity test; fresh xref shows 17 call sites in 10 functions. Built (ADR-0770) at the prepare step in `HandSystem.PickUp`, for a fresh state 75 only. |
@@ -176,7 +177,7 @@ Source files are relative to `src/DK2.Simulation/` unless qualified.
 | [1044](https://github.com/tonihele/OpenKeeper/pull/1044) | Built: information choice and reward 11 reveal (ADR-0740) | `TortureInformationRules`, `TortureInformationTests`. `RevealTo` and `FogOfWarSystem.TortureSightPass`. |
 | [1045](https://github.com/tonihele/OpenKeeper/pull/1045) | Covered, more faithful than the PR | `JailBreakRules`, `JailBreakTests`; [jail-break.md](jail-break.md). OpenKeeper freeing all allies' prisoners is its own. |
 | [1056](https://github.com/tonihele/OpenKeeper/pull/1056) | Deliberate OpenKeeper deviation | Fresh read: room 22 in `Rooms.kwd` has art `Torch1` with zero light and height; the def constructor zeroes `+0x456..+0x45C`. [wall-torches.md](wall-torches.md). |
-| [1058](https://github.com/tonihele/OpenKeeper/pull/1058) | Covered: Mistresses torture themselves | `TorturerStep`, `TortureRules.TryStrapSelf`, `TorturerTests`; Q419, Q426. No long-run hunger/pay test. |
+| [1058](https://github.com/tonihele/OpenKeeper/pull/1058) | Covered: Mistresses torture themselves | `TorturerStep`, `TortureSystem`, `TortureRules.TryStrapAtCurrentDevice`, `TorturerTests`; Q419, Q426. No long-run hunger/pay test. |
 | [1060](https://github.com/tonihele/OpenKeeper/pull/1060) | Covered: Casino lever | `CasinoRules`, `Commands/CasinoCommands`, `CasinoTests`; Q423, ADR-0188. |
 | [1067](https://github.com/tonihele/OpenKeeper/pull/1067) | Covered: room border flames | `Systems/RoomBorderFlameSystem`, `RoomBorderFlameTests`; [room-border-effects.md](room-border-effects.md), ADR-0524. |
 | [1068](https://github.com/tonihele/OpenKeeper/pull/1068) | Covered: claim smoke | `RoomHealthRules.TransferOwnership` effect 8; `ClaimAndBedEffectTests`; [room-construction-effects.md §6](room-construction-effects.md). |

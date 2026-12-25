@@ -9401,7 +9401,8 @@ neighbour room (`HeldPlaceStamp` = `KickedMark`). An ownership change, by conver
 stamps the room (`RoomKickedTick`), which a holder's claim stamp (`SlabChain.HoldersStamp`) then
 differs from. `RoomEvictRules.Evict` takes the job's room type and kicks on either, or when the held
 tile is no longer that type (freed). A Torture Chamber's victim so kicked goes through 136 as for a
-lost device. Deviates: the kick lands at the holder's next turn; a head whose kick the transition
+lost device; current torture kick timing remains Q1761 ([004F1F10](research/functions/004F1F10.md)).
+Deviates: the kick lands at the holder's next turn; a head whose kick the transition
 table refuses is not passed over for the next; the Library's load slot is not built, so a saved game
 plays on as an unsaved one would; the Library's books, the Workshop's crates and the Casino's effect
 on a freed or taken room are not moved.
@@ -17364,9 +17365,8 @@ Mistress's self-strap. A re-strap whose 130 is refused no longer tries 131.
 **Consequences.** Hash/save 466, pin `0xD1AE562ED00A3875`; no new state, recorded
 runs of those levels change. Still deviating: 33 from a tree fired inside a handler
 (one Level9 record under event 6) would natively mark before the restore, unread;
-our strap entries refuse a creature its device will not hold before 130, where
-native 130 has no such test, so that attempt fires no event; the self-strap fires
-before it positions the creature. The portal drop's double sacked event (63, P61)
+current strap admission and event-order scope is in
+[00484110](research/functions/00484110.md). The portal drop's double sacked event (63, P61)
 was checked and is native (00459D50.md); it stays.
 
 ## ADR-0740 - torture conversion messages, reward 11 and the trough effect
@@ -17394,9 +17394,9 @@ and each 131 turn, zeroed by a conversion, 135's kick and 136 finding no device;
 copied and saved. Deviations: DK2 has one explored layer, the local machine's, and
 uses it whoever tortured, and spends a tag only for the local player; ours uses the
 chamber keeper's layer for every keeper. With fog off ours reveals and tags nothing.
-A pass is spent only on a tile change, not on DK2's other callers. The roll's phase
-at the strap is inferred, and 131's art-17 gate (`0x004845DB`) is not modelled; nor are
-the roll zeroes in state 133 (`0x00484C80`) and the Combat enter hook (`0x0047A810`).
+A pass is spent only on a tile change, not on DK2's other callers. Current roll and entry scope:
+[00484110](research/functions/00484110.md), [00484590](research/functions/00484590.md),
+[00484CE0](research/functions/00484CE0.md). The roll zeroes in state 133 (`0x00484C80`) and the Combat enter hook (`0x0047A810`) are not modelled.
 Shipped effect 279 has no art and generates nothing (`Effects.kwd`, read 2026-11-11).
 
 ## ADR-0741 - a shot probes ahead and heads what it hits, the collapse is inside the hit, state 216 holds then steps back
@@ -19037,9 +19037,10 @@ returns 1. CONFIRMED. State 91's handler (`0x004634B0`) runs a turn later: the f
 non-zero, `Creature_CanReachRoom`; it posts 41, 42 or 43 itself on failure), then `0x00471A70(room, 92, 0x80)` (inside arm
 `0x00471A97`-`0x00471AC5`: `SetState(1)`, `SetState(92)`; outside: a walk in 7 with a `Room.cpp:1509` point); a failure returns 0.
 
-**Decision.** `TorturerStep` returns `StateShadow.Arrive`'s result, so 128 (face, whip) and 130 (strap self, handler `0x00484110`,
-`TortureRules.TryStrapSelf` through `StrapSelf`) run the next turn; `ActivityRules` maps 130 to `AtWork` while `CurrentJob` is
-Torture, so the job system runs her 130 handler. `CreatureEatSystem.Seeking`: a travelling creature over a Hatchery room of any
+**Decision.** `TorturerStep` returns `StateShadow.Arrive`'s result, so 128 (face, whip) runs the next turn.
+State 130 uses the common `TortureSystem` handler for every job; its current entry timing and limits are in
+[00484110](research/functions/00484110.md). `ActivityRules` keeps a torturer waiting in 130 `AtWork`.
+`CreatureEatSystem.Seeking`: a travelling creature over a Hatchery room of any
 owner stops, enters 92 and returns (92's handler, with its owner test `0x004539B0`, runs next turn); none, or a refused
 `SetState`, idles it with the one-turn wait. 92 with no bird sets 91, and a creature in 91 that is not travelling runs
 `TrySetOutForAHatchery`, which models the finder and the helper (a fair model, CONFIRMED); with no stocked hatchery reached it
@@ -19057,10 +19058,8 @@ ADR-0795's casino-lever residual and the `0x004DE620` double-lay note were wrong
 **Consequences.** Hash and save 514; earlier saves are refused. Pin `0x7B147A9A89A1F0EF`. Level 5 seed 1 (controlled566) is
 unchanged: 11627 draws match through 2119, the boundary is turn 2120 draw 7 (Q805), and its draws equal controlled564's until
 turn 2126. Level 1's journal is re-recorded: win 2374 unchanged, gem taken at 2490 (was 2483), the Lord dies at (14,20) (was
-(14,21)); `ReaperFinaleOnRealDataTests` follows (remake output, not a DK2 fact). Residuals, not built: every other entry into 130
-(state 76's Torture Chamber arm `0x0046F044`-`0x0046F056`, and a captive's `EnterTheDevice`, `TryStrapOwn`, `Restrap`) also straps a
-turn later natively (CONFIRMED that native defers; STRONGLY INFERRED that nothing else calls `0x00484110`, whose only xref is the
-state table at `0x0047DD24`), where ours straps, enters 131 and fires event 8 in the same tick; state 7's arrival tests the room
+(14,21)); `ReaperFinaleOnRealDataTests` follows (remake output, not a DK2 fact). The other entries into 130 are deferred
+at hash/save 639; see [00484110](research/functions/00484110.md). Residual, not built: state 7's arrival tests the room
 type and ours cannot test the id, so a walk ending in another hatchery than its target differs (HYPOTHESIS); state 92 has a third
 gate, `0x004DEC40`, after the owner test and before the bird loop (`0x0046355C`-`0x00463566`), which counts things of resolved
 category 8 over the room's tiles and returns 0 unless the count is at most `room+0xA7`; built at hash 633 (Q806).

@@ -71,12 +71,30 @@ public sealed class TortureSystem : ICreatureUpdateStep
             return false;
         }
 
-        if (!TortureRules.IsBeingTortured(creature))
+        if (HandRules.IsHeld(creature))
         {
             return false;
         }
 
-        if (HandRules.IsHeld(creature))
+        if (creature.Dk2StateId == TortureRules.StrappingState)
+        {
+            if (context.Tick.Value > creature.StateEnteredTick)
+            {
+                if (!TortureRules.TryStrapAtCurrentDevice(context.Hooks, creature))
+                {
+                    TortureRules.Unstrap(context.Hooks, creature);
+                }
+                else if (creature.CurrentJob == JobType.Torture)
+                {
+                    context.Emit(SystemName, "torturer_strapped",
+                        $"creature={creature.Id} at=({creature.Tile.X},{creature.Tile.Y})");
+                }
+            }
+            return true;
+        }
+
+        if (!TortureRules.IsBeingTortured(creature)
+            || creature.StateEnteredTick == context.Tick.Value)
         {
             return false;
         }

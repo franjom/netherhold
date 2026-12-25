@@ -169,7 +169,8 @@ public class DropCombatTests
         }
 
         new GameSimulation(db, world, 7, [new AutoFurnitureSystem()]).Tick();
-        Assert.Equal(builtDoor ? 199 : terrain == Dk2TerrainFixture.PortalTerrain ? 197 : 131, creature.Dk2StateId);
+        Assert.Equal(builtDoor ? 199 : terrain == Dk2TerrainFixture.PortalTerrain ? 197 : TortureRules.StrappingState,
+            creature.Dk2StateId);
         Assert.Equal(builtDoor ? FightTargetKind.Door : FightTargetKind.None, creature.FightTargetKind);
     }
 

@@ -155,9 +155,9 @@ public static class TortureRules
         return device;
     }
 
-    /// <summary>Straps a captive dropped on a free device: 1, 130, 131 (76's enemy-room arm,
-    /// ADR-0226). It stays its keeper's captive. Returns whether it took: 130's enter hook claims
-    /// a place (ADR-0309), and a refusal leaves it in 1.</summary>
+    /// <summary>A captive dropped on a free device enters 130 (76's enemy-room arm, ADR-0226).
+    /// Its handler straps it on the next turn. It stays its keeper's captive; 130's enter hook
+    /// claims a place (ADR-0309), and a refusal leaves it in 1.</summary>
     public static bool TryStrap(
         in StateHookContext hooks, CreatureState creature, PlayerId keeper, int tileIndex)
     {
@@ -170,20 +170,14 @@ public static class TortureRules
         }
 
         creature.PrisonOwnerPlayerId = keeper.Value;
-        StrapOn(hooks, creature, device);
-        return EnterTheDevice(hooks, creature, device);
+        return EnterStrappingState(hooks, creature);
     }
 
-    /// <summary>1, 130, 131; false when 130's claim is refused.</summary>
-    private static bool EnterTheDevice(in StateHookContext hooks, CreatureState creature, ObjectState device)
+    /// <summary>Enters 130; its handler runs on the next turn (<c>0x004772AA</c>).</summary>
+    private static bool EnterStrappingState(in StateHookContext hooks, CreatureState creature)
     {
         CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);
-        if (!CreatureStateMachine.TrySetState(hooks, creature, StrappingState))
-        {
-            return false;
-        }
-
-        return EnterTortured(hooks, creature, device);
+        return CreatureStateMachine.TrySetState(hooks, creature, StrappingState, hooks.World.CurrentTick.Value);
     }
 
     /// <summary>State 130's strap (<c>0x00484110</c>): 131, whose result it ignores, then creature
@@ -191,19 +185,22 @@ public static class TortureRules
     /// for a captive and for a keeper's own creature alike.</summary>
     private static bool EnterTortured(in StateHookContext hooks, CreatureState creature, ObjectState device)
     {
-        bool took = CreatureStateMachine.TrySetState(hooks, creature, TorturedState);
+        bool took = CreatureStateMachine.TrySetState(hooks, creature, TorturedState, hooks.World.CurrentTick.Value);
         hooks.FireCreatureEvent(creature, CreatureTriggerEvent.Tortured);
-        if (!CreatureCurrentAction.IsRunning(creature, hooks.World.CurrentTick)
-            && RoomIndex.RoomAt(hooks.World, hooks.Database, device.TileIndex) is RoomInstance room
+        if (RoomIndex.RoomAt(hooks.World, hooks.Database, device.TileIndex) is RoomInstance room
             && OnWallWheel(hooks.World, room, device))
         {
-            TortureActionRules.Begin(hooks, creature, device);
+            Roll(hooks.World, creature, device.TileIndex);
+            if (!CreatureCurrentAction.IsRunning(creature, hooks.World.CurrentTick))
+            {
+                TortureActionRules.Begin(hooks, creature, device);
+            }
         }
         return took;
     }
 
-    /// <summary>A keeper's own creature dropped on a free device of its own chamber: 1, 130 and
-    /// 131, the room's drop state (76, <c>0x004E8DA0(0)</c>, ADR-0226), as for a captive, but it
+    /// <summary>A keeper's own creature dropped on a free device enters 130, the room's drop
+    /// state (76, <c>0x004E8DA0(0)</c>, ADR-0226); its handler straps it next turn. It
     /// stays its own and is not a prisoner. A Horned Reaper is not strapped, and neither is an Imp:
     /// a keeper's worker takes 76's own room switch, whose Torture Chamber case (<c>0x0046F034</c>)
     /// sets 130 only for type ids other than 1. Returns whether it took, as <see cref="TryStrap"/>.</summary>
@@ -224,10 +221,9 @@ public static class TortureRules
             return false;
         }
 
-        StrapOn(hooks, creature, device);
         creature.CurrentJob = JobType.None;
         creature.JobTileIndex = -1;
-        return EnterTheDevice(hooks, creature, device);
+        return EnterStrappingState(hooks, creature);
     }
 
     /// <summary>136's search: a free device, on its own tile or one
@@ -264,7 +260,8 @@ public static class TortureRules
         return -1;
     }
 
-    /// <summary>131 found its device gone: 136, and from there 130 and 131 on the device at
+    /// <summary>131 found its device gone: 136 positions it on a device and sets 130, whose
+    /// handler straps it next turn. The device is at
     /// <paramref name="tileIndex"/>. The creature becomes the captive of the chamber's owner, who is a
     /// new one after a capture (<c>0x00484E51</c>..<c>0x00484E5D</c>, room <c>+0x1D</c> to creature
     /// <c>+0x3CB</c>, Q1753); its own keeper's is left unbound, where DK2 writes that keeper (Q990).</summary>
@@ -277,48 +274,38 @@ public static class TortureRules
         {
             return;
         }
+        int stood = (creature.Tile.Y * world.Width) + creature.Tile.X;
+        PositionOnDevice(hooks, creature, device);
         creature.PrisonOwnerPlayerId = chamber.OwnerPlayerId == creature.OwnerPlayerId
             ? PrisonRules.NoPrison
             : chamber.OwnerPlayerId;
         CreatureStateMachine.EndAction(creature);
         TortureActionRules.Begin(hooks, creature, device);
         // 136's own wall-wheel arm (0x00484F8A) turns the victim a step from the tile it stands on,
-        // then 130's strap turns it again from the device's (0x0048439A).
-        int stood = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        if (RoomIndex.RoomAt(world, hooks.Database, stood) is RoomInstance stoodRoom
-            && device.ObjectTypeId == WheelObjectId && !AutoFurnitureRules.IsFloorSlot(world, stoodRoom, stood))
+        // then 130's handler turns it again from the device's next turn (0x0048439A).
+        if (OnWallWheel(world, chamber, device))
         {
             Roll(world, creature, stood);
         }
 
-        StrapOn(hooks, creature, device);
-        if (CreatureStateMachine.TrySetState(hooks, creature, StrappingState))
-        {
-            EnterTortured(hooks, creature, device);
-        }
+        CreatureStateMachine.TrySetState(hooks, creature, StrappingState, world.CurrentTick.Value);
     }
 
-    /// <summary>130 for a creature that walked onto a free device of its own keeper's chamber,
-    /// a Mistress with no victim to whip: it straps itself on and moves to 131. It stays its
-    /// keeper's own. Returns whether it took; 130 fails to idle otherwise.</summary>
-    public static bool TryStrapSelf(in StateHookContext hooks, CreatureState creature)
+    /// <summary>130's handler: position a dropped, placed or re-strapped victim, or a torturer
+    /// that walked onto a free device, then enter 131 and fire Tortured. False returns to idle.</summary>
+    public static bool TryStrapAtCurrentDevice(in StateHookContext hooks, CreatureState creature)
     {
         WorldState world = hooks.World;
         GameDatabase database = hooks.Database;
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
-        ObjectState? device = FreeDeviceAt(world, database, creature.OwnerPlayerId, here, creature.Id);
+        ObjectState? device = FreeDeviceAt(world, database, KeeperOf(creature), here, creature.Id);
         if (device is null)
         {
             return false;
         }
 
-        if (!EnterTortured(hooks, creature, device))
-        {
-            return false;
-        }
-
-        StrapOn(hooks, creature, device);
-        return true;
+        PositionOnDevice(hooks, creature, device);
+        return EnterTortured(hooks, creature, device);
     }
 
     /// <summary>A wheel on a wall slot: the arm of 130 and 131 that turns its victim (a wheel on a
@@ -343,16 +330,10 @@ public static class TortureRules
         creature.TortureRoll = (ushort)((creature.TortureRoll + WheelStep(world, tileIndex)) & 0x7FF);
     }
 
-    private static void StrapOn(in StateHookContext hooks, CreatureState creature, ObjectState device)
+    private static void PositionOnDevice(in StateHookContext hooks, CreatureState creature, ObjectState device)
     {
         RoomInstance room = RoomIndex.RoomAt(hooks.World, hooks.Database, device.TileIndex)!;
         (creature.PosX, creature.PosY) = AutoFurnitureRules.FurniturePosition(hooks.World, hooks.Database, room, device);
-        // 130's strap turns a wall wheel's victim one step (0x0048439A).
-        if (OnWallWheel(hooks.World, room, device))
-        {
-            Roll(hooks.World, creature, device.TileIndex);
-        }
-
         if (device.AutoPlaced && AutoFurnitureRules.IsWallFurniture(room.Definition, device))
         {
             int side = AutoFurnitureRules.WallSide(hooks.World, hooks.Database, room, device.TileIndex);
@@ -369,7 +350,7 @@ public static class TortureRules
     /// <see cref="PrisonRules.Release"/>. A creature that got on by itself is idle.</summary>
     public static void Unstrap(in StateHookContext hooks, CreatureState creature)
     {
-        if (!IsBeingTortured(creature))
+        if (!IsBeingTortured(creature) && creature.Dk2StateId != StrappingState)
         {
             return;
         }

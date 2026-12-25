@@ -108,6 +108,7 @@ public class ObjectPlacementTests
         CreatureState mistress = room.World.SpawnCreature(room.Database, 4, Keeper,
             new TilePos(tile % room.World.Width, tile / room.World.Width));
         Assert.True(TortureRules.TryStrapOwn(new StateHookContext(room.World, room.Database), mistress, tile));
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(room.World, room.Database), mistress));
 
         CreatureView victim = room.View.Creatures(room.World).Single(c => c.Id == mistress.Id);
         ObjectView wheel = room.View.Objects(room.World).Single(o => o.Id == device.Id);
@@ -130,6 +131,7 @@ public class ObjectPlacementTests
         device.AutoPlaced = true;
         CreatureState mistress = room.World.SpawnCreature(room.Database, 4, Keeper, at);
         Assert.True(TortureRules.TryStrapOwn(new StateHookContext(room.World, room.Database), mistress, tile));
+        Assert.True(TortureRules.TryStrapAtCurrentDevice(new StateHookContext(room.World, room.Database), mistress));
         CreatureView victim = room.View.Creatures(room.World).Single(c => c.Id == mistress.Id);
         ObjectView wheel = room.View.Objects(room.World).Single(o => o.Id == device.Id);
         Assert.Equal((wheel.PosX, wheel.PosY), (victim.PosX, victim.PosY));

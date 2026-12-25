@@ -423,7 +423,7 @@ public class KeeperHealTests
         int tile = 10 * world.Width + 10;
         ObjectState wheel = world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, tile);
         wheel.AutoPlaced = true;
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), target, Keeper, tile));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), target, Keeper, world.TilePosition(tile)));
         target.TorturedDuration = TortureRules.ConversionThreshold(db,
             db.CreatureById(target.CreatureTypeId), target.Level) - TortureRules.DurationPerAct;
         int duration = target.TorturedDuration;

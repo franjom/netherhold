@@ -116,7 +116,7 @@ public partial class TorturerTests
     {
         CreatureState captive = world.SpawnCreature(db, GoblinId, Rival, Cell);
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, Index(world, Cell)));
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, Wheel));
         captive.Health = 1500;
         return captive;
     }
@@ -378,7 +378,7 @@ public partial class TorturerTests
         chair.TileIndex = Index(world, Wheel); // the chair arm belongs to floor slots
         CreatureState captive = world.SpawnCreature(db, GoblinId, Rival, Cell);
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, Index(world, Cell)));
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), captive, Keeper, chair.TileIndex));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, world.TilePosition(chair.TileIndex)));
         captive.Health = 1500;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);

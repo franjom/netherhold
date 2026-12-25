@@ -145,8 +145,8 @@ public static class DropLandingRules
             $"creature={creature.Id} state={state} job={job} at=({creature.Tile.X},{creature.Tile.Y})");
     }
 
-    /// <summary>The Torture Chamber's drop over a free device: 1, 130 and 131 (<see cref="TortureRules.TryStrapOwn"/>,
-    /// whose refusals are 130's), with job 7 remembered once it took.</summary>
+    /// <summary>The Torture Chamber's drop over a free device: 1 then 130 (<see cref="TortureRules.TryStrapOwn"/>),
+    /// with job 7 remembered once it took. The strap and 131 wait for the next turn.</summary>
     private static void DropOnADevice(
         SimulationContext context, string system, CreatureState creature, CreatureDef definition, int here)
     {
@@ -163,8 +163,8 @@ public static class DropLandingRules
     }
 
     /// <summary>The Torture Chamber's drop with no free device in the room: 1 then 130 and job 7 remembered
-    /// (<c>0x004E9025</c>-<c>0x004E906F</c>). 130's handler is the torturer's step (<see cref="TorturerStep"/>,
-    /// <c>0x00484110</c>), which finds no device next turn and idles it.</summary>
+    /// (<c>0x004E9025</c>-<c>0x004E906F</c>). 130's handler runs in <see cref="TortureSystem"/>
+    /// (<c>0x00484110</c>), which finds no device next turn and idles it.</summary>
     private static void DropWithNoDevice(
         SimulationContext context, string system, CreatureState creature, CreatureDef definition, int here)
     {

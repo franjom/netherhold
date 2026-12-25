@@ -169,7 +169,10 @@ public class ClassicRoomInitializationTests
         CreatureState[] victims = [.. world.Creatures.Where(c => (c.Flags & 0x40) != 0
             && db.RoomByTerrain(world.Tile(c.Tile).TerrainId)?.TypeId == RoomTypeId.TortureChamber)];
         Assert.Equal(3, victims.Length);
-        new GameSimulation(db, world, 1, [new AutoFurnitureSystem()]).Run(1);
+        var simulation = new GameSimulation(db, world, 1, [new AutoFurnitureSystem(), new TortureSystem()]);
+        simulation.Tick();
+        Assert.All(victims, c => Assert.Equal(TortureRules.StrappingState, c.Dk2StateId));
+        simulation.Tick();
         Assert.All(victims, c =>
         {
             Assert.True(TortureRules.IsBeingTortured(c));

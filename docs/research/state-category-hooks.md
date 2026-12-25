@@ -215,8 +215,9 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   fit. The apparent 134 → 133 dead end is not a transition of the Mistress: 134 invokes
   it on the victim. From victim state 131 it is same-group/category 15 → 15; from 136 it
   is different-group category 0 → 15, whose target mask is zero. Both are allowed.
-- **Built** (ADR-0193): a captive dropped on a free device, 77 → 130 → 131; the hook's
-  duration, hurt, own-keeper mood, threshold and conversion; the device-gone release.
+- **Built** (ADR-0193): a captive dropped on a free device, 77 → 130 → 131; current
+  entry timing and admission limits are in [00484110](functions/00484110.md). The hook's
+  duration, hurt, own-keeper mood, threshold and conversion, and the device-gone release are built.
   **Ours:** health at zero releases the victim to the health system (DK2 knocks it out
   and kills it on the device, revealing information); a convert is released rather than
   left on the device, which the owner confirms (Q425: it gets off, beds down, eats).
@@ -237,8 +238,9 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   place-holder (one a call) of a room whose definition has `SpecialWalls` (`+0x43E` bit 0) when a
   neighbouring tile's terrain changes: Library 62, Training Room 113, Workshop 70, Torture Chamber
   136, Casino 154 (`room-return-states.md` §1).
-- **Built:** ADR-0200, its *Ours* list included; the chamber's and the neighbour's kicks to 136
-  (ADR-0406). 238 is not.
+- **Built:** ADR-0200, its *Ours* list included. The chamber's and neighbour's kicks use
+  ADR-0406's deferred holder-step adapter; remaining timing is Q1761. State 130 and the
+  re-strap wheel step are in [00484110](functions/00484110.md) and [00484CE0](functions/00484CE0.md). 238 is not.
 - **Read 2026-09-24: who enters 134.** The creature update `0x00488930`, on a turn it has
   moved to a new tile (a local flag), for a creature on the ground, not dying and not
   attached to a room (`+0x3B9` zero), on a room tile, calls `0x004E8660(room, creature)`.

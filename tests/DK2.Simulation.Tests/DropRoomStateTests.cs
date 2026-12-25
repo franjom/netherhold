@@ -55,7 +55,8 @@ public sealed class DropRoomStateTests
     private static GameSimulation Simulation(GameDatabase db, WorldState world, ListEventSink sink, bool stored = false)
     {
         var sim = new GameSimulation(db, world, seed: 42,
-            [new HandSystem { StoredCommandPickups = stored }, new CreatureStatusSystem(), new CreatureMovementSystem(), new CreatureJobSystem()]);
+            [new HandSystem { StoredCommandPickups = stored }, new CreatureStatusSystem(), new CreatureMovementSystem(),
+                new TortureSystem(), new CreatureJobSystem()]);
         sim.ObserveWith(sink);
         return sim;
     }

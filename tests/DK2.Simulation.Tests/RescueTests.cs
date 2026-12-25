@@ -62,7 +62,7 @@ public class RescueTests
         world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, Wheel)).AutoPlaced = true;
         CreatureState victim = world.SpawnCreature(db, GoblinId, Hero, Cell);
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), victim, Keeper, Index(world, Cell)));
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), victim, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), victim, Keeper, Wheel));
         return (world, victim);
     }
 
@@ -222,7 +222,7 @@ public class RescueTests
 
         // A comrade strapped on after it arrived: no step, no test.
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), victim, Keeper, Index(world, Cell)));
-        Assert.True(TortureRules.TryStrap(new StateHookContext(world, db), victim, Keeper, Index(world, Wheel)));
+        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), victim, Keeper, Wheel));
         sim.Run(10);
         Assert.Equal(CreatureActivity.Idle, hero.Activity);
 

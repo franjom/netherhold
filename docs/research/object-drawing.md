@@ -309,7 +309,7 @@ electrocute art instead: the creature's own where its record names one (Bile Dem
 Maiden), else the world's `Electrocute1` to `Electrocute6` by variant
 ([0048BE50](functions/0048BE50.md)).
 
-**Built:** simulation attachment uses the device's wall position; the classic view
+**Built:** simulation attachment uses the device's wall position ([timing and admission](functions/00484110.md)); the classic view
 draws the first torture frame with the wheel's transforms and mode-1 offsets. Ordinary
 floor therefore draws the victim at `0x1200`, a wall wheel at `0x1800`. Full clip
 playback remains classic look step 4. Chair pulse/variant simulation is built

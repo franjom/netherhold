@@ -42,7 +42,7 @@ public static class TorturerStep
             TortureRules.TorturerChoosingState => Choose(context, system, creature),
             TortureRules.TorturerFacingState => Face(context, system, creature),
             TortureRules.TorturerWhippingState => Whip(context, system, creature),
-            TortureRules.StrappingState => StrapSelf(context, system, creature),   // 0x00484110
+            TortureRules.StrappingState => true, // TortureSystem runs 130 for every job.
             _ => false,
         };
     }
@@ -155,18 +155,6 @@ public static class TorturerStep
         }
         StateShadow.Move(context, system, creature, CreatureStateMachine.Idle);
         return StateShadow.TryMove(context, system, creature, TortureRules.TorturerFacingState);
-    }
-
-    private static bool StrapSelf(SimulationContext context, string system, CreatureState creature)
-    {
-        if (!TortureRules.TryStrapSelf(context.Hooks, creature))
-        {
-            return false;
-        }
-
-        context.Emit(system, "torturer_strapped",
-            $"creature={creature.Id} at=({creature.Tile.X},{creature.Tile.Y})");
-        return true;
     }
 
     /// <summary>0x004F2180: the nearest device in the chamber no creature is on.</summary>
