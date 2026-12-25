@@ -171,7 +171,7 @@ The pit adds no fight of its own; the forced target does it.
 - **Damage.** A pit fighter's blow is `(100 + CombatPitMeleeDamageModifierPercentage) / 100`
   (variable 225, ships 100: double) (`combat-damage.md` arm C). A pit fighter takes
   `(128 − 128 + PitPercentageDamageTakenOfNormalCombat) / 128` of a blow (variable 239,
-  word `0x006F29F6`, ships 20: 20/128), before the other terms of the health routine's
+  word `0x006F29F6`, stored as value × 128 / 100 at `0x0051D6F1`: ships 20, so 25/128), before the other terms of the health routine's
   multiplier (`creature-status-effects.md` §3).
 - **The knockout** is the ordinary collapse (Q310): health at or below zero, with
   `GenerateDeadBody`, not in a Prison or Torture Chamber, sets `CreatureDying`. A dying

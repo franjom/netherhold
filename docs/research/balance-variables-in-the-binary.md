@@ -549,7 +549,7 @@ thirteen initialised blocks, and each reader placed in the task-handler table at
 | 236 | `ClaimScanLightRed` | 200 | `0x006F29F0` (u16) |
 | 237 | `ClaimScanLightGreen` | 80 | `0x006F29F2` (u16) |
 | 238 | `ClaimScanLightBlue` | 35 | `0x006F29F4` (u16) |
-| 239 | `PitPercentageDamageTakenOfNormalCombat` | 20 | — |
+| 239 | `PitPercentageDamageTakenOfNormalCombat` | 20 | `0x006F29F6` (u16), stored as value × 128 / 100 (`0x0051D6F1`) |
 | 240 | `BoulderSlapDamage` | 400 | `0x006F29F8` (u16) |
 | 241 | `?` | ? | `0x006F29FA` (u32) |
 | 242 | `?` | ? | `0x006F29FE` (u32) |

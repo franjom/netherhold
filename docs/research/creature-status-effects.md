@@ -186,7 +186,7 @@ a multiplier in 128ths, floored at 0:
 | armoured (`+0x443`) **or `Possessed`** | −64 |
 | the target's owner's byte `+0x1095` | −8 each |
 | stunned (states 209/255/256/257) | +128; with a non-Imp among the attackers (`0x0045EC10`) the [stun-lengthening helper](functions/00481360.md) runs |
-| `CombatPitFighter` | −128 + `PitPercentageDamageTakenOfNormalCombat` (variable 239, 20) |
+| `CombatPitFighter` | −128 + `PitPercentageDamageTakenOfNormalCombat` (variable 239, 20) × 128 / 100, so 25 (converted at load, `0x0051D6F1`) |
 
 `health += delta × m / 128` (rounded toward zero). Then, for a creature with
 `GenerateDeadBody` whose health is now ≤ 0, not `Possessed` and not already dying:
