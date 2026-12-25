@@ -153,7 +153,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
-  The [#1795–#1804 review](research/openkeeper-pr-audit-1795-1804.md) led to the hero-party succession, conversion and capture fixes in hash 634. Q927 still awaits native visual acceptance as of 2026-12-20. The [#1806–#1915 review](research/openkeeper-pr-audit-1806-1915.md) found one bug, terrain health once a second instead of every turn, built at hash 636 (ADR-0849), and five gaps (Q1277-Q1279), not built.
+  The [#1795–#1804 review](research/openkeeper-pr-audit-1795-1804.md) led to the hero-party succession, conversion and capture fixes in hash 634. Q927 still awaits native visual acceptance as of 2026-12-20. The [#1806–#1915 review](research/openkeeper-pr-audit-1806-1915.md) found one bug, terrain health once a second instead of every turn, built at hash 636 (ADR-0849), and five gaps (Q1277-Q1279), not built. The [#1916–#1984 review](research/openkeeper-pr-audit-1916-1984.md) found one bug, a captured Torture Chamber frees its victims (Q1753), and three gaps (Q1750-Q1752), none built.
 - The presented world (frame and tick apart) was built for Unity; Godot runs the tick on the main thread. Measurements and
   performance targets: [performance policy](PERFORMANCE.md#the-frame-and-the-tick-2026-11-06-unity).
 

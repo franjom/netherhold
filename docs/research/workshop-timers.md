@@ -145,6 +145,8 @@ room. Within a Workshop the order is the hated-company step (it draws nothing), 
 
 ## 7. The same gap in the other effect handlers (not built)
 
+Open as Q1750.
+
 | Room | Handler | Draws the world stream |
 |---|---|---|
 | Torture Chamber (12) | `0x004F1D60` | yes: byte timers `+0x49` (reload `random(4 x ticks)`, line 0x25; effect `+0x421` through `0x004E8210(1, 1)`, one more draw) and `+0x4A` (`random(32 x ticks)`, line 0x3F; effect `+0x423`, `0x004E8210(1, 0)`) |
