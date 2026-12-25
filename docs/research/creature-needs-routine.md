@@ -132,7 +132,7 @@ advancing its timestamp; the update can happen immediately after leaving.
 
 The earlier **group-7 return** (`0x00477C5F`–`0x00477C66`) also skips both
 updates, including eating 91–95, active lair/bed states 79–84 and payday
-187–189. Their elapsed time still passes. A travel state has group 2, so the
+187–189. Their elapsed time still passes. A travel state has group 9 (category 2), so the
 same skip does not automatically cover a walk resuming one of these states.
 Captivity is different: the usual prisoner states are group 1 with neither
 clock flag. The busy test blocks their attempts, but their overdue hunger and
