@@ -15432,8 +15432,9 @@ starts a fresh cycle. `TunnelRecord.ActionUntilTick` is replaced by `Digging` an
 **Consequences.** A hero Dwarf takes a turn longer to first strike each tile and five more before its
 second strike, so tunnels are slower by about that much per tile. A creature with no slot-5 art has no
 clip in ours and its action ends at the strike; DK2 would run whatever clip it has. The retest does not
-see another worker's strike queued on the same tile that turn. The action sounds (`0x334`, `0x109`) and
-the mine handler's own payment (`0x004971D0`) are not mirrored; a gold tile is still mined as before.
+see another worker's strike queued on the same tile that turn. The action sounds (`0x334`, `0x109`)
+are not mirrored. The mine handler's payment (`0x004971D0`) is: a Dwarf's strike goes through the work
+queue, which pays experience, gold mined, purse and floor.
 
 ## ADR-0662: a Dungeon Heart's ruin belongs to the room
 
