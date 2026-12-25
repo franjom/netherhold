@@ -98,8 +98,8 @@ whose byte `+0x0B` bit 0 is set is filed as **kind 11**, before the terrain is l
 otherwise a Taggable tile (terrain `+0x17B` bit 3) is filed as 2 when its terrain has a
 gold value (`+0x185`) and as 1 when not. All three arms need more than 20 free entries
 (pool word at `+18000`); below that the routine only posts a message (0, 1 or 2) through
-`0x00517480`. The three arms reach one shared call of `0x00507BB0`, which is why no
-immediate `PUSH 0xB` exists (the trap `player-task-pool.md` warns about). Nothing else
+`0x00517480`. The three arms reach one shared call of `0x00507BB0` (`0x00512EBC`); the kind-11 arm pushes 11 at
+`0x00512DB7` and jumps to it, so a search for a push beside the call misses it. Nothing else
 raises kind 11: `0x0046CB80` only finds an existing entry.
 
 **Input eligibility.** The owner recalls that rivals see a reinforced wall and can tag it,
