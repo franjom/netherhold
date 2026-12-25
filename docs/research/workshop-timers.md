@@ -74,7 +74,7 @@ order, each `if (timer != 0) timer--; else { reload; act }`. A reload is
    (`0x004F4D4C..0x004F4D6B`, `0x004F4D7F`); then sound `0x2E9` (`0x004F4DC7`). Nothing happens for an object
    with effect 0, or when the lookup fails (`0x004F4D3D`). Point 10002 (`0x2712`) is on the Steel Bucket's mesh
    only (vertex 18 of `WorkShop Steel Bucket`); the Anvil's mesh (`WorkShop Anvil`), the Work Bench's
-   (`Spin.kmf`) and the Pillar's have no control points, so a walk that lands on one of those plays nothing
+   (`Spin.kmf`) and the Pillar's have no control points; a walk that lands on an Anvil or Bench plays nothing
    (STRONGLY INFERRED; the assumption left is that the lookup reads the thing's art slot 0 mesh). **Ours:** the
    effect and sound come only from a Steel Bucket pick, as above (hash 585); the owner is the object's. The effect is
    placed once at the bucket's point 10002 with the heading toward it, found by the view
@@ -126,7 +126,8 @@ room. Within a Workshop the order is the hated-company step (it draws nothing), 
 - A room whose terrain a test sets directly (no `SlabChain` call) starts at zero and reloads on its
   first turn.
 - The furniture list leaves out the Workshop Pillars (object 80, one per convex corner, pushed by
-  `0x004F5650`), which our simulation does not hold. Only the lava-spill pick's landing object depends on it.
+  `0x004F5650`), which our simulation does not hold. No pick depends on it: they are placed first (`0x004EE033`) and
+  end the list (`0x004E6220` inserts at its head), beyond any index below the bucket count.
 - The lava-spill sound is asked at the bucket's own floor position, not at mesh point `0x2712` (vertex 18 of the
   bucket mesh), which the effect uses (section 3, Q733a).
 - The wall-slot phases (room `+0x92`, `+0x96`, `0x00454230`) are written once per room, when first met
