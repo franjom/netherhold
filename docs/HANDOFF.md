@@ -14,7 +14,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   states and 62 of 81 creature actions are built. Pathfinding is DK2's navigation mesh and
   steering. The computer keeper runs DK2's task machine. The classic look, HUD, front end,
   campaign loop, speech, music and world sounds play in Godot from the install. The campaign
-  bot wins Levels 1–4 on seeds 1–3 (Level 1 also at hash 638). Test and ADR counts are in the
+  bot wins Levels 1–4 on seeds 1–3 (Level 1 at hash 639; [proof](../knowledge/playbooks/level1.yaml)). Test and ADR counts are in the
   [generated project status](../DK2_REIMPLEMENTATION_PLAN.md).
 - **To build.** 24 creature states: 9 read or partly read and not built (109, 200, 209, 220,
   261, 265, 266, 268, 271), 9 unread (49, 159, 198, 219, 243, 244, 247–249), 5 whose
@@ -88,7 +88,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
-- Current simulation/save composition: [hash versions](research/hash-versions.md). Level 1 playbook proof metadata awaits a committed hash-639 reproof (2026-12-25).
+- Current simulation/save composition: [hash versions](research/hash-versions.md).
 - Heart-loss hand cleanup and remaining object/hover boundaries: [scope](research/heart-destruction.md#hand-cleanup-hashsave-599);
   room/tile handover and retained-room cleanup: [scope](research/heart-destruction.md#dungeon-handover-hashsave-600).
   Keeper-spell clocks and dense table defaults: [scope](research/keeper-spell-casting.md#1-availability-and-clocks);
