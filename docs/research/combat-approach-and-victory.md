@@ -43,7 +43,7 @@ On success it enters state 8 and writes:
 | state field | value |
 |---|---|
 | `+0xDF`, `+0xEB` | next/resume state **199** |
-| `+0xE3`, `+0xE7` | installed destination x/y |
+| `+0xE3`, `+0xE7` | destination x/y; in the door arm the door's own position, not the side point routed to (`0x00471E20`-`0x00471E3E`) |
 | `+0xEF` | target tag |
 | `+0xF1` | attack range squared |
 | `+0xF5` | **10**, the route-refresh countdown |
