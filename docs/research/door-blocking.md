@@ -160,7 +160,7 @@ Update `0x004A55F0`, in its order:
    Secret Door is the forced target (`0x0048F390`) of each enemy creature strictly within four
    tiles, outside the combat category, allowed to look for a fight unforced, with a line no solid
    tile crosses (§4, flags 1 and 1), and its tile marker is cleared. Built as `DoorSystem.SeenOpen`
-   (`SecretDoorSeenTests`). The navigation-byte rewrite `0x004A66F0(1)` is `DoorState.SeenWhileOpen`. Not built: command `0x11`.
+   (`SecretDoorSeenTests`). The navigation-byte rewrite `0x004A66F0(1)` is `DoorState.SeenWhileOpen`. Command `0x11` is not queued: `WorldView.IsHiddenSecretDoor` derives its result from the marker (record 004434F0).
 
 **CONFIRMED (owner, 2026-10-02):** digging out a wall beside a door destroys the door.
 

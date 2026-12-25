@@ -47,9 +47,10 @@ The unhappy and angry choosers are the dispatcher's (`0x00476FC0`), not 89's.
 row (`player-object.md`). 3 is "available": buildable, not built. Each job's own handler then
 looks for a room.
 
-**The Heart walk has no effect, but its draws do.** 89 then calls `SetState(3)`. From the walk's
-state 6 that is admitted: category 0's entry mask is 0. So the walk is replaced in the same call,
-and state 3 runs no movement. With no unruined Heart (`+0x9A` bit 0 clear) `0x004C6460` draws
+**The Heart walk's state never runs, but its draws do, and its route stays loaded.** 89 then calls `SetState(3)`. From the walk's
+state 6 that is admitted: category 0's entry mask is 0. So the walk's state is replaced in the same call,
+and state 3 runs no movement. SetState unloads no route, though, and 87 steers, so the creature should follow the
+Heart route on the turn 3 asks for 87 (HYPOTHESIS, deep check 2026-12-25; not run). With no unruined Heart (`+0x9A` bit 0 clear) `0x004C6460` draws
 nothing and the tail is skipped; otherwise the world stream gets `random(count)` at
 PlayerRooms.cpp:644 (even for one Heart), then `random(2)` at State.cpp:2100 and 2101. The
 route draws nothing: the native Level 4 draw log, a keeper with one Heart, shows State.cpp:1700
@@ -103,7 +104,7 @@ through 89.
 - Actions43/44 use the [counted non-worker clock](idle-action-clock.md) and resolved-art availability (ADR-0701).
 - **The Heart walk's draws are built** (ADR-0656, `HeartWalkDraws`): in state 89 only, for a
   registered owner with an unruined Heart. A Horny choosing in state 1 makes none. The walk itself
-  is not built, since it has no effect.
+  is not built; the turn its leftover route should steer (section 2) is missing.
 - **Not built:**
   - the idle sound;
   - the casino arm. The Call To Arms arm is built (`call-to-arms.md`, ADR-0279).
