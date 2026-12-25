@@ -43,10 +43,10 @@ public class TortureTests
 
     /// <summary>A 3x3 prison at (2..4, 2..4) and a 3x3 Torture Chamber at (7..9, 2..4) with a
     /// wheel in its middle, on paved ground the keeper owns.</summary>
-    private static WorldState World(GameDatabase db)
+    private static WorldState World(GameDatabase db, params byte[] more)
     {
         var world = WorldState.FromMap(
-            db, Dk2TerrainFixture.Map(), [(byte)0, Rival, PlayerIds.Neutral, Keeper]);
+            db, Dk2TerrainFixture.Map(), [(byte)0, Rival, PlayerIds.Neutral, Keeper, .. more]);
         for (int y = 1; y <= 8; y++)
         {
             for (int x = 1; x <= 12; x++)
@@ -680,6 +680,170 @@ public class TortureTests
         int reward = int.Parse(told[(told.IndexOf("reward=", StringComparison.Ordinal) + 7)..].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
         Assert.Contains(reward, TortureInformationRules.Candidates(World(db), db.CreatureById(captive.CreatureTypeId), Rival, Keeper));   // before any was given
         Assert.Equal(reward != TortureInformationRules.Reveal, TortureInformationRules.Given(world, reward, Keeper, Rival));
+    }
+
+    /// <summary>DK2 kicks a captured chamber's holders to 136 (<c>0x004F1FB0</c>), which straps them again
+    /// with no owner test and binds them to the room's owner (<c>0x00484CE0</c>, Q1753).</summary>
+    [Fact]
+    public void ACapturedChambersVictimStaysOnTheWheelAsTheNewOwnersCaptive()
+    {
+        const byte captor = PlayerIds.FirstKeeper + 1;
+        GameDatabase db = Db;
+        WorldState world = World(db, captor);
+        CreatureState captive = Captive(db, world);
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, captive, Wheel);
+        int served = captive.TorturedDuration;
+
+        Capture(db, world, captor);
+        sim.Tick();
+
+        Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
+        Assert.Equal(captor, captive.PrisonOwnerPlayerId);
+        Assert.Equal(Rival, captive.OwnerPlayerId);
+        Assert.Equal(Wheel, captive.Tile);
+        Assert.True(captive.HeldPlace.IsHeld);
+        Assert.True(captive.TorturedDuration >= served);
+
+        captive.TorturedDuration = ushort.MaxValue - TortureRules.DurationPerAct;
+        captive.Health = 100_000;
+        sim.Run(5);
+        Assert.Equal(captor, captive.OwnerPlayerId);
+        Assert.False(TortureRules.IsBeingTortured(captive));
+    }
+
+    [Fact]
+    public void AVictimWhoseOwnKeeperTakesTheChamberStaysOnTheWheelUnbound()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState captive = Captive(db, world);
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, captive, Wheel);
+
+        Capture(db, world, Rival);
+        sim.Run(6);
+
+        Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
+        Assert.False(PrisonRules.HasKeeperBinding(captive));
+        Assert.Equal(Rival, captive.OwnerPlayerId);
+    }
+
+    [Fact]
+    public void AKeepersOwnCreatureOnTheWheelIsTheCaptorsCaptiveAfterACapture()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState own = Captive(db, world);
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, own, Wheel);
+        own.OwnerPlayerId = Keeper;
+        own.PrisonOwnerPlayerId = PrisonRules.NoPrison;
+
+        Capture(db, world, Rival);
+        sim.Tick();
+
+        Assert.Equal(TortureRules.TorturedState, own.Dk2StateId);
+        Assert.Equal(Rival, own.PrisonOwnerPlayerId);
+        Assert.Equal(Keeper, own.OwnerPlayerId);
+    }
+
+    /// <summary>The kick is at once in DK2, so the category hook cannot act for the old captor on the
+    /// capture's turn, whatever its countdown.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void TheOldCaptorGetsNoLastActOnTheTurnOfTheCapture(int phase)
+    {
+        const byte captor = PlayerIds.FirstKeeper + 1;
+        GameDatabase db = Db;
+        WorldState world = World(db, captor);
+        CreatureState captive = Captive(db, world);
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, captive, Wheel);
+        sim.Run(phase);
+        captive.TorturedDuration = ushort.MaxValue - TortureRules.DurationPerAct;
+        captive.Health = 100_000;
+
+        Capture(db, world, captor);
+        sim.Tick();
+
+        Assert.Equal(Rival, captive.OwnerPlayerId);
+        Assert.Equal(captor, captive.PrisonOwnerPlayerId);
+    }
+
+    /// <summary>An enemy Stone Knight or Jack has no art 17; 136 has no art gate.</summary>
+    [Fact]
+    public void AVictimWithoutTheStrapArtChangesHandsToo()
+    {
+        const byte captor = PlayerIds.FirstKeeper + 1;
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = World(db, captor);
+        CreatureState captive = Captive(db, world);
+        Assert.False(AnimationTimingRules.ResolvesPresent(
+            db.CreatureById(captive.CreatureTypeId), 17));
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, captive, Wheel);
+
+        Capture(db, world, captor);
+        sim.Run(3);
+
+        Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
+        Assert.Equal(captor, captive.PrisonOwnerPlayerId);
+    }
+
+    /// <summary>A defeated keeper's rooms go to the neutral player and kick their holders the same way.</summary>
+    [Fact]
+    public void AChamberThatTurnsNeutralKeepsItsVictimAsANeutralCaptive()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState captive = Captive(db, world);
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, captive, Wheel);
+
+        foreach (int tile in RoomIndex.RoomAt(world, db, Index(world, Wheel))!.TileIndices)
+        {
+            world.TileAtIndex(tile).OwnerPlayerId = PlayerIds.Neutral;
+            world.TileAtIndex(tile).RoomKickedTick = world.CurrentTick.Value;
+        }
+        // As DefeatRules.OnDeathTurn does: capacity counts the owner's devices.
+        world.Objects.Single(o => o.ObjectTypeId == TortureRules.WheelObjectId).OwnerPlayerId = PlayerIds.Neutral;
+        sim.Run(11);
+
+        Assert.Equal(TortureRules.TorturedState, captive.Dk2StateId);
+        Assert.Equal(PlayerIds.Neutral, captive.PrisonOwnerPlayerId);
+        Assert.Equal(Rival, captive.OwnerPlayerId);
+    }
+
+    /// <summary>136 tests the cell it stands on first (<c>0x00484D16</c>), so a free device on the next
+    /// tile does not save a victim whose own tile is no longer the chamber's.</summary>
+    [Fact]
+    public void AVictimWhoseTileIsNoLongerTheChambersGoesFreeBesideAFreeWheel()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState captive = Captive(db, world);
+        GameSimulation sim = Simulation(db, world);
+        Carry(sim, captive, Wheel);
+        var beside = new TilePos(Wheel.X, Wheel.Y - 1);
+        world.SpawnObject(db, TortureRules.WheelObjectId, Keeper, Index(world, beside)).AutoPlaced = true;
+
+        world.Tile(Wheel).TerrainId = Dk2TerrainFixture.ClaimedPath;
+        sim.Tick();
+
+        Assert.False(TortureRules.IsBeingTortured(captive));
+        Assert.False(PrisonRules.HasKeeperBinding(captive));
+    }
+
+    private static void Capture(GameDatabase db, WorldState world, byte captor)
+    {
+        RoomInstance chamber = RoomIndex.RoomAt(world, db, Index(world, Wheel))!;
+        Assert.Equal(RoomHealthOutcome.TookOver,
+            RoomHealthRules.Apply(world, db, chamber, int.MinValue / 2, captor));
     }
 
     [Fact]

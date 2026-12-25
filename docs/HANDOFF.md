@@ -14,7 +14,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   states and 62 of 81 creature actions are built. Pathfinding is DK2's navigation mesh and
   steering. The computer keeper runs DK2's task machine. The classic look, HUD, front end,
   campaign loop, speech, music and world sounds play in Godot from the install. The campaign
-  bot wins Levels 1–4 on seeds 1–3 (Level 1 also at hash 636). Test and ADR counts are in the
+  bot wins Levels 1–4 on seeds 1–3 (Level 1 also at hash 637). Test and ADR counts are in the
   [generated project status](../DK2_REIMPLEMENTATION_PLAN.md).
 - **To build.** 24 creature states: 9 read or partly read and not built (109, 200, 209, 220,
   261, 265, 266, 268, 271), 9 unread (49, 159, 198, 219, 243, 244, 247–249), 5 whose
@@ -153,7 +153,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   earlier rewritten from the binary one item at a time. The engine-texture decoder is rewritten and matches DKII.EXE's
   own block decoders run in emulation ([texture codec](research/texture-codec.md); Q812, the loading-screen precision,
   is open). Remaining: the items in ADR-0003's audit list, as `THIRD-PARTY-NOTICES.md` lists them.
-  The [#1795–#1804 review](research/openkeeper-pr-audit-1795-1804.md) led to the hero-party succession, conversion and capture fixes in hash 634. Q927 still awaits native visual acceptance as of 2026-12-20. The [#1806–#1915 review](research/openkeeper-pr-audit-1806-1915.md) found one bug, terrain health once a second instead of every turn, built at hash 636 (ADR-0849), and five gaps (Q1277-Q1279), not built. The [#1916–#1984 review](research/openkeeper-pr-audit-1916-1984.md) found one bug, a captured Torture Chamber frees its victims (Q1753), and three gaps (Q1750-Q1752), none built.
+  The [#1795–#1804 review](research/openkeeper-pr-audit-1795-1804.md) led to the hero-party succession, conversion and capture fixes in hash 634. Q927 still awaits native visual acceptance as of 2026-12-20. The [#1806–#1915 review](research/openkeeper-pr-audit-1806-1915.md) found one bug, terrain health once a second instead of every turn, built at hash 636 (ADR-0849), and five gaps (Q1277-Q1279), not built. The [#1916–#1984 review](research/openkeeper-pr-audit-1916-1984.md) found one bug, a captured Torture Chamber freed its victims (fixed at hash 637, not yet confirmed in DK2: Q1753), and three gaps (Q1750-Q1752), not built.
 - The presented world (frame and tick apart) was built for Unity; Godot runs the tick on the main thread. Measurements and
   performance targets: [performance policy](PERFORMANCE.md#the-frame-and-the-tick-2026-11-06-unity).
 

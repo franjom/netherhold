@@ -233,11 +233,18 @@ public static class TortureRules
     /// <summary>136's search: a free device, on its own tile or one
     /// orthogonally beside it. DK2 takes the nearest in the room and needs it within √1.5 of
     /// a tile (<c>0x1800</c> against the squared distance), which from a tile's centre is the
-    /// tile itself or a side neighbour. Ours, stated: a tie goes to the lower tile index.</summary>
-    public static int DeviceWithinReach(
-        WorldState world, GameDatabase database, CreatureState creature, byte keeper)
+    /// tile itself or a side neighbour. The room is the chamber it stands in, whoever owns it now
+    /// (<c>0x00484D16</c>); neither 136 nor the search tests the owner (Q1753). Ours, stated: a tie
+    /// goes to the lower tile index.</summary>
+    public static int DeviceWithinReach(WorldState world, GameDatabase database, CreatureState creature)
     {
         int x = creature.Tile.X, y = creature.Tile.Y;
+        if (RoomIndex.RoomAt(world, database, (y * world.Width) + x) is not RoomInstance chamber
+            || chamber.Definition.TypeId != RoomTypeId.TortureChamber)
+        {
+            return -1;
+        }
+
         ReadOnlySpan<(int X, int Y)> order = [(x, y), (x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)];
         foreach ((int tx, int ty) in order)
         {
@@ -247,7 +254,7 @@ public static class TortureRules
             }
 
             int index = (ty * world.Width) + tx;
-            ObjectState? device = FreeDeviceAt(world, database, keeper, index, creature.Id);
+            ObjectState? device = FreeDeviceAt(world, database, chamber.OwnerPlayerId, index, creature.Id);
             if (device is not null)
             {
                 return index;
@@ -258,16 +265,21 @@ public static class TortureRules
     }
 
     /// <summary>131 found its device gone: 136, and from there 130 and 131 on the device at
-    /// <paramref name="tileIndex"/>. Keeps the creature a captive if it was one.</summary>
+    /// <paramref name="tileIndex"/>. The creature becomes the captive of the chamber's owner, who is a
+    /// new one after a capture (<c>0x00484E51</c>..<c>0x00484E5D</c>, room <c>+0x1D</c> to creature
+    /// <c>+0x3CB</c>, Q1753); its own keeper's is left unbound, where DK2 writes that keeper (Q990).</summary>
     public static void Restrap(in StateHookContext hooks, CreatureState creature, int tileIndex)
     {
         WorldState world = hooks.World;
         CreatureStateMachine.TrySetState(hooks, creature, ReleasedState);
-        ObjectState? device = FreeDeviceAt(world, hooks.Database, KeeperOf(creature), tileIndex, creature.Id);
-        if (device is null)
+        if (RoomIndex.RoomAt(world, hooks.Database, tileIndex) is not RoomInstance chamber
+            || FreeDeviceAt(world, hooks.Database, chamber.OwnerPlayerId, tileIndex, creature.Id) is not ObjectState device)
         {
             return;
         }
+        creature.PrisonOwnerPlayerId = chamber.OwnerPlayerId == creature.OwnerPlayerId
+            ? PrisonRules.NoPrison
+            : chamber.OwnerPlayerId;
         CreatureStateMachine.EndAction(creature);
         TortureActionRules.Begin(hooks, creature, device);
         // 136's own wall-wheel arm (0x00484F8A) turns the victim a step from the tile it stands on,

@@ -4466,7 +4466,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
 
 **Decision.**
 1. `TortureRules.TryStrapOwn`: a keeper's own creature dropped on a free device of its own chamber goes through 77, 130 and 131 and stays its own. A Horned Reaper is refused, and so is an Imp: a keeper's worker takes state 76's own room switch, whose Torture Chamber case sets 130 for any type id but 1 (`docs/research/hand-drop-landing.md` §2). `HandSystem` tries it after the captive branch. The hook already hurts it and, as the chamber is its own keeper's, applies `TortureMoodChange`.
-2. `TortureRules.DeviceWithinReach` and `Restrap`: 131 with its device gone moves through 136 onto a free device on its own tile or a side neighbour (squared distance under `0x1800`), then 130 and 131. A captive stays a captive. With none in reach, the old release.
+2. `TortureRules.DeviceWithinReach` and `Restrap`: 131 with its device gone moves through 136 onto a free device on its own tile or a side neighbour (squared distance under `0x1800`), then 130 and 131. The victim becomes the captive of the chamber's owner, its own keeper's being left unbound (Q1753, Q990). With none in reach, the old release.
 
 **Consequences.**
 - Ours, stated: a tie between side neighbours goes to the lower tile index; a captive with nothing in reach is freed where DK2 idles it; `0x004E44E0`'s move of every attached creature is not built; current238 scope is in `special-role-idle.md`.

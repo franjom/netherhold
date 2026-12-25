@@ -6,7 +6,7 @@ systems: [tooling-process, rooms, creatures, combat, doors-traps, keeper-spells]
 Reviewed 2026-12-25, continuing the [audit through #1915](openkeeper-pr-audit-1806-1915.md). 69 PRs, 11 merged
 and 58 open. Each PR's description was compared with this checkout and the function KB. DKII.EXE was
 read again for the bug, the three new gaps, #1944 and #1977. Every other verdict rests on our existing records, which
-carry their own gaps. No PR was checked by playing the game, and nothing is built here. Counts and "real game"
+carry their own gaps. No PR was checked by playing the game. The review built nothing; the bug was fixed afterwards. Counts and "real game"
 observations are the PR authors' own. OpenKeeper is facts only (ADR-0003).
 
 | Verdict | PRs |
@@ -20,11 +20,11 @@ observations are the PR authors' own. OpenKeeper is facts only (ADR-0003).
 
 ## Bug of ours
 
-1. **A captured Torture Chamber loses its victims** ([#1933](https://github.com/tonihele/OpenKeeper/pull/1933)). DK2 kicks each holder to state 136
+1. **A captured Torture Chamber lost its victims** ([#1933](https://github.com/tonihele/OpenKeeper/pull/1933)). DK2 kicks each holder to state 136
    ([004F1FB0](functions/004F1FB0.md)). [00484CE0](functions/00484CE0.md) then takes a free device without testing its owner and writes the
-   room's owner to the victim's captor word, so the new owner holds the victim. Ours looks for a device of the
-   old captor (`TortureRules.FreeDeviceAt`), finds none and frees the victim on the next turn; a one-off run
-   showed it. DK2's side is read, not captured. Q1753.
+   room's owner to the victim's captor word, so the new owner holds the victim. Ours looked for a device of the
+   old captor and freed the victim on the next turn; fixed at hash 637 (a creature whose own keeper takes the
+   chamber is left unbound, Q990). DK2's side is read, not captured. Q1753.
 
 ## New gaps
 

@@ -52,7 +52,10 @@ public sealed class TortureSystem : ICreatureUpdateStep
         {
             return;
         }
+        // DK2 kicks the holders at once (0x004F1FE9), ours at the victim's own step after this hook, so
+        // a kicked victim takes no act for the chamber's old keeper.
         if (CreatureStateMachine.UpdatingCategory(creature) == CreatureStateCategory.Torture
+            && !RoomEvictRules.Kicked(context.World, context.Database, creature, RoomTypeId.TortureChamber)
             && CreatureStateMachine.HookFires(creature, CreatureStateMachine.HookCountdownSeed))
         {
             Act(context, creature, TortureRules.KeeperOf(creature));
@@ -77,30 +80,32 @@ public sealed class TortureSystem : ICreatureUpdateStep
         {
             return false;
         }
-        if (!AnimationTimingRules.ResolvesPresent(database.CreatureById(creature.CreatureTypeId), TortureActionRules.WheelArtSlot))
+        // The chamber freed, taken (0x004F1FB0), rebuilt (0x004F1F10) or beside a changed tile
+        // (0x004E44E0) kicks its holders to 136 as a lost device does (ADR-0406). 131 stops at the
+        // missing art 17 (0x004845DB); the kick and 136 do not ask for it.
+        bool kicked = RoomEvictRules.Kicked(world, database, creature, RoomTypeId.TortureChamber);
+        if (!kicked && !AnimationTimingRules.ResolvesPresent(database.CreatureById(creature.CreatureTypeId), TortureActionRules.WheelArtSlot))
         {
             return true;
         }
 
         int here = (creature.Tile.Y * world.Width) + creature.Tile.X;
         byte keeper = TortureRules.KeeperOf(creature);
-        // The chamber freed, taken (0x004F1FB0), rebuilt (0x004F1F10) or beside a changed tile
-        // (0x004E44E0) kicks its holders to 136 as a lost device does (ADR-0406).
         ObjectState? device = null;
-        if (RoomEvictRules.Kicked(world, database, creature, RoomTypeId.TortureChamber)
+        if (kicked
             || (device = TortureRules.FreeDeviceAt(world, database, keeper, here, creature.Id)) is null)
         {
             // The device is gone: 131 goes to 136, which gets onto another free one within
-            // reach (ADR-0200). Failing that, or with the chamber gone, a captive standing
-            // outside its keeper's prison is not one any more.
-            int next = TortureRules.DeviceWithinReach(world, database, creature, keeper);
+            // reach (ADR-0200), in a captured chamber as its new owner's (Q1753). Failing that, or
+            // with the chamber gone, a captive standing outside its keeper's prison is not one any more.
+            int next = TortureRules.DeviceWithinReach(world, database, creature);
             if (next >= 0)
             {
                 TortureRules.Restrap(context.Hooks, creature, next);
                 context.Emit(SystemName, "restrapped",
                     $"creature={creature.Id} at=({next % world.Width},{next / world.Width})");
                 // 136's own positioning arm runs the chair test too, and zeroes the roll words first.
-                if (TortureRules.FreeDeviceAt(world, database, keeper, next, creature.Id) is ObjectState taken)
+                if (TortureRules.FreeDeviceAt(world, database, TortureRules.KeeperOf(creature), next, creature.Id) is ObjectState taken)
                 {
                     ElectrocuteIfUnfit(context, creature, taken);
                 }
