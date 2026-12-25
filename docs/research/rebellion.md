@@ -261,8 +261,9 @@ the keeper it left.
   `CombatPitFighter`, so guard 2 of §2 can never refuse. Recorded at the site so
   it lands when the Combat Pit does.
 - **`KillPlayer` is remembered, not performed.** DK2 gives the defector a
-  standing job naming its old keeper; job 19 has no handler here, and the
-  creature fights as any hero creature does.
+  standing job naming its old keeper (`0x004750F6`-`0x004750FE`) and it marches on that
+  keeper's heart. Ours writes the job to `CurrentJob`, which nothing runs; `HeroJobRules`
+  handles job 19 but reads `GoodJob`, which the defection leaves unset, so the creature waits.
 - **`RebelLeader` is not modelled**: nothing reads it. `RebelActive` is
   `CreatureState.RebelActive`, set by job 16 and the defection and cleared by state 89 and
   category 26's leave (ADR-0318).
