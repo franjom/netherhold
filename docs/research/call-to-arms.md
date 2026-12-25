@@ -117,7 +117,8 @@ Not built: the Heart-slab nudge, the flag's other effects and sound,
 DK2's object and creature updates (ours runs creatures first, then flags, and chains a
 flag's states). Two ending-flag deviations: a flag ending in state 13 goes to Releasing at
 once where DK2 passes once through 14, and a Recalling flag ending goes to Releasing without
-the recruitment and effect of that last pass. The hand's own relocation of the flag works through the recall reading
-the flag's current tile. Selectors other than 4/4 and spells other than 3 at a place
+the recruitment and effect of that last pass. The recall reads the flag's current tile, but in ours a flag
+the hand has put down stays in state 0 and never recalls again, where DK2 lands it in state 13
+(`0x0049F373`, Q1872). Selectors other than 4/4 and spells other than 3 at a place
 are refused. Q483 asks for the original run: the flag's tile against the click, the
 prepaid period, the milling radius and what a keeper out of mana is left with.
