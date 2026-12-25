@@ -48,8 +48,8 @@ player. The corners are the packet's words at `+4`, `+6`, `+8` and `+0xA`, passe
 | `+0x1D7` | the turn (`0x00517490`) it was queued |
 
 - The pre-check `0x004C5A20` runs over the normalised rectangle first.
-- When it fails, the cost exceeds the player's gold (`player+0x7E`) and the rectangle's area is
-  over 2, message `0x37` is posted.
+- When it fails, the cost exceeds the player's gold (`player+0x7E`) and the product of the
+  two side differences (a 3 by 3 drag gives 4, a one-wide drag 0) is over 2, message `0x37` is posted.
 
 **The wave, `0x004C7380`** (its thunk is `0x004C7330`), for each queued slot:
 - `e` = turns elapsed since `+0x1D7`.
