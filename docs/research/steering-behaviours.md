@@ -137,9 +137,9 @@ body: `inward = (F + vel) . n`, on the **tentative** motion; a record with
 component along `n` through `I - n n^T`, **x first and y from the already
 updated x**, so the result is not quite the ideal projection. The tangent is
 `t = (-ny, nx)`; if `(F' + vel') . t < 0` it is negated. `t x max_force` is
-gathered, and after the walk the gathered pushes are added to `F`. (A filter
-comparing `(n >> 18)^2` sums against the largest seen is inert for unit
-normals.)
+gathered, and after the walk the gathered pushes are added to `F`. An inward
+record with fewer negative components in `n` than one already used is skipped
+(`0x004D4853`, `0x004D48BE`); ours lacks this filter.
 
 **The snap.** With `path_flags` bit 2, on the last window point, when the
 octile distance still to go is **less than** the octile length of `vel`, `next`
