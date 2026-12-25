@@ -184,8 +184,9 @@ designers' "1st and 2nd cut of the end-of-level sequence" (camera-paths.md §1).
 - **Start, slot `+0x40` `0x0042BE40`.** Clears the speech queue (`0x00568140` with
   `0x32` on `0x0075B8E8`), sets `+0x4CE2` = 1 (win), `+0x4CDE` = 0, `+0x4CE6` = 1,
   `+0x4CEE` = 0 (step) and `+0x4CEA` = 0, then shows step 0; when there is nothing to show,
-  `+0x4CEA` = 1 (done). Its loss twin, slot `+0x3C` `0x0042BC20`, sets `+0x4CDE` instead
-  and steps through `0x0042BC70` (unread).
+  `+0x4CEA` = 1 (done). Its twin, slot `+0x3C` `0x0042BC20`, sets `+0x4CDE` instead
+  and steps through `0x0042BC70` over the level's PreviousRewards (world `+0x9B80`); it is
+  called on turn 2 of a campaign level (`0x0050A4A2`), not on a loss (Q1704).
 - **One step, `0x0042BE90(i)`, i < 5.** The byte is world `+0x9B86 + i` through world slot
   `+0x314` (`0x00508D70`): the level's **NextRewards**, the binary's "Current Reward Id",
   with the fifth from byte 25606. Zero ends the screen. Otherwise it restarts the item's
