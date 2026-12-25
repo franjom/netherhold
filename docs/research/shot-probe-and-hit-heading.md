@@ -80,5 +80,5 @@ search predicate (`0x004B5800`) and have no capture. A hit in iteration 0 leaves
 
 DK2 runs Collide (`0x004AB320`), then the per-tick damage `0x004AC3C0` (`0x004AB329`), then the
 mover `0x004B2030` (`0x004AB32E`). Ours runs `Move` before `AreaDamage` and `SquareDamage`, and
-a shot that hits does not move in ours, while DK2 reaches the mover unless the shot was
-destroyed. Not changed.
+a shot that hits does not move in ours, while DK2 reaches the mover whatever was hit,
+spent or not (`0x004AB327`-`0x004AB330`). Not changed (Q1835, Q1836).
