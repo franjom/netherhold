@@ -239,8 +239,8 @@ free-imp spawn and the research clocks — but it **opens with the verdict**:
 Only when `KilledByPlayerId` is non-zero and bit 22 of the flags at `+0x76` is
 clear:
 
-1. The game's vtable slot `+0x2F4` is called with this player's slot, 0 and 0 —
-   the player is eliminated.
+1. World slot `+0x2F0` looks for this player's tag in the six marker entries; if one
+   holds it, slot `+0x2F4` (`World_SetHeroSlot`) clears it (`0x004BB2C9`-`0x004BB301`).
 2. If the killer is the hero id (`[0x006F254C]`) or the neutral id
    (`[0x006F2548]`), `0x004BE630` is called on the player with code 3 — lost.
 3. Otherwise the player's `ObjectiveTextId` (`+0x19E`) is set to 701 and the
