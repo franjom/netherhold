@@ -15,7 +15,7 @@ now+100+draw into+0x96 with32-bit wrap.
 
 The outer frame gate is no killer at+0x132 or flags+0x76 bit22. Bit19 gates
 the free-Imp block earlier in the frame and skips a keeper in the last-keeper count
-(`0x004BB3D6`, Q1895); it does not suppress this tail.
+(`0x004BB3D6`); it does not suppress this tail.
 The call comes after mana, timed actions, construction waves and research.
 The initializer writes+0x92=0, +0x96=native now-1 and request=0.
 The current ordinary startup clock is1, so its initialized deadline is0.
