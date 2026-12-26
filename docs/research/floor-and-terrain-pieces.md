@@ -164,11 +164,11 @@ Matched native coverage and the earlier Level 2 report remain open.
 
 ### The quarters (STRONGLY INFERRED, `0x0043FF5A..0x004402F0`)
 
-- Entered for PlayerColouredPath or PlayerColouredWall, when drawn as fog, or for terrain 0x23
+- Entered for PlayerColouredPath or PlayerColouredWall, for a hidden Secret Door (`0x0043FE35`), or for terrain 0x23
   (the Hero Lair, whose piece comes from world vtable `+0x2AC`; see *What each terrain draws*).
 - The mask is the tile byte `+0xC` (written by `0x00450470`: a bit per neighbour off the map, or for
   an open tile of another terrain, or for a solid tile not nav-solid). PlayerColouredWall, or a
-  tile drawn as fog, scans live instead (`0x0043FFC8..0x00440088`): bit k when neighbour k is on
+  hidden Secret Door's tile, scans live instead (`0x0043FFC8..0x00440088`): bit k when neighbour k is on
   the map, clear of `0x004434F0`'s grid bit 15, not nav-solid (vtable `+0x208`), and explored or
   a flag set. The remake (`WorldView.TopEdges`, 2026-12-08) sets bit k only for a neighbour the viewer
   sees (`IsVisible`: explored, possession view, and also a Sight region, which is ours, the scan has
@@ -181,7 +181,7 @@ Matched native coverage and the earlier Level 2 report remain open.
   quadrant 1 at 3, (2, 3, 4) quadrant 2 at 0, (4, 5, 6) quadrant 3 at 1. The entry stores the
   rotation at `+4` and the quadrant at `+0x16`.
 - The piece comes from the owner's player object (`0x00455990`; an unowned tile gives the neutral
-  player): `+0x10AA` + piece·4 for a floor, `+0x10BE` for a solid tile or one drawn as fog. That
+  player): `+0x10AA` + piece·4 for a floor, `+0x10BE` for a solid tile or a hidden door's. That
   set n of "Claimed Floor{n}_{i}" / "Claimed Top{n}_{i}" is player id − 1 is STRONGLY INFERRED from
   the sets' textures (set 0 T_Claimed_Good, 1 T_Claimed_Neutral, 2.. T_Claimed_Path1..); the
   loader of those tables is unread.
