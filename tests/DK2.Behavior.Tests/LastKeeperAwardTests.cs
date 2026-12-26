@@ -77,6 +77,7 @@ public sealed class LastKeeperAwardTests
         sim.Tick();
 
         AssertHeartFell(sim, C, B, new GameTick(2));
+        Assert.Equal(PlayerStatus.Conquered, sim.World.Player(C).Status);
         AssertContinued(sim, A, conquered: false);
         Assert.Equal(PlayerStatus.Playing, sim.World.Player(B).Status);
         Assert.DoesNotContain(events.Events, e => e.Kind == "won");

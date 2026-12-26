@@ -249,11 +249,11 @@ clear:
 4. If the mode at `[0x0075AD4B]` is 1 and this is the local player,
    `0x004DAE40` is called on the player; otherwise `0x004DAA10`.
 5. If the mode is not 1, the players with `Number` (`+0x10FC`) at least 3,
-   `Status` 0 and bit 19 of `+0x76` clear are counted; if exactly one remains,
-   `0x004BE630` is called on that one with code 2 — last keeper standing.
+   `Status` 0 and bit 19 of `+0x76` clear are counted. If exactly one remains
+   and its bit 22 is clear (`0x004BB3FE`), `0x004BE630` is called with code 2 — last keeper standing.
 
 The stamped killer is read one turn later; its side decides between *lost* and *conquered*.
-`Number >= 3` is this project's `PlayerIds.IsKeeper`. Bits 19 and 22 of `+0x76` are unnamed by the dumper: UNKNOWN.
+`Number >= 3` is this project's `PlayerIds.IsKeeper`. The writer `0x004C0120` sets bit 22 of `+0x76` when playing on after a result, and bit 19 when doing so after being conquered (see its function record).
 Texts 701 and 702 are not in `Text.str` (its 0–704 are placeholders); `ObjectiveTextId`'s table is UNKNOWN.
 
 ## 7. Alliances; what a defeat does
@@ -354,8 +354,8 @@ crate (5) — the bounding box exhausted, bit 14 is set. Its creatures follow th
 tail without the five-turn gate (successful Destructor creation returns before it); owned prisoners invoke
 slot `+0x20` even for foreign jailers. What a Destructor does is UNKNOWN.
 
-**Built:** `DungeonHeartSystem` runs the general `DefeatRules` consequences every turn a killer
-is stamped. Gold uses neutral tile piles within the [store boundary](functions/004F38C0.md);
+**Built:** `DungeonHeartSystem` runs the general `DefeatRules` consequences under its
+[caller guard](functions/004BB2A0.md). Gold uses neutral tile piles within the [store boundary](functions/004F38C0.md);
 rooms and roomless land follow the general arm above.
 Workers die; non-workers use [LeavingRules](creature-leaving.md#1-state-194-chooses-across-every-players-entrances).
 At hash 600, retained rooms lose auto objects and represented stored memberships; see
@@ -398,6 +398,6 @@ neutral ids, the objective text ids, and the last-keeper-standing count.
 **STRONGLY INFERRED (data):** the parent types of all 87 shipped `WIN_GAME` and
 `LOSE_GAME` records; no type-13 object in any THINGS file; 100000 and 25.
 
-**UNKNOWN:** what writes `object+0x36`; bits 19 and 22 of `+0x76`; the world bit
+**UNKNOWN:** what writes `object+0x36`; the world bit
 `+0x7239 & 0x40`; which table `ObjectiveTextId` indexes; everything in §7's
 consequence routines beyond their calls; how a ruined room leaves the room list.
