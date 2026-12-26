@@ -342,14 +342,14 @@ The creature update, once per creature per tick:
 if InHand
    && now > PickupTick + var19 * 20        # 20 game seconds
    && now % var19 == 0:                    # once a game second
-       apply AngerInHand
+       apply AngerInHand / var19             # the loader stored the quotient
 ```
 
-So **`AngerInHand` is a rate, not a one-shot**, and it does not start for twenty
-seconds. Which is why moving a creature across the dungeon costs a keeper nothing
-at all, and why parking one in the hand is a way to *calm* it: a Goblin's
-`AngerInHand` is **−250** and a Warlock's −500. Jack is the exception in this as
-in everything — **+500**, and slapping it calms it (−5000).
+So **`AngerInHand` is a rate, not a one-shot**, and it does not start for twenty seconds. Which is
+why moving a creature across the dungeon costs a keeper nothing at all, and why parking one in the
+hand is a way to *calm* it: a Goblin's `AngerInHand` is **−250** in the file and a Warlock's −500,
+of which a quarter is added each second (Q2075). Jack is the exception in this as in everything —
+**+500**, and slapping it calms it (−5000).
 
 `HandRules.AngerGraceSeconds` / `AngerGraceTicks` and `AngerDueThisTick` hold it,
 riding the same once-a-game-second clock as every tabled rate (ADR-0017).
