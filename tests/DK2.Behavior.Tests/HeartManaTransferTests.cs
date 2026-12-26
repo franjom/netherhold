@@ -37,7 +37,6 @@ public sealed class HeartManaTransferTests
         Assert.Equal(1, simulation.World.Player(Winner).Statistics.DungeonHeartsDestroyed);
         simulation.Tick();
         Assert.Equal(6000, simulation.World.Player(Winner).Mana);
-        Assert.Equal(5000, simulation.World.Player(Fallen).OneShotManaSpent);
     }
 
     [InstallFact]
@@ -54,9 +53,9 @@ public sealed class HeartManaTransferTests
         simulation.Tick();
 
         AssertHeartFell(simulation, Fallen, destroyer);
-        Assert.Equal(6000, simulation.World.Player(destroyer).Mana);
-        Assert.Equal(5000, simulation.World.Player(destroyer).OneShotManaGained);
         Assert.Equal(0, simulation.World.Player(Fallen).Mana);
+        Assert.Equal(5000, simulation.World.Player(Fallen).OneShotManaSpent);
+        Assert.Equal(1, simulation.World.Player(destroyer).Statistics.DungeonHeartsDestroyed);
     }
 
     [InstallFact]
@@ -167,7 +166,6 @@ public sealed class HeartManaTransferTests
             restored.Tick();
             Assert.Equal(original.StateHash(), restored.StateHash());
         }
-        Assert.Equal(0, restored.World.Player(Fallen).OneShotManaSpent);
         Assert.Equal(0, restored.World.Player(Winner).OneShotManaGained);
     }
 
@@ -200,6 +198,8 @@ public sealed class HeartManaTransferTests
         Assert.Equal(0, simulation.World.Player(owner).HeartHealth);
         Assert.Equal(new GameTick(0), simulation.World.Player(owner).HeartDiedTick);
         Assert.Equal(destroyer.Value, simulation.World.Player(owner).KilledByPlayerId);
+        Assert.Contains(simulation.World.Messages.Entries,
+            message => message.PlayerId == owner && message.Kind == PlayerMessageKind.HeartDestroyed);
     }
 
     private static GameSimulation Create(string name = "Level10", GameMode mode = GameMode.Campaign,

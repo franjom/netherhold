@@ -393,7 +393,7 @@ public sealed class SpecialSystem : ISimulationSystem
 
     /// <summary>Special 122, inline in <c>0x004A3FC0</c>: <c>SpecialIncreaseManaAmount</c> through
     /// <c>Player_AddMana</c> (<c>0x004C19C0</c>), clamped at the ceiling. DK2 adds the same amount to the
-    /// player dword <c>+0x10EE</c>, whose meaning is unread and ours does not keep.</summary>
+    /// player's one-shot gain <c>+0x10EE</c>, kept since hash 643; this arm does not book it (Q1285).</summary>
     private static int BoostMana(SimulationContext context, PlayerId playerId)
     {
         ref PlayerState player = ref context.World.Player(playerId);
