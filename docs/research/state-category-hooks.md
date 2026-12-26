@@ -229,7 +229,7 @@ Category 14 holds 114–121 and 123–125; 122 and 126 are in Refused.
   any creature, a keeper's own included, is strapped on by 77, but a keeper's own Imp dropped from the Hand is not (`hand-drop-landing.md` §2). **136** (`0x00484CE0`),
   in a Torture Chamber, takes `0x004F2180`'s nearest free device and needs its squared
   distance under `0x1800` (1.5 tiles²): from a tile's centre, that tile or a side
-  neighbour. It moves onto it (sound `0x24` wheel, `0x25` chair) and sets 130; otherwise 0, idle. Neither 136 nor the
+  neighbour. It moves onto it (action `0x24` wheel, `0x25` chair) and sets 130; otherwise 0, idle. Neither 136 nor the
   search tests an owner, and 136 writes the room's owner to the captor word `+0x3CB`, so a captured chamber's victims pass to the
   new owner (Q1753; not captured). The selected device cell's floor predicate qualifies chair eligibility; [00484590](functions/00484590.md) and [00484CE0](functions/00484CE0.md) carry the reviewed rule. Built: `TortureSystem.ElectrocuteIfUnfit`, `TortureRules.KillsOnChair`. 136 is entered
   from 131 when the device is gone (`0x00484920`), for every creature attached to a
