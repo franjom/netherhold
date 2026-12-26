@@ -198,9 +198,9 @@ rectangle so the fill can be re-run locally. Outside the builder only the
 orchestrator reads them: `0x004D0320` asks `0x004C9400` to compare the two
 endpoint triangles' ids before either mode's search runs (§5); the search itself
 never consults them. When neither region is marked in use the check re-runs the
-fill and compares the two words with `XOR` and `AND AL,0xC0` (`0x004C952B`) —
-the low two bits of the id only, so two regions whose ids differ by a multiple
-of four read as one. Rare in play: ids are almost always in use.
+fill and compares the two words with `XOR` and `AND AL,0xC0` (`0x004C952B`),
+which drops the six flag bits below the id and leaves `AH` alone, so the whole
+ten-bit id is compared. Rare in play: ids are almost always in use.
 
 ### 2.4 The per-tile rebuild (Q591)
 
