@@ -164,7 +164,7 @@ logs draws, mapped by the file and line pushed at each of the 479 calls of `0x00
   cheer), ShotProcess 1858 (`0x004AFFEE`, a made creature's heading) and PlayerRooms.cpp 1122 (`0x004C6D55`,
   the eligible-room pick);
 - unbuilt: ObjectState 2287 (`0x004A1AAA`, 6 draws), object process 28, the spin after a prisoner's
-  prop kick. Ours has no Skull or Bone props ([objects.md](objects.md)). The binary's selection,
+  prop kick. Ours places the props but has no kick ([00473350](functions/00473350.md)). The binary's selection,
   velocity addition and spin rules are recorded in [00473350](functions/00473350.md) and
   [004A1A60](functions/004A1A60.md).
 
