@@ -31,7 +31,7 @@ public sealed class HandActionSystem : ISimulationSystem
                 continue;
             }
             ref PlayerState keeper = ref world.Player(id);
-            if (keeper.KilledByPlayerId == PlayerIds.Unowned || keeper.KeeperFrameAfterDefeat)
+            if (KeeperServiceRules.CanRun(keeper))
             {
                 HandSystem.AdvanceTimedPickup(context, id);
             }

@@ -288,7 +288,9 @@ rooms (`0x60 − player+0x10F9`). This is an observable construction limit and
 should be modelled with a dedicated rejection test, but it is outside Q441's
 reader migration. It does not affect joins to an existing room.
 
-The normal defeated-keeper gate stops queued building. Keeper flag `+0x76`
-bit 22 can bypass that gate in the binary; this flag is not represented here.
+Queued build and sell drains now share `KeeperServiceRules` (Q1594, hash/save 644);
+[004BB2A0](functions/004BB2A0.md) owns the guard, and [004C0120](functions/004C0120.md)
+owns continuation. `FallenKeeperServicesTests` checks pending waves after defeat and
+resumption through real continuation commands.
 The builder's 96-room allocation failure remains outside this slice, so effects
 after a passing placement/cost test are observed only on successful room inserts.

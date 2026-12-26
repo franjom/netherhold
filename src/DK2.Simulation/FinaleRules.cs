@@ -809,6 +809,7 @@ public static class FinaleRules
             player.Finale.Flags |= ContinuedFromConquered;
         }
 
+        player.KeeperFrameAfterDefeat = true;
         player.Status = PlayerStatus.Playing;
         View(context, ScriptedViewKind.Letterbox, playerId, 2, flag: false);
         CreatureState? reaper = null;

@@ -62,7 +62,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
 
             // No killer or bit22 keeps the ordinary frame tail; otherwise the killer determines
             // the defeat verdict (keeper-refresh-clock.md, ADR-0706).
-            if (player.KilledByPlayerId == 0 || player.KeeperFrameAfterDefeat)
+            if (KeeperServiceRules.CanRun(player))
             {
                 // 0x004BB58D: after the mana update, before the refresh clock's draw (0x004BB689).
                 WallDeteriorationRules.Run(context, id);

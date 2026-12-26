@@ -26,9 +26,9 @@ spell just paid for shows in both until `0x004C1137` clears it. Ours is
 `ManaRules.ShownRates`: `GainPerSecondByPlayerIndex` is already gross of imps
 and traps, so only the rest of the red figure is added to the green one. At hash 643,
 saved `OneShotManaGained` adds Heart-transfer gains before the income cap
-([004C1770](functions/004C1770.md)); a still-standing keeper reaching recomputation
-clears it beside spending ([004C10E0](functions/004C10E0.md), including the Q1893
-fallen-keeper caller deviation). Other gain producers, including Mana Boost, remain
+([004C1770](functions/004C1770.md)); an eligible keeper reaching recomputation
+clears it beside spending. The fallen-keeper caller guard is built at hash 644
+([004C10E0](functions/004C10E0.md), Q1893). Other gain producers, including Mana Boost, remain
 unbooked (Q1285). The native upkeep helper evaluates Call to Arms against the **current game
 turn**: its prepaid clock must be strictly earlier before that upkeep appears.
 `ShownRates` therefore uses the `UpkeepPerSecondByPlayerIndex` overload with

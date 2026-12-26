@@ -75,7 +75,7 @@ public sealed class RoomSellSystem : ISimulationSystem
     internal static void Drain(SimulationContext context, PlayerId playerId)
     {
         WorldState world = context.World;
-        if (!playerId.IsKeeper || world.Player(playerId).KilledByPlayerId != 0)
+        if (!playerId.IsKeeper || !KeeperServiceRules.CanRun(world.Player(playerId)))
         {
             return;
         }

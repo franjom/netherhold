@@ -47,6 +47,10 @@ public sealed class ManaSystem : ISimulationSystem
         for (int i = 0; i < world.PlayerCount; i++)
         {
             ref PlayerState player = ref world.PlayerAtIndex(i);
+            if (player.PlayerId.IsKeeper && !KeeperServiceRules.CanRun(player))
+            {
+                continue;
+            }
             if (PlayerIds.IsKeeper(player.PlayerId.Value))
             {
                 player.OneShotManaGained = 0; // 0x004C1131: recompute never pays the one-shot gain again

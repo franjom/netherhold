@@ -62,7 +62,9 @@ public sealed class ImpSupplySystem : ISimulationSystem
                 continue;
             }
 
-            if (player.KilledByPlayerId != 0)
+            // 0x004BB41A: player bit 19 suppresses only the free supply, even after playing on.
+            if (!KeeperServiceRules.CanRun(player)
+                || (player.Finale.Flags & FinaleRules.ContinuedFromConquered) != 0)
             {
                 continue;
             }

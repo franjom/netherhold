@@ -15314,8 +15314,9 @@ last-tile choice (Q139). As in DK2, a wave that finishes ends the player's drain
 slot queued behind it can miss its only diagonal and stay occupied. A non-room tile is skipped at no cost.
 Not mirrored: the opener `0x004F0840` removes the pillars of every pillared room touching the rectangle and
 clears tile-word bit 14 on its tiles (`0x004F0F90`) until the closer `0x004F09B0` re-places them, with the
-torch commands; ours has no pillar objects or bit 14. The frame guard's `+0x76` bit 22 is unmirrored, as
-for the build wave. The Hand posts `0x31` even for a one-tile drag; who posts `0x30` is unread.
+torch commands; ours has no pillar objects or bit 14. Build and sell waves now share the keeper-service
+guard ([004BB2A0](research/functions/004BB2A0.md), Q1594, hash/save 644). The Hand posts `0x31`
+even for a one-tile drag; who posts `0x30` is unread.
 
 ## ADR-0654: a new room or blueprint sends the keeper's walkers back to choose again
 

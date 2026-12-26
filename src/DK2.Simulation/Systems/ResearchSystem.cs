@@ -30,7 +30,8 @@ public sealed class ResearchSystem : ISimulationSystem
         for (int i = 0; i < world.PlayerCount; i++)
         {
             ref PlayerState player = ref world.PlayerAtIndex(i);
-            if (!PlayerIds.IsKeeper(player.PlayerId.Value) || player.ResearchTarget != 0)
+            if (!PlayerIds.IsKeeper(player.PlayerId.Value) || !KeeperServiceRules.CanRun(player)
+                || player.ResearchTarget != 0)
             {
                 continue;
             }
