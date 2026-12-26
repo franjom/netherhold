@@ -64,8 +64,8 @@ which matches the 30 frames a second of §2.
    from `Clock_GetMilliseconds`; each mode-0x12 update then overwrites it, so it holds
    the time of the last update.
 7. If flag 0x8 is clear, `0x0044D320(1)` starts the letterbox (§4).
-8. It saves a renderer setting (`[[camera]+4]+8`) in `+0xEC2` and replaces it with a
-   global clamped to 2..16. What that setting does is unread.
+8. It saves the game speed (`[[camera]+4]+8`, turns a second) in `+0xEC2` and runs the path at the
+   level's rate, clamped to 2..16; the path's end restores it (`0x0044DB0B`). Ours keeps the speed (Q1944).
 
 Callers:
 - **In game:** only `0x00442540`, game action 0x73's view handler. The view's
