@@ -354,8 +354,8 @@ crate (5) — the bounding box exhausted, bit 14 is set. Its creatures follow th
 tail without the five-turn gate (successful Destructor creation returns before it); owned prisoners invoke
 slot `+0x20` even for foreign jailers. What a Destructor does is UNKNOWN.
 
-**Built:** `DungeonHeartSystem` runs the general `DefeatRules` consequences under its
-[caller guard](functions/004BB2A0.md). Gold uses neutral tile piles within the [store boundary](functions/004F38C0.md);
+**Built:** `DungeonHeartSystem` files the verdict and samples statistics before the general
+`DefeatRules` consequences, under its [caller guard](functions/004BB2A0.md). Gold uses neutral tile piles within the [store boundary](functions/004F38C0.md);
 rooms and roomless land follow the general arm above.
 Workers die; non-workers use [LeavingRules](creature-leaving.md#1-state-194-chooses-across-every-players-entrances).
 At hash 600, retained rooms lose auto objects and represented stored memberships; see

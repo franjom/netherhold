@@ -27,6 +27,11 @@ statistics*); the player record around it is [player-object.md](player-object.md
   and sets that row's valid flag at `+0xAF9 + 4 x Number` (both `0x00561E00`, at
   `0x004BEF0F`) and, in modes 1 and 4, the score (§3). STRONGLY INFERRED.
 
+At hash/save 646, the fallen-Heart verdict samples before `DefeatRules` changes the dungeon;
+its `LandOwned` survives in saves and `CampaignResultFlow` profile rows. The earlier
+skirmish handover still runs first, so that sample correctly excludes transferred land.
+[004BB2A0](functions/004BB2A0.md) owns the caller order and its remaining coverage gap.
+
 ## 2. The fields
 
 Block offset = player offset − `0x142`. "End" means written only by `0x004BE630`.

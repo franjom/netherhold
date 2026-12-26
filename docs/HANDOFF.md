@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-26, hash 645
+## Project state at a glance — 2026-12-26, hash 646
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -88,7 +88,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
-- Q1895's last-keeper count and award continuation checks are built ([scope](research/heart-destruction.md#last-keeper-award-hashsave-645)); remaining ordering and attack coverage stay open. The clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).
+- Q1895's [award checks](research/heart-destruction.md#last-keeper-award-hashsave-645) and [verdict-before-consequences sampling](research/level-statistics.md#1-life-cycle) are built; only real combat-attack-to-verdict coverage remains open. Clean-commit Level 1 playbook proof at 646 is pending; [proof metadata](../knowledge/playbooks/level1.yaml) remains at 645.
 - Fallen-keeper services and continuation (Q1893/Q1594/Q1606) share the reviewed guard ([scope](research/heart-destruction.md#keeper-services-after-heart-loss-hashsave-644)). The clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).
 - Q1927 Heart mana transfer and one-shot gain accounting are built ([scope](research/heart-destruction.md#mana-transfer-hashsave-643)); the clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).
 - Q656 Heart Portal Gem branch and saved ruined-floor flag are built ([scope](research/heart-destruction.md#campaign-portal-gem-hashsave-642)); the clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).

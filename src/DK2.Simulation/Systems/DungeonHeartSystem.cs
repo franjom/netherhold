@@ -71,6 +71,12 @@ public sealed class DungeonHeartSystem : ISimulationSystem
                 continue;
             }
             byte fallen = player.PlayerId.Value;
+            byte verdict = PlayerIds.IsKeeper(player.KilledByPlayerId)
+                ? PlayerStatus.Conquered
+                : PlayerStatus.Lost;
+            byte killer = player.KilledByPlayerId;
+            VerdictRules.End(world, database, player.PlayerId, verdict, (who, status) => Report(context, who, status, fallen, killer));
+
             if (DefeatRules.IsDeathTurn(context.Tick, player.HeartDiedTick))
             {
                 DefeatRules.OnDeathTurn(context, fallen);
@@ -80,13 +86,6 @@ public sealed class DungeonHeartSystem : ISimulationSystem
             {
                 DefeatRules.ScatterCreatures(context, fallen);
             }
-
-            player = ref world.Player(fallen);
-            byte verdict = PlayerIds.IsKeeper(player.KilledByPlayerId)
-                ? PlayerStatus.Conquered
-                : PlayerStatus.Lost;
-            byte killer = player.KilledByPlayerId;
-            VerdictRules.End(world, database, player.PlayerId, verdict, (who, status) => Report(context, who, status, fallen, killer));
 
             // The tail's award follows each fallen keeper's verdict, every turn (0x004BB39A).
             if (world.GameMode != GameMode.Campaign)
@@ -110,7 +109,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
     /// <summary>DK2 counts the keepers still playing each turn a fallen keeper's tail runs, and only
     /// outside the campaign (<c>0x004BB39A</c>: mode 1 skips it); exactly one left means that one has
     /// won unless bit 22 marks continued play. Bit 19 excludes a keeper from the count.
-    /// Q1895 still covers verdict ordering and the real attack-to-verdict test.</summary>
+    /// Q1895 retains the real attack-to-verdict test.</summary>
     private void AwardLastKeeperStanding(SimulationContext context)
     {
         WorldState world = context.World;
