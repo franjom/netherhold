@@ -30,8 +30,8 @@ little-endian dwords. Per channel a block holds 64 coefficients:
 ## 2. Engine textures (STRONGLY INFERRED, binary and emulated native output)
 
 `0x005B26F0` sets x87 precision to 64 bits and round-to-nearest, then walks 8x8 blocks left to
-right, top to bottom. Every shipped entry has flag byte 0x75 or 0xF5 (bit 4 set), which selects
-the 32-bit block routine `0x0065CA50`. Per block
+right, top to bottom. Every shipped entry has flag byte 0x75 or 0xF5 (bit 4 set), which on a
+32-bit surface selects the block routine `0x0065CA50`. Per block
 `0x0065C290` decodes Y, Cb, Cr and, with flag bit 7, alpha. Each channel's DC is a difference
 coded by a size category (table `0x007AF4E0`, indexed by the next byte) added to a per-channel
 predictor reset per image (`0x00659580`). A block whose next two bits are `10` is DC only:
