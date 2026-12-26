@@ -255,6 +255,7 @@ and the shared pick; the adapter's camera ray and mesh measures stay outside it 
 | 21 (paired tiered) | 50 | 13 paired units / 26 verifier runs | 5.83 million | 296.1 measured verifier agent-min | 117,000 (two readings a record) | 9 / 41 / 0 | 50 (Q1830–Q1879) |
 | 22 (paired tiered) | 50 | 12 paired units / 24 verifier runs | 5.55 million | 271.4 measured verifier agent-min | 111,000 (two readings a record) | 15 / 35 / 0 | 32 (Q1880–Q1911) |
 | 23 (paired tiered) | 50 | 14 paired units / 28 verifier runs | 6.60 million (one run under-reports) | 353.5 measured verifier agent-min | 132,000 (two readings a record) | 9 / 41 / 0 | 56 (Q1920–Q1975) |
+| 24 (paired tiered) | 51 | 18 paired units / 36 verifier runs | 7.03 million | 357.3 measured verifier agent-min | 138,000 (two readings a record) | 19 / 32 / 0 | 33 (Q1980–Q2012) |
 | skipped entries (raw; slices02/06) | 10 | 2 | unavailable | 9.20 measured verifier agent-min | unavailable | 7 / 2 / 1 | 1 |
 
 The rejected slice 07 attempt read 6,054 instructions in 16 independent units; its 102.49 measured
