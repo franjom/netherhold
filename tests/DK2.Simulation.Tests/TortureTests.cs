@@ -114,6 +114,96 @@ public class TortureTests
         sim.Tick();
     }
 
+    private static GameDatabase ChairDatabase(bool canBeElectrocuted, bool hasStrapArt)
+    {
+        GameDatabase source = Db;
+        return new GameDatabase(source.Terrain.Values, source.Rooms.Values,
+            source.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with
+            {
+                Flags = canBeElectrocuted ? c.Flags | CreatureFlags.CanBeElectrocuted : c.Flags & ~CreatureFlags.CanBeElectrocuted,
+                ArtSlots = Enumerable.Range(0, CreatureDef.ArtSlotCount)
+                    .Select(slot => slot == 17 && !hasStrapArt ? new CreatureAnimationTiming() : c.ArtSlot(slot)).ToArray(),
+            } : c), source.Variables, objects: source.Objects.Values, keeperSpells: source.KeeperSpells.Values,
+            shots: source.Shots.Values, doors: source.Doors.Values, traps: source.Traps.Values,
+            creatureSpells: source.CreatureSpells.Values, effects: source.Effects.Values, effectElements: source.EffectElements.Values);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AFloorChairRunsItsArmOnTheOneThirtyHandlerTurn(bool canBeElectrocuted, bool hasStrapArt)
+    {
+        GameDatabase db = ChairDatabase(canBeElectrocuted, hasStrapArt);
+        WorldState world = World(db);
+        world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
+        world.SpawnObject(db, TortureRules.ElectricChairObjectId, Keeper, Index(world, Wheel)).AutoPlaced = true;
+        CreatureState victim = Captive(db, world);
+        victim.TriggerId = EventCounterTree.Root;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink, EventCounterTree.For(CreatureTriggerEvent.Tortured));
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, victim.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Wheel)));
+        sim.Tick();
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        int healthBeforeStrap = victim.Health;
+        Assert.True(healthBeforeStrap > 0);
+        Assert.Equal(0, world.Triggers.Read(EventCounterTree.CountFlag));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "electrocuted_unfit");
+        victim.Heading = 700;
+
+        sim.Tick();
+
+        Assert.Equal(1, world.Triggers.Read(EventCounterTree.CountFlag));
+        if (canBeElectrocuted)
+        {
+            Assert.Equal(TortureRules.TorturedState, victim.Dk2StateId);
+            Assert.Equal(healthBeforeStrap, victim.Health);
+            Assert.Equal(0, victim.Heading);
+            Assert.Equal((CreatureState.CentreOf(Wheel.X), CreatureState.CentreOf(Wheel.Y)), (victim.PosX, victim.PosY));
+            Assert.DoesNotContain(sink.Events, e => e.Kind == "electrocuted_unfit");
+        }
+        else
+        {
+            Assert.Equal(0, victim.Health);
+            Assert.True(CreatureDeathRules.IsCorpse(victim));
+            Assert.False(victim.HeldPlace.IsHeld);
+            Assert.False(PrisonRules.HasKeeperBinding(victim));
+            Assert.Single(sink.Events, e => e.Kind == "electrocuted_unfit");
+            sim.Tick();
+            Assert.Single(sink.Events, e => e.Kind == "electrocuted_unfit");
+        }
+    }
+
+    [Theory]
+    [InlineData(JobType.None)]
+    [InlineData(JobType.Torture)]
+    public void AVictimWaitingInOneThirtyIdlesWhenItsDeviceDisappears(JobType job)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState victim = world.SpawnCreature(db, GoblinId, Keeper, Cell);
+        victim.TriggerId = EventCounterTree.Root;
+        GameSimulation sim = Simulation(db, world, triggers: EventCounterTree.For(CreatureTriggerEvent.Tortured));
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, victim.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Wheel)));
+        sim.Tick();
+        Assert.Equal(TortureRules.StrappingState, victim.Dk2StateId);
+        victim.CurrentJob = job;
+        world.RemoveObject(world.Objects.Single(o => o.TileIndex == Index(world, Wheel)).Id);
+
+        sim.Tick();
+
+        Assert.Equal(CreatureStateMachine.Idle, victim.Dk2StateId);
+        Assert.Equal(JobType.None, victim.CurrentJob);
+        Assert.False(victim.HeldPlace.IsHeld);
+        Assert.Equal(0, world.Triggers.Read(EventCounterTree.CountFlag));
+        Assert.Equal(IdleActionId.None, victim.IdleAction);
+        Assert.True(victim.Health > 0);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

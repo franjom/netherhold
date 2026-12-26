@@ -15,6 +15,15 @@ namespace DK2.Simulation;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/state-category-hooks.md")]
 public static class TortureRules
 {
+    internal enum StrapResult
+    {
+        Refused,
+        Strapped,
+        KilledByChair,
+    }
+
+    private const int ChairFacing = 0;
+
     /// <summary>The two devices a creature is strapped to, the objects <c>0x004F2180</c> accepts by
     /// type: the Torture Wheel (8) and the Electric Chair (61). Coals and Water are decoration.</summary>
     public const byte WheelObjectId = 8;
@@ -87,12 +96,10 @@ public static class TortureRules
         return PrisonRules.IsImprisoned(creature) ? (byte)creature.PrisonOwnerPlayerId : creature.OwnerPlayerId;
     }
 
-    /// <summary>Whether the device kills this creature. Neither the free-device search
-    /// (<c>0x004F2180</c>) nor 136's nearest pick tests the flag, so any creature is strapped onto
-    /// any device; then 131's and 136's positioning arm (<c>0x00484590</c>, <c>0x00484CE0</c>), on an
-    /// Electric Chair, calls the victim's slot <c>+0x20</c> (<c>0x004B2AD0</c>, health to 0) for one
-    /// without <see cref="CreatureFlags.CanBeElectrocuted"/> (definition <c>+0x686</c> bit 19). The
-    /// wheel takes anyone.</summary>
+    /// <summary>Whether this creature lacks the Electric Chair's required
+    /// <see cref="CreatureFlags.CanBeElectrocuted"/> (definition <c>+0x686</c> bit 19).
+    /// Callers qualify the floor slot. Admission and handler scope are in
+    /// <c>00484110.md</c>, <c>00484590.md</c> and <c>00484CE0.md</c>; a wheel takes anyone.</summary>
     public static bool KillsOnChair(ObjectState device, CreatureDef creature)
     {
         return device.ObjectTypeId == ElectricChairObjectId && (creature.Flags & CreatureFlags.CanBeElectrocuted) == 0;
@@ -292,8 +299,14 @@ public static class TortureRules
     }
 
     /// <summary>130's handler: position a dropped, placed or re-strapped victim, or a torturer
-    /// that walked onto a free device, then enter 131 and fire Tortured. False returns to idle.</summary>
+    /// that walked onto a free device, then enter 131 and fire Tortured. False means no device,
+    /// a refused state change, or a fatal floor chair; the runtime settles the fatal result.</summary>
     public static bool TryStrapAtCurrentDevice(in StateHookContext hooks, CreatureState creature)
+    {
+        return StrapAtCurrentDevice(hooks, creature) == StrapResult.Strapped;
+    }
+
+    internal static StrapResult StrapAtCurrentDevice(in StateHookContext hooks, CreatureState creature)
     {
         WorldState world = hooks.World;
         GameDatabase database = hooks.Database;
@@ -301,11 +314,43 @@ public static class TortureRules
         ObjectState? device = FreeDeviceAt(world, database, KeeperOf(creature), here, creature.Id);
         if (device is null)
         {
-            return false;
+            return StrapResult.Refused;
         }
 
         PositionOnDevice(hooks, creature, device);
-        return EnterTortured(hooks, creature, device);
+        bool took = EnterTortured(hooks, creature, device);
+        if (IsFloorChair(hooks, device))
+        {
+            if (KillsOnChair(device, database.CreatureById(creature.CreatureTypeId)))
+            {
+                creature.Health = 0;
+                return StrapResult.KilledByChair;
+            }
+            SeatOnTheChair(hooks, creature, device);
+        }
+        return took ? StrapResult.Strapped : StrapResult.Refused;
+    }
+
+    internal static bool IsFloorChair(in StateHookContext hooks, ObjectState device)
+    {
+        return device.ObjectTypeId == ElectricChairObjectId
+            && RoomIndex.RoomAt(hooks.World, hooks.Database, device.TileIndex) is RoomInstance room
+            && AutoFurnitureRules.IsFloorSlot(hooks.World, room, device.TileIndex);
+    }
+
+    /// <summary>The floor-chair arm of 130 and 131 (<c>0x004844FA</c>, <c>0x00484868</c>):
+    /// centre the victim, zero its height above the floor, and face it along the chair.</summary>
+    internal static void SeatOnTheChair(in StateHookContext hooks, CreatureState creature, ObjectState device)
+    {
+        if (!IsFloorChair(hooks, device))
+        {
+            return;
+        }
+        TilePos at = hooks.World.TilePosition(device.TileIndex);
+        creature.PosX = CreatureState.CentreOf(at.X);
+        creature.PosY = CreatureState.CentreOf(at.Y);
+        creature.PosZ = 0;
+        creature.Heading = ChairFacing;
     }
 
     /// <summary>A wheel on a wall slot: the arm of 130 and 131 that turns its victim (a wheel on a

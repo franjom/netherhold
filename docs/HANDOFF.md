@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-25, hash 639
+## Project state at a glance — 2026-12-26, hash 640
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -88,7 +88,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
-- Current simulation/save composition: [hash versions](research/hash-versions.md).
+- Current simulation/save composition: [hash versions](research/hash-versions.md). Level 1 playbook proof metadata awaits a committed hash-640 reproof (2026-12-26).
 - Heart-loss hand cleanup and remaining object/hover boundaries: [scope](research/heart-destruction.md#hand-cleanup-hashsave-599);
   room/tile handover and retained-room cleanup: [scope](research/heart-destruction.md#dungeon-handover-hashsave-600).
   Keeper-spell clocks and dense table defaults: [scope](research/keeper-spell-casting.md#1-availability-and-clocks);
@@ -106,7 +106,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Room-search order and recovery handler timing: [ADR-0827](DECISIONS.md#adr-0827---preserve-room-search-and-drop-handler-order).
   Stun action52 lifecycle and remaining entry/starter adapters: [scope](research/creature-action-table.md#stun-action52-implementation).
   Torture actions36/37, chair phases and update-order scope: [implementation and limits](research/creature-action-table.md#torture-actions3637-implementation).
-  Device entry and re-strap wheel timing at hash 639: [00484110](research/functions/00484110.md), [00484CE0](research/functions/00484CE0.md); remaining room-change kick timing: [004F1F10](research/functions/004F1F10.md).
+  Device entry, re-strap wheel timing and the floor-chair handler: [00484110](research/functions/00484110.md), [00484CE0](research/functions/00484CE0.md); remaining room-change kick timing: [004F1F10](research/functions/004F1F10.md).
   Sleeping state83/action24 and remaining bed/animation adapters: [scope](research/idle-action-clock.md#sleeping-action24-implementation-hashsave548).
   Held state78/action18 and remaining hand/animation adapters: [scope](research/creature-pickup.md#held-state-and-action-implementation-hashsave-547).
   Sulking job15/state85/action25 and category-10 modifiers: [scope and shared limits](research/job-selection.md#sulking-implementation-hashsave546).

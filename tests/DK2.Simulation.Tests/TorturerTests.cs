@@ -360,7 +360,7 @@ public partial class TorturerTests
     [Fact]
     public void AnElectricChairKillsACreatureThatCannotBeElectrocuted()
     {
-        // The free-device search (0x004F2180) takes the chair for anyone; 131's chair arm then calls slot
+        // The free-device search (0x004F2180) takes the chair for anyone; 130's chair arm then calls slot
         // +0x20 (0x004B2AD0, health 0) when definition +0x686 bit 19 is clear. The wheel takes anyone.
         GameDatabase db = Db;
         CreatureDef goblin = db.CreatureById(GoblinId);
@@ -378,12 +378,16 @@ public partial class TorturerTests
         chair.TileIndex = Index(world, Wheel); // the chair arm belongs to floor slots
         CreatureState captive = world.SpawnCreature(db, GoblinId, Rival, Cell);
         Assert.True(PrisonRules.Imprison(new StateHookContext(world, db), captive, Keeper, Index(world, Cell)));
-        Assert.True(TortureTestSetup.Strap(new StateHookContext(world, db), captive, Keeper, world.TilePosition(chair.TileIndex)));
         captive.Health = 1500;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
 
-        sim.Run(1);
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, captive.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Wheel)));
+        sim.Tick();
+        Assert.Equal(TortureRules.StrappingState, captive.Dk2StateId);
+        Assert.True(captive.Health > 0);
+        sim.Tick();
 
         Assert.Contains(sink.Events, e => e.Kind == "electrocuted_unfit" && e.Detail.Contains($"creature={captive.Id} "));
         Assert.True(captive.Health <= 0);
