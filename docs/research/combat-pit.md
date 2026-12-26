@@ -324,7 +324,7 @@ state-neutral floor query: [004D83D0](functions/004D83D0.md), suspected defect D
   acquisition routes, including friendly-route failure. Pit fighters' targeted shots
   use the Good player's ownership. Existing scan and target-selection limits are in section 10.
 - Knockout, rescue and transport (section 4), attackability, damage,
-  [combat experience](functions/0047A870.md) and its cap refusal/transition. The actual-held-place test governs the dying exception.
+  [combat experience](functions/0047A870.md) without a binding or pit-marker eligibility test, and the unchanged pit-cap refusal/transition. The actual-held-place test governs the dying exception.
 - `CombatPitRoomStep` runs the two effect timers and fight-over message. Message 9 uses
   the existing speech-353 presentation row, 50-second lifetime, tab and duplicate rules.
   The destruction effect and both finders' room-needed/full/unreachable/unequipped

@@ -88,7 +88,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
-- Current simulation/save composition: [hash versions](research/hash-versions.md).
+- Current simulation/save composition: [hash versions](research/hash-versions.md). Level 1 playbook proof awaits reproof of the corrected combat eligibility on a clean commit (2026-12-26).
 - Heart-loss hand cleanup and remaining object/hover boundaries: [scope](research/heart-destruction.md#hand-cleanup-hashsave-599);
   room/tile handover and retained-room cleanup: [scope](research/heart-destruction.md#dungeon-handover-hashsave-600).
   Keeper-spell clocks and dense table defaults: [scope](research/keeper-spell-casting.md#1-availability-and-clocks);

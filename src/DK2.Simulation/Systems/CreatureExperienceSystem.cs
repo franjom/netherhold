@@ -46,14 +46,8 @@ public sealed class CreatureExperienceSystem : ICreatureUpdateStep
 
         CreatureDef creature = database.CreatureById(state.CreatureTypeId);
 
-        // A pit fighter's keeper binding does not exclude it from 0047A870's award.
-        CreatureGuards guards = CreatureGuards.Held | CreatureGuards.Down;
-        if (!state.CombatPitFighter)
-        {
-            guards |= CreatureGuards.Imprisoned;
-        }
-
-        if (CreatureEligibility.IsExcluded(state, guards))
+        // 0047A870 tests the fight state, never a keeper binding or pit mark.
+        if (CreatureEligibility.IsExcluded(state, CreatureGuards.Held | CreatureGuards.Down))
         {
             return;
         }

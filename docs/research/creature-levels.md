@@ -17,7 +17,7 @@ Original version: DK2 v1.70
 
 A level multiplies a creature's stats by percentages the shipped data states
 outright. Work, training and combat awards are implemented; current combat award
-gates, including the pit-fighter binding exception, are in [0047A870](functions/0047A870.md).
+gates for bound and unbound fighters are in [0047A870](functions/0047A870.md).
 
 Confidence: **STRONGLY INFERRED** for the table, the indexing and the adder's clauses;
 **CONFIRMED (owner)** that levelling happens at all.
@@ -188,8 +188,8 @@ DK2 sequence; pixel parity and native timing remain unmeasured.
 `CreatureExperienceSystem` pays combat experience on the original's tick, in each
 creature's update after acquisition and before travel/needs/handlers (ADR-0640;
 [scope and verification](combat-experience-order.md)). Held, down (ADR-0051), leaving
-and possession gates remain; the keeper-binding exception for marked pit fighters is
-recorded in [0047A870](functions/0047A870.md) (Q1955, hash 641).
+and possession gates remain. Keeper binding and the pit marker do not add eligibility
+tests; states 199/200 and the award gates are recorded in [0047A870](functions/0047A870.md) (Q1955, hash 641).
 
 - **A worker earns `ImpExperienceGainPerSecond` once per work hit** whose tile
   test passes — digging, claiming, reinforcing, mining, converting, attacking or

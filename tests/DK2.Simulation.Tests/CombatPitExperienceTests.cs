@@ -73,8 +73,7 @@ public sealed class CombatPitExperienceTests
     [Theory]
     [InlineData(PrisonRules.InTheCellState)]
     [InlineData(TortureRules.TorturedState)]
-    [InlineData(FightingState)]
-    public void AKeeperBoundCreatureWithoutThePitMarkEarnsNothing(int state)
+    public void CaptivesInTheirOwnStatesEarnNothing(int state)
     {
         (GameDatabase database, WorldState world) = Setup();
         CreatureState captive = world.SpawnCreature(database, FighterId, Rival, new TilePos(2, 2));
@@ -90,6 +89,66 @@ public sealed class CombatPitExperienceTests
 
         Assert.Equal(0, captive.ExperiencePoints);
         Assert.Equal(1, captive.Level);
+    }
+
+    [Theory]
+    [InlineData(FightingState)]
+    [InlineData(200)]
+    public void AKeeperBindingWithoutAPitMarkDoesNotRefuseACombatAward(int state)
+    {
+        (GameDatabase database, WorldState world) = Setup();
+        CreatureState fighter = world.SpawnCreature(database, FighterId, Rival, new TilePos(2, 2));
+        CreatureState target = world.SpawnCreature(database, FighterId, Keeper, new TilePos(3, 2));
+        fighter.PrisonOwnerPlayerId = Keeper;
+        StatePlacement.Place(fighter, state);
+        fighter.FightTargetKind = FightTargetKind.Creature;
+        fighter.FightTargetId = target.Id;
+        Assert.False(fighter.CombatPitFighter);
+
+        new GameSimulation(database, world, 42, [new CreatureExperienceSystem()]).Tick();
+
+        Assert.Equal(AwardAtLevelOne, fighter.ExperiencePoints);
+        Assert.Equal(1, fighter.Level);
+    }
+
+    [Fact]
+    public void AnEnemyCaptiveDroppedInItsRivalsPitEarnsTheNormalCombatAward()
+    {
+        var sink = new ListEventSink();
+        (GameSimulation simulation, CreatureState first, CreatureState captive) =
+            FightingPair(inPit: true, enemyCaptive: true, sink: sink);
+        Assert.Equal(Rival, captive.OwnerPlayerId);
+        Assert.Equal(Keeper, captive.PrisonOwnerPlayerId);
+        Assert.Contains(sink.Events, e => e.Kind == "dropped_in_pit"
+            && e.Detail.Contains($"creature={captive.Id} ", StringComparison.Ordinal));
+        first.ExperiencePoints = captive.ExperiencePoints = 0;
+
+        simulation.Tick();
+
+        Assert.Equal(AwardAtLevelOne, first.ExperiencePoints);
+        Assert.Equal(AwardAtLevelOne, captive.ExperiencePoints);
+    }
+
+    [Fact]
+    public void ACombatAwardAddsNothingAtThePitLevelCap()
+    {
+        (GameSimulation simulation, CreatureState first, CreatureState second) = FightingPair(inPit: true);
+        int cap = simulation.Database[VariableTypeId.CombatPitMaxExperienceLevel];
+        foreach (CreatureState fighter in new[] { first, second })
+        {
+            fighter.Level = cap;
+            fighter.ExperiencePoints = 100;
+            Assert.True(CreatureExperienceSystem.CombatExperiencePerOriginalTick(simulation.World,
+                simulation.Database, simulation.Database.CreatureById(FighterId), fighter) > 0);
+        }
+
+        new GameSimulation(simulation.Database, simulation.World, 42, [new CreatureExperienceSystem()]).Tick();
+
+        foreach (CreatureState fighter in new[] { first, second })
+        {
+            Assert.Equal(100, fighter.ExperiencePoints);
+            Assert.Equal(cap, fighter.Level);
+        }
     }
 
     [Theory]
@@ -120,12 +179,18 @@ public sealed class CombatPitExperienceTests
         Assert.Equal(0, fighter.ExperiencePoints);
     }
 
-    private static (GameSimulation, CreatureState, CreatureState) FightingPair(bool inPit)
+    private static (GameSimulation, CreatureState, CreatureState) FightingPair(
+        bool inPit, bool enemyCaptive = false, ListEventSink? sink = null)
     {
         (GameDatabase database, WorldState world) = Setup();
         CreatureState first = world.SpawnCreature(database, FighterId, Keeper, new TilePos(10, 4));
-        CreatureState second = world.SpawnCreature(database, FighterId, inPit ? Keeper : Rival, new TilePos(11, 4));
+        CreatureState second = world.SpawnCreature(database, FighterId,
+            inPit && !enemyCaptive ? Keeper : Rival, new TilePos(11, 4));
         var simulation = new GameSimulation(database, world, 42, SimulationSystems.Default());
+        if (sink is not null)
+        {
+            simulation.ObserveWith(sink);
+        }
         if (inPit)
         {
             Drop(simulation, first, FirstFloor);
@@ -134,6 +199,11 @@ public sealed class CombatPitExperienceTests
                 simulation.Tick();
             }
             Assert.Equal(Keeper, first.PrisonOwnerPlayerId);
+            if (enemyCaptive)
+            {
+                second.PrisonOwnerPlayerId = Keeper;
+                StatePlacement.Place(second, PrisonRules.InTheCellState);
+            }
             Drop(simulation, second, SecondFloor);
         }
 
