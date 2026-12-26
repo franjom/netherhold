@@ -136,8 +136,19 @@ class TerminalStateTests(unittest.TestCase):
         struct.pack_into('<I', raw, 0xEE2, 124)
         struct.pack_into('<I', raw, 0x76, 1 << 22)
         result = capture_export.player_terminal(raw, {99: 4})
-        self.assertEqual(result, dict(status=3, killedByPlayer=4, heartDiedTick=124, keeperFrameAfterDefeat=True))
+        self.assertEqual(result, dict(status=3, killedByPlayer=4, heartDiedTick=124,
+                                      keeperFrameAfterDefeat=True, continuedFromConquered=False))
         self.assertNotIn('statusTick', result)
+
+    def test_terminal_exports_continuation_bits_independently(self):
+        for frame in [False, True]:
+            for conquered in [False, True]:
+                with self.subTest(frame=frame, conquered=conquered):
+                    raw = bytearray(0x1125)
+                    struct.pack_into('<I', raw, 0x76, (int(frame) << 22) | (int(conquered) << 19))
+                    result = capture_export.player_terminal(raw, {})
+                    self.assertEqual(result['keeperFrameAfterDefeat'], frame)
+                    self.assertEqual(result['continuedFromConquered'], conquered)
 
     def test_short_player_head_cannot_silently_become_playing(self):
         with self.assertRaisesRegex(ValueError, 'full player'):

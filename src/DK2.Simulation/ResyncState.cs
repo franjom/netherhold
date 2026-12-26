@@ -31,9 +31,10 @@ public sealed record ResyncState(
 public sealed record ResyncPlayer(int Id, int Money, int Mana, ResyncManufacture? Manufacture = null,
     ResyncTerminal? Terminal = null, ResyncHeart? Heart = null);
 
-/// <summary>Full-player status, translated killer tag, native death turn and flag bit 22.
+/// <summary>Full-player status, translated killer tag, native death turn and continuation bits 19/22.
 /// The native result's whole seconds do not identify an exact verdict tick.</summary>
-public sealed record ResyncTerminal(int Status, int KilledByPlayer, long HeartDiedTick, bool KeeperFrameAfterDefeat);
+public sealed record ResyncTerminal(int Status, int KilledByPlayer, long HeartDiedTick, bool KeeperFrameAfterDefeat,
+    bool ContinuedFromConquered = false);
 
 /// <summary>The recorded Heart site's room and its type-13 object, or zero health when that
 /// object's captured list contains none. Native room tags identify tiles in <see cref="ResyncState.Tiles"/>.</summary>

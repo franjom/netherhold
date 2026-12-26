@@ -33,7 +33,13 @@ public static class ResyncStateFile
             {
                 info =>
                 {
-                    if (info.Type != typeof(ResyncTerminal) && info.Type != typeof(ResyncHeart)) { return; } foreach (JsonPropertyInfo property in info.Properties) { property.IsRequired = true; } },
+                    if (info.Type != typeof(ResyncTerminal) && info.Type != typeof(ResyncHeart)) { return; }
+                    foreach (JsonPropertyInfo property in info.Properties)
+                    {
+                        property.IsRequired = info.Type != typeof(ResyncTerminal)
+                            || property.Name != nameof(ResyncTerminal.ContinuedFromConquered);
+                    }
+                },
             },
         },
     };

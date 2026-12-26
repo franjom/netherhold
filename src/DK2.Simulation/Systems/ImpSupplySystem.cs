@@ -62,7 +62,7 @@ public sealed class ImpSupplySystem : ISimulationSystem
                 continue;
             }
 
-            // 0x004BB41A: player bit 19 suppresses only the free supply, even after playing on.
+            // Among ordinary keeper services, bit 19 skips only free supply (0x004BB41A).
             if (!KeeperServiceRules.CanRun(player)
                 || (player.Finale.Flags & FinaleRules.ContinuedFromConquered) != 0)
             {

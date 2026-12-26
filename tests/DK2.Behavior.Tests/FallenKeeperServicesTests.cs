@@ -189,8 +189,13 @@ public sealed class FallenKeeperServicesTests
         KeeperAIParameters parameters = GameDatabaseLoader.LoadCampaignPlayers(Dk2InstallGate.Path, "Level10")!
             .Single(player => player.PlayerId == Fallen.Value).Ai;
         var keeper = new KeeperAI(Fallen, parameters, new SimRandom(1));
+        Assert.NotNull(new KeeperView(simulation.Database, simulation.World, Fallen).Heart);
         Assert.Empty(keeper.Think(simulation.Database, simulation.World));
         Assert.Equal(0, keeper.State.TaskTimeCounter);
+
+        simulation.World.Player(Fallen).Status = PlayerStatus.Playing;
+        Assert.Contains(keeper.Think(simulation.Database, simulation.World),
+            command => command is AcknowledgePlayerMessageCommand);
     }
 
     private static void AssertServicesResume(GameSimulation simulation, bool freeImps)

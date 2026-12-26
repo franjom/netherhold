@@ -109,7 +109,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
 
     /// <summary>DK2 counts the keepers still playing each turn a fallen keeper's tail runs, and only
     /// outside the campaign (<c>0x004BB39A</c>: mode 1 skips it); exactly one left means that one has
-    /// won. Not mirrored: the count also skips <c>+0x76</c> bit 19 and the award bit 22, both UNKNOWN.</summary>
+    /// won. Q1895: the count's bit-19 skip and the survivor's bit-22 award refusal remain unbuilt.</summary>
     private void AwardLastKeeperStanding(SimulationContext context)
     {
         WorldState world = context.World;

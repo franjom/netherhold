@@ -52,11 +52,32 @@ public class ResyncStateFileTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CapturedConqueredContinuationReadsItsOwnFlag(bool continued)
+    {
+        JsonNode terminal = Terminal();
+        terminal["continuedFromConquered"] = continued;
+
+        ResyncState captured = Load(terminal, null);
+
+        Assert.Equal(continued, captured.Players[0].Terminal!.ContinuedFromConquered);
+    }
+
+    [Fact]
+    public void OlderTerminalExportsWithoutBitNineteenLoadWithTheBitClear()
+    {
+        ResyncState captured = Load(Terminal(), null);
+
+        Assert.False(captured.Players[0].Terminal!.ContinuedFromConquered);
+    }
+
+    [Theory]
     [InlineData("status")]
     [InlineData("killedByPlayer")]
     [InlineData("heartDiedTick")]
     [InlineData("keeperFrameAfterDefeat")]
-    public void PresentTerminalSectionsRequireEveryFieldInsteadOfInventingPlaying(string missing)
+    public void PresentTerminalSectionsRequireEveryOriginalFieldInsteadOfInventingPlaying(string missing)
     {
         JsonNode terminal = Terminal();
         terminal.AsObject().Remove(missing);

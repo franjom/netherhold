@@ -281,10 +281,12 @@ def player_id(tag, by_tag):
 def player_terminal(raw, by_tag):
     if raw is None or len(raw) < 0xEE6:
         raise ValueError('terminal state requires a full player region')
+    flags = struct.unpack_from('<I', raw, 0x76)[0]
     return dict(status=struct.unpack_from('<I', raw, 0x19A)[0],
                 killedByPlayer=player_id(struct.unpack_from('<H', raw, 0x132)[0], by_tag),
                 heartDiedTick=struct.unpack_from('<I', raw, 0xEE2)[0],
-                keeperFrameAfterDefeat=bool(struct.unpack_from('<I', raw, 0x76)[0] & (1 << 22)))
+                keeperFrameAfterDefeat=bool(flags & (1 << 22)),
+                continuedFromConquered=bool(flags & (1 << 19)))
 
 
 def active_player_tags(snap):

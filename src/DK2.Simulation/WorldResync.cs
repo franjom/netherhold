@@ -342,6 +342,14 @@ public static class WorldResync
             player.KilledByPlayerId = (byte)terminal.KilledByPlayer;
             player.HeartDiedTick = new GameTick(terminal.HeartDiedTick == 0 ? 0 : terminal.HeartDiedTick - 1);
             player.KeeperFrameAfterDefeat = terminal.KeeperFrameAfterDefeat;
+            const uint continuationFlags = FinaleRules.Continued | FinaleRules.ContinuedFromConquered;
+            uint capturedContinuation = terminal.KeeperFrameAfterDefeat ? FinaleRules.Continued : 0u;
+            if (terminal.ContinuedFromConquered)
+            {
+                capturedContinuation |= FinaleRules.ContinuedFromConquered;
+            }
+            // Copy only the captured continuation bits; keep the sequence, Reaper and pickup state.
+            player.Finale.Flags = (player.Finale.Flags & ~continuationFlags) | capturedContinuation;
             player.StatusTick = terminal.Status == PlayerStatus.Playing ? GameTick.Zero : UnknownVerdictTick;
             ref PlayerLevelStatistics stats = ref player.Statistics;
             stats.Sampled = false;

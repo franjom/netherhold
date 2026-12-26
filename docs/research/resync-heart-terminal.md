@@ -8,8 +8,10 @@ systems: [simulation-core, campaign-triggers, rooms, tooling-process]
 `capture_export.py state` exports optional `players[].terminal` and `players[].heart`.
 `WorldResync.Apply` restores them under `ResyncParts.Players`; absent sections
 retain modern values and report that limitation. Old JSON remains compatible.
-A present section requires all its fields: incomplete JSON is an input error,
-not an invented Playing status or dead Heart. The CLI returns exit 2.
+A present section still requires every original terminal or Heart field: incomplete
+JSON is an input error, not an invented Playing status or dead Heart. The CLI returns
+exit 2. The added terminal `continuedFromConquered` boolean is optional and defaults
+to false for older exports; it carries continuation bit 19 without inferring it from status.
 This changes the replay adapter without adding hashed fields, ordinary simulation
 rules or snapshot shape; it does not itself advance hash/save version. The frozen
 comparison below uses version 516, before the separate Q807 portal change.
@@ -18,7 +20,8 @@ The exporter follows the active player list (world `+0x7A`, player `+0x3A`;
 [player walk](functions/004C2310.md)). Allocated but inactive player slots can
 contain uninitialized status/killer bytes and supply no terminal/Heart section.
 Full-player-region bytes supply status `+0x19A`, killer word `+0x132`, death turn
-`+0xEE2` and flags `+0x76` bit 22. The short thing-table head cannot supply them.
+`+0xEE2` and flags `+0x76` bits 19/22. `keeperFrameAfterDefeat` carries bit 22;
+`continuedFromConquered` carries bit 19. The short thing-table head cannot supply them.
 Killer/source tags are translated through the captured player map; unresolved
 nonzero tags are rejected. Zero remains the no-player sentinel.
 
@@ -36,6 +39,9 @@ ruin flags. It calls neither health-change methods nor verdict handlers: restori
 data must not credit damage, sample results, scatter creatures or emit verdicts.
 It never derives status from health or forces Playing. The native death turn is
 converted to modern tick by subtracting one, retaining zero's unset sentinel.
+A supplied terminal section synchronizes `KeeperFrameAfterDefeat` and masks only
+bits 19/22 into `Finale.Flags`. Other finale flags and fields, including sequence,
+Reaper and pickup state, remain intact; restoring these mirrors starts no finale.
 
 ## Result-history limits
 
@@ -53,6 +59,11 @@ this bounded restore. Campaign/finale side effects, counters, creature histories
 and Q719's other partial inputs remain limits; this is not full-state parity.
 
 ## Verification
+Continuation-mirror regressions in `WorldResyncTests` cover bit combinations, unrelated
+finale state preservation and no sequence start. `ResyncStateFileTests` checks the
+legacy false default while retaining required-field failures; the Python exporter
+tests read both continuation bits independently. These adapter changes retain hash/save
+644 and its ordinary Level 1 proof.
 
 Evidence: `F:/DK2Evidence/studies/q714-restore--2026-11-14--001`.
 The frozen build derives from `5961ce12`; its committed simulation/tool sources

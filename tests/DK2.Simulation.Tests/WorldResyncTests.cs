@@ -267,6 +267,60 @@ public class WorldResyncTests
         return new GameSimulation(database, world, new SimRandom(new Dk2Lcg(7)), Dk2TerrainFixture.DefaultSystems());
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ResyncCopiesBothContinuationMirrorsWithoutChangingTheFinale(bool frame, bool conquered)
+    {
+        GameSimulation sim = Start(0);
+        ref PlayerState player = ref sim.World.Player(Keeper);
+        const uint unrelated = FinaleRules.SequenceStarted | FinaleRules.ReaperCreated | FinaleRules.ResultContinued;
+        player.Finale.Flags = unrelated;
+        if (!frame) { player.Finale.Flags |= FinaleRules.Continued; }
+        if (!conquered) { player.Finale.Flags |= FinaleRules.ContinuedFromConquered; }
+        player.Finale.PickupTick = 77;
+        player.Finale.GemObjectId = 123;
+        ResyncState state = WithPlayerState(sim.World, PlayerStatus.Playing, 0);
+        ResyncPlayer native = state.Players[0];
+        state = state with { Players = [native with { Terminal = new ResyncTerminal(PlayerStatus.Playing, 4, 123, frame, conquered) }] };
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+
+        WorldResync.Apply(sim, state, _ => null, ResyncParts.Players);
+
+        Assert.Equal(frame, player.KeeperFrameAfterDefeat);
+        Assert.Equal(frame, (player.Finale.Flags & FinaleRules.Continued) != 0);
+        Assert.Equal(conquered, (player.Finale.Flags & FinaleRules.ContinuedFromConquered) != 0);
+        Assert.Equal(unrelated, player.Finale.Flags & ~(FinaleRules.Continued | FinaleRules.ContinuedFromConquered));
+        Assert.Equal(77, player.Finale.PickupTick);
+        Assert.Equal(123, player.Finale.GemObjectId);
+        Assert.Empty(events.Events);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResyncedContinuationControlsTheFreeImpDeadline(bool conquered)
+    {
+        GameSimulation sim = Start(0);
+        sim.World.Player(Keeper).Finale.Flags = conquered ? 0u : FinaleRules.ContinuedFromConquered;
+        ResyncState state = WithPlayerState(sim.World, PlayerStatus.Playing, 0);
+        ResyncPlayer native = state.Players[0];
+        // The four-argument constructor is the legacy export's missing-bit-19 default.
+        ResyncTerminal terminal = conquered
+            ? new ResyncTerminal(PlayerStatus.Playing, 4, 123, true, true)
+            : new ResyncTerminal(PlayerStatus.Playing, 4, 123, true);
+        state = state with { Players = [native with { Heart = null, Terminal = terminal }] };
+        WorldResync.Apply(sim, state, _ => null, ResyncParts.Players);
+        sim.World.Player(Keeper).NextFreeImpTick = GameTick.Zero;
+
+        sim.Tick();
+
+        Assert.Equal(!conquered, sim.World.Player(Keeper).NextFreeImpTick > GameTick.Zero);
+    }
+
     /// <summary>Our world's tiles in the capture's three-ints-a-tile shape.</summary>
     private static int[] TilesOf(WorldState world)
     {
