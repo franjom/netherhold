@@ -150,7 +150,7 @@ public class SaveLoadingBoundsTests
         byte[] bytes = Snapshot();
         int tileCountOffset = ActivePlayerCountOffset + sizeof(int) + BitConverter.ToInt32(bytes, ActivePlayerCountOffset);
         // Format 632 adds the Prison door's close count, 598 the Casino setting byte per tile; 549 the world sound gate.
-        int countOffset = tileCountOffset + 4 + BitConverter.ToInt32(bytes, tileCountOffset) * 142 + 32 + sizeof(uint);
+        int countOffset = tileCountOffset + 4 + BitConverter.ToInt32(bytes, tileCountOffset) * 143 + 32 + sizeof(uint);
         Assert.Equal(0, BitConverter.ToInt32(bytes, countOffset));
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);

@@ -168,8 +168,9 @@ No Dungeon Heart Plug (96) or Portal Crystal (99) is created with a literal type
 (`PreCall` over all 72 `Object_Create` sites); the Portal gets no furniture from these
 passes. No shipped THINGS file places99; its remaining evidence boundary and the remake's
 [withdrawn crystal collision correction](portal-crystal-collision.md) are recorded separately. The Plug's
-source remains UNKNOWN. A Portal Gem (28) is created only by
-the heart-destroyed handler `0x004DA560` and a trigger action. A saved room's objects are
+source remains UNKNOWN. Portal Gem (28) sources are catalogued in
+[campaign-win-sequence.md](campaign-win-sequence.md); the Heart-destruction
+branch is now built ([004DA560](functions/004DA560.md), Q656). A saved room's objects are
 re-created by `0x004E3C20`, not re-placed.
 
 ## 7. Beds and treasury gold

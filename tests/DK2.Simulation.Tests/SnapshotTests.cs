@@ -12,6 +12,19 @@ namespace DK2.Simulation.Tests;
 public class SnapshotTests
 {
     [Fact]
+    public void TheHeartPortalGemFlagAffectsTheHashAndSurvivesSave()
+    {
+        GameSimulation original = TestWorld.Simulation();
+        var position = new TilePos(2, 2);
+        ulong before = original.StateHash();
+        original.World.Tile(position).HeartPortalGemCreated = true;
+        Assert.NotEqual(before, original.StateHash());
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(original), original.Database);
+        Assert.True(restored.World.Tile(position).HeartPortalGemCreated);
+        Assert.Equal(original.StateHash(), restored.StateHash());
+    }
+
+    [Fact]
     public void PreviousCreatureHeadingAffectsTheHashAndSurvivesCopyAndSave()
     {
         GameSimulation original = TestWorld.Simulation();

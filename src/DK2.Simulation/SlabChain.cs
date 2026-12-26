@@ -211,6 +211,7 @@ public static class SlabChain
         RoomListPosition listPosition = default;
         byte door = 0, party = 0, casinoSetting = 0, closeCount = 0;
         bool ruined = false;
+        bool heartGemCreated = false;
         long partyStart = 0;
         long hatcheryStamp = world.CurrentTick.Value + 1;
         WorkshopTimers workshop = default;
@@ -240,6 +241,7 @@ public static class SlabChain
                 pit = CombatPitRoomStep.Read(world, clockTile);
                 listPosition = world.TileAtIndex(room[0]).RoomListPosition;
                 ruined = world.TileAtIndex(room[0]).RoomRuined;
+                heartGemCreated = world.TileAtIndex(room[0]).HeartPortalGemCreated;
                 foreach (int t in room)
                 {
                     ref TileState kept = ref world.TileAtIndex(t);
@@ -300,6 +302,7 @@ public static class SlabChain
         foreach (int t in chain)
         {
             world.TileAtIndex(t).RoomRuined = ruined;
+            world.TileAtIndex(t).HeartPortalGemCreated = heartGemCreated;
         }
 
         int lowest = KeepDoor(world, chain, door, closeCount: closeCount);
@@ -403,6 +406,7 @@ public static class SlabChain
         foreach (int tile in old)
         {
             world.TileAtIndex(tile).RoomRuined = false;
+            world.TileAtIndex(tile).HeartPortalGemCreated = false;
         }
 
         // The share is taken of the room as it was, the leaving tile still counted (0x004ED54F).

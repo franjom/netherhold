@@ -53,7 +53,7 @@ observations are the PR authors' own. OpenKeeper is facts only (ADR-0003).
 ## Leads
 
 - [#1960](https://github.com/tonihele/OpenKeeper/pull/1960): the middle of a ruined Heart is `Dungeon_Destroyed5` when a Portal Gem is left behind in the campaign.
-  That would be the meaning of room `+0x63`, which [004463B0](functions/004463B0.md) lists as unknown. Not read.
+  The binary producer and floor reader are now resolved and built for Q656; see [004463B0](functions/004463B0.md).
 - [#1944](https://github.com/tonihele/OpenKeeper/pull/1944): a frozen or stunned captive is free when it is idle again. The code reads as if ours kept the captor
   after a freeze; a run of the full turn showed it cleared on the turn of the thaw.
 

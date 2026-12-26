@@ -84,7 +84,11 @@ public sealed class RoomRuinTests
     [Fact]
     public void ATileJoiningARuinedRoomIsRuinedToo()
     {
-        (GameDatabase db, WorldState world, _) = RuinedHeartOfA();
+        (GameDatabase db, WorldState world, RoomInstance heart) = RuinedHeartOfA();
+        foreach (int i in heart.TileIndices)
+        {
+            world.TileAtIndex(i).HeartPortalGemCreated = true;
+        }
         int index = (6 * world.Width) + 8;
         ref TileState tile = ref world.TileAtIndex(index);
         byte terrainBefore = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
@@ -92,6 +96,7 @@ public sealed class RoomRuinTests
         SlabChain.Changed(world, db, index, terrainBefore, ownerBefore);
 
         Assert.True(tile.RoomRuined);
+        Assert.True(tile.HeartPortalGemCreated);
         Assert.True(RoomRules.IsRuined(world, Heart(db, world)));
     }
 
@@ -102,11 +107,16 @@ public sealed class RoomRuinTests
     {
         (GameDatabase db, WorldState world, RoomInstance heart) = RuinedHeartOfA();
         int index = (6 * world.Width) + 6;
+        foreach (int i in heart.TileIndices)
+        {
+            world.TileAtIndex(i).HeartPortalGemCreated = true;
+        }
         ref TileState tile = ref world.TileAtIndex(index);
         byte terrainBefore = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
         RoomRules.Unmake(db, ref tile);
         SlabChain.Changed(world, db, index, terrainBefore, ownerBefore);
 
         Assert.All(heart.TileIndices.Where(i => i != index), i => Assert.False(world.TileAtIndex(i).RoomRuined));
+        Assert.All(heart.TileIndices, i => Assert.False(world.TileAtIndex(i).HeartPortalGemCreated));
     }
 }

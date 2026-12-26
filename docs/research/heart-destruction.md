@@ -89,6 +89,9 @@ memberships from every retained room; see [cleanup scope](functions/004E0110.md)
 `HeartDungeonTransferTests` covers mode/setting gates, rectangle boundaries,
 room and foreign-owner exclusions, unchanged terrain, health reset, local
 exploration and non-default save/hash/presentation-copy state.
+## Campaign Portal Gem (hash/save 642)
+`HeartDestructionSystem` now calls `HeartPortalGemRules`; the existing `FinaleRules` finds the resulting gem and runs its pickup/win sequence. The branch and its eligibility, ownership and placement evidence live in [004DA560](functions/004DA560.md). The saved room-local `TileState.HeartPortalGemCreated` flag selects the ruined floor ([004463B0](functions/004463B0.md)) and survives capture ([004E5650](functions/004E5650.md)).
+`HeartPortalGemTests` exercises Level 10 from the last Heart blow through Reaper pickup, Level 17 first/last Hearts, the winning-keeper count, mode/flag/local-Heart exclusions, an existing carried gem, and save-to-pickup. `RoomFloorTests` covers the floor choice and capture. These are remake regressions; native runtime confirmation for Q656 remains outstanding. Hash/save and artifact validation are in [hash versions](hash-versions.md).
 ## Authored effect graph (STRONGLY INFERRED shipped data)
 
 Effect 76, `Heart Explosion Effect`, generates effects 74, 68 and 299. Effect 68

@@ -91,9 +91,9 @@ at once in game mode 3.
 Which shipped campaign maps have a gem (STRONGLY INFERRED, triggers and things corpus):
 creature action 20 hands one to a creature in 14 levels (1-5, 6a, 6b, 7, 8, 9, 14, 15a,
 15b, 16), trigger action 2 creates object 28 in 15a, 18, 19, 20, and 18, 19, 20 also place
-one. **Levels 10, 11A-C, 12, 13 and 17** get theirs from `0x004DA8ED` (LEVEL flag `0x200`): it falls with the last
-enemy Heart, where that stood. Ours does not build it (Q656), so there the finale is the letterbox alone
-and (§6) the win screen never starts.
+one. **Levels 10, 11A-C, 12, 13 and 17** use the Heart-destruction gem branch
+([004DA560](functions/004DA560.md), Q656), built at hash/save 642. It feeds this existing
+finale; see [implementation and regression scope](heart-destruction.md#campaign-portal-gem-hashsave-642).
 
 **Where a carried gem is at the win** (STRONGLY INFERRED, disassembly 2026-11-09). Step 2 and
 state 232 read the gem's own point `+0x1A`, not its carrier's. Action 20 creates the gem at

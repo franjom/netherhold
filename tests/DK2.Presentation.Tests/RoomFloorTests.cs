@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
@@ -318,6 +319,97 @@ public class RoomFloorTests
         int first = heart.TileIndices[0];
         TileView centre = view.TileAt(world, first % world.Width + 2, first / world.Width + 2);
         Assert.Equal(4, centre.RoomFloor.WholePiece);
+    }
+
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePortalGemFlagSelectsTheRuinedHeartsFifthFloorPiece(bool gemCreated)
+    {
+        (WorldState world, WorldView view) = Level("Level8");
+        GameDatabase database = GameDatabaseLoader.LoadForCampaignLevel(Dk2InstallGate.Path, "Level8");
+        ThingProjection.Place(world, database, GameDatabaseLoader.LoadCampaignThings(Dk2InstallGate.Path, "Level8")!);
+        RoomInstance heart = RoomIndex.Build(world, database)
+            .Single(r => r.Definition.TypeId == RoomTypeId.DungeonHeart && r.OwnerPlayerId == 4);
+        foreach (int index in heart.TileIndices)
+        {
+            world.TileAtIndex(index).HeartPortalGemCreated = gemCreated;
+        }
+        TileView gemFloor = heart.TileIndices.Select(i => view.TileAt(world, i % world.Width, i / world.Width))
+            .Single(t => t.RoomFloor.WholePiece == 5);
+
+        Assert.EndsWith(gemCreated ? ".destroyedpiece5" : ".piece0", gemFloor.RoomKeys!.Piece(5).Key);
+    }
+
+    [InstallFact]
+    public void ACapturedGemHeartKeepsItsFloorThroughSaveAndFinalePickup()
+    {
+        string install = Dk2InstallGate.Path;
+        const string levelName = "Level10";
+        GameDatabase database = GameDatabaseLoader.LoadForCampaignLevel(install, levelName);
+        LevelDef level = GameDatabaseLoader.LoadCampaignLevel(install, levelName)!;
+        List<PlayerDef> players = GameDatabaseLoader.LoadCampaignPlayers(install, levelName)!;
+        List<ThingRecord> things = GameDatabaseLoader.LoadCampaignThings(install, levelName)!;
+        List<TriggerRecord> triggers = GameDatabaseLoader.LoadCampaignTriggers(install, levelName)!;
+        var world = WorldState.FromMap(database, GameDatabaseLoader.LoadCampaignMap(install, levelName)!,
+            players.Select(p => p.PlayerId));
+        ThingProjection.Place(world, database, things, players.ToDictionary(p => p.PlayerId, p => p.StartingGold));
+        var simulation = new GameSimulation(database, world, new SimRandom(1),
+            new ISimulationSystem[] { new DestroyEnemyHeart() }.Concat(DK2.Simulation.Systems.SimulationSystems.Default()),
+            CampaignSimulationFactory.Triggers(level, players, things, triggers));
+        var winner = new PlayerId(3);
+        simulation.Run(2);
+        for (int tick = 0; tick < 200 && !simulation.World.Player(4).HeartRuined; tick++)
+        {
+            simulation.Tick();
+        }
+        Assert.True(simulation.World.Player(4).HeartRuined);
+        Assert.Equal(0, simulation.World.Player(winner).Finale.PickupTick);
+        RoomInstance fallen = RoomIndex.Build(simulation.World, database)
+            .Single(r => r.Definition.TypeId == RoomTypeId.DungeonHeart && r.OwnerPlayerId == 4);
+        var view = new WorldView(database);
+        int floorIndex = fallen.TileIndices.Single(i => view.TileAt(simulation.World,
+            i % simulation.World.Width, i / simulation.World.Width).RoomFloor.WholePiece == 5);
+        TilePos gemFloor = simulation.World.TilePosition(floorIndex);
+        TileView floor = view.TileAt(simulation.World, gemFloor.X, gemFloor.Y);
+        Assert.EndsWith(".destroyedpiece5", floor.RoomKeys!.Piece(5).Key);
+
+        Assert.Equal(RoomHealthOutcome.TookOver, RoomHealthRules.Apply(simulation.World, database, fallen,
+            -RoomHealthRules.Health(simulation.World, database, fallen) - 1, winner));
+        Assert.Equal(winner, simulation.World.Tile(gemFloor).OwnerPlayerId);
+        Assert.True(simulation.World.Tile(gemFloor).RoomRuined);
+        Assert.EndsWith(".destroyedpiece5", view.TileAt(simulation.World, gemFloor.X, gemFloor.Y).RoomKeys!.Piece(5).Key);
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(simulation), database,
+            DK2.Simulation.Systems.SimulationSystems.Default(), CampaignSimulationFactory.Triggers(level, players, things, triggers));
+        Assert.Equal(simulation.StateHash(), restored.StateHash());
+        Assert.EndsWith(".destroyedpiece5", view.TileAt(restored.World, gemFloor.X, gemFloor.Y).RoomKeys!.Piece(5).Key);
+        for (int tick = 0; tick < 600 && restored.World.Player(winner).Finale.PickupTick == 0; tick++)
+        {
+            restored.Tick();
+        }
+        Assert.True(restored.World.Player(winner).Finale.PickupTick > 0);
+        Assert.Equal(PlayerStatus.Won, restored.World.Player(winner).Status);
+    }
+
+    private sealed class DestroyEnemyHeart : ISimulationSystem
+    {
+        public DestroyEnemyHeart()
+        {
+        }
+
+        public string Name
+        {
+            get { return "test Heart destruction"; }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            if (context.Tick.Value == 0)
+            {
+                context.World.Player(4).HeartInvulnerable = false;
+                context.World.DamageHeart(new PlayerId(4), context.World.Player(4).HeartHealth, new PlayerId(3));
+            }
+        }
     }
 
     [InstallFact]

@@ -19,10 +19,10 @@ namespace DK2.Simulation;
 public struct TileState
 {
     private byte _terrainId, _ownerPlayerId;
-    private bool _roomRuined, _secretDoor;
+    private bool _roomRuined, _secretDoor, _heartPortalGemCreated;
 
-    /// <summary>The tile's terrain. This and the owner, <see cref="RoomRuined"/> and <see cref="SecretDoor"/> are
-    /// what the room sweep, the structure mask and the navigation bytes read of a tile. A write that changes one
+    /// <summary>The tile's terrain. This, its owner, <see cref="RoomRuined"/>, <see cref="SecretDoor"/> and
+    /// <see cref="HeartPortalGemCreated"/> supply the room, structure, navigation and floor caches. A change to one
     /// is counted in <see cref="KeyWriteCount"/>, so their caches can tell without reading every tile that none did.</summary>
     public byte TerrainId
     {
@@ -63,7 +63,7 @@ public struct TileState
         }
     }
 
-    /// <summary>How many changes to a tile's terrain, owner, ruin bit or Secret Door bit any tile has had, in any
+    /// <summary>How many changes to a tile's terrain, owner, ruin, Secret Door or Heart Portal Gem flag there have been in any
     /// world, since the process began. A cache of what those imply stands while this has not moved; it moves for a
     /// change in another world as well, which only costs a recheck. A whole-array copy calls <see cref="NoteBulkKeyWrite"/>.</summary>
     internal static long KeyWriteCount
@@ -343,6 +343,27 @@ public struct TileState
         }
     }
 
+    /// <summary>Heart room +0x63: destruction produced the campaign Portal Gem, selecting
+    /// Dungeon_Destroyed5 for its ruined floor (004DA9EA, 004463E6). Held on every room tile
+    /// and retained on capture; the Heart's ownership-change hook is null (004E5650).</summary>
+    public bool HeartPortalGemCreated
+    {
+        readonly get
+        {
+            return _heartPortalGemCreated;
+        }
+
+        set
+        {
+            if (_heartPortalGemCreated == value)
+            {
+                return;
+            }
+            _heartPortalGemCreated = value;
+            NoteKeyWrite();
+        }
+    }
+
     /// <summary>This tile's part of its room's health deficit: the room's <c>Health</c>
     /// (<c>room+0x35</c>) is StartingHealth × Size less the sum over its tiles, kept by
     /// <see cref="RoomHealthRules"/> and <see cref="SlabChain"/>. Zero off a room.</summary>
@@ -456,6 +477,7 @@ public struct TileState
         hash.Add(RoomSizeChangedTick);
         hash.Add(RoomKickedTick);
         hash.Add(RoomRuined);
+        hash.Add(HeartPortalGemCreated);
         hash.Add(RoomHealthLost);
         hash.Add(KeptManaGain);
     }

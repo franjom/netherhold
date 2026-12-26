@@ -115,8 +115,8 @@ mis-tracked registers; `0x004463B0` checked in the disassembly).
   object.
 - `0x004463B0` (destroyed Heart): piece n = high nibble, rot = low nibble. n ≠ 5 draws
   Dungeon_Destroyed n (`+0x280 + n·0x1B`), **including the centre n = 4**. n = 5 (only at (1, 1))
-  draws DUNGEON0 (`+0xD0`) when room `+0x63` is 0, else Dungeon_Destroyed5 (`+0x307`). What
-  `+0x63` holds is UNKNOWN.
+  draws DUNGEON0 (`+0xD0`) when room `+0x63` is 0, else Dungeon_Destroyed5 (`+0x307`). The flag records the campaign Portal Gem branch; see
+  [004DA560](functions/004DA560.md) and [004463B0](functions/004463B0.md).
 
 **Quad, `0x00443910`** (quarter array). STRONGLY INFERRED (disassembly `0x00443950..0x00443F03`).
 Quadrant q takes (first, diagonal, last) of byte +0xC as bits 2, 1, 0, like the Normal floor; T is
@@ -352,8 +352,8 @@ north. The five gate definitions list no objects, and no object stands on Level 
 **Built, and not.** `WorldView` draws both floors. It infers o from the rock side, since the world
 keeps no room record (tested against all 41 records). `RoomWalls` draws the 3×1 face pieces 0–2
 and side piece 6 with their individual rotations. Ruined Hearts use the destroyed table and
-asset keys, including centre piece 4; piece 5 uses room +0x63's zero constructor default
-(`0x004E3800`), whose later writers and meaning remain UNKNOWN.
+asset keys, including centre piece 4. Piece 5 reads the saved `HeartPortalGemCreated` flag;
+its [producer and floor reader](functions/004463B0.md) determine DUNGEON0 versus Dungeon_Destroyed5.
 Selector12 FrontEnd floors and the entrance cap are built; its sixteen resources are
 1-based (`004EACC0.md` in the function records). Selectors9/10 and destroyed gate sets remain unbuilt. Whether any code places an
 object on a gate was not searched.

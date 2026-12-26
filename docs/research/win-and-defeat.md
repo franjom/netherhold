@@ -380,7 +380,7 @@ remain unbuilt. The ruined Heart stays listed; condition type 25's exclusion rem
 - A ruined Heart room, whoever owns it, has no gold capacity (`GoldStore`) and is claimable
   (`TileWorkRules.Applies(world, …)`); `RoomRules.IsRuined` reads the room's tiles (ADR-0662).
 
-Not built: the object damage path that writes `+0x36`; random Specials and Portal Gem; the
+Not built: the object damage path that writes `+0x36`; random Specials; the
 `+0x76` bits 19 and 22 the last-keeper count and award test; the room leaving the room list.
 
 ## Confidence

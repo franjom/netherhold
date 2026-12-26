@@ -143,7 +143,7 @@ public sealed class RoomPieceKeys
 {
     private readonly AssetRef[] _pieces;
 
-    internal RoomPieceKeys(RoomDef room, bool destroyedHeart = false)
+    internal RoomPieceKeys(RoomDef room, bool destroyedHeart = false, bool portalGemCreated = false)
     {
         _pieces = new AssetRef[destroyedHeart ? 6 : AssetCatalogue.RoomPieceCount(room)];
         for (int k = 0; k < _pieces.Length; k++)
@@ -152,7 +152,7 @@ public sealed class RoomPieceKeys
             ? AssetCatalogue.DestroyedHeartPiece(room.Name, k) : AssetCatalogue.RoomPiece(room.Name, k);
         }
         // The ruined builder's piece 5 uses DUNGEON0 while room +0x63 is zero.
-        if (destroyedHeart)
+        if (destroyedHeart && !portalGemCreated)
         {
             _pieces[5] = AssetCatalogue.RoomPiece(room.Name, 0);
         }

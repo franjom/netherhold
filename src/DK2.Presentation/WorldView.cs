@@ -562,6 +562,7 @@ public sealed partial class WorldView
     private readonly bool[] _ownWallsById = new bool[256];
     private readonly Dictionary<byte, RoomPieceKeys> _roomKeys = [];
     private readonly Dictionary<byte, RoomPieceKeys> _destroyedHeartKeys = [];
+    private readonly Dictionary<byte, RoomPieceKeys> _gemHeartKeys = [];
 
     // What the floors read of whole rooms, found once a tick (EnsureRooms).
     private readonly HashSet<int> _checkerSlots = [];
@@ -620,6 +621,7 @@ public sealed partial class WorldView
             {
                 _minimapHeartTerrain ??= entry.Key;
                 _destroyedHeartKeys[entry.Key] = new RoomPieceKeys(entry.Value, destroyedHeart: true);
+                _gemHeartKeys[entry.Key] = new RoomPieceKeys(entry.Value, destroyedHeart: true, portalGemCreated: true);
             }
             // Room definition +0x43D bit 3, which the loader sets for these constructions
             // (wall-pieces.md §1): a terrain face against such a room is the room's to draw.
@@ -932,6 +934,10 @@ public sealed partial class WorldView
                     yield return key;
                 }
             }
+            if (_gemHeartKeys.TryGetValue(id, out RoomPieceKeys? gemHeart))
+            {
+                yield return gemHeart.Piece(5);
+            }
         }
     }
 
@@ -1120,8 +1126,12 @@ public sealed partial class WorldView
     /// terrain draw their surface; a bridge draws water's over water and none over lava.</summary>
     private RoomPieceKeys? RoomKeysOf(WorldState world, in TileState tile)
     {
-        return IsRuinedHeart(world, tile) ? _destroyedHeartKeys[tile.TerrainId]
-        : _roomKeys.TryGetValue(tile.TerrainId, out RoomPieceKeys? keys) ? keys : null;
+        if (IsRuinedHeart(world, tile))
+        {
+            return tile.HeartPortalGemCreated
+                ? _gemHeartKeys[tile.TerrainId] : _destroyedHeartKeys[tile.TerrainId];
+        }
+        return _roomKeys.TryGetValue(tile.TerrainId, out RoomPieceKeys? keys) ? keys : null;
     }
 
     private bool IsRuinedHeart(WorldState world, in TileState tile)
@@ -1200,7 +1210,7 @@ public sealed partial class WorldView
     /// rotated <c>0x00446210</c>, the Heart <c>0x004462E0</c>, DoubleQuad <c>0x00443F20</c>, and
     /// the 2×2 and 3×1 hero gates <c>0x00446800</c> (room-floors-and-liquids.md §7).
     /// <para>Deviates: the Final and Tile hero gates and destroyed gates are not built.
-    /// The destroyed Heart uses room +0x63's zero constructor default for piece 5.</para>
+    /// The destroyed Heart uses room +0x63 to select the Portal Gem floor for piece 5.</para>
     /// </summary>
     private PieceSet RoomFloorOf(WorldState world, int x, int y, in TileState tile)
     {

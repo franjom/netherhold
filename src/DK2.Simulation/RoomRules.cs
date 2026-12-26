@@ -295,6 +295,7 @@ public static class RoomRules
         TerrainDef covered = database.TerrainById(tile.TerrainId);
         TerrainDef terrain = database.TerrainById(room.TerrainId);
         tile.RoomRuined = false;   // a new room tile is no ruin
+        tile.HeartPortalGemCreated = false;
 
         // A bridge records the hazard it is laid over, because that is what it
         // reverts to when it goes (Q64, ADR-0031) and the terrain table says Claimed
@@ -455,6 +456,7 @@ public static class RoomRules
         tile.Health = next.StartingHealth;
         tile.BurnTicksRemaining = 0;
         tile.RoomRuined = false;
+        tile.HeartPortalGemCreated = false;
         if (!next.IsTaggable)
         {
             tile.TaggedBy = PlayerMask.None;

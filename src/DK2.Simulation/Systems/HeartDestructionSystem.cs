@@ -37,6 +37,7 @@ public sealed class HeartDestructionSystem : ISimulationSystem
                 CombatMessageRules.HeartFellTo(context.World, context.Database, id, destroyer);
                 LevelStatisticsRules.CreditHeartDestroyed(context.World, id, destroyer);
                 HeartDungeonTransferRules.Apply(context, id, destroyer);
+                HeartPortalGemRules.OnHeartDestroyed(context, id);
             }
         }
     }
