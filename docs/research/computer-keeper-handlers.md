@@ -300,12 +300,12 @@ list is read.
 **Prologue/result — Known:** `ECX` plus an allowance byte; SEH frame, 0x3C local
 bytes, saved `EBX/EBP/ESI/EDI`, `AL` remainder, `RET 4`.
 
-**Rule — Known:** starting at `DigRoomAt`, examine the centre and then an expanding
-square spiral. The state uses `DigDX/DigDY`, `InnerLoopXOrY`, `MaxX/MaxY`; the first
+**Rule — Known:** when the cursor `+0x76/+0x78` equals `DigRoomAt`, examine it and then an
+expanding square spiral around it; otherwise go on from the cursor with the saved state. The state uses `DigDX/DigDY`, `InnerLoopXOrY`, `MaxX/MaxY`; the first
 post-centre state is `(dx,dy)=(0,1)`, inner axis 2, extents 1/1. Tag a tile only when
 it exists, terrain word `+0x185` is nonzero, and terrain flags `+0x17B` include bit 3.
-Each examined coordinate costs one allowance. When the next extent exceeds 6, clear
-`Task`; action refusal pauses without retiring the task.
+Each examined coordinate costs one allowance. The leg of length 7 clears `Task`: 49 tiles,
+7x7 (`0x004FDB51`). The refusal arms cannot fire: action 40 returns 1 only (`0x005129D5`).
 
 **Fields — Known:** keeper `+0x00/+0x04`, `+0x72/+0x74` target, `+0x76/+0x78`
 cursor, `+0x8F..+0x93` spiral, `+0x4F7` counter; player `+0x04` `TagId` and the

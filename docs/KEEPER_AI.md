@@ -500,7 +500,7 @@ tick is skipped (the counters still run).
 | **3** | `0x4FD2B0` | **Place the room** at the persistent cursor, spending one allowance per pass. Blocked or foreign tiles retain the cursor; only owned navigation-open tiles that fail placement advance it. Rectangle end → Task 4. Exact traversal: `research/computer-keeper-tasks.md` §6 |
 | **4** | (inline) | **Done**: budget −1, gold check as in Task 0, reset to Task 0 |
 | **5** | `0x4FD660` | **Route to gold**: `DigRoomAtCurrent ←` nearest own room to the deposit (or the heart); `Task ← 7`, `NextTask ← 6` |
-| **6** | `0x4FD750` | **Mine the seam**: tag gold-bearing solid tiles in an expanding square spiral around the deposit until radius > 6, then Task 0 |
+| **6** | `0x4FD750` | **Mine the seam**: tag gold-bearing solid tiles in an expanding square spiral around the deposit, one tile a step, 7x7 in all, then Task 0 |
 | **7** | `0x4FDC50` | **Dig a path**: process the current cursor before stepping. Tagging needs at least 51 free entries; already tagged rock waits for excavation. Water tries Wooden Bridge (8), then Stone (17) only if Wood is unavailable; lava needs Stone; a refused span is retried on its tile (`research/bridge-placement.md` §4). A successful route query resumes `NextTask`. During an attack, an enemy tile in the cursor's 3×3 neighbourhood stores the remaining tunnel. An out-of-area target aborts only for continuations other than 0/4. Exact flow: `research/computer-keeper-tasks.md` §5 |
 | **8** | — | stop for this tick |
 | 9–15 | — | invalid: reset to Task 4 |
