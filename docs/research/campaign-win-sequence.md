@@ -91,9 +91,9 @@ at once in game mode 3.
 Which shipped campaign maps have a gem (STRONGLY INFERRED, triggers and things corpus):
 creature action 20 hands one to a creature in 14 levels (1-5, 6a, 6b, 7, 8, 9, 14, 15a,
 15b, 16), trigger action 2 creates object 28 in 15a, 18, 19, 20, and 18, 19, 20 also place
-one. **Levels 10, 11A-C, 12, 13 and 17 have none**, so their finale is the letterbox alone
-and (§6) the win screen never starts (STRONGLY INFERRED from the corpus scan and the
-code; not observed).
+one. **Levels 10, 11A-C, 12, 13 and 17** get theirs from `0x004DA8ED` (LEVEL flag `0x200`): it falls with the last
+enemy Heart, where that stood. Ours does not build it (Q656), so there the finale is the letterbox alone
+and (§6) the win screen never starts.
 
 **Where a carried gem is at the win** (STRONGLY INFERRED, disassembly 2026-11-09). Step 2 and
 state 232 read the gem's own point `+0x1A`, not its carrier's. Action 20 creates the gem at
@@ -338,4 +338,3 @@ State 270's update handler is `Stub_ReturnTrue` `0x004B4C20` ([state-categories.
 | Bridge `+0x1221` bit `0x10` (action `0x84`); render point 8000 | `0x00441AA0`'s sink slot `+0x10C` |
 | Player `+0x76` bit `0x200000` setter; `0x0042F040`; `0x0042BC70` | slot scans |
 | World `+0x722F` (high byte of SpecialLevelIndex) reader | field scan |
-| Owner play check: on Level 10 or 12 (no gem), does a Reaper appear after the win? | owner |
