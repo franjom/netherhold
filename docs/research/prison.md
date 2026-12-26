@@ -381,13 +381,12 @@ the moment it lands.
 
 ### 7.6 The general needs routine routes to the prison, and does not check imprisonment
 
-`FUN_004633d0` — the "go and eat" attempt the needs routine calls — asks *which
-room am I standing in*, and if it is type `0xb` it goes straight to state 117
-instead of looking for a hatchery. **It does not ask whether the creature is a
-prisoner.** So any hungry creature standing in a prison eats from the prison's
-floor rather than walking to a hatchery. Only prisoners loiter in prisons, so
-nothing observable turns on it — but it is the original's rule and not a
-prisoner-specific one, and this project's version is prisoner-specific.
+`0x004633D0`, the "go and eat" attempt the needs routine calls, **refuses a creature
+with a keeper binding first** (`+0x3CB`, `0x004918A0`), so no prisoner passes it. It then
+asks which room the creature holds a place in (`+0x3B9`, `0x0046343D`), and for type `0xB`
+goes to state 117 instead of looking for a Hatchery. No input is known for that arm: a
+creature without a binding that holds a place in a Prison. Ours has no such arm (corrected
+2026-12-26; this section said it asked the room stood in and never the binding).
 
 ### 7.7 What is ours in the implementation
 
