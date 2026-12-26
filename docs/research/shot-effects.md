@@ -171,16 +171,16 @@ These are the pieces that the shot effects exercise:
 | effect flag `0x100` | type4 adds carried velocity `+0x149` and the emitter's own velocity to each generated child; other generation/contact paths do not inherit it | `0x00438A58..0x00438A94` | STRONGLY INFERRED |
 | DirectionalSpread `+0x43` | nonzero: the element's velocity heading is its heading + `Random(8s) − 4s`, not uniform. ds 1 a jet along the launch heading (77, 148, 156, 158); ds 255 a fan (232, 234, 245) | `0x00435F20` (`0x0043609E..0x004360D5`) | STRONGLY INFERRED |
 | effect flag `0x400` | besides one random slot a pass, on the element path the element heading is the orientation offset alone, without the parent's (158 Haste). On the `0x40` path it is the reverse: with `0x400` the offset plus the parent heading (`0x00438A03`), without it the offset alone (`0x00438BBB`); effect 284 is the shipped case | `0x00438DE0` | STRONGLY INFERRED |
-| effect flag `0x1` | floor contact always raises its hit id; `0x1` also Kills. Wall collision always raises HitSolid through ungated `+0x94`; `0x1` makes movement fail. The effect caller stops at the old point without Kill, while the element caller removes the failed element | `0x00446C70`, `0x004476E0` | STRONGLY INFERRED |
+| effect flag `0x1` | floor contact always raises its hit id; `0x1` also Kills. Wall collision always raises HitSolid through `+0x94`; `0x1` makes movement fail. The effect caller stops at the old point without Kill, while the element caller removes the failed element | `0x00446C70`, `0x004476E0` | STRONGLY INFERRED |
 | effect hit ids | floor: file HitWater (`+0xC6`, runtime `+0x81`) on terrain `0x100` (Lava), else file HitLava (`+0xC8`, runtime `+0x83`) on `0x80` (Water), else HitSolid; wall: HitSolid. Preserve this native swapped-field selection | `0x00446C70`, `0x004476E0`, `0x004358C0` | STRONGLY INFERRED (binary; terrain loader and registration checked) |
 | element hit ids | on the floor: the first nonzero of HitWater, HitLava, HitSolid, no terrain test; HitSolid on a wall | same | STRONGLY INFERRED |
 | element flag `0x40` | yaw := atan2 of the initial XY velocity, a mesh points along its flight (187 iceicle) | `0x00435F20` (`0x0043615F..0x00436190`) | STRONGLY INFERRED |
-| element NextEffectId | made every update before angles/motion, including expiry, through ungated `+0x94` (550 → 337) | `0x00436430` | STRONGLY INFERRED |
+| element NextEffectId | made every update before angles/motion, including expiry, through `+0x94` (550 → 337) | `0x00436430` | STRONGLY INFERRED |
 | effect light | made once at init, moved with the effect plus the descriptor offset, released at teardown, so it outlasts emission; light flags `0x2`/`0x4` are not tested there | `0x00439880` | STRONGLY INFERRED for that path |
 | effect flags `0x80`, `0x200`; element flag `0x20`; effect Radius | no reader found among the decompiled functions' tests of the flags words (`0x004347E0`, `0x004376E0`, `0x004386F0`, `0x00439100`, `0x00440420`) and of `+0x6D` (only the loader `0x004358C0` and constructor `0x004357E0`); undefined functions were not scanned | | STRONGLY INFERRED inert |
 
-Generation, contact children and element NextEffect use ungated view `+0x94`; teardown
-uses gated `+0x90`. Newborn child effects wait for the next view update. Effect age
+Generation, contact children and element NextEffect use view `+0x94`, which `0x0043A8E0`
+forwards to the gated `+0x90` that teardown uses (ours makes the children ungated, Q2119). Newborn child effects wait for the next view update. Effect age
 advances by elapsed quanta before generation. Our wall response approximates native
 grid-boundary reflection with quarter-tile segment tests, retaining the old XY point
 and reflecting both XY velocity axes (Q690).
