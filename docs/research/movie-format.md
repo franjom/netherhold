@@ -180,7 +180,7 @@ form f. Note 0.3441 and 0.7141, not JPEG's 0.344136 and 0.714136. trunc = toward
 | Fact | Provenance | Confidence |
 |---|---|---|
 | The front end opens the player with flags 0x0B05064C, plus 0x00800000 (audio) or 0x00A00000 (with a sound object). Flag 0x40 doubles the width, flags 0x30 (line doubling) are clear, flags 0x04/0x08 centre the picture. So **320x480 is shown as 640x480 by doubling every pixel horizontally; lines are not doubled**, centred on the surface. | `0x0053BCD0`, `0x005AABF0`, `0x005AA670` | STRONGLY INFERRED |
-| On a 16-bit surface the doubling is done by the colour tables: each entry holds the pixel in both halves of a dword, so one dword write is two equal pixels (`0x005AB2F0` steps 0x40 bytes per macroblock). | `0x005A9DA0`, `0x005AB2F0`, `0x005AF310` | STRONGLY INFERRED |
+| On a 16-bit surface the doubling is done by the colour tables: each entry holds the pixel in both halves of a dword, rounded in the low half and truncated in the high one (`0x005A9F0C`-`0x005A9F1E`), so one dword write is two pixels (`0x005AB2F0` steps 0x40 bytes per macroblock). | `0x005A9DA0`, `0x005AB2F0`, `0x005AF310` | STRONGLY INFERRED |
 | On a surface wider than 16 bits per pixel the same path writes one 32-bit pixel per sample, which would not double; DK2's front-end surface depth was not checked. | `0x005A9DA0` | HYPOTHESIS |
 
 ## 5. Frame rate, sync and skipping
