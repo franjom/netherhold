@@ -109,7 +109,8 @@ public sealed class DungeonHeartSystem : ISimulationSystem
 
     /// <summary>DK2 counts the keepers still playing each turn a fallen keeper's tail runs, and only
     /// outside the campaign (<c>0x004BB39A</c>: mode 1 skips it); exactly one left means that one has
-    /// won. Q1895: the count's bit-19 skip and the survivor's bit-22 award refusal remain unbuilt.</summary>
+    /// won unless bit 22 marks continued play. Bit 19 excludes a keeper from the count.
+    /// Q1895 still covers verdict ordering and the real attack-to-verdict test.</summary>
     private void AwardLastKeeperStanding(SimulationContext context)
     {
         WorldState world = context.World;
@@ -118,7 +119,8 @@ public sealed class DungeonHeartSystem : ISimulationSystem
         for (int i = 0; i < world.PlayerCount; i++)
         {
             ref PlayerState player = ref world.PlayerAtIndex(i);
-            if (!PlayerIds.IsKeeper(player.PlayerId.Value) || PlayerStatus.HasEnded(player.Status))
+            if (!PlayerIds.IsKeeper(player.PlayerId.Value) || PlayerStatus.HasEnded(player.Status)
+                || (player.Finale.Flags & FinaleRules.ContinuedFromConquered) != 0)
             {
                 continue;
             }
@@ -127,7 +129,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
             survivor = player.PlayerId.Value;
         }
 
-        if (standing == 1)
+        if (standing == 1 && !world.Player(survivor).KeeperFrameAfterDefeat)
         {
             VerdictRules.End(world, context.Database, survivor, PlayerStatus.Won,
                 (id, status) => context.Emit(Name, status == PlayerStatus.Won ? "won" : "lost",
