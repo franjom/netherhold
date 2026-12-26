@@ -69,29 +69,61 @@ public sealed class HeartPortalGemTests
     [InstallFact]
     public void AnAlreadyWinningKeeperStillCountsAgainstTheLastHeartGem()
     {
-        GameSimulation simulation = Create("Level17", targets: [new PlayerId(4)]);
+        var target = new PlayerId(4);
+        GameSimulation simulation = Create("Level17", targets: [target]);
         simulation.World.EndGame(simulation.Database, new PlayerId(5), PlayerStatus.Won);
+        Assert.True(simulation.World.Player(target).HeartHealth > 0);
+        GameTick deathTick = simulation.CurrentTick;
         simulation.Tick();
+        Assert.Equal(0, simulation.World.Player(target).HeartHealth);
+        Assert.Equal(deathTick, simulation.World.Player(target).HeartDiedTick);
+        Assert.Equal(PlayerStatus.Won, simulation.World.Player(5).Status);
         Assert.Empty(Gems(simulation.World));
     }
 
     [InstallTheory]
-    [InlineData("Level10", GameMode.Skirmish, false)]
-    [InlineData("Level10", GameMode.Multiplayer, false)]
-    [InlineData("Level10", GameMode.Campaign, true)]
-    public void UnflaggedOtherModesAndTheLocalHeartLeaveNoGem(string level, GameMode mode, bool ownHeart)
+    [InlineData(GameMode.Skirmish, false)]
+    [InlineData(GameMode.Multiplayer, false)]
+    [InlineData(GameMode.Campaign, true)]
+    public void OtherModesAndTheLocalHeartLeaveNoGem(GameMode mode, bool ownHeart)
     {
-        GameSimulation simulation = Create(level, mode, ownHeart ? [Winner] : null);
-        simulation.Run(4);
+        PlayerId target = ownHeart ? Winner : new PlayerId(4);
+        GameSimulation simulation = Create("Level10", mode, [target]);
+        Assert.True(simulation.World.Player(target).HeartHealth > 0);
+        GameTick deathTick = simulation.CurrentTick;
+        simulation.Tick();
+        Assert.Equal(0, simulation.World.Player(target).HeartHealth);
+        Assert.Equal(deathTick, simulation.World.Player(target).HeartDiedTick);
         Assert.Empty(Gems(simulation.World));
     }
 
     [InstallFact]
-    public void AnUnflaggedLevelKeepsOnlyItsExistingLordCarriedGem()
+    public void AnUnflaggedCampaignLastEnemyHeartCreatesNoAdditionalGem()
+    {
+        var target = new PlayerId(4);
+        GameSimulation simulation = Create("Level7", targets: [target]);
+        Assert.Equal(GameMode.Campaign, simulation.World.GameMode);
+        Assert.NotEqual(simulation.World.LocalPlayerId, target);
+        Assert.Equal(0, simulation.Database.Level!.Flags & 0x200);
+        Assert.Equal(new PlayerId[] { Winner, target },
+            simulation.World.ActivePlayerOrder.Where(id => PlayerIds.IsKeeper(id.Value)).OrderBy(id => id.Value));
+        int[] existingGems = [.. Gems(simulation.World).Select(gem => gem.Id)];
+        Assert.True(simulation.World.Player(target).HeartHealth > 0);
+        GameTick deathTick = simulation.CurrentTick;
+
+        simulation.Tick();
+
+        Assert.Equal(0, simulation.World.Player(target).HeartHealth);
+        Assert.Equal(deathTick, simulation.World.Player(target).HeartDiedTick);
+        Assert.Equal(PlayerStatus.Conquered, simulation.World.Player(target).Status);
+        Assert.Equal(existingGems, Gems(simulation.World).Select(gem => gem.Id));
+    }
+
+    [InstallFact]
+    public void LevelFourStartsWithItsLordCarriedGem()
     {
         GameSimulation simulation = Create("Level4");
         Assert.Equal(0, simulation.Database.Level!.Flags & 0x200);
-        simulation.Run(4);
         ObjectState gem = Assert.Single(Gems(simulation.World));
         Assert.True(gem.CarriedByCreatureId > 0);
         Assert.True(simulation.World.CreatureById(gem.CarriedByCreatureId)!.GemCarrier);
