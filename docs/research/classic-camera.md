@@ -20,7 +20,7 @@ and calls 0x0056F900, which copies its fields into a 152-byte intermediate
 record; its camera id uses the payload's low byte, not the retained word.
 The level loader 0x005215F0 passes it to 0x00449A30; that installer
 accepts ids1..18 and stores them at camera+0x28+id*0x98. Its lower graphics
-quality arm reduces the maximum view distance; it does not change zoom bounds.
+quality arm (detail below 5) cuts the maximum zoom to min + (max - min) / 3.
 Mode selection 0x0044ACE0 obtains the corresponding intermediate preset.
 The commit 0x0044BD70 transfers target position, zoom, angles, distance and lens
 to the active view; unrelated possession flags are documented in terrain-lattice.md.
