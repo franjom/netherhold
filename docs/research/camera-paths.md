@@ -155,7 +155,7 @@ camera is always more than one tile up.
   (`+0xE4A` and the rects `+0xE52..+0xE7E`).
 - **Neither:** `0x0044D320(0)` ends the letterbox.
 
-It then resets `+0xEC6`, restores the renderer setting saved in `+0xEC2`, and applies
+It then resets `+0xEC6`, restores the game speed saved in `+0xEC2`, and applies
 any mode request that `0x0044A5D0` deferred into `+0xDB0/+0xDB4` during the path.
 The ordinary camera's own position fields are never written during an in-game path,
 so the player's view returns to where it was before.
