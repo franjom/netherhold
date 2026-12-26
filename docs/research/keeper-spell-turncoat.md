@@ -54,7 +54,7 @@ Both unsigned words are hashed and saved with HashVersion/FormatVersion 171.
 Tests cover normal/upgraded casts, overwrite and word narrowing, immunity,
 combat leave hooks, preserved job/room/party/owner roster, death cleanup,
 same-turn selection at expiration, pickup permission, a stopped combat walk
-and snapshot continuation. Independent
+(ours; DK2 does not stop it, [004AE550](functions/004AE550.md)) and snapshot continuation. Independent
 verification approved the implementation and its three documentation corrections through commit94b1b2d0.
 
 Disguise selector gating is implemented through `PossessionRules.IsDisguisedFrom`.
