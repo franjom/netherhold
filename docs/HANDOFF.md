@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-26, hash 642
+## Project state at a glance — 2026-12-26, hash 643
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -44,8 +44,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
     (Q925), the creature walk of the [Hero Lair control](research/functions/005136E0.md).
   - **Spells on objects:** every [object cast](research/functions/004BBBC0.md) is refused before payment
     (`ObjectCastRefusal`), so no Chicken possession.
-  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (message 0x57, mana transfer,
-    Specials) and the local campaign collapse `0x004DAE40`.
+  - **Heart loss:** the rest of [Heart_OnDestroyed](research/functions/004DA560.md) (message 0x57, Specials) and the local campaign collapse `0x004DAE40`.
   - **Temple:** reward placement and some reward branches ([004F1660](research/functions/004F1660.md)).
   - **Health after a Lair rescue** (Q728) and the alert timer `+0x45B` of the Lair guard's busy gate
     ([00491880](research/functions/00491880.md)).
@@ -89,6 +88,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
 - Current simulation/save composition: [hash versions](research/hash-versions.md).
+- Q1927 Heart mana transfer and one-shot gain accounting are built ([scope](research/heart-destruction.md#mana-transfer-hashsave-643)); clean-commit Level 1 playbook proof at 643 is pending. The linked proof above remains at 642.
 - Q656 Heart Portal Gem branch and saved ruined-floor flag are built ([scope](research/heart-destruction.md#campaign-portal-gem-hashsave-642)); the clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).
 - Heart-loss hand cleanup and remaining object/hover boundaries: [scope](research/heart-destruction.md#hand-cleanup-hashsave-599);
   room/tile handover and retained-room cleanup: [scope](research/heart-destruction.md#dungeon-handover-hashsave-600).

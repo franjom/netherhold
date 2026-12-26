@@ -23,9 +23,12 @@ already has ordinary imp/trap costs subtracted; adding upkeep recovers gross.
 See `imps-and-mana.md` and the existing mana function records for payment rules.
 Both sums hold `+0x10F2`, the one-shot spending since the last payment, so a
 spell just paid for shows in both until `0x004C1137` clears it. Ours is
-`ManaRules.ShownRates` (hash 626): `GainPerSecondByPlayerIndex` is already gross
-of imps and traps, so only the rest of the red figure is added to the green one.
-`+0x10EE`, one-shot gains, is not kept. The native upkeep helper evaluates Call to Arms against the **current game
+`ManaRules.ShownRates`: `GainPerSecondByPlayerIndex` is already gross of imps
+and traps, so only the rest of the red figure is added to the green one. At hash 643,
+saved `OneShotManaGained` adds Heart-transfer gains before the income cap
+([004C1770](functions/004C1770.md)); keeper payment clears it beside spending
+([004C10E0](functions/004C10E0.md)). Other gain producers, including Mana Boost, remain
+unbooked (Q1285). The native upkeep helper evaluates Call to Arms against the **current game
 turn**: its prepaid clock must be strictly earlier before that upkeep appears.
 `ShownRates` therefore uses the `UpkeepPerSecondByPlayerIndex` overload with
 `world.CurrentTick`, rather than the default overload's next-tick evaluation.

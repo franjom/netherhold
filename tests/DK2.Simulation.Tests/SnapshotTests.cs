@@ -12,6 +12,19 @@ namespace DK2.Simulation.Tests;
 public class SnapshotTests
 {
     [Fact]
+    public void OneShotManaGainedAffectsTheHashAndSurvivesSave()
+    {
+        GameSimulation original = TestWorld.Simulation();
+        PlayerId owner = original.World.Creatures[0].OwnerPlayerId;
+        ulong before = original.StateHash();
+        original.World.Player(owner).OneShotManaGained = 5000;
+        Assert.NotEqual(before, original.StateHash());
+        GameSimulation restored = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(original), original.Database);
+        Assert.Equal(5000, restored.World.Player(owner).OneShotManaGained);
+        Assert.Equal(original.StateHash(), restored.StateHash());
+    }
+
+    [Fact]
     public void TheHeartPortalGemFlagAffectsTheHashAndSurvivesSave()
     {
         GameSimulation original = TestWorld.Simulation();

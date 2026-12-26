@@ -120,8 +120,9 @@ activator. That includes allies, heroes and the neutral player.
   that capacity through `Room_DepositGold` (`0x004F3C60`). Any gold left is put down at the
   special's position (`0x004510C0`; `gold-on-the-floor.md`).
 - **122 Mana Boost.** It adds `SpecialIncreaseManaAmount` (28; 50000) through `Player_AddMana`
-  (`0x004C19C0`, clamped at the ceiling `+0x10EA`). It also adds the same amount to the player
-  dword `+0x10EE`, whose meaning is UNKNOWN.
+  (`0x004C19C0`, clamped at the ceiling `+0x10EA`). It also adds the same amount to the player's
+  one-shot gain word `+0x10EE` ([004C1770](functions/004C1770.md)). Heart transfers now
+  book that word, but Mana Boost's accounting write remains unbuilt (Q1285).
 - **123 Stun Imps.** Every worker (`IsWorker`, definition `+0x686` bit 0) of every other player
   is kicked to state 209, *stunned*, after a state-move test (`0x00477310`, SetState's transition
   rule asked without a transition: `functions/00477310.md`). State 209's handler (`0x00481020`) plays sound 199, begins action 52 and sets state 255, whose handler (`0x004810E0`) times `StunDuration` from the state's start turn (`functions/00481020.md`). Built as `StatusEffectRules.StunFromStarter`.
@@ -218,7 +219,7 @@ Message 49 presumably carries the mentor's line for the special; its consumer is
 
 - The object predicate at vtable `+0x74`: `0x004B7250` returns bit 1 of the object dword
   `+0x146`, as in `computer-keeper-management.md` §3.
-- The meaning of player `+0x183` and `+0x10EE`. World `+0x729F` counts the generated specials
+- The meaning of player `+0x183`. World `+0x729F` counts the generated specials
   on the level: the random-special placer `0x0050F8C0` adds one and marks object `+0x188`, and
   the action above removes one. The placer runs every turn but never places one in v1.70
   (`binary-census.md` §4).

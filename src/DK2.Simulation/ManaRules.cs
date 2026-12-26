@@ -23,6 +23,24 @@ public static class ManaRules
         player.Mana = change < 0 ? Math.Max(0, result) : Math.Min(Threshold(database), result);
     }
 
+    /// <summary>Heart destruction, 004DA77B-004DA7A5: credit the destroyer before debiting the owner.
+    /// The HUD totals book the full captured amount even when the destroyer's mana hits its ceiling.</summary>
+    internal static void TransferHeartMana(GameDatabase database, WorldState world, PlayerId owner,
+        PlayerId destroyer, ManaAmount amount)
+    {
+        if (!world.HasPlayer(destroyer) || destroyer == owner)
+        {
+            return;
+        }
+
+        ref PlayerState winner = ref world.Player(destroyer);
+        Add(database, ref winner, amount);
+        winner.OneShotManaGained += amount.Value;
+        ref PlayerState loser = ref world.Player(owner);
+        Add(database, ref loser, amount, debit: true);
+        loser.OneShotManaSpent += amount.Value;
+    }
+
     /// <summary>A creature that dies possessed costs its keeper <c>DeathWhenPossessingManaReduction</c>
     /// (variable 111), <c>0x00488112</c>-<c>0x00488136</c>. Mana stops at zero, but the whole amount
     /// counts as a one-shot loss.</summary>
@@ -293,14 +311,14 @@ public static class ManaRules
     /// traps and the like have cost since the last payment. The green one is <c>0x004C1770</c>: what the land brings
     /// in and everything in the red one but the imps and traps, up to the income cap. So a spell just paid for shows
     /// in both until <see cref="Systems.ManaSystem"/> next pays.</summary>
-    /// <remarks>Not shown: DK2 also adds one-shot gains (<c>+0x10EE</c>, the Mana Boost) to the green one.</remarks>
+    /// <remarks>Heart transfers book one-shot gains (<c>+0x10EE</c>); other gain producers remain Q1285.</remarks>
     public static (ManaPerSecond Income, ManaPerSecond Upkeep) ShownRates(WorldState world, GameDatabase database, int playerIndex)
     {
         ref PlayerState player = ref world.PlayerAtIndex(playerIndex);
         int running = UpkeepPerSecondByPlayerIndex(world, database, world.CurrentTick)[playerIndex];
         int impsAndTraps = ImpAndTrapUpkeepPerSecondByPlayerIndex(world, database)[playerIndex];
         int upkeep = running + player.OneShotManaSpent;
-        int income = GainPerSecondByPlayerIndex(world, database)[playerIndex] + upkeep - impsAndTraps;
+        int income = GainPerSecondByPlayerIndex(world, database)[playerIndex] + upkeep - impsAndTraps + player.OneShotManaGained;
         return (new ManaPerSecond(Math.Min(income, GainCapPerSecond(database, player))), new ManaPerSecond(upkeep));
     }
 

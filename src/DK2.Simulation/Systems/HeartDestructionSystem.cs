@@ -34,7 +34,9 @@ public sealed class HeartDestructionSystem : ISimulationSystem
                 var destroyer = new PlayerId(player.KilledByPlayerId);
                 context.World.Messages.Post(context.World, id.Value, PlayerMessageKind.HeartDestroyed, 0, 0);
                 HandSystem.DropAllOnHeartLoss(context, id);
+                var mana = new ManaAmount(player.Mana);
                 CombatMessageRules.HeartFellTo(context.World, context.Database, id, destroyer);
+                ManaRules.TransferHeartMana(context.Database, context.World, id, destroyer, mana);
                 LevelStatisticsRules.CreditHeartDestroyed(context.World, id, destroyer);
                 HeartDungeonTransferRules.Apply(context, id, destroyer);
                 HeartPortalGemRules.OnHeartDestroyed(context, id);
