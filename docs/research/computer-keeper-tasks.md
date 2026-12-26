@@ -162,7 +162,7 @@ matching original command trace. `LineWalker` follows both functions since 2026-
   (`0x00502760`); ours fails the walk.
 - The trial's player-tag exclusion is not modelled: the caller passes 0, and a diggable
   tile whose tag word (`+0x08 & 0xFFF`) is 0 would count as not diggable. No tile of the
-  Level 17 capture carries tag 0 at tick 1; the other shipped maps are unchecked.
+  Level 17 capture carries tag 0 at tick 1; no tile of the 66 shipped maps has owner 0.
 
 `0x004FDC50` spends allowance on the **current cursor tile before advancing**:
 water/lava attempt a bridge, taggable terrain attempts a dig tag, other terrain
