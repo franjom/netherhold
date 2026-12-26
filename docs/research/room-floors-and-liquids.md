@@ -345,7 +345,7 @@ the Heart's builder `0x004DB700` and 0xC to `0x004E5300` by health percentage.
 (o − 2) & 3 draws 3Tile_Hero_Gate k − 3.
 
 **The shipped gates.** All 41 shipped 3×1 gates have one room record each, at the middle tile, with an
-even direction; each middle tile has exactly one solid orthogonal neighbour (rock), and it is the face
+even direction; each middle tile has exactly one solid orthogonal neighbour (rock; Reinforced Wall behind Level 20's two), and it is the face
 side. Level 8's gate (32..34, 3) has direction 4: o = 2, k = 3, 4, 5 west to east, rotation 3, face
 north. The five gate definitions list no objects, and no object stands on Level 8's gates.
 
