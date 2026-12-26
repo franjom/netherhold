@@ -55,11 +55,11 @@ else:
 - Piece 0 is the edge quarter, 1 the outer corner, 2 the inner corner and 3 the
   interior quarter.
 - The Work Shop test uses the same position hash as §5: two calls to 0x005558D0
-  (range 0x2286 and 0x16F2, seeded from x and y), XOR, then mod 3. The result
+  (range 0x2286 seeded from y, 0x16F2 from x), XOR, then a third call below 3
+  seeded with that XOR (0x00444A1E..0x00444A35). The result
   indexes the room's object list (definition +0x431 = file 0x39A, "10 0F 2E…").
   0x2E is object 46, which reads as '.', so a slot whose hashed object is 46
-  gets no centre piece. STRONGLY INFERRED: the decompile mixes up which seed is
-  x and which is y.
+  gets no centre piece. STRONGLY INFERRED (disassembly 0x004449F8, 0x00444A16).
 
 ### DoubleQuad, 0x00443F20
 
