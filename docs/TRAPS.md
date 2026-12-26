@@ -26,7 +26,7 @@
 - CampaignPlayer intro-skip thinking repeats the preceding Dig note before thoughts are cleared; exclude those decisions when counting new dig marks.
 - A Codex MCP entry pinned to a removed context-mode cache version hides its tools even when the plugin is enabled; point `args` at the installed `server.mjs` and reload the connection.
 - A conflict-marker regex with DOTALL lets marker-line `.*` consume the file tail; restore complete Git stage blobs and apply explicit edits.
-- `ctx_execute` can hit a 300-second client limit despite a longer `timeoutMs`; split verification batches into separate calls, or use `background: true` for long campaign watches and poll their log/status files. Check processes/TRX before retrying.
+- `ctx_execute` kills its process tree when the per-call `timeoutMs` expires; use `timeoutMs: 600000` for long tests. A 300-second client limit can still require `background: true`, with explicit logs and exit receipts; check processes/TRX before retrying.
 - Before replacing an acceptance collector, reproduce its recorded values. The campaign gold gate sums amounts carried in `gold_mined` events through the historical event-tick cutoffs. The clone's `World.Player.GoldMined` also counts ore released onto the floor and serves as a separate diagnostic from both the carry total and the wallet.
 - `WorldState.SetAvailability` updates existing rows only; synthetic fixtures must add an availability row before changing its value.
 - Docker memory search returns entire matched entities, including large unrelated observations; filter entity names and observations before printing the result.

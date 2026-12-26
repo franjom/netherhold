@@ -46,8 +46,14 @@ public sealed class CreatureExperienceSystem : ICreatureUpdateStep
 
         CreatureDef creature = database.CreatureById(state.CreatureTypeId);
 
-        // Preserve the inactive-creature gates used by the standalone host too.
-        if (CreatureEligibility.IsExcluded(state, CreatureGuards.Held | CreatureGuards.Imprisoned | CreatureGuards.Down))
+        // A pit fighter's keeper binding does not exclude it from 0047A870's award.
+        CreatureGuards guards = CreatureGuards.Held | CreatureGuards.Down;
+        if (!state.CombatPitFighter)
+        {
+            guards |= CreatureGuards.Imprisoned;
+        }
+
+        if (CreatureEligibility.IsExcluded(state, guards))
         {
             return;
         }

@@ -16,9 +16,8 @@ Source(s):
 Original version: DK2 v1.70
 
 A level multiplies a creature's stats by percentages the shipped data states
-outright. Both halves are implemented: an imp earns experience by working and a
-non-worker earns by training. Nothing earns by fighting, because combat does not
-exist (M7).
+outright. Work, training and combat awards are implemented; current combat award
+gates, including the pit-fighter binding exception, are in [0047A870](functions/0047A870.md).
 
 Confidence: **STRONGLY INFERRED** for the table, the indexing and the adder's clauses;
 **CONFIRMED (owner)** that levelling happens at all.
@@ -188,8 +187,9 @@ DK2 sequence; pixel parity and native timing remain unmeasured.
 `TileWorkSystem` pays work experience per hit (`CreatureExperienceSystem.AwardWork`, ADR-0386).
 `CreatureExperienceSystem` pays combat experience on the original's tick, in each
 creature's update after acquisition and before travel/needs/handlers (ADR-0640;
-[scope and verification](combat-experience-order.md)). Existing held, imprisoned,
-down (ADR-0051), leaving and possession gates remain unchanged.
+[scope and verification](combat-experience-order.md)). Held, down (ADR-0051), leaving
+and possession gates remain; the keeper-binding exception for marked pit fighters is
+recorded in [0047A870](functions/0047A870.md) (Q1955, hash 641).
 
 - **A worker earns `ImpExperienceGainPerSecond` once per work hit** whose tile
   test passes — digging, claiming, reinforcing, mining, converting, attacking or
