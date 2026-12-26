@@ -435,8 +435,8 @@ tick is skipped (the counters still run).
 1. **Bail** if the owning player's status is 1 or 3.
 2. `TaskTimeCounter++`. If `TimesOut` and the counter exceeds **1,680** ticks, the
    counter resets and `Task`/`NextTask` are cleared to 0 — the task is abandoned.
-3. **`UntagGoldCounter`**: if non-zero, decrement; on reaching zero, every entry of
-   the player's task-list 2 is untagged (action 41); if an untag fails the counter is
+3. **`UntagGoldCounter`**: if non-zero, decrement; on reaching zero, the first entry of
+   the player's task-list 2 is untagged (action 41; the loop ends there, Q2051); if an untag fails the counter is
    set to 1 to retry next tick.
 4. `CannotAttackCounter--`, `CallToArmsCounter--` (each if non-zero).
 5. **Message handler** (§5.3).
@@ -534,7 +534,7 @@ records. Layout, producers, duplicate suppression and expiration are audited in
 | 32 | room captured from a non-neutral owner: if Portal (3) or Hero Portal (25) and `AutomaticallyBuildBiggerLairWhenPortalTakenOver` → schedule a **Lair (2)**, expanding an existing one when `BuildNewRoomWhenMoreSpaceRequired` = 0, a new one when 1, nothing when 2. Neutral acquisition sends 33, handled by the default branch |
 | 35 | room lost: clear a pending Portal build, then re-run room choice |
 | 41 | room needed: unavailable → handled; a request already waiting → left unhandled and retried; else `NextRoomToBuild` unless it is the room being built (message audit §3) |
-| 42 | room needs more space: untag every gold dig first, for **every room type**, then `BuildNewRoomWhenMoreSpaceRequired` 0 expand (bit `0x80`), 2 nothing, 1/3 a new room, through 41's tests. The Treasury-only stop on a refused untag cannot fire in 1.70 (message audit §3) |
+| 42 | room needs more space: untag the first gold dig (Q2051), for **every room type**, then `BuildNewRoomWhenMoreSpaceRequired` 0 expand (bit `0x80`), 2 nothing, 1/3 a new room, through 41's tests. The Treasury-only stop on a refused untag cannot fire in 1.70 (message audit §3) |
 | anything else | marked handled |
 
 The three mood parameter bit-fields read here are `UnhappyCreaturesHappy`,
@@ -984,7 +984,7 @@ repository (`TendancyMoney` is EA's spelling; Flame has it too).
   Torture job predicate always refusing (§2.3): the keeper never *places* a creature
   there for work, so the Mistress's torture-room visits come from her own job selection.
 - **Task lists**: the player's task stack (`0x508290`) has 15 lists of 36-byte entries;
-  a tile "is tagged" when it appears in list 1 or 2, and the AI untags list 2 as a whole
+  a tile "is tagged" when it appears in list 1 or 2, and the AI untags from list 2
   when `UntagGoldCounter` expires, so list 2 is the gold-tag list.
 
 ---
