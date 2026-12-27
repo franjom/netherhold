@@ -29,7 +29,7 @@
       "label": "Qwen: delegate task",
       "type": "process",
       "command": "python",
-      "args": ["tools/qwen/delegate.py", "run", "--task-file", "${input:qwenTask}", "--output", "${input:qwenOutput}"],
+      "args": ["tools/qwen/delegate.py", "run", "--task-file", "${input:qwenTask}", "--output", "${env:TEMP}/${input:qwenOutput}"],
       "options": {"cwd": "${workspaceFolder}"},
       "problemMatcher": []
     },
@@ -44,6 +44,6 @@
   ],
   "inputs": [
     {"id": "qwenTask", "type": "promptString", "description": "Supervisor-authored task JSON path", "default": "tools/qwen/task.example.json"},
-    {"id": "qwenOutput", "type": "promptString", "description": "New output directory (must not exist)", "default": "artifacts/qwen/task-001"}
+    {"id": "qwenOutput", "type": "promptString", "description": "New directory name under OS TEMP (must not exist)", "default": "qwen-task-001"}
   ]
 }

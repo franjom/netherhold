@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -177,13 +178,26 @@ def executable():
     binary = str(local) if local.exists() else shutil.which('opencode')
     if not binary:
         raise ValueError('Install pinned OpenCode runtime; see tools/qwen/README.md')
-    code, output = execute([binary, '--version'], ROOT, 20, runtime_environment(ROOT / 'tools/qwen/.runtime'))
+    code, output = execute([binary, '--version'], ROOT, 20, runtime_environment(runtime_home('version-check')))
     if code or output.strip() != VERSION:
         raise ValueError('Required OpenCode version: ' + VERSION)
     return binary
 
 
+def external_runtime(directory):
+    directory = Path(directory).resolve()
+    if directory.is_relative_to(ROOT.resolve()) or any((parent / '.git').exists() for parent in (directory, *directory.parents)):
+        raise ValueError('MCP output/runtime must be outside the checkout; use an OS temporary directory')
+    return directory
+
+
+def runtime_home(name):
+    return external_runtime(Path(tempfile.gettempdir()) / 'dk2-qwen' / name)
+
+
 def runtime_environment(directory):
+    if readonly_mcp()[0]:
+        directory = external_runtime(directory)
     env = dict(os.environ)
     env.update(OPENCODE_DISABLE_MODELS_FETCH='true', OPENCODE_DISABLE_CLAUDE_CODE='true',
         OPENCODE_DISABLE_AUTOUPDATE='true', OPENCODE_DISABLE_PROJECT_CONFIG='1',
@@ -193,6 +207,25 @@ def runtime_environment(directory):
         path.mkdir(parents=True, exist_ok=True)
         env['XDG_' + kind + '_HOME'] = str(path)
     return env
+
+
+GHIDRA_READ_TOOLS = (
+    'decompile_function', 'disassemble', 'gen_callgraph', 'list_exports',
+    'list_imports', 'list_project_binaries', 'list_project_binary_metadata',
+    'list_xrefs', 'read_bytes', 'search_code', 'search_strings', 'search_symbols_by_name')
+
+
+def readonly_mcp():
+    servers, permissions = {}, {}
+    if os.environ.get('QWEN_MCP_MEMORY') == '1':
+        servers['memory'] = {'type': 'local', 'enabled': True, 'timeout': 60000,
+            'command': ['docker.exe', 'mcp', 'gateway', 'run', '--profile', 'local', '--tools', 'search_nodes']}
+        permissions['memory_search_nodes'] = 'allow'
+    if os.environ.get('QWEN_MCP_GHIDRA') == '1':
+        servers['ghidra'] = {'type': 'local', 'enabled': True, 'timeout': 180000,
+            'command': [sys.executable, str(ROOT / 'tools/ghidra/mcp-serve.py'), '--agent', 'qwen']}
+        permissions.update({'ghidra_' + name: 'allow' for name in GHIDRA_READ_TOOLS})
+    return servers, permissions
 
 
 def overlay(task=None, worktree=None, summary=None):
@@ -220,6 +253,10 @@ def overlay(task=None, worktree=None, summary=None):
         if not 0 < int(output) < int(context):
             raise ValueError('Require 0 < output tokens < context tokens')
         config['provider']['qwen']['models'][model]['limit'] = {'context': int(context), 'output': int(output)}
+    servers, permissions = readonly_mcp()
+    if servers:
+        config['mcp'] = servers
+        config['permission'].update(permissions)
     return config
 
 
@@ -256,6 +293,8 @@ def run_task(task, output):
         if prior['task_id'] != task['id'] or prior['attempt'] != task['attempt'] - 1 or prior['supervisor_decision'] not in ('reject', 'revise'):
             raise ValueError('Retry requires previous rejected/revision result')
     output = Path(output).resolve()
+    if readonly_mcp()[0]:
+        output = external_runtime(output)
     output.mkdir(parents=True, exist_ok=False)
     token = task['id'] + '-' + uuid.uuid4().hex[:12]
     worktree = ROOT / '.claude' / 'worktrees' / ('qwen-' + token)
@@ -362,7 +401,7 @@ def main():
             print(json.dumps(models(), indent=2))
             return 0
         if args.command == 'launch':
-            env = runtime_environment(ROOT / 'tools/qwen/.runtime')
+            env = runtime_environment(runtime_home('interactive'))
             env['OPENCODE_CONFIG_CONTENT'] = json.dumps(overlay())
             interactive = json.loads(env['OPENCODE_CONFIG_CONTENT'])
             interactive['permission']['bash'] = 'ask'

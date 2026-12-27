@@ -24,6 +24,9 @@ class Contracts(unittest.TestCase):
         self.env = patch.dict(d.os.environ, {'QWEN_API_BASE_URL': 'http://example.test/v1', 'QWEN_API_KEY': 'secret', 'QWEN_MODEL_ID': 'actual-id'})
         self.env.start()
         self.addCleanup(self.env.stop)
+        self.mcp_env = patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '', 'QWEN_MCP_GHIDRA': ''})
+        self.mcp_env.start()
+        self.addCleanup(self.mcp_env.stop)
 
     def test_validation_environment_has_no_credentials(self):
         with patch.dict(d.os.environ, {'GH_TOKEN': 'hidden', 'QWEN_WORKER_ACTIVE': ''}):
@@ -94,6 +97,48 @@ class Contracts(unittest.TestCase):
         with patch.dict(d.os.environ, {'QWEN_CONTEXT_TOKENS': '8192', 'QWEN_OUTPUT_TOKENS': ''}):
             with self.assertRaisesRegex(ValueError, 'both'):
                 d.overlay({'allowed_paths': ['src']}, pathlib.Path('work'), pathlib.Path('report.json'))
+
+    def test_mcp_is_opt_in(self):
+        with patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '', 'QWEN_MCP_GHIDRA': ''}):
+            self.assertNotIn('mcp', d.overlay())
+
+    def test_vscode_delegation_output_uses_temp_directory(self):
+        tasks = json.loads((pathlib.Path(__file__).resolve().parents[2] / '.vscode/tasks.json').read_text(encoding='utf-8-sig'))
+        task = next(item for item in tasks['tasks'] if item['label'] == 'Qwen: delegate task')
+        self.assertEqual(task['args'][task['args'].index('--output') + 1], '${env:TEMP}/${input:qwenOutput}')
+        default = next(item['default'] for item in tasks['inputs'] if item['id'] == 'qwenOutput')
+        self.assertFalse(any(char in default for char in '/\\:'))
+
+    def test_external_runtime_rejects_other_checkout_and_redirected_temp(self):
+        checkout = self.root / 'other-checkout'
+        checkout.mkdir()
+        (checkout / '.git').write_text('gitdir: elsewhere')
+        with patch.object(d, 'ROOT', self.root / 'linked-worker'):
+            with self.assertRaisesRegex(ValueError, 'outside the checkout'):
+                d.external_runtime(checkout / 'logs')
+            with patch.object(d.tempfile, 'gettempdir', return_value=str(checkout)):
+                with self.assertRaisesRegex(ValueError, 'outside the checkout'):
+                    d.runtime_home('interactive')
+
+    def test_mcp_only_allows_named_read_tools(self):
+        with patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '1', 'QWEN_MCP_GHIDRA': '1'}):
+            config = d.overlay()
+        rules = config['permission']
+        self.assertEqual(rules['*'], 'deny')
+        self.assertEqual(rules['memory_search_nodes'], 'allow')
+        self.assertEqual(rules['ghidra_decompile_function'], 'allow')
+        for tool in ['memory_create_entities', 'memory_add_observations', 'ghidra_save',
+                     'ghidra_delete_project_binary', 'ghidra_set_comment', 'ghidra_rename_function']:
+            self.assertNotIn(tool, rules)
+        self.assertNotIn('--servers', config['mcp']['memory']['command'])
+        self.assertEqual(config['mcp']['ghidra']['command'][-2:], ['--agent', 'qwen'])
+
+    def test_mcp_output_inside_checkout_rejected_before_worktree_creation(self):
+        task = dict(id='mcp', description='read', mode='review', allowed_paths=[], acceptance_criteria=['read'])
+        with patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '1'}), patch.object(d, 'executable', return_value='fake'), patch.object(d, 'git') as git:
+            with self.assertRaisesRegex(ValueError, 'outside the checkout'):
+                d.run_task(task, self.root / 'unsafe-output')
+            git.assert_not_called()
 
     def test_overlay_contract(self):
         config = d.overlay({'allowed_paths': ['src']}, self.root, self.root / 'summary.json')
