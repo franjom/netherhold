@@ -1,5 +1,6 @@
 # Traps
 
+- Before judging whether a Qwen worker followed its brief, verify [complete brief delivery](../tools/qwen/README.md#complete-brief-delivery).
 - A regenerated KB index can expose pre-existing drift; compare changed rows with the records at HEAD before attributing them to the current fix.
 - A fresh restore can fail NU1903 at unchanged BASE; retain that failure and run docs-only gates with a SHA-verified existing Tools runtime from identical source, without waiving audit.
 - KB citer audits must use `FunctionKb.CitationRx` leading-zero normalization; a literal eight-digit address search misses shortened hex references.

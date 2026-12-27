@@ -138,6 +138,26 @@ Worker success produces `awaiting_review`; failures produce `failed`.
 The decision starts at `pending` and can be recorded as `accept`, `reject` or
 `revise`. These fields record supervisor judgment without applying changes.
 
+### Complete brief delivery
+
+The attachment contains redacted, indented task metadata followed by the
+description as literal multiline instructions. Metadata is redacted before JSON
+serialization. Put prose and fixtures on short lines in `description`, using
+newline escapes (`\n`) in the task JSON; do not flatten them into one long line.
+
+The pinned [OpenCode read tool](https://github.com/anomalyco/opencode/blob/v1.18.35/packages/opencode/src/tool/read.txt)
+truncates lines beyond 2000 characters. The adapter rejects rendered briefs with
+NUL, oversized UTF-8 lines or excessive line/byte totals before executable lookup,
+Git calls or output/worktree creation. The conservative limits are owned by
+`PROMPT_MAX_LINE_BYTES`, `PROMPT_MAX_LINES` and `PROMPT_MAX_BYTES` in
+[delegate.py](delegate.py). Split long lines or narrow the task when validation
+rejects a brief.
+
+Before judging worker compliance, inspect `prompt.txt` and the user attachment
+actually received in the recorded OpenCode session. Verify that fixture endings,
+required variables and final acceptance criteria survive without truncation;
+a complete saved prompt alone does not establish complete delivery.
+
 ## Security and retention
 
 Worktrees isolate ordinary edits, not hostile processes. A local worker runs
@@ -181,9 +201,12 @@ keeps artifacts for inspection; inspect result errors before retrying.
 Tests clean their own temporary fixtures automatically; they do not clean up
 delegated task artifacts or unrelated worktrees.
 
-Verified locally: 38 adapter tests, including mocked inference, real Git
+Verified locally: 42 adapter tests, including mocked inference, real Git
 worktrees, read-tool permissions and rejection of runtime/output under another
-checkout or a redirected temporary directory. Live API checks passed model
+checkout or a redirected temporary directory, complete attachment previews and
+unreadable-brief rejection before worker side effects. A read-only probe through
+pinned OpenCode verified complete fixture and final-criterion delivery; it did
+not establish model completion. Live API checks passed model
 discovery, chat, streaming and tool calling. OpenCode connected to both optional
 MCP servers; a bounded live Qwen check completed `memory_search_nodes` and
 `ghidra_list_project_binaries` with no other tools permitted. These checks do

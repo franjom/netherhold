@@ -28,6 +28,35 @@ class Contracts(unittest.TestCase):
         self.mcp_env.start()
         self.addCleanup(self.mcp_env.stop)
 
+    def test_unreadable_brief_rejected_before_worker_side_effects(self):
+        invalid = [
+            {'description': 'x' * 1801},
+            {'description': 'a\n' * 1001},
+            {'description': ('a' * 1000 + '\n') * 41},
+            {'description': 'ž' * 901},
+            {'description': 'text\0binary'},
+            {'acceptance_criteria': ['criterion' * 300]},
+        ]
+        for fields in invalid:
+            with self.subTest(fields=tuple(fields)):
+                task = dict(id='bounded', description='small task', allowed_paths=['a'], acceptance_criteria=['done'])
+                task.update(fields)
+                output = self.root / 'rejected-output'
+                with patch.object(d, 'executable') as binary, patch.object(d, 'git') as git, self.assertRaisesRegex(ValueError, 'Task brief'):
+                    d.run_task(task, output)
+                binary.assert_not_called()
+                git.assert_not_called()
+                self.assertFalse(output.exists())
+
+    def test_prompt_redacts_escaped_credentials_in_metadata_and_instructions(self):
+        key = 'a"b\\c'
+        task = dict(id='redacted', description='Never retain ' + key, allowed_paths=['a'], acceptance_criteria=['Remove ' + key])
+        with patch.dict(d.os.environ, {'QWEN_API_KEY': key}):
+            prompt = d.worker_prompt(task, '.summary.json')
+        self.assertNotIn(key, prompt)
+        self.assertNotIn(json.dumps(key)[1:-1], prompt)
+        self.assertEqual(prompt.count('[REDACTED]'), 2)
+
     def test_validation_environment_has_no_credentials(self):
         with patch.dict(d.os.environ, {'GH_TOKEN': 'hidden', 'QWEN_WORKER_ACTIVE': ''}):
             env = d.validation_environment()
@@ -176,8 +205,8 @@ class Contracts(unittest.TestCase):
         d.git('add', '.', cwd=self.root)
         d.git('-c', 'user.name=Qwen Test', '-c', 'user.email=qwen-test@example.invalid', 'commit', '-m', 'baseline', cwd=self.root)
 
-    def actual_run(self, behavior, task=None):
-        task = task or dict(id='actual', description='task' * 15000, allowed_paths=['source file.txt', 'new file.txt'], acceptance_criteria=['done'], validation_commands=[['validator']])
+    def actual_run(self, behavior, task=None, visible_markers=()):
+        task = task or dict(id='actual', description=('task' * 100 + '\n') * 85, allowed_paths=['source file.txt', 'new file.txt'], acceptance_criteria=['done'], validation_commands=[['validator']])
         def worker(argv, cwd, timeout, env=None):
             if argv[0] == 'validator':
                 self.assertNotEqual(behavior, 'worker_ignored', 'Validation must not run after ignored worker writes')
@@ -192,6 +221,10 @@ class Contracts(unittest.TestCase):
             self.assertLess(sum(map(len, argv)), 2000)
             self.assertIn('--file', argv)
             prompt = pathlib.Path(argv[argv.index('--file') + 1]).read_text()
+            # Reproduce the pinned OpenCode attachment reader's observed line clipping.
+            visible = '\n'.join(line[:2000] for line in prompt.splitlines()[:2000])
+            for marker in visible_markers:
+                self.assertIn(marker, visible)
             self.assertIn(task['description'], prompt)
             summary = cwd / ('.qwen-summary-' + cwd.name[5:] + '.json')
             summary.write_text(json.dumps(dict(status='completed', changes=[], tests=[], unresolved_issues=[])))
@@ -204,6 +237,22 @@ class Contracts(unittest.TestCase):
             return 0, '{}'
         with patch.object(d, 'executable', return_value='fake'), patch.object(d, 'execute', side_effect=worker), patch.dict(d.os.environ, {'GH_TOKEN': 'must-not-inherit'}):
             return d.run_task(task, self.root / ('output-' + d.uuid.uuid4().hex))
+
+    def test_fixture_and_final_criterion_reach_attachment_preview(self):
+        self.git_fixture()
+        task = dict(id='complete-brief', description=('Read this bounded instruction.\n' * 100) + 'EXACT_FIXTURE_END',
+            allowed_paths=['source file.txt', 'new file.txt'], acceptance_criteria=['FINAL_CRITERION_REACHED'],
+            validation_commands=[['validator']])
+        result = self.actual_run('success', task, visible_markers=('EXACT_FIXTURE_END', 'FINAL_CRITERION_REACHED'))
+        self.assertEqual(result['status'], 'awaiting_review', result)
+
+    def test_long_brief_uses_file_beyond_windows_argument_limit(self):
+        self.git_fixture()
+        task = dict(id='long-brief', description=('task' * 100 + '\n') * 85,
+            allowed_paths=['source file.txt', 'new file.txt'], acceptance_criteria=['done'], validation_commands=[['validator']])
+        self.assertGreater(len(task['description']), 32767)
+        result = self.actual_run('success', task, visible_markers=('Task instructions:',))
+        self.assertEqual(result['status'], 'awaiting_review', result)
 
     def test_worker_ignored_output_blocks_validation(self):
         self.git_fixture()

@@ -28,7 +28,7 @@
 
 ## Validation
 
-- 001/Q2127 is a manually corrected Qwen-assisted fix. Worker execution remains FAILED/REJECTED after 22 source reads against its budget of 20; the supervisor corrected the draw-height and fixed-to-zero assertions, private constant and comments. Audit: Concord `QWEN-FIX-001-Q2127`.
+- 001/Q2127 is a manually corrected Qwen-assisted fix. Its worker received an incomplete attachment: late requirements were truncated ([delivery guidance](../../tools/qwen/README.md#complete-brief-delivery)). The supervisor stopped execution; the run remains FAILED/REJECTED. Audit: Concord `QWEN-FIX-001-Q2127`.
 - Independent review approved the final code, native evidence, regression value, style and license. Integrated Release checks: presentation tests 42 passed, 0 failed, 0 skipped; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed. The buildable Debug original-behavior counterfactual failed 3 tests and passed 39; restoring the fixed sources passed all 42. UI only; hash/save unchanged.
 - Q1559 remains deferred; see closed Concord task `QWEN-FIX-001`.
 
@@ -36,8 +36,8 @@
 
 | Ordinal | Source slice | Finding | Status |
 |---|---|---|---|
-|001|slice-28|Q2127; [0052A1F0](../research/functions/0052A1F0.md), fixed movie scrollbar thumb|merged; slice itself unaccepted|
-|002|pilot|Q992; [004F2000](../research/functions/004F2000.md)|candidate|
+|001|slice-28|Q2127; [0052A1F0](../research/functions/0052A1F0.md), fixed movie scrollbar thumb|merged 822ea918c; slice itself unaccepted|
+|002|slice-28|Q2139; [004129E0](../research/functions/004129E0.md), message-button hover art|fixture-prequalified; retry with repaired brief delivery; slice itself unaccepted|
 |003|slice-27|Q2092; [0046EA60](../research/functions/0046EA60.md)|candidate|
 |004|pilot|Q983; [0040DAB0](../research/functions/0040DAB0.md)|candidate|
 |005|slice-27|Q2099; [00443F20](../research/functions/00443F20.md)|candidate|
