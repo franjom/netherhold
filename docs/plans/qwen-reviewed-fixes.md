@@ -1,0 +1,131 @@
+# Qwen reviewer-fix implementation plan
+
+> Execute sequentially through delegate-qwen; no parallel Qwen implementation.
+
+**Goal:** Merge 100 new, small reviewer-found corrections under strict supervision.
+**Architecture:** Keep existing engine boundaries; isolated worker patches, independently checked and merged one at a time.
+**Tech stack:** C#, existing test suites, OpenCode/Qwen, read-only memory/Ghidra MCP.
+**Spec:** Owner instruction recorded in Concord `qwen-100-reviewed-fixes`.
+
+## Global constraints
+
+- Merged: **0/100**. Earlier Q2134 is not counted.
+- One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
+- Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
+- Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
+- Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
+- Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
+- Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
+
+## Review focus
+
+- Real input must reach the consumer; tests must not bypass the defective entry point.
+- Named constants/types and ordinary-path compatibility; no transliterated arithmetic.
+- Tests must distinguish original from corrected behavior with independent expectations.
+- Record/stamp freshness, hash/save implications and shipped reachability checked per task.
+- Scope/audit cleanup and unchanged unrelated owner edits checked before merge.
+
+## Queue
+
+| Ordinal | Source slice | Finding | Status |
+|---|---|---|---|
+|001|slice-16|Q1559; [00405010](../research/functions/00405010.md), possession key whitelist|preparing|
+|002|pilot|Q992; [004F2000](../research/functions/004F2000.md)|candidate|
+|003|slice-27|Q2092; [0046EA60](../research/functions/0046EA60.md)|candidate|
+|004|pilot|Q983; [0040DAB0](../research/functions/0040DAB0.md)|candidate|
+|005|slice-27|Q2099; [00443F20](../research/functions/00443F20.md)|candidate|
+|006|slice-27|Q2090; [00446800](../research/functions/00446800.md)|candidate|
+|007|slice-27|Q2117; [004354F0](../research/functions/004354F0.md)|candidate|
+|008|slice-27|Q2091; [004F00F0](../research/functions/004F00F0.md)|candidate|
+|009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
+|010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
+|011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|
+|012|pilot|Q964; [0044DEC0](../research/functions/0044DEC0.md)|candidate|
+|013|pilot|Q966; [00572820](../research/functions/00572820.md)|candidate|
+|014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
+|015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
+|016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
+|017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
+|018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|candidate|
+|019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|candidate|
+|020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|candidate|
+|021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
+|022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
+|023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
+|024|pilot|Q991; [004F2180](../research/functions/004F2180.md)|candidate|
+|025|slice-20|Q1397; [00470C00](../research/functions/00470C00.md)|candidate|
+|026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
+|027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|
+|028|slice-16|Q1558; [004C5650](../research/functions/004C5650.md)|candidate|
+|029|slice-20|Q400; [00460FE0](../research/functions/00460FE0.md)|candidate|
+|030|slice-12|Q1417; [00465790](../research/functions/00465790.md)|candidate|
+|031|pilot|Q986; [004C0BE0](../research/functions/004C0BE0.md)|candidate|
+|032|slice-24|Q924; [00499C20](../research/functions/00499C20.md)|candidate|
+|033|slice-13|Q1414; [0046F810](../research/functions/0046F810.md)|candidate|
+|034|slice-12|Q560; [004662E0](../research/functions/004662E0.md)|candidate|
+|035|slice-17|Q1411; [00468910](../research/functions/00468910.md)|candidate|
+|036|slice-25|Q2008; [004FF260](../research/functions/004FF260.md)|candidate|
+|037|slice-14|Q1511; [00516670](../research/functions/00516670.md)|candidate|
+|038|slice-24|Q1986; [004F2370](../research/functions/004F2370.md)|candidate|
+|039|slice-14|Q1377; [00514590](../research/functions/00514590.md)|candidate|
+|040|slice-19|Q1714; [00481750](../research/functions/00481750.md)|candidate|
+|041|slice-19|Q1241; [0048C800](../research/functions/0048C800.md)|candidate|
+|042|slice-09|Q1285; [004F29A0](../research/functions/004F29A0.md)|candidate|
+|043|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md)|candidate|
+|044|slice-14|Q1508; [005162E0](../research/functions/005162E0.md)|candidate|
+|045|slice-10|Q755; [00520BB0](../research/functions/00520BB0.md)|candidate|
+|046|slice-23|Q1533; [0048CC90](../research/functions/0048CC90.md)|candidate|
+|047|slice-18|Q1640; [00459DE0](../research/functions/00459DE0.md)|candidate|
+|048|slice-19|Q974; [004A3840](../research/functions/004A3840.md)|candidate|
+|049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|candidate|
+|050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|candidate|
+|051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
+|052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
+|053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md)|candidate|
+|054|slice-19|Q1715; [00481750](../research/functions/00481750.md)|candidate|
+|055|slice-18|Q1614; [00498D20](../research/functions/00498D20.md)|candidate|
+|056|slice-23|Q1925; [004EDF20](../research/functions/004EDF20.md)|candidate|
+|057|slice-26|Q2036; [004FF5C0](../research/functions/004FF5C0.md)|candidate|
+|058|slice-25|Q1382; [004FD750](../research/functions/004FD750.md)|candidate|
+|059|slice-19|Q1190; [00470E30](../research/functions/00470E30.md)|candidate|
+|060|slice-14|Q1297; [004DE620](../research/functions/004DE620.md)|candidate|
+|061|slice-22|Q1891; [00513F60](../research/functions/00513F60.md)|candidate|
+|062|slice-21|Q1855; [00499CA0](../research/functions/00499CA0.md)|candidate|
+|063|slice-04|Q1086; [004DD820](../research/functions/004DD820.md)|candidate|
+|064|slice-07|Q1215; [004F48E0](../research/functions/004F48E0.md)|candidate|
+|065|pilot|Q944; [00518AD0](../research/functions/00518AD0.md)|candidate|
+|066|pilot|Q973; [004E2C70](../research/functions/004E2C70.md)|candidate|
+|067|slice-22|Q1778; [0044E9E0](../research/functions/0044E9E0.md)|candidate|
+|068|slice-02|Q398; [004B5590](../research/functions/004B5590.md)|candidate|
+|069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|candidate|
+|070|slice-06|Q1156; [004755C0](../research/functions/004755C0.md)|candidate|
+|071|slice-24|Q1984; [004B9740](../research/functions/004B9740.md)|candidate|
+|072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
+|073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|candidate|
+|074|slice-07|Q1177; [00456E20](../research/functions/00456E20.md)|candidate|
+|075|slice-12|Q1427; [00466080](../research/functions/00466080.md)|candidate|
+|076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
+|077|slice-14|Q1515; [004BE090](../research/functions/004BE090.md)|candidate|
+|078|slice-26|Q1253; [00492320](../research/functions/00492320.md)|candidate|
+|079|pilot|Q946; [004C8620](../research/functions/004C8620.md)|candidate|
+|080|slice-26|Q229; [004F2800](../research/functions/004F2800.md)|candidate|
+|081|slice-11|Q1342; [004F4090](../research/functions/004F4090.md)|candidate|
+|082|slice-16|Q1560; [004C53F0](../research/functions/004C53F0.md)|candidate|
+|083|slice-23|Q1943; [005146B0](../research/functions/005146B0.md)|candidate|
+|084|slice-26|Q2078; [00568E30](../research/functions/00568E30.md)|candidate|
+|085|slice-07|Q1201; [00473F80](../research/functions/00473F80.md)|candidate|
+|086|slice-20|Q1828; [00461130](../research/functions/00461130.md)|candidate|
+|087|slice-12|Q1390; [00474CC0](../research/functions/00474CC0.md)|candidate|
+|088|slice-23|Q1923; [004EDF20](../research/functions/004EDF20.md)|candidate|
+|089|slice-24|Q1304; [004F2370](../research/functions/004F2370.md)|candidate|
+|090|slice-03|Q455; [00453AC0](../research/functions/00453AC0.md)|candidate|
+|091|slice-18|Q1308; [0048F410](../research/functions/0048F410.md)|candidate|
+|092|slice-23|Q1307; [004A13F0](../research/functions/004A13F0.md)|candidate|
+|093|slice-24|Q1917; [004D7100](../research/functions/004D7100.md)|candidate|
+|094|slice-25|Q2003; [004FDC50](../research/functions/004FDC50.md)|candidate|
+|095|slice-24|Q1679; [004647D0](../research/functions/004647D0.md)|candidate|
+|096|slice-22|Q1534; [00512D20](../research/functions/00512D20.md)|candidate|
+|097|slice-22|Q1911; [00481610](../research/functions/00481610.md)|candidate|
+|098|slice-25|Q1769; [004FF260](../research/functions/004FF260.md)|candidate|
+|099|slice-17|Q1577; [00468910](../research/functions/00468910.md)|candidate|
+|100|slice-11|Q1350; [004C09F0](../research/functions/004C09F0.md)|candidate|
