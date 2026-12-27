@@ -321,6 +321,25 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(new HudRect(0, 8 / 32f, 1, 16 / 32f), thumb.Uv);
     }
 
+    [Fact]
+    public void TheMoviesPageLastRowShowsTheOutroCaptionFromTheGeneralTextTable()
+    {
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true, speech: id => "S" + id, text: id => "X" + id);
+        FrontEndSession session = Session();
+        using FrontEndMenuHud hud = Menu(session);
+        hud.Model.SetMovieGallery(gallery);
+        Assert.True(session.TryShowPage(FrontEndPage.Movies));
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        gallery.ScrollTo(16);
+        hud.Sync();
+        Assert.Equal(16, gallery.FirstRow);
+        HudDraw draw = LabelDraw(Draws(hud), hud, 63);
+        HudLabel label = Assert.IsType<HudLabel>(draw.Image.Label);
+        Assert.Equal("X2843", string.Concat(label.Geometry.Glyphs.Select(g => g.Character)));
+    }
+
     /// <summary>The text a label shows: its glyph characters in order.</summary>
     private static string Text(FrontEndMenuHud hud, ushort widget, bool sync = true)
     {

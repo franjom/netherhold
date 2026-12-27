@@ -14,7 +14,7 @@ namespace DK2.Presentation;
 /// <param name="SpeechId">The voiced line played under the title and waited for (sound, F8).</param>
 public sealed record CampaignCutscene(uint TitleTextId, uint SpeechId, IReadOnlyList<string> Movies)
 {
-    /// <summary>Speech.str title ids of the 9-byte rows at <c>0x006B0DD0</c>, indexed by level number;
+    /// <summary>Caption text ids of the 9-byte rows at <c>0x006B0DD0</c>, indexed by level number;
     /// row n's movie number is n. Row 0 (Intro) and row 21 are not reached from a win.</summary>
     private static readonly uint[] TitleIds =
     [

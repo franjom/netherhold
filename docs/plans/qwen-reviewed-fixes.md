@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **2/100**. Earlier Q2134 is not counted.
+- Merged: **3/100**. Earlier Q2134 is not counted.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
 - Briefs identify exact source-line windows, methods, accessible fixtures, assertions and exclusions; stop source exploration after the stated budget. Load context/output limits from the owner's environment.
@@ -32,6 +32,8 @@
 - 001 verification: independent review approved the final code, native evidence, regression value, style and license. Integrated Release checks: presentation tests 42 passed, 0 failed, 0 skipped; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed. The buildable Debug original-behavior counterfactual failed 3 tests and passed 39; restoring the fixed sources passed all 42. UI only; hash/save unchanged.
 - 002/Q2139 is a declaration-corrected Qwen-assisted fix. Complete brief delivery was verified. The supervisor corrected two declaration-style errors, one inherited from the supplied fixture; worker lifecycle remains FAILED/REJECTED. Audit: Concord `QWEN-FIX-002-Q2139`.
 - 002 verification: independent review approved code, native evidence, regression value, style and license. Release MessageTabsHudTests: 17 passed, 0 failed, 0 skipped; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed. The original full production-file counterfactual failed all 6 new cases and passed 11; restoring the byte-identical fixed file passed all 17. UI only; hash/save unchanged.
+- 003/Q2137 completed all approved validation on its first pass, without supervisor code corrections; worker accepted after independent review and verification. Audit: Concord `QWEN-FIX-003-Q2137-OUTRO`.
+- 003 verification: independent review approved code, native evidence, regression value, style and license. Release focused tests: 29 passed; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed; all had 0 failed and 0 skipped. The exact original gallery-file counterfactual failed 3 tests and passed 26; restoring the byte-identical fixed file passed all 29. UI only; hash/save unchanged.
 - Q1559 remains deferred; see closed Concord task `QWEN-FIX-001`.
 
 ## Queue
@@ -40,7 +42,7 @@
 |---|---|---|---|
 |001|slice-28|Q2127; [0052A1F0](../research/functions/0052A1F0.md), fixed movie scrollbar thumb|merged 822ea918c; slice itself unaccepted|
 |002|slice-28|Q2139; [004129E0](../research/functions/004129E0.md), message-button hover art|merged; slice itself unaccepted|
-|003|slice-27|Q2092; [0046EA60](../research/functions/0046EA60.md)|candidate|
+|003|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), Outro caption string table|merged; slice itself unaccepted|
 |004|pilot|Q983; [0040DAB0](../research/functions/0040DAB0.md)|candidate|
 |005|slice-27|Q2099; [00443F20](../research/functions/00443F20.md)|candidate|
 |006|slice-27|Q2090; [00446800](../research/functions/00446800.md)|candidate|

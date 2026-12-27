@@ -16,6 +16,8 @@ public sealed class FrontEndMovieGallery
     private readonly Func<string, bool> _exists;
     private readonly Func<uint, string>? _speech;
     private readonly Func<uint, string>? _text;
+    private const int IntroMovieIndex = 0;
+    private const int OutroMovieIndex = 20;
     public FrontEndMovieGallery(CampaignProfile profile, Func<string, bool> exists,
         Func<uint, string>? speech = null, Func<uint, string>? text = null)
     {
@@ -42,8 +44,12 @@ public sealed class FrontEndMovieGallery
             bool available = unlocked && _exists(path);
             string thumbnail = !available ? "Mov_Shots/M-Unavailable-0" : movie == 0 ? "Mov_Shots/M-Intro-0"
                 : movie == 20 ? "Mov_Shots/M-Outro-0" : $"Mov_Shots/M-{movie - 1:000}-0";
-            string title = movie == 0 ? _text?.Invoke(77) ?? "" : movie < 21
-                ? _speech?.Invoke(CampaignCutscene.TitleAt(movie)) ?? "" : "";
+            string title = "";
+            if (movie <= OutroMovieIndex)
+            {
+                Func<uint, string>? titleSource = movie is IntroMovieIndex or OutroMovieIndex ? _text : _speech;
+                title = titleSource?.Invoke(CampaignCutscene.TitleAt(movie)) ?? "";
+            }
             rows[movie] = new MovieGalleryEntry(path, thumbnail, title, available);
         }
         Entries = rows;

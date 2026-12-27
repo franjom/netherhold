@@ -61,4 +61,29 @@ public sealed class FrontEndMovieGalleryTests
         Assert.Equal(17, gallery.FirstRow);
         Assert.Equal(5, gallery.Visible.Count);
     }
+
+    [Theory]
+    [InlineData(0, "Text:77")]
+    [InlineData(1, "Speech:1417")]
+    [InlineData(20, "Text:2843")]
+    [InlineData(21, "")]
+    public void IntroAndOutroTitlesComeFromTheTextTableAndTheOthersFromSpeech(int movie, string expectedTitle)
+    {
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true,
+            speech: id => "Speech:" + id, text: id => "Text:" + id);
+        Assert.Equal(expectedTitle, gallery.Entries[movie].Title);
+        gallery.Refresh(profile);
+        Assert.Equal(expectedTitle, gallery.Entries[movie].Title);
+    }
+
+    [Fact]
+    public void OutroTitleIsEmptyWhenTheGeneralTextProviderIsAbsent()
+    {
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true, speech: id => "Speech:" + id, text: null);
+        Assert.Equal("", gallery.Entries[20].Title);
+    }
 }
