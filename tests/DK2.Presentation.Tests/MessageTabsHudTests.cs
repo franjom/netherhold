@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
@@ -199,5 +200,90 @@ public sealed class MessageTabsHudTests
 
         Click(hud, exit.Rect);
         Assert.Null(view.Open);
+    }
+
+    /// <summary>One real posted message captured into a fresh view, with no installed files.</summary>
+    private static MessageTabsView MessageView()
+    {
+        var terrain = new TerrainDef()
+        {
+            Name = "Path",
+            TerrainId = 1,
+            Flags = TerrainFlags.Ownable,
+            StartingHealth = 1,
+            MaxHealth = 1,
+            GoldValue = 0,
+            ManaGain = 0,
+            MaxManaGain = 0,
+            Damage = 0,
+            MaxHealthTypeTerrainId = 1,
+            DestroyedTypeTerrainId = 1,
+            Depth = new Fp32(0),
+            NameStringId = 0,
+            TooltipStringId = 0,
+        };
+        var variables = new GlobalVariables();
+        variables.Misc[VariableTypeId.DungeonHeartObjectHealth] = new MiscVariable(VariableTypeId.DungeonHeartObjectHealth, 1000, 0, 0);
+        var database = new GameDatabase([terrain], [], [], variables);
+        var map = new LevelMap(1, 1, [new MapTile(1, PlayerIds.FirstKeeper, 0, 0)]);
+        var world = WorldState.FromMap(database, map, [PlayerIds.FirstKeeper]);
+        PlayerMessage? posted = world.Messages.Post(world, PlayerIds.FirstKeeper, PlayerMessageKind.HeartAttacked, 0, 0);
+        Assert.NotNull(posted);
+        var view = new MessageTabsView(PlayerIds.FirstKeeper);
+        view.Capture(world, 1000); view.Capture(world, 1650);
+        Assert.Single(view.Tabs);
+        return view;
+    }
+
+    [Theory]
+    [InlineData("mt-exit")]
+    [InlineData("mt-tick")]
+    [InlineData("mt-goto")]
+    public void ThePanelButtonsShowTheirHoveredArtOnlyWhileTheirOwnActionIsHovered(string button)
+    {
+        string idle = "GUI\\Tabs\\Messages\\" + button + "-00";
+        string hovered = "GUI\\Tabs\\Messages\\" + button + "-01";
+        MessageTabsView view = MessageView();
+        var hud = new MessageTabsHud(new Art(), view, _ => Font, _ => "AA", line => "AA", locate: _ => (0, 0));
+        HudDraw[] closed = Build(hud);
+        HudDraw tab = closed[1];
+        Click(hud, tab.Rect);
+        Assert.NotNull(view.Open);
+        HudDraw[] open = Build(hud);
+
+        HudDraw shown = Assert.Single(open, d => d.Image.Path == idle);
+        Assert.Equal(0, open.Count(d => d.Image.Path == hovered));
+        hud.PointerMove(shown.Rect.X + shown.Rect.Width / 2, shown.Rect.Y + shown.Rect.Height / 2);
+        HudDraw[] lighting = Build(hud);
+        Assert.Single(lighting, d => d.Image.Path == hovered);
+        Assert.Equal(0, lighting.Count(d => d.Image.Path == idle));
+        foreach (string other in new[] { "mt-exit", "mt-tick", "mt-goto" })
+        {
+            if (other == button)
+            {
+                continue;
+            }
+
+            string otherIdle = "GUI\\Tabs\\Messages\\" + other + "-00";
+            string otherHovered = "GUI\\Tabs\\Messages\\" + other + "-01";
+            Assert.Single(lighting, d => d.Image.Path == otherIdle);
+            Assert.Equal(0, lighting.Count(d => d.Image.Path == otherHovered));
+        }
+
+        Assert.Contains(MessageTabsHud.Images(), i => i.Path == hovered);
+        hud.PointerLeave();
+        HudDraw[] back = Build(hud);
+        Assert.Single(back, d => d.Image.Path == idle);
+        Assert.Equal(0, back.Count(d => d.Image.Path == hovered));
+    }
+
+    [Theory]
+    [InlineData("mt-exit")]
+    [InlineData("mt-tick")]
+    [InlineData("mt-goto")]
+    public void ThePanelButtonsPreloadBothTheirIdleAndHoveredArt(string button)
+    {
+        Assert.Contains(MessageTabsHud.Images(), i => i.Path == "GUI\\Tabs\\Messages\\" + button + "-00");
+        Assert.Contains(MessageTabsHud.Images(), i => i.Path == "GUI\\Tabs\\Messages\\" + button + "-01");
     }
 }

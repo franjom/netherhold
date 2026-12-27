@@ -104,7 +104,7 @@ public sealed class MessageTabsHud
             yield return "GUI\\Scroll Bars\\" + bar;
         }
 
-        foreach (string button in new[] { "mt-exit-00", "mt-tick-00", "mt-goto-00" })
+        foreach (string button in new[] { "mt-exit-00", "mt-exit-01", "mt-tick-00", "mt-tick-01", "mt-goto-00", "mt-goto-01" })
         {
             yield return "GUI\\Tabs\\Messages\\" + button;
         }
@@ -543,11 +543,14 @@ public sealed class MessageTabsHud
             return;
         }
 
-        Button(frame, "GUI\\Tabs\\Messages\\mt-exit-00", ExitAction, new HudRect(x + 88, y + height - 108, 88, 88));
-        Button(frame, "GUI\\Tabs\\Messages\\mt-tick-00", TickAction, new HudRect(x + 264, y + height - 108, 88, 88));
+        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-exit-00", "GUI\\Tabs\\Messages\\mt-exit-01",
+            ExitAction, new HudRect(x + 88, y + height - 108, 88, 88));
+        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-tick-00", "GUI\\Tabs\\Messages\\mt-tick-01",
+            TickAction, new HudRect(x + 264, y + height - 108, 88, 88));
         if (_locate?.Invoke(message) is not null)
         {
-            Button(frame, "GUI\\Tabs\\Messages\\mt-goto-00", GotoAction, new HudRect(x + 440, y + height - 108, 88, 88));
+            MessageButton(frame, "GUI\\Tabs\\Messages\\mt-goto-00", "GUI\\Tabs\\Messages\\mt-goto-01",
+                GotoAction, new HudRect(x + 440, y + height - 108, 88, 88));
         }
     }
 
@@ -657,6 +660,11 @@ public sealed class MessageTabsHud
     {
         Quad(frame, image, rect);
         _hits.Add((action, rect));
+    }
+
+    private void MessageButton(HudFrame frame, HudImage normal, HudImage hovered, int action, HudRect rect)
+    {
+        Button(frame, _hovered == action ? hovered : normal, action, rect);
     }
 
     private static void Quad(HudFrame frame, HudImage image, HudRect rect)
