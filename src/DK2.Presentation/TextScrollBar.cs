@@ -26,6 +26,10 @@ public sealed class TextScrollBar
 
     public int Position { get; private set; }
 
+    /// <summary>0x0052A1F0: a nonzero byte at the widget's <c>+0xA8</c> is the thumb's length in virtual units,
+    /// returned as-is and bypassing the 16 minimum; zero (the default) computes max(16, track / (range + 1)).</summary>
+    public byte FixedThumbLength { get; set; }
+
     /// <summary>0x0052A330: every set puts the position back to the top; the bar is enabled only
     /// when the text is taller than its box.</summary>
     public void Reset(int textPixels, int boxPixels)
@@ -63,11 +67,12 @@ public sealed class TextScrollBar
     }
 
     /// <summary>0x00529160 / 0x0052A1F0: the thumb's top and length along a bar <paramref name="width"/>
-    /// wide, relative to its top: <c>len = max(16, T / (R + 1))</c>, <c>top = w + pos·(T − len) / R</c>.</summary>
+    /// wide, relative to its top: a nonzero <see cref="FixedThumbLength"/> is the length, else
+    /// <c>len = max(16, T / (R + 1))</c>, and <c>top = w + pos·(T − len) / R</c>.</summary>
     public (int Top, int Length) Thumb(int height, int width = Arrow)
     {
         int track = Track(height, width);
-        int length = Math.Max(MinimumThumb, track / (Range + 1));
+        int length = FixedThumbLength != 0 ? FixedThumbLength : Math.Max(MinimumThumb, track / (Range + 1));
         int top = width + (Range == 0 ? 0 : (int)((long)Position * (track - length) / Range));
         return (top, length);
     }

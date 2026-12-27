@@ -9,10 +9,11 @@
 
 ## Global constraints
 
-- Merged: **0/100**. Earlier Q2134 is not counted.
+- Merged: **1/100**. Earlier Q2134 is not counted.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
-- Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
+- Briefs identify exact source-line windows, methods, accessible fixtures, assertions and exclusions; stop source exploration after the stated budget. Load context/output limits from the owner's environment.
+- Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
@@ -25,11 +26,17 @@
 - Record/stamp freshness, hash/save implications and shipped reachability checked per task.
 - Scope/audit cleanup and unchanged unrelated owner edits checked before merge.
 
+## Validation
+
+- 001/Q2127 is a manually corrected Qwen-assisted fix. Worker execution remains FAILED/REJECTED after 22 source reads against its budget of 20; the supervisor corrected the draw-height and fixed-to-zero assertions, private constant and comments. Audit: Concord `QWEN-FIX-001-Q2127`.
+- Independent review approved the final code, native evidence, regression value, style and license. Integrated Release checks: presentation tests 42 passed, 0 failed, 0 skipped; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed. The buildable Debug original-behavior counterfactual failed 3 tests and passed 39; restoring the fixed sources passed all 42. UI only; hash/save unchanged.
+- Q1559 remains deferred; see closed Concord task `QWEN-FIX-001`.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
 |---|---|---|---|
-|001|slice-16|Q1559; [00405010](../research/functions/00405010.md), possession key whitelist|preparing|
+|001|slice-28|Q2127; [0052A1F0](../research/functions/0052A1F0.md), fixed movie scrollbar thumb|merged; slice itself unaccepted|
 |002|pilot|Q992; [004F2000](../research/functions/004F2000.md)|candidate|
 |003|slice-27|Q2092; [0046EA60](../research/functions/0046EA60.md)|candidate|
 |004|pilot|Q983; [0040DAB0](../research/functions/0040DAB0.md)|candidate|

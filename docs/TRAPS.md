@@ -1,5 +1,6 @@
 # Traps
 
+- A regenerated KB index can expose pre-existing drift; compare changed rows with the records at HEAD before attributing them to the current fix.
 - A fresh restore can fail NU1903 at unchanged BASE; retain that failure and run docs-only gates with a SHA-verified existing Tools runtime from identical source, without waiving audit.
 - KB citer audits must use `FunctionKb.CitationRx` leading-zero normalization; a literal eight-digit address search misses shortened hex references.
 - `kb stamp` sheet-local labels must match `@[a-z0-9-]+` (`FunctionKbStampSheet.cs:27,30`); underscores are rejected (`@crypt_wizard` became `@cryptwizard`).

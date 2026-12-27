@@ -162,6 +162,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   performance targets: [performance policy](PERFORMANCE.md#the-frame-and-the-tick-2026-11-06-unity).
 
 ## Active continuation
+
+- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); validation and commit state are recorded there.
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.

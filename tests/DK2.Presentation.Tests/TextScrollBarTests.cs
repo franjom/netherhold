@@ -45,6 +45,45 @@ public sealed class TextScrollBarTests
         Assert.Equal((64 + 160 - 16, 16), bar.Thumb(TextScrollBar.Height));
     }
 
+    /// <summary>A 1080-unit track and range 17 give a computed thumb of 60.</summary>
+    [Fact]
+    public void AZeroFixedLengthComputesTheThumbFromTheTrackAndRange()
+    {
+        var bar = new TextScrollBar();
+        bar.Arm(17);
+        Assert.Equal((byte)0, bar.FixedThumbLength);
+        Assert.Equal(1080, TextScrollBar.Track(1208, 64));
+        Assert.Equal((64, 60), bar.Thumb(1208, 64));
+    }
+
+    /// <summary>0x0052A1F0: a nonzero length byte is returned as-is while the top still travels the whole track.</summary>
+    [Fact]
+    public void AFixedThumbLengthIsUsedAsIsWhileTheTopStillTravels()
+    {
+        var bar = new TextScrollBar();
+        bar.Arm(17);
+        bar.FixedThumbLength = 64;
+        Assert.Equal((64, 64), bar.Thumb(1208, 64));
+        for (int i = 0; i < 17; i++)
+        {
+            bar.Step(1);
+        }
+
+        Assert.Equal((1080, 64), bar.Thumb(1208, 64));   // top = 64 + 17 · (1080 − 64) / 17
+    }
+
+    /// <summary>A fixed length under the 16 minimum is still the length: the minimum only bounds the computed one.</summary>
+    [Fact]
+    public void AFixedThumbLengthBelowTheMinimumIsStillUsed()
+    {
+        var bar = new TextScrollBar();
+        bar.Arm(17);
+        bar.FixedThumbLength = 8;
+        Assert.Equal((64, 8), bar.Thumb(1208, 64));
+        bar.FixedThumbLength = 0;
+        Assert.Equal((64, 60), bar.Thumb(1208, 64));
+    }
+
     [Fact]
     public void DragMapsThePointerOverTheTrack()
     {

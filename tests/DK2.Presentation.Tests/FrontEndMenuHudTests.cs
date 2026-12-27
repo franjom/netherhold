@@ -51,6 +51,7 @@ public sealed class FrontEndMenuHudTests
     private sealed class Sources : IFrontEndMenuSources
     {
         public readonly HashSet<string> Missing = new HashSet<string>();
+        public int ThumbArtHeight = 20;
         public string Text(uint id)
         {
             return "T" + id;
@@ -64,7 +65,7 @@ public sealed class FrontEndMenuHudTests
         public (int Width, int Height)? ImageSize(string name)
         {
             return Missing.Contains(name) ? null
-                    : name switch { "Logo" => (96, 64), "0-V-Scroll_Bar" => (12, 20), "3DFE\\3DSliderButton" => (16, 16), _ => (14, 14) };
+                    : name switch { "Logo" => (96, 64), "0-V-Scroll_Bar" => (12, ThumbArtHeight), "3DFE\\3DSliderButton" => (16, 16), _ => (14, 14) };
         }
     }
 
@@ -301,6 +302,23 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(1, hud.Model.Movies!.FirstRow);
         Assert.Equal("X77", Text(hud, 59, sync: false));
         Assert.Equal(hud.Model.Movies!.Entries[1].Title, Text(hud, 59));
+    }
+
+    /// <summary>Widget52 uses a fixed 64-unit thumb (0x00528EF0); taller fake art exposes its full height.</summary>
+    [Fact]
+    public void TheMovieListsBarDrawsItsFixedThumbLength()
+    {
+        FrontEndSession session = Session();
+        var sources = new Sources();
+        sources.ThumbArtHeight = 32;
+        using FrontEndMenuHud hud = Menu(session, sources);
+        hud.Model.SetMovieGallery(new FrontEndMovieGallery(new CampaignProfile(), _ => true, id => "S" + id, id => "X" + id));
+        Assert.True(session.TryShowPage(FrontEndPage.Movies));
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);   // the bar is armed by the page's first update
+        HudDraw[] draws = Draws(hud);
+        HudDraw thumb = Assert.Single(draws, d => d.Image.Path == FrontEndScrollBar.ThumbArt);
+        Assert.Equal(64f, thumb.Rect.Height);
+        Assert.Equal(new HudRect(0, 8 / 32f, 1, 16 / 32f), thumb.Uv);
     }
 
     /// <summary>The text a label shows: its glyph characters in order.</summary>

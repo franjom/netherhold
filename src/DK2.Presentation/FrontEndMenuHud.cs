@@ -66,6 +66,8 @@ public sealed partial class FrontEndMenuHud : IDisposable
         Confirm = "Confirm", ConfirmClick = "Confirm-Click", ConfirmOver = "Confirm-Over",
         Cancel = "Cancel", CancelClick = "Cancel-Click", CancelOver = "Cancel-Over";
     private const byte Dim = 90, Faded = 89, Opaque = byte.MaxValue;
+    /// <summary>Movie widget52's fixed thumb length in virtual units (0x00528EF0).</summary>
+    private const byte MovieScrollThumbLength = 64;
 
     private sealed class Label
     {
@@ -262,6 +264,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
     {
         var bar = new FrontEndScrollBar(FrontEndPages.Get(FrontEndPage.Movies).Widgets.First(w => w.Id.Value == 52).DrawRect);
         bar.Bar.Arm(17);
+        bar.Bar.FixedThumbLength = MovieScrollThumbLength;
         return bar;
     }
 
