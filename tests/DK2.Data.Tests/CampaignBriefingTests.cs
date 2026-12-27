@@ -33,4 +33,55 @@ public class CampaignBriefingTests
             Assert.Equal(slot.IsSecret, briefing.IsSecretOrSpecial);
         }
     }
+
+    [Theory]
+    [InlineData(0x20)]
+    [InlineData(0x40)]
+    [InlineData(0x60)]
+    public void ASecretOrSpecialLevelQuotesOnlyItsTagline(ushort flags)
+    {
+        var briefing = new CampaignBriefing(new CampaignSlot(1), "A realm", "A tagline", "An objective",
+            Array.Empty<string>(), flags);
+
+        Assert.Equal("\"A tagline\"", briefing.Heading);
+    }
+
+    [Fact]
+    public void ASecretOrSpecialLevelWithAnEmptyNameStillQuotesOnlyItsTagline()
+    {
+        var briefing = new CampaignBriefing(new CampaignSlot(1), "", "A tagline", "An objective",
+            Array.Empty<string>(), 0x60);
+
+        Assert.Equal("\"A tagline\"", briefing.Heading);
+    }
+
+    [Fact]
+    public void AnOrdinaryLevelKeepsTheQuotedNameDashTaglineHeading()
+    {
+        var briefing = new CampaignBriefing(new CampaignSlot(1), "A realm", "A tagline", "An objective",
+            Array.Empty<string>());
+
+        Assert.Equal("\"A realm\" - A tagline", briefing.Heading);
+    }
+
+    [Fact]
+    public void AnOrdinaryLevelWithAnEmptyNameKeepsTheQuotedNameDashTaglineHeading()
+    {
+        var briefing = new CampaignBriefing(new CampaignSlot(1), "", "A tagline", "An objective",
+            Array.Empty<string>());
+
+        Assert.Equal("\"\" - A tagline", briefing.Heading);
+    }
+
+    [Fact]
+    public void TheHeadingFollowsTheLevelFlagsNotTheSlot()
+    {
+        var flaggedCampaignSlot = new CampaignBriefing(new CampaignSlot(1), "A realm", "A tagline", "An objective",
+            Array.Empty<string>(), 0x20);
+        var unflaggedSecretSlot = new CampaignBriefing(new CampaignSlot(26), "A realm", "A tagline", "An objective",
+            Array.Empty<string>());
+
+        Assert.Equal("\"A tagline\"", flaggedCampaignSlot.Heading);
+        Assert.Equal("\"A realm\" - A tagline", unflaggedSecretSlot.Heading);
+    }
 }

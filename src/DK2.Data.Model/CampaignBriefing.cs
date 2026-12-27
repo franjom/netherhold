@@ -7,11 +7,18 @@ namespace DK2.Data.Model;
 public sealed record CampaignBriefing(CampaignSlot Slot, string Name, string Tagline,
     string MainObjective, IReadOnlyList<string> SubObjectives, ushort LevelFlags = 0)
 {
+    /// <summary>The briefing page's heading: an ordinary level quotes its name and appends the tagline; a secret
+    /// or special level quotes the tagline alone. Mirrors the heading branch of 0x0053A280.</summary>
     public string Heading
     {
         get
         {
-            return string.Concat((char)34, Name, (char)34, " - ", Tagline);
+            if (IsSecretOrSpecial)
+            {
+                return $"\"{Tagline}\"";
+            }
+
+            return $"\"{Name}\" - {Tagline}";
         }
     }
 
@@ -21,8 +28,16 @@ public sealed record CampaignBriefing(CampaignSlot Slot, string Name, string Tag
     {
         get
         {
-            return (LevelFlags & 0x60) != 0;
+            var flags = (BriefingLevelFlags)LevelFlags;
+            return (flags & (BriefingLevelFlags.Secret | BriefingLevelFlags.Special)) != BriefingLevelFlags.None;
         }
+    }
+    [Flags]
+    private enum BriefingLevelFlags : ushort
+    {
+        None = 0,
+        Secret = 0x20,
+        Special = 0x40
     }
 }
 
