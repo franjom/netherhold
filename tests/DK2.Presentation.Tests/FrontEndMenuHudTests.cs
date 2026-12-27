@@ -51,6 +51,7 @@ public sealed class FrontEndMenuHudTests
     private sealed class Sources : IFrontEndMenuSources
     {
         public readonly HashSet<string> Missing = new HashSet<string>();
+        public readonly Dictionary<FrontEndFont, BitmapFont> FontOverrides = new Dictionary<FrontEndFont, BitmapFont>();
         public int ThumbArtHeight = 20;
         public string Text(uint id)
         {
@@ -59,6 +60,11 @@ public sealed class FrontEndMenuHudTests
 
         public BitmapFont Font(FrontEndFont font)
         {
+            if (FontOverrides.TryGetValue(font, out BitmapFont? selected))
+            {
+                return selected;
+            }
+
             return FrontEndMenuHudTests.Font;
         }
 
@@ -338,6 +344,35 @@ public sealed class FrontEndMenuHudTests
         HudDraw draw = LabelDraw(Draws(hud), hud, 63);
         HudLabel label = Assert.IsType<HudLabel>(draw.Image.Label);
         Assert.Equal("X2843", string.Concat(label.Geometry.Glyphs.Select(g => g.Character)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(16)]
+    public void MovieCaptionsUseTheTwentyPointFrontEndFont(int firstRow)
+    {
+        var movieFont = new BitmapFont(20, Font.Glyphs);
+        var sources = new Sources();
+        sources.FontOverrides.Add(new FrontEndFont(FrontEndFontFamily.FrontEnd, 20), movieFont);
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true, speech: _ => "X", text: _ => "X");
+        FrontEndSession session = Session();
+        using FrontEndMenuHud hud = Menu(session, sources);
+        hud.Model.SetMovieGallery(gallery);
+        Assert.True(session.TryShowPage(FrontEndPage.Movies));
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        gallery.ScrollTo(firstRow);
+        hud.Sync();
+        Assert.Equal(firstRow, gallery.FirstRow);
+        HudDraw[] draws = Draws(hud);
+        for (ushort id = 59; id <= 63; id++)
+        {
+            HudDraw draw = LabelDraw(draws, hud, id);
+            HudLabel label = Assert.IsType<HudLabel>(draw.Image.Label);
+            Assert.Same(movieFont, label.Font);
+            Assert.Equal("X", string.Concat(label.Geometry.Glyphs.Select(g => g.Character)));
+        }
     }
 
     /// <summary>The text a label shows: its glyph characters in order.</summary>

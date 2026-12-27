@@ -336,7 +336,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
             else if (Model.Page == FrontEndPage.Movies && Model.Movies != null && widget.Id.Value >= 59 && widget.Id.Value <= 63)
             {
                 text = Model.Movies.Entries[Model.Movies.FirstRow + widget.Id.Value - 59].Title;
-                fontSpec = new FrontEndFont(FrontEndFontFamily.FrontEnd, 14);
+                fontSpec = new FrontEndFont(FrontEndFontFamily.FrontEnd, 20);
                 alignment = FrontEndTextAlignment.Left;
             }
             else if (Model.Dialog != null)
