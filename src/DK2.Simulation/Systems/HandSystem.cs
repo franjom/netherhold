@@ -496,8 +496,7 @@ public sealed class HandSystem : ISimulationSystem
         if (ObjectCarryRules.DropWhatever(world, creature))
         {
             context.Emit(SystemName, "object_dropped",
-                $"creature={creature.Id} at=({creature.Tile.X},{creature.Tile.Y}) " +
-                "reason=carrier_picked_up");
+                $"creature={creature.Id} at=({creature.Tile.X},{creature.Tile.Y}) reason=carrier_picked_up");
         }
 
         if (creature.CarriedCreatureId < 0)
@@ -1138,9 +1137,9 @@ public sealed class HandSystem : ISimulationSystem
         DropDelivery given = DropDeliveryRules.Deliver(context, SystemName, thing, recipient);
         context.Emit(SystemName, "object_delivered",
             $"player={command.PlayerId} object={thing.Id} creature={recipient.Id} " +
-            (given.Gold
+            $"{(given.Gold
                 ? $"gold pocketed={given.Pocketed} wage_cleared={given.WageCleared}"
-                : $"chicken healed={given.Healed} hunger={recipient.HungerNeed}"));
+                : $"chicken healed={given.Healed} hunger={recipient.HungerNeed}")}");
     }
 
     private static void ReleaseObject(SimulationContext context, PlayerId playerId, ObjectState thing, FpPosition3 point)

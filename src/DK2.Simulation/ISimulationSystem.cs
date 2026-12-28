@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Runtime.CompilerServices;
 using DK2.Core;
 using DK2.Data.Model;
 
@@ -165,6 +166,17 @@ public sealed class SimulationContext
         Events.Emit(new SimEvent(Tick, system, kind, detail));
     }
 
+    /// <summary>The overload an interpolated string binds to: its text is built only for a sink that reads it.</summary>
+    public void Emit(string system, string kind, [InterpolatedStringHandlerArgument("")] ref EventDetailHandler detail)
+    {
+        Events.Emit(new SimEvent(Tick, system, kind, detail.ToStringAndClear()));
+    }
+
+    private string Detail([InterpolatedStringHandlerArgument("")] ref EventDetailHandler detail)
+    {
+        return detail.ToStringAndClear();
+    }
+
     public void RequestEffect(string system, ViewEffectRequest request)
     {
         // Nobody listening: skip the detail string and the event, as RequestSound does.
@@ -174,8 +186,7 @@ public sealed class SimulationContext
         }
 
         Events.Emit(new SimEvent(Tick, system, "effect_requested",
-            $"player={request.Owner} effect={request.EffectId} tile=({request.Tile.X},{request.Tile.Y}) height={request.Height.Raw}"
-            + (request.Amount is int amount ? $" amount={amount}" : ""))
+            Detail($"player={request.Owner} effect={request.EffectId} tile=({request.Tile.X},{request.Tile.Y}) height={request.Height.Raw}{(request.Amount is int amount ? $" amount={amount}" : "")}"))
         {
             EffectRequest = request,
         });
@@ -192,7 +203,7 @@ public sealed class SimulationContext
         }
 
         Events.Emit(new SimEvent(Tick, system, "thing_sound",
-            $"{request.Source.Kind.ToString().ToLowerInvariant()}={request.Source.Value} event={(ushort)request.Event}")
+            Detail($"{request.Source.Kind.ToString().ToLowerInvariant()}={request.Source.Value} event={(ushort)request.Event}"))
         {
             ThingSound = request,
         });
@@ -202,7 +213,7 @@ public sealed class SimulationContext
     public void RequestView(string system, ScriptedViewRequest request)
     {
         Events.Emit(new SimEvent(Tick, system, "scripted_view",
-            $"player={request.Player} kind={request.Kind} value={request.Value} tile=({request.Tile.X},{request.Tile.Y}) flag={request.Flag}")
+            Detail($"player={request.Player} kind={request.Kind} value={request.Value} tile=({request.Tile.X},{request.Tile.Y}) flag={request.Flag}"))
         {
             ScriptedView = request,
         });

@@ -64,7 +64,7 @@ internal static class SimMatrixAnalysis
 
         INamedTypeSymbol[] entryFaces = [.. new[] { SimRows.SystemInterface, SimRows.CreatureStepInterface, SimRows.RoomStepInterface }.Select(n => SimRows.Type(compilation, n))];
         INamedTypeSymbol sink = SimRows.Type(compilation, EventSinkType);
-        IMethodSymbol sinkKey = sink.GetMembers().OfType<IMethodSymbol>().First();
+        IMethodSymbol sinkKey = sink.GetMembers("Emit").OfType<IMethodSymbol>().First();
         INamedTypeSymbol triggers = SimRows.Type(compilation, TriggerExecutorType);
         INamedTypeSymbol steering = SimRows.Type(compilation, WorldSteeringType);
         Hub[] hubs =

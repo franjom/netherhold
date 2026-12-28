@@ -41,7 +41,7 @@ internal static class WhipActionRules
                 context.RequestEffect(nameof(WhipActionRules), new ViewEffectRequest(WhipEffect, creature.OwnerPlayerId,
                     new FpPosition3(new Fp32(victim.PosX), new Fp32(victim.PosY), new Fp32(victim.PosZ + FloorHeightRules.Ordinary)),
                     new Dk2Angle((ushort)creature.Heading)));
-                context.Emit(nameof(WhipActionRules), "whipped", $"creature={creature.Id} victim={victim.Id} effect=0xED");
+                context.Emit(nameof(WhipActionRules), "whipped", $"creature={creature.Id} victim={victim.Id}");
             }
             creature.ActionHandlerDone = true;
         }

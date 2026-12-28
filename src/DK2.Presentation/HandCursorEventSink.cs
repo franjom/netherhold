@@ -25,6 +25,14 @@ public sealed class HandCursorEventSink : ISimulationEventSink
 
     private readonly ConcurrentQueue<HandDropFeedback> _pending = new ConcurrentQueue<HandDropFeedback>();
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream?.ReadsDetail ?? false;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         if (simEvent.HandDrop is HandDropFeedback drop && drop.Player == _viewer)

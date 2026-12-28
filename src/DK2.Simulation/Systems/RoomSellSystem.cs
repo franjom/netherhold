@@ -241,15 +241,13 @@ public sealed class RoomSellSystem : ISimulationSystem
         if (displacedGold > 0)
         {
             context.Emit(SystemName, "gold_displaced",
-                $"player={command.PlayerId} amount={displacedGold} " +
-                "reason=store_sold (now piles on the floor tiles that replaced it)");
+                $"player={command.PlayerId} amount={displacedGold} reason=store_sold (now piles on the floor tiles that replaced it)");
         }
 
         if (bridges > 0)
         {
             context.Emit(SystemName, "bridge_sold",
-                $"player={command.PlayerId} tiles={bridges} " +
-                "note=reverted to the water or lava each one spanned (Q64)");
+                $"player={command.PlayerId} tiles={bridges} note=reverted to the water or lava each one spanned (Q64)");
         }
     }
 

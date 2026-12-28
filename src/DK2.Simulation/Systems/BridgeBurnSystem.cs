@@ -77,14 +77,12 @@ public sealed class BridgeBurnSystem : ISimulationSystem
 
             context.Emit(SystemName, "bridge_burnt",
                 $"player={tile.OwnerPlayerId} at=({i % world.Width},{i / world.Width}) " +
-                $"terrain={was}->{becomes} " +
-                "note=anything standing on it is unharmed here (creature health is not implemented, Q67)");
+                $"terrain={was}->{becomes} note=anything standing on it is unharmed here (creature health is not implemented, Q67)");
 
             if (lostGold > 0)
             {
                 context.Emit(SystemName, "gold_lost",
-                    $"player={tile.OwnerPlayerId} amount={lostGold} " +
-                    "reason=bridge_burnt (what the original does with it is UNKNOWN, Q67)");
+                    $"player={tile.OwnerPlayerId} amount={lostGold} reason=bridge_burnt (what the original does with it is UNKNOWN, Q67)");
             }
         }
     }

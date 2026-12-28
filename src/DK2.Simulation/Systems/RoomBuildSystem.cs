@@ -297,7 +297,7 @@ public sealed class RoomBuildSystem : ISimulationSystem
 
         context.Emit(SystemName, "built",
             $"player={command.PlayerId} room={room.Name} tiles={built} cost={spent} " +
-            $"refused={Describe(refusals)}" + (first is TilePos f ? $" first=({f.X},{f.Y})" : ""));
+            $"refused={Describe(refusals)}{(first is TilePos f ? $" first=({f.X},{f.Y})" : "")}");
 
 
         // The computer keeper's wrapper 0x004C5B40 closes a one-tile rectangle after every tile, built or

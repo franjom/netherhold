@@ -22,6 +22,14 @@ public sealed class DeferredEventSink : ISimulationEventSink
 
     private readonly ConcurrentQueue<SimEvent> _pending = new ConcurrentQueue<SimEvent>();
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream.ReadsDetail;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         _pending.Enqueue(simEvent);

@@ -26,6 +26,14 @@ public sealed class TerrainEffectQueue : ISimulationEventSink
         _downstream = downstream;
     }
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream.ReadsDetail;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         if (simEvent.System == "TileWork" && simEvent.EffectRequest is { } request

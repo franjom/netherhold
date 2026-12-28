@@ -172,6 +172,14 @@ public partial class WorldScene : ISimulationEventSink
         _effects?.Model.UpdateNow();
     }
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _effectDownstream is { ReadsDetail: true } || _effectSink is { ReadsDetail: true };
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         _effectDownstream?.Emit(simEvent);

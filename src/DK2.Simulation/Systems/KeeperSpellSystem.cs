@@ -63,6 +63,6 @@ public sealed class KeeperSpellSystem : ISimulationSystem
             : "";
         context.Emit(Name, refusal.Length == 0 ? "level_granted" : "level_grant_refused",
             $"player={grant.PlayerId} creature={grant.CreatureId}" +
-            (refusal.Length == 0 ? $" level={creature!.Level} health={creature.Health}" : $" reason={refusal}"));
+            $"{(refusal.Length == 0 ? $" level={creature!.Level} health={creature.Health}" : $" reason={refusal}")}");
     }
 }
