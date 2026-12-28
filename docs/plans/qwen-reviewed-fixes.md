@@ -62,7 +62,8 @@
 
 ### 009: Top Keepers header font
 
-- Status: implemented and independently reviewed; awaiting code-commit-bound stamp renewal and Claude b47's explicit APPROVE. Not merged; remaining gaps are in [0053DBD0](../research/functions/0053DBD0.md).
+- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; remaining gaps are in [0053DBD0](../research/functions/0053DBD0.md).
+- Code `9acc46bf4`; stamp commit `e45f1609b` renews 16 records (1 ok, 15 not-ok), with 0 stale stamps. Eight mapped unstamped records remain unverified.
 - The worker completed the prescribed two-file patch without supervisor code corrections and ran no tests. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-009-q2138-header-font-attempt2-2_zey8wo\supervisor-audit`.
 - Supervisor verification: full Presentation 3931 passed, focused class 25 passed, style 4 passed and license 3 passed, all with 0 failed/0 skipped. The original production renderer with the new test retained passed 24 and failed the new font assertion; restored byte-identical sources passed 25. The actual reviewer accepted the code and paired regression proof.
 
@@ -78,7 +79,7 @@
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
 |007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
 |008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|merged|
-|009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
+|009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|implemented; independently reviewed; awaiting Claude APPROVE|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
 |011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|
 |012|pilot|Q964; [0044DEC0](../research/functions/0044DEC0.md)|candidate|
