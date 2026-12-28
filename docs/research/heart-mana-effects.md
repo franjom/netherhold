@@ -62,7 +62,8 @@ Element flag `0x10` sets runtime motion flag 8 in `0x00435F20`. Above the floor,
 friction/mass motion. The first uses its full 2048-heading phase; the second
 uses twice its phase masked to 1023. Their phases advance by 32 per view call.
 A third phase advances by 64 and changes height by approximately
-`-32 + 64*sin(phase)^2 - 32*cos(phase)` in position units, with native fixed
+`-32 + 64*sin(phase)^2 - 32*cos(phase)` in position units (the square wraps in signed
+32 bits, `0x004478BD`, so the mean is about -32 an update and not 0), with native fixed
 point rounding. At floor contact flag `0x10` stops motion, as established in
 [room-construction-effects.md](room-construction-effects.md). Element 99's
 flag 2 also shrinks scale toward initial scale times 819/4096 over its HP.
