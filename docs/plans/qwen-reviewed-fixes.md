@@ -13,7 +13,7 @@
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded bug description, native/data evidence, exact allowed paths and independent observable acceptance criteria before dispatch.
-- Qwen owns bounded diagnosis, implementation, tests and the first canonical documentation draft; give validator feedback before its final report. Keep exploration within the task budget and load context/output limits from the owner's environment.
+- Qwen owns bounded diagnosis, implementation, tests and the first canonical documentation draft; give validator feedback and let Qwen own bounded revisions before task acceptance. Keep exploration within the task budget and load context/output limits from the owner's environment.
 - Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
 - Before merging a batch fix, Claude b47 must explicitly respond `APPROVE` after final verification; checkpoint commits do not satisfy this gate.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
