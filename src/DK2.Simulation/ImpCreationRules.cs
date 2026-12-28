@@ -142,9 +142,17 @@ public static class ImpCreationRules
             creature.PosZ = creature.CreationVelocityZ = 0;
             context.RequestEffect("ImpCreation", new ViewEffectRequest(BirthEffect, creature.OwnerPlayerId,
                 new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(0))));
+            int tileIndex = context.World.TileIndex(creature.Tile);
+            RoomInstance? room = RoomIndex.RoomAt(context.World, context.Database, tileIndex);
+            if (room is null || !TempleStep.InThePool(context.World, room, tileIndex))
+            {
+                // State 214 enters drop landing; its contact sound precedes state 1 (0x0046EEA9).
+                ThingSoundRules.Request(context, "ImpCreation", SoundSourceId.Of(new CreatureId(creature.Id)),
+                    context.Database.CreatureById(creature.CreatureTypeId).SoundCategory, ThingSoundEvent.DropLanded,
+                    new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ + FloorHeightRules.Ordinary)));
+            }
             StateShadow.ToIdle(context, "ImpCreation", creature);
-            creature.DroppedOnARoom = RoomIndex.RoomAt(context.World, context.Database,
-                creature.Tile.Y * context.World.Width + creature.Tile.X) is not null;
+            creature.DroppedOnARoom = room is not null;
             StateShadow.Move(context, "ImpCreation", creature, ImpStates.AfterDrop);
             return;
         }

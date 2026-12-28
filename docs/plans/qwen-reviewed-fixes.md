@@ -12,8 +12,8 @@
 - Merged: **14/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
-- Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
-- Briefs identify exact source-line windows, methods, accessible fixtures, assertions and exclusions; stop source exploration after the stated budget. Load context/output limits from the owner's environment.
+- Every candidate needs a bounded bug description, native/data evidence, exact allowed paths and independent observable acceptance criteria before dispatch.
+- Qwen owns bounded diagnosis, implementation, tests and the first canonical documentation draft; give validator feedback before its final report. Keep exploration within the task budget and load context/output limits from the owner's environment.
 - Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
 - Before merging a batch fix, Claude b47 must explicitly respond `APPROVE` after final verification; checkpoint commits do not satisfy this gate.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
@@ -106,6 +106,13 @@
 - Verification: focused 47 passed; the full actual base production file with identical tests passed 36 and failed all 11 predicted height cases; exact restoration passed 47. Full Simulation passed 7061 with 0 failed/0 skipped; style 4 and license 3 passed. Fixed/restored sources and all DK2 DLLs matched; test sources and DLL matched across all phases. The actual reviewer accepted the native/code and execution proof.
 - Deferred candidate: [Q956](../research/functions/004075E0.md).
 
+### 015: Created-Imp landing contact sound
+
+- Status: implemented and independently reviewed; awaiting code-commit-bound stamps and Claude b47's explicit APPROVE. Not merged; [00481750](../research/functions/00481750.md) owns the repaired contact sound, and [0046EAB0](../research/functions/0046EAB0.md) retains the other creation and level-start landing gaps. Hash/save remains 648.
+- The worker applied the exact prescribed two-file patch and ran no tests. Its adapter execution remains FAILED/REJECTED after IDE0007 in the supervisor-prescribed SoundSourceId declaration; the supervisor changed only that declaration to `var`. The corrected result was accepted after actual independent review. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-015-q1714-jdkubspf\supervisor-audit`.
+- Verification: focused 36 passed; the full actual base production file with identical tests passed 35 and failed the new command-origin F6 assertion; exact restoration passed 36. Full Simulation passed 7062 with 0 failed/0 skipped; style 4 and license 3 passed. Test source/DLL matched across all phases, and fixed/restored production and all DK2 DLLs matched; identities were recorded before execution.
+- Deferred candidate: [Q594](../research/functions/004386F0.md), queued at 040.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -124,7 +131,7 @@
 |012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
 |013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
 |014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|merged|
-|015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
+|015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
 |016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
 |017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|candidate|
@@ -149,7 +156,7 @@
 |037|slice-14|Q1511; [00516670](../research/functions/00516670.md)|candidate|
 |038|slice-24|Q1986; [004F2370](../research/functions/004F2370.md)|candidate|
 |039|slice-14|Q1377; [00514590](../research/functions/00514590.md)|candidate|
-|040|slice-19|Q1714; [00481750](../research/functions/00481750.md)|candidate|
+|040|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |041|slice-19|Q1241; [0048C800](../research/functions/0048C800.md)|candidate|
 |042|slice-09|Q1285; [004F29A0](../research/functions/004F29A0.md)|candidate|
 |043|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md)|candidate|

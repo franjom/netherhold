@@ -81,6 +81,38 @@ public class ImpCreationLandingTests
     }
 
     [Fact]
+    public void LandingAsksForContactSoundOnceAtTheAbsoluteLandingPoint()
+    {
+        GameSimulation sim = Staffed(gravity: 16);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+        CreatureState imp = Cast(sim);
+        var source = SoundSourceId.Of(new CreatureId(imp.Id));
+        var expectedPoint = new FpPosition3(new Fp32(imp.PosX), new Fp32(imp.PosY), new Fp32(Fp32.One));
+        ThingSoundRequest[] LandingSounds()
+        {
+            return [.. sink.Events.Where(e => e.ThingSound is { Event: ThingSoundEvent.DropLanded } request && request.Source == source)
+                .Select(e => e.ThingSound!.Value)];
+        }
+
+        Assert.Equal((ImpCreationRules.FallingState, ImpCreationRules.BirthHeightAboveFloor), (imp.Dk2StateId, imp.PosZ));
+        Assert.Empty(LandingSounds());
+        sim.Run(4);
+        Assert.Equal((ImpCreationRules.FallingState, 0), (imp.Dk2StateId, imp.PosZ));
+        Assert.Empty(LandingSounds());
+        sim.Tick();
+        Assert.Equal(ImpStates.AfterDrop, imp.Dk2StateId);
+        ThingSoundRequest landed = Assert.Single(LandingSounds());
+        Assert.Equal("CREATURE_IMP", landed.Category);
+        Assert.Equal(source, landed.Source);
+        Assert.Equal(ThingSoundEvent.DropLanded, landed.Event);
+        Assert.True(landed.Voiced);
+        Assert.Equal(expectedPoint, landed.Position);
+        sim.Run(2);
+        Assert.Single(LandingSounds());
+    }
+
+    [Fact]
     public void ZeroGravityDoesNotTurnTheFallIntoAFixedWait()
     {
         GameSimulation sim = Staffed(gravity: 0);
