@@ -32,6 +32,7 @@ public sealed record CampaignBriefing(CampaignSlot Slot, string Name, string Tag
             return (flags & (BriefingLevelFlags.Secret | BriefingLevelFlags.Special)) != BriefingLevelFlags.None;
         }
     }
+
     [Flags]
     private enum BriefingLevelFlags : ushort
     {
