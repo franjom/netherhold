@@ -1,5 +1,7 @@
 # Traps
 
+- The obsolete `opencode-ai` package is V1; this adapter requires global V2 `@opencode/cli`: see [Qwen setup](../tools/qwen/README.md#prerequisites-and-setup).
+
 - If a Qwen run ends at `finish=length`, check the [configured client output limit](../tools/qwen/README.md#configured-output-limit).
 - IDE1006 requires camelCase for local constants too; use `authoredCreatureId` in supplied C# fixtures.
 - Supervisor edits in a running Qwen worktree enter its strict scope check; wait until `delegate.py run` returns and `result.json` is collected before editing.

@@ -31,13 +31,20 @@ function stop(child) {
   } else child.kill('SIGTERM');
 }
 
+export function privateServerAuthentication(environment) {
+  const password = randomBytes(32).toString('base64url');
+  environment.OPENCODE_PASSWORD = password;
+  environment.OPENCODE_SERVER_PASSWORD = password;
+  return password;
+}
+
 export async function run(options) {
   // This child owns a private, authenticated loopback server, never the owner's service.
-  process.env.OPENCODE_SERVER_PASSWORD = randomBytes(32).toString('base64url');
+  privateServerAuthentication(process.env);
   const server = spawn(options.binary, ['serve', '--hostname', '127.0.0.1', '--port', '0'],
     { cwd: options.directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let diagnostics = '';
-  const redact = text => [process.env.QWEN_API_KEY, process.env.OPENCODE_SERVER_PASSWORD]
+  const redact = text => [process.env.QWEN_API_KEY, process.env.OPENCODE_PASSWORD, process.env.OPENCODE_SERVER_PASSWORD]
     .filter(Boolean).reduce((result, secret) => result.split(secret).join('[REDACTED]'), text);
   server.stderr.on('data', data => {
     diagnostics = (diagnostics + redact(data.toString())).slice(-4000);

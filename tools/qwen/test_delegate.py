@@ -215,6 +215,25 @@ class Contracts(unittest.TestCase):
             self.assertNotIn('CONCORD_AGENT_KIND', env)
             self.assertEqual(d.os.environ['CONCORD_AGENT_ID'], 'codex:parent')
 
+    def test_private_server_overrides_preferred_and_legacy_credentials(self):
+        module = pathlib.Path(__file__).with_name('concord_run.mjs').resolve().as_uri()
+        script = ('import assert from "node:assert/strict"; '
+                  'import { privateServerAuthentication } from ' + json.dumps(module) + '; '
+                  'for (const inherited of ["operator-credential", "", undefined]) { '
+                  'const environment = { OPENCODE_SERVER_PASSWORD: "legacy-operator" }; '
+                  'if (inherited !== undefined) environment.OPENCODE_PASSWORD = inherited; '
+                  'const password = privateServerAuthentication(environment); '
+                  'assert.ok(password.length >= 32); '
+                  'assert.notEqual(password, inherited); '
+                  'assert.notEqual(password, "legacy-operator"); '
+                  'assert.equal(environment.OPENCODE_PASSWORD, password); '
+                  'assert.equal(environment.OPENCODE_SERVER_PASSWORD, password); }')
+        before = dict(d.os.environ)
+        result = d.subprocess.run(['node', '--input-type=module', '-e', script],
+                                  capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(dict(d.os.environ), before)
+
     def test_v2_project_config_stays_disabled_despite_ambient_override(self):
         with patch.dict(d.os.environ, {'OPENCODE_CONFIG_PROJECT_DISABLE': '0'}):
             env = d.runtime_environment(self.root / 'config-isolation')
