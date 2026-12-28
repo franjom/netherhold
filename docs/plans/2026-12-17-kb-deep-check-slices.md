@@ -150,7 +150,39 @@ If a verifier cannot reach the binary, stop the slice and say so. Do not let it 
    calls stale had its code changed on master since the base and is renewed as the skill says.
 5. Tell the owner, in plain language: what the slice found, what it cost, what should change.
 
-## Done when
+## After the last slice: sort the READ records
+
+The owner added this step on 2026-12-28. It starts when the last slice is merged.
+
+**Why.** The slices cover BUILT and PARTIAL records only. On 2026-12-28 another 2,310 of the 4,145
+records were READ: read, with no code of ours linked. Most are probably helpers, but some hide
+missing behaviour (the camera in a saved game, Q1919, was found by chance) or code of ours that was never
+linked. The slice numbers say nothing about them.
+
+**What.** Each READ record gets one label and one line of reason. This sorts; it does not verify.
+
+| Label | When | Then |
+|---|---|---|
+| not needed | allocation, teardown, a plain accessor, or an inner part of DK2's graphics, sound, network or library code whose effect ours gets another way | the reason names that other way, or says why no player can tell |
+| already covered | code of ours does it | name the file and method; the record becomes PARTIAL and joins a later slice |
+| missing behaviour | a player could notice the difference, or the simulation state could differ | a question row, and a full check by the skill |
+| unsure | the record is too thin to tell | read the function again, then label it |
+
+- "Not needed" is never the label for want of evidence: that is "unsure".
+- An intended omission of something a player can notice is "missing behaviour"; only the owner decides a "won't build".
+- Sort by subsystem, callers and callees together, from the record, its callers and our code. Open the
+  binary only when those do not settle it.
+
+**First a trial of 100 records**, drawn at random over all subsystems. A second reader labels 20 of them
+blind. Report to the owner the count of each label, how often the two readers agreed, every record that one
+of them called missing and the other did not, and the tokens a record. The owner then decides whether
+to sort the rest, and how the labels are stored: `kb check` refuses a `gap:` line on a record without a stamp, and a
+`not-needed` stamp must not claim a deep check that was not made. Until then the labels stay in
+`build/verification/read-sort/`.
+
+**Not covered:** functions of DKII.EXE without any record. The trial's report counts them.
+
+## Done when (a slice)
 
 All 50 records of `units.txt` carry a fresh stamp or are listed as left out with a reason, `K check` has
 no findings, the cost row and `HANDBACK.md` exist, and the branch is unmerged and unpushed.
