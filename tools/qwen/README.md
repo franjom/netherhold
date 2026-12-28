@@ -42,6 +42,23 @@ run `python tools/qwen/delegate.py models`. Optional `QWEN_CONTEXT_TOKENS` and
 `QWEN_OUTPUT_TOKENS` must be supplied together from server configuration.
 Reasoning-specific protocol compatibility remains unverified by these probes.
 
+### Configured output limit
+
+When `QWEN_OUTPUT_TOKENS` is configured, both delegated and interactive launches
+automatically copy it into the child `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX`.
+This overrides an inherited OpenCode cap in the child; the parent environment
+is unchanged. Without a configured Qwen output limit, existing OpenCode behavior
+is preserved.
+
+Pinned OpenCode 1.18.35 has a default client output cap of 32000; its effective
+maximum is the smaller of the model output limit and the client cap. See the
+[provider transform](https://github.com/anomalyco/opencode/blob/v1.18.35/packages/opencode/src/provider/transform.ts),
+[request forwarding](https://github.com/anomalyco/opencode/blob/v1.18.35/packages/opencode/src/session/llm/request.ts)
+and [runtime flag](https://github.com/anomalyco/opencode/blob/v1.18.35/packages/opencode/src/effect/runtime-flags.ts).
+A local fake-API probe with the pinned client confirmed request budgets of
+32000 by default and 131072 with the configured mapping. This verifies client
+request behavior, not real-server context/output capacity.
+
 ## Read-only MCP tools
 
 Optional local connections are enabled separately:
@@ -201,10 +218,11 @@ keeps artifacts for inspection; inspect result errors before retrying.
 Tests clean their own temporary fixtures automatically; they do not clean up
 delegated task artifacts or unrelated worktrees.
 
-Verified locally: 42 adapter tests, including mocked inference, real Git
+Verified locally: 44 adapter tests, including mocked inference, real Git
 worktrees, read-tool permissions and rejection of runtime/output under another
 checkout or a redirected temporary directory, complete attachment previews and
-unreadable-brief rejection before worker side effects. A read-only probe through
+unreadable-brief rejection before worker side effects, and configured/unconfigured
+child output-cap handling. A read-only probe through
 pinned OpenCode verified complete fixture and final-criterion delivery; it did
 not establish model completion. Live API checks passed model
 discovery, chat, streaming and tool calling. OpenCode connected to both optional

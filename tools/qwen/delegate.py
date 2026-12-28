@@ -229,6 +229,9 @@ def runtime_environment(directory):
     env.update(OPENCODE_DISABLE_MODELS_FETCH='true', OPENCODE_DISABLE_CLAUDE_CODE='true',
         OPENCODE_DISABLE_AUTOUPDATE='true', OPENCODE_DISABLE_PROJECT_CONFIG='1',
         OPENCODE_DISABLE_EXTERNAL_SKILLS='1', PYTHONDONTWRITEBYTECODE='1')
+    output = os.environ.get('QWEN_OUTPUT_TOKENS')
+    if output:
+        env['OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'] = output
     for kind in ('CONFIG', 'DATA', 'CACHE', 'STATE'):
         path = directory / kind.lower()
         path.mkdir(parents=True, exist_ok=True)

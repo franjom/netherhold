@@ -127,6 +127,27 @@ class Contracts(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'both'):
                 d.overlay({'allowed_paths': ['src']}, pathlib.Path('work'), pathlib.Path('report.json'))
 
+    def test_configured_output_limit_overrides_opencode_cap_in_child_only(self):
+        for output in ('131072', '130000'):
+            with self.subTest(output=output), patch.dict(d.os.environ, {
+                'QWEN_CONTEXT_TOKENS': '256000', 'QWEN_OUTPUT_TOKENS': output,
+                'OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX': '32000',
+            }):
+                env = d.runtime_environment(self.root / output)
+                self.assertEqual(env['OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'], output)
+                self.assertEqual(d.os.environ['OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'], '32000')
+                self.assertEqual(d.overlay()['provider']['qwen']['models']['actual-id']['limit']['output'], int(output))
+
+    def test_unconfigured_output_preserves_opencode_cap_environment(self):
+        for inherited in (None, '64000'):
+            with self.subTest(inherited=inherited), patch.dict(d.os.environ, {'QWEN_OUTPUT_TOKENS': ''}):
+                if inherited is None:
+                    d.os.environ.pop('OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX', None)
+                else:
+                    d.os.environ['OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'] = inherited
+                env = d.runtime_environment(self.root / str(inherited))
+                self.assertEqual(env.get('OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'), inherited)
+
     def test_mcp_is_opt_in(self):
         with patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '', 'QWEN_MCP_GHIDRA': ''}):
             self.assertNotIn('mcp', d.overlay())
