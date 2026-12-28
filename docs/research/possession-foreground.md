@@ -38,8 +38,9 @@ or alternates between the first two when the second is nonzero (the second is
 chosen first). A ready ordinary spell starts the spell resource when nonzero;
 group selection does not. Hypnosis Fire uses the secondary resource.
 [0040FA90](functions/0040FA90.md) starts the primary resource for immediate
-ability kinds3,6,7,9. The interface suppression flag still has no counterpart;
-the remake's supported session input gate bounds delivery.
+ability kinds3,6,7,9. Each start is skipped while a clip is playing: interface
+`+0x4B8F` is that clip's resource (`0x005075C4`), not a suppression flag. Ours
+restarts the clip instead (gap lines of 0040FA90 and 004100F0).
 
 [005075A0](functions/005075A0.md) starts at phase0 with white colour, sets a
 hold deadline of `now + 22000/fps`, and stores setup count22 independently of

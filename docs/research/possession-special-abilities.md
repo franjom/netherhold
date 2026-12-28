@@ -30,8 +30,8 @@ The two ability-parameter dwords are zero in all 46 editor records.
 
 ## Simulation arms
 
-- Action 27 hypnosis and action 29 sneak were built earlier; their commands are now
-  reachable through the two ability bindings as the client dispatch specifies.
+- Action 27 hypnosis and action 29 sneak were built earlier; their commands are
+  reachable through the two ability bindings in DK2. In ours no key reaches them yet (Q1559).
 - Action 30 toggles flag 11 and requests effect 201. The flag is the Vampire flight-form
   arm of [the flying accessor](functions/0048ED40.md), and prevents client attack submission.
   [Animation selection](functions/0048BE50.md) substitutes object 12's art while it is set.
