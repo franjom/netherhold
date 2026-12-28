@@ -96,8 +96,8 @@ a total computed from profile block 3 with a second table at `0x006B14A0`:
 fields 0, 1, 2, 3 x 40, 50, 5, 5; fields 5–10 x 1, 2, 5, 20, 40, 50; field 11
 x 26 (same rounding); field 4 unweighted. Fields 0–3 take the weight the level-end
 sum gives the next field, and `0x006B149C` holds 1000: the table reads like the
-end table read one entry late. Arithmetic STRONGLY INFERRED; whether DK2 meant it is
-UNKNOWN. In mode 1 the page prints the slot's Total Evil Rating (`0x00561CC0`)
+end table read one entry late. Arithmetic STRONGLY INFERRED; filed as suspected
+defect DK2-210. In mode 1 the page prints the slot's Total Evil Rating (`0x00561CC0`)
 and in mode 4 `0x00759C4B`.
 
 ## 4. The keeper rank (`0x004C0280`)
