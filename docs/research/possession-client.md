@@ -164,9 +164,9 @@ sweep, run once for the step:
   A level's own camera records can override a preset; whether any shipped level
   overrides preset 2 was not checked.
 - **The starting pitch is a constant**, not data: entering mode 2, `Camera_SetMode`
-  stores 0x200, the horizon, as the pitch target (`0x0044B5B6` for a creature,
-  `0x0044B62A` for an object) and takes the roll target from the preset's `AnglePitch`
-  word, 0 for preset 2 (`0x0044B5C6`). The 512 in the preset's `AngleRoll` field is not
+  stores 0x200, the horizon, as the pitch target (`0x0044B62A` for a creature,
+  `0x0044B5B6` for an object) and takes the roll target from the preset's `AnglePitch`
+  word, 0 for preset 2 (`0x0044B63F`, `0x0044B5C6`). The 512 in the preset's `AngleRoll` field is not
   read for this mode.
 - `Camera_AdjustAngles` (`0x00449D40`) adds each delta modulo 0x800 unless its lock bit
   in `+0xD92` is set (1 yaw, 2 roll, 4 pitch) or a timed transition (`+0xDD8`) runs. In
