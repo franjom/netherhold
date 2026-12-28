@@ -87,8 +87,12 @@ so once per world frame. **STRONGLY INFERRED** (call site); the frame's rate is 
    **`SoundQuality`** writes (`0x005637E0`). **STRONGLY INFERRED** (offsets); its three menu labels are
    Text.str 1443 *Low*, 281 *Medium*, 1442 *High*; which one is value 1 is **UNKNOWN** (the lead
    orders them Low first).
-3. One-shot atmosphere: none → start group **746**; else update it. **HYPOTHESIS** (lead; the
-   branch was not re-read past the ambience).
+3. One-shot atmosphere (`+0x38`): none → start group **746** (`0x2EA`); else update it, no
+   parameter set (`0x00567691`-`0x005676EE`). **STRONGLY INFERRED.**
+
+Only the music arm asks for a level. The front-end station tick (`0x0053851F`) and a cutscene loop
+(`0x0053BBB9`) run this update too, so the bed and the atmosphere also start there; ours starts no bed
+in the front end (open-questions.md).
 
 Consequences:
 - The decay sits inside the music branch: with music switched off `L` never decays, which
@@ -392,6 +396,6 @@ of simulation RNG. The observer reconstructs eight battles from settled turns an
 raid starts/Reapers without writing the world; a third-party fight and world-hash test pass.
 If a host skips simulation turns between captures, transient requests can be missed. This
 view does not restore native audio handles or L from a save. The speech line's duck is built ([sound-effects-interface.md section 7](sound-effects-interface.md#7-the-speech-line-and-its-duck)); the atmosphere
-player, options/front-end music and idle taunts remain unimplemented (the front end's only music request is silent: [section 9](sound-effects-interface.md#9-the-front-ends-atmosphere-and-music-request-0x2ea-0x155)). A32-source effect pool
+player, options/front-end music and idle taunts remain unimplemented (the front end's own request in `MUSIC` is silent: [section 9](sound-effects-interface.md#9-the-front-ends-atmosphere-and-music-request-0x2ea-0x155)). A32-source effect pool
 is a remake resource budget, not an established native cap. Hearing acceptance remains open.
 The unbuilt decoded-length trim is tracked in [Q703](music-segment-length.md).
