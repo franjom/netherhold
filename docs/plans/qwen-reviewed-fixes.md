@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **6/100**. Earlier Q2134 is not counted.
+- Merged: **7/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -46,7 +46,7 @@
 
 ### 007: Hash647 experience threshold
 
-- Status: verified; awaiting Claude APPROVE; unmerged. Merge requires the post-proof documentation/metadata commit and explicit approval.
+- Status: merged after Claude b47's explicit APPROVE.
 - Source: slice19/unit11, original `4078003a3`; [adder scope and coverage](../research/functions/00457880.md), remaining [Q1274 producer contracts](../research/functions/0051DC40.md), and [hash/save647 composition](../research/hash-versions.md#versions) live in their canonical records.
 - Worker execution remains FAILED/REJECTED after the supervisor-supplied local-constant naming error. Supervisor intervention: eight test identifier replacements, test BOM removal and CRLF-to-LF normalization; `CreatureLevelRules.cs` retained the worker bytes. Audit: Concord `QWEN-FIX-007-Q1701-EXPERIENCE`.
 - Verification: corrected focused tests passed 44; original and unconditional-cap counterfactuals each passed 43 and failed 1, then restored code passed 44. Final integration checks passed 184 simulation/snapshot/determinism, 4 style, 3 license and 1 AI-origin tests. Full Behavior passed 901, failed 0 and skipped 5 (906 total). Independent PhaseC review found no remaining findings.
@@ -62,7 +62,7 @@
 |004|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), movie-caption font|merged|
 |005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged|
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
-|007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|verified; awaiting Claude APPROVE; unmerged|
+|007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
 |008|slice-27|Q2091; [004F00F0](../research/functions/004F00F0.md)|candidate|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|

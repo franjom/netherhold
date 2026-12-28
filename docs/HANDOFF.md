@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-28, hash 647 checkpoint
+## Project state at a glance — 2026-12-28, hash 647
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
