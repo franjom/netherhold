@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **15/100**. Earlier Q2134 is not counted.
+- Merged: **16/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -117,7 +117,7 @@
 
 ### 016: Accepted Leave current-job stamp
 
-- Status: implemented and independently reviewed; awaiting Claude b47's exact-head APPROVE. Not merged; [00459FD0](../research/functions/00459FD0.md) owns the repaired subset and [Q1644](../research/open-questions.md) retains its other items. [hash/save 649](../research/hash-versions.md#versions) records the protocol refresh.
+- Status: merged after Claude b47's exact-head APPROVE; [00459FD0](../research/functions/00459FD0.md) owns the repaired subset and [Q1644](../research/open-questions.md) retains its other items. [hash/save 649](../research/hash-versions.md#versions) records the protocol refresh.
 - Code `a72caaf1d` has ten independent renewals (1 ok, 9 not-ok), with 0 stale stamps; 004750B0 remains unstamped.
 - The actual named reviewer approved the final Qwen code, regressions and executed proof. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-016-q1644-attempt3-1vsjidsx\supervisor-audit`.
 - Verification: focused 133 passed; actual original production passed 131/failed 2, the earlier prototype passed 132/failed 1 at the refusal boundary, and exact restoration passed 133. Test source/DLL matched across all phases and fixed/restored DK2 DLLs matched. Full Simulation passed 7069 with 0 failed/0 skipped; style 4 and license 3 passed. Final Behavior passed 901 with 0 failed/5 skipped.
@@ -142,7 +142,7 @@
 |013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
 |014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|merged|
 |015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|merged|
-|016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|implemented; independently reviewed; awaiting Claude exact-head APPROVE|
+|016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|merged|
 |017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|candidate|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|candidate|
