@@ -15,6 +15,7 @@
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
 - Briefs identify exact source-line windows, methods, accessible fixtures, assertions and exclusions; stop source exploration after the stated budget. Load context/output limits from the owner's environment.
 - Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
+- Before merging a batch fix, Claude b47 must explicitly respond `APPROVE` after final verification; checkpoint commits do not satisfy this gate.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
@@ -43,17 +44,25 @@
 - 006 verification: independent review approved code, native evidence, regression value, style and license. Release focused tests: 40 passed; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed; all had 0 failed and 0 skipped. The exact original HUD-file counterfactual failed 1 test and passed 39; a model-only reset also failed 1 and passed 39 because the thumb stayed scrolled; restoring the byte-identical fixed sources passed all 40. UI only; hash/save unchanged.
 - Q1559 remains deferred; see closed Concord task `QWEN-FIX-001`.
 
+### 007: unmerged Hash647 checkpoint
+
+- Source: slice19/unit11, original `4078003a3`; the narrow [Q1701 adder correction](../research/functions/00457880.md) retains the caller-origin gap. [Hash/save647 composition and replay evidence](../research/hash-versions.md#versions) are recorded separately.
+- Worker execution remains FAILED/REJECTED after the supervisor-supplied local-constant naming error. Supervisor intervention: eight test identifier replacements, test BOM removal and CRLF-to-LF normalization; `CreatureLevelRules.cs` retained the worker bytes. Audit: Concord `QWEN-FIX-007-Q1701-EXPERIENCE`.
+- Corrected checks passed: 44 focused, 4 style and 3 license tests; both original and unconditional-cap counterfactuals passed 43 and failed 1, then restored code passed 44. After Hash647 integration, 184 simulation/snapshot/determinism, 4 style and 3 license tests passed. Independent review found no remaining static objections to this intermediate checkpoint.
+- Full Behavior: 900 passed, 1 failed, 5 skipped. The sole failure is `PlaybookFileTests` line82, stale Hash646 proof metadata; the available-section comparison on line81 passed. A clean Hash647 playbook proof has not been established, and its `proven-on` metadata remains unchanged.
+- Required before acceptance/merge: reviewed/documented code checkpoint commit; genuine clean Hash647 Level 1 proof and metadata update; full Behavior rerun; nine independent stamp renewals (eight shared-file stamps are stale and `00457880` is unstamped); final review and Claude b47's explicit `APPROVE`.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
 |---|---|---|---|
-|001|slice-28|Q2127; [0052A1F0](../research/functions/0052A1F0.md), fixed movie scrollbar thumb|merged 822ea918c; slice itself unaccepted|
-|002|slice-28|Q2139; [004129E0](../research/functions/004129E0.md), message-button hover art|merged; slice itself unaccepted|
-|003|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), Outro caption string table|merged; slice itself unaccepted|
-|004|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), movie-caption font|merged; slice itself unaccepted|
-|005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged; slice itself unaccepted|
-|006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged; slice itself unaccepted|
-|007|slice-27|Q2117; [004354F0](../research/functions/004354F0.md)|candidate|
+|001|slice-28|Q2127; [0052A1F0](../research/functions/0052A1F0.md), fixed movie scrollbar thumb|merged 822ea918c|
+|002|slice-28|Q2139; [004129E0](../research/functions/004129E0.md), message-button hover art|merged|
+|003|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), Outro caption string table|merged|
+|004|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), movie-caption font|merged|
+|005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged|
+|006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
+|007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|awaiting clean Hash647 proof and Claude approval; unmerged|
 |008|slice-27|Q2091; [004F00F0](../research/functions/004F00F0.md)|candidate|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|

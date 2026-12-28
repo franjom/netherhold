@@ -26,6 +26,10 @@ public static class CreatureLevelRules
     /// <summary>Ten, because the shipped table's rows stop there.</summary>
     public const int MaxLevel = GameDatabase.MaxCreatureLevel;
 
+    /// <summary>The adder's cap on a positive scaled threshold: one below the ushort's top
+    /// (0x00457909..0x0045791C, 0x004579AE..0x004579C3); level 1 bypasses both scaling and the cap.</summary>
+    private const int MaximumScaledExperienceThreshold = ushort.MaxValue - 1;
+
     /// <summary>Clamps a level into the range the table can describe: a snapshot from another
     /// build, or a scenario asking for level 12, still gets an answer.</summary>
     public static int Clamp(int level)
@@ -88,6 +92,10 @@ public static class CreatureLevelRules
         }
 
         int needed = ExperienceForNextLevel(database, creature, state.Level);
+        if (state.Level > FirstLevel)
+        {
+            needed = Math.Min(needed, MaximumScaledExperienceThreshold);
+        }
         if (needed <= 0)
         {
             return false;
@@ -162,8 +170,8 @@ public static class CreatureLevelRules
     /// scaled by the table, indexed by the creature's CURRENT level. STRONGLY INFERRED (Q124): DK2's adder
     /// indexes the <c>ExperienceForNextLevel</c> column with the current level byte and uses the raw
     /// value at level 1, so the first level costs the record's own 3000 where indexing by the target
-    /// would make it 3900. Not reproduced: the clamp of the scaled threshold to <c>0xFFFE</c>, which
-    /// cannot bite, the largest shipped product being 3000 at 1000 %.</summary>
+    /// would make it 3900. This helper returns the raw scaled value; <see cref="Grant"/> applies
+    /// the adder's <c>0xFFFE</c> cap (0x00457909..0x0045791C) after level 1.</summary>
     public static int ExperienceForNextLevel(
         GameDatabase database, CreatureDef creature, int level)
     {

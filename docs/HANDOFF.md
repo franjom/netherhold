@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-26, hash 646
+## Project state at a glance — 2026-12-28, hash 647 checkpoint
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -163,7 +163,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 
 ## Active continuation
 
-- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); validation and commit state are recorded there.
+- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen007 checkpoint and pending gates](plans/qwen-reviewed-fixes.md#007-unmerged-hash647-checkpoint).
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.

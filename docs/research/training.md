@@ -272,8 +272,7 @@ carries. A non-zero value would drain **four times** its named rate.
 
 ## 7. The adder, and two readings of ours that were wrong — STRONGLY INFERRED
 
-`FUN_00457880(creature, delta)` is the only thing in the game that changes a
-creature's experience:
+The experience adder is [Creature_AddExperience](functions/00457880.md):
 
 1. If the creature's flags carry `0x8000` (`CombatPitFighter`) and its level is
    at or above `CombatPitMaxExperienceLevel`, it returns — a pit fighter at the

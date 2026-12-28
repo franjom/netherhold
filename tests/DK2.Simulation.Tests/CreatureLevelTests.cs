@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2026 Franjo Misetic
+// Copyright (C) 2026 Franjo Misetic
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
@@ -483,5 +483,62 @@ public class CreatureLevelTests
 
         Assert.Equal(7, restored.World.Creatures[0].Level);
         Assert.Equal(sim.StateHash(), restored.StateHash());
+    }
+
+    [Theory]
+    [InlineData((ushort)60000, 2, 78000, 65534)]
+    [InlineData((ushort)65535, 1, 65535, 65535)]
+    [InlineData((ushort)3000, 2, 3900, 3900)]
+    public void TheAdderCapsOnlyScaledThresholdsAndKeepsTheRawStat(
+        ushort authoredThreshold, int level, int rawThreshold, int requiredThreshold)
+    {
+        const byte authoredCreatureId = 2;
+        CreatureDef authored = Dk2TerrainFixture.Goblin() with
+        {
+            CreatureId = authoredCreatureId,
+            Name = "Authored threshold",
+            ExpForNextLevel = authoredThreshold,
+        };
+        GameDatabase db = Dk2TerrainFixture.Database(authored);
+        CreatureDef definition = db.CreatureById(authoredCreatureId);
+        WorldState world = World(db);
+        CreatureState state = world.SpawnCreature(db, authoredCreatureId, Keeper, new TilePos(2, 2));
+        state.Level = level;
+        var hooks = new StateHookContext(world, db);
+        Assert.Equal(rawThreshold, CreatureLevelRules.ExperienceForNextLevel(db, definition, level));
+        Assert.False(CreatureLevelRules.Grant(hooks, definition, state, requiredThreshold - 1));
+        Assert.Equal(level, state.Level);
+        Assert.Equal(requiredThreshold - 1, state.ExperiencePoints);
+        Assert.True(CreatureLevelRules.Grant(hooks, definition, state, 1));
+        Assert.Equal(level + 1, state.Level);
+        Assert.Equal(0, state.ExperiencePoints);
+    }
+
+    [Fact]
+    public void AuthoredZeroThresholdStillRefusesGainsAndLosses()
+    {
+        const byte authoredCreatureId = 2;
+        CreatureDef authored = Dk2TerrainFixture.Goblin() with
+        {
+            CreatureId = authoredCreatureId,
+            Name = "Authored zero threshold",
+            ExpForNextLevel = 0,
+        };
+        GameDatabase db = Dk2TerrainFixture.Database(authored);
+        CreatureDef definition = db.CreatureById(authoredCreatureId);
+        WorldState world = World(db);
+        CreatureState state = world.SpawnCreature(db, authoredCreatureId, Keeper, new TilePos(2, 2));
+        state.Level = 2;
+        state.ExperiencePoints = 500;
+        var hooks = new StateHookContext(world, db);
+
+        Assert.Equal(0, CreatureLevelRules.ExperienceForNextLevel(db, definition, 2));
+        Assert.False(CreatureLevelRules.Grant(hooks, definition, state, 10_000));
+        Assert.Equal(500, state.ExperiencePoints);
+        Assert.Equal(2, state.Level);
+
+        Assert.False(CreatureLevelRules.Grant(hooks, definition, state, -100));
+        Assert.Equal(500, state.ExperiencePoints);
+        Assert.Equal(2, state.Level);
     }
 }
