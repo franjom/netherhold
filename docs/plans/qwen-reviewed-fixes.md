@@ -69,7 +69,8 @@
 
 ### 010: Keeper hidden-door face
 
-- Status: implemented and independently reviewed; awaiting code-commit-bound stamps and Claude b47's explicit APPROVE. Not merged; hero phase and other gaps remain in [0043E860](../research/functions/0043E860.md), with dig-driven coverage in [004419D0](../research/functions/004419D0.md). Hash/save remains 648.
+- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; hero phase and other gaps remain in [0043E860](../research/functions/0043E860.md), with dig-driven coverage in [004419D0](../research/functions/004419D0.md). Hash/save remains 648.
+- Code `9c29cc12f`; stamp commit `54753216b` renews 34 records (4 ok, 30 not-ok), with 0 stale stamps. One mapped unstamped record remains unverified.
 - The worker's two-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-010-q2104-jcnbqm96\supervisor-audit`.
 - Verification: focused 16, style 4, license 3 and full Presentation 3933 passed, all with 0 failed/0 skipped. The actual original production file with the new tests retained passed 15 and failed the new assertion (expected 3, actual 2); restored identical sources and DLLs passed 16. The actual reviewer accepted the code and paired proof.
 
