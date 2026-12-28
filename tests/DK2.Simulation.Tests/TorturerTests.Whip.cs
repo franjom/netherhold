@@ -60,7 +60,7 @@ public partial class TorturerTests
         sim.Tick();
         ViewEffectRequest effect = Assert.Single(WhipEffects(sink));
         Assert.Equal(new PlayerId(Keeper), effect.Owner);
-        Assert.Equal(new FpPosition3(new Fp32(victim.PosX), new Fp32(victim.PosY), new Fp32(victim.PosZ)), effect.Position);
+        Assert.Equal(new FpPosition3(new Fp32(victim.PosX), new Fp32(victim.PosY), new Fp32(victim.PosZ + Fp32.One)), effect.Position);
         Assert.Equal(0, effect.AttachedCreatureId);
         Assert.Equal(health, victim.Health);
         Assert.Equal(TortureRules.TorturerWhippingState, actor.Dk2StateId);

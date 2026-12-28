@@ -55,7 +55,7 @@ public sealed class WhipActionOnRealDataTests
             simulation.Tick();
             ViewEffectRequest effect = Assert.Single(Effects(events));
             Assert.Equal(new PlayerId(PlayerIds.FirstKeeper), effect.Owner);
-            Assert.Equal(new FpPosition3(new Fp32(victim.PosX), new Fp32(victim.PosY), new Fp32(victim.PosZ)), effect.Position);
+            Assert.Equal(new FpPosition3(new Fp32(victim.PosX), new Fp32(victim.PosY), new Fp32(victim.PosZ + Fp32.One)), effect.Position);
             Assert.Equal(TortureRules.TorturerWhippingState, actor.Dk2StateId);
             Assert.Equal(63, CreatureCurrentAction.IndexOf(actor, definition, simulation.CurrentTick));
             Assert.Equal(database.CreatureById(victim.CreatureTypeId).Hp, victim.Health);

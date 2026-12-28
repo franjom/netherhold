@@ -90,6 +90,13 @@
 - Verification: focused 37, style 4, license 3 and full Presentation 3945 passed, all with 0 failed/0 skipped. The full actual base production file with unchanged new tests passed 32 and failed five assertions, including the prior rank-position control; restored identical sources and all DK2 DLLs passed 37. The actual reviewer accepted the native formatting contract and paired proof.
 - Deferred candidate: [Q964](../research/functions/0044DEC0.md).
 
+### 013: Whip effect request height
+
+- Status: implemented and independently reviewed; awaiting code-commit-bound stamps and Claude b47's explicit APPROVE. Not merged; [00499C20](../research/functions/00499C20.md) owns the repaired request height, remaining Q924 and pending native visual acceptance. Hash/save remains 648.
+- The worker's exact three-line patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-013-q1992-m6dsu40n\supervisor-audit`.
+- Verification: focused Simulation 45 and Behavior 2 passed. The full actual base production file with unchanged tests gave Simulation 44 passed/1 failed and Behavior 1 passed/1 failed; restored identical sources and all DK2 DLLs passed Simulation 45 and Behavior 2. Full Behavior passed 901, failed 0 and skipped 5; style 4 and license 3 passed. The actual reviewer accepted both independent one-tile height failures and the restored proof.
+- Deferred candidate: [Q966](../research/functions/00572820.md).
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -106,7 +113,7 @@
 |010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|merged|
 |011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|merged|
 |012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
-|013|pilot|Q966; [00572820](../research/functions/00572820.md)|candidate|
+|013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
 |014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
 |015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
