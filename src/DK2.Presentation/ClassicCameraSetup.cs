@@ -18,8 +18,8 @@ public sealed class ClassicCameraSetup
     public const int ReferenceScreenWidth = 1600;
 
     /// <summary>The zoom-out limit scale both adapters set the camera up with (a remake option; 1 is DK2's own bound):
-    /// 1.3, the value Unity's <c>Dungeon.unity</c> serialised for the runner's inspector field it replaces.</summary>
-    public const float DefaultZoomOutLimitScale = 1.3f;
+    /// 1.5, the owner's choice for modern monitors (ADR-0478, amended 2026-12-28).</summary>
+    public const float DefaultZoomOutLimitScale = 1.5f;
 
     private ClassicCameraSetup(ClassicCamera camera, ClassicCameraControls controls, Vector3 startFocus)
     {

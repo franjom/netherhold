@@ -3,7 +3,7 @@
 Current work and entry points for the next session. Decisions, evidence and open
 questions live in their canonical documents; this file links to them.
 
-## Project state at a glance — 2026-12-28, hash 648 checkpoint
+## Project state at a glance — 2026-12-28, hash 648
 
 Figures are measured by the commands in [research status](RESEARCH_STATUS.md#counts--run-the-command-never-hand-maintain);
 goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
@@ -164,7 +164,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 ## Active continuation
 
 - Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen008 verification and merge state](plans/qwen-reviewed-fixes.md#008-options-numeric-endpoints).
-- Personal [Q2075/Q1253](research/functions/00492320.md) anger-rate correction is committed at `2b3f43796` and its [Level 1 proof at hash 648](../knowledge/playbooks/level1.yaml) is complete; it remains unmerged, outside the Qwen count and before Qwen009. The [final full suite and 37 independent stamp renewals](research/hash-versions.md#versions) are complete. Pending: Claude6862 review and owner merge approval.
+- Personal [Q2075/Q1253](research/functions/00492320.md) anger-rate correction is implemented at hash648 for shipped divisor4, outside the Qwen batch. [Proof metadata](../knowledge/playbooks/level1.yaml) identifies the proven code commit. Custom-rate amounts/clocks remain Q1243, watcher lifetime Q1254 and contact-origin coverage Q2201; Training contact/state109 remains Q438.
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.
