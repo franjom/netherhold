@@ -76,7 +76,8 @@
 
 ### 011: Top Keepers columns and alignment
 
-- Status: implemented and independently reviewed; awaiting code-commit-bound stamps and Claude b47's explicit APPROVE. Not merged; [0053DBD0](../research/functions/0053DBD0.md) owns the repaired scope and remaining gaps. Hash/save remains 648.
+- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; [0053DBD0](../research/functions/0053DBD0.md) owns the repaired scope and remaining gaps. Hash/save remains 648.
+- Code `97423cb39`; stamp commit `e40d9f184` renews 16 records (1 ok, 15 not-ok), with 0 stale stamps. Eight mapped records remain unstamped; the new [00533380](../research/functions/00533380.md) helper remains READ, unmirrored and unverified.
 - The worker's exact two-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-011-q2138-dtqwalny\supervisor-audit`.
 - Verification: focused 33, style 4, license 3 and full Presentation 3941 passed, all with 0 failed/0 skipped. The actual original production file with the new tests retained passed 29 and failed four new position cases; restored identical sources and DLLs passed 33. The actual reviewer accepted the code, alignment helper and paired proof.
 - Deferred candidate: [Q1920](../research/functions/00444970.md).
@@ -95,7 +96,7 @@
 |008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|merged|
 |009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|merged|
 |010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|merged|
-|011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
+|011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|implemented; independently reviewed; awaiting Claude APPROVE|
 |012|pilot|Q964; [0044DEC0](../research/functions/0044DEC0.md)|candidate|
 |013|pilot|Q966; [00572820](../research/functions/00572820.md)|candidate|
 |014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
