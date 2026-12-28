@@ -164,7 +164,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 ## Active continuation
 
 - Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen008 verification and merge state](plans/qwen-reviewed-fixes.md#008-options-numeric-endpoints).
-- Personal [Q2075/Q1253](research/functions/00492320.md) anger-rate correction is a reviewed, unmerged [hash648 code checkpoint](research/hash-versions.md#versions), outside the Qwen count and before Qwen009. After its code commit: clean648 Level1 seeds1–3 proof, [proof metadata](../knowledge/playbooks/level1.yaml), final full-suite gates and 37 independent stamp renewals. Claude6862 reviews; the owner approves merge. The old647 proof remains current until re-proven.
+- Personal [Q2075/Q1253](research/functions/00492320.md) anger-rate correction is committed at `2b3f43796` and its [Level 1 proof at hash 648](../knowledge/playbooks/level1.yaml) is complete; it remains unmerged, outside the Qwen count and before Qwen009. The [final full suite and 37 independent stamp renewals](research/hash-versions.md#versions) are complete. Pending: Claude6862 review and owner merge approval.
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.

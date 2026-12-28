@@ -130,7 +130,7 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
   [current-state movement gate](library-movement-gate.md) is built at 445;
   [retained stops and progress handovers](library-stop-route.md) extend its coverage at 448.
   The disturbed Library is `RescueSystem`'s contact test; both its NoWork charge and the watcher's
-  charge now apply the [loader-converted rate](functions/00492320.md) at the consuming boundary.
+  charge now apply the [loader-converted rate](functions/00492320.md) for shipped divisor4; custom-rate amounts remain Q1243.
   The [fresh counted reading duration](counted-reading-clock.md) is built at 440;
   see [state54's action-start boundary](functions/00475D20.md) and the
   [valid-action invariant](functions/004950C0.md).

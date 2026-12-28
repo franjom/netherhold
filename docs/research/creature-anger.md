@@ -123,7 +123,7 @@ Read as `u16` — as `kwd-creatures.md` documented all six — a Goblin's
 `AngerInHand` is **65286** and Jack's `AngerSlap` is **60536**, which are
 **−250** and **−5000** signed. Signed: **slapping angers** (+3000 Goblin, +7000
 Warlock, +8000 Horny); the authored held rates are −250 for a Goblin and −500 for a Warlock.
-Their applied amounts use the [loader-rate conversion](functions/00492320.md),
+Their applied amounts match the [loader-rate conversion](functions/00492320.md) for shipped divisor4 (other authored divisors remain Q1243),
 and **Jack is the exact inverse** — slapping calms it, being held annoys it, of
 a piece with its 240 health and 250-health chicken.
 
