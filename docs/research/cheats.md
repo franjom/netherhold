@@ -76,7 +76,7 @@ The consumers that would carry a mark do not test for one:
   writes Status, the statistics block `+0x142..+0x185`, campaign map statuses, the keeper rank
   and the Total Evil Rating with no cheat test. Mana stored (`+0x15E`, from `+0x82`) is weighted
   2 in the rating (`level-statistics.md` §3), so the mana phrase raises the rating unmarked.
-- **Hi-score** [0053E610](functions/0053E610.md): inserts by rating alone and writes
+- **Hi-score** [0053E610](functions/0053E610.md): finds the row by rating alone (`0x0053E260` inserts it), copies the name and writes
   `Data\Settings\HiScores.dat` (ten 0x84-byte rows); no flag field is read or written.
 - **Profile** (registry key `Player`, [0055F6D0](functions/0055F6D0.md)): its value names hold
   no cheat entry (`campaign-map-and-progression.md` §1).
