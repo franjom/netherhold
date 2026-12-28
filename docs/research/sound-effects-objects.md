@@ -36,7 +36,8 @@ An object's category is its definition's `+0x10E` (ours `ObjectDef.SoundCategory
 `OBJECT_CHICKEN`, one in `TRAP_BOULDER` (object 74's category); `0x110` 10 and `0x111` 11 in `OBJECT_CHICKEN`; `0x112`
 3 in `OBJECT_FORGE`; `0x311` 2 in `OBJECT_TRAINING_DUMMY`; `0xFB` one each in `OBJECT_WHEEL` and `OBJECT_ELECTRIC_CHAIR`,
 `0x31B` one in the wheel; `0x80`, `0x8B`, `0x8F` one each in `OBJECT_SPECIAL`; `0x2EA` one in `OBJECT_FE_WINDOW`. No shipped
-object names `OBJECT_TORCH`, so a wall torch is silent. No object category has `0xF6`, `0x10E`, `0x310` or `0x33F`, and
+object names `OBJECT_TORCH`, but the presentation asks for its `0xFB` at the nearest wall torch
+(`0x0043BB92`-`0x0043BBD4`, volume 0 to 60 by distance through parameter 15); ours never asks for it. No object category has `0xF6`, `0x10E`, `0x310` or `0x33F`, and
 no door or trap category has the groups the rest of the plan's rows ask for (section 2).
 
 The plan's `0x110` row was wrong in two of its three sites: `0x00474BA3` and `0x00514BEA` ask `0x111`. The simulation asks
