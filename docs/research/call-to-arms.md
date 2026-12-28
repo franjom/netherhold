@@ -14,7 +14,7 @@ are STRONGLY INFERRED from `KeeperSpells.kwd`, `Shots.kwd` and `Objects.kwd`. Im
 |---|---|---|---|
 | Spell 3 record | `KeeperSpells.kwd` id 3 | cost 10000, upkeep 90, no cooldown, location selector 4, target selector 4, shot 5 with data1 10, bonus shot the same | STRONGLY INFERRED |
 | Upgrade changes only the upkeep | `0x004C17A0`, `0x004C10E0`, variable 227 | `UpgradedCallToArmsCostPercentage` (70) scales the per-second upkeep; the cast cost is the record's | STRONGLY INFERRED |
-| Player cast path | action `0x36` (54) `0x005132D0` → `0x004BBD30` → `0x004BB8A0` | packet: spell id in the high word, position x/y in 4096ths; cost, cooldown, validators, shot, payment, both clocks | STRONGLY INFERRED |
+| Player cast path | action `0x36` (54) `0x005132D0` → `0x004BBD30` → `0x004BB8A0` | packet: spell id in the low byte (`0x005132E0`), cast flags in the high word (`0x0051330F`), position x/y in 4096ths; cost, cooldown, validators, shot, payment, both clocks | STRONGLY INFERRED |
 | Location 4 | `0x00517F10` | no ownership: refuses only the navigation grid's solid bit, and tile flag `0x2000` when cast flag bit 1 is set | STRONGLY INFERRED |
 | Target 4 at a place | `0x005179D0` | a room owned by the caster applies the Portal interior, Heart middle and Prison/Temple/Pit interior exclusions; anything else passes | STRONGLY INFERRED |
 | The flag is an object | `Shots.kwd` 5, `0x004ADE10`, `Objects.kwd` 10 | shot 5 has one health and flag 4, dies on its first tick; its death process puts object 10 down at its tile, refused while the keeper's standing flag is in the hand | STRONGLY INFERRED |
