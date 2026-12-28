@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **13/100**. Earlier Q2134 is not counted.
+- Merged: **14/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -100,7 +100,7 @@
 
 ### 014: Impact-sound request height
 
-- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; [004998A0](../research/functions/004998A0.md) owns the repaired emitter scope and unchecked downstream limits. Q1993's mesh-cache command coverage remains open. Hash/save remains 648.
+- Status: merged after Claude b47 APPROVE; [004998A0](../research/functions/004998A0.md) owns the repaired emitter scope and unchecked downstream limits. Q1993's mesh-cache command coverage remains open. Hash/save remains 648.
 - Code `ca78a8e67` has three independent renewals applied (1 ok, 2 not-ok), with 0 stale stamps. Justified local-emitter closure promotes only 004998A0 to BUILT; both callers remain PARTIAL.
 - The worker's exact four-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-014-q1993-aq0jy8os\supervisor-audit`.
 - Verification: focused 47 passed; the full actual base production file with identical tests passed 36 and failed all 11 predicted height cases; exact restoration passed 47. Full Simulation passed 7061 with 0 failed/0 skipped; style 4 and license 3 passed. Fixed/restored sources and all DK2 DLLs matched; test sources and DLL matched across all phases. The actual reviewer accepted the native/code and execution proof.
@@ -123,7 +123,7 @@
 |011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|merged|
 |012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
 |013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
-|014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|implemented; independently reviewed; awaiting Claude APPROVE|
+|014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|merged|
 |015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
 |017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
