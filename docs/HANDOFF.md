@@ -14,7 +14,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   states and 62 of 81 creature actions are built. Pathfinding is DK2's navigation mesh and
   steering. The computer keeper runs DK2's task machine. The classic look, HUD, front end,
   campaign loop, speech, music and world sounds play in Godot from the install. The campaign
-  bot wins Levels 1–4 on seeds 1–3 (Level 1 at hash 646; [proof](../knowledge/playbooks/level1.yaml)). Test and ADR counts are in the
+  bot wins Levels 1–4 on seeds 1–3 ([current Level 1 proof metadata](../knowledge/playbooks/level1.yaml)). Test and ADR counts are in the
   [generated project status](../DK2_REIMPLEMENTATION_PLAN.md).
 - **To build.** 24 creature states: 9 read or partly read and not built (109, 200, 209, 220,
   261, 265, 266, 268, 271), 9 unread (49, 159, 198, 219, 243, 244, 247–249), 5 whose
@@ -163,7 +163,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 
 ## Active continuation
 
-- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen007 checkpoint and pending gates](plans/qwen-reviewed-fixes.md#007-unmerged-hash647-checkpoint).
+- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen007 verification and merge state](plans/qwen-reviewed-fixes.md#007-hash647-experience-threshold).
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.

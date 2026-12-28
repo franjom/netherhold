@@ -44,13 +44,13 @@
 - 006 verification: independent review approved code, native evidence, regression value, style and license. Release focused tests: 40 passed; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed; all had 0 failed and 0 skipped. The exact original HUD-file counterfactual failed 1 test and passed 39; a model-only reset also failed 1 and passed 39 because the thumb stayed scrolled; restoring the byte-identical fixed sources passed all 40. UI only; hash/save unchanged.
 - Q1559 remains deferred; see closed Concord task `QWEN-FIX-001`.
 
-### 007: unmerged Hash647 checkpoint
+### 007: Hash647 experience threshold
 
-- Source: slice19/unit11, original `4078003a3`; the narrow [Q1701 adder correction](../research/functions/00457880.md) retains the caller-origin gap. [Hash/save647 composition and replay evidence](../research/hash-versions.md#versions) are recorded separately.
+- Status: verified; awaiting Claude APPROVE; unmerged. Merge requires the post-proof documentation/metadata commit and explicit approval.
+- Source: slice19/unit11, original `4078003a3`; [adder scope and coverage](../research/functions/00457880.md), remaining [Q1274 producer contracts](../research/functions/0051DC40.md), and [hash/save647 composition](../research/hash-versions.md#versions) live in their canonical records.
 - Worker execution remains FAILED/REJECTED after the supervisor-supplied local-constant naming error. Supervisor intervention: eight test identifier replacements, test BOM removal and CRLF-to-LF normalization; `CreatureLevelRules.cs` retained the worker bytes. Audit: Concord `QWEN-FIX-007-Q1701-EXPERIENCE`.
-- Corrected checks passed: 44 focused, 4 style and 3 license tests; both original and unconditional-cap counterfactuals passed 43 and failed 1, then restored code passed 44. After Hash647 integration, 184 simulation/snapshot/determinism, 4 style and 3 license tests passed. Independent review found no remaining static objections to this intermediate checkpoint.
-- Full Behavior: 900 passed, 1 failed, 5 skipped. The sole failure is `PlaybookFileTests` line82, stale Hash646 proof metadata; the available-section comparison on line81 passed. A clean Hash647 playbook proof has not been established, and its `proven-on` metadata remains unchanged.
-- Required before acceptance/merge: reviewed/documented code checkpoint commit; genuine clean Hash647 Level 1 proof and metadata update; full Behavior rerun; nine independent stamp renewals (eight shared-file stamps are stale and `00457880` is unstamped); final review and Claude b47's explicit `APPROVE`.
+- Verification: corrected focused tests passed 44; original and unconditional-cap counterfactuals each passed 43 and failed 1, then restored code passed 44. Final integration checks passed 184 simulation/snapshot/determinism, 4 style, 3 license and 1 AI-origin tests. Full Behavior passed 901, failed 0 and skipped 5 (906 total). Independent PhaseC review found no remaining findings.
+- Proof details: [current clean Hash647 Level 1 metadata](../../knowledge/playbooks/level1.yaml). Ten independent stamp renewals are current, with retained gaps in their records and zero stale stamps.
 
 ## Queue
 
@@ -62,7 +62,7 @@
 |004|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), movie-caption font|merged|
 |005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged|
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
-|007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|awaiting clean Hash647 proof and Claude approval; unmerged|
+|007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|verified; awaiting Claude APPROVE; unmerged|
 |008|slice-27|Q2091; [004F00F0](../research/functions/004F00F0.md)|candidate|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
