@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **11/100**. Earlier Q2134 is not counted.
+- Merged: **12/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -84,7 +84,7 @@
 
 ### 012: Top Keepers numeric padding
 
-- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; [0053DBD0](../research/functions/0053DBD0.md) owns the repaired formatting scope and residual Q2131 inputs. Hash/save remains 648.
+- Status: merged after Claude b47 APPROVE; [0053DBD0](../research/functions/0053DBD0.md) owns the repaired formatting scope and residual Q2131 inputs. Hash/save remains 648.
 - Code `8d32eaa1b` has 16 independent renewals applied (1 ok, 15 not-ok), with 0 stale stamps. Eight mapped records remain unstamped.
 - The worker's exact two-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-012-q2131-zs6zqxpu\supervisor-audit`.
 - Verification: focused 37, style 4, license 3 and full Presentation 3945 passed, all with 0 failed/0 skipped. The full actual base production file with unchanged new tests passed 32 and failed five assertions, including the prior rank-position control; restored identical sources and all DK2 DLLs passed 37. The actual reviewer accepted the native formatting contract and paired proof.
@@ -105,7 +105,7 @@
 |009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|merged|
 |010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|merged|
 |011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|merged|
-|012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|implemented; independently reviewed; awaiting Claude APPROVE|
+|012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
 |013|pilot|Q966; [00572820](../research/functions/00572820.md)|candidate|
 |014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
 |015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
