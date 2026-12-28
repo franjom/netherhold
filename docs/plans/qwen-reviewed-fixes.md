@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **12/100**. Earlier Q2134 is not counted.
+- Merged: **13/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -92,7 +92,7 @@
 
 ### 013: Whip effect request height
 
-- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; [00499C20](../research/functions/00499C20.md) owns the repaired request height, remaining Q924 and pending native visual acceptance. Hash/save remains 648.
+- Status: merged after Claude b47 APPROVE; [00499C20](../research/functions/00499C20.md) owns the repaired request height, remaining Q924 and pending native visual acceptance. Hash/save remains 648.
 - Code `57de21cab` has two independent renewals applied (both not-ok), with 0 stale stamps.
 - The worker's exact three-line patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-013-q1992-m6dsu40n\supervisor-audit`.
 - Verification: focused Simulation 45 and Behavior 2 passed. The full actual base production file with unchanged tests gave Simulation 44 passed/1 failed and Behavior 1 passed/1 failed; restored identical sources and all DK2 DLLs passed Simulation 45 and Behavior 2. Full Behavior passed 901, failed 0 and skipped 5; style 4 and license 3 passed. The actual reviewer accepted both independent one-tile height failures and the restored proof.
@@ -114,7 +114,7 @@
 |010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|merged|
 |011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|merged|
 |012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
-|013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|implemented; independently reviewed; awaiting Claude APPROVE|
+|013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
 |014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
 |015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
