@@ -140,8 +140,9 @@ sweep, run once for the step:
 3. Each callback asks `0x004D2230` for the distance along the direction at which the
    two circles touch (the radii summed). A candidate is kept when that distance lies
    within ±(reach − own radius), which is ± the step's length; an obstacle whose flag
-   value 4 is set is skipped (only the class-3 things the enumerator adds while this
-   routine runs carry it; the Dungeon Heart's centre, flags 3, is kept), and so is the
+   value 4 is set is skipped (a trap the enumerator adds while this routine runs sets it,
+   and it stays set for every later obstacle of the scan, the Dungeon Heart's centre
+   included, `0x004D147A`–`0x004D14A7`; Q1324), and so is the
    creature itself. A kept candidate **replaces** the last one: the callbacks do
    not compare distances, so the last one enumerated wins.
 4. With none kept, the outputs are the wanted point. Otherwise the outputs are the kept
