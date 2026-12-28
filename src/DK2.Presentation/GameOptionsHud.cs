@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Globalization;
 using DK2.Data.Model;
 using DK2.Data.Settings;
 
@@ -16,6 +17,12 @@ public sealed class GameOptionsHud
     private const float Unit = 2.5f;
     /// <summary>The key list's scroll bar is 25.6 units wide, its arrows square.</summary>
     private const float BarSide = 25.6f;
+    /// <summary>The endpoint numbers' positive mode-0 geometry at the 1920-tall reference (00414750), in raw
+    /// pixels: the 48-pixel glyph and 40-pixel advance, the minimum's three slots and the 33/3-pixel gaps the
+    /// labels keep from the track (DK2-200, ADR-0783).</summary>
+    private const int LargeDigitMinimumWidthPixels = 640;
+    private const float EndpointReferenceHeightPixels = 1920f;
+    private const int EndpointGlyph = 48, EndpointAdvance = 40, EndpointSlots = 3, LeftEndpointGap = 33, RightEndpointGap = 3;
     private const byte Normal = 200, Dim = 89;
     private static readonly HudImage SliderTrack = "GUI\\Scroll Bars\\h-scroll_bar_bg", SliderLeft = "GUI\\Scroll Bars\\h-left_arrow",
         SliderRight = "GUI\\Scroll Bars\\h-right_arrow", SliderThumb = "GUI\\Scroll Bars\\h-scroll_bar",
@@ -104,10 +111,22 @@ public sealed class GameOptionsHud
     /// <summary>A press on a key row began capturing a key: the adapter gives the panel keyboard focus.</summary>
     public event Action? KeyCaptureStarted;
 
-    /// <summary>Every catalogue image the pages draw, to preload.</summary>
+    /// <summary>Every catalogue image the pages draw, to preload: the eight bar images and both digit
+    /// families' ten endpoint digits.</summary>
     public static IEnumerable<HudImage> Images()
     {
-        return [SliderTrack, SliderLeft, SliderRight, SliderThumb, Up, Down, Track, Thumb];
+        foreach (HudImage image in new[] { SliderTrack, SliderLeft, SliderRight, SliderThumb, Up, Down, Track, Thumb })
+        {
+            yield return image;
+        }
+
+        foreach (string family in new[] { KeeperResourceHud.LargeDigits, KeeperResourceHud.SmallDigits })
+        {
+            for (int digit = 0; digit <= 9; digit++)
+            {
+                yield return family + digit.ToString(CultureInfo.InvariantCulture);
+            }
+        }
     }
 
     public void Show(bool visible)
@@ -153,7 +172,7 @@ public sealed class GameOptionsHud
             Part part = _parts[i];
             switch (part.Widget.Kind)
             {
-                case InGameOptionsWidgetKind.Slider: Slider(part, i, frame); break;
+                case InGameOptionsWidgetKind.Slider: Slider(part, i, screen, frame); break;
                 case InGameOptionsWidgetKind.KeyboardList: Keys(screen, frame); break;
                 default:
                     if (part.Text == null)
@@ -274,7 +293,9 @@ public sealed class GameOptionsHud
         return (text, width, height);
     }
 
-    private void Slider(Part part, int index, HudFrame frame)
+    /// <summary>The slider's art, and beside it the white endpoint numbers (00414750): they accompany the art
+    /// even while the slider is dim and unsupported, where <see cref="Part.Enabled"/> only tints and gates input.</summary>
+    private void Slider(Part part, int index, HudScreen screen, HudFrame frame)
     {
         ushort id = part.Widget.Setting.Value;
         FrontEndRect box = part.Widget.Bounds;
@@ -287,6 +308,11 @@ public sealed class GameOptionsHud
         var thumb = new FrontEndRect(box.X + t * (box.Width - side), box.Y, side, side);
         Quad(frame, SliderTrack, box, tint); Quad(frame, SliderLeft, left, tint);
         Quad(frame, SliderRight, right, tint); Quad(frame, SliderThumb, thumb, tint);
+        // The numbers are digit sprites from the width-selected family (00415650), never the bitmap text font.
+        string family = screen.Width >= LargeDigitMinimumWidthPixels ? KeeperResourceHud.LargeDigits : KeeperResourceHud.SmallDigits;
+        int glyph = (int)Math.Floor(EndpointGlyph * screen.Height / EndpointReferenceHeightPixels);
+        int advance = (int)Math.Floor(EndpointAdvance * screen.Height / EndpointReferenceHeightPixels);
+        Endpoints(frame, box, family, glyph, advance, part.Widget.TextId, part.Widget.MaximumLabel, screen);
         if (!part.Enabled)
         {
             return;
@@ -294,6 +320,27 @@ public sealed class GameOptionsHud
 
         _hits.Add((Virtual(box), Hit.Track, index)); _hits.Add((Virtual(left), Hit.Left, index));
         _hits.Add((Virtual(right), Hit.Right, index)); _hits.Add((Virtual(thumb), Hit.Thumb, index));
+    }
+
+    /// <summary>The white endpoint numbers flanking a slider's track: the minimum right-aligned in three
+    /// advance slots 33 raw pixels left, the maximum left-aligned 3 raw pixels right, both at the track's top;
+    /// the raw offsets are kept at every height (DK2-200, ADR-0783).</summary>
+    private static void Endpoints(HudFrame frame, FrontEndRect box, string family, int glyph, int advance, uint minimum, uint maximum, HudScreen screen)
+    {
+        float size = U(screen, glyph), slot = U(screen, advance);
+        string low = minimum.ToString(CultureInfo.InvariantCulture);
+        float minSlot = box.X - U(screen, LeftEndpointGap);
+        for (int i = 0; i < low.Length; i++)
+        {
+            Quad(frame, family + low[i], new FrontEndRect(minSlot + (EndpointSlots - low.Length + i) * slot, box.Y, size, size), HudColor.White);
+        }
+
+        string high = maximum.ToString(CultureInfo.InvariantCulture);
+        float maxSlot = box.X + box.Width + U(screen, RightEndpointGap);
+        for (int i = 0; i < high.Length; i++)
+        {
+            Quad(frame, family + high[i], new FrontEndRect(maxSlot + i * slot, box.Y, size, size), HudColor.White);
+        }
     }
 
     private void Keys(HudScreen screen, HudFrame frame)

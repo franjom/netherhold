@@ -52,6 +52,14 @@
 - Verification: corrected focused tests passed 44; original and unconditional-cap counterfactuals each passed 43 and failed 1, then restored code passed 44. Final integration checks passed 184 simulation/snapshot/determinism, 4 style, 3 license and 1 AI-origin tests. Full Behavior passed 901, failed 0 and skipped 5 (906 total). Independent PhaseC review found no remaining findings.
 - Proof details: [current clean Hash647 Level 1 metadata](../../knowledge/playbooks/level1.yaml). Ten independent stamp renewals are current, with retained gaps in their records and zero stale stamps.
 
+### 008: Options numeric endpoints
+
+- Status: reviewed; awaiting code commit, independent stamp renewal and Claude APPROVE; unmerged. Numeric endpoints alone are built; [Q2140 geometry/state remains open](../research/functions/00414750.md). Hash/save remains 647.
+- Attempt 1 failed with 11 test-style errors before behavior tests. Attempt 2 made no edits or tests and ended at the client output cap. Attempt 3 reused the first production patch with six `var` and four collection-style corrections and passed its validators. Supervisor-only production edits corrected the native citation and named the existing 640/1920 constants without changing arithmetic. The final code and execution artifacts were independently accepted; supervisor acceptance is recorded for that reviewed result. Audit: Concord `QWEN-FIX-008-Q2140-ENDPOINTS`.
+- Verification: endpoint HUD tests passed 15; the original renderer with new metadata/tests retained passed 9 and failed all 6 new cases; restored code passed 15. Full Presentation passed 3930, style 4 and license 3, all with 0 failed/0 skipped. The actual reviewer accepted the final code and execution artifacts.
+- Commit the [owner-requested output-cap default](../../tools/qwen/README.md#configured-output-limit) separately: 44 Python tests passed, and the configured-cap regression failed two subtests against the old adapter. Concord `QWEN-OUTPUT-CAP-DEFAULT-20261228` owns this tooling change; it is not another game fix.
+- The endpoint code/canonical-doc commit must precede fresh independent renewal of `00414750`, `00528EF0`, `00528FB0`, `005298E0` and `0052A1F0`; their old stamps are temporarily removed. After that code commit, freshly check the new `00415650` mapping and separately assess the whole `00414850` mapping/status; those outcomes remain pending. Partial callback/helper, gift/session and geometry/state gaps remain in their canonical records. Claude b47 approval and merge are still required.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -63,7 +71,7 @@
 |005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged|
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
 |007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
-|008|slice-27|Q2091; [004F00F0](../research/functions/004F00F0.md)|candidate|
+|008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|reviewed; pending code commit/stamps/Claude APPROVE; unmerged|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
 |011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|

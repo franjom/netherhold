@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Globalization;
 using DK2.Data.Model;
 using DK2.Data.Settings;
 
@@ -39,6 +40,50 @@ public sealed class GameOptionsHudTests
     private static InGameOptionsWidget Widget(InGameOptionsPage page, ushort setting)
     {
         return ClassicGameOptionsLayout.ForPage(page).Single(w => w.Setting.Value == setting);
+    }
+
+    private static HudDraw[] BuildAt(GameOptionsHud hud, HudScreen screen)
+    {
+        var frame = new HudFrame();
+        hud.Build(screen, default, frame);
+        return frame.Draws.ToArray();
+    }
+
+    private static HudRect InPixels(HudDraw draw, HudScreen screen)
+    {
+        return new HudRect(draw.Rect.X * screen.Scale, draw.Rect.Y * screen.Scale,
+            draw.Rect.Width * screen.Scale, draw.Rect.Height * screen.Scale);
+    }
+
+    /// <summary>A digit sprite from one of the two endpoint families, by its digit suffix.</summary>
+    private static bool Digit(HudDraw draw)
+    {
+        string? path = draw.Image.Path;
+        return path is not null && char.IsDigit(path[^1])
+            && (path.StartsWith(KeeperResourceHud.LargeDigits) || path.StartsWith(KeeperResourceHud.SmallDigits));
+    }
+
+    /// <summary>A widget's physical screen rect from its 1024x768 bounds: left, top and right edges in pixels.</summary>
+    private static (float left, float top, float right) AtPixels(FrontEndRect rect, HudScreen screen)
+    {
+        float scale = 2.5f * screen.Scale;
+        return (rect.X * scale, rect.Y * scale, (rect.X + rect.Width) * scale);
+    }
+
+    /// <summary>The literal's digit sprites, white, <paramref name="advance"/> physical pixels apart from
+    /// <paramref name="x"/> on <paramref name="y"/>, each <paramref name="size"/> square.</summary>
+    private static void Digits(HudDraw[] draws, HudScreen screen, string literal, float x, float y, float size, float advance)
+    {
+        for (int i = 0; i < literal.Length; i++)
+        {
+            float px = x + i * advance;
+            HudDraw draw = Assert.Single(draws, d =>
+                Digit(d) && d.Image.Path![^1] == literal[i]
+                && Math.Abs(InPixels(d, screen).X - px) < 0.001f && Math.Abs(InPixels(d, screen).Y - y) < 0.001f);
+            Assert.Equal(HudColor.White, draw.Tint);
+            Assert.Equal(size, InPixels(draw, screen).Width, 3);
+            Assert.Equal(size, InPixels(draw, screen).Height, 3);
+        }
     }
 
     [Fact]
@@ -218,5 +263,117 @@ public sealed class GameOptionsHudTests
         Assert.True(settings.BeginKeyCapture(GameAction.Heart));
         Assert.False(hud.CaptureKey(Pressed(KeyModifiers.None, 0x30)));
         Assert.Equal(GameAction.Heart, settings.CapturingAction);
+    }
+
+    [Fact]
+    public void EverySliderShowsItsAuthoredEndpointNumbersInWhiteAt480()
+    {
+        var screen = new HudScreen(640, 480);
+        (GameOptionsHud hud, _) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Graphics);
+        CheckSlider(hud, screen, InGameOptionsPage.Graphics, 126, "1", "6");
+        CheckSlider(hud, screen, InGameOptionsPage.Graphics, 128, "0", "3");
+
+        (hud, _) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Sound);
+        CheckSlider(hud, screen, InGameOptionsPage.Sound, 141, "0", "100");
+        CheckSlider(hud, screen, InGameOptionsPage.Sound, 143, "0", "100");
+        CheckSlider(hud, screen, InGameOptionsPage.Sound, 144, "0", "100");
+        CheckSlider(hud, screen, InGameOptionsPage.Sound, 139, "0", "100");
+
+        (hud, _) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Controls);
+        CheckSlider(hud, screen, InGameOptionsPage.Controls, 154, "25", "400");
+        CheckSlider(hud, screen, InGameOptionsPage.Controls, 158, "25", "400");
+        CheckSlider(hud, screen, InGameOptionsPage.Controls, 156, "50", "200");
+    }
+
+    /// <summary>A slider's white endpoint numbers, from the literal pair and the static widget bounds at 480:
+    /// the 12-pixel glyph and 10-pixel advance are the 480-tall floors of the 48/40 reference geometry.</summary>
+    private static void CheckSlider(GameOptionsHud hud, HudScreen screen, InGameOptionsPage page, ushort setting, string minimum, string maximum)
+    {
+        (float left, float top, float right) = AtPixels(Widget(page, setting).Bounds, screen);
+        HudDraw[] draws = BuildAt(hud, screen);
+        Digits(draws, screen, minimum, left - 33 + (3 - minimum.Length) * 10, top, 12, 10);
+        Digits(draws, screen, maximum, right + 3, top, 12, 10);
+    }
+
+    [Fact]
+    public void TheGammaSliderShowsItsEndpointsAtTheAuthoredPhysicalPixelsAt480And1080()
+    {
+        (GameOptionsHud hud, _) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Graphics);
+        var at480 = new HudScreen(640, 480);
+        Digits(BuildAt(hud, at480), at480, "1", 352, 105, 12, 10);
+        Digits(BuildAt(hud, at480), at480, "6", 603, 105, 12, 10);
+        var at1080 = new HudScreen(1920, 1080);
+        Digits(BuildAt(hud, at1080), at1080, "1", 832.25f, 236.25f, 27, 22);
+        Digits(BuildAt(hud, at1080), at1080, "6", 1353, 236.25f, 27, 22);
+    }
+
+    [Fact]
+    public void TheGameSpeedSliderShowsItsEndpointsAtTheAuthoredPhysicalPixelsAt480And1080()
+    {
+        (GameOptionsHud hud, _) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Controls);
+        var at480 = new HudScreen(640, 480);
+        Digits(BuildAt(hud, at480), at480, "25", 37, 105, 12, 10);
+        Digits(BuildAt(hud, at480), at480, "400", 288, 105, 12, 10);
+        var at1080 = new HudScreen(1920, 1080);
+        Digits(BuildAt(hud, at1080), at1080, "25", 124, 236.25f, 27, 22);
+        Digits(BuildAt(hud, at1080), at1080, "400", 644.25f, 236.25f, 27, 22);
+    }
+
+    [Fact]
+    public void Below640WideTheEndpointDigitsSwitchToTheSmallFamilyOnTheNextBuild()
+    {
+        (GameOptionsHud hud, _) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Graphics);
+        // The same hud at the same 480 height: only the width crosses the family boundary.
+        HudDraw[] wide = [.. BuildAt(hud, new HudScreen(640, 480)).Where(Digit)];
+        Assert.NotEmpty(wide);
+        Assert.All(wide, d => Assert.StartsWith(KeeperResourceHud.LargeDigits, d.Image.Path));
+        HudDraw[] narrow = [.. BuildAt(hud, new HudScreen(639, 480)).Where(Digit)];
+        Assert.NotEmpty(narrow);
+        Assert.All(narrow, d => Assert.StartsWith(KeeperResourceHud.SmallDigits, d.Image.Path));
+    }
+
+    [Fact]
+    public void ThePreloadCoversBothDigitFamiliesAndEveryBarImage()
+    {
+        List<string> paths = [.. GameOptionsHud.Images().Select(image => image.Path!)];
+        foreach (string family in new[] { KeeperResourceHud.LargeDigits, KeeperResourceHud.SmallDigits })
+        {
+            for (int digit = 0; digit <= 9; digit++)
+            {
+                Assert.Contains(family + digit.ToString(CultureInfo.InvariantCulture), paths);
+            }
+        }
+
+        Assert.Contains("GUI\\Scroll Bars\\h-scroll_bar_bg", paths);
+        Assert.Contains("GUI\\Scroll Bars\\h-left_arrow", paths);
+        Assert.Contains("GUI\\Scroll Bars\\h-right_arrow", paths);
+        Assert.Contains("GUI\\Scroll Bars\\h-scroll_bar", paths);
+        Assert.Contains("GUI\\Scroll Bars\\v-up_arrow", paths);
+        Assert.Contains("GUI\\Scroll Bars\\v-down_arrow", paths);
+        Assert.Contains("GUI\\Scroll Bars\\v-scroll_bar_bg", paths);
+        Assert.Contains("GUI\\Scroll Bars\\v-scroll_bar", paths);
+    }
+
+    [Fact]
+    public void AnUnsupportedSliderShowsWhiteEndpointNumbersBesideItsDimArt()
+    {
+        (GameOptionsHud hud, OptionsPagesController settings) = Open();
+        Assert.False(settings.Supports(128));
+        hud.Model.Navigate(InGameOptionsPage.Graphics);
+        var screen = new HudScreen(640, 480);
+        (float left, float top, float right) = AtPixels(Widget(InGameOptionsPage.Graphics, 128).Bounds, screen);
+        HudDraw[] draws = BuildAt(hud, screen);
+        HudDraw[] art = [.. draws.Where(d => d.Image.Path is not null && d.Image.Path!.StartsWith("GUI\\Scroll Bars\\h-")
+            && Math.Abs(InPixels(d, screen).Y - top) < 0.5f)];
+        Assert.Equal(4, art.Length);
+        Assert.All(art, d => Assert.Equal(new HudColor(255, 255, 255, 89), d.Tint));
+        Digits(draws, screen, "0", left - 33 + 2 * 10, top, 12, 10);
+        Digits(draws, screen, "3", right + 3, top, 12, 10);
     }
 }

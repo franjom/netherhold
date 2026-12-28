@@ -7,7 +7,13 @@ namespace DK2.Presentation;
 public enum InGameOptionsPage : byte { None, Root = 25, Graphics, Sound, AdvancedSound, Controls, Keyboard, UserCameras, UserCameraEdit }
 public enum InGameOptionsWidgetKind { Label, Navigate, Continue, Back, Slider, Value, KeyboardList, Unavailable }
 public sealed record InGameOptionsWidget(int NativeIndex, uint TextId, FrontEndRect Bounds,
-    InGameOptionsWidgetKind Kind, InGameOptionsPage Destination, FrontEndWidgetId Setting, bool IsTitle = false);
+    InGameOptionsWidgetKind Kind, InGameOptionsPage Destination, FrontEndWidgetId Setting, bool IsTitle = false)
+{
+    /// <summary>The nonnegative Options endpoint from static +0x44/runtime +0x34
+    /// (read 00528404, store 00528407), drawn by 00414750. Slider rows use
+    /// <see cref="TextId"/> as the minimum.</summary>
+    public uint MaximumLabel { get; init; }
+}
 
 /// <summary>Native pages25..32. Rectangles use the existing1024x768 Options reference, including menu top180.</summary>
 public static class ClassicGameOptionsLayout
@@ -29,13 +35,13 @@ public static class ClassicGameOptionsLayout
             {
                 new InGameOptionsWidget(0, 96u, new FrontEndRect(8f, 72f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), true),
                 new InGameOptionsWidget(1, 135u, new FrontEndRect(512f, 136f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(2, 1u, new FrontEndRect(584f, 168f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(126), false),
+                new InGameOptionsWidget(2, 1u, new FrontEndRect(584f, 168f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(126), false) { MaximumLabel = 6 },
                 new InGameOptionsWidget(3, 1444u, new FrontEndRect(8f, 136f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
                 new InGameOptionsWidget(4, 0u, new FrontEndRect(64f, 168f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(116), false),
                 new InGameOptionsWidget(5, 1450u, new FrontEndRect(8f, 200f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
                 new InGameOptionsWidget(6, 0u, new FrontEndRect(64f, 232f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(118), false),
                 new InGameOptionsWidget(7, 1445u, new FrontEndRect(512f, 200f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(8, 0u, new FrontEndRect(584f, 232f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(128), false),
+                new InGameOptionsWidget(8, 0u, new FrontEndRect(584f, 232f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(128), false) { MaximumLabel = 3 },
                 new InGameOptionsWidget(9, 142u, new FrontEndRect(8f, 512f, 496f, 28.8f), InGameOptionsWidgetKind.Continue, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
                 new InGameOptionsWidget(10, 96u, new FrontEndRect(8f, 264f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
                 new InGameOptionsWidget(11, 0u, new FrontEndRect(64f, 296f, 496f, 28.8f), InGameOptionsWidgetKind.Unavailable, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
@@ -45,16 +51,16 @@ public static class ClassicGameOptionsLayout
             {
                 new InGameOptionsWidget(0, 95u, new FrontEndRect(8f, 72f, 1008f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), true),
                 new InGameOptionsWidget(1, 1457u, new FrontEndRect(512f, 136f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(2, 0u, new FrontEndRect(584f, 200f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(141), false),
+                new InGameOptionsWidget(2, 0u, new FrontEndRect(584f, 200f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(141), false) { MaximumLabel = 100 },
                 new InGameOptionsWidget(3, 0u, new FrontEndRect(568f, 168f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(678), false),
                 new InGameOptionsWidget(4, 1459u, new FrontEndRect(512f, 232f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(5, 0u, new FrontEndRect(584f, 296f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(143), false),
+                new InGameOptionsWidget(5, 0u, new FrontEndRect(584f, 296f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(143), false) { MaximumLabel = 100 },
                 new InGameOptionsWidget(6, 0u, new FrontEndRect(568f, 264f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(676), false),
                 new InGameOptionsWidget(7, 1458u, new FrontEndRect(8f, 232f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(8, 0u, new FrontEndRect(80f, 296f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(144), false),
+                new InGameOptionsWidget(8, 0u, new FrontEndRect(80f, 296f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(144), false) { MaximumLabel = 100 },
                 new InGameOptionsWidget(9, 0u, new FrontEndRect(64f, 264f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(677), false),
                 new InGameOptionsWidget(10, 1460u, new FrontEndRect(8f, 136f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(11, 0u, new FrontEndRect(80f, 200f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(139), false),
+                new InGameOptionsWidget(11, 0u, new FrontEndRect(80f, 200f, 376f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(139), false) { MaximumLabel = 100 },
                 new InGameOptionsWidget(12, 1464u, new FrontEndRect(8f, 328f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
                 new InGameOptionsWidget(13, 0u, new FrontEndRect(64f, 360f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(133), false),
                 new InGameOptionsWidget(14, 1674u, new FrontEndRect(8f, 392f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
@@ -75,11 +81,11 @@ public static class ClassicGameOptionsLayout
             {
                 new InGameOptionsWidget(0, 98u, new FrontEndRect(8f, 72f, 1008f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), true),
                 new InGameOptionsWidget(1, 1469u, new FrontEndRect(8f, 136f, 1008f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(2, 25u, new FrontEndRect(96f, 168f, 360f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(154), false),
+                new InGameOptionsWidget(2, 25u, new FrontEndRect(96f, 168f, 360f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(154), false) { MaximumLabel = 400 },
                 new InGameOptionsWidget(3, 1468u, new FrontEndRect(8f, 200f, 1008f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(4, 25u, new FrontEndRect(96f, 232f, 360f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(158), false),
+                new InGameOptionsWidget(4, 25u, new FrontEndRect(96f, 232f, 360f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(158), false) { MaximumLabel = 400 },
                 new InGameOptionsWidget(5, 115u, new FrontEndRect(8f, 264f, 1008f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
-                new InGameOptionsWidget(6, 50u, new FrontEndRect(96f, 296f, 360f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(156), false),
+                new InGameOptionsWidget(6, 50u, new FrontEndRect(96f, 296f, 360f, 25.6f), InGameOptionsWidgetKind.Slider, InGameOptionsPage.None, new FrontEndWidgetId(156), false) { MaximumLabel = 200 },
                 new InGameOptionsWidget(7, 2840u, new FrontEndRect(8f, 328f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
                 new InGameOptionsWidget(8, 0u, new FrontEndRect(64f, 360f, 496f, 28.8f), InGameOptionsWidgetKind.Value, InGameOptionsPage.None, new FrontEndWidgetId(152), false),
                 new InGameOptionsWidget(9, 1670u, new FrontEndRect(512f, 328f, 496f, 28.8f), InGameOptionsWidgetKind.Label, InGameOptionsPage.None, new FrontEndWidgetId(0), false),
