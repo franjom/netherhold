@@ -291,8 +291,9 @@ with draws on a **running global seed** `0x00795854`, incremented per call: two
 ranges from rand(0x4000), then per point rand(b + 1)·2⁻¹⁷ in z and
 (rand(a) − a/2)·2⁻¹⁷ in x and y. It sets entry flag `0x40`; `0x00572060` then gathers
 the 3×3 Tremor blocks (identity from `0x0058EF80` where no Tremor) into a table at
-entry `+0x58`. **STRONGLY INFERRED** for the build; how the Tremor table is used in the draw
-**UNKNOWN**. This is the only non-deterministic deformation, and it is transient.
+entry `+0x44` (`+0x58` is its centre). **STRONGLY INFERRED** for the build. The draw binds that
+table when flag `0x80` is set (`0x00572D42..0x00572D75`), and `0x00576010` frees the blocks after
+every frame, so the shape changes each frame (Q2281). This is the only non-deterministic deformation, and it is transient.
 
 ## 9. Q72: deterministic, a pure function of the map
 
@@ -396,8 +397,6 @@ corner where both axes change, 0 where the tiles agree.
 - Who posts render commands 5, 6 and 0x67, in particular whether exploring a tile
   invalidates its cell (if nothing does, a cell built while a neighbour was
   unexplored would keep that shape until something else dirties it).
-- How the Tremor table at entry `+0x58` enters the draw, and whether it is rebuilt per
-  frame.
 - `0x0059F3C0`, a sibling rest-grid builder (3 × 3 × 3 points, offset 0.5 and −0.05
   with the same flags): its caller is `0x005A081C` in the procedural-art draw; purpose unread.
 - The new-entry flag from `0x0059A570` (entry `+0x18` bit 0) is the occluder bit of the possession tile walk: off the map or navigation-solid ([possession-warp.md](possession-warp.md) section 8.4).
