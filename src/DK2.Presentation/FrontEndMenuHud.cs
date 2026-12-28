@@ -503,7 +503,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
     /// <summary>Page 18's header and rows (0x0053DBD0): rank, score, level label and name in native
     /// columns (640-unit x ranges); the entry row shows a caret. The header is (255, 168, 0), the
     /// entry row red, the top row the label colour (+0x3031E, white) and the rest grey. The header
-    /// is 20-point, the rows 14-point; numeric padding remains Q2131.</summary>
+    /// is 20-point, the rows 14-point; rank and score use native minimum-field widths.</summary>
     private void AddHiScoreLabels(FrontEndWidget row, CampaignMapController campaign)
     {
         FrontEndRect band = row.DrawRect;
@@ -528,11 +528,13 @@ public sealed partial class FrontEndMenuHud : IDisposable
             return;
         }
 
+        const int rankWidthCharacters = 2;
+        const int scoreWidthCharacters = 5;
         HiScoreEntry entry = campaign.HiScores[index];
         uint colour = ColourIndex(index == campaign.EntryRow ? FrontEndTextColour.Red
             : index == 0 ? FrontEndTextColour.Label : FrontEndTextColour.Grey);
-        Cell(Column(80, 150), (index + 1).ToString(), colour, FrontEndTextAlignment.Centre);
-        Cell(Column(150, 270), entry.EvilRating.ToString(), colour, FrontEndTextAlignment.Right);
+        Cell(Column(80, 150), (index + 1).ToString().PadLeft(rankWidthCharacters), colour, FrontEndTextAlignment.Centre);
+        Cell(Column(150, 270), entry.EvilRating.ToString().PadLeft(scoreWidthCharacters), colour, FrontEndTextAlignment.Right);
         Cell(Column(270, 410), entry.LevelLabel, colour, FrontEndTextAlignment.Centre);
         string name = index == campaign.EntryRow ? entry.Name + "_" : entry.Name;
         if (name.Length > 0)

@@ -82,6 +82,13 @@
 - Verification: focused 33, style 4, license 3 and full Presentation 3941 passed, all with 0 failed/0 skipped. The actual original production file with the new tests retained passed 29 and failed four new position cases; restored identical sources and DLLs passed 33. The actual reviewer accepted the code, alignment helper and paired proof.
 - Deferred candidate: [Q1920](../research/functions/00444970.md).
 
+### 012: Top Keepers numeric padding
+
+- Status: implemented and independently reviewed; awaiting code-commit-bound stamps and Claude b47's explicit APPROVE. Not merged; [0053DBD0](../research/functions/0053DBD0.md) owns the repaired formatting scope and residual Q2131 inputs. Hash/save remains 648.
+- The worker's exact two-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-012-q2131-zs6zqxpu\supervisor-audit`.
+- Verification: focused 37, style 4, license 3 and full Presentation 3945 passed, all with 0 failed/0 skipped. The full actual base production file with unchanged new tests passed 32 and failed five assertions, including the prior rank-position control; restored identical sources and all DK2 DLLs passed 37. The actual reviewer accepted the native formatting contract and paired proof.
+- Deferred candidate: [Q964](../research/functions/0044DEC0.md).
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -97,7 +104,7 @@
 |009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|merged|
 |010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|merged|
 |011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|merged|
-|012|pilot|Q964; [0044DEC0](../research/functions/0044DEC0.md)|candidate|
+|012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
 |013|pilot|Q966; [00572820](../research/functions/00572820.md)|candidate|
 |014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
 |015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
