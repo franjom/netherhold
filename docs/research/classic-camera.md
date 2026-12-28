@@ -238,8 +238,8 @@ overshot the 5 px band of a window (the owner's report, 2026-12-03). Outside the
 reads the pointer from the display server. Window focus is still required, a host rule. The registry option "Alternative
 Scroll" (profile +0xF1, 0x00759C1D, default 0) swaps LEFT/RIGHT only: plain LEFT/RIGHT rotate
 (action 8, +/-0x40) and Ctrl+LEFT/RIGHT pan with the Shift fast flag (0x004066A0). UP/DOWN
-stay pan and zoom. The adapter implements the default; whether the Options screen exposes the
-switch is unread.
+stay pan and zoom. The adapter implements the default. The Options screen exposes the switch: 0x0042B0F0 flips
+0x00759C1D through the profile setter 0x00560AB0 (read 2026-12-28, Q2236).
 
 Keyboard yaw packets carry elapsed clock milliseconds masked to26bits from
 HUD+0x10B8; instruction0x00403E66 writes that clock at the end of an inner pass.

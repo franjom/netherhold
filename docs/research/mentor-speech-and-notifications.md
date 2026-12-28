@@ -216,7 +216,8 @@ per frame). It is the whole of DK2's "player has wandered off" behaviour.
 cursor position on the interface and compares it each frame; on any change it
 re-stamps a millisecond timestamp and clears the fired latch. The interface's key
 handler [`0x00405010`](functions/00405010.md) does the same at its head (timestamp
-`+0x109C` at `0x00405065`, latch `+0x10A0` at `0x0040506B`). Unit orders do not
+`+0x109C` at `0x00405065`, latch `+0x10A0` at `0x0040506B`); whether every key reaches
+that handler is unread. Unit orders do not
 themselves reset it.
 
 The clock is the `timeGetTime`-based wrapper at `0x005B5E90`, so these are **real
