@@ -15676,8 +15676,8 @@ which no record can match. Hash/save 414: replays of native captures now fire ty
 (menu 44: continual invasion 241, single 244, zoom 245; `0x00426CA0`, `0x00426C10`), whose ids the
 shipped mpd maps key on, and the flip of world `+0x72B2` (`0x00511610`) that event 53 makes for
 (0, 0xF1). Deviations: DK2 fires a type-0 widget's callback on the button-down edge (`0x00529BD0`),
-ours on release inside the control; a click ours refuses on an unknown slot posts nothing, where
-DK2's room, spell and Workshop callbacks test no availability 2. DK2 also runs a turn's actions in
+ours on release inside the control; a click on an unknown slot posts nothing in either
+(DK2's dispatcher needs widget state 1, `0x0052BDD2`; corrected 2026-12-28, Q1906). DK2 also runs a turn's actions in
 packet order, ours groups them by type.
 
 ## ADR-0671: a worker celebrating a made crate draws its play count
