@@ -294,8 +294,8 @@ public sealed class GameOptionsHudTests
     {
         (float left, float top, float right) = AtPixels(Widget(page, setting).Bounds, screen);
         HudDraw[] draws = BuildAt(hud, screen);
-        Digits(draws, screen, minimum, left - 33 + (3 - minimum.Length) * 10, top, 12, 10);
-        Digits(draws, screen, maximum, right + 3, top, 12, 10);
+        Digits(draws, screen, minimum, x: left - 33 + (3 - minimum.Length) * 10, y: top, size: 12, advance: 10);
+        Digits(draws, screen, maximum, x: right + 3, y: top, size: 12, advance: 10);
     }
 
     [Fact]
@@ -304,11 +304,11 @@ public sealed class GameOptionsHudTests
         (GameOptionsHud hud, _) = Open();
         hud.Model.Navigate(InGameOptionsPage.Graphics);
         var at480 = new HudScreen(640, 480);
-        Digits(BuildAt(hud, at480), at480, "1", 352, 105, 12, 10);
-        Digits(BuildAt(hud, at480), at480, "6", 603, 105, 12, 10);
+        Digits(BuildAt(hud, at480), at480, "1", x: 352, y: 105, size: 12, advance: 10);
+        Digits(BuildAt(hud, at480), at480, "6", x: 603, y: 105, size: 12, advance: 10);
         var at1080 = new HudScreen(1920, 1080);
-        Digits(BuildAt(hud, at1080), at1080, "1", 832.25f, 236.25f, 27, 22);
-        Digits(BuildAt(hud, at1080), at1080, "6", 1353, 236.25f, 27, 22);
+        Digits(BuildAt(hud, at1080), at1080, "1", x: 832.25f, y: 236.25f, size: 27, advance: 22);
+        Digits(BuildAt(hud, at1080), at1080, "6", x: 1353, y: 236.25f, size: 27, advance: 22);
     }
 
     [Fact]
@@ -317,11 +317,11 @@ public sealed class GameOptionsHudTests
         (GameOptionsHud hud, _) = Open();
         hud.Model.Navigate(InGameOptionsPage.Controls);
         var at480 = new HudScreen(640, 480);
-        Digits(BuildAt(hud, at480), at480, "25", 37, 105, 12, 10);
-        Digits(BuildAt(hud, at480), at480, "400", 288, 105, 12, 10);
+        Digits(BuildAt(hud, at480), at480, "25", x: 37, y: 105, size: 12, advance: 10);
+        Digits(BuildAt(hud, at480), at480, "400", x: 288, y: 105, size: 12, advance: 10);
         var at1080 = new HudScreen(1920, 1080);
-        Digits(BuildAt(hud, at1080), at1080, "25", 124, 236.25f, 27, 22);
-        Digits(BuildAt(hud, at1080), at1080, "400", 644.25f, 236.25f, 27, 22);
+        Digits(BuildAt(hud, at1080), at1080, "25", x: 124, y: 236.25f, size: 27, advance: 22);
+        Digits(BuildAt(hud, at1080), at1080, "400", x: 644.25f, y: 236.25f, size: 27, advance: 22);
     }
 
     [Fact]
@@ -373,7 +373,7 @@ public sealed class GameOptionsHudTests
             && Math.Abs(InPixels(d, screen).Y - top) < 0.5f)];
         Assert.Equal(4, art.Length);
         Assert.All(art, d => Assert.Equal(new HudColor(255, 255, 255, 89), d.Tint));
-        Digits(draws, screen, "0", left - 33 + 2 * 10, top, 12, 10);
-        Digits(draws, screen, "3", right + 3, top, 12, 10);
+        Digits(draws, screen, "0", x: left - 33 + 2 * 10, y: top, size: 12, advance: 10);
+        Digits(draws, screen, "3", x: right + 3, y: top, size: 12, advance: 10);
     }
 }
