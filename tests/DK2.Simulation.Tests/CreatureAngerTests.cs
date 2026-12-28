@@ -302,6 +302,68 @@ public class CreatureAngerTests
     }
 
     [Fact]
+    public void AnAcceptedLeaveDispatchStampsTheJobOnTheLeaver()
+    {
+        // Q1644: the dispatcher stores job 10 as the leaver's current job on the
+        // accepted dispatch (0x00478871, 0x0047899D), whatever the later walk does.
+        // Real input: the roll, the rule's 194 and the walk to the portal, over an
+        // independent prior job so a missing stamp cannot hide behind a default.
+        GameDatabase db = DeserterDb;
+        WorldState world = World(db);
+        PaintPortal(db, world, new TilePos(3, 3));
+
+        CreatureState goblin = world.SpawnCreature(db, DeserterId, Keeper, new TilePos(1, 1));
+        goblin.Anger.Lair = CreatureAngerRules.Ceiling + 1;
+        goblin.CurrentJob = JobType.Research;
+        var events = new ListEventSink();
+
+        GameSimulation sim = Walking(db, world, events);
+        sim.Run(Second);
+
+        SimEvent chose = Assert.Single(events.Events, e => e.Kind == "creature_angry");
+        Assert.Contains("chose=Leave", chose.Detail);
+
+        // Stamped on the acceptance, before the walk's own result: still here, on its way.
+        Assert.Equal(JobType.Leave, goblin.CurrentJob);
+        Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+        Assert.Contains(world.Creatures, c => c.Id == goblin.Id);
+    }
+
+    [Fact]
+    public void AnAcceptedLeaveDispatchStampsTheJobWhenState106Refuses194()
+    {
+        // Q1644 refusal boundary: the accepted dispatch stamps job 10 whatever the
+        // inner transition refuses; 106 (group 1, Temple) refuses 194 (group 1,
+        // Unnamed7) under the transition rule's equal-groups branch. The stage keeps
+        // what TempleStep.Summon leaves (106, job Praying) without the production
+        // sacrifice. Staged, injected clone boundary, not a native observation:
+        // DK2's handler requests idle first, so it makes no such exact refusal.
+        GameDatabase db = DeserterDb;
+        WorldState world = World(db);
+
+        CreatureState goblin = world.SpawnCreature(db, DeserterId, Keeper, new TilePos(2, 2));
+        StatePlacement.Place(goblin, TempleStep.SummonedState);
+        goblin.CurrentJob = JobType.Praying;
+        goblin.Anger.Lair = CreatureAngerRules.Ceiling + 1;
+        var events = new ListEventSink();
+
+        Walking(db, world, events).Run(Second);
+
+        // The dispatch was accepted through the real selection: the roll chose Leave
+        // and the stamp took the previous job.
+        SimEvent chose = Assert.Single(events.Events, e => e.Kind == "creature_angry");
+        Assert.Contains("chose=Leave", chose.Detail);
+        Assert.Equal(JobType.Leave, goblin.CurrentJob);
+
+        // The inner transition refused: 106 kept, the rule reported it.
+        Assert.Equal(TempleStep.SummonedState, goblin.Dk2StateId);
+        Assert.Contains(events.Events, e =>
+            e.Kind == "state_refused"
+            && e.Detail.Contains($"from={TempleStep.SummonedState}")
+            && e.Detail.Contains($"to={LeavingRules.ChoosingState}"));
+    }
+
+    [Fact]
     public void ADeserterDoesNotTakeABedOnItsWayOut()
     {
         // The bed is released when the creature decides to go, and the sleep

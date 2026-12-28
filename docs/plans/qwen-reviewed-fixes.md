@@ -12,8 +12,8 @@
 - Merged: **15/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
-- Every candidate needs a bounded bug description, native/data evidence, exact allowed paths and independent observable acceptance criteria before dispatch.
-- Qwen owns bounded diagnosis, implementation, tests and the first canonical documentation draft; give validator feedback and let Qwen own bounded revisions before task acceptance. Keep exploration within the task budget and load context/output limits from the owner's environment.
+- The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
+- Qwen owns bounded native/source diagnosis, design, implementation, regressions, the first canonical documentation draft and reviewer revisions; the supervisor provides trusted execution and independent gates without prescribing the patch or repeating the investigation. Keep exploration within the task budget and load context/output limits from the owner's environment.
 - Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
 - Before merging a batch fix, Claude b47 must explicitly respond `APPROVE` after final verification; checkpoint commits do not satisfy this gate.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
@@ -115,6 +115,13 @@
 - Integration preserves master `ab4f4b2be`: focused 36, full Simulation 7067, style 4 and license 3 passed with 0 failed/skipped; the inherited master baseline recorded 87 stale stamps, and Qwen015 adds none.
 - Deferred candidate: [Q594](../research/functions/004386F0.md), queued at 040.
 
+### 016: Accepted Leave current-job stamp
+
+- Status: implemented and independently reviewed; awaiting revision-bound hash-649 Level 1 proof, code-bound renewals and Claude b47's exact-head APPROVE. Not merged; [00459FD0](../research/functions/00459FD0.md) owns the repaired subset and [Q1644](../research/open-questions.md) retains its other items. Merged count remains 15; [hash/save 649](../research/hash-versions.md#versions) records the protocol refresh.
+- The actual named reviewer approved the final Qwen code, regressions and executed proof. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-016-q1644-attempt3-1vsjidsx\supervisor-audit`.
+- Verification: focused 133 passed; actual original production passed 131/failed 2, the earlier prototype passed 132/failed 1 at the refusal boundary, and exact restoration passed 133. Test source/DLL matched across all phases and fixed/restored DK2 DLLs matched. Full Simulation passed 7069 with 0 failed/0 skipped; style 4 and license 3 passed. Initial Behavior passed 900, failed 1 and skipped 5 at the stale Level 1 playbook-proof check; revision-bound proof and the resulting metadata refresh remain required.
+- Deferred candidate: [Q2121](../research/functions/004386F0.md), queued at 043.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -134,7 +141,7 @@
 |013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
 |014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|merged|
 |015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|merged|
-|016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
+|016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|implemented; independently reviewed; awaiting hash649 proof, renewals and Claude APPROVE|
 |017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|candidate|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|candidate|
@@ -161,7 +168,7 @@
 |040|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |041|slice-19|Q1241; [0048C800](../research/functions/0048C800.md)|candidate|
 |042|slice-09|Q1285; [004F29A0](../research/functions/004F29A0.md)|candidate|
-|043|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md)|candidate|
+|043|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
 |044|slice-14|Q1508; [005162E0](../research/functions/005162E0.md)|candidate|
 |045|slice-10|Q755; [00520BB0](../research/functions/00520BB0.md)|candidate|
 |046|slice-23|Q1533; [0048CC90](../research/functions/0048CC90.md)|candidate|

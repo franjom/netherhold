@@ -221,6 +221,9 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         // opens and it rolls again.
         if (chosen == JobType.Leave)
         {
+            // The dispatcher stamps the accepted job on the handler's unconditional
+            // success, whatever the later walk refuses (0x00478871, 0x0047899D).
+            state.CurrentJob = JobType.Leave;
             Leave(context, creature, state);
         }
         else if (chosen == JobType.Rebel)
@@ -337,7 +340,10 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
         {
             return false;
         }
-        // Job 10 accepts before states 194–196 try to find an exit.
+        // Job 10 accepts before states 194–196 try to find an exit; the dispatcher
+        // stamps the accepted job on that success, whatever the later walk refuses
+        // (0x00478871, 0x0047899D).
+        creature.CurrentJob = JobType.Leave;
         StartLeaveSelection(context, creature);
         return true;
     }
