@@ -178,7 +178,7 @@ of the thing table, which ours meets by looking every candidate up by id (nothin
 `+0xD1` is set while binding 26 is held (default PAGE UP, probably the manual's "Pick up Objects
 (Not creatures)", see controls.md) through the setter [0x0059C130](functions/0059C130.md): creatures
 leave the rendered list, the class-0 winner falls to the sweep and the sweep runs object-only.
-Not built (ours has no binding 26). The entity arms run only with a tile under the pointer; ours
+Built: `GameAction.ObjectsOnly`, read in `InGameHud`. The entity arms run only with a tile under the pointer; ours
 calls `PickHoverEntity` only when `ScreenToTile` returns one, the same outcome (HYPOTHESIS).
 
 ## Implemented cursor subset and limits
@@ -194,7 +194,7 @@ Pointer hiding is restored on focus loss, disable and disposal.
 The adapter's rendered stage offers each eligible creature, object, door and trap whose renderer
 bounds the ray crosses before the terrain plane, tests the posed mesh's triangles (either winding,
 exact ray distance rather than DK2's mean vertex depth), and falls back to the nearest bounds
-centre along the ray. Bounds stand in for DK2's screen circles, whose radius is unread; terrain
+centre along the ray. The centre pass tests the model's sphere (`WorldHoverPicker.Holds`), as DK2's screen circles; terrain
 still occludes, where DK2's list holds no terrain. The fallback sweep applies the native
 exclusions; thing-list order within one tile is not reproduced. Held-item cursor
 channels remain unimplemented; the transient tag and slap states run in `HandCursorFeedback`, with their sounds
