@@ -664,4 +664,46 @@ public sealed class FrontEndMenuHudTests
             Assert.Same(bodyFont, draw.Image.Label!.Font);
         }
     }
+
+    [Theory]
+    [InlineData("T80", 400f)]
+    [InlineData("T82", 1044f)]
+    [InlineData("T2042", 1328f)]
+    [InlineData("T83", 1640f)]
+    [InlineData("1", 452f)]
+    [InlineData("123456", 1008f)]
+    [InlineData("ROW_LEVEL", 1304f)]
+    [InlineData("ROW_NAME", 1640f)]
+    public void TopKeepersColumnsUseTheNativeCoordinatesAndAlignment(string text, float expectedLeft)
+    {
+        var headerFont = new BitmapFont(20, Font.Glyphs);
+        var bodyFont = new BitmapFont(14, Font.Glyphs);
+        var sources = new Sources();
+        sources.FontOverrides.Add(new FrontEndFont(FrontEndFontFamily.FrontEnd, 20), headerFont);
+        sources.FontOverrides.Add(new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), bodyFont);
+        FrontEndSession session = Session();
+        var map = new CampaignMapController(session, new CampaignProfile(), false,
+            _ => throw new InvalidOperationException(), [new HiScoreEntry(123456, "ROW_NAME", "ROW_LEVEL")]);
+        using FrontEndMenuHud hud = Menu(session, sources, map);
+        hud.Sync();
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(4)), true), 0, 0);
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        session.Update(TimeSpan.FromSeconds(3));
+        hud.Sync();
+        Assert.Equal(FrontEndPage.Extras, hud.Model.Page);
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(19)), true), 0, 0);
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        Assert.Equal(FrontEndPage.HighScores, hud.ShownPage);
+        HudDraw[] draws = Draws(hud);
+
+        string TextOf(HudDraw draw)
+        {
+            return string.Concat(draw.Image.Label!.Geometry.Glyphs.Select(g => g.Character));
+        }
+
+        HudDraw selected = Assert.Single(draws, draw => draw.Image.Label is not null
+            && draw.Image.Variant == HudImageVariant.None && TextOf(draw) == text);
+        // Native 640-unit columns, with the fixture's 3-unit advance and four virtual units per unit.
+        Assert.Equal(expectedLeft, selected.Rect.X);
+    }
 }
