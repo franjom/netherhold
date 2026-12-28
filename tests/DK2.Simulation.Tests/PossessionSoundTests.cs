@@ -116,7 +116,7 @@ public sealed class PossessionSoundTests
         Assert.Equal((ushort)0x113, (ushort)impact.Event);
         Assert.Equal("WEAPON_METAL", impact.Category);   // the fixture goblin's attack type is MeleeBlade
         Assert.Equal(SoundSourceId.Of(new CreatureId(me.Id)), impact.Source);
-        Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(me.PosZ)), impact.Position);
+        Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(me.PosZ + Fp32.One)), impact.Position);
     }
 
     /// <summary>A possessed worker's act at solid rock it cannot dig or mine (<c>GameAction_PossessedCreatureAct</c>, <c>0x00514FE8</c>:

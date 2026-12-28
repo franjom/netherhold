@@ -168,11 +168,14 @@ public sealed class MeleeHitEffectTests
         });
     }
 
-    [Fact]
-    public void TheEffectsPrecedeThePairsSoundAndTheSoundKeepsItsPositionAtTheAttacker()
+    [Theory]
+    [InlineData(0, Fp32.One)]
+    [InlineData(Fp32.One / 2, Fp32.One + Fp32.One / 2)]
+    public void TheEffectsPrecedeThePairsSoundAndTheSoundKeepsItsPositionAtTheAttacker(int heightAboveFloorRaw, int expectedHeightRaw)
     {
         (GameDatabase db, WorldState world) = Open(AttackType.MeleeBlade, 4);
         CreatureState me = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(5, 5));
+        me.PosZ = heightAboveFloorRaw;
         CreatureState target = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(6, 5));
 
         ListEventSink events = Swing(db, world, me, FightTargetKind.Creature, target.Id);
@@ -180,7 +183,7 @@ public sealed class MeleeHitEffectTests
         int slash = events.Events.ToList().FindIndex(e => e.EffectRequest is { EffectId.Value: Slash });
         int sound = events.Events.ToList().FindIndex(e => e.ThingSound is { Category: "WEAPON_METAL" });
         Assert.InRange(slash, 0, sound - 1);
-        Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(me.PosZ)), events.Events[sound].ThingSound!.Value.Position);
+        Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(expectedHeightRaw)), events.Events[sound].ThingSound!.Value.Position);
     }
 
     [Fact]

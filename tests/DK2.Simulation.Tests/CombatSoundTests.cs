@@ -187,7 +187,7 @@ public sealed class CombatSoundTests
         Assert.Equal(word, (int)impact.Event);
         Assert.Equal(category, impact.Category);
         Assert.Equal(SoundSourceId.Of(new CreatureId(me.Id)), impact.Source);
-        Assert.Equal(Where(me), impact.Position);
+        Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(me.PosZ + Fp32.One)), impact.Position);
         Assert.True(impact.Voiced);
         ThingSoundRequest[] all = Sounds(events);   // the impact, then the swing's 0xDB
         Assert.Same(impact.Category, all[0].Category);
@@ -253,7 +253,7 @@ public sealed class CombatSoundTests
 
         ThingSoundRequest impact = Assert.Single(Weapon(events));
         Assert.Equal((0x113, "WEAPON_METAL"), ((int)impact.Event, impact.Category));
-        Assert.Equal(Where(me), impact.Position);
+        Assert.Equal(new FpPosition3(new Fp32(me.PosX), new Fp32(me.PosY), new Fp32(me.PosZ + Fp32.One)), impact.Position);
     }
 
     [Fact]

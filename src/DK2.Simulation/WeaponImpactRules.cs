@@ -131,7 +131,7 @@ public static class WeaponImpactRules
 
         ThingSoundRules.Request(context, system, SoundSourceId.Of(new CreatureId(attacker.Id)), category,
             (ThingSoundEvent)BySurface[surface - 1],
-            new FpPosition3(new Fp32(attacker.PosX), new Fp32(attacker.PosY), new Fp32(attacker.PosZ)));
+            new FpPosition3(new Fp32(attacker.PosX), new Fp32(attacker.PosY), new Fp32(attacker.PosZ + FloorHeightRules.Ordinary)));
     }
 
     private static void AskEffect(SimulationContext context, string system, CreatureState attacker, ushort effect, FpPosition3 target)

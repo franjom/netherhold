@@ -98,6 +98,13 @@
 - Verification: focused Simulation 45 and Behavior 2 passed. The full actual base production file with unchanged tests gave Simulation 44 passed/1 failed and Behavior 1 passed/1 failed; restored identical sources and all DK2 DLLs passed Simulation 45 and Behavior 2. Full Behavior passed 901, failed 0 and skipped 5; style 4 and license 3 passed. The actual reviewer accepted both independent one-tile height failures and the restored proof.
 - Deferred candidate: [Q966](../research/functions/00572820.md).
 
+### 014: Impact-sound request height
+
+- Status: implemented and independently reviewed; awaiting code-commit-bound stamps and Claude b47's explicit APPROVE. Not merged; [004998A0](../research/functions/004998A0.md) owns the repaired emitter scope and unchecked downstream limits. Q1993's mesh-cache command coverage remains open. Hash/save remains 648.
+- The worker's exact four-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-014-q1993-aq0jy8os\supervisor-audit`.
+- Verification: focused 47 passed; the full actual base production file with identical tests passed 36 and failed all 11 predicted height cases; exact restoration passed 47. Full Simulation passed 7061 with 0 failed/0 skipped; style 4 and license 3 passed. Fixed/restored sources and all DK2 DLLs matched; test sources and DLL matched across all phases. The actual reviewer accepted the native/code and execution proof.
+- Deferred candidate: [Q956](../research/functions/004075E0.md).
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -115,7 +122,7 @@
 |011|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers columns/alignment|merged|
 |012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
 |013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
-|014|pilot|Q956; [004075E0](../research/functions/004075E0.md)|candidate|
+|014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
 |015|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
 |017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
