@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **9/100**. Earlier Q2134 is not counted.
+- Merged: **10/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -69,7 +69,7 @@
 
 ### 010: Keeper hidden-door face
 
-- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; hero phase and other gaps remain in [0043E860](../research/functions/0043E860.md), with dig-driven coverage in [004419D0](../research/functions/004419D0.md). Hash/save remains 648.
+- Status: merged after Claude b47 APPROVE; hero phase and other gaps remain in [0043E860](../research/functions/0043E860.md), with dig-driven coverage in [004419D0](../research/functions/004419D0.md). Hash/save remains 648.
 - Code `9c29cc12f`; stamp commit `54753216b` renews 34 records (4 ok, 30 not-ok), with 0 stale stamps. One mapped unstamped record remains unverified.
 - The worker's two-file patch needed no supervisor code corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-010-q2104-jcnbqm96\supervisor-audit`.
 - Verification: focused 16, style 4, license 3 and full Presentation 3933 passed, all with 0 failed/0 skipped. The actual original production file with the new tests retained passed 15 and failed the new assertion (expected 3, actual 2); restored identical sources and DLLs passed 16. The actual reviewer accepted the code and paired proof.
@@ -87,7 +87,7 @@
 |007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
 |008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|merged|
 |009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|merged|
-|010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|implemented; independently reviewed; awaiting Claude APPROVE|
+|010|slice-27|Q2104; [0043E860](../research/functions/0043E860.md), keeper hidden-door face|merged|
 |011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|
 |012|pilot|Q964; [0044DEC0](../research/functions/0044DEC0.md)|candidate|
 |013|pilot|Q966; [00572820](../research/functions/00572820.md)|candidate|
