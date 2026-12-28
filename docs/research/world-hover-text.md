@@ -137,7 +137,9 @@ assigned count reads stored+0x6B, mirrored by Occupants; it does not add the
 separate guard-duty extra used only by the capacity-test function.
 Missing Casino lever state displays `?`.
 The Hatchery room template has no food-count field; chicken and fixture hover
-are separate object branches. A ruined Heart returns empty ordinary status.
+are separate object branches. For a ruined
+Heart DK2 returns without writing the status buffer (`0x004E9399`), so the last
+text stays; ours shows an empty line.
 
 `0x0049C8C0` uses object definition TooltipStringId normally. Gold types 1/2
 use 2544 and type 3 uses 2543, substituting its gold amount at `%73`. Its jump
