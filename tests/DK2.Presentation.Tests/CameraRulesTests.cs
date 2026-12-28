@@ -331,10 +331,10 @@ public class CameraRulesTests
     }
 
     [Fact]
-    public void TheDefaultZoomOutLimitScaleIsUnitysSerialisedValue()
+    public void TheDefaultZoomOutLimitIsHalfAgainDk2sOwn()
     {
-        Assert.Equal(1.3f, ClassicCameraSetup.DefaultZoomOutLimitScale);
-        Assert.Equal(69222, ClassicCameraSetup.ZoomOutLimit(53248, ClassicCameraSetup.DefaultZoomOutLimitScale));
+        Assert.Equal(1.5f, ClassicCameraSetup.DefaultZoomOutLimitScale);
+        Assert.Equal(79872, ClassicCameraSetup.ZoomOutLimit(53248, ClassicCameraSetup.DefaultZoomOutLimitScale));
     }
 
     [Fact]

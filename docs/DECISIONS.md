@@ -11056,7 +11056,7 @@ moves a creature within a tick. The status-timer requests of the same effect
 puffs a crossing, awaits the owner's eye.
 
 ## ADR-0478 — Allow a small configurable extension to camera zoom-out
-**Date:** 2026-10-14 · **Status:** accepted
+**Date:** 2026-10-14 · **Status:** accepted · amended 2026-12-28: the default multiplier is 1.5
 
 **Context.** The owner requested slightly more zoom-out distance after trying
 the Classic Step5 camera.
@@ -11068,6 +11068,9 @@ original bound. Initial zoom, minimum, lens and wheel increments are unchanged.
 **Consequences.** This is an explicit convenience deviation from the native
 bound in research/classic-camera.md section3. Original data and simulation
 remain unchanged; far clipping continues to follow actual zoom.
+
+**Amendment (2026-12-28).** The default multiplier is 1.5 (`ClassicCameraSetup.DefaultZoomOutLimitScale`).
+The owner finds the camera too close on modern monitors. The code had used 1.3, Unity's saved value, not 1.2.
 
 ## ADR-0479 — Room ticks between the creatures and the players
 **Date:** 2026-10-14 · **Status:** accepted · Research: binary-census.md §2, §9
