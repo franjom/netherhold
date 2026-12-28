@@ -23,9 +23,9 @@ by door installation (state 37), cleared by the door's reveal in `0x004A55F0`,
 its removal `0x004A5290`, its sale `0x004C3670` and an enemy Imp's state 39.
 The Hand resolves only the viewer's own door (`0x005992B0`), so another keeper
 hovering an unrevealed Secret Door reads Enemy Wall. The presentation reads the
-existing `TileState.SecretDoor` flag (ADR-0536); automatic opening reveal remains
-outside that simulation implementation. Unexplored terrain takes
-the fog description.
+existing `TileState.SecretDoor` flag (ADR-0536); the reveal when it opens is
+`DoorSystem.Unhide`. Over unexplored terrain DK2's status line reads the name of
+terrain 27, "Fog of War" (`0x0042D456`, `0x004F77B8`); ours still shows its description (Q2160).
 
 The near-cursor popup renderer `0x0042E590` calls a different producer,
 `0x0042D4A0`: short names, rather than the status description. That producer
