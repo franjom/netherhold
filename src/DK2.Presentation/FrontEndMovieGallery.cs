@@ -18,6 +18,7 @@ public sealed class FrontEndMovieGallery
     private readonly Func<uint, string>? _text;
     private const int IntroMovieIndex = 0;
     private const int OutroMovieIndex = 20;
+    public const int MaximumFirstRow = 16;
     public FrontEndMovieGallery(CampaignProfile profile, Func<string, bool> exists,
         Func<uint, string>? speech = null, Func<uint, string>? text = null)
     {
@@ -66,6 +67,6 @@ public sealed class FrontEndMovieGallery
 
     public void ScrollTo(int first)
     {
-        FirstRow = Math.Clamp(first, 0, Entries.Count - 5);
+        FirstRow = Math.Clamp(first, 0, MaximumFirstRow);
     }
 }

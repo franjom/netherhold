@@ -263,7 +263,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
     private static FrontEndScrollBar ArmedMovieBar()
     {
         var bar = new FrontEndScrollBar(FrontEndPages.Get(FrontEndPage.Movies).Widgets.First(w => w.Id.Value == 52).DrawRect);
-        bar.Bar.Arm(17);
+        bar.Bar.Arm(FrontEndMovieGallery.MaximumFirstRow);
         bar.Bar.FixedThumbLength = MovieScrollThumbLength;
         return bar;
     }

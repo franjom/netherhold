@@ -287,7 +287,7 @@ public sealed class FrontEndMenuHudTests
         hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);   // the bar is armed by the page's first update
         HudDraw[] draws = Draws(hud);
         var bar = new FrontEndScrollBar(FrontEndPages.Get(FrontEndPage.Movies).Widgets.First(w => w.Id.Value == 52).DrawRect);
-        bar.Bar.Arm(17);
+        bar.Bar.Arm(16);
         // Up arrow, track and down arrow at the bar's origin plus the glow padding, the thumb cut from art row 8.
         const int pad = FrontEndScrollBar.GlowPadding;
         FrontEndPoint origin = bar.ArtOrigin(0);
@@ -325,6 +325,42 @@ public sealed class FrontEndMenuHudTests
         HudDraw thumb = Assert.Single(draws, d => d.Image.Path == FrontEndScrollBar.ThumbArt);
         Assert.Equal(64f, thumb.Rect.Height);
         Assert.Equal(new HudRect(0, 8 / 32f, 1, 16 / 32f), thumb.Uv);
+    }
+
+    [Fact]
+    public void HoldingTheMovieDownArrowStopsAtTheOutroPage()
+    {
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true, speech: id => "S" + id, text: id => "X" + id);
+        FrontEndSession session = Session();
+        using FrontEndMenuHud hud = Menu(session);
+        hud.Model.SetMovieGallery(gallery);
+        Assert.True(session.TryShowPage(FrontEndPage.Movies));
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        Assert.Equal(0, gallery.FirstRow);
+        FrontEndWidget scrollbar = FrontEndPages.Get(FrontEndPage.Movies).Widgets.First(w => w.Id.Value == 52);
+        var probe = new FrontEndScrollBar(scrollbar.DrawRect);
+        FrontEndRect screen = probe.Screen;
+        var down = new FrontEndPointer(screen.X + screen.Width / 2, screen.Y + screen.Height - 2, true);
+        for (int step = 1; step <= 16; step++)
+        {
+            hud.Advance(down, 0, step);
+        }
+        HudRect thumbAtSixteen = Assert.Single(Draws(hud), draw => draw.Image.Path == FrontEndScrollBar.ThumbArt).Rect;
+        for (int step = 17; step <= 20; step++)
+        {
+            hud.Advance(down, 0, step);
+        }
+        HudRect thumbAtTwenty = Assert.Single(Draws(hud), draw => draw.Image.Path == FrontEndScrollBar.ThumbArt).Rect;
+        Assert.Equal(thumbAtSixteen, thumbAtTwenty);
+        hud.Sync();
+        Assert.Equal(16, gallery.FirstRow);
+        HudDraw[] draws = Draws(hud);
+        HudLabel first = Assert.IsType<HudLabel>(LabelDraw(draws, hud, 59).Image.Label);
+        HudLabel last = Assert.IsType<HudLabel>(LabelDraw(draws, hud, 63).Image.Label);
+        Assert.Equal("S1420", string.Concat(first.Geometry.Glyphs.Select(g => g.Character)));
+        Assert.Equal("X2843", string.Concat(last.Geometry.Glyphs.Select(g => g.Character)));
     }
 
     [Fact]

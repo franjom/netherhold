@@ -58,8 +58,37 @@ public sealed class FrontEndMovieGalleryTests
         Assert.Equal("Mov_Shots/M-005-0", gallery.Entries[6].Thumbnail);
         Assert.False(new FrontEndMovieGallery(profile, _ => false).Entries[6].Available);
         gallery.ScrollTo(99);
-        Assert.Equal(17, gallery.FirstRow);
+        Assert.Equal(16, gallery.FirstRow);
         Assert.Equal(5, gallery.Visible.Count);
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(16, 16)]
+    [InlineData(17, 16)]
+    [InlineData(99, 16)]
+    public void MovieScrollPositionIsClampedToTheNativeRange(int requested, int expected)
+    {
+        var gallery = new FrontEndMovieGallery(new CampaignProfile(), _ => true);
+        gallery.ScrollTo(requested);
+        Assert.Equal(expected, gallery.FirstRow);
+        Assert.Equal(5, gallery.Visible.Count);
+    }
+
+    [Fact]
+    public void TheLastVisibleMoviePageEndsWithTheOutro()
+    {
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true, speech: id => "S" + id, text: id => "X" + id);
+        gallery.ScrollTo(99);
+        Assert.Equal(16, gallery.FirstRow);
+        Assert.Equal(22, gallery.Entries.Count);
+        Assert.Equal(5, gallery.Visible.Count);
+        Assert.Equal("Data/Movies/Outro.tgq", gallery.Visible[4].Path);
+        Assert.Equal("X2843", gallery.Visible[4].Title);
     }
 
     [Theory]
