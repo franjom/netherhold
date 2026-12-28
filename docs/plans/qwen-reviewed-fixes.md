@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **7/100**. Earlier Q2134 is not counted.
+- Merged: **8/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -54,7 +54,7 @@
 
 ### 008: Options numeric endpoints
 
-- Status: verified; awaiting Claude APPROVE; unmerged. Numeric endpoints alone are built; [Q2140 geometry/state remains open](../research/functions/00414750.md). Hash/save remains 647.
+- Status: merged after Claude b47's explicit APPROVE. Numeric endpoints alone are built; [Q2140 geometry/state remains open](../research/functions/00414750.md). Hash/save remains 647.
 - Attempt 1 failed with 11 test-style errors before behavior tests. Attempt 2 made no edits or tests and ended at the client output cap. Attempt 3 reused the first production patch with six `var` and four collection-style corrections and passed its validators. Supervisor-only production edits corrected the native citation and named the existing 640/1920 constants without changing arithmetic. Final supervisor test-only cleanup added explicit `x`/`y`/`size`/`advance` names at the `Digits` call sites, including `CheckSlider`; signatures, values, order and assertions were unchanged. The primary reviewer accepted the exact cleanup and its newly executed validation artifacts. The final code and execution artifacts were independently accepted; supervisor acceptance is recorded for that reviewed result. Audit: Concord `QWEN-FIX-008-Q2140-ENDPOINTS`.
 - Verification: endpoint HUD tests passed 15; the original renderer with new metadata/tests retained passed 9 and failed all 6 new cases; restored code passed 15. Full Presentation passed 3930, style 4 and license 3, all with 0 failed/0 skipped. The actual reviewer accepted the final code and execution artifacts.
 - The [owner-requested output-cap default](../../tools/qwen/README.md#configured-output-limit) was separately approved by Claude b47 and merged as `4d7aeead3`; all 44 Python tests passed on master. Concord `QWEN-OUTPUT-CAP-DEFAULT-20261228` owns that tooling change; it is not another game fix.
@@ -71,7 +71,7 @@
 |005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged|
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
 |007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
-|008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|verified; awaiting Claude APPROVE; unmerged|
+|008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|merged|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
 |011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|
