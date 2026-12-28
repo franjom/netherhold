@@ -20036,3 +20036,28 @@ meant the hero's double heal is unknown.
 **Consequences.** Hash/save 636, pin `0xA66918E04256122C`, no new saved fields. Water and lava cost a
 creature that cannot cross them four times what they did. Settles Q771 for terrain only. Amends ADR-0759
 (Not built, (a)) and ADR-0765 (terrain no longer waits for the health pass).
+
+## ADR-0850 - campaign land and sound timing stay per frame; the pause follows DK2
+**Date:** 2026-12-28 | **Status:** accepted | **Systems:** hud-front-end, audio
+
+**Context.** Slice 30 of the deep check found two places where DK2 steps by the turn and ours by the frame.
+On the campaign map a land nobody points at falls 8 units an object turn (`0x004A361F`), 2.25 s from the top
+if the front end runs four turns a second (its rate is unread); the owner found that far too slow on
+2026-10-26. In a level the sound manager and the speech system update once per due turn, paused or not
+(loop `0x005266D1`-`0x00526BE1`). STRONGLY INFERRED; nothing captured. Records `functions/004A35E0.md`,
+`functions/005674F0.md`, `functions/005681D0.md`.
+
+**Decision (owner).**
+1. Land keeps falling at the speed it rises, not DK2's 8 units a turn. Both are to run on real time at
+   today's speed on a 60 Hz screen, 480 units a second, so the refresh rate no longer changes them.
+2. Speech, the subtitle times and the slow-frame throttle keep stepping every frame in ours. A line may end
+   or start up to a turn earlier than in DK2.
+3. A paused game follows DK2: a waiting Mentor line does not start (`0x0056828A`), a playing line still ends
+   and subtitles still advance, and the music level keeps decaying.
+
+**Not built yet.** The real-time land speed (Q2179), the held Mentor line (Q2214) and the music decay under
+pause (Q2215). Until then the land's speed follows the refresh rate.
+
+**Consequences.** Points 1 and 2 are declared differences, not gaps. DK2 raises the land 8 units a frame
+(`0x00538D00`), so on a screen that is not 60 Hz the rise will differ from DK2's too. Presentation only: no
+hash or save change.
