@@ -183,7 +183,8 @@ global pixel equivalence or99% motion fidelity.
 
 STRONGLY INFERRED binary: 0x004066A0 polls ordinary input only on the first inner pass
 and after 0x0044D590 permits it. It decays signed horizontal/vertical counters
-at HUD+0x1094/+0x1098 one step toward zero, then calls0x00406DF0. That function
+at HUD+0x1094/+0x1098 one step toward zero, then calls0x00406DF0, unless HUD+0x10A8 (the idle
+camera, set at 0x0040753B after 180000 ms without pointer movement) is non-zero (0x004067C0). That function
 submits five-pixel edge directions first, followed by non-Ctrl arrow bindings.
 0x00407070 emits one action126 per direction and adds signed2 to its counter,
 clamping each counter to[-6,6]. Shift sets the keyboard packet's fast flag;
@@ -204,10 +205,11 @@ distance and five-frame release tail are frame-rate dependent in DK2. The
 ScrollSpeed preference defaults to10 at profile+0xF9 in0x0055F040 and when its
 registry value is absent in0x0055F6D0. It is distinct from the level tick rate.
 
-Host frame rate (2026-12-03). How often DK2 runs this is not known. 0x004039A0 calls 0x004066A0 at
-0x00403E44 inside a three-pass loop and 0x004066A0 acts on the first pass only; the caller of
-0x004039A0 (vtable slot 0x0066C4B4) is unread, so "once per rendered frame" is HYPOTHESIS, and
-display pacing is unmeasured (torch-animation.md, Q890). STRONGLY INFERRED binary: Engine_BeginFrame
+Host frame rate (2026-12-03; caller corrected 2026-12-28). 0x004039A0 calls 0x004066A0 at
+0x00403E44 inside a three-pass loop and 0x004066A0 acts on the first pass only. The session loop
+calls 0x004039A0 (interface slot +0x10) at 0x00526649, once per loop pass, before the due turns and
+the accepted-render test ([00526590](functions/00526590.md)). How fast that loop runs, and so the
+display pacing, is unmeasured (torch-animation.md, Q890). STRONGLY INFERRED binary: Engine_BeginFrame
 0x00575700 measures frames per second each frame with no wait in its body, and 0x0058E580 turns it
 into a shadow-range target `(fps - 10) * 0.25`; the range steps 0.1 toward the target outside a 0.5
 dead band and is clamped to 0..2.5, so the governor's band runs from 10 to 20 frames per second.

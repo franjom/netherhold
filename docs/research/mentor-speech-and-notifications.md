@@ -212,11 +212,12 @@ game seconds as `1 + Random(8)`.
 The routine at **`0x00407380`**, in `DefaultPlayerInterface.cpp` (a vtable method, run
 per frame). It is the whole of DK2's "player has wandered off" behaviour.
 
-**Activity is cursor movement and nothing else.** The handler keeps the last
+**Activity is cursor movement or a key event** (corrected 2026-12-28). The handler keeps the last
 cursor position on the interface and compares it each frame; on any change it
-re-stamps a millisecond timestamp and clears the fired latch. Keyboard input,
-camera keys and unit orders do not themselves reset it — only the pointer moving
-does.
+re-stamps a millisecond timestamp and clears the fired latch. The interface's key
+handler [`0x00405010`](functions/00405010.md) does the same at its head (timestamp
+`+0x109C` at `0x00405065`, latch `+0x10A0` at `0x0040506B`). Unit orders do not
+themselves reset it.
 
 The clock is the `timeGetTime`-based wrapper at `0x005B5E90`, so these are **real
 milliseconds**: they do not scale with game speed, and pausing does not stop
