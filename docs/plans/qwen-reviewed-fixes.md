@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **14/100**. Earlier Q2134 is not counted.
+- Merged: **15/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded bug description, native/data evidence, exact allowed paths and independent observable acceptance criteria before dispatch.
@@ -108,7 +108,7 @@
 
 ### 015: Created-Imp landing contact sound
 
-- Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; [00481750](../research/functions/00481750.md) owns the repaired contact sound, and [0046EAB0](../research/functions/0046EAB0.md) retains the other creation and level-start landing gaps. Hash/save remains 648.
+- Status: merged after Claude b47's explicit APPROVE; [00481750](../research/functions/00481750.md) owns the repaired contact sound, and [0046EAB0](../research/functions/0046EAB0.md) retains the other creation and level-start landing gaps. Hash/save remains 648.
 - At code `3d6065a74`, six independent not-ok renewals were applied; both owners and all four carries remain PARTIAL.
 - The worker applied the exact prescribed two-file patch and ran no tests. Its adapter execution remains FAILED/REJECTED after IDE0007 in the supervisor-prescribed SoundSourceId declaration; the supervisor changed only that declaration to `var`. The corrected result was accepted after actual independent review. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-015-q1714-jdkubspf\supervisor-audit`.
 - Original checkpoint verification: focused 36 passed; the full actual base production file with identical tests passed 35 and failed the new command-origin F6 assertion; exact restoration passed 36. Full Simulation passed 7062 with 0 failed/0 skipped; style 4 and license 3 passed. Test source/DLL matched across all phases, and fixed/restored production and all DK2 DLLs matched; identities were recorded before execution.
@@ -133,7 +133,7 @@
 |012|slice-28|Q2131; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers numeric padding|merged|
 |013|slice-24|Q1992; [00499C20](../research/functions/00499C20.md), whip request height|merged|
 |014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|merged|
-|015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|implemented; independently reviewed; awaiting Claude APPROVE|
+|015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|merged|
 |016|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
 |017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|candidate|
