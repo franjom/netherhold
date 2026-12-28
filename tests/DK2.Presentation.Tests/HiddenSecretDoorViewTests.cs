@@ -74,6 +74,37 @@ public sealed class HiddenSecretDoorViewTests
     }
 
     [InstallFact]
+    public void AnotherPlayersHiddenDoorAlwaysUsesTheIntactWallFace()
+    {
+        (GameDatabase? database, WorldState? world, DoorState? door) = Level8WithASecretDoor();
+        var view = new WorldView(database, Stranger);
+        int floorHealth = world.Tile(door.X, door.Y).Health;
+        Assert.InRange(floorHealth, 1, 660);
+
+        Assert.Equal(3, view.TileAt(world, door.X, door.Y).FaceTexture);
+        Assert.Equal(floorHealth, world.Tile(door.X, door.Y).Health);
+
+        world.Tile(door.X, door.Y).Health = 1;
+        Assert.Equal(3, view.TileAt(world, door.X, door.Y).FaceTexture);
+        Assert.Equal(1, world.Tile(door.X, door.Y).Health);
+    }
+
+    [InstallFact]
+    public void OrdinaryWallsStillChooseTheirDamageFrame()
+    {
+        (GameDatabase? database, WorldState? world, DoorState? door) = Level8WithASecretDoor();
+        WorldState walled = WallInsteadOfTheDoor(database, door);
+        var view = new WorldView(database, Stranger);
+        ref TileState tile = ref walled.Tile(door.X, door.Y);
+
+        tile.Health = 900;
+        Assert.Equal(3, view.TileAt(walled, door.X, door.Y).FaceTexture);
+
+        tile.Health = 100;
+        Assert.Equal(0, view.TileAt(walled, door.X, door.Y).FaceTexture);
+    }
+
+    [InstallFact]
     public void OnceUncoveredTheDoorIsDrawnForEveryone()
     {
         (GameDatabase? database, WorldState? world, DoorState? door) = Level8WithASecretDoor();
