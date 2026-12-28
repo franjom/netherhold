@@ -54,11 +54,11 @@
 
 ### 008: Options numeric endpoints
 
-- Status: reviewed; awaiting code commit, independent stamp renewal and Claude APPROVE; unmerged. Numeric endpoints alone are built; [Q2140 geometry/state remains open](../research/functions/00414750.md). Hash/save remains 647.
+- Status: verified; awaiting Claude APPROVE; unmerged. Numeric endpoints alone are built; [Q2140 geometry/state remains open](../research/functions/00414750.md). Hash/save remains 647.
 - Attempt 1 failed with 11 test-style errors before behavior tests. Attempt 2 made no edits or tests and ended at the client output cap. Attempt 3 reused the first production patch with six `var` and four collection-style corrections and passed its validators. Supervisor-only production edits corrected the native citation and named the existing 640/1920 constants without changing arithmetic. The final code and execution artifacts were independently accepted; supervisor acceptance is recorded for that reviewed result. Audit: Concord `QWEN-FIX-008-Q2140-ENDPOINTS`.
 - Verification: endpoint HUD tests passed 15; the original renderer with new metadata/tests retained passed 9 and failed all 6 new cases; restored code passed 15. Full Presentation passed 3930, style 4 and license 3, all with 0 failed/0 skipped. The actual reviewer accepted the final code and execution artifacts.
-- Commit the [owner-requested output-cap default](../../tools/qwen/README.md#configured-output-limit) separately: 44 Python tests passed, and the configured-cap regression failed two subtests against the old adapter. Concord `QWEN-OUTPUT-CAP-DEFAULT-20261228` owns this tooling change; it is not another game fix.
-- The endpoint code/canonical-doc commit must precede fresh independent renewal of `00414750`, `00528EF0`, `00528FB0`, `005298E0` and `0052A1F0`; their old stamps are temporarily removed. After that code commit, freshly check the new `00415650` mapping and separately assess the whole `00414850` mapping/status; those outcomes remain pending. Partial callback/helper, gift/session and geometry/state gaps remain in their canonical records. Claude b47 approval and merge are still required.
+- The [owner-requested output-cap default](../../tools/qwen/README.md#configured-output-limit) was separately approved by Claude b47 and merged as `4d7aeead3`; all 44 Python tests passed on master. Concord `QWEN-OUTPUT-CAP-DEFAULT-20261228` owns that tooling change; it is not another game fix.
+- Endpoint code is committed at `4215f7472`; seven independent PARTIAL/not-ok stamps are committed in `b497343c7`. Retained [geometry/state and related gaps](../research/functions/00414750.md) include Q2140, Q1460, Q2141, Q2126 and Q2143; [generic digit coverage Q2200](../research/functions/00415650.md) remains open. The verifiers and primary reviewer accepted the endpoint code; no qualifying session-origin formatter reach is claimed.
 
 ## Queue
 
@@ -71,7 +71,7 @@
 |005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged|
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
 |007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
-|008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|reviewed; pending code commit/stamps/Claude APPROVE; unmerged|
+|008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|verified; awaiting Claude APPROVE; unmerged|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
 |011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|

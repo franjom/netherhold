@@ -85,8 +85,8 @@ and records the selected row at `+0x10D`.
 
 `0x00414750` draws the slider through `0x00414850`, then its end labels.
 The latter uses runtime GUI slots `+0x144`, `+0x15F`, `+0x17A`, `+0x195`;
-resource table `0x006A8120` identifies the shipped horizontal left/right
-arrows, background and thumb. `0x0042A9F0` draws clipped action/modifier/key
+[GUI catalogue entries 12–15](functions/0052CB40.md) identify the shipped horizontal
+left/right arrows, background and thumb. `0x0042A9F0` draws clipped action/modifier/key
 columns at native offsets0/200/300 with renderer font line height.
 Its keyboard list has Continue and Back, rather than the front-end icons.
 User-camera editing and the extra Message Tabs, Alternative Scroll and World

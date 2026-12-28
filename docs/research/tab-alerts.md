@@ -60,8 +60,8 @@ Dungeon maps. Categories used: 0 (`0xF3` gold 40 s in level1, `0xF2` mana 30 s i
 `0xF8` Creatures tab in level4), 1 (rooms; level1 flashes Lair 2 and Hatchery 4), 3 (door
 1, level3), 4 (trap 3, level3) and 5 (spells). The room value is the one
 [0x00410AE0](functions/00410AE0.md) returns and the room tool stores at `+0x13F4`. Reading it
-as the room type id fits level1's tutorial (Lair, then Hatchery) but is HYPOTHESIS: that record
-describes the iterator as resolving a display-order byte. No shipped level flashes the Rooms,
+as the room type id is right (binary, 2026-12-28): the display order is only the lookup key, and
+the value returned is the room id (`0x0050D195`, `0x00410B9B`). No shipped level flashes the Rooms,
 Spells or Workshop tab directly (FB/FA/F9): those arms are inert in the corpus, and the
 tabs flash only as the route to a flashed item. Most durations are 0 (until used or
 cleared); My Pet Dungeon uses 3-5 s.

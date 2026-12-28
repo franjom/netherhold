@@ -130,7 +130,8 @@ relative to768 for readability; DK2 uses3device pixels. Matched acceptance is pe
 [Mode7 rendering](functions/00598880.md) unprojects the continuous pointer
 position, without a separate inside-map or discovery guard. Engine eyeZ is-8,
 rotation identity, focal240pixels and view distance10. Viewport endpoints are
-(466W/640,33H/480)..(594W/640,225H/480), with integer division. Ordinary scene
+(466W/640,33W/640)..(594H/480,225H/480), with integer division (0x00598BC1..0x00598C18;
+the MapOver picture over it takes 33H/480 and 594W/640, so the two agree only at 4:3). Ordinary scene
 visibility still applies. The adapter uses a dedicated overhead render texture;
 it maps native view distance to Unity's far plane. The keeper legend bounds
 are(466W/640,266H/480)..(572W/640,417H/480). Rendered comparison is pending.

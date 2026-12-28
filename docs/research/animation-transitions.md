@@ -71,7 +71,7 @@ overrides and their flags, rather than setting the phase advance rate; see their
 ## 3. Render factor producer — STRONGLY INFERRED
 
 `0x00526590` passes its record at session `+0x278` to the renderer's virtual
-slot `+0x2C` (`0x00598880`). Record word 0 is the turn stamp; word 1 is
+slot `+0x2C` (`0x00598880`), through the bridge (`0x00526CE8`, `0x0043B220`, `0x0043C14C`). Record word 0 is the turn stamp; word 1 is
 `floor(elapsedMilliseconds * 256 / floor(1000 / turnsPerSecond))`.
 At four turns per second the divisor is 250 ms. The renderer divides word 1
 by 256 before `0x00575A00` stores the factor used by the mesh drawer.

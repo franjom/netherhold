@@ -163,7 +163,8 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
 
 ## Active continuation
 
-- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen008 endpoint work and pending gates](plans/qwen-reviewed-fixes.md#008-options-numeric-endpoints).
+- Sequential Qwen-assisted corrections: [active plan](plans/qwen-reviewed-fixes.md); current [Qwen008 verification and merge state](plans/qwen-reviewed-fixes.md#008-options-numeric-endpoints).
+- Owner-queued personal [Q2075/Q1253](research/open-questions.md) anger-rate work follows Qwen008 and precedes Qwen009; Claude6862 reviews and the owner approves merge. It is outside the Qwen batch count.
 - The modern-rendering audit's replacements are done: the chunk upload tweak (12) landed after items 9, 11, 16 and 17; see [what was kept and why](../godot/README.md#rendering-choices-already-measured). Open: the owner's choice of default lighting.
 
 Q712, the Level 5 draw-continuation investigation, is answered through turn 1900.

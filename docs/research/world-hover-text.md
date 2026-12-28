@@ -23,9 +23,9 @@ by door installation (state 37), cleared by the door's reveal in `0x004A55F0`,
 its removal `0x004A5290`, its sale `0x004C3670` and an enemy Imp's state 39.
 The Hand resolves only the viewer's own door (`0x005992B0`), so another keeper
 hovering an unrevealed Secret Door reads Enemy Wall. The presentation reads the
-existing `TileState.SecretDoor` flag (ADR-0536); automatic opening reveal remains
-outside that simulation implementation. Unexplored terrain takes
-the fog description.
+existing `TileState.SecretDoor` flag (ADR-0536); the reveal when it opens is
+`DoorSystem.Unhide`. Over unexplored terrain DK2's status line reads the name of
+terrain 27, "Fog of War" (`0x0042D456`, `0x004F77B8`); ours still shows its description (Q2160).
 
 The near-cursor popup renderer `0x0042E590` calls a different producer,
 `0x0042D4A0`: short names, rather than the status description. That producer
@@ -67,7 +67,7 @@ then **one added**. The ordinary constructor value `0xCCC` displays 80.
 Hero-owner and neutral-owner creatures use templates 2412 and 2415. Other
 nonowned keepers' creatures return empty status. Owned IsHorny creatures use
 2793, the volatile mood sentence. Personal names use the indexed name pool,
-with separate special-definition and multiplayer paths: the Lord of the Land
+with separate special-definition and Japanese-release (`0x006DC428`) paths: the Lord of the Land
 (creature29) takes a campaign map-slot string (mapping in [the formatter](functions/0048D880.md)); otherwise a
 non-zero `+0x895` replaces the pool name, so Unique Goblin reads "Name: Grubb". The formatter accepts
 the resolved identity from the asset provider; it consumes no RNG.
@@ -137,7 +137,9 @@ assigned count reads stored+0x6B, mirrored by Occupants; it does not add the
 separate guard-duty extra used only by the capacity-test function.
 Missing Casino lever state displays `?`.
 The Hatchery room template has no food-count field; chicken and fixture hover
-are separate object branches. A ruined Heart returns empty ordinary status.
+are separate object branches. For a ruined
+Heart DK2 returns without writing the status buffer (`0x004E9399`), so the last
+text stays; ours shows an empty line.
 
 `0x0049C8C0` uses object definition TooltipStringId normally. Gold types 1/2
 use 2544 and type 3 uses 2543, substituting its gold amount at `%73`. Its jump

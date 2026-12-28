@@ -37,7 +37,7 @@ For the shipped ordinary profile, focal length is therefore 640 pixels.
 Before adding the engine offset it converts focus to `(gameX,gameY,-gameZ)`;
 converting that engine frame to Unity `(x,-z,-y)` preserves positive focus height.
 
-0x0058A6F0 scales projection by focal length divided by each viewport extent.
+0x0058A6F0 scales projection by focal length divided by half of each viewport extent.
 STRONGLY INFERRED (whole decompile and instructions rechecked 2026-10-16):
 0x0044D550 supplies the visibility distance as the larger of twice active
 zoom (+0xD80) and active view distance (+0xD8A), converted to world units.
@@ -75,7 +75,7 @@ Every Camera_SetMode branch (0x0044B04F, 0x0044B2FF, 0x0044B4F0, 0x0044B807) set
 from the preset's MaxZoom (53248; no shipped level overrides preset 3). The renderer reads
 `-(zoom/4096)·640/[0x00756EEC]` at 0x00598D10..0x00598D22, where 0x00756EEC is the screen width
 (Camera_Update 0x0044C075 builds a rect from it and 0x00756EF0). The focal length is lens·320 = 640
-(0x00598D26..0x00598DE2), and 0x0058A6F0 divides it by the viewport extents. The camera rect is the
+(0x00598D26..0x00598DE2), and 0x0058A6F0 divides it by half the viewport extents. The camera rect is the
 whole screen (0x004498F0, called from 0x0043ABD8 and 0x00442F1B); the shortened viewport is the
 renderer's own, set through the view's virtual +0x34 by 0x00417170. The rect (left, top, right, bottom) = (0, H/8, W, 7H/8)
 that 0x0044D320 blends in over 2 s is a letterbox; its guards and mode-change retargeting are in
@@ -242,7 +242,7 @@ switch is unread.
 Keyboard yaw packets carry elapsed clock milliseconds masked to26bits from
 HUD+0x10B8; instruction0x00403E66 writes that clock at the end of an inner pass.
 0x004422F0 masks the submitted angle to11bits;0x00449D40 adds it to yaw unless
-flag bit1 locks yaw. Thus one input millisecond is one of2048 angle units,
+flag mask 0x01 (0x00449D57) locks yaw. Thus one input millisecond is one of2048 angle units,
 with pan preceding yaw. Keyboard zoom submits signed1024 to action7, but
 0x004422B0 consumes only its sign: the wheel's multiplicative rule still applies.
 
@@ -270,9 +270,12 @@ the Mono conversion trap is recorded in `docs/TRAPS.md`.
 ## 8. Projection widening and reference matching, 2026-10-23
 
 STRONGLY INFERRED binary and executable oracle:0x0058A6F0 divides the supplied pixel
-focal length by viewport width/height. With focal640, changing a1600x1200
-viewport to1600x900 keeps horizontal normalized scale0.4 and changes vertical
-scale from0.533333 to0.711111. Viewport cropping does not change the lens.
+focal length by centre less left and centre less top (0x0058A7BE, 0x0058A7D6), and
+0x00575A00 puts the centre at the middle of the rectangle (0x00575AFA..0x00575B4E): half the
+width and height. With focal640, changing a1600x1200 viewport to1600x900 keeps the horizontal
+scale0.8 and changes the vertical one from1.066667 to1.422222. Viewport cropping does not
+change the lens. (Corrected 2026-12-28: the scales here were half of these, because the oracle
+test passes the full width and height as the centre.)
 The ordinary renderer0x00598880 supplies the lens independently of the crop;
 its conversion is in section2.
 
