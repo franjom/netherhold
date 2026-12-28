@@ -67,7 +67,7 @@ then **one added**. The ordinary constructor value `0xCCC` displays 80.
 Hero-owner and neutral-owner creatures use templates 2412 and 2415. Other
 nonowned keepers' creatures return empty status. Owned IsHorny creatures use
 2793, the volatile mood sentence. Personal names use the indexed name pool,
-with separate special-definition and multiplayer paths: the Lord of the Land
+with separate special-definition and Japanese-release (`0x006DC428`) paths: the Lord of the Land
 (creature29) takes a campaign map-slot string (mapping in [the formatter](functions/0048D880.md)); otherwise a
 non-zero `+0x895` replaces the pool name, so Unique Goblin reads "Name: Grubb". The formatter accepts
 the resolved identity from the asset provider; it consumes no RNG.
