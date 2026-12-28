@@ -60,6 +60,12 @@
 - The [owner-requested output-cap default](../../tools/qwen/README.md#configured-output-limit) was separately approved by Claude b47 and merged as `4d7aeead3`; all 44 Python tests passed on master. Concord `QWEN-OUTPUT-CAP-DEFAULT-20261228` owns that tooling change; it is not another game fix.
 - Endpoint code is committed at `4215f7472`; seven independent PARTIAL/not-ok stamps are committed in `b497343c7`. Retained [geometry/state and related gaps](../research/functions/00414750.md) include Q2140, Q1460, Q2141, Q2126 and Q2143; [generic digit coverage Q2200](../research/functions/00415650.md) remains open. The verifiers and primary reviewer accepted the endpoint code; no qualifying session-origin formatter reach is claimed.
 
+### 009: Top Keepers header font
+
+- Status: implemented and independently reviewed; awaiting code-commit-bound stamp renewal and Claude b47's explicit APPROVE. Not merged; remaining gaps are in [0053DBD0](../research/functions/0053DBD0.md).
+- The worker completed the prescribed two-file patch without supervisor code corrections and ran no tests. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-009-q2138-header-font-attempt2-2_zey8wo\supervisor-audit`.
+- Supervisor verification: full Presentation 3931 passed, focused class 25 passed, style 4 passed and license 3 passed, all with 0 failed/0 skipped. The original production renderer with the new test retained passed 24 and failed the new font assertion; restored byte-identical sources passed 25. The actual reviewer accepted the code and paired regression proof.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -72,7 +78,7 @@
 |006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged|
 |007|slice-19/unit11|Q1701; [00457880](../research/functions/00457880.md), scaled experience threshold|merged|
 |008|slice-28|Q2140; [00414750](../research/functions/00414750.md), Options numeric endpoints|merged|
-|009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|
+|009|slice-28|Q2138; [0053DBD0](../research/functions/0053DBD0.md), Top Keepers header font|implemented; independently reviewed; awaiting stamps and Claude APPROVE|
 |010|slice-27|Q2104; [004419D0](../research/functions/004419D0.md)|candidate|
 |011|slice-27|Q1920; [00444970](../research/functions/00444970.md)|candidate|
 |012|pilot|Q964; [0044DEC0](../research/functions/0044DEC0.md)|candidate|

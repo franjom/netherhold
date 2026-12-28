@@ -492,17 +492,18 @@ public sealed partial class FrontEndMenuHud : IDisposable
     /// <summary>A synthetic text widget for the statistics and hi-score pages; the colour is a
     /// LabelColour index.</summary>
     private void Cell(FrontEndRect rect, string text, uint colour, FrontEndTextAlignment alignment,
-        FrontEndVerticalAlignment vertical = FrontEndVerticalAlignment.Centre, bool clip = false)
+        FrontEndVerticalAlignment vertical = FrontEndVerticalAlignment.Centre, bool clip = false, FrontEndFont? font = null)
     {
         var widget = new FrontEndWidget(new FrontEndWidgetId((ushort)(0xF000 + _resultWidgets.Count)), 7, rect, default, 0, default,
             default, FrontEndPage.None, false, 0, FrontEndDrawKind.MediumText, 0, colour << 16, 0, 0, 0);
         _resultWidgets.Add(widget);
-        AddLabel(widget, text, new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), alignment, vertical, clip);
+        AddLabel(widget, text, font ?? new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), alignment, vertical, clip);
     }
 
-    /// <summary>Page 18's header and rows (0x0053DBD0): rank, score, level label and name in DK2's
+    /// <summary>Page 18's header and rows (0x0053DBD0): rank, score, level label and name in our
     /// columns (640-unit x ranges); the entry row shows a caret. The header is (255, 168, 0), the
-    /// entry row red, the top row the label colour (+0x3031E, white) and the rest grey.</summary>
+    /// entry row red, the top row the label colour (+0x3031E, white) and the rest grey. The header
+    /// is 20-point, the rows 14-point; the columns and alignment remain Q2138.</summary>
     private void AddHiScoreLabels(FrontEndWidget row, CampaignMapController campaign)
     {
         FrontEndRect band = row.DrawRect;
@@ -514,10 +515,11 @@ public sealed partial class FrontEndMenuHud : IDisposable
         if (row.DrawArgument1 == 10)
         {
             uint header = ColourIndex(FrontEndTextColour.Value);
-            Cell(Column(50, 160), _sources.Text(80), header, FrontEndTextAlignment.Centre);
-            Cell(Column(150, 260), _sources.Text(82), header, FrontEndTextAlignment.Centre);
-            Cell(Column(260, 400), _sources.Text(2042), header, FrontEndTextAlignment.Centre);
-            Cell(Column(400, 639), _sources.Text(83), header, FrontEndTextAlignment.Centre);
+            var headerFont = new FrontEndFont(FrontEndFontFamily.FrontEnd, 20);
+            Cell(Column(50, 160), _sources.Text(80), header, FrontEndTextAlignment.Centre, font: headerFont);
+            Cell(Column(150, 260), _sources.Text(82), header, FrontEndTextAlignment.Centre, font: headerFont);
+            Cell(Column(260, 400), _sources.Text(2042), header, FrontEndTextAlignment.Centre, font: headerFont);
+            Cell(Column(400, 639), _sources.Text(83), header, FrontEndTextAlignment.Centre, font: headerFont);
             return;
         }
         int index = (int)row.DrawArgument1;

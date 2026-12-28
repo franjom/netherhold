@@ -620,4 +620,48 @@ public sealed class FrontEndMenuHudTests
         FrontEndPoint far = FrontEndBox.ToUnits(left + 640 * scale, top + 480 * scale, width, height);
         Assert.Equal(640f, far.X, 2); Assert.Equal(480f, far.Y, 2);
     }
+
+    [Fact]
+    public void TheTopKeepersHeaderUsesTheTwentyPointFontAndItsRowsTheFourteenPoint()
+    {
+        var headerFont = new BitmapFont(20, Font.Glyphs);
+        var bodyFont = new BitmapFont(14, Font.Glyphs);
+        var sources = new Sources();
+        sources.FontOverrides.Add(new FrontEndFont(FrontEndFontFamily.FrontEnd, 20), headerFont);
+        sources.FontOverrides.Add(new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), bodyFont);
+        FrontEndSession session = Session();
+        var map = new CampaignMapController(session, new CampaignProfile(), false,
+            _ => throw new InvalidOperationException(), [new HiScoreEntry(123456, "ROW_NAME", "ROW_LEVEL")]);
+        using FrontEndMenuHud hud = Menu(session, sources, map);
+        hud.Sync();
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(4)), true), 0, 0);   // Main to Extras
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        session.Update(TimeSpan.FromSeconds(3));   // the station's path plays out
+        hud.Sync();
+        Assert.Equal(FrontEndPage.Extras, hud.Model.Page);
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(19)), true), 0, 0);   // Extras to HighScores
+        hud.Advance(new FrontEndPointer(-100, -100, false), 0, 0);
+        HudDraw[] draws = Draws(hud);
+        Assert.Equal(FrontEndPage.HighScores, hud.ShownPage);
+
+        string TextOf(HudDraw draw)
+        {
+            return string.Concat(draw.Image.Label!.Geometry.Glyphs.Select(g => g.Character));
+        }
+
+        IEnumerable<HudDraw> labels = draws.Where(d => d.Image.Label is not null && d.Image.Variant == HudImageVariant.None);
+        string[] headers = ["T80", "T82", "T2042", "T83"];
+        foreach (string header in headers)
+        {
+            HudDraw draw = Assert.Single(labels, d => TextOf(d) == header);
+            Assert.Same(headerFont, draw.Image.Label!.Font);
+        }
+
+        string[] bodies = ["1", "123456", "ROW_LEVEL", "ROW_NAME"];
+        foreach (string body in bodies)
+        {
+            HudDraw draw = Assert.Single(labels, d => TextOf(d) == body);
+            Assert.Same(bodyFont, draw.Image.Label!.Font);
+        }
+    }
 }
