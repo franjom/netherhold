@@ -78,8 +78,8 @@ the animated Point (state 1).
 **Sell, mode 4, `0x0040B600`.**
 - Dragging fills the same clamped rectangle. `+0x13E4` = `0x004BA2D0(rect)`, a positive
   refund, and valid means it is > 0.
-- With no button held there is no rectangle. The refund is the first door (class 3) or trap
-  (class 4) the player owns on the tile (`0x004AABB0`/`0x004A77E0`), otherwise
+- With no button held there is no rectangle. The refund is the first trap (class 3) or else
+  door (class 4) the player owns on the tile (`0x004AABB0`/`0x004A77E0`), otherwise
   `0x004BA2D0` for that tile.
 
 **Door, mode 6, `0x0040B3C0`, and trap, mode 7, `0x0040B4F0`.** These arms **never fill the
