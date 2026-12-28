@@ -203,7 +203,8 @@ public class LibraryStateTests
 
         Assert.Equal(ResearchStep.DisturbedState, worried.Dk2StateId);
         Assert.Equal(ResearchStep.ReadingLongState, calm.Dk2StateId);
-        Assert.Equal(vampire.AngerNoWork, calm.Anger.Work);
+        Assert.Equal(60, vampire.AngerNoWork);
+        Assert.Equal(15, calm.Anger.Work);
     }
 
     [Fact]

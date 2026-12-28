@@ -348,7 +348,7 @@ if InHand
 So **`AngerInHand` is a rate, not a one-shot**, and it does not start for twenty seconds. Which is
 why moving a creature across the dungeon costs a keeper nothing at all, and why parking one in the
 hand is a way to *calm* it: a Goblin's `AngerInHand` is **−250** in the file and a Warlock's −500,
-of which a quarter is added each second (Q2075). Jack is the exception in this as in everything —
+with the [loader-converted amount](functions/00492320.md) now applied each second in both held overloads (Q2075). Jack is the exception in this as in everything —
 **+500**, and slapping it calms it (−5000).
 
 `HandRules.AngerGraceSeconds` / `AngerGraceTicks` and `AngerDueThisTick` hold it,

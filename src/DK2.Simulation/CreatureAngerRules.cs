@@ -391,18 +391,19 @@ public static class CreatureAngerRules
         return Apply(world, creature, state, AngerBucket.Treatment, creature.AngerSlap, AngerComplaint.Slapped);
     }
 
-    /// <summary>Being held in the Hand of Evil: <c>AngerInHand</c>, which <b>calms</b> most
-    /// creatures (−250 for a Goblin, −500 for a Warlock) and annoys Jack (+500). A rate, not a
-    /// one-shot (ADR-0062): once a game second, from twenty seconds after the pick-up
-    /// (<see cref="HandRules.AngerDueThisTick"/>), so parking a creature in the hand calms it.</summary>
+    /// <summary>Being held after the twenty-second grace: the loader-converted <c>AngerInHand</c>
+    /// once a game second (<see cref="HandRules.AngerDueThisTick"/>). A Goblin's raw −250 becomes
+    /// −62 per charge; positive rates increase treatment anger instead (ADR-0062).</summary>
     public static int Held(CreatureDef creature, CreatureState state)
     {
-        return Apply(creature, state, AngerBucket.Treatment, creature.AngerInHand);
+        int rate = SimulationTiming.LoaderRatePerTick(creature.AngerInHand);
+        return Apply(creature, state, AngerBucket.Treatment, rate);
     }
 
     public static int Held(WorldState world, CreatureDef creature, CreatureState state)
     {
-        return Apply(world, creature, state, AngerBucket.Treatment, creature.AngerInHand, AngerComplaint.Held);
+        int rate = SimulationTiming.LoaderRatePerTick(creature.AngerInHand);
+        return Apply(world, creature, state, AngerBucket.Treatment, rate, AngerComplaint.Held);
     }
 
     /// <summary>How long an angry creature must wait between selections that came to something:

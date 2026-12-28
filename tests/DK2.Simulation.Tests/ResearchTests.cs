@@ -77,6 +77,39 @@ public sealed class ResearchTests
         return it;
     }
 
+    [Theory]
+    [InlineData(50, 12)]
+    [InlineData(3, 1)]
+    [InlineData(-3, 1)]
+    [InlineData(0, 0)]
+    public void ADisturbedLibraryResearcherChargesTheLoadedNoWorkRate(short fileRate, int charge)
+    {
+        GameDatabase basis = Db;
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c => c.CreatureId == Dk2TerrainFixture.VampireCreatureId
+                ? c with { AngerNoWork = fileRate } : c),
+            basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
+        WorldState world = World(db);
+        CreatureState researcher = Researcher(db, world);
+        StatePlacement.Place(researcher, ResearchStep.DisturbedState);
+        researcher.StateEnteredTick = 0;
+        researcher.Anger.Work = 100;
+        researcher.Anger.Treatment = 321;
+        world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, Room);
+        GameSimulation sim = Simulation(db, world);
+
+        sim.Tick();
+        Assert.Equal(100, researcher.Anger.Work);
+        sim.Tick();
+        Assert.Equal(100 + charge, researcher.Anger.Work);
+        Assert.Equal(ResearchStep.DisturbedState, researcher.Dk2StateId);
+        Assert.Equal(JobType.Research, researcher.CurrentJob);
+        sim.Tick();
+        Assert.Equal(100 + (2 * charge), researcher.Anger.Work);
+        Assert.Equal(321, researcher.Anger.Treatment);
+        Assert.Equal(fileRate, db.CreatureById(Dk2TerrainFixture.VampireCreatureId).AngerNoWork);
+    }
+
     // ---- the rate ---------------------------------------------------------
 
     [Fact]

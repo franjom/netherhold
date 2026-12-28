@@ -129,7 +129,8 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
 - `ResearchStep` handles the implemented Library states; their
   [current-state movement gate](library-movement-gate.md) is built at 445;
   [retained stops and progress handovers](library-stop-route.md) extend its coverage at 448.
-  The disturbed Library is `RescueSystem`'s contact test.
+  The disturbed Library is `RescueSystem`'s contact test; both its NoWork charge and the watcher's
+  charge now apply the [loader-converted rate](functions/00492320.md) at the consuming boundary.
   The [fresh counted reading duration](counted-reading-clock.md) is built at 440;
   see [state54's action-start boundary](functions/00475D20.md) and the
   [valid-action invariant](functions/004950C0.md).
@@ -137,7 +138,7 @@ held room (`0x004E4D90(pt, 1, 0)`), resuming 53.
   For action40 and the art test in59, see [the watcher](functions/00478F00.md).
 - Room search uses the shared native-centre ranking and derived navigation point;
   see [room-search fidelity](guard-job-memory.md#room-search-fidelity-2026-12-02).
-- The Training Room's arm of the disturbed room (112 to 109) waits for the Training states.
+- The Training Room's contact disturbance and state109 remain unbuilt (Q438); state112 itself is implemented.
 - The contact call's own gates (`0x0048A81C`–`0x0048A858`: on the ground, not dying, no place held)
   are applied to the Library arm; a creature in the hand never reaches the test (`Sidelined`). The rescue arms in the same system lack them; that gap predates
   this work.

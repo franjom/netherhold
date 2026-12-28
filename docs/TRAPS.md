@@ -348,7 +348,7 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - State-copy comparisons can pass when a missing field stays at its default; regenerate `StateCopy.g.cs` and exercise non-default values for every added field.
 - When carrying delta CSV rows forward each tick, retain persistent death/ghost exclusions; copying the row map alone reintroduces excluded actors.
 
-- Windows text writes can translate LF to CRLF; hash the written test file for raw proof identity, rather than the pre-write string.
+- Windows text writes can translate LF to CRLF; use `write_bytes` for evidence logs and hash the retained file bytes, rather than a normalized or pre-write string.
 
 - A full-state capture (`*.dk2cap`, `reverse-engineering/dk2capture.py`) holds every room record
   as well as creatures and tiles; decode a field with `Record.u(offset)`. `things("room")` also

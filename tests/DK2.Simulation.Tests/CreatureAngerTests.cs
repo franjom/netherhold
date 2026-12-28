@@ -1089,7 +1089,31 @@ public class CreatureAngerTests
         CreatureAngerRules.Held(def, goblin);
 
         Assert.Equal(-250, def.AngerInHand);
-        Assert.Equal(750, goblin.Anger.Treatment);
+        Assert.Equal(938, goblin.Anger.Treatment);
+    }
+
+    [Theory]
+    [InlineData(-250, -62)]
+    [InlineData(500, 125)]
+    [InlineData(3, 1)]
+    [InlineData(-3, 1)]
+    [InlineData(0, 0)]
+    public void BothHeldOverloadsApplyTheLoaderRate(short fileRate, int charge)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureDef definition = db.CreatureById(GoblinId) with { AngerInHand = fileRate };
+        CreatureState withoutWorld = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
+        CreatureState withWorld = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(3, 3));
+        withoutWorld.Anger.Treatment = 1000;
+        withWorld.Anger.Treatment = 1000;
+
+        CreatureAngerRules.Held(definition, withoutWorld);
+        CreatureAngerRules.Held(world, definition, withWorld);
+
+        Assert.Equal(1000 + charge, withoutWorld.Anger.Treatment);
+        Assert.Equal(1000 + charge, withWorld.Anger.Treatment);
+        Assert.Equal(fileRate, definition.AngerInHand);
     }
 
     // ---- who is exempt ----------------------------------------------------

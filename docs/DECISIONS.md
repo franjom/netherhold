@@ -994,7 +994,7 @@ It arrived as an answer to Q92 — "how does a keeper claim a portal?" — and *
 **Decision.** Three commands — `PickUpCreatureCommand`, `DropCommand`, `SlapCreatureCommand` — one `HandSystem` running before every system that makes a creature act, and `EfficiencyRules` feeding every work application. Read from the original (§ = research doc):
 - The hand is an array on the keeper, capacity `MaxNumberOfThingsInHand` = 64; dropping is last in, first out — the drop handler reads back the slot it is about to free (§2). The drop takes a position and no id.
 - `PickupTick` is written on the drop as well as the pick-up (§2), which is what makes the mood grace period work.
-- `AngerInHand` is a rate: once a game second from 20 game seconds after the pick-up (§7). Parking a Goblin in the hand calms it at −250.
+- `AngerInHand` uses the loader-converted rate once a game second from 20 game seconds after the pick-up ([§7](research/hand-of-evil.md#7-the-hand-and-the-mood)); a Goblin's raw −250 becomes −62 per charge.
 - The slap sets `WorkFasterTimer` unconditionally, so slaps do not stack (§4) — matching the owner's measurement.
 - Efficiency is two independent ten-point bonuses on an 80 % base (§6): 100 % reachable, 110 % not.
 - There is no slap cooldown: `now < LastSlapTick + var19` guards only the knock-back impulse; anger, damage and the raised Efficiency land regardless. The six slaps that pinned the ceiling (Q114) were six because a hand is slow.

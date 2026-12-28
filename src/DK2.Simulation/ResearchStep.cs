@@ -626,10 +626,11 @@ public static class ResearchStep
 
     // --------------------------------------------------------------------------- shared
 
-    /// <summary><c>0x00478B80(3, AngerNoWork, 3)</c>.</summary>
+    /// <summary>Charges loader-converted <c>AngerNoWork</c> to the work bucket (0x00478B80).</summary>
     private static void ChargeNoWork(WorldState world, CreatureDef definition, CreatureState creature)
     {
-        CreatureAngerRules.Apply(world, definition, creature, AngerBucket.Work, definition.AngerNoWork, AngerComplaint.NoWork);
+        int rate = SimulationTiming.LoaderRatePerTick(definition.AngerNoWork);
+        CreatureAngerRules.Apply(world, definition, creature, AngerBucket.Work, rate, AngerComplaint.NoWork);
     }
 
     public static CreatureStateCategory? ResolvedCategory(CreatureState creature)

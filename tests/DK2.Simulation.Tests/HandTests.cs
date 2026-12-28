@@ -965,11 +965,41 @@ public class HandTests
             sim.Tick();
         }
 
-        // Ten game seconds past the grace period is ten applications of -250,
+        // Ten game seconds past the grace period is ten applications of the loaded -62.
         // and the held Goblin is exactly that much calmer than its twin.
         Assert.True(goblin.Anger.Treatment < standing.Anger.Treatment);
-        Assert.Equal(10 * -250, goblin.Anger.Treatment - standing.Anger.Treatment);
+        Assert.Equal(10 * -62, goblin.Anger.Treatment - standing.Anger.Treatment);
         Assert.Equal(20_000, standing.Anger.Treatment);
+    }
+
+    [Theory]
+    [InlineData(500, 125)]
+    [InlineData(3, 1)]
+    [InlineData(-3, 1)]
+    [InlineData(0, 0)]
+    public void HeldAngerUsesTheLoadedRateOnceASecondAfterTheGracePeriod(short fileRate, int charge)
+    {
+        GameDatabase basis = Db;
+        var db = new GameDatabase(basis.Terrain.Values, basis.Rooms.Values,
+            basis.Creatures.Values.Select(c => c.CreatureId == GoblinId ? c with { AngerInHand = fileRate } : c),
+            basis.Variables, objects: basis.Objects.Values, shots: basis.Shots.Values);
+        WorldState world = World(db);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, Floor);
+        goblin.Anger.Treatment = 1000;
+        GameSimulation sim = Simulation(db, world);
+
+        sim.Tick(InputFrame.Of(new PickUpCreatureCommand(Keeper, goblin.Id)));
+        sim.Run(HandRules.AngerGraceTicks);
+        Assert.True(goblin.InHand);
+        Assert.Equal(1000, goblin.Anger.Treatment);
+
+        for (int seconds = 1; seconds <= 3; seconds++)
+        {
+            sim.Run(Second);
+            Assert.Equal(1000 + (seconds * charge), goblin.Anger.Treatment);
+        }
+
+        Assert.Equal(fileRate, db.CreatureById(GoblinId).AngerInHand);
     }
 
     [Fact]
