@@ -228,6 +228,13 @@ public sealed partial class FrontEndMenuHud : IDisposable
     /// before reading input and again before <see cref="Build"/>.</summary>
     public void Sync()
     {
+        if (_shown != Model.Page && Model.Page == FrontEndPage.Movies && Model.Movies != null)
+        {
+            _movieBar ??= ArmedMovieBar();
+            _movieBar.Bar.Arm(FrontEndMovieGallery.MaximumFirstRow);
+            Model.Movies.ScrollTo(0);
+        }
+
         if (_shown != Model.Page || ContentChanged)
         {
             RebuildLabels();

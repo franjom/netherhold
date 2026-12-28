@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **5/100**. Earlier Q2134 is not counted.
+- Merged: **6/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - Every candidate needs a bounded task JSON, exact allowed paths, native/data evidence and independent expected outcomes before dispatch.
@@ -39,6 +39,8 @@
 - 004 verification: independent review approved code, native evidence, regression value, style and license. Release FrontEndMenuHudTests: 22 passed; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed; all had 0 failed and 0 skipped. The exact original HUD-file counterfactual failed 2 tests and passed 20; restoring the byte-identical fixed file passed all 22. UI only; hash/save unchanged.
 - 005/Q2137 retry 2 passed approved validation without supervisor code corrections; worker accepted after independent review and verification. Attempt 1 remains FAILED/REVISE solely because the supervisor edited the plan before the adapter finished its scope check. Audit: Concord `QWEN-FIX-005-Q2137-RANGE`.
 - 005 verification: independent review approved code, native evidence, regression value, style and license. Release focused tests: 39 passed; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed; all had 0 failed and 0 skipped. The counterfactual using both original production files failed 5 tests and passed 34; the one using only the original HUD file failed 1 and passed 38; restoring the byte-identical fixed sources passed all 39. UI only; hash/save unchanged.
+- 006/Q2137 completed approved validation on its first pass, without supervisor code corrections; worker accepted after independent review and verification. Audit: Concord `QWEN-FIX-006-Q2137-RESET`.
+- 006 verification: independent review approved code, native evidence, regression value, style and license. Release focused tests: 40 passed; CSharpStyleTests 4 passed; LicenseHeaderTests 3 passed; all had 0 failed and 0 skipped. The exact original HUD-file counterfactual failed 1 test and passed 39; a model-only reset also failed 1 and passed 39 because the thumb stayed scrolled; restoring the byte-identical fixed sources passed all 40. UI only; hash/save unchanged.
 - Q1559 remains deferred; see closed Concord task `QWEN-FIX-001`.
 
 ## Queue
@@ -50,7 +52,7 @@
 |003|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), Outro caption string table|merged; slice itself unaccepted|
 |004|slice-28|Q2137; [0053C120](../research/functions/0053C120.md), movie-caption font|merged; slice itself unaccepted|
 |005|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie scroll maximum|merged; slice itself unaccepted|
-|006|slice-27|Q2090; [00446800](../research/functions/00446800.md)|candidate|
+|006|slice-28|Q2137; [0053B3F0](../research/functions/0053B3F0.md), movie-page reentry position|merged; slice itself unaccepted|
 |007|slice-27|Q2117; [004354F0](../research/functions/004354F0.md)|candidate|
 |008|slice-27|Q2091; [004F00F0](../research/functions/004F00F0.md)|candidate|
 |009|slice-27|Q868; [004B5D50](../research/functions/004B5D50.md)|candidate|

@@ -364,6 +364,48 @@ public sealed class FrontEndMenuHudTests
     }
 
     [Fact]
+    public void ReenteringTheMoviesPageReturnsItsRowsAndThumbToTheTop()
+    {
+        CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
+        var profile = new CampaignProfile { PlayerLevelStatus = won };
+        var gallery = new FrontEndMovieGallery(profile, _ => true, speech: id => "S" + id, text: id => "X" + id);
+        FrontEndSession session = Session();
+        using FrontEndMenuHud hud = Menu(session);
+        hud.Model.SetMovieGallery(gallery);
+        Assert.True(session.TryShowPage(FrontEndPage.Movies));
+        var away = new FrontEndPointer(-100, -100, false);
+        hud.Advance(away, 0, 0);
+        Assert.Equal(0, gallery.FirstRow);
+        HudRect initialThumb = Assert.Single(Draws(hud), draw => draw.Image.Path == FrontEndScrollBar.ThumbArt).Rect;
+
+        FrontEndWidget widget = FrontEndPages.Get(FrontEndPage.Movies).Widgets.First(w => w.Id.Value == 52);
+        var probe = new FrontEndScrollBar(widget.DrawRect);
+        FrontEndRect screen = probe.Screen;
+        var down = new FrontEndPointer(screen.X + screen.Width / 2, screen.Y + screen.Height - 2, true);
+        for (int step = 1; step <= 6; step++)
+        {
+            hud.Advance(down, 0, step);
+        }
+        Assert.Equal(6, gallery.FirstRow);
+        hud.Sync();
+        Assert.Equal(6, gallery.FirstRow);
+        HudRect scrolledThumb = Assert.Single(Draws(hud), draw => draw.Image.Path == FrontEndScrollBar.ThumbArt).Rect;
+        Assert.NotEqual(initialThumb, scrolledThumb);
+
+        Assert.True(session.TryShowPage(FrontEndPage.Main));
+        hud.Sync();
+        Assert.True(session.TryShowPage(FrontEndPage.Movies));
+        hud.Sync();
+        Assert.Equal(0, gallery.FirstRow);
+        HudDraw[] draws = Draws(hud);
+        HudLabel first = Assert.IsType<HudLabel>(LabelDraw(draws, hud, 59).Image.Label);
+        Assert.Equal("X77", string.Concat(first.Geometry.Glyphs.Select(g => g.Character)));
+        Assert.Equal(initialThumb, Assert.Single(draws, draw => draw.Image.Path == FrontEndScrollBar.ThumbArt).Rect);
+        hud.Advance(away, 0, 7);
+        Assert.Equal(0, gallery.FirstRow);
+    }
+
+    [Fact]
     public void TheMoviesPageLastRowShowsTheOutroCaptionFromTheGeneralTextTable()
     {
         CampaignLevelStatus[] won = [.. Enumerable.Repeat(CampaignLevelStatus.Won, 40)];
