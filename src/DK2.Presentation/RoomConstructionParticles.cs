@@ -138,6 +138,14 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     /// creation result, as the Casino party's pop does.</summary>
     public Action<ViewEffectRequest>? EffectCreated { get; set; }
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return false;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         if (simEvent.ElectrifiedCreature is CreatureId creature)

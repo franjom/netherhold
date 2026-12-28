@@ -159,6 +159,10 @@ Three rules govern it:
 - **Nothing in the simulation may read an event back.** `ISimulationEventSink`
   (`SimulationEvents.cs`) is write-only observation; attaching a recorder with
   `ObserveWith` must not change behaviour.
+- **An event's text is built only for a sink that reads it** (`ISimulationEventSink.ReadsDetail`,
+  `EventDetailHandler`). Pass `SimulationContext.Emit` a `$"..."` whose braces change no state: they
+  do not run when the text is unread. Joining it to a plain string or a ternary with `+` formats
+  eagerly, as do `new SimEvent(...)` and `StateHookContext.Emit`.
 
 ## Determinism (M2)
 

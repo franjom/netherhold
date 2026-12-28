@@ -21,7 +21,8 @@ public readonly record struct TortureDeathMessage(
 /// <param name="Tick">The tick during which it happened.</param>
 /// <param name="System">Which system emitted it.</param>
 /// <param name="Kind">Stable machine-readable event name.</param>
-/// <param name="Detail">Human-readable specifics; never parsed by the simulation.</param>
+/// <param name="Detail">Human-readable specifics; never parsed by the simulation, and empty when the sink
+/// does not read it (<see cref="ISimulationEventSink.ReadsDetail"/>).</param>
 public readonly record struct SimEvent(GameTick Tick, string System, string Kind, string Detail)
 {
     public HandDropFeedback? HandDrop { get; init; }
@@ -40,6 +41,16 @@ public readonly record struct SimEvent(GameTick Tick, string System, string Kind
 
 public interface ISimulationEventSink
 {
+    /// <summary>Whether this sink, or one it forwards to, reads <see cref="SimEvent.Detail"/>. False lets the
+    /// simulation skip building the text (<see cref="EventDetailHandler"/>); the event itself still arrives.</summary>
+    bool ReadsDetail
+    {
+        get
+        {
+            return true;
+        }
+    }
+
     void Emit(in SimEvent simEvent);
 }
 
@@ -49,6 +60,14 @@ public sealed class NullEventSink : ISimulationEventSink
     public static readonly NullEventSink Instance = new NullEventSink();
 
     private NullEventSink() { }
+
+    public bool ReadsDetail
+    {
+        get
+        {
+            return false;
+        }
+    }
 
     public void Emit(in SimEvent simEvent) { }
 }

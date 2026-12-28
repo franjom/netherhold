@@ -36,6 +36,14 @@ public sealed class WorldSoundDirector : ISimulationEventSink
     private uint _alternator;
     private readonly SoundCategoryNames _categories = new SoundCategoryNames();
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream?.ReadsDetail ?? false;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         // DK2's global counter for the chicken's step (0x006E4FD4): bit 0 is tested, then it counts, on every request.

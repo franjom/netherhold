@@ -22,6 +22,15 @@ public sealed class Level6aTortureSpeech : ISimulationEventSink
 
     private static readonly KwdTriggerId OpeningGuardTree = new KwdTriggerId(24);
     private static readonly CreatureTypeId Guard = new CreatureTypeId(25);
+
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream.ReadsDetail;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         // Requested presentation deviation; see ADR-0809. The simulation keeps both notifications.

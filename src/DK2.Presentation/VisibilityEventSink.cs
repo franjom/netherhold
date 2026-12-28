@@ -32,6 +32,14 @@ public sealed class VisibilityEventSink : ISimulationEventSink
     {
     }
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream?.ReadsDetail ?? false;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         WorldState current = _world();

@@ -109,9 +109,10 @@
 ### 015: Created-Imp landing contact sound
 
 - Status: implemented and independently reviewed; awaiting Claude b47's explicit APPROVE. Not merged; [00481750](../research/functions/00481750.md) owns the repaired contact sound, and [0046EAB0](../research/functions/0046EAB0.md) retains the other creation and level-start landing gaps. Hash/save remains 648.
-- Code `3d6065a74` has six independent renewals applied (all not-ok), with 0 stale stamps; both owners and all four carries remain PARTIAL.
+- At code `3d6065a74`, six independent not-ok renewals were applied; both owners and all four carries remain PARTIAL.
 - The worker applied the exact prescribed two-file patch and ran no tests. Its adapter execution remains FAILED/REJECTED after IDE0007 in the supervisor-prescribed SoundSourceId declaration; the supervisor changed only that declaration to `var`. The corrected result was accepted after actual independent review. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-015-q1714-jdkubspf\supervisor-audit`.
-- Verification: focused 36 passed; the full actual base production file with identical tests passed 35 and failed the new command-origin F6 assertion; exact restoration passed 36. Full Simulation passed 7062 with 0 failed/0 skipped; style 4 and license 3 passed. Test source/DLL matched across all phases, and fixed/restored production and all DK2 DLLs matched; identities were recorded before execution.
+- Original checkpoint verification: focused 36 passed; the full actual base production file with identical tests passed 35 and failed the new command-origin F6 assertion; exact restoration passed 36. Full Simulation passed 7062 with 0 failed/0 skipped; style 4 and license 3 passed. Test source/DLL matched across all phases, and fixed/restored production and all DK2 DLLs matched; identities were recorded before execution.
+- Integration preserves master `ab4f4b2be`: focused 36, full Simulation 7067, style 4 and license 3 passed with 0 failed/skipped; the inherited master baseline recorded 87 stale stamps, and Qwen015 adds none.
 - Deferred candidate: [Q594](../research/functions/004386F0.md), queued at 040.
 
 ## Queue

@@ -233,8 +233,7 @@ public sealed partial class ImpTaskSystem
         if (creature.TargetTileIndex < 0)
         {
             context.Emit(SystemName, "fetch_abandoned",
-                $"imp={creature.Id} {Describe(world, Math.Max(0, creature.TargetTileIndex))} " +
-                "reason=gone");
+                $"imp={creature.Id} {Describe(world, Math.Max(0, creature.TargetTileIndex))} reason=gone");
             WorkEnded(context, creature);
             GoIdle(creature);
             return;
@@ -252,8 +251,7 @@ public sealed partial class ImpTaskSystem
         if (here != creature.TargetTileIndex)
         {
             context.Emit(SystemName, "fetch_abandoned",
-                $"imp={creature.Id} {Describe(world, creature.TargetTileIndex)} " +
-                "reason=out_of_reach");
+                $"imp={creature.Id} {Describe(world, creature.TargetTileIndex)} reason=out_of_reach");
             StateShadow.ToIdle(context, SystemName, creature);
             GoIdle(creature);
             return;

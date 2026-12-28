@@ -211,7 +211,7 @@ public sealed class TortureSystem : ICreatureUpdateStep
                 information = reward.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 context.Emit(SystemName, "information",
                     $"keeper={keeper} about={creature.OwnerPlayerId} reward={reward}" +
-                    (reward == TortureInformationRules.Reveal ? $" reveal={revealed}" : ""));
+                    $"{(reward == TortureInformationRules.Reveal ? $" reveal={revealed}" : "")}");
             }
             context.Emit(SystemName, "tortured_to_death",
                 $"creature={creature.Id} type={definition.Name} owner={creature.OwnerPlayerId} " +

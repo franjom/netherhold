@@ -67,6 +67,14 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
     private CameraModeId? _deferredMode;
     private SpeechLineId? _speechLine;
 
+    public bool ReadsDetail
+    {
+        get
+        {
+            return _downstream?.ReadsDetail ?? false;
+        }
+    }
+
     public void Emit(in SimEvent simEvent)
     {
         // The kinds DK2 sends to no keeper in particular (the flash descriptor, the Mentor countdown,

@@ -5883,7 +5883,8 @@ the CLIs write to `Console`.
 
 **Decision.** Add no logging framework (Microsoft.Extensions.Logging, Serilog or
 similar). The simulation says what happened only through typed `SimEvent`s: they
-are deterministic and assertable, and cost nothing under `NullEventSink`. Text
+are deterministic and assertable, and their detail text is formatted only for a
+sink that reads it (`docs/ARCHITECTURE.md`). Text
 log lines carry timestamps and formatting, allocate every tick, and would add a
 logging dependency. Godot consumes typed events for presentation feedback and
 the harness collects them in `ListEventSink`. CLIs write their reports to `Console`.

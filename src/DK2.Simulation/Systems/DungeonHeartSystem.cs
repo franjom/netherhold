@@ -103,7 +103,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
             PlayerStatus.Conquered => "conquered",
             PlayerStatus.Won => "won",
             _ => "lost",
-        }, id == fallen ? $"player={id} by={killer}" : $"player={id} by alliance");
+        }, $"player={id} {(id == fallen ? $"by={killer}" : "by alliance")}");
     }
 
     /// <summary>DK2 counts the keepers still playing each turn a fallen keeper's tail runs, and only
@@ -132,7 +132,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
         {
             VerdictRules.End(world, context.Database, survivor, PlayerStatus.Won,
                 (id, status) => context.Emit(Name, status == PlayerStatus.Won ? "won" : "lost",
-                    id == survivor ? $"player={id} last keeper standing" : $"player={id} by alliance"));
+                    $"player={id} {(id == survivor ? "last keeper standing" : "by alliance")}"));
         }
     }
 }
