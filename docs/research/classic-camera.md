@@ -242,7 +242,7 @@ switch is unread.
 Keyboard yaw packets carry elapsed clock milliseconds masked to26bits from
 HUD+0x10B8; instruction0x00403E66 writes that clock at the end of an inner pass.
 0x004422F0 masks the submitted angle to11bits;0x00449D40 adds it to yaw unless
-flag bit1 locks yaw. Thus one input millisecond is one of2048 angle units,
+flag mask 0x01 (0x00449D57) locks yaw. Thus one input millisecond is one of2048 angle units,
 with pan preceding yaw. Keyboard zoom submits signed1024 to action7, but
 0x004422B0 consumes only its sign: the wheel's multiplicative rule still applies.
 
