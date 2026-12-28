@@ -157,7 +157,7 @@ scripted FlashButton flash ([tab-alerts.md](tab-alerts.md)). Workshop enumeratio
 availability1. Trap selection also excludes definition flag0x2000
 ([trap slot resolver](functions/00411080.md)). The no-Workshop tint is RGB128 on the tab, subject to the
 [manufacture-progress override](panel-indicators.md#10-main-workshop-tab-and-main-spells-tab), and on
-every door and trap slot (only while widget +0x41/+0x45 are zero; held-channel latches in
+every door and trap slot (at widget state 1 only while widget +0x41/+0x45 are zero, at state 2 always; held-channel latches in
 [0x00528610](functions/00528610.md)), over the unaffordable RGB100; without a Workshop the cursor marks every
 tile invalid ([0x0040B3C0](functions/0040B3C0.md), [0x0040B4F0](functions/0040B4F0.md)) and the
 hand places nothing ([Hand_Click](functions/004075E0.md); BUILT 2026-10-21 as tint and refusal). These slot facts are in

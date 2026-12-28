@@ -142,7 +142,7 @@ Drawn in the shared tail of 0x00412FC0 (0x00413E4F..0x00414079) for any slot kin
 | Overlay | Condition | Art (catalogue index, name) | Layer | Built |
 |---|---|---|---|---|
 | Unknown icon | availability 2 (not 4) | 118 `gui\rooms\tba`, 119 `gui\traps\w-tba`, 120 `gui\spells\s-tba` | 7 | yes |
-| Upgraded spell icon | spell row value 1 (Player_GetKeeperSpellRowValue) | the spell's icon entry + 1 | 7 | no |
+| Upgraded spell icon | spell row value 1 (Player_GetKeeperSpellRowValue) | the spell's icon entry + 1 | 7 | yes |
 | Unaffordable | state 1, not affordable, not a library special | tint `0x646464` | 7 | yes |
 | No Workshop | door or trap, no Workshop, not pressed | tint `0x808080` | 7 | yes |
 | Flash | FlashButton names the slot | tint `0x323232` + 4 GSparkle | 7 / 1 | yes ([tab-alerts.md](tab-alerts.md)) |
