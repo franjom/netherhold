@@ -263,7 +263,7 @@ on right click or F: idx = next local record after idx (wrapping); if any: glide
 ## UNKNOWN
 
 - The fly-in's renderer: whether `0x00579730` scales the tablet by resolution, the sparkles' blend
-  and drawn size, and the order and sense of the two turns.
+  and drawn size. (The order and sense of the two turns are read: [0042F040](functions/0042F040.md), Q2289.)
 - Which samples sounds `0x30F`, `0x32B` and `0x32C` name in their banks (the category of the last two is `gui_button_tab_new_combat`, [sound-effects-interface.md section 10](sound-effects-interface.md#10-the-battle-fly-in-0x32b-0x32c)).
 - Why the blades' repeated `0x30F` is heard once (Q775).
 - Creature `+0x32D` (the second state field tested for 202) and record `+0x00`, `+0x12..+0x1A`.

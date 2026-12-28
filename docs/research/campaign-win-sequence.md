@@ -220,8 +220,8 @@ designers' "1st and 2nd cut of the end-of-level sequence" (camera-paths.md §1).
   TabletSparkle, its frames left as its size (HYPOTHESIS). Past frame 34, once no sparkle is
   left, a 2 s hold is armed (`+0x57` = 2) and when it passes the tablet is done (`+0x4B`).
   The frame counter counts drawn frames, not game turns, so the growth takes 32 drawn
-  frames at whatever rate DK2 drew. STRONGLY INFERRED arithmetic; the order and sense of the two
-  turns and the sparkles' blend are unread.
+  frames at whatever rate DK2 drew. STRONGLY INFERRED arithmetic; the sparkles' blend is unread.
+  The two turns are read: [0042F040](functions/0042F040.md), Q2289.
 - **Update, `0x0042C390`** (per frame). Returns at once in camera modes 2, 7 or `0x12` (so
   path 101 holds the screen back) or while the game object's `+0x284` is set. While the
   screen is not done it draws the tablet. It advances a step only when the tablet is done
