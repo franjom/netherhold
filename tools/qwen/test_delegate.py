@@ -24,7 +24,7 @@ class Contracts(unittest.TestCase):
         self.env = patch.dict(d.os.environ, {'QWEN_API_BASE_URL': 'http://example.test/v1', 'QWEN_API_KEY': 'secret', 'QWEN_MODEL_ID': 'actual-id'})
         self.env.start()
         self.addCleanup(self.env.stop)
-        self.mcp_env = patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '', 'QWEN_MCP_GHIDRA': ''})
+        self.mcp_env = patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '', 'QWEN_MCP_GHIDRA': '', 'QWEN_MCP_CONCORD': '0'})
         self.mcp_env.start()
         self.addCleanup(self.mcp_env.stop)
 
@@ -118,8 +118,8 @@ class Contracts(unittest.TestCase):
 
     def test_permissions(self):
         config = d.overlay({'allowed_paths': ['src'], 'mode': 'review'}, pathlib.Path('work'), pathlib.Path('report.json'))
-        self.assertEqual(config['permission']['bash'], 'deny')
-        self.assertEqual(config['permission']['edit']['*'], 'deny')
+        self.assertIn({'action': 'shell', 'resource': '*', 'effect': 'deny'}, config['permissions'])
+        self.assertIn({'action': 'edit', 'resource': '*', 'effect': 'deny'}, config['permissions'])
         self.assertNotIn('secret', json.dumps(config))
 
     def test_limits_require_pair(self):
@@ -136,7 +136,7 @@ class Contracts(unittest.TestCase):
                 env = d.runtime_environment(self.root / output)
                 self.assertEqual(env['OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'], output)
                 self.assertEqual(d.os.environ['OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX'], '32000')
-                self.assertEqual(d.overlay()['provider']['qwen']['models']['actual-id']['limit']['output'], int(output))
+                self.assertEqual(d.overlay()['providers']['qwen']['models']['actual-id']['limit']['output'], int(output))
 
     def test_unconfigured_output_preserves_opencode_cap_environment(self):
         for inherited in (None, '64000'):
@@ -173,15 +173,15 @@ class Contracts(unittest.TestCase):
     def test_mcp_only_allows_named_read_tools(self):
         with patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '1', 'QWEN_MCP_GHIDRA': '1'}):
             config = d.overlay()
-        rules = config['permission']
-        self.assertEqual(rules['*'], 'deny')
-        self.assertEqual(rules['memory_search_nodes'], 'allow')
-        self.assertEqual(rules['ghidra_decompile_function'], 'allow')
+        rules = config['permissions']
+        self.assertIn({'action': '*', 'resource': '*', 'effect': 'deny'}, rules)
+        self.assertIn({'action': 'memory_search_nodes', 'resource': '*', 'effect': 'allow'}, rules)
+        self.assertIn({'action': 'ghidra_decompile_function', 'resource': '*', 'effect': 'allow'}, rules)
         for tool in ['memory_create_entities', 'memory_add_observations', 'ghidra_save',
                      'ghidra_delete_project_binary', 'ghidra_set_comment', 'ghidra_rename_function']:
-            self.assertNotIn(tool, rules)
-        self.assertNotIn('--servers', config['mcp']['memory']['command'])
-        self.assertEqual(config['mcp']['ghidra']['command'][-2:], ['--agent', 'qwen'])
+            self.assertFalse(any(rule['action'] == tool for rule in rules))
+        self.assertNotIn('--servers', config['mcp']['servers']['memory']['command'])
+        self.assertEqual(config['mcp']['servers']['ghidra']['command'][-2:], ['--agent', 'qwen'])
 
     def test_mcp_output_inside_checkout_rejected_before_worktree_creation(self):
         task = dict(id='mcp', description='read', mode='review', allowed_paths=[], acceptance_criteria=['read'])
@@ -192,11 +192,52 @@ class Contracts(unittest.TestCase):
 
     def test_overlay_contract(self):
         config = d.overlay({'allowed_paths': ['src']}, self.root, self.root / 'summary.json')
-        self.assertEqual(config['provider']['qwen']['npm'], '@ai-sdk/openai-compatible')
-        self.assertEqual(config['permission']['external_directory'], 'deny')
-        self.assertEqual(config['permission']['task'], 'deny')
-        self.assertEqual(config['permission']['edit']['src/*'], 'allow')
-        self.assertEqual(config['provider']['qwen']['options']['apiKey'], '{env:QWEN_API_KEY}')
+        self.assertEqual(config['providers']['qwen']['package'], '@opencode/ai/providers/openai-compatible')
+        self.assertIn({'action': 'external_directory', 'resource': '*', 'effect': 'deny'}, config['permissions'])
+        self.assertIn({'action': 'subagent', 'resource': '*', 'effect': 'deny'}, config['permissions'])
+        self.assertIn({'action': 'edit', 'resource': 'src/*', 'effect': 'allow'}, config['permissions'])
+        self.assertEqual(config['providers']['qwen']['settings']['apiKey'], '{env:QWEN_API_KEY}')
+
+    def test_concord_uses_session_identity_and_only_coordination_tools(self):
+        with patch.object(d, 'concord_package', return_value=self.root / 'concord'):
+            config = d.overlay(concord_enabled=True)
+        server = config['mcp']['servers']['concord']
+        self.assertEqual(server['environment'], {'CONCORD_AGENT_KIND': 'opencode', 'CONCORD_AGENT_ID': ''})
+        allowed = {rule['action'] for rule in config['permissions']
+                   if rule['effect'] == 'allow' and rule['action'].startswith('concord_')}
+        self.assertEqual(allowed, {'concord_start_work', 'concord_inspect_work',
+                                   'concord_update_work', 'concord_finish_work'})
+
+    def test_worker_does_not_inherit_the_supervisors_concord_identity(self):
+        with patch.dict(d.os.environ, {'CONCORD_AGENT_ID': 'codex:parent', 'CONCORD_AGENT_KIND': 'codex'}):
+            env = d.runtime_environment(self.root / 'identity')
+            self.assertNotIn('CONCORD_AGENT_ID', env)
+            self.assertNotIn('CONCORD_AGENT_KIND', env)
+            self.assertEqual(d.os.environ['CONCORD_AGENT_ID'], 'codex:parent')
+
+    def test_v2_project_config_stays_disabled_despite_ambient_override(self):
+        with patch.dict(d.os.environ, {'OPENCODE_CONFIG_PROJECT_DISABLE': '0'}):
+            env = d.runtime_environment(self.root / 'config-isolation')
+            self.assertEqual(env['OPENCODE_CONFIG_PROJECT_DISABLE'], '1')
+            self.assertEqual(env['OPENCODE_DISABLE_PROJECT_CONFIG'], '1')
+            self.assertEqual(d.os.environ['OPENCODE_CONFIG_PROJECT_DISABLE'], '0')
+
+    def test_connected_worker_requires_supervisor_before_side_effects(self):
+        task = dict(id='connected', description='small task', allowed_paths=['a'], acceptance_criteria=['done'])
+        with patch.dict(d.os.environ, {'QWEN_MCP_CONCORD': '1'}), patch.object(d, 'git') as git, patch.object(d, 'executable') as binary:
+            with self.assertRaisesRegex(ValueError, 'supervisor_agent_id'):
+                d.run_task(task, self.root / 'unused')
+            git.assert_not_called()
+            binary.assert_not_called()
+
+    def test_connected_prompt_explains_questions_and_identity(self):
+        task = dict(id='connected', description='small task', allowed_paths=['a'], acceptance_criteria=['done'],
+                    supervisor_agent_id='codex:supervisor', concord_task_id='parent-task')
+        prompt = d.worker_prompt(task, 'report.json', True)
+        self.assertIn('Your supervisor is codex:supervisor', prompt)
+        self.assertIn('launcher identity notice', prompt)
+        self.assertIn('without writing a final report', prompt)
+        self.assertIn('parent task is parent-task', prompt)
 
     def test_recursion_denied_before_executable(self):
         with patch.dict(d.os.environ, {'QWEN_WORKER_ACTIVE': '1'}), patch.object(d, 'executable') as executable:

@@ -30,8 +30,9 @@ The launcher generates the pinned OpenCode provider configuration in
 configuration is required. `.env` files are templates only and are not loaded
 automatically. Interactive sessions request approval for file edits and shell
 commands, and use the current working tree. Their OpenCode state is stored in
-the OS temporary directory under `dk2-qwen/interactive`; the pinned executable
-remains under `tools/qwen/.runtime`.
+the OS temporary directory under `dk2-qwen/interactive`. The executable is the
+global npm package `@opencode/cli`; `setup.ps1` installs the pinned version and
+the launcher rejects any other, so upgrade the pin together with the package.
 
 API checks make small authenticated inference requests. A failed capability
 probe means that capability was not established; it does not prove a universal
