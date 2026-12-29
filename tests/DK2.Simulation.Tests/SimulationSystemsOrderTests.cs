@@ -62,6 +62,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/CarriedThingAttachSystem",
             "CreatureUpdateSystem/CarriedThingSoundSystem",
             "CreatureUpdateSystem/TerrainHealthStep",
+            "CreatureUpdateSystem/FogOfWarSystem", // Q1702: sight follows terrain, before the last countdown.
             "CreatureUpdateSystem/MakeUnhappySystem",
             "CollapseSystem",
             "TrainingActionSystem",
@@ -84,7 +85,6 @@ public class SimulationSystemsOrderTests
             "ReaperRemovalSystem",
             "CallToArmsSystem",
             "ChickenSystem",
-            "FogOfWarSystem",
             "WalkOverGoldSystem",
             "TileWorkSystem",
             "BridgeBurnSystem",

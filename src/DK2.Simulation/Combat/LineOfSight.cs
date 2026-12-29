@@ -137,10 +137,9 @@ public static class LineOfSight
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/door-blocking.md")]
 public sealed class WorldSight : ISightBlocker
 {
-    private readonly WorldSteering _navigation;
     private readonly WorldState _world;
     private readonly GameDatabase _database;
-    private readonly SolidSight _solid;
+    private readonly ISightBlocker _solid;
     private byte[] _doorTiles = [];
     private DoorState?[] _doorAt = [];
     private int _doorsVersion = -1;
@@ -149,11 +148,22 @@ public sealed class WorldSight : ISightBlocker
     private const byte NoDoor = 0, PlainDoor = 1, Barricade = 2;
 
     public WorldSight(WorldSteering navigation, WorldState world, GameDatabase database)
+        : this(new SolidSight(navigation), world, database)
     {
-        _navigation = navigation;
+    }
+
+    private WorldSight(ISightBlocker solid, WorldState world, GameDatabase database)
+    {
         _world = world;
         _database = database;
-        _solid = new SolidSight(navigation);
+        _solid = solid;
+    }
+
+    /// <summary>Reads current navigation solidity without rebuilding the persistent routing mesh.
+    /// Used by the creature fog step after terrain work; cached sight consumers keep their existing cadence.</summary>
+    public static WorldSight ForCurrentTerrain(WorldState world, GameDatabase database)
+    {
+        return new WorldSight(new CurrentTerrainSight(world, database), world, database);
     }
 
     /// <summary>The same walk with the door test switched off: only a solid tile stops it.</summary>
@@ -174,8 +184,7 @@ public sealed class WorldSight : ISightBlocker
 
     public bool Blocks(int x, int y)
     {
-        byte nav = _navigation.NavByte(x, y);
-        if (NavBytes.IsSolid(nav))
+        if (_solid.Blocks(x, y))
         {
             return true;
         }
@@ -222,6 +231,55 @@ public sealed class WorldSight : ISightBlocker
             _doorAt[index] = door;
         }
         _doorsVersion = _world.DoorsVersion;
+    }
+
+    private sealed class CurrentTerrainSight : ISightBlocker
+    {
+        private readonly WorldState _world;
+        private readonly GameDatabase _database;
+
+        public CurrentTerrainSight(WorldState world, GameDatabase database)
+        {
+            _world = world;
+            _database = database;
+        }
+
+        public bool Blocks(int x, int y)
+        {
+            if (!_world.Contains(x, y))
+            {
+                return true;
+            }
+
+            int index = (y * _world.Width) + x;
+            ref readonly TileState tile = ref _world.TileAtIndex(index);
+            bool solid = _database.TerrainById(tile.TerrainId).IsSolid;
+            // Preserve CaptureNavigationBytes' override order; portal centres never replace solid terrain.
+            if (solid && RoomIndex.RoomAt(_world, _database, index) is { Definition.Construction: TileConstruction.DoubleQuad } room
+                && AutoFurnitureRules.FloorSlotSet(_world, room).Contains(index))
+            {
+                solid = false;
+            }
+            IReadOnlyList<NavStamp> stamps = _world.NavStamps;
+            for (int i = 0; i < stamps.Count; i++)
+            {
+                NavStamp stamp = stamps[i];
+                if (stamp.Tile == index && stamp.TerrainId == tile.TerrainId)
+                {
+                    solid = NavBytes.IsSolid(stamp.Byte);
+                }
+            }
+            IReadOnlyList<DoorState> doors = _world.Doors;
+            for (int i = 0; i < doors.Count; i++)
+            {
+                DoorState door = doors[i];
+                if (door.X == x && door.Y == y && !door.UnderConstruction && !door.ReadsAsFloor)
+                {
+                    return false;
+                }
+            }
+            return solid;
+        }
     }
 
     private sealed class SolidSight : ISightBlocker

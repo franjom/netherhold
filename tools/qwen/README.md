@@ -102,11 +102,14 @@ states and malformed readiness responses block startup; missing/pending connecti
 wait within the configured startup-plus-catalog budget. The selected run's
 `mcp-ready.json` records server connection readiness, not model tool receipt.
 
-A local probe without model requests observed an initially empty/pending registry
-before memory and Ghidra connected. Qwen023A2 had reported no Ghidra tools and
-blocked before editing despite configured connections. Direct exposure and the
-startup wait are candidate fixes; actual model tool delivery/calls still require
-a live check. Configuration or connection readiness alone does not establish them.
+A local probe observed an initially empty/pending registry before memory and
+Ghidra connected. With direct exposure and the startup wait, the same-session
+Qwen023 worker successfully called `ghidra_list_project_binaries`, receiving
+`/DKII.EXE` as indexed with analysis complete, then used decompile and cross-reference
+tools. Its external audit `actual-ghidra-call.json` records the successful result.
+This establishes Ghidra tool delivery for that session; a connection receipt alone
+does not. It does not establish a memory query, ten-minute guard performance or
+model capacity.
 
 With Concord or either read-only connection enabled, `run --output` must be
 outside every Git checkout. Interactive and version-check state also reject a

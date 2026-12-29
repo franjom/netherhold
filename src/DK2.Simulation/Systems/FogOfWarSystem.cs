@@ -10,13 +10,19 @@ namespace DK2.Simulation.Systems;
 
 /// <summary>
 /// Accumulates the occluded explored grid and the unoccluded scanned circle,
-/// with native guards and per-term fixed-point rounding.
+/// with native guards and per-term fixed-point rounding. DK2 refreshes a creature's
+/// sight inside that creature's own update (<c>0x0048A817</c>), after the terrain step
+/// (<c>0x0048A674</c>) and before the update's last countdown (<c>0x0048AAAF</c>), so the
+/// default pipeline runs this as a creature update step; standalone,
+/// <see cref="Execute(SimulationContext)"/> sweeps the creature list once, as before.
 /// This system's per-tick cadence differs from DK2's event-driven requests;
 /// see fog-reveal-sources.md section3.1.
 /// </summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/fog-reveal-sources.md")]
-public sealed class FogOfWarSystem : ISimulationSystem
+public sealed class FogOfWarSystem : ICreatureUpdateStep
 {
+    private bool _active;
+    private WorldSight? _blockers;
     public string Name
     {
         get
@@ -39,44 +45,77 @@ public sealed class FogOfWarSystem : ISimulationSystem
 
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.InHand ||
-                creature.PrisonOwnerPlayerId != PrisonRules.NoPrison ||
-                creature.Activity is CreatureActivity.Dying or CreatureActivity.Dead)
-            {
-                continue;
-            }
+            UpdateCreature(world, context.Database, blockers, creature, visible);
+        }
+    }
 
-            TilePos sourceTile = creature.Tile;
-            TortureSightPass(world, context.Database, blockers, creature, visible);
-            if (creature.OwnerPlayerId > TileState.MaxTaggingPlayerId)
-            {
-                continue;
-            }
+    public void BeginTurn(SimulationContext context)
+    {
+        _active = context.World.FogOfWarEnabled;
+        if (!_active)
+        {
+            return;
+        }
 
-            if (world.DoorAt(sourceTile.X, sourceTile.Y) is { Open: false })
-            {
-                continue;
-            }
+        _blockers = WorldSight.ForCurrentTerrain(context.World, context.Database);
+    }
 
-            CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-            int sightRadius = Math.Max(2, Math.Min(7, definition.DistanceCanSee.Raw >> 12));
-            DiscoverySight.Fill(blockers, sourceTile, world.Width, world.Height, visible);
-            for (int dy = -sightRadius; dy <= sightRadius; dy++)
+    public void Update(SimulationContext context, CreatureState creature)
+    {
+        if (!_active || _blockers is null)
+        {
+            return;
+        }
+
+        Span<bool> visible = stackalloc bool[225];
+        UpdateCreature(context.World, context.Database, _blockers, creature, visible);
+    }
+
+    public void EndTurn(SimulationContext context)
+    {
+        _blockers = null;
+    }
+
+    private static void UpdateCreature(
+        WorldState world, GameDatabase database, WorldSight blockers, CreatureState creature, Span<bool> visible)
+    {
+        if (creature.InHand ||
+            creature.PrisonOwnerPlayerId != PrisonRules.NoPrison ||
+            creature.Activity is CreatureActivity.Dying or CreatureActivity.Dead)
+        {
+            return;
+        }
+
+        TilePos sourceTile = creature.Tile;
+        TortureSightPass(world, database, blockers, creature, visible);
+        if (creature.OwnerPlayerId > TileState.MaxTaggingPlayerId)
+        {
+            return;
+        }
+
+        if (world.DoorAt(sourceTile.X, sourceTile.Y) is { Open: false })
+        {
+            return;
+        }
+
+        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
+        int sightRadius = Math.Max(2, Math.Min(7, definition.DistanceCanSee.Raw >> 12));
+        DiscoverySight.Fill(blockers, sourceTile, world.Width, world.Height, visible);
+        for (int dy = -sightRadius; dy <= sightRadius; dy++)
+        {
+            for (int dx = -sightRadius; dx <= sightRadius; dx++)
             {
-                for (int dx = -sightRadius; dx <= sightRadius; dx++)
+                if (visible[(dy + 7) * 15 + dx + 7])
                 {
-                    if (visible[(dy + 7) * 15 + dx + 7])
-                    {
-                        DiscoveryRules.SetExplored(world, context.Database,
-                            new TilePos(sourceTile.X + dx, sourceTile.Y + dy), creature.OwnerPlayerId);
-                    }
+                    DiscoveryRules.SetExplored(world, database,
+                        new TilePos(sourceTile.X + dx, sourceTile.Y + dy), creature.OwnerPlayerId);
                 }
             }
-
-            Scan(world, context.Database, creature.OwnerPlayerId,
-                new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ)),
-                definition.PerceptionRange);
         }
+
+        Scan(world, database, creature.OwnerPlayerId,
+            new FpPosition3(new Fp32(creature.PosX), new Fp32(creature.PosY), new Fp32(creature.PosZ)),
+            definition.PerceptionRange);
     }
 
     /// <summary><c>0x0048CC90</c> for a creature its tagged keeper does not own (torture reward 11):

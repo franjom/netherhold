@@ -116,7 +116,6 @@ public static class SimulationSystems
         // states, state 96 and the gold underfoot.
         new CallToArmsSystem(),
         new ChickenSystem(), // state 96: the walk to the Hatchery or the wander (keeper-spell-inferno-chicken.md §3)
-        new FogOfWarSystem(), // after every creature has moved: an arrival is noticed on its own tick
         new WalkOverGoldSystem(), // gold underfoot, after movement (ADR-0300)
     ];
     }
@@ -166,6 +165,7 @@ public static class SimulationSystems
             new CarriedThingAttachSystem(),
             new CarriedThingSoundSystem(),
             new TerrainHealthStep(), // 0x0048A674: lava, water and the Hero Lair, on the tile the update began on
+            new FogOfWarSystem(), // 0x0048A817: this creature's own sight, after its terrain step and before its last countdown (Q1702)
             new MakeUnhappySystem()); // 0x0048AAAF: the update's last countdown
     }
 
