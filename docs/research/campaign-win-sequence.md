@@ -127,7 +127,7 @@ STRONGLY INFERRED unless noted.
 | 231 | `0x004743C0` | Age 1: creature action 46 once (the arrival roar, art 35, [keeper-spell-reaper.md](keeper-spell-reaper.md) §1) and sound `0x12C`. Waits for the action to end | 232 |
 | 232 | `0x00474430` | If thing `+0xB3D` is gone or no longer class 2, returns 0; the dispatcher requests idle state 1 (managed return-contract gap Q1202; [00474430](functions/00474430.md)). When the position test or the route request fails it returns 1 with no change, so the Reaper retries every tick. If the gem's position passes `Thing_PositionAllowsCreation` `0x004B35C0` and `Creature_RequestRoute` `0x004D0F60` (options `0x26`) succeeds: state 234 with next state 233 (`+0xDF`) and target (`+0xE3/+0xE7`) | 234 |
 | 234 | `0x00474F80` | The walk: on its own tile and the four beside it (the loop skips a tile whose x and y offsets are both non-zero, `0x00474FAA`), a trap without `+0x10C` bit `0x20` has its health zeroed (slot `+0x20`), with removal deferred ([00474F80](functions/00474F80.md)); a door with `+0x109` = 0 is unlocked (`Door_SetLockMode(0)`) when it is the Reaper's owner's and locked, or else has its lock-pick timer started (`0x004A6DF0`, `DoorPickedTimeSeconds` · TPS). Then the en-route step `State06_EnRoute` `0x00470C80` (HYPOTHESIS: it resumes the saved 233 on arrival) and `Tile_SetExploredAndRefresh` on its tile | 233 |
-| 233 | `0x004744F0` | Age 1: heading `0x400`; view action 17 with 0 (stop following); view action `0x73` path **101** at its tile; view action `0x84` (view `+0x1221 |= 0x10`, unread); creature action 47 once; `+0xF1` bit 3; the gem is removed through its slot `+0x20` (probably destruction, as `0x004A5290` uses it); sound `0x32E`, handle kept at `+0x2E`. Then the age is held. When the game turn exceeds action start `+0x3A5` + 13·TPS (13 s): `+0x3EA |= 0x80000`, and if the renderer gives its mesh point 8000 (bridge slot `+0x10C`, `0x00441AA0`, forwarding to the render sink; point id HYPOTHESIS) effect 258 *Horny End of level* there. One turn later, once: **interface slot `+0x40`** `0x0042BE40`, the win screen (§5) | stays in 233 |
+| 233 | `0x004744F0` | Age 1: heading `0x400`; view action 17 with 0 (stop following); view action `0x73` path **101** at its tile; view action `0x84` (empties the view once the path is over, §4); creature action 47 once; `+0xF1` bit 3; the gem is removed through its slot `+0x20` (probably destruction, as `0x004A5290` uses it); sound `0x32E`, handle kept at `+0x2E`. Then the age is held. When the game turn exceeds action start `+0x3A5` + 13·TPS (13 s): `+0x3EA |= 0x80000`, and if the renderer gives its mesh point 8000 (bridge slot `+0x10C`, `0x00441AA0`, forwarding to the render sink; point id HYPOTHESIS) effect 258 *Horny End of level* there. One turn later, once: **interface slot `+0x40`** `0x0042BE40`, the win screen (§5) | stays in 233 |
 
 The Reaper stays in 233 until the player continues (§6), when `Player_ContinueAfterResult`
 `0x004C0120` dismisses it (`Creature_DismissReaper` `0x00491B70`, state 242 fade).
@@ -167,7 +167,7 @@ handlers come from the (id, handler) pairs at `0x0066CE30`, 37 pairs (STRONGLY I
 | 17 | `0x004427D0` | creature id to camera `+0xE02` (followed creature), yaw request |
 | `0x73` | `0x00442540` | `Camera_StartPath(rec[0] & 0x7FFFFFFF, x, y, rec[0] >> 31)` |
 | `0x74` | `0x004426F0` | letterbox: `0x0044D320(rec[0])`, so 1 raises and 0 lowers; 2 first sets camera `+0xE48` = 1 (the request count) and then lowers, resetting the count; [viewport guards](camera-possession-guards.md) still apply |
-| `0x84` | `0x00443030` | bridge `+0x1221 |= 0x10` (meaning unread) |
+| `0x84` | `0x00443030` | bridge `+0x1221`, camera `+0xE3C`, `|= 0x10`: with no path playing the camera empties its viewport every frame (`0x0044BFE1`, `0x0044DA8F`) until action 134 clears the bit (`0x00512977`) |
 
 The other pairs: 2, 3, 5, 7-14, 16, 21, 22, 25, 40-42, 44, 47, `0x66`, `0x68`, `0x6F`,
 `0x70`, `0x7E`, `0x7F`, `0x80`, `0x83`, `0x85`, 31.
@@ -335,6 +335,6 @@ State 270's update handler is `Stub_ReturnTrue` `0x004B4C20` ([state-categories.
 |---|---|
 | Creature action 59 | creature-action table |
 | What the state dispatcher does when 232 returns 0 (gem gone or not class 2; not reached on Level 1's win, where the gem lies on the floor) | the state dispatcher |
-| Bridge `+0x1221` bit `0x10` (action `0x84`); render point 8000 | `0x00441AA0`'s sink slot `+0x10C` |
+| Render point 8000 | `0x00441AA0`'s sink slot `+0x10C` |
 | Player `+0x76` bit `0x200000` setter; `0x0042F040`; `0x0042BC70` | slot scans |
 | World `+0x722F` (high byte of SpecialLevelIndex) reader | field scan |

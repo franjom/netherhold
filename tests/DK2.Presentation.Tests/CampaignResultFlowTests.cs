@@ -506,16 +506,22 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.True(Frame(rig, space: true));
     }
 
-    [Fact]
-    public void ALossIgnoresEscapeAndSpaceLeaves()
+    /// <summary>0x00403A52-0x00403AD0: a result other than won leaves by itself, without a key, as soon as no camera
+    /// path plays; no line asks for a key.</summary>
+    [Theory]
+    [InlineData(PlayerStatus.Lost)]
+    [InlineData(PlayerStatus.Conquered)]
+    public void ALossLeavesWithoutAKeyOnceNoPathPlays(byte status)
     {
         Rig rig = Start(new CampaignProfile());
-        End(rig.Simulation, Keeper, PlayerStatus.Lost);
+        End(rig.Simulation, Keeper, status);
 
-        Assert.False(Frame(rig, escape: true));
+        Assert.False(Frame(rig, path: true));
+        Assert.True(rig.Flow.ResultRecorded);
+        Assert.Null(rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: true));
+        Assert.True(Frame(rig));
+        Assert.Null(Prompt(rig, firstFrame: false));
         Assert.Empty(_pending);
-        Assert.Equal("Press Space to leave", Prompt(rig, firstFrame: false));
-        Assert.True(Frame(rig, space: true));
     }
 
     [Fact]

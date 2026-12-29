@@ -64,6 +64,18 @@ creature removal and later pickup/drop commands. All ten `scenarios/keepers/`
 runs retained identical event, command and world outputs against hash 598;
 this is remake regression evidence, not a native comparison.
 
+## The scene over a fallen Heart (hash/save 655)
+
+After `0x004DA560` the Heart's removal posts three view actions for the local
+player, outside multiplayer (`0x0049B7D3`-`0x0049B8A7`): `0x74` with 1 (letterbox),
+`0x73` with path 150 at the Heart's tile, and `0x84`, which empties the view once
+the path is over. The path is refused while another plays or the keeper possesses
+(`0x0044A370`); the letterbox and `0x84` are not. `HeartDestructionSystem.ShowFall`
+does the same. The verdict falls in the same turn, and the first frame without a
+path then leaves the level without a key (`0x00403A52`-`0x00403AD0`,
+`CampaignResultFlow.Update`); Escape or Space ends the path early. `VerdictOrderTests`
+runs the final blow through both. No native frame of a defeat was compared.
+
 ## Mana transfer (hash/save 643)
 `HeartDestructionSystem` now calls `ManaRules.TransferHeartMana`; the transfer order, eligibility and full one-shot accounting are recorded in [004DA560](functions/004DA560.md). The saved/hashed `PlayerState.OneShotManaGained` feeds [shown income](functions/004C1770.md). Both one-shot words reset when an eligible keeper reaches [mana recomputation](functions/004C10E0.md); hash/save 644 now applies the fallen-keeper caller guard (Q1893). Other gain producers and payment gaps remain open.
 `HeartManaTransferTests` covers actual Level 10 campaign/skirmish Heart blows, a hero destroyer's Heart count and loser debit, capped credits with full totals, zero mana, self/missing/absent destroyers, simultaneous Level 17 falls, save/load with equal hashes through payment, and the still-standing winner's resource view before and after reset. Every destruction case requires the owner's HeartDestroyed message. Gate/accounting/reset counterfactuals and skipping the handler fail their matching checks. Fallen post-transfer-turn totals are covered separately by `FallenKeeperServicesTests`; hero end-of-turn mana remains outside these assertions ([caller scope](functions/004DA560.md), Q1882). These are remake regressions, not native runtime confirmation. Artifact and completed playbook proof status are in [hash versions](hash-versions.md).

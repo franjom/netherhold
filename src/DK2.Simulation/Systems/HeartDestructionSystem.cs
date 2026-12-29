@@ -13,6 +13,9 @@ namespace DK2.Simulation.Systems;
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/heart-destruction.md")]
 public sealed class HeartDestructionSystem : ISimulationSystem
 {
+    /// <summary>EnginePath150: the camera's path over the local player's fallen Heart.</summary>
+    private const int FallenHeartPath = 150;
+
     public string Name
     {
         get
@@ -32,6 +35,7 @@ public sealed class HeartDestructionSystem : ISimulationSystem
                 && player.HeartDiedTick == context.Tick)
             {
                 var destroyer = new PlayerId(player.KilledByPlayerId);
+                (ushort heartX, ushort heartY) = ManaRemovalLifecycle.HeartTile(context.World, context.Database, id);
                 context.World.Messages.Post(context.World, id.Value, PlayerMessageKind.HeartDestroyed, 0, 0);
                 HandSystem.DropAllOnHeartLoss(context, id);
                 var mana = new ManaAmount(player.Mana);
@@ -40,8 +44,29 @@ public sealed class HeartDestructionSystem : ISimulationSystem
                 LevelStatisticsRules.CreditHeartDestroyed(context.World, id, destroyer);
                 HeartDungeonTransferRules.Apply(context, id, destroyer);
                 HeartPortalGemRules.OnHeartDestroyed(context, id);
+                ShowFall(context, ref player, new TilePos(heartX, heartY));
             }
         }
+    }
+
+    /// <summary>0x0049B7D3-0x0049B8A7: outside a multiplayer game the local player's fallen Heart asks for the letterbox
+    /// (action 0x74), camera path 150 at its tile (0x73) and an empty view after it (0x84), in that order. The path start
+    /// is refused while a path plays or the keeper possesses (0x0044A370); the other two are not.</summary>
+    private void ShowFall(SimulationContext context, ref PlayerState player, TilePos heart)
+    {
+        if (context.World.GameMode == GameMode.Multiplayer || player.PlayerId != context.World.LocalPlayerId)
+        {
+            return;
+        }
+
+        context.RequestView(Name, new ScriptedViewRequest(ScriptedViewKind.Letterbox, player.PlayerId, 0, default, Flag: true));
+        if (CameraPathRules.TryStart(context.Database, ref player, player.PossessedCreatureId != 0, FallenHeartPath, context.Tick))
+        {
+            context.RequestView(Name, new ScriptedViewRequest(
+                ScriptedViewKind.CameraPath, player.PlayerId, FallenHeartPath, heart, Flag: false, context.Tick.Value));
+        }
+
+        context.RequestView(Name, new ScriptedViewRequest(ScriptedViewKind.ViewFlag84, player.PlayerId, 0, default, Flag: false));
     }
 
     internal static bool KilledInHand(WorldState world, CreatureState creature)

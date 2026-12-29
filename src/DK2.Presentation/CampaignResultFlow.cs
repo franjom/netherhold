@@ -17,7 +17,7 @@ public readonly record struct CampaignResultFrame(
 
 /// <summary>A campaign or MPD level started from the front end: its verdict and return to the front end. Each frame:
 /// the carry, the statistics once per player in verdict order, the HUD's result state, the result once, nothing while a
-/// camera path plays, the win keys, then Space leaves. The adapter switches to the front end when
+/// camera path plays, a loss leaves, the win keys, then Space leaves. The adapter switches to the front end when
 /// <see cref="Update"/> returns true.</summary>
 public sealed class CampaignResultFlow
 {
@@ -89,7 +89,8 @@ public sealed class CampaignResultFlow
         _profiles.Save();
     }
 
-    /// <summary>0x004BE630's local-player arms when the verdict lands. Space then leaves for the front end. The old
+    /// <summary>0x004BE630's local-player arms when the verdict lands. A loss then leaves for the front end by itself
+    /// (0x00403A52-0x00403AD0), a win with Space. The old
     /// runner's comment said Space posts action 1, whose world flag (+0x723B, 0x00510E90) ends the session; the code
     /// switches the session directly, and this keeps the code's behaviour.</summary>
     /// <returns>True when the adapter must switch to the front end now.</returns>
@@ -139,7 +140,13 @@ public sealed class CampaignResultFlow
             return false;
         }
 
-        if (status == PlayerStatus.Won && UpdateWinKeys(frame, pending))
+        // 0x00403A90: a result other than won posts the leave on the first frame without a camera path.
+        if (status != PlayerStatus.Won)
+        {
+            return true;
+        }
+
+        if (UpdateWinKeys(frame, pending))
         {
             return false;
         }
@@ -158,7 +165,7 @@ public sealed class CampaignResultFlow
     /// <c>Interface_DrawOverlay</c> (<c>0x00404040</c>-<c>0x004041FB</c>): in the campaign (mode 1), <see cref="ProceedTextId"/>
     /// while a camera path plays (camera mode 0x12), nothing once Escape has asked to continue (<c>+0x109E</c>), otherwise
     /// <see cref="ProceedTextId"/> on a secret level (global <c>0x0075A661</c>) and <see cref="DebriefOrContinueTextId"/> on
-    /// any other. A loss keeps the remake's line: DK2 draws none in mode 1, and its lose flow is unread here.</summary>
+    /// any other. A loss has none: it leaves without a key.</summary>
     /// <param name="text">Text.str by id; null, or a missing entry, gives the shipped English.</param>
     public string? Prompt(WorldState world, PlayerId viewer, bool pathPlaying, Func<uint, string?>? text = null)
     {
@@ -168,14 +175,9 @@ public sealed class CampaignResultFlow
         }
 
         byte status = (world ?? throw new ArgumentNullException(nameof(world))).Player(viewer).Status;
-        if (!PlayerStatus.HasEnded(status))
-        {
-            return null;
-        }
-
         if (status != PlayerStatus.Won)
         {
-            return pathPlaying ? null : "Press Space to leave";
+            return null;
         }
 
         if (pathPlaying || _profiles.Profile!.SecretLevelNumber != 0)

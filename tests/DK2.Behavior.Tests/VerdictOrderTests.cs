@@ -115,6 +115,90 @@ public sealed class VerdictOrderTests
         Assert.Single(rig.Probe.Events, e => e.Kind == "won" && e.Detail.StartsWith($"player={Local} ", StringComparison.Ordinal));
     }
 
+    /// <summary>0x0049B7D3-0x0049B8A7: the fallen Heart asks for the letterbox, camera path 150 at its own tile and view
+    /// action 0x84, in that order, for the local player outside a multiplayer game. The verdict of the same turn then
+    /// leaves the lost level once the path is over (0x00403A52-0x00403AD0), without a key.</summary>
+    [InstallTheory]
+    [InlineData(GameMode.Campaign, false)]
+    [InlineData(GameMode.Campaign, true)]
+    [InlineData(GameMode.MyPetDungeon, false)]
+    public void TheLocalPlayersFallenHeartPlaysItsPathAndThenTheLostLevelLeavesByItself(GameMode mode, bool skipped)
+    {
+        Rig rig = Create(rival: false, mode, transfer: false);
+        var director = new ScriptedViewDirector(Local, EngineCameraPaths.Loader(Dk2InstallGate.Path), _ => null,
+            downstream: rig.Probe);
+        rig.Simulation.ObserveWith(director);
+        (ushort x, ushort y) = ManaRemovalLifecycle.HeartTile(rig.Simulation.World, rig.Simulation.Database, Local);
+
+        var store = new CampaignProfileStore(null, () => new DateTime(2026, 12, 30));
+        store.Adopt(new CampaignProfile());
+        SessionContext session = mode == GameMode.Campaign
+            ? new SessionContext("Level10", GameSessionMode.Campaign, FrontEndPage.CampaignResults)
+            : new SessionContext("Level10", GameSessionMode.MyPetDungeon, FrontEndPage.PetDungeonResults);
+        var flow = new CampaignResultFlow(session, store, () => { }, new ClassicHudControls()) { LevelTicksPerSecond = 4 };
+        flow.Prepare(rig.Simulation, Local, resumed: false);
+        var pending = new List<PlayerCommand>();
+        bool Frame()
+        {
+            director.Update(rig.Simulation.World.CurrentTick.Value * 250d, rig.Simulation.World.CurrentTick.Value);
+            return flow.Update(rig.Simulation.World, rig.Simulation.Database,
+                new CampaignResultFrame(Local, director.PathPlaying, 0, null, SpacePressed: false, EscapePressed: false), pending);
+        }
+
+        rig.Simulation.Tick();
+
+        ScriptedViewRequest[] scene = [.. rig.Probe.Events.Where(e => e.System == "heart destruction" && e.ScriptedView is not null)
+            .Select(e => e.ScriptedView!.Value)];
+        Assert.Equal([ScriptedViewKind.Letterbox, ScriptedViewKind.CameraPath, ScriptedViewKind.ViewFlag84], scene.Select(v => v.Kind));
+        Assert.True(scene[0].Flag);
+        Assert.Equal((150, new TilePos(x, y), false), (scene[1].Value, scene[1].Tile, scene[1].Flag));
+        Assert.All(scene, v => Assert.Equal(Local, v.Player));
+
+        Assert.False(Frame());
+        Assert.Equal(150, director.PathId);
+        if (skipped)
+        {
+            Assert.True(director.Skip());
+            Assert.True(Frame());
+            return;
+        }
+
+        long end = rig.Simulation.World.Player(Local).CameraPathEndTick;
+        Assert.True(end > 1);
+        // The drawn path starts with the world after its turn, so it ends one turn after the rule's end.
+        while (rig.Simulation.World.CurrentTick.Value < end)
+        {
+            rig.Simulation.Tick();
+            Assert.False(Frame());
+        }
+
+        rig.Simulation.Tick();
+        Assert.True(Frame());
+        Assert.Empty(pending);
+    }
+
+    /// <summary>The arm's three gates (0x0049B7D8, 0x0049B7F3) and the path's own refusal while the keeper possesses
+    /// (0x0044A370), which leaves the other two actions.</summary>
+    [InstallTheory]
+    [InlineData(true, GameMode.Campaign, false, 0)]
+    [InlineData(false, GameMode.Multiplayer, false, 0)]
+    [InlineData(false, GameMode.Skirmish, false, 3)]
+    [InlineData(false, GameMode.Campaign, true, 2)]
+    public void TheSceneIsTheLocalPlayersOutsideMultiplayerAndThePathNeedsAFreeCamera(bool rival, GameMode mode, bool possessing, int requests)
+    {
+        Rig rig = Create(rival, mode, transfer: false);
+        if (possessing)
+        {
+            rig.Simulation.World.Player(Local).PossessedCreatureId =
+                rig.Simulation.World.Creatures.First(creature => creature.OwnerPlayerId == Local).Id;
+        }
+
+        rig.Simulation.Tick();
+
+        Assert.Equal(requests, rig.Probe.Events.Count(e => e.System == "heart destruction" && e.ScriptedView is not null));
+        Assert.Equal(requests == 3, rig.Simulation.World.Player(rig.Fallen).CameraPathEndTick > 1);
+    }
+
     private static void AssertDeathTurn(Rig rig)
     {
         WorldState world = rig.Simulation.World;

@@ -47,7 +47,9 @@ public enum ScriptedViewKind : byte
     /// or stop following with 0.</summary>
     CameraFollow = 9,
 
-    /// <summary>Game action <c>0x84</c> (<c>0x00443030</c>): view <c>+0x1221 |= 0x10</c>, meaning unread.</summary>
+    /// <summary>Game action <c>0x84</c> (<c>0x00443030</c>): camera flag <c>+0xE3C</c> bit <c>0x10</c>. While it is set
+    /// and no path plays, the camera empties its viewport (<c>0x0044BFE1</c>, <c>0x0044DA8F</c>); continuing after the
+    /// result clears it (<c>0x00512977</c>).</summary>
     ViewFlag84 = 10,
 
     /// <summary>Interface slot <c>+0x40</c> (<c>0x0042BE40</c>): the win screen starts.</summary>

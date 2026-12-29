@@ -414,7 +414,8 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
             case ScriptedViewKind.CameraMode:
                 RequestMode(new CameraModeId(unchecked((ushort)request.Value)));
                 break;
-            // Action 0x84's bit is unread.
+            // Action 0x84 empties the view once the path is over. A lost level is left on that frame, before the world is
+            // drawn again; after a won one the adapter's blackout covers the world (Q907).
             case ScriptedViewKind.ViewFlag84:
                 break;
             case ScriptedViewKind.MentorSpeech:
