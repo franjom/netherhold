@@ -76,8 +76,17 @@ public class GameBindingInputTests
         Assert.False(input.Held(GameAction.RotateLeft, exactModifiers: true));
         Assert.False(input.Held(GameAction.ObjectsOnly, exactModifiers: true));
         Assert.True(input.Held(GameAction.ScrollLeft));
-        // Ctrl+PageUp (0xc9) is Yaw Left, which adds to the turn (0x004069EC, 0x00406BF1).
+        // Ctrl+PageUp (0xc9) is Yaw Left, which adds to the turn (0x00406961-0x004069B2, 0x00406BF1).
         Assert.Equal(ClassicCameraKeys.TurnLeft | ClassicCameraKeys.YawLeft, input.CameraKeys);
+    }
+    [Theory]
+    [InlineData(KeyModifiers.Control, ClassicCameraKeys.YawLeft)]
+    [InlineData(KeyModifiers.None, ClassicCameraKeys.None)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Shift, ClassicCameraKeys.Fast)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Alt, ClassicCameraKeys.None)]
+    public void TheYawKeysNeedExactlyTheirModifiers(KeyModifiers modifiers, ClassicCameraKeys expected)
+    {
+        Assert.Equal(expected, Input(modifiers: modifiers, scans: 0xc9).CameraKeys);
     }
     [Fact]
     public void CameraModifierAndFastScrollUseTheirReboundKeys()

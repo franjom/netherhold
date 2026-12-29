@@ -19764,6 +19764,12 @@ longer follows the host frame rate. A direction counts at the next step if it wa
 since the last, so a short tap coasts once; the release tail is five to six periods by phase.
 `Advance` remains the one-call native arithmetic.
 
+**Amendment (2026-12-29, Q2217).** The Yaw Left and Right keys turn `0x40` per DK2 pass, also with no
+elapsed-time factor (`0x00406BF1`-`0x00406C81`). Ours turns them on the same 44 ms period, in proportion
+to each host frame, so a tap shorter than a period turns less than `0x40`. The owner tuned the period for
+scrolling, not for this: about 1,455 heading units a second against 2,048 for the Rotate keys. A measured
+DK2 pass rate replaces it here too (Q890).
+
 ## ADR-0829 - frame the finale's Reaper paths on the Reaper, clear of rock
 **Date:** 2026-12-06 | **Status:** accepted | **Systems:** camera-lighting, presentation-godot
 
