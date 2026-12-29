@@ -57,7 +57,7 @@ public interface IHudPressHost
 /// to the HUD in its order, the first taker ending it. The open full map takes every frame (a left press moves the camera,
 /// any press closes it); the open options menu takes every frame (the Game Options pages poll the keys, otherwise a left
 /// press applies its entry, <see cref="PressOptions"/>); then the creature overview's press (a pickup through
-/// <see cref="PickupFlow"/>, or a camera focus), the minimap's, a left press on the gold (a withdraw, then
+/// <see cref="PickupFlow"/>, which first cancels the armed tool, or a camera focus), the minimap's, a left press on the gold (a withdraw, then
 /// <see cref="HudToolState.ResetAfterGoldWithdraw"/>) and a right press on the heart (its navigation).</summary>
 public sealed class HudPressRouter
 {
@@ -65,13 +65,17 @@ public sealed class HudPressRouter
     private readonly HudToolState _tools;
     private readonly CreatureOverview _overview;
     private readonly BottomPanelView _panel;
+    private readonly PlayerInputTranslator _input;
+    private readonly CreatureQueryView _query;
     private readonly PickupFlow _pickups;
     private readonly PlayerId _viewer;
     private readonly IHudPressHost _host;
 
-    public HudPressRouter(ClassicHudControls controls, HudToolState tools, CreatureOverview overview, BottomPanelView panel,
-        PickupFlow pickups, PlayerId viewer, IHudPressHost host)
+    public HudPressRouter(ClassicHudControls controls, HudToolState tools, PlayerInputTranslator input, CreatureQueryView query,
+        CreatureOverview overview, BottomPanelView panel, PickupFlow pickups, PlayerId viewer, IHudPressHost host)
     {
+        _input = input ?? throw new ArgumentNullException(nameof(input));
+        _query = query ?? throw new ArgumentNullException(nameof(query));
         _controls = controls ?? throw new ArgumentNullException(nameof(controls));
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _overview = overview ?? throw new ArgumentNullException(nameof(overview));
@@ -121,6 +125,12 @@ public sealed class HudPressRouter
         }
         if (_host.TryPressOverview(press, out CreatureOverviewRequest request))
         {
+            // CreaturePanel_PickUpByRow cancels before it looks for a creature (0x004180A6); the focus press does not (0x00417F60).
+            if (request.Selection != CreatureOverviewSelection.FocusNext && !watching)
+            {
+                _tools.CancelAnyTool(_input, _query, _panel);
+            }
+
             CreatureOverviewAction selected = _overview.Select(world, request.Type, request.Selection, request.Filter);
             // A refused pickup still takes the press (the step-2 audit's open point; the world click skips instead).
             if (selected.Kind == CreatureOverviewActionKind.Pickup && !watching)

@@ -454,7 +454,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         AddChild(_queryPanel);
         // Draw the battle tab above the bottom and creature panels and below the tab strip's rail.
         _pickups = new PickupFlow(_worldView, _cursorFeedback);
-        _presses = new HudPressRouter(_hudControls, _tools, _overviewView, _view, _pickups, _viewer, this);
+        _presses = new HudPressRouter(_hudControls, _tools, _input, _queryView, _overviewView, _view, _pickups, _viewer, this);
         _worldClicks = new WorldClickCommands(_tools, _input, _queryView, _view, _viewer, this,
             castRefused: () => _hoverCursor?.SpellRefused == true);
         _hoverCursor = new HoverCursorResolver(_tools, _input, _hudControls, _view, _worldView, _cursorFeedback, _viewer);

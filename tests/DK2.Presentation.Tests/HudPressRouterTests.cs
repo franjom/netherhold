@@ -95,7 +95,7 @@ public sealed class HudPressRouterTests
             View = new WorldView(database, Keeper);
             Pickups = new PickupFlow(View, null);
             Host = new Host(Controls);
-            Router = new HudPressRouter(Controls, Tools, Overview, Panel, Pickups, Keeper, Host);
+            Router = new HudPressRouter(Controls, Tools, Input, PressFixture.Query(database), Overview, Panel, Pickups, Keeper, Host);
         }
 
         public bool Route(HudPress press)

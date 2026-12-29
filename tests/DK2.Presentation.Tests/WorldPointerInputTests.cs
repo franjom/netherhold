@@ -73,11 +73,12 @@ public sealed class WorldPointerInputTests
             Calls.Add("session " + session);
         }
 
+        public CreatureOverviewRequest? Overview;
         public bool TryPressOverview(in HudPress press, out CreatureOverviewRequest request)
         {
             Calls.Add("overview");
-            request = default;
-            return false;
+            request = Overview ?? default;
+            return Overview is not null;
         }
         public void FocusCreature(FpPosition3 position)
         {
@@ -111,9 +112,10 @@ public sealed class WorldPointerInputTests
             Panel = PressFixture.Panel(Database);
             BottomPanelView panel = Panel;
             var pickups = new PickupFlow(View, null);
-            var presses = new HudPressRouter(Controls, Tools, new CreatureOverview(Database, Keeper, (_, name) => name), panel, pickups,
-                Keeper, Host);
-            var clicks = new WorldClickCommands(Tools, Input, PressFixture.Query(Database), panel, Keeper, Host);
+            CreatureQueryView query = PressFixture.Query(Database);
+            var presses = new HudPressRouter(Controls, Tools, Input, query, new CreatureOverview(Database, Keeper, (_, name) => name),
+                panel, pickups, Keeper, Host);
+            var clicks = new WorldClickCommands(Tools, Input, query, panel, Keeper, Host);
             Pointer = new WorldPointerInput(Input, Tools, presses, clicks, pickups, View, null, null, journal, Host);
         }
 
@@ -295,7 +297,8 @@ public sealed class WorldPointerInputTests
 
     private static bool Armed(Rig rig)
     {
-        return rig.Tools.QueryTool || rig.Tools.PanelChoice is not null || rig.Tools.Tool != DungeonToolMode.Hand;
+        return rig.Tools.QueryTool || rig.Tools.PanelChoice is not null || rig.Tools.Tool != DungeonToolMode.Hand
+            || rig.Input.Targeting is not null;
     }
 
     /// <summary>Q2353: the GUI is offered a press before the hand (0x004065E3), so a click on the minimap moves the camera
@@ -341,6 +344,69 @@ public sealed class WorldPointerInputTests
         rig.Host.OverHud = false;
         rig.Queue(secondary: true);
         Assert.False(Armed(rig));
+    }
+
+    /// <summary>Q2351: the creature panel's pick-up cancels the armed tool first (0x004180A6), so the next click in the world is
+    /// the hand's.</summary>
+    [InstallTheory]
+    [InlineData("room")]
+    [InlineData("spell")]
+    [InlineData("door")]
+    [InlineData("trap")]
+    [InlineData("query")]
+    [InlineData("sell")]
+    [InlineData("special")]
+    public void APickUpFromTheCreaturePanelGivesTheHandBack(string held)
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        var rig = new Rig(db, world);
+        if (held == "special")
+        {
+            rig.Input.ActivateStoredSpecial(Keeper, 8, SpecialTargeting.KillCreatures);
+        }
+        else if (held == "room")
+        {
+            rig.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Portal);
+        }
+        else
+        {
+            Arm(rig, held);
+        }
+
+        Assert.True(Armed(rig));
+        rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(goblin.CreatureTypeId), CreatureOverviewSelection.PickupNext);
+
+        rig.Queue(primary: true);
+
+        Assert.Equal(new PickUpCreatureCommand(Keeper, goblin.Id), Assert.Single(rig.Pending));
+        Assert.False(Armed(rig));
+        Assert.Equal(ClassicHudAction.None, rig.Tools.SelectedCorner);
+    }
+
+    /// <summary>The cancel comes before the search (0x004180A6 before 0x00418134), so a row with nothing to pick up disarms too.</summary>
+    [Fact]
+    public void APickUpThatFindsNoCreatureStillGivesTheHandBack()
+    {
+        var rig = new Rig();
+        Arm(rig, "spell");
+        rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(rig.Database.Creatures.Values.First().CreatureId),
+            CreatureOverviewSelection.PickupNext);
+        rig.Queue(primary: true);
+        Assert.Empty(rig.Pending);
+        Assert.False(Armed(rig));
+    }
+
+    /// <summary>The panel's focus press has no cancel (0x00417F60).</summary>
+    [Fact]
+    public void AFocusFromTheCreaturePanelKeepsTheArmedTool()
+    {
+        var rig = new Rig();
+        CreatureState creature = rig.World.SpawnCreature(rig.Database, rig.Database.Creatures.Values.First().CreatureId, Keeper, Tile);
+        Arm(rig, "spell");
+        rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(creature.CreatureTypeId), CreatureOverviewSelection.FocusNext);
+        rig.Queue(secondary: true);
+        Assert.Contains("focus", rig.Host.Calls);
+        Assert.True(Armed(rig));
     }
 
     /// <summary>Q2357: a running drag skips the GUI (+0x10C, 0x004065CB), so its release over a panel completes it on the

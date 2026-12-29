@@ -217,6 +217,29 @@ public sealed class HudToolState
         panel.SelectTool(PlayerToolMode.Hand);
     }
 
+    /// <summary>Hud_CancelSelectedTool (<c>0x004094C0</c>) for whichever tool is held, as the creature panel's pick-up calls it
+    /// (<c>0x004180A6</c>): a pending special and the query tool with its target go too, and the hand is taken.</summary>
+    public void CancelAnyTool(PlayerInputTranslator input, CreatureQueryView query, BottomPanelView panel)
+    {
+        if (input is null)
+        {
+            throw new ArgumentNullException(nameof(input));
+        }
+
+        if (query is null)
+        {
+            throw new ArgumentNullException(nameof(query));
+        }
+
+        input.CancelTool();
+        if (QueryTool)
+        {
+            CancelQueryByRightClick(query);
+        }
+
+        CancelSelectedTool(panel);
+    }
+
     /// <summary>The keeper spell a posted command casts, for the cast cursor: Create Imp's 4, a spell's id, else null.</summary>
     public static byte? CastSpellId(PlayerCommand command)
     {

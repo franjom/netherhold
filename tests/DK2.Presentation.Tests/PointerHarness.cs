@@ -36,9 +36,9 @@ internal sealed class PointerHarness : IWorldPointerHost, IHudPressHost, IHoverP
         Input.RubberBandLimit = PlacementCursor.RubberBandLimit(database);
         Panel = new BottomPanelView(database, viewer, (_, name) => name);
         var pickups = new PickupFlow(View, null);
-        var presses = new HudPressRouter(_controls, Tools, new CreatureOverview(database, viewer, (_, name) => name), Panel, pickups,
-            viewer, this);
         var query = new CreatureQueryView(database, _ => "", viewer, new NoNames());
+        var presses = new HudPressRouter(_controls, Tools, Input, query, new CreatureOverview(database, viewer, (_, name) => name),
+            Panel, pickups, viewer, this);
         Clicks = new WorldClickCommands(Tools, Input, query, Panel, viewer, this, () => CastRefused);
         Pointer = new WorldPointerInput(Input, Tools, presses, Clicks, pickups, View, null, null, null, this);
     }
