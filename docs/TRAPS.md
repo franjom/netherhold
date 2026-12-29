@@ -6,7 +6,7 @@
 - IDE1006 requires camelCase for local constants too; use `authoredCreatureId` in supplied C# fixtures.
 - Supervisor edits in a running Qwen worktree enter its strict scope check; wait until `delegate.py run` returns and `result.json` is collected before editing.
 - Before judging whether a Qwen worker followed its brief, verify [complete brief delivery](../tools/qwen/README.md#complete-brief-delivery); parse Task metadata JSON before comparing criteria, since Unicode escapes can make literal matching fail despite complete delivery.
-- A Qwen worker's wall-time budget includes research and waits for Concord GO; budget both before dispatch (016's first 900 s expired in research before any edit).
+- Concord's “no live session” hint is transient, not proof that a peer is offline; keep the supervisor turn active and check the specific request receipt, because an ended Codex turn is not woken by a reply.
 - A fresh restore can fail NU1903 at unchanged BASE; retain that failure and run docs-only gates with a SHA-verified existing Tools runtime from identical source, without waiving audit.
 - KB citer audits must use `FunctionKb.CitationRx` leading-zero normalization; a literal eight-digit address search misses shortened hex references.
 - `kb stamp` sheet-local labels must match `@[a-z0-9-]+` (`FunctionKbStampSheet.cs:27,30`); underscores are rejected (`@crypt_wizard` became `@cryptwizard`).

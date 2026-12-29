@@ -3,6 +3,10 @@ import pathlib
 import io
 import json
 import tempfile
+import os
+import shutil
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import unittest
@@ -27,6 +31,329 @@ class Contracts(unittest.TestCase):
         self.mcp_env = patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '', 'QWEN_MCP_GHIDRA': '', 'QWEN_MCP_CONCORD': '0'})
         self.mcp_env.start()
         self.addCleanup(self.mcp_env.stop)
+
+    def test_watchdog_counts_lookups_and_only_source_changes_reset_it(self):
+        workflow = d.load_workflow()
+        guard = workflow.Watchdog(0)
+        rows = [(str(i), 'read', 'completed', i, i, i) for i in range(40)]
+        self.assertEqual(guard.observe(rows, {}, 1), 'warning')
+        self.assertIsNone(guard.observe(rows, {}, 2))
+        rows += [(str(i), 'grep', 'completed', i, i, i) for i in range(40, 50)]
+        self.assertTrue(guard.observe(rows, {}, 3).startswith('blocked:'))
+        self.assertIsNone(guard.observe(rows, {'src/file.cs': 'new'}, 4))
+        self.assertTrue(guard.observe(rows, {'src/file.cs': 'new'}, 605).startswith('blocked:'))
+        native_guard = workflow.Watchdog(0)
+        native_rows = [(str(i),'memory_search_nodes','completed',i,i,i) for i in range(40)]
+        self.assertEqual(native_guard.observe(native_rows,{},1),'warning')
+
+    def test_watchdog_reads_only_tool_metadata(self):
+        import sqlite3
+        from contextlib import closing
+        database = self.root/'runtime.db'
+        with closing(sqlite3.connect(database)) as connection, connection:
+            connection.execute('create table session_part(message_id, ordinal, session_id, type, time_updated, data)')
+            connection.execute('insert into session_part values(?,?,?,?,?,?)',
+                ('m', 0, 'session', 'reasoning', 1, 'not even valid JSON: must never be selected'))
+            connection.execute('insert into session_part values(?,?,?,?,?,?)',
+                ('m', 1, 'session', 'tool', 4, json.dumps({'name':'read','state':{'status':'completed'},'time':{'created':1,'completed':4}})))
+        rows = d.load_workflow().tool_metadata(database, 'session')
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][1], 'read')
+
+    def test_inactivity_before_session_registration_blocks_and_preserves_checkout(self):
+        self.git_fixture()
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-stalled-')
+        self.addCleanup(runtime.cleanup)
+        output = pathlib.Path(runtime.name)
+        ticks = iter([0, 0, 601, 602])
+        execution = d.load_workflow().execute_connected(d.workflow_api(),
+            dict(id='stalled', allowed_paths=['source file.txt']), self.root, self.root/'.qwen-summary.json',
+            output, dict(os.environ), [sys.executable,'-c','import time; time.sleep(30)'], clock=lambda: next(ticks))
+        self.assertEqual(execution['exit_code'], 3)
+        state = json.loads((output/'workflow-state.json').read_text())
+        self.assertIn('ten minutes', state['blocked_reason'])
+        self.assertEqual((self.root/'source file.txt').read_text(),'baseline')
+
+    def test_cold_resume_does_not_discard_its_first_fresh_lookups(self):
+        self.git_fixture()
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-cold-budget-')
+        self.addCleanup(runtime.cleanup)
+        output = pathlib.Path(runtime.name)
+        (output/'concord-session.json').write_text(json.dumps({'session_id':'new-session'}))
+        rows = [(str(i),'read','completed',i,i,i) for i in range(50)]
+        workflow = d.load_workflow()
+        with patch.object(workflow,'tool_metadata',side_effect=[rows[:40],rows]):
+            execution = workflow.execute_connected(d.workflow_api(),dict(id='cold-budget',allowed_paths=['source file.txt']),
+                self.root,self.root/'.qwen-summary.json',output,dict(os.environ),
+                [sys.executable,'-c','import time; time.sleep(30)'],resumed=True)
+        self.assertEqual(execution['exit_code'],3)
+        ledger=json.loads((output/'workflow-state.json').read_text())
+        self.assertIn('fifty',ledger['blocked_reason'])
+
+    def test_unconsumed_feedback_has_an_inactivity_deadline(self):
+        from types import SimpleNamespace
+        response = self.root/'response.json'
+        response.write_text('{}')
+        ticks = iter([0, 601])
+        self.assertFalse(d.load_workflow().wait_for_consumption(response,
+            SimpleNamespace(poll=lambda: None), lambda: next(ticks)))
+
+    def test_git_clean_filter_equality_cannot_hide_raw_input_changes(self):
+        self.git_fixture()
+        (self.root/'.gitattributes').write_text('*.txt text\n')
+        source = self.root/'source file.txt'
+        source.write_bytes(b'line\n')
+        d.git('add','.',cwd=self.root)
+        d.git('-c','user.name=Qwen Test','-c','user.email=qwen-test@example.invalid','commit','-m','text input',cwd=self.root)
+        summary = self.root/'.qwen-summary-test.json'
+        summary.write_text(json.dumps(dict(status='completed',changes=[],tests=[],unresolved_issues=[])))
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-byte-receipt-')
+        self.addCleanup(runtime.cleanup)
+        workflow = d.load_workflow()
+        receipt,_,_ = workflow.validate_cycle(d.workflow_api(),dict(allowed_paths=['source file.txt']),
+            self.root,summary,pathlib.Path(runtime.name),1,{})
+        summary.unlink()
+        source.write_bytes(b'line\r\n')
+        d.git('add','--','source file.txt',cwd=self.root)
+        self.assertEqual(d.git('diff','--cached','--name-only',cwd=self.root).strip(),'')
+        current = workflow.input_manifest(d.workflow_api(),self.root,summary)
+        self.assertEqual(receipt['input_blobs']['source file.txt']['git_blob'],current['source file.txt']['git_blob'])
+        self.assertNotEqual(receipt['input_blobs']['source file.txt']['raw_sha256'],current['source file.txt']['raw_sha256'])
+        with self.assertRaisesRegex(ValueError,'Tested input mismatch'):
+            workflow.carry_receipt(d.workflow_api(),receipt,self.root,receipt['tested_head'])
+
+    def test_carry_allows_proven_docs_only_change_but_refuses_source_changes(self):
+        self.git_fixture()
+        workflow = d.load_workflow()
+        summary = self.root/'.qwen-summary-test.json'
+        summary.write_text(json.dumps(dict(status='completed',changes=[],tests=[],unresolved_issues=[])))
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-receipts-')
+        self.addCleanup(runtime.cleanup)
+        task = dict(allowed_paths=['source file.txt'], validation_inputs=['source file.txt'],
+                    validation_commands=[['validator']])
+        api = d.workflow_api()
+        api['execute'] = lambda *args: (0, 'pass')
+        receipt, _, _ = workflow.validate_cycle(api, task, self.root, summary, pathlib.Path(runtime.name), 1, {})
+        summary.unlink()
+        (self.root/'docs').mkdir()
+        (self.root/'docs/reference.md').write_text('documentation not read by this validator')
+        d.git('add','docs',cwd=self.root)
+        d.git('-c','user.name=Qwen Test','-c','user.email=qwen-test@example.invalid','commit','-m','docs',cwd=self.root)
+        head = d.git('rev-parse','HEAD',cwd=self.root).strip()
+        self.assertTrue(workflow.carry_receipt(api,receipt,self.root,head)['input_blobs_match'])
+        (self.root/'source file.txt').write_text('different tested content')
+        d.git('add','source file.txt',cwd=self.root)
+        d.git('-c','user.name=Qwen Test','-c','user.email=qwen-test@example.invalid','commit','-m','source',cwd=self.root)
+        with self.assertRaisesRegex(ValueError,'Tested input mismatch'):
+            workflow.carry_receipt(api,receipt,self.root,d.git('rev-parse','HEAD',cwd=self.root).strip())
+
+    def test_resume_reuses_checkout_and_rejects_task_scope_changes(self):
+        from types import SimpleNamespace
+        self.git_fixture()
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-resume-')
+        self.addCleanup(runtime.cleanup)
+        output = pathlib.Path(runtime.name)/'worker'
+        task = dict(id='resume',description='bounded',allowed_paths=['source file.txt'],acceptance_criteria=['done'],
+                    supervisor_agent_id='codex:test',concord_task_id='parent')
+        seen = []
+        def fake_connected(api, task, worktree, summary, output, env, argv, resumed=False, **kwargs):
+            seen.append((str(worktree), resumed))
+            d.save(output/'concord-session.json', {'session_id':'same-session','agent_id':'opencode:test'})
+            (worktree/'source file.txt').write_text('finished' if resumed else 'partial')
+            if resumed:
+                self.assertIn('--session', argv)
+                summary.write_text(json.dumps(dict(status='completed',changes=[],tests=[],unresolved_issues=[])))
+            return dict(exit_code=0 if resumed else 3, receipts=[dict(passed=True,commands=[])] if resumed else [],
+                        ignored_artifact_hashes={},control='fake',log_path='fake')
+        with patch.dict(d.os.environ, {'QWEN_MCP_CONCORD':'1'}), patch.object(d,'concord_package',return_value=self.root), \
+             patch.object(d,'executable',return_value='fake'), patch.object(d,'load_workflow',return_value=SimpleNamespace(execute_connected=fake_connected)):
+            prior = d.run_task(task, output)
+            self.assertEqual(prior['status'],'blocked')
+            original_task_bytes = (output/'task.json').read_bytes()
+            with self.assertRaisesRegex(ValueError,'cannot change task'):
+                d.run_task(dict(task,allowed_paths=['other.txt']),output,resume_result=prior,feedback='finish')
+            self.assertEqual((output/'task.json').read_bytes(), original_task_bytes)
+            result = d.run_task(task,output,resume_result=prior,feedback='finish the partial work')
+        self.assertEqual(result['status'],'awaiting_review')
+        self.assertEqual(seen,[(prior['worktree'],False),(prior['worktree'],True)])
+        self.assertEqual(result['branch'],prior['branch'])
+        self.assertEqual(result['concord_session']['session_id'],'same-session')
+
+    def test_resume_before_session_registration_resends_the_approved_brief(self):
+        from types import SimpleNamespace
+        self.git_fixture()
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-cold-resume-')
+        self.addCleanup(runtime.cleanup)
+        output = pathlib.Path(runtime.name)/'worker'
+        task = dict(id='cold',description='the precise original outcome',allowed_paths=['source file.txt'],
+                    acceptance_criteria=['original criterion'],supervisor_agent_id='codex:test',concord_task_id='parent')
+        def fake_connected(api, task, worktree, summary, output, env, argv, resumed=False, **kwargs):
+            if resumed:
+                self.assertNotIn('--session',argv)
+                text = pathlib.Path(argv[argv.index('--file')+1]).read_text()
+                self.assertIn('the precise original outcome',text)
+                self.assertIn('original criterion',text)
+                self.assertIn('startup is repaired',text)
+                d.save(output/'concord-session.json',{'session_id':'newly-created','agent_id':'opencode:test'})
+                summary.write_text(json.dumps(dict(status='completed',changes=[],tests=[],unresolved_issues=[])))
+            return dict(exit_code=0 if resumed else 3,receipts=[dict(passed=True,commands=[])] if resumed else [],
+                        ignored_artifact_hashes={},control='fake',log_path='fake')
+        with patch.dict(d.os.environ,{'QWEN_MCP_CONCORD':'1'}), patch.object(d,'concord_package',return_value=self.root), \
+             patch.object(d,'executable',return_value='fake'), patch.object(d,'load_workflow',return_value=SimpleNamespace(execute_connected=fake_connected)):
+            prior=d.run_task(task,output)
+            self.assertNotIn('concord_session',prior)
+            result=d.run_task(task,output,resume_result=prior,feedback='startup is repaired')
+        self.assertEqual(result['status'],'awaiting_review')
+        self.assertEqual(result['worktree'],prior['worktree'])
+
+    def test_receipt_is_actual_input_bound_and_validation_cannot_change_source(self):
+        self.git_fixture()
+        workflow = d.load_workflow()
+        summary = self.root / '.qwen-summary-test.json'
+        summary.write_text(json.dumps(dict(status='completed', changes=[], tests=[], unresolved_issues=[])))
+        task = dict(id='receipt', allowed_paths=['source file.txt'], validation_commands=[['validator']])
+        receipt_directory = tempfile.TemporaryDirectory(prefix='qwen-receipts-')
+        self.addCleanup(receipt_directory.cleanup)
+        output = pathlib.Path(receipt_directory.name)
+        api = d.workflow_api()
+        with patch.object(d, 'execute', return_value=(0, 'Failed: 0, Passed: 2, Skipped: 0, Total: 2')):
+            api['execute'] = d.execute
+            receipt, feedback, ignored = workflow.validate_cycle(api, task, self.root, summary, output, 1, {})
+        self.assertTrue(receipt['passed'])
+        self.assertEqual(receipt['commands'][0]['test_summaries'][0]['passed'], 2)
+        self.assertEqual(receipt['tested_head'], d.git('rev-parse', 'HEAD', cwd=self.root).strip())
+        self.assertEqual((output/'cycle-1/worker-report.json').read_bytes(), summary.read_bytes())
+        summary.unlink()
+        carried = workflow.carry_receipt(api, receipt, self.root, receipt['tested_head'])
+        self.assertTrue(carried['input_blobs_match'])
+        (self.root/'source file.txt').write_text('different input')
+        with self.assertRaises(ValueError):
+            workflow.carry_receipt(api, receipt, self.root, receipt['tested_head'])
+        d.git('checkout', '--', 'source file.txt', cwd=self.root)
+        summary.write_text(json.dumps(dict(status='completed', changes=[], tests=[], unresolved_issues=[])))
+        def mutate(*args):
+            (self.root/'source file.txt').write_text('validator mutated source')
+            return 0, 'ok'
+        api['execute'] = mutate
+        with self.assertRaisesRegex(ValueError, 'Validation modified source'):
+            workflow.validate_cycle(api, task, self.root, summary, output, 2, ignored)
+
+    def test_successful_exit_without_executed_tests_is_not_a_passing_validation(self):
+        self.git_fixture()
+        workflow = d.load_workflow()
+        summary = self.root / '.qwen-summary-test.json'
+        summary.write_text(json.dumps(dict(status='completed', changes=[], tests=[], unresolved_issues=[])))
+        receipt_directory = tempfile.TemporaryDirectory(prefix='qwen-receipts-')
+        self.addCleanup(receipt_directory.cleanup)
+        output = pathlib.Path(receipt_directory.name)
+        task = dict(allowed_paths=['source file.txt'], validation_commands=[['dotnet', 'test']])
+        api = d.workflow_api()
+        api['execute'] = lambda *args: (0, 'No test matches the filter')
+        receipt, feedback, _ = workflow.validate_cycle(api, task, self.root, summary, output, 1, {})
+        self.assertFalse(receipt['passed'])
+        self.assertIn('No executed-test count', feedback)
+
+    def test_native_controller_validates_and_revises_the_same_session(self):
+        self.git_fixture()
+        runtime = tempfile.TemporaryDirectory(prefix='qwen-controller-')
+        self.addCleanup(runtime.cleanup)
+        output = pathlib.Path(runtime.name)
+        package = output/'package'
+        for folder in ['cli/commands', 'relay', 'domain']:
+            (package/'dist'/folder).mkdir(parents=True, exist_ok=True)
+        (package/'package.json').write_text('{"type":"module"}')
+        (package/'dist/cli/commands/opencode-adapter.js').write_text('''
+export const newOpencodeSessionId = () => 'ses_fake_' + Math.random().toString(16).slice(2);
+export async function prepareSession(request) { await request('POST', '/api/session', '{}'); }
+export async function startOpencodeHost() { return {stop: async () => {}}; }
+''')
+        (package/'dist/relay/opencode-api.js').write_text('''
+export const openCodeApiRunner = (_binary, url) => async (method, path, body) =>
+  (await fetch(url + path, {method, body})).text();
+''')
+        (package/'dist/domain/identity.js').write_text("export const agentIdForSession = (_kind, id) => 'opencode:' + id;")
+        (self.root/'serve').write_text('''
+const http = require('node:http');
+const server = http.createServer((req, res) => {
+  res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({data: {}}));
+});
+server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port));
+''')
+        (self.root/'run').write_text('''
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const file = args[args.indexOf('--file') + 1];
+const session = args[args.indexOf('--session') + 1];
+fs.appendFileSync(process.env.FAKE_RUN_LOG, JSON.stringify({session, cwd: process.cwd()}) + '\\n');
+fs.writeFileSync('source file.txt', file.includes('feedback-') ? 'fixed' : 'broken');
+fs.writeFileSync(process.env.FAKE_SUMMARY, JSON.stringify({status:'completed',changes:[],tests:[],unresolved_issues:[]}));
+process.stdout.write('provider=' + process.env.QWEN_API_KEY.slice(0, 2));
+process.stdout.write(process.env.QWEN_API_KEY.slice(2) + '\\n');
+console.error('private=' + process.env.OPENCODE_PASSWORD);
+console.log(JSON.stringify({apiKey:process.env.QWEN_API_KEY}));
+''')
+        d.git('add', 'serve', 'run', cwd=self.root)
+        d.git('-c', 'user.name=Qwen Test', '-c', 'user.email=qwen-test@example.invalid', 'commit', '-m', 'fake controller', cwd=self.root)
+        summary = self.root/'.qwen-summary-fake.json'
+        prompt = output/'prompt.txt'
+        prompt.write_text('bounded task')
+        node = shutil.which('node')
+        self.assertIsNotNone(node)
+        task = dict(id='controller', allowed_paths=['source file.txt'], timeout_seconds=30,
+                    validation_commands=[[sys.executable, '-c',
+                      "from pathlib import Path; import sys; ok=Path('source file.txt').read_text()=='fixed'; print('Failed: 0, Passed: 1, Skipped: 0, Total: 1' if ok else 'Failed: 1, Passed: 0, Skipped: 0, Total: 1'); sys.exit(0 if ok else 1)"]])
+        credential = 'local"key\\value'
+        env = dict(os.environ, QWEN_API_KEY=credential, FAKE_SUMMARY=str(summary), FAKE_RUN_LOG=str(output/'turns.jsonl'))
+        argv = ['node', str(pathlib.Path(d.__file__).with_name('concord_run.mjs')), '--binary', node,
+                '--package', str(package), '--directory', str(self.root), '--output', str(output),
+                '--summary', str(summary), '--model', 'fake', '--file', str(prompt)]
+        workflow = d.load_workflow()
+        execution = workflow.execute_connected(d.workflow_api(), task, self.root, summary, output, env, argv)
+        self.assertEqual(execution['exit_code'], 0)
+        self.assertEqual([r['passed'] for r in execution['receipts']], [False, True])
+        turns = [json.loads(line) for line in (output/'turns.jsonl').read_text().splitlines()]
+        self.assertEqual(len(turns), 2)
+        self.assertEqual(len({t['session'] for t in turns}), 1)
+        self.assertEqual({t['cwd'].lower() for t in turns}, {str(self.root).lower()})
+        self.assertEqual((self.root/'source file.txt').read_text(), 'fixed')
+        log = pathlib.Path(execution['log_path']).read_text()
+        self.assertIn('provider=[REDACTED]', log)
+        self.assertIn('private=[REDACTED]', log)
+        self.assertNotIn(credential, log)
+        self.assertNotIn(json.dumps(credential)[1:-1], log)
+
+        # An exception after a trusted validator must not reset its cycle budget
+        # or lose the attestation of artifacts that validator produced.
+        interrupted = output/'interrupted'
+        interrupted.mkdir()
+        summary.unlink()
+        revised_command = "from pathlib import Path; Path('bin').mkdir(exist_ok=True); Path('bin/generated').write_text('built'); " + task['validation_commands'][0][2]
+        task2 = dict(task, validation_commands=[[sys.executable,'-c',revised_command]])
+        argv2 = list(argv)
+        argv2[argv2.index('--output')+1] = str(interrupted)
+        env2 = dict(env, FAKE_RUN_LOG=str(interrupted/'turns.jsonl'))
+        actual_validate = workflow.validate_cycle
+        def interrupted_validation(*args, **kwargs):
+            actual_validate(*args, **kwargs)
+            raise OSError('injected exception after completed validation')
+        with patch.object(workflow,'validate_cycle',side_effect=interrupted_validation):
+            with self.assertRaisesRegex(OSError,'injected exception'):
+                workflow.execute_connected(d.workflow_api(),task2,self.root,summary,interrupted,env2,argv2)
+        ledger = json.loads((interrupted/'workflow-state.json').read_text())
+        self.assertEqual(ledger['cycles_started'],1)
+        self.assertIn('bin/generated',ledger['ignored_artifact_hashes'])
+        self.assertTrue(pathlib.Path(ledger['cycle_receipt_paths']['1']).is_file())
+        summary.unlink()
+        sid = json.loads((interrupted/'concord-session.json').read_text())['session_id']
+        resumed = workflow.execute_connected(d.workflow_api(),task2,self.root,summary,interrupted,env2,
+            [*argv2,'--session',sid],resumed=True)
+        self.assertEqual(resumed['exit_code'],0)
+        self.assertEqual(resumed['cycles_started'],3)
+        self.assertEqual([r['cycle'] for r in resumed['receipts']],[2,3])
+        resumed_turns = [json.loads(line) for line in (interrupted/'turns.jsonl').read_text().splitlines()]
+        self.assertEqual({turn['session'] for turn in resumed_turns},{sid})
+        with self.assertRaisesRegex(ValueError,'Three validation cycles exhausted'):
+            workflow.execute_connected(d.workflow_api(),task2,self.root,summary,interrupted,env2,argv2,resumed=True)
 
     def test_unreadable_brief_rejected_before_worker_side_effects(self):
         invalid = [

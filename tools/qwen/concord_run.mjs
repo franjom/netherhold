@@ -1,7 +1,7 @@
 /** Keep Concord's native OpenCode receiver alive while a worker awaits guidance. */
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
@@ -38,14 +38,19 @@ export function privateServerAuthentication(environment) {
   return password;
 }
 
+export function redactSecrets(text) {
+  return [process.env.QWEN_API_KEY, process.env.OPENCODE_PASSWORD, process.env.OPENCODE_SERVER_PASSWORD]
+    .filter(Boolean).flatMap(secret => [secret, JSON.stringify(secret).slice(1, -1)])
+    .reduce((result, secret) => result.split(secret).join('[REDACTED]'), text);
+}
+
 export async function run(options) {
   // This child owns a private, authenticated loopback server, never the owner's service.
   privateServerAuthentication(process.env);
   const server = spawn(options.binary, ['serve', '--hostname', '127.0.0.1', '--port', '0'],
     { cwd: options.directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let diagnostics = '';
-  const redact = text => [process.env.QWEN_API_KEY, process.env.OPENCODE_PASSWORD, process.env.OPENCODE_SERVER_PASSWORD]
-    .filter(Boolean).reduce((result, secret) => result.split(secret).join('[REDACTED]'), text);
+  const redact = redactSecrets;
   server.stderr.on('data', data => {
     diagnostics = (diagnostics + redact(data.toString())).slice(-4000);
   });
@@ -65,33 +70,60 @@ export async function run(options) {
     const load = path => import(pathToFileURL(join(options.package, 'dist', path)));
     const [{ newOpencodeSessionId, prepareSession, startOpencodeHost }, { openCodeApiRunner }, { agentIdForSession }] =
       await Promise.all([load('cli/commands/opencode-adapter.js'), load('relay/opencode-api.js'), load('domain/identity.js')]);
-    const sessionId = newOpencodeSessionId();
+    const sessionId = options.session || newOpencodeSessionId();
     const agentId = agentIdForSession('opencode', sessionId);
     const request = openCodeApiRunner(options.binary, url);
-    await prepareSession(request, sessionId, agentId, options.directory);
+    if (!options.session) await prepareSession(request, sessionId, agentId, options.directory);
     host = await startOpencodeHost(agentId, sessionId, request, options.directory);
     writeFileSync(join(options.output, 'concord-session.json'), JSON.stringify({
       agent_id: agentId, session_id: sessionId, server_url: url, receiver: 'native-concord-opencode2',
     }, null, 2));
-    worker = spawn(options.binary, ['run', '--server', url, '--session', sessionId, '--format', 'json',
-      '--model', options.model, 'Execute the attached supervisor task.', '--file', options.file],
-      { cwd: options.directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    worker.stdout.pipe(process.stdout, { end: false });
-    worker.stderr.pipe(process.stderr, { end: false });
-    const code = await new Promise((resolve, reject) => {
-      worker.once('error', reject);
-      worker.once('exit', resolve);
-    });
-    if (code !== 0) return code ?? 1;
-    // Asking a question ends a turn. Native Concord can wake this same session
-    // with the answer; the Python adapter owns the overall timeout.
-    while (!existsSync(options.summary)) {
-      if (server.exitCode !== null) throw new Error('OpenCode server exited while awaiting guidance');
-      await delay(250);
-    }
     const active = async () => JSON.parse(await request('GET', '/api/session/active')).data[sessionId];
-    while (await active()) await delay(250);
-    return 0;
+    const warning = options.control && join(options.control, 'warning.txt');
+    const tick = async () => {
+      if (server.exitCode !== null) throw new Error('OpenCode server exited while awaiting guidance');
+      if (warning && existsSync(warning)) {
+        const text = readFileSync(warning, 'utf8');
+        unlinkSync(warning);
+        await request('POST', `/api/session/${encodeURIComponent(sessionId)}/prompt`,
+          JSON.stringify({ text, delivery: await active() ? 'steer' : 'queue' }));
+      }
+      await delay(250);
+    };
+    let file = options.file;
+    for (let cycle = Number(options['cycle-start'] || 1); cycle <= 3; cycle += 1) {
+      worker = spawn(options.binary, ['run', '--server', url, '--session', sessionId, '--format', 'json',
+        '--model', options.model, 'Execute the attached supervisor task.', '--file', file],
+        { cwd: options.directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      let spawnError;
+      worker.once('error', error => { spawnError = error; });
+      // Redact complete lines, including credentials split across stream chunks.
+      for (const stream of [worker.stdout, worker.stderr]) {
+        createInterface({ input: stream }).on('line', line => process.stdout.write(redact(line) + '\n'));
+      }
+      while (worker.exitCode === null && !spawnError) await tick();
+      if (spawnError) throw spawnError;
+      if (worker.exitCode !== 0) return worker.exitCode ?? 1;
+      // A question can end a turn; Concord resumes the same session with its answer.
+      while (!existsSync(options.summary)) await tick();
+      while (await active()) await tick();
+      if (!options.control) return 0;
+      const ready = join(options.control, 'ready.json');
+      writeFileSync(`${ready}.tmp`, JSON.stringify({ cycle }));
+      renameSync(`${ready}.tmp`, ready);
+      const responseFile = join(options.control, 'response.json');
+      while (!existsSync(responseFile)) await tick();
+      const response = JSON.parse(readFileSync(responseFile, 'utf8'));
+      if (response.cycle !== cycle) throw new Error('Validation cycle mismatch');
+      unlinkSync(responseFile);
+      if (response.action === 'finish') return 0;
+      if (response.action !== 'revise' || cycle === 3) return 3;
+      // The Python runner saved the report before requesting this revision.
+      unlinkSync(options.summary);
+      file = join(options.control, `feedback-${cycle}.txt`);
+      writeFileSync(file, `${response.feedback}\nReopen your existing Concord child before edits. Write the same structured report when ready.\n`);
+    }
+    return 3;
   } finally {
     try { await host?.stop(); }
     finally { stop(worker); stop(server); }
@@ -100,5 +132,5 @@ export async function run(options) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   run(argumentsOf(process.argv.slice(2))).then(code => { process.exitCode = code; })
-    .catch(error => { console.error(error.message); process.exitCode = 1; });
+    .catch(error => { console.error(redactSecrets(error.message)); process.exitCode = 1; });
 }
