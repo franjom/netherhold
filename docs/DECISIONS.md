@@ -13513,7 +13513,7 @@ across 328/329. The deterministic pin is recorded in `research/hash-versions.md`
 Equivalence and measured speed checks are required by the throughput plan before committing.
 
 ## ADR-0577 - The keepers' staging routes share one mesh, rebuilt whole
-**Date:** 2026-10-29 · **Status:** accepted · No hash change · **Systems:** computer-keeper, navigation
+**Date:** 2026-10-29 · **Status:** accepted; the shared whole-built mesh is replaced by ADR-0851 · No hash change · **Systems:** computer-keeper, navigation
 
 **Context.** Each keeper view built another whole-map mesh to ask whether its fighters could
 reach their heart's staging point. The mesh's locate cache affects edge and vertex answers
@@ -13534,7 +13534,7 @@ multiple keepers and reuse through the router's generation wrap.
 
 **Amendment (2026-12-29, Q1913).** The played game owns a `KeeperStaging` too. It now also hands its whole build to the
 keepers' own route caches: `NavMesh.ForQueries` shares the triangles and gives each asker a locate cache of its own, as the
-build left it. Between `BeginTurn` and `EndTurn` the keepers' views share one `KeeperTurnCapture` (tiles, rooms, doors, traps).
+build left it (replaced by [ADR-0851](#adr-0851---the-computer-keepers-ask-routes-on-a-copy-of-the-games-mesh)). Between `BeginTurn` and `EndTurn` the keepers' views share one `KeeperTurnCapture` (tiles, rooms, doors, traps).
 
 ## ADR-0578 - The harness hashes the world while the keepers think
 **Date:** 2026-10-29 · **Status:** accepted · No hash change · **Systems:** simulation-core, tooling-process
@@ -13813,8 +13813,8 @@ saves will be converted; the redesigned snapshot format starts at 1. Its writer 
 be kept in the field tables rather than hand-mirrored.
 
 **Amendment (2026-12-29, Q1913).** `.dk2g` version 3 adds the computer keepers' state (`ComputerKeepers.Save`) with a length
-and a checksum of its own. It stands outside the snapshot, as the keepers stand outside the state hash. Version 2 files still
-load; their keepers start afresh. A change to the keepers' layout takes a new file version.
+and a checksum of its own. It stands outside the snapshot, as the keepers stand outside the state hash. Version 4 (ADR-0851)
+drops their route meshes and is the only one read. A change to the keepers' layout takes a new file version.
 
 ## ADR-0589 - Cheats: DK2's phrases behind a visible entry box, and a tamper-evident record
 **Date:** 2026-10-30 · **Status:** accepted, partly built (owner) · Hash/save 613 · Research: `research/cheats.md`, Q688.
@@ -20082,3 +20082,26 @@ pause (Q2215). Until then the land's speed follows the refresh rate.
 **Consequences.** Points 1 and 2 are declared differences, not gaps. DK2 raises the land 8 units a frame
 (`0x00538D00`), so on a screen that is not 60 Hz the rise will differ from DK2's too. Presentation only: no
 hash or save change.
+
+## ADR-0851 - the computer keepers ask routes on a copy of the game's mesh
+**Date:** 2026-12-29 · **Status:** accepted · Hash/save 654, saved session 4 · Q1994 · **Systems:** computer-keeper, navigation
+
+**Context.** DK2 has one navigation mesh, edited at each write of a tile (`0x004CE770`), and one cache of sixteen starting
+triangles (`0x006E5AC0`) that every route query moves, a computer keeper's included (`0x005031FC`, `0x004FEB47`, `0x004FEC24`,
+`0x004FDF8D`, `0x004FB70B`-`0x004FBC31`). Ours asked a mesh built whole from the keeper's view, with a cache of its own.
+
+**Decision.** At a turn's first keeper question the host copies the game's mesh, slot for slot, and brings the copy to the tiles.
+All keepers ask that copy in player order, each only when its step gets to the question. If the cache moved,
+`MoveLocateCacheCommand` carries the sixteen triangles into the next turn, which first refreshes the game's mesh, making the same
+edits, and then takes them; a cache with a slot that is no live triangle is refused whole. The turn handles the command before
+anything else, wherever it stands in the frame, so the game, the harness, a journal and a loaded game agree. The keepers still
+write nothing to the world outside a command.
+
+**Consequences.** The refresh comes before the turn's own commands change the ground, so their edits are no longer batched with
+the last turn's; DK2 edits at each write. A turn without the command is as before. In the 11 keeper scenarios every keeper command
+is the same as before; only the navigation part of the state differs, and no creature stood elsewhere in 4,000 turns of 11A.
+The keepers' share of an 11A turn falls from 1.8 to 1.0 ms. A saved keeper no longer holds a mesh. The session file reads
+version 4 only: an older one holds a checkpoint of an older state format, which was refused already.
+
+**Open.** A keeper's build changes DK2's ground at once, so a later keeper's question, or its own next one, sees it; ours land on
+the next turn. The gate walk's second look-up, a move within a tile, and the reused corridor (Q1997) stay as they were.

@@ -36,7 +36,6 @@ public sealed partial class KeeperAI
     private readonly BuildArea? _area;
     private readonly PlayerId[]? _playerActivationOrder;
     private bool _directionsFixed;
-    private readonly KeeperRouteCache _routes = new KeeperRouteCache();
 
     public KeeperAI(
         PlayerId playerId, KeeperAIParameters parameters, SimRandom rng,
@@ -55,16 +54,6 @@ public sealed partial class KeeperAI
     public PlayerId PlayerId { get; }
     public KeeperAIState State { get; } = new KeeperAIState();
 
-    /// <summary>How many routing meshes this keeper has built: one per change of the navigation
-    /// bytes between turns that ask a route, not one per turn.</summary>
-    public int RouteMeshBuilds
-    {
-        get
-        {
-            return _routes.Builds;
-        }
-    }
-
     /// <summary>One player tick (§5.1). Returns the commands to put in the next input frame.</summary>
     public IReadOnlyList<PlayerCommand> Think(GameDatabase database, WorldState world, KeeperStaging? staging = null)
     {
@@ -78,7 +67,6 @@ public sealed partial class KeeperAI
             throw new ArgumentException("The observation belongs to another keeper.", nameof(view));
         }
 
-        view.RouteCache ??= _routes;
         var commands = new List<PlayerCommand>();
         if (view.Status is PlayerStatus.Conquered or PlayerStatus.Lost)
         {
@@ -906,9 +894,11 @@ public sealed partial class KeeperAI
     /// query probably fails there (inferred from the outcome, Q561).</summary>
     private bool TargetRoutesToCursor(KeeperView view)
     {
-        return !view.IsSolid(State.DigRoomAt) && view.CanRoute(CreatureState.CentreOf(State.DigRoomAt.X), CreatureState.CentreOf(State.DigRoomAt.Y),
+        // Asked for a solid target too: DK2 refuses one only after both look-ups (0x004D06CE-0x004D06F1), which move the cache.
+        bool routes = view.CanRoute(CreatureState.CentreOf(State.DigRoomAt.X), CreatureState.CentreOf(State.DigRoomAt.Y),
             CreatureState.CentreOf(State.DigRoomAtCurrent.X), CreatureState.CentreOf(State.DigRoomAtCurrent.Y),
             new MoverProfile(CanWalkOnWater: false, CanWalkOnLava: false, Owner: PlayerId.Value, PassOwnLockedDoors: true));
+        return routes && !view.IsSolid(State.DigRoomAt);
     }
 
     /// <summary>Task 7's exit: <c>Task</c> takes <c>NextTask</c>, which is left at 4 (0x004FDC50).</summary>

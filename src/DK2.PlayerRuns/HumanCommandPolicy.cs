@@ -40,7 +40,7 @@ public enum HumanCommandClass
 public static class HumanCommandPolicy
 {
     /// <summary>Bumped whenever a classification changes; the fuzzer's name carries it.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>Where human input becomes commands, relative to the repository root; every
     /// <c>.cs</c> file below them is scanned, including the shared input rules and adapter input handlers.</summary>
@@ -103,6 +103,7 @@ public static class HumanCommandPolicy
         [typeof(FrightenPossessedCreatureCommand)] = HumanCommandClass.Play,
         [typeof(HypnotiseCommand)] = HumanCommandClass.Play,
         [typeof(GrantCreatureLevelCommand)] = HumanCommandClass.ComputerKeeperOnly,
+        [typeof(MoveLocateCacheCommand)] = HumanCommandClass.ComputerKeeperOnly,
         [typeof(MintWageCommand)] = HumanCommandClass.ComputerKeeperOnly,
         [typeof(TakeCreatureCommand)] = HumanCommandClass.ComputerKeeperOnly,
     };

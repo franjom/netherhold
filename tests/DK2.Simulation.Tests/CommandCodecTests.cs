@@ -28,6 +28,7 @@ public class CommandCodecTests
     public static IEnumerable<PlayerCommand> Samples()
     {
         return [
+        new MoveLocateCacheCommand(P, [.. Enumerable.Range(1, 16)]),
         new GiveGoldCommand(P, new PlayerId(4), new GoldAmount(-1234)) { TargetHighWord = 0xFEED },
         new GiveManaCommand(P, new PlayerId(4), new ManaAmount(-1234)) { TargetHighWord = 0xFEED },
         new TagTilesCommand(P, [T, new TilePos(6, 7)], true),

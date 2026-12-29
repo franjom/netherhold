@@ -8,6 +8,7 @@ using DK2.Data.Model;
 using DK2.Presentation;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Navigation;
 
 namespace DK2.PlayerRuns;
 
@@ -42,7 +43,7 @@ public sealed class ComputerKeepers
 
     /// <summary>The keepers a level's PLAYERS records give to the computer, on the records' own tuning, but for
     /// <paramref name="viewer"/>, whom the person plays. With <paramref name="saved"/> (<see cref="Save"/>) they go on where
-    /// the saved game left them; without it, as from a save older than file version 3, they start with no memory.</summary>
+    /// the saved game left them; without it they start with no memory.</summary>
     public static ComputerKeepers ForLevel(IReadOnlyList<PlayerDef> players, WorldState world, PlayerId viewer, ulong seed,
         byte[]? saved = null)
     {
@@ -130,16 +131,23 @@ public sealed class ComputerKeepers
             playerActivationOrder: players.Select(p => new PlayerId(p.PlayerId)));
     }
 
-    /// <summary>What every keeper asks for after a turn, for the next one's input.</summary>
-    public List<PlayerCommand> Think(GameDatabase database, WorldState world)
+    /// <summary>What every keeper asks for after a turn, for the next one's input. With <paramref name="live"/>, the game's own
+    /// steering, their route questions go to a copy of its mesh and a <see cref="MoveLocateCacheCommand"/> carries back where they
+    /// left it; the next turn handles that before anything else, wherever it stands in the frame.</summary>
+    public List<PlayerCommand> Think(GameDatabase database, WorldState world, WorldSteering? live = null)
     {
         var commands = new List<PlayerCommand>();
-        Staging.BeginTurn();
+        Staging.BeginTurn(live);
         try
         {
             foreach (KeeperAI keeper in _keepers)
             {
                 commands.AddRange(keeper.Think(database, world, Staging));
+            }
+
+            if (Staging.MovedLocateCache() is { } moved)
+            {
+                commands.Insert(0, new MoveLocateCacheCommand(_keepers[0].PlayerId, moved));
             }
         }
         finally { Staging.EndTurn(); }
@@ -156,7 +164,7 @@ public sealed class ComputerKeepers
             throw new InvalidOperationException("a turn ran without the computer keepers' commands");
         }
 
-        _next = Think(simulation.Database, simulation.World);
+        _next = Think(simulation.Database, simulation.World, simulation.Navigation);
     }
 
     /// <summary>The next turn's input with what the keepers decided: after the person's commands, or before

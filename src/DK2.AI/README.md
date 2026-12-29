@@ -4,12 +4,13 @@ The computer keeper. `KeeperAI` is built from a player's `KeeperAIParameters` an
 random source; each call to `Think(GameDatabase, WorldState)` reads the world through a
 `KeeperView` snapshot and returns the `PlayerCommand`s that keeper issues. It keeps its
 own `KeeperAIState`. Its pieces (planning, threat response, room planning, training,
-battle and retreat steps, route cache) are the other `Keeper*` types. What each one
+battle and retreat steps) are the other `Keeper*` types. What each one
 does, and how sure we are of it, is in `docs/KEEPER_AI.md`.
 
-Hosts can pass one `KeeperStaging` to successive `Think` calls and controller views
-to share staging-route builds while preserving independent-view answers (ADR-0577).
-Build views serially because their derived world caches and staging are mutable.
+Hosts pass one `KeeperStaging` to successive `Think` calls. Between `BeginTurn` and
+`EndTurn` the keepers share what their views capture and one copy of the game's
+navigation mesh, which keeps the order of their route questions (ADR-0851). A view made
+without it asks a mesh of its own. Build views serially.
 
 Targets `net10.0`. Depends on `DK2.Core`, `DK2.Data.Model` and `DK2.Simulation`.
 It sends the simulation commands only, never touching state.

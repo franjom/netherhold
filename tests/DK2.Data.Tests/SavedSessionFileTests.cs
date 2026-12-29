@@ -32,7 +32,7 @@ public sealed class SavedSessionFileTests : IDisposable
         string path = SavedSessionFile.PathForName(_directory, "save");
         SavedSessionFile.Save(path, Sample());
         byte[] data = File.ReadAllBytes(path);
-        Assert.Equal(3u, BitConverter.ToUInt32(data, 4));
+        Assert.Equal(4u, BitConverter.ToUInt32(data, 4));
         using var stream = new MemoryStream(data);
         SavedSessionFile.ReadHeader(stream);
         int payload = (int)stream.Position + 12 + 24;
@@ -44,27 +44,6 @@ public sealed class SavedSessionFileTests : IDisposable
             Assert.Equal(SaveIncompatibleReason.ChecksumMismatch, error.Reason);
             data[offset] ^= 1;
         }
-    }
-
-    /// <summary>A file of version 2 has no computer keepers' part: two lengths, two checksums, two payloads.</summary>
-    [Fact]
-    public void AVersionTwoFileStillLoadsWithoutKeepers()
-    {
-        byte[] data = SavedBytes();
-        using var stream = new MemoryStream(data);
-        SavedSessionFile.ReadHeader(stream);
-        int lengths = (int)stream.Position;
-        int payload = BitConverter.ToInt32(data, lengths) + BitConverter.ToInt32(data, lengths + 4);
-        byte[] old = [.. data[..(lengths + 8)], .. data[(lengths + 12)..(lengths + 28)], .. data[(lengths + 36)..(lengths + 36 + payload)]];
-        old[4] = 2;
-        string path = SavedSessionFile.PathForName(_directory, "old");
-        File.WriteAllBytes(path, old);
-
-        SavedSession back = SavedSessionFile.Load(path);
-
-        Assert.Equal(Sample().Snapshot, back.Snapshot);
-        Assert.Equal(2, back.Profile.LevelNumber);
-        Assert.Null(back.Keepers);
     }
 
     [Theory]
@@ -80,15 +59,19 @@ public sealed class SavedSessionFileTests : IDisposable
         Assert.Equal(SaveIncompatibleReason.Truncated, error.Reason);
     }
 
-    [Fact]
-    public void VersionOneIsRefusedClearly()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void AnotherVersionIsRefusedClearly(byte version)
     {
         byte[] data = SavedBytes();
-        data[4] = 1;
+        data[4] = version;
         using var stream = new MemoryStream(data);
         SaveIncompatibleException error = Assert.Throws<SaveIncompatibleException>(() => SavedSessionFile.ReadHeader(stream));
         Assert.Equal(SaveIncompatibleReason.UnsupportedVersion, error.Reason);
-        Assert.Contains("version 1", error.Message);
+        Assert.Contains($"version {version}", error.Message);
     }
 
     [Fact]

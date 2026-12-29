@@ -217,7 +217,7 @@ public sealed class KeeperBattleStep
             return false;
         }
 
-        if (!fighter.HeartRouteExists)
+        if (!_view.HeartRoutesTo(fighter))
         {
             return false;
         }

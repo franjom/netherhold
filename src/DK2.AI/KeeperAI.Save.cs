@@ -10,8 +10,7 @@ namespace DK2.AI;
 /// <summary>What a saved game keeps of a computer keeper. DK2 writes its whole block raw (<c>0x004F8710</c>, 0x4F9 bytes,
 /// called by the player's save at <c>0x004B921D</c>) and reads it back over the live one but for two pointers
 /// (<c>0x004F86B0</c>), so a loaded keeper goes on where it was. The tuning, part of DK2's block, is not written: ours comes
-/// from the level's records again. Ours adds the keeper's own random stream and the locate cache of its route mesh, which
-/// DK2 keeps in the world (ADR-0486). The layout is versioned by the saved session's file.</summary>
+/// from the level's records again. Ours adds the keeper's own random stream, which DK2 keeps in the world. The layout is versioned by the saved session's file.</summary>
 public sealed partial class KeeperAI
 {
     public void Write(BinaryWriter w)
@@ -21,7 +20,6 @@ public sealed partial class KeeperAI
         w.Write(s0); w.Write(s1); w.Write(s2); w.Write(s3);
         w.Write(_directionsFixed);
         State.Write(w);
-        _routes.Write(w);
     }
 
     /// <summary>Replaces everything <see cref="Write"/> wrote.</summary>
@@ -31,7 +29,6 @@ public sealed partial class KeeperAI
         _rng = SimRandom.Restore((r.ReadUInt64(), r.ReadUInt64(), r.ReadUInt64(), r.ReadUInt64()));
         _directionsFixed = r.ReadBoolean();
         State.Read(r);
-        _routes.Read(r);
     }
 }
 
@@ -142,38 +139,5 @@ public sealed partial class KeeperResponseQueue
         {
             _slots[i] = new KeeperThreatResponse(r.ReadInt16(), new TilePos(r.ReadInt32(), r.ReadInt32()));
         }
-    }
-}
-
-public sealed partial class KeeperRouteCache
-{
-    /// <summary>The bytes the mesh was built from and its locate cache. The mesh itself is built again from them.</summary>
-    internal void Write(BinaryWriter w)
-    {
-        int[] located = _mesh?.CaptureLocateCache() ?? _restored ?? [];
-        w.Write(_width); w.Write(_bytes.Length); w.Write(_bytes);
-        w.Write(located.Length);
-        foreach (int triangle in located)
-        {
-            w.Write(triangle);
-        }
-    }
-
-    internal void Read(BinaryReader r)
-    {
-        _width = r.ReadInt32();
-        _bytes = r.ReadBytes(StreamCount.Read(r, 1));
-        int[] located = new int[StreamCount.Read(r, 4)];
-        if (located.Length is not (0 or NavMesh.LocateCells))
-        {
-            throw new InvalidDataException($"A saved route mesh has {located.Length} locate cells.");
-        }
-
-        for (int i = 0; i < located.Length; i++)
-        {
-            located[i] = r.ReadInt32();
-        }
-
-        (_router, _mesh, _restored) = (null, null, located.Length == 0 ? null : located);
     }
 }

@@ -15,7 +15,7 @@ namespace DK2.AI;
 /// <param name="InMyHand">Whether this keeper's hand holds it (<c>0x004BCAE0</c>); <paramref name="OwnershipRank"/> is its place in the owner's list, -1 unlisted.</param>
 /// <param name="UnderCallToArms"><c>0x004888C0</c>: the owner's flag, bit 20 or states 190 to 192 through a walk.</param>
 /// <param name="FightTargetOwner">The owner of its engagement's target (<c>+0x502</c>), or 0 with none.</param>
-/// <param name="CallToArmsSiteAllowed">For an own fighter: the place validators pass at its tile; <paramref name="HeartRouteExists"/>: a walker routes from two tiles east of the heart to it.</param>
+/// <param name="CallToArmsSiteAllowed">For an own fighter: the place validators pass at its tile.</param>
 /// <param name="SpellTargetAllowed">For a foreign creature: <c>0x004BBA40</c>'s validators pass for Thunderbolt, <paramref name="ChickenTargetAllowed"/> for Chicken, and <paramref name="InfernoPlaceAllowed"/> <c>0x004BB8A0</c>'s for Inferno at its tile; <paramref name="HealTargetAllowed"/>: for an own creature, for Heal.</param>
 /// <param name="CombatPitFighter">Its <c>+0x3E6</c> bit 15, the Combat Pit's fighter mark.</param> <param name="AttachedToRoom">Whether it holds a room id (<c>+0x3B9</c>, <see cref="RoomMembershipRules"/>).</param> <param name="Experience">Experience toward the next level (<c>+0x3FF</c>); <paramref name="DroppedToDoJob"/> is <c>+0x2BC</c>, the job of the room the hand last dropped it on.</param>
 /// <param name="Anger">The six counters at <c>+0x26E</c>, from which make-happy reads the band and largest bucket.</param> <param name="ActivityCode"><c>0x00478A20</c>'s code (<see cref="CreatureActivityRules"/>); the slap step asks for 5; <paramref name="SpeedChanging"/>: <c>+0x459</c> running.</param> <param name="PlaceTile">The tile of the room place it holds (<c>+0x3B9</c>), -1 with none; <paramref name="PlaceSerial"/> orders the room's list, the larger the nearer its head; <paramref name="OnTortureDevice"/> is <c>0x00485210</c>; <paramref name="CameThroughPortal"/> is <c>+0x3E6</c> bit 1.</param>
@@ -26,7 +26,7 @@ public readonly record struct KeeperCreatureView(
     bool PickupPermitted = false, bool CanPickUp = false,
     int StateId = 0, int ResolvedStateId = 0, bool MayFight = false, int MaxHealth = 0,
     ushort LastDroppedCounter = 0, bool InMyHand = false, int OwnershipRank = -1, bool UnderCallToArms = false,
-    byte FightTargetOwner = 0, bool CallToArmsSiteAllowed = false, bool HeartRouteExists = false,
+    byte FightTargetOwner = 0, bool CallToArmsSiteAllowed = false,
     bool SpellTargetAllowed = false, bool CombatPitFighter = false, bool AttachedToRoom = false,
     bool HealTargetAllowed = false, bool ChickenTargetAllowed = false, bool InfernoPlaceAllowed = false,
     int Experience = 0, JobType DroppedToDoJob = JobType.None, CreatureAnger Anger = default,

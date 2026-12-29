@@ -22,11 +22,6 @@ public sealed partial class NavMesh
     /// anything else is partitioned by the scanner, byte-0 rectangles included.</summary>
     public void Retriangulate(INavByteGrid grid, int x0, int y0, int x1, int y1)
     {
-        if (_shared)
-        {
-            throw new InvalidOperationException("a mesh handed out by ForQueries is not edited");
-        }
-
         if (grid is null)
         {
             throw new ArgumentNullException(nameof(grid));

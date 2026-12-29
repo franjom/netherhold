@@ -50,7 +50,6 @@ public sealed partial class NavMesh
     /// triangles is reached first, and the per-tile rebuild starts its removals and its flood from
     /// that one (ADR-0486), so a save carries it and the hash folds it in.</summary>
     private int[] _locateCache = new int[LocateCells];
-    private bool _shared;
 
     /// <summary>The canvas the reset covers, in tiles. The original's is always −256 … 1280
     /// (`0x004C8F30`), far outside any map, so a map's own border is an ordinary constraint and
@@ -265,32 +264,59 @@ public sealed partial class NavMesh
         return -1;
     }
 
-    /// <summary>This mesh for another questioner: the same triangles, not copied, and a locate cache of its own as it stands
-    /// here. A route query changes nothing else, so the copy answers as a mesh built apart. Neither may be edited after:
-    /// <see cref="Retriangulate"/>, the one edit made of a finished mesh, refuses.</summary>
-    public NavMesh ForQueries()
+    /// <summary>Makes this mesh the one <paramref name="live"/> is, slot for slot, in arrays of its own: edited alike and asked
+    /// alike the two stay the same.</summary>
+    public void CopyFrom(NavMesh live)
     {
-        _shared = true;
-        var copy = (NavMesh)MemberwiseClone();
-        copy._locateCache = CaptureLocateCache();
-        return copy;
+        ArgumentNullException.ThrowIfNull(live);
+        (MinX, MinY, MaxX, MaxY) = (live.MinX, live.MinY, live.MaxX, live.MaxY);
+        (_pointCount, _triCount) = (live._pointCount, live._triCount);
+        Take(ref _px, live._px);
+        Take(ref _py, live._py);
+        Take(ref _pointDead, live._pointDead);
+        Take(ref _pointTri, live._pointTri);
+        Take(ref _v, live._v);
+        Take(ref _n, live._n);
+        Take(ref _nav, live._nav);
+        Take(ref _constraint, live._constraint);
+        Take(ref _locateCache, live._locateCache);
+        _pointFree.Clear();
+        _pointFree.AddRange(live._pointFree);
+        _triFree.Clear();
+        _triFree.AddRange(live._triFree);
     }
 
-    /// <summary>A copy of the locate cache. Independent questioners restore the build's copy
-    /// before routing so each sees the edge and vertex answers of a fresh build (ADR-0486).</summary>
+    private static void Take<T>(ref T[] mine, T[] theirs)
+    {
+        if (mine.Length != theirs.Length)
+        {
+            mine = new T[theirs.Length];
+        }
+
+        Array.Copy(theirs, mine, theirs.Length);
+    }
+
+    /// <summary>Takes a locate cache moved by questions asked of a copy, all of it or, when a slot is no live triangle here, none.</summary>
+    public bool TryTakeLocateCache(IReadOnlyList<int> moved)
+    {
+        ArgumentNullException.ThrowIfNull(moved);
+        if (moved.Count != LocateCells || !moved.All(LiveSlot))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < LocateCells; i++)
+        {
+            _locateCache[i] = moved[i];
+        }
+
+        return true;
+    }
+
+    /// <summary>A copy of the locate cache as it stands.</summary>
     public int[] CaptureLocateCache()
     {
         return (int[])_locateCache.Clone();
-    }
-
-    public void RestoreLocateCache(int[] cache)
-    {
-        if (cache is null || cache.Length != _locateCache.Length)
-        {
-            throw new ArgumentException($"a locate cache has {_locateCache.Length} slots", nameof(cache));
-        }
-
-        Array.Copy(cache, _locateCache, cache.Length);
     }
 
     /// <summary>The cell of the original's locate cache for a position in 1/256-tile units: the

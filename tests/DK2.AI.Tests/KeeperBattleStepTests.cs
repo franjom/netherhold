@@ -254,7 +254,8 @@ public class KeeperBattleStepTests
         island.Player(Keeper).Mana = 20000;
         island.SetAvailability(Keeper, AvailabilityKind.Spell, CallToArmsRules.SpellId, 3);
         AdvanceToTurn(island, 40);
-        Assert.False(Assert.Single(new KeeperView(Db, island, Keeper).Creatures, c => c.Id == marooned.Id).HeartRouteExists);
+        var cutOffView = new KeeperView(Db, island, Keeper);
+        Assert.False(cutOffView.HeartRoutesTo(Assert.Single(cutOffView.Creatures, c => c.Id == marooned.Id)));
         KeeperAI cutOff = NewKeeper();
         cutOff.State.FightGoingOn = true;
         Assert.Null(Call(cutOff.Think(Db, island)));
@@ -698,9 +699,9 @@ public class KeeperBattleStepTests
 
         Assert.Equal(20000, restored.Mana);
         KeeperCreatureView fighter = Assert.Single(restored.Creatures, c => c.Id == own.Id);
-        Assert.Equal((Hero, true, true, false, true), (fighter.FightTargetOwner, fighter.CallToArmsSiteAllowed, fighter.HeartRouteExists, fighter.SpellTargetAllowed, fighter.HealTargetAllowed));
+        Assert.Equal((Hero, true, true, false, true), (fighter.FightTargetOwner, fighter.CallToArmsSiteAllowed, restored.HeartRoutesTo(fighter), fighter.SpellTargetAllowed, fighter.HealTargetAllowed));
         KeeperCreatureView foe = Assert.Single(restored.Creatures, c => c.Id == enemy.Id);
-        Assert.Equal(((byte)0, false, false, false, false), (foe.FightTargetOwner, foe.CallToArmsSiteAllowed, foe.HeartRouteExists, foe.SpellTargetAllowed, foe.HealTargetAllowed));
+        Assert.Equal(((byte)0, false, false, false), (foe.FightTargetOwner, foe.CallToArmsSiteAllowed, foe.SpellTargetAllowed, foe.HealTargetAllowed));
         Assert.Equal(captured.AvailabilityRow(AvailabilityKind.Spell, 3), restored.AvailabilityRow(AvailabilityKind.Spell, 3));
 
         Hash64 first = Hash64.Start(), second = Hash64.Start();

@@ -48,28 +48,12 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
     private readonly HashSet<int> _physicalStorePileTiles = [];
 
     private readonly record struct ObjectObstacle(int TileIndex, long Order, Fixed16Vector Position, int Size, bool Solid);
-    private readonly bool _wholeBuilds;
-    private readonly Func<INavByteGrid, NavMesh> _build;
-    private int[] _builtLocate = [];
 
-    public WorldSteering(GameDatabase database, WorldState world) : this(database, world, wholeBuilds: false) { }
-
-    /// <param name="wholeBuilds">Rebuild whole when routing bytes change, never edit in place,
-    /// and keep the build's locate cache for <see cref="RestoreBuiltLocate"/>. Used by independent
-    /// keeper probes; the simulation's own steering keeps its in-place edits.</param>
-    /// <param name="build">Supplies a whole build's mesh, <see cref="NavMesh.Build"/> when null; it must answer as that one does.</param>
-    public WorldSteering(GameDatabase database, WorldState world, bool wholeBuilds, Func<INavByteGrid, NavMesh>? build = null)
+    public WorldSteering(GameDatabase database, WorldState world)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _routingGrid = new PlatformRoutingGrid(this);
-        if (build is not null && !wholeBuilds)
-        {
-            throw new ArgumentException("a supplied mesh may be shared, so it is not edited in place", nameof(build));
-        }
-
-        _wholeBuilds = wholeBuilds;
-        _build = build ?? NavMesh.Build;
     }
 
     public int Width
@@ -123,14 +107,10 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
             return;
         }
         using ProfileScope build = Profiler.Scope(SimulationMarkers.NavBuild);
-        if (_mesh is null || _wholeBuilds)
+        if (_mesh is null)
         {
-            _mesh = _build(_routingGrid);
+            _mesh = NavMesh.Build(_routingGrid);
             _router = new MeshRouter(_mesh);
-            if (_wholeBuilds)
-            {
-                _builtLocate = _mesh.CaptureLocateCache();
-            }
         }
         else
         {
@@ -150,15 +130,70 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
         Snapshot();
     }
 
-    /// <summary>Restores the last whole build's locate cache for an independent questioner.</summary>
-    public void RestoreBuiltLocate()
+    /// <summary>The router over the mesh as it stands, which it may move the locate cache of; null before the first build.</summary>
+    public MeshRouter? Router
     {
-        if (!_wholeBuilds)
+        get
         {
-            throw new InvalidOperationException("only a whole-build steering keeps its build's locate cache");
+            return _router;
+        }
+    }
+
+    /// <summary>The mesh's locate cache; empty before the first build.</summary>
+    public int[] CaptureLocateCache()
+    {
+        return _mesh?.CaptureLocateCache() ?? [];
+    }
+
+    /// <summary>A steering that stands exactly where this one does, in arrays of its own, so refreshing it makes the edits this
+    /// one's next refresh would make and questions asked of it leave this one alone. <paramref name="spare"/> is written over
+    /// when it is a copy for the same world.</summary>
+    public WorldSteering CopyInto(WorldSteering? spare)
+    {
+        WorldSteering copy = spare is not null && ReferenceEquals(spare._world, _world) && ReferenceEquals(spare._database, _database)
+            ? spare : new WorldSteering(_database, _world);
+        copy._bytes = CopyOver(_bytes, copy._bytes);
+        copy._routingBytes = CopyOver(_routingBytes, copy._routingBytes);
+        copy._tileKeys = CopyOver(_tileKeys, copy._tileKeys);
+        copy._tileKeyWrites = _tileKeyWrites;
+        copy._structures = _structures;
+        copy._platformCentres = _platformCentres;
+        copy._doorSnapshot.Clear();
+        copy._doorSnapshot.AddRange(_doorSnapshot);
+        copy._cryptSnapshot.Clear();
+        copy._cryptSnapshot.AddRange(_cryptSnapshot);
+        copy._ruinedSnapshot = _ruinedSnapshot;
+        copy._navStampSnapshot = _navStampSnapshot;
+        if (_mesh is null)
+        {
+            copy._mesh = null;
+            copy._router = null;
+            return copy;
         }
 
-        _mesh?.RestoreLocateCache(_builtLocate);
+        copy._mesh ??= new NavMesh();
+        copy._mesh.CopyFrom(_mesh);
+        copy._router ??= new MeshRouter(copy._mesh);
+        return copy;
+    }
+
+    private static T[] CopyOver<T>(T[] from, T[] to)
+    {
+        if (to.Length != from.Length)
+        {
+            to = new T[from.Length];
+        }
+
+        Array.Copy(from, to, from.Length);
+        return to;
+    }
+
+    /// <summary>Brings the mesh to the tiles, as <see cref="CopyInto"/>'s copy was, and takes the locate cache the questions
+    /// asked of that copy left. False, with the cache as it was, when a slot is no live triangle.</summary>
+    public bool TakeLocateCache(IReadOnlyList<int> moved)
+    {
+        Refresh();
+        return _mesh!.TryTakeLocateCache(moved);
     }
 
     /// <summary>Recomputes the navigation bytes. False when a mesh stands and

@@ -9,44 +9,34 @@ using DK2.Simulation.Navigation;
 
 namespace DK2.AI;
 
-/// <summary>Shares one whole-built routing mesh across keepers' staging probes, restoring
-/// the build's locate cache before each view. Unchanged routing bytes reuse the mesh across
-/// ticks (ADR-0577). Views must be constructed serially; this is not thread-safe.</summary>
+/// <summary>What the computer keepers of one turn share: the capture their views read, and one copy of the game's navigation
+/// mesh, which they ask in the order they think, as DK2's keepers ask its one mesh (Q1994). Not thread-safe.</summary>
 public sealed class KeeperStaging
 {
-    private WorldSteering? _steering;
-    private WorldState? _world;
-    private GameDatabase? _database;
+    private WorldSteering? _live;
+    private WorldSteering? _copy;
+    private int[]? _start;
     private bool _inTurn;
     private KeeperTurnCapture? _capture;
     private WorldState? _captureWorld;
     private GameDatabase? _captureDatabase;
-    private NavMesh? _built;
-    private byte[] _builtBytes = [];
-    private int _builtWidth = -1;
-
-    /// <summary>Whole meshes really built, for the staging routes and the keepers' own route questions together.</summary>
-    public int MeshBuilds { get; private set; }
-
-    public int Builds
-    {
-        get
-        {
-            return _steering?.Rebuilds ?? 0;
-        }
-    }
 
     /// <summary>Until <see cref="EndTurn"/> the caller changes nothing in the world, so the views made meanwhile share what
-    /// is the same for all of them. Outside such a pair every view captures for itself.</summary>
-    public void BeginTurn()
+    /// is the same for all of them. Outside such a pair every view captures for itself. Without <paramref name="live"/>, the
+    /// game's own steering, each view asks a mesh of its own.</summary>
+    public void BeginTurn(WorldSteering? live = null)
     {
         _inTurn = true;
+        _live = live;
+        _start = null;
         _capture = null;
     }
 
     public void EndTurn()
     {
         _inTurn = false;
+        _live = null;
+        _start = null;
         _capture = null;
     }
 
@@ -67,58 +57,37 @@ public sealed class KeeperStaging
         return _capture;
     }
 
-    /// <summary>The whole build of a grid's bytes. While they are those of the last one built, a questioner gets that mesh with
-    /// a locate cache of its own as the build left it, which answers as another build would (ADR-0577).</summary>
-    public NavMesh MeshFor(INavByteGrid grid)
+    /// <summary>The router of the turn's copy of the game's mesh, brought to the tiles as the game's own will be at its next
+    /// refresh; made at the turn's first question. Null outside a turn begun with the game's steering.</summary>
+    internal MeshRouter? Router
     {
-        if (_built is null || !Matches(grid))
+        get
         {
-            Capture(grid);
-            _built = NavMesh.Build(grid);
-            MeshBuilds++;
-        }
-
-        return _built.ForQueries();
-    }
-
-    private bool Matches(INavByteGrid grid)
-    {
-        if (grid.Width != _builtWidth || grid.Width * grid.Height != _builtBytes.Length)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < _builtBytes.Length; i++)
-        {
-            if (_builtBytes[i] != grid.NavByte(i % _builtWidth, i / _builtWidth))
+            if (_live is null)
             {
-                return false;
+                return null;
             }
-        }
 
-        return true;
-    }
+            if (_start is null)
+            {
+                _copy = _live.CopyInto(_copy);
+                _copy.Refresh();
+                _start = _copy.CaptureLocateCache();
+            }
 
-    private void Capture(INavByteGrid grid)
-    {
-        _builtWidth = grid.Width;
-        _builtBytes = new byte[grid.Width * grid.Height];
-        for (int i = 0; i < _builtBytes.Length; i++)
-        {
-            _builtBytes[i] = grid.NavByte(i % _builtWidth, i / _builtWidth);
+            return _copy!.Router;
         }
     }
 
-    internal WorldSteering SteeringFor(GameDatabase database, WorldState world)
+    /// <summary>The locate cache the turn's questions left, for <see cref="WorldSteering.TakeLocateCache"/>; null when none moved it.</summary>
+    public int[]? MovedLocateCache()
     {
-        if (_steering is null || !ReferenceEquals(world, _world) || !ReferenceEquals(database, _database))
+        if (_start is null)
         {
-            _steering = new WorldSteering(database, world, wholeBuilds: true, MeshFor);
-            _world = world;
-            _database = database;
+            return null;
         }
-        _steering.Refresh();
-        _steering.RestoreBuiltLocate();
-        return _steering;
+
+        int[] now = _copy!.CaptureLocateCache();
+        return now.AsSpan().SequenceEqual(_start) ? null : now;
     }
 }

@@ -1070,7 +1070,7 @@ the simulation's stream. The delay and separate stream are deliberate deviations
 | `KeeperThreatResponder`, `KeeperResponseQueue` | the message walk, the reservation queue and the respond-to-attack dispatch (§5.3, §5.4) | **exist** (ADR-0278) |
 | `KeeperBattleStep`, `KeeperRetreatStep` | §5.7's battle step with its spells, and §5.8's retreat of the wounded | **exist** (ADR-0283, ADR-0284) |
 | `KeeperTrainingStep` | step 9's training moves | **exists** (ADR-0317) |
-| `KeeperRouteCache` | the routing mesh a keeper rebuilds only when the navigation bytes change | **exists** |
+| `KeeperStaging` | the turn's copy of the game's navigation mesh, asked by all keepers in player order (ADR-0851) | **exists** |
 | `KeeperTrapDoorStep` | step 10's traps and doors (§5.6) | **exists** (ADR-0561) |
 | `KeeperResearchStep` | step 12's research roll and job placement (§5.1) | **exists** (ADR-0735) |
 | `KeeperResearcherMove` | `0x4FA8D0`, the portal move that makes room for a researcher; run by step 12, the attack planner's research gate and the Research job's test | **exists** (ADR-0735) |

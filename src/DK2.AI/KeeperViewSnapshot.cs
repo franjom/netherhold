@@ -12,7 +12,7 @@ namespace DK2.AI;
 /// <summary>A versioned observation packet. Static definitions are supplied on read.</summary>
 public static class KeeperViewSnapshot
 {
-    public const int FormatVersion = 25;
+    public const int FormatVersion = 26;
     private const uint Magic = 0x49414B44;
 
     public static byte[] ToBytes(KeeperView view)
@@ -55,7 +55,7 @@ public static class KeeperViewSnapshot
             w.Write(c.StateId); w.Write(c.ResolvedStateId); w.Write(c.MayFight); w.Write(c.MaxHealth);
             w.Write(c.LastDroppedCounter); w.Write(c.InMyHand); w.Write(c.OwnershipRank);
             w.Write(c.UnderCallToArms);
-            w.Write(c.FightTargetOwner); w.Write(c.CallToArmsSiteAllowed); w.Write(c.HeartRouteExists);
+            w.Write(c.FightTargetOwner); w.Write(c.CallToArmsSiteAllowed);
             w.Write(c.SpellTargetAllowed); w.Write(c.CombatPitFighter); w.Write(c.AttachedToRoom);
             w.Write(c.HealTargetAllowed); w.Write(c.ChickenTargetAllowed); w.Write(c.InfernoPlaceAllowed);
             w.Write(c.Experience); w.Write((int)c.DroppedToDoJob);
@@ -201,7 +201,7 @@ public static class KeeperViewSnapshot
                 r.ReadBoolean(), r.ReadBoolean(),
                 r.ReadInt32(), r.ReadInt32(), r.ReadBoolean(), r.ReadInt32(),
                 r.ReadUInt16(), r.ReadBoolean(), r.ReadInt32(), r.ReadBoolean(),
-                r.ReadByte(), r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(),
+                r.ReadByte(), r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(),
                 r.ReadBoolean(), r.ReadBoolean(), r.ReadBoolean(),
                 r.ReadInt32(), (JobType)r.ReadInt32());
             var anger = new CreatureAnger();

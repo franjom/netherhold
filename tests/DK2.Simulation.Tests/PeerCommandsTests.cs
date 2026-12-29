@@ -20,6 +20,7 @@ public class PeerCommandsTests
         typeof(GiveManaCommand), // until the session validates recipient membership and UI amount bounds
         typeof(GrantCreatureLevelCommand), // computer keeper only
         typeof(MintWageCommand), // computer keeper only
+        typeof(MoveLocateCacheCommand), // the computer keepers' host
         typeof(TakeCreatureCommand), // computer keeper only
         typeof(SetKeeperRescuePriorityCommand), // native AI direct write
         typeof(RevealMapCommand), // result screen and cheat

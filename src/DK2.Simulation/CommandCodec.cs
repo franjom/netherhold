@@ -20,6 +20,7 @@ public static class CommandCodec
     {
         switch (command)
         {
+            case MoveLocateCacheCommand c: Head(w, 52, c); Triangles(w, c.Triangles); break;
             case DeveloperCheatCommand c: Head(w, 50, c); w.Write((byte)c.Cheat); break;
             case GiveGoldCommand c: Head(w, 51, c); w.Write(c.Target.Value); w.Write(c.Amount.Value); w.Write(c.TargetHighWord); break;
             case GiveManaCommand c: Head(w, 49, c); w.Write(c.Target.Value); w.Write(c.Amount.Value); w.Write(c.TargetHighWord); break;
@@ -146,6 +147,7 @@ public static class CommandCodec
         {
             50 => new DeveloperCheatCommand(player, (DeveloperCheat)r.ReadByte()),
             51 => new GiveGoldCommand(player, new PlayerId(r.ReadByte()), new GoldAmount(r.ReadInt32())) { TargetHighWord = r.ReadUInt16() },
+            52 => new MoveLocateCacheCommand(player, ReadTriangles(r)),
             49 => new GiveManaCommand(player, new PlayerId(r.ReadByte()), new ManaAmount(r.ReadInt32())) { TargetHighWord = r.ReadUInt16() },
             46 => new OfferSpellToTempleCommand(player, r.ReadByte(), ReadPosition(r)),
             1 => new TagTilesCommand(player, ReadTiles(r), r.ReadBoolean()),
@@ -229,6 +231,30 @@ public static class CommandCodec
     {
         w.Write(tag);
         w.Write(c.PlayerId.Value);
+    }
+
+    private static void Triangles(BinaryWriter w, IReadOnlyList<int> triangles)
+    {
+        if (triangles.Count != Pathfinding.NavMesh.LocateCells)
+        {
+            throw new ArgumentException($"A locate cache has {Pathfinding.NavMesh.LocateCells} triangles, not {triangles.Count}.", nameof(triangles));
+        }
+
+        foreach (int triangle in triangles)
+        {
+            w.Write(triangle);
+        }
+    }
+
+    private static int[] ReadTriangles(BinaryReader r)
+    {
+        int[] triangles = new int[Pathfinding.NavMesh.LocateCells];
+        for (int i = 0; i < triangles.Length; i++)
+        {
+            triangles[i] = r.ReadInt32();
+        }
+
+        return triangles;
     }
 
     private static void Tile(BinaryWriter w, TilePos t) { w.Write(t.X); w.Write(t.Y); }

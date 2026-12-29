@@ -95,8 +95,6 @@ public sealed class KeeperView : INavByteGrid
         KeeperSpellDef? heal = database.KeeperSpellById(KeeperSpellRules.Heal);
         KeeperSpellDef? chicken = database.KeeperSpellById(KeeperSpellRules.Chicken);
         KeeperSpellDef? inferno = database.KeeperSpellById(KeeperSpellRules.Inferno);
-        WorldSteering? steering = null;
-        var route = new List<Fixed16Vector>();
         var creatures = new List<KeeperCreatureView>(world.Creatures.Count);
         foreach (CreatureState c in world.Creatures)
         {
@@ -109,14 +107,6 @@ public sealed class KeeperView : INavByteGrid
             // DK2's held creature sits in state 76 or 78, outside that category; ours holds idle.
             bool fighter = hasState && c.OwnerPlayerId == playerId && !c.InHand
                 && CreatureStateTable.Get(resolved).Category == CreatureStateCategory.Combat;
-            bool routed = false;
-            if (fighter && Heart is TilePos heartTile)
-            {
-                steering ??= staging?.SteeringFor(database, world) ?? new WorldSteering(database, world);
-                route.Clear();
-                routed = steering.Route(StagingPoint(heartTile), new Fixed16Vector(c.PosX << 4, c.PosY << 4),
-                    StagingWalker(playerId), route, refresh: false);
-            }
             creatures.Add(new KeeperCreatureView(
                 c.Id, c.CreatureTypeId, c.OwnerPlayerId, c.Activity, c.Health, c.Level,
                 c.LastSlapTick, HandRules.CanSlap(database, c, playerId),
@@ -131,7 +121,6 @@ public sealed class KeeperView : INavByteGrid
                 CallToArmsRules.IsUnderCallToArms(world, c),
                 FightTargetOwner(world, c),
                 fighter && callToArms is not null && KeeperSpellRules.PlaceAllowed(world, database, this, playerId, callToArms, c.Tile),
-                routed,
                 c.OwnerPlayerId != playerId && c.Activity != CreatureActivity.Dead && thunderbolt is not null
                     && KeeperSpellRules.CreatureTargetAllowed(world, database, this, playerId, thunderbolt, c),
                 c.CombatPitFighter, RoomMembershipRules.IsAttached(c),
@@ -429,13 +418,13 @@ public sealed class KeeperView : INavByteGrid
     /// <summary>The route query a creature's reachability test asks (<c>0x004D0E60</c> →
     /// <c>0x004D0E10</c>) over the captured navigation bytes: whether a mover routes between two
     /// positions in 4096ths, and the waypoints when a list is given. Deterministic from the
-    /// capture; the mesh is built on first use, or taken from <see cref="RouteCache"/> when the
-    /// keeper's last mesh was built from the same bytes.</summary>
+    /// capture. Within a turn of the computer keepers it asks their copy of the game's mesh, where
+    /// each question moves the locate cache the next one starts from, as in DK2 (<see cref="KeeperStaging.Router"/>); any other view builds a mesh of its own.</summary>
     public bool CanRoute(int fromX, int fromY, int toX, int toY, MoverProfile mover, List<Fixed16Vector>? points = null)
     {
-        _router ??= RouteCache?.RouterFor(this, _staging is null ? null : _staging.MeshFor) ?? new MeshRouter(NavMesh.Build(this));
+        MeshRouter router = _staging?.Router ?? (_router ??= new MeshRouter(NavMesh.Build(this)));
         _waypoints.Clear();
-        if (!_router.TryRoute(new NavPoint(fromX >> 4, fromY >> 4), new NavPoint(toX >> 4, toY >> 4), mover, _waypoints))
+        if (!router.TryRoute(new NavPoint(fromX >> 4, fromY >> 4), new NavPoint(toX >> 4, toY >> 4), mover, _waypoints))
         {
             return false;
         }
@@ -451,6 +440,19 @@ public sealed class KeeperView : INavByteGrid
         return true;
     }
 
+    /// <summary>The battle step's route question (<c>0x005031FC</c>): whether <see cref="StagingWalker"/> routes from
+    /// <see cref="StagingPoint"/> to the fighter; false without a Heart.</summary>
+    public bool HeartRoutesTo(KeeperCreatureView fighter)
+    {
+        if (Heart is not TilePos heart)
+        {
+            return false;
+        }
+
+        Fixed16Vector start = StagingPoint(heart);
+        return CanRoute(start.X >> 4, start.Y >> 4, fighter.PosX, fighter.PosY, StagingWalker(PlayerId));
+    }
+
     private readonly byte[] _statuses = new byte[8];
     private readonly bool[] _heartRuined = new bool[8];
     private readonly HashSet<int> _callRefusedTiles = new HashSet<int>();
@@ -460,9 +462,6 @@ public sealed class KeeperView : INavByteGrid
     private readonly HashSet<int> _sightRefusedTiles = new HashSet<int>();
     private MeshRouter? _router;
     private readonly List<NavPoint> _waypoints = new List<NavPoint>();
-
-    /// <summary>The thinking keeper's mesh cache, attached by <see cref="KeeperAI.Think(KeeperView)"/>.</summary>
-    internal KeeperRouteCache? RouteCache { get; set; }
 
     public GameDatabase Database { get; }
     public PlayerId PlayerId { get; }

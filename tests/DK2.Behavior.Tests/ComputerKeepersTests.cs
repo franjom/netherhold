@@ -163,13 +163,13 @@ public class ComputerKeepersTests
     {
         (GameSimulation simulation, ComputerKeepers computers, CampaignLevelData level) = Start(name);
         Play(simulation, computers, from, hash: false);
-        for (int more = 0; more < 1000 && Waiting(computers).Count == 0; more++)
+        for (int more = 0; more < 1000 && !Waiting(computers).Any(Decided); more++)
         {
             Play(simulation, computers, 1, hash: false);
         }
 
         _output.WriteLine($"{name}: saved after turn {simulation.World.CurrentTick.Value} with {Waiting(computers).Count} commands waiting");
-        Assert.NotEmpty(Waiting(computers));
+        Assert.Contains(Waiting(computers), Decided);
         string path = Path.Combine(Path.GetTempPath(), $"dk2-keepers-{Guid.NewGuid():N}.dk2g");
         SavedSession session;
         try
@@ -202,10 +202,61 @@ public class ComputerKeepersTests
         Assert.NotEqual(expected, fresh);
     }
 
+    /// <summary>A command of a keeper's own, not the locate cache their questions moved.</summary>
+    private static bool Decided(PlayerCommand command)
+    {
+        return command is not MoveLocateCacheCommand;
+    }
+
     /// <summary>What the keepers decided for the next turn.</summary>
     private static List<PlayerCommand> Waiting(ComputerKeepers computers)
     {
         return (List<PlayerCommand>)typeof(ComputerKeepers).GetField("_next", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(computers)!;
+    }
+
+    /// <summary>The recorded frames alone, through the journal's codec, play the same game: what the keepers' route questions did
+    /// to the mesh is all in them (Q1994). A person's command stands before the cache in the frame or after it.
+    /// On Level 10 the turn's own questions cover each move again, so there the frames without the cache play alike.</summary>
+    [InstallTheory]
+    [InlineData("Level10", 2500, false)]
+    [InlineData("level11A", 900, true)]
+    public void TheFramesAloneReplayTheKeepersGame(string name, int ticks, bool partsWithoutIt)
+    {
+        (GameSimulation played, ComputerKeepers computers, _) = Start(name);
+        GameSimulation replayed = Start(name).Simulation, reordered = Start(name).Simulation, without = Start(name).Simulation;
+        int moves = 0;
+        bool parted = false;
+        for (int t = 0; t < ticks; t++)
+        {
+            var own = new InputFrame([new TagTilesCommand(Viewer, [new TilePos(20 + (t % 30), 20 + (t / 30 % 30))], t % 60 < 30)]);
+            InputFrame frame = computers.TakeInput(own);
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            foreach (PlayerCommand command in frame.All)
+            {
+                CommandCodec.Write(writer, command);
+            }
+
+            stream.Position = 0;
+            using var reader = new BinaryReader(stream);
+            var copied = frame.All.Select(_ => CommandCodec.Read(reader)).ToList();
+            var cache = copied.OfType<MoveLocateCacheCommand>().ToList();
+            moves += cache.Count;
+            Assert.True(cache.Count <= 1);
+
+            played.Tick(frame);
+            computers.Completed(played);
+            replayed.Tick(new InputFrame(copied));
+            reordered.Tick(new InputFrame([.. cache, .. copied.Except(cache)]));
+            without.Tick(new InputFrame([.. copied.Except(cache)]));
+            Assert.Equal(played.StateHash(), replayed.StateHash());
+            Assert.Equal(played.StateHash(), reordered.StateHash());
+            parted |= played.StateHash() != without.StateHash();
+        }
+
+        _output.WriteLine($"{name}: {moves} turns moved the cache");
+        Assert.True(moves > 0);
+        Assert.Equal(partsWithoutIt, parted);
     }
 
     /// <summary>Keepers that do not fit the level are refused while the running game still stands.</summary>
@@ -222,7 +273,7 @@ public class ComputerKeepersTests
         Assert.Throws<InvalidDataException>(() => ComputerKeepers.CheckSaved(level, simulation.World, Start("level11A").Computers.Save()));
     }
 
-    /// <summary>A save older than file version 3 starts its keepers afresh; they go on in the world as it stands.</summary>
+    /// <summary>Without their saved state the keepers start afresh; they go on in the world as it stands.</summary>
     [InstallFact]
     public void ALoadedGamesKeepersStartAfreshAndPlayOn()
     {

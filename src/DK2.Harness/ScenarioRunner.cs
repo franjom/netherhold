@@ -407,7 +407,7 @@ public sealed class ScenarioRunner
         List<PlayerCommand> Think()
         {
             clock.Begin(RunClock.KeeperAi);
-            try { return computers.Think(simulation.Database, world); }
+            try { return computers.Think(simulation.Database, world, simulation.Navigation); }
             finally { clock.End(RunClock.KeeperAi); }
         }
         try

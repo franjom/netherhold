@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using DK2.Core;
 using DK2.Data.Model;
-using DK2.Pathfinding;
 
 namespace DK2.AI.Tests;
 
@@ -69,11 +68,9 @@ public class KeeperSaveTests
     [Fact]
     public void NothingElseOfAKeeperChangesBetweenTurns()
     {
-        Assert.Equal(["State", "_directionsFixed", "_rng", "_routes"], Names(typeof(KeeperAI),
+        Assert.Equal(["State", "_directionsFixed", "_rng"], Names(typeof(KeeperAI),
             "_area", "_isRoomAvailable", "_p", "_playerActivationOrder", "PlayerId"));
         Assert.Equal(["Count", "_head", "_slots"], Names(typeof(KeeperResponseQueue)));
-        // The router is made from the mesh, and Builds only counts.
-        Assert.Equal(["_bytes", "_mesh", "_restored", "_width"], Names(typeof(KeeperRouteCache), "_router", "Builds"));
         // What the field test above cannot reach: a state property with storage of its own.
         Assert.Equal(["Responses"], typeof(KeeperAIState).GetProperties().Where(p => p.CanWrite || Backed(p)).Select(p => p.Name));
     }
@@ -86,38 +83,6 @@ public class KeeperSaveTests
         directions.SetValue(saved, true);
         back.Read(new BinaryReader(new MemoryStream(Bytes(saved))));
         Assert.True((bool)directions.GetValue(back)!);
-    }
-
-    /// <summary>The locate cache comes back moved as the keeper's questions left it, also when saved again before a question.</summary>
-    [Fact]
-    public void TheRouteMeshComesBackWithItsLocateCache()
-    {
-        FieldInfo routes = typeof(KeeperAI).GetField("_routes", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        KeeperAI saved = Keeper(1), back = Keeper(2), again = Keeper(3);
-        var grid = new Ground();
-        var points = new List<NavPoint>();
-        MeshRouter router = ((KeeperRouteCache)routes.GetValue(saved)!).RouterFor(grid);
-        byte[] unasked = Bytes(saved);
-        Assert.True(router.TryRoute(new NavPoint(1664, 1152), new NavPoint(384, 384), KeeperView.StagingWalker(1), points));
-        byte[] asked = Bytes(saved);
-        Assert.NotEqual(unasked, asked);
-
-        back.Read(new BinaryReader(new MemoryStream(asked)));
-        again.Read(new BinaryReader(new MemoryStream(Bytes(back))));
-        ((KeeperRouteCache)routes.GetValue(again)!).RouterFor(grid);
-
-        Assert.Equal(asked, Bytes(again));
-    }
-
-    private sealed class Ground : INavByteGrid
-    {
-        public int Width { get; } = 8;
-        public int Height { get; } = 6;
-
-        public byte NavByte(int x, int y)
-        {
-            return x == 4 && y is > 0 and < 5 ? NavBytes.Solid : NavBytes.Floor;
-        }
     }
 
     private static IEnumerable<string> Names(Type type, params string[] fixedOnes)
