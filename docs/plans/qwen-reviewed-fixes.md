@@ -213,8 +213,8 @@
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|merged `6d3c54649`; worktree and branch removed|
 |024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|merged `212253824`; worktree and branch removed; [approval and verification](#024-parent-launch-rounding)|
 |025|slice-20|Q1397 slap-reaction completion only; [0046F1F0](../research/functions/0046F1F0.md) shared handler, [00470C00](../research/functions/00470C00.md) thunk; SlapRules.cs. Other Q1397 systems and Q1801 slap-start timing remain open.|merged; worktree and branch removed; [approval and verification](#025-slap-reaction-completion)|
-|026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
-|027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|
+|026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|deferred: prior Q1426 attempts 1-3 exhausted; no automatic retry|
+|027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|rejected: second lookup watchdog stop, partial source only, no regression or validation; owned worktree and branch removed; Q1410 remains open|
 |028|slice-16|Q1558; [004C5650](../research/functions/004C5650.md)|candidate|
 |029|slice-20|Q400; [00460FE0](../research/functions/00460FE0.md)|candidate|
 |030|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
