@@ -179,7 +179,7 @@
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|merged|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|merged|
-|021|slice-12|Q1417; [00465790](../research/functions/00465790.md)|independent review approved; Claude exact-head approval pending|
+|021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|independent review approved; Claude exact-head approval pending|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
 |024|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|

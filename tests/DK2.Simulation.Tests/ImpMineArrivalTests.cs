@@ -48,13 +48,14 @@ public sealed class ImpMineArrivalTests
         Assert.True(imp.TargetTileIndex >= 0);
     }
 
-    // The mine entry's arrival (0x00465790, Q1417): while the seam stands it accepts any tile
-    // within one of the seam's on each axis, diagonals included, and a standing seam outside
-    // that window ends in 10 in the same turn, never the idle handoff. Only the arrival
-    // transition is asserted: the work state's own stance check (26, Q1418) is separate.
+    // The mine entry's arrival (0x00465790, Q1417): while the seam stands the entry accepts
+    // any tile within one of the seam's on each axis, diagonals included, and a standing seam
+    // outside that window ends in 10 in the same turn, never the idle handoff. The claim is
+    // entry acceptance only: the diagonal cases additionally assert Q1418's known residual,
+    // the work state's stance check (26) dropping the task on the arrival's next tick.
 
     [Fact]
-    public void AStandingSeamIsMinedFromTheDiagonal()
+    public void AStandingSeamDiagonalEntrySelectsWorkThenDropsTheTask()
     {
         (GameSimulation sim, CreatureState imp, TilePos seam, TilePos standing) =
             ApproachStandingSeam(new TilePos(3, 3));
@@ -67,6 +68,12 @@ public sealed class ImpMineArrivalTests
 
         Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Work, imp.Dk2StateId);
         Assert.Equal((standing.X, standing.Y), (imp.Tile.X, imp.Tile.Y));
+
+        // Q1418's known residual, documented, not fixed: the work state's stance check still
+        // wants a side neighbour, so a diagonal arrival drops the task on its first work tick.
+        sim.Tick();
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
+        Assert.Equal(-1, imp.TargetTileIndex);
     }
 
     [Fact]

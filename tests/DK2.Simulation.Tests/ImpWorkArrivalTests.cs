@@ -9,15 +9,16 @@ using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
-/// <summary>The dig entry's arrival (0x004654F0, Q1417): while the task stands it accepts any
-/// tile within one of the target's on each axis, diagonals included, turns toward the tile's
-/// centre and works; a standing target outside that window ends in 10 in the same turn, never
-/// the idle handoff. Only the arrival transition is asserted: the work state's own stance
-/// check (14, Q1418) is separate and out of scope here.</summary>
+/// <summary>The dig entry's arrival (0x004654F0, Q1417): while the task stands the entry
+/// accepts any tile within one of the target's on each axis, diagonals included, and turns
+/// toward the tile's centre; a standing target outside that window ends in 10 in the same
+/// turn, never the idle handoff. The claim is entry acceptance only: a diagonal arrival
+/// selects the work state and then drops the task on its first work tick, because the work
+/// state's stance check (14, Q1418) still wants a side neighbour and stays open.</summary>
 public sealed class ImpWorkArrivalTests
 {
     [Fact]
-    public void AStandingWallIsDugFromTheDiagonal()
+    public void AStandingWallDiagonalEntrySelectsWorkThenDropsTheTask()
     {
         (GameSimulation sim, CreatureState imp, TilePos wall, TilePos standing) =
             ApproachStandingWall(new TilePos(3, 3));
@@ -30,6 +31,12 @@ public sealed class ImpWorkArrivalTests
 
         Assert.Equal(ImpStates.For(TileWorkKind.Dig).Work, imp.Dk2StateId);
         Assert.Equal((standing.X, standing.Y), (imp.Tile.X, imp.Tile.Y));
+
+        // Q1418's known residual, documented, not fixed: the work state's stance check still
+        // wants a side neighbour, so a diagonal arrival drops the task on its first work tick.
+        sim.Tick();
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
+        Assert.Equal(-1, imp.TargetTileIndex);
     }
 
     [Fact]
