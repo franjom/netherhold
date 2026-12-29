@@ -13532,6 +13532,10 @@ the simulation hash and snapshot, so neither version changes. Hosts can omit sta
 the original independent builds. Tests compare complete view packets, changed routing bytes,
 multiple keepers and reuse through the router's generation wrap.
 
+**Amendment (2026-12-29, Q1913).** The played game owns a `KeeperStaging` too. It now also hands its whole build to the
+keepers' own route caches: `NavMesh.ForQueries` shares the triangles and gives each asker a locate cache of its own, as the
+build left it. Between `BeginTurn` and `EndTurn` the keepers' views share one `KeeperTurnCapture` (tiles, rooms, doors, traps).
+
 ## ADR-0578 - The harness hashes the world while the keepers think
 **Date:** 2026-10-29 · **Status:** accepted · No hash change · **Systems:** simulation-core, tooling-process
 
