@@ -32,7 +32,8 @@ public class ComputerKeepersTests
     }
 
     /// <summary>The adapter's loop with nobody at the controls. Returns the hash after each turn and the commands issued.</summary>
-    private static (List<ulong> Hashes, int Commands, List<double> ThinkMs) Play(GameSimulation simulation, ComputerKeepers computers, int ticks, bool hash = true)
+    private static (List<ulong> Hashes, int Commands, List<double> ThinkMs) Play(GameSimulation simulation, ComputerKeepers computers, int ticks, bool hash = true,
+        BinaryWriter? log = null)
     {
         var hashes = new List<ulong>(ticks);
         var think = new List<double>(ticks);
@@ -41,6 +42,15 @@ public class ComputerKeepersTests
         {
             InputFrame input = computers.TakeInput(InputFrame.Empty);
             commands += input.All.Count();
+            log?.Write(simulation.World.CurrentTick.Value);
+            foreach (PlayerCommand command in input.All)
+            {
+                if (log is not null)
+                {
+                    CommandCodec.Write(log, command);
+                }
+            }
+
             simulation.Tick(input);
             long started = Stopwatch.GetTimestamp();
             computers.Completed(simulation);
@@ -171,11 +181,15 @@ public class ComputerKeepersTests
 
         GameSimulation forgetful = Load(), resumed = Load(), unbroken = Load();
         (List<ulong> fresh, _, _) = Play(forgetful, ComputerKeepers.ForLevel(level.Players, forgetful.World, Viewer, Seed), after, hash: true);
-        (List<ulong> back, _, _) = Play(resumed, ComputerKeepers.ForLevel(level.Players, resumed.World, Viewer, Seed, session.Keepers), after, hash: true);
-        (List<ulong> expected, int commands, _) = Play(unbroken, computers, after, hash: true);
+        var restored = ComputerKeepers.ForLevel(level.Players, resumed.World, Viewer, Seed, session.Keepers);
+        using MemoryStream given = new MemoryStream(), asked = new MemoryStream();
+        (List<ulong> back, _, _) = Play(resumed, restored, after, hash: true, new BinaryWriter(given));
+        (List<ulong> expected, int commands, _) = Play(unbroken, computers, after, hash: true, new BinaryWriter(asked));
 
         Assert.True(commands > 0);
+        Assert.Equal(asked.ToArray(), given.ToArray());
         Assert.Equal(expected, back);
+        Assert.Equal(computers.Save(), restored.Save());
         Assert.NotEqual(expected, fresh);
     }
 
