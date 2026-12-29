@@ -217,15 +217,16 @@ The click gate's byte is the draw's hover byte, so it agrees with the profile ga
 ## 7. Save games carry the campaign
 
 `0x0055B980` (from the save loader `0x0050ADE0`) reads a 0x351-byte block: seven per-player
-score blocks into profile `+0x8DD`, options, Level Number, MPD Level Number and, in mode 1,
+score blocks into profile `+0x8DD`, session settings (object `0x0075AD47`), Level Number, MPD Level Number and, in mode 1,
 status 1-25, Secret Levels, Secret Levels Completed, Secret Level Number and Special Levels
-Completed, each through its setter, so **loading a save overwrites the registry's campaign
-progress**. STRONGLY INFERRED.
+Completed. The level numbers and the mode 1 arrays go through setters that write the registry, so **loading a save
+overwrites that part of the registry's campaign progress**. STRONGLY INFERRED.
 
 The block does not hold Total Evil Rating, Level Attempts, the keeper ranks, My Pet Dungeon progress or the transfer
-creature, so those stay as they are at the load. Mode 1 also restores byte `+0x50`, the hidden lands found in the level
-(`0x0055BB86`-`0x0055BB9D`), which ours keeps in the saved world. Built as `SessionLoader.Restore` (Q2424), without the
-options: our save does not hold them.
+creature, nor the player's own options, so those stay as they are at the load. The mode tested is the saved one
+(`0x0055BA4A` writes it before `0x0055BB22`). Mode 1 also restores byte `+0x50`, the hidden lands found in the level
+(`0x0055BB86`-`0x0055BB9D`), which ours keeps in the saved world. Built as `SessionLoader.Restore` (Q2424); the
+session settings were not compared.
 
 ## Unread / next
 

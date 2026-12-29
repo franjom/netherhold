@@ -264,6 +264,24 @@ public sealed class SessionSaveLoadTests : IDisposable
         Assert.Equal(Bytes(store.Profile), File.ReadAllBytes(ProfilePath));
     }
 
+    /// <summary>After a load the restored carry counts as written, so a creature used since the save does not come back with the
+    /// next hidden land.</summary>
+    [Fact]
+    public void ANewHiddenLandDoesNotStoreAnAppliedCreatureAgain()
+    {
+        CampaignProfileStore store = Store();
+        store.Load(ProfilePath, GameSessionMode.Campaign, FrontEndPage.CampaignResults);
+        store.Profile = store.Profile! with { LevelNumber = 8 };
+        var carry = new CampaignCarry { TransferStored = true, TransferCreatureTypeId = 9, TransferCreatureLevel = 4 };
+        var context = new SessionContext("Level8", GameSessionMode.Campaign, FrontEndPage.CampaignResults) { CarryApplied = carry };
+
+        context.ApplyCarry(store, carry with { HiddenLandFound = 1 });
+        Assert.Equal((byte)0, store.Profile.TransferCreatureId);
+
+        context.ApplyCarry(store, carry with { HiddenLandFound = 1, TransferCreatureTypeId = 11 });
+        Assert.Equal((byte)11, store.Profile.TransferCreatureId);
+    }
+
     [Theory]
     [InlineData("Level5", 5, 5)]
     [InlineData("level5", 5, 5)]

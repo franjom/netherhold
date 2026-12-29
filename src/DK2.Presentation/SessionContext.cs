@@ -73,9 +73,10 @@ public sealed record SessionContext(string LevelName, GameSessionMode Mode, Fron
         }
 
         CampaignCarry applied = CarryApplied;
-        if (carry.HiddenLandFound == applied.HiddenLandFound && carry.TransferStored == applied.TransferStored
+        bool sameCreature = carry.TransferStored == applied.TransferStored
             && carry.TransferCreatureTypeId == applied.TransferCreatureTypeId
-            && carry.TransferCreatureLevel == applied.TransferCreatureLevel)
+            && carry.TransferCreatureLevel == applied.TransferCreatureLevel;
+        if (carry.HiddenLandFound == applied.HiddenLandFound && sameCreature)
         {
             return;
         }
@@ -88,7 +89,7 @@ public sealed record SessionContext(string LevelName, GameSessionMode Mode, Fron
             }
         }
 
-        if (carry.TransferStored)
+        if (carry.TransferStored && !sameCreature)
         {
             profiles.Profile = profiles.Profile! with
             {
