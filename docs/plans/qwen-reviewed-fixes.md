@@ -123,6 +123,12 @@
 - Verification: focused 133 passed; actual original production passed 131/failed 2, the earlier prototype passed 132/failed 1 at the refusal boundary, and exact restoration passed 133. Test source/DLL matched across all phases and fixed/restored DK2 DLLs matched. Full Simulation passed 7069 with 0 failed/0 skipped; style 4 and license 3 passed. Final Behavior passed 901 with 0 failed/5 skipped.
 - Deferred candidate: [Q2121](../research/functions/004386F0.md), queued at 043.
 
+### 017: Torture device occupancy states
+
+- Status: integrated and independently reviewed; awaiting hash-650 revision-bound Level 1 proof, code-bound renewals and Claude b47's exact-head APPROVE. Not merged; [004F2180](../research/functions/004F2180.md) owns the repaired selector subset and [Q991](../research/open-questions.md) retains its other items. [Hash/save 650](../research/hash-versions.md#versions) records the protocol refresh.
+- The worker returned BLOCKED with an unapplied out-of-scope production proposal; its failed result has 0 validations. After worker exit, the parent mechanically integrated the actual-reviewer-approved Qwen-authored diff. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-017-q991-inn2t3fe\supervisor-audit`.
+- Verification: the fresh whole-original selector proof passed 112 fixed, then 109 passed/3 failed with actual original production (states 130/132/133), then 112 passed restored. Test source/DLL matched across all phases; fixed/restored seven DK2 DLLs matched. Full Simulation passed 7074; style 4 and license 3 passed, all with 0 failed/0 skipped. Initial Behavior passed 900, failed 1 and skipped 5 solely at the stale hash-649 playbook-proof check; hash-650 proof and metadata refresh remain required.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -143,14 +149,14 @@
 |014|slice-24|Q1993; [004998A0](../research/functions/004998A0.md), impact-sound request height|merged|
 |015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|merged|
 |016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|merged|
-|017|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
+|017|pilot|Q991; [004F2180](../research/functions/004F2180.md)|integrated; independently reviewed; awaiting hash650 proof, renewals and Claude APPROVE|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|candidate|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|candidate|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|candidate|
 |021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
-|024|pilot|Q991; [004F2180](../research/functions/004F2180.md)|candidate|
+|024|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |025|slice-20|Q1397; [00470C00](../research/functions/00470C00.md)|candidate|
 |026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
 |027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|

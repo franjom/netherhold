@@ -1105,6 +1105,27 @@ public class TortureTests
         Assert.Null(TortureRules.FreeDeviceAt(world, db, Keeper, Index(world, Wheel), second.Id));
     }
 
+    /// <summary>0x004F2180 (0x004F2220) takes a device off the choice only for another creature in 131
+    /// or 136 on its tile: a strapping 130, an unentered 132 and a freed 133 do not occupy it (Q991).</summary>
+    [Theory]
+    [InlineData(TortureRules.StrappingState, true)]    // 130: waiting for its handler, not on it yet
+    [InlineData(TortureRules.TorturedState, false)]    // 131: on it
+    [InlineData(132, true)]                            // 132: no built entry; the state itself
+    [InlineData(RescueRules.FreedState, true)]         // 133: a rescued victim
+    [InlineData(TortureRules.ReleasedState, false)]    // 136: taken off a device that went away
+    public void TheFreeDeviceChoiceCountsOnlyTorturedOrReleasedCreaturesAsOccupants(int otherState, bool free)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState occupant = world.SpawnCreature(db, GoblinId, Rival, Wheel);
+        occupant.Dk2StateId = otherState;
+        CreatureState captive = Captive(db, world);
+
+        ObjectState? device = TortureRules.FreeDeviceAt(world, db, Keeper, Index(world, Wheel), captive.Id);
+
+        Assert.Equal(free, device is not null);
+    }
+
     [Fact]
     public void AWheelThatIsNotTheRoomsFurnitureGivesNoPlaceSoTheStrapIsRefused()
     {

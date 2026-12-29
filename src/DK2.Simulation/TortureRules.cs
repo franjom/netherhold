@@ -116,7 +116,7 @@ public static class TortureRules
     }
 
     /// <summary>The free device on this tile of one of this keeper's Torture Chambers, or null. A
-    /// device is taken while another creature is on it (<c>0x004F2180</c>'s 131/136 test).</summary>
+    /// device is taken while another creature in 131 or 136 is on it (<c>0x004F2180</c>).</summary>
     public static ObjectState? FreeDeviceAt(
         WorldState world, GameDatabase database, byte keeper, int tileIndex, int exceptCreatureId)
     {
@@ -148,7 +148,9 @@ public static class TortureRules
 
         foreach (CreatureState other in world.Creatures)
         {
-            if (other.Id == exceptCreatureId || !IsBeingTortured(other) || HandRules.IsHeld(other))
+            if (other.Id == exceptCreatureId
+                || other.Dk2StateId is not (TorturedState or ReleasedState)
+                || HandRules.IsHeld(other))
             {
                 continue;
             }
