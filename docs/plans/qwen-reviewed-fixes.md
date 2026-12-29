@@ -20,6 +20,13 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 043 view-stream draw order
+
+- Status: source checkpoint `6a600ac384e0ca4da424038ab36ad91b26a0f7ee` rebased onto `841293149031b2c91e470a929ae2843d9fd29b98`; independent reviewer `review_qwen043` APPROVED the code and 23 checkpoint-bound renewals (2 ok, 21 not-ok). Designated final reviewer approval remains pending; merged count stays 25.
+- Scope: [004386F0](../research/functions/004386F0.md) owns the generator correction; [00435660](../research/functions/00435660.md) maps the origin helper as PARTIAL. [Q2121](../research/open-questions.md) stays open. Whole-function confidence remains HYPOTHESIS; hash/save and simulation state are unchanged.
+- Rebased supervisor validation: Presentation 4040, style 4 and license 3 passed, each with 0 failed/0 skipped; all 7513 input hashes were checked. Execution used the source checkpoint plus the documentation patch recorded in the final receipt in the Concord `QWEN043-INTEGRATION` review packet; external inputs were not attested.
+- Earlier paired proof belongs to base `773e2bd3ed74e4a08e77916b44e115776074e5a7`: fixed Presentation 4024 passed, 0 failed; the original source with the same four new tests failed all four. The phases differed only in the production source; after restoring the fixed source, all 7511 input SHA-256 values matched the fixed phase. This is separate from the rebased validation.
+
 ## 023 per-creature fog order
 
 - Status: merged by fast-forward at Claude-approved `6d3c54649a271438ad9df649bfdd38ddd49227ab`; the Qwen023 worktree and branch were removed after the cleanup inventory. Approval: Concord `000a408f-2a11-43fd-9d15-7745495b6fac`.
@@ -230,7 +237,7 @@
 |040|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |041|slice-19|Q1241; [0048C800](../research/functions/0048C800.md)|candidate|
 |042|slice-09|Q1285; [004F29A0](../research/functions/004F29A0.md)|candidate|
-|043|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|candidate|
+|043|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|in-flight: view-stream draw-order subset (qwen-043 worktree)|
 |044|slice-14|Q1508; [005162E0](../research/functions/005162E0.md)|candidate|
 |045|slice-10|Q755; [00520BB0](../research/functions/00520BB0.md)|candidate|
 |046|slice-23|Q1533; [0048CC90](../research/functions/0048CC90.md)|candidate|
