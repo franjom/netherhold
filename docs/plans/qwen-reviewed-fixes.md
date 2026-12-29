@@ -206,7 +206,7 @@
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|merged|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|merged `6d3c54649`; worktree and branch removed|
 |024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|merged `212253824`; worktree and branch removed; [approval and verification](#024-parent-launch-rounding)|
-|025|slice-20|Q1397 slap-reaction completion only; [0046F1F0](../research/functions/0046F1F0.md) shared handler, [00470C00](../research/functions/00470C00.md) thunk; SlapRules.cs. Other Q1397 systems and Q1801 slap-start timing remain open.|queued; brief pending, not launched|
+|025|slice-20|Q1397 slap-reaction completion only; [0046F1F0](../research/functions/0046F1F0.md) shared handler, [00470C00](../research/functions/00470C00.md) thunk; SlapRules.cs. Other Q1397 systems and Q1801 slap-start timing remain open.|in flight (supervised attempt 2, unmerged): live-clip completion built, hash/save 653; STRICT500 `0x0B22073340696DC3` passed; integration proofs, stamps and final gates pending|
 |026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
 |027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|
 |028|slice-16|Q1558; [004C5650](../research/functions/004C5650.md)|candidate|

@@ -62,11 +62,13 @@ public class SlapStateTests
         return sim;
     }
 
-    /// <summary>Runs until the reaction's action is over and one more turn has acted on it.</summary>
+    /// <summary>Runs the reaction's turns through its end: age 1 starts action 19 with its clip, and in this
+    /// fixture the clip's first wrap poll ends it at age five, one turn before the old computed deadline (age
+    /// six), so the hold many turns from age one run it through.</summary>
     private static void SitOut(GameSimulation sim, CreatureState creature)
     {
-        sim.Tick();   // Age 1: the action starts
-        while (sim.CurrentTick.Value <= creature.ActionUntilTick)
+        int hold = AnimationTimingRules.CountedHoldTicks(sim.Database.CreatureById(creature.CreatureTypeId), SlapRules.ReactionArtSlot, 0);
+        for (int age = 1; age <= hold; age++)
         {
             sim.Tick();
         }
@@ -84,19 +86,58 @@ public class SlapStateTests
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
         Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
-        sim.Tick();
-        long hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
+        long entered = goblin.StateEnteredTick;
+        sim.Tick();   // age 1: action 19 begins with its clip (0x0046F21D)
+        int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
         Assert.True(hold > 1);
-        Assert.Equal(sim.CurrentTick.Value - 1 + hold, goblin.ActionUntilTick);
-        while (sim.CurrentTick.Value <= goblin.ActionUntilTick)
+        Assert.Equal(entered, goblin.StateEnteredTick);
+        Assert.Equal(sim.CurrentTick.Value - 1 + hold, goblin.ActionUntilTick);   // the compatibility marker; the clip's poll, not this, ends it
+        for (int i = 0; i < hold - 2; i++)   // ages 2 to hold-1: the clip runs, wrapping on the last
         {
             Assert.Equal(SlapRules.ReactionState, goblin.Dk2StateId);
             sim.Tick();
         }
-
+        Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);
+        sim.Tick();   // age hold: the clip's first wrap poll ends it, one turn earlier than the old computed deadline
         Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
+        Assert.Equal(entered + hold, sim.CurrentTick.Value - 1);   // the end turn; the old deadline ran one turn later
         Assert.Equal(1, world.Player(Keeper).SlapCount);
         Assert.Contains(sink.Events, e => e.Kind == "slap_reaction");
+    }
+
+    [Fact]
+    public void AReSlapOnWorkshopRecoilKeepsItsEntryAndItsFiniteMarker()
+    {
+        GameDatabase db = Db();
+        WorldState world = Open(db);
+        Room(db, world, RoomTypeId.Workshop, 3, 3);
+        CreatureState goblin = world.SpawnCreature(db, Goblin, Keeper, new TilePos(4, 4));
+        goblin.CurrentJob = JobType.Manufacture;
+        StatePlacement.Place(goblin, WorkshopStep.ChoosingState + 2);   // 65, at work
+        goblin.HeldPlace = new RoomPlace((4 * world.Width) + 4, RoomCapacityRules.Units);
+        goblin.ActionUntilTick = long.MaxValue;
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
+        Assert.Equal(SlapRules.WorkshopState, goblin.Dk2StateId);
+        long entered = goblin.StateEnteredTick;
+        int hold = AnimationTimingRules.CountedHoldTicks(db.CreatureById(Goblin), SlapRules.ReactionArtSlot, 0);
+        sim.Run(2);   // ages 1 to 2: the clip runs, not yet wrapped
+        long until = goblin.ActionUntilTick;
+        Assert.Equal(entered + 1 + hold, until);
+
+        // The re-slap's move ends the running action (0x0048B9BC) before it re-enters 67; the retained recoil
+        // restores the entry turn and the pre-change remake's finite marker, as the previous implementation did.
+        sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id)));
+        Assert.Equal((SlapRules.WorkshopState, entered, until), (goblin.Dk2StateId, goblin.StateEnteredTick, goblin.ActionUntilTick));
+        Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
+        Assert.Equal(ActionAnimationFlags.Loop, goblin.ActionAnimationFlags);
+
+        sim.Run(2);   // ages 4 and 5: the wrap, then its poll ends it
+        Assert.Equal(WorkshopStep.ChoosingState, goblin.Dk2StateId);
+        Assert.Equal(0, goblin.ActionUntilTick);
+        Assert.True(goblin.HeldPlace.IsHeld);
     }
 
     [Fact]

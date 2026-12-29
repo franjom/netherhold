@@ -144,13 +144,14 @@ public static class SlapRules
             RoomTypeId.Prison => PrisonState,
             _ => ReactionState,
         };
-        // A slap that lands while an earlier one's recoil still plays re-enters the same state. DK2 begins action 19
-        // again, but its starter keeps a matching clip that is still running (0x004967BA) and its sound gate stays
-        // shut (0x004968AC): no second cry, no restart, and the hold ends with the clip. Ours keeps the reaction's
-        // entry turn and its hold.
+        // A re-slap re-enters the state, but the starter keeps a matching mid-play clip (0x004967BA):
+        // no restart or second cry (0x004968AC). Once the poll sees its wrap (0x00496BDF), a re-slap takes
+        // a fresh entry. Ours probes the same flags and keeps the reaction's entry turn. For 67/120,
+        // the move ends the running action, so retain the previous remake's finite marker for interruption
+        // compatibility; the retained clip decides completion.
         long now = context.Tick.Value, entered = creature.StateEnteredTick, until = creature.ActionUntilTick;
         bool begun = now - entered >= 2;
-        bool recoiling = creature.Dk2StateId == target && (!begun || now < until);
+        bool recoiling = creature.Dk2StateId == target && (!begun || !ActionAnimationClock.CountedActionEnded(creature));
         // 0x0048B9BC and 0x0048B9D4 end the running action before the move; 77's reaction does at age 1 (0x0046F20D).
         if (target != ReactionState)
         {
@@ -176,19 +177,24 @@ public static class SlapRules
         return true;
     }
 
-    /// <summary><c>0x0046F1F0</c>, a turn of 67, 77 or 120. At <c>Age</c> 1 a running action ends and
-    /// action 19 starts. While it runs, it holds. Then: a Horny to 238 (not reached: a slapped Horny
-    /// departs before the move, ADR-0776); a place in a Workshop to 63, a Prison to 115, a Torture Chamber to 130;
-    /// otherwise a worker to 10; otherwise, or refused, idle. DK2 begins the action at <c>Age</c> 0 too: ours asks
-    /// the action's sound there, the cry <c>0xC5</c>, and starts its hold at 1. While the action runs a foreign or
-    /// locked door on the creature's tile stops the knock-back; its end zeroes the vector.</summary>
+    /// <summary><c>0x0046F1F0</c>, a turn of 67, 77 or 120. At <c>Age</c> 1 a running action ends and action 19
+    /// begins with its clip (<c>0x0046F21D</c>, keep-or-install). The clip decides the end: the first turn its poll
+    /// (<c>0x00496AA0</c>) sees the wrap the advance (<c>0x004B3C10</c>) set, the action ends, one turn after the
+    /// wrap. The <c>ActionUntilTick</c> field keeps the pre-change remake's finite marker, which no Begin, poll
+    /// or advance reads (the native reaction has no finite deadline); an off-state that leaves the creature
+    /// with no ending action (a possessor's leave to idle) retains that marker until it expires, as the
+    /// previous implementation did. Ours asks the action's sound at <c>Age</c> 0, the cry
+    /// <c>0xC5</c> (ADR-0831). Then: a Horny to 238 (not reached: a slapped Horny departs before the move, ADR-0776);
+    /// a place in a Workshop to 63, a Prison to 115, a Torture Chamber to 130; otherwise a worker to 10; otherwise,
+    /// or refused, idle. While it runs a foreign or locked door on the creature's tile stops the knock-back; its
+    /// end zeroes the vector and the marker.</summary>
     public static void React(SimulationContext context, string system, CreatureState creature, CreatureDef definition)
     {
         long now = context.Tick.Value;
         long age = now - creature.StateEnteredTick;
         if (age == 0)
         {
-            CreatureActionSounds.Begin(context, system, creature, ReactionAction);   // 0x0046F217, the table sound
+            CreatureActionSounds.Begin(context, system, creature, ReactionAction);   // 0x0046F217, the table sound (ADR-0831)
             StopAtADoor(context.World, creature);
             return;
         }
@@ -196,18 +202,24 @@ public static class SlapRules
         if (age == 1)
         {
             CreatureStateMachine.EndAction(creature);   // 0x0046F20D
+            ActionAnimationClock.Begin(creature, definition, ReactionArtSlot, context.Rng);   // 0x0046F21D
             creature.ActionUntilTick = now + AnimationTimingRules.CountedHoldTicks(definition, ReactionArtSlot, 0);
-            context.Emit(system, "slap_reaction", $"creature={creature.Id} state={creature.Dk2StateId} until={creature.ActionUntilTick}");
+            context.Emit(system, "slap_reaction", $"creature={creature.Id} state={creature.Dk2StateId}");
             StopAtADoor(context.World, creature);
-            return;
-        }
-        WorldState world = context.World;
-        if (now < creature.ActionUntilTick)
-        {
-            StopAtADoor(world, creature);
+            ActionAnimationClock.Advance(creature, definition);   // 0x004B3AD0, after the handler, on the start turn too
             return;
         }
 
+        WorldState world = context.World;
+        // 0x00489A68, the poll before the handler: the clip's flags decide the end (0x00496AA0).
+        if (!ActionAnimationClock.CountedActionEnded(creature))
+        {
+            StopAtADoor(world, creature);
+            ActionAnimationClock.Advance(creature, definition);   // 0x004B3AD0, after the handler
+            return;
+        }
+
+        creature.ActionUntilTick = 0;   // 0x00496BDF: the poll's end clears the active block
         creature.PhysicalVelocityX = creature.PhysicalVelocityY = creature.CreationVelocityZ = 0;   // 0x0046F230
         RoomInstance? room = creature.HeldPlace.IsHeld ? RoomIndex.RoomAt(world, context.Database, creature.HeldPlace.TileIndex) : null;
         int? back = room?.Definition.TypeId switch
@@ -223,13 +235,13 @@ public static class SlapRules
             {
                 StateShadow.ToIdle(context, system, creature);
             }
-
-            return;
         }
-        if (!((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker)
+        else if (!((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker)
             || !CreatureStateMachine.TrySetState(context.Hooks, creature, ImpStates.TaskSelection, now))
         {
             StateShadow.ToIdle(context, system, creature);
         }
+
+        ActionAnimationClock.Advance(creature, definition);   // 0x004B3AD0, after the handler, on the end turn too
     }
 }

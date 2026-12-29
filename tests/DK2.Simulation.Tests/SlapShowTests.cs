@@ -163,14 +163,17 @@ public class SlapShowTests
     }
 
     /// <summary>A slap that lands while the recoil still plays: DK2's action starter keeps the running clip and its
-    /// sound gate stays shut (0x004967BA, 0x004968AC), so there is no second cry and the hold ends where it did.</summary>
+    /// sound gate stays shut (0x004967BA, 0x004968AC), so there is no second cry and the end comes where the clip
+    /// does. The re-slap below lands on the wrap turn: the probe still sees a mid-play clip, the turn's advance
+    /// wraps it, and the wrap's poll ends the reaction one turn later, before the compatibility marker expires.</summary>
     [Fact]
     public void ASlapDuringTheRecoilNeitherCriesAgainNorRestartsIt()
     {
         (GameSimulation sim, CreatureState goblin, ListEventSink sink) = Start(Db());
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         long entered = goblin.StateEnteredTick;
-        sim.Run(3);
+        sim.Run(3);   // ages 1 to 3: the clip runs, not yet wrapped
+        Assert.Equal(ActionAnimationFlags.Loop, goblin.ActionAnimationFlags);
         long until = goblin.ActionUntilTick;
         Assert.True(sim.CurrentTick.Value < until);
         int health = goblin.Health;
@@ -181,12 +184,11 @@ public class SlapShowTests
         Assert.Equal((SlapRules.ReactionState, entered, until), (goblin.Dk2StateId, goblin.StateEnteredTick, goblin.ActionUntilTick));
         Assert.Single(sink.Events, e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped);
         Assert.Equal(2, sim.World.Player(Keeper).SlapCount);
+        Assert.True((goblin.ActionAnimationFlags & ActionAnimationFlags.Wrapped) != 0);   // this tick's advance wrapped the clip
 
-        // Once the recoil is over a new slap cries again.
-        while (goblin.Dk2StateId == SlapRules.ReactionState)
-        {
-            sim.Tick();
-        }
+        // The wrap's poll ends the reaction one turn later; once it is over a new slap cries again.
+        sim.Tick();
+        Assert.Equal(CreatureStateMachine.Idle, goblin.Dk2StateId);
 
         sim.Tick(InputFrame.Of(new SlapCreatureCommand(Keeper, goblin.Id, new Dk2Angle(0))));
         Assert.Equal(2, sink.Events.Count(e => e.ThingSound?.Event == ThingSoundEvent.ObjectSlapped));

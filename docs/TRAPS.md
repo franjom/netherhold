@@ -92,6 +92,8 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - A tile's terrain, owner, ruin bit and Secret Door bit count their changes (`TileState.KeyWriteCount`) and the room sweep, the structure mask and the navigation check trust the count. Code that changes those without the setters (a tile array copied over another, a whole `TileState` assigned from another tile, `Unsafe`) must call `TileState.NoteBulkKeyWrite()`, or those caches answer from stale tiles (`TileKeyCacheTests`).
 - `TerrainChunkScheduler` uploads chunks within a 4 ms wall-clock budget, so a faster build splits a multi-chunk rebuild across frames differently (Level7 frame 122 differed from HEAD with nothing rendered differently). Compare Movie Maker captures across builds with `FlushBudgetMilliseconds = 0` in both trees.
 
+- Qwen handback `changes`, `tests` and `unresolved_issues` must be string arrays; malformed summaries can consume a cycle before preserving its report. Resume only after copying and SHA-verifying the exact previous report at the original workflow/cycle/worker-report.json; do not reset the attempt budget.
+
 ## Shell and files
 - Two sessions share one index: `git rm` stages at once, and another session's plain `git commit` takes it (a probe commit took another session's staged deletions and was redone). Delete with `rm` and commit by path (`git commit -- <paths>`).
 - Codex MCP calls can time out after 300 seconds despite a larger `ctx_execute` budget; its `background: true` discards stdout, so the wrapper must write its own log and exit receipt.
