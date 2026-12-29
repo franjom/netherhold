@@ -109,22 +109,33 @@ public class ComputerKeepersTests
         Assert.Equal(expected, Start(name).Computers.Players.Select(p => p.Value));
     }
 
-    /// <summary>The person's commands of a turn come first, a controller's after the keepers', as in the harness.</summary>
+    /// <summary>No shipped level gives the viewer's keeper to the computer, so another keeper is made the viewer.</summary>
     [InstallFact]
-    public void TheKeepersCommandsRideTheNextInputOnce()
+    public void ThePersonsOwnKeeperIsNotRun()
+    {
+        (GameSimulation simulation, _, CampaignLevelData level) = Start("level11A");
+        var computers = ComputerKeepers.ForLevel(level.Players, simulation.World, new PlayerId(5), 1);
+        Assert.Equal(new byte[] { 4, 6, 7 }, computers.Players.Select(p => p.Value));
+    }
+
+    /// <summary>The person's commands of a turn come first, a controller's after the keepers', as in the harness.</summary>
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheKeepersCommandsRideTheNextInputOnce(bool controlled)
     {
         (GameSimulation simulation, ComputerKeepers computers, _) = Start("Level10");
         var own = new InputFrame([new TagTilesCommand(Viewer, [new TilePos(1, 1)], true)]);
         InputFrame? asked = null;
-        while (asked is null)
+        for (int turn = 0; turn < 3_000 && asked is null; turn++)
         {
             simulation.Tick(InputFrame.Empty);
             computers.Completed(simulation);
-            InputFrame joined = computers.TakeInput(own, controlled: simulation.World.CurrentTick.Value % 2 == 0);
+            InputFrame joined = computers.TakeInput(own, controlled);
             asked = joined.All.Count() > 1 ? joined : null;
         }
 
-        bool controlled = simulation.World.CurrentTick.Value % 2 == 0;
+        Assert.NotNull(asked);
         Assert.Equal(controlled ? asked.Value.All.Count() - 1 : 0, asked.Value.All.ToList().FindIndex(c => c.PlayerId == Viewer));
         Assert.Equal(own.All, computers.TakeInput(own).All);
     }

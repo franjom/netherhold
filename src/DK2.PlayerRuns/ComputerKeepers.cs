@@ -12,9 +12,9 @@ namespace DK2.PlayerRuns;
 
 /// <summary>
 /// The computer keepers of a running game, shared by the harness and the played game so that both give the same commands.
-/// DK2 runs each one inside its player's turn, on every turn and in every mode, while the computer flag from the PLAYERS
-/// record is set and that player's own status is neither conquered nor lost (<c>0x004B9FA9</c>-<c>0x004B9FCF</c>; the flag
-/// from <c>0x0051F110</c>). The game's result does not stop them. Ours decide after a turn, and their commands ride the
+/// DK2 runs each one inside its player's turn, on every turn and in every mode, while the player's computer flag is
+/// set and its own status is neither conquered nor lost (<c>0x004B9FA9</c>-<c>0x004B9FCF</c>). A campaign level's flag comes
+/// from its PLAYERS record (<c>0x0051F110</c>). The game's result does not stop them. Ours decide after a turn, and their commands ride the
 /// next one's input. Not thread-safe: the host's tick loop calls it serially.
 /// </summary>
 public sealed class ComputerKeepers
@@ -74,6 +74,11 @@ public sealed class ComputerKeepers
     public void Completed(GameSimulation simulation)
     {
         ArgumentNullException.ThrowIfNull(simulation);
+        if (_next.Count > 0)
+        {
+            throw new InvalidOperationException("a turn ran without the computer keepers' commands");
+        }
+
         _next = Think(simulation.Database, simulation.World);
     }
 
