@@ -40,6 +40,7 @@ public sealed class WorldClickCommandsTests
         rig.Panel.Capture(world);
         rig.Host.Tile = at;
         rig.Host.Hit = new WorldHoverHit(WorldHoverKind.Tile, at);
+        rig.Host.Position = new FpPosition2(new Fp32(CreatureState.CentreOf(at.X)), new Fp32(CreatureState.CentreOf(at.Y)));
         rig.Choose(BottomPanelChoiceKind.Spell, spell.KeeperSpellId);
         rig.Queue(true, false);
         var simulation = new GameSimulation(db, world, seed: 42, []);
@@ -59,6 +60,41 @@ public sealed class WorldClickCommandsTests
             Assert.Empty(rig.Output);
         }
     }
+
+    /// <summary>Q957: the Temple offering posts the pointer's picked point (0x00408B39), not the tile's centre; a
+    /// click the host cannot pick a point for takes the frame and posts nothing.</summary>
+    [InstallFact]
+    public void ATempleOfferingPostsThePickedPoint()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var rig = new Rig(db);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [(byte)0, PlayerIds.Neutral, Keeper.Value]);
+        var at = new TilePos(2, 2);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 1; x <= 3; x++)
+            {
+                ref TileState tile = ref world.TileAtIndex(world.TileIndex(new TilePos(x, y)));
+                RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Temple), Keeper);
+            }
+        }
+        KeeperSpellDef spell = db.KeeperSpells.Values.First(s => s.KeeperSpellId != 4 && !KeeperSpellRules.TargetsAThing(s.TargetSelector) && s.ManaCost > 0);
+        world.Player(Keeper).Mana = spell.ManaCost;
+        rig.Panel.Capture(world);
+        rig.Host.Tile = at;
+        rig.Host.Hit = new WorldHoverHit(WorldHoverKind.Tile, at);
+        rig.Host.Position = new FpPosition2(new Fp32(at.X * Fp32.One + Fp32.One / 4), new Fp32(at.Y * Fp32.One + Fp32.One * 3 / 4));
+        rig.Choose(BottomPanelChoiceKind.Spell, spell.KeeperSpellId);
+        Assert.True(rig.Queue(true, false));
+        OfferSpellToTempleCommand offering = Assert.IsType<OfferSpellToTempleCommand>(Assert.Single(rig.Output));
+        Assert.Equal(rig.Host.Position, offering.Position);
+
+        rig.Output.Clear();
+        rig.Host.Position = null;
+        Assert.True(rig.Queue(true, false));
+        Assert.Empty(rig.Output);
+    }
+
     private static readonly PlayerId Keeper = PressFixture.Keeper;
     private static readonly TilePos At = new TilePos(3, 4);
 
@@ -68,9 +104,11 @@ public sealed class WorldClickCommandsTests
         public bool OverHud;
         public TilePos? Tile = At;
         public WorldHoverHit Hit = new WorldHoverHit(WorldHoverKind.Tile, At);
+        public FpPosition2? Position;
 
         public bool PointerOverHud() { Calls.Add("over hud"); return OverHud; }
         public TilePos? PointerTile() { Calls.Add("tile"); return Tile; }
+        public FpPosition2? PointerPosition(TilePos tile) { Calls.Add("position"); return Position; }
         public WorldHoverHit Hover(TilePos tile) { Calls.Add("hover"); return Hit; }
         public void FollowQueriedCreature()
         {

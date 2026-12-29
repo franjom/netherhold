@@ -17,6 +17,8 @@ public interface IWorldClickHost
     bool PointerOverHud();
     /// <summary>The tile under the pointer, null over the HUD or off the map; null always for a host without picking.</summary>
     TilePos? PointerTile();
+    /// <summary>The pointer's point on <paramref name="tile"/>, map coordinates, or null where the host cannot pick one.</summary>
+    FpPosition2? PointerPosition(TilePos tile);
     /// <summary>What the pointer hovers on <paramref name="tile"/>, a tile the host's <see cref="PointerTile"/> gave.</summary>
     WorldHoverHit Hover(TilePos tile);
     /// <summary>A click queried a creature: the camera's glide stops and it turns to follow it
@@ -153,10 +155,12 @@ public sealed class WorldClickCommands
                 && _panel.CapturedWorld is { } world
                 && TempleSacrificeRules.IsOfferingPoint(world, database, tile))
             {
-                if (world.Player(_viewer).Mana >= KeeperSpellRules.ManaCost(world, database, _viewer, spell))
+                // The offering posts the pointer's picked point (0x00408B39); a click the host cannot pick a
+                // point for is not one, so the frame is taken but nothing is posted.
+                if (world.Player(_viewer).Mana >= KeeperSpellRules.ManaCost(world, database, _viewer, spell)
+                    && _host.PointerPosition(tile) is FpPosition2 at)
                 {
-                    output.Add(new OfferSpellToTempleCommand(_viewer, choice.Value,
-                        new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)))));
+                    output.Add(new OfferSpellToTempleCommand(_viewer, choice.Value, at));
                 }
                 return true;
             }

@@ -1810,7 +1810,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
     }
 
-    FpPosition2? IWorldPointerHost.PointerPosition(TilePos tile)
+    /// <summary>The picked point the click host asks (<see cref="IWorldClickHost.PointerPosition"/>): the pointer's
+    /// point on the tile's top plane, or null before the camera is placed.</summary>
+    public FpPosition2? PointerPosition(TilePos tile)
     {
         return PointerPosition(_pressPointer, tile);
     }

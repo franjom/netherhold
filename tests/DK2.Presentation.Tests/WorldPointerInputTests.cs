@@ -3,8 +3,11 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data;
 using DK2.Data.Model;
 using DK2.Simulation;
+using DK2.Simulation.Commands;
+using DK2.TestSupport;
 
 namespace DK2.Presentation.Tests;
 
@@ -33,7 +36,8 @@ public sealed class WorldPointerInputTests
             Calls.Add("minimap " + press.Primary + AtMinimap?.Invoke());
         }
 
-        public FpPosition2? PointerPosition(TilePos tile) { Calls.Add("position"); return null; }
+        public FpPosition2? Position;
+        public FpPosition2? PointerPosition(TilePos tile) { Calls.Add("position"); return Position; }
         public Dk2Angle Heading = new Dk2Angle(300);
         public Dk2Angle ViewHeading() { return Heading; }
         public bool PointerOverHud() { Calls.Add("over hud"); return false; }
@@ -85,7 +89,7 @@ public sealed class WorldPointerInputTests
 
     private sealed class Rig
     {
-        public readonly GameDatabase Database = PressFixture.Database();
+        public readonly GameDatabase Database;
         public readonly WorldState World;
         public readonly ClassicHudControls Controls = new ClassicHudControls();
         public readonly HudToolState Tools = new HudToolState();
@@ -96,9 +100,10 @@ public sealed class WorldPointerInputTests
         public readonly WorldPointerInput Pointer;
         public readonly List<PlayerCommand> Pending = [];
 
-        public Rig(FrameJournalSession? journal = null)
+        public Rig(GameDatabase? database = null, WorldState? world = null, FrameJournalSession? journal = null)
         {
-            World = PressFixture.World(Database);
+            Database = database ?? PressFixture.Database();
+            World = world ?? PressFixture.World(Database);
             View = new WorldView(Database, Keeper);
             Host = new Host(Controls);
             Panel = PressFixture.Panel(Database);
@@ -282,7 +287,7 @@ public sealed class WorldPointerInputTests
         {
             var journal = new FrameJournalSession(_ => { }, _ => { });
             journal.Open(root, "s", () => new Dictionary<string, string>());
-            var rig = new Rig(journal);
+            var rig = new Rig(journal: journal);
             rig.Host.Tile = Tile;
             journal.BeginFrame(new FrameInputRecord(), rig.Pending);
             rig.Queue(primary: true, primaryUp: true);
@@ -315,5 +320,55 @@ public sealed class WorldPointerInputTests
         rig.Queue(primary: true);
         Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "tile", "over hud"], rig.Host.Calls);
         Assert.Empty(rig.Pending);
+    }
+
+    /// <summary>Q957: the Temple offering is posted with the pointer's picked point (0x00408B39), not the tile's
+    /// centre: the press enters at the frame's gates, and the host's picked point is asked only for the offering.</summary>
+    [InstallFact]
+    public void ATempleOfferingPostsThePickedPoint()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [(byte)0, PlayerIds.Neutral, Keeper.Value]);
+        var at = new TilePos(2, 2);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 1; x <= 3; x++)
+            {
+                ref TileState tile = ref world.TileAtIndex(world.TileIndex(new TilePos(x, y)));
+                RoomRules.Place(db, ref tile, db.Room(RoomTypeId.Temple), Keeper);
+            }
+        }
+        KeeperSpellDef spell = db.KeeperSpells.Values.First(s => s.KeeperSpellId != 4 && !KeeperSpellRules.TargetsAThing(s.TargetSelector) && s.ManaCost > 0);
+        world.Player(Keeper).Mana = spell.ManaCost;
+        var rig = new Rig(db, world);
+        rig.Host.Tile = at;
+        rig.Host.Position = new FpPosition2(new Fp32(at.X * Fp32.One + Fp32.One / 4), new Fp32(at.Y * Fp32.One + Fp32.One * 3 / 4));
+        rig.Panel.Capture(world);
+        rig.Tools.SelectPanelChoice(new BottomPanelSelection(new BottomPanelChoiceKey(BottomPanelChoiceKind.Spell, spell.KeeperSpellId),
+            PlayerToolMode.Hand, RoomTypeId.Portal), rig.Input, PressFixture.Query(db));
+
+        rig.Queue(primary: true, primaryUp: true);
+
+        OfferSpellToTempleCommand offering = Assert.IsType<OfferSpellToTempleCommand>(Assert.Single(rig.Pending));
+        Assert.Equal(rig.Host.Position, offering.Position);
+        Assert.Contains("position", rig.Host.Calls);
+    }
+
+    /// <summary>Q2273 stays: a place cast outside a Temple pool still posts the tile's centre, and the picked point
+    /// is unasked (only the offering asks it).</summary>
+    [Fact]
+    public void APlaceCastStillPostsTheTileCentreWithoutAskingThePickedPoint()
+    {
+        GameDatabase db = PressFixture.Database([PressFixture.Spell(9, targetSelector: 0)]);
+        var rig = new Rig(db, PressFixture.World(db));
+        rig.Host.Tile = Tile;
+        rig.Host.Position = new FpPosition2(new Fp32(Tile.X * Fp32.One + Fp32.One / 4), new Fp32(Tile.Y * Fp32.One + Fp32.One * 3 / 4));
+        rig.Tools.SelectPanelChoice(new BottomPanelSelection(new BottomPanelChoiceKey(BottomPanelChoiceKind.Spell, 9),
+            PlayerToolMode.Hand, RoomTypeId.Portal), rig.Input, PressFixture.Query(db));
+
+        rig.Queue(primary: true, primaryUp: true);
+
+        Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, CreatureState.CentreOf(Tile.X), CreatureState.CentreOf(Tile.Y)), Assert.Single(rig.Pending));
+        Assert.DoesNotContain("position", rig.Host.Calls);
     }
 }

@@ -495,3 +495,4 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - A blind verifier spawned with inherited history can see earlier findings before its binary read; use `fork_turns="none"` and pass only its scoped brief.
 - Use underscore agent IDs for both Ghidra runners: `mcp-serve.py` accepts letters/digits/underscore and rejects `index` prefixes; `ghidra.py` also accepts hyphens, which the MCP launcher rejects.
 - In Codex, `exec_command` can report "Not a git repository" for a valid worktree even with `workdir` set; context-mode Python `subprocess` with explicit `cwd` succeeds.
+- Explicit C# interface implementations must name the member's declaring interface; moving that declaration requires updating affected adapter and test-host labels.

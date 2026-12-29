@@ -14,8 +14,6 @@ public interface IWorldPointerHost : IWorldClickHost
 {
     /// <summary>The press neither the HUD nor a held choice took: the host's minimap may start a camera glide.</summary>
     void MinimapPress(in HudPress press);
-    /// <summary>The pointer's point on <paramref name="tile"/>, map coordinates, or null where the host cannot pick one.</summary>
-    FpPosition2? PointerPosition(TilePos tile);
     /// <summary>The camera's heading, the angle word DK2's hand posts with a drop and a slap (<c>+0xD84</c>).</summary>
     Dk2Angle ViewHeading();
 }

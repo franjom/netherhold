@@ -149,7 +149,9 @@ internal sealed class PointerHarness : IWorldPointerHost, IHudPressHost, IHoverP
     {
     }
 
-    FpPosition2? IWorldPointerHost.PointerPosition(TilePos tile)
+    /// <summary>The pointer's point on the tile's map coordinates, as the adapter's
+    /// <see cref="IWorldClickHost.PointerPosition"/> would give it, or null off the tile.</summary>
+    public FpPosition2? PointerPosition(TilePos tile)
     {
         var at = new FpPosition2(new Fp32((int)MathF.Floor(_pointer.X * Fp32.One)), new Fp32((int)MathF.Floor(_pointer.Y * Fp32.One)));
         return at.Tile == tile ? at : null;

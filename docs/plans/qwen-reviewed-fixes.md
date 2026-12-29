@@ -144,6 +144,12 @@
 - Fresh attempt 2 revised tests, control and report on the mechanically seeded prior Qwen patch; production stayed unchanged. Its completed report is valid, with adapter awaiting_review/errors=[] at capture; the actual independent reviewer gave final PASS. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-019-q2119-attempt2-k68uh9ni\supervisor-audit`.
 - Verification: full Presentation passed 3966 fixed, 3960 passed/6 failed with exact whole-original production, 3964 passed/2 failed with the actual rejected parent-ID prototype, then 3966 passed restored; 0 skips throughout. Test sources/DLL matched across all four phases and fixed/restored ten DK2 DLLs matched. Style 4 and license 3 passed. These are view/helper fixtures, with no gameplay, native-runtime or visual claim.
 
+### 020: Temple offering picked point
+
+- Status: integrated and independently review-approved; awaiting code-bound metadata and Claude b47's exact-head APPROVE. Not merged; [004075E0](../research/functions/004075E0.md) owns the Temple point contract, proof limits and remaining Q957 arms. Q2273 place casts retain their centre behavior. Hash/save 650 and simulation state are unchanged; no native or real-camera proof is claimed.
+- The actual reviewer approved the integrated code, tests and measured proof. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-020-q957-rxrfmqok\supervisor-audit`.
+- Verification: fresh Presentation and Godot builds in all three phases; Presentation passed 3969 fixed, 3967 passed/2 point failures original, then 3969 restored, with 0 skips. The original execution explicitly pinned the final test DLL, keeping that DLL identical across all three phases; fixed/restored source and DLL identities matched. Worker style 4 and license 3 passed.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -167,7 +173,7 @@
 |017|pilot|Q991; [004F2180](../research/functions/004F2180.md)|merged|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|merged|
-|020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|candidate|
+|020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|integrated; review approved; awaiting metadata and Claude APPROVE|
 |021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
