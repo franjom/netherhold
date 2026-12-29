@@ -146,6 +146,10 @@ public enum PlayerMessageKind : uint
     /// lifetimes): a Mistress's missing Torture Chamber (<c>0x004F2B80</c>). The name is ours.</summary>
     RoomWanted = 99,
 
+    /// <summary>Type 69: a quick save was loaded, to the local player (<c>0x0050FCF7</c>, its only post); zero payload. Row
+    /// <c>0x6032</c>: fifty seconds, tab, duplicates allowed. The name is ours.</summary>
+    QuickSaveLoaded = 69,
+
     /// <summary>Type 84: a creature could not route to the Call to Arms flag
     /// (<c>0x00455DA0</c>, <c>0x004778E0</c>); fifty seconds, tab, no duplicates.</summary>
     CallToArmsUnreachable = 84,
@@ -321,7 +325,7 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.CombatPitFightOver => (uint)SimulationTiming.TicksFromSeconds(50),
             PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech =>
                 (uint)SimulationTiming.TicksFromSeconds(50),
-            PlayerMessageKind.CallToArmsUnreachable => (uint)SimulationTiming.TicksFromSeconds(50),
+            PlayerMessageKind.CallToArmsUnreachable or PlayerMessageKind.QuickSaveLoaded => (uint)SimulationTiming.TicksFromSeconds(50),
             PlayerMessageKind.AlarmRaised or PlayerMessageKind.WallBreached => (uint)SimulationTiming.TicksFromSeconds(50),
             PlayerMessageKind.CreatureUnhappy or PlayerMessageKind.CreatureAngry or PlayerMessageKind.CreatureLeft =>
                 (uint)SimulationTiming.TicksFromSeconds(50),
@@ -371,7 +375,7 @@ public sealed partial class PlayerMessageQueue
         }
 
         if (kind is not (PlayerMessageKind.TempleOffering or PlayerMessageKind.RoomLost or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
-            or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked or PlayerMessageKind.MultiplayerTransfer
+            or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked or PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.QuickSaveLoaded
             or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)
         {

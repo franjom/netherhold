@@ -94,7 +94,7 @@ public partial class InGameHud
 
         try
         {
-            s_resume = _loader.Load(path);
+            s_resume = _loader.QuickLoad(path, _viewer);
             GD.Print("DK2.Godot: loaded ", path, "; reloading the scene to continue it.");
             Callable.From(ReloadForResume).CallDeferred();
         }

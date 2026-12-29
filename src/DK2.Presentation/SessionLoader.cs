@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Campaign;
+using DK2.Data.Model;
 using DK2.Data.Save;
 using DK2.Simulation;
 using DK2.Simulation.Systems;
@@ -30,6 +31,16 @@ public sealed class SessionLoader
         _profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
         _loadProfile = loadProfile ?? throw new ArgumentNullException(nameof(loadProfile));
         _loadLevel = loadLevel ?? throw new ArgumentNullException(nameof(loadLevel));
+    }
+
+    /// <summary>The quick load key: <see cref="Load"/>, then message 69 to <paramref name="viewer"/> in the restored world
+    /// (<c>0x0050FCF7</c>), which the load page does not post.</summary>
+    public GameSessionRequest QuickLoad(string path, PlayerId viewer)
+    {
+        GameSessionRequest request = Load(path);
+        WorldState world = request.Resume!.Simulation.World;
+        world.Messages.Post(world, viewer.Value, PlayerMessageKind.QuickSaveLoaded, 0, 0);
+        return request;
     }
 
     /// <summary>The campaign request that resumes the save at <paramref name="path"/>, carrying the restored simulation

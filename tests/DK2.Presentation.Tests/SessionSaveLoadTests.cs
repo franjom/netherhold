@@ -157,6 +157,40 @@ public sealed class SessionSaveLoadTests : IDisposable
         Assert.Equal(simulation.StateHash(), Loader(Store(), level).Load(path).Resume!.Simulation.StateHash());
     }
 
+    /// <summary>Message 69 (0x0050FCF7): once, to the player, fifty seconds with a tab and the Mentor's line 57. The load page posts
+    /// none, and a refused file throws before any world exists.</summary>
+    [Fact]
+    public void AQuickLoadPostsItsMessageOnceAndTheLoadPagePostsNone()
+    {
+        CampaignLevelData level = Level();
+        foreach (VariableTypeId id in Enum.GetValues<VariableTypeId>())
+        {
+            level.Database.Variables.Misc[id] = new MiscVariable(id, 0, 0, 0);
+        }
+
+        level.Players.Add(new PlayerDef()
+        {
+            PlayerId = PlayerIds.FirstKeeper, Name = "test", StartingGold = 0, HasAiFlag = false, TriggerId = 0, CameraX = 1, CameraY = 1, Ai = null!,
+        });
+        GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false);
+        var context = new SessionContext("Level5", GameSessionMode.Campaign, FrontEndPage.CampaignResults);
+        string path = Saver(Store()).QuickSave(simulation, default, context, SavesDirectory);
+        SessionLoader loader = Loader(Store(), level);
+        var viewer = new PlayerId(PlayerIds.FirstKeeper);
+
+        PlayerMessage message = Assert.Single(loader.QuickLoad(path, viewer).Resume!.Simulation.World.Messages.Entries);
+
+        Assert.Equal((viewer, PlayerMessageKind.QuickSaveLoaded, 0, 0), (message.PlayerId, message.Kind, message.Data1, message.Data2));
+        Assert.Equal((uint)SimulationTiming.TicksFromSeconds(50), message.Timeout);
+        Assert.True(message.NeedsTab);
+        Assert.Equal(-10056, MessageTabsView.StringReference(message));
+        Assert.Empty(loader.Load(path).Resume!.Simulation.World.Messages.Entries);
+        Assert.Empty(simulation.World.Messages.Entries);
+
+        File.WriteAllBytes(path, [1, 2, 3, 4]);
+        Assert.Throws<SaveIncompatibleException>(() => loader.QuickLoad(path, viewer));
+    }
+
     [Fact]
     public void TheProfileIsLoadedOnlyWhenTheStoreHasNone()
     {
