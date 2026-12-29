@@ -331,10 +331,13 @@ public class ShotEffectEngineTests
     [Theory]
     [InlineData((byte)18)]
     [InlineData((byte)6)]
-    public void GeneratedEffectsBypassVisibilityAfterTheirParentHasBeenAccepted(byte type)
+    public void GeneratedEffectsTakeTheGateAtTheirOwnPointAfterTheParentHasBeenAccepted(byte type)
     {
+        // Type 18 emits one child at every update; type 6 only at ages divisible by three, so its
+        // parent must live to age 6 (HP 6) to offer an allowed opportunity after the hidden age 3.
         EffectDef parent = Effect() with { GenerationType = type, Flags = 0x40, GenerateIds = [11],
-            ElementsPerTurn = type == 18 ? (byte)4 : (byte)0, OuterOriginRange = 11, MinHp = 5, MaxHp = 5 };
+            ElementsPerTurn = type == 18 ? (byte)4 : (byte)0, OuterOriginRange = 11,
+            MinHp = type == 6 ? (byte)6 : (byte)5, MaxHp = type == 6 ? (byte)6 : (byte)5 };
         EffectDef child = Effect() with { EffectId = 11 };
         bool visible = true;
         var model = new RoomConstructionParticles(new GameDatabase([], [], [], new GlobalVariables(),
@@ -347,6 +350,17 @@ public class ShotEffectEngineTests
             model.AdvanceTo(new EffectTime(step * 50 + 1));
         }
 
+        // The parent was accepted while visible, yet every emission while hidden is refused at
+        // the child's own point: type 18's four updates, type 6's age 3.
+        Assert.Empty(model.Particles);
+        visible = true;
+        for (int step = 5; step <= (type == 18 ? 6 : 7); step++)
+        {
+            model.AdvanceTo(new EffectTime(step * 50 + 1));
+        }
+
+        // The parent's next genuine opportunity is allowed: type 18's age 5, its last at HP 5;
+        // type 6's age 6. The child's own wave shows one update after its acceptance.
         Assert.NotEmpty(model.Particles);
     }
 

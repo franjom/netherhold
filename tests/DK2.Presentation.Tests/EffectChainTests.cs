@@ -18,6 +18,11 @@ public class EffectChainTests
 {
     private const ushort First = 10, Next = 11, Death = 12, Generator = 13, Grouped = 14;
     private const ushort Sparkle = 20, Flake = 21, Part = 22;
+    private const ushort GateParent = 50, GateChild = 51, GateBypassChild = 52;
+    private const ushort GateContact = 53, GateHitSolid = 54, GateHitWater = 55, GateHitLava = 56;
+    private const ushort GateWave = 57, GateNext = 58;
+    private const ushort GateSparkle = 60, SolidSparkle = 61, WaterSparkle = 62, LavaSparkle = 63;
+    private const ushort GateNextElement = 64, NextSparkle = 65;
 
     [Fact]
     public void TheNextEffectIsCreatedWithItsParent_AndTheDeathEffectOnlyAfterTheLastElementDies()
@@ -335,6 +340,106 @@ public class EffectChainTests
         Assert.Empty(model.Particles);
     }
 
+    // Q2119: a child effect begets through view slot +0x94 (0x0043A8E0), which forwards to the gated
+    // creator 0x00440420; the parent's acceptance does not carry to the child's own point. The
+    // top-level requests below are Ungated, as a shot trail's (slot +0x98) is, so the child's own
+    // gate is what the assertions exercise.
+
+    [Theory]
+    [InlineData(true, GateChild, true)]
+    [InlineData(false, GateChild, false)]
+    [InlineData(false, GateBypassChild, true)]
+    public void AFlag0x40GeneratedChildTakesTheGateAtItsOwnPoint(bool inCamera, ushort child, bool creates)
+    {
+        RoomConstructionParticles model = GateModel(child, 0, cameraVisible: _ => inCamera);
+        model.Request(new ViewEffectRequest(new EffectId(GateParent), PlayerIds.FirstKeeper, Point(8192))
+            with { Visibility = EffectVisibility.Ungated });
+        model.AdvanceTo(new EffectTime(51));
+        model.AdvanceTo(new EffectTime(101));
+        if (creates)
+        {
+            Assert.Contains(model.Particles, p => p.Definition.EffectElementId == GateSparkle);
+        }
+        else
+        {
+            // The parent was accepted ungated; the child's point, off camera, is refused.
+            Assert.Empty(model.Particles);
+        }
+    }
+
+    // The gate must see the child's own id: the native generated call passes the generated id into
+    // the gated slot +0x94, and the visibility adapters classify by it (WorldEffectVisibility.Effect).
+    // A callback that distinguishes parent from child id must decide the child by the child's id.
+
+    [Theory]
+    [InlineData(GateParent, true)]
+    [InlineData(GateChild, false)]
+    public void AFlag0x40GeneratedChildIsGatedByItsOwnId_NotTheParents(ushort refusedId, bool creates)
+    {
+        RoomConstructionParticles model = GateModel(GateChild, 0, effectVisible: r => r.EffectId.Value != refusedId);
+        model.Request(new ViewEffectRequest(new EffectId(GateParent), PlayerIds.FirstKeeper, Point(8192))
+            with { Visibility = EffectVisibility.Ungated });
+        model.AdvanceTo(new EffectTime(51));
+        model.AdvanceTo(new EffectTime(101));
+        if (creates)
+        {
+            Assert.Contains(model.Particles, p => p.Definition.EffectElementId == GateSparkle);
+        }
+        else
+        {
+            Assert.Empty(model.Particles);
+        }
+    }
+
+    [Theory]
+    [InlineData((TerrainFlags)0, SolidSparkle, false)]
+    [InlineData(TerrainFlags.Lava, WaterSparkle, false)]
+    [InlineData(TerrainFlags.Water, LavaSparkle, false)]
+    [InlineData((TerrainFlags)0, SolidSparkle, true)]
+    public void AnEmitterFloorContactChildTakesTheGateAtTheContactPoint_AndKeepsTheSwappedLiquidSelection(
+        TerrainFlags terrain, ushort sparkle, bool hidden)
+    {
+        RoomConstructionParticles model = GateModel(GateChild, 8192,
+            effectVisible: hidden ? _ => false : null, terrainFlags: _ => terrain);
+        model.Request(new ViewEffectRequest(new EffectId(GateContact), PlayerIds.FirstKeeper, Point(8192))
+            with { Visibility = EffectVisibility.Ungated });
+        model.AdvanceTo(new EffectTime(51));
+        model.AdvanceTo(new EffectTime(101));
+        if (hidden)
+        {
+            Assert.Empty(model.Particles);
+        }
+        else
+        {
+            // The file's HitWater/HitLava names are reversed in this branch (0x004470EF): lava takes
+            // HitWaterEffectId, water takes HitLavaEffectId.
+            Assert.Contains(model.Particles, p => p.Definition.EffectElementId == sparkle);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void AnElementsNextEffectTakesTheGateAtTheElementsPoint(bool visible, bool creates)
+    {
+        RoomConstructionParticles model = GateModel(GateChild, 0, effectVisible: visible ? null : _ => false);
+        model.Request(new ViewEffectRequest(new EffectId(GateWave), PlayerIds.FirstKeeper, Point(8192))
+            with { Visibility = EffectVisibility.Ungated });
+        model.AdvanceTo(new EffectTime(51));
+        model.AdvanceTo(new EffectTime(101));
+        model.AdvanceTo(new EffectTime(151));
+        if (creates)
+        {
+            Assert.Contains(model.Particles, p => p.Definition.EffectElementId == NextSparkle);
+        }
+        else
+        {
+            // The element is still allocated (the element-side gate is Q2125); its Next effect,
+            // refused at the element's point, leaves nothing.
+            Assert.Empty(model.Particles);
+        }
+    }
+
     private const ushort Lit = 30, LitGenerator = 31, LitParent = 32;
 
     private static GameDatabase LitDatabase(uint fadeFlag, ushort fade, ushort hp = 20, bool generates = true)
@@ -416,5 +521,51 @@ public class EffectChainTests
         EffectDef grouped = Effect(Grouped, "grouped", 1, [Part], ownArt: new KwdArtResource("Group_test", 0, new byte[12], 8, 0, 0, 0), perTurn: 0);
         return new GameDatabase([], [], [], new GlobalVariables(), effects: [first, nextEffect, death, generator, grouped],
             effectElements: [sparkle, flake, part]);
+    }
+
+    private static RoomConstructionParticles GateModel(ushort generatedChild, int floor,
+        Func<ViewEffectRequest, bool>? effectVisible = null, Func<ViewEffectRequest, bool>? cameraVisible = null,
+        Func<TilePos, TerrainFlags>? terrainFlags = null)
+    {
+        return new RoomConstructionParticles(GateDatabase(generatedChild), 7, () => new EffectTime(0),
+            floorHeight: _ => new Fp32(floor), effectVisible: effectVisible, cameraVisible: cameraVisible,
+            terrainFlags: terrainFlags);
+    }
+
+    private static GameDatabase GateDatabase(ushort generatedChild)
+    {
+        var art = new KwdArtResource("Sparkle-03g", 0, new byte[12], 3, 0, 0, 0);
+        EffectElementDef Element(ushort id, ushort next = 0, ushort hp = 2)
+        {
+            return new EffectElementDef([])
+            {
+                Name = $"element {id}", EffectElementId = id, ArtResource = art, MinHp = hp, MaxHp = hp,
+                MinScale = 1024, MaxScale = 1024, NextEffectId = next,
+            };
+        }
+        EffectDef Effect(ushort id, string name, uint flags, ushort[] generates)
+        {
+            return new EffectDef([])
+            {
+                Name = name, EffectId = id, ArtResource = new KwdArtResource("", 0, new byte[12], 0, 0, 0, 0),
+                Light = new KwdLight(0, 0, 0, 0, 0, 0, 0, 0, 0), GenerateIds = generates, Flags = flags,
+                GenerationType = 4, ElementsPerTurn = 1, MinHp = 1, MaxHp = 1,
+            };
+        }
+
+        EffectDef contact = Effect(GateContact, "gate contact", 0x80, [])
+            with { MinSpeedYz = -4096, MaxSpeedYz = -4096, HitSolidEffectId = GateHitSolid,
+                HitWaterEffectId = GateHitWater, HitLavaEffectId = GateHitLava };
+        return new GameDatabase([], [], [], new GlobalVariables(),
+            effects: [Effect(GateParent, "gate parent", 0x80 | 0x40, [generatedChild]),
+                Effect(GateChild, "gate child", 0x80, [GateSparkle]),
+                Effect(GateBypassChild, "gate bypass child", 0x80 | 0x8000, [GateSparkle]),
+                contact, Effect(GateHitSolid, "gate hit solid", 0x80, [SolidSparkle]),
+                Effect(GateHitWater, "gate hit water", 0x80, [WaterSparkle]),
+                Effect(GateHitLava, "gate hit lava", 0x80, [LavaSparkle]),
+                Effect(GateWave, "gate wave", 0x80, [GateNextElement]),
+                Effect(GateNext, "gate next", 0x80, [NextSparkle])],
+            effectElements: [Element(GateSparkle), Element(SolidSparkle), Element(WaterSparkle),
+                Element(LavaSparkle), Element(GateNextElement, next: GateNext, hp: 1), Element(NextSparkle)]);
     }
 }

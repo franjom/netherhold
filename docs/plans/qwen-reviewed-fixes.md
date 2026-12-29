@@ -137,6 +137,12 @@
 - The worker authored the source, regression and first documentation draft, plus two unapplied EffectChain amendments. Its blocked/failed result has 0 validations and the adapter rejected it. After the process ended, the parent mechanically integrated only the actual-reviewer-approved amendments; worker success is not claimed. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-018-q620-ljuk_u4i\supervisor-audit`.
 - Verification: fresh full Presentation passed 3955 fixed; the actual whole-original production file passed 3952 and failed all three affected tests; exact restoration passed 3955, with 0 skips throughout. Test sources/DLL matched across all phases; fixed/restored ten DK2 DLLs matched. Style 4 and license 3 passed. The new view/helper regression and both corrected old tests detect the original; no gameplay-origin or native-runtime proof is claimed.
 
+### 019: Child effect admission
+
+- Status: integrated and independently reviewed; awaiting code-bound renewals and Claude b47's exact-head APPROVE. Not merged; [004386F0](../research/functions/004386F0.md) owns the effect-typed routing scope and [Q2119](../research/open-questions.md) the fixture limits. Hash/save 650 and simulation state are unchanged; no new Level 1 proof is required.
+- Fresh attempt 2 revised tests, control and report on the mechanically seeded prior Qwen patch; production stayed unchanged. Its completed report is valid, with adapter awaiting_review/errors=[] at capture; the actual independent reviewer gave final PASS. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-019-q2119-attempt2-k68uh9ni\supervisor-audit`.
+- Verification: full Presentation passed 3966 fixed, 3960 passed/6 failed with exact whole-original production, 3964 passed/2 failed with the actual rejected parent-ID prototype, then 3966 passed restored; 0 skips throughout. Test sources/DLL matched across all four phases and fixed/restored ten DK2 DLLs matched. Style 4 and license 3 passed. These are view/helper fixtures, with no gameplay, native-runtime or visual claim.
+
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -159,7 +165,7 @@
 |016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|merged|
 |017|pilot|Q991; [004F2180](../research/functions/004F2180.md)|merged|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
-|019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|candidate|
+|019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|integrated; independently reviewed; awaiting renewals and Claude APPROVE|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|candidate|
 |021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|

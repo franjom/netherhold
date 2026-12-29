@@ -180,7 +180,7 @@ These are the pieces that the shot effects exercise:
 | effect flags `0x80`, `0x200`; element flag `0x20`; effect Radius | no reader found among the decompiled functions' tests of the flags words (`0x004347E0`, `0x004376E0`, `0x004386F0`, `0x00439100`, `0x00440420`) and of `+0x6D` (only the loader `0x004358C0` and constructor `0x004357E0`); undefined functions were not scanned | | STRONGLY INFERRED inert |
 
 Generation, contact children and element NextEffect use view `+0x94`, which `0x0043A8E0`
-forwards to the gated `+0x90` that teardown uses (ours makes the children ungated, Q2119). Newborn child effects wait for the next view update. Effect age
+forwards to the gated `+0x90` that teardown uses (ours now checks effect-typed children at their own ID/point; [Q2119](open-questions.md)). Newborn child effects wait for the next view update. Effect age
 advances by elapsed quanta before generation. Our wall response approximates native
 grid-boundary reflection with quarter-tile segment tests, retaining the old XY point
 and reflecting both XY velocity axes (Q690).

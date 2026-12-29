@@ -14040,24 +14040,24 @@ Hash/save343 and its deterministic pin are unchanged. Project test counts and Un
 compile/sync limits: [shot-effects.md section7](research/shot-effects.md#7-ours).
 
 ## ADR-0597 - complete the effect-engine paths used by shots
-
 **Status:** accepted, 2026-10-30.
-
 **Decision.** Extend the shared view engine with type4 velocity inheritance and headings,
 DirectionalSpread, contact-child selection, flight yaw, element NextEffect, and generation
-types3/6/18. Internal effect allocation bypasses camera visibility and newborns wait until
-the next update. Preserve the native liquid-field selection despite its swapped names.
-
+types3/6/18. Generated effects, emitter contact effect children and element NextEffect use
+existing admission at the child's own id and point; newborns wait until the next update.
+Preserve the native liquid-field selection despite its swapped names.
 **Evidence and verification:** [shot-effects.md sections3/7](research/shot-effects.md#3-what-the-engine-does-that-shot-effects-need).
-
 **Limits.** Wall response is a documented quarter-tile segment approximation (Q690).
 Numeric generation14 is deferred because ours has no cost-number caller. The bounded
 global-data census finds no request sources for27/182; it proves nothing about all native
 callers or level THINGS. Native visual acceptance remains pending.
-
 **Consequences.** Each effect engine owns an independent native LCG, separate from the
-simulation stream; hash/save343 and its deterministic pin are unchanged. The engine keeps
-existing public names and asset access.
+simulation stream; hash/save343 and its deterministic pin were unchanged at adoption.
+The engine keeps existing public names and asset access.
+**Amendment (2026-12-29).** [004386F0](research/functions/004386F0.md) records the built
+Q2119 effect-child routes and view/helper proof limits. Native forwarding/gating is in
+[0043A8E0](research/functions/0043A8E0.md) and [00440420](research/functions/00440420.md).
+Element allocation (Q2125), top-level requests and slot-+0x98 callers retain their prior scope.
 
 ## ADR-0599 - draw procedural lightning and electrified creatures
 

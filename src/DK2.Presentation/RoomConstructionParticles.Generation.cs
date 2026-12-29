@@ -183,9 +183,14 @@ public sealed partial class RoomConstructionParticles
         {
             return;
         }
-        // Generation, contact children and element NextEffect use view slot94, the ungated
-        // allocator; only caller requests and teardown use slot90's visibility test.
-        ViewEffectRequest request = FreeRequest(source, new EffectId(id), at, heading) with { Visibility = EffectVisibility.Ungated };
+        // Generation, contact children and element NextEffect use view slot +0x94 (0x0043A8E0),
+        // which forwards to the gated creator (0x00440420): map, solid, camera unless flag 0x8000,
+        // explored or Sight. The parent's acceptance does not carry to the child's point (Q2119).
+        ViewEffectRequest request = FreeRequest(source, new EffectId(id), at, heading);
+        if (!AllowsEffect(request, definition))
+        {
+            return;
+        }
         AddEmitterChain(definition, request);
     }
 

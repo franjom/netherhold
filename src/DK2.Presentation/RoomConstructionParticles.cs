@@ -445,14 +445,18 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             if ((effect.Flags & 0x40) != 0)
             {
                 // Flag 0x40: the generated ids are effects, created as top-level instances at the
-                // element origin draw, not linked to this one (0x004386F0 through vtable +0x94). Their
-                // heading is the draw alone (DK2 draws it over def+0x43; the orientation range stands in).
+                // element origin draw, not linked to this one (0x004386F0 through vtable +0x94, which
+                // forwards to the gated 0x00440420, Q2119). The child request carries the generated
+                // id and point; the heading is the def+0x43 (DirectionalSpread) draw, the parent's
+                // added with flag 0x400. A child is refused off the map, on solid ground, out of
+                // camera unless flag 0x8000, or unexplored.
                 if (_database.Effects.TryGetValue(effect.GenerateIds[slot], out EffectDef? generated))
                 {
-                    int start = _emitters.Count;
-                    AddEmitterChain(generated, request with
+                    FpPosition3 at = DrawOrigin(effect, request.Position);
+                    ViewEffectRequest child = request with
                     {
-                        Position = DrawOrigin(effect, request.Position),
+                        EffectId = new EffectId(generated.EffectId),
+                        Position = at,
                         Heading = new Dk2Angle((ushort)((DrawAngularOffset(effect.DirectionalSpread * 8).Value
                             + ((effect.Flags & 0x400) != 0 ? request.Heading.Value : 0)) & 2047)),
                         AttachedCreatureId = 0,
@@ -460,7 +464,14 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
                         AttachedShotId = ShotId.None,
                         CarriedVelocity = null,
                         RemoveWithShot = false,
-                    });
+                        Visibility = EffectVisibility.Gated,
+                    };
+                    if (!AllowsEffect(child, generated))
+                    {
+                        return;
+                    }
+                    int start = _emitters.Count;
+                    AddEmitterChain(generated, child);
                     if ((effect.Flags & 0x100) != 0 && _emitters.Count > start)
                     {
                         AddInheritedVelocity(_emitters[start], parent, request);
