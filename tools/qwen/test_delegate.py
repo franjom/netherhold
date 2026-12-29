@@ -476,7 +476,15 @@ export const openCodeApiRunner = (_binary, url) => async (method, path, body) =>
         (package/'dist/domain/identity.js').write_text("export const agentIdForSession = (_kind, id) => 'opencode:' + id;")
         (self.root/'serve').write_text('''
 const http = require('node:http');
+const fs = require('node:fs');
+let mcpCalls = 0;
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/api/mcp?')) {
+    mcpCalls++;
+    fs.writeFileSync(process.env.FAKE_MCP_PROBES, String(mcpCalls));
+    const data = mcpCalls === 1 ? [] : [{name:'concord',status:{status:mcpCalls === 2 ? 'pending' : 'connected'}}];
+    res.setHeader('content-type','application/json'); res.end(JSON.stringify({data})); return;
+  }
   if (req.url === '/api/event') {
     res.writeHead(200, {'content-type':'text/event-stream'});
     res.write(': connected\\n\\n');
@@ -493,7 +501,7 @@ const fs = require('node:fs');
 const args = process.argv.slice(2);
 const file = args[args.indexOf('--file') + 1];
 const session = args[args.indexOf('--session') + 1];
-fs.appendFileSync(process.env.FAKE_RUN_LOG, JSON.stringify({session, cwd: process.cwd()}) + '\\n');
+fs.appendFileSync(process.env.FAKE_RUN_LOG, JSON.stringify({session, cwd: process.cwd(), mcpProbes:Number(fs.readFileSync(process.env.FAKE_MCP_PROBES,'utf8'))}) + '\\n');
 fs.writeFileSync('source file.txt', file.includes('feedback-') ? 'fixed' : 'broken');
 fs.writeFileSync(process.env.FAKE_SUMMARY, JSON.stringify({status:'completed',changes:[],tests:[],unresolved_issues:[]}));
 process.stdout.write('provider=' + process.env.QWEN_API_KEY.slice(0, 2));
@@ -512,7 +520,10 @@ console.log(JSON.stringify({apiKey:process.env.QWEN_API_KEY}));
                     validation_commands=[[sys.executable, '-c',
                       "from pathlib import Path; import sys; ok=Path('source file.txt').read_text()=='fixed'; print('Failed: 0, Passed: 1, Skipped: 0, Total: 1' if ok else 'Failed: 1, Passed: 0, Skipped: 0, Total: 1'); sys.exit(0 if ok else 1)"]])
         credential = 'local"key\\value'
-        env = dict(os.environ, QWEN_API_KEY=credential, FAKE_SUMMARY=str(summary), FAKE_RUN_LOG=str(output/'turns.jsonl'))
+        env = dict(os.environ, QWEN_API_KEY=credential, FAKE_SUMMARY=str(summary),
+                   FAKE_RUN_LOG=str(output/'turns.jsonl'), FAKE_MCP_PROBES=str(output/'mcp-probes.txt'),
+                   OPENCODE_CONFIG_CONTENT=json.dumps({'mcp': {'servers': {
+                       'concord': {'timeout': {'startup': 2000, 'catalog': 2000}}}}}))
         argv = ['node', str(pathlib.Path(d.__file__).with_name('concord_run.mjs')), '--binary', node,
                 '--package', str(package), '--directory', str(self.root), '--output', str(output),
                 '--summary', str(summary), '--model', 'fake', '--file', str(prompt)]
@@ -522,6 +533,8 @@ console.log(JSON.stringify({apiKey:process.env.QWEN_API_KEY}));
         self.assertEqual([r['passed'] for r in execution['receipts']], [False, True])
         turns = [json.loads(line) for line in (output/'turns.jsonl').read_text().splitlines()]
         self.assertEqual(len(turns), 2)
+        self.assertEqual({t['mcpProbes'] for t in turns}, {3})
+        self.assertEqual(json.loads((output/'mcp-ready.json').read_text())['servers'], ['concord'])
         self.assertEqual(len({t['session'] for t in turns}), 1)
         self.assertEqual({t['cwd'].lower() for t in turns}, {str(self.root).lower()})
         self.assertEqual((self.root/'source file.txt').read_text(), 'fixed')
@@ -706,6 +719,54 @@ console.log(JSON.stringify({apiKey:process.env.QWEN_API_KEY}));
                 with self.assertRaisesRegex(ValueError, 'outside the checkout'):
                     d.runtime_home('interactive')
 
+    def test_mcp_readiness_waits_for_catalog_and_all_connections(self):
+        module = pathlib.Path(d.__file__).with_name('concord_run.mjs').as_uri()
+        script = '''
+import assert from 'node:assert/strict';
+import {waitForMcpServers} from __MODULE__;
+let now=0,calls=0;
+const rows=[[],[{name:'memory',status:{status:'connected'}},{name:'ghidra',status:{status:'pending'}}],
+ [{name:'memory',status:{status:'connected'}},{name:'ghidra',status:{status:'connected'}}]];
+const request=async(method,path)=>{
+ assert.equal(method,'GET');
+ assert.equal(new URL('http://localhost'+path).searchParams.get('location[directory]'),'D:/space workspace');
+ return JSON.stringify({data:rows[calls++]});
+};
+const config={mcp:{servers:{memory:{},ghidra:{},disabled:{disabled:true}}}};
+assert.deepEqual(await waitForMcpServers(request,'D:/space workspace',config,
+ {now:()=>now,pause:async ms=>{now+=ms;}}),['memory','ghidra']);
+assert.equal(calls,3);assert.ok(now>0);
+assert.deepEqual(await waitForMcpServers(()=>{throw Error('must not query');},'unused',{}),[]);
+console.log(JSON.stringify({calls,now}));
+'''.replace('__MODULE__', json.dumps(module))
+        result = subprocess.run(['node', '--input-type=module', '-e', script],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['calls'], 3)
+
+    def test_mcp_readiness_blocks_failed_missing_and_malformed_without_payload_leaks(self):
+        module = pathlib.Path(d.__file__).with_name('concord_run.mjs').as_uri()
+        script = '''
+import assert from 'node:assert/strict';
+import {waitForMcpServers} from __MODULE__;
+const config={mcp:{servers:{ghidra:{timeout:{startup:1,catalog:1}}}}};
+for(const response of [
+ JSON.stringify({data:[{name:'ghidra',status:{status:'failed',error:'PRIVATE_MCP_ERROR'}}]}),
+ JSON.stringify({data:[]}),JSON.stringify({data:{error:'PRIVATE_MCP_ERROR'}}),'PRIVATE_MCP_ERROR',
+]){
+ let now=0;
+ await assert.rejects(()=>waitForMcpServers(async()=>response,'D:/workspace',config,
+  {now:()=>now,pause:async ms=>{now+=ms;}}),error=>{
+   assert.ok(!error.message.includes('PRIVATE_MCP_ERROR'));return true;
+  });
+}
+console.log('blocked safely');
+'''.replace('__MODULE__', json.dumps(module))
+        result = subprocess.run(['node', '--input-type=module', '-e', script],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('PRIVATE_MCP_ERROR', result.stdout + result.stderr)
+
     def test_mcp_only_allows_named_read_tools(self):
         with patch.dict(d.os.environ, {'QWEN_MCP_MEMORY': '1', 'QWEN_MCP_GHIDRA': '1'}):
             config = d.overlay()
@@ -718,6 +779,13 @@ console.log(JSON.stringify({apiKey:process.env.QWEN_API_KEY}));
             self.assertFalse(any(rule['action'] == tool for rule in rules))
         self.assertNotIn('--servers', config['mcp']['servers']['memory']['command'])
         self.assertEqual(config['mcp']['servers']['ghidra']['command'][-2:], ['--agent', 'qwen'])
+        self.assertIs(config['mcp']['servers']['memory']['codemode'], False)
+        self.assertIs(config['mcp']['servers']['ghidra']['codemode'], False)
+        self.assertEqual(config['mcp']['servers']['memory']['timeout'],
+                         {'startup': 60000, 'catalog': 60000, 'execution': 60000})
+        self.assertEqual(config['mcp']['servers']['ghidra']['timeout'],
+                         {'startup': 180000, 'catalog': 180000, 'execution': 180000})
+        self.assertIn({'action': 'execute', 'resource': '*', 'effect': 'deny'}, rules)
 
     def test_mcp_output_inside_checkout_rejected_before_worktree_creation(self):
         task = dict(id='mcp', description='read', mode='review', allowed_paths=[], acceptance_criteria=['read'])
@@ -738,6 +806,9 @@ console.log(JSON.stringify({apiKey:process.env.QWEN_API_KEY}));
         with patch.object(d, 'concord_package', return_value=self.root / 'concord'):
             config = d.overlay(concord_enabled=True)
         server = config['mcp']['servers']['concord']
+        self.assertIs(server['codemode'], False)
+        self.assertEqual(server['timeout'],
+                         {'startup': 30000, 'catalog': 30000, 'execution': 30000})
         self.assertEqual(server['environment'], {'CONCORD_AGENT_KIND': 'opencode', 'CONCORD_AGENT_ID': ''})
         allowed = {rule['action'] for rule in config['permissions']
                    if rule['effect'] == 'allow' and rule['action'].startswith('concord_')}

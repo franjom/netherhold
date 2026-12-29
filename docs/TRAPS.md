@@ -1,6 +1,7 @@
 # Traps
 
 - The obsolete `opencode-ai` package is V1; this adapter requires global V2 `@opencode/cli`: see [Qwen setup](../tools/qwen/README.md#prerequisites-and-setup).
+- Declaring an OpenCode MCP connection does not prove worker tool delivery; check [direct tool exposure](../tools/qwen/README.md#read-only-mcp-tools) before treating missing tools as worker noncompliance.
 - OpenCode database reasoning timestamps record start/end only and do not prove streaming; use the [connected progress watchdog](../tools/qwen/README.md#connected-progress-watchdog) metadata.
 
 - If a Qwen run ends at `finish=length`, check the [configured client output limit](../tools/qwen/README.md#configured-output-limit).

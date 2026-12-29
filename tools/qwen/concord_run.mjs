@@ -8,6 +8,36 @@ import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { startStreamProgress } from './stream_progress.mjs';
 
+const DEFAULT_MCP_PHASE_TIMEOUT_MS = 60000;
+const MCP_READY_POLL_MS = 500;
+
+export async function waitForMcpServers(request, directory, configuration,
+  { now = Date.now, pause = delay } = {}) {
+  const servers = Object.entries(configuration.mcp?.servers || {})
+    .filter(([, server]) => !server.disabled);
+  if (!servers.length) return [];
+  const budget = Math.max(...servers.map(([, server]) =>
+    (server.timeout?.startup ?? DEFAULT_MCP_PHASE_TIMEOUT_MS)
+    + (server.timeout?.catalog ?? DEFAULT_MCP_PHASE_TIMEOUT_MS)));
+  const deadline = now() + budget;
+  const query = new URLSearchParams({ 'location[directory]': directory });
+  while (true) {
+    let rows;
+    try { rows = JSON.parse(await request('GET', `/api/mcp?${query}`)).data; }
+    catch { throw new Error('Cannot read MCP server readiness metadata'); }
+    if (!Array.isArray(rows)) throw new Error('Invalid MCP server readiness metadata');
+    const states = new Map(rows.map(row => [row.name, row.status?.status]));
+    for (const [name] of servers) {
+      if (['failed', 'needs_auth', 'disabled'].includes(states.get(name))) {
+        throw new Error(`Configured MCP server is unavailable: ${name}`);
+      }
+    }
+    if (servers.every(([name]) => states.get(name) === 'connected')) return servers.map(([name]) => name);
+    if (now() >= deadline) throw new Error('Configured MCP servers did not become ready');
+    await pause(MCP_READY_POLL_MS);
+  }
+}
+
 export function argumentsOf(argv) {
   const options = {};
   for (let index = 0; index < argv.length; index += 2) {
@@ -75,6 +105,13 @@ export async function run(options) {
     const sessionId = options.session || newOpencodeSessionId();
     const agentId = agentIdForSession('opencode', sessionId);
     const request = openCodeApiRunner(options.binary, url);
+    let configuration;
+    try { configuration = JSON.parse(process.env.OPENCODE_CONFIG_CONTENT || '{}'); }
+    catch { throw new Error('Invalid private OpenCode configuration'); }
+    const readyServers = await waitForMcpServers(request, options.directory, configuration);
+    writeFileSync(join(options.output, 'mcp-ready.json'), JSON.stringify({
+      servers: readyServers, observed_at: Date.now(),
+    }));
     if (!options.session) await prepareSession(request, sessionId, agentId, options.directory);
     host = await startOpencodeHost(agentId, sessionId, request, options.directory);
     writeFileSync(join(options.output, 'concord-session.json'), JSON.stringify({

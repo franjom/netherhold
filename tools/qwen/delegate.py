@@ -279,14 +279,18 @@ GHIDRA_READ_TOOLS = (
     'list_xrefs', 'read_bytes', 'search_code', 'search_strings', 'search_symbols_by_name')
 
 
+def mcp_timeouts(milliseconds):
+    return {phase: milliseconds for phase in ('startup', 'catalog', 'execution')}
+
+
 def readonly_mcp():
     servers, permissions = {}, {}
     if os.environ.get('QWEN_MCP_MEMORY') == '1':
-        servers['memory'] = {'type': 'local', 'timeout': 60000,
+        servers['memory'] = {'type': 'local', 'timeout': mcp_timeouts(60000), 'codemode': False,
             'command': ['docker.exe', 'mcp', 'gateway', 'run', '--profile', 'local', '--tools', 'search_nodes']}
         permissions['memory_search_nodes'] = 'allow'
     if os.environ.get('QWEN_MCP_GHIDRA') == '1':
-        servers['ghidra'] = {'type': 'local', 'timeout': 180000,
+        servers['ghidra'] = {'type': 'local', 'timeout': mcp_timeouts(180000), 'codemode': False,
             'command': [sys.executable, str(ROOT / 'tools/ghidra/mcp-serve.py'), '--agent', 'qwen']}
         permissions.update({'ghidra_' + name: 'allow' for name in GHIDRA_READ_TOOLS})
     return servers, permissions
@@ -338,7 +342,7 @@ def overlay(task=None, worktree=None, summary=None, concord_enabled=False):
         config['providers']['qwen']['models'][model]['limit'] = {'context': int(context), 'output': int(output)}
     servers, permissions = readonly_mcp()
     if concord_enabled:
-        servers['concord'] = {'type': 'local', 'timeout': 30000,
+        servers['concord'] = {'type': 'local', 'timeout': mcp_timeouts(30000), 'codemode': False,
             'command': ['node', str(concord_package() / 'dist/index.js')],
             'environment': {'CONCORD_AGENT_KIND': 'opencode', 'CONCORD_AGENT_ID': ''}}
         permissions.update({'concord_' + name: 'allow' for name in

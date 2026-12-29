@@ -88,6 +88,26 @@ opens a dedicated project clone. Its allowed tools inspect binaries, symbols,
 strings, bytes, cross-references, call graphs and decompiled functions.
 Mutation tools and unknown tools are denied by default.
 
+The adapter explicitly sets `codemode: false` for memory, Ghidra and Concord.
+OpenCode V2 defaults local MCP connections to code mode; disabling it exposes
+individual tools with actions named `<server>_<tool>`, while `execute` remains
+denied and the existing read-only allowlists still apply. Connections declare
+separate startup, catalog and execution timeouts, preserving the prior timeout
+value for each phase.
+
+Before preparing the session, starting Concord's receiver or launching the model,
+the connected runner polls location-scoped `GET /api/mcp` until every configured,
+non-disabled connection is `connected`. Failed, authentication-required or disabled
+states and malformed readiness responses block startup; missing/pending connections
+wait within the configured startup-plus-catalog budget. The selected run's
+`mcp-ready.json` records server connection readiness, not model tool receipt.
+
+A local probe without model requests observed an initially empty/pending registry
+before memory and Ghidra connected. Qwen023A2 had reported no Ghidra tools and
+blocked before editing despite configured connections. Direct exposure and the
+startup wait are candidate fixes; actual model tool delivery/calls still require
+a live check. Configuration or connection readiness alone does not establish them.
+
 With Concord or either read-only connection enabled, `run --output` must be
 outside every Git checkout. Interactive and version-check state also reject a
 temporary directory inside a checkout. This keeps memory results and raw decompiler output outside
@@ -321,8 +341,10 @@ They cover the connected lifecycle, resume/budget
 and scope guards, receipts/carry, authentication, runtime/output isolation,
 brief validation, configured output limits and metadata-only stream heartbeats.
 A live Qwen022 run completed a connected validation/revision cycle in the same
-session. The heartbeat observer has not been exercised against a real provider
-stream.
+session. Qwen023A1/A2 produced fresh, session-scoped reasoning/text heartbeat
+metadata validated by the adapter's own parser without accessing private payloads.
+This establishes the live route and liveness signals, not an exercised ten-minute
+silence guard or provider throughput/capacity.
 
 A live Qwen probe with global OpenCode 2.6.7 and Concord 0.29.1 completed under
 an empty inherited preferred password, a nonempty legacy password, inherited
