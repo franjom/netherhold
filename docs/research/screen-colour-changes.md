@@ -26,8 +26,8 @@ The contrary 2026-11-15 answer was mistaken. Registered native evidence:
 `F:\DK2Evidence\captures\visual\possession-vampire--2026-11-18--002` (10 files) and
 `F:\DK2Evidence\captures\visual\possession-skeleton--2026-11-18--002` (6 files).
 The corresponding `--001` datasets mix creatures and must not be used for comparison.
-The read application guard is consistent with these observations: output is off by
-default. The ramps are retained behind a developer-only switch, with no player option.
+The guard was first read as off by default; its flag is stored 1 (§2), so the observation
+is unexplained (Q2421). The ramps are retained behind a developer-only switch, with no player option.
 
 ## 2. How the tables reach the screen
 
@@ -45,12 +45,10 @@ default. The ramps are retained behind a developer-only switch, with no player o
   primary, is HYPOTHESIS). Slot `+0x10` of that interface is SetGammaRamp (from the API's
   layout); the call's arguments are (0, `0x00764BE8`). No call is made while the flag is off.
 - **Flag bit 1** is `0x00759AC0` being nonzero (`0x0059D92D`); `-DISABLEGAMMA` clears it
-  (`0x005A69C9`-`0x005A69DB`). No store of a non-zero value was found: the cell is `+0x48` of
-  the graphics settings object `0x00759A78`, in the part of `.data` that loads as zero, its
-  address occurs only at that read and that clear, and neither the settings load
-  (`0x00564B00`) nor the reset (`0x00563FB0`) writes `+0x48` (reviewer read). The owner's
-  current live observation (§1) does not establish an enable path. The nonzero
-  writer remains **UNREAD**; no setter was found in the bounded search.
+  (`0x005A69C9`-`0x005A69DB`). The cell is `+0x48` of the graphics settings object
+  `0x00759A78`, whose constructor stores 1 there through a register (`0x00563C99`, read
+  2026-12-29, Q2293); an earlier search had missed it. So by the code the flag is on by
+  default, against the owner's live observation (§1); what the screen shows is open (Q2421).
   The QueryInterface result and SetGammaRamp's return are not tested; no hardware check exists.
 - **Gamma float** `+6` = the options Gamma slider / 30 (slider 15..60, `0x00429CD0`) = stored
   level / 4096 clamped to 0.5..2.0 at load (`0x0043AE0D`-`0x0043AE15`); the shipped default
@@ -66,9 +64,9 @@ Let `e = 1 / gamma` and for index i = 0..255 `g = (i / 256) ^ e` (the CRT `pow`,
 1: at gamma 1 entry 255 is 65279, and kind 0 is `trunc(i * 65535 / 256)`, a count under
 `Renderer_Initialize`'s `i * 256`). Every entry is `trunc(65535 * v)` stored in 16 bits
 (`_ftol`), to within rounding: a third is the float `0.33333334` (`0x00670458`), and in kind 1
-green truncates the extended product while blue passes through a float store, so the two can
-differ by one. `Renderer_Initialize` clears the x87 precision bits (`0x00574430`), which an
-oracle run has to match. Sines use the float pi `3.14159274`. Columns
+green truncates the product while blue passes through a float store. They still agree:
+`Renderer_Initialize` clears the x87 precision bits (`0x00574430`), so both are float32; an
+oracle run has to match that. Sines use the float pi `3.14159274`. Columns
 are the tables at `+0xC12`, `+0xE12`, `+0x1012`; naming them red, green, blue is STRONGLY
 INFERRED (the DDGAMMARAMP order; kind 8, the damage flash, sets only the first).
 
@@ -183,9 +181,8 @@ full-screen pass and verification boundaries are recorded in
 
 ## 8. Unread, and leads
 
-- What sets the gamma-enable flag `0x00759AC0` (§2). The current native Vampire observation
-  is untinted (§1); close the enable condition before claiming any configuration applies
-  the researched tables. Per-level creature overrides remain unchecked.
+- Why the native Vampire view is untinted (§1) although the gamma-enable flag is stored 1
+  (§2, Q2421): a driver without gamma control would explain it. Per-level creature overrides remain unchecked.
 - Posters of commands 0x0F and 0x15, and any caller of kinds 6, 10, 11, 12, 13.
 - `0x00597760` reads only its argument, the object's float at `+6` and image constants, so
   it can run in `tests/DK2.Oracle.Tests` to turn §3 into a value-by-value check.
