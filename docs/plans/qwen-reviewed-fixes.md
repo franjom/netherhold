@@ -152,8 +152,8 @@
 - Verification: fresh Presentation and Godot builds in all three phases; Presentation passed 3969 fixed, 3967 passed/2 point failures original, then 3969 restored, with 0 skips. The original execution explicitly pinned the final test DLL, keeping that DLL identical across all three phases; fixed/restored source and DLL identities matched. Worker style 4 and license 3 passed.
 
 ### 021: Imp dig/mine work arrival
-- Status: independent reviewer APPROVE; code commit, independent stamp renewals and Claude exact-head approval remain pending. [Q1417 scope](../research/functions/00465790.md) and [hash/save 651 proof](../research/hash-versions.md#versions) are recorded in their canonical homes.
-- Paired whole-original production proof compiled with unchanged tests: 6 passed/4 failed; restored fixed sources passed 10/10. Full Simulation passed 7,081 with 0 skips; Behavior passed 900 with 5 skips and one stale hash-650 playbook-provenance failure before the fresh proof. Worker style 4 and license 3 passed.
+- Status: independent reviewer APPROVE; code checkpoint `22c5fb270` has 22 independent renewals applied; the other 90 gaps are preserved and only the two Q1417 gaps are removed. Claude exact-head approval remains pending. [Q1417 scope](../research/functions/00465790.md) and [hash/save 651 proof](../research/hash-versions.md#versions) are recorded in their canonical homes.
+- Paired whole-original production proof compiled with unchanged tests: 6 passed/4 failed; restored fixed sources passed 10/10. Full Simulation passed 7,081 with 0 skips; Behavior passed 900 with 5 skips and one stale hash-650 playbook-provenance failure before the fresh proof. Parent reruns of style 4 and license 3 passed.
 - Review minor: tests do not isolate failure ordering with a live route; current code has the required order. Other open questions and function-record gaps remain unchanged.
 ## Queue
 
@@ -179,7 +179,7 @@
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|merged|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|merged|
-|021|slice-12|Q1417; [00465790](../research/functions/00465790.md)|independent review approved; documentation/provenance pending|
+|021|slice-12|Q1417; [00465790](../research/functions/00465790.md)|independent review approved; Claude exact-head approval pending|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
 |024|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
