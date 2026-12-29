@@ -180,8 +180,10 @@ briefing navigation (campaign-map sibling). Other consumers remain later phases.
 
 ### Implementation boundary
 
-`FrontEndMenuController` supports Main, Single Player, Extras, Quit confirmation
-and the Options pages described in section 6. Pointer hold suppression,
+`FrontEndMenuController` supports Main, Single Player, Extras, Quit confirmation,
+the My Pet Dungeon page (main menu, command S11; its Back returns to the main menu,
+D0x5D) and the Options pages described in section 6. Single Player's Skirmish stays
+dimmed until the lobby is built (Q2176). Pointer hold suppression,
 hover/fade and sound hooks are implemented; playback uses F8 (ADR-0583).
 Deferred actions are dimmed as a capability gate, not as a reading of native
 campaign availability. Reset confirmation and campaign map/briefing navigation

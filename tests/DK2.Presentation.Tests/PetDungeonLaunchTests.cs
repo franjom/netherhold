@@ -66,8 +66,7 @@ public sealed class PetDungeonLaunchTests
             id => new CampaignBriefing(CampaignSlot.None, id.LevelName, "tag", "goal", []));
         using var menu = new FrontEndMenuController(session, _ => new FrontEndRect(0, 0, 10, 10));
         menu.SetPetDungeon(mpd);
-        Assert.True(menu.Activate(new FrontEndWidgetId(1)));
-        Assert.True(menu.Activate(new FrontEndWidgetId(8)));
+        Assert.True(menu.Activate(new FrontEndWidgetId(10)));
         Assert.False(menu.Activate(new FrontEndWidgetId(539)));
         session.Update(TimeSpan.FromSeconds(1));
         Assert.Equal(FrontEndPage.PetDungeon, menu.Page);

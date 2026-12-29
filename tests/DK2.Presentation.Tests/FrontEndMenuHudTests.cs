@@ -43,6 +43,63 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(new HudColor(255, 255, 255, 255), LabelDraw(Draws(hud), hud, 539).Tint);
     }
 
+    /// <summary>The main menu's My Pet Dungeon is station command 11 (<c>0x00538376</c>), and its page's back icon is command
+    /// 0x5D, which flies path 263 to the main menu (<c>0x00531B9F</c>, <c>0x005387D1</c>).</summary>
+    [Fact]
+    public void PressingTheMainMenusMyPetDungeonOpensItsPageAndItsBackReturnsToTheMainMenu()
+    {
+        FrontEndSession session = Session();
+        using FrontEndMenuHud hud = PetDungeonMenu(session);
+        hud.Sync();
+
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(10)), true), 0, 0);
+        Assert.Equal(FrontEndPath.EntryToPetDungeon, session.Path);
+        session.Update(TimeSpan.FromSeconds(3));
+        Assert.Equal(FrontEndPage.PetDungeon, hud.Model.Page);
+
+        hud.Sync();
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
+        hud.Advance(Centre(hud.HitBounds(hud.Model.Widgets.Single(w => w.Id.Value == PetDungeonWidgets.Back)), true), 0, 0);
+        Assert.Equal(FrontEndPath.PetDungeonToEntry, session.Path);
+        // Session time is absolute: path 263, then the static path 274, then page 1.
+        for (int second = 6; second <= 15; second += 3) { session.Update(TimeSpan.FromSeconds(second)); }
+        Assert.Equal(FrontEndPage.Main, hud.Model.Page);
+    }
+
+    /// <summary>Single Player's Skirmish is station command 10 (<c>0x0053827F</c>), the lobby, which is not built (Q2176): the
+    /// label is dim, takes no press and does not light or sound.</summary>
+    [Fact]
+    public void PressingSkirmishDoesNothingWhileItsLobbyIsNotBuilt()
+    {
+        FrontEndSession session = Session();
+        using FrontEndMenuHud hud = PetDungeonMenu(session);
+        hud.Sync();
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(1)), true), 0, 0);
+        hud.Sync();
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
+        FrontEndPath? path = session.Path;
+        var sounds = new List<int>();
+        hud.Model.SoundRequested += sound => sounds.Add(sound.Id);
+
+        hud.Advance(Centre(hud.LabelInkBounds(new FrontEndWidgetId(8)), true), 0, 0);
+
+        Assert.Equal(FrontEndPage.SinglePlayer, hud.Model.Page);
+        Assert.False(session.PathPlaying);
+        Assert.Equal(path, session.Path);
+        Assert.Empty(sounds);
+        Assert.Equal(new HudColor(191, 191, 191, 90), LabelDraw(Draws(hud), hud, 8).Tint);
+    }
+
+    private static FrontEndMenuHud PetDungeonMenu(FrontEndSession session)
+    {
+        var profiles = new CampaignProfileStore(null, () => new DateTime(2026, 11, 30));
+        profiles.Adopt(new CampaignProfile());
+        FrontEndMenuHud hud = Menu(session);
+        hud.Model.SetPetDungeon(new FrontEndPetDungeonController(session, profiles,
+            id => new CampaignBriefing(CampaignSlot.None, "Dungeon " + id.Value, "", "", [])));
+        return hud;
+    }
+
     /// <summary>Every printable ASCII glyph as a 2x2 block of full coverage, 3 wide with its spacing, in a 10-pixel line.</summary>
     private static readonly BitmapFont Font = new BitmapFont(10, Enumerable.Range(33, 94)
         .Select(c => new BitmapGlyph((char)c, 2, 2, 0, 0, 3, [15, 15, 15, 15]))

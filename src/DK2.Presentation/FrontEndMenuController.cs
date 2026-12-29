@@ -117,8 +117,8 @@ public sealed class FrontEndMenuController : IDisposable
         ushort id = widget.Id.Value;
         return Page switch
         {
-            FrontEndPage.Main => id is 1 or 3 or 4 or 5,
-            FrontEndPage.SinglePlayer => id == 9 || id == 8 && PetDungeon is not null || id == 7 && Saves is not null || Campaign is not null && id is 6 or 567,
+            FrontEndPage.Main => id is 1 or 3 or 4 or 5 || id == 10 && PetDungeon is not null,
+            FrontEndPage.SinglePlayer => id == 9 || id == 7 && Saves is not null || Campaign is not null && id is 6 or 567,
             FrontEndPage.Load => id == 74 || id == 73 && Saves?.Selected is not null && LoadRequested is not null,
             FrontEndPage.CampaignMap => Campaign is not null && id == 534,
             FrontEndPage.Briefing => PetDungeon?.Briefing is not null
@@ -251,7 +251,7 @@ public sealed class FrontEndMenuController : IDisposable
             if (Page == FrontEndPage.PetDungeon)
             {
                 return id.Value == PetDungeonWidgets.Back
-                    ? _session.TryTransition(new FrontEndTransition(FrontEndPath.PetDungeonToEntry, FrontEndState.ReturnSinglePlayer))
+                    ? _session.TryTransition(new FrontEndTransition(FrontEndPath.PetDungeonToEntry, FrontEndState.ReturnMain))
                     : PetDungeon.Select(PetDungeonWidgets.LevelOf(id.Value));
             }
             if (Page == FrontEndPage.PetDungeonResults) { return PetDungeon.AcceptResults(); }
@@ -319,7 +319,7 @@ public sealed class FrontEndMenuController : IDisposable
                 5 => new FrontEndTransition(FrontEndPath.EntryToOptions, FrontEndState.OptionsReady),
                 6 => new FrontEndTransition(FrontEndPath.EntryToExtras, FrontEndState.ExtrasReady),
                 7 when Saves is not null => new FrontEndTransition(FrontEndPath.EntryToMultiplayer, FrontEndState.LoadReady),
-                10 when PetDungeon is not null => new FrontEndTransition(FrontEndPath.EntryToPetDungeon, FrontEndState.PetDungeonReady),
+                11 when PetDungeon is not null => new FrontEndTransition(FrontEndPath.EntryToPetDungeon, FrontEndState.PetDungeonReady),
                 15 => new FrontEndTransition(FrontEndPath.OptionsToEntry, FrontEndState.ReturnMain),
                 16 => new FrontEndTransition(FrontEndPath.ExtrasToEntry, FrontEndState.ReturnMain),
                 _ => null,
