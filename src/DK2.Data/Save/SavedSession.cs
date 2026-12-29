@@ -15,7 +15,8 @@ public sealed record SavedSessionHeader(string LevelName, byte GameMode, ushort 
     public const byte PetDungeonMode = 4;
 }
 
-public sealed record SavedSession(SavedSessionHeader Header, byte[] Snapshot, CampaignProfile Profile);
+/// <param name="Keepers">The computer keepers' state in their own layout, null in a file older than version 3.</param>
+public sealed record SavedSession(SavedSessionHeader Header, byte[] Snapshot, CampaignProfile Profile, byte[]? Keepers = null);
 /// <summary>One file in the save folder. A file whose header cannot be read is still listed, with no
 /// header and the reason it would be refused, so the player sees why it cannot be loaded (ADR-0588).</summary>
 public sealed record SavedSessionEntry(string Path, SavedSessionHeader? Header, SaveIncompatibleException? Refusal = null)

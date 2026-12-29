@@ -19,7 +19,7 @@ namespace DK2.AI;
 /// is listed in docs/KEEPER_AI.md §12.8.</para>
 /// <para>Deviates: randomness is the keeper's own <see cref="SimRandom"/>, not the world's (§12.1).</para>
 /// </remarks>
-public sealed class KeeperAI
+public sealed partial class KeeperAI
 {
     /// <summary>Ticks before an unfinished task is abandoned (§5.9).</summary>
     public const int TaskTimeoutTicks = 1680;
@@ -31,7 +31,7 @@ public sealed class KeeperAI
     public const int MineMaxRadius = 6;
 
     private readonly KeeperAIParameters _p;
-    private readonly SimRandom _rng;
+    private SimRandom _rng;
     private readonly Func<byte, bool>? _isRoomAvailable;
     private readonly BuildArea? _area;
     private readonly PlayerId[]? _playerActivationOrder;

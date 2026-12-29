@@ -295,7 +295,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         _simulation!.World.LocalPlayerId = _viewer;
-        OpenCampaignPlayer(install, level, levelName, seed);
+        OpenCampaignPlayer(install, level, levelName, seed, resume?.Resume?.Session.Keepers);
         // Level load, not the opening path: the first ticks compile on a throwaway simulation (LevelWarmUp).
         // A restart (no Resume) is a fresh start of the level; only a loaded save is resumed.
         bool resumed = resume?.Resume != null;
@@ -2262,7 +2262,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             if (_hudControls.OptionsPage == ClassicOptionsPage.Save)
             {
-                string path = _saver.Save(_simulation, _simulation.World.Carry, _context, _saves);
+                string path = _saver.Save(_simulation, _simulation.World.Carry, _context, _saves, _computers!.Save());
                 GD.Print("DK2.Godot: saved ", path);
             }
             // A load already handed over waits for its reload; a second submit in the same frame is ignored.

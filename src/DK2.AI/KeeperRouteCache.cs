@@ -12,11 +12,13 @@ namespace DK2.AI;
 /// because the cache belongs to one keeper. <see cref="KeeperStaging"/> shows how to restore
 /// a reused mesh to the locate cache its whole build left when fresh-view answers are required.
 /// </summary>
-public sealed class KeeperRouteCache
+public sealed partial class KeeperRouteCache
 {
     private byte[] _bytes = [];
     private int _width = -1;
     private MeshRouter? _router;
+    private NavMesh? _mesh;
+    private int[]? _restored;
 
     /// <summary>How many meshes this cache has taken into use, built here or handed over.</summary>
     public int Builds { get; private set; }
@@ -25,8 +27,16 @@ public sealed class KeeperRouteCache
     {
         if (_router is null || !Matches(grid))
         {
+            bool saved = _restored is not null && Matches(grid);
             Capture(grid);
-            _router = new MeshRouter((build ?? NavMesh.Build)(grid));
+            _mesh = (build ?? NavMesh.Build)(grid);
+            if (saved)
+            {
+                _mesh.RestoreLocateCache(_restored!);
+            }
+
+            _restored = null;
+            _router = new MeshRouter(_mesh);
             Builds++;
         }
         return _router;

@@ -22,6 +22,7 @@ public sealed class SavedSessionFileTests : IDisposable
         SavedSession back = SavedSessionFile.Load(path);
         Assert.Equal(session.Header, back.Header);
         Assert.Equal(session.Snapshot, back.Snapshot);
+        Assert.Equal(session.Keepers, back.Keepers);
         Assert.Equal(CampaignProfileFile.Write(session.Profile), CampaignProfileFile.Write(back.Profile));
     }
 
@@ -31,10 +32,10 @@ public sealed class SavedSessionFileTests : IDisposable
         string path = SavedSessionFile.PathForName(_directory, "save");
         SavedSessionFile.Save(path, Sample());
         byte[] data = File.ReadAllBytes(path);
-        Assert.Equal(2u, BitConverter.ToUInt32(data, 4));
+        Assert.Equal(3u, BitConverter.ToUInt32(data, 4));
         using var stream = new MemoryStream(data);
         SavedSessionFile.ReadHeader(stream);
-        int payload = (int)stream.Position + 8 + 16;
+        int payload = (int)stream.Position + 12 + 24;
         for (int offset = payload; offset < data.Length; offset++)
         {
             data[offset] ^= 1;
@@ -43,6 +44,27 @@ public sealed class SavedSessionFileTests : IDisposable
             Assert.Equal(SaveIncompatibleReason.ChecksumMismatch, error.Reason);
             data[offset] ^= 1;
         }
+    }
+
+    /// <summary>A file of version 2 has no computer keepers' part: two lengths, two checksums, two payloads.</summary>
+    [Fact]
+    public void AVersionTwoFileStillLoadsWithoutKeepers()
+    {
+        byte[] data = SavedBytes();
+        using var stream = new MemoryStream(data);
+        SavedSessionFile.ReadHeader(stream);
+        int lengths = (int)stream.Position;
+        int payload = BitConverter.ToInt32(data, lengths) + BitConverter.ToInt32(data, lengths + 4);
+        byte[] old = [.. data[..(lengths + 8)], .. data[(lengths + 12)..(lengths + 28)], .. data[(lengths + 36)..(lengths + 36 + payload)]];
+        old[4] = 2;
+        string path = SavedSessionFile.PathForName(_directory, "old");
+        File.WriteAllBytes(path, old);
+
+        SavedSession back = SavedSessionFile.Load(path);
+
+        Assert.Equal(Sample().Snapshot, back.Snapshot);
+        Assert.Equal(2, back.Profile.LevelNumber);
+        Assert.Null(back.Keepers);
     }
 
     [Theory]
@@ -88,9 +110,9 @@ public sealed class SavedSessionFileTests : IDisposable
         using var stream = new MemoryStream(data);
         SavedSessionFile.ReadHeader(stream);
         int lengths = (int)stream.Position;
-        int profile = lengths + 24 + BitConverter.ToInt32(data, lengths);
+        int profile = lengths + 36 + BitConverter.ToInt32(data, lengths);
         data[profile] ^= 1;
-        BitConverter.GetBytes(PayloadChecksum.Compute(data.AsSpan(profile))).CopyTo(data, lengths + 16);
+        BitConverter.GetBytes(PayloadChecksum.Compute(data.AsSpan(profile, BitConverter.ToInt32(data, lengths + 4)))).CopyTo(data, lengths + 20);
         File.WriteAllBytes(path, data);
         SaveIncompatibleException error = Assert.Throws<SaveIncompatibleException>(() => SavedSessionFile.Load(path));
         Assert.Equal(SaveIncompatibleReason.Corrupt, error.Reason);
@@ -222,7 +244,7 @@ public sealed class SavedSessionFileTests : IDisposable
     {
         return new SavedSession(new SavedSessionHeader("Level1", 1, 26,
         new DateTime(2026, 10, 29, 12, 0, 0, DateTimeKind.Utc), "First save"),
-        [1, 2, 3], new CampaignProfile { LevelNumber = 2 });
+        [1, 2, 3], new CampaignProfile { LevelNumber = 2 }, [4, 5]);
     }
 
     public void Dispose()

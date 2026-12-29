@@ -40,15 +40,64 @@ public sealed class ComputerKeepers
     internal KeeperStaging Staging { get; } = new KeeperStaging();
 
     /// <summary>The keepers a level's PLAYERS records give to the computer, on the records' own tuning, but for
-    /// <paramref name="viewer"/>, whom the person plays. They start with no memory: a loaded game does not know what they
-    /// were doing (Q1913).</summary>
-    public static ComputerKeepers ForLevel(IReadOnlyList<PlayerDef> players, WorldState world, PlayerId viewer, ulong seed)
+    /// <paramref name="viewer"/>, whom the person plays. With <paramref name="saved"/> (<see cref="Save"/>) they go on where
+    /// the saved game left them; without it, as from a save older than file version 3, they start with no memory.</summary>
+    public static ComputerKeepers ForLevel(IReadOnlyList<PlayerDef> players, WorldState world, PlayerId viewer, ulong seed,
+        byte[]? saved = null)
     {
         ArgumentNullException.ThrowIfNull(players);
         ArgumentNullException.ThrowIfNull(world);
-        return new ComputerKeepers(players
+        var keepers = new ComputerKeepers(players
             .Where(p => p.IsComputerKeeper && p.PlayerId != viewer.Value && world.HasPlayer(p.PlayerId))
             .Select(p => Create(p.PlayerId, p.Ai, players, seed)));
+        if (saved is not null)
+        {
+            keepers.Restore(saved);
+        }
+
+        return keepers;
+    }
+
+    /// <summary>The keepers as they stand between two turns, with what they decided for the next one, for a saved game.</summary>
+    public byte[] Save()
+    {
+        using var stream = new MemoryStream();
+        using var w = new BinaryWriter(stream);
+        w.Write(_keepers.Length);
+        foreach (KeeperAI keeper in _keepers)
+        {
+            w.Write(keeper.PlayerId.Value);
+            keeper.Write(w);
+        }
+
+        w.Write(_next.Count);
+        foreach (PlayerCommand command in _next)
+        {
+            CommandCodec.Write(w, command);
+        }
+
+        w.Flush();
+        return stream.ToArray();
+    }
+
+    private void Restore(byte[] saved)
+    {
+        using var stream = new MemoryStream(saved, writable: false);
+        using var r = new BinaryReader(stream);
+        int count = r.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            byte player = r.ReadByte();
+            KeeperAI keeper = Array.Find(_keepers, k => k.PlayerId == player)
+                ?? throw new InvalidDataException($"The save has a computer keeper for player {player}, which this level does not give to the computer.");
+            keeper.Read(r);
+        }
+
+        _next = [];
+        for (int left = r.ReadInt32(); left > 0; left--)
+        {
+            _next.Add(CommandCodec.Read(r));
+        }
     }
 
     /// <summary>One keeper on its own random stream, taken from the game's seed and its id.</summary>

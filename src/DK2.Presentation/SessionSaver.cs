@@ -27,8 +27,8 @@ public sealed class SessionSaver
 
     /// <summary>Saves <paramref name="simulation"/>, which must be quiet: an adapter joins its tick worker first.
     /// <paramref name="carry"/> is the world's carry as the adapter reads it (equal to the live world's once no tick is in
-    /// flight). Refreshes <paramref name="saves"/> after the write and returns the file written.</summary>
-    public string Save(GameSimulation simulation, CampaignCarry carry, SessionContext context, SaveSlotsView saves)
+    /// flight), <paramref name="keepers"/> the computer keepers' state. Refreshes <paramref name="saves"/> after the write and returns the file written.</summary>
+    public string Save(GameSimulation simulation, CampaignCarry carry, SessionContext context, SaveSlotsView saves, byte[]? keepers = null)
     {
         if (simulation is null)
         {
@@ -46,13 +46,13 @@ public sealed class SessionSaver
         }
 
         string path = SavedSessionFile.PathForName(saves.Directory, saves.Name);
-        Write(simulation, carry, context, path, saves.Name);
+        Write(simulation, carry, context, path, saves.Name, keepers);
         saves.Refresh();
         return path;
     }
 
     /// <summary>The quick save: as <see cref="Save"/>, over the mode's one file (<see cref="SavedSessionFile.QuickPath"/>).</summary>
-    public string QuickSave(GameSimulation simulation, CampaignCarry carry, SessionContext context, string directory)
+    public string QuickSave(GameSimulation simulation, CampaignCarry carry, SessionContext context, string directory, byte[]? keepers = null)
     {
         if (simulation is null)
         {
@@ -65,11 +65,11 @@ public sealed class SessionSaver
         }
 
         string path = SavedSessionFile.QuickPath(directory, (byte)context.Mode);
-        Write(simulation, carry, context, path, Path.GetFileNameWithoutExtension(path));
+        Write(simulation, carry, context, path, Path.GetFileNameWithoutExtension(path), keepers);
         return path;
     }
 
-    private void Write(GameSimulation simulation, CampaignCarry carry, SessionContext context, string path, string displayName)
+    private void Write(GameSimulation simulation, CampaignCarry carry, SessionContext context, string path, string displayName, byte[]? keepers)
     {
         if (_profiles.Profile == null)
         {
@@ -83,6 +83,6 @@ public sealed class SessionSaver
 
         var header = new SavedSessionHeader(context.LevelName, (byte)context.Mode, (ushort)context.ReturnPage,
             _utcClock(), displayName);
-        SavedSessionFile.Save(path, new SavedSession(header, WorldSnapshot.ToBytes(simulation), _profiles.Profile!));
+        SavedSessionFile.Save(path, new SavedSession(header, WorldSnapshot.ToBytes(simulation), _profiles.Profile!, keepers));
     }
 }

@@ -8,11 +8,12 @@ using DK2.Data.Campaign;
 
 namespace DK2.Data.Save;
 
-/// <summary>Our versioned game file: header, exact simulation checkpoint, campaign profile.</summary>
+/// <summary>Our versioned game file: header, exact simulation checkpoint, campaign profile and, from version 3, the computer
+/// keepers' state. A version 2 file still loads; its keepers start afresh.</summary>
 public static class SavedSessionFile
 {
     private const uint Magic = 0x47324B44; // DK2G
-    private const uint Version = 2;
+    private const uint Version = 3, OldestVersion = 2;
     public const string Extension = ".dk2g";
 
     /// <summary>The quick save's extension: like DK2's <c>.QSAV</c>, not listed on the load page.</summary>
@@ -55,7 +56,7 @@ public static class SavedSessionFile
             throw new ArgumentException("A save needs a simulation snapshot.", nameof(session));
         }
 
-        byte[] profile = CampaignProfileFile.Write(session.Profile);
+        byte[] profile = CampaignProfileFile.Write(session.Profile), keepers = session.Keepers ?? [];
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
         {
@@ -64,9 +65,10 @@ public static class SavedSessionFile
             writer.Write(session.Header.GameMode); writer.Write(session.Header.ReturnPageId);
             writer.Write(session.Header.SavedAtUtc.Ticks);
             WriteText(writer, session.Header.DisplayName);
-            writer.Write(session.Snapshot.Length); writer.Write(profile.Length);
+            writer.Write(session.Snapshot.Length); writer.Write(profile.Length); writer.Write(keepers.Length);
             writer.Write(PayloadChecksum.Compute(session.Snapshot)); writer.Write(PayloadChecksum.Compute(profile));
-            writer.Write(session.Snapshot); writer.Write(profile);
+            writer.Write(PayloadChecksum.Compute(keepers));
+            writer.Write(session.Snapshot); writer.Write(profile); writer.Write(keepers);
         }
         ProfileFileStorage.Save(path, stream.ToArray());
     }
@@ -76,12 +78,15 @@ public static class SavedSessionFile
         using FileStream stream = File.OpenRead(path);
         try
         {
-            SavedSessionHeader header = ReadHeader(stream);
+            SavedSessionHeader header = ReadHeader(stream, out uint version);
             using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
             int snapshotLength = SaveReader.Count(reader, "snapshot bytes", 1);
             int profileLength = SaveReader.Count(reader, "profile bytes", 1);
+            bool hasKeepers = version >= 3;
+            int keepersLength = hasKeepers ? SaveReader.Count(reader, "computer keeper bytes", 1) : 0;
             ulong snapshotChecksum = reader.ReadUInt64(), profileChecksum = reader.ReadUInt64();
-            long payloadLength = (long)snapshotLength + profileLength;
+            ulong keepersChecksum = hasKeepers ? reader.ReadUInt64() : 0;
+            long payloadLength = (long)snapshotLength + profileLength + keepersLength;
             if (snapshotLength == 0 || profileLength == 0)
             {
                 throw SaveReader.Error(reader, SaveIncompatibleReason.OutOfRange, "A saved-session payload is empty");
@@ -99,17 +104,24 @@ public static class SavedSessionFile
 
             byte[] snapshot = SaveReader.Bytes(reader, snapshotLength, "snapshot");
             byte[] profile = SaveReader.Bytes(reader, profileLength, "profile");
-            if (PayloadChecksum.Compute(snapshot) != snapshotChecksum || PayloadChecksum.Compute(profile) != profileChecksum)
+            byte[]? keepers = hasKeepers ? SaveReader.Bytes(reader, keepersLength, "computer keepers") : null;
+            if (PayloadChecksum.Compute(snapshot) != snapshotChecksum || PayloadChecksum.Compute(profile) != profileChecksum
+                || keepers is not null && PayloadChecksum.Compute(keepers) != keepersChecksum)
             {
                 throw SaveReader.Error(reader, SaveIncompatibleReason.ChecksumMismatch, "The saved-session payload checksum does not match");
             }
 
-            return new SavedSession(header, snapshot, CampaignProfileFile.Read(profile));
+            return new SavedSession(header, snapshot, CampaignProfileFile.Read(profile), keepersLength == 0 ? null : keepers);
         }
         catch (Exception ex) when (SaveReader.IsMalformed(ex)) { throw SaveReader.Wrap(ex, stream.Position); }
     }
 
     public static SavedSessionHeader ReadHeader(Stream stream)
+    {
+        return ReadHeader(stream, out _);
+    }
+
+    private static SavedSessionHeader ReadHeader(Stream stream, out uint version)
     {
         if (!stream.CanSeek)
         {
@@ -124,11 +136,11 @@ public static class SavedSessionFile
                 throw SaveReader.Error(reader, SaveIncompatibleReason.NotASave, "Not a DK2 saved session");
             }
 
-            uint version = reader.ReadUInt32();
-            if (version != Version)
+            version = reader.ReadUInt32();
+            if (version is < OldestVersion or > Version)
             {
                 throw SaveReader.Error(reader, SaveIncompatibleReason.UnsupportedVersion,
-                    $"Saved-session version {version} is not supported (this build reads {Version})");
+                    $"Saved-session version {version} is not supported (this build reads {OldestVersion} to {Version})");
             }
 
             string level = ReadText(reader);

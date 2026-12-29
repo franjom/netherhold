@@ -4,7 +4,9 @@
 
 using System.Diagnostics;
 using DK2.Core;
+using DK2.Data.Campaign;
 using DK2.Data.Model;
+using DK2.Data.Save;
 using DK2.Harness;
 using DK2.PlayerRuns;
 using DK2.Presentation;
@@ -140,7 +142,44 @@ public class ComputerKeepersTests
         Assert.Equal(own.All, computers.TakeInput(own).All);
     }
 
-    /// <summary>A loaded game starts its keepers afresh; they go on in the world as it stands.</summary>
+    /// <summary>A game loaded from its file and the same loaded world played on by the keepers that never stopped. Both sides are
+    /// loaded, since a load reorders the room chains (ADR-0241). Without the saved part the games part, as they did before.</summary>
+    [InstallTheory]
+    [InlineData("Level10", 1501, 1500)]
+    [InlineData("level11A", 700, 800)]
+    public void ALoadedGamesKeepersGoOnAsIfNeverSaved(string name, int before, int after)
+    {
+        (GameSimulation simulation, ComputerKeepers computers, CampaignLevelData level) = Start(name);
+        Play(simulation, computers, before, hash: false);
+        string path = Path.Combine(Path.GetTempPath(), $"dk2-keepers-{Guid.NewGuid():N}.dk2g");
+        SavedSession session;
+        try
+        {
+            SavedSessionFile.Save(path, new SavedSession(new SavedSessionHeader(name, 1, 26, DateTime.UtcNow, "keepers"),
+                WorldSnapshot.ToBytes(simulation), new CampaignProfile(), computers.Save()));
+            session = SavedSessionFile.Load(path);
+        }
+        finally { File.Delete(path); }
+
+        GameSimulation Load()
+        {
+            GameSimulation loaded = WorldSnapshot.LoadGame(session.Snapshot, level.Database, SimulationSystems.Default(),
+                CampaignSimulationFactory.Triggers(level.Level, level.Players, level.Things, level.Triggers));
+            loaded.World.LocalPlayerId = Viewer;
+            return loaded;
+        }
+
+        GameSimulation forgetful = Load(), resumed = Load(), unbroken = Load();
+        (List<ulong> fresh, _, _) = Play(forgetful, ComputerKeepers.ForLevel(level.Players, forgetful.World, Viewer, Seed), after, hash: true);
+        (List<ulong> back, _, _) = Play(resumed, ComputerKeepers.ForLevel(level.Players, resumed.World, Viewer, Seed, session.Keepers), after, hash: true);
+        (List<ulong> expected, int commands, _) = Play(unbroken, computers, after, hash: true);
+
+        Assert.True(commands > 0);
+        Assert.Equal(expected, back);
+        Assert.NotEqual(expected, fresh);
+    }
+
+    /// <summary>A save older than file version 3 starts its keepers afresh; they go on in the world as it stands.</summary>
     [InstallFact]
     public void ALoadedGamesKeepersStartAfreshAndPlayOn()
     {

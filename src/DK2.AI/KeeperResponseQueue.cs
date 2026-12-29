@@ -8,7 +8,7 @@ namespace DK2.AI;
 
 /// <summary>The keeper's three response slots and event-1 allowance/residual rules.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-threat.md")]
-public sealed class KeeperResponseQueue
+public sealed partial class KeeperResponseQueue
 {
     private readonly KeeperThreatResponse[] _slots = new KeeperThreatResponse[3];
     private int _head;

@@ -86,9 +86,9 @@ public partial class InGameHud
 
     /// <summary>Starts the level's computer keepers (Q1913). Under a watched run, builds the controller as the harness's
     /// <c>run --campaign-player</c> does and opens the run on the level's first tick. The controller reads the game's database without the level's variables, as the harness passes it.</summary>
-    private void OpenCampaignPlayer(string install, CampaignLevelData level, string levelName, ulong seed)
+    private void OpenCampaignPlayer(string install, CampaignLevelData level, string levelName, ulong seed, byte[]? keepers)
     {
-        _computers = ComputerKeepers.ForLevel(level.Players, _simulation!.World, _viewer, seed);
+        _computers = ComputerKeepers.ForLevel(level.Players, _simulation!.World, _viewer, seed, keepers);
         if (_playerLaunch == null)
         {
             return;

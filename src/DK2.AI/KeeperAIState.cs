@@ -16,7 +16,7 @@ namespace DK2.AI;
 /// <para>Only the fields the built steps use are here: the proactive foundation, the
 /// reactive half, the battle and the attack planner's flags and breaches.</para>
 /// </summary>
-public sealed class KeeperAIState
+public sealed partial class KeeperAIState
 {
     public KeeperTask Task;
     public KeeperTask NextTask;
