@@ -22,13 +22,13 @@
 
 ## 023 per-creature fog order
 
-- Status: independent source review approved; source checkpoint, metadata refresh, final Behavior rerun and merge pending. Merged count remains 22/100.
+- Status: independent source review approved; code checkpoint `9690950f2`, proof metadata and ten independent stamp renewals are ready. Final metadata review, Claude `APPROVE` and merge remain pending. Merged count remains 22/100.
 - Scope and residuals: [0048CC90](../research/functions/0048CC90.md), [live fog sight and remaining Q1392 consumers](../research/functions/004511A0.md), and [hash/save 652](../research/hash-versions.md#versions).
 - Qwen supplied the bounded order change and initial documentation; after its budget was exhausted, the supervisor owned the final live-terrain repair. The discarded per-creature navigation refresh changed campaign trajectories. The approved repair leaves shared cache refresh cadence unchanged.
 - Final-source focused checks passed 9 (4 fog, 5 WorldSight), campaign controls passed 3 with unchanged fixture assertions, and the strict pin passed 1. Paired checks passed 9 on the final source; the Qwen cached-sight variant failed the dig visibility assertion, and the original fog/order variant failed the order assertion (each 8 passed, 1 failed). These are regression checks, not native captures.
 
-- Final-source broad checks passed 7,090 Simulation (no skips), 4 style and 3 license tests. Behavior passed 900, skipped 5 and failed 1: `PlaybookFileTests.TheCommittedAvailableSectionsAreWhatTheLevelsGenerateNow`, because committed metadata still names hash651. The trusted receipt remains failed until the metadata refresh and rerun.
-- Fresh-build Level 1 seeds 1/2/3 won and reached pickup at 1,830/1,706/1,860 ticks; independent replays matched 1,831/1,707/1,861 hashes. Execution used dirty base `20ffb43a6`, not a clean checkpoint. The external `live-fresh-build-qwen023-652` receipt binds 2,430 raw source inputs; the 7,507-input repository manifest stayed stable. Checkpoint binding and playbook metadata remain pending.
+- Final-source broad checks passed 7,090 Simulation (no skips), 4 style and 3 license tests. After the metadata refresh, the final repository-bound Behavior receipt passed: 901 passed, 5 skipped, 0 failed. Ten independent reviewer sheets were applied once; Q1702, Q1392 and the other retained gaps remain open.
+- [Proof metadata](../../knowledge/playbooks/level1.yaml) records the fresh-build Level 1 results, actual dirty-base execution and source binding to checkpoint `9690950f2`; it does not claim clean-checkpoint execution. The 7,507-input repository manifest stayed stable during the final-source runs.
 
 ## Review focus
 
@@ -195,7 +195,7 @@
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|merged|
 |021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|merged|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|merged|
-|023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|independent source review approved; final validation pending|
+|023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|independent review and final validation passed; Claude approval and merge pending|
 |024|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |025|slice-20|Q1397; [00470C00](../research/functions/00470C00.md)|candidate|
 |026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
