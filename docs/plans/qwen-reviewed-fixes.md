@@ -139,7 +139,8 @@
 
 ### 019: Child effect admission
 
-- Status: integrated and independently reviewed; awaiting code-bound renewals and Claude b47's exact-head APPROVE. Not merged; [004386F0](../research/functions/004386F0.md) owns the effect-typed routing scope and [Q2119](../research/open-questions.md) the fixture limits. Hash/save 650 and simulation state are unchanged; no new Level 1 proof is required.
+- Status: integrated and independently reviewed; awaiting Claude b47's exact-head APPROVE. Not merged; [004386F0](../research/functions/004386F0.md) owns the effect-typed routing scope and [Q2119](../research/open-questions.md) the fixture limits. Hash/save 650 and simulation state are unchanged; no new Level 1 proof is required.
+- Code `ab34eb917` has twenty independent renewals (2 ok, 18 not-ok), with 0 stale stamps; element allocation Q2125 and the other residuals remain open.
 - Fresh attempt 2 revised tests, control and report on the mechanically seeded prior Qwen patch; production stayed unchanged. Its completed report is valid, with adapter awaiting_review/errors=[] at capture; the actual independent reviewer gave final PASS. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-019-q2119-attempt2-k68uh9ni\supervisor-audit`.
 - Verification: full Presentation passed 3966 fixed, 3960 passed/6 failed with exact whole-original production, 3964 passed/2 failed with the actual rejected parent-ID prototype, then 3966 passed restored; 0 skips throughout. Test sources/DLL matched across all four phases and fixed/restored ten DK2 DLLs matched. Style 4 and license 3 passed. These are view/helper fixtures, with no gameplay, native-runtime or visual claim.
 
@@ -165,7 +166,7 @@
 |016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|merged|
 |017|pilot|Q991; [004F2180](../research/functions/004F2180.md)|merged|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
-|019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|integrated; independently reviewed; awaiting renewals and Claude APPROVE|
+|019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|integrated; independently reviewed; awaiting Claude exact-head APPROVE|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|candidate|
 |021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
