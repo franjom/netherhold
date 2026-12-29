@@ -88,7 +88,19 @@ public sealed partial class ImpTaskSystem
             AtWork(context, creature);
             return;
         }
-        if (IsInWorkingPosition(context, creature, grid))
+        var target = new TilePos(creature.TargetTileIndex % context.World.Width,
+            creature.TargetTileIndex / context.World.Width);
+
+        // The dig and mine entries (0x004654F0, 0x00465790) ask only that the task stand and the
+        // worker be within one tile of it on each axis, diagonals included; a standing task
+        // outside that window ends in 10 in the same turn, and no route decides here.
+        bool arrivalState = creature.TargetTileIndex >= 0 && IsExcavation(creature.TargetWork)
+            && creature.Dk2StateId == ImpStates.For(creature.TargetWork).Entry;
+        bool inArrivalWindow = arrivalState
+            && Math.Abs(creature.Tile.X - target.X) <= 1
+            && Math.Abs(creature.Tile.Y - target.Y) <= 1;
+
+        if (inArrivalWindow || !arrivalState && IsInWorkingPosition(context, creature, grid))
         {
             (int entry, int work) = ImpStates.For(creature.TargetWork);
             if (creature.Dk2StateId == entry)
@@ -96,8 +108,6 @@ public sealed partial class ImpTaskSystem
                 if (IsExcavation(creature.TargetWork)
                     || creature.TargetWork is TileWorkKind.Reinforce or TileWorkKind.RepairWall)
                 {
-                    var target = new TilePos(creature.TargetTileIndex % context.World.Width,
-                        creature.TargetTileIndex / context.World.Width);
                     int heading = creature.Heading;
                     int remaining = Steering.Bearing.TurnToward(ref heading,
                         Steering.Bearing.Of(CreatureState.CentreOf(target.X) - creature.PosX,
@@ -120,6 +130,18 @@ public sealed partial class ImpTaskSystem
             creature.StopMoving();
             creature.TimerTicks = WorkCadence.FirstApplicationTicks;
             AtWork(context, creature);
+            return;
+        }
+
+        if (arrivalState)
+        {
+            // Out of the window while the task stands: the entry ends in 10
+            // (0x004654F0, 0x00465790), never the idle handoff.
+            context.Emit(SystemName, "job_abandoned",
+                $"imp={creature.Id} {Describe(context.World, creature.TargetTileIndex)} " +
+                $"{creature.TargetWork} reason=out_of_reach");
+            WorkEnded(context, creature);
+            GoIdle(creature);
             return;
         }
 

@@ -87,7 +87,7 @@ goal-by-goal detail is in [goal alignment](GOAL_ALIGNMENT.md).
   Generate counts with `dk2tools status`; use `dk2tools coverage` for implementation
   coverage. Neither counts nor historical test totals are maintained here.
 - Imp task-walk teleporting (Q418): [ADR-0825](DECISIONS.md#adr-0825---let-veteran-imps-teleport-to-work); scope and limitation in the [wrapper record](research/functions/004651A0.md).
-- Current simulation/save composition and proof status: [hash/save 650](research/hash-versions.md#versions).
+- Current simulation/save composition and proof status: [hash/save 651](research/hash-versions.md#versions).
 - Q1895's [award checks](research/heart-destruction.md#last-keeper-award-hashsave-645) and [verdict-before-consequences sampling](research/level-statistics.md#1-life-cycle) are built; only real combat-attack-to-verdict coverage remains open. The clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).
 - Fallen-keeper services and continuation (Q1893/Q1594/Q1606) share the reviewed guard ([scope](research/heart-destruction.md#keeper-services-after-heart-loss-hashsave-644)). The clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).
 - Q1927 Heart mana transfer and one-shot gain accounting are built ([scope](research/heart-destruction.md#mana-transfer-hashsave-643)); the clean-commit Level 1 playbook is re-proven ([proof metadata](../knowledge/playbooks/level1.yaml)).

@@ -48,6 +48,94 @@ public sealed class ImpMineArrivalTests
         Assert.True(imp.TargetTileIndex >= 0);
     }
 
+    // The mine entry's arrival (0x00465790, Q1417): while the seam stands it accepts any tile
+    // within one of the seam's on each axis, diagonals included, and a standing seam outside
+    // that window ends in 10 in the same turn, never the idle handoff. Only the arrival
+    // transition is asserted: the work state's own stance check (26, Q1418) is separate.
+
+    [Fact]
+    public void AStandingSeamIsMinedFromTheDiagonal()
+    {
+        (GameSimulation sim, CreatureState imp, TilePos seam, TilePos standing) =
+            ApproachStandingSeam(new TilePos(3, 3));
+
+        sim.Tick();
+        Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Entry, imp.Dk2StateId);
+        imp.Heading = Facing(imp, seam);
+
+        sim.Tick();
+
+        Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Work, imp.Dk2StateId);
+        Assert.Equal((standing.X, standing.Y), (imp.Tile.X, imp.Tile.Y));
+    }
+
+    [Fact]
+    public void AStandingSeamIsMinedFromTheSideAsBefore()
+    {
+        (GameSimulation sim, CreatureState imp, TilePos seam, TilePos standing) =
+            ApproachStandingSeam(new TilePos(3, 2));
+
+        sim.Tick();
+        Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Entry, imp.Dk2StateId);
+        imp.Heading = Facing(imp, seam);
+
+        sim.Tick();
+
+        Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Work, imp.Dk2StateId);
+        Assert.Equal((standing.X, standing.Y), (imp.Tile.X, imp.Tile.Y));
+    }
+
+    [Fact]
+    public void AStandingSeamOutOfTheWindowEndsInTaskSelection()
+    {
+        (GameSimulation sim, CreatureState imp, TilePos seam, TilePos standing) =
+            ApproachStandingSeam(new TilePos(2, 2));
+
+        sim.Tick();
+        Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Entry, imp.Dk2StateId);
+
+        sim.Tick();
+
+        Assert.Equal(ImpStates.TaskSelection, imp.Dk2StateId);
+        Assert.Equal(-1, imp.TargetTileIndex);
+        Assert.Equal((standing.X, standing.Y), (imp.Tile.X, imp.Tile.Y));
+    }
+
+    private static (GameSimulation, CreatureState, TilePos, TilePos) ApproachStandingSeam(
+        TilePos standing)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(),
+            [PlayerIds.Good, PlayerIds.Neutral, PlayerIds.FirstKeeper]);
+        var seam = new TilePos(4, 2);
+        ref TileState tile = ref world.Tile(seam);
+        tile.TerrainId = Dk2TerrainFixture.Gold;
+        tile.OwnerPlayerId = PlayerIds.Neutral;
+        tile.Health = db.TerrainById(tile.TerrainId).StartingHealth;
+        tile.SetTaggedBy(PlayerIds.FirstKeeper, true);
+        CreatureState imp = world.SpawnCreature(db, Dk2TerrainFixture.ImpCreatureId,
+            PlayerIds.FirstKeeper, new TilePos(standing.X - 1, standing.Y));
+        imp.TargetWork = TileWorkKind.MineGold;
+        imp.TargetTileIndex = seam.Y * world.Width + seam.X;
+        CreatureStateMachine.BeginTravel(new StateHookContext(world, db), imp, 6,
+            ImpStates.For(TileWorkKind.MineGold).Entry);
+        var start = new Fixed16Vector(imp.PosX << 4, imp.PosY << 4);
+        var end = new Fixed16Vector(start.X + Fixed16.One, start.Y);
+        imp.Body.Pos = start;
+        RouteWindow.Load(imp.Body, [end], end, 0);
+        imp.Body.Pos = new Fixed16Vector(end.X - 0x800, end.Y);
+        imp.PosX = imp.Body.Pos.X >> 4;
+        imp.PosY = imp.Body.Pos.Y >> 4;
+        imp.Body.Vel = new Fixed16Vector(1234, 5678);
+        return (new GameSimulation(db, world, 99, [new ImpTaskSystem()]), imp, seam, standing);
+    }
+
+    private static int Facing(CreatureState imp, TilePos seam)
+    {
+        return Bearing.Of(CreatureState.CentreOf(seam.X) - imp.PosX,
+            CreatureState.CentreOf(seam.Y) - imp.PosY);
+    }
+
     private static (GameSimulation, CreatureState) ApproachExhaustedSeam(bool whole)
     {
         GameDatabase db = Dk2TerrainFixture.Database();
