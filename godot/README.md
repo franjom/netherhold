@@ -522,8 +522,11 @@ harness's `player-decisions.tsv`, `player-actions.tsv`, `player-thinking.tsv`, `
 `player-losses.tsv`, `player-enemy-traps.tsv`, `player-map.txt` and `hashes.tsv` into a new `<dir>/<run id>` when the
 controller stops or the level is left.
 
-Limit: Godot runs no computer keepers (`KeeperAI`), so the run matches the harness only on levels whose scenarios drive none
-(Levels 1 and 6b). Headless Godot runs of Level1 (with `knowledge/playbooks/level1.yaml`) and Level6b, seed 1, 1,200 ticks,
+The level's computer keepers play as well (`ComputerKeepers`, the harness's own), watched or not, so the harness runs the same game
+only from a scenario that lists them all under `computer_keepers`. Headless Godot runs of Level10 and level11A, seed 12345,
+unplayed, had the harness's `--hash-at 1200` hash; `ComputerKeepersTests` compares the shared class with the harness on every
+turn. A watched run on a level with computer keepers has not been compared.
+Headless Godot runs of Level1 (with `knowledge/playbooks/level1.yaml`) and Level6b, seed 1, 1,200 ticks,
 matched `run ... --campaign-player 3 --player-max-ticks 1200` byte for byte in `hashes.tsv` and every `player-*` table;
 `WatchedPlayerRunTests.AWatchedLevelIsTheHarnesssGame` (installed data) checks Level 1.
 
@@ -762,7 +765,9 @@ build, the world's step counters, all threads' allocation over the whole window,
 with its largest frame; a nonzero value warns and is left out of `allocatedBytes`) and quits; without `--perf-frames` it
 reports at exit. A malformed `--perf-*` value quits at once with code 1. `--perf-camera "frame:dx,dy;..."` moves the focus in tiles east and
 south of where the run starts, keyed by frame. `--perf-size WxH` renders at that size whatever the window is.
-V-Sync is off unless `--perf-vsync`. The C# runs as the editor builds it (Debug); the report says so.
+V-Sync is off unless `--perf-vsync`. The C# runs as the editor builds it (Debug, not optimised:
+a turn takes several times longer than in an export); the report says so. For a player's times build the adapter with
+`-c Debug -p:Optimize=true --no-incremental` first and give `perf.ps1` `-SkipBuild`; the report says Debug for both.
 
 The recipe, `godot/perf.ps1`, builds the C# first (`-SkipBuild` not to), makes a save after each level's opening camera path once (turn 200, headless), then runs
 Level1 and Level7 at 1920x1080 and 1024x576 in real time from it, with a fixed seed, 1,800 frames along one camera script

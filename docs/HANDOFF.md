@@ -433,7 +433,7 @@ These are entry points, not a new priority order.
   own creatures or walls, a counters table for R20/R23, and D5, measuring Levels 7, 11a and 15a. Open owner questions: does DK2
   pay wages from Heart gold, is a Sentry's reach its range plus two (plan, "Questions for the owner"). Guide-derived rules R21-R64 are in `knowledge/rules.yaml` as proposed (owner, 2026-11-17), their guide claims to verify in `knowledge/guides.yaml`.
   Agent supervision (now stage 4) and skirmish playtesting (stage 8) come after it.
-  The Godot game can show the controller playing (`-- --campaign-player 3`, `DK2.PlayerRuns`; [guide](../godot/README.md#the-watched-campaign-player)): built and checked byte for byte against the harness on Levels 1 and 6b; Godot runs no computer keepers, so a level that has them differs.
+  The Godot game can show the controller playing (`-- --campaign-player 3`, `DK2.PlayerRuns`; [guide](../godot/README.md#the-watched-campaign-player)): built and checked byte for byte against the harness on Levels 1 and 6b; the level's computer keepers play too (Q1913), and a loaded game starts them afresh.
 - Modern Imp asset proof of concept: [asset pipeline §10](ASSET_PIPELINE.md)
   and [image-to-3D trial](plans/2026-10-07-imp-image-to-3d-trial.md).
   Read [art direction](ART_DIRECTION.md) before asset work.

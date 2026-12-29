@@ -31,6 +31,7 @@ public partial class InGameHud
 
     private WatchedPlayerLaunch? _playerLaunch;
     private WatchedPlayerRun? _watched;
+    private ComputerKeepers? _computers;
     private PlayerThinkingBoard? _thinking;
     private CampaignPlayerOverlay? _playerOverlay;
     private string? _playerOutput;
@@ -83,10 +84,11 @@ public partial class InGameHud
         return CampaignPlayerSetup.LevelRandom(seed);
     }
 
-    /// <summary>Builds the controller as the harness's <c>run --campaign-player</c> does and opens the run on the level's
-    /// first tick. The controller reads the game's database without the level's variables, as the harness passes it.</summary>
+    /// <summary>Starts the level's computer keepers (Q1913). Under a watched run, builds the controller as the harness's
+    /// <c>run --campaign-player</c> does and opens the run on the level's first tick. The controller reads the game's database without the level's variables, as the harness passes it.</summary>
     private void OpenCampaignPlayer(string install, CampaignLevelData level, string levelName, ulong seed)
     {
+        _computers = ComputerKeepers.ForLevel(level.Players, _simulation!.World, _viewer, seed);
         if (_playerLaunch == null)
         {
             return;
@@ -114,12 +116,12 @@ public partial class InGameHud
     }
 
     /// <summary>The input of the next tick: the controller's while it plays (and the frame's own commands are dropped),
-    /// the frame's once it has stopped.</summary>
+    /// the frame's once it has stopped; with either, what the computer keepers decided after the last tick.</summary>
     private InputFrame TickInput(in FrameTicks ticks, int index)
     {
         if (_watched == null || !_watched.Playing)
         {
-            return ticks.InputFor(index);
+            return _computers!.TakeInput(ticks.InputFor(index));
         }
 
         if (index == 0 && ticks.FirstInput.Commands != null)
@@ -133,12 +135,13 @@ public partial class InGameHud
             PlayerHandMarks.Describe(_watched.LastInput, _simulation!.World, _newHandMarks);
         }
 
-        return input;
+        return _computers!.TakeInput(input, controlled: true);
     }
 
-    /// <summary>After each tick, the controller decides the next one's input.</summary>
+    /// <summary>After each tick, the computer keepers and the controller decide the next one's input.</summary>
     private void TickCompleted()
     {
+        _computers!.Completed(_simulation!);
         if (_watched == null)
         {
             return;

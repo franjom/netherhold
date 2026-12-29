@@ -376,7 +376,7 @@ public sealed class ScenarioRunner
             ? inputs.CreateComputerKeepers(scenario, skirmish, campaignLevel, world, unsupported)
             : [];
         var emitted = new List<PlayerCommand>();
-        var staging = new KeeperStaging();
+        var computers = new ComputerKeepers(keepers);
         var commandLog = new List<KeeperCommandEmission>();
         var controllerLog = new List<ControllerCommandEmission>();
         PlayerRunOptions? playerRun = replay is null ? mode.Options.PlayerRun : null;
@@ -406,17 +406,8 @@ public sealed class ScenarioRunner
         int completed = 0;
         List<PlayerCommand> Think()
         {
-            var next = new List<PlayerCommand>();
             clock.Begin(RunClock.KeeperAi);
-            try
-            {
-                foreach (KeeperAI keeper in keepers)
-                {
-                    next.AddRange(keeper.Think(simulation.Database, world, staging));
-                }
-
-                return next;
-            }
+            try { return computers.Think(simulation.Database, world); }
             finally { clock.End(RunClock.KeeperAi); }
         }
         try
@@ -482,7 +473,7 @@ public sealed class ScenarioRunner
                         continue;
                     }
 
-                    IReadOnlyList<PlayerCommand> decided = controller.Decide(new KeeperView(simulation.Database, world, controller.PlayerId, staging: staging))
+                    IReadOnlyList<PlayerCommand> decided = controller.Decide(new KeeperView(simulation.Database, world, controller.PlayerId, staging: computers.Staging))
                         ?? throw new InvalidOperationException($"Controller '{controller.Name}' returned null; return an empty list.");
                     foreach (PlayerCommand command in decided)
                     {
