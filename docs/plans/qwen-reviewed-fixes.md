@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **20/100**. Earlier Q2134 is not counted.
+- Merged: **21/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -152,7 +152,7 @@
 - Verification: fresh Presentation and Godot builds in all three phases; Presentation passed 3969 fixed, 3967 passed/2 point failures original, then 3969 restored, with 0 skips. The original execution explicitly pinned the final test DLL, keeping that DLL identical across all three phases; fixed/restored source and DLL identities matched. Worker style 4 and license 3 passed.
 
 ### 021: Imp dig/mine work arrival
-- Status: independent reviewer APPROVE; production checkpoint `22c5fb270` has 22 independent renewals applied; four records were qualified at revised test checkpoint `30ee3ec5` for entry-only diagonal coverage and the open Q1418 next-tick exit. The other 90 gaps remain open; only the two Q1417 gaps are removed. Claude exact-head approval remains pending. [Q1417 scope](../research/functions/00465790.md) and [hash/save 651 proof](../research/hash-versions.md#versions) are recorded in their canonical homes.
+- Status: merged after Claude exact-head APPROVE of `08dc9cf999c127c59e50145e1dc20aff494d3abf`; production checkpoint `22c5fb270` has 22 independent renewals applied; four records were qualified at revised test checkpoint `30ee3ec5` for entry-only diagonal coverage and the open Q1418 next-tick exit. The other 90 gaps remain open; only the two Q1417 gaps are removed. [Q1417 scope](../research/functions/00465790.md) and [hash/save 651 proof](../research/hash-versions.md#versions) are recorded in their canonical homes.
 - Paired whole-original production proof compiled with unchanged tests: 6 passed/4 failed; restored fixed sources passed 10/10. Revised verification: Simulation 7,081 passed with 0 skips, style 4 and license 3 passed, all with 0 failures. The prior Behavior execution passed 901 with 5 skips on unchanged production; it was not rerun for this test/documentation revision.
 - Review minor: tests do not isolate failure ordering with a live route; current code has the required order. Other open questions and function-record gaps remain unchanged.
 ## Queue
@@ -179,7 +179,7 @@
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|merged|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|merged|
-|021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|independent review approved; Claude exact-head approval pending|
+|021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|merged|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
 |024|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
