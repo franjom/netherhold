@@ -275,7 +275,7 @@ up = −z, so −0.9 is 0.1 tile below the floor (DK2 z 0xE66) (STRONGLY INFERRE
 | Lava | −0.85 + 0.04·(sin b_row + sin b_col) | b = ((j·32 − tile·64 + t) & 0x7F)·π/64 | 2 tiles, 128 frames |
 | Temple pool | −0.85 + 0.04·(…) | c = ((j·8 − tile·16 + t) & 0x1F)·π/16 | 2 tiles, 32 frames |
 
-The vertex normal is normalize(cos col, −3, cos row). The remake does not use it: `LiquidSurfaceWave` sets each normal to the normalised sum of the unit normals of the triangles sharing the vertex (the reviewer bounds the difference at 1.5°, 0.02° against area weighting; Godot's upload is deferred to the lighting step). Ripple water with bump support (renderer
+The vertex normal is normalize(cos col, cos row, −3), up to 18° of tilt an axis (`0x005A2750`, `0x005A2D61`). The remake does not use it: `LiquidSurfaceWave` sets each normal to the normalised sum of the unit normals of the triangles sharing the vertex (0.02° against area weighting, but not close to DK2's analytic normal; Godot's upload is deferred to the lighting step). Ripple water with bump support (renderer
 flag `0x00764BB8` bit 0x10) uses renderer `+0x72` (BumpWater) at alpha 1.0 instead; lava with it
 adds flag 0x8000. The ripple field (`0x00448C20`, `0x00449140`, `0x00448D80`) is 64 × 64 cells
 centred on the camera, blocked where the terrain lacks Water; at most every 50 ms each open cell's
@@ -284,7 +284,7 @@ are then rebuilt through a float step (constant unread). It runs
 only with Sine Wave Water off (`0x0043BF7B`); what disturbs it is UNKNOWN. The options are the
 settings object `0x00759A78`: `+0x60` Translucent Water (`0x00759AD8`, setter `0x005664A0`) and
 `+0x68` Sine Wave Water (`0x00759AE0`, setter `0x005668F0`); their defaults follow a machine-speed
-tier (`0x00563FB0`, HYPOTHESIS). How the command blends (beyond the 0.7 argument) remains UNKNOWN.
+tier (`0x00563FB0`): at a speed of 340 or more Translucent Water is on and Sine Wave Water off (`0x00564A18`, `0x00564A3F`), from 240 both are on, below that only Sine Wave Water. How the command blends (beyond the 0.7 argument) remains UNKNOWN.
 The recovered vtable `0x0066FDDC` draw paths are in the [residual fog-edge trace](#residual-fog-edge-trace-2026-11-01).
 
 ### Residual fog-edge trace (2026-11-01)
@@ -310,8 +310,9 @@ confirms the mask compares raw same-terrain neighbours without discovery tests.
 Height-grid command `0x005873A0` has projected drawer `0x005875D0` and queued
 drawer `0x00587DA0`. The projected drawer uses tile-origin grid positions and
 stored heights before its projection callback, with no preceding lattice call.
-Queue helper `0x00586A70` only stores metadata, not vertices. The eventual queued
-vertex producer remains unestablished. Adding liquid deformation or a skirt
+Queue helper `0x00586A70` only stores metadata, not vertices. The queued
+vertices come from `0x005875D0` too: the flush calls the command's vtable +4
+(`0x0058F8A5`). Adding liquid deformation or a skirt
 would therefore be a guess. A separate recovered mismatch is the projected
 drawer's alternating cell diagonals (`0x005878AE..0x005878E9`) versus the uniform
 split in `LiquidSurfaceWave`; that does not supply the absent fog-wall underside,
