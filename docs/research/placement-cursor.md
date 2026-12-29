@@ -137,7 +137,7 @@ pointer is on an interior tile (x and y not 0 or dim−1), moves the light there
   0x20), else 0. This is the light, not the cage colour.
 On a border tile it clears bit 0 and the RGB and does not move the light. Off the map, or
 with `0x0044D620` false (letterbox camera), it clears bit 0 only (`0x0043BDD5`): the light is
-not moved and its RGB is left. When the player thing has `+0x76` bit `0x80000` or `+0x19A` set (possession), it
+not moved and its RGB is left. When the player thing has `+0x76` bit `0x80000` or `+0x19A` set (a continued or finished game), it
 clears bit 0 and publishes a zero primary rectangle (`0x0043BE0B`).
 
 **The visibility flag (STRONGLY INFERRED, read 2026-10-23).** At `0x0043B7DA..0x0043B7ED` the bridge's
