@@ -433,8 +433,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         {
             return;
         }
-        // 0x004386F0: a nonzero GenerateRandomness lets a wave through one update in (value + 1).
-        if (effect.GenerateRandomness != 0 && _random.NextInt(effect.GenerateRandomness + 1) != 0)
+        // 0x004386F0: the randomness test draws value + 1 every update even when the value is zero
+        // (0x00438856), so a nonzero value lets a wave through one update in (value + 1) and the
+        // stream advances either way.
+        if (_random.NextInt(effect.GenerateRandomness + 1) != 0)
         {
             return;
         }
@@ -519,8 +521,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     /// raised by its height range, about <paramref name="around"/>.</summary>
     private FpPosition3 DrawOrigin(EffectDef effect, FpPosition3 around)
     {
-        int radius = DrawExclusive(effect.InnerOriginRange * 23, effect.OuterOriginRange * 23);
+        // 0x00435660: the origin draws the angle before the radius, then the height.
         double angle = _random.NextInt(2048) * Math.PI / 1024;
+        int radius = DrawExclusive(effect.InnerOriginRange * 23, effect.OuterOriginRange * 23);
         return new FpPosition3(new Fp32(around.X.Raw + (int)(Math.Sin(angle) * radius)),
             new Fp32(around.Y.Raw - (int)(Math.Cos(angle) * radius)),
             new Fp32(around.Z.Raw + DrawExclusive(OriginHeight(effect.LowerHeightLimit), OriginHeight(effect.UpperHeightLimit))));
@@ -533,8 +536,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         bool exactOrigin = false, bool inheritVelocity = false)
     {
         bool drawn = replaced == null && !atExactPoint && !exactOrigin;
-        int radius = drawn ? DrawExclusive(effect.InnerOriginRange * 23, effect.OuterOriginRange * 23) : 0;
+        // 0x00435660: the origin draws the angle before the radius, then the height.
         double angle = drawn ? _random.NextInt(2048) * Math.PI / 1024 : 0;
+        int radius = drawn ? DrawExclusive(effect.InnerOriginRange * 23, effect.OuterOriginRange * 23) : 0;
         int x = request.Position.X.Raw + (int)(Math.Sin(angle) * radius);
         int y = request.Position.Y.Raw - (int)(Math.Cos(angle) * radius);
         int height = request.Position.Z.Raw + (drawn

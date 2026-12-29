@@ -135,15 +135,15 @@ public class ShotEffectEngineTests
         RoomConstructionParticles uniform = Model([Effect()], [moving]);
         uniform.Request(Request());
         uniform.AdvanceTo(new EffectTime(51));
-        // Seed7 ->3D20BDBA(origin angle261) ->E9DAB1D1(velocity angle1749).
+        // Seed 7: probability draw 3D20BDBA, origin E9DAB1D1 (1749), heading 9CCC40FC (1634).
         ConstructionParticle particle = Assert.Single(uniform.Particles);
-        Assert.Equal((-3253, -2490), (particle.VelocityX, particle.VelocityY));
+        Assert.Equal((-3913, -1213), (particle.VelocityX, particle.VelocityY));
         RoomConstructionParticles jet = Model([Effect() with { DirectionalSpread = 1 }], [moving]);
         jet.Request(Request());
         jet.AdvanceTo(new EffectTime(51));
-        // The third step9CCC40FC supplies2 of8: heading512+2-4=510.
+        // After the discarded uniform heading, ED4EA82B supplies 5 of 8: heading 512+5-4=513.
         particle = Assert.Single(jet.Particles);
-        Assert.Equal((4095, -25), (particle.VelocityX, particle.VelocityY));
+        Assert.Equal((4095, 13), (particle.VelocityX, particle.VelocityY));
     }
 
     [Fact]
