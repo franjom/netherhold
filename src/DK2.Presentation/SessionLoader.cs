@@ -15,8 +15,8 @@ namespace DK2.Presentation;
 /// come from the adapter's level loader (<see cref="CampaignLevelData.Load"/> over the install), the trigger tree is
 /// fresh (<see cref="CampaignSimulationFactory.Triggers"/>) and the world is loaded as DK2 loads a saved game
 /// (<see cref="WorldSnapshot.LoadGame"/>, ADR-0241): the snapshot is restored and every room chain comes back row-major,
-/// so a loaded game's state hash can differ from the saved run's where a room was chained otherwise. The saved profile
-/// is written to the profile file and not adopted: the next session reads it.</summary>
+/// so a loaded game's state hash can differ from the saved run's where a room was chained otherwise. The saved progress
+/// (<see cref="Restore"/>) is written to the profile file and not adopted: the next session reads it.</summary>
 public sealed class SessionLoader
 {
     private readonly CampaignProfileStore _profiles;
@@ -78,7 +78,31 @@ public sealed class SessionLoader
             throw new IOException("The campaign profile could not be read, so a save cannot be loaded.");
         }
 
-        CampaignProfileFile.Save(_profiles.Path, session.Profile);
+        CampaignProfileFile.Save(_profiles.Path, Restore(_profiles.Profile!, session.Profile, mode == GameSessionMode.Campaign));
         return GameSessionRequest.Resumed(new SessionResume(session, simulation));
+    }
+
+    /// <summary>The player's present profile with what DK2 takes from a save (<c>0x0055B980</c>): the level numbers and score blocks 1
+    /// to 7, and in the campaign the first 25 map statuses and the secret and special levels. The attempts, evil ratings, ranks,
+    /// My Pet Dungeon progress and the transfer creature stay.</summary>
+    private static CampaignProfile Restore(CampaignProfile present, CampaignProfile saved, bool campaign)
+    {
+        const int block = 17, statuses = 25;
+        CampaignProfile restored = present with
+        {
+            LevelNumber = saved.LevelNumber,
+            PetDungeonLevelNumber = saved.PetDungeonLevelNumber,
+            PlayerStatistics = [.. present.PlayerStatistics.Take(block), .. saved.PlayerStatistics.Skip(block)],
+            // 0x00561E00 marks each block it writes.
+            PlayerStatisticsValid = [present.PlayerStatisticsValid[0], 1, 1, 1, 1, 1, 1, 1],
+        };
+        return !campaign ? restored : restored with
+        {
+            PlayerLevelStatus = [.. saved.PlayerLevelStatus.Take(statuses), .. present.PlayerLevelStatus.Skip(statuses)],
+            SecretLevels = saved.SecretLevels,
+            SecretLevelsCompleted = saved.SecretLevelsCompleted,
+            SpecialLevelsCompleted = saved.SpecialLevelsCompleted,
+            SecretLevelNumber = saved.SecretLevelNumber,
+        };
     }
 }

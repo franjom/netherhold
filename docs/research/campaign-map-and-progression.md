@@ -222,6 +222,11 @@ status 1-25, Secret Levels, Secret Levels Completed, Secret Level Number and Spe
 Completed, each through its setter, so **loading a save overwrites the registry's campaign
 progress**. STRONGLY INFERRED.
 
+The block does not hold Total Evil Rating, Level Attempts, the keeper ranks, My Pet Dungeon progress or the transfer
+creature, so those stay as they are at the load. Mode 1 also restores byte `+0x50`, the hidden lands found in the level
+(`0x0055BB86`-`0x0055BB9D`), which ours keeps in the saved world. Built as `SessionLoader.Restore` (Q2424), without the
+options: our save does not hold them.
+
 ## Unread / next
 
 | Item | Next address |

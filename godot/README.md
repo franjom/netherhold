@@ -430,7 +430,7 @@ The in-game scene loads the profile on the first save or load, from the same pat
 (`UserFolders.LoadProfile`):
 
 - a save writes `<saves>/<name>.dk2g`, the profile file if it is missing, and the profile again when a played slot has a new carry;
-- a load overwrites the profile file with the save's profile;
+- a load puts the save's campaign progress back into the profile file, as DK2 does (Q2424);
 - a `--from-map` level end writes the profile: the level statistics once per player, the result once (the played slot's
   status and attempts), the carry and, at level start, the cleared transfer creature;
 - with a corrupt profile (current policy, an owner product decision) a save still works and keeps the profile in memory with no
@@ -691,7 +691,7 @@ To drive the pointer in a capture, add `--pointer-path` to those arguments, e.g.
 `InGameHud.tscn` reads the saved settings (speed, key bindings, HUD scale) when it starts, so a capture recipe passes
 `-- --settings <temp file>` to repeat the same frames and not depend on the player's `user://game-settings.ini`. A recipe that saves or loads
 (`--save-as`, `--load`, or a press on the Save or Load page) passes `--saves <temp dir>` and `--profile <temp file>` too: a save writes
-the profile if it is missing and a load overwrites it with the save's profile; a `--from-map` run writes the profile at the level end,
+the profile if it is missing and a load puts the save's campaign progress back into it; a `--from-map` run writes the profile at the level end,
 so it passes `--profile <temp file>` too. The main
 scene now loads the profile and hi-scores too, so its recipe also passes `-- --profile <temp file> --hiscores <temp file>`
 (with `--settings` if it opens the HUD); otherwise a run reads, and on a first start creates, the player's own files.

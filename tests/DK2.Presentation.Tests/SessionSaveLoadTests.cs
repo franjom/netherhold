@@ -326,11 +326,11 @@ public sealed class SessionSaveLoadTests : IDisposable
     }
 
     [Fact]
-    public void ALoadWritesTheSavedProfileToTheProfileFileWithoutAdoptingIt()
+    public void ALoadWritesTheRestoredProfileToTheProfileFileWithoutAdoptingIt()
     {
         CampaignLevelData level = Level();
         GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false);
-        CampaignProfile saved = CampaignProgression.EnsureOpenMap(new CampaignProfile { LevelNumber = 11, PlayerValues = [42, 0, 0, 0, 0, 0, 0, 0] });
+        CampaignProfile saved = CampaignProgression.EnsureOpenMap(new CampaignProfile { LevelNumber = 11, PlayerStatisticsValid = [0, 1, 1, 1, 1, 1, 1, 1] });
         string path = SavedSessionFile.PathForName(_root, "theirs");
         SavedSessionFile.Save(path, new SavedSession(new SavedSessionHeader("Level5", (byte)GameSessionMode.Campaign, 0, SavedAt, "theirs"),
             WorldSnapshot.ToBytes(simulation), saved));
@@ -343,6 +343,64 @@ public sealed class SessionSaveLoadTests : IDisposable
         Assert.Equal(Bytes(saved), File.ReadAllBytes(ProfilePath));
         Assert.Same(live, store.Profile);
         Assert.Equal(0, _profileLoads);
+    }
+
+    /// <summary>Q2424: what a load puts back and what stays the player's own (<c>0x0055B980</c>). Outside the campaign only the
+    /// level numbers and the score blocks go back.</summary>
+    [Theory]
+    [InlineData(GameSessionMode.Campaign, true)]
+    [InlineData(GameSessionMode.MyPetDungeon, false)]
+    public void ALoadRestoresOnlyTheProgressDk2Restores(GameSessionMode mode, bool campaign)
+    {
+        CampaignLevelData level = Level(campaign ? "Level5" : "mpd1");
+        GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false, mode);
+        CampaignProfile old = Filled(1), present = Filled(100);
+        string path = SavedSessionFile.PathForName(_root, "older");
+        SavedSessionFile.Save(path, new SavedSession(new SavedSessionHeader(level.Name, (byte)mode, 0, SavedAt, "older"),
+            WorldSnapshot.ToBytes(simulation), old));
+        CampaignProfileStore store = Store();
+        store.Load(ProfilePath, GameSessionMode.Campaign, FrontEndPage.None);
+        store.Profile = present;
+
+        Loader(store, level).Load(path);
+
+        CampaignProfile after = CampaignProfileFile.Read(File.ReadAllBytes(ProfilePath));
+        CampaignProfile progress = campaign ? old : present;
+        Assert.Equal((old.LevelNumber, old.PetDungeonLevelNumber, progress.SecretLevelNumber),
+            (after.LevelNumber, after.PetDungeonLevelNumber, after.SecretLevelNumber));
+        Assert.Equal(progress.PlayerLevelStatus.Take(25).Concat(present.PlayerLevelStatus.Skip(25)), after.PlayerLevelStatus);
+        Assert.Equal(progress.SecretLevels, after.SecretLevels);
+        Assert.Equal(progress.SecretLevelsCompleted, after.SecretLevelsCompleted);
+        Assert.Equal(progress.SpecialLevelsCompleted, after.SpecialLevelsCompleted);
+        Assert.Equal(present.PlayerStatistics.Take(17).Concat(old.PlayerStatistics.Skip(17)), after.PlayerStatistics);
+        Assert.Equal([present.PlayerStatisticsValid[0], 1, 1, 1, 1, 1, 1, 1], after.PlayerStatisticsValid);
+
+        Assert.Equal((present.TransferCreatureId, present.TransferCreatureLevel, present.IsUserPetDungeon, present.LastPetDungeonEvilRating),
+            (after.TransferCreatureId, after.TransferCreatureLevel, after.IsUserPetDungeon, after.LastPetDungeonEvilRating));
+        Assert.Equal(present.TotalEvilRating, after.TotalEvilRating);
+        Assert.Equal(present.LevelAttempts, after.LevelAttempts);
+        Assert.Equal(present.PetDungeonLevelsCompleted, after.PetDungeonLevelsCompleted);
+        Assert.Equal(present.PlayerValues, after.PlayerValues);
+        Assert.Same(present, store.Profile);
+    }
+
+    /// <summary>A profile whose every value differs from another <paramref name="seed"/>'s.</summary>
+    private static CampaignProfile Filled(uint seed)
+    {
+        uint[] Values(int count)
+        {
+            return [.. Enumerable.Range(0, count).Select(i => seed + (uint)i)];
+        }
+
+        return new CampaignProfile
+        {
+            LevelNumber = (byte)seed, PetDungeonLevelNumber = (byte)(seed + 1), TransferCreatureId = (byte)(seed + 2),
+            TransferCreatureLevel = (byte)(seed + 3), SecretLevelNumber = seed, IsUserPetDungeon = seed == 1,
+            LastPetDungeonEvilRating = seed, TotalEvilRating = Values(40), LevelAttempts = Values(40),
+            PlayerLevelStatus = [.. Enumerable.Repeat(seed == 1 ? CampaignLevelStatus.Open : CampaignLevelStatus.Won, 40)],
+            SecretLevels = Values(16), SecretLevelsCompleted = Values(16), SpecialLevelsCompleted = Values(16),
+            PetDungeonLevelsCompleted = Values(7), PlayerStatistics = Values(8 * 17), PlayerStatisticsValid = Values(8), PlayerValues = Values(8),
+        };
     }
 
     [Fact]
