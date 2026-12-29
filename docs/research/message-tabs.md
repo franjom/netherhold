@@ -45,7 +45,7 @@ NeedsTab clears at age 200 ticks (50 s at 4 ticks a second). The handled bit
 `+0x28` is not tested. Unused slot widgets are hidden. There is no scrolling: a
 ninth record is not shown until an older one leaves. The pass runs only while
 `0x00759C29` is non-zero; [0x0042B410](functions/0042B410.md) hides all slots
-([0x00423F30](functions/00423F30.md)) when it is nonzero (writer unread).
+([0x00423F30](functions/00423F30.md)) when it is nonzero and toggles it through `0x00560C40`.
 
 Slot n sits at local x = (n + 1) * 88, or (n + 2) * 88 in mode 3 (after Ally).
 
