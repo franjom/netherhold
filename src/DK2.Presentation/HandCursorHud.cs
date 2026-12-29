@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using System.Numerics;
+using DK2.Simulation;
 using DK2.Art.Textures;
 using DK2.Data.Wad;
 
@@ -26,13 +27,34 @@ public enum HandPointer
 /// and scaled by the HUD factor about the pointer.</summary>
 public static class HandCursorHud
 {
-    /// <summary>The pointer of a frame. While a camera path, a letterbox or a result takes the input DK2 submits an empty cursor
-    /// (<c>0x0040AE03</c>-<c>0x0040AE17</c>, a result also at <c>0x0040AD07</c>-<c>0x0040AD37</c>), so nothing shows.</summary>
+    /// <summary>The pointer of a frame: nothing where DK2 submits an empty cursor
+    /// (<see cref="PointerDrawn"/>).</summary>
+    /// <param name="drawn">DK2 draws a cursor in this view.</param>
     /// <param name="pointerHere">The window has the focus and the pointer is over it.</param>
     /// <param name="heldByView">The possession view holds the pointer.</param>
-    public static HandPointer PointerFor(HudVisibility visibility, bool pointerHere, bool heldByView)
+    public static HandPointer PointerFor(bool drawn, bool pointerHere, bool heldByView)
     {
-        return !pointerHere || heldByView ? HandPointer.System : visibility.AllowOrdinaryInput ? HandPointer.Hand : HandPointer.None;
+        return !pointerHere || heldByView ? HandPointer.System : drawn ? HandPointer.Hand : HandPointer.None;
+    }
+
+    /// <summary>Whether DK2 draws a cursor at all: not on a camera path nor, outside possession, under a letterbox
+    /// (<c>0x0044D620</c> at <c>0x0040AE10</c>), and not once the level has a result, except a won
+    /// My Pet Dungeon level (<c>0x0040AD07</c>-<c>0x0040AD37</c>, <c>0x00403B29</c>-<c>0x00403B4F</c>). Unlike the input gate it passes in a possession, so Options opened there has one.</summary>
+    public static bool PointerDrawn(ScriptedViewDirector view, ClassicHudControls controls, bool possessionView, GameMode mode, byte status)
+    {
+        if (view is null)
+        {
+            throw new ArgumentNullException(nameof(view));
+        }
+
+        if (controls is null)
+        {
+            throw new ArgumentNullException(nameof(controls));
+        }
+
+        CameraModeId camera = possessionView ? CameraModeId.Possession : CameraModeId.Dungeon;
+        return view.HudFor((ClassicCameraMode)camera.Value).ShowNormalHud
+            && (!controls.InputSuppressed || (mode == GameMode.MyPetDungeon && status == PlayerStatus.Won));
     }
 
     /// <summary>The kind's sprite sheet as a HUD image: its file name in Sprite.WAD, green keyed.</summary>

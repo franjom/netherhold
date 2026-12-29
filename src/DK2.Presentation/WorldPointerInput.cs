@@ -35,18 +35,15 @@ public readonly record struct WorldPointerFrame(
     bool Watching = false);
 
 /// <summary>
-/// The gates a frame's pointer passes
-/// on its way to a world command, in order. Without ordinary input (a camera path, the letterbox, the result) the world
-/// drag is dropped. Possessing, the pointer is the view's: only a modal panel takes its presses, and the drag is dropped.
-/// The HUD is offered a press before the hand, as DK2's router does (<c>0x004065E3</c>): <see cref="HudPressRouter"/>, then the
-/// host's minimap, and a press anywhere on a panel goes no further, so it neither uses nor cancels the armed tool. A running drag
-/// skips the HUD (<c>+0x10C</c>, <c>0x004065CB</c>): its release over a panel completes it on the tile underneath.
-/// Then a held choice's press (<see cref="WorldClickCommands"/>) takes the frame.
-/// Else the tool is selected, and a frame with no press or release ends. Last, the
-/// <see cref="PlayerIntent"/> is built and journalled, translated over a snapshot of the world (with the hover for the
-/// Hand and Slap), and each command posted through <see cref="PickupFlow"/> with its cursor, cast hand and tag preview.
-/// A watching frame stops after the HUD, the Query tool and the minimap: the panels, the full map, the overview's focus,
-/// a creature's details and the camera still answer, but no press reaches the world or posts a command.
+/// The gates a frame's pointer passes on its way to a world command, in order. Without ordinary input (a camera path, the
+/// letterbox, the result) the world drag is dropped. Possessing, only a modal panel takes its presses, and the drag is dropped.
+/// <see cref="HudPressRouter"/>, then the host's minimap, are offered a press before the hand (<c>0x004065E3</c>); one on a panel
+/// goes no further, so it neither uses nor cancels the armed tool. A running drag skips the HUD (<c>+0x10C</c>,
+/// <c>0x004065CB</c>): its release over a panel completes it on the tile underneath. Then a held choice's press
+/// (<see cref="WorldClickCommands"/>) takes the frame. Else the tool is selected, and a frame with no press or release ends.
+/// Last, the <see cref="PlayerIntent"/> is built and journalled, translated over a snapshot of the world, and each command posted
+/// through <see cref="PickupFlow"/> with its cursor, cast hand and tag preview. A watching frame stops after the HUD, the Query
+/// tool and the minimap: no press reaches the world or posts a command.
 /// </summary>
 public sealed class WorldPointerInput
 {
@@ -212,7 +209,7 @@ public sealed class WorldPointerInput
     }
 
     /// <summary>Offers the frame's press to the panels, then the minimap; true when the HUD has it, a press on a panel that
-    /// does nothing with it included (<c>0x0052C0A0</c>, <c>0x004065EA</c>).</summary>
+    /// does nothing with it included (DK2 lets a blank part of a menu with widgets through, <c>0x0052C2E2</c>, Q2423).</summary>
     private bool HudTakes(in WorldPointerFrame frame, WorldState world, GameDatabase database, List<PlayerCommand> pending)
     {
         if (_presses.Route(frame.Press, world, database, frame.Milliseconds, pending, watching: frame.Watching))

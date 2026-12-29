@@ -1116,8 +1116,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         bool inside = _pointerInWindow && GetViewport().GetVisibleRect().HasPoint(_pointer);
-        HandPointer pointer = HandCursorHud.PointerFor(visibility, Focused && inside, PossessionPointerHeld);
-        bool allowed = pointer == HandPointer.Hand;
+        HandPointer pointer = HandCursorHud.PointerFor(HandCursorHud.PointerDrawn(_scriptedView!, _hudControls, _possession?.CameraHeld == true,
+            _simulation!.World.GameMode, _simulation!.World.Player(_viewer).Status), Focused && inside, PossessionPointerHeld);
+        bool allowed = pointer == HandPointer.Hand && visibility.AllowOrdinaryInput;
         bool entryFeedback = PossessionHighlight.TransitionPointerFeedback(_possession, menuVisibility) && Focused && inside;
         bool feedbackAllowed = allowed || entryFeedback;
         // A running drag follows the pointer under the panels (0x004096F2-0x00409705).
@@ -1153,7 +1154,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             hover = _hudHover!.Capture(this, _resourceFacts);
         }
 
-        return new FrameHover(pointer, entryFeedback, feedbackAllowed, overHud, pick, hover,
+        return new FrameHover(pointer, allowed, entryFeedback, feedbackAllowed, overHud, pick, hover,
             pick != null && _pointerPick?.Memory.Restored == true);
     }
 
@@ -1163,17 +1164,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         return _input.DragFrom(_tools.ActiveTool) != null;
     }
 
-    private readonly record struct FrameHover(HandPointer Pointer, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,
-        WorldHoverHit? Pick, HoverTextSnapshot Text, bool Remembered)
-    {
-        public bool Allowed
-        {
-            get
-            {
-                return Pointer == HandPointer.Hand;
-            }
-        }
-    }
+    private readonly record struct FrameHover(HandPointer Pointer, bool Allowed, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,
+        WorldHoverHit? Pick, HoverTextSnapshot Text, bool Remembered);
 
     /// <summary>Advance simulation time through <see cref="FrameDriver"/>. Apply ready drops, then
     /// observe the tick gate. The gate prevents turns from running or accruing while it holds.

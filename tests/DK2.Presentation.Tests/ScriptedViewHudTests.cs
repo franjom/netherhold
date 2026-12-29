@@ -42,16 +42,44 @@ public sealed class ScriptedViewHudTests
         director.Emit(Request(new ScriptedViewRequest(ScriptedViewKind.Letterbox, Viewer, 0, default, true)));
         director.Update(100, 0);
         Assert.Equal(HandPointer.None, Pointer());
-        HudVisibility letterboxed = director.PlayedHud(controls, ClassicCameraMode.Dungeon);
-        Assert.Equal(HandPointer.System, HandCursorHud.PointerFor(letterboxed, pointerHere: false, heldByView: false));
-        Assert.Equal(HandPointer.System, HandCursorHud.PointerFor(letterboxed, pointerHere: true, heldByView: true));
+        Assert.Equal(HandPointer.System, HandCursorHud.PointerFor(drawn: false, pointerHere: false, heldByView: false));
+        Assert.Equal(HandPointer.System, HandCursorHud.PointerFor(drawn: false, pointerHere: true, heldByView: true));
 
-        Assert.Equal(HandPointer.None, HandCursorHud.PointerFor(HudVisibilityRules.ForCamera(CameraModeId.ScriptedPath, 0), true, false));
+        director = new ScriptedViewDirector(Viewer, _ => [.. Enumerable.Repeat(new KcsFrame(0, 0, -3f, new KcsRotation(1, 0, 0, 0, 1, 0, 0, 0, 1), 1f, 12000f), 33)], _ => null);
+        director.Emit(Request(new ScriptedViewRequest(ScriptedViewKind.CameraPath, Viewer, 1, default, false)));
+        director.Update(0, 0);
+        Assert.True(director.PathPlaying);
+        Assert.Equal(HandPointer.None, Pointer());
 
         HandPointer Pointer()
         {
-            return HandCursorHud.PointerFor(director.PlayedHud(controls, ClassicCameraMode.Dungeon), pointerHere: true, heldByView: false);
+            return HandCursorHud.PointerFor(HandCursorHud.PointerDrawn(director, controls, possessionView: false, GameMode.Campaign, PlayerStatus.Playing), pointerHere: true, heldByView: false);
         }
+    }
+
+    /// <summary>The draw gate passes the possession views, a letterbox or not (0x0044D633-0x0044D63D), so Options opened while
+    /// possessing has a pointer; a won My Pet Dungeon level keeps it, a lost one does not
+    /// (0x0040AD10-0x0040AD13, 0x00403A52-0x00403B4F).</summary>
+    [Fact]
+    public void OptionsInAPossessionAndAWonPetDungeonKeepThePointer()
+    {
+        var director = new ScriptedViewDirector(Viewer, _ => null, _ => null);
+        var controls = new ClassicHudControls();
+        controls.Apply(ClassicHudAction.ToggleOptions);
+        director.Update(0, 0);
+        Assert.True(HandCursorHud.PointerDrawn(director, controls, possessionView: true, GameMode.Campaign, PlayerStatus.Playing));
+
+        director.Emit(Request(new ScriptedViewRequest(ScriptedViewKind.Letterbox, Viewer, 0, default, true)));
+        director.Update(100, 0);
+        Assert.True(HandCursorHud.PointerDrawn(director, controls, possessionView: true, GameMode.Campaign, PlayerStatus.Playing));
+        Assert.False(HandCursorHud.PointerDrawn(director, controls, possessionView: false, GameMode.Campaign, PlayerStatus.Playing));
+
+        var won = new ScriptedViewDirector(Viewer, _ => null, _ => null);
+        controls = new ClassicHudControls();
+        controls.UpdateResult(new HudResultState(HasResult: true));
+        Assert.True(HandCursorHud.PointerDrawn(won, controls, possessionView: false, GameMode.MyPetDungeon, PlayerStatus.Won));
+        Assert.False(HandCursorHud.PointerDrawn(won, controls, possessionView: false, GameMode.MyPetDungeon, PlayerStatus.Lost));
+        Assert.False(HandCursorHud.PointerDrawn(won, controls, possessionView: false, GameMode.Campaign, PlayerStatus.Won));
     }
 
     [Fact]
