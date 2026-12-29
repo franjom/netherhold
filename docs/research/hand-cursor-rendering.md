@@ -117,7 +117,7 @@ and `+0x10C` is zero, behind gates `0x0044D620` and player `+0x19A` == 0.
 - failing that, set to 1 when `0x0041FDF0` hits one of the `+0x4E7D` icon rectangles (26-byte entries, count `+0x4F09`), and cleared otherwise;
 - also cleared at `0x0040588B`.
 
-That makes it a pointer-over-GUI flag. The widget list's coverage of the whole HUD is unchecked. Whether a held item overrides state 2 over the HUD in DK2 is unread; ours lets the held item win.
+That makes it a pointer-over-GUI flag. The widget list's coverage of the whole HUD is unchecked. A held item does not override state 2 over the HUD in DK2 (`0x0040BC9E`-`0x0040BCBC`, `0x0040ADA1`); ours lets the held item win (Q2275).
 The owner sees the small pointing finger over the minimap corners and tabs; the
 adapter uses it over the whole HUD in every tool mode: `0x0040BBE0` requests state 2
 over the GUI before its tool-mode switch (read 2026-11-05).
