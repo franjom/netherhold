@@ -145,9 +145,52 @@ public class ViewEffectParticleTests
         Assert.All(model.Particles, p => Assert.Equal(8192, p.HeightRaw));
     }
 
+    [Fact]
+    public void AGroupPartBornBelowTheFloorTakesTheBirthFloorResponse_AndTheOneAboveStaysPut()
+    {
+        // Q620: like every element a group member is initialised through 0x00435F20, which runs the
+        // birth floor test (0x00435FDA) before the launch velocity is installed. Below is born at
+        // 8192 - 4096 and is reflected by its elasticity (32768 halves the 4096 penetration, to
+        // 8192 + 2048 = 10240); Above is born at 8192 + 4096, takes no contact and keeps its
+        // born height.
+        var model = new RoomConstructionParticles(GroupDatabase(elasticity: 32768), 7,
+            () => new EffectTime(0), floorHeight: _ => new Fp32(8192),
+            groupParts: name => name == "Group_test"
+                ? [new EffectGroupPart("Below", 0, 0, -4096), new EffectGroupPart("Above", 0, 0, 4096)]
+                : null);
+        model.Request(new ViewEffectRequest(new EffectId(30), PlayerIds.FirstKeeper,
+            new FpPosition3(new Fp32(10240), new Fp32(14336), new Fp32(8192))));
+        ConstructionParticle below = model.Particles.Single(p => p.MeshEntry == "Below");
+        ConstructionParticle above = model.Particles.Single(p => p.MeshEntry == "Above");
+        Assert.Equal(10240, below.HeightRaw);
+        Assert.Equal(12288, above.HeightRaw);
+    }
+
     private static Fp32 ChildFloor(FpPosition3 point)
     {
         return new Fp32(point.X.Raw == 10240 && point.Y.Raw == 14336 ? 4096 : 8192);
+    }
+
+    /// <summary>A group-art effect (type 8) whose members are one authored element, like the shipped
+    /// Heart plug burst (215); the member's elasticity and the part offsets control the floor contact.</summary>
+    private static GameDatabase GroupDatabase(int elasticity)
+    {
+        var art = new KwdArtResource("sprite", 0, new byte[12], 3, 0, 0, 0);
+        var part = new EffectElementDef([])
+        {
+            Name = "part", EffectElementId = 31, ArtResource = art,
+            MinHp = 20, MaxHp = 20, MinScale = 1024, MaxScale = 1024,
+            Elasticity = elasticity,
+        };
+        var effect = new EffectDef([])
+        {
+            Name = "group", EffectId = 30,
+            ArtResource = new KwdArtResource("Group_test", 0, new byte[12], 8, 0, 0, 0),
+            Light = new KwdLight(0, 0, 0, 0, 0, 0, 0, 0, 0),
+            GenerationType = 4, ElementsPerTurn = 0, GenerateIds = [31],
+            MinHp = 1, MaxHp = 1,
+        };
+        return new GameDatabase([], [], [], new GlobalVariables(), effects: [effect], effectElements: [part]);
     }
 
     private static SimEvent Request()

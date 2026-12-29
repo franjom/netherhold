@@ -399,5 +399,5 @@ with the native profile throughout its lifetime. The former adapter failed
 with256 births; the corrected adapter matches the full native profile and
 renders a visible broad burst before expiry. Captures use original art in a
 fixed diagnostic view; pixel parity and native frame pacing are not established.
-Ordinary-element birth floor/launch ordering is corrected; [Q620](open-questions.md)
-retains the group-piece and contact-child initialization boundaries.
+Ordinary and GROUP birth floor response is built; [00435F20](functions/00435F20.md)
+scopes the remaining [Q620](open-questions.md) contact-child initialization and birth-order residuals.

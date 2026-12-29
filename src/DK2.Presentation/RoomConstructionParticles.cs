@@ -636,13 +636,12 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             particle.InitialScale = particle.ScaleTarget = Fp32.One;
             particle.ScaleIncrement = 0;
         }
-        else
-        {
-            // 0x00435FDA positions against the floor before authored launch velocity and HP are installed.
-            (int xLaunch, int yLaunch, int zLaunch) = (particle.VelocityX, particle.VelocityY, particle.VelocityZ);
-            ApplyFloorContact(particle, initializing: true);
-            (particle.VelocityX, particle.VelocityY, particle.VelocityZ) = (xLaunch, yLaunch, zLaunch);
-        }
+        // 0x00435FDA positions against the floor before authored launch velocity and HP are
+        // installed, for every element the allocator (0x004352E0) sends through this initializer,
+        // group part included; the launch velocity is reinstalled afterwards (Q620).
+        (int xLaunch, int yLaunch, int zLaunch) = (particle.VelocityX, particle.VelocityY, particle.VelocityZ);
+        ApplyFloorContact(particle, initializing: true);
+        (particle.VelocityX, particle.VelocityY, particle.VelocityZ) = (xLaunch, yLaunch, zLaunch);
         int spinRange = effect.SpriteSpinRateRange * 8;
         particle.HeadingSpinRaw = replaced?.HeadingSpinRaw ?? DrawAngularOffset(spinRange).Value;
         particle.PitchSpinRaw = replaced?.PitchSpinRaw ?? DrawAngularOffset(spinRange).Value;

@@ -71,8 +71,8 @@ previous unsigned conversion placed the stars hundreds of tiles above the target
 The prior remake birth contact ran after launch initialization: it erased the
 zero-elasticity stars' horizontal motion and produced a vertical column. Birth
 positioning now preserves the subsequent authored launch velocity and HP, including
-for below-floor kill/stop flags; movement contact is unchanged. General group-part
-and contact-child birth ordering remains outside this correction (Q620).
+for below-floor kill/stop flags; movement contact is unchanged. GROUP birth floor
+response is built; [00435F20](functions/00435F20.md) scopes the remaining contact-child initialization/order (Q620).
 Godot supplies the same existing frame clock used by its other effects and
 possession input; the default draw-list stopwatch must not expire a burst against
 wall time while Movie Maker advances the fly-in on fixed frame time.

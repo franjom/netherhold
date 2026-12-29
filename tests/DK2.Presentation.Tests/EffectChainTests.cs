@@ -99,18 +99,20 @@ public class EffectChainTests
     }
 
     [Fact]
-    public void AGroupPartIsBornBelowTheFloorWithoutDying_AndTakesTheGroupRecordsScale()
+    public void AGroupPartTakesTheBirthFloorResponse_WithoutDying_AndTakesTheGroupRecordsScale()
     {
         // Like the shipped 215 and its element 396: the part dies at the floor (flag 1) and has no
         // scale range, and the Heart's KMF offsets put every member just below the lid's height.
-        // 0x004347E0 allocates each member through 0x004352E0 and 0x00435F20, neither of which
-        // tests the floor; the member's resource record carries scale 0x1000 (0x004358C0).
+        // 0x004347E0 allocates each member through 0x004352E0 and 0x00435F20, which runs the birth
+        // floor test (0x00435FDA) before the launch velocity is installed: the flag-1 kill is
+        // overwritten by the authored HP and the elasticity-0 bounce clamps the part to the floor.
+        // The member's resource record carries scale 0x1000 (0x004358C0).
         var model = new RoomConstructionParticles(Database(0, partFlags: 1, partScale: 0), 7,
             () => new EffectTime(0), floorHeight: _ => new Fp32(8192),
             groupParts: name => name == "Group_test" ? [new EffectGroupPart("PartA", 0, 0, -400)] : null);
         model.Request(new ViewEffectRequest(new EffectId(Grouped), PlayerIds.FirstKeeper, Point(8192)));
         ConstructionParticle part = Assert.Single(model.Particles);
-        Assert.Equal(8192 - 400, part.HeightRaw);
+        Assert.Equal(8192, part.HeightRaw);
         Assert.Equal(4096, part.ScaleRaw);
     }
 
@@ -272,8 +274,10 @@ public class EffectChainTests
     public void TheHeartPlugsNinePiecesFlyOnTheirFirstUpdate_IfKmfGroupZPointsDown()
     {
         // Effect 215 at the plug's height with the floor there: every member of Group_plugbroke is
-        // born just under it (its KMF z read as down, INFERRED) and its first step (element 396's
-        // vz 16384..22528 less mass 1638) lifts it clear (heart-intro.md section 3).
+        // born just under it (its KMF z read as down, INFERRED) and takes the birth floor response
+        // (0x00435FDA), landing at or above the floor (the flag-1 kill is overwritten by the authored
+        // HP); its first step (element 396's vz 16384..22528 less mass 1638) lifts it clear
+        // (heart-intro.md section 3).
         string install = Dk2InstallGate.Path;
         GameDatabase database = DK2.Data.GameDatabaseLoader.Load(install);
         using var art = DK2.Art.InstallArtProvider.Open(install, database);
@@ -289,7 +293,7 @@ public class EffectChainTests
             floorHeight: _ => new Fp32(Fp32.One), groupParts: Parts);
         model.Request(new ViewEffectRequest(new EffectId(215), PlayerIds.FirstKeeper, Point(Fp32.One)));
         Assert.Equal(9, model.Particles.Count(p => p.MeshEntry != null));
-        Assert.All(model.Particles, p => Assert.True(p.HeightRaw < Fp32.One));
+        Assert.All(model.Particles, p => Assert.True(p.HeightRaw >= Fp32.One));
         model.AdvanceTo(new EffectTime(51));
         Assert.Equal(9, model.Particles.Count(p => p.MeshEntry != null));
         Assert.All(model.Particles, p => Assert.True(p.HeightRaw > Fp32.One && p.ScaleRaw == Fp32.One));
