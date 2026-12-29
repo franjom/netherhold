@@ -24,7 +24,7 @@ public partial class ClassicHandCursor : Node
     /// <summary>The HUD scale percent, which scales the hand about the pointer.</summary>
     public int UiScale { get; set; } = 100;
 
-    /// <summary>Whether the OS pointer is hidden while the hand shows.</summary>
+    /// <summary>Whether the OS pointer is hidden while the hand, or no pointer, shows.</summary>
     public bool ManageSystemPointer { get; set; } = true;
 
     /// <summary>Opens the cursor over <paramref name="sheets"/>, which the caller disposes, and decodes every kind's sheet
@@ -74,31 +74,35 @@ public partial class ClassicHandCursor : Node
         _layer.MoveChild(item, 0);
     }
 
-    /// <summary>Shows <paramref name="kind"/> at its animation frame, or hides the hand (and gives the
-    /// pointer back) when not <paramref name="visible"/> or the kind is the default.</summary>
-    public void Update(HandCursorKind kind, bool visible, long milliseconds)
+    /// <summary>Shows <paramref name="kind"/> at its animation frame when <paramref name="pointer"/> is the Hand. Otherwise, or
+    /// for the default kind, hides the hand and gives the pointer back, or keeps it hidden too for <see cref="HandPointer.None"/>.</summary>
+    public void Update(HandCursorKind kind, HandPointer pointer, long milliseconds)
     {
         if (_canvas == null)
         {
             return;
         }
 
-        if (!visible || kind == HandCursorKind.Default)
+        if (pointer != HandPointer.Hand || kind == HandCursorKind.Default)
         {
             _kind = HandCursorKind.Default;
             _canvas.Visible = false;
             _animation.Reset();
-            RestorePointer();
+            if (pointer == HandPointer.None)
+            {
+                HidePointer();
+            }
+            else
+            {
+                RestorePointer();
+            }
+
             return;
         }
         _kind = kind;
         _sheetFrame = _animation.Advance(kind, milliseconds);
         _canvas.Visible = true;
-        if (ManageSystemPointer && Input.MouseMode == Input.MouseModeEnum.Visible)
-        {
-            Input.MouseMode = Input.MouseModeEnum.Hidden;
-            _ownsPointer = true;
-        }
+        HidePointer();
     }
 
     /// <summary>Places the shown frame with its anchor on <paramref name="pointer"/> (screen pixels from the top left).</summary>
@@ -121,6 +125,15 @@ public partial class ClassicHandCursor : Node
         HandCursorHud.Draw(_frame, _kind, _sheetFrame, new System.Numerics.Vector2(pointer.X, pointer.Y), screen,
             new HudScaleLayout(width, height, UiScale).Factor);
         _canvas.Present(_frame, Vector2.Zero, screen.Scale, 1);
+    }
+
+    private void HidePointer()
+    {
+        if (ManageSystemPointer && Input.MouseMode == Input.MouseModeEnum.Visible)
+        {
+            Input.MouseMode = Input.MouseModeEnum.Hidden;
+            _ownsPointer = true;
+        }
     }
 
     private void RestorePointer()

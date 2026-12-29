@@ -1087,7 +1087,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         DrawHeldDangle(target.Allowed && feedback.Dangle, milliseconds);
-        _handCursor!.Update(feedback.Cursor, target.Allowed, milliseconds);
+        _handCursor!.Update(feedback.Cursor, target.Pointer, milliseconds);
         _handCursor!.Draw(_pointer);
         _hover!.Draw(target.Text, _pointer, feedback.TooltipReach, milliseconds);
         PlacementFeedback placement = feedback.Placement;
@@ -1116,7 +1116,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         bool inside = _pointerInWindow && GetViewport().GetVisibleRect().HasPoint(_pointer);
-        bool allowed = visibility.AllowOrdinaryInput && Focused && inside && !PossessionPointerHeld;
+        HandPointer pointer = HandCursorHud.PointerFor(visibility, Focused && inside, PossessionPointerHeld);
+        bool allowed = pointer == HandPointer.Hand;
         bool entryFeedback = PossessionHighlight.TransitionPointerFeedback(_possession, menuVisibility) && Focused && inside;
         bool feedbackAllowed = allowed || entryFeedback;
         // A running drag follows the pointer under the panels (0x004096F2-0x00409705).
@@ -1152,7 +1153,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             hover = _hudHover!.Capture(this, _resourceFacts);
         }
 
-        return new FrameHover(allowed, entryFeedback, feedbackAllowed, overHud, pick, hover,
+        return new FrameHover(pointer, entryFeedback, feedbackAllowed, overHud, pick, hover,
             pick != null && _pointerPick?.Memory.Restored == true);
     }
 
@@ -1162,8 +1163,17 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         return _input.DragFrom(_tools.ActiveTool) != null;
     }
 
-    private readonly record struct FrameHover(bool Allowed, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,
-        WorldHoverHit? Pick, HoverTextSnapshot Text, bool Remembered);
+    private readonly record struct FrameHover(HandPointer Pointer, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,
+        WorldHoverHit? Pick, HoverTextSnapshot Text, bool Remembered)
+    {
+        public bool Allowed
+        {
+            get
+            {
+                return Pointer == HandPointer.Hand;
+            }
+        }
+    }
 
     /// <summary>Advance simulation time through <see cref="FrameDriver"/>. Apply ready drops, then
     /// observe the tick gate. The gate prevents turns from running or accruing while it holds.
@@ -2496,7 +2506,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 return;
             }
             // Reset the hand, release the panel's press, then drop the world drag.
-            _handCursor?.Update(HandCursorKind.Default, false, (long)(_elapsed * 1000));
+            _handCursor?.Update(HandCursorKind.Default, HandPointer.System, (long)(_elapsed * 1000));
             PointerGestures.CancelAll(_panel, _input, _cursorFeedback);
             return;
         }

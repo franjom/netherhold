@@ -86,7 +86,7 @@ public partial class InGameHud
             GD.PushError("DK2.Godot: ", error.ToString());
         }
 
-        _handCursor?.Update(HandCursorKind.Default, false, (long)(_elapsed * 1000));
+        _handCursor?.Update(HandCursorKind.Default, HandPointer.System, (long)(_elapsed * 1000));
         CapturePointer(false);
         if (_soundOutput != null)
         {

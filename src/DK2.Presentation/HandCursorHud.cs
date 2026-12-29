@@ -8,11 +8,33 @@ using DK2.Data.Wad;
 
 namespace DK2.Presentation;
 
+/// <summary>Which pointer a drawn frame shows.</summary>
+public enum HandPointer
+{
+    /// <summary>The operating system's: the window or the pointer is elsewhere, or the view holds it.</summary>
+    System,
+
+    /// <summary>The Hand.</summary>
+    Hand,
+
+    /// <summary>None at all.</summary>
+    None,
+}
+
 /// <summary>The hand cursor as one <see cref="HudFrame"/> quad, for a renderer that draws it through its HUD canvas (the Godot
 /// adapter, plan step 3e): the kind's sheet with its green keyed out, the frame's row, placed by <see cref="HandCursor.Place"/>
 /// and scaled by the HUD factor about the pointer.</summary>
 public static class HandCursorHud
 {
+    /// <summary>The pointer of a frame. While a camera path, a letterbox or a result takes the input DK2 submits an empty cursor
+    /// (<c>0x0040AE03</c>-<c>0x0040AE17</c>, a result also at <c>0x0040AD07</c>-<c>0x0040AD37</c>), so nothing shows.</summary>
+    /// <param name="pointerHere">The window has the focus and the pointer is over it.</param>
+    /// <param name="heldByView">The possession view holds the pointer.</param>
+    public static HandPointer PointerFor(HudVisibility visibility, bool pointerHere, bool heldByView)
+    {
+        return !pointerHere || heldByView ? HandPointer.System : visibility.AllowOrdinaryInput ? HandPointer.Hand : HandPointer.None;
+    }
+
     /// <summary>The kind's sprite sheet as a HUD image: its file name in Sprite.WAD, green keyed.</summary>
     public static HudImage Sheet(HandCursorKind kind)
     {

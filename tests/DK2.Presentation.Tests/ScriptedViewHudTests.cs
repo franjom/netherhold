@@ -24,6 +24,36 @@ public sealed class ScriptedViewHudTests
         PlayerIds.Unowned, 0, default, false, FlashButton: new HudFlashRequest(target, 0, true)));
     }
 
+    /// <summary>Q2355: DK2 submits an empty cursor while a path, a letterbox or a result takes the input (0x0040AE03-0x0040AE17,
+    /// 0x0044D620), so neither the Hand nor the system's arrow shows; a window left or a held pointer gives the arrow back.</summary>
+    [Fact]
+    public void NoPointerShowsWhileAPathALetterboxOrAResultTakesTheInput()
+    {
+        var director = new ScriptedViewDirector(Viewer, _ => null, _ => null);
+        var controls = new ClassicHudControls();
+        director.Update(0, 0);
+        Assert.Equal(HandPointer.Hand, Pointer());
+
+        controls.UpdateResult(new HudResultState(HasResult: true));
+        Assert.Equal(HandPointer.None, Pointer());
+        controls.UpdateResult(new HudResultState(Continued: true, RestoreRequested: true));
+        Assert.Equal(HandPointer.Hand, Pointer());
+
+        director.Emit(Request(new ScriptedViewRequest(ScriptedViewKind.Letterbox, Viewer, 0, default, true)));
+        director.Update(100, 0);
+        Assert.Equal(HandPointer.None, Pointer());
+        HudVisibility letterboxed = director.PlayedHud(controls, ClassicCameraMode.Dungeon);
+        Assert.Equal(HandPointer.System, HandCursorHud.PointerFor(letterboxed, pointerHere: false, heldByView: false));
+        Assert.Equal(HandPointer.System, HandCursorHud.PointerFor(letterboxed, pointerHere: true, heldByView: true));
+
+        Assert.Equal(HandPointer.None, HandCursorHud.PointerFor(HudVisibilityRules.ForCamera(CameraModeId.ScriptedPath, 0), true, false));
+
+        HandPointer Pointer()
+        {
+            return HandCursorHud.PointerFor(director.PlayedHud(controls, ClassicCameraMode.Dungeon), pointerHere: true, heldByView: false);
+        }
+    }
+
     [Fact]
     public void ThePlayedHudIsTheScriptedViewsUnderTheHudsOwnGates()
     {
