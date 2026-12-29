@@ -167,7 +167,7 @@ and its frame update (`Sounds`); the Unity front end drains it after the pointer
 STRONGLY INFERRED (disassembly). Both are nonpositional, handle 0, in `options` (slots 26 and 25). `0x33C` is the end of
 [Options_SubmitSaveName](../research/functions/0042A920.md) (`0x0042A9D8`), after the file is written and the list refreshed. `0x341` follows a load request:
 [Options_SelectLoadFile](../research/functions/0042A7D0.md) stores the chosen path and sets the interface word `+0x3990`; the interface's per-frame
-input function ([0x004036E0](../research/functions/004036E0.md), site `0x00403EA6`) hands the path to the session object (virtual `+0x2C` of the object
+update ([0x004039A0](../research/functions/004039A0.md), site `0x00403EA6`) hands the path to the session object (virtual `+0x2C` of the object
 at interface `+0x53`) and asks `0x341`. The same two entries are the slot-22 lists' scroll-bar arrows (parts 3 and 4, section 1.1), so the up arrow and a load share
 `0x341`, the down arrow and a save `0x33C`. Waits: the in-game Save and Load pages (menus 23 and 24) are not built
 ([options-menu.md](options-menu.md)); `InGameOptionsPage` has none of them.

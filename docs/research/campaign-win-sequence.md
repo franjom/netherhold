@@ -192,13 +192,13 @@ designers' "1st and 2nd cut of the end-of-level sequence" (camera-paths.md §1).
   with the fifth from byte 25606. Zero ends the screen. Otherwise it restarts the item's
   tablet (below) with the texture fraction `(b << 12) / 52` and queues the
   item's speech. The item table is `0x0066C780`, 52 rows of 16 bytes: id, UTF-16 name
-  (Alarm, Barricade, ..., Workshop, Reaper_Talisman01-04), an icon word and a speech id
-  (played as id + 1). Level 1's NextRewards are 12 Dark Library and 42 Training; Level 2's
+  (Alarm, Barricade, ..., Workshop, Reaper_Talisman01-04), a speech id
+  (played as id + 1) and a text id. Level 1's NextRewards are 12 Dark Library and 42 Training; Level 2's
   are Treasury, Workshop, Sentry, Wood Door. So the win screen announces what the next
   level unlocks, one item per speech (STRONGLY INFERRED from the shipped NextRewards).
   The row is: dword id (0-51, equal to the row index), dword pointer to the UTF-16 name,
-  word icon, word speech id, dword flag (meaning unread; 0 on the spells, the Guard Post and
-  the unused rows). The speech id is a Speech.str text id: 1369 reads "Alarm Traps announce
+  word speech id (`0x0042BDAA`), word text id, dword flag (meaning unread; 0 on the spells, the Guard Post and
+  the unused rows). The text id is a Speech.str id: 1369 reads "Alarm Traps announce
   enemy intrusion", 1350 "Devise new spells in the Library" (STRONGLY INFERRED, bytes dumped
   2026-10-26; transcribed in `WinScreen.Items`).
 - **The tablet, interface `+0x4C6E`** (read 2026-10-27: set-up `0x0042BE90`, draw
