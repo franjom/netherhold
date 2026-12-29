@@ -26,6 +26,9 @@ public partial class ClassicMessageTabs : Node
     /// <summary>Screen pixel of the canvas's local (0, 0), rounded as drawn; the pointer is measured from it.</summary>
     private Vector2 _origin;
 
+    /// <summary>Whether a drag begun in the world is running, which keeps presses from the panels (0x004065CB).</summary>
+    public Func<bool>? WorldDragging { get; set; }
+
     /// <summary>The HUD scale percent; 100 while the options menu is open.</summary>
     public int UiScale { get; set; } = 100;
 
@@ -157,7 +160,7 @@ public partial class ClassicMessageTabs : Node
         }
 
         int index = button.ButtonIndex switch { MouseButton.Left => 0, MouseButton.Right => 1, MouseButton.Middle => 2, _ => -1 };
-        if (index < 0)
+        if (index < 0 || WorldDragging?.Invoke() == true)
         {
             return;
         }

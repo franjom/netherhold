@@ -30,6 +30,9 @@ public partial class ClassicBottomPanel : Node, IPointerGestureHolder
         }
     }
 
+    /// <summary>Whether a drag begun in the world is running, which keeps presses from the panels (0x004065CB).</summary>
+    public Func<bool>? WorldDragging { get; set; }
+
     /// <summary>The HUD scale percent.</summary>
     public int UiScale { get; set; } = 100;
 
@@ -154,7 +157,7 @@ public partial class ClassicBottomPanel : Node, IPointerGestureHolder
 
         if (button.Pressed)
         {
-            if (!_hud.PointerDown(bx, by, index))
+            if (WorldDragging?.Invoke() == true || !_hud.PointerDown(bx, by, index))
             {
                 return;
             }

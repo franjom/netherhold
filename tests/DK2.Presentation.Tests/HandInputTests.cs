@@ -51,15 +51,16 @@ public class HandInputTests
     }
 
     [Fact]
-    public void RightClickCancelsAnUnfinishedExcavationAndDropsBeforeSlapping()
+    public void ARightClickOnlyCancelsAnUnfinishedExcavationAndTheNextOneDrops()
     {
         var input = new PlayerInputTranslator();
         input.Translate(Intent(Start, PointerButtonTransition.Pressed),
             new PlayerInputSnapshot(false, excavation: new ExcavationTarget(Start, false)));
+        Assert.Empty(input.Translate(Intent(End, secondary: PointerButtonTransition.Pressed), new PlayerInputSnapshot(true)).All);
+        Assert.Null(input.ExcavationPreviewTagged);
         DropCommand drop = Assert.IsType<DropCommand>(Assert.Single(input.Translate(
             Intent(End, secondary: PointerButtonTransition.Pressed), new PlayerInputSnapshot(true)).All));
         Assert.Equal(End, drop.Tile);
-        Assert.Null(input.ExcavationPreviewTagged);
         Assert.Empty(input.Translate(Intent(End, PointerButtonTransition.Released), new PlayerInputSnapshot(false)).All);
     }
 

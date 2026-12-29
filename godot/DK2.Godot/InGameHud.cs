@@ -419,7 +419,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // A room build or sell drag posts no wider than the drawn cage.
         _input.RubberBandLimit = PlacementCursor.RubberBandLimit(level.Database);
         _router = new HudActionRouter(_hudControls, _tools, _input, this);
-        _panel = new ClassicBottomPanel { Name = "BottomPanel" };
+        _panel = new ClassicBottomPanel { Name = "BottomPanel", WorldDragging = WorldDragging };
         _panel.Open(_art, _view);
         AddChild(_panel);
         _panel.OpenAtLevelStart();
@@ -474,7 +474,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         InstallHudSources sources = _sources!;
         GameSimulation simulation = _simulation!;
         MessageTabsView messageView = _messageView;
-        _messages = new ClassicMessageTabs { Name = "MessageTabs" };
+        _messages = new ClassicMessageTabs { Name = "MessageTabs", WorldDragging = WorldDragging };
         // 0x00415B30 submits game action 4 with the point's tile. Glide to that tile's centre.
         // DK2 drops off-map points before the action. This glide clamps them.
         _messages.Open(_art!, _art!.Font, _messageView,
@@ -506,7 +506,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 request.World is System.Numerics.Vector3 at ? " at " + at.ToString("F2", CultureInfo.InvariantCulture) : "",
                 " -> ", sample.Archive, ":", sample.Entry.Value);
         }
-        _battleTab = new ClassicBattleTab { Name = "BattleTab" };
+        _battleTab = new ClassicBattleTab { Name = "BattleTab", WorldDragging = WorldDragging };
         _battleTab.Open(_art!.Image, _art!.Text);
         _battleTab.Clicked += BattleTabClicked;
         AddChild(_battleTab);
@@ -1120,8 +1120,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         bool entryFeedback = PossessionHighlight.TransitionPointerFeedback(_possession, menuVisibility) && Focused && inside;
         bool feedbackAllowed = allowed || entryFeedback;
         // A running drag follows the pointer under the panels (0x004096F2-0x00409705).
-        bool dragging = _input.DragFrom(_tools.ActiveTool) != null;
-        bool overHud = !dragging && PointerOverHud(_pointer, visibility);
+        bool overPanel = PointerOverHud(_pointer, visibility), overHud = overPanel && !WorldDragging();
         WorldHoverHit? pick = null;
         HoverTextSnapshot hover = HoverTextSnapshot.Empty;
         if (feedbackAllowed && !overHud && PickTile(_pointer) is TilePos tile)
@@ -1147,13 +1146,20 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             hover = _typeText?.Capture(_simulation!.World, hit, personalName) ?? HoverTextSnapshot.Empty;
             pick = hit;
         }
-        if (allowed && overHud)
+        // The status text is the panel's under the pointer, a drag or not (0x0042E33E-0x0042E356).
+        if (allowed && overPanel)
         {
             hover = _hudHover!.Capture(this, _resourceFacts);
         }
 
         return new FrameHover(allowed, entryFeedback, feedbackAllowed, overHud, pick, hover,
             pick != null && _pointerPick?.Memory.Restored == true);
+    }
+
+    /// <summary>A drag begun in the world is running: the panels get no press (<c>+0x10C</c>, 0x004065CB).</summary>
+    private bool WorldDragging()
+    {
+        return _input.DragFrom(_tools.ActiveTool) != null;
     }
 
     private readonly record struct FrameHover(bool Allowed, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,

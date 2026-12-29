@@ -366,7 +366,31 @@ public sealed class WorldPointerInputTests
         Assert.Null(rig.Input.DragFrom(PlayerToolMode.SellRoom));
     }
 
-    /// <summary>The same routing drops a running drag on a right press over a panel (0x00408FC8), and the panel gets nothing.</summary>
+    /// <summary>The hand's own tag drag is tool mode 1, which a right press only cancels (0x004090A3-0x004090C3): no slap and no
+    /// drop on the tile below, over a panel or not.</summary>
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARightPressDuringATagDragOnlyCancelsIt(bool overPanel)
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        var rig = new Rig(db, world);
+        var start = new TilePos(0, 0);
+        rig.Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.Hand, start, PointerButtonTransition.Pressed, default),
+            new PlayerInputSnapshot(false, excavation: new ExcavationTarget(start, false)));
+        Assert.Equal(start, rig.Input.DragFrom(PlayerToolMode.Hand));
+        rig.Host.Tile = new TilePos(2, 2);
+        rig.Host.Hit = new WorldHoverHit(WorldHoverKind.Creature, new TilePos(2, 2), goblin.Id);
+        rig.Host.OverHud = overPanel;
+
+        rig.Queue(secondary: true);
+
+        Assert.Null(rig.Input.DragFrom(PlayerToolMode.Hand));
+        Assert.Empty(rig.Pending);
+    }
+
+    /// <summary>The same routing drops a running drag on a right press over a panel (0x00408FC8); the router offers the panel
+    /// nothing.</summary>
     [Fact]
     public void ARightPressOverAPanelDropsARunningDrag()
     {

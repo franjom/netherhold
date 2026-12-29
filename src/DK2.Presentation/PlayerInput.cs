@@ -427,7 +427,13 @@ public sealed class PlayerInputTranslator
 
         if ((intent.SecondaryButton & PointerButtonTransition.Pressed) != 0)
         {
-            _drag = null;
+            if (_drag is not null)
+            {
+                // A running drag is a tool mode too (1 for the hand's tag drag): the button only cancels it (0x004090A3-0x004090C3).
+                _drag = null;
+                return InputFrame.Empty;
+            }
+
             command = SecondaryClick(intent, snapshot);
             return command is null ? InputFrame.Empty : InputFrame.Of(command);
         }
