@@ -155,21 +155,23 @@ public class ComputerKeepersTests
 
     /// <summary>A game loaded from its file and the same loaded world played on by the keepers that never stopped. Both sides are
     /// loaded, since a load reorders the room chains (ADR-0241). Without the saved part the games part, as they did before. The
-    /// save is made at the first turn from <paramref name="from"/> on with commands waiting for the next, so those are in it.</summary>
+    /// save is made at the first turn from <paramref name="from"/> on with commands of a keeper's own waiting for
+    /// the next, a <paramref name="moved"/> locate cache with them on 11A (none falls on such a turn of Level 10).</summary>
     [InstallTheory]
-    [InlineData("Level10", 1501, 1500)]
-    [InlineData("level11A", 700, 800)]
-    public void ALoadedGamesKeepersGoOnAsIfNeverSaved(string name, int from, int after)
+    [InlineData("Level10", 1501, 1500, false)]
+    [InlineData("level11A", 700, 800, true)]
+    public void ALoadedGamesKeepersGoOnAsIfNeverSaved(string name, int from, int after, bool moved)
     {
         (GameSimulation simulation, ComputerKeepers computers, CampaignLevelData level) = Start(name);
         Play(simulation, computers, from, hash: false);
-        for (int more = 0; more < 1000 && !Waiting(computers).Any(Decided); more++)
+        for (int more = 0; more < 1000 && !(Waiting(computers).Any(Decided) && (!moved || !Waiting(computers).All(Decided))); more++)
         {
             Play(simulation, computers, 1, hash: false);
         }
 
         _output.WriteLine($"{name}: saved after turn {simulation.World.CurrentTick.Value} with {Waiting(computers).Count} commands waiting");
         Assert.Contains(Waiting(computers), Decided);
+        Assert.Equal(moved, !Waiting(computers).All(Decided));
         string path = Path.Combine(Path.GetTempPath(), $"dk2-keepers-{Guid.NewGuid():N}.dk2g");
         SavedSession session;
         try

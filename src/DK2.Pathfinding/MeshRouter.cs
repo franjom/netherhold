@@ -52,7 +52,9 @@ public sealed class MeshRouter
 
     /// <summary>The same corridor selection, with funnel corners for a plain query or gate
     /// midpoints for movement (navigation-mesh-and-search.md).</summary>
-    public bool TryRoute(NavPoint from, NavPoint to, MoverProfile mover, List<NavPoint> waypoints, RoutePointKind pointKind)
+    /// <param name="locateAgain">DK2's query with a mode other than -2: between ends of one region <c>0x004D0150</c> looks
+    /// both up a second time, from where the first two look-ups left the cache.</param>
+    public bool TryRoute(NavPoint from, NavPoint to, MoverProfile mover, List<NavPoint> waypoints, RoutePointKind pointKind, bool locateAgain = false)
     {
         if (waypoints is null)
         {
@@ -71,6 +73,21 @@ public sealed class MeshRouter
         if (fromTri < 0 || toTri < 0)
         {
             return false;
+        }
+
+        if (locateAgain)
+        {
+            if (!SameRegion(fromTri, toTri))
+            {
+                return false;
+            }
+
+            fromTri = _mesh.LocateEndpoint(from.X, from.Y);
+            toTri = _mesh.LocateEndpoint(to.X, to.Y);
+            if (fromTri < 0 || toTri < 0)
+            {
+                return false;
+            }
         }
 
         // Forward: seeded at the destination, drawn toward the mover, so the predecessor chain
@@ -114,6 +131,36 @@ public sealed class MeshRouter
         int count = GateWalk.Run(_mesh, from, to, route, _pathA, _records, GateWalk.Cap);
         GateWalk.Select(_records, count, to, GateWalk.Midpoint, waypoints);
         return true;
+    }
+
+    /// <summary><c>0x004C9400</c>: neither triangle is solid and one is reached from the other across edges of open
+    /// triangles, whoever walks. DK2 keeps region ids; ours walks each time.</summary>
+    private bool SameRegion(int a, int b)
+    {
+        if (NavBytes.IsSolid(_mesh.NavByte(a)) || NavBytes.IsSolid(_mesh.NavByte(b)))
+        {
+            return false;
+        }
+
+        EnsureScratch();
+        NextGeneration();
+        _route.Clear();
+        _route.Add(a);
+        _stamp[a] = _generation;
+        for (int i = 0; i < _route.Count && _stamp[b] != _generation; i++)
+        {
+            for (int slot = 0; slot < 3; slot++)
+            {
+                int n = _mesh.Neighbour(_route[i], slot);
+                if (n != NavMesh.NoNeighbour && _stamp[n] != _generation && !NavBytes.IsSolid(_mesh.NavByte(n)))
+                {
+                    _stamp[n] = _generation;
+                    _route.Add(n);
+                }
+            }
+        }
+
+        return _stamp[b] == _generation;
     }
 
     /// <summary>One direction of the search (`0x004CD000`). The corridor comes out ordered from

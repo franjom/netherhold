@@ -468,8 +468,9 @@ public sealed class KeeperAttackPlanner
                 }
             }
             var points = new List<Fixed16Vector>();
+            // 0x004FEC05 pushes mode 0x2000, not -2: both ends are looked up twice.
             bool routed = _view.CanRoute(_state.CallToArmsX, _state.CallToArmsY, targetX, targetY,
-                WorldSteering.ProfileOf(_view.Database.CreatureById(walker.CreatureTypeId), _view.PlayerId, 0), points);
+                WorldSteering.ProfileOf(_view.Database.CreatureById(walker.CreatureTypeId), _view.PlayerId, 0), points, locateAgain: true);
             if (routed && points.Count > 0 && total <= (nearby * 5) / 4)
             {
                 _state.CallToArmsX = points[0].X >> 4;

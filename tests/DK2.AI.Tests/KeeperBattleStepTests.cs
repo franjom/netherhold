@@ -8,6 +8,7 @@ using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Navigation;
 using DK2.Simulation.Systems;
 
 namespace DK2.AI.Tests;
@@ -227,6 +228,30 @@ public class KeeperBattleStepTests
         Assert.Null(Call(unavailable.Think(Db, world)));
         // The position was still stored, as DK2 writes it before the later checks.
         Assert.Equal(13 * Fp32.One + Fp32.One / 2, unavailable.State.CallToArmsX);
+    }
+
+    /// <summary>The route from the Heart (0x005031FC) is asked last, after the mana, the fortieth turn and the availability: a call
+    /// refused by one of those asks nothing.</summary>
+    [Theory]
+    [InlineData(20000, 40, 3, true)]
+    [InlineData(0, 40, 3, false)]
+    [InlineData(20000, 41, 3, false)]
+    [InlineData(20000, 40, 2, false)]
+    public void TheEmergencyCallAsksTheRouteOnlyPastItsOtherGates(int mana, int turn, int availability, bool asked)
+    {
+        (WorldState world, _, _) = Battle(mana);
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, CallToArmsRules.SpellId, availability);
+        AdvanceToTurn(world, turn);
+        var live = new WorldSteering(Db, world);
+        live.Refresh();
+        var staging = new KeeperStaging();
+        staging.BeginTurn(live);
+        KeeperAI keeper = NewKeeper();
+        keeper.State.FightGoingOn = true;
+
+        keeper.Think(Db, world, staging);
+
+        Assert.Equal(asked, staging.MovedLocateCache() is not null);
     }
 
     [Fact]

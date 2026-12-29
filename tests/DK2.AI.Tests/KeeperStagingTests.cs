@@ -73,6 +73,134 @@ public class KeeperStagingTests
         Assert.Null(staging.MovedLocateCache());
     }
 
+    /// <summary>A look-up of a tile corner returns whichever triangle around it the walk meets first, so the answer tells where the
+    /// walk started: at the cache the game had moved before the turn for the first question, at the first question's end for
+    /// the second.</summary>
+    [Fact]
+    public void AQuestionStartsWhereTheOneBeforeItLeftTheCache()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var built = new WorldSteering(db, world);
+        built.Refresh();
+        NavPoint[] middles = [.. Tiles().Select(t => new NavPoint((t.X * 256) + 128, (t.Y * 256) + 128))];
+        NavPoint[] corners = [.. Tiles().Select(t => new NavPoint(t.X * 256, t.Y * 256))];
+        int[] After(params NavPoint[] asked)
+        {
+            WorldSteering copy = built.CopyInto(null);
+            foreach (NavPoint at in asked)
+            {
+                copy.Router!.TryRoute(at, at, default, []);
+            }
+
+            return copy.CaptureLocateCache();
+        }
+
+        (NavPoint game, NavPoint corner) = middles.SelectMany(m => corners.Select(c => (m, c)))
+            .First(p => !After(p.m, p.c).SequenceEqual(After(p.c)));
+        NavPoint between = middles.First(m => !After(m, corner).SequenceEqual(After(game, corner)));
+
+        WorldSteering live = built.CopyInto(null);
+        live.Router!.TryRoute(game, game, default, []);
+        var staging = new KeeperStaging();
+        staging.BeginTurn(live);
+        AskAt(new KeeperView(db, world, Keeper, staging: staging), corner);
+        Assert.Equal(After(game, corner), staging.MovedLocateCache());
+        staging.EndTurn();
+
+        staging.BeginTurn(live);
+        AskAt(new KeeperView(db, world, Keeper, staging: staging), between);
+        AskAt(new KeeperView(db, world, Other, staging: staging), corner);
+        Assert.Equal(After(game, between, corner), staging.MovedLocateCache());
+        Assert.NotEqual(After(game, corner), staging.MovedLocateCache());
+    }
+
+    /// <summary>The mode 0x2000 question (0x004FEC24) looks both ends up twice, the first end the second time from where the
+    /// second end left the cache.</summary>
+    [Fact]
+    public void TheCreepsQuestionLooksBothEndsUpTwice()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var built = new WorldSteering(db, world);
+        built.Refresh();
+        int[] fresh = built.CaptureLocateCache();
+        var mesh = NavMesh.Build(new KeeperView(db, world, Keeper));
+        Assert.Equal(fresh, mesh.CaptureLocateCache());
+        NavPoint[] middles = [.. Tiles().Select(t => new NavPoint((t.X * 256) + 128, (t.Y * 256) + 128))];
+        NavPoint[] corners = [.. Tiles().Select(t => new NavPoint(t.X * 256, t.Y * 256))];
+        int[] Ends(NavPoint game, NavPoint a, NavPoint b, int rounds)
+        {
+            Assert.True(mesh.TryTakeLocateCache(fresh));
+            mesh.Locate(game.X, game.Y);
+            for (int i = 0; i < rounds; i++)
+            {
+                mesh.LocateEndpoint(a.X, a.Y);
+                mesh.LocateEndpoint(b.X, b.Y);
+            }
+
+            return mesh.CaptureLocateCache();
+        }
+
+        (NavPoint moved, NavPoint from, NavPoint to) = middles.SelectMany(m => corners.SelectMany(a => corners.Select(b => (m, a, b))))
+            .First(p => !Ends(p.m, p.a, p.b, 1).SequenceEqual(Ends(p.m, p.a, p.b, 2)));
+        built.Router!.TryRoute(moved, moved, default, []);
+        foreach (bool again in new[] { false, true })
+        {
+            var staging = new KeeperStaging();
+            staging.BeginTurn(built);
+            var view = new KeeperView(db, world, Keeper, staging: staging);
+            view.CanRoute(from.X << 4, from.Y << 4, to.X << 4, to.Y << 4, default, locateAgain: again);
+            Assert.Equal(Ends(moved, from, to, again ? 2 : 1), staging.MovedLocateCache() ?? built.CaptureLocateCache());
+        }
+    }
+
+    /// <summary>The copy carries the free triangle and point slots, so the next edit numbers alike in both.</summary>
+    [Fact]
+    public void TheCopyReusesTheFreedSlotsAsTheGamesMeshDoes()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var live = new WorldSteering(db, world);
+        live.Refresh();
+        KeeperWorld.Set(world, db, new TilePos(10, 14), KeeperWorld.Rock);
+        live.Refresh();
+        KeeperWorld.Set(world, db, new TilePos(10, 14), KeeperWorld.DirtPath);
+        live.Refresh();
+        WorldSteering copy = live.CopyInto(null);
+        Assert.Equal(HashOf(live), HashOf(copy));
+
+        KeeperWorld.Set(world, db, new TilePos(9, 17), KeeperWorld.Rock);
+        live.Refresh();
+        copy.Refresh();
+        Assert.Equal(HashOf(live), HashOf(copy));
+    }
+
+    /// <summary>The copy's router is kept from turn to turn: it answers as a new one over the same mesh, after other questions and
+    /// after the copy is written over.</summary>
+    [Fact]
+    public void AReusedRouterAnswersEveryQuestionAsANewOneDoes()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var live = new WorldSteering(db, world);
+        live.Refresh();
+        var staging = new KeeperStaging();
+        (int X, int Y)[] ends = [(9, 13), (11, 17), (8, 18), (12, 12), (3, 3)];
+        for (int turn = 0; turn < 3; turn++)
+        {
+            KeeperWorld.Set(world, db, new TilePos(11, 14), turn == 1 ? KeeperWorld.Rock : KeeperWorld.DirtPath);
+            live.Refresh();
+            staging.BeginTurn(live);
+            var view = new KeeperView(db, world, Keeper, staging: staging);
+            WorldSteering asked = live.CopyInto(null);
+            foreach ((int x, int y) in ends)
+            {
+                Assert.Equal(Ask(asked.CopyInto(null), x, y), Ask(view, x, y));
+                Ask(asked, x, y);
+                Assert.Equal(asked.CaptureLocateCache(), staging.MovedLocateCache() ?? live.CaptureLocateCache());
+            }
+
+            staging.EndTurn();
+        }
+    }
+
     /// <summary>Tiles changed since the game's last refresh: the copy makes the edits the game's mesh makes when it takes the
     /// cache, so the triangle numbers agree. The second turn writes over the first one's copy.</summary>
     [Fact]
@@ -144,6 +272,16 @@ public class KeeperStagingTests
         sim.Tick(new InputFrame([new MoveLocateCacheCommand(Keeper, [.. cache[..15], int.MaxValue])]));
 
         Assert.Equal(before, HashOf(sim.Navigation));
+    }
+
+    private static IEnumerable<TilePos> Tiles()
+    {
+        return Enumerable.Range(9, 9).SelectMany(y => Enumerable.Range(9, 9).Select(x => new TilePos(x, y)));
+    }
+
+    private static void AskAt(KeeperView view, NavPoint at)
+    {
+        view.CanRoute(at.X << 4, at.Y << 4, at.X << 4, at.Y << 4, default);
     }
 
     private static List<Fixed16Vector> Ask(KeeperView view, int x, int y)

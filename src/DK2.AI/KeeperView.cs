@@ -419,12 +419,15 @@ public sealed class KeeperView : INavByteGrid
     /// <c>0x004D0E10</c>) over the captured navigation bytes: whether a mover routes between two
     /// positions in 4096ths, and the waypoints when a list is given. Deterministic from the
     /// capture. Within a turn of the computer keepers it asks their copy of the game's mesh, where
-    /// each question moves the locate cache the next one starts from, as in DK2 (<see cref="KeeperStaging.Router"/>); any other view builds a mesh of its own.</summary>
-    public bool CanRoute(int fromX, int fromY, int toX, int toY, MoverProfile mover, List<Fixed16Vector>? points = null)
+    /// each question moves the locate cache the next one starts from (<see cref="KeeperStaging.Router"/>); any other view builds a
+    /// mesh of its own. DK2 answers the last question asked again from memory, without look-ups (Q1997); ours looks up.</summary>
+    /// <param name="locateAgain">The mode <c>0x2000</c> question (<see cref="MeshRouter.TryRoute(NavPoint, NavPoint, MoverProfile, List{NavPoint}, RoutePointKind, bool)"/>).</param>
+    public bool CanRoute(int fromX, int fromY, int toX, int toY, MoverProfile mover, List<Fixed16Vector>? points = null, bool locateAgain = false)
     {
         MeshRouter router = _staging?.Router ?? (_router ??= new MeshRouter(NavMesh.Build(this)));
         _waypoints.Clear();
-        if (!router.TryRoute(new NavPoint(fromX >> 4, fromY >> 4), new NavPoint(toX >> 4, toY >> 4), mover, _waypoints))
+        if (!router.TryRoute(new NavPoint(fromX >> 4, fromY >> 4), new NavPoint(toX >> 4, toY >> 4), mover, _waypoints,
+            RoutePointKind.GateMidpoints, locateAgain))
         {
             return false;
         }

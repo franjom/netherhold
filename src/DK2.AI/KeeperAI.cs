@@ -888,10 +888,8 @@ public sealed partial class KeeperAI
     /// <summary>Task 7's route test, <c>0x00452970</c> → <c>0x004D1700</c>: from the target's tile
     /// centre to the cursor's, for this keeper, with option 1 (its own locked doors pass) and no
     /// water, lava or portal hole. DK2 leaves the water global from the previous query; ours
-    /// refuses water. Deviates: a target on a solid tile never routes. Our search never judges
-    /// the triangle a route starts in, so from gold or rock it leaves through any side, and
-    /// Level 17's seam (19,2) routed past walls to the Portal; DK2's Harkan digs to it, so its
-    /// query probably fails there (inferred from the outcome, Q561).</summary>
+    /// refuses water. A target on a solid tile never routes (0x004D06F1, 0x004C9400, Q561): our search does not
+    /// judge the triangle a route starts in, so the test stands here.</summary>
     private bool TargetRoutesToCursor(KeeperView view)
     {
         // Asked for a solid target too: DK2 refuses one only after both look-ups (0x004D06CE-0x004D06F1), which move the cache.

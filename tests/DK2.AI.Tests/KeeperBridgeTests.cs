@@ -7,6 +7,7 @@ using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Navigation;
 using DK2.Simulation.Systems;
 
 namespace DK2.AI.Tests;
@@ -84,6 +85,23 @@ public class KeeperBridgeTests
             Assert.Equal(KeeperTask.DigRectangle, keeper.State.Task);
             Assert.Equal(KeeperTask.Done, keeper.State.NextTask);
         }
+    }
+
+    /// <summary>0x004D06CE-0x004D06F1: a target in rock is refused after both look-ups, so the question still moves the cache.</summary>
+    [Fact]
+    public void ATargetInRockIsAskedForAndRefused()
+    {
+        WorldState world = Corridor(KeeperWorld.Water, 0);
+        var live = new WorldSteering(Db, world);
+        live.Refresh();
+        var staging = new KeeperStaging();
+        staging.BeginTurn(live);
+        KeeperAI keeper = Walking(Shore, North(6));
+
+        keeper.Think(Db, world, staging);
+
+        Assert.NotEqual(North(6), keeper.State.DigRoomAtCurrent);
+        Assert.NotNull(staging.MovedLocateCache());
     }
 
     [Fact]

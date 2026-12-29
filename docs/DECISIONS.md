@@ -20104,4 +20104,6 @@ The keepers' share of an 11A turn falls from 1.8 to 1.0 ms. A saved keeper no lo
 version 4 only: an older one holds a checkpoint of an older state format, which was refused already.
 
 **Open.** A keeper's build changes DK2's ground at once, so a later keeper's question, or its own next one, sees it; ours land on
-the next turn. The gate walk's second look-up, a move within a tile, and the reused corridor (Q1997) stay as they were.
+the next turn. A question repeated at once is answered from memory in DK2 without moving the cache (Q1997); ours looks up again.
+The call's creep (`0x004FEC24`, mode `0x2000`) looks both ends up twice (`0x004D0150`), as in DK2; the walkers' own second look-up
+and a move within a tile stay as they were.
