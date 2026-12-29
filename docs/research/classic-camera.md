@@ -344,4 +344,6 @@ mode 3, 5 or 4 (`0x0040606B`-`0x004061CF`), under the ordinary input gate. `0x00
 
 In the shipped `GlobalVariables.kwd`, preset 5 looks straight down at height 0 with preset 3's lens, and preset 4 has pitch
 240, lens 40960 and zoom 16384 to 212992. Ours is `CameraViews`. The zoom-out limit of every view is scaled as the normal
-view's is (section 5, ADR-0478). A script's request for a mode takes the same way. The user cameras (F4 to F6) are not built.
+view's is (section 5, ADR-0478). A script's request for a mode takes the same way,
+except during a possession: DK2 then leaves the creature for the view it came from (`0x0044A61F`-`0x0044A7AA`), and ours
+does nothing (Q2231). The user cameras (F4 to F6) are not built.

@@ -113,7 +113,7 @@ public partial class InGameHud
         }
     }
 
-    // During a possession the request is replaced by the mode it returns to (0x0044A65B), which the views keep.
+    // During a possession DK2 leaves the creature for the view it came from (0x0044A61F-0x0044A7AA); not built (Q2231).
     private void ScriptView(CameraModeId mode)
     {
         if (mode.Value is 3 or 4 or 5 && !PossessionCameraHeld)

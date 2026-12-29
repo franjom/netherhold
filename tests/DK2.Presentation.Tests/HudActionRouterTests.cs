@@ -130,7 +130,7 @@ public sealed class HudActionRouterTests
     [InlineData(0x3b, "view Dungeon")]
     [InlineData(0x3c, "view TopDown")]
     [InlineData(0x3d, "view Overhead")]
-    public void TheViewKeysReachTheHostAndLeaveADragAlone(int scan, string call)
+    public void TheViewKeysReachTheHostAndTheRouterCancelsNoDrag(int scan, string call)
     {
         var rig = new Rig();
         var keys = new GameBindingInput(new GameSettings(), KeyModifiers.None, s => s.Value == scan, s => s.Value == scan);

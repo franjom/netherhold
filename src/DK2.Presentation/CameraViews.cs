@@ -53,7 +53,8 @@ public sealed class CameraViews
 
         CameraFlightState from = _flight.Active ? _flight.State : _camera.State(focus);
         _camera.Use(preset with { MaxZoom = ClassicCameraSetup.ZoomOutLimit(preset.MaxZoom, _zoomOutLimitScale) });
-        // The pan bounds end one raw unit below the preset's height, as the ordinary view's 4095.
+        // One raw unit under the preset's height, as the ordinary view's 4095. DK2 bounds it by the clip box (0x0044AFBC), whose
+        // top is that height in presets 3 and 4; Top Down's box is empty and gives -1 there, 0 here.
         focus.Y = Math.Max(0, preset.Z - 1) / (float)Fp32.One;
         _controls.SetFocusHeight(focus.Y);
         _flight.Start(from, _camera.State(focus), nowMilliseconds, MoveMilliseconds);

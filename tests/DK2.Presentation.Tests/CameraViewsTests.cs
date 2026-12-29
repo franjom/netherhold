@@ -81,6 +81,29 @@ public class CameraViewsTests
     }
 
     [Fact]
+    public void PanningAfterAChangeStaysAtTheNewHeight()
+    {
+        Vector3 focus = _views.Request(ClassicCameraMode.TopDown, Focus, 0);
+        Vector3 panned = _controls.Advance(focus, ClassicCameraKeys.Right, TimeSpan.FromMilliseconds(44));
+        Assert.NotEqual(focus.X, panned.X);
+        Assert.Equal(0, panned.Y);
+    }
+
+    [Fact]
+    public void ARequestDuringAMoveGoesOnFromWhereThePictureIs()
+    {
+        Vector3 focus = _views.Request(ClassicCameraMode.TopDown, Focus, 0);
+        _views.Step(250);
+        ClassicCameraPose middle = _views.Pose(Viewport)!.Value;
+        _views.Request(ClassicCameraMode.Dungeon, focus, 250);
+        Assert.Equal(middle, _views.Pose(Viewport)!.Value);
+        _views.Step(749);
+        Assert.True(_views.Moving);
+        _views.Step(750);
+        Assert.False(_views.Moving);
+    }
+
+    [Fact]
     public void AMissingPresetChangesNothing()
     {
         var views = new CameraViews(_camera, _controls, [], 1);

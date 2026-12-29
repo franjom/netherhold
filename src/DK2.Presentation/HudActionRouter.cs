@@ -49,7 +49,7 @@ public sealed class HudActionRouter
             return;
         }
 
-        // Actions 0x64, 0x65 and 0x0F (0x00405FB8-0x004061CF) leave a running drag alone.
+        // Actions 0x64, 0x65 and 0x0F (0x00405FB8-0x004061CF) cancel no drag here; a view's move ends one through the input gate.
         switch (action)
         {
             case ClassicHudAction.QuickSave: _host.QuickSave(); return;
