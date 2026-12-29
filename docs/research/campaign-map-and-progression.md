@@ -226,7 +226,8 @@ The block does not hold Total Evil Rating, Level Attempts, the keeper ranks, My 
 creature, nor the player's own options, so those stay as they are at the load. The mode tested is the saved one
 (`0x0055BA4A` writes it before `0x0055BB22`). Mode 1 also restores byte `+0x50`, the hidden lands found in the level
 (`0x0055BB86`-`0x0055BB9D`), which ours keeps in the saved world. Built as `SessionLoader.Restore` (Q2424); the
-session settings were not compared.
+session settings are left out: the start of a campaign or My Pet Dungeon level puts seven of them back to their
+defaults (`0x0050C800`).
 
 ## Unread / next
 
