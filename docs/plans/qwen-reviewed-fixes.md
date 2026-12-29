@@ -156,9 +156,9 @@
 - Paired whole-original production proof compiled with unchanged tests: 6 passed/4 failed; restored fixed sources passed 10/10. Revised verification: Simulation 7,081 passed with 0 skips, style 4 and license 3 passed, all with 0 failures. The prior Behavior execution passed 901 with 5 skips on unchanged production; it was not rerun for this test/documentation revision.
 - Review minor: tests do not isolate failure ordering with a live route; current code has the required order. Other open questions and function-record gaps remain unchanged.
 ### 022: Effect element launch rounding
-- Status: independent reviewer `review_qwen022` APPROVE; unmerged. [00435F20](../research/functions/00435F20.md) retains HYPOTHESIS/PARTIAL/not-ok, with Q594, Q620 and Q2118 residuals; code-bound renewal remains pending. Neutral-owner palette and RNG draw order are unchanged.
+- Status: independent reviewer `review_qwen022` APPROVE; unmerged. [00435F20](../research/functions/00435F20.md) retains HYPOTHESIS/PARTIAL/not-ok, with Q594, Q620 and Q2118 residuals; 20 independent code-bound renewals (18 not-ok, 2 ok) are complete at `715c5abd243f4b752397d30d9c4b0cf617fbcfd2`. Neutral-owner palette and RNG draw order are unchanged.
 - Whole-original production compiled with the unchanged final new fixture: 1 passed/1 failed (expected -3, actual -2); restored fixed production passed 2/2. Full Presentation then exposed one stale launch X pin, corrected from -3252 to -3253 with reviewer approval. Final integration passed 3972 Presentation, 4 style and 3 license tests, with 0 failures/skips. Worker focused checks passed 18 tests. These are view/helper fixtures, with no native-runtime or visual claim.
-- Validation receipt: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-022-q2118-attempt2-xvss7t2t\supervisor-audit\combined-validation.json`. Style/license ran separately after the original wrapper timed out following completed Presentation; all 7504 input raw/blob hashes matched across phases.
+- Validation receipt: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-022-q2118-attempt2-xvss7t2t\supervisor-audit\combined-validation.json`. Style/license ran separately after the original wrapper timed out following completed Presentation; all 7504 input raw/blob hashes matched across phases. Later docs/tooling-only changes and the added `stream_progress.mjs` are qualified in `post-tooling-original-proof-qualification.json` beside that receipt; the original executions are preserved without a fresh-execution claim.
 ## Queue
 
 | Ordinal | Source slice | Finding | Status |
@@ -184,7 +184,7 @@
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|merged|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|merged|
 |021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|merged|
-|022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|independent review approved; renewal pending; unmerged|
+|022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|independent review approved; 20 renewals complete; unmerged|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
 |024|pilot|Q965; [004075E0](../research/functions/004075E0.md)|candidate|
 |025|slice-20|Q1397; [00470C00](../research/functions/00470C00.md)|candidate|
