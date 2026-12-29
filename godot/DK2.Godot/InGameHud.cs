@@ -375,7 +375,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _profiles = new CampaignProfileStore(InstalledCampaignRegistry.ReadCurrentUser, () => DateTime.Now);
         _saver = new SessionSaver(_profiles, LoadProfile, () => DateTime.UtcNow);
         _loader = new SessionLoader(_profiles, LoadProfile, name => CampaignLevelData.Load(install, name))
-        { TerrainImportsSupported = true };
+        { TerrainImportsSupported = true, CheckKeepers = DK2.PlayerRuns.ComputerKeepers.CheckSaved };
         // Before the first turn, record the current campaign slot if the level was launched from the map;
         // a restored save counts its carry as written, a fresh start brings the stored transfer creature in.
         _resultFlow = new CampaignResultFlow(_context!, _profiles, LoadProfile, _hudControls)

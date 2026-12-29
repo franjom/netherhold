@@ -193,6 +193,20 @@ public class ComputerKeepersTests
         Assert.NotEqual(expected, fresh);
     }
 
+    /// <summary>Keepers that do not fit the level are refused while the running game still stands.</summary>
+    [InstallFact]
+    public void ASavesKeepersAreCheckedAgainstItsLevel()
+    {
+        (GameSimulation simulation, ComputerKeepers computers, CampaignLevelData level) = Start("Level10");
+        byte[] saved = computers.Save();
+        ComputerKeepers.CheckSaved(level, simulation.World, saved);
+
+        Assert.Throws<InvalidDataException>(() => ComputerKeepers.CheckSaved(level, simulation.World, [.. saved, 0]));
+        Assert.Throws<InvalidDataException>(() => ComputerKeepers.CheckSaved(level, simulation.World, [0xFF, 0xFF, 0xFF, 0xFF, .. saved[4..]]));
+        Assert.ThrowsAny<IOException>(() => ComputerKeepers.CheckSaved(level, simulation.World, saved[..100]));
+        Assert.Throws<InvalidDataException>(() => ComputerKeepers.CheckSaved(level, simulation.World, Start("level11A").Computers.Save()));
+    }
+
     /// <summary>A save older than file version 3 starts its keepers afresh; they go on in the world as it stands.</summary>
     [InstallFact]
     public void ALoadedGamesKeepersStartAfreshAndPlayOn()

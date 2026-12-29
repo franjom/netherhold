@@ -24,7 +24,7 @@ public sealed partial class NavMesh
     /// creature position <c>&gt;&gt; 4</c> and its mesh points <c>&lt;&lt; 8</c> meet here.</summary>
     public const int UnitsPerTile = 256;
 
-    public const int NoNeighbour = -1;
+    public const int NoNeighbour = -1, LocateCells = 16;
 
     private int[] _px = new int[64];
     private int[] _py = new int[64];
@@ -49,7 +49,7 @@ public sealed partial class NavMesh
     /// the first live slot. It is state: where a walk starts decides which of a vertex's fan
     /// triangles is reached first, and the per-tile rebuild starts its removals and its flood from
     /// that one (ADR-0486), so a save carries it and the hash folds it in.</summary>
-    private int[] _locateCache = new int[16];
+    private int[] _locateCache = new int[LocateCells];
     private bool _shared;
 
     /// <summary>The canvas the reset covers, in tiles. The original's is always −256 … 1280

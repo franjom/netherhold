@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data.Settings;
+using DK2.PlayerRuns;
 using DK2.Presentation;
 using Godot;
 
@@ -27,7 +28,7 @@ public partial class ClassicFrontEndMenu
         _saveLoader = new SessionLoader(_profiles!,
             () => UserFolders.LoadProfile(_profiles!, folders.Profile, GameSessionMode.FrontEnd, FrontEndPage.Load),
             name => CampaignLevelData.Load(install, name))
-        { TerrainImportsSupported = true };
+        { TerrainImportsSupported = true, CheckKeepers = ComputerKeepers.CheckSaved };
 
         _savePanel = new ClassicSaveLoadPanel { Name = "SaveBrowser" };
         _savePanel.Open(assets.Text, assets.LegibleFont);

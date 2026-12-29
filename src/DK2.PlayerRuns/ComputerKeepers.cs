@@ -5,6 +5,7 @@
 using DK2.AI;
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Presentation;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 
@@ -80,23 +81,45 @@ public sealed class ComputerKeepers
         return stream.ToArray();
     }
 
+    /// <summary>Reads a saved game's keepers once before the running game is given up, for <see cref="SessionLoader.CheckKeepers"/>.
+    /// Throws when they do not fit the level.</summary>
+    public static void CheckSaved(CampaignLevelData level, WorldState world, byte[] saved)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        ArgumentNullException.ThrowIfNull(saved);
+        ForLevel(level.Players, world, world.LocalPlayerId, seed: 0, saved);
+    }
+
     private void Restore(byte[] saved)
     {
         using var stream = new MemoryStream(saved, writable: false);
         using var r = new BinaryReader(stream);
         int count = r.ReadInt32();
-        for (int i = 0; i < count; i++)
+        if (count != _keepers.Length)
+        {
+            throw new InvalidDataException($"The save has {count} computer keepers and this level {_keepers.Length}.");
+        }
+
+        foreach (KeeperAI keeper in _keepers)
         {
             byte player = r.ReadByte();
-            KeeperAI keeper = Array.Find(_keepers, k => k.PlayerId == player)
-                ?? throw new InvalidDataException($"The save has a computer keeper for player {player}, which this level does not give to the computer.");
+            if (keeper.PlayerId != player)
+            {
+                throw new InvalidDataException($"The save has a computer keeper for player {player} where this level has {keeper.PlayerId.Value}.");
+            }
+
             keeper.Read(r);
         }
 
         _next = [];
-        for (int left = r.ReadInt32(); left > 0; left--)
+        for (int left = StreamCount.Read(r, 1); left > 0; left--)
         {
             _next.Add(CommandCodec.Read(r));
+        }
+
+        if (stream.Position != stream.Length)
+        {
+            throw new InvalidDataException("The saved computer keepers have bytes left over.");
         }
     }
 

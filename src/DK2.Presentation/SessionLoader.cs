@@ -24,6 +24,9 @@ public sealed class SessionLoader
     private readonly Func<string, CampaignLevelData> _loadLevel;
     public bool TerrainImportsSupported { get; init; }
 
+    /// <summary>Reads a save's computer keepers against its level and restored world; what it throws refuses the save.</summary>
+    public Action<CampaignLevelData, WorldState, byte[]>? CheckKeepers { get; init; }
+
     /// <param name="loadProfile">Loads the profile store, used when it has no file yet.</param>
     /// <param name="loadLevel">A level's records by name; an <see cref="InvalidOperationException"/> (a missing record) refuses the save.</param>
     public SessionLoader(CampaignProfileStore profiles, Action loadProfile, Func<string, CampaignLevelData> loadLevel)
@@ -68,6 +71,16 @@ public sealed class SessionLoader
         TriggerTree? tree = mode is GameSessionMode.Campaign or GameSessionMode.MyPetDungeon
             ? CampaignSimulationFactory.Triggers(level.Level, level.Players, level.Things, level.Triggers) : null;
         GameSimulation simulation = WorldSnapshot.LoadGame(session.Snapshot, level.Database, SimulationSystems.Default(), tree);
+        if (session.Keepers is { } keepers && CheckKeepers is { } check)
+        {
+            try { check(level, simulation.World, keepers); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or OverflowException)
+            {
+                throw new SaveIncompatibleException(SaveIncompatibleReason.Corrupt,
+                    "The saved computer keepers do not fit this level.", innerException: ex);
+            }
+        }
+
         if (_profiles.Path == null)
         {
             _loadProfile();

@@ -164,6 +164,11 @@ public sealed partial class KeeperRouteCache
         _width = r.ReadInt32();
         _bytes = r.ReadBytes(StreamCount.Read(r, 1));
         int[] located = new int[StreamCount.Read(r, 4)];
+        if (located.Length is not (0 or NavMesh.LocateCells))
+        {
+            throw new InvalidDataException($"A saved route mesh has {located.Length} locate cells.");
+        }
+
         for (int i = 0; i < located.Length; i++)
         {
             located[i] = r.ReadInt32();

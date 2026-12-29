@@ -470,6 +470,36 @@ public sealed class SessionSaveLoadTests : IDisposable
         Assert.False(File.Exists(ProfilePath));
     }
 
+    /// <summary>The keepers' part goes through both saves and is read before the profile file is written.</summary>
+    [Fact]
+    public void ComputerKeepersThatDoNotFitAreRefusedAndNothingIsWritten()
+    {
+        CampaignLevelData level = Level();
+        GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false);
+        var context = new SessionContext("Level5", GameSessionMode.Campaign, FrontEndPage.None);
+        string[] paths = [Saver(Store()).Save(simulation, default, context, Saves("keepers"), [1, 2]),
+            Saver(Store()).QuickSave(simulation, default, context, SavesDirectory, [1, 2])];
+        File.Delete(ProfilePath);
+        foreach (string path in paths)
+        {
+            byte[]? seen = null;
+            var loader = new SessionLoader(Store(), LoadInto(Store()), _ => level)
+            {
+                CheckKeepers = (_, _, keepers) =>
+                {
+                    seen = keepers;
+                    throw new InvalidDataException("odd");
+                },
+            };
+
+            SaveIncompatibleException refusal = Assert.Throws<SaveIncompatibleException>(() => loader.Load(path));
+
+            Assert.Equal(new byte[] { 1, 2 }, seen);
+            Assert.Equal(SaveIncompatibleReason.Corrupt, refusal.Reason);
+            Assert.False(File.Exists(ProfilePath));
+        }
+    }
+
     /// <summary>An adapter whose profile could not be read keeps an adopted one with no file (Godot's fallback): a load
     /// is refused before anything is written, rather than writing a profile to no path.</summary>
     [Fact]
