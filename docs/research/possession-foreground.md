@@ -55,12 +55,13 @@ the same new phase in current and previous fields. Resource0 clears the block.
 
 STRONGLY INFERRED: [005982A0](functions/005982A0.md)'s renderer vtable is
 `0x00670574`; its slot+5C at `0x006705D0` points to
-[0059B0C0](functions/0059B0C0.md). The type6 foreground arm calls
-[00579A10](functions/00579A10.md), constructing a screen animated-mesh node via
-[00577E60](functions/00577E60.md). [00577F10](functions/00577F10.md) transforms
-a sampled vertex by the stored rotation, then adds screen origin to scaledXY;
-Z has its own scale and is not used for perspective division. The held creature in the hand
-is a second user of this arm, with a rotation and a pointer origin ([hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)).
+[0059B0C0](functions/0059B0C0.md). The type6 arm has two paths. The
+foreground sets RenderInfo `+0x4E` bit 0x80 (`0x005076CF`), so it takes
+[00579CF0](functions/00579CF0.md) (`0x0059B451`), whose draw `0x00578600` turns a sampled
+vertex, divides x and y by 1 + z, scales them and adds the screen origin (read 2026-12-29;
+ours leaves the division out). Without the bit the arm calls [00579A10](functions/00579A10.md),
+drawn by [00577F10](functions/00577F10.md) with no division. The held creature in the hand
+uses that second path, with a rotation and a pointer origin ([hand-cursor-rendering.md](hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04)).
 The foreground's rotation is identity, origin is integer half screen width/height,
 XY scale is integer `screenWidth*1000/640`, and layer is9. Therefore the ordinary
 world camera, possession warp and distance fade do not transform the streaks.
