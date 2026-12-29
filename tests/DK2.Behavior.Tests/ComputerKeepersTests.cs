@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using System.Diagnostics;
+using System.Reflection;
 using DK2.Core;
 using DK2.Data.Campaign;
 using DK2.Data.Model;
@@ -153,14 +154,22 @@ public class ComputerKeepersTests
     }
 
     /// <summary>A game loaded from its file and the same loaded world played on by the keepers that never stopped. Both sides are
-    /// loaded, since a load reorders the room chains (ADR-0241). Without the saved part the games part, as they did before.</summary>
+    /// loaded, since a load reorders the room chains (ADR-0241). Without the saved part the games part, as they did before. The
+    /// save is made at the first turn from <paramref name="from"/> on with commands waiting for the next, so those are in it.</summary>
     [InstallTheory]
     [InlineData("Level10", 1501, 1500)]
     [InlineData("level11A", 700, 800)]
-    public void ALoadedGamesKeepersGoOnAsIfNeverSaved(string name, int before, int after)
+    public void ALoadedGamesKeepersGoOnAsIfNeverSaved(string name, int from, int after)
     {
         (GameSimulation simulation, ComputerKeepers computers, CampaignLevelData level) = Start(name);
-        Play(simulation, computers, before, hash: false);
+        Play(simulation, computers, from, hash: false);
+        for (int more = 0; more < 1000 && Waiting(computers).Count == 0; more++)
+        {
+            Play(simulation, computers, 1, hash: false);
+        }
+
+        _output.WriteLine($"{name}: saved after turn {simulation.World.CurrentTick.Value} with {Waiting(computers).Count} commands waiting");
+        Assert.NotEmpty(Waiting(computers));
         string path = Path.Combine(Path.GetTempPath(), $"dk2-keepers-{Guid.NewGuid():N}.dk2g");
         SavedSession session;
         try
@@ -191,6 +200,12 @@ public class ComputerKeepersTests
         Assert.Equal(expected, back);
         Assert.Equal(computers.Save(), restored.Save());
         Assert.NotEqual(expected, fresh);
+    }
+
+    /// <summary>What the keepers decided for the next turn.</summary>
+    private static List<PlayerCommand> Waiting(ComputerKeepers computers)
+    {
+        return (List<PlayerCommand>)typeof(ComputerKeepers).GetField("_next", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(computers)!;
     }
 
     /// <summary>Keepers that do not fit the level are refused while the running game still stands.</summary>
