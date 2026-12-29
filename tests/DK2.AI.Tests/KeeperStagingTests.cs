@@ -5,6 +5,7 @@
 using DK2.AI;
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Pathfinding;
 using DK2.Simulation;
 
 namespace DK2.AI.Tests;
@@ -57,6 +58,80 @@ public class KeeperStagingTests
         }
 
         Assert.Equal(1, staging.Builds);
+    }
+
+    [Fact]
+    public void KeepersOfOneTurnShareWhatIsTheSameForAllAndSeeWhatEachWouldAlone()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var staging = new KeeperStaging();
+        staging.BeginTurn();
+        AssertSameView(db, world, Keeper, staging);
+        AssertSameView(db, world, Other, staging);
+        Assert.Same(new KeeperView(db, world, Keeper, staging: staging).AllRooms, new KeeperView(db, world, Other, staging: staging).AllRooms);
+        staging.EndTurn();
+
+        KeeperWorld.Set(world, db, new TilePos(13, 14), KeeperWorld.Rock);
+        AssertSameView(db, world, Keeper, staging);
+        staging.BeginTurn();
+        AssertSameView(db, world, Other, staging);
+        staging.EndTurn();
+    }
+
+    [Fact]
+    public void TwoKeepersRouteCachesShareOneMeshAndAnswerAsTheirOwn()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var staging = new KeeperStaging();
+        var view = new KeeperView(db, world, Keeper);
+        MeshRouter first = new KeeperRouteCache().RouterFor(view, staging.MeshFor);
+        MeshRouter second = new KeeperRouteCache().RouterFor(view, staging.MeshFor);
+        var alone = new MeshRouter(NavMesh.Build(view));
+        Assert.Equal(1, staging.MeshBuilds);
+
+        for (int x = 8; x <= 16; x++)
+        {
+            Route(first, x);
+        }
+
+        for (int x = 16; x >= 8; x--)
+        {
+            Assert.Equal(Route(alone, x), Route(second, x));
+        }
+    }
+
+    [Fact]
+    public void OneKeepersQuestionsMoveOnlyItsOwnLocateCache()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var staging = new KeeperStaging();
+        var view = new KeeperView(db, world, Keeper);
+        NavMesh asked = staging.MeshFor(view), other = staging.MeshFor(view);
+        int[] built = other.CaptureLocateCache();
+
+        asked.Locate((9 * 256) + 128, (13 * 256) + 128);
+
+        Assert.NotEqual(built, asked.CaptureLocateCache());
+        Assert.Equal(built, other.CaptureLocateCache());
+        Assert.Equal(built, staging.MeshFor(view).CaptureLocateCache());
+    }
+
+    [Fact]
+    public void AMeshHandedOutForQueriesIsNotEdited()
+    {
+        (GameDatabase db, WorldState world) = Battle();
+        var view = new KeeperView(db, world, Keeper);
+        var mesh = NavMesh.Build(view);
+        NavMesh copy = mesh.ForQueries();
+        Assert.Throws<InvalidOperationException>(() => mesh.Retriangulate(view, 1, 1, 2, 2));
+        Assert.Throws<InvalidOperationException>(() => copy.Retriangulate(view, 1, 1, 2, 2));
+    }
+
+    private static List<NavPoint> Route(MeshRouter router, int x)
+    {
+        var path = new List<NavPoint>();
+        router.TryRoute(new NavPoint((x * 256) + 128, (12 * 256) + 128), new NavPoint((14 * 256) + 128, (16 * 256) + 128), default, path);
+        return path;
     }
 
     private static void AssertSameView(GameDatabase db, WorldState world, PlayerId keeper, KeeperStaging staging)

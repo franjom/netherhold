@@ -49,7 +49,8 @@ public sealed partial class NavMesh
     /// the first live slot. It is state: where a walk starts decides which of a vertex's fan
     /// triangles is reached first, and the per-tile rebuild starts its removals and its flood from
     /// that one (ADR-0486), so a save carries it and the hash folds it in.</summary>
-    private readonly int[] _locateCache = new int[16];
+    private int[] _locateCache = new int[16];
+    private bool _shared;
 
     /// <summary>The canvas the reset covers, in tiles. The original's is always −256 … 1280
     /// (`0x004C8F30`), far outside any map, so a map's own border is an ordinary constraint and
@@ -262,6 +263,17 @@ public sealed partial class NavMesh
             }
         }
         return -1;
+    }
+
+    /// <summary>This mesh for another questioner: the same triangles, not copied, and a locate cache of its own as it stands
+    /// here. A route query changes nothing else, so the copy answers as a mesh built apart. Neither may be edited after:
+    /// <see cref="Retriangulate"/>, the one edit made of a finished mesh, refuses.</summary>
+    public NavMesh ForQueries()
+    {
+        _shared = true;
+        var copy = (NavMesh)MemberwiseClone();
+        copy._locateCache = CaptureLocateCache();
+        return copy;
     }
 
     /// <summary>A copy of the locate cache. Independent questioners restore the build's copy

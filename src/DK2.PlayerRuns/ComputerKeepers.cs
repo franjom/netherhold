@@ -62,10 +62,15 @@ public sealed class ComputerKeepers
     public List<PlayerCommand> Think(GameDatabase database, WorldState world)
     {
         var commands = new List<PlayerCommand>();
-        foreach (KeeperAI keeper in _keepers)
+        Staging.BeginTurn();
+        try
         {
-            commands.AddRange(keeper.Think(database, world, Staging));
+            foreach (KeeperAI keeper in _keepers)
+            {
+                commands.AddRange(keeper.Think(database, world, Staging));
+            }
         }
+        finally { Staging.EndTurn(); }
 
         return commands;
     }

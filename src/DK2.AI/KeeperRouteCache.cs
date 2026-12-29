@@ -18,15 +18,15 @@ public sealed class KeeperRouteCache
     private int _width = -1;
     private MeshRouter? _router;
 
-    /// <summary>How many meshes this cache has built.</summary>
+    /// <summary>How many meshes this cache has taken into use, built here or handed over.</summary>
     public int Builds { get; private set; }
 
-    public MeshRouter RouterFor(INavByteGrid grid)
+    public MeshRouter RouterFor(INavByteGrid grid, Func<INavByteGrid, NavMesh>? build = null)
     {
         if (_router is null || !Matches(grid))
         {
             Capture(grid);
-            _router = new MeshRouter(NavMesh.Build(grid));
+            _router = new MeshRouter((build ?? NavMesh.Build)(grid));
             Builds++;
         }
         return _router;

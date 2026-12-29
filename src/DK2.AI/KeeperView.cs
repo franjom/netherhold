@@ -18,6 +18,8 @@ namespace DK2.AI;
 public sealed class KeeperView : INavByteGrid
 {
     private readonly KeeperTileView[] _tiles;
+    private readonly KeeperStaging? _staging;
+    private readonly Dictionary<PlayerId, KeeperCreatureView[]> _ownedInOrder = [];
     private readonly AvailabilityState[] _availability;
 
     public KeeperView(GameDatabase database, WorldState world, PlayerId playerId,
@@ -28,9 +30,11 @@ public sealed class KeeperView : INavByteGrid
         Tick = world.CurrentTick;
         Status = world.Player(playerId).Status;
         AlliedWith = world.Player(playerId).AlliedWith;
+        _staging = staging;
+        KeeperTurnCapture shared = staging?.CaptureOf(database, world) ?? new KeeperTurnCapture(database, world);
         // Original activation prepends to the active list. Hosts supply PLAYERS record order;
         // without it, use this simulation world's ascending creation order.
-        PlayerOrder = Array.AsReadOnly((playerActivationOrder ?? world.PlayerIds)
+        PlayerOrder = Array.AsReadOnly((playerActivationOrder ?? shared.Players)
             .Where(id => id != PlayerIds.Unowned).Reverse().ToArray());
         Width = world.Width;
         Height = world.Height;
@@ -38,9 +42,9 @@ public sealed class KeeperView : INavByteGrid
         Mana = world.Player(playerId).Mana;
         ImpCount = ImpSupplyRules.ImpCount(world, playerId);
         Messages = Array.AsReadOnly(world.Messages.Entries.Where(m => m.PlayerId == playerId).ToArray());
-        _tiles = new KeeperTileView[world.TileCount];
+        _tiles = shared.Tiles;
         _availability = [.. world.Player(playerId).Availabilities];
-        foreach (byte id in world.PlayerIds)
+        foreach (byte id in shared.Players)
         {
             if (id < _statuses.Length)
             {
@@ -49,21 +53,10 @@ public sealed class KeeperView : INavByteGrid
             }
         }
 
-        byte[] navigation = WorldSteering.CaptureNavigationBytes(database, world);
-        int owned = 0;
-        for (int i = 0; i < world.TileCount; i++)
-        {
-            TileState tile = world.TileAtIndex(i);
-            _tiles[i] = new KeeperTileView(tile.TerrainId, tile.OwnerPlayerId, tile.TaggedBy, navigation[i]);
-            if (_tiles[i].OwnerPlayerId == playerId)
-            {
-                owned++;
-            }
-        }
-        OwnedTiles = owned;
+        OwnedTiles = shared.OwnedTiles(playerId);
 
-        IReadOnlyList<RoomInstance> rooms = RoomIndex.Build(world, database);
-        AllRooms = rooms.Select(r => new KeeperRoomView(world, database, r)).ToList().AsReadOnly();
+        IReadOnlyList<RoomInstance> rooms = shared.Rooms;
+        AllRooms = shared.RoomViews;
         OwnRooms = AllRooms.Where(r => r.OwnerPlayerId == playerId).ToList().AsReadOnly();
         // DK2's DungeonHeartPosition (player+0xB43) is the heart thing's tile, the room's middle
         // (0x004C5F60's two writers); a keeper whose heart room is gone keeps no position here.
@@ -95,15 +88,7 @@ public sealed class KeeperView : INavByteGrid
             }
         }
         // Each owner's acquisition-ordered list, the order DK2's keeper walks (ADR-0273).
-        var ranks = new Dictionary<int, int>();
-        foreach (PlayerId owner in world.PlayerIds)
-        {
-            int rank = 0;
-            foreach (CreatureState listed in world.OwnedCreatures(owner))
-            {
-                ranks[listed.Id] = rank++;
-            }
-        }
+        IReadOnlyDictionary<int, int> ranks = shared.OwnershipRanks;
         List<HandItem> hand = world.Player(playerId).Hand;
         HandItems = hand.ToArray();
         KeeperSpellDef? thunderbolt = database.KeeperSpellById(KeeperSpellRules.Thunderbolt);
@@ -164,9 +149,8 @@ public sealed class KeeperView : INavByteGrid
         }
         Creatures = creatures.AsReadOnly();
         CallToArms = world.Player(playerId).CallToArms;
-        Traps = world.Traps.Select(t => new KeeperTrapView(t.TrapId, t.PlayerId, t.X, t.Y,
-            database.Traps[t.TrapId].Threat)).ToList().AsReadOnly();
-        Doors = world.Doors.Select(d => new KeeperDoorView(d.DoorId, d.PlayerId, d.X, d.Y)).ToList().AsReadOnly();
+        Traps = shared.Traps;
+        Doors = shared.Doors;
         var specials = new List<KeeperSpecialView>();
         foreach (ObjectState o in world.Objects)
         {
@@ -449,7 +433,7 @@ public sealed class KeeperView : INavByteGrid
     /// keeper's last mesh was built from the same bytes.</summary>
     public bool CanRoute(int fromX, int fromY, int toX, int toY, MoverProfile mover, List<Fixed16Vector>? points = null)
     {
-        _router ??= RouteCache?.RouterFor(this) ?? new MeshRouter(NavMesh.Build(this));
+        _router ??= RouteCache?.RouterFor(this, _staging is null ? null : _staging.MeshFor) ?? new MeshRouter(NavMesh.Build(this));
         _waypoints.Clear();
         if (!_router.TryRoute(new NavPoint(fromX >> 4, fromY >> 4), new NavPoint(toX >> 4, toY >> 4), mover, _waypoints))
         {
@@ -497,8 +481,14 @@ public sealed class KeeperView : INavByteGrid
     /// <summary>An owner's creature list in DK2's order, held ones included; a corpse is a different thing there.</summary>
     internal IEnumerable<KeeperCreatureView> OwnedCreaturesInOrder(PlayerId player)
     {
-        return Creatures.Where(c => c.OwnerPlayerId == player && c.OwnershipRank >= 0 && c.Activity != CreatureActivity.Dead)
-            .OrderBy(c => c.OwnershipRank);
+        if (!_ownedInOrder.TryGetValue(player, out KeeperCreatureView[]? owned))
+        {
+            owned = [.. Creatures.Where(c => c.OwnerPlayerId == player && c.OwnershipRank >= 0 && c.Activity != CreatureActivity.Dead)
+                .OrderBy(c => c.OwnershipRank)];
+            _ownedInOrder[player] = owned;
+        }
+
+        return owned;
     }
     internal bool IsWorker(KeeperCreatureView creature)
     {

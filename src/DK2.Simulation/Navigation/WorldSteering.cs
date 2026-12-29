@@ -49,6 +49,7 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
 
     private readonly record struct ObjectObstacle(int TileIndex, long Order, Fixed16Vector Position, int Size, bool Solid);
     private readonly bool _wholeBuilds;
+    private readonly Func<INavByteGrid, NavMesh> _build;
     private int[] _builtLocate = [];
 
     public WorldSteering(GameDatabase database, WorldState world) : this(database, world, wholeBuilds: false) { }
@@ -56,12 +57,19 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
     /// <param name="wholeBuilds">Rebuild whole when routing bytes change, never edit in place,
     /// and keep the build's locate cache for <see cref="RestoreBuiltLocate"/>. Used by independent
     /// keeper probes; the simulation's own steering keeps its in-place edits.</param>
-    public WorldSteering(GameDatabase database, WorldState world, bool wholeBuilds)
+    /// <param name="build">Supplies a whole build's mesh, <see cref="NavMesh.Build"/> when null; it must answer as that one does.</param>
+    public WorldSteering(GameDatabase database, WorldState world, bool wholeBuilds, Func<INavByteGrid, NavMesh>? build = null)
     {
         _database = database ?? throw new ArgumentNullException(nameof(database));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _routingGrid = new PlatformRoutingGrid(this);
+        if (build is not null && !wholeBuilds)
+        {
+            throw new ArgumentException("a supplied mesh may be shared, so it is not edited in place", nameof(build));
+        }
+
         _wholeBuilds = wholeBuilds;
+        _build = build ?? NavMesh.Build;
     }
 
     public int Width
@@ -117,7 +125,7 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
         using ProfileScope build = Profiler.Scope(SimulationMarkers.NavBuild);
         if (_mesh is null || _wholeBuilds)
         {
-            _mesh = NavMesh.Build(_routingGrid);
+            _mesh = _build(_routingGrid);
             _router = new MeshRouter(_mesh);
             if (_wholeBuilds)
             {
