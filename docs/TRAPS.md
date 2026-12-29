@@ -1,6 +1,7 @@
 # Traps
 
 - The obsolete `opencode-ai` package is V1; this adapter requires global V2 `@opencode/cli`: see [Qwen setup](../tools/qwen/README.md#prerequisites-and-setup).
+- OpenCode database reasoning timestamps record start/end only and do not prove streaming; use the [connected progress watchdog](../tools/qwen/README.md#connected-progress-watchdog) metadata.
 
 - If a Qwen run ends at `finish=length`, check the [configured client output limit](../tools/qwen/README.md#configured-output-limit).
 - IDE1006 requires camelCase for local constants too; use `authoredCreatureId` in supplied C# fixtures.

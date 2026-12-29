@@ -59,6 +59,208 @@ class Contracts(unittest.TestCase):
         rows = d.load_workflow().tool_metadata(database, 'session')
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][1], 'read')
+    def test_stream_activity_extends_silence_without_resetting_lookup_budget(self):
+        workflow = d.load_workflow()
+        guard = workflow.Watchdog(0)
+        rows = [(str(i), 'read', 'completed', i, i, i) for i in range(40)]
+        self.assertEqual(guard.observe(rows, {}, 1, 1), 'warning')
+        self.assertIsNone(guard.observe(rows, {}, 602, 2))
+        self.assertEqual(guard.reads, 40)
+        rows += [(str(i), 'grep', 'completed', i, i, i) for i in range(40, 50)]
+        self.assertIn('fifty', guard.observe(rows, {}, 603, 3))
+    def test_stream_heartbeat_must_advance_and_cannot_extend_generation_forever(self):
+        workflow = d.load_workflow()
+        guard = workflow.Watchdog(0)
+        self.assertIsNone(guard.observe([], {}, 0, 1))
+        self.assertIn('ten minutes', guard.observe([], {}, 601, 1))
+        for replay in [0, -1, True]:
+            guard = workflow.Watchdog(0)
+            guard.observe([], {}, 0, 1)
+            self.assertIn('ten minutes', guard.observe([], {}, 601, replay))
+        guard = workflow.Watchdog(0)
+        for index, now in enumerate([0, 599, 1198, 1799], 1):
+            self.assertIsNone(guard.observe([], {}, now, index))
+        self.assertIn('thirty minutes', guard.observe([], {}, 1800, 5))
+    def test_new_tool_or_source_progress_resets_stream_only_backstop(self):
+        workflow = d.load_workflow()
+        for source_change in [False, True]:
+            guard = workflow.Watchdog(0)
+            guard.observe([], {}, 0, 1)
+            guard.observe([], {}, 599, 2)
+            guard.observe([], {}, 1198, 3)
+            rows = [] if source_change else [('new', 'read', 'completed', 1, 1, 1)]
+            fingerprint = {'src/file.cs': 'new'} if source_change else {}
+            self.assertIsNone(guard.observe(rows, fingerprint, 1799, 4))
+            self.assertIsNone(guard.observe(rows, fingerprint, 2300, 5))
+            self.assertIsNone(guard.observe(rows, fingerprint, 2800, 6))
+            self.assertIsNone(guard.observe(rows, fingerprint, 3300, 7))
+            self.assertIn('thirty minutes', guard.observe(rows, fingerprint, 3599, 8))
+    def test_heartbeat_scope_rejects_stale_resume_wrong_session_and_malformed_files(self):
+        workflow = d.load_workflow()
+        control = self.root/'current-generation'
+        control.mkdir()
+        valid = dict(schema=1, generation=control.name, session_id='session', sequence=4,
+                     kind='session.reasoning.delta', observed_at=123)
+        path = control/'activity.json'
+        self.assertIsNone(workflow.activity_sequence(control, 'session'))
+        for value in [[], None, dict(valid, generation='earlier-resume'), dict(valid, session_id='other'),
+                      dict(valid, sequence=True), dict(valid, sequence=0), dict(valid, kind='server.ping'),
+                      dict(valid, observed_at='now'), dict(valid, observed_at=True),
+                      dict(valid, observed_at=float('nan')), dict(valid, observed_at=float('inf')),
+                      dict(valid, delta='payload-must-not-be-in-metadata')]:
+            path.write_text(json.dumps(value))
+            self.assertIsNone(workflow.activity_sequence(control, 'session'))
+        path.write_text('{bad json')
+        self.assertIsNone(workflow.activity_sequence(control, 'session'))
+        path.write_text(json.dumps(valid))
+        self.assertEqual(workflow.activity_sequence(control, 'session'), 4)
+    def test_event_metadata_recorder_never_accesses_or_logs_private_payload(self):
+        module = pathlib.Path(d.__file__).with_name('stream_progress.mjs').as_uri()
+        script = '''
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {ProgressRecorder,EventFrames} from __MODULE__;
+let now=0;
+const recorder=new ProgressRecorder(process.argv[1],'current',()=>now);
+const payload={sessionID:'current',assistantMessageID:'msg_assistant',ordinal:0,get delta(){throw new Error('private payload accessed');}};
+assert.equal(recorder.accept({id:'ignored',type:'server.ping',data:payload}),false);
+assert.equal(recorder.accept({id:'wrong-session',type:'session.reasoning.delta',data:{sessionID:'other',assistantMessageID:'assistant',ordinal:0}}),false);
+for(const bad of [
+ {type:'session.reasoning.delta',data:{sessionID:'current'}},
+ {id:'',type:'session.reasoning.delta',data:payload},
+ {id:'bad',type:'session.reasoning.delta',data:{sessionID:'current',assistantMessageID:'assistant',ordinal:-1}},
+ {id:'bad',type:'session.reasoning.delta',data:{sessionID:'current',assistantMessageID:'assistant',ordinal:'0'}},
+]) assert.equal(recorder.accept(bad),false);
+const valid={id:'evt_first',created:1,type:'session.reasoning.delta',data:payload};
+for(const bad of [
+ {...valid,id:'bad-prefix'}, {...valid,created:undefined}, {...valid,created:'1'},
+ {...valid,created:Infinity}, {...valid,created:0},
+ {...valid,data:{sessionID:'current',assistantMessageID:'bad-prefix',ordinal:0}},
+ {...valid,data:{sessionID:'current',assistantMessageID:'msg_assistant'}},
+ {...valid,type:'session.tool.input.delta'},
+ {...valid,type:'session.tool.input.delta',data:{sessionID:'current',assistantMessageID:'msg_assistant',id:7}},
+]) assert.equal(recorder.accept(bad),false);
+assert.equal(recorder.accept(valid),true);
+const frames=new EventFrames(event=>recorder.accept(event));
+frames.feed('data: {broken PRIVATE_NEVER_LOG\\n\\n');
+now=300;
+const frame='data: '+JSON.stringify({id:'evt_second',created:1.5,type:'session.tool.input.delta',data:{sessionID:'current',assistantMessageID:'msg_assistant',id:'call_second',delta:'PRIVATE_NEVER_LOG'}})+'\\r\\n\\r\\n';
+frames.feed(frame.slice(0,23));frames.feed(frame.slice(23));
+const value=JSON.parse(readFileSync(join(process.argv[1],'activity.json'),'utf8'));
+assert.equal(value.sequence,2);
+assert.deepEqual(Object.keys(value).sort(),['generation','kind','observed_at','schema','sequence','session_id']);
+console.log(JSON.stringify(value));
+'''.replace('__MODULE__', json.dumps(module))
+        result = subprocess.run(['node', '--input-type=module', '-e', script, str(self.root)],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('PRIVATE_NEVER_LOG', result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)['sequence'], 2)
+    def test_event_stream_reconnects_and_filters_private_wrong_session_and_bad_frames(self):
+        module = pathlib.Path(d.__file__).with_name('stream_progress.mjs').as_uri()
+        script = '''
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {existsSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+import {startStreamProgress} from __MODULE__;
+let connections=0;
+let events=0;
+const secret='PRIVATE_STREAM_PAYLOAD';
+const password='private-controller-password';
+const server=http.createServer((req,res)=>{
+ if(req.headers.authorization!=='Basic '+Buffer.from('worker:'+password).toString('base64')){res.writeHead(403);res.end(secret);return;}
+ connections++;
+ res.writeHead(200,{'content-type':'text/event-stream'});
+ const send=(type,session)=>res.write('data: '+JSON.stringify({id:'evt_'+events++,created:Date.now(),type,data:{sessionID:session,assistantMessageID:'msg_assistant',...(type==='session.tool.input.delta'?{id:'call_'+events}:{ordinal:events}),delta:secret}})+'\\n\\n');
+ if(connections===1){
+  send('session.reasoning.delta','other');
+  res.write('data: {bad '+secret+'\\n\\n');
+  res.write('data: '+JSON.stringify({type:'session.reasoning.delta',data:{sessionID:'current'}})+'\\n\\n');
+  send('session.reasoning.delta','current');res.end();
+ }else{
+  send('session.text.delta','current');
+  setTimeout(()=>{send('session.tool.input.delta','current');res.end();},400);
+ }
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const progress=startStreamProgress({url:'http://127.0.0.1:'+server.address().port,password,username:'worker',sessionId:'current',control:process.argv[1]});
+try{
+ const path=join(process.argv[1],'activity.json');
+ let metadata;
+ for(let i=0;i<200;i++){
+  if(existsSync(path)){metadata=JSON.parse(readFileSync(path,'utf8'));if(metadata.kind==='session.tool.input.delta')break;}
+  await delay(25);
+ }
+ assert.equal(metadata?.sequence,3);
+ assert.equal(metadata.kind,'session.tool.input.delta');
+ assert.ok(connections>=2);
+ assert.equal(progress.error,undefined);
+ console.log(JSON.stringify({connections,metadata}));
+}finally{progress.stop();await progress.done;server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+'''.replace('__MODULE__', json.dumps(module))
+        result = subprocess.run(['node', '--input-type=module', '-e', script, str(self.root)],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('PRIVATE_STREAM_PAYLOAD', result.stdout + result.stderr)
+        self.assertNotIn('private-controller-password', result.stdout + result.stderr)
+        self.assertGreaterEqual(json.loads(result.stdout)['connections'], 2)
+    def test_event_stream_http_failure_never_reports_body_or_credentials(self):
+        module = pathlib.Path(d.__file__).with_name('stream_progress.mjs').as_uri()
+        script = '''
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+import {startStreamProgress} from __MODULE__;
+let open=0;
+const server=http.createServer((_req,res)=>{open++;res.on('close',()=>open--);res.writeHead(403);res.write('PRIVATE_ERROR_BODY');});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const progress=startStreamProgress({url:'http://127.0.0.1:'+server.address().port,password:'PRIVATE_PASSWORD',sessionId:'current',control:process.argv[1]});
+await progress.done;
+for(let i=0;i<20&&open;i++)await delay(25);
+assert.equal(open,0);
+console.log(progress.error.message);
+progress.stop();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+'''.replace('__MODULE__', json.dumps(module))
+        result = subprocess.run(['node', '--input-type=module', '-e', script, str(self.root)],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('HTTP 403', result.stdout)
+        self.assertNotIn('PRIVATE_ERROR_BODY', result.stdout + result.stderr)
+        self.assertNotIn('PRIVATE_PASSWORD', result.stdout + result.stderr)
+    def test_event_stream_cancels_retry_bodies_before_opening_more_connections(self):
+        module = pathlib.Path(d.__file__).with_name('stream_progress.mjs').as_uri()
+        script = '''
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+import {startStreamProgress} from __MODULE__;
+let requests=0,open=0;
+const server=http.createServer((_req,res)=>{
+ requests++;open++;res.on('close',()=>open--);
+ res.writeHead(503);res.write('PRIVATE_RETRY_BODY');
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const progress=startStreamProgress({url:'http://127.0.0.1:'+server.address().port,password:'PRIVATE_PASSWORD',sessionId:'current',control:process.argv[1]});
+try{
+ for(let i=0;i<160&&requests<3;i++)await delay(25);
+ assert.ok(requests>=3);
+ for(let i=0;i<20&&open;i++)await delay(25);
+ assert.equal(open,0);
+ assert.equal(existsSync(join(process.argv[1],'activity.json')),false);
+ console.log(JSON.stringify({requests,open}));
+}finally{progress.stop();await progress.done;server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+'''.replace('__MODULE__', json.dumps(module))
+        result = subprocess.run(['node', '--input-type=module', '-e', script, str(self.root)],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('PRIVATE_RETRY_BODY', result.stdout + result.stderr)
+        self.assertNotIn('PRIVATE_PASSWORD', result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)['open'], 0)
 
     def test_inactivity_before_session_registration_blocks_and_preserves_checkout(self):
         self.git_fixture()
@@ -275,6 +477,13 @@ export const openCodeApiRunner = (_binary, url) => async (method, path, body) =>
         (self.root/'serve').write_text('''
 const http = require('node:http');
 const server = http.createServer((req, res) => {
+  if (req.url === '/api/event') {
+    res.writeHead(200, {'content-type':'text/event-stream'});
+    res.write(': connected\\n\\n');
+    const timer=setInterval(()=>res.write(': keepalive\\n\\n'),100);
+    res.on('close',()=>clearInterval(timer));
+    return;
+  }
   res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({data: {}}));
 });
 server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port));

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { startStreamProgress } from './stream_progress.mjs';
 
 export function argumentsOf(argv) {
   const options = {};
@@ -46,7 +47,7 @@ export function redactSecrets(text) {
 
 export async function run(options) {
   // This child owns a private, authenticated loopback server, never the owner's service.
-  privateServerAuthentication(process.env);
+  const password = privateServerAuthentication(process.env);
   const server = spawn(options.binary, ['serve', '--hostname', '127.0.0.1', '--port', '0'],
     { cwd: options.directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let diagnostics = '';
@@ -56,6 +57,7 @@ export async function run(options) {
   });
   let host;
   let worker;
+  let progress;
   try {
     const url = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('OpenCode server startup timed out')), 30000);
@@ -78,10 +80,13 @@ export async function run(options) {
     writeFileSync(join(options.output, 'concord-session.json'), JSON.stringify({
       agent_id: agentId, session_id: sessionId, server_url: url, receiver: 'native-concord-opencode2',
     }, null, 2));
+    if (options.control) progress = startStreamProgress({ url, password,
+      username: process.env.OPENCODE_USERNAME || 'opencode', sessionId, control: options.control });
     const active = async () => JSON.parse(await request('GET', '/api/session/active')).data[sessionId];
     const warning = options.control && join(options.control, 'warning.txt');
     const tick = async () => {
       if (server.exitCode !== null) throw new Error('OpenCode server exited while awaiting guidance');
+      if (progress?.error) throw progress.error;
       if (warning && existsSync(warning)) {
         const text = readFileSync(warning, 'utf8');
         unlinkSync(warning);
@@ -125,6 +130,8 @@ export async function run(options) {
     }
     return 3;
   } finally {
+    progress?.stop();
+    await progress?.done;
     try { await host?.stop(); }
     finally { stop(worker); stop(server); }
   }

@@ -161,12 +161,27 @@ Prefer a new run for a final rejection or a new task. The legacy `attempt` /
 attempts. Do not copy source backups already preserved in Git or clean an interim
 blocked checkout merely to continue it. Keep one active Qwen checkout.
 
+### Connected progress watchdog
+
 The connected watchdog warns after 40 read/search/native/memory lookups without
-a source/test change and blocks after ten more. Ten minutes without tool or source
-activity also blocks, including registration or feedback waits. A healthy worker
-has no cumulative 30-minute wall kill. `timeout_seconds` still bounds each
-validator and the legacy disconnected worker. Use local receipts and Concord for
-progress; avoid repeated model calls just to poll status.
+a source/test change and blocks after ten more. Ten minutes without model, tool
+or source activity also blocks, including registration or feedback waits.
+Stream heartbeats extend only this silence timer; they never reset the lookup
+budget. A separate 30-minute limit without a new tool call or source edit applies
+even while heartbeats arrive. A new tool call or source edit resets that timer.
+A healthy job has no cumulative wall-clock deadline. `timeout_seconds` still
+bounds each validator and the legacy disconnected worker.
+
+For native Concord runs, [stream_progress.mjs](stream_progress.mjs) observes the
+private server's authenticated local `/api/event` stream. It accepts reasoning,
+text and tool-input delta event lifecycle metadata for the current session,
+without reading, logging or forwarding private delta, text or input fields.
+The watchdog consumes only heartbeat metadata for the current session and
+controller generation, with a strictly increasing sequence. Malformed or
+wrong-session events and malformed, wrong-generation or old/replayed heartbeat
+metadata do not extend liveness. Disconnects retry; rejected response bodies are
+cancelled without being read. Use local receipts and Concord for progress;
+avoid repeated model calls just to poll status.
 
 Validation cannot change source. Unauthorized edits or preexisting ignored files
 fail the guard; ignored build/cache outputs created by validation are hashed and
@@ -304,9 +319,10 @@ delegated task artifacts or unrelated worktrees.
 Local adapter contracts use fake servers and temporary Git repositories.
 They cover the connected lifecycle, resume/budget
 and scope guards, receipts/carry, authentication, runtime/output isolation,
-brief validation and configured output limits. A live provider pilot of the new
-connected validation/resume lifecycle is pending; these fixtures do not validate
-it. The unvalidated Qwen021 patch is retained externally.
+brief validation, configured output limits and metadata-only stream heartbeats.
+A live Qwen022 run completed a connected validation/revision cycle in the same
+session. The heartbeat observer has not been exercised against a real provider
+stream.
 
 A live Qwen probe with global OpenCode 2.6.7 and Concord 0.29.1 completed under
 an empty inherited preferred password, a nonempty legacy password, inherited

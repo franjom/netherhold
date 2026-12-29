@@ -2,6 +2,7 @@
 import hashlib
 from contextlib import closing
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -135,21 +136,25 @@ class Watchdog:
         self.reads = 0
         self.warned = False
         self.last_activity = now
+        self.last_concrete_activity = now
+        self.stream_sequence = 0
         self.fingerprint = None
         self.steps = 0
         self.tool_seconds = 0.0
 
-    def observe(self, rows, fingerprint, now):
+    def observe(self, rows, fingerprint, now, stream_sequence=None):
         if self.fingerprint is not None and fingerprint != self.fingerprint:
             self.reads = 0
             self.warned = False
             self.last_activity = now
+            self.last_concrete_activity = now
         self.fingerprint = fingerprint
         for key, name, status, updated, created, completed in rows:
             previous = self.seen.get(key)
             if previous != (status, updated):
                 self.last_activity = now
             if previous is None:
+                self.last_concrete_activity = now
                 self.steps += 1
                 if name in ('read', 'grep', 'glob', 'list') or any(part in (name or '') for part in
                     ('_search_', '_read_', '_list_', '_decompile', '_disassemble', '_inspect_work', '_gen_callgraph')):
@@ -157,14 +162,37 @@ class Watchdog:
             if completed and (previous is None or previous[0] != 'completed'):
                 self.tool_seconds += max(0, completed - created) / 1000
             self.seen[key] = (status, updated)
+        if type(stream_sequence) is int and stream_sequence > self.stream_sequence:
+            self.stream_sequence = stream_sequence
+            self.last_activity = now
         if now - self.last_activity >= 600:
-            return 'blocked: ten minutes without tool or source activity'
+            return 'blocked: ten minutes without model, tool or source activity'
+        if now - self.last_concrete_activity >= 1800:
+            return 'blocked: thirty minutes without a new tool call or source edit'
         if self.reads >= 50:
             return 'blocked: fifty read/search calls without a source/test change'
         if self.reads >= 40 and not self.warned:
             self.warned = True
             return 'warning'
         return None
+
+def activity_sequence(control, session_id):
+    """Only a current controller's routing/timing metadata can extend liveness."""
+    try:
+        value = json.loads((control / 'activity.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    keys = {'schema', 'generation', 'session_id', 'sequence', 'kind', 'observed_at'}
+    allowed = ('session.reasoning.delta', 'session.text.delta', 'session.tool.input.delta')
+    if (not isinstance(value, dict) or set(value) != keys
+            or type(value.get('schema')) is not int or value.get('schema') != 1
+            or value.get('generation') != control.name
+            or value.get('session_id') != session_id or value.get('kind') not in allowed
+            or type(value.get('observed_at')) not in (int, float)
+            or (type(value['observed_at']) is float and not math.isfinite(value['observed_at']))
+            or type(value.get('sequence')) is not int or value['sequence'] <= 0):
+        return None
+    return value['sequence']
 
 
 def tool_metadata(database, session_id):
@@ -281,6 +309,7 @@ def execute_connected(api, task, worktree, summary, output, env, argv, resumed=F
                     session = json.loads((output / 'concord-session.json').read_text())
                     previous_rows = tool_metadata(output / 'data/opencode/opencode.db', session['session_id'])
                     guard.seen = {row[0]: (row[2], row[3]) for row in previous_rows}
+                    guard.stream_sequence = activity_sequence(control, session['session_id']) or 0
                     api['save'](control / 'response.json', {'cycle': cycle, 'action': action,
                         'feedback': api['redact']('Fix only the approved task using this validator feedback. No new research.\n' + feedback)})
                     ready.unlink()
@@ -292,13 +321,15 @@ def execute_connected(api, task, worktree, summary, output, env, argv, resumed=F
                     continue
                 session_file = output / 'concord-session.json'
                 rows = []
+                stream_sequence = None
                 if session_file.exists():
                     session = json.loads(session_file.read_text())
                     rows = tool_metadata(output / 'data/opencode/opencode.db', session['session_id'])
+                    stream_sequence = activity_sequence(control, session['session_id'])
                 values = snapshot(api, worktree, summary)
                 # This also runs before session registration; API startup cannot bypass inactivity checks.
                 fingerprint = {p: h for p, h in values.items() if p.startswith(('src/', 'tests/', 'godot/', 'tools/'))}
-                event = guard.observe(rows, fingerprint, clock())
+                event = guard.observe(rows, fingerprint, clock(), stream_sequence)
                 if event == 'warning':
                     (control / 'warning.txt').write_text('Forty read/search calls without a source/test edit. Edit now or name a concrete blocker; ten more calls will block this phase.', encoding='utf-8')
                     print('QWEN_WATCHDOG warning', flush=True)
