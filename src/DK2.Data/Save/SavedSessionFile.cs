@@ -15,6 +15,22 @@ public static class SavedSessionFile
     private const uint Version = 2;
     public const string Extension = ".dk2g";
 
+    /// <summary>The quick save's extension: like DK2's <c>.QSAV</c>, not listed on the load page.</summary>
+    public const string QuickExtension = ".dk2q";
+
+    /// <summary>The one quick save of a game mode in <paramref name="directory"/>, named as DK2's (<c>0x0050FBA0</c>); an imported
+    /// terrain, which DK2 lacks, has its own.</summary>
+    public static string QuickPath(string directory, byte gameMode)
+    {
+        string name = gameMode switch
+        {
+            SavedSessionHeader.PetDungeonMode => "MPDQuickSave",
+            SavedSessionHeader.TerrainImportMode => "TerrainQuickSave",
+            _ => "QuickSave",
+        };
+        return Path.Combine(directory, name + QuickExtension);
+    }
+
     public static string PathForName(string directory, string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Length > 128 || name is "." or ".."

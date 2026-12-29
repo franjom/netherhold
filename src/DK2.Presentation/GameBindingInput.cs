@@ -80,6 +80,13 @@ public readonly struct GameBindingInput
         }
         return binding.ScanCode != 0 && (exact ? _modifiers == binding.Modifiers : (_modifiers & binding.Modifiers) == binding.Modifiers) && active;
     }
+    /// <summary>The Restart key (<c>0x004053E6</c>-<c>0x00405444</c>), which only the open Options menu holds back: DK2 reads it
+    /// before the result, camera path and ordinary-input gates, and asks no confirmation.</summary>
+    public bool RestartPressed(bool optionsVisible)
+    {
+        return !optionsVisible && Pressed(GameAction.Restart);
+    }
+
     public ClassicHudAction HudShortcut(GameShortcutContext context, bool escapePressed = false)
     {
         if (!context.OrdinaryInput || context.CapturingKey || context.EditingText)
@@ -130,6 +137,16 @@ public readonly struct GameBindingInput
         if (Pressed(GameAction.NextFight))
         {
             return ClassicHudAction.NavigateFight;
+        }
+
+        if (Pressed(GameAction.QuickSave))
+        {
+            return ClassicHudAction.QuickSave;
+        }
+
+        if (Pressed(GameAction.QuickLoad))
+        {
+            return ClassicHudAction.QuickLoad;
         }
 
         return ClassicHudAction.None;

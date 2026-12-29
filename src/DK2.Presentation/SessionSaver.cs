@@ -45,6 +45,32 @@ public sealed class SessionSaver
             throw new ArgumentNullException(nameof(saves));
         }
 
+        string path = SavedSessionFile.PathForName(saves.Directory, saves.Name);
+        Write(simulation, carry, context, path, saves.Name);
+        saves.Refresh();
+        return path;
+    }
+
+    /// <summary>The quick save: as <see cref="Save"/>, over the mode's one file (<see cref="SavedSessionFile.QuickPath"/>).</summary>
+    public string QuickSave(GameSimulation simulation, CampaignCarry carry, SessionContext context, string directory)
+    {
+        if (simulation is null)
+        {
+            throw new ArgumentNullException(nameof(simulation));
+        }
+
+        if (context is null)
+        {
+            throw new ArgumentNullException(nameof(context));
+        }
+
+        string path = SavedSessionFile.QuickPath(directory, (byte)context.Mode);
+        Write(simulation, carry, context, path, Path.GetFileNameWithoutExtension(path));
+        return path;
+    }
+
+    private void Write(GameSimulation simulation, CampaignCarry carry, SessionContext context, string path, string displayName)
+    {
         if (_profiles.Profile == null)
         {
             _loadProfile();
@@ -55,11 +81,8 @@ public sealed class SessionSaver
             context.ApplyCarry(_profiles, carry);
         }
 
-        string path = SavedSessionFile.PathForName(saves.Directory, saves.Name);
         var header = new SavedSessionHeader(context.LevelName, (byte)context.Mode, (ushort)context.ReturnPage,
-            _utcClock(), saves.Name);
+            _utcClock(), displayName);
         SavedSessionFile.Save(path, new SavedSession(header, WorldSnapshot.ToBytes(simulation), _profiles.Profile!));
-        saves.Refresh();
-        return path;
     }
 }

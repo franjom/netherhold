@@ -95,6 +95,25 @@ public class GameBindingInputTests
         Assert.Equal(ClassicCameraKeys.TurnRight, Input(settings, scans: [0x10, 0xcd]).CameraKeys);
         Assert.Equal(ClassicCameraKeys.Right | ClassicCameraKeys.Fast, Input(settings, scans: [0x11, 0xcd]).CameraKeys);
     }
+    [Theory]
+    [InlineData(0x1f)]
+    [InlineData(0x26)]
+    public void TheQuickKeysWaitForOrdinaryInputAndClosedMenus(int scan)
+    {
+        GameBindingInput input = Input(modifiers: KeyModifiers.Control, scans: scan);
+        Assert.NotEqual(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext()));
+        Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { OrdinaryInput = false }));
+        Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { OptionsVisible = true }));
+        Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { Possession = true }));
+        Assert.Equal(ClassicHudAction.None, Input(scans: scan).HudShortcut(new GameShortcutContext()));
+    }
+    [Fact]
+    public void OnlyTheOpenOptionsMenuHoldsTheRestartKeyBack()
+    {
+        Assert.True(Input(modifiers: KeyModifiers.Control, scans: 0x13).RestartPressed(optionsVisible: false));
+        Assert.False(Input(modifiers: KeyModifiers.Control, scans: 0x13).RestartPressed(optionsVisible: true));
+        Assert.False(Input(scans: 0x13).RestartPressed(optionsVisible: false));
+    }
     [Fact]
     public void ModalPrecedenceAllowsOnlyFullMapCloseAndRejectsEditingKeys()
     {

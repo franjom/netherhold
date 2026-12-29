@@ -16,6 +16,8 @@ public interface IHudActionHost
     /// <summary>The magnifier's press under the pointer (MinimapZoom), after its GUI button is posted.</summary>
     void ZoomMinimap(bool zoomIn, bool zoomOut);
     void PostGuiButton(GuiButtonTarget target);
+    void QuickSave();
+    void QuickLoad();
 }
 
 /// <summary>Applies a HUD action through its host: behind
@@ -44,6 +46,13 @@ public sealed class HudActionRouter
         if (!_controls.Accepts(action))
         {
             return;
+        }
+
+        // Actions 0x64 and 0x65 (0x00405FB8-0x00406065) leave a running drag alone.
+        switch (action)
+        {
+            case ClassicHudAction.QuickSave: _host.QuickSave(); return;
+            case ClassicHudAction.QuickLoad: _host.QuickLoad(); return;
         }
 
         _input.CancelPointerGesture(); bottomPanel?.CancelPointerGesture();

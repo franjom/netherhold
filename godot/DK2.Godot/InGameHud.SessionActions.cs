@@ -3,6 +3,8 @@
 // See LICENSE in the project root for the full license text.
 
 using System.Globalization;
+using DK2.Data.Media;
+using DK2.Data.Save;
 using DK2.Presentation;
 using DK2.Simulation;
 using Godot;
@@ -50,9 +52,61 @@ public partial class InGameHud
             return;
         }
         s_resume = request;
-        GD.Print("DK2.Godot: the options menu's Restart; reloading the scene for ", request.LevelName, " (return page ",
+        GD.Print("DK2.Godot: a Restart; reloading the scene for ", request.LevelName, " (return page ",
             request.ReturnPage.ToString(), ").");
         Callable.From(ReloadForResume).CallDeferred();
+    }
+
+    /// <summary>The quick save key: the mode's one file, no page, and the Mentor's line, queued whether or not the save
+    /// succeeds (<c>0x00405FFD</c>-<c>0x00406013</c>).</summary>
+    void IHudActionHost.QuickSave()
+    {
+        if (_simulation == null || _saves == null || _context == null || _saver == null || _leaving || s_resume != null)
+        {
+            return;
+        }
+
+        try
+        {
+            GD.Print("DK2.Godot: quick saved ", _saver.QuickSave(_simulation, _simulation.World.Carry, _context, _saves.Directory));
+        }
+        catch (Exception ex) when (IsSessionFileError(ex))
+        {
+            GD.PushWarning("DK2.Godot: the quick save failed: ", ex.Message);
+        }
+
+        _mixer?.QueueSpeech(SoundCategory.Mentor, new SoundId(0x3A));
+    }
+
+    /// <summary>The quick load key: continues the mode's quick save; with none, nothing happens.</summary>
+    void IHudActionHost.QuickLoad()
+    {
+        if (_saves == null || _context == null || _loader == null || _leaving || s_resume != null)
+        {
+            return;
+        }
+
+        string path = SavedSessionFile.QuickPath(_saves.Directory, (byte)_context.Mode);
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            s_resume = _loader.Load(path);
+            GD.Print("DK2.Godot: loaded ", path, "; reloading the scene to continue it.");
+            Callable.From(ReloadForResume).CallDeferred();
+        }
+        catch (Exception ex) when (IsSessionFileError(ex))
+        {
+            GD.PushWarning("DK2.Godot: the quick load failed: ", ex.Message);
+        }
+    }
+
+    private static bool IsSessionFileError(Exception ex)
+    {
+        return ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException;
     }
 
     /// <summary>Hands the script frames to the instance a reload makes.</summary>

@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Data.Settings;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 
@@ -41,6 +42,16 @@ public sealed class HudActionRouterTests
         public void PostGuiButton(GuiButtonTarget target)
         {
             Calls.Add($"post {target}");
+        }
+
+        public void QuickSave()
+        {
+            Calls.Add("quick save");
+        }
+
+        public void QuickLoad()
+        {
+            Calls.Add("quick load");
         }
 
         public void CancelPointerGesture()
@@ -94,6 +105,19 @@ public sealed class HudActionRouterTests
         rig.Apply(action);
         Assert.Equal(["panel cancel", call], rig.Host.Calls);
         Assert.False(rig.Dragging);
+    }
+
+    /// <summary>Q1904: from the default keys, Ctrl+S and Ctrl+L, to the host (0x00405FB8-0x00406065).</summary>
+    [Theory]
+    [InlineData(0x1f, "quick save")]
+    [InlineData(0x26, "quick load")]
+    public void TheQuickKeysReachTheHostAndLeaveADragAlone(int scan, string call)
+    {
+        var rig = new Rig();
+        var keys = new GameBindingInput(new GameSettings(), KeyModifiers.Control, s => s.Value == scan, s => s.Value == scan);
+        rig.Apply(keys.HudShortcut(new GameShortcutContext()));
+        Assert.Equal([call], rig.Host.Calls);
+        Assert.True(rig.Dragging);
     }
 
     [Fact]

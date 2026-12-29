@@ -84,6 +84,7 @@ public static class KeyboardSetup
         or GameAction.Sniper or (>= GameAction.Fire and <= GameAction.Spell3) or GameAction.SelectAlly or GameAction.RemoveAlly
         or GameAction.Options or GameAction.ObjectsOnly or GameAction.AmbientUp or GameAction.AmbientDown
         or GameAction.NextFight or GameAction.TogglePanel or GameAction.Heart or GameAction.FullMap
-        or GameAction.Portal or GameAction.MouseRotate or GameAction.MouseZoom or GameAction.YawLeft or GameAction.YawRight;
+        or GameAction.Portal or GameAction.MouseRotate or GameAction.MouseZoom or GameAction.YawLeft or GameAction.YawRight
+        or GameAction.QuickLoad or GameAction.QuickSave or GameAction.Restart;
     }
 }

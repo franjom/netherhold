@@ -170,6 +170,7 @@ translate.
 | W/A/S/D and joystick pan | A is Ally Window | adapter aliases removed; Ally Window unavailable |
 | Q / E rotate | unbound (0x005604C0 stores neither) | adapter aliases removed |
 | DELETE / PG DN, CTRL + LEFT/RIGHT | DELETE / PG DN, CTRL + LEFT/RIGHT, hold X and mouse | keyboard and mouse yaw built |
+| CTRL + R, CTRL + S, CTRL + L (Restart, Quick Save, Quick Load) | the same | built (Q1904) |
 | CTRL + PG UP / PG DN (Yaw Left / Right) | the same | built (Q2217, ADR-0828 period) |
 | Wheel, HOME / END, CTRL + UP/DOWN | HOME / END, CTRL + UP/DOWN, hold Z and mouse | keyboard and mouse zoom built; wheel remains a host extension |
 | 1, 3, 4, 5, 7 tool modes | 1–7 are possession abilities | adapter tool aliases removed |

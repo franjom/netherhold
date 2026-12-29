@@ -139,6 +139,25 @@ public sealed class SessionSaveLoadTests : IDisposable
     }
 
     [Fact]
+    public void AQuickSaveOverwritesTheModesOneFileLoadsAgainAndIsNotListed()
+    {
+        CampaignLevelData level = Level();
+        GameSimulation simulation = level.CreateSimulation(7, fogOfWarEnabled: false);
+        var context = new SessionContext("Level5", GameSessionMode.Campaign, FrontEndPage.CampaignResults);
+        SessionSaver saver = Saver(Store());
+        string first = saver.QuickSave(simulation, default, context, SavesDirectory);
+        simulation = level.CreateSimulation(8, fogOfWarEnabled: false);
+
+        string path = saver.QuickSave(simulation, default, context, SavesDirectory);
+
+        Assert.Equal(first, path);
+        Assert.Equal(SavedSessionFile.QuickPath(SavesDirectory, (byte)GameSessionMode.Campaign), path);
+        Assert.NotEqual(path, SavedSessionFile.QuickPath(SavesDirectory, (byte)GameSessionMode.MyPetDungeon));
+        Assert.Empty(SavedSessionFile.List(SavesDirectory));
+        Assert.Equal(simulation.StateHash(), Loader(Store(), level).Load(path).Resume!.Simulation.StateHash());
+    }
+
+    [Fact]
     public void TheProfileIsLoadedOnlyWhenTheStoreHasNone()
     {
         CampaignLevelData level = Level();

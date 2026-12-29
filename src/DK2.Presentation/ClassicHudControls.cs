@@ -13,6 +13,7 @@ public enum ClassicHudAction : byte
     None, ToggleGui, ToggleOptions, ToggleFullMap, NavigateHeart, SelectQuery, SelectSell, ZoomIn, ZoomOut, NavigatePortal,
     ShowObjective, CloseObjective,
     RestartLevel, EndGame, ReturnToMenu, QuitGame, Confirm, CancelConfirmation, BackToOptions, OpenSave, OpenLoad, OpenGameOptions, NavigateFight,
+    QuickSave, QuickLoad,
 }
 
 public enum ClassicOptionsPage : byte { Root, Objective, Exit, Confirmation, Save, Load, GameOptions }

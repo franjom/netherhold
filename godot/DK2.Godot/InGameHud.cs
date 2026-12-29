@@ -922,6 +922,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 firstPersonCameraSettled: _possession?.SettledPossessionCamera == true),
             _keyboard.EscapePressed);
         ApplyHudAction(shortcut);
+        if (_keyboard.Read(_settings).RestartPressed(_hudControls.OptionsVisible))
+        {
+            ((IHudPressHost)this).StartSession(ClassicSessionAction.Restart);
+        }
+
         // A camera path, the letterbox, the result
         // and the full map hide the normal HUD.
         HudVisibility menuVisibility = _scriptedView!.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
@@ -2254,8 +2259,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 Callable.From(ReloadForResume).CallDeferred();
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException
-            or NotSupportedException)
+        catch (Exception ex) when (IsSessionFileError(ex))
         {
             GD.PushWarning("DK2.Godot: the ", _hudControls.OptionsPage.ToString(), " page refused: ", ex.Message);
             _saveLoad.Error(ex.Message);
