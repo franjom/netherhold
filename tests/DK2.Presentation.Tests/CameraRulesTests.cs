@@ -194,6 +194,29 @@ public class CameraRulesTests
         }
     }
 
+    /// <summary>Q2217: Yaw Left and Right (Ctrl+PageUp and Ctrl+PageDown) turn the ordinary view by 0x40 a pass whatever the
+    /// frame's length (0x00406BF1-0x00406C81), at the period of the other per-pass steps (ADR-0828) at any frame rate.</summary>
+    [Theory]
+    [InlineData(GameAction.YawLeft, -64, 60)]
+    [InlineData(GameAction.YawRight, 64, 60)]
+    [InlineData(GameAction.YawLeft, -64, 165)]
+    [InlineData(GameAction.YawRight, 64, 165)]
+    public void TheYawKeysTurnTheView(GameAction key, int perPass, int framesPerSecond)
+    {
+        (ClassicCamera camera, ClassicCameraControls controls) = Camera();
+        int before = camera.Yaw.Value;
+        var focus = new Vector3(15, 4095f / Fp32.One, -19);
+        Vector3 at = focus;
+        for (int frame = 0; frame < framesPerSecond / 5; frame++)
+        {
+            at = ClassicCameraInput.Apply(controls, at, Keys(key), Pointer(800, 600), new Vector2(800, 600), 10, 1d / framesPerSecond);
+        }
+
+        // A fifth of a second is 200/44 passes.
+        Assert.Equal((before + perPass * 200 / 44) & 2047, camera.Yaw.Value);
+        Assert.Equal(focus, at);
+    }
+
     [Fact]
     public void AnUnfocusedWindowDoesNotScroll()
     {

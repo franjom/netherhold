@@ -150,6 +150,16 @@ public readonly struct GameBindingInput
                 keys |= ClassicCameraKeys.TurnRight;
             }
 
+            if (Held(GameAction.YawLeft, true))
+            {
+                keys |= ClassicCameraKeys.YawLeft;
+            }
+
+            if (Held(GameAction.YawRight, true))
+            {
+                keys |= ClassicCameraKeys.YawRight;
+            }
+
             if (!modifier)
             {
                 if (Held(GameAction.ScrollLeft))

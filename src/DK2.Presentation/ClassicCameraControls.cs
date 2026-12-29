@@ -13,6 +13,8 @@ public enum ClassicCameraKeys
 {
     None = 0, Left = 1, Right = 2, Up = 4, Down = 8,
     Fast = 16, TurnLeft = 32, TurnRight = 64,
+    /// <summary>Yaw Left and Right: a fixed step a pass, where the turn keys take the elapsed time.</summary>
+    YawLeft = 128, YawRight = 256,
 }
 
 public readonly record struct CameraFocusBounds(Vector3 Minimum, Vector3 Maximum)
@@ -53,7 +55,9 @@ public sealed class ClassicCameraControls
     private readonly CameraFocusBounds? _bounds;
     private int _horizontalCoast, _verticalCoast;
     private long _fractionalMillisecondTicks;
-    private long _nativeFrameTicks, _horizontalCoastCarry, _verticalCoastCarry;
+    private long _nativeFrameTicks, _horizontalCoastCarry, _verticalCoastCarry, _yawCarry;
+    /// <summary>What one pass with Yaw Left or Right held turns (0x00406C04, 0x00406C4C).</summary>
+    private const int YawStep = 0x40;
     private ClassicCameraKeys _edgesSinceStep, _keysSinceStep;
     private const int MaximumPanMilliseconds = 1000;
     private bool _mouseMotionArmed;
@@ -103,6 +107,7 @@ public sealed class ClassicCameraControls
         }
 
         Turn(keys, milliseconds);
+        TurnByStep(keys, NativeFramePeriod.Ticks);
         return focus;
     }
 
@@ -146,6 +151,7 @@ public sealed class ClassicCameraControls
         }
 
         Turn(keys, milliseconds);
+        TurnByStep(keys, coastTicks);
         return focus;
     }
 
@@ -197,6 +203,22 @@ public sealed class ClassicCameraControls
         {
             _camera.Rotate(new Dk2Angle((ushort)turn));
         }
+    }
+
+    /// <summary>The yaw keys' share of their per-pass step (0x00406BF1-0x00406C81) for <paramref name="elapsedTicks"/>, the
+    /// remainder carried; the pass is <see cref="NativeFramePeriod"/> as for the coasting offset.</summary>
+    private void TurnByStep(ClassicCameraKeys keys, long elapsedTicks)
+    {
+        int direction = ((keys & ClassicCameraKeys.YawRight) != 0 ? 1 : 0) - ((keys & ClassicCameraKeys.YawLeft) != 0 ? 1 : 0);
+        if (direction == 0)
+        {
+            _yawCarry = 0;
+            return;
+        }
+
+        long scaled = direction * YawStep * elapsedTicks + _yawCarry;
+        _yawCarry = scaled % NativeFramePeriod.Ticks;
+        _camera.Rotate(new Dk2Angle(unchecked((ushort)(scaled / NativeFramePeriod.Ticks))));
     }
 
     private Vector3 ApplyPan(Vector3 focus, ScreenPan pan)
