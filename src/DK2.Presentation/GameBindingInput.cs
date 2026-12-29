@@ -150,6 +150,21 @@ public readonly struct GameBindingInput
             return ClassicHudAction.QuickLoad;
         }
 
+        if (Pressed(GameAction.Isometric))
+        {
+            return ClassicHudAction.ViewIsometric;
+        }
+
+        if (Pressed(GameAction.TopDown))
+        {
+            return ClassicHudAction.ViewTopDown;
+        }
+
+        if (Pressed(GameAction.Oblique))
+        {
+            return ClassicHudAction.ViewOblique;
+        }
+
         return ClassicHudAction.None;
     }
     public ClassicCameraKeys CameraKeys

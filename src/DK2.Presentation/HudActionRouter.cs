@@ -18,6 +18,7 @@ public interface IHudActionHost
     void PostGuiButton(GuiButtonTarget target);
     void QuickSave();
     void QuickLoad();
+    void ChangeView(ClassicCameraMode mode);
 }
 
 /// <summary>Applies a HUD action through its host: behind
@@ -48,11 +49,14 @@ public sealed class HudActionRouter
             return;
         }
 
-        // Actions 0x64 and 0x65 (0x00405FB8-0x00406065) leave a running drag alone.
+        // Actions 0x64, 0x65 and 0x0F (0x00405FB8-0x004061CF) leave a running drag alone.
         switch (action)
         {
             case ClassicHudAction.QuickSave: _host.QuickSave(); return;
             case ClassicHudAction.QuickLoad: _host.QuickLoad(); return;
+            case ClassicHudAction.ViewIsometric: _host.ChangeView(ClassicCameraMode.Dungeon); return;
+            case ClassicHudAction.ViewTopDown: _host.ChangeView(ClassicCameraMode.TopDown); return;
+            case ClassicHudAction.ViewOblique: _host.ChangeView(ClassicCameraMode.Overhead); return;
         }
 
         _input.CancelPointerGesture(); bottomPanel?.CancelPointerGesture();

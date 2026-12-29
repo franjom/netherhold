@@ -99,6 +99,13 @@ public sealed class CameraGlide
         _milliseconds = 0;
     }
 
+    /// <summary>Holds a running glide back by <paramref name="milliseconds"/>, as a timed camera move does
+    /// (<c>0x0044C9E0</c>-<c>0x0044CA02</c>).</summary>
+    public void Delay(double milliseconds)
+    {
+        _start += milliseconds;
+    }
+
     /// <summary>The focus at <paramref name="nowMilliseconds"/>: <paramref name="focus"/> unchanged with no glide, else
     /// the straight line from the start to the target; the glide ends on reaching it.</summary>
     public Vector3 Advance(Vector3 focus, double nowMilliseconds)
@@ -115,7 +122,8 @@ public sealed class CameraGlide
             _milliseconds = 0;
         }
 
-        return next;
+        // The height is the view's, which may have changed under the glide.
+        return next with { Y = focus.Y };
     }
 
     /// <summary>Linearly interpolates component by component after clamping the fraction to [0, 1].</summary>

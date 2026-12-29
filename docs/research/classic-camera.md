@@ -257,7 +257,7 @@ Camera_SetMode writes +0xD92 from the preset's Flags (THINGS camera payload +0x4
 In the shipped GlobalVariables.kwd, presets 3, 4 and 5 have flags 0x26, so pitch and roll are locked
 in the ordinary views; the owner saw no tilt there (2026-10-30). The user cameras (modes 13-15, F4-F6)
 use preset 9 with flags 0, so X with vertical mouse and the pitch keys tilt there. The lock is
-data, not code. We build only the ordinary views and do not apply pitch or roll.
+data, not code. We build only the three ordinary views and do not apply pitch or roll.
 
 The adapter implements the shipped Home/End, Delete/PageDown and Ctrl-arrow
 bindings through the rebindable key table; the WASD, Q/E and Unity-axis (joystick)
@@ -330,3 +330,18 @@ Built as `CreatureFollowCamera`. DK2 steps once per drawn frame; ours steps once
 measured rate. Not yet compared with DK2 on screen. Differences: ours also follows a queried rival or hero,
 where DK2's click takes only hover kind 2, the viewer's own (`0x00599723`); ours keeps the preset
 focus height, where DK2 takes the creature's.
+
+## 10. The three view keys, 2026-12-29
+
+STRONGLY INFERRED, read in disassembly. The Isometric, Top Down and Oblique keys (F1, F2, F3) send action 15 with camera
+mode 3, 5 or 4 (`0x0040606B`-`0x004061CF`), under the ordinary input gate. `0x0044ACE0` then starts a move
+(`0x0044AF9F`-`0x0044B255`), also when the camera is already in that mode:
+
+- The point looked at stays; its height, the pitch and the roll are the preset's; the yaw is kept to a multiple of 8.
+- The zoom is multiplied by the new lens and divided by the old one (`0x0044B172`-`0x0044B194`), then kept in the preset's
+  limits. From the normal view to the oblique one that is five times the distance through a lens five times as long.
+- It takes 500 ms. Until it lands, ordinary input is off (`0x0044D590`) and a glide waits (`0x0044C9E0`-`0x0044CA02`).
+
+In the shipped `GlobalVariables.kwd`, preset 5 looks straight down at height 0 with preset 3's lens, and preset 4 has pitch
+240, lens 40960 and zoom 16384 to 212992. Ours is `CameraViews`. The zoom-out limit of every view is scaled as the normal
+view's is (section 5, ADR-0478). A script's request for a mode takes the same way. The user cameras (F4 to F6) are not built.

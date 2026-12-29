@@ -54,6 +54,11 @@ public sealed class HudActionRouterTests
             Calls.Add("quick load");
         }
 
+        public void ChangeView(ClassicCameraMode mode)
+        {
+            Calls.Add($"view {mode}");
+        }
+
         public void CancelPointerGesture()
         {
             Calls.Add("panel cancel");
@@ -118,6 +123,21 @@ public sealed class HudActionRouterTests
         rig.Apply(keys.HudShortcut(new GameShortcutContext()));
         Assert.Equal([call], rig.Host.Calls);
         Assert.True(rig.Dragging);
+    }
+
+    /// <summary>Q2300: from the default keys, F1, F2 and F3, to the host (0x0040606B-0x004061CF).</summary>
+    [Theory]
+    [InlineData(0x3b, "view Dungeon")]
+    [InlineData(0x3c, "view TopDown")]
+    [InlineData(0x3d, "view Overhead")]
+    public void TheViewKeysReachTheHostAndLeaveADragAlone(int scan, string call)
+    {
+        var rig = new Rig();
+        var keys = new GameBindingInput(new GameSettings(), KeyModifiers.None, s => s.Value == scan, s => s.Value == scan);
+        rig.Apply(keys.HudShortcut(new GameShortcutContext()));
+        Assert.Equal([call], rig.Host.Calls);
+        Assert.True(rig.Dragging);
+        Assert.Equal(ClassicHudAction.None, keys.HudShortcut(new GameShortcutContext() { OrdinaryInput = false }));
     }
 
     [Fact]

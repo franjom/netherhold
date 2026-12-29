@@ -579,6 +579,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             LevelSubtitles.Open(install, level.Database.Level?.TextTableId ?? 0, warning => GD.PushWarning(warning)).Line);
         _scriptedView.GuiVisibilityRequested += _hudControls.SetGuiVisible;
         _scriptedView.ZoomRequested += ScriptZoom;
+        _scriptedView.CameraModeRequested += ScriptView;
         // The thing sounds, scripted view and Level6a's torture speech (ADR-0809) receive events first. The effects
         // observe it next.
         _sound!.WireSpeech(_scriptedView);
@@ -914,8 +915,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Handle options, full map, GUI visibility, and Heart, portal and fight glides. A camera path
         // holds the options key back that frame. While the
         // keyboard page captures a key, no shortcut fires.
-        UpdatePossession(_scriptedView!.PlayedHud(_hudControls, ClassicCameraMode.Dungeon), delta, milliseconds);
-        HudVisibility camera = _scriptedView!.HudFor(ClassicCameraMode.Dungeon);
+        UpdatePossession(KeeperHud(), delta, milliseconds);
+        HudVisibility camera = ViewGate(_scriptedView!.HudFor(KeeperView));
         ClassicHudAction shortcut = _keyboard.Read(_settings).HudShortcut(
             PossessionHud.ShortcutContext(_hudControls.ShortcutContext(camera, script.AllowOptionsKey,
                 capturingKey: _optionsPages!.CapturingAction != null), _possession?.CameraHeld == true, _possession?.Possessing == true,
@@ -929,7 +930,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
         // A camera path, the letterbox, the result
         // and the full map hide the normal HUD.
-        HudVisibility menuVisibility = _scriptedView!.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
+        HudVisibility menuVisibility = KeeperHud();
         HudVisibility visibility = PossessionHud.OrdinaryVisibility(menuVisibility, _possession);
         bool modal = _hudControls.Modal;
         _panel!.SetVisibility(_hudControls.ModalInput(visibility));
@@ -1253,7 +1254,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         Vector2 pointer = _pointer;
-        HudVisibility hud = _scriptedView.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
+        HudVisibility hud = KeeperHud();
         _journal.BeginFrame(new FrameInputRecord
         {
             Frame = (long)Engine.GetProcessFrames(),
@@ -1555,6 +1556,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _cameraWheel = 0;
         if (controls == null || _world == null || _scriptedView == null || _simulation == null) { _cameraPointer = pointer; return; }
         _cameraDelta = delta;
+        // A move between the views holds the glide, the follow and the camera keys back, its last frame too.
+        bool moving = _world.Views is { Moving: true };
+        _world.Views?.Step((long)(_elapsed * 1000));
         if (_scriptedView.FollowedCreatureId != _followedCreatureId)
         {
             // Game action 17 sets the yaw as it starts or ends the follow (0x004427D0).
@@ -1573,6 +1577,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
         if (_scriptedView.PathPlaying)
         {
+            controls.AdvancePointer(default, false, false);
+            _cameraPointer = pointer;
+            return;
+        }
+        if (moving)
+        {
+            _glide.Delay(delta * 1000d);
             controls.AdvancePointer(default, false, false);
             _cameraPointer = pointer;
             return;
@@ -1644,6 +1655,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         _followedQuery = queried;
+        if (_world.Views is { Moving: true })
+        {
+            return false;
+        }
+
         if (!ClassicCreatureQueryRules.Follows(_tools.QueryTool, _queryView.Target, _scriptedView.PathPlaying, _hudControls.Modal))
         {
             return false;

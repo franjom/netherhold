@@ -108,6 +108,9 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// <summary>The ordinary camera the controls move; null with them.</summary>
     public ClassicCamera? ClassicCamera { get; private set; }
 
+    /// <summary>The three view keys' presets and the move between them; null without a camera.</summary>
+    public CameraViews? Views { get; private set; }
+
     /// <summary>The ordinary camera's focus, in the renderers' frame; drawn at the next <see cref="PlaceCamera"/>.</summary>
     public NVector3 Focus { get; set; }
 
@@ -120,8 +123,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         NVector3 focus, int scrollSpeed, Fp32 heroWallTexturePhase)
     {
         OpenWorld(install, level, world, view, viewer, StatusFlowerArt.Entries, heroWallTexturePhase);
-        CameraThing? profile = ClassicCameraSetup.Preset(
-            GameDatabaseLoader.LoadCameraPresets(install, level.Name), ClassicCameraMode.Dungeon);
+        IReadOnlyList<CameraThing> presets = GameDatabaseLoader.LoadCameraPresets(install, level.Name);
+        CameraThing? profile = ClassicCameraSetup.Preset(presets, ClassicCameraMode.Dungeon);
         if (profile == null)
         {
             GD.PushError("DK2.Godot: the level has no dungeon camera preset; no 3D camera.");
@@ -131,6 +134,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             GameSessionStarter.CameraTicksPerSecond(level), scrollSpeed, level.Players, viewer, world.Width, world.Height);
         _controls = setup.Controls;
         ClassicCamera = setup.Camera;
+        Views = new CameraViews(setup.Camera, setup.Controls, presets, ClassicCameraSetup.DefaultZoomOutLimitScale);
         Focus = focus;
         OpenCamera();
     }
@@ -304,7 +308,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         CameraViewport drawnViewport = LetterboxBar > 0
             ? new CameraViewport(width, width, Math.Max(1, (int)(height * (1 - 2 * LetterboxBar)))) : viewport;
         ClassicCameraPose? held = PossessionPose(drawnViewport);
-        ClassicCameraPose pose = held ?? ClassicCamera.Pose(Focus, drawnViewport);
+        ClassicCameraPose pose = held ?? Views?.Pose(drawnViewport) ?? ClassicCamera.Pose(Focus, drawnViewport);
         if (ScriptedView?.Pose is CameraPathPose path)
         {
             if (FramePath != null)

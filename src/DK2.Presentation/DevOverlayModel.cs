@@ -45,7 +45,7 @@ public struct DevOverlayFacts
     public TilePos? HoverTile;
 }
 
-/// <summary>The developer overlay's contents (F3, or <c>--dev-overlay</c>): grouped rows of plain-word labels and values.
+/// <summary>The developer overlay's contents (Ctrl+F3, or <c>--dev-overlay</c>): grouped rows of plain-word labels and values.
 /// The adapter feeds each frame's times (<see cref="AddPart"/>, <see cref="AddTurns"/>, <see cref="EndFrame"/>) and, about
 /// four times a second when <see cref="EndFrame"/> says so, the scene's facts (<see cref="Compose"/>); it then draws
 /// <see cref="Label"/> and <see cref="Value"/> for each row. Values are written into reused character buffers, so a
@@ -56,11 +56,11 @@ public sealed class DevOverlayModel
     public const double RefreshSeconds = 0.25;
     /// <summary>The span the averages, the worst frame and the rates cover.</summary>
     public const double WindowSeconds = 1.0;
-    /// <summary>Toggles the overlay. DK2's own default binds F3 and F4 to camera views (Oblique, User Camera 1,
-    /// <c>DefaultKeyBindings</c>), which the remake does not wire yet; a port of those must move these keys.</summary>
-    public const string ToggleKey = "F3";
+    /// <summary>Toggles the overlay. With Ctrl, since DK2's own default binds F3 and F4 to camera views (Oblique, User Camera 1,
+    /// <c>DefaultKeyBindings</c>).</summary>
+    public const string ToggleKey = "Ctrl+F3";
     /// <summary>Computes the state hash, which costs too much to do every frame.</summary>
-    public const string HashKey = "F4";
+    public const string HashKey = "Ctrl+F4";
 
     public const int MaxRows = 24;
     public const int ValueCapacity = 72;
@@ -246,7 +246,7 @@ public sealed class DevOverlayModel
         {
             Heading("Front end");
             Row("Page").Text(PageName(facts.Page));
-            Hint("F3 hides this panel.");
+            Hint("Ctrl+F3 hides this panel.");
             return;
         }
 
@@ -296,10 +296,10 @@ public sealed class DevOverlayModel
         }
         else
         {
-            Row("State hash").Text("press F4 to compute it");
+            Row("State hash").Text("press Ctrl+F4 to compute it");
         }
 
-        Hint("F3 hides this panel. F4 computes the state hash.");
+        Hint("Ctrl+F3 hides this panel. Ctrl+F4 computes the state hash.");
     }
 
     /// <summary>The turns a second the pacer aims for: <see cref="SimulationTiming.TicksPerSecond"/> at game speed 4, in

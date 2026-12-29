@@ -52,7 +52,7 @@ public sealed class ClassicCameraControls
             _scrollSpeed = Math.Clamp(value, 5, 20);
         }
     }
-    private readonly CameraFocusBounds? _bounds;
+    private CameraFocusBounds? _bounds;
     private int _horizontalCoast, _verticalCoast;
     private long _fractionalMillisecondTicks;
     private long _nativeFrameTicks, _horizontalCoastCarry, _verticalCoastCarry, _yawCarry;
@@ -82,6 +82,15 @@ public sealed class ClassicCameraControls
         _ticksPerSecond = ticksPerSecond;
         _scrollSpeed = scrollSpeed;
         _bounds = bounds;
+    }
+
+    /// <summary>Keeps the focus at another preset's height.</summary>
+    internal void SetFocusHeight(float height)
+    {
+        if (_bounds is CameraFocusBounds bounds)
+        {
+            _bounds = new CameraFocusBounds(bounds.Minimum with { Y = height }, bounds.Maximum with { Y = height });
+        }
     }
 
     /// <summary>The period the host steps the scroll counters on. DK2 steps them, and adds the coasting offset, once per

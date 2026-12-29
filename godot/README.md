@@ -467,7 +467,7 @@ display (`--headless`) logs the failure and quits with 1, as the import failure 
 
 ### Developer overlay
 
-Ours, not DK2's. F3 shows or hides it, in game and in the front end; `--dev-overlay` starts it shown, and it stays as it
+Ours, not DK2's. Ctrl+F3 shows or hides it, in game and in the front end; `--dev-overlay` starts it shown, and it stays as it
 is across the process's scenes. It draws at the top right in the launcher's font and palette, rebuilt four times a second:
 
 - *Performance*: frames per second; the frame time now, its average and its worst over the last full second; the GPU
@@ -477,15 +477,15 @@ is across the process's scenes. It draws at the top right in the launcher's font
   and whether a camera path plays. In the front end, the page instead.
 - *Hovered tile*: its coordinates, terrain, owner (the level's player name and id) and room type, from the level's data
   whatever the fog; none while the pointer is over the HUD.
-- *Determinism*: the state hash and its turn, computed when F4 is pressed, since it costs too much every frame.
+- *Determinism*: the state hash and its turn, computed when Ctrl+F4 is pressed, since it costs too much every frame.
 
 The rows and their words are `DevOverlayModel` (`DK2.Presentation`); `DevOverlay` (canvas layer 124) only draws. Off, it
 neither processes nor draws, times nothing and asks the engine for no GPU timing, so the frames are those without it. On,
 its steady state allocates nothing: the values are written into reused character buffers and drawn a character at a
 time with `Font.DrawChar` (no kerning); its exit line (`DK2.Godot developer overlay: ...`) prints what it allocated after
 its first 60 shown frames, 0 B in a 1,440-frame `--perf-report` run and a 340-frame Movie Maker run of Level1 (2026-11-26).
-Alegreya Sans draws old-style figures, so a 1 reads close to an i. DK2's default keys bind F3 and F4 to the Oblique and User Camera 1 views, which
-the remake does not wire yet; porting those must move the overlay's keys.
+Alegreya Sans draws old-style figures, so a 1 reads close to an i. The keys take Ctrl because DK2's
+default keys bind F3 and F4 alone to the Oblique and User Camera 1 views.
 
 ### Developer console
 
@@ -550,7 +550,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 | `DK2.Godot/InGameHud.Launch.cs` | session requests for campaign launches, checkpoint resumes and original save import; the scene's failure stop and its screen's choices |
 | `DK2.Godot/InGameHud.CampaignPlayer.cs`, `CampaignPlayerOverlay.cs` | the [watched campaign player](#the-watched-campaign-player): its launch, the controller's input per tick, the dropped owner commands, the hand-mark rings and the F9 overlay |
 | `DK2.Godot/FailureScreen.cs` | the [failure screens](#failure-screens): `GameFailureCopy`'s words and choices in the launcher's theme |
-| `DK2.Godot/DevOverlay.cs`, `InGameHud.DevOverlay.cs` | the [developer overlay](#developer-overlay) and its in-game host: the frame's part timings shared with `--record-frames`, the facts and the F4 hash, `--fail-tick` |
+| `DK2.Godot/DevOverlay.cs`, `InGameHud.DevOverlay.cs` | the [developer overlay](#developer-overlay) and its in-game host: the frame's part timings shared with `--record-frames`, the facts and the Ctrl+F4 hash, `--fail-tick` |
 | `DK2.Godot/DevConsole.cs` | the [developer console](#developer-console) |
 | `DK2.Godot/WorldScene.cs` | the 3D world: `TerrainTileBuilder`'s chunks through `RightHandedFrame`, rebuilt by `TerrainChunkScheduler` (`ITerrainChunkSink`) with shared recipe materials on the world shader (`ShaderFor`, `WorldMaterial`), the liquids waved by `WorldLiquid.gdshader` (`LiquidLayer`, `LiquidSurfaceField`), the blended runs (`BlendedTerrainStream`, `ViewFrustum`, one `RenderingServer` instance per run), the gamma-space output `Environment`, the selection cage (`CageRibbon`, `TileHoverOutline.Build`'s ribbon with Godot's own additive shader), `TryPickRay` (the pointer's ray), and the classic `Camera3D`, placed once a frame at the focus the scene moves |
 | `DK2.Godot/WorldScene.ChunkUpload.cs` | the opaque terrain chunks' upload (audit item 12): `ChunkPacker`, the scheduler's `ITerrainChunkPacker`, gathers each rebuilt chunk's opaque surfaces on the build task and writes them as Godot's uncompressed vertex, attribute and index bytes (`PackedSurface`, the layout checked against a surface Godot built at open); the frame's thread hands them to `RenderingServer.MeshAddSurface`, one mesh and instance per chunk |

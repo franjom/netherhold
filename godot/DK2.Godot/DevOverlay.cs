@@ -18,7 +18,7 @@ public interface IDevOverlayHost
     bool TryStateHash(out ulong hash, out GameTick turn);
 }
 
-/// <summary>The developer overlay (ours, not DK2's): off by default, F3 toggles it and <c>--dev-overlay</c> starts it on;
+/// <summary>The developer overlay (ours, not DK2's): off by default, Ctrl+F3 toggles it (F3 and F4 are DK2's view keys) and <c>--dev-overlay</c> starts it on;
 /// it stays as it was across the process's scenes. <see cref="DevOverlayModel"/> decides the rows; this node draws them in
 /// the launcher's fonts and palette at the top right, rebuilding the text about four times a second. Off, it neither
 /// processes nor draws, and asks the engine for no GPU timing. On, its steady state allocates nothing: the rows are
@@ -82,13 +82,13 @@ public partial class DevOverlay : CanvasLayer
             return;
         }
 
-        if (key.Keycode == Key.F3)
+        if (key.Keycode == Key.F3 && key.CtrlPressed)
         {
             s_on = !s_on;
             Apply();
             GetViewport().SetInputAsHandled();
         }
-        else if (key.Keycode == Key.F4 && s_on)
+        else if (key.Keycode == Key.F4 && key.CtrlPressed && s_on)
         {
             _hashRequested = true;
             GetViewport().SetInputAsHandled();

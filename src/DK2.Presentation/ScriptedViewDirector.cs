@@ -98,6 +98,8 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
         }
     }
 
+    /// <summary>A script's camera mode (game action 15), once no path holds it back.</summary>
+    public event Action<CameraModeId>? CameraModeRequested;
     public event Action<bool>? GuiVisibilityRequested;
 
     /// <summary>The win screen asked for (interface slot <c>+0x40</c>).</summary>
@@ -460,6 +462,7 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
         {
             _letterbox.ChangeMode(_mode, mode, _now);
             _mode = mode;
+            CameraModeRequested?.Invoke(mode);
         }
     }
 }

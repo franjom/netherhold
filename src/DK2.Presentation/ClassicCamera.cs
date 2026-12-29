@@ -22,7 +22,7 @@ public readonly record struct ClassicCameraPose(
 /// <summary>Authored dungeon camera projection and controls; classic-camera.md owns the evidence.</summary>
 public sealed class ClassicCamera
 {
-    private readonly CameraThing _profile;
+    private CameraThing _profile;
     private Dk2Angle _yaw;
     internal Dk2Angle Yaw
     {
@@ -112,6 +112,16 @@ public sealed class ClassicCamera
         _profile = profile;
         _yaw = initialYaw ?? new Dk2Angle(profile.AngleYaw);
         SetZoom(new Fp32(profile.Zoom));
+    }
+
+    /// <summary>Takes another ordinary preset as <c>Camera_SetMode</c> does between two of them: the zoom scaled by the ratio of the
+    /// lenses (<c>0x0044B172</c>-<c>0x0044B194</c>) and kept in the new limits, the yaw kept to a multiple of 8.</summary>
+    internal void Use(CameraThing profile)
+    {
+        long zoom = (long)Zoom.Raw * profile.Lens / _profile.Lens;
+        _profile = profile;
+        SetZoom(new Fp32((int)zoom));
+        Face(new Dk2Angle((ushort)((_yaw.Value + 4) & 0xFFF8)));
     }
 
     public void SetZoom(Fp32 zoom)

@@ -90,7 +90,7 @@ public sealed class DevOverlayModelTests
         Assert.Equal("0.0 of 0.0 wanted", Text(model, "Turns per second"));
         Assert.Equal("playing", Text(model, "Camera path"));
         Assert.Equal("none (the pointer is over the HUD or off the map)", Text(model, "Tile"));
-        Assert.Equal("press F4 to compute it", Text(model, "State hash"));
+        Assert.Equal("press Ctrl+F4 to compute it", Text(model, "State hash"));
         Assert.Equal(DevOverlayRowKind.Hint, model.Kind(model.RowCount - 1));
     }
 

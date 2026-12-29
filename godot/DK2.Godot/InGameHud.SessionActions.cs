@@ -104,6 +104,44 @@ public partial class InGameHud
         }
     }
 
+    /// <summary>The three view keys, and a script's request outside a possession.</summary>
+    void IHudActionHost.ChangeView(ClassicCameraMode mode)
+    {
+        if (_world?.Views is CameraViews views)
+        {
+            _world.Focus = views.Request(mode, _world.Focus, (long)(_elapsed * 1000));
+        }
+    }
+
+    // During a possession the request is replaced by the mode it returns to (0x0044A65B), which the views keep.
+    private void ScriptView(CameraModeId mode)
+    {
+        if (mode.Value is 3 or 4 or 5 && !PossessionCameraHeld)
+        {
+            ((IHudActionHost)this).ChangeView((ClassicCameraMode)mode.Value);
+        }
+    }
+
+    /// <summary>The played HUD under the keeper's view, with ordinary input off while the view moves.</summary>
+    private HudVisibility KeeperHud()
+    {
+        return ViewGate(_scriptedView!.PlayedHud(_hudControls, KeeperView));
+    }
+
+    // Dungeon, and no gate, for a level without a camera.
+    private ClassicCameraMode KeeperView
+    {
+        get
+        {
+            return _world?.Views?.Mode ?? ClassicCameraMode.Dungeon;
+        }
+    }
+
+    private HudVisibility ViewGate(HudVisibility camera)
+    {
+        return _world?.Views?.Gate(camera) ?? camera;
+    }
+
     private static bool IsSessionFileError(Exception ex)
     {
         return ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or NotSupportedException;

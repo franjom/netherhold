@@ -60,7 +60,7 @@ public partial class InGameHud
         }
 
         PossessionHudSnapshot? snapshot = PossessionHud.ShowPanel(_possession.Possessing,
-            _scriptedView!.PlayedHud(_hudControls, ClassicCameraMode.Dungeon), _possession.SettledPossessionCamera)
+            KeeperHud(), _possession.SettledPossessionCamera)
             ? _possessionHudView.Capture(_simulation.World, _viewer, _possession.Controls,
                 firstPersonCameraSettled: _possession.SettledPossessionCamera) : null;
         _possessionCanvas.Visible = snapshot != null;

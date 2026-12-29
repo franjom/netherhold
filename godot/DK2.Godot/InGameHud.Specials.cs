@@ -18,7 +18,7 @@ public partial class InGameHud
         {
             return;
         }
-        HudVisibility menu = _scriptedView.PlayedHud(_hudControls, ClassicCameraMode.Dungeon);
+        HudVisibility menu = KeeperHud();
         HudVisibility visibility = PossessionHud.OrdinaryVisibility(menu, _possession);
         if (!visibility.AllowOrdinaryInput || !GetViewport().GetVisibleRect().HasPoint(at)
             || PointerOverHud(at, visibility) || PointerTile(at, visibility) is not TilePos tile)

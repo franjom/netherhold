@@ -202,8 +202,8 @@ rebound; consumers outside the current campaign adapter remain dimmed.
    the install root, so the registry is the candidate. Unread.
 3. **The Define Keys action roster.** Closed by the [native row mapping](functions/00560FD0.md):63 rows, including Restart and action63. Our list shows all native names and permits capture for implemented consumers.
 4. **Remaining camera constants and presets.** Built motion rules and their
-   native evidence live in classic-camera.md §7. F1/F2/F3 preset consumers and
-   user-camera storage remain unavailable; the sensitivity backend link is Q687.
+   native evidence live in classic-camera.md §7. The F1, F2 and F3 views are built
+   (section 10); the user cameras (F4 to F6) are not; the sensitivity backend link is Q687.
 
 ## Pointer delta and sensitivity
 

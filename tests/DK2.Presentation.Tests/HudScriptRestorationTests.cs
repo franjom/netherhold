@@ -221,6 +221,8 @@ public sealed class HudScriptRestorationTests
             StartPath(director);
         }
 
+        var asked = new List<ushort>();
+        director.CameraModeRequested += mode => asked.Add(mode.Value);
         director.Update(0, 0, new CameraModeId(3));
         director.Update(2000, 0, new CameraModeId(3));
         director.Emit(new SimEvent(default, "test", "mode", "")
@@ -232,8 +234,10 @@ public sealed class HudScriptRestorationTests
         {
             director.Update(3500, 0, new CameraModeId(3));
             Assert.Equal(0.125f, director.LetterboxBar);
+            Assert.Empty(asked);
             Assert.True(director.Skip());
         }
+        Assert.Equal([3], asked);
         int started = duringPath ? 3500 : 3000;
         // Binary-derived expected interpolation, not an owner measurement.
         director.Update(started + 250, 0, new CameraModeId(3));
