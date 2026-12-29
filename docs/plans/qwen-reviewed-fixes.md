@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **24/100**. Earlier Q2134 is not counted.
+- Merged: **25/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -180,7 +180,7 @@
 - Validation receipt: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-022-q2118-attempt2-xvss7t2t\supervisor-audit\combined-validation.json`. Style/license ran separately after the original wrapper timed out following completed Presentation; all 7504 input raw/blob hashes matched across phases. Later docs/tooling-only changes and the added `stream_progress.mjs` are qualified in `post-tooling-original-proof-qualification.json` beside that receipt; the original executions are preserved without a fresh-execution claim.
 ### 025: Slap-reaction completion
 
-- Status: unmerged, awaiting final gates and Claude exact-head approval. The independent reviewer approved the bounded completion change; Q1801 start timing and other Q1397 consumers remain open. Eight independent renewals bind to code checkpoint `9ae8c1ba795aaac1aadcc1942cfa61a502cfbda8` (seven not-ok, one ok); only the two local Q1397 gaps were removed.
+- Status: merged after Claude exact-head APPROVE of `e1174380a03786d2a9baec496d7dc5096d1f49ae`; owned worktree and branch removed. The independent reviewer approved the bounded completion change; Q1801 start timing and other Q1397 consumers remain open. Eight independent renewals bind to code checkpoint `9ae8c1ba795aaac1aadcc1942cfa61a502cfbda8` (seven not-ok, one ok); only the two local Q1397 gaps were removed.
 - Whole-original production compiled with the final focused tests: 109 passed/10 failed; fixed production passed 119/119. STRICT500 passed `0x0B22073340696DC3`; [hash/save 653](../research/hash-versions.md#versions) records the journal refresh, and [playbook proof metadata](../../knowledge/playbooks/level1.yaml) records the fresh build, three winning seeds, independent replays and dirty execution identity. No native experiment is claimed.
 - Rebased verification passed at `9ae8c1ba7`: Simulation 7,097 passed/0 failed/0 skipped; Behavior 901 passed/0 failed/5 skipped; CSharpStyle 4 passed/0 failed/0 skipped; License 3 passed/0 failed/0 skipped (`rebased-final-validation-receipt.json`). Audit receipts: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-025-q1397-attempt2-10phrggr\supervisor-audit`.
 
@@ -212,7 +212,7 @@
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|merged|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|merged `6d3c54649`; worktree and branch removed|
 |024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|merged `212253824`; worktree and branch removed; [approval and verification](#024-parent-launch-rounding)|
-|025|slice-20|Q1397 slap-reaction completion only; [0046F1F0](../research/functions/0046F1F0.md) shared handler, [00470C00](../research/functions/00470C00.md) thunk; SlapRules.cs. Other Q1397 systems and Q1801 slap-start timing remain open.|in flight (supervised attempt 2, unmerged): live-clip completion built, hash/save 653; proofs and eight renewals complete; final gates and Claude approval pending; [verification](#025-slap-reaction-completion)|
+|025|slice-20|Q1397 slap-reaction completion only; [0046F1F0](../research/functions/0046F1F0.md) shared handler, [00470C00](../research/functions/00470C00.md) thunk; SlapRules.cs. Other Q1397 systems and Q1801 slap-start timing remain open.|merged; worktree and branch removed; [approval and verification](#025-slap-reaction-completion)|
 |026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
 |027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|
 |028|slice-16|Q1558; [004C5650](../research/functions/004C5650.md)|candidate|
