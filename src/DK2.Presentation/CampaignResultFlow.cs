@@ -140,10 +140,11 @@ public sealed class CampaignResultFlow
             return false;
         }
 
-        // 0x00403A90: a result other than won posts the leave on the first frame without a camera path.
+        // 0x00403A90: a result other than won posts the leave on the first frame without a camera path, unless the player
+        // had won and carried on (0x00403A5E): then Space leaves (0x004052FC).
         if (status != PlayerStatus.Won)
         {
-            return true;
+            return (world.Player(frame.Viewer).Finale.Flags & FinaleRules.Continued) == 0 || frame.SpacePressed;
         }
 
         if (UpdateWinKeys(frame, pending))

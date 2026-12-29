@@ -524,6 +524,21 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.Empty(_pending);
     }
 
+    /// <summary>0x00403A5E and 0x004052FC: a player who won and carried on (<c>+0x76</c> bit <c>0x400000</c>) is not sent
+    /// away by a later loss; Space leaves.</summary>
+    [Fact]
+    public void ALossAfterCarryingOnWaitsForSpace()
+    {
+        Rig rig = Start(new CampaignProfile());
+        End(rig.Simulation, Keeper, PlayerStatus.Won);
+        rig.Simulation.Tick(InputFrame.Of(new ContinueAfterResultCommand(Viewer)));
+        Assert.Equal(PlayerStatus.Playing, rig.Simulation.World.Player(Viewer).Status);
+        End(rig.Simulation, Keeper, PlayerStatus.Lost);
+
+        Assert.False(Frame(rig));
+        Assert.True(Frame(rig, space: true));
+    }
+
     [Fact]
     public void AMapThatIsNotThePlayedSlotRecordsNothingButStillLeaves()
     {
