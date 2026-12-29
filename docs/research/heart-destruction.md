@@ -73,8 +73,10 @@ the path is over. The path is refused while another plays or the keeper possesse
 (`0x0044A370`); the letterbox and `0x84` are not. `HeartDestructionSystem.ShowFall`
 does the same. The verdict falls in the same turn, and the first frame without a
 path then leaves the level without a key (`0x00403A52`-`0x00403AD0`,
-`CampaignResultFlow.Update`); Escape or Space ends the path early. `VerdictOrderTests`
-runs the final blow through both. No native frame of a defeat was compared.
+`CampaignResultFlow.LossLeaves`); Escape or Space ends the path early. `VerdictOrderTests`
+runs the final blow through both. In the Godot game (2026-12-30, Level 10 loaded
+from a save whose Heart dies next turn) the path played for 99 turns and the level
+then left for the results page. No native frame of a defeat was compared.
 
 ## Mana transfer (hash/save 643)
 `HeartDestructionSystem` now calls `ManaRules.TransferHeartMana`; the transfer order, eligibility and full one-shot accounting are recorded in [004DA560](functions/004DA560.md). The saved/hashed `PlayerState.OneShotManaGained` feeds [shown income](functions/004C1770.md). Both one-shot words reset when an eligible keeper reaches [mana recomputation](functions/004C10E0.md); hash/save 644 now applies the fallen-keeper caller guard (Q1893). Other gain producers and payment gaps remain open.

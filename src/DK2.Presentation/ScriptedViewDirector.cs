@@ -415,7 +415,8 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
                 RequestMode(new CameraModeId(unchecked((ushort)request.Value)));
                 break;
             // Action 0x84 empties the view once the path is over. A lost level is left on that frame, before the world is
-            // drawn again; after a won one the adapter's blackout covers the world (Q907).
+            // drawn again; after a won one the adapter's blackout covers the world (Q907). Not built: a player who had won
+            // and carried on sees the world until Space, where DK2 shows nothing (Q1779).
             case ScriptedViewKind.ViewFlag84:
                 break;
             case ScriptedViewKind.MentorSpeech:

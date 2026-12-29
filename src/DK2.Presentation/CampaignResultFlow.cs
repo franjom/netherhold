@@ -38,7 +38,7 @@ public sealed class CampaignResultFlow
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     }
 
-    /// <summary>The session's <see cref="SessionContext.LaunchedFromFrontEnd"/>: only such a level has a result here.</summary>
+    /// <summary>The session's <see cref="SessionContext.LaunchedFromFrontEnd"/>: only such a level records a result here.</summary>
     public bool LaunchedFromFrontEnd
     {
         get
@@ -103,7 +103,7 @@ public sealed class CampaignResultFlow
 
         if (!_context.LaunchedFromFrontEnd)
         {
-            return false;
+            return LossLeaves(world, frame);
         }
 
         if (_context.PlayedSlot != CampaignSlot.None)
@@ -135,24 +135,31 @@ public sealed class CampaignResultFlow
             _profiles.Save();
         }
         ResultRecorded = true;
-        if (frame.PathPlaying)
-        {
-            return false;
-        }
-
-        // 0x00403A90: a result other than won posts the leave on the first frame without a camera path, unless the player
-        // had won and carried on (0x00403A5E): then Space leaves (0x004052FC).
         if (status != PlayerStatus.Won)
         {
-            return (world.Player(frame.Viewer).Finale.Flags & FinaleRules.Continued) == 0 || frame.SpacePressed;
+            return LossLeaves(world, frame);
         }
 
-        if (UpdateWinKeys(frame, pending))
+        if (frame.PathPlaying || UpdateWinKeys(frame, pending))
         {
             return false;
         }
 
         return !ContinueRequested && frame.SpacePressed;
+    }
+
+    /// <summary>0x00403A52-0x00403AD0: outside multiplayer a result other than won posts the leave on the first frame without
+    /// a camera path, however the level was started. A player who had won and carried on (0x00403A5E) leaves with Space
+    /// instead, a path or not (0x004052FC, before the path's skip at 0x00405362).</summary>
+    private static bool LossLeaves(WorldState world, in CampaignResultFrame frame)
+    {
+        ref PlayerState player = ref world.Player(frame.Viewer);
+        if (player.Status is PlayerStatus.Playing or PlayerStatus.Won || world.GameMode == GameMode.Multiplayer)
+        {
+            return false;
+        }
+
+        return (player.Finale.Flags & FinaleRules.Continued) != 0 ? frame.SpacePressed : !frame.PathPlaying;
     }
 
     /// <summary>Text.str 1643, "Press SPACE to proceed": the won campaign level's line while a camera path plays, and on a
@@ -166,7 +173,7 @@ public sealed class CampaignResultFlow
     /// <c>Interface_DrawOverlay</c> (<c>0x00404040</c>-<c>0x004041FB</c>): in the campaign (mode 1), <see cref="ProceedTextId"/>
     /// while a camera path plays (camera mode 0x12), nothing once Escape has asked to continue (<c>+0x109E</c>), otherwise
     /// <see cref="ProceedTextId"/> on a secret level (global <c>0x0075A661</c>) and <see cref="DebriefOrContinueTextId"/> on
-    /// any other. A loss has none: it leaves without a key.</summary>
+    /// any other. A loss has none.</summary>
     /// <param name="text">Text.str by id; null, or a missing entry, gives the shipped English.</param>
     public string? Prompt(WorldState world, PlayerId viewer, bool pathPlaying, Func<uint, string?>? text = null)
     {

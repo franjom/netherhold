@@ -126,7 +126,7 @@ public sealed class CampaignResultFlowTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
     }
 
-    private static GameSimulation Simulation()
+    private static GameSimulation Simulation(GameMode mode = GameMode.Campaign)
     {
         var terrain = new TerrainDef()
         {
@@ -144,7 +144,7 @@ public sealed class CampaignResultFlowTests : IDisposable
         variables.Misc[VariableTypeId.LevelRating] = new MiscVariable(VariableTypeId.LevelRating, 4096, 0, 0);
         var database = new GameDatabase([terrain], [], [], variables);
         var map = new LevelMap(4, 4, [.. Enumerable.Repeat(new MapTile(2, PlayerIds.Unowned, 0, 0), 16)]);
-        return new GameSimulation(database, WorldState.FromMap(database, map, [PlayerIds.Good, Keeper, Rival]), 7);
+        return new GameSimulation(database, WorldState.FromMap(database, map, [PlayerIds.Good, Keeper, Rival], gameMode: mode), 7);
     }
 
     private sealed record Rig(CampaignResultFlow Flow, SessionContext Context, CampaignProfileStore Store, ClassicHudControls Hud,
@@ -516,9 +516,11 @@ public sealed class CampaignResultFlowTests : IDisposable
         Rig rig = Start(new CampaignProfile());
         End(rig.Simulation, Keeper, status);
 
-        Assert.False(Frame(rig, path: true));
+        Assert.False(Frame(rig, path: true, escape: true));
         Assert.True(rig.Flow.ResultRecorded);
         Assert.Null(rig.Flow.Prompt(rig.Simulation.World, Viewer, pathPlaying: true));
+        Assert.Empty(_pending);
+        Assert.True(Frame(rig, escape: true));
         Assert.True(Frame(rig));
         Assert.Null(Prompt(rig, firstFrame: false));
         Assert.Empty(_pending);
@@ -536,7 +538,30 @@ public sealed class CampaignResultFlowTests : IDisposable
         End(rig.Simulation, Keeper, PlayerStatus.Lost);
 
         Assert.False(Frame(rig));
+        Assert.False(Frame(rig, escape: true));
+        Assert.Empty(_pending);
         Assert.True(Frame(rig, space: true));
+        // The leave's key test (0x004052FC) stands before the path's skip (0x00405362).
+        Assert.True(Frame(rig, path: true, space: true));
+    }
+
+    /// <summary>DK2's leave has no test of how the level was started (0x00403A52-0x00403AD0): an imported map or one started
+    /// directly leaves too, without a result; a multiplayer game does not (0x00403A9E).</summary>
+    [Theory]
+    [InlineData(GameMode.Campaign, true)]
+    [InlineData(GameMode.Skirmish, true)]
+    [InlineData(GameMode.Multiplayer, false)]
+    public void ALossOutsideTheFrontEndsLevelsLeavesToo(GameMode mode, bool leaves)
+    {
+        GameSimulation simulation = Simulation(mode);
+        Rig rig = Start(new CampaignProfile(), page: FrontEndPage.None, simulation: simulation);
+        Assert.False(Frame(rig));
+        End(simulation, Keeper, PlayerStatus.Lost);
+
+        Assert.False(Frame(rig, path: true));
+        Assert.Equal(leaves, Frame(rig));
+        Assert.False(rig.Flow.ResultRecorded);
+        Assert.Equal(0, _profileLoads);
     }
 
     [Fact]
