@@ -257,8 +257,9 @@ the checked gate and is not implemented.
 art 2 at `+0x36`, a copy "\<art2\>SOLID" at `+0x160` as type 1 with art 2's flags and, for flag
 bit 2, the frame count at file art `+0x4C` (32 for Water). With Translucent Water **off** the
 surface is WaterSOLID / Lava0SOLID (`+0x160`); **on**, water uses "Water" (`+0x36`, type 2). The
-cache holds Water0..31, WaterSOLID0..31, Lava0 and Lava0SOLID: water animates over 32 frames (its
-frame rate is UNKNOWN), lava does not. The Temple uses the room's "Water" (`+0xA6` as type 1).
+cache holds Water0..31, WaterSOLID0..31, Lava0 and Lava0SOLID: water animates over 32 frames
+in 4 seconds of real time (phase (ms / 4 mod 1000) / 1000, `0x005988B6`, frame picked at `0x00587EF2`; ours shows
+frame 0 only), lava does not. The Temple uses the room's "Water" (`+0xA6` as type 1).
 
 **Geometry** (STRONGLY INFERRED in the three drawers; render command `0x005873A0`). Per tile a 3 × 3
 vertex grid (2 × 2 cells; n = 2 samples per tile, set by `0x00447AF3`) from (x, y) to
