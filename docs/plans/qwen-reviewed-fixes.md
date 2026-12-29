@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **17/100**. Earlier Q2134 is not counted.
+- Merged: **18/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -132,7 +132,7 @@
 
 ### 018: GROUP birth floor response
 
-- Status: integrated and independently reviewed; awaiting Claude b47's exact-head APPROVE. Not merged; [00435F20](../research/functions/00435F20.md) owns the repaired birth-floor subset and [Q620](../research/open-questions.md) retains contact-child initialization/order. This presentation correction leaves hash/save 650 and simulation state unchanged; no new Level 1 proof is required.
+- Status: merged after Claude b47's exact-head APPROVE; [00435F20](../research/functions/00435F20.md) owns the repaired birth-floor subset and [Q620](../research/open-questions.md) retains contact-child initialization/order. This presentation correction leaves hash/save 650 and simulation state unchanged; no new Level 1 proof is required.
 - Code `9cbc159c3` has twenty independent renewals (2 ok, 18 not-ok), with 0 stale stamps.
 - The worker authored the source, regression and first documentation draft, plus two unapplied EffectChain amendments. Its blocked/failed result has 0 validations and the adapter rejected it. After the process ended, the parent mechanically integrated only the actual-reviewer-approved amendments; worker success is not claimed. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-018-q620-ljuk_u4i\supervisor-audit`.
 - Verification: fresh full Presentation passed 3955 fixed; the actual whole-original production file passed 3952 and failed all three affected tests; exact restoration passed 3955, with 0 skips throughout. Test sources/DLL matched across all phases; fixed/restored ten DK2 DLLs matched. Style 4 and license 3 passed. The new view/helper regression and both corrected old tests detect the original; no gameplay-origin or native-runtime proof is claimed.
@@ -158,7 +158,7 @@
 |015|slice-19|Q1714; [00481750](../research/functions/00481750.md), created-Imp landing contact sound|merged|
 |016|slice-18|Q1644; [00459FD0](../research/functions/00459FD0.md), accepted Leave current-job stamp|merged|
 |017|pilot|Q991; [004F2180](../research/functions/004F2180.md)|merged|
-|018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|integrated; independently reviewed; awaiting Claude exact-head APPROVE|
+|018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|candidate|
 |020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|candidate|
 |021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
