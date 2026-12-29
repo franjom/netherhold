@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **19/100**. Earlier Q2134 is not counted.
+- Merged: **20/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -146,7 +146,7 @@
 
 ### 020: Temple offering picked point
 
-- Status: integrated; reviewer/documenter complete; awaiting Claude b47's exact-head APPROVE. Not merged; [004075E0](../research/functions/004075E0.md) owns the Temple point contract, proof limits and remaining Q957 arms. Q2273 place casts retain their centre behavior. Hash/save 650 and simulation state are unchanged; no native or real-camera proof is claimed.
+- Status: merged after Claude b47's exact-head APPROVE; code `a59666d86`. [004075E0](../research/functions/004075E0.md) owns the Temple point contract, proof limits and remaining Q957 arms. Hash/save remains 650.
 - Code `a59666d86` has eleven independent not-ok renewals applied, with 0 stale stamps; other Q957 arms remain open.
 - The actual reviewer approved the integrated code, tests and measured proof. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-020-q957-rxrfmqok\supervisor-audit`.
 - Verification: fresh Presentation and Godot builds in all three phases; Presentation passed 3969 fixed, 3967 passed/2 point failures original, then 3969 restored, with 0 skips. The original execution explicitly pinned the final test DLL, keeping that DLL identical across all three phases; fixed/restored source and DLL identities matched. Worker style 4 and license 3 passed.
@@ -174,7 +174,7 @@
 |017|pilot|Q991; [004F2180](../research/functions/004F2180.md)|merged|
 |018|slice-27|Q620; [00435F20](../research/functions/00435F20.md)|merged|
 |019|slice-27|Q2119; [00436430](../research/functions/00436430.md)|merged|
-|020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|integrated; reviewer/documenter complete; awaiting Claude exact-head APPROVE|
+|020|pilot|Q957; [004075E0](../research/functions/004075E0.md)|merged|
 |021|slice-27|Q2120; [004386F0](../research/functions/004386F0.md)|candidate|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|candidate|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md)|candidate|
