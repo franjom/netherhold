@@ -32,10 +32,10 @@
 
 ## 024 parent-launch rounding
 
-- Status: implemented; the named reviewer provisionally approved the exact source/test bytes. Final review, code-bound stamp renewals and Claude approval remain pending; merged count stays 23/100. Q965 remains open.
+- Status: verification complete; the actual named reviewer APPROVED the final source, tests, executed proof and renewal sheets. All 22 independent renewals (2 ok, 20 not-ok) were applied once at code checkpoint `0740b3eec47885657f182f38a92942c77f076a02`. Claude approval and merge remain pending; merged count stays 23/100. Q965 remains open.
 - Scope and residuals: [004347E0](../research/functions/004347E0.md) owns the Q2115 parent-launch subset. RNG draws, speed/angle selection, HP, Z, APIs and hash/save are unchanged. Whole-function confidence remains HYPOTHESIS; other Q2115 gaps remain open.
 - Trusted cycle 1 passed 5 focused, 4 style and 3 license tests. The same final five tests against the whole original production file at `1bd5fc328646ed2d97e655d04a6c56c901e6467e` passed 4 and failed `SignedParentLaunchQuotientsFloorTowardMinusInfinity` (expected -3, actual -2); restored/rebuilt final source passed 5. Full Presentation passed 3975. All runs had zero skips; final-source runs had zero failures. These are authored view fixtures, without whole-function gameplay or native-capture equivalence.
-- Qwen owns the production, regression and first documentation drafts; the supervisor made no code/test corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-024-q2115-ivfv14rb\supervisor-audit` (`paired-receipt.json`, `full-presentation-validation/cycle-1/receipt.json`, `reviewed-source-identities.json`).
+- Qwen owns the production, regression and first documentation drafts; the supervisor made no code/test corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-024-q2115-ivfv14rb\supervisor-audit` (`paired-receipt.json`, `full-presentation-validation/cycle-1/receipt.json`, `reviewed-source-identities.json`, `stamp-apply-once.json`, `qwen024-combined.sheet`).
 
 ## Review focus
 
@@ -203,7 +203,7 @@
 |021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|merged|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|merged|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|merged `6d3c54649`; worktree and branch removed|
-|024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|implemented; [verification and pending approvals](#024-parent-launch-rounding)|
+|024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|verified; [Claude approval and merge pending](#024-parent-launch-rounding)|
 |025|slice-20|Q1397; [00470C00](../research/functions/00470C00.md)|candidate|
 |026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
 |027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|
