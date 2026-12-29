@@ -20,7 +20,7 @@ The constructor `0x004A5070` takes `+0x36` for flag `0x40`, otherwise
 `+0x6C`. Orientation zero stores heading `0x200`; other orientations store zero.
 The update `0x004A55F0` selects `+0x51` to open and `+0x6C` to close.
 Shipped barricades have static art 0 and empty slots 4/5; ordinary doors have
-empty art 0 and named opening/closing clips. The view uses each clip's final
+empty art 0 (the Secret Door has `secret 3` there) and named opening/closing clips. The view uses each clip's final
 frame for its settled pose; the static barricade uses its one mesh in both states.
 
 The trap definition loader `0x004AA440` puts file art 0 at `+0x36`.
