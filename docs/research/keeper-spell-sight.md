@@ -63,7 +63,7 @@ start+64. At four turns a second that is 16 game seconds (the loop rate is
 
 STRONGLY INFERRED by whole-body and instruction rechecks (2026-10-15): the radial
 value is clamped to255 before the visibility test. The terrain pass adds
-terrain27's art1 as a separate whole mesh on non-solid, unexplored tiles
+terrain27's art2 (ROCK TOP, `+0x45`) as a separate whole mesh on non-solid, unexplored tiles
 admitted by Sight, unless in possession view. Its RGB addition is zero and
 item flags are0x2090. The later pass stores `min(radialByte+64,255)/256` through
 [00571AD0](functions/00571AD0.md). [00572CF0](functions/00572CF0.md) supplies
