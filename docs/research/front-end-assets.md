@@ -397,7 +397,7 @@ The briefing-entry meanings are STRONGLY INFERRED from the content of four files
 | `Data/Settings/HiScores.dat` | 1,320 bytes = **ten 0x84-byte (132-byte) rows** (`0x0053E610`, campaign-map-and-progression.md). In each row, +0 is a `u32` score (rows descend from 1,000,000), +4 the name in UTF-16 (32 characters, 64 bytes) and +68 the level label in UTF-16 (32 characters, e.g. "20"). The text is not cleared past its terminator: stale bytes, including a pointer-like `0x006BD44C`, survive in three rows. Written by `0x0053E320`/`0x0053E610` when a slot's Total Evil Rating qualifies | row size STRONGLY INFERRED (bytes and the binary); fields STRONGLY INFERRED from 10 rows |
 | `HiScores\HiScores.dat` in `FrontEnd.WAD` | 450 bytes = ten **45-byte** rows: a `u32` score (2000, 1800 … 200) and then a UTF-16 name. That is not the 132-byte layout, so this is not the file the game reads at run time; whether DK2 reads it at all is UNKNOWN | rows STRONGLY INFERRED |
 | `Data/Settings/settings.txt`, `Data/Save/save.txt` | 1 byte each: placeholders | STRONGLY INFERRED |
-| `Data/Save/*.SAV`, `*.QSAV` | the load-game list's source. `QuickSave`, `MPDQuickSave` and `SkirmishQuickSave` are the named quick-save slots | names STRONGLY INFERRED |
+| `Data/Save/*.SAV`, `*.QSAV` | `*.sav` is the load-game lists' source (`0x00697028`, passed at `0x0042A762` and `0x005381EE`), so they leave the quick saves out. `QuickSave`, `MPDQuickSave` and `SkirmishQuickSave` (`.QSAV`) are the quick-save slots | names STRONGLY INFERRED |
 | `Data/editor/maps/FrontEnd3DLevel*` | §2 | STRONGLY INFERRED |
 | `DK2TextureCache/EngineTextures.*` | front-end textures, §2.3 | STRONGLY INFERRED |
 | `Sprite.WAD` | 24 entries, none with a front-end name (minimap-rendering.md) | STRONGLY INFERRED |

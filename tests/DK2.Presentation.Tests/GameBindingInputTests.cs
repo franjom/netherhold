@@ -104,11 +104,12 @@ public class GameBindingInputTests
         Assert.NotEqual(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext()));
         Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { OrdinaryInput = false }));
         Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { OptionsVisible = true }));
+        Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { FullMapVisible = true }));
         Assert.Equal(ClassicHudAction.None, input.HudShortcut(new GameShortcutContext() { Possession = true }));
         Assert.Equal(ClassicHudAction.None, Input(scans: scan).HudShortcut(new GameShortcutContext()));
     }
     [Fact]
-    public void OnlyTheOpenOptionsMenuHoldsTheRestartKeyBack()
+    public void TheOpenOptionsMenuHoldsTheRestartKeyBack()
     {
         Assert.True(Input(modifiers: KeyModifiers.Control, scans: 0x13).RestartPressed(optionsVisible: false));
         Assert.False(Input(modifiers: KeyModifiers.Control, scans: 0x13).RestartPressed(optionsVisible: true));

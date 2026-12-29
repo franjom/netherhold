@@ -80,8 +80,9 @@ public readonly struct GameBindingInput
         }
         return binding.ScanCode != 0 && (exact ? _modifiers == binding.Modifiers : (_modifiers & binding.Modifiers) == binding.Modifiers) && active;
     }
-    /// <summary>The Restart key (<c>0x004053E6</c>-<c>0x00405444</c>), which only the open Options menu holds back: DK2 reads it
-    /// before the result, camera path and ordinary-input gates, and asks no confirmation.</summary>
+    /// <summary>The Restart key (<c>0x004053E6</c>-<c>0x00405444</c>), which of a single player's states only the open Options menu holds
+    /// back: DK2 reads it before the result, camera path and ordinary-input gates, and asks no confirmation. Its refusals in
+    /// multiplayer (<c>0x004053EC</c>) and during the chat edit (<c>0x00405087</c>) have no counterpart here.</summary>
     public bool RestartPressed(bool optionsVisible)
     {
         return !optionsVisible && Pressed(GameAction.Restart);
