@@ -322,8 +322,8 @@ writes draw Z=-4096 (Q661).
    is `U(-1,1) * amplitude * segmentLength / 2048`, amplitude192 for shots or256 for crackle.
 2. After left and right recursion, a raw15-bit CRT draw tests `256/forkScale`, only when
    forkScale>0.2. The scale is the whole bolt's length/4, constant for its subdivision
-   nodes. Forks run from the displaced middle to the global end jittered XYZ by that scale.
-3. Drop every other interior node until at most32 remain. Normals use projected view XY,
+   nodes. Forks run from the displaced middle to the global end jittered by that scale (draws in order Z, Y, X; the midpoint draws X, Y, Z).
+3. Drop every other interior node and halve the count, without recounting, until the count is at most32 (33 nodes can remain, Q2276). Normals use projected view XY,
    dividing by depth clamped to0.1. Normalize adjacent normals separately; normalize their
    sum when its length exceeds0.1, otherwise keep the previous normal. Half-width is0.03tile,
    with zero width at both ends. Thinning can lengthen final segments beyond0.06tile.
