@@ -136,8 +136,8 @@ In the 2D front end paths are skipped and states 1 and 0x1C go straight to 0x0C.
 ### 3.4 The 3D props: spawned by the Hero Gate FrontEnd room, not bound to menu items
 
 `FrontEnd3DLevel` places no objects (asset sibling). The props are spawned by the Hero Gate
-FrontEnd room's builder `0x004DEF30` (source file `HeroGateFrontEnd.cpp`; it acts only on room
-type 0x10 and is reached through a room vtable, no direct caller). It walks the room's tiles in
+FrontEnd room's builder `0x004DEF30` (source file `HeroGateFrontEnd.cpp`; it acts only on a room
+of 16 slabs and is reached through a room vtable, no direct caller). It walks the room's tiles in
 order and, by tile index:
 
 | Tile index | Objects created (Objects.kwd id) | Kept in | Confidence |
@@ -160,8 +160,8 @@ secret-level land pieces (`0x007136B4[5]`) and the arrows (`0x00713652[24]`, cre
 are 2D widgets drawn over a camera parked at a station; only the tables are picked in 3D.
 The campaign map pick `0x00538D00` accepts things of type 0x66 or 0x73 by their slot byte
 +0x173 (slots 1-30 and 0x97-0xAE); the 0x66 pieces are the ones `0x004DEF30` makes, the
-0x73 arrows come from `0x005357F0`. The seven MPD pieces (0x85) go through `0x005392E0`, which
-was not re-read for this.
+0x73 arrows come from `0x005357F0`. The seven MPD pieces (0x85) are created hidden
+(`0x004DF305`) and are not picked: `0x005392E0` reads the level the buttons wrote (`0x005420F2`).
 F2 builds the room, decorative props and typed station flow (`FrontEndScenery`,
 `FrontEndFlow`, `FrontEndSession`). Prop creation includes the factory's floor clamp,
 authored animation phases and retained descriptor lights; see the function records
