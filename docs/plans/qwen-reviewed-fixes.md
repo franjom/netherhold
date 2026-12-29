@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **25/100**. Earlier Q2134 is not counted.
+- Merged: **26/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -22,7 +22,7 @@
 
 ## 043 view-stream draw order
 
-- Status: preserving merge `7205b0bf80d5525dff6a15d5d5b6461b083cb0e0` integrates upstream `c595` with the previously approved `dfa5a088374e2a3e78a2587a5d1cde123581b35f`. Master advanced before fast-forward; designated final reviewer approval of the integrated head remains pending. Merged count stays 25.
+- Status: merged exact `08bfdab8cff7019079bfbc7fcd87cc70b2ff94fd` after designated reviewer `claude-code:b47aeacb` APPROVED it (message `4587c993-eb11-4627-b0a1-d30bad5c8d2e`); preserving merge `7205b0bf80d5525dff6a15d5d5b6461b083cb0e0` includes upstream `c595`. Owned worktree and branch removed; merged count 26.
 - Scope: [004386F0](../research/functions/004386F0.md) owns the generator correction; [00435660](../research/functions/00435660.md) maps the origin helper as PARTIAL. [Q2121](../research/open-questions.md) stays open. Whole-function confidence remains HYPOTHESIS; hash/save and simulation state are unchanged.
 - Integration validation at the clean tracked merge head: Behavior 911 passed, 0 failed, 5 skipped; Presentation 4040, style 4 and license 3 passed, each with 0 failed/0 skipped. All 7515 input hashes matched before/after. The five C# blobs and 21 implements files match the approved head and reachable source checkpoint; all 23 record blobs are unchanged, so their stamps remain fresh. Receipt and reviewer bridge: Concord `QWEN043-INTEGRATION` review packet; external inputs were not attested.
 - Earlier rebased validation used source checkpoint `6a600ac384e0ca4da424038ab36ad91b26a0f7ee` atop `841293149031b2c91e470a929ae2843d9fd29b98` plus its recorded documentation patch: Presentation 4040, style 4 and license 3 passed, each with 0 failed/0 skipped; 7513 input hashes were checked. Independent reviewer `review_qwen043` APPROVED the code and 23 renewals (2 ok, 21 not-ok).
@@ -238,7 +238,7 @@
 |040|slice-27|Q594; [004386F0](../research/functions/004386F0.md)|candidate|
 |041|slice-19|Q1241; [0048C800](../research/functions/0048C800.md)|candidate|
 |042|slice-09|Q1285; [004F29A0](../research/functions/004F29A0.md)|candidate|
-|043|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|in-flight: view-stream draw-order subset (qwen-043 worktree)|
+|043|slice-27|Q2121; [004386F0](../research/functions/004386F0.md)|merged `08bfdab8c`; worktree and branch removed; [approval and verification](#043-view-stream-draw-order)|
 |044|slice-14|Q1508; [005162E0](../research/functions/005162E0.md)|candidate|
 |045|slice-10|Q755; [00520BB0](../research/functions/00520BB0.md)|candidate|
 |046|slice-23|Q1533; [0048CC90](../research/functions/0048CC90.md)|candidate|
