@@ -9,13 +9,13 @@
 
 ## Global constraints
 
-- Merged: **23/100**. Earlier Q2134 is not counted.
+- Merged: **24/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
 - Qwen owns bounded native/source diagnosis, design, implementation, regressions, the first canonical documentation draft and reviewer revisions; the supervisor provides trusted execution and independent gates without prescribing the patch or repeating the investigation. Keep exploration within the task budget and load context/output limits from the owner's environment.
 - Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
-- Before merging a batch fix, Claude b47 must explicitly respond `APPROVE` after final verification; checkpoint commits do not satisfy this gate.
+- Before merging a batch fix, obtain explicit `APPROVE` after final verification from the [designated final reviewer](#review-focus); checkpoint commits do not satisfy this gate.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
@@ -32,12 +32,14 @@
 
 ## 024 parent-launch rounding
 
-- Status: verification complete; the actual named reviewer APPROVED the final source, tests, executed proof and renewal sheets. All 22 independent renewals (2 ok, 20 not-ok) were applied once at code checkpoint `0740b3eec47885657f182f38a92942c77f076a02`. Claude approval and merge remain pending; merged count stays 23/100. Q965 remains open.
+- Status: merged by fast-forward at `212253824fbd0855c426db0a6769658d8f1f89c2` after designated final reviewer `claude-code:b47aeacb` explicitly APPROVED that exact commit (message `32a23f1f-cdb1-4a63-943c-a0359f14ec39`). The Qwen024 worktree and branch were removed after guarded cleanup; the unique report was preserved once. Earlier `6862cf7c` technical approval is supporting evidence. Q965 remains open.
+- All 22 independent renewals (2 ok, 20 not-ok) were applied once at code checkpoint `0740b3eec47885657f182f38a92942c77f076a02`.
 - Scope and residuals: [004347E0](../research/functions/004347E0.md) owns the Q2115 parent-launch subset. RNG draws, speed/angle selection, HP, Z, APIs and hash/save are unchanged. Whole-function confidence remains HYPOTHESIS; other Q2115 gaps remain open.
 - Trusted cycle 1 passed 5 focused, 4 style and 3 license tests. The same final five tests against the whole original production file at `1bd5fc328646ed2d97e655d04a6c56c901e6467e` passed 4 and failed `SignedParentLaunchQuotientsFloorTowardMinusInfinity` (expected -3, actual -2); restored/rebuilt final source passed 5. Full Presentation passed 3975. All runs had zero skips; final-source runs had zero failures. These are authored view fixtures, without whole-function gameplay or native-capture equivalence.
 - Qwen owns the production, regression and first documentation drafts; the supervisor made no code/test corrections. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-024-q2115-ivfv14rb\supervisor-audit` (`paired-receipt.json`, `full-presentation-validation/cycle-1/receipt.json`, `reviewed-source-identities.json`, `stamp-apply-once.json`, `qwen024-combined.sheet`).
 
 ## Review focus
+- The current owner-designated final reviewer is `claude-code:b47aeacb`. Only explicit owner instruction changes that role; other peer approvals do not satisfy the final approval gate.
 
 - Real input must reach the consumer; tests must not bypass the defective entry point.
 - Named constants/types and ordinary-path compatibility; no transliterated arithmetic.
@@ -203,8 +205,8 @@
 |021|slice-12|Q1417; [00465790](../research/functions/00465790.md), entry acceptance only — diagonal entry selects 14/26 then drops on the next tick (Q1418 residual, both outcomes tested; production fix open)|merged|
 |022|slice-27|Q2118; [00435F20](../research/functions/00435F20.md)|merged|
 |023|slice-23|Q1702; [0048CC90](../research/functions/0048CC90.md), fog-order subset only — per-creature sight inside the creature update (other arms open)|merged `6d3c54649`; worktree and branch removed|
-|024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|verified; [Claude approval and merge pending](#024-parent-launch-rounding)|
-|025|slice-20|Q1397; [00470C00](../research/functions/00470C00.md)|candidate|
+|024|pilot|Q2115; [004347E0](../research/functions/004347E0.md), parent-launch rounding subset only|merged `212253824`; worktree and branch removed; [approval and verification](#024-parent-launch-rounding)|
+|025|slice-20|Q1397 slap-reaction completion only; [0046F1F0](../research/functions/0046F1F0.md) shared handler, [00470C00](../research/functions/00470C00.md) thunk; SlapRules.cs. Other Q1397 systems and Q1801 slap-start timing remain open.|queued; brief pending, not launched|
 |026|slice-19|Q1426; [00470E30](../research/functions/00470E30.md)|candidate|
 |027|slice-12|Q1410; [00466F30](../research/functions/00466F30.md)|candidate|
 |028|slice-16|Q1558; [004C5650](../research/functions/004C5650.md)|candidate|
