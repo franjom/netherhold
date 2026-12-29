@@ -465,6 +465,33 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.True(Frame(rig, space: true));
     }
 
+    /// <summary>Outside the campaign the result arm (0x004055E3) tests no win screen. The adapter always hands the flow one,
+    /// which My Pet Dungeon's celebration never starts, so waiting for it left neither key working (Q2370).</summary>
+    [Fact]
+    public void OnAWonPetDungeonMapEscapeContinuesAtOnceThoughTheWinScreenNeverStarts()
+    {
+        var store = new CampaignProfileStore(null, () => new DateTime(2026, 11, 30));
+        store.Adopt(new CampaignProfile { PetDungeonLevelNumber = 1 });
+        var context = SessionContext.Starting(null, GameSessionRequest.PetDungeon(new PetDungeonLevelId(1)), null, false);
+        var hud = new ClassicHudControls();
+        var flow = new CampaignResultFlow(context, store, () => _profileLoads++, hud) { WinScreen = new WinScreen([], _ => null) };
+        GameSimulation simulation = Simulation();
+        flow.Prepare(simulation, Viewer, false);
+        End(simulation, Keeper, PlayerStatus.Won);
+        var rig = new Rig(flow, context, store, hud, simulation);
+
+        Assert.False(Frame(rig, escape: true));
+        Assert.Equal(new PlayerCommand[] { new ContinueAfterResultCommand(Viewer), new RevealMapCommand(Viewer) }, _pending);
+        Assert.False(flow.ContinueRequested);
+        Assert.True(hud.InputSuppressed);
+
+        // The turn that takes the commands puts the keeper back in play, and the next frame gives the input back.
+        simulation.Tick(InputFrame.Of([.. _pending]));
+        Assert.Equal(PlayerStatus.Playing, simulation.World.Player(Viewer).Status);
+        Assert.False(Frame(rig));
+        Assert.False(hud.InputSuppressed);
+    }
+
     [Fact]
     public void OnASecretLevelEscapeDoesNothingAndSpaceLeaves()
     {

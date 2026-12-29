@@ -239,8 +239,8 @@ public sealed class CampaignResultFlow
     }
 
     /// <summary>The won campaign result's keys (<c>0x004054F0</c>) and the win screen's update (<c>0x0042C390</c>).
-    /// Space leaves unless a continue is pending; Escape continues at once when the screen is done (or there is none),
-    /// else reveals the map and waits for it; on a secret level Escape does nothing. Returns true when the frame's keys
+    /// Space leaves unless a continue is pending; Escape continues at once when the screen is done (or there is none) and
+    /// always in My Pet Dungeon, else reveals the map and waits for it; on a secret level Escape does nothing. Returns true when the frame's keys
     /// were taken.</summary>
     private bool UpdateWinKeys(in CampaignResultFrame frame, List<PlayerCommand> pending)
     {
@@ -256,7 +256,8 @@ public sealed class CampaignResultFlow
             return false;
         }
 
-        if (WinScreen == null || WinScreen.Started && WinScreen.Done)
+        // Only the campaign (mode 1, 0x0040551E) tests the win screen; My Pet Dungeon's celebration never starts one.
+        if (_context.Mode == GameSessionMode.MyPetDungeon || WinScreen == null || WinScreen.Started && WinScreen.Done)
         {
             // The done arm (0x004055E3): action 134 at 0x00405664, +0x13DA at 0x00405668, then action 75 at 0x00405697.
             Continue(player, pending);
