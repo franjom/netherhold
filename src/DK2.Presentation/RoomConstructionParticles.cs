@@ -71,6 +71,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     // The 2048-entry trig table is Q16 fixed-point: 65536 per full speed (Trig).
     private const int TrigTableScale = 65536;
 
+    /// <summary>One quarter turn of the 2048-entry trig table: the cos table is the sin table shifted
+    /// by this many entries (the native cos table at 0x006C1C88, Q2115).</summary>
+    private const int TrigQuarterTurn = 512;
+
     public RoomConstructionParticles(GameDatabase database, ulong seed, Func<EffectTime> clock,
         Func<RoomConstructionEffect, bool>? visible = null,
         Func<ViewEffectRequest, bool>? effectVisible = null,
@@ -378,12 +382,15 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             point = point with { Z = new Fp32(floor) };
         }
 
-        double direction = request.Heading.Raw * Math.PI / 1024;
         int health = DrawInclusive(definition.MinHp, definition.MaxHp);
         int speed = DrawInclusive(definition.MinSpeedXy, definition.MaxSpeedXy);
         var emitter = new Emitter(++_lastEmitterId, definition, request with { Position = point },
-            health, velocityX: (int)(speed * Math.Sin(direction)),
-            velocityY: -(int)(speed * Math.Cos(direction)),
+            health,
+            // Launch components: DK2 floors the signed speed-times-trig quotient toward minus
+            // infinity and negates the vertical one only after that flooring (0x0043497B-0x004349AA,
+            // Q2115): X takes the sin table, Y the cos table.
+            velocityX: LaunchComponent(speed, Trig(request.Heading.Raw)),
+            velocityY: -LaunchComponent(speed, Trig(request.Heading.Raw + TrigQuarterTurn)),
             velocityZ: DrawInclusive(definition.MinSpeedYz, definition.MaxSpeedYz));
         // 0x004347E0: a light whose descriptor has flag 1 (the loader 0x004358C0 sets it for any
         // RGB) is created at intensity 0x80, its colour starting at the base (0x0043A1E0), and given
