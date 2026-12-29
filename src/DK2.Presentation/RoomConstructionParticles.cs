@@ -68,6 +68,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     private readonly HashSet<PlayerId> _heartsWaitingForPlugBurst = [];
     private const ushort HeartPlugGroupExplosionEffectId = 215;
 
+    // The 2048-entry trig table is Q16 fixed-point: 65536 per full speed (Trig).
+    private const int TrigTableScale = 65536;
+
     public RoomConstructionParticles(GameDatabase database, ulong seed, Func<EffectTime> clock,
         Func<RoomConstructionEffect, bool>? visible = null,
         Func<ViewEffectRequest, bool>? effectVisible = null,
@@ -539,7 +542,6 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
                 - effect.DirectionalSpread * 4) & 2047;
         }
 
-        double direction = velocityHeading * Math.PI / 1024;
         int frames = element.ArtResource.Unknown_0044.Length >= 10
             ? BitConverter.ToUInt16(element.ArtResource.Unknown_0044.ToArray(), 8) : 0;
         int phase = (element.ArtResource.Flags & 0x24) == 0x24 && frames > 0
@@ -557,7 +559,10 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         {
             Definition = element, XRaw = x, YRaw = y, HeightRaw = height,
             PreviousXRaw = x, PreviousYRaw = y, PreviousHeightRaw = height,
-            VelocityX = (int)(speed * Math.Sin(direction)), VelocityY = -(int)(speed * Math.Cos(direction)),
+            // Launch components: the signed speed-times-trig quotient floors toward minus infinity, and the
+            // vertical one is negated only after that flooring (0x0043610E-0x00436143, Q2118).
+            VelocityX = LaunchComponent(speed, Trig(velocityHeading)),
+            VelocityY = -LaunchComponent(speed, Trig(velocityHeading + 512)),
             VelocityZ = DrawInclusive(element.MinSpeedYz, element.MaxSpeedYz),
             Health = health, InitialHealth = health,
             AlphaFadeThreshold = health - health * element.FadePercentage / 100,
@@ -977,6 +982,21 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
     private static int Trig(int heading)
     {
         return (int)(Math.Sin((heading & 2047) * Math.PI / 1024) * 65536);
+    }
+
+    /// <summary>The launch component (0x0043610E-0x00436143): DK2 multiplies the launch speed by the
+    /// signed Q16 trig-table entry and floors the quotient toward minus infinity, so a negative
+    /// component rounds away from zero. Callers negate the vertical component only after this
+    /// flooring (Q2118).</summary>
+    private static int LaunchComponent(int speed, int tableEntry)
+    {
+        long raw = (long)speed * tableEntry;
+        long quotient = raw / TrigTableScale;
+        if (raw % TrigTableScale < 0)
+        {
+            quotient--;
+        }
+        return (int)quotient;
     }
 
     private static (byte Red, byte Green, byte Blue) KeeperColour(PlayerId owner)

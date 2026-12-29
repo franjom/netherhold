@@ -137,7 +137,7 @@ public class ShotEffectEngineTests
         uniform.AdvanceTo(new EffectTime(51));
         // Seed7 ->3D20BDBA(origin angle261) ->E9DAB1D1(velocity angle1749).
         ConstructionParticle particle = Assert.Single(uniform.Particles);
-        Assert.Equal((-3252, -2490), (particle.VelocityX, particle.VelocityY));
+        Assert.Equal((-3253, -2490), (particle.VelocityX, particle.VelocityY));
         RoomConstructionParticles jet = Model([Effect() with { DirectionalSpread = 1 }], [moving]);
         jet.Request(Request());
         jet.AdvanceTo(new EffectTime(51));
