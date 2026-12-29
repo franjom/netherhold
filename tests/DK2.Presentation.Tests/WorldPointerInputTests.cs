@@ -101,6 +101,7 @@ public sealed class WorldPointerInputTests
         public readonly Host Host;
         public readonly BottomPanelView Panel;
         public readonly WorldPointerInput Pointer;
+        public readonly CreatureQueryView Query;
         public readonly List<PlayerCommand> Pending = [];
 
         public Rig(GameDatabase? database = null, WorldState? world = null, FrameJournalSession? journal = null)
@@ -112,7 +113,7 @@ public sealed class WorldPointerInputTests
             Panel = PressFixture.Panel(Database);
             BottomPanelView panel = Panel;
             var pickups = new PickupFlow(View, null);
-            CreatureQueryView query = PressFixture.Query(Database);
+            CreatureQueryView query = Query = PressFixture.Query(Database);
             var presses = new HudPressRouter(Controls, Tools, Input, query, new CreatureOverview(Database, Keeper, (_, name) => name),
                 panel, pickups, Keeper, Host);
             var clicks = new WorldClickCommands(Tools, Input, query, panel, Keeper, Host);
@@ -374,6 +375,11 @@ public sealed class WorldPointerInputTests
         }
 
         Assert.True(Armed(rig));
+        if (held == "query")
+        {
+            rig.Query.Query(new CreatureQueryTarget(goblin.Id));
+        }
+
         rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(goblin.CreatureTypeId), CreatureOverviewSelection.PickupNext);
 
         rig.Queue(primary: true);
@@ -381,6 +387,34 @@ public sealed class WorldPointerInputTests
         Assert.Equal(new PickUpCreatureCommand(Keeper, goblin.Id), Assert.Single(rig.Pending));
         Assert.False(Armed(rig));
         Assert.Equal(ClassicHudAction.None, rig.Tools.SelectedCorner);
+        Assert.Equal(CreatureQueryTarget.None, rig.Query.Target);
+    }
+
+    /// <summary>A watched level posts no pick-up, so its press keeps the tool.</summary>
+    [Fact]
+    public void Watching_APressOnACreaturesPickUpKeepsTheTool()
+    {
+        var rig = new Rig();
+        Arm(rig, "query");
+        rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(rig.Database.Creatures.Values.First().CreatureId),
+            CreatureOverviewSelection.PickupNext);
+        rig.Queue(primary: true, watching: true);
+        Assert.True(Armed(rig));
+    }
+
+    /// <summary>The cancel returns at once when the hand is the tool (0x004094E6): the corner a gold withdrawal leaves lit stays.</summary>
+    [Fact]
+    public void APickUpWithTheHandChangesNoCorner()
+    {
+        var rig = new Rig();
+        rig.Tools.SelectCorner(ClassicHudAction.SelectSell, rig.Input, rig.Panel);
+        rig.Tools.ResetAfterGoldWithdraw(rig.Panel);
+        ClassicHudAction corner = rig.Tools.SelectedCorner;
+        Assert.NotEqual(ClassicHudAction.None, corner);
+        rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(rig.Database.Creatures.Values.First().CreatureId),
+            CreatureOverviewSelection.PickupNext);
+        rig.Queue(primary: true);
+        Assert.Equal(corner, rig.Tools.SelectedCorner);
     }
 
     /// <summary>The cancel comes before the search (0x004180A6 before 0x00418134), so a row with nothing to pick up disarms too.</summary>

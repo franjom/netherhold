@@ -218,7 +218,8 @@ public sealed class HudToolState
     }
 
     /// <summary>Hud_CancelSelectedTool (<c>0x004094C0</c>) for whichever tool is held, as the creature panel's pick-up calls it
-    /// (<c>0x004180A6</c>): a pending special and the query tool with its target go too, and the hand is taken.</summary>
+    /// (<c>0x004180A6</c>): a pending special and the query tool with its target go too, and the hand is taken. With the hand already
+    /// the tool nothing changes (<c>0x004094E6</c>), so a corner left lit stays lit.</summary>
     public void CancelAnyTool(PlayerInputTranslator input, CreatureQueryView query, BottomPanelView panel)
     {
         if (input is null)
@@ -229,6 +230,11 @@ public sealed class HudToolState
         if (query is null)
         {
             throw new ArgumentNullException(nameof(query));
+        }
+
+        if (Tool == DungeonToolMode.Hand && !QueryTool && PanelChoice is null && input.Targeting is null)
+        {
+            return;
         }
 
         input.CancelTool();
