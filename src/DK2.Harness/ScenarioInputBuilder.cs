@@ -6,6 +6,7 @@ using DK2.AI;
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
+using DK2.PlayerRuns;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 
@@ -71,8 +72,7 @@ internal sealed class ScenarioInputBuilder
                     : $"computer_keepers: player {id} has no computer PLAYERS record");
                 continue;
             }
-            result.Add(new KeeperAI(id, parameters, new SimRandom(scenario.Seed ^ id),
-                playerActivationOrder: players!.Select(p => new PlayerId(p.PlayerId))));
+            result.Add(ComputerKeepers.Create(id, parameters, players!, scenario.Seed));
         }
         return result;
     }
@@ -167,7 +167,6 @@ internal sealed class ScenarioInputBuilder
     {
         List<PlayerDef> players = Players(campaignLevel);
         IReadOnlySet<PlayerId> computers = SkirmishStartupRules.ComputersOf(skirmish, players);
-        var activation = players.Select(p => new PlayerId(p.PlayerId)).ToList();
         var result = new List<KeeperAI>();
         foreach (PlayerDef player in players.Where(p => computers.Contains(new PlayerId(p.PlayerId)) && world.HasPlayer(p.PlayerId)))
         {
@@ -180,8 +179,7 @@ internal sealed class ScenarioInputBuilder
             KeeperAIParameters parameters = slot.IsComputer
                 ? KeeperAIPersonality.Parameters((KeeperPersonality)slot.Value, campaignLevel, _database, world.Width, world.Height)
                 : player.Ai;
-            result.Add(new KeeperAI(player.PlayerId, parameters, new SimRandom(scenario.Seed ^ player.PlayerId),
-                playerActivationOrder: activation));
+            result.Add(ComputerKeepers.Create(player.PlayerId, parameters, players, scenario.Seed));
         }
 
         return result;
