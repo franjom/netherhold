@@ -1054,7 +1054,7 @@ the simulation's stream. The delay and separate stream are deliberate deviations
 | Type | Role | State |
 |---|---|---|
 | `KeeperAIParameters` | the 158-byte block, decoded | **exists** (`DK2.Data.Model`, read by `KwdPlayers`) |
-| `KeeperAIState` | the runtime half of §2.3 | **exists**: `Task`/`NextTask`, the counters, the dig rectangle and walker state, the gold deposits, the room-to-build fields, the directions, the respond-to-attack ring and the 16×8 breaches |
+| `KeeperAIState` | the runtime half of §2.3 | **exists**: `Task`/`NextTask`, the counters, the dig rectangle and walker state, the gold deposits, the room-to-build fields, the directions, the respond-to-attack ring and the 16×8 breaches; `KeeperAI.Save.cs` writes it for a saved game |
 | `KeeperAI` | `IReadOnlyList<PlayerCommand> Think(KeeperView view)` — one player tick of §5.1 with `budget = TendancySpeed`; the database/world overload captures a view | **exists** |
 | `KeeperView` | captured tick, status, availability, room and creature values, heart, tiles, gold and imps; no mutable world references | **exists**, with versioned `KeeperViewSnapshot` serialization (ADR-0244) |
 | `KeeperDirections` | both direction tables and the creation-time defend/open rule (§5.5) | **exists** |

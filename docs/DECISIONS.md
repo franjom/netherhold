@@ -13812,6 +13812,10 @@ and layout changes break them only when a field cannot be defaulted or converted
 saves will be converted; the redesigned snapshot format starts at 1. Its writer and reader will
 be kept in the field tables rather than hand-mirrored.
 
+**Amendment (2026-12-29, Q1913).** `.dk2g` version 3 adds the computer keepers' state (`ComputerKeepers.Save`) with a length
+and a checksum of its own. It stands outside the snapshot, as the keepers stand outside the state hash. Version 2 files still
+load; their keepers start afresh. A change to the keepers' layout takes a new file version.
+
 ## ADR-0589 - Cheats: DK2's phrases behind a visible entry box, and a tamper-evident record
 **Date:** 2026-10-30 · **Status:** accepted, partly built (owner) · Hash/save 613 · Research: `research/cheats.md`, Q688.
 
