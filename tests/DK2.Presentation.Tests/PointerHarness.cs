@@ -133,6 +133,11 @@ internal sealed class PointerHarness : IWorldPointerHost, IHudPressHost, IHoverP
         return PointerTileAt();
     }
 
+    TilePos? IWorldPointerHost.DragTile()
+    {
+        return PointerTileAt();
+    }
+
     WorldHoverHit IWorldClickHost.Hover(TilePos tile)
     {
         Vector3 direction = RayDirection ?? Down;

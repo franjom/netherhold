@@ -40,8 +40,10 @@ public sealed class WorldPointerInputTests
         public FpPosition2? PointerPosition(TilePos tile) { Calls.Add("position"); return Position; }
         public Dk2Angle Heading = new Dk2Angle(300);
         public Dk2Angle ViewHeading() { return Heading; }
-        public bool PointerOverHud() { Calls.Add("over hud"); return false; }
-        public TilePos? PointerTile() { Calls.Add("tile"); return Tile; }
+        public bool OverHud;
+        public bool PointerOverHud() { Calls.Add("over hud"); return OverHud; }
+        public TilePos? PointerTile() { Calls.Add("tile"); return OverHud ? null : Tile; }
+        public TilePos? DragTile() { Calls.Add("drag tile"); return Tile; }
         public WorldHoverHit? Hit;
         public WorldHoverHit Hover(TilePos tile) { Calls.Add("hover"); return Hit ?? new WorldHoverHit(WorldHoverKind.Tile, tile); }
         public void FollowQueriedCreature()
@@ -172,7 +174,7 @@ public sealed class WorldPointerInputTests
         rig.StartDrag();
         rig.Queue(primary: true, primaryUp: true, watching: true);
         Assert.Null(rig.Input.DragFrom(PlayerToolMode.SellRoom));
-        Assert.Equal(["overview", "hud minimap", "resource", "minimap True"], rig.Host.Calls);
+        Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "over hud"], rig.Host.Calls);
         Assert.Empty(rig.Pending);
     }
 
@@ -183,7 +185,7 @@ public sealed class WorldPointerInputTests
         rig.Host.Tile = Tile;
         rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, rig.Panel);
         rig.Queue(primary: true, watching: true);
-        Assert.Equal(["overview", "hud minimap", "resource", "over hud", "tile", "hover"], rig.Host.Calls);
+        Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "over hud", "over hud", "tile", "hover"], rig.Host.Calls);
         Assert.Empty(rig.Pending);
     }
 
@@ -259,13 +261,127 @@ public sealed class WorldPointerInputTests
     }
 
     [Fact]
-    public void AHeldQueryToolsRightPressTakesTheFrameBeforeTheMinimapAndTheWorld()
+    public void AHeldQueryToolsRightPressTakesTheFrameBeforeTheWorld()
     {
         var rig = new Rig();
         rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, rig.Panel);
         rig.Queue(secondary: true);
         Assert.False(rig.Tools.QueryTool);
-        Assert.DoesNotContain(rig.Host.Calls, c => c.StartsWith("minimap ", StringComparison.Ordinal) || c == "tile");
+        Assert.DoesNotContain("tile", rig.Host.Calls);
+    }
+
+    private static void Arm(Rig rig, string held)
+    {
+        if (held == "query")
+        {
+            rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, rig.Panel);
+        }
+        else if (held == "sell")
+        {
+            rig.Tools.StartWith(DungeonToolMode.SellRoom, default);
+        }
+        else
+        {
+            BottomPanelChoiceKind kind = held switch
+            {
+                "door" => BottomPanelChoiceKind.Door,
+                "trap" => BottomPanelChoiceKind.Trap,
+                _ => BottomPanelChoiceKind.Spell,
+            };
+            rig.Tools.SelectPanelChoice(new BottomPanelSelection(new BottomPanelChoiceKey(kind, 9), PlayerToolMode.Hand,
+                RoomTypeId.Portal), rig.Input, PressFixture.Query(rig.Database));
+        }
+    }
+
+    private static bool Armed(Rig rig)
+    {
+        return rig.Tools.QueryTool || rig.Tools.PanelChoice is not null || rig.Tools.Tool != DungeonToolMode.Hand;
+    }
+
+    /// <summary>Q2353: the GUI is offered a press before the hand (0x004065E3), so a click on the minimap moves the camera
+    /// whatever is armed, and nothing is placed, cast or queried.</summary>
+    [Theory]
+    [InlineData("spell")]
+    [InlineData("door")]
+    [InlineData("trap")]
+    [InlineData("query")]
+    [InlineData("sell")]
+    public void AClickOnTheMinimapReachesItWhateverIsArmed(string held)
+    {
+        var rig = new Rig();
+        Arm(rig, held);
+        rig.Host.Tile = Tile;
+        rig.Host.OverHud = true;
+
+        rig.Queue(primary: true);
+        rig.Queue(primaryUp: true);
+
+        Assert.Contains("minimap True", rig.Host.Calls);
+        Assert.Empty(rig.Pending);
+        Assert.True(Armed(rig));
+    }
+
+    /// <summary>Q2354: a right press the GUI takes never reaches Hand_HandleSecondary (0x004065EA), so the armed tool stays;
+    /// over the world the same press cancels it.</summary>
+    [Theory]
+    [InlineData("spell")]
+    [InlineData("door")]
+    [InlineData("trap")]
+    [InlineData("query")]
+    [InlineData("sell")]
+    public void ARightPressOnAPanelKeepsTheArmedTool(string held)
+    {
+        var rig = new Rig();
+        Arm(rig, held);
+        rig.Host.Tile = Tile;
+        rig.Host.OverHud = true;
+        rig.Queue(secondary: true);
+        Assert.True(Armed(rig));
+
+        rig.Host.OverHud = false;
+        rig.Queue(secondary: true);
+        Assert.False(Armed(rig));
+    }
+
+    /// <summary>Q2357: a running drag skips the GUI (+0x10C, 0x004065CB), so its release over a panel completes it on the
+    /// tile under the panel.</summary>
+    [Fact]
+    public void ADragReleasedOverAPanelCompletes()
+    {
+        var rig = new Rig();
+        Arm(rig, "sell");
+        rig.Host.Tile = Tile;
+        rig.Queue(primary: true);
+        Assert.Equal(Tile, rig.Input.DragFrom(PlayerToolMode.SellRoom));
+
+        var end = new TilePos(Tile.X + 1, Tile.Y);
+        rig.Host.Tile = end;
+        rig.Host.OverHud = true;
+        rig.Queue();
+        Assert.Equal(Tile, rig.Input.DragFrom(PlayerToolMode.SellRoom));
+        rig.Queue(primaryUp: true);
+
+        SellRoomCommand sale = Assert.IsType<SellRoomCommand>(Assert.Single(rig.Pending));
+        Assert.Equal((Tile, end), (sale.Min, sale.Max));
+        Assert.Null(rig.Input.DragFrom(PlayerToolMode.SellRoom));
+    }
+
+    /// <summary>The same routing drops a running drag on a right press over a panel (0x00408FC8), and the panel gets nothing.</summary>
+    [Fact]
+    public void ARightPressOverAPanelDropsARunningDrag()
+    {
+        var rig = new Rig();
+        Arm(rig, "sell");
+        rig.Host.Tile = Tile;
+        rig.Queue(primary: true);
+        rig.Host.OverHud = true;
+        rig.Host.Calls.Clear();
+
+        rig.Queue(secondary: true);
+
+        Assert.Null(rig.Input.DragFrom(PlayerToolMode.SellRoom));
+        Assert.Empty(rig.Host.Calls);
+        Assert.Empty(rig.Pending);
     }
 
     [Fact]
@@ -293,7 +409,7 @@ public sealed class WorldPointerInputTests
             rig.Queue(primary: true, primaryUp: true);
             journal.Close("done", rig.Pending, 0, null);
 
-            Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "tile", "over hud", "position", "hover"], rig.Host.Calls);
+            Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "over hud", "tile", "over hud", "position", "hover"], rig.Host.Calls);
             FrameInputJournal read;
             using (FileStream stream = File.OpenRead(Path.Combine(root, "s", FrameJournalSession.FramesFile)))
             {
@@ -318,7 +434,7 @@ public sealed class WorldPointerInputTests
     {
         var rig = new Rig();
         rig.Queue(primary: true);
-        Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "tile", "over hud"], rig.Host.Calls);
+        Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "over hud", "tile", "over hud"], rig.Host.Calls);
         Assert.Empty(rig.Pending);
     }
 

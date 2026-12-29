@@ -12,8 +12,10 @@ namespace DK2.Presentation;
 /// <summary>What <see cref="WorldPointerInput"/> asks of the adapter beyond <see cref="IWorldClickHost"/>'s picking.</summary>
 public interface IWorldPointerHost : IWorldClickHost
 {
-    /// <summary>The press neither the HUD nor a held choice took: the host's minimap may start a camera glide.</summary>
+    /// <summary>The press no other panel took, asked before a held tool's: the host's minimap may start a camera glide.</summary>
     void MinimapPress(in HudPress press);
+    /// <summary>The tile under the pointer with the panels ignored, null off the map: a running drag goes on under them.</summary>
+    TilePos? DragTile();
     /// <summary>The camera's heading, the angle word DK2's hand posts with a drop and a slap (<c>+0xD84</c>).</summary>
     Dk2Angle ViewHeading();
 }
@@ -36,8 +38,11 @@ public readonly record struct WorldPointerFrame(
 /// The gates a frame's pointer passes
 /// on its way to a world command, in order. Without ordinary input (a camera path, the letterbox, the result) the world
 /// drag is dropped. Possessing, the pointer is the view's: only a modal panel takes its presses, and the drag is dropped.
-/// The HUD's press (<see cref="HudPressRouter"/>) or a held choice's (<see cref="WorldClickCommands"/>) takes the frame.
-/// Else the host's minimap may glide, the tool is selected, and a frame with no press or release ends. Last, the
+/// The HUD is offered a press before the hand, as DK2's router does (<c>0x004065E3</c>): <see cref="HudPressRouter"/>, then the
+/// host's minimap, and a press anywhere on a panel goes no further, so it neither uses nor cancels the armed tool. A running drag
+/// skips the HUD (<c>+0x10C</c>, <c>0x004065CB</c>): its release over a panel completes it on the tile underneath.
+/// Then a held choice's press (<see cref="WorldClickCommands"/>) takes the frame.
+/// Else the tool is selected, and a frame with no press or release ends. Last, the
 /// <see cref="PlayerIntent"/> is built and journalled, translated over a snapshot of the world (with the hover for the
 /// Hand and Slap), and each command posted through <see cref="PickupFlow"/> with its cursor, cast hand and tag preview.
 /// A watching frame stops after the HUD, the Query tool and the minimap: the panels, the full map, the overview's focus,
@@ -107,22 +112,22 @@ public sealed class WorldPointerInput
         if (frame.Watching)
         {
             // The Query tool's click on a creature posts nothing, so it still opens the creature's details.
-            if (!_presses.Route(frame.Press, world, database, frame.Milliseconds, pending, watching: true)
-                && !(_tools.QueryTool && _clicks.Queue(frame.Press, database, pending)))
+            if (!HudTakes(frame, world, database, pending) && _tools.QueryTool)
             {
-                _host.MinimapPress(frame.Press);
+                _clicks.Queue(frame.Press, database, pending);
             }
 
             _input.CancelPointerGesture();
             return;
         }
-        if (_presses.Route(frame.Press, world, database, frame.Milliseconds, pending) || _clicks.Queue(frame.Press, database, pending))
+
+        PlayerToolMode tool = _tools.ActiveTool;
+        bool dragging = _input.DragFrom(tool) != null;
+        if (!dragging && HudTakes(frame, world, database, pending) || _clicks.Queue(frame.Press, database, pending))
         {
             return;
         }
 
-        _host.MinimapPress(frame.Press);
-        PlayerToolMode tool = _tools.ActiveTool;
         _input.SelectTool(frame.Viewer, tool);
         PointerButtonTransition button = PointerButtonTransition.None;
         if (frame.Press.Primary)
@@ -151,11 +156,11 @@ public sealed class WorldPointerInput
             return;
         }
 
-        TilePos? tile = _host.PointerTile();
+        TilePos? tile = dragging ? _host.DragTile() : _host.PointerTile();
         var intent = new PlayerIntent(
             frame.Viewer, tool, tile, button, _tools.SelectedRoomId,
             SecondaryButton: secondaryButton,
-            PointerOverHud: _host.PointerOverHud(),
+            PointerOverHud: !dragging && _host.PointerOverHud(),
             PointerPosition: tile is TilePos pointTile ? _host.PointerPosition(pointTile) : null);
         _journal?.Intent(intent);
         var snapshot = PlayerInputSnapshot.Capture(
@@ -204,5 +209,18 @@ public sealed class WorldPointerInput
                 _view.QueueTagPreview(tag, world.CurrentTick.Next);
             }
         }
+    }
+
+    /// <summary>Offers the frame's press to the panels, then the minimap; true when the HUD has it, a press on a panel that
+    /// does nothing with it included (<c>0x0052C0A0</c>, <c>0x004065EA</c>).</summary>
+    private bool HudTakes(in WorldPointerFrame frame, WorldState world, GameDatabase database, List<PlayerCommand> pending)
+    {
+        if (_presses.Route(frame.Press, world, database, frame.Milliseconds, pending, watching: frame.Watching))
+        {
+            return true;
+        }
+
+        _host.MinimapPress(frame.Press);
+        return (frame.Press.Primary || frame.Press.Secondary) && _host.PointerOverHud();
     }
 }

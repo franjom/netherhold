@@ -955,7 +955,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Preview the Hand's excavation tags before presenting the world. Off the map the far end keeps
         // the last tile the pointer was on.
         TilePos? dragFrom = _input.DragFrom(PlayerToolMode.Hand);
-        _dragTo = dragFrom == null ? null : PointerTile(_pointer, visibility) ?? _dragTo ?? dragFrom;
+        _dragTo = dragFrom == null ? null : PickTile(_pointer) ?? _dragTo ?? dragFrom;
         _worldView!.PreviewTags(dragFrom, _dragTo, _input.ExcavationPreviewTagged ?? true);
         PartSpent(FrameTelemetryPart.Input, started);
         return (menuVisibility, visibility, modal);
@@ -1119,10 +1119,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         bool allowed = visibility.AllowOrdinaryInput && Focused && inside && !PossessionPointerHeld;
         bool entryFeedback = PossessionHighlight.TransitionPointerFeedback(_possession, menuVisibility) && Focused && inside;
         bool feedbackAllowed = allowed || entryFeedback;
-        bool overHud = PointerOverHud(_pointer, visibility);
+        // A running drag follows the pointer under the panels (0x004096F2-0x00409705).
+        bool dragging = _input.DragFrom(_tools.ActiveTool) != null;
+        bool overHud = !dragging && PointerOverHud(_pointer, visibility);
         WorldHoverHit? pick = null;
         HoverTextSnapshot hover = HoverTextSnapshot.Empty;
-        if (feedbackAllowed && !overHud && PointerTile(_pointer, visibility) is TilePos tile)
+        if (feedbackAllowed && !overHud && PickTile(_pointer) is TilePos tile)
         {
             if (_devTiming != null)
             {
@@ -1778,9 +1780,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     }
 
     /// <summary>Route the pointer through <see cref="WorldPointerInput"/>. While ordinary
-    /// input is held the world drag is dropped. Otherwise route the HUD press (<see cref="HudPressRouter"/>),
-    /// the query tool's and a choice's world press (<see cref="WorldClickCommands"/>), the minimap's map press
-    /// (<see cref="IWorldPointerHost.MinimapPress"/>), the tool, and a press's intent and translation on the picked tile (plan
+    /// input is held the world drag is dropped. Otherwise route the HUD press (<see cref="HudPressRouter"/>), the minimap's
+    /// map press (<see cref="IWorldPointerHost.MinimapPress"/>), the query tool's and a choice's world press
+    /// (<see cref="WorldClickCommands"/>), the tool, and a press's intent and translation on the picked tile (plan
     /// step 3e), behind the possession gate.</summary>
     private void QueueInput(HudVisibility visibility, long milliseconds)
     {
@@ -1826,7 +1828,13 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// meets the columns at the heights the scene draws; null over the HUD, off the map or before the camera is placed.</summary>
     private TilePos? PointerTile(Vector2 at, HudVisibility visibility)
     {
-        if (PointerOverHud(at, visibility) || _world == null || _worldView == null || _simulation == null)
+        return PointerOverHud(at, visibility) ? null : PickTile(at);
+    }
+
+    /// <summary><see cref="PointerTile(Vector2, HudVisibility)"/> with the panels ignored.</summary>
+    private TilePos? PickTile(Vector2 at)
+    {
+        if (_world == null || _worldView == null || _simulation == null)
         {
             return null;
         }
@@ -2087,6 +2095,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     TilePos? IWorldClickHost.PointerTile()
     {
         return PointerTile(_pressPointer, _pressVisibility);
+    }
+
+    TilePos? IWorldPointerHost.DragTile()
+    {
+        return PickTile(_pressPointer);
     }
 
     WorldHoverHit IWorldClickHost.Hover(TilePos tile)
