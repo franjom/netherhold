@@ -17,6 +17,7 @@ walk in `imp-task-objects-and-walks.md`, and the sweep in [004B7830](functions/0
 | Fight scan | `0x0045E9F0` at `0x00489AC7` | STRONGLY INFERRED |
 | Previous-position copy: the position into `+0xF6`, z into `+0xFE`, the heading word `+0xF4` into `+0x102`; no path around it | `0x00489FE6`-`0x0048A00E`, before the dispatcher | STRONGLY INFERRED |
 | Dispatcher: category hook, need-anger `0x00478D00`, needs routine `0x00477C20`, unhappy or angry chooser, then the state handler | `0x00476FC0` at `0x0048A030` | STRONGLY INFERRED |
+| Seen flag `+0x3EA` bit `0x20000`: the update began on another tile than last turn's and that tile is explored | `0x0048A17D`-`0x0048A19A`, after the state handler (ours `SeenOnExploredGroundStep`) | STRONGLY INFERRED |
 | Physical commit | `0x004B2030` at `0x0048A204` | STRONGLY INFERRED |
 | Steering step; its gate skips the Imp (`+0x36F == 1`) | `0x0048A266`, gate `0x0048A210`-`0x0048A248` | STRONGLY INFERRED |
 | Imp's step: inside state 6's handler, then the arrival test and the resume, in one call | `0x00470C80` | STRONGLY INFERRED |

@@ -78,7 +78,7 @@ until its command's simulation tick settles, then read the viewer's actual hand.
 The separate world/held-icon feedback lifetime is in [hand-pickup-turn.md](hand-pickup-turn.md).
 The reporting-distance and possession/Alarm outlines below are built, including
 Guard Room rectangles. The camera footprint is built as described below;
-the battle and Call to Arms rings too (Q2397, Q2398). Guard Post links and the marked slots' rings (Q2399) are not.
+the battle, Call to Arms and marked slots' rings too (Q2397, Q2398, Q2399). Guard Post links are not.
 
 `0x0041E620` runs after all markers in the refreshed zoomed raster, before upload/display.
 For step `s=1<<zoom`, focus F and Heart tile H, each vector axis is
