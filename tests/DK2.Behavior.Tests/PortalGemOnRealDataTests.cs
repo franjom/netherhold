@@ -109,6 +109,16 @@ public class PortalGemOnRealDataTests
         Assert.True(lord.SeenOnExploredGround);
     }
 
+    /// <summary>Level 11A's four rivals each carry player action 42 in their own tree, with byte 0, which a creature's tree
+    /// would read as "unmark": all four Hearts are marked targets (<c>0x004C89E4</c>). Levels 11B, 11C, 12 and 18 do the same.</summary>
+    [InstallFact]
+    public void LevelElevensRivalsAreMarkedByTheirOwnTrees()
+    {
+        GameSimulation simulation = Level("level11A");
+        simulation.Run(20);
+        Assert.Equal([4, 5, 6, 7], simulation.World.HeroSlots.Where(s => s.Kind == HeroSlotKind.Keeper).Select(s => (int)s.KeeperId).Order());
+    }
+
     /// <summary>The Things loader (<c>0x00520BB0</c>) skips a level-placed Portal Gem
     /// (<c>0x00520BCA</c>), so Level 19 starts without one though its map places one at (61, 41).
     /// The gem comes from world action 2 under trigger 18 once flag 5 is 3, at that tile's centre
