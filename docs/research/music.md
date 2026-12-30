@@ -294,9 +294,8 @@ binary and data, read 2026-10-28:
     From `GameAction_LoadLevel`, and from `Portal_CreateArrival` (`0x004DCADC`) when a creature
     type's first arrival has a level speech override, just before that speech is posted. A
     flush walks the category's sample banks and releases them (`0x00608AA0` → `0x0060EA50`);
-    whether it cuts a playing segment is unread. If it does, the update starts a new instance
-    the next frame (a stale handle comes back as 0, §6), so the music restarts from its entry
-    point at the same level: an interruption, not an end. **HYPOTHESIS.**
+    a playing segment is not cut, because its player holds its own reference on the bank
+    ([00567440](functions/00567440.md)). **STRONGLY INFERRED.**
   - `+0x0C`/`+0x14` (`0x005677E0`/`0x005677D0`), from `Display_InitializeMode`: clear the music
     handle and stop the category container (`0x00608A00`, unread); the update restarts the music
     the next frame at the same level, an interruption. The init `0x00567300` (slot `+0x08`, sets
@@ -306,7 +305,7 @@ binary and data, read 2026-10-28:
   - `+0x5C` `SetView`, from `Possession_LeaveAction` and a bridge command: the listener, not
     the music. The rest are sound effects, settings and storage.
 - **So:** once anything raises the level, the code plays music (at least the calm part 1) until
-  the end of the level, the win sequence's Reaper, or a return to the front end; a flush or a
+  the end of the level, the win sequence's Reaper, or a return to the front end; a
   display re-init can cut it, and it restarts at once from its entry point. The music switch stops only the music branch. Loading a saved game is not a
   writer of `L`: through the front end it starts silent (the front end sets `0xFF` every
   frame); an in-game load path, if one bypasses the front end, was not traced.

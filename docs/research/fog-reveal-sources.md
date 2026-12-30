@@ -261,8 +261,8 @@ Reward 11 either explores a room of the victim keeper, newest first, whose first
 
 ### 3.8 Game action `0x79` — `0x00514240`
 
-If the issuing object's player is the local player, `0x004BFF60(p)` explores every tile player `p`
-owns. `game-actions.md` lists the id; what issues it is unread.
+The player panel's third row queues it for the selected player (`0x004267D0`). On the machine whose
+local player is that recipient, `0x004BFF60` explores every tile the sender owns. Not in ours (Q2444).
 
 ### 3.9 An ability effect — `0x00474F80`
 

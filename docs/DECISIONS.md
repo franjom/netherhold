@@ -8713,6 +8713,9 @@ every tick on the shipped scenarios' corridor ends. Deviates: ours drops them at
 where DK2 drops a reinforcer at its next check and, INFERRED (the walk states were not read), a
 walker on arrival; repair (kind 16) is not a job in ours.
 
+Note, 2026-12-30: the walk states are read. A walker is tested on arrival only (`0x004662FC`), and when a later side of
+the wall raises the task again in the freed slot, no holder is dropped, so "every other imp loses the task" does not always hold (Q560).
+
 ## ADR-0381 — A loose crate asks its blueprint before the shared latch
 **Date:** 2026-10-06 · **Status:** accepted · Amends ADR-0294 · **Systems:** imps-tile-work, doors-traps
 
@@ -9744,7 +9747,7 @@ the furniture, the Graveyard's crypt pass first (`0x004DD5C0`, `0x004DD9B0`): a 
 (object 75) at its centre, which is no floor slot, and the Vampire rises there (Q579). In play the
 tile-change slot (`0x004DD750`) takes in the dead bodies on its tiles not yet its owner's, and
 laying a body makes it the owner's, so one a sale releases is never taken back nor carried again
-(new field `CreatureState.BodyOwnerPlayerId`). `PlaceCrypts` and `AdoptCorpses` run from
+(new field `CreatureState.BodyOwnerPlayerId`; wrong, noted 2026-12-30: a freed room makes its bodies neutral again, `0x004DD3B0`, Q2442). `PlaceCrypts` and `AdoptCorpses` run from
 `AutoFurnitureSystem`. The owner confirms the 3x3's one corpse, the rot after about a minute and
 the Vampire only after enough have rotted. Levels 1-3 replay unchanged.
 
@@ -19618,6 +19621,7 @@ and original widescreen appearance remain unverified.
 **Context.** The [corrected native observations](research/screen-colour-changes.md#1-verdict)
 contradict ADR-0818's forced-on policy; the earlier tint/flash answer was mistaken.
 The native application guard has no setter found by the bounded search.
+(Note, 2026-12-30: it has one, `0x00563C99`, which stores 1, so by the code DK2 sends the ramps; Q2421.)
 **Decision.** Preserve the researched tables, queue and session events. Default engine-free
 colour output to the normal user-gamma ramp. Only the developer-only
 `ApplyColourChanges` switch can expose the current coloured ramp; no player option does.

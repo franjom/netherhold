@@ -216,7 +216,7 @@ at view boundaries to avoid replaying movement from another view.
 The profile sensitivity field is+0xF5 (global00759C21); its missing-registry path
 stores2, while the two settings pages declare slider bounds5..20. The setter
 persists the raw integer. Bounded absolute-reference and field-read scans found
-storage/UI consumers; their relationship to the device multiplier remains
-UNKNOWN (Q687). The adapter multiplies pointer displacement by the clamped
+storage and UI consumers only, and the device multiplier is set once, to 1.0, so the
+slider seems to do nothing in DK2 (Q687, **HYPOTHESIS**). The adapter multiplies pointer displacement by the clamped
 5..20 setting divided by10. This is a host adaptation, not a confirmed native
 sensitivity curve.

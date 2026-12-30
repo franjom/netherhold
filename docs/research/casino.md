@@ -215,7 +215,7 @@ if any of the keeper's creatures has a winner's deadline (`+0x3F2`). Otherwise:
 1. Every other creature of the keeper whose held room (`+0x3B9`) is the winner's:
    `KickToState(1)`, then `KickToState(153)`. 153's enter hook applies the purse test, as the
    party count is not raised yet.
-2. Player `+0xF4A` += 1; room `+0x41` = 1 and `+0x45` = now; the room's tiles are flashed
+2. Player `+0xF4A` += 1; room `+0x41` = 1 and `+0x45` = now; the room's wall torches go out
    (`0x004F0D70`, presentation).
 3. The winner's deadline `+0x3F2` = variable 207 × `v19` turns (960), its winnings `+0x3F4` =
    the larger of variable 209 (1000) and the keeper's
@@ -311,7 +311,7 @@ From the 10-byte rows at `0x006A0B00`: 73, 75, 77 and 91 are `0x2032` (50 s, tab
 - The unpaid winner's slap and counter `+0x3F6` are built (ADR-0608, hash/save 350);
   [scope and validation limits](casino-winner-slap.md#implementation-boundary).
 - Other implementation gaps: the table's four-second sound, the music and its null-handle kick (ours takes
-  music as started), the tile flash and effects, and the wheel's appearance. State 156's turn and
+  music as started), the torches and effects, and the wheel's appearance. State 156's turn and
   heading change are built; see [004574A0](functions/004574A0.md). Sound coverage is in
   [sound-effects.md section 12](sound-effects.md#12-rooms-creature-states).
   Wheel processing also has the simulation gap [Q1234](functions/00456980.md); drawing the gambler's

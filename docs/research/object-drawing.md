@@ -133,7 +133,7 @@ and state `0x1E` turns `+0x68`, the disc's own axle.
 ## 5. Scale
 
 **STRONGLY INFERRED.** The mesh draw uses RenderInfo `+0x04` and `+0x08` (thing `+0x48`, `+0x4C`)
-divided by 4096, as (`+4`, `+8`, `+4`) — 4096 is 1.0. Which world axis gets `+8`: UNKNOWN.
+divided by 4096; 4096 is 1.0. The animated draw `0x0059C880` passes them as (`+4`, `+4`, `+8`) (`0x0059CCA1`), so `+8` scales model Z, the height. The other mesh draws were not reread; §4 has (`+4`, `+8`, `+4`) for `0x00580480`.
 
 - Installing a type-5 art (`0x004B37D0`) sets both to the art's value at file `+0x44`
   (runtime `+0`) unless RenderInfo `+0x4E` bit `0x40` is set. Every type-5 object art read

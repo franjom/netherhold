@@ -93,8 +93,8 @@ points: the field is continuous across tile seams. **STRONGLY INFERRED** (from t
   `+0xC5` is set to 1 by the sink's initialiser `0x005983C0` (`0x00598616`) and no
   other store to it was found (StoreAt scan of `+0xC5`; the four other hits are in
   unrelated classes). So in a game the deformation is always on. Mode 5 is entered
-  by `0x00525CD2` together with the "FrontEnd3DLevel" switch `0x0075AEAF = 1`, so it
-  is very probably the 3D front end. **HYPOTHESIS.**
+  by `0x00525CD2` together with the "FrontEnd3DLevel" switch `0x0075AEAF = 1`, and the
+  front end's own resource load writes it (`0x0053421C`): it is the 3D front end. **STRONGLY INFERRED.** Ours bends that world too (Q2447).
 - **Deformed path**: rest positions from `0x005A3220`, then the offsets of §5 and §6
   added to levels k = 1, 2, 3; levels 0 and 4 keep their rest positions.
   **STRONGLY INFERRED.**

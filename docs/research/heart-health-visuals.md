@@ -32,7 +32,7 @@ health-setter call contributes an extra advance, including map setup, damage
 and regeneration; merely changing the presentation rate omits that advance.
 It changes the vertical
 scale (thing +0x4C / RenderInfo +8) to `verticalPercent*4096/100` and clears the
-two scale ramp steps. The scale axis is model Y; see object-drawing.md section 5.
+two scale ramp steps. The scale axis is model Z, the model's height; see object-drawing.md section 5.
 
 Evidence: `reverse-engineering/.cache/heart-health-asm.txt`,
 `heart-tables-full.txt`. The owner's observation that attack speeds the pulse

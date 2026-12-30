@@ -126,6 +126,7 @@ there. Its cell is no floor slot, so a 5x5 gets one crypt at its centre and eigh
 owner's screenshot); the Vampire rises at the first placed. Then, in play, the tile-change slot
 (`0x004DD750`) takes every dead body on the room's tiles whose owner word is not the room's, makes
 it the owner's and offers it to `Room_AddCorpse`, which links and counts it while the room has a
-place, on a stone or not. A dead body is made neutral and laying it makes it the owner's, so a body
-a sale released is not taken back and, no longer neutral, is never carried again: it rots. CONFIRMED by the owner
+place, on a stone or not. A dead body is made neutral and laying it makes it the owner's. A room
+that is freed makes its bodies neutral again (`0x004DD3B0`), so a rebuilt Graveyard takes them back and
+Imps may carry them; ours lets them rot (Q2442). CONFIRMED by the owner
 (2026-10-09): 3x3 is the smallest working Graveyard; a 2x2 or 1x2 gets no grave spot or headstone.
