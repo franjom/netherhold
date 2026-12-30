@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **28/100**. Earlier Q2134 is not counted.
+- Merged: **29/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -194,7 +194,7 @@
 
 ### 053: Public-command loose-gold banking coverage
 
-- Status: implemented at test-only checkpoint `236e83f1074995d70ebf5ac3b55573e92e91c4de` and in review; unmerged, awaiting the designated reviewer's exact-head APPROVE. Merged count remains 28. This is coverage only; production and hash/save are unchanged. [004F3B60](../research/functions/004F3B60.md) owns the covered route and remaining gaps; Q1357 stays open.
+- Status: merged `a4174757b8c713ae1034216503d7e57b6dfee91c` after designated reviewer `claude-code:b47aeacb` APPROVE `e72df95e-3159-4417-9d62-8734bf3d68ec`; owned checkout, branch and build outputs removed (146,313,196 bytes). This is coverage only; production and hash/save are unchanged. [004F3B60](../research/functions/004F3B60.md) owns the covered route and remaining gaps; Q1357 stays open.
 - Final trusted SDK cycle 3 passed 38 focused, 4 style and 3 license tests, each with 0 failed/0 skipped. Cycle 1 stopped at IDE0007 before execution; cycle 2 passed. One manual resume retained the three-cycle limit. The actual reviewer confirmed the object-removal assertion resolved its sole objection; the SDK decision is accept. Fresh checks on held base `4c4d863d17fbc41c4d6330ad45187fff920d2da6` also passed 38 focused, 4 style and 3 license tests, each with 0 failed/0 skipped.
 - Paired proof on base `72e573ee6e91c1cc950dad617b4bee923585869e`: baseline 38 passed; the reviewer-proposed context-null guard of `SlabChain.Added`'s banking call passed 37 and failed only the new public-command test (expected 120, actual 0); restored 38 passed. This proves coverage of existing behavior. Input hashes and original source/test bytes were restored; see the paired-proof receipt.
 - Audit directory: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-053-q1357-9c4f368d8029\supervisor-audit`. `paired-proof-summary.json` and adjacent phase receipts/logs preserve the earlier-base proof above; checkpoint-specific verification belongs in its own receipts. `renewal-apply-result.json` records the independent not-ok renewal at `236e83f1074995d70ebf5ac3b55573e92e91c4de`; all six remaining gaps are retained.
@@ -255,7 +255,7 @@
 |050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|merged `c5dff1509` after b47 APPROVE `17892380-3a28-4890-86e6-b41a37d95b01`; growth/merge only, removal/sale Q1346 and conversion Q1343 open. SDK BLOCKED/REJECT 3/3 preserved; supervisor integrated measured pin/protocol. Owned checkout, branch and build outputs removed (257,007,604 bytes). Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-050-q1346-876fyq1s\supervisor-audit\final-review-packet.json`.|
 |051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
-|053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md), loose-pile clause only; other clauses remain open.|implemented at 236e83f107; in review; unmerged, awaiting designated exact-head APPROVE; see item 053 above|
+|053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md), loose-pile clause only; other clauses remain open.|merged a4174757b8 after b47 APPROVE; owned checkout/branch removed; see item 053 above|
 |054|slice-19|Q1715; [00481750](../research/functions/00481750.md)|candidate|
 |055|slice-18|Q1614; [00498D20](../research/functions/00498D20.md)|candidate|
 |056|slice-23|Q1925; [004EDF20](../research/functions/004EDF20.md)|candidate|
