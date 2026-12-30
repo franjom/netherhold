@@ -87,7 +87,7 @@ public sealed class GuiWidgetSoundTests
 
     private static void Build(GameOptionsHud hud)
     {
-        hud.Build(new HudScreen(1920, 1080), default, new HudFrame());
+        hud.Build(new HudScreen(1920, 1080), default, new HudFrame(), 0);
     }
 
     [Fact]
@@ -123,27 +123,34 @@ public sealed class GuiWidgetSoundTests
         HudRect track = hud.SliderRect(126)!.Value;
         settings.SetWidget(126, settings.Range(126).Minimum);
         Build(hud);
-        Assert.True(hud.PointerDown(track.X + track.Width - 2, track.Y + 1, 0));   // right of the thumb
+        float bar = track.X + track.Height;
+        Assert.True(hud.PointerDown(track.X + track.Width - track.Height - 2, track.Y + 1, 0));   // the bar right of the thumb
         hud.PointerUp();
         Assert.Equal([("options", 0x307u)], Pending(settings.Sounds));
         settings.Sounds.Clear();
 
-        Build(hud);   // the thumb is now at the right end
-        Assert.True(hud.PointerDown(track.X + track.Width - track.Height / 2, track.Y + 1, 0));
+        Build(hud);   // the thumb is still near the left end
+        Assert.True(hud.PointerDown(bar + track.Height / 2, track.Y + 1, 0));
         hud.PointerUp();
         Assert.Equal([("options", 0x304u), ("options", 0x305u)], Pending(settings.Sounds));
         settings.Sounds.Clear();
 
         Build(hud);
-        Assert.True(hud.PointerDown(track.X - track.Height / 2, track.Y + 1, 0));   // the left arrow
+        Assert.True(hud.PointerDown(track.X + track.Height / 2, track.Y + 1, 0));   // the left arrow
         hud.PointerUp();
         Assert.Equal([("options", 0x306u)], Pending(settings.Sounds));
         settings.Sounds.Clear();
 
-        // The track left of the thumb's left edge is part 1 (0x00529510 compares with +0x90), wherever the thumb sits.
+        Build(hud);
+        Assert.True(hud.PointerDown(track.X + track.Width - track.Height / 2, track.Y + 1, 0));   // the right arrow
+        hud.PointerUp();
+        Assert.Equal([("options", 0x307u)], Pending(settings.Sounds));
+        settings.Sounds.Clear();
+
+        // The bar left of the thumb's left edge is part 1 (0x00529510 compares with +0x90), wherever the thumb sits.
         settings.SetWidget(126, settings.Range(126).Maximum);
         Build(hud);
-        Assert.True(hud.PointerDown(track.X + track.Width - track.Height - 1, track.Y + 1, 0));
+        Assert.True(hud.PointerDown(track.X + track.Width - 2 * track.Height - 1, track.Y + 1, 0));
         hud.PointerUp();
         Assert.Equal([("options", 0x306u)], Pending(settings.Sounds));
     }
@@ -157,7 +164,7 @@ public sealed class GuiWidgetSoundTests
         settings.SetWidget(128, 0);
         Build(hud);
         HudRect track = hud.SliderRect(128)!.Value;
-        Assert.True(hud.PointerDown(track.X + track.Height / 2, track.Y + 1, 0));   // the thumb at the left end
+        Assert.True(hud.PointerDown(track.X + track.Height * 1.5f, track.Y + 1, 0));   // the thumb at the bar's left end
         hud.PointerUp();
         Assert.Equal([("options", 0x30Au)], Pending(settings.Sounds));
     }

@@ -28,7 +28,7 @@ public sealed class GameOptionsHudTests
     private static HudDraw[] Build(GameOptionsHud hud, (float, float) pointer = default)
     {
         var frame = new HudFrame();
-        hud.Build(FullHd, pointer, frame);
+        hud.Build(FullHd, pointer, frame, 0);
         return frame.Draws.ToArray();
     }
 
@@ -45,7 +45,7 @@ public sealed class GameOptionsHudTests
     private static HudDraw[] BuildAt(GameOptionsHud hud, HudScreen screen)
     {
         var frame = new HudFrame();
-        hud.Build(screen, default, frame);
+        hud.Build(screen, default, frame, 0);
         return frame.Draws.ToArray();
     }
 
@@ -104,26 +104,77 @@ public sealed class GameOptionsHudTests
     }
 
     [Fact]
-    public void ASliderFollowsAPressAndADragAlongItsTrackAndItsArrowsStepByOne()
+    public void ASliderStepsAtItsArrowsAndItsBarAndItsThumbFollowsThePointer()
     {
         (GameOptionsHud hud, OptionsPagesController settings) = Open();
         hud.Model.Navigate(InGameOptionsPage.Graphics);
+        settings.SetWidget(126, 30);
         Build(hud);
-        HudRect track = Virtual(Widget(InGameOptionsPage.Graphics, 126).Bounds);
-        (int lo, int hi) = settings.Range(126);
-        Assert.True(hud.PointerDown(track.X + 1, track.Y + 1, 0));
-        Assert.Equal(lo, settings.Value(126));
-        hud.PointerMove(track.X + track.Width, 0);   // held: the pointer may leave the track
-        Assert.Equal(hi, settings.Value(126));
+        HudRect box = Virtual(Widget(InGameOptionsPage.Graphics, 126).Bounds);
+        float middle = box.Y + 32;
+        void Click(float x, int value)
+        {
+            Assert.True(hud.PointerDown(x, middle, 0));
+            hud.PointerUp();
+            Assert.Equal(value, settings.Value(126));
+            Build(hud);
+        }
+
+        Click(box.X + 1, 29);
+        Click(box.X + box.Width - 1, 30);
+        Click(box.X + 65, 29);
+        Click(box.X + box.Width - 65, 30);
+        Assert.False(hud.PointerDown(box.X - 2, middle, 0));
+
+        float thumb = box.X + 64 + 15 * (812 - 64) / 45;
+        Assert.True(hud.PointerDown(thumb + 32, middle, 0));
+        hud.PointerMove(box.X + 875, middle);
+        Assert.Equal(60, settings.Value(126));
+        hud.PointerMove(box.X + 200, middle + 200);   // off the bar: held, but it does not follow
+        Assert.Equal(60, settings.Value(126));
         Assert.True(hud.Hits(0, 0));
         hud.PointerUp();
         Assert.False(hud.Hits(0, 0));
+    }
 
+    [Fact]
+    public void AHeldSliderArrowRepeatsAsTimePasses()
+    {
+        (GameOptionsHud hud, OptionsPagesController settings) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Graphics);
+        settings.SetWidget(126, 30);
+        Build(hud);
+        HudRect box = hud.SliderRect(126)!.Value;
+        Assert.True(hud.PointerDown(box.X + 1, box.Y + 1, 0));
+        foreach (double now in new[] { 1, 1.02, 1.06, 1.08, 1.12 })
+        {
+            hud.Build(FullHd, (0, 0), new HudFrame(), now);
+        }
+
+        Assert.Equal(27, settings.Value(126));
+        hud.PointerUp();
+        hud.Build(FullHd, (0, 0), new HudFrame(), 2);
+        Assert.Equal(27, settings.Value(126));
+    }
+
+    /// <summary><c>0x00414850</c>: the squares inside the widget's ends, the track between them and the thumb's picture 4 in and 16 down, 28 high.</summary>
+    [Fact]
+    public void ASlidersPiecesLieInsideItsWidget()
+    {
+        (GameOptionsHud hud, OptionsPagesController settings) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Graphics);
+        settings.SetWidget(126, 60);
+        HudRect box = Virtual(Widget(InGameOptionsPage.Graphics, 126).Bounds);
         HudDraw[] draws = Build(hud);
-        HudDraw thumb = Assert.Single(draws, d => d.Image.Path == "GUI\\Scroll Bars\\h-scroll_bar" && d.Rect.Y == track.Y);
-        Assert.Equal(track.X + track.Width - track.Height, thumb.Rect.X, 3);
-        Assert.True(hud.PointerDown(track.X - track.Height / 2, track.Y + 1, 0));   // the left arrow
-        Assert.Equal(hi - 1, settings.Value(126));
+        HudRect At(string art, float y)
+        {
+            return Assert.Single(draws, d => d.Image.Path == "GUI\\Scroll Bars\\" + art && d.Rect.Y == y).Rect;
+        }
+
+        Assert.Equal(new HudRect(box.X, box.Y, 64, 64), At("h-left_arrow", box.Y));
+        Assert.Equal(new HudRect(box.X + 64, box.Y, box.Width - 128, 64), At("h-scroll_bar_bg", box.Y));
+        Assert.Equal(new HudRect(box.X + box.Width - 64, box.Y, 64, 64), At("h-right_arrow", box.Y));
+        Assert.Equal(new HudRect(box.X + box.Width - 124, box.Y + 16, 56, 28), At("h-scroll_bar", box.Y + 16));
     }
 
     [Fact]
@@ -370,9 +421,11 @@ public sealed class GameOptionsHudTests
         (float left, float top, float right) = AtPixels(Widget(InGameOptionsPage.Graphics, 128).Bounds, screen);
         HudDraw[] draws = BuildAt(hud, screen);
         HudDraw[] art = [.. draws.Where(d => d.Image.Path is not null && d.Image.Path!.StartsWith("GUI\\Scroll Bars\\h-")
-            && Math.Abs(InPixels(d, screen).Y - top) < 0.5f)];
+            && InPixels(d, screen).Y > top - 0.5f && InPixels(d, screen).Y < top + 5)];
         Assert.Equal(4, art.Length);
         Assert.All(art, d => Assert.Equal(new HudColor(255, 255, 255, 89), d.Tint));
+        // Only this slider's thumb has a computed length: a quarter of the bar (0x0052A1F0).
+        Assert.Equal(195, Assert.Single(art, d => d.Image.Path!.EndsWith("h-scroll_bar")).Rect.Width);
         Digits(draws, screen, "0", x: left - 33 + 2 * 10, y: top, size: 12, advance: 10);
         Digits(draws, screen, "3", x: right + 3, y: top, size: 12, advance: 10);
     }

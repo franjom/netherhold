@@ -230,7 +230,7 @@ public sealed class OptionsPagesController
     public bool Supports(ushort id)
     {
         return id is 900 or 126 or 133 or 139 or 141 or 143 or 144
-        or 676 or 677 or 678 or 154 or 156 or 158 || id == 128 && CreatureShadowsSupported;
+        or 676 or 677 or 678 or 152 or 154 or 156 or 158 || id == 128 && CreatureShadowsSupported;
     }
 
     public (int Minimum, int Maximum) Range(ushort id)
@@ -255,6 +255,8 @@ public sealed class OptionsPagesController
             900 => Pending.UiScale,
             116 => Pending.WaterTranslucency ? 1 : 0,
             118 => Pending.EnvironmentMapping ? 1 : 0,
+            // Hardware Acceleration: this program always draws on the graphics card.
+            120 => 1,
             126 => Pending.Gamma,
             128 => Pending.ShadowLevel,
             133 => Pending.SoundQuality,

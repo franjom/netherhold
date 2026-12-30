@@ -76,7 +76,7 @@ public class OptionsPagesControllerTests
     [InlineData(135)]
     [InlineData(137)]
     [InlineData(674)]
-    [InlineData(152)]
+    [InlineData(120)]
     public void SettingsWithoutRuntimeConsumersCannotBeChangedByWidgets(ushort widget)
     {
         var options = new OptionsPagesController(new GameSettings()); options.Enter(FrontEndPage.Graphics);
@@ -84,6 +84,30 @@ public class OptionsPagesControllerTests
         Assert.False(options.SetWidget(widget, 0));
         Assert.True(options.Pending.WaterTranslucency); Assert.True(options.Pending.EnvironmentMapping);
         Assert.Equal(0, options.Pending.ShadowLevel); Assert.True(options.Supports(126));
+    }
+
+    /// <summary>Invert Mouse waits for the page's Confirm (<c>0x0054BB48</c>); Cancel leaves it as it was.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheControlsPagesInvertMouseIsWrittenByConfirmOnly(bool confirm)
+    {
+        var options = new OptionsPagesController(new GameSettings());
+        options.Enter(FrontEndPage.Controls);
+        Assert.True(options.SetWidget(152, 1));
+        Assert.Equal(1, options.Value(152));
+        Assert.True(options.SetWidget(156, 20));   // applies at once, without the waiting toggle
+        Assert.False(options.Current.InvertMouse);
+        if (confirm)
+        {
+            options.Accept();
+        }
+        else
+        {
+            options.Cancel();
+        }
+
+        Assert.Equal(confirm, options.Current.InvertMouse);
     }
 
     [Fact]

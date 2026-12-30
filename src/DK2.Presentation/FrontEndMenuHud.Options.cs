@@ -8,11 +8,22 @@ namespace DK2.Presentation;
 
 public sealed partial class FrontEndMenuHud
 {
-    private static readonly HudImage GraphicsSlider = "3DFE\\3DGraphicsHSlider", SoundSlider = "3DFE\\3DSoundHSlider",
-        ControlSlider = "3DFE\\3DControlHSlider", SliderButton = "3DFE\\3DSliderButton",
-        ButtonOn = "3DFE\\3DsmlButtonOn", ButtonOff = "3DFE\\3DsmlButtonOff";
-    private const string SliderButtonArt = "3DFE\\3DSliderButton";
+    private const string SliderThumbArt = "0-H-Scroll_Bar";
+    /// <summary>A slider's three pieces (names <c>0x00550D90</c>): left arrow, right arrow, bar; then where each starts from the widget's left, in 640 x 480 units.</summary>
+    private static readonly string[] SliderArt = ["1-H-Down_Arrow", "1-H-Up_Arrow", "2-H-Scroll_Bar_BG"];
+    private static readonly float[] SliderArtLeft = [0, 162, 10];
+    /// <summary><c>0x00536190</c>'s six pictures (names <c>0x006AD364</c>-<c>0x006AD3C4</c>) by value, then plain, pointer over, held.</summary>
+    private static readonly string[] ToggleArt = ["Tick_Toggle-0", "Tick_Toggle-0-Over", "Tick_Toggle-0-Click",
+        "Tick_Toggle-1", "Tick_Toggle-1-Over", "Tick_Toggle-1-Click"];
+    private const ushort EnvironmentalEffectsLabel = 675, HardwareToggle = 120, HudScale = 900, SliderTextIds = 0xE000;
 
+    private sealed class OptionSlider
+    {
+        public required HorizontalSlider Slider { get; init; }
+        public PartGlow Glow { get; } = new PartGlow();
+    }
+
+    private readonly Dictionary<ushort, OptionSlider> _sliders = new Dictionary<ushort, OptionSlider>();
     private GameSettings? _shownOptions;
     private GameAction? _shownCapturing;
     private int _keysFirst, _shownKeysFirst;
@@ -41,6 +52,11 @@ public sealed partial class FrontEndMenuHud
         OptionsPagesController? options = Model.Options;
         if (options == null || Model.Page != options.Page)
         {
+            if (options != null && _dragSlider != null)
+            {
+                ReleaseSlider(options);
+            }
+
             return;
         }
 
@@ -66,54 +82,93 @@ public sealed partial class FrontEndMenuHud
             _keysBar.Update(point, pointer.PrimaryHeld, now); _keysBar.Frame(_keysBar.HitTest(point));
             _keysFirst = _keysBar.Bar.Position;
         }
-        if (!pointer.PrimaryHeld)
+        UpdateSliders(options, point, press, pointer.PrimaryHeld, now);
+    }
+
+    /// <summary>The page's sliders (<see cref="HorizontalSlider"/>): a held one goes on until the release wherever the pointer is.</summary>
+    private void UpdateSliders(OptionsPagesController options, FrontEndPoint point, bool press, bool held, double now)
+    {
+        if (!held)
         {
-            _dragSlider = null; options.EndSliderDrag();
-            // The grab's release (0x005298C1): slot 27's 0x305, which has no samples in the parchment.
-            options.Sounds.AddIfAny(GuiSoundSlots.Release(_grabbedSlot));
-            _grabbedSlot = GuiSoundSlot.None;
-            return;
+            ReleaseSlider(options);
         }
+
+        float x = point.X * FrontEndBox.VirtualPerUnit, y = point.Y * FrontEndBox.VirtualPerUnit;
         for (int i = 0; i < _widgets.Count + _resultWidgets.Count; i++)
         {
             FrontEndWidget widget = i < _widgets.Count ? _widgets[i] : _resultWidgets[i - _widgets.Count];
             ushort id = widget.Id.Value;
-            if (!options.Supports(id) || options.Range(id).Maximum <= 1 || id == 133)
+            if (!IsSlider(id) || !options.Supports(id))
             {
                 continue;
             }
 
-            FrontEndRect box = LabelBox(widget);
-            if (_dragSlider != id && (!press || !box.Inflate(5).Contains(point)))
+            OptionSlider shown = SliderOf(widget, options);
+            HorizontalSlider slider = shown.Slider;
+            slider.Show(options.Value(id));
+            if (_dragSlider == id)
             {
-                continue;
+                slider.Drag(x, y);
+                slider.Repeat(now);
+                options.SetWidget(id, slider.Value);
             }
-
-            (int lo, int hi) = options.Range(id);
-            // Only a press on the thumb grabs it (state 3) and starts the test sound; the track and arrows are other states.
-            // Each asks its table part (0x00529510): the thumb part 0, left of it part 1 (0x306), otherwise part 2 (0x307),
-            // in the widget's slot (27; Speech, 141, has 0 and is silent).
-            if (_dragSlider != id)
+            else if (press && slider.Press(x, y) is GuiSoundPart part)
             {
-                (int thumbWidth, int thumbHeight) = RequireSize(SliderButtonArt);
-                FrontEndRect thumb = SliderThumb.Rect(box, thumbWidth, thumbHeight, options.Value(id), lo, hi);
+                // Each part asks its table part in the widget's slot (27; Speech, 141, has 0 and is silent); only the thumb starts the test sound.
                 var slot = (GuiSoundSlot)widget.SoundSlot;
-                if (thumb.Contains(point))
+                options.Sounds.AddIfAny(GuiSoundSlots.Press(slot, part));
+                if (part == GuiSoundPart.Thumb)
                 {
                     options.BeginSliderDrag(id);
-                    options.Sounds.AddIfAny(GuiSoundSlots.Press(slot));
                     _grabbedSlot = slot;
                 }
-                else
-                {
-                    // 0x005297DB-0x00529831: left of the thumb's left edge is part 1, anything else part 2.
-                    options.Sounds.AddIfAny(GuiSoundSlots.Press(slot, point.X < thumb.X ? GuiSoundPart.Left : GuiSoundPart.Right));
-                }
+
+                _dragSlider = id;
+                options.SetWidget(id, slider.Value);
             }
-            _dragSlider = id;
-            float t = Math.Clamp((point.X - box.X) / box.Width, 0f, 1f);
-            options.SetWidget(id, (int)Math.Round(lo + t * (hi - lo)));
+
+            shown.Glow.Advance(slider.HitTest(x, y) switch
+            {
+                SliderPart.Left => 0,
+                SliderPart.Right => 1,
+                SliderPart.Thumb or SliderPart.Bar => 2,
+                _ => -1,
+            });
         }
+    }
+
+    private void ReleaseSlider(OptionsPagesController options)
+    {
+        if (_dragSlider is ushort id)
+        {
+            _sliders[id].Slider.Release();
+        }
+
+        _dragSlider = null; options.EndSliderDrag();
+        // The grab's release (0x005298C1): slot 27's 0x305, which has no samples in the parchment.
+        options.Sounds.AddIfAny(GuiSoundSlots.Release(_grabbedSlot));
+        _grabbedSlot = GuiSoundSlot.None;
+    }
+
+    private static bool IsSlider(ushort id)
+    {
+        return id is 126 or 128 or 139 or 141 or 143 or 144 or 154 or 156 or 158 or HudScale;
+    }
+
+    private OptionSlider SliderOf(FrontEndWidget widget, OptionsPagesController options)
+    {
+        ushort id = widget.Id.Value;
+        if (!_sliders.TryGetValue(id, out OptionSlider? slider))
+        {
+            FrontEndRect box = LabelBox(widget);
+            const int unit = FrontEndBox.VirtualPerUnit;
+            (int lo, int hi) = options.Range(id);
+            var rect = new FrontEndRect(box.X * unit, box.Y * unit, box.Width * unit, box.Height * unit);
+            slider = new OptionSlider { Slider = new HorizontalSlider(rect, lo, hi, fixedThumb: true) };
+            _sliders.Add(id, slider);
+        }
+
+        return slider;
     }
 
     private void RebuildOptionLabels()
@@ -180,7 +235,7 @@ public sealed partial class FrontEndMenuHud
             FrontEndWidget unavailable = template with { Id = new FrontEndWidgetId(991), TextId = 0,
                 DrawRect = new FrontEndRect(80, 1430, 2250, 80), Draw = FrontEndDrawKind.PlainText };
             _resultWidgets.Add(unavailable);
-            AddLabel(unavailable, "Water, environment mapping and shadows are unavailable.",
+            AddLabel(unavailable, "Water and environment mapping cannot be changed.",
                 new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Centre, true);
             FrontEndWidget note = template with { Id = new FrontEndWidgetId(990), TextId = 0,
                 DrawRect = new FrontEndRect(80, 1540, 1900, 100), Draw = FrontEndDrawKind.PlainText };
@@ -188,6 +243,54 @@ public sealed partial class FrontEndMenuHud
             AddLabel(note, "Set the display mode in the launcher.",
                 new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Centre, true);
         }
+
+        RebuildSliderTexts(Model.Options);
+    }
+
+    /// <summary>The three numbers of <c>0x00550D90</c> beside and above each slider, FONT_FRONTEND12 in grey 191: the least value ends 2 units
+    /// left of it, the greatest starts 2 right of it, the current one is centred over it.</summary>
+    private void RebuildSliderTexts(OptionsPagesController options)
+    {
+        int own = _resultWidgets.Count;
+        for (int i = 0; i < _widgets.Count + own; i++)
+        {
+            FrontEndWidget widget = i < _widgets.Count ? _widgets[i] : _resultWidgets[i - _widgets.Count];
+            ushort id = widget.Id.Value;
+            if (!IsSlider(id))
+            {
+                continue;
+            }
+
+            (int lo, int hi) = options.Range(id);
+            FrontEndRect at = widget.DrawRect;
+            SliderText(widget, 0, SliderNumber(id, lo), new FrontEndRect(at.X - 256, at.Y - 24, 252, 96), FrontEndTextAlignment.Right);
+            SliderText(widget, 1, SliderNumber(id, hi), new FrontEndRect(at.X + at.Width + 8, at.Y - 24, 200, 96), FrontEndTextAlignment.Left);
+            SliderText(widget, 2, SliderNumber(id, options.Value(id)) + (id is 154 or 156 or 158 or HudScale ? "%" : ""),
+                new FrontEndRect(at.X - 24, at.Y - 80, at.Width, 80), FrontEndTextAlignment.Centre, FrontEndVerticalAlignment.Top);
+        }
+    }
+
+    private void SliderText(FrontEndWidget slider, int which, string text, FrontEndRect rect, FrontEndTextAlignment alignment,
+        FrontEndVerticalAlignment vertical = FrontEndVerticalAlignment.Centre)
+    {
+        FrontEndWidget widget = slider with { Id = new FrontEndWidgetId((ushort)(SliderTextIds + slider.Id.Value * 4 + which)), DrawRect = rect,
+            Draw = FrontEndDrawKind.PlainText, DrawArgument1 = 0, DrawArgument2 = 3 << 16, TextId = 0, Primary = default };
+        _resultWidgets.Add(widget);
+        AddLabel(widget, text, new FrontEndFont(FrontEndFontFamily.FrontEnd, 12), alignment, vertical, false);
+    }
+
+    /// <summary>The number a slider shows for a value: gamma in tens, the game and scroll speeds in steps of 25 percent, the mouse speed in tens
+    /// of percent, the rest as it is.</summary>
+    private static string SliderNumber(ushort id, int value)
+    {
+        return (id switch
+        {
+            126 => value / 10,
+            154 => value * 25,
+            156 => value * 10,
+            158 => (value - 4) * 25,
+            _ => value,
+        }).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private void DrawOptions(HudFrame frame)
@@ -207,28 +310,77 @@ public sealed partial class FrontEndMenuHud
         {
             FrontEndWidget widget = i < _widgets.Count ? _widgets[i] : _resultWidgets[i - _widgets.Count];
             ushort id = widget.Id.Value;
-            bool unavailable = id == 116 || id == 118 || id == 128;
-            if (!options.Supports(id) && !unavailable)
+            if (IsSlider(id))
             {
-                continue;
+                DrawSlider(frame, widget, options);
             }
-
-            HudColor tint = unavailable ? new HudColor(255, 255, 255, Faded) : HudColor.White;
-            FrontEndRect box = LabelBox(widget);
-            (int lo, int hi) = options.Range(id);
-            if (hi > 1 && id != 133)
+            else if (id is 116 or 118 or HardwareToggle or 137 or 152)
             {
-                HudImage art = Model.Page == FrontEndPage.Graphics ? GraphicsSlider
-                    : Model.Page == FrontEndPage.Sound ? SoundSlider : ControlSlider;
-                frame.Add(new HudDraw(HudDrawKind.Quad, art, Virtual(box), tint));
-                (int width, int height) = RequireSize(SliderButtonArt);
-                float x = box.X + (box.Width - width) * (options.Value(id) - lo) / (hi - lo);
-                frame.Add(new HudDraw(HudDrawKind.Quad, SliderButton, Virtual(new FrontEndRect(x, box.Y + (box.Height - height) / 2, width, height)), tint));
-            }
-            else if ((id != 133 && id != 135 && id < 676) || id == 674)
-            {
-                frame.Add(new HudDraw(HudDrawKind.Quad, options.Value(id) != 0 ? ButtonOn : ButtonOff, Virtual(box), tint));
+                DrawToggle(frame, widget, options);
             }
         }
+    }
+
+    /// <summary><c>0x00536190</c>: the picture at the widget's corner in its own size. One we cannot change is faded and has only the plain form.</summary>
+    private void DrawToggle(HudFrame frame, FrontEndWidget widget, OptionsPagesController options)
+    {
+        ushort id = widget.Id.Value;
+        bool supported = options.Supports(id);
+        FrontEndWidgetState state = Model.State(widget);
+        int form = !supported ? 0 : state.Pressed ? 2 : state.Hovered ? 1 : 0;
+        string art = ToggleArt[(options.Value(id) != 0 ? 3 : 0) + form];
+        (int width, int height) = RequireSize(art);
+        FrontEndRect box = LabelBox(widget);
+        frame.Add(new HudDraw(HudDrawKind.Quad, art, Virtual(new FrontEndRect(box.X, box.Y, width, height)), SupportedTint(supported)));
+    }
+
+    /// <summary><c>0x00550D90</c>: each piece's light, then the pieces, then the thumb cut from its picture's corner.</summary>
+    private void DrawSlider(HudFrame frame, FrontEndWidget widget, OptionsPagesController options)
+    {
+        ushort id = widget.Id.Value;
+        bool supported = options.Supports(id);
+        OptionSlider shown = SliderOf(widget, options);
+        shown.Slider.Show(options.Value(id));
+        HudColor tint = SupportedTint(supported);
+        FrontEndRect box = LabelBox(widget);
+        const int pad = FrontEndScrollBar.GlowPadding;
+        for (int part = 0; part < SliderArt.Length; part++)
+        {
+            DrawGlow(frame, SliderArt[part], new FrontEndPoint(box.X + SliderArtLeft[part] - pad, box.Y - 8), supported ? shown.Glow.Frame(part) : -1);
+        }
+
+        for (int part = 0; part < SliderArt.Length; part++)
+        {
+            DrawPiece(frame, SliderArt[part], new FrontEndPoint(box.X + SliderArtLeft[part] - pad, box.Y - 8), tint);
+        }
+
+        (int thumbWidth, int thumbHeight) = RequireSize(SliderThumbArt);
+        const float unit = FrontEndBox.VirtualPerUnit;
+        FrontEndRect thumb = shown.Slider.Thumb;
+        float width = Math.Min(thumb.Width / unit, thumbWidth), height = Math.Min(thumb.Height / unit, thumbHeight);
+        frame.Add(new HudDraw(HudDrawKind.Quad, SliderThumbArt, new HudRect(thumb.X, thumb.Y, width * unit, height * unit), tint,
+            Uv: new HudRect(0, 0, width / thumbWidth, height / thumbHeight)));
+    }
+
+    /// <summary>A label or number of a setting this program cannot change.</summary>
+    private bool IsUnsupportedOptionText(ushort id)
+    {
+        if (Model.Options is not OptionsPagesController options || Model.Page != options.Page)
+        {
+            return false;
+        }
+
+        ushort setting = id switch
+        {
+            115 or 117 or 119 or 127 or 136 => (ushort)(id + 1),
+            >= SliderTextIds and < 0xF000 => (ushort)((id - SliderTextIds) / 4),
+            _ => 0,
+        };
+        return setting != 0 && !options.Supports(setting);
+    }
+
+    private static HudColor SupportedTint(bool supported)
+    {
+        return supported ? HudColor.White : new HudColor(255, 255, 255, Faded);
     }
 }

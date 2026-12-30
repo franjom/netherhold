@@ -86,7 +86,7 @@ public partial class ClassicGameOptionsPanel : Node
         }
         _scale = screen.Scale;
         _frame.Clear();
-        _hud.Build(screen, (pointer.X / _scale, pointer.Y / _scale), _frame);
+        _hud.Build(screen, (pointer.X / _scale, pointer.Y / _scale), _frame, Time.GetTicksMsec() / 1000.0);
         _canvas.Present(_frame, Vector2.Zero, _scale, 1);
     }
 

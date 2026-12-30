@@ -21,10 +21,8 @@ public sealed class FrontEndScrollBar
     public const int GlowPadding = 6;
     /// <summary>0x00551BA0 blits the thumb from row 8 of its art, as tall as the thumb.</summary>
     public const int ThumbArtTop = 8;
-    /// <summary>A hovered part's glow counter; 0x00551BA0 counts it down once per drawn frame.</summary>
-    private const sbyte GlowStart = 8;
 
-    private readonly sbyte[] _glow = [-1, -1, -1];
+    private readonly PartGlow _glow = new PartGlow();
     private ScrollBarPart _held;
     private bool _wasDown;
 
@@ -160,37 +158,22 @@ public sealed class FrontEndScrollBar
         _wasDown = down;
     }
 
-    /// <summary>One drawn frame of 0x00551BA0's glow: the hovered part's counter (the thumb and the track
-    /// share one) restarts at 8, then every counter counts down. The presentation updates it once per frame.</summary>
+    /// <summary>One drawn frame of 0x00551BA0's glow (<see cref="PartGlow"/>); the thumb and the track share a counter.</summary>
     public void Frame(ScrollBarPart hovered)
     {
-        int restart = hovered switch
+        _glow.Advance(hovered switch
         {
             ScrollBarPart.Up => 0,
             ScrollBarPart.Down => 1,
             ScrollBarPart.Thumb or ScrollBarPart.Track => 2,
             _ => -1,
-        };
-        if (restart >= 0)
-        {
-            _glow[restart] = GlowStart;
-        }
-
-        for (int i = 0; i < _glow.Length; i++)
-        {
-            if (--_glow[i] < 0)
-            {
-                _glow[i] = -1;
-            }
-        }
+        });
     }
 
-    /// <summary>The glow frame drawn under part 0 (up), 1 (down) or 2 (track) this frame: none (−1), or
-    /// 0–3 for ¼ to full; a counter of 5 or more draws the full glow.</summary>
+    /// <summary>The glow frame drawn under part 0 (up), 1 (down) or 2 (track) this frame, or -1.</summary>
     public int GlowFrame(int part)
     {
-        sbyte counter = _glow[part];
-        return counter <= 0 ? -1 : counter < 5 ? counter - 1 : 3;
+        return _glow.Frame(part);
     }
 
     /// <summary>Where 0x00551BA0 blits part 0, 1 or 2's padded frames: the bar's screen box moved 8 left and
