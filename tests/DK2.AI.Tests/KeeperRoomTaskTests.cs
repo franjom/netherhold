@@ -7,6 +7,7 @@ using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.AI.Tests;
 
@@ -142,8 +143,56 @@ public class KeeperRoomTaskTests
         KeeperWorld.Set(world, Db, Start, KeeperWorld.ClaimedPath, Keeper);
         commands = keeper.Think(Db, world);
 
-        BuildRoomCommand build = Assert.Single(commands.OfType<BuildRoomCommand>());
-        Assert.Equal([Start], build.Tiles);
+        // Five units: the corner built, a step, (15,11) built, a step, and the rock at (16,11) tagged.
+        Assert.Equal([Start, new TilePos(15, 11)], commands.OfType<BuildRoomCommand>().Select(b => Assert.Single(b.Tiles)));
+        Assert.Equal(new TilePos(16, 11), keeper.State.DigRoomAtCurrent);
+    }
+
+    /// <summary>A tile is laid at once and the turn goes on with the allowance left (<c>0x004FD550</c>):
+    /// one unit lays, the next steps past.</summary>
+    [Theory]
+    [InlineData(1, new[] { 1, 0, 1, 0 })]
+    [InlineData(2, new[] { 1, 1, 1, 1 })]
+    [InlineData(3, new[] { 2, 1, 2, 1 })]
+    [InlineData(4, new[] { 2, 2, 2, 2 })]
+    public void TheAllowanceSetsHowManyTilesATurnLays(byte speed, int[] expected)
+    {
+        WorldState world = World();
+        foreach (TilePos t in new RoomSite(new TilePos(14, 9), 3, 3).Tiles())
+        {
+            KeeperWorld.Set(world, Db, t, KeeperWorld.ClaimedPath, Keeper);
+        }
+
+        var sim = new GameSimulation(Db, world, 1, [new RoomBuildSystem()]);
+        KeeperAI keeper = AtTask(KeeperTask.PlaceRoom, speed);
+        var laid = new List<int>();
+        foreach (int _ in expected)
+        {
+            IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+            sim.Tick(new InputFrame(commands));
+            laid.Add(commands.OfType<BuildRoomCommand>().Count());
+        }
+
+        Assert.Equal(expected, laid);
+        Assert.Equal(expected.Sum(), new KeeperView(Db, world, Keeper).OwnRooms.Single(r => r.Definition.TypeId == RoomTypeId.Lair).TileIndices.Count);
+    }
+
+    /// <summary>Ours: the tile the gold in hand does not cover is asked for and waited on.</summary>
+    [Fact]
+    public void ATileTheGoldDoesNotCoverHoldsTheCursor()
+    {
+        WorldState world = World();
+        foreach (TilePos t in new RoomSite(new TilePos(14, 9), 3, 3).Tiles())
+        {
+            KeeperWorld.Set(world, Db, t, KeeperWorld.ClaimedPath, Keeper);
+        }
+
+        int price = RoomRules.CostPerTile(Db.RoomById((byte)RoomTypeId.Lair));
+        world.Tile(KeeperWorld.HeartAt).GoldHeld = (2 * price) - 1;
+        KeeperAI keeper = AtTask(KeeperTask.PlaceRoom, speed: 5);
+
+        Assert.Equal(2, keeper.Think(Db, world).OfType<BuildRoomCommand>().Count());
+        Assert.Equal(new TilePos(15, 11), keeper.State.DigRoomAtCurrent);
     }
 
     /// <summary>Every failure exit of <c>0x004FCE70</c> returns no allowance (<c>0x004FCEDB</c>): one

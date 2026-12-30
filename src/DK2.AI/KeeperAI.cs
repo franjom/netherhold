@@ -584,28 +584,37 @@ public sealed partial class KeeperAI
     }
 
     /// <summary>Task 3 (<c>0x004FD2B0</c>): each allowance unit works on the cursor tile alone. A tile
-    /// the placement test accepts is built and the turn's task work ends there; a solid tile, or one
+    /// the placement test accepts is built, and the next unit steps past it; a solid tile, or one
     /// not yet this keeper's, holds the cursor, is tagged when taggable and untagged, and eats the
     /// allowance; any other tile (built, or refused for another reason) advances it. The room is
     /// therefore laid tile by tile in walking order, each waiting until it is dug and claimed.</summary>
-    /// <remarks>Ours builds one tile a tick: our build lands on the next tick, where DK2's is made at
-    /// once and the next pass in the same turn can take the following tile. Solid stands in for
-    /// navigation's solidity, as in task 7.</remarks>
+    /// <remarks>Our build lands next tick, so the walk takes the tile it has just asked for as built,
+    /// while the gold in the view pays for it; the tile it cannot pay for holds the cursor. Solid
+    /// stands in for navigation's solidity, as in task 7.</remarks>
     private void PlaceRoom(KeeperView view, List<PlayerCommand> commands, ref int budget)
     {
         // 0x004FD2B0 builds the type without the expansion bit.
         RoomDef def = view.Database.RoomById((byte)(State.CurrentRoomToBuild & ~KeeperRoomRequests.ExpandBit));
+        int price = RoomRules.CostPerTile(def), gold = view.Gold;
+        TilePos? built = null;
         while (budget > 0)
         {
             budget--;
             TilePos at = State.DigRoomAtCurrent;
-            if (view.InBounds(at))
+            if (view.InBounds(at) && at != built)
             {
                 if (view.CanBuild(at, def) == RoomPlacement.Allowed)
                 {
                     commands.Add(new BuildRoomCommand(PlayerId, (RoomTypeId)def.RoomId, [at]));
-                    budget = 0;
-                    return;
+                    if (gold < price)
+                    {
+                        budget = 0;
+                        return;
+                    }
+
+                    gold -= price;
+                    built = at;
+                    continue;
                 }
                 if (view.IsSolid(at) || view.Tile(at).OwnerPlayerId != PlayerId)
                 {
