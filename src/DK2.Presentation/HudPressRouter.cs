@@ -145,7 +145,12 @@ public sealed class HudPressRouter
             return true;
         }
         ClassicHudAction minimap = _host.PressMinimap(press);
-        if (minimap != ClassicHudAction.None) { _host.ApplyHudAction(minimap); return true; }
+        if (minimap != ClassicHudAction.None)
+        {
+            _controls.Sounds.AddIfAny(GuiSoundSlots.Press(SlotOf(minimap)));   // before the callback (0x0052BE16)
+            _host.ApplyHudAction(minimap);
+            return true;
+        }
         KeeperResourceKind resource = _host.ResourceAtPointer();
         if (resource == KeeperResourceKind.Gold && press.Primary && watching)
         {
@@ -162,6 +167,25 @@ public sealed class HudPressRouter
             return true;
         }
         return false;
+    }
+
+    /// <summary>The camera is sent to a tile of the minimap: its press sound.</summary>
+    public void MinimapPressed()
+    {
+        _controls.Sounds.AddIfAny(GuiSoundSlots.Press(GuiSoundSlot.Minimap));
+    }
+
+    private static GuiSoundSlot SlotOf(ClassicHudAction minimap)
+    {
+        return minimap switch
+        {
+            ClassicHudAction.SelectQuery => GuiSoundSlot.Query,
+            ClassicHudAction.SelectSell => GuiSoundSlot.Sell,
+            ClassicHudAction.ToggleOptions => GuiSoundSlot.Options,
+            ClassicHudAction.ZoomIn or ClassicHudAction.ZoomOut => GuiSoundSlot.Zoom,
+            ClassicHudAction.ToggleFullMap => GuiSoundSlot.Minimap,
+            _ => GuiSoundSlot.None,
+        };
     }
 
     /// <summary>A left press on the options menu's <paramref name="action"/> (None off its entries): the save list reread

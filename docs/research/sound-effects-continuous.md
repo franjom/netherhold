@@ -115,7 +115,7 @@ Imp action 1's possessed (`0x00514FC9`), training (`0x00485E7D`) and other begin
 (creature, object, shot) without restarting it; a looping voice whose thing has left the world is stopped, so no loop outlives its thing. Distance fading is DK2's QMixer mapping (ADR-0772, [qmixer-distance.md](qmixer-distance.md)); no voice count or fade is imported.
 
 Marked deviations: a replay is applied once per rendered frame, where DK2 applies it once per update; the party's explored-tile gates (the music at volume 1, the end sound not asked) are not applied, so a party in
-unexplored ground is as audible as the camera's distance allows, and the base volume V (`0x0075AD17`) is read as 1; `0x316` is one request per update where DK2 asks once per dancer; the global volume `+0x54` sets at the party's end is not built (what it scales is unread).
+unexplored ground is as audible as the camera's distance allows; `0x316` is one request per update where DK2 asks once per dancer; the level music's duck during a party (slot `+0x54`) is not built (Q2602).
 
 ## 4. Terrain ambience grid and first person
 

@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data.Media;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
@@ -187,6 +188,23 @@ public sealed class HudPressRouterTests
         Assert.True(rig.Route(new HudPress(true, false)));
 
         Assert.Equal(["overview", "minimap", "apply ToggleOptions"], rig.Host.Calls);
+    }
+
+    /// <summary>The five widgets of the minimap menu carry sound slots 8 to 12, and their press is asked before their
+    /// callback runs (0x0052BE16; records 0x00690E88 to 0x00690FC8).</summary>
+    [Theory]
+    [InlineData(ClassicHudAction.SelectQuery, "gui_button_info")]
+    [InlineData(ClassicHudAction.SelectSell, "gui_sell")]
+    [InlineData(ClassicHudAction.ToggleOptions, "gui_button_options")]
+    [InlineData(ClassicHudAction.ZoomIn, "gui_button_zoom")]
+    [InlineData(ClassicHudAction.ZoomOut, "gui_button_zoom")]
+    [InlineData(ClassicHudAction.ToggleFullMap, "gui_minimap")]
+    public void AMinimapControlClicks(ClassicHudAction action, string category)
+    {
+        var rig = new Rig();
+        rig.Host.Minimap = action;
+        Assert.True(rig.Route(new HudPress(true, false)));
+        Assert.Equal(new SoundRequest(new SoundCategory(category), new SoundId(0x104)), rig.Controls.Sounds.Pending[0]);
     }
 
     [Theory]

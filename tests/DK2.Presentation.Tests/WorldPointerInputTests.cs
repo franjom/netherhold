@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data;
+using DK2.Data.Media;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
@@ -31,9 +32,11 @@ public sealed class WorldPointerInputTests
         public TilePos? Tile;
         public Func<string>? AtMinimap;
 
-        public void MinimapPress(in HudPress press)
+        public bool OnMinimap;
+        public bool MinimapPress(in HudPress press)
         {
             Calls.Add("minimap " + press.Primary + AtMinimap?.Invoke());
+            return OnMinimap && press.Primary;
         }
 
         public FpPosition2? Position;
@@ -190,6 +193,18 @@ public sealed class WorldPointerInputTests
         rig.Queue(primary: true, watching: true);
         Assert.Equal(["overview", "hud minimap", "resource", "minimap True", "over hud", "over hud", "tile", "hover"], rig.Host.Calls);
         Assert.Empty(rig.Pending);
+    }
+
+    /// <summary>A left press that sends the camera from the minimap clicks (sound slot 12, 0x00690FC8).</summary>
+    [Fact]
+    public void AMinimapPressThatMovesTheCameraClicks()
+    {
+        var rig = new Rig();
+        rig.Queue(primary: true);
+        Assert.Empty(rig.Controls.Sounds.Pending);
+        rig.Host.OnMinimap = true;
+        rig.Queue(primary: true);
+        Assert.Equal(new SoundRequest(new SoundCategory("gui_minimap"), new SoundId(0x104)), Assert.Single(rig.Controls.Sounds.Pending));
     }
 
     [Fact]

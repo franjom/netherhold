@@ -942,7 +942,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         started = PartStamp();
         if (_sound != null)
         {
-            _sound.Update(_simulation!.World, PointerTile(GetViewport().GetVisibleRect().Size * .5f, _pressVisibility), milliseconds);
+            _sound.Update(_simulation!.World, PointerTile(GetViewport().GetVisibleRect().Size * .5f, _pressVisibility), milliseconds,
+                Possessing && _possession!.SettledPossessionCamera ? MinimapHud.FixedFocus(_world!.Focus) : null, _world!.Torches);
         }
         else
         {
@@ -1917,14 +1918,17 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             primaryUp, secondaryUp, milliseconds, Watching), _simulation.World, _simulation.Database, _pending);
     }
 
-    /// <summary>A minimap press glides to the tile unless a camera path is playing.</summary>
-    void IWorldPointerHost.MinimapPress(in HudPress press)
+    /// <summary>A minimap press glides to the tile unless a camera path is playing; whether it did.</summary>
+    bool IWorldPointerHost.MinimapPress(in HudPress press)
     {
         if (_scriptedView != null && !_scriptedView.PathPlaying && _minimap != null && press.Primary
             && _minimap.TryNavigate(_pressPointer, out TilePos tile))
         {
             StartGlide(tile);
+            return true;
         }
+
+        return false;
     }
 
     /// <summary>The picked point the click host asks (<see cref="IWorldClickHost.PointerPosition"/>): the pointer's

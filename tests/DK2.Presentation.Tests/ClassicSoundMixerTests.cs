@@ -21,7 +21,7 @@ public sealed class ClassicSoundMixerTests
     private static readonly SoundCategory Raw = new SoundCategory("mask_none");
     private static readonly SoundCategory VoiceTest = new SoundCategory("options_speech");
     private static readonly SoundCategory MusicTest = new SoundCategory("options_music");
-    private const uint Placed = 0x100, HeadRelative = 0x101, Looping = 0x102, Low = 0x103, Deferred = 0x104;
+    private const uint Placed = 0x100, HeadRelative = 0x101, Looping = 0x102, Low = 0x103, Deferred = 0x104, Parameterized = 0x105;
 
     private static FakeAssets Assets()
     {
@@ -31,7 +31,8 @@ public sealed class ClassicSoundMixerTests
             new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(2, 1, 0)])),
             new SoundMapBytes.Group(Looping, 5, 0x08, new SoundMapBytes.Item(20f, [(3, 1, 0)])),
             new SoundMapBytes.Group(Low, 1, 0, new SoundMapBytes.Item(20f, [(4, 1, 0)])),
-            new SoundMapBytes.Group(Deferred, 5, 0x201, new SoundMapBytes.Item(20f, [(2, 1, 0)]))))
+            new SoundMapBytes.Group(Deferred, 5, 0x201, new SoundMapBytes.Item(20f, [(2, 1, 0)])),
+            new SoundMapBytes.Group(Parameterized, 5, 0x206, new SoundMapBytes.Item(20f, [(2, 1, 0)], Parameter: AnchoredVolume.ParameterId))))
         .With(Speech, SoundMapBytes.Maps("Speech\\Test", new SoundMapBytes.Group(1, 1, 0, new SoundMapBytes.Item(2f, [(1, 1, 0)]))))
         .With(Raw, SoundMapBytes.Maps("Global\\Raw", 0x00, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))))
         .With(VoiceTest, SoundMapBytes.Maps("Global\\Voice", 0x05, new SoundMapBytes.Group(HeadRelative, 5, 0x200, new SoundMapBytes.Item(20f, [(1, 1, 0)]))))
@@ -123,6 +124,57 @@ public sealed class ClassicSoundMixerTests
         var mixer = new ClassicSoundMixer(output, Assets(), 0);
         await mixer.Prefetch([Effects, Speech, Raw, VoiceTest, MusicTest], 1);
         return (mixer, output);
+    }
+
+    /// <summary>A queued group's sound is never the thing's (0x00608CE9-0x00608CF3): the next request plays beside it, and a
+    /// stop on the thing's handle misses it.</summary>
+    [Fact]
+    public async Task AQueuedSoundBelongsToNoThing()
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        var voice = new SoundVoiceId(9);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred), Voice: voice));
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred), Voice: voice));
+        Assert.Equal(2, output.Effects.Count(e => e.IsPlaying));
+        mixer.Play(new SoundRequest(Effects, new SoundId(Low), Voice: voice));
+        Assert.Equal(3, output.Effects.Count(e => e.IsPlaying));
+        mixer.Play(new SoundRequest(SoundCategory.None, default, Voice: voice, Stop: true));
+        Assert.Equal(2, output.Effects.Count(e => e.IsPlaying));
+    }
+
+    /// <summary>A queued request still meets the sound the thing holds: a lower one is stopped (0x00608CC3), an equal one refuses it.</summary>
+    [Fact]
+    public async Task AQueuedSoundStopsALowerOneOfItsThingAndIsRefusedByAnEqualOne()
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        var voice = new SoundVoiceId(9);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Low), Voice: voice));
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred), Voice: voice));
+        Assert.Single(output.Effects, e => e.IsPlaying);
+        mixer.Play(new SoundRequest(Effects, new SoundId(HeadRelative), Voice: voice));
+        Assert.Equal(2, output.Effects.Count(e => e.IsPlaying));
+        mixer.Play(new SoundRequest(Effects, new SoundId(Deferred), Voice: voice));
+        Assert.Equal(2, output.Effects.Count(e => e.IsPlaying));
+    }
+
+    /// <summary>The Casino party's music (0x316, volume 0 to 127 by parameter 0x0E): heard by the music setting and the camera's
+    /// distance (0x004D6404-0x004D645F), then by its own mask's volumes.</summary>
+    [Fact]
+    public async Task APartysMusicIsHeardByTheCamerasDistance()
+    {
+        (ClassicSoundMixer mixer, FakeOutput output) = await Mixer();
+        WorldState world = EmptyWorld();
+        mixer.SetVolumes(master: 100, speech: 100, music: 50, effects: 100, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.ListenerFocus = new Vector3(0f, 0f, 0f);
+        mixer.Play(new SoundRequest(Effects, new SoundId(Parameterized), Voice: new SoundVoiceId(9), VolumeAnchor: new Vector3(9f, 0f, 0f)));
+        FakeSource music = Assert.Single(output.Effects);
+        Assert.Equal(50 / 127f, music.Volume, 5);           // 50 less a fifth is 40, and 127 * 40 / 100 is 50
+        mixer.ListenerFocus = new Vector3(9f, 0f, 0f);
+        mixer.FollowVoices(world);
+        Assert.Equal(63 / 127f, music.Volume, 5);
+        mixer.ListenerFocus = new Vector3(60f, 0f, 0f);
+        mixer.FollowVoices(world);
+        Assert.Equal(0f, music.Volume);
     }
 
     [Fact]

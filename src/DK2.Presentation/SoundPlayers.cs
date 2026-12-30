@@ -27,6 +27,9 @@ public enum SoundPlayerKind : byte
     Sequence,
 }
 
+/// <summary>A voice's two parameters (instance <c>+0x45</c> and <c>+0x46</c>), whole percents but not clamped; 0 until set.</summary>
+public readonly record struct SoundParameters(byte First, byte Second);
+
 /// <summary>The players' choices: the item pick, the per-voice volume, pitch and delay draws and what the mixer makes of them
 /// (<c>0x0060D060</c>, <c>0x0060CAA0</c>, <c>0x0060CB90</c>, <c>0x0060CCF0</c>, <c>0x0061AEC0</c>, <c>0x0061AD10</c>). All draws come from
 /// the sound LCG. An item's fields are its runtime offsets less 8 into <see cref="SoundItem.Unknown0x08"/>.</summary>
@@ -92,36 +95,52 @@ public static class SoundPlayers
     }
 
     /// <summary><c>0x0060CAA0</c>: the unsigned endpoints <c>+0x0C</c>/<c>+0x0D</c>, swapped when reversed. Gate bit <c>0x01</c> of
-    /// <c>+0x18</c> (or of <c>+0x1C</c>) takes the instance's parameter instead of a draw: <c>min + (max − min) × p / 100</c>, and
-    /// ours keeps the parameter 0 (no request sets it). Otherwise <c>min + draw % (max − min)</c>, no draw when they are equal.</summary>
-    public static int PickVolume(SoundItem item, SoundRand random)
+    /// <c>+0x18</c>, or else of <c>+0x1C</c>, takes the voice's parameter instead of a draw: <c>min + (max − min) × p / 100</c>.
+    /// Otherwise <c>min + draw % (max − min)</c>, no draw when they are equal.</summary>
+    public static int PickVolume(SoundItem item, SoundRand random, SoundParameters parameters = default)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(random);
         int a = item.Unknown0x08[0x0C - 8], b = item.Unknown0x08[0x0D - 8];
         int min = Math.Min(a, b), span = Math.Max(a, b) - min;
-        if ((item.Unknown0x08[0x18 - 8] & 0x01) != 0 || (item.Unknown0x08[0x1C - 8] & 0x01) != 0 || span == 0)
+        if (Gated(item, 0x01, parameters) is int gated)
         {
-            return min;
+            return min + (span * gated / 100);
         }
 
-        return min + (int)(random.Next() % (uint)span);
+        return span == 0 ? min : min + (int)(random.Next() % (uint)span);
     }
 
     /// <summary><c>0x0060CB90</c>: the signed endpoints <c>+0x0E</c>/<c>+0x0F</c>, swapped when reversed; gate bit <c>0x02</c> of
-    /// <c>+0x18</c> or <c>+0x1C</c> takes the parameter (0 in ours); otherwise <c>min + draw % (max − min)</c>.</summary>
-    public static int PickPitch(SoundItem item, SoundRand random)
+    /// <c>+0x18</c> or <c>+0x1C</c> takes the parameter as the volume does; otherwise <c>min + draw % (max − min)</c>.</summary>
+    public static int PickPitch(SoundItem item, SoundRand random, SoundParameters parameters = default)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(random);
         int a = (sbyte)item.Unknown0x08[0x0E - 8], b = (sbyte)item.Unknown0x08[0x0F - 8];
         int min = Math.Min(a, b), span = Math.Max(a, b) - min;
-        if ((item.Unknown0x08[0x18 - 8] & 0x02) != 0 || (item.Unknown0x08[0x1C - 8] & 0x02) != 0 || span == 0)
+        if (Gated(item, 0x02, parameters) is int gated)
         {
-            return min;
+            return min + (span * gated / 100);
         }
 
-        return min + (int)(random.Next() % (uint)span);
+        return span == 0 ? min : min + (int)(random.Next() % (uint)span);
+    }
+
+    private static int? Gated(SoundItem item, int gate, SoundParameters parameters)
+    {
+        return (item.Unknown0x08[0x18 - 8] & gate) != 0 ? parameters.First
+            : (item.Unknown0x08[0x1C - 8] & gate) != 0 ? parameters.Second : null;
+    }
+
+    /// <summary><c>0x0060C750</c>: <paramref name="value"/> goes to each parameter the item names <paramref name="id"/> for
+    /// (item <c>+0x16</c> and <c>+0x1A</c>, copied at <c>0x0060CA46</c>). False when it names none, and then nothing is picked again.</summary>
+    public static bool Set(ref SoundParameters parameters, SoundItem item, byte id, byte value)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        bool first = item.Unknown0x08[0x16 - 8] == id, second = item.Unknown0x08[0x1A - 8] == id;
+        parameters = new SoundParameters(first ? value : parameters.First, second ? value : parameters.Second);
+        return first || second;
     }
 
     /// <summary><c>0x0060CCF0</c>: the unsigned words <c>+0x10</c>/<c>+0x12</c> in milliseconds; both zero is 0; otherwise

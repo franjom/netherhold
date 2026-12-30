@@ -45,6 +45,10 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private TerrainLattice? _lattice;
     private CageRibbon? _cage;
     private ScenePresenter? _presenter;
+
+    /// <summary>The wall torches as drawn, for the sound of the one beside a possessed creature.</summary>
+    public TorchLayout? Torches { get; private set; }
+
     private TerrainChunkScheduler? _terrain;
     private MeshInstance3D?[] _terrainOverlayChunks = [];
     private readonly SurfaceBuffer _terrainOverlaySurface = new SurfaceBuffer();
@@ -176,7 +180,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         // Look up the install art, then the placeholder. The first present builds
         // every chunk inline, so the level appears whole.
         OpenObjects(_art, level.Database, world.Width, world.Height);
-        _presenter = new ScenePresenter(view, AssetProviderChain.Standard(install: _art), this, new TorchLayout(level.Database));
+        _presenter = new ScenePresenter(view, AssetProviderChain.Standard(install: _art), this, Torches = new TorchLayout(level.Database));
         _presenter.Present(world);
         for (int generation = 0; generation < _collectionsAtOpen.Length; generation++)
         {

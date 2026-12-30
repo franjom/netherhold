@@ -13,7 +13,7 @@ namespace DK2.Presentation;
 public interface IWorldPointerHost : IWorldClickHost
 {
     /// <summary>The press no other panel took, asked before a held tool's: the host's minimap may start a camera glide.</summary>
-    void MinimapPress(in HudPress press);
+    bool MinimapPress(in HudPress press);
     /// <summary>The tile under the pointer with the panels ignored, null off the map: a running drag goes on under them.</summary>
     TilePos? DragTile();
     /// <summary>The camera's heading, the angle word DK2's hand posts with a drop and a slap (<c>+0xD84</c>).</summary>
@@ -223,7 +223,11 @@ public sealed class WorldPointerInput
             return true;
         }
 
-        _host.MinimapPress(frame.Press);
+        if (_host.MinimapPress(frame.Press))
+        {
+            _presses.MinimapPressed();
+        }
+
         return (frame.Press.Primary || frame.Press.Secondary) && _host.PointerOverHud();
     }
 }

@@ -65,7 +65,7 @@ from the bytes). The group flag word picks one of six players:
 Built: `SoundPlayers` (the class test, item pick, draws, gain and rate) and `ClassicSoundMixer` (the players). Ours differs:
 a stream's or sequence's next clip starts once the last has ended, up to a frame late, where DK2 queues it gaplessly; a voiceless
 stream or chain plays its first clip only (nothing could stop it); a chain node starts once its clip has decoded, not at its
-creation; the gate parameters (`+0x45`/`+0x46`) stay 0; a category whose switch closes a chain (`0x00615A10`) is
+creation; the gate parameters (`+0x45`/`+0x46`) are 0 until a caller sets them (`0x0060C750`; a Casino party and a torch do); a category whose switch closes a chain (`0x00615A10`) is
 not mirrored; speech keeps its own volume. Unknown: who stops the boulder's and fairies' streams in DK2 (ours stops a stream
 when its thing is gone), and what sets the firefly's parameter 3.
 

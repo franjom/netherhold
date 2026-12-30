@@ -88,7 +88,7 @@ public sealed class SoundPlayerTests
         Assert.Equal(new SoundRand(seed).Next(), random.Next());   // one item draws nothing
     }
 
-    // 0x0060CAA0: reversed endpoints swap; equal ones draw nothing; gate bit 0x01 takes the parameter (0): the minimum.
+    // 0x0060CAA0: reversed endpoints swap; equal ones draw nothing; gate bit 0x01 takes the parameter.
     [Fact]
     public void TheVolumeDrawSwapsEqualsAndGates()
     {
@@ -99,6 +99,7 @@ public sealed class SoundPlayerTests
         uint next = new SoundRand(3).Next();
         Assert.Equal(40 + (int)(next % 60), SoundPlayers.PickVolume(Item(volumeMin: 100, volumeMax: 40), new SoundRand(3)));
         Assert.Equal(40, SoundPlayers.PickVolume(Item(volumeMin: 40, volumeMax: 100, gate: 0x01), new SoundRand(3)));
+        Assert.Equal(55, SoundPlayers.PickVolume(Item(volumeMin: 40, volumeMax: 100, gate: 0x01), new SoundRand(3), new SoundParameters(25, 99)));
     }
 
     // 0x0061AEC0 and table 0x006C7038: linear in v / 127; 128 and above refused.
@@ -233,6 +234,35 @@ public sealed class SoundPlayerTests
         Assert.Single(output.Effects).End();
         mixer.PlayDecoded(10_000);
         Assert.Single(started);
+    }
+
+    /// <summary>Each node has its parent's mask (0x00615AA3, 0x0060D317): the sliders and the Effects switch reach it.</summary>
+    [Fact]
+    public async Task AChainsNextNodeKeepsTheEventsMask()
+    {
+        (ClassicSoundMixer mixer, ClassicSoundMixerTests.FakeOutput output, _) = await Mixer();
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 40, speechOn: true, musicOn: true, effectsOn: true);
+        mixer.Play(new SoundRequest(Fx, new SoundId(Chain), Voice: Voice));
+        mixer.PlayDecoded(1250);
+        Assert.Equal([.4f, .4f], output.Effects.Select(e => e.Volume));
+        mixer.SetVolumes(master: 100, speech: 100, music: 100, effects: 40, speechOn: true, musicOn: true, effectsOn: false);
+        Assert.DoesNotContain(output.Effects, e => e.IsPlaying);
+    }
+
+    /// <summary>A node on a source another thing used last is not that thing's (DK2 builds a new instance, 0x00615DDE).</summary>
+    [Fact]
+    public async Task AChainsNextNodeIsNotHeldByTheThingThatUsedItsSource()
+    {
+        (ClassicSoundMixer mixer, ClassicSoundMixerTests.FakeOutput output, _) = await Mixer();
+        var creature = new SoundVoiceId(5);
+        mixer.Play(new SoundRequest(Fx, new SoundId(Quiet), Voice: creature));
+        mixer.Play(new SoundRequest(Fx, new SoundId(Chain), Voice: Voice));
+        output.Effects[0].End();
+        mixer.PlayDecoded(1250);
+        Assert.Equal(2, output.Effects.Count);
+        Assert.True(output.Effects[0].IsPlaying);
+        mixer.Play(new SoundRequest(SoundCategory.None, default, Voice: creature, Stop: true));
+        Assert.True(output.Effects[0].IsPlaying);
     }
 
     // D (0x006165E0, 0x006163C0): the first clip is item 1's link, then each item's link, until an item has none.

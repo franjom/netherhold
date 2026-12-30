@@ -150,8 +150,9 @@ internal sealed class PointerHarness : IWorldPointerHost, IHudPressHost, IHoverP
     {
     }
 
-    void IWorldPointerHost.MinimapPress(in HudPress press)
+    bool IWorldPointerHost.MinimapPress(in HudPress press)
     {
+        return false;
     }
 
     /// <summary>The pointer's point on the tile's map coordinates, as the adapter's

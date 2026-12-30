@@ -214,7 +214,7 @@ music handle is zero it asks `0x155` in `MUSIC`; each is nonpositional, handle s
 the in-game ambience is `0x155` in `AMBIENCE`). So the front end plays no music through this site. The one-shot atmosphere is a
 delay chain (flags `0x0204`, [0x00615EE0](../research/functions/00615EE0.md); [sound-playback.md](sound-playback.md#player-classes)): one sample, then
 the next 250 ms plus its 8 to 20 s delay after the last starts, at volume 21 (21/127). Built: `FrontEndAtmosphere`, asked on the Godot front end's
-first frame. The in-game manager starts the same group (music.md section 3, HYPOTHESIS); not built in game.
+first frame. The in-game manager starts the same group (`0x00567691`); so does ours, from `LevelSoundDriver.Update` (Q1918).
 
 ## 10. The battle fly-in `0x32B`, `0x32C`
 

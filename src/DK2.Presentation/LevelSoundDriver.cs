@@ -100,8 +100,10 @@ public sealed class LevelSoundDriver
     }
 
     /// <summary>Update world sounds after presentation. <paramref name="listener"/> is the tile under
-    /// the screen's centre, null over the HUD or off the map, where the ambience and the listener's point keep their last.</summary>
-    public void Update(WorldState world, TilePos? listener, long nowMilliseconds)
+    /// the screen's centre, null over the HUD or off the map, where the ambience and the listener's point keep their last.
+    /// <paramref name="possessed"/> is the camera's point in a settled possessed view (DK2's camera mode 2), else null: it is
+    /// then the listener too, and the torch near it burns aloud (<see cref="TorchSound"/>).</summary>
+    public void Update(WorldState world, TilePos? listener, long nowMilliseconds, FpPosition3? possessed = null, TorchLayout? torches = null)
     {
         if (world is null)
         {
@@ -116,8 +118,17 @@ public sealed class LevelSoundDriver
             }
         }
 
+        if (possessed is FpPosition3 at)
+        {
+            var tile = new TilePos(at.X.Raw >> 12, at.Y.Raw >> 12);
+            listener = world.Contains(tile) ? tile : null;
+        }
+
         _mixer.FollowVoices(world);
         UpdateAmbience(world, listener);
+        UpdateTorch(world, possessed, torches);
+        // 0x005674F0 asks the one-shot atmosphere whenever its handle is dead, whatever the music switch says (0x00567691).
+        _mixer.Play(FrontEndAtmosphere.Request);
         _mixer.UpdateThrottle(nowMilliseconds);
         SoundRequest? speech = _mixer.CurrentSpeech;
         SpeechLineId? line = speech is SoundRequest playing && playing.Subtitle && playing.Category == LevelSpeech
@@ -160,6 +171,20 @@ public sealed class LevelSoundDriver
             AmbienceGrid.Emitters(_ambienceCells, tile, _hasAmbience, _ambienceEmitters);
         }
         _mixer.UpdateAmbience(_ambienceEmitters);
+    }
+
+    private void UpdateTorch(WorldState world, FpPosition3? possessed, TorchLayout? torches)
+    {
+        if (possessed is FpPosition3 focus && torches != null
+            && TorchSound.Nearest(world, torches, focus, out TorchView torch, out byte parameter))
+        {
+            _mixer.Play(TorchSound.Request(torch));
+            _mixer.SetParameter(TorchSound.Voice, TorchSound.ParameterId, parameter);
+        }
+        else
+        {
+            _mixer.Play(new SoundRequest(default, default, Voice: TorchSound.Voice, Stop: true));
+        }
     }
 
     /// <summary>A Heart's beat the scene let through (<see cref="HeartBeatSound"/>).</summary>

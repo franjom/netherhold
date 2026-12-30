@@ -12,6 +12,8 @@ namespace DK2.Presentation;
 public enum GuiSoundSlot : byte
 {
     None = 0, TabRooms = 1, TabSpells = 2, TabWorkshop = 3, TabCreature = 4, Icon = 5, IconLarge = 6, Size = 7,
+    /// <summary>The minimap's corners and its map: Query, Sell, Options, the magnifier (widgets <c>0x00690E88</c> to <c>0x00690FC8</c>).</summary>
+    Query = 8, Sell = 9, Options = 10, Zoom = 11, Minimap = 12,
     /// <summary><c>gui_button_default</c>: the page arrows of the Rooms, Spells and Workshop panels and the creature strip.</summary>
     Default = 14,
     /// <summary><c>options</c>: an in-game slider (thumb 16, left part 17, right part 18).</summary>

@@ -18,10 +18,12 @@ internal static class SoundMapBytes
     /// <summary>An item: its distance maximum in mixer units (float <c>+0x22</c>), its samples (one-based entry, one-based archive,
     /// cumulative weight), its links (one-based target, inclusive intensity range), its volume (bytes <c>+0x0C</c> and <c>+0x0D</c>,
     /// both <paramref name="Volume"/>; 127 is full scale), its cumulative item threshold (<c>+0x1E</c>), its delay endpoints in
-    /// milliseconds (<c>+0x10</c>, <c>+0x12</c>) and its signed pitch endpoints (<c>+0x0E</c>, <c>+0x0F</c>).</summary>
+    /// milliseconds (<c>+0x10</c>, <c>+0x12</c>) and its signed pitch endpoints (<c>+0x0E</c>, <c>+0x0F</c>). A
+    /// <paramref name="Parameter"/> id (<c>+0x16</c>) makes the volume run from 0 to <paramref name="Volume"/> by that parameter (gate <c>+0x18</c>).</summary>
     public sealed record Item(float Maximum, (uint Entry, uint Archive, uint Weight)[] Samples,
         (uint Target, byte Minimum, byte Maximum)[]? Links = null, byte Volume = 127, ushort Threshold = 0xFFFF,
-        ushort DelayMinimum = 0, ushort DelayMaximum = 0, sbyte PitchMinimum = 0, sbyte PitchMaximum = 0);
+        ushort DelayMinimum = 0, ushort DelayMaximum = 0, sbyte PitchMinimum = 0, sbyte PitchMaximum = 0,
+        byte Parameter = 0);
 
     /// <summary>The shipped effects maps' event mask: master and effects (<see cref="SoundEvent.Mask"/>).</summary>
     public const byte EffectsMask = 0x09;
@@ -68,7 +70,10 @@ internal static class SoundMapBytes
                     writer.Write((uint)item.Samples.Length);
                     writer.Write((uint)(item.Links?.Length ?? 0));
                     byte[] unknown = new byte[34];
-                    unknown[4] = unknown[5] = item.Volume;
+                    unknown[4] = item.Parameter != 0 ? (byte)0 : item.Volume;
+                    unknown[5] = item.Volume;
+                    unknown[0x16 - 8] = item.Parameter;
+                    unknown[0x18 - 8] = item.Parameter != 0 ? (byte)1 : (byte)0;
                     unknown[6] = unchecked((byte)item.PitchMinimum);
                     unknown[7] = unchecked((byte)item.PitchMaximum);
                     BitConverter.GetBytes(item.DelayMinimum).CopyTo(unknown, 0x10 - 8);

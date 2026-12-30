@@ -357,7 +357,7 @@ public sealed class ClassicSoundMixer : IDisposable
     /// its level (<see cref="Source.Admitted"/>).</summary>
     private float EffectGain(Source source)
     {
-        return Passes(source.Mask) || source.Admitted ? ClassGain(source.Mask) * source.ItemGain * source.AnchorGain * source.DistanceGain : 0;
+        return Passes(source.Mask) || source.Admitted ? ClassGain(source.Mask) * source.ItemGain * source.DistanceGain : 0;
     }
 
     /// <summary>Effects switched off (<c>0x00567DE0</c>'s command <c>0x0066F98C</c>, the service's slot +0x14 =
@@ -407,11 +407,9 @@ public sealed class ClassicSoundMixer : IDisposable
             Source source = _effects[i];
             if ((source.Mask & MaskEffects) != 0 && (source.Engine.IsPlaying || source.Player != null))
             {
-                if (StopPlayer(source))
-                {
-                    source.Engine.Stop();
-                }
-
+                // By the voice's mask, not its handle: a chain's unlinked clip stops too.
+                _ = StopPlayer(source);
+                source.Engine.Stop();
                 source.FollowAnchor = null;
             }
         }
@@ -476,17 +474,7 @@ public sealed class ClassicSoundMixer : IDisposable
         {
             // DK2's stop command on a handle (slot +0x38): the voice's source ends and is free. It is not a sound, so no
             // throttle or priority applies.
-            Source? stopped = _voices.Release(request.Voice);
-            DropDecoding(request.Voice);
-            if (stopped != null)
-            {
-                if (StopPlayer(stopped))
-                {
-                    stopped.Engine.Stop();
-                }
-
-                stopped.FollowAnchor = null;
-            }
+            Stop(request.Voice);
             return;
         }
         // Every request slot of DK2's sound manager (0x00567810, 0x005678F0, 0x00567730) refuses while its Effects switch
@@ -531,16 +519,71 @@ public sealed class ClassicSoundMixer : IDisposable
             return;
         }
 
+        SoundRequest started = request;
+        if (request.Voice != SoundVoiceId.None && (SoundPlayers.FlagsOf(group) & DeferredStart) != 0)
+        {
+            // 0x00608C20 marks the older sound for its stop (0x00608CC3), queues this one and returns the caller's old
+            // handle (0x00608CF3): the thing never holds the queued sound, so its later sounds neither see nor cut it.
+            Stop(request.Voice);
+            started = request with { Voice = SoundVoiceId.None };
+        }
+
         if (!_decoder.TryGet(plan.Reference, out PcmClip? clip))
         {
-            DropDecoding(request.Voice);
-            _decoding.Add(new DecodingSound(request, plan, priority.Value, unchecked((uint)Now)));
+            DropDecoding(started.Voice);
+            _decoding.Add(new DecodingSound(started, plan, priority.Value, unchecked((uint)Now)));
             return;
         }
         if (clip != null)
         {
-            Start(request, plan, clip, resolver, priority.Value, admitted: false);
+            Start(started, plan, clip, resolver, priority.Value, admitted: false);
         }
+    }
+
+    private void Stop(SoundVoiceId voice)
+    {
+        DropDecoding(voice);
+        if (_voices.Release(voice) is not Source source)
+        {
+            return;
+        }
+
+        if (StopPlayer(source))
+        {
+            source.Engine.Stop();
+        }
+
+        source.FollowAnchor = null;
+    }
+
+    /// <summary>The manager's slot <c>+0x34</c> (<c>0x00608DE0</c>, <c>0x0060D990</c>): sets a playing voice's parameter; when its
+    /// item uses it the volume and the pitch are picked again (<c>0x0060C750</c>). A volume past 127 leaves the last one.</summary>
+    public void SetParameter(SoundVoiceId voice, byte id, byte value)
+    {
+        if (_voices.TryGet(voice, out _, out Source? source) && source != null && Playing(source))
+        {
+            SetParameter(source, id, value);
+        }
+    }
+
+    private void SetParameter(Source source, byte id, byte value)
+    {
+        SoundParameters parameters = source.Parameters;
+        if (source.Item is not SoundItem item || !SoundPlayers.Set(ref parameters, item, id, value))
+        {
+            return;
+        }
+
+        source.Parameters = parameters;
+        source.ItemGain = SoundPlayers.Gain(SoundPlayers.PickVolume(item, _random, parameters)) ?? source.ItemGain;
+        source.Engine.SetPitch(SoundPlayers.Rate(SoundPlayers.PickPitch(item, _random, parameters)));
+        source.SetVolume(EffectGain(source));
+    }
+
+    /// <summary>A Casino party's music follows the camera by its parameter 0x0E, off the music setting (<c>0x004D6404</c>).</summary>
+    private void SetAnchoredVolume(Source source, Vector3 anchor)
+    {
+        SetParameter(source, AnchoredVolume.ParameterId, AnchoredVolume.Of(anchor, ListenerFocus, _musicPercent));
     }
 
     /// <summary>The first voice of a group's player and its draws, in <c>SoundInstance_BindVoice</c>'s order (<c>0x0060CDB0</c>):
@@ -744,9 +787,8 @@ public sealed class ClassicSoundMixer : IDisposable
         // position. No voice budget: DK2's voice limits and fades are unread (Q678).
         source.Mapping = request.World.HasValue ? SoundResolver.DistanceMappingOf(plan.Group, plan.Item) : null;
         source.Flat = request.World is Vector3 world ? new Vector2(world.X, world.Z) : null;
-        // A request made at the camera's point with a distance volume (the Casino party's music, 0x004D63D0): nonspatial,
-        // and its volume follows the camera while its voice plays.
-        source.AnchorGain = request.VolumeAnchor is Vector3 near ? AnchoredVolume.Of(near, ListenerFocus) : 1f;
+        source.HeldOffset = request.HoldsOffset && request.World is Vector3 held && ListenerFocus is Vector3 listener
+            ? new Vector2(held.X - listener.X, held.Z - listener.Z) : null;
         source.Mask = resolver.MaskOf(request.Id);
         source.Admitted = admitted;
         source.FollowAnchor = request.Voice != SoundVoiceId.None ? request.VolumeAnchor : null;
@@ -765,8 +807,17 @@ public sealed class ClassicSoundMixer : IDisposable
         source.Loop = repeat;
         source.Endless = repeat || endless;
         source.ItemGain = SoundPlayers.Gain(plan.Volume) ?? source.ItemGain;
+        source.Item = plan.Item;
+        source.Parameters = default;
         source.SetVolume(EffectGain(source));
         source.Engine.SetPitch(SoundPlayers.Rate(plan.Pitch));
+        // A request made at the camera's point with a distance volume (the Casino party's music, 0x004D63D0): nonspatial,
+        // and its volume follows the camera while its voice plays.
+        if (request.VolumeAnchor is Vector3 near)
+        {
+            SetAnchoredVolume(source, near);
+        }
+
         source.Engine.Play(clip, repeat);
         // A player that continues needs a voice to be stopped by; a voiceless stream or chain plays its first clip only.
         if (plan.Kind == SoundPlayerKind.Sequence || plan.Kind != SoundPlayerKind.Ordinary && endless && request.Voice != SoundVoiceId.None)
@@ -926,14 +977,21 @@ public sealed class ClassicSoundMixer : IDisposable
             return;
         }
 
+        // DK2 builds a new instance (0x00615DDE): whatever thing last used this source has no hold on the node.
+        _voices.Assign(SoundVoiceId.None, default, source, default);
+        // The node gets its parent's mask (0x00615AA3, 0x0060D317).
+        source.Mask = primary.Mask;
+        source.Admitted = primary.Admitted;
         source.NodeOf = player;
         source.NodeExpiry = NodeExpiry(node.Delay);
         source.Loop = player.Looping;
         source.Endless = false;
         source.Mapping = primary.Mapping == null ? null : SoundResolver.DistanceMappingOf(player.Group, node.Item);
         source.Flat = primary.Flat;
-        source.AnchorGain = primary.AnchorGain;
+        source.HeldOffset = primary.HeldOffset;
         source.FollowAnchor = null;
+        source.Item = node.Item;
+        source.Parameters = default;
         source.ItemGain = SoundPlayers.Gain(node.Volume) ?? source.ItemGain;
         Place(source);
         source.SetVolume(EffectGain(source));
@@ -1023,7 +1081,7 @@ public sealed class ClassicSoundMixer : IDisposable
             source.PlaceEngine(null);
             return;
         }
-        Vector2 offset = ListenerFocus is Vector3 focus ? new Vector2(flat.X - focus.X, flat.Y - focus.Z) : Vector2.Zero;
+        Vector2 offset = source.HeldOffset is Vector2 held ? held : ListenerFocus is Vector3 focus ? new Vector2(flat.X - focus.X, flat.Y - focus.Z) : Vector2.Zero;
         source.DistanceGain = mapping.Factor(offset.Length() * SoundDistanceMapping.UnitsPerTile);
         source.PlaceEngine(offset);
     }
@@ -1096,7 +1154,7 @@ public sealed class ClassicSoundMixer : IDisposable
 
             if (source.FollowAnchor is Vector3 anchor)
             {
-                source.AnchorGain = AnchoredVolume.Of(anchor, ListenerFocus);
+                SetAnchoredVolume(source, anchor);
             }
 
             VoiceLocator.Fate fate = VoiceLocator.Locate(world, voice, out float x, out _, out float z);
@@ -1163,7 +1221,6 @@ public sealed class ClassicSoundMixer : IDisposable
         public Source(ISoundSource engine)
         {
             Engine = engine;
-            AnchorGain = 1f;
             DistanceGain = 1f;
             ItemGain = 1f;
         }
@@ -1187,7 +1244,11 @@ public sealed class ClassicSoundMixer : IDisposable
         public long NodeExpiry { get; set; }
         public SoundDistanceMapping? Mapping { get; set; }
         public Vector2? Flat { get; set; }
-        public float AnchorGain { get; set; }
+        /// <summary>The offset from the listener a voice keeps from its request (<see cref="SoundRequest.HoldsOffset"/>), or null.</summary>
+        public Vector2? HeldOffset { get; set; }
+        /// <summary>The item and the parameters its volume and pitch were picked by.</summary>
+        public SoundItem? Item { get; set; }
+        public SoundParameters Parameters { get; set; }
         public Vector3? FollowAnchor { get; set; }
         public float DistanceGain { get; set; }
         /// <summary>The volume-class mask of the event its sound came from (<see cref="SoundEvent.Mask"/>).</summary>
