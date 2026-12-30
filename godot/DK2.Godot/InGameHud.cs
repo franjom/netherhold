@@ -1032,7 +1032,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
         QueueInput(visibility, milliseconds);
         // The drag's rectangle lights its rock, before the world is presented.
-        _worldView!.PreviewDrag(_input, PickTile(_pointer));
+        _worldView!.PreviewDrag(_simulation!.World, _input, PickTile(_pointer));
         PartSpent(FrameTelemetryPart.Input, started);
         return (menuVisibility, visibility, modal);
     }

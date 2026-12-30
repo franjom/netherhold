@@ -49,13 +49,13 @@ public static class MinimapMarkerRules
     }
 
     /// <summary>The turns for which a battle is ringed (<c>0x0041D8A1</c>).</summary>
-    public const int BattleRingTurns = 128;
+    public const int BattleRingTicks = 128;
 
     /// <summary>A battle's green ring (<c>0x0041D89C</c>-<c>0x0041D9AA</c>): it grows a raster unit a turn and starts over every
     /// 32.</summary>
-    public static MinimapMarker BattleRing(FpPosition2 centre, int ageTurns)
+    public static MinimapMarker BattleRing(FpPosition2 centre, int ageTicks)
     {
-        return new MinimapMarker(MinimapMarkerKind.Ring, new FpPosition3(centre.X, centre.Y, new Fp32(0)), 0xFF00FF00, ageTurns & 31);
+        return new MinimapMarker(MinimapMarkerKind.Ring, new FpPosition3(centre.X, centre.Y, new Fp32(0)), 0xFF00FF00, ageTicks & 31);
     }
 
     /// <summary>The Call to Arms ring (<c>0x0041DE91</c>-<c>0x0041E019</c>): twice the turn modulo 5, on the call's tile.</summary>

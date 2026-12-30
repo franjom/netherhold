@@ -99,9 +99,9 @@ public sealed partial class WorldView
         for (int i = 0; i < (battles?.Count ?? 0); i++)
         {
             BattleViewSnapshot battle = battles![i];
-            if (battle.MemberCount > 0 && battle.Owners.Contains(_viewingPlayerId) && battle.AgeTurns < MinimapMarkerRules.BattleRingTurns)
+            if (battle.MemberCount > 0 && battle.Owners.Contains(_viewingPlayerId) && battle.AgeTicks < MinimapMarkerRules.BattleRingTicks)
             {
-                output.Add(MinimapMarkerRules.BattleRing(battle.At, battle.AgeTurns));
+                output.Add(MinimapMarkerRules.BattleRing(battle.At, battle.AgeTicks));
             }
         }
         for (int p = 0; p < world.PlayerCount; p++)

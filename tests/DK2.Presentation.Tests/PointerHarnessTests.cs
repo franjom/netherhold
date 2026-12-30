@@ -99,31 +99,37 @@ public sealed class PointerHarnessTests
     }
 
     /// <summary>Q2460: rock inside a room or sell drag takes the tag look, which asks the published rectangle and no tool
-    /// (0x0043FC64-0x0043FCD1, rebuilt at 0x0043B4DA-0x0043B6E3). The minimap reads the tag bit, so it shows none.</summary>
+    /// (0x0043FC64-0x0043FCD1, rebuilt at 0x0043B4DA-0x0043B6E3). With the pointer itself on the rock a room's drag lights nothing
+    /// (0x0040B24B-0x0040B279) and a sale's still does (0x0040B600). The minimap reads the tag bit, so it shows none.</summary>
     [InstallTheory]
-    [InlineData(DungeonToolMode.BuildRoom)]
-    [InlineData(DungeonToolMode.SellRoom)]
-    public void ARoomOrSellDragLightsTheRockInsideIt(DungeonToolMode tool)
+    [InlineData(DungeonToolMode.BuildRoom, false)]
+    [InlineData(DungeonToolMode.SellRoom, true)]
+    public void ARoomOrSellDragLightsTheRockInsideIt(DungeonToolMode tool, bool litFromTheRock)
     {
         (PointerHarness hand, TilePos rock) = RoomToolBesideRock();
         hand.Tools.StartWith(tool, RoomTypeId.Lair);
         var floor = new TilePos(5, 4);
         hand.PointAt(floor);
         hand.Frame(primary: true);
-        hand.View.PreviewDrag(hand.Input, floor);
+        hand.View.PreviewDrag(hand.World, hand.Input, floor);
         Assert.False(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
 
-        hand.View.PreviewDrag(hand.Input, rock);
+        var past = new TilePos(rock.X - 1, rock.Y);
+        hand.View.PreviewDrag(hand.World, hand.Input, past);
         Assert.True(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
         Assert.False(hand.View.TileAt(hand.World, floor.X, floor.Y).Tagged);
         Assert.False(hand.World.Tile(rock).IsTaggedBy(Keeper));
         Assert.NotEqual(MinimapColourClass.Tagged, hand.View.MinimapColourAt(hand.World, new OpenGrid(), rock));
 
+        hand.View.PreviewDrag(hand.World, hand.Input, rock);
+        Assert.Equal(litFromTheRock, hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
+        hand.View.PreviewDrag(hand.World, hand.Input, past);
+
         // Off the map the far end keeps the last tile; the release ends the look.
-        hand.View.PreviewDrag(hand.Input, null);
+        hand.View.PreviewDrag(hand.World, hand.Input, null);
         Assert.True(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
         hand.Frame(primaryUp: true);
-        hand.View.PreviewDrag(hand.Input, rock);
+        hand.View.PreviewDrag(hand.World, hand.Input, rock);
         Assert.False(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
     }
 
@@ -136,7 +142,7 @@ public sealed class PointerHarnessTests
         hand.World.Tile(far).TerrainId = hand.World.Tile(new TilePos(far.X - 1, far.Y)).TerrainId = TerrainNamed(hand.Database, "Rock");
         hand.PointAt(rock);
         hand.Frame(primary: true);
-        hand.View.PreviewDrag(hand.Input, far);
+        hand.View.PreviewDrag(hand.World, hand.Input, far);
         Assert.True(hand.View.TileAt(hand.World, far.X - 1, far.Y).Tagged);
         Assert.False(hand.View.TileAt(hand.World, far.X, far.Y).Tagged);
         Assert.Equal(MinimapColourClass.Tagged, hand.View.MinimapColourAt(hand.World, new OpenGrid(), rock));

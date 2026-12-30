@@ -768,9 +768,11 @@ public sealed partial class WorldView
         (_previewX1, _previewX2, _previewY1, _previewY2) = (x1, x2, y1, y2);
     }
 
-    /// <summary>The frame's drag, of tags, a room or a sale, from the input to <see cref="PreviewTags"/>.</summary>
+    /// <summary>The frame's drag, of tags, a room or a sale, from the input to <see cref="PreviewTags"/>. A room's drag lights
+    /// nothing while the pointer is on a tile that can be dug: its arm returns before it fills the rectangle
+    /// (<c>0x0040B24B</c>-<c>0x0040B279</c>). Sell's has no such return (<c>0x0040B600</c>).</summary>
     /// <param name="pointed">The tile under the pointer; off the map the far end keeps the last one.</param>
-    public void PreviewDrag(PlayerInputTranslator input, TilePos? pointed)
+    public void PreviewDrag(WorldState world, PlayerInputTranslator input, TilePos? pointed)
     {
         TilePos? tag = input.DragFrom(PlayerToolMode.Hand);
         if ((tag ?? input.DragFrom(PlayerToolMode.BuildRoom) ?? input.DragFrom(PlayerToolMode.SellRoom)) is not TilePos from)
@@ -782,6 +784,12 @@ public sealed partial class WorldView
 
         TilePos to = pointed ?? _dragTo ?? from;
         _dragTo = to;
+        if (input.DragFrom(PlayerToolMode.BuildRoom) is not null && HandCursor.ShowsDig(world, _database, to, _viewingPlayerId))
+        {
+            PreviewTags(null, null);
+            return;
+        }
+
         int limit = PlacementCursor.RubberBandLimit(_database);
         TileRectangle area = tag is not null ? PlacementCursor.TagRectangle(from, to, limit) : PlacementCursor.DragRectangle(from, to, limit);
         PreviewTags(new TilePos(area.X0, area.Y0), new TilePos(area.X1 - 1, area.Y1 - 1), input.ExcavationPreviewTagged ?? true,

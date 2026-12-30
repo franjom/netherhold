@@ -20,9 +20,9 @@ public readonly record struct BattleViewSlot(int Value)
     }
 }
 /// <param name="At">The members' mean fight centre (record <c>+0x06</c>).</param>
-/// <param name="AgeTurns">Turns since the empty record took its first member (<c>+0x22</c>).</param>
+/// <param name="AgeTicks">Turns since the empty record took its first member (<c>+0x22</c>).</param>
 public readonly record struct BattleViewSnapshot(BattleViewSlot Slot, TilePos Centre, PlayerMask Owners, int MemberCount,
-    FpPosition2 At = default, int AgeTurns = 0);
+    FpPosition2 At = default, int AgeTicks = 0);
 
 /// <summary>View-owned battle membership and music raises captured from each settled turn; never writes the world.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/music.md#8-pseudocode-ours")]
