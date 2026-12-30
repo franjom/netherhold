@@ -494,8 +494,9 @@ public sealed partial class StatusFlowers
                 CreatureHealthRules.MaxHealth(_database, definition, creature));
             if (creature.JackpotDeadlineTicks != 0)
             {
-                // The winner's own stamp, turn + 4 on each update while its winnings wait (0x0048A9F3).
-                _hoverUntil[creature.Id] = new GameTick(turn.Value + JackpotWindowTicks);
+                // The winner's own stamp, turn + 4 on each update while its winnings wait (0x0048A9F3). The update that
+                // counts the last turn stamps first, so with one left the stamp still to come is added here.
+                _hoverUntil[creature.Id] = new GameTick(turn.Value + JackpotWindowTicks + (creature.JackpotDeadlineTicks == 1 ? 1 : 0));
             }
 
             bool hoverWindow = _hoverUntil.TryGetValue(creature.Id, out GameTick hoverUntil) && turn < hoverUntil;

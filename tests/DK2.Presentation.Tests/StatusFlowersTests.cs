@@ -379,6 +379,13 @@ public sealed class StatusFlowersTests
         own.JackpotDeadlineTicks = 0;   // paid
         Assert.False(Assert.Single(flowers.Capture(world, new GameTick(13), CreatureQueryTarget.None), f => f.CreatureId == own.Id).Dollar);
         Assert.DoesNotContain(flowers.Capture(world, new GameTick(14), CreatureQueryTarget.None), f => f.CreatureId == own.Id);
+
+        // Run out instead: the update that counts the last turn stamps before it counts.
+        own.JackpotDeadlineTicks = 1;
+        flowers.Capture(world, new GameTick(20), CreatureQueryTarget.None);
+        own.JackpotDeadlineTicks = 0;
+        Assert.Contains(flowers.Capture(world, new GameTick(24), CreatureQueryTarget.None), f => f.CreatureId == own.Id);
+        Assert.DoesNotContain(flowers.Capture(world, new GameTick(25), CreatureQueryTarget.None), f => f.CreatureId == own.Id);
     }
 
     /// <summary>From the leave decision through the walk: the walk is state 6 with 195 to resume, and DK2's bit 14, set

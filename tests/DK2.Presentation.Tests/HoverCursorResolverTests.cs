@@ -700,6 +700,7 @@ public sealed class HoverCursorResolverTests
         PlacementFeedback dig = rig.Resolve(TileHit(Dig)).Placement;
         Assert.Equal(icon, dig.Icon);
         Assert.Equal(new TileRectangle(1, 3, 2, 4), dig.Cage);
+        Assert.Equal(icon, rig.Resolve(null).Placement.Icon);       // off the map: 0x0040CCF7 asks no hover target
     }
 
     [InstallFact]

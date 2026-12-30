@@ -263,6 +263,12 @@ public sealed class HoverCursorResolver
                 device = HeldCreatureDeviceTint.For(world, database, _viewer, tile);
             }
         }
+        else if (frame.Allowed && !frame.OverHud && _input.Targeting is SpecialTargeting waiting)
+        {
+            // Pointing at nothing, a waiting special still shows its icon: 0x0040CCF7 asks no hover target.
+            placement = PlacementCursor.Targeting(waiting);
+        }
+
         if (frame.Allowed && frame.OverHud)
         {
             // Over the HUD DK2 shows the small pointing finger, state 2, which 0x0040BCB6 and
