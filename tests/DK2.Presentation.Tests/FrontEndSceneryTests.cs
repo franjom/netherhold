@@ -49,6 +49,8 @@ public class FrontEndSceneryTests
         FrontEndProp holder = Assert.Single(scenery, p => p.View.ObjectTypeId == 131);
         Assert.Equal(new TilePos(3, 7), holder.View.Tile);
         Assert.Equal(0x400, holder.View.Heading);
+        Assert.True(holder.View.PlaysAnimation);
+        Assert.Equal(0, holder.View.AnimationInitialPhase.Raw);
         FrontEndProp[] land = [.. scenery.Where(p => p.MapPiece.HasValue)];
         Assert.Equal(30, land.Length);
         Assert.All(land, p => { Assert.Equal(new TilePos(3, 10), p.View.Tile); Assert.Equal(0x400, p.View.Heading); });

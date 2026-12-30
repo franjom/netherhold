@@ -623,9 +623,12 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(3, map.EntryRow);
         FrontEndHost.TypeName(map, "Ab");
         Assert.Contains("Ab_", RedTexts());
+        var sounds = new List<int>();
+        hud.Model.SoundRequested += s => sounds.Add(s.Id);
         Press(47);
         Assert.Equal(3, map.EntryRow);
         Assert.True(map.EntryEditing);
+        Assert.DoesNotContain(sounds, id => id is >= 0x30a and <= 0x30e);   // the dropped click is silent
 
         Press(41);                           // another row's hidden field: from there on it is the pressed one
         Assert.Contains("Ab_", RedTexts());
@@ -649,6 +652,7 @@ public sealed class FrontEndMenuHudTests
         Press(40);
         FrontEndHost.TypeName(map, "d");
         Press(47);                           // the left press closes the edit and still lands (0x0052FC9A)
+        Assert.Contains(sounds, id => id is >= 0x30a and <= 0x30e);
         Assert.Equal(-1, map.EntryRow);
         Assert.Equal("Abcd", map.HiScores[3].Name);
         Assert.Equal(FrontEndPath.BriefingToTable, session.Path);
