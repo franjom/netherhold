@@ -127,8 +127,8 @@ down sides, all with samples (section 1.1).
 The categories are loaded by name at the page's construction (front end `0x00535A67`, `0x00535AC0`, `0x00535B7D`; in game `0x00402FE0`,
 `0x00403016`, `0x0040302E`). The front end's other users of `0x00551F20` are multiplayer pages (not built); `0x00551FE0`, the same logic for a type 8
 widget, is called by two multiplayer callbacks. `options` itself has `0x31D` with no items, so a lookup there would be silent: the parchment is the
-category. Built in `OptionsPagesController.BeginSliderDrag` and `EndSliderDrag`. The callers begin a drag only for a press on the thumb: the front-end menu tests the
-pointer against `SliderThumb.Rect` (the drawn thumb), the in-game panel registers the begin on its thumb element only, not on the track or arrows. Both drain `Sounds` through the shared player. The request is admitted in this order (STRONGLY INFERRED, disassembly): the manager's SFX switch
+category. Built in `OptionsPagesController.BeginSliderDrag` and `EndSliderDrag`. The callers begin a drag only for a press on the thumb: both menus ask
+`HorizontalSlider.Press` which part the press took, and a grab starts the sound; the track and arrows do not. Both drain `Sounds` through the shared player. The request is admitted in this order (STRONGLY INFERRED, disassembly): the manager's SFX switch
 `[manager+0x5C]` ([0x00567810](../research/functions/00567810.md), [0x00567DE0](../research/functions/00567DE0.md) is the setter), then the frequent-event throttle, then the per-category
 mask gate ([0x0060ECE0](functions/0060ECE0.md)). With the Effects switch off every request is refused at the first step, so the Options speech test `0x345` (requested
 through manager slot `+0x24`, `0x0042B97F`..`0x0042B98C`) is silent with Effects off even though its mask is 0x05. Switching Effects off

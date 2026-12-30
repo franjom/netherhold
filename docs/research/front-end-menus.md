@@ -237,6 +237,12 @@ Slider ranges are the widget's +0x16 low word (minimum) and +0x1A low word (maxi
 reading is STRONGLY INFERRED from the values (volumes 0..100, shadow 0..3).
 
 
+The sliders are one class ([00529510](functions/00529510.md), drawn by
+[00550D90](functions/00550D90.md)), ours `HorizontalSlider`, shared with the in-game pages.
+Each shows its least, greatest and current value: gamma in tens, game and scroll speed in
+steps of 25%, mouse sensitivity in tens of percent, the rest as stored. A tick box
+turns at the release, not at the press ([00529DC0](functions/00529DC0.md)).
+
 The Sound revert restores those eight values only: the three Speech/Music/SFX switches
 are captured on entry but have no restore call in D0x1C. This oddity is preserved.
 D1's suggested default-block address, [save restore](functions/0055B980.md), does not
@@ -255,9 +261,9 @@ HUD is not changed by brightness; whether the original's ramp covers the HUD is 
 Keyboard Setup's roster/capture is recorded in [the row mapping](functions/00560FD0.md)
 and [key assignment](functions/00561200.md). The adapter shows all63 native action
 names and dims actions without a consumer. Rebound keys persist in our settings.
-Water translucency, environment mapping, shadow detail, Headphones, QSound,
-Environmental Effects and first-person Invert Mouse are stored but their widgets
-are disabled until runtime consumers exist. Gameplay startup/restart apply loaded
+Water translucency, environment mapping, Headphones and QSound are stored, but their
+widgets are faded and dead until something reads them; Hardware Acceleration is shown
+ticked and faded; Environmental Effects is hidden, as DK2 hides it without EAX. Gameplay startup/restart apply loaded
 Gamma and ScrollSpeed after camera creation, then audio values after player creation.
 Rebound gameplay keys use the shared resolver; modal text/key capture suppresses them.
 
