@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **27/100**. Earlier Q2134 is not counted.
+- Merged: **28/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -245,7 +245,7 @@
 |047|slice-18|Q1640; [00459DE0](../research/functions/00459DE0.md)|candidate|
 |048|slice-19|Q974; [004A3840](../research/functions/004A3840.md)|candidate|
 |049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|merged aa0876731 after b47 APPROVE; owned worktree, branch and build outputs removed|
-|050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|implemented/in review at source checkpoint `dcc590167`; unmerged, count 27/100. Growth/merge only; removal/sale Q1346 and conversion Q1343 open. SDK ended BLOCKED/REJECT after 3/3 cycles; supervisor integrated the measured 656 pin. Protocol and three player wins/replays verified; 68 independent renewals applied (18 ok, 50 not-ok). Designated exact-head approval pending. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-050-q1346-876fyq1s\supervisor-audit` (`protocol-knowledge-receipt.json`, `protocol-fixture-receipt.json`, `checkpoint-player-proof-summary.json`, `renewal-apply-manifest.json`).|
+|050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|merged `c5dff1509` after b47 APPROVE `17892380-3a28-4890-86e6-b41a37d95b01`; growth/merge only, removal/sale Q1346 and conversion Q1343 open. SDK BLOCKED/REJECT 3/3 preserved; supervisor integrated measured pin/protocol. Owned checkout, branch and build outputs removed (257,007,604 bytes). Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-050-q1346-876fyq1s\supervisor-audit\final-review-packet.json`.|
 |051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
 |053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md)|candidate|
