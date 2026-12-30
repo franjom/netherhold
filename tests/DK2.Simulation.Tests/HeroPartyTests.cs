@@ -65,6 +65,26 @@ public class HeroPartyTests
         Assert.Equal((byte)1, world.HeroParties[0].SpawnCount);
     }
 
+    /// <summary>Q1754: a member of type 21, the King, is told to every player (0x0051A27C); no other member is.</summary>
+    [Fact]
+    public void TheKingsArrivalIsToldToEveryPlayer()
+    {
+        const byte kingType = 21;
+        (WorldState world, GameDatabase database) = World();
+        Place(world, database, partyId: 0, members:
+        [
+            Member(Goblin, level: 1, gold: 0, health: 100, flags: 0x0B),
+            Member(kingType, level: 1, gold: 0, health: 100, flags: 0x0B),
+        ]);
+
+        Raise(world, database, partyId: 0, partyType: 0);
+
+        CreatureState king = Assert.Single(world.Creatures, c => c.CreatureTypeId == kingType);
+        Assert.Equal(world.ActivePlayerOrder.Select(p => (PlayerMessageKind.KingArrived, p, 1, king.Id)),
+            world.Messages.Entries.Select(m => (m.Kind, m.PlayerId, m.Data1, m.Data2)));
+        Assert.Contains(world.Messages.Entries, m => m.PlayerId == Keeper);
+    }
+
     /// <summary>The percentages land on a level-1 creature and the level-ups then carry health up
     /// by the maximum's growth, so a half-health level-3 member does not end at half of level 3's
     /// maximum. Gold is capped by level 1's purse. Whether DK2 really plays it that way is Q427; the

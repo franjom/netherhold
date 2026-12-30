@@ -84,6 +84,7 @@ public static class SlabChain
             (tile.SlabOrder, tile.RoomSizeChangedTick, tile.RoomKickedTick) = (0, 0, 0);
             tile.RoomListPosition = default;
         }
+        TileOwnerMessages.Post(world, database, tileIndex, ownerBefore);
         if (tile.TerrainId != terrainBefore)
         {
             KickNeighbours(world, database, tileIndex, context);

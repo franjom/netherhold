@@ -57,6 +57,7 @@ public static class HeartDungeonTransferRules
                     tile.SetExploredBy(world.LocalPlayerId);
                 }
                 SlabChain.KickNeighbours(world, database, world.TileIndex(new TilePos(x, y)));
+                TileOwnerMessages.Post(world, database, world.TileIndex(new TilePos(x, y)), defeated);
             }
         }
     }

@@ -234,6 +234,7 @@ public static class HeroPartyRules
                 return false;
             }
 
+            AnnounceKing(world, state);
             if (corner)
             {
                 // The point is the tile times 4096, its corner (the handler adds and takes away 0x800);
@@ -289,6 +290,24 @@ public static class HeroPartyRules
         LinkFollowers(world, party.PartyId);
         SetPace(world, database, party.PartyId);
         return true;
+    }
+
+    /// <summary>The King's creature type (<c>0x0051A27C</c>).</summary>
+    private const byte KingCreatureId = 21;
+
+    /// <summary><c>0x0051A27C</c> to <c>0x0051A2C4</c>: a member of type 21 is told to every player on the player
+    /// list, straight after it is made.</summary>
+    private static void AnnounceKing(WorldState world, CreatureState made)
+    {
+        if (made.CreatureTypeId != KingCreatureId)
+        {
+            return;
+        }
+
+        foreach (PlayerId player in world.ActivePlayerOrder)
+        {
+            world.Messages.Post(world, player.Value, PlayerMessageKind.KingArrived, 1, made.Id);
+        }
     }
 
     /// <summary>Whether the party stands on its tile's corner, as DK2's does (<c>0x00519B20</c>'s

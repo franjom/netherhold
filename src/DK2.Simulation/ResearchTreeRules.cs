@@ -114,6 +114,7 @@ public static class ResearchTreeRules
 
         if (player.ResearchTarget != 0)
         {
+            world.Messages.Post(world, playerId.Value, PlayerMessageKind.ResearchFinished, 0, 0);
             context.Emit(SystemName, "research_finished", $"player={playerId}");
         }
 
@@ -281,6 +282,11 @@ public static class ResearchTreeRules
             && !world.IsUpgraded(owner, kind, entry.TypeId))
         {
             world.SetUpgraded(owner, kind, entry.TypeId, true);
+            if (entry.Kind == KindSpell)
+            {
+                world.Messages.Post(world, owner.Value, PlayerMessageKind.SpellUpgraded, entry.TypeId, 0);   // 0x004E0F60
+            }
+
             context.Emit(SystemName, "research_upgraded",
                 $"player={owner} kind={entry.Kind} type={entry.TypeId}");
             return;
@@ -296,6 +302,11 @@ public static class ResearchTreeRules
         book.ResearchKind = (byte)entry.Kind;
         book.ResearchTypeId = (byte)entry.TypeId;
         bool kept = Shelve(context, owner, book);
+        if (kept && entry.Kind == KindSpell)
+        {
+            world.Messages.Post(world, owner.Value, PlayerMessageKind.SpellResearched, book.Id, 0);   // 0x004E1032
+        }
+
         context.Emit(SystemName, "research_completed",
             $"player={owner} kind={entry.Kind} type={entry.TypeId} book={(kept ? book.Id : -1)}");
     }

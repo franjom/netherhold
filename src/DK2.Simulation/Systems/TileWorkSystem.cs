@@ -53,6 +53,8 @@ public sealed class TileWorkSystem : ISimulationSystem
             byte before = tile.TerrainId, ownerBefore = tile.OwnerPlayerId;
             bool wasTagged = tile.IsTaggedBy(order.PlayerId);
 
+            RoomInstance? attacked = AttackedByHero(context, order);
+            int roomsBefore = attacked is null ? 0 : RoomsOfType(context, attacked);
             TileWorkResult result;
             if (TileWorkRules.IsRoomScoped(order.Kind))
             {
@@ -140,6 +142,7 @@ public sealed class TileWorkSystem : ISimulationSystem
                 }
             }
             PostThreat(context, order, result, before, ownerBefore);
+            PostRoomDestroyed(context, order, attacked, roomsBefore);
             if (result.Outcome == TileWorkOutcome.Destroyed && before != tile.TerrainId)
             {
                 ThingSoundRules.RequestTile(context, SystemName, before, order.TileIndex, ThingSoundEvent.TileBroken);
@@ -274,8 +277,7 @@ public sealed class TileWorkSystem : ISimulationSystem
     /// <summary>The keeper messages tile work raises: 12 to the owner of a Solid, Ownable tile another
     /// player's work brought down (<c>0x0045313E</c>, tile x and y), and 34 to the owner of a room a
     /// Good creature's blow left standing (action 11, <c>0x00497F29</c>: room type, room).</summary>
-    /// <remarks>Not built: the player events <c>0x38</c>/<c>0x39</c> that follow 12, and 36/37 for a
-    /// blow that unmade the tile.</remarks>
+    /// <remarks>Not built: the player events <c>0x38</c>/<c>0x39</c> that follow 12.</remarks>
     private static void PostThreat(
         SimulationContext context, TileWorkOrder order, TileWorkResult result, byte before, PlayerId ownerBefore)
     {
@@ -297,6 +299,45 @@ public sealed class TileWorkSystem : ISimulationSystem
             world.Messages.PostOwnership(world, room.OwnerPlayerId, PlayerMessageKind.RoomAttacked,
                 (RoomTypeId)room.Definition.RoomId, SlabChain.FirstSlab(world, room));
         }
+    }
+
+    /// <summary>The room a Good creature's action 11 is about to strike, or null for any other order.</summary>
+    private static RoomInstance? AttackedByHero(SimulationContext context, TileWorkOrder order)
+    {
+        return order.Kind == TileWorkKind.AttackRoom && order.PlayerId == PlayerIds.Good
+            ? RoomIndex.RoomAt(context.World, context.Database, order.TileIndex) : null;
+    }
+
+    /// <summary><c>0x004C5FD0</c>: how many rooms of this one's type its owner has.</summary>
+    private static int RoomsOfType(SimulationContext context, RoomInstance room)
+    {
+        int count = 0;
+        foreach (RoomInstance other in RoomLists.Of(context.World, context.Database, room.OwnerPlayerId))
+        {
+            if (other.Definition.RoomId == room.Definition.RoomId)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>Action 11's other half (<c>0x00497F43</c>): the blow unmade the tile and the owner now has fewer
+    /// rooms of the type, so the room's last tile went. 36 when it was the only one, else 37.</summary>
+    private static void PostRoomDestroyed(SimulationContext context, TileWorkOrder order, RoomInstance? room, int before)
+    {
+        WorldState world = context.World;
+        if (room is null || !world.HasPlayer(room.OwnerPlayerId)
+            || RoomIndex.RoomAt(world, context.Database, order.TileIndex) is not null
+            || before <= RoomsOfType(context, room))
+        {
+            return;
+        }
+
+        world.Messages.Post(world, room.OwnerPlayerId,
+            before == 1 ? PlayerMessageKind.OnlyRoomDestroyed : PlayerMessageKind.RoomDestroyed, (int)room.Definition.RoomId,
+            (order.TileIndex / world.Width << 16) | (order.TileIndex % world.Width));
     }
 
     /// <summary>

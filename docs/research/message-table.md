@@ -47,7 +47,7 @@ What OpenKeeper adds, and what this census says of it:
 | 2 | `0x02` | `0x2032` | 50 | 1 | speech 1290 | Heart_OnDestroyed`4DA5D0` | HeartDestroyed |
 | 3 | `0x03` | `0x2014` | 20 | 1 | speech 1161 | Heart_OnDestroyed`4DA776` | EnemyHeartDestroyed |
 | 4 | `0x04` | `0xA000` | 0 | 1 | list `0x0069ff60`: 4 keys, 20 s, no default | **none** |  |
-| 5 | `0x05` | `0xA000` | 0 | 1 | list `0x0069ff88`: 4 keys, 20 s, no default | HeroParty_Spawn`51A2B0` (variant 1 only, section 6) |  |
+| 5 | `0x05` | `0xA000` | 0 | 1 | list `0x0069ff88`: 4 keys, 20 s, no default | HeroParty_Spawn`51A2B0` (variant 1 only, section 6) | KingArrived |
 | 6 | `0x06` | `0x2000` | 0 | 0 | speech none (ref 1) | Combat_EngagingState`45EBFA` | CombatStarted |
 | 7 | `0x07` | `0x2032` | 50 | 1 | speech 31 | **none** |  |
 | 8 | `0x08` | `0x2032` | 50 | 1 | speech 333 | **none** |  |
@@ -64,11 +64,11 @@ What OpenKeeper adds, and what this census says of it:
 | 19 | `0x13` | `0x6032` | 50 | 2 | speech 506 | State271_DefectCountdown`475156` |  |
 | 20 | `0x14` | `0x2032` | 50 | 2 | speech built at run time by Message_Post (ref 0) | Leaving_FinalArrival`45A177` |  |
 | 21 | `0x15` | `0x6032` | 50 | 1 | speech built at run time by Message_Post (ref 0) | TriggerPlayer_DispatchAction`4C86A8` | ScriptedSpeech |
-| 22 | `0x16` | `0x200A` | 10 | 1 | speech 391 | Library_GrantSpell`4E1032` |  |
-| 23 | `0x17` | `0xA000` | 0 | 1 | list `0x0069ffb0`: 13 keys, 20 s, no default | Library_GrantSpell`4E0F60` |  |
-| 24 | `0x18` | `0x601E` | 30 | 1 | speech 395 | Research_ChooseTarget`4C30CB` |  |
+| 22 | `0x16` | `0x200A` | 10 | 1 | speech 391 | Library_GrantSpell`4E1032` | SpellResearched |
+| 23 | `0x17` | `0xA000` | 0 | 1 | list `0x0069ffb0`: 13 keys, 20 s, no default | Library_GrantSpell`4E0F60` | SpellUpgraded |
+| 24 | `0x18` | `0x601E` | 30 | 1 | speech 395 | Research_ChooseTarget`4C30CB` | ResearchFinished |
 | 25 | `0x19` | `0x212C` | 300 | 1 | speech 394 | Research_ShelveItem`4E0A2E`; fn 0x004e11a0`4E128B` |  |
-| 26 | `0x1A` | `0xA000` | 0 | 1 | list `0x006a0838`: 17 keys, 30 s, no default | fn 0x004f5240`4F540E` |  |
+| 26 | `0x1A` | `0xA000` | 0 | 1 | list `0x006a0838`: 17 keys, 30 s, no default | fn 0x004f5240`4F540E` | ItemManufactured |
 | 27 | `0x1B` | `0xA000` | 0 | 1 | list `0x006a0020`: 7 keys, 20 s, default 1304 | **none** |  |
 | 28 | `0x1C` | `0x2032` | 50 | 1 | speech 1323 | Job_Manufacture`4700FC` |  |
 | 29 | `0x1D` | `0x2032` | 50 | 1 | speech 1291 | **none** |  |
@@ -78,8 +78,8 @@ What OpenKeeper adds, and what this census says of it:
 | 33 | `0x21` | `0xA000` | 0 | 1 | list `0x006a00f8`: 18 keys, 20 s, default 155 | Room_TransferOwnership`4E5931`† | NeutralRoomCaptured |
 | 34 | `0x22` | `0xA000` | 0 | 1 | list `0x006a0190`: 17 keys, 30 s, default 171 | Worker_BeginRoomAttack`466134`; CreatureAction_AttackRoom`497F29` | RoomAttacked |
 | 35 | `0x23` | `0xE000` | 0 | 1 | list `0x006a0220`: 18 keys, 20 s, default 139 | Tile_SetTerrain`450004`; Room_TransferOwnership`4E58F4` | RoomLost |
-| 36 | `0x24` | `0xA000` | 0 | 1 | list `0x006a02b8`: 17 keys, 20 s, default 108 | CreatureAction_AttackRoom`497FA5`† |  |
-| 37 | `0x25` | `0xA000` | 0 | 1 | list `0x006a0348`: 17 keys, 20 s, default 123 | CreatureAction_AttackRoom`497FA5` |  |
+| 36 | `0x24` | `0xA000` | 0 | 1 | list `0x006a02b8`: 17 keys, 20 s, default 108 | CreatureAction_AttackRoom`497FA5`† | OnlyRoomDestroyed |
+| 37 | `0x25` | `0xA000` | 0 | 1 | list `0x006a0348`: 17 keys, 20 s, default 123 | CreatureAction_AttackRoom`497FA5` | RoomDestroyed |
 | 38 | `0x26` | `0x2032` | 50 | 1 | speech 1344 | **none** |  |
 | 39 | `0x27` | `0x2032` | 50 | 1 | speech 346 | DungeonHeart_Update`4D9AFD`† | HeartAtHalf |
 | 40 | `0x28` | `0x2032` | 50 | 1 | speech 344 | DungeonHeart_Update`4D9AFD` | HeartAtATenth |
@@ -88,10 +88,10 @@ What OpenKeeper adds, and what this census says of it:
 | 43 | `0x2B` | `0xA000` | 0 | 1 | list `0x006a0528`: 14 keys, 300/360 s, no default | Imp_ChooseGoldStore`4645E4`; Worker_SelectRescue`46DAFE`†; Worker_SelectRescue`46DD2D`†; Worker_SelectRescue`46E0BD`†; Job_Sleep`46F4D9`; Payday_FindMoney`472673`; Job_StartSulk`482F69`; Casino_FindForGambler`4D7A07`†; CombatPit_FindForSpectator`4D884D`†; CombatPit_FindForCreature`4D8BB5`†; Hatchery_FindForCreature`4DEF1C`†; Lair_FindForCreature`4E06ED`†; Library_FindForCreature`4E286D`†; Temple_FindForCreature`4F1CFF`†; Torture_FindHoldingVictim`4F2B62`; Torture_FindForCreature`4F2E74`†; Training_FindForCreature`4F383F`†; Workshop_FindForCreature`4F650B`† | RoomUnreachable |
 | 44 | `0x2C` | `0xA000` | 0 | 1 | list `0x006a08e0`: 13 keys, 120/240 s, default 196 | Casino_FindForGambler`4D7A07`; CombatPit_FindForSpectator`4D884D`; CombatPit_FindForCreature`4D8BB5`; Library_FindForCreature`4E286D`; Temple_FindForCreature`4F1CFF`; Torture_FindForCreature`4F2E74`; Training_FindForCreature`4F383F`; Workshop_FindForCreature`4F650B` | RoomUnequipped |
 | 45 | `0x2D` | `0xA000` | 0 | 1 | list `0x006a08c8`: 2 keys, 120 s, no default | Library_FindForCreature`4E286D`† | RoomStorageFull |
-| 46 | `0x2E` | `0x2032` | 50 | 1 | speech 1152 | Payday_Tick`4BE1E3` |  |
+| 46 | `0x2E` | `0x2032` | 50 | 1 | speech 1152 | Payday_Tick`4BE1E3` | PaydayStarted |
 | 47 | `0x2F` | `0x2032` | 50 | 1 | speech 1345 | ShotProcess12_Alarm`4AE145` | AlarmRaised |
-| 48 | `0x30` | `0x200A` | 10 | 1 | speech 486 | Tile_SetTerrain`450078` |  |
-| 49 | `0x31` | `0xE000` | 0 | 1 | list `0x006a05a0`: 13 keys, 20 s, default 488 | Special_Activate`4A4083`; Special_Activate`4A414C`; Special_IncreaseLevel`4A43A6`; Special_MakeSafe`4A45AF`; Special_DestroyWalls`4A46D5`; Special_IncreaseGold`4A482A`; Special_StunImps`4A4942`; Special_ReceiveImps`4A4B8F`; Special_MakeHappy`4A4C4C`; Special_MakeUnhappy`4A4D43`; Special_KillCreature`4A4DF4`; Special_HealAll`4A4F34`; Special_LocateHiddenLand`4A5016` |  |
+| 48 | `0x30` | `0x200A` | 10 | 1 | speech 486 | Tile_SetTerrain`450078` | SpecialClaimed |
+| 49 | `0x31` | `0xE000` | 0 | 1 | list `0x006a05a0`: 13 keys, 20 s, default 488 | Special_Activate`4A4083`; Special_Activate`4A414C`; Special_IncreaseLevel`4A43A6`; Special_MakeSafe`4A45AF`; Special_DestroyWalls`4A46D5`; Special_IncreaseGold`4A482A`; Special_StunImps`4A4942`; Special_ReceiveImps`4A4B8F`; Special_MakeHappy`4A4C4C`; Special_MakeUnhappy`4A4D43`; Special_KillCreature`4A4DF4`; Special_HealAll`4A4F34`; Special_LocateHiddenLand`4A5016` | SpecialUsed |
 | 50 | `0x32` | `0x2032` | 50 | 1 | speech 1159 | Player_EndLevelStatistics`4BEDBB` |  |
 | 51 | `0x33` | `0x2032` | 50 | 1 | speech 1160 | Player_EndLevelStatistics`4BEB85` |  |
 | 52 | `0x34` | `0xA000` | 0 | 1 | list `0x006a0610`: 4 keys, 20 s, no default | Mana_UpdatePlayer`4C162F` | LowManaWarning |
@@ -165,4 +165,4 @@ Not checked: any other writer into the player's message queue (the save and load
 - **Nothing passes 2, 3 or 4.** Only one of the 151 sites pushes type 5. `Message_Post` has no type-5 case: its variant walk matches the key against Data1 and nothing else. No code immediate in 1290-1303 is a speech id, none of the 10 calls to the speech enqueue `0x00568390` carries one, and the keeper AI's message walk does not read type 5. So the King's three later lines are never played from the table: they are table rows and text that DKII.EXE 1.70 never raises. No code posts type 4 (all four Lord of the Land lines) or type 30 either. Type 30's text is not dead, though: its lines are Speech.str entries 34 and 35, and level scripts play those ids directly through trigger action 24 (SpeechId 33-36 in several multiplayer maps), a route that cannot reach 1298-1301 (the corpus maximum is 641).
 - **When variant 1 plays.** Only from a party slot whose `CreatureId` is literally 21 with PartyType 0. A random invader slot cannot draw him: it needs the flag `MpdRandomInvader` (`portals-mercenary.md`: Knight, Dwarf, Giant, Wizard, Elven Archer, Thief, Monk, Fairy, Guard, Royal Guard). Across the 66 shipped Things files creature 21 occurs three times: Level 20's party 10 (raised by action 65492, condition 72, level time of 30 s or more, action point 16); a King placed at (49, 16) in Level 20; and a King placed at (75, 6) in `level8Things.kld`. Placed creatures come from the level loader, so **only Level 20's party 10 raises the message**.
 - **Gates** are `Message_Post`'s: recipient status must be zero, world `+0x72A1` bit 1 must be set (types 0x0E, 0x15, 0x30, 0x31 are exempt), `Message_IsAdmitted` (the `0x004C5530` suppression) must accept, and with the `0x4000` flag clear a second post to the same player with the same variant while the first is unexpired returns the existing record. The speech plays for the local player only.
-- **Ours:** `PlayerMessageKind` has no type 5 and `HeroPartyRules.Spawn` posts nothing, so variant 1 is not built. Level 20's condition 72 is a root of its trigger tree on level time alone, so every play of the level raises the party (Q1754). Not checked: other writers into the queue (save and load, `0x004C43B0`).
+- **Ours:** `HeroPartyRules.AnnounceKing` posts variant 1 to every player (Q1754, built 2026-12-30). Level 20's condition 72 is a root of its trigger tree on level time alone, so every play of the level raises the party (Q1754). Not checked: other writers into the queue (save and load, `0x004C43B0`).

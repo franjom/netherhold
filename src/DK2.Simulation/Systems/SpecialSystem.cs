@@ -52,6 +52,33 @@ public sealed class SpecialSystem : ISimulationSystem
         };
     }
 
+    /// <summary>Message 49 to the special's user, with the arm's own variant (<c>0x004A4083</c> to <c>0x004A5016</c>);
+    /// the transfer arm and object 7 post none.</summary>
+    private static void PostUsed(SimulationContext context, ActivateSpecialCommand command, ObjectState box)
+    {
+        int variant = box.ObjectTypeId switch
+        {
+            IncreaseLevel => 2,
+            RevealMap => 6,
+            MakeSafe => 7,
+            DestroyWalls => 8,
+            IncreaseGold => 10,
+            ManaBoost => 11,
+            StunImps => 12,
+            ReceiveImps => 13,
+            MakeHappy => 14,
+            MakeUnhappy => 15,
+            KillCreatures => 16,
+            LocateHiddenLand => 17,
+            HealAll => 18,
+            _ => 0,
+        };
+        if (variant != 0)
+        {
+            context.World.Messages.Post(context.World, command.PlayerId.Value, PlayerMessageKind.SpecialUsed, variant, 0);
+        }
+    }
+
     public string Name
     {
         get
@@ -119,7 +146,7 @@ public sealed class SpecialSystem : ISimulationSystem
                     break;
                 case LocateHiddenLand:
                     // 0x004A4F70: the profile write is the host's (CampaignCarry); its effect 0xC6
-                    // and message 49 are not modelled; the sound is asked below.
+                    // is not modelled; the message and the sound are asked below.
                     context.World.Carry.HiddenLandFound++;
                     affected = 0;
                     break;
@@ -130,6 +157,12 @@ public sealed class SpecialSystem : ISimulationSystem
                     // 0x004A3FC0 has no arm for the rest (object 7); action 88 destroys the box all the same.
                     affected = 0;
                     break;
+            }
+
+            // 0x004A4D80 posts its own before the kill; every other arm posts after its work, before its sound.
+            if (item.ObjectTypeId != KillCreatures)
+            {
+                PostUsed(context, command, item);
             }
 
             // 0x004A4D80 plays its sound only when it kills; the box goes either way (0x00513760).
@@ -383,6 +416,7 @@ public sealed class SpecialSystem : ISimulationSystem
         {
             return 0;
         }
+        PostUsed(context, command, box);
         // Through the health routine (0x004B2CE0): its refusals and multiplier apply, so an armoured
         // creature takes half and lives; a creature brought to zero collapses inside the call.
         StatusEffectRules.Hurt(context.World, context.Database, context.Database.CreatureById(target.CreatureTypeId),

@@ -15,9 +15,8 @@ namespace DK2.Presentation;
 public readonly record struct MessageTab(uint MessageId, int Graphic, int Frame, int LocalX);
 
 /// <summary>The message tabs of the bottom bar (menu39) and the message panel they open (menu40),
-/// docs/research/message-tabs.md. The opened and dismissed bits are the interface's own (record
-/// <c>+0x2A</c> bits 8 and 4, written with no packet), so they live here, keyed by message id,
-/// never in the simulation.</summary>
+/// docs/research/message-tabs.md. The opened and dismissed bits are the interface's own, but
+/// they live in the queue's record (<see cref="MessageTabState"/>), because a saved game keeps them.</summary>
 public sealed class MessageTabsView
 {
     /// <summary>The updater looks at only this many of the player's records (0x00423BD0).</summary>
@@ -27,12 +26,11 @@ public sealed class MessageTabsView
     private const int SlideSteps = 64, SlideStart = 1020, SlideStep = 16;
 
     private readonly PlayerId _viewer;
-    private readonly HashSet<uint> _dismissed = [], _opened = [];
     private readonly Dictionary<uint, long> _stamps = [];
     private readonly List<MessageTab> _tabs = [];
     private readonly List<uint> _gone = [];
     private readonly Dictionary<uint, PlayerMessage> _live = [];
-    private readonly Dictionary<uint, int> _references = [];
+    private PlayerMessageQueue? _queue;
     private readonly GameDatabase? _database;
 
     /// <param name="database">Gives types 17 and 18 their creature's speech; without it they
@@ -89,32 +87,33 @@ public sealed class MessageTabsView
         _live.Clear();
         bool flashTurn = ((world.CurrentTick.Value + 1) & 1) != 0;   // DK2's turn is our tick plus one (ADR-0119)
         int examined = 0;
-        foreach (PlayerMessage message in world.Messages.Entries)
+        _queue = world.Messages;
+        for (int i = 0; i < _queue.Entries.Count; i++)   // by index: a first sight writes the record
         {
+            PlayerMessage message = _queue.Entries[i];
             if (message.PlayerId != _viewer)
             {
                 continue;
             }
 
-            _live[message.Id] = message;
-            if (_heard.Add(message.Id) && message.Kind is not (PlayerMessageKind.ScriptedSpeech or PlayerMessageKind.CreatureIntroduction))
+            bool seen = message.Tab.Seen;
+            if (!seen)
             {
-                int reference = ReferenceAtPost(world, message);
-                if (reference < -10000)
-                {
-                    Speech.Add(new SoundRequest(SoundCategory.Mentor, new SoundId((uint)(-reference - 9999))));
-                }
-            }
-            // Keep first-observation time while 0x00403E27 skips the HUD update. DK2 stamps
-            // insertion (0x004C4600); hiding must not restart that 640 ms window.
-            if (!_stamps.TryGetValue(message.Id, out long stamp))
-            {
-                _stamps[message.Id] = stamp = nowMilliseconds;
+                message = message with { Tab = message.Tab with { Seen = true, Reference = ReferenceAtPost(world, message) } };
+                _queue.SetTab(message.Id, message.Tab);
             }
 
-            if (!_references.ContainsKey(message.Id))
+            _live[message.Id] = message;
+            if (_heard.Add(message.Id) && !seen && message.Tab.Reference < -10000
+                && message.Kind is not (PlayerMessageKind.ScriptedSpeech or PlayerMessageKind.CreatureIntroduction))
             {
-                _references[message.Id] = ReferenceAtPost(world, message);
+                Speech.Add(new SoundRequest(SoundCategory.Mentor, new SoundId((uint)(-message.Tab.Reference - 9999))));
+            }
+            // Keep first-observation time while 0x00403E27 skips the HUD update. DK2 stamps
+            // insertion (0x004C4600); hiding must not restart that 640 ms window, and a loaded record's is over.
+            if (!_stamps.TryGetValue(message.Id, out long stamp))
+            {
+                _stamps[message.Id] = stamp = seen ? nowMilliseconds - SlideSteps * 10 : nowMilliseconds;
             }
 
             if (!visibility.ShowNormalHud || examined++ >= RecordsExamined)
@@ -122,7 +121,7 @@ public sealed class MessageTabsView
                 continue;
             }
 
-            if (!message.NeedsTab || _dismissed.Contains(message.Id))
+            if (!message.NeedsTab || message.Tab.Dismissed)
             {
                 continue;
             }
@@ -139,7 +138,7 @@ public sealed class MessageTabsView
             }
 
             _slidingSlots[slot] = sliding;
-            int frame = slot == Hovered ? 1 : flashTurn && !_opened.Contains(message.Id) ? 2 : 0;
+            int frame = slot == Hovered ? 1 : flashTurn && !message.Tab.Opened ? 2 : 0;
             _tabs.Add(new MessageTab(message.Id, MessageTypeTable.Graphic((int)message.Kind), frame, x));
         }
         _gone.Clear();
@@ -151,7 +150,7 @@ public sealed class MessageTabsView
             }
         }
 
-        foreach (uint id in _gone) { _stamps.Remove(id); _dismissed.Remove(id); _opened.Remove(id); _references.Remove(id); }
+        foreach (uint id in _gone) { _stamps.Remove(id); }
     }
 
     /// <summary>A record of the viewer's seen at the last capture, or null.</summary>
@@ -168,7 +167,7 @@ public sealed class MessageTabsView
             return;
         }
 
-        _opened.Add(message.Id);
+        SetTab(message.Tab with { Opened = true }, message.Id);
         _openReference = Reference(message);
         Open = message;
     }
@@ -182,7 +181,11 @@ public sealed class MessageTabsView
         }
 
         uint id = _tabs[slot].MessageId;
-        _dismissed.Add(id);
+        if (_live.TryGetValue(id, out PlayerMessage message))
+        {
+            SetTab(message.Tab with { Dismissed = true }, id);
+        }
+
         if (Open?.Id == id)
         {
             Open = null;
@@ -192,12 +195,18 @@ public sealed class MessageTabsView
     /// <summary>menu40's exit button (0x00424790): dismiss the open message, while its record lasts, and close.</summary>
     public void DismissOpen()
     {
-        if (Open is PlayerMessage open && _live.ContainsKey(open.Id))
+        if (Open is PlayerMessage open && _live.TryGetValue(open.Id, out PlayerMessage message))
         {
-            _dismissed.Add(open.Id);
+            SetTab(message.Tab with { Dismissed = true }, open.Id);
         }
 
         Open = null;
+    }
+
+    private void SetTab(MessageTabState tab, uint id)
+    {
+        _live[id] = _live[id] with { Tab = tab };
+        _queue?.SetTab(id, tab);
     }
 
     /// <summary>menu40's tick button: close only.</summary>
@@ -223,7 +232,7 @@ public sealed class MessageTabsView
     /// <see cref="StringReference(PlayerMessage)"/>.</summary>
     public int Reference(PlayerMessage message)
     {
-        return _references.TryGetValue(message.Id, out int reference) ? reference
+        return _live.TryGetValue(message.Id, out PlayerMessage live) ? live.Tab.Reference
             : Open?.Id == message.Id ? _openReference : StringReference(message);
     }
 
@@ -234,9 +243,9 @@ public sealed class MessageTabsView
     /// (32 to 35, 42, 44, 45 with Data1 below 0xFF; 25, 61, 66), its centre (<c>+0x27</c>, ours
     /// <see cref="RoomInstance.CentreFieldX"/> for the simulation position), Data2 being
     /// ours the room's first slab; 42 carries none in either game (<see cref="PlayerMessageQueue.PostRoom"/>),
-    /// so it never shows the button. DK2 also checks a thing's kind (<c>+0x12</c> 0), which ours does not.
-    /// Not built: types 22, 26 and 48 (a kind-2 thing), 36 and 37 (a tile packed in Data2) and 85 to 87
-    /// (the Heart), none of which our queue posts.</summary>
+    /// so it never shows the button; an object in Data1 (22, 48) or Data2 (26), its position; a tile packed in
+    /// Data2, y high (36, 37: <c>0x004C4C31</c>). DK2 also checks a thing's kind (<c>+0x12</c>), which ours does
+    /// not. Not built: types 85 to 87 (the Heart), which our queue never posts.</summary>
     public (float X, float Y)? Location(WorldState world, in PlayerMessage message)
     {
         if (world is null)
@@ -255,6 +264,12 @@ public sealed class MessageTabsView
                 return CreatureAt(world, message.Data1);
             case 32: case 33: case 34: case 35: case 42: case 44: case 45:
                 return message.Data1 < 0xFF ? RoomAt(world, message.Data2) : null;
+            case 22: case 48:
+                return ObjectAt(world, message.Data1);
+            case 26:
+                return ObjectAt(world, message.Data2);
+            case 36: case 37:
+                return ((message.Data2 & 0xFFFF) + .5f, (message.Data2 >> 16) + .5f);
             case 25: case 61: case 66:
                 return RoomAt(world, message.Data2);
             default:
@@ -289,6 +304,18 @@ public sealed class MessageTabsView
     {
         return world.CreatureById(id) is CreatureState creature
             ? (creature.PosX / (float)DK2.Core.Fp32.One, creature.PosY / (float)DK2.Core.Fp32.One) : null;
+    }
+
+    private static (float, float)? ObjectAt(WorldState world, int id)
+    {
+        if (world.ObjectById(id) is not ObjectState thing)
+        {
+            return null;
+        }
+
+        TilePos at = world.TilePosition(thing.TileIndex);
+        return thing.PosX != 0 || thing.PosY != 0
+            ? (thing.PosX / (float)DK2.Core.Fp32.One, thing.PosY / (float)DK2.Core.Fp32.One) : (at.X + .5f, at.Y + .5f);
     }
 
     private (float, float)? RoomAt(WorldState world, int firstSlab)

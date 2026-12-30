@@ -69,6 +69,13 @@ public sealed class RoomBuildSystem : ISimulationSystem
 
             if (!prechecked)
             {
+                // 0x004C7056: a drag that costs too much says so when its side differences multiply to over 2.
+                if (cost > GoldStore.Total(world, command.PlayerId)
+                    && Math.Abs(command.Press.X - command.Release.X) * Math.Abs(command.Press.Y - command.Release.Y) > 2)
+                {
+                    world.Messages.Post(world, command.PlayerId.Value, PlayerMessageKind.TrainingUnpaid, PlayerMessageQueue.DragUnpaidVariant, 0);
+                }
+
                 context.Emit(SystemName, "build_refused", $"player={command.PlayerId} room={room.Name} drag_cost={cost}");
                 return;
             }

@@ -84,6 +84,7 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             }
 
             PlayerId playerId = player.PlayerId;
+            world.Messages.Post(world, playerId.Value, PlayerMessageKind.PaydayStarted, 0, 0);   // 0x004BE1E3, before the walk
             int billed = 0;
             int creatures = 0;
             int skipped = 0;
@@ -262,8 +263,8 @@ public sealed class PaydaySystem : ICreatureUpdateStep
     /// unruined Heart with gold whose position (<c>+0x2B</c>) the creature can reach (word 0x80) and is
     /// strictly nearest. Then a random chain tile (<c>0x004E4D90(room, 1, 0)</c>, one draw), followed round
     /// the chain to the first that holds a store pile or nothing at all; <c>random(8)</c> picks one of
-    /// eight points in it (<c>0x00698C20</c>) and the walk resumes 188 (word 0xE8). No room with gold is
-    /// message 0x37's case, the rest 0x2B's; ours records both as events.</summary>
+    /// eight points in it (<c>0x00698C20</c>) and the walk resumes 188 (word 0xE8). No room with gold posts
+    /// 55 variant 1 (<c>0x004724DF</c>), every other failure 43 for a Treasury (<c>0x00472668</c>).</summary>
     private void SetOutForTheTreasury(
         SimulationContext context, CreatureState creature, CreatureDef definition)
     {
@@ -328,9 +329,14 @@ public sealed class PaydaySystem : ICreatureUpdateStep
             }
         }
 
-        // Nothing to walk to. The original distinguishes the two cases with two
-        // different messages, and so does this - a keeper with no treasury at
-        // all has a different problem from one whose treasury is empty.
+        if (withGold == 0)
+        {
+            world.Messages.Post(world, creature.OwnerPlayerId, PlayerMessageKind.TrainingUnpaid, PlayerMessageQueue.NoGoldVariant, 0);
+        }
+        else
+        {
+            world.Messages.PostRoom(world, creature.OwnerPlayerId, PlayerMessageKind.RoomUnreachable, RoomTypeId.Treasury);
+        }
         creature.PayAttemptsFailed++;
         context.Emit(SystemName, "wages_unreachable",
             $"creature={creature.Id} type={definition.Name} " +

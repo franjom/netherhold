@@ -212,8 +212,9 @@ replays. A menu33 button reuses 0x004288C0 to close it.
 
 `MessageTypeTable` holds the 100 rows' string references and graphics and the 28 variant lists,
 copied from the bytes at `0x006A0B00` and `0x006A0000..`. `MessageTabsView` captures the tabs as
-section 2-3 read them, keeping the opened and dismissed bits and the slide stamps out of the
-simulation (first seen by the view stands in for the record's `+0x2C` stamp). `MessageTabsHud` (the Unity `ClassicMessageTabs` is a
+section 2-3 read them. The opened and dismissed bits and the string reference live in the queue's record
+(`MessageTabState`), saved but not hashed; first seen by the view stands in for the `+0x2C` stamp, whose clock
+is Windows' uptime (`0x005B5D70`), so a loaded tab has landed (Q2390). `MessageTabsHud` (the Unity `ClassicMessageTabs` is a
 facade over it)
 draws Review Objective and the slots, puts the hovered message's text on the status line, opens
 the message panel on a left click and dismisses on a right click; the panel has exit and tick, and

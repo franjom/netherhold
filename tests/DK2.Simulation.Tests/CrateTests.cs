@@ -252,6 +252,8 @@ public class CrateTests
         Assert.True(CrateRules.IsListedIn(world, db, Workshop(db, world), crate));
         Assert.Equal(2, sink.Events.Count(e => e.Kind == "crate_celebrated"));
         Assert.Equal(1, world.Player(Keeper).ItemsManufactured);
+        PlayerMessage told = Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.ItemManufactured);   // 0x004F540E
+        Assert.Equal((Keeper, (int)DoorCrate, crate.Id), (told.PlayerId.Value, told.Data1, told.Data2));
     }
 
     /// <summary>State 68 (<c>0x00470B20</c>) draws the celebration's play count, <c>random(2)</c>, for a

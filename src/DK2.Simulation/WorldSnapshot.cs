@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 660;
+    private const int FormatVersion = 661;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -402,6 +402,7 @@ public static class WorldSnapshot
             w.Write(p.CameraPathEndTick);
             w.Write(p.CasinoParties);
             w.Write(p.GraveyardWantedPosted);
+            w.Write(p.NoGoldPostedUntil.Value);
             w.Write(p.ReaperReadinessSpoken);
             w.Write(p.Availabilities.Count);
             foreach (AvailabilityState availability in p.Availabilities)
@@ -1496,6 +1497,7 @@ public static class WorldSnapshot
                 CameraPathEndTick = r.ReadInt64(),
                 CasinoParties = r.ReadInt32(),
                 GraveyardWantedPosted = r.ReadBoolean(),
+                NoGoldPostedUntil = new GameTick(r.ReadInt64()),
                 ReaperReadinessSpoken = r.ReadBoolean(),
                 Availabilities = [],
                 EntranceInfo = [],

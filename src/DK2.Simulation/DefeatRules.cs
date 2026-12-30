@@ -134,6 +134,7 @@ public static class DefeatRules
             ManaRules.SetOwner(world, database, ref tile, PlayerIds.Neutral);
             tile.KeptManaGain = 0;
             SlabChain.KickNeighbours(world, database, i);   // Tile_SetTerrain's 0x004E44E0 (ADR-0406)
+            TileOwnerMessages.Post(world, database, i, playerId);
             fallen++;
         }
 

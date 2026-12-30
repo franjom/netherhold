@@ -35,8 +35,8 @@ The dumper `0x004C3F20` names the following fields; the writers and serializers
 | `+0x1F`, `+0x23` | u32 each | Data1 and Data2 |
 | `+0x27` | u8 | NeedsTab |
 | `+0x28` | u16 | ComputerPlayerFlags; bit 0 means handled |
-| `+0x2A` | u16 | initialized to zero; purpose UNKNOWN |
-| `+0x2C` | u32 | system-time stamp; behavioural use UNKNOWN |
+| `+0x2A` | u16 | the interface's bits: 4 dismissed, 8 opened (message-tabs.md section 2) |
+| `+0x2C` | u32 | milliseconds of Windows' uptime at the post (`0x005B5D88`); only the tab's slide reads it |
 | `+0x30`, `+0x34` | pointer each | next and previous active/free records |
 
 `0x004C43B0` saves the queue header and all 256 records. Reading a message or
@@ -152,7 +152,7 @@ Data2 is a thing tag where stated, not a stable index. Every type the keeper's w
 | 17, 18 | `0x00478B80`, 60 sites | Creature owner (`+0x28`); selector / creature tag | Not never-angry; the add changed the band and the amount is positive; band 1 posts 17, band 2 posts 18 and fires trigger event 11 | posts §4; event 11 not fired |
 | 17, 18 | `0x00478C30`, one site (`0x004D6A68`) | as above | The percentage adder `0x004870E0`, same tests | messages built; event 11 missing ([Q1245](functions/00478C30.md)) |
 | 32 or 33, 35 | `0x004E5650` | New owner 32 (33 when the old owner is neutral), old owner 35; room type / room tag | Whole-room transfer | §4 |
-| 32, 35 | `0x0044FC40` | New / old owner; 287 / 0 | The tile set to terrain 31 or 32 (it makes object 101 or 108 there) changes owner; skipped under world `+0x7239` bit 6 | unbuilt |
+| 32, 35 | `0x0044FC40` | New / old owner; 287 / 0 | The tile set to terrain 31 or 32 (it makes object 101 or 108 there) changes owner; skipped under world `+0x7239` bit 6, set while a level loads (`0x0050E658`) or a save is restored | built (`TileOwnerMessages`) |
 | 34 | `0x00466080` | Room owner; room type / room tag | A worker enters state 18 against an enemy room | built (`ImpTaskSystem.PostRoomAttacked`) |
 | 34 | `0x00497DF0` (`0x00497F29`) | Tile owner; room type / room tag | A Good creature's action-11 blow that leaves the tile a room (`room-health.md` §4) | built (`TileWorkSystem.PostThreat`) |
 | 41, 42, 43 | rows below | Room's owner; room type / 0 | Per producer | §4 |

@@ -227,6 +227,43 @@ public sealed class ResearchTreeTests
         Assert.Equal(0, world.Player(Keeper).ResearchTarget);
     }
 
+    /// <summary>Q1461: 0x004E1032 for a new spell's book.</summary>
+    [Fact]
+    public void ANewSpellsBookIsTold()
+    {
+        GameDatabase db = Db(cost: 40);
+        WorldState world = World(db);
+        Researcher(db, world);
+        Simulation(db, world).Sim.Run(Second * 12);
+        PlayerMessage told = Assert.Single(world.Messages.Entries);
+        Assert.Equal((PlayerMessageKind.SpellResearched, Keeper, Assert.Single(Books(world)).Id, 0),
+            (told.Kind, told.PlayerId.Value, told.Data1, told.Data2));
+    }
+
+    /// <summary>Q1461: 0x004E0F60 for an upgrade, then 0x004C30CB, once, as nothing is left.</summary>
+    [Fact]
+    public void AnUpgradeAndTheEndOfTheListAreTold()
+    {
+        GameDatabase db = Db(cost: 40);
+        WorldState world = World(db, createImp: Available, door: Available);
+        Researcher(db, world);
+        Simulation(db, world).Sim.Run(Second * 12);
+        Assert.Equal([(PlayerMessageKind.SpellUpgraded, Keeper, CreateImp, 0), (PlayerMessageKind.ResearchFinished, Keeper, 0, 0)],
+            world.Messages.Entries.Select(m => (m.Kind, m.PlayerId.Value, m.Data1, m.Data2)));
+    }
+
+    /// <summary>Only the spell arm of the grant posts: a door's book is told to nobody.</summary>
+    [Fact]
+    public void ADoorsBookIsNotTold()
+    {
+        GameDatabase db = Db(cost: 40);
+        WorldState world = World(db, createImp: Available);
+        Researcher(db, world);
+        Simulation(db, world).Sim.Run(Second * 12);
+        Assert.Single(Books(world));
+        Assert.Empty(world.Messages.Entries);
+    }
+
     [Fact]
     public void AFullShelfSpendsNothing_AndThePointsKeepBanking()
     {

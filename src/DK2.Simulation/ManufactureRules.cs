@@ -229,6 +229,7 @@ public static class ManufactureRules
         keeper.ManufacturePoints = 0;
         keeper.ManufactureQueue.RemoveAt(0);
         keeper.ItemsManufactured++;
+        world.Messages.Post(world, workshop.OwnerPlayerId, PlayerMessageKind.ItemManufactured, crate.ObjectTypeId, crate.Id);   // 0x004F540E
         return crate;
     }
 

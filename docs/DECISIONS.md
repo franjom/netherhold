@@ -12131,7 +12131,7 @@ graphic come from the type table copied into `MessageTypeTable`; text resolves t
 Speech.str, the level table or Text.str by the reference's band.
 
 **Consequences.** Every message our queue posts now tabs and flashes until opened; types 17 and 18
-take the creature's own unhappy or angry line, and the panel has the goto button. A reload forgets which tabs were opened or dismissed (DK2 saves the bits with the record).
+take the creature's own unhappy or angry line, and the panel has the goto button. Since 2026-12-30 (Q2390) the two bits and the string reference sit in the queue's record, saved as in DK2 and never hashed, so a reload keeps them.
 Sound playback follows ADR-0583/0621; the Ally button and name substitution remain open
 (message-tabs.md §8).
 

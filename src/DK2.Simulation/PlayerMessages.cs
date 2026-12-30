@@ -71,9 +71,49 @@ public enum PlayerMessageKind : uint
     AlarmRaised = 47,
 
     /// <summary>Type 55: training the keeper cannot pay for. Both Training hooks pass Data1 5,
-    /// a 240-second row of subtable <c>0x006A0690</c> (1–4 are 20 seconds and raised by no hook
-    /// built here; 1 alone is under the <c>+0xF56</c> deadline, which is not built).</summary>
+    /// a 240-second row of subtable <c>0x006A0690</c>. The other rows last 20 seconds: 1 is a wage no
+    /// room holds gold for, at most once in 120 seconds (<see cref="PlayerState.NoGoldPostedUntil"/>); 2 a
+    /// room drag beyond the keeper's money.</summary>
     TrainingUnpaid = 55,
+
+    /// <summary>Type 5: a hero party's member of type 21, the King, was made (<c>0x0051A27C</c>), to every
+    /// player; Data1 1, Data2 the creature. The names from here to 49 are ours.</summary>
+    KingArrived = 5,
+
+    /// <summary>Type 22: research put a new spell's book on a shelf (<c>0x004E1032</c>); Data1 the book. Row
+    /// <c>0x200A</c>: ten seconds, tab, no duplicates.</summary>
+    SpellResearched = 22,
+
+    /// <summary>Type 23: research upgraded a spell (<c>0x004E0F60</c>); Data1 the spell, 1 to 13 (subtable
+    /// <c>0x0069FFB0</c>, 20 seconds, no default row).</summary>
+    SpellUpgraded = 23,
+
+    /// <summary>Type 24: the list has nothing left to research (<c>0x004C30CB</c>); zero payload. Row
+    /// <c>0x601E</c>: thirty seconds, tab, duplicates allowed.</summary>
+    ResearchFinished = 24,
+
+    /// <summary>Type 26: the Workshop made a crate (<c>0x004F540E</c>); Data1 its object type, Data2 the crate
+    /// (subtable <c>0x006A0838</c>, 30 seconds, no default row).</summary>
+    ItemManufactured = 26,
+
+    /// <summary>Type 36: a hero knocked down the only room of its type (<c>0x00497F7D</c>); Data1 the room
+    /// type, Data2 the tile, y in the high word (subtable <c>0x006A02B8</c>).</summary>
+    OnlyRoomDestroyed = 36,
+
+    /// <summary>Type 37: as 36 while the keeper has another room of the type (<c>0x006A0348</c>).</summary>
+    RoomDestroyed = 37,
+
+    /// <summary>Type 46: the recipient's pay day has come (<c>0x004BE1E3</c>); zero payload. Row
+    /// <c>0x2032</c>: fifty seconds, tab, no duplicates.</summary>
+    PaydayStarted = 46,
+
+    /// <summary>Type 48: a Special lies on a tile that became the recipient's (<c>0x00450078</c>); Data1 the
+    /// object. Row <c>0x200A</c>: ten seconds, tab, no duplicates.</summary>
+    SpecialClaimed = 48,
+
+    /// <summary>Type 49: the recipient used a Special (<c>0x004A3FC0</c>); Data1 its variant (subtable
+    /// <c>0x006A05A0</c>, 20 seconds); duplicates allowed.</summary>
+    SpecialUsed = 49,
 
     /// <summary>Type 57: a creature of the recipient's was converted in another keeper's Torture
     /// Chamber, posted to the old owner before the owner changes (<c>0x004F2827</c>); Data1 the
@@ -180,6 +220,9 @@ public readonly record struct PlayerMessage(
     uint Id, PlayerId PlayerId, PlayerMessageKind Kind, int Data1, int Data2,
     uint Age, uint Timeout, bool NeedsTab, bool Handled)
 {
+    /// <summary>The interface's own part of the record.</summary>
+    public MessageTabState Tab { get; init; }
+
     /// <summary>The room type a room message (41 to 43) carries in Data1; null for any other kind.</summary>
     public RoomTypeId? Room
     {
@@ -197,6 +240,14 @@ public readonly record struct PlayerMessage(
         hash.Add(NeedsTab); hash.Add(Handled);
     }
 }
+
+/// <summary>What the recipient's interface keeps in a message's record, as DK2 does: the bits at <c>+0x2A</c>
+/// (4 dismissed, 8 opened) and the string reference at <c>+0x0F</c>. No packet writes them and no rule reads
+/// them, so they are saved (<c>0x004C42E0</c>) and never hashed.</summary>
+/// <param name="Seen">Ours: the interface has met the record, so it has been spoken and its slide has begun. DK2
+/// does both at the post; its slide stamp at <c>+0x2C</c> counts Windows' uptime, so after a load the slide is over.</param>
+/// <param name="Reference">The string reference taken when the record was first seen; meaningless until then.</param>
+public readonly record struct MessageTabState(bool Seen, bool Opened, bool Dismissed, int Reference);
 
 /// <summary>The shared retained queue: the two combat position messages, the mood pair, the
 /// room-ownership family, mana pressure, room needs, Alarm, scripted speech and first arrivals.
@@ -228,8 +279,29 @@ public sealed partial class PlayerMessageQueue
     {
         return kind is PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.LowManaWarning or PlayerMessageKind.ManaShortfall
             or PlayerMessageKind.TrainingUnpaid or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.TempleOffering
+            or PlayerMessageKind.KingArrived or PlayerMessageKind.SpellUpgraded or PlayerMessageKind.ItemManufactured
+            or PlayerMessageKind.SpecialUsed || IsRoomDestroyedMessage(kind)
         || IsRoomMessage(kind) || IsOwnershipMessage(kind);
     }
+
+    /// <summary>36 and 37, whose subtables (<c>0x006A02B8</c>, <c>0x006A0348</c>) list 32's types without the Portal (3),
+    /// 20 seconds each, and a named default row.</summary>
+    public static bool IsRoomDestroyedMessage(PlayerMessageKind kind)
+    {
+        return kind is PlayerMessageKind.OnlyRoomDestroyed or PlayerMessageKind.RoomDestroyed;
+    }
+
+    /// <summary>26's rows (<c>0x006A0838</c>): the crates of the shipped traps and doors.</summary>
+    private static bool IsListedCrate(int objectTypeId)
+    {
+        return objectTypeId is 5 or (>= 36 and <= 44) or (>= 52 and <= 57) or 92;
+    }
+
+    /// <summary>The variant a wage that no room holds gold for posts 55 with (<c>0x004724C6</c>).</summary>
+    public const int NoGoldVariant = 1;
+
+    /// <summary>The variant a room drag beyond the keeper's money posts 55 with (<c>0x004C7078</c>).</summary>
+    public const int DragUnpaidVariant = 2;
 
     /// <summary>The room-ownership family 32 to 35, whose subtables share one shape.</summary>
     public static bool IsOwnershipMessage(PlayerMessageKind kind)
@@ -243,7 +315,8 @@ public sealed partial class PlayerMessageQueue
     /// nonzero string and timeout zero, so the record lasts until the next sweep.</summary>
     public static int? OwnershipLifetimeSeconds(PlayerMessageKind kind, int room)
     {
-        bool listed = room is (>= 1 and <= 4) or (>= 6 and <= 17) or 22
+        bool listed = room is 1 or 2 or 4 or (>= 6 and <= 17) or 22
+            || (room == 3 && !IsRoomDestroyedMessage(kind))
             || (room == 287 && kind != PlayerMessageKind.RoomAttacked);
         return !listed ? null : kind == PlayerMessageKind.RoomAttacked ? 30 : 20;
     }
@@ -311,6 +384,9 @@ public sealed partial class PlayerMessageQueue
         // clear, and a new record sets it (0x004C5650): once a player a level (Q544).
         bool graveyardWanted = kind is PlayerMessageKind.RoomNeeded or PlayerMessageKind.RoomWanted
             && data1 == (int)RoomTypeId.Graveyard;
+        // 55 with Data1 1 passes +0xF56 (0x004C5599) once the turn has reached it, and a new record moves
+        // it 120 seconds on (0x004C56C4).
+        bool noGold = kind == PlayerMessageKind.TrainingUnpaid && data1 == NoGoldVariant;
         uint timeout = kind switch
         {
             PlayerMessageKind.MultiplayerTransfer when data1 is 6 or 7 => (uint)SimulationTiming.TicksFromSeconds(30),
@@ -351,7 +427,17 @@ public sealed partial class PlayerMessageQueue
                 (uint)SimulationTiming.TicksFromSeconds(seconds),
             // 42's terminator row names a string, so an unlisted room keeps its record until the next sweep.
             PlayerMessageKind.RoomFull or PlayerMessageKind.RoomUnequipped when RoomLifetimeSeconds(kind, (RoomTypeId)data1) is null => 0,
-            _ when IsOwnershipMessage(kind) =>
+            PlayerMessageKind.KingArrived when data1 is >= 1 and <= 4 => (uint)SimulationTiming.TicksFromSeconds(20),
+            PlayerMessageKind.SpellUpgraded when data1 is >= 1 and <= 13 => (uint)SimulationTiming.TicksFromSeconds(20),
+            PlayerMessageKind.ItemManufactured when IsListedCrate(data1) => (uint)SimulationTiming.TicksFromSeconds(30),
+            // The rows without a default name no string there, which discards the message (0x004C4893).
+            PlayerMessageKind.KingArrived or PlayerMessageKind.SpellUpgraded or PlayerMessageKind.ItemManufactured => uint.MaxValue,
+            PlayerMessageKind.SpellResearched or PlayerMessageKind.SpecialClaimed => (uint)SimulationTiming.TicksFromSeconds(10),
+            PlayerMessageKind.ResearchFinished => (uint)SimulationTiming.TicksFromSeconds(30),
+            PlayerMessageKind.PaydayStarted => (uint)SimulationTiming.TicksFromSeconds(50),
+            PlayerMessageKind.SpecialUsed when data1 is 2 or (>= 6 and <= 8) or (>= 10 and <= 18) =>
+                (uint)SimulationTiming.TicksFromSeconds(20),
+            _ when IsOwnershipMessage(kind) || IsRoomDestroyedMessage(kind) =>
                 OwnershipLifetimeSeconds(kind, data1) is int lasts ? (uint)SimulationTiming.TicksFromSeconds(lasts) : 0,
             PlayerMessageKind.LowManaWarning or PlayerMessageKind.ManaShortfall or PlayerMessageKind.TrainingUnpaid
                 or PlayerMessageKind.RoomNeeded or PlayerMessageKind.RoomFull or PlayerMessageKind.RoomUnreachable =>
@@ -364,7 +450,8 @@ public sealed partial class PlayerMessageQueue
         }
 
         if (world.Player(recipient).Status != PlayerStatus.Playing
-            || !world.Triggers.NotificationsEnabled && kind is not (PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech))
+            || !world.Triggers.NotificationsEnabled && kind is not (PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech
+                or PlayerMessageKind.SpecialClaimed or PlayerMessageKind.SpecialUsed))
         {
             return null;
         }
@@ -374,9 +461,15 @@ public sealed partial class PlayerMessageQueue
             return null;
         }
 
+        if (noGold && world.Player(recipient).NoGoldPostedUntil > world.CurrentTick)
+        {
+            return null;
+        }
+
         if (kind is not (PlayerMessageKind.TempleOffering or PlayerMessageKind.RoomLost or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
             or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked or PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.QuickSaveLoaded
-            or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech)
+            or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech
+            or PlayerMessageKind.ResearchFinished or PlayerMessageKind.SpecialUsed)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)
         {
             return retained;
@@ -405,6 +498,11 @@ public sealed partial class PlayerMessageQueue
             world.Player(recipient).GraveyardWantedPosted = true;
         }
 
+        if (noGold)
+        {
+            world.Player(recipient).NoGoldPostedUntil = new GameTick(world.CurrentTick.Value + SimulationTiming.TicksFromSeconds(120));
+        }
+
         return added;
     }
 
@@ -428,6 +526,20 @@ public sealed partial class PlayerMessageQueue
         if (index >= 0)
         {
             _entries[index] = _entries[index] with { Handled = true };
+        }
+    }
+
+    /// <summary>The interface writes its part of a record (<c>0x0042404C</c>, <c>0x00424285</c>), with no packet.
+    /// A record already gone takes nothing.</summary>
+    public void SetTab(uint id, MessageTabState tab)
+    {
+        for (int i = 0; i < _entries.Count; i++)
+        {
+            if (_entries[i].Id == id)
+            {
+                _entries[i] = _entries[i] with { Tab = tab };
+                return;
+            }
         }
     }
 
@@ -486,19 +598,23 @@ public sealed partial class PlayerMessageQueue
             writer.Write(m.Id); writer.Write(m.PlayerId.Value); writer.Write((uint)m.Kind);
             writer.Write(m.Data1); writer.Write(m.Data2); writer.Write(m.Age); writer.Write(m.Timeout);
             writer.Write(m.NeedsTab); writer.Write(m.Handled);
+            writer.Write(m.Tab.Seen); writer.Write(m.Tab.Opened); writer.Write(m.Tab.Dismissed); writer.Write(m.Tab.Reference);
         }
     }
 
     internal void Read(BinaryReader reader)
     {
         _nextId = reader.ReadUInt32();
-        int count = SaveReader.Count(reader, "retained messages", 27, Capacity);
+        int count = SaveReader.Count(reader, "retained messages", 34, Capacity);
         _entries.Clear();
         for (int i = 0; i < count; i++)
         {
             _entries.Add(new PlayerMessage(reader.ReadUInt32(), reader.ReadByte(),
                 (PlayerMessageKind)reader.ReadUInt32(), reader.ReadInt32(), reader.ReadInt32(),
-                reader.ReadUInt32(), reader.ReadUInt32(), reader.ReadBoolean(), reader.ReadBoolean()));
+                reader.ReadUInt32(), reader.ReadUInt32(), reader.ReadBoolean(), reader.ReadBoolean())
+            {
+                Tab = new MessageTabState(reader.ReadBoolean(), reader.ReadBoolean(), reader.ReadBoolean(), reader.ReadInt32()),
+            });
         }
     }
 }

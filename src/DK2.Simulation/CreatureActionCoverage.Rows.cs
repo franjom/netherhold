@@ -28,7 +28,7 @@ public static partial class CreatureActionCoverage
         rows.Add(Built(9, typeof(ClaimActionRules), nameof(ClaimActionRules.BeginWallAttack), "state 185",
             "shared pre-conversion events and immediate fog timing remain partial (functions/00498BB0.md)"));
         rows.Add(Built(10, typeof(ClaimActionRules), "Begin", "state 18", "definitions without timing use WorkCadence"));
-        rows.Add(Built(11, typeof(ClaimActionRules), "BeginRoomAttack", "states 180, 181, 267", "owner messages 36/37 and demolition effect 326 remain outside this action adapter"));
+        rows.Add(Built(11, typeof(ClaimActionRules), "BeginRoomAttack", "states 180, 181, 267", "demolition effect 326 remains outside this action adapter"));
         rows.Add(NeverBegun(12, $"no begin call passes 12 (room-health.md); {Table}"));
         rows.Add(Unreachable(13, "state 206", "DK2 never enters state 206 (Q455, traps.md section 11)"));
         rows.Add(NeverBegun(14, $"no begin call passes 14; {Table}"));

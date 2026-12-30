@@ -242,6 +242,93 @@ public sealed class MessageTabsViewTests
         Assert.Equal(MessageTabsView.StringReference(unhappy), new MessageTabsView(keeper).Reference(unhappy));
     }
 
+    /// <summary>Level 20 raises the King's party from a condition on level time 30 alone; the keeper hears of him (Q1754).</summary>
+    [InstallFact]
+    public void Level20TellsTheKeeperThatTheKingHasCome()
+    {
+        var level = CampaignLevelData.Load(Dk2InstallGate.Path, "Level20");
+        GameSimulation simulation = level.CreateSimulation(1, fogOfWarEnabled: true);
+        var view = new MessageTabsView(PlayerIds.FirstKeeper, level.Database);
+        PlayerMessage? told = null;
+        for (int i = 0; i < 200 && told is null; i++)
+        {
+            simulation.Tick(InputFrame.Empty);
+            foreach (PlayerMessage message in simulation.World.Messages.Entries)
+            {
+                told = message.PlayerId == PlayerIds.FirstKeeper && message.Kind == PlayerMessageKind.KingArrived ? message : told;
+            }
+        }
+
+        PlayerMessage king = told ?? throw new InvalidOperationException("The King was not announced.");
+        Assert.True(simulation.World.CurrentTick.Value >= 30 * SimulationTiming.TicksPerSecond);
+        Assert.Equal((byte)21, simulation.World.CreatureById(king.Data2)!.CreatureTypeId);
+        view.Capture(simulation.World, 1000);
+        Assert.Contains(view.Tabs, t => t.MessageId == king.Id);
+        Assert.Equal(-10000 - 1297, view.Reference(king));   // "The King has entered your realm"
+        Assert.NotNull(view.Location(simulation.World, king));
+    }
+
+    /// <summary>0x004C42E0 saves the record's first 0x30 bytes: the dismissed and opened bits (+0x2A), the slide
+    /// stamp (+0x2C) and the string reference (+0x0F). The interface writes them outside the turn, so no hash moves.</summary>
+    [InstallFact]
+    public void ALoadedGameKeepsDismissedAndOpenedTabs_AndNeitherSlidesNorSpeaksAgain()
+    {
+        var level = CampaignLevelData.Load(Dk2InstallGate.Path, "Level1");
+        GameDatabase db = level.Database;
+        GameSimulation simulation = level.CreateSimulation(1, fogOfWarEnabled: false);
+        WorldState world = simulation.World;
+        PlayerId keeper = PlayerIds.FirstKeeper;
+        CreatureState imp = world.SpawnCreature(db, db.Creatures.Values.Single(c => c.Name == "Imp").CreatureId, keeper, new TilePos(3, 4));
+        PlayerMessage Post(PlayerMessageKind kind, int data1, int data2)
+        {
+            return world.Messages.Post(world, keeper.Value, kind, data1, data2) ?? throw new InvalidOperationException("Refused.");
+        }
+
+        PlayerMessage dismissed = Post(PlayerMessageKind.HeartAttacked, 5, 6);
+        PlayerMessage opened = Post(PlayerMessageKind.CreatureUnhappy, (int)AngerComplaint.Slapped, imp.Id);
+        PlayerMessage untouched = Post(PlayerMessageKind.PrisonerRoseAsSkeleton, 0, 0);
+        ulong hash = simulation.StateHash();
+        var before = new MessageTabsView(keeper, db);
+        before.Capture(world, 1000);
+        Assert.Equal(3, before.Speech.Pending.Count);
+        before.DismissTab(0);
+        before.Capture(world, 1010);
+        before.OpenTab(0);
+        Assert.Equal(hash, simulation.StateHash());
+        world.RemoveCreature(imp.Id);   // its line was taken at the post
+        byte[] saved = WorldSnapshot.ToBytes(simulation);
+        // Posted, but never met by the interface: a loaded game still tells it.
+        PlayerMessage unmet = Post(PlayerMessageKind.LowManaWarning, 1, 0);
+        byte[] savedUnmet = WorldSnapshot.ToBytes(simulation);
+
+        GameSimulation resumed = WorldSnapshot.FromBytes(saved, db);
+        WorldState loaded = resumed.World;
+        var after = new MessageTabsView(keeper, db);
+        after.Capture(loaded, 50);
+
+        Assert.DoesNotContain(after.Tabs, t => t.MessageId == dismissed.Id);
+        Assert.Equal([(opened.Id, 88), (untouched.Id, 176)], after.Tabs.Select(t => (t.MessageId, t.LocalX)));
+        Assert.Equal(-10000 - 589, after.Reference(opened));
+        Assert.Empty(after.Sounds.Pending);
+        Assert.Empty(after.Speech.Pending);
+        bool flashed = false;
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(0, after.Tabs[0].Frame);
+            flashed |= after.Tabs[1].Frame == 2;
+            resumed.Tick(InputFrame.Empty);
+            after.Capture(loaded, 60);
+        }
+
+        Assert.True(flashed);
+
+        after = new MessageTabsView(keeper, db);
+        after.Capture(WorldSnapshot.FromBytes(savedUnmet, db).World, 50);
+        Assert.Equal(unmet.Id, after.Tabs[2].MessageId);
+        Assert.True(after.Tabs[2].LocalX > 1020);
+        Assert.Single(after.Speech.Pending);
+    }
+
     /// <summary>0x004C4BE0 per type, through 0x004C3DC0's tile centre: a tile, a live creature, a
     /// room's centre, or nothing (the goto button hides).</summary>
     [InstallFact]
@@ -260,6 +347,15 @@ public sealed class MessageTabsViewTests
         Assert.Equal((5.5f, 6.5f), view.Location(world, Message(PlayerMessageKind.HeartAttacked, 5, 6)));
         Assert.Null(view.Location(world, Message(PlayerMessageKind.CombatStarted, 5, 6)));
         Assert.Null(view.Location(world, Message(PlayerMessageKind.LowManaWarning, 1, 0)));
+        // 36 and 37 pack the tile in Data2 (0x004C4C31); 22 and 48 name an object in Data1 (0x004C4D59), 26 in Data2 (0x004C4DD9).
+        Assert.Equal((6.5f, 5.5f), view.Location(world, Message(PlayerMessageKind.OnlyRoomDestroyed, 1, (5 << 16) | 6)));
+        Assert.Equal((6.5f, 5.5f), view.Location(world, Message(PlayerMessageKind.RoomDestroyed, 1, (5 << 16) | 6)));
+        ObjectState box = world.SpawnObject(db, 117, PlayerIds.Neutral, world.TileIndex(new TilePos(9, 4)));
+        (float X, float Y)? there = (9.5f, 4.5f);
+        Assert.Equal(there, view.Location(world, Message(PlayerMessageKind.SpellResearched, box.Id, 0)));
+        Assert.Equal(there, view.Location(world, Message(PlayerMessageKind.SpecialClaimed, box.Id, 0)));
+        Assert.Equal(there, view.Location(world, Message(PlayerMessageKind.ItemManufactured, 52, box.Id)));
+        Assert.Null(view.Location(world, Message(PlayerMessageKind.SpecialClaimed, 9999, 0)));
 
         CreatureState imp = world.SpawnCreature(db, db.Creatures.Values.Single(c => c.Name == "Imp").CreatureId, keeper, new TilePos(3, 4));
         Assert.Equal((imp.PosX / (float)Fp32.One, imp.PosY / (float)Fp32.One),
