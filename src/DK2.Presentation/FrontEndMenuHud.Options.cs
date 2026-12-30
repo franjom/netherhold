@@ -50,6 +50,8 @@ public sealed partial class FrontEndMenuHud
     private void UpdateOptionsPointer(FrontEndPointer pointer, int wheel, double now)
     {
         OptionsPagesController? options = Model.Options;
+        // Followed on every page: a button still down from the page before is no press here.
+        bool press = pointer.PrimaryHeld && !_optionHeld; _optionHeld = pointer.PrimaryHeld;
         if (options == null || Model.Page != options.Page)
         {
             if (options != null && _dragSlider != null)
@@ -60,7 +62,6 @@ public sealed partial class FrontEndMenuHud
             return;
         }
 
-        bool press = pointer.PrimaryHeld && !_optionHeld; _optionHeld = pointer.PrimaryHeld;
         var point = new FrontEndPoint(pointer.X, pointer.Y);
         if (Model.Page == FrontEndPage.Controls && _keysBar != null)
         {

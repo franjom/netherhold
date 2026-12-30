@@ -20,7 +20,8 @@ public sealed class HorizontalSlider
     private readonly int _x, _y, _width, _side, _minimum, _maximum;
     private readonly int _thumbWidth;
     private SliderPart _held;
-    private int _grab, _dragged;
+    private int _grab, _left;
+    private float _pressX;
     private double _nextStep = double.NaN;
 
     public HorizontalSlider(FrontEndRect rect, int minimum, int maximum, bool fixedThumb)
@@ -38,6 +39,7 @@ public sealed class HorizontalSlider
         _maximum = maximum;
         _thumbWidth = fixedThumb ? FixedThumb : Math.Max(MinimumThumb, BarWidth / (maximum - minimum + 1));
         Value = minimum;
+        PlaceThumb();
     }
 
     public int Value { get; private set; }
@@ -80,7 +82,7 @@ public sealed class HorizontalSlider
     {
         get
         {
-            return new FrontEndRect(ThumbX, _y, _thumbWidth, _side);
+            return new FrontEndRect(_left, _y, _thumbWidth, _side);
         }
     }
 
@@ -92,21 +94,13 @@ public sealed class HorizontalSlider
         }
     }
 
-    private int ThumbX
-    {
-        get
-        {
-            return _held == SliderPart.Thumb ? _dragged
-                : _x + _side + (_maximum == _minimum ? 0 : (Value - _minimum) * (BarWidth - _thumbWidth) / (_maximum - _minimum));
-        }
-    }
-
     /// <summary>Takes the setting's value; a held slider keeps its own.</summary>
     public void Show(int value)
     {
         if (!Holding)
         {
             Value = Math.Clamp(value, _minimum, _maximum);
+            PlaceThumb();
         }
     }
 
@@ -115,7 +109,7 @@ public sealed class HorizontalSlider
         return x < _x || x >= _x + _width || y < _y || y >= _y + _side ? SliderPart.None
             : x < _x + _side ? SliderPart.Left
             : x >= _x + _width - _side ? SliderPart.Right
-            : x >= ThumbX && x < ThumbX + _thumbWidth ? SliderPart.Thumb : SliderPart.Bar;
+            : x >= _left && x < _left + _thumbWidth ? SliderPart.Thumb : SliderPart.Bar;
     }
 
     /// <summary>A press (<c>0x00529510</c>): an arrow steps by one, the bar steps once towards the pointer, the thumb is grabbed and takes the
@@ -128,33 +122,35 @@ public sealed class HorizontalSlider
             return null;
         }
 
+        _pressX = x;
         if (part == SliderPart.Thumb)
         {
-            _dragged = ThumbX;
-            _grab = (int)x - _dragged;
+            _grab = (int)x - _left;
             _held = part;
             Drag(x, y);
             return GuiSoundPart.Thumb;
         }
 
-        bool left = part == SliderPart.Left || part == SliderPart.Bar && x < ThumbX;
+        bool left = part == SliderPart.Left || part == SliderPart.Bar && x < _left;
         _held = part;
         _nextStep = double.NaN;
         Step(left ? -1 : 1);
         return left ? GuiSoundPart.Left : GuiSoundPart.Right;
     }
 
-    /// <summary>A grabbed thumb follows the pointer only while the pointer is on the bar (<c>0x0052979C</c>-<c>0x005297CA</c>); the value is
-    /// <c>min + (x - bar) * (max - min + 1) / bar width</c>, whole units (<c>0x00529970</c>).</summary>
+    /// <summary>One update of a held slider. A grabbed thumb follows the pointer only while the pointer is on the bar (<c>0x0052979C</c>-<c>0x005297CA</c>);
+    /// the value is <c>min + (x - bar) * (max - min + 1) / bar width</c>, whole units (<c>0x00529970</c>). A bar press whose step brought the thumb
+    /// under the press's point follows too, by the offset of the last grab, as long as the thumb covers that point (<c>0x0052974F</c>).</summary>
     public void Drag(float x, float y)
     {
         int bar = _x + _side;
-        if (_held != SliderPart.Thumb || x < bar || x >= bar + BarWidth || y < _y || y >= _y + _side)
+        bool follows = _held == SliderPart.Thumb || _held == SliderPart.Bar && _pressX >= _left && _pressX < _left + _thumbWidth;
+        if (!follows || x < bar || x >= bar + BarWidth || y < _y || y >= _y + _side)
         {
             return;
         }
 
-        _dragged = Math.Clamp((int)x - _grab, bar, bar + BarWidth - _thumbWidth);
+        _left = Math.Clamp((int)x - _grab, bar, bar + BarWidth - _thumbWidth);
         Value = _minimum + ((int)x - bar) * (_maximum - _minimum + 1) / BarWidth;
     }
 
@@ -189,11 +185,18 @@ public sealed class HorizontalSlider
     {
         bool thumb = _held == SliderPart.Thumb;
         _held = SliderPart.None;
+        PlaceThumb();
         return thumb;
+    }
+
+    private void PlaceThumb()
+    {
+        _left = _x + _side + (_maximum == _minimum ? 0 : (Value - _minimum) * (BarWidth - _thumbWidth) / (_maximum - _minimum));
     }
 
     private void Step(int by)
     {
         Value = Math.Clamp(Value + by, _minimum, _maximum);
+        PlaceThumb();
     }
 }

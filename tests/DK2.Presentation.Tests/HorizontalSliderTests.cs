@@ -95,7 +95,7 @@ public class HorizontalSliderTests
     }
 
     [Fact]
-    public void AHeldBarStepsOnlyOnce()
+    public void AHeldBarAwayFromTheThumbStepsOnlyOnce()
     {
         HorizontalSlider slider = Volume(50);
         slider.Press(1870, 510);
@@ -103,6 +103,27 @@ public class HorizontalSliderTests
         Assert.False(slider.Repeat(1));
         Assert.False(slider.Repeat(2));
         Assert.Equal(51, slider.Value);
+    }
+
+    /// <summary>The front end's game speed: 584 wide bar from 48, 16 values, so a step is about 35 and the press's point can come under the thumb.</summary>
+    [Fact]
+    public void ABarPressWhoseStepBringsTheThumbUnderItFollowsThePointerWhileTheThumbCoversThePressPoint()
+    {
+        var slider = new HorizontalSlider(new FrontEndRect(0, 0, 680, 48), 1, 16, fixedThumb: true);
+        slider.Show(4);
+        Assert.Equal(152, slider.Thumb.X);
+        Assert.Equal(GuiSoundPart.Right, slider.Press(238, 10));
+        Assert.Equal((5, 186f), (slider.Value, slider.Thumb.X));
+        slider.Drag(238, 10);           // no grab yet: the thumb's left edge goes to the pointer
+        Assert.Equal((6, 238f), (slider.Value, slider.Thumb.X));
+        slider.Drag(230, 10);
+        Assert.Equal(230, slider.Thumb.X);
+        slider.Drag(300, 10);           // the thumb leaves the press's point, and that ends it
+        Assert.Equal((7, 300f), (slider.Value, slider.Thumb.X));
+        slider.Drag(400, 10);
+        Assert.Equal(7, slider.Value);
+        Assert.False(slider.Release());
+        Assert.Equal(48 + 6 * 520 / 15, slider.Thumb.X);
     }
 
     [Fact]

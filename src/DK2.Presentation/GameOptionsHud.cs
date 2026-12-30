@@ -49,6 +49,8 @@ public sealed class GameOptionsHud
     private readonly Func<int, BitmapFont> _font;
     private readonly Func<KeyScanCode, string> _keyName;
     private readonly List<Part> _parts = new List<Part>();
+    /// <summary>The shown page's sliders by setting: DK2's widgets live as long as their page, and one keeps its last grab's offset.</summary>
+    private readonly Dictionary<ushort, HorizontalSlider> _sliders = new Dictionary<ushort, HorizontalSlider>();
     private readonly List<((HudText Text, int Width, int Height)?[] Cells, bool Enabled, GameAction Action)> _rows = new List<((HudText Text, int Width, int Height)?[] Cells, bool Enabled, GameAction Action)>();
     private readonly List<(HudRect Rect, Hit Kind, int Index)> _hits = new List<(HudRect Rect, Hit Kind, int Index)>();
     private readonly TextScrollBar _keyScroll = new TextScrollBar();
@@ -168,8 +170,11 @@ public sealed class GameOptionsHud
             _keyScroll.Step(_barHeld);
         }
 
-        if (_hold == Hold.Slider && _parts[_holdIndex].Slider!.Repeat(now))
+        if (_hold == Hold.Slider)
         {
+            HorizontalSlider held = _parts[_holdIndex].Slider!;
+            held.Drag(pointer.X, pointer.Y);
+            held.Repeat(now);
             Apply(_holdIndex);
         }
 
@@ -204,6 +209,12 @@ public sealed class GameOptionsHud
     {
         OptionsPagesController settings = Model.Settings;
         bool resetKeys = _shown != InGameOptionsPage.Keyboard || _height != screen.Height;
+        Release();
+        if (_shown != Model.Page)
+        {
+            _sliders.Clear();
+        }
+
         _parts.Clear(); _rows.Clear(); _dragging = false; _hasKeys = false; _barHeld = 0; _hold = Hold.None;
         _shown = Model.Page; _shownSettings = settings.Pending; _shownCapture = settings.CapturingAction; _height = screen.Height;
         if (_shown == InGameOptionsPage.None)
@@ -224,7 +235,12 @@ public sealed class GameOptionsHud
                 HudRect box = Virtual(widget.Bounds);
                 (int lo, int hi) = settings.Range(widget.Setting.Value);
                 // Record 0x00695108, the shadow slider, is the only one without 0x40 at +0x48: its thumb is a quarter of the bar.
-                part.Slider = new HorizontalSlider(new FrontEndRect(box.X, box.Y, box.Width, box.Height), lo, hi, widget.Setting.Value != 128);
+                if (!_sliders.TryGetValue(widget.Setting.Value, out part.Slider))
+                {
+                    part.Slider = new HorizontalSlider(new FrontEndRect(box.X, box.Y, box.Width, box.Height), lo, hi, widget.Setting.Value != 128);
+                    _sliders.Add(widget.Setting.Value, part.Slider);
+                }
+
                 continue;
             }
 

@@ -729,7 +729,17 @@ public sealed class FrontEndMenuHudTests
         hud.Advance(Centre(box), 0, 1);
         Shows("Tick_Toggle-0-Over");
         hud.Advance(Centre(box, true), 0, 2);
-        Shows("Tick_Toggle-1-Click");
+        Shows("Tick_Toggle-0-Click");
+        hud.Advance(new FrontEndPointer(-1, -1, true), 0, 2.1);     // dragged off: still held, and let go there it does not turn
+        Shows("Tick_Toggle-0-Click");
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 2.2);
+        Shows("Tick_Toggle-0");
+        hud.Advance(new FrontEndPointer(-1, -1, true), 0, 2.3);     // pressed elsewhere and dragged on: not its press
+        hud.Advance(Centre(box, true), 0, 2.4);
+        Shows("Tick_Toggle-0-Over");
+        hud.Advance(Centre(box), 0, 2.5);
+        Shows("Tick_Toggle-0-Over");
+        hud.Advance(Centre(box, true), 0, 2.6);
         hud.Advance(Centre(box), 0, 3);
         Shows("Tick_Toggle-1-Over");
         hud.Advance(new FrontEndPointer(-1, -1, false), 0, 4);
@@ -758,6 +768,67 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(BoxOf(sound, 137).Y * 4, Assert.Single(Draws(sound), d => d.Image.Path?.StartsWith("Tick_Toggle") == true).Rect.Y);
         Assert.NotNull(sound.LabelOf(new FrontEndWidgetId(136)));
         Assert.Null(sound.LabelOf(new FrontEndWidgetId(675)));
+    }
+
+    [Fact]
+    public void AFrontEndSlidersThumbAloneStartsTheTestSoundAndSpeechsPartsAreSilent()
+    {
+        (FrontEndMenuHud hud, OptionsPagesController options) = OptionsPage(FrontEndPage.Sound, new GameSettings { SpeechVolume = 0, MusicVolume = 0, MasterVolume = 0 });
+        using FrontEndMenuHud owned = hud;
+        uint[] Press(ushort id, float x)
+        {
+            FrontEndRect box = BoxOf(hud, id);
+            options.Sounds.Clear();
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, true), 0, 1);
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, false), 0, 1);
+            return [.. options.Sounds.Pending.Where(s => !s.Stop).Select(s => s.Id.Value)];
+        }
+
+        Assert.Equal([0x307u], Press(139, 100));
+        Assert.Equal([0x306u], Press(139, 1));
+        Assert.Equal([0x304u, 0x31Du, 0x305u], Press(139, 14));
+        Assert.Empty(Press(141, 100));
+        Assert.Equal([0x345u], Press(141, 14));
+        Assert.Equal([0x304u, 0x346u, 0x305u], Press(143, 14));
+    }
+
+    [Fact]
+    public void AnUnsupportedSliderTakesNoPressAndAPageLeftWhileHeldLetsItsSliderGo()
+    {
+        (FrontEndMenuHud graphics, OptionsPagesController fixedOptions) = OptionsPage(FrontEndPage.Graphics, new GameSettings { ShadowLevel = 0 }, shadows: false);
+        using FrontEndMenuHud first = graphics;
+        FrontEndRect shadow = BoxOf(graphics, 128);
+        graphics.Advance(new FrontEndPointer(shadow.X + 169, shadow.Y + 6, true), 0, 1);
+        Assert.Equal(0, fixedOptions.Value(128));
+        Assert.Empty(fixedOptions.Sounds.Pending);
+
+        FrontEndSession session = Session();
+        var options = new OptionsPagesController(new GameSettings { MasterVolume = 50 });
+        using FrontEndMenuHud hud = Menu(session, options: options);
+        Assert.True(session.TryShowPage(FrontEndPage.Sound));
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 1);
+        FrontEndRect box = BoxOf(hud, 139);
+        var arrow = new FrontEndPointer(box.X + 1, box.Y + 6, true);
+        hud.Advance(arrow, 0, 2);
+        Assert.Equal(49, options.Value(139));
+        options.Accept();
+        Assert.True(session.TryShowPage(FrontEndPage.Main));
+        hud.Advance(arrow, 0, 3);
+        Assert.True(session.TryShowPage(FrontEndPage.Sound));
+        for (int i = 0; i < 5; i++)
+        {
+            hud.Advance(arrow, 0, 4 + i);       // still down since the page before: no press here
+        }
+
+        Assert.Equal(49, options.Value(139));
+
+        // The same with a press that began on the page before.
+        hud.Advance(arrow with { PrimaryHeld = false }, 0, 10);
+        Assert.True(session.TryShowPage(FrontEndPage.Main));
+        hud.Advance(arrow, 0, 11);
+        Assert.True(session.TryShowPage(FrontEndPage.Sound));
+        hud.Advance(arrow, 0, 12);
+        Assert.Equal(49, options.Value(139));
     }
 
     [Fact]

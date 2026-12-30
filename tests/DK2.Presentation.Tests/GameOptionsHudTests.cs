@@ -157,6 +157,22 @@ public sealed class GameOptionsHudTests
         Assert.Equal(27, settings.Value(126));
     }
 
+    /// <summary>The window changing size under a held thumb ends the hold with its release sound and stops the test sound.</summary>
+    [Fact]
+    public void AnotherWindowSizeUnderAHeldThumbLetsItGo()
+    {
+        (GameOptionsHud hud, OptionsPagesController settings) = Open();
+        hud.Model.Navigate(InGameOptionsPage.Sound);
+        settings.SetWidget(144, 0);
+        Build(hud);
+        HudRect box = hud.SliderRect(144)!.Value;
+        Assert.True(hud.PointerDown(box.X + 70, box.Y + 1, 0));
+        Assert.DoesNotContain(settings.Sounds.Pending, s => s.Stop);
+        BuildAt(hud, new HudScreen(640, 480));
+        Assert.False(hud.Holding);
+        Assert.Contains(settings.Sounds.Pending, s => s.Stop && s.Voice == OptionsPagesController.SliderVoice);
+    }
+
     /// <summary><c>0x00414850</c>: the squares inside the widget's ends, the track between them and the thumb's picture 4 in and 16 down, 28 high.</summary>
     [Fact]
     public void ASlidersPiecesLieInsideItsWidget()
