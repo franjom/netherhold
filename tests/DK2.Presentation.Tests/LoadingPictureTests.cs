@@ -34,10 +34,17 @@ public sealed class LoadingPictureTests
         var picture = new HudRect(0, 0, 640, 480);
         Assert.Equal(new HudRect(23, 445, 0, 12), LoadingPicture.Bar(picture, 0));
         Assert.Equal(new HudRect(23, 445, 30, 12), LoadingPicture.Bar(picture, 6));
-        Assert.Equal(new HudRect(23, 445, 165, 12), LoadingPicture.Bar(picture, LoadingPicture.Steps));
+        Assert.Equal(new HudRect(23, 445, 160, 12), LoadingPicture.Bar(picture, 32));
+        Assert.Equal(new HudRect(23, 445, 165, 12), LoadingPicture.Bar(picture, 33));
         // 1024 x 768: 23 * 1024 / 640 = 36 and 188 * 1024 / 640 = 300, 445 * 768 / 480 = 712 and 457 * 768 / 480 = 731.
         Assert.Equal(new HudRect(36, 712, 264, 19), LoadingPicture.Bar(new HudRect(0, 0, 1024, 768), LoadingPicture.Steps));
         Assert.Equal(new HudRect(12, 435, 189, 38), LoadingPicture.BarFrame(picture));
+    }
+
+    [Fact]
+    public void TheBarIsOrange()
+    {
+        Assert.Equal((255, 110, 0), (LoadingPicture.BarRed, LoadingPicture.BarGreen, LoadingPicture.BarBlue));
     }
 
     [InstallFact]

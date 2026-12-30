@@ -124,6 +124,18 @@ public sealed class BattleNoticeTests
     }
 
     [InstallFact]
+    public void AFlagThatStandsWhenTheLevelOpensStartsNoTablet()
+    {
+        (GameDatabase db, WorldState world) = Level1();
+        Raise(world, db);
+        var triggers = new BattleNoticeTriggers(Me);
+        triggers.Capture(world, db);
+        Assert.Equal(0, triggers.RaisedFlag);
+        triggers.Capture(world, db);
+        Assert.Equal(0, triggers.RaisedFlag);
+    }
+
+    [InstallFact]
     public void TheRingsMeshStandsAtTheNoticeAnEighthOfATabletsSizeWithItsHeadUp()
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
