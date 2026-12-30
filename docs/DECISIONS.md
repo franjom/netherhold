@@ -12173,8 +12173,8 @@ worker on neutral-owned claimed floor, Call To Arms anywhere open. Newly refused
 tiles, a Combat Pit floor slot for a worker or when the pit is full, a non-worker on another
 keeper's Portal centre, Chicken and Call To Arms on a Portal centre or the Heart's inner 3×3,
 an unbeaten tool in a Prison, Temple, Combat Pit or Torture Chamber. DK2's computer keeper
-drops without this gate (`0x004BC710`); ours does too (Q541), but for a live Heart's inner 3x3
-(ADR-0830, Q2034).
+drops without this gate (`0x004BC710`); ours does too (Q541), but for a live Heart's inner 3x3,
+where it puts down only a creature on its own Heart (ADR-0830, Q2034).
 
 **Amendment (2026-10-23): the platform takes an Imp.** The owner's photos that day show a blue
 cage over all nine inner tiles with a held Imp: on the eight it lands and walks away, on the
@@ -19830,6 +19830,10 @@ routing mask changed the native Level 4 route, which crosses an edge tile of the
 disk are unchanged (the Level 4 walk keeps 1.548 tiles), but a creature DK2 would cut across the
 platform now goes round it, which moved the Level 1 win and Level 18's first Imp. Hash/save 575.
 Supersedes the core radius of ADR-0439 and ADR-0505; their exceptions and ruin rule stand.
+
+**Amendment (2026-12-30): a computer keeper's drop.** The owner chose DK2's behaviour for one case: a computer
+keeper may put a creature down on its own live Heart's inner 3x3, and the creature is pushed off (Q2034). The
+person's hand still refuses, and no creature may walk there.
 
 ## ADR-0831 - draw the hand drop's fall and give the slap its knock-back, effect and cry
 **Date:** 2026-12-09 | **Status:** accepted | **Systems:** keeper-spells, creatures, presentation-godot, simulation-core

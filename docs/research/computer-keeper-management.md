@@ -399,4 +399,5 @@ plus `0x900`. A refused lift returns 0.
 
 Ours: `KeeperMoodRemedies` with `MintWageCommand` and `GoldStore.Spend` (ADR-0353). The
 Hatchery's list head is taken as its newest chicken (`EatingRules.NewestChicken`). Its
-drops meet no tile test, as DK2's, but on a live Heart's platform (Q541, Q2034).
+drops meet no tile test, as DK2's, but on a live Heart's platform, which takes only a creature on
+the keeper's own Heart (Q541, Q2034).
