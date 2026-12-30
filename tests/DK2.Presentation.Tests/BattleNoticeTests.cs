@@ -100,39 +100,25 @@ public sealed class BattleNoticeTests
         Assert.False(triggers.AlarmFired);
     }
 
-    [InstallFact]
-    public void ACallRaisedWhileNoFlagStandsStartsTheTabletAndAMovedOneDoesNot()
+    /// <summary>The cast's own request starts the tablet (<c>0x004ADF0A</c>), for its keeper alone, so a flag a level or a
+    /// save opens with starts none.</summary>
+    [Fact]
+    public void TheDirectorPassesOnTheViewersCallAndNotARivals()
     {
-        (GameDatabase db, WorldState world) = Level1();
-        var triggers = new BattleNoticeTriggers(Me);
-        triggers.Capture(world, db);
-        ObjectState first = Raise(world, db);
-        triggers.Capture(world, db);
-        Assert.Equal(first.Id, triggers.RaisedFlag);
-        triggers.Capture(world, db);
-        Assert.Equal(0, triggers.RaisedFlag);
+        var director = new ScriptedViewDirector(Me, _ => null, _ => null);
+        var heard = new List<(int, int)>();
+        director.CallToArmsRaised += (x, y) => heard.Add((x, y));
+        foreach (PlayerId player in new[] { Rival, Me })
+        {
+            director.Emit(new SimEvent(default, "t", "scripted_view", "")
+            {
+                ScriptedView = new ScriptedViewRequest(ScriptedViewKind.CallToArmsRaised, player, player.Value * 100, default, false, Value2: 7),
+            });
+        }
 
-        Raise(world, db);                                                   // cast again while the first stands
-        triggers.Capture(world, db);
-        Assert.Equal(0, triggers.RaisedFlag);
-
-        world.Player(Me).CallToArms = default;
-        triggers.Capture(world, db);
-        ObjectState last = Raise(world, db);
-        triggers.Capture(world, db);
-        Assert.Equal(last.Id, triggers.RaisedFlag);
-    }
-
-    [InstallFact]
-    public void AFlagThatStandsWhenTheLevelOpensStartsNoTablet()
-    {
-        (GameDatabase db, WorldState world) = Level1();
-        Raise(world, db);
-        var triggers = new BattleNoticeTriggers(Me);
-        triggers.Capture(world, db);
-        Assert.Equal(0, triggers.RaisedFlag);
-        triggers.Capture(world, db);
-        Assert.Equal(0, triggers.RaisedFlag);
+        director.Update(0, 0);
+        director.Update(0, 0);
+        Assert.Equal([(Me.Value * 100, 7)], heard);
     }
 
     [InstallFact]
@@ -172,14 +158,6 @@ public sealed class BattleNoticeTests
     {
         Assert.True(notice.BeginFrame(now, true, false, false, [], new Random(1)));
         notice.EndFrame(now);
-    }
-
-    private static ObjectState Raise(WorldState world, GameDatabase db)
-    {
-        ObjectState flag = world.SpawnObject(db, CallToArmsRules.ObjectTypeId, Me, world.TileIndex(new TilePos(12, 14)));
-        flag.ProcessState = CallToArmsRules.Activated;
-        world.Player(Me).CallToArms = new CallToArmsState { On = true, ObjectId = flag.Id, X = 12, Y = 14 };
-        return flag;
     }
 
     private static (GameDatabase, WorldState) Level1()

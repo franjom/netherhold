@@ -35,7 +35,7 @@ public interface IWorldClickHost
 /// (<see cref="HudToolState.CancelToolByRightClick"/>).</item>
 /// <item>A door, trap or spell choice (not a room; Create Imp only in a Temple pool) takes the frame: a left press on a tile places
 /// the door or trap (none without a Workshop, 0x0040849F, 0x00408586) or casts the spell on the hovered creature when it
-/// targets a thing, else at the tile's centre.</item>
+/// targets a thing, else at the picked point.</item>
 /// </list></summary>
 public sealed class WorldClickCommands
 {
@@ -177,8 +177,16 @@ public sealed class WorldClickCommands
             }
             else
             {
-                output.Add(new CastSpellAtPlaceCommand(_viewer, choice.Value,
-                CreatureState.CentreOf(tile.X), CreatureState.CentreOf(tile.Y)));
+                // The click refuses what the cast itself would not (0x00408B97-0x00408BB5).
+                if (_panel.CapturedWorld is { } seen && !KeeperSpellRules.ExploredForPointer(seen, _viewer, spell, tile))
+                {
+                    return true;
+                }
+
+                // The exact point under the pointer (0x00408BBB-0x00408BE6); the centre when the ray leaves the tile's plane.
+                FpPosition2 point = _host.PointerPosition(tile) ?? new FpPosition2(
+                    new Fp32(CreatureState.CentreOf(tile.X)), new Fp32(CreatureState.CentreOf(tile.Y)));
+                output.Add(new CastSpellAtPlaceCommand(_viewer, choice.Value, point.X.Raw, point.Y.Raw));
                 // A permitted place cast of the Reaper cancels the tool (Hand_Click 0x00408C3E-0x00408C52, 0x004094C0).
                 // Ours posts a refused cast too, which the simulation drops, and asks the cursor's verdict, not slot +0x254.
                 if (choice.Value is HornedReaperSpell or OneShotReaperSpell && _castRefused?.Invoke() != true)

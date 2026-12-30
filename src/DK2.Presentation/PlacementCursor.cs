@@ -297,8 +297,7 @@ public static class PlacementCursor
     /// <c>KeeperSpellRules.ObjectCastRefusal</c> for objects; place spells ask
     /// <c>KeeperSpellRules.CanCastAtPlace</c> at the hovered tile's centre.
     /// Permission is checked for the next tick against the last refreshed <paramref name="navigation"/>.
-    /// Still unbuilt (placement-cursor.md §2): the flag-2 tile test for location selector 4
-    /// and the Temple offering (action 0x87).</summary>
+    /// Location selector 4 also asks for an explored tile (<see cref="KeeperSpellRules.ExploredForPointer"/>).</summary>
     public static PlacementFeedback Spell(WorldState world, GameDatabase database, INavByteGrid navigation,
         PlayerId player, byte spellId, TilePos? hovered, WorldHoverHit hit)
     {
@@ -327,7 +326,8 @@ public static class PlacementCursor
             }
             else if (!KeeperSpellRules.TargetsAThing(spell.TargetSelector))
             {
-                valid = KeeperSpellRules.CanCastAtPlace(world, database, navigation, world.CurrentTick,
+                valid = KeeperSpellRules.ExploredForPointer(world, player, spell, at)
+                    && KeeperSpellRules.CanCastAtPlace(world, database, navigation, world.CurrentTick,
                     new CastSpellAtPlaceCommand(player, spellId, CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y)))
                     == KeeperSpellRefusal.None;
             }

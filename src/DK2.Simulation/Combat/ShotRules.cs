@@ -908,22 +908,23 @@ public static partial class ShotRules
 
         if (shot.Data1 == CallToArmsRules.ObjectTypeId && world.HasPlayer(shot.OwnerPlayerId))
         {
-            ref PlayerState player = ref world.Player(shot.OwnerPlayerId);
-            if (CallToArmsRules.IsLive(world, player)
-                && player.Hand.Contains(new HandItem(HandItemKind.Object, player.CallToArms.ObjectId)))
+            // 0x004ADEB7-0x004ADF0A: with no flag standing (none, or one in the hand) the interface flies its tablet. The
+            // flag is made either way; beside one in the hand its own activation removes it (0x004BDDD9).
+            if (!CallToArmsRules.IsLive(world, world.Player(shot.OwnerPlayerId)))
             {
-                context.Emit(SystemName, "shot_object_refused", $"shot={shot.Id} type={shot.Data1} reason=flag_in_hand");
-                return;
+                context.RequestView(SystemName, new ScriptedViewRequest(ScriptedViewKind.CallToArmsRaised, shot.OwnerPlayerId,
+                    shot.PosX, tile, false, Value2: shot.PosY));
             }
         }
+
         ObjectState made = world.SpawnObject(context.Database, (byte)shot.Data1, shot.OwnerPlayerId, tile.Y * world.Width + tile.X);
         made.ProcessState = definition.StartState;
+        made.PosX = shot.PosX;
+        made.PosY = shot.PosY;
         if (made.ObjectTypeId == FloorGold.FloorGoldObjectId)
         {
             made.GoldHeld = Math.Max(0, shot.Data2);
             made.OwnerPlayerId = PlayerIds.Neutral;
-            made.PosX = shot.PosX;
-            made.PosY = shot.PosY;
             FloorGoldLandingRules.Land(context, made);
         }
         context.Emit(SystemName, "shot_object_created", $"shot={shot.Id} object={made.Id} type={shot.Data1} tile={tile.X},{tile.Y}");

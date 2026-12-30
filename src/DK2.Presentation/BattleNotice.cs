@@ -133,17 +133,13 @@ public sealed class AlarmRings
     }
 }
 
-/// <summary>What starts the two notices, watched in the world: the viewer's own Alarm trap fires (its shot's process
-/// calls the interface, <c>0x004AE15C</c>-<c>0x004AE16E</c>), and the viewer's Call to Arms gets a flag while none stands
-/// (<c>0x004ADEB7</c>-<c>0x004ADF0A</c>; a flag that replaces a standing one starts nothing). What a level or a save
-/// opens with starts nothing.</summary>
+/// <summary>What starts the rings, watched in the world: the viewer's own Alarm trap fires (its shot's process calls the
+/// interface, <c>0x004AE15C</c>-<c>0x004AE16E</c>). What a level or a save opens with starts nothing. The tablet's start
+/// comes from the cast's shot (<see cref="ScriptedViewDirector.CallToArmsRaised"/>).</summary>
 public sealed class BattleNoticeTriggers
 {
     private readonly PlayerId _viewer;
     private readonly Dictionary<int, long> _recharges = new Dictionary<int, long>();
-    private bool _captured;
-    private int _flag;
-    private bool _stood;
 
     public BattleNoticeTriggers(PlayerId viewer)
     {
@@ -152,8 +148,6 @@ public sealed class BattleNoticeTriggers
 
     /// <summary>An Alarm trap fired since the last capture.</summary>
     public bool AlarmFired { get; private set; }
-    /// <summary>The flag of a call raised since the last capture, or 0.</summary>
-    public int RaisedFlag { get; private set; }
 
     public void Capture(WorldState world, GameDatabase database)
     {
@@ -163,14 +157,11 @@ public sealed class BattleNoticeTriggers
         }
 
         AlarmFired = false;
-        RaisedFlag = 0;
         if (!world.HasPlayer(_viewer))
         {
             return;
         }
 
-        bool first = !_captured;
-        _captured = true;
         IReadOnlyList<TrapState> traps = world.Traps;
         for (int i = 0; i < traps.Count; i++)
         {
@@ -184,15 +175,5 @@ public sealed class BattleNoticeTriggers
             AlarmFired |= _recharges.TryGetValue(trap.Id, out long before) && trap.RechargeAt > before;
             _recharges[trap.Id] = trap.RechargeAt;
         }
-
-        ref readonly PlayerState player = ref world.Player(_viewer);
-        int flag = player.CallToArms.On ? player.CallToArms.ObjectId : 0;
-        if (!first && flag != 0 && flag != _flag && !_stood)
-        {
-            RaisedFlag = flag;
-        }
-
-        _flag = flag;
-        _stood = CallToArmsRules.IsLive(world, player);
     }
 }

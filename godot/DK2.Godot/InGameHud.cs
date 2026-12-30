@@ -660,6 +660,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             LevelSubtitles.Open(install, level.Database.Level?.TextTableId ?? 0, warning => GD.PushWarning(warning)).Line);
         _scriptedView.GuiVisibilityRequested += _hudControls.SetGuiVisible;
         _scriptedView.ZoomRequested += ScriptZoom;
+        _scriptedView.CallToArmsRaised += CallToArmsRaised;
         _scriptedView.CameraModeRequested += ScriptView;
         // The thing sounds, scripted view and Level6a's torture speech (ADR-0809) receive events first. The effects
         // observe it next.
@@ -2693,6 +2694,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (_scriptedView != null)
         {
             _scriptedView.GuiVisibilityRequested -= _hudControls.SetGuiVisible; _scriptedView.ZoomRequested -= ScriptZoom;
+            _scriptedView.CallToArmsRaised -= CallToArmsRaised;
         }
         _saver = null; _loader = null; _context = null; _profiles = null; _resultFlow = null; _scriptedView = null;
         _gameOptionsPanel = null; _gameOptions = null; _optionsPages = null;

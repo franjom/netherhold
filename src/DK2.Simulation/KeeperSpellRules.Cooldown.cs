@@ -46,6 +46,26 @@ public static partial class KeeperSpellRules
         return unchecked((int)(ManaRemovalLifecycle.Turn(tick) - (uint)lastCastTurn));
     }
 
+    /// <summary>The keeper frame's walk over its spells (<c>0x004BB592</c>-<c>0x004BB609</c>): while the keeper cannot pay a cast
+    /// spell's own price (record <c>+0x58</c>, never Create Imp's scaled one), its cast stamp moves on with the turn, so the recharge stands still.</summary>
+    public static void HoldUnaffordableRecharges(GameDatabase database, in PlayerState player, uint turn)
+    {
+        for (int i = 0; i < player.Availabilities.Count; i++)
+        {
+            AvailabilityState entry = player.Availabilities[i];
+            if (entry.Kind != AvailabilityKind.Spell || entry.LastCastTick == 0
+                || database.KeeperSpellById(entry.TypeId) is not { } spell)
+            {
+                continue;
+            }
+
+            long cast = ReaperReadinessVoice.CanAfford(spell.ManaCost, player.Mana)
+                ? entry.LastCastTick
+                : unchecked((uint)entry.LastCastTick + (turn - (uint)entry.LastCheckedTick));
+            player.Availabilities[i] = entry with { LastCastTick = cast, LastCheckedTick = turn };
+        }
+    }
+
     private static AvailabilityState StampCast(AvailabilityState entry, GameTick tick)
     {
         uint turn = ManaRemovalLifecycle.Turn(tick);

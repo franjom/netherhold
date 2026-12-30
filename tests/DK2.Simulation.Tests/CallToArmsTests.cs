@@ -321,7 +321,7 @@ public sealed class CallToArmsTests
     }
 
     [Fact]
-    public void RecastingWhileTheFlagIsInTheHandSpendsTheManaAndMakesNoFlag()
+    public void RecastingWhileTheFlagIsInTheHandSpendsTheManaAndTheNewFlagRemovesItself()
     {
         (GameDatabase? db, WorldState? world) = Setup();
         var sink = new ListEventSink();
@@ -335,9 +335,221 @@ public sealed class CallToArmsTests
         sim.Tick(InputFrame.Of(Cast(new TilePos(14, 14))));
 
         Assert.Equal(0, world.Player(Keeper).Mana);
-        Assert.Contains(sink.Events, e => e.Kind == "shot_object_refused");
-        Assert.Equal(first, world.Player(Keeper).CallToArms.ObjectId);
+        // 0x004ADEB7 finds no flag standing, so a second one is made and its activation removes it (0x004BDDD9).
+        Assert.Equal(2, sink.Events.Count(e => e.Kind == "shot_object_created"));
+        Assert.Contains(sink.Events, e => e.Kind == "call_to_arms_refused");
+        Assert.Equal((first, Flag), (world.Player(Keeper).CallToArms.ObjectId, world.Player(Keeper).CallToArms.Tile));
         Assert.Single(world.Objects, o => o.ObjectTypeId == CallToArmsRules.ObjectTypeId);
+    }
+
+    /// <summary>The interface is told of a cast's flag only when none stands (<c>0x004ADEB7</c>-<c>0x004ADF0A</c>): the first
+    /// cast and one beside a flag in the hand, not one that moves a standing flag.</summary>
+    [Fact]
+    public void TheViewHearsOfACastOnlyWhileNoFlagStands()
+    {
+        (GameDatabase? db, WorldState? world) = Setup(mana: 40000);
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, new HandSystem());
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(Cast(Flag) with { X = 8 * 4096 + 100, Y = 8 * 4096 + 4000 }));
+        ScriptedViewRequest raised = Assert.Single(Raised());
+        Assert.Equal((new PlayerId(Keeper), 8 * 4096 + 100, 8 * 4096 + 4000), (raised.Player, raised.Value, raised.Value2));
+
+        sim.Tick(InputFrame.Of(Cast(new TilePos(14, 14))));
+        Assert.Single(Raised());
+
+        sim.Run(3);
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, world.Player(Keeper).CallToArms.ObjectId)));
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        Assert.Equal(2, Raised().Length);
+
+        ScriptedViewRequest[] Raised()
+        {
+            return [.. sink.Events.Where(e => e.ScriptedView is { Kind: ScriptedViewKind.CallToArmsRaised }).Select(e => e.ScriptedView!.Value)];
+        }
+    }
+
+    /// <summary>The flag stands where the cast was aimed, not on its tile's centre (<c>0x004ADE1D</c>-<c>0x004ADF45</c>).</summary>
+    [Fact]
+    public void TheFlagStandsAtTheCastsExactPoint()
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        GameSimulation sim = Sim(db, world);
+        sim.Tick(InputFrame.Of(Cast(Flag) with { X = 8 * 4096 + 100, Y = 8 * 4096 + 4000 }));
+        ObjectState flag = FlagOf(world)!;
+        Assert.Equal((8 * 4096 + 100, 8 * 4096 + 4000, 8 * 20 + 8), (flag.PosX, flag.PosY, flag.TileIndex));
+        Assert.Equal(Flag, world.Player(Keeper).CallToArms.Tile);
+    }
+
+    /// <summary>From a real cast on the default systems: with the purse empty the spell's recharge stands still
+    /// (<c>0x004BB5C1</c>), and it goes on once the price is there again.</summary>
+    [Fact]
+    public void ACastSpellDoesNotRechargeOnAnEmptyPurse()
+    {
+        (GameDatabase? fixture, WorldState _) = Setup();
+        KeeperSpellDef spell = fixture.KeeperSpellById(CallToArmsRules.SpellId)! with { CooldownRaw = 60 * Fp32.One };
+        var db = new GameDatabase(fixture.Terrain.Values, fixture.Rooms.Values, fixture.Creatures.Values,
+            fixture.Variables, keeperSpells: fixture.KeeperSpells.Values.Select(s => s.Name == spell.Name ? spell : s),
+            objects: fixture.Objects.Values, shots: fixture.Shots.Values);
+        (GameDatabase _, WorldState? world) = Setup();
+        var sim = new GameSimulation(db, world, 1, SimulationSystems.Default());
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        Assert.NotNull(FlagOf(world));
+        Run(20, 0);
+        long left = Left();
+        Assert.InRange(left, 1, KeeperSpellRules.CooldownTicks(spell.CooldownRaw));
+        Run(20, 0);
+        Assert.Equal(left, Left());
+        Run(20, spell.ManaCost * 2);
+        Assert.Equal(left - 20, Left());
+
+        void Run(int ticks, int mana)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                world.Player(Keeper).Mana = mana;
+                sim.Tick();
+            }
+        }
+
+        long Left()
+        {
+            return KeeperSpellRules.CooldownRemaining(
+                world.Player(Keeper).Availabilities.Single(a => a.TypeId == CallToArmsRules.SpellId), spell, world.CurrentTick);
+        }
+    }
+
+    /// <summary>A flag in the hand costs nothing and is never taken down for want of mana (<c>0x004C00B4</c>).</summary>
+    [Fact]
+    public void AFlagInTheHandCostsNothingAndOutlastsAnEmptyPurse()
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, new HandSystem(), new ManaSystem());
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        int id = world.Player(Keeper).CallToArms.ObjectId;
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, id)));
+        Assert.True(world.ObjectById(id)!.InHand);
+        ref PlayerState player = ref world.Player(Keeper);
+        player.CallToArms = player.CallToArms with { ManaTick = 1 };
+        Assert.Equal(0, CallToArmsRules.UpkeepPerSecond(world, db, player, 100));
+        for (int i = 0; i < 12; i++)
+        {
+            world.Player(Keeper).Mana = -100_000;
+            sim.Tick();
+        }
+
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "call_to_arms_unaffordable");
+        Assert.True(world.Player(Keeper).CallToArms.On);
+        Assert.NotEqual(CallToArmsRules.Releasing, world.ObjectById(id)!.ProcessState);
+    }
+
+    /// <summary>A flag still playing its removal is charged (<c>0x004C0090</c> asks no state), and a second it cannot be
+    /// paid for neither restarts the animation nor ends the payment early (<c>0x004C16D8</c>).</summary>
+    [Fact]
+    public void AReleasingFlagIsStillChargedAndIsNotSentAwayTwice()
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        GameSimulation sim = Sim(db, world);
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        ObjectState flag = FlagOf(world)!;
+        flag.ProcessState = CallToArmsRules.Releasing;
+        flag.AnimationStartedTick = -7;
+        ref PlayerState player = ref world.Player(Keeper);
+        player.CallToArms = player.CallToArms with { ManaTick = 1 };
+        player.Mana = 0;
+        Assert.Equal(90, CallToArmsRules.UpkeepPerSecond(world, db, player, 100));
+
+        var probe = new AfterPaymentProbe();
+        new GameSimulation(db, world, 1, [probe]).Run(8);
+        Assert.False(probe.EndedEarly);
+        Assert.Equal(-7, flag.AnimationStartedTick);
+    }
+
+    private sealed class AfterPaymentProbe : ISimulationSystem
+    {
+        public bool EndedEarly;
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            EndedEarly |= CallToArmsRules.AfterPayment(context, Name, ref context.World.Player(Keeper));
+        }
+    }
+
+    /// <summary>A flag the hand puts down calls again from its new tile: on open ground from state 13 (<c>0x0049F373</c>), on
+    /// a room with an object state through that state, 0 and the start state 12 (<c>0x0049F09D</c>, <c>0x0049EED0</c>).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFlagPutDownElsewhereCallsFromThere(bool onATreasury)
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        var to = new TilePos(14, 13);
+        if (onATreasury)
+        {
+            world.Tile(to).TerrainId = Dk2TerrainFixture.TreasuryTerrain;
+        }
+
+        GameSimulation sim = Sim(db, world, new HandSystem(), new ObjectMovementSystem());
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        int id = world.Player(Keeper).CallToArms.ObjectId;
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, to)));
+        ObjectState flag = world.ObjectById(id)!;
+        Assert.False(flag.InHand);
+        Assert.Equal(onATreasury ? (byte)5 : CallToArmsRules.Activated, flag.ProcessState);
+        CreatureState late = Goblin(world, db, 10, 10);
+
+        sim.Run(10);
+
+        Assert.Equal(CallToArmsRules.Recalling, flag.ProcessState);
+        Assert.Equal((id, to), (world.Player(Keeper).CallToArms.ObjectId, world.Player(Keeper).CallToArms.Tile));
+        Assert.True(late.HeedingCallToArms);
+    }
+
+    /// <summary>A flag put down in an ally's Temple: the pool takes it and answers the Temple's keeper (<c>0x0049F600</c>, no owner
+    /// asked); on the rim, and on the other rooms with an object state, it calls on.</summary>
+    [Theory]
+    [InlineData(Dk2TerrainFixture.TempleTerrain, 14, true)]
+    [InlineData(Dk2TerrainFixture.TempleTerrain, 13, false)]
+    [InlineData(Dk2TerrainFixture.PrisonTerrain, 14, false)]
+    [InlineData(Dk2TerrainFixture.HatcheryTerrain, 14, false)]
+    public void AnAllysPoolTakesTheFlagAndNoOtherRoomDoes(byte terrain, int x, bool taken)
+    {
+        (GameDatabase? db, WorldState? world) = Setup();
+        for (int ty = 13; ty < 16; ty++)
+        {
+            for (int tx = 13; tx < 16; tx++)
+            {
+                ref TileState tile = ref world.Tile(tx, ty);
+                tile.TerrainId = terrain;
+                tile.OwnerPlayerId = Rival;
+            }
+        }
+
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, new HandSystem(), new ObjectMovementSystem());
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(new SetAllianceCommand(Keeper, Rival, true), new SetAllianceCommand(Rival, Keeper, true)));
+        sim.Tick(InputFrame.Of(Cast(Flag)));
+        int id = world.Player(Keeper).CallToArms.ObjectId;
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(x, 14))));
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "drop_refused");
+
+        sim.Run(10);
+
+        Assert.Equal(taken, world.ObjectById(id) is null);
+        Assert.Equal(taken, sink.Events.Any(e => e.Kind == "sacrifice_failed" && e.Detail.Contains($"player={Rival} offered=object:10 ")));
     }
 
     [Fact]

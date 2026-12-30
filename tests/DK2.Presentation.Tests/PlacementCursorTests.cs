@@ -156,7 +156,7 @@ public sealed class PlacementCursorTests
     }
 
     [InstallFact]
-    public void APlaceSpellShowsItsIconWithNoCageOrPriceAndNoGoWhereTheSimulationRefusesTheCast_FlagTwoNotMirrored()
+    public void APlaceSpellShowsItsIconWithNoCageOrPriceAndNoGoWhereTheSimulationRefusesTheCast()
     {
         (GameDatabase db, WorldState world, PlayerId keeper) = Level1();
         byte spell = CallToArmsRules.SpellId;
@@ -184,6 +184,34 @@ public sealed class PlacementCursorTests
         Assert.True(PlacementCursor.Spell(world, db, simulation.Navigation, keeper, spell, own,
             new WorldHoverHit(WorldHoverKind.Tile, own)).NoGo);
         Assert.True(PlacementCursor.Spell(world, db, simulation.Navigation, keeper, spell, null, default).NoGo);
+    }
+
+    /// <summary>The pointer's flag 2 (<c>0x0040B849</c>, <c>0x00517F33</c>): Call to Arms over an unexplored tile is No Go,
+    /// though the cast itself would pass.</summary>
+    [InstallFact]
+    public void CallToArmsIsNoGoOverAnUnexploredTile()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        PlayerId keeper = PlayerIds.FirstKeeper;
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [keeper.Value], fogOfWarEnabled: true);
+        byte spell = CallToArmsRules.SpellId;
+        world.SetAvailability(keeper, AvailabilityKind.Spell, spell, 3);
+        world.Player(keeper).Mana = 1_000_000;
+        var simulation = new GameSimulation(db, world, 1);
+        simulation.Navigation.Refresh();
+        TilePos at = Claimed(world, db, keeper, 0);
+        var cast = new CastSpellAtPlaceCommand(keeper, spell, CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y));
+
+        world.Tile(at).SetExploredBy(keeper);
+        Assert.False(Cursor().NoGo);
+        world.Tile(at).ClearExploredBy(keeper);
+        Assert.True(Cursor().NoGo);
+        Assert.Equal(KeeperSpellRefusal.None, KeeperSpellRules.CanCastAtPlace(world, db, simulation.Navigation, world.CurrentTick, cast));
+
+        PlacementFeedback Cursor()
+        {
+            return PlacementCursor.Spell(world, db, simulation.Navigation, keeper, spell, at, new WorldHoverHit(WorldHoverKind.Tile, at));
+        }
     }
 
     [InstallFact]

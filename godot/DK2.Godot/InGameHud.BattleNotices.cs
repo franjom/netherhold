@@ -15,6 +15,7 @@ public partial class InGameHud
 {
     private readonly HudFrame _ringsFrame = new HudFrame();
     private BattleNoticeTriggers? _noticeTriggers;
+    private (int X, int Y)? _callRaisedAt;
     private BattleNotice? _ringsNotice, _callNotice;
     private AlarmRings? _alarmRings;
     private HudCanvas? _ringsCanvas;
@@ -53,10 +54,11 @@ public partial class InGameHud
             _ringsNotice!.StartRings(now, screen, Centre(BattleTabButton.Alarm));
         }
 
-        if (_noticeTriggers.RaisedFlag != 0 && _simulation.World.ObjectById(_noticeTriggers.RaisedFlag) is ObjectState flag)
+        if (_callRaisedAt is { } flag)
         {
+            _callRaisedAt = null;
             // On the floor (0x0042C210).
-            NumericsVector2? from = _world.TryScreenPoint(new NumericsVector3(flag.PosX / 4096f, TileHeights.Floor, -flag.PosY / 4096f), out Vector2 at)
+            NumericsVector2? from = _world.TryScreenPoint(new NumericsVector3(flag.X / 4096f, TileHeights.Floor, -flag.Y / 4096f), out Vector2 at)
                 && new Rect2(Vector2.Zero, size).HasPoint(at) ? new NumericsVector2(at.X, at.Y) : null;
             _callNotice!.StartCallToArms(now, screen, from, Centre(BattleTabButton.CallToArms));
         }
@@ -87,10 +89,15 @@ public partial class InGameHud
         }
     }
 
+    private void CallToArmsRaised(int x, int y)
+    {
+        _callRaisedAt = (x, y);
+    }
+
     private void CloseBattleNotices()
     {
         _callCanvas?.Dispose();
         _callCanvas = null; _ringsCanvas = null;
-        _noticeTriggers = null; _ringsNotice = null; _callNotice = null; _alarmRings = null;
+        _callRaisedAt = null; _noticeTriggers = null; _ringsNotice = null; _callNotice = null; _alarmRings = null;
     }
 }

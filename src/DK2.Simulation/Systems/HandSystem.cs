@@ -1191,7 +1191,7 @@ public sealed class HandSystem : ISimulationSystem
         return new FpPosition3(point.X, point.Y, new Fp32(height));
     }
 
-    private static void EmitSacrifice(
+    internal static void EmitSacrifice(
         SimulationContext context, PlayerId playerId, string offeredKind, byte offeredTypeId,
         TilePos tile, int held, SacrificeResult result)
     {

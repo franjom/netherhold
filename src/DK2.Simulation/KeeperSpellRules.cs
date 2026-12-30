@@ -407,6 +407,14 @@ public static partial class KeeperSpellRules
         return target.OwnerPlayerId != playerId && target.OwnerPlayerId != PlayerIds.Neutral;
     }
 
+    /// <summary>What the pointer's cast flag 2 adds at location 4 (<c>0x00517F33</c>-<c>0x00517F3E</c>): the tile must be
+    /// explored. The cursor and the click ask it (<c>0x0040B849</c>, <c>0x00408B97</c>), the cast itself does not.</summary>
+    public static bool ExploredForPointer(WorldState world, PlayerId playerId, KeeperSpellDef spell, TilePos at)
+    {
+        return spell.LocationSelector != 4 || !world.FogOfWarEnabled
+            || (world.Contains(at) && world.Tile(at).IsExploredBy(playerId));
+    }
+
     /// <summary>Location 4 (<c>0x00517F10</c>): no ownership; the navigation grid's solid bit
     /// refuses, and cast flag bit 1 would also want tile flag <c>0x2000</c>.</summary>
     private static bool LocationFour(WorldState world, INavByteGrid navigation, TilePos at)

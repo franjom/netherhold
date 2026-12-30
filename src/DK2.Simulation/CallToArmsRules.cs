@@ -50,11 +50,11 @@ public static class CallToArmsRules
     /// <summary>The view effect every third recall raises at the flag (<c>0x14A</c>, <c>0x0049FCB0</c>).</summary>
     public const int RecallEffectId = 330;
 
-    /// <summary>Whether the call is on and its flag still stands (<c>0x004C0090</c>).</summary>
+    /// <summary>Whether the call is on and its flag stands outside the hand (<c>0x004C0090</c>). The flag's state is not
+    /// asked: one being released still counts.</summary>
     public static bool IsLive(WorldState world, in PlayerState player)
     {
-        return player.CallToArms.On && world.ObjectById(player.CallToArms.ObjectId) is { } flag
-        && flag.ProcessState != Releasing;
+        return player.CallToArms.On && world.ObjectById(player.CallToArms.ObjectId) is { InHand: false };
     }
 
     public static bool IsOn(WorldState world, PlayerId playerId)
@@ -295,7 +295,7 @@ public static class CallToArmsRules
     /// <summary>After a keeper's payment (<c>0x004C10E0</c>): with the flag standing and the
     /// prepaid turns spent, an upkeep the mana left cannot cover releases the flag (state 15 at
     /// <c>0x004C171A</c>). Once its release animation ends, the call ends and the creatures are freed.
-    /// Until then the call is on and the creatures heed it. True when the flag was sent releasing, which ends DK2's update early.</summary>
+    /// Until then the call is on and the creatures heed it. A flag already releasing is left alone. True when the flag was sent releasing, which ends DK2's update early.</summary>
     public static bool AfterPayment(SimulationContext context, string system, ref PlayerState player)
     {
         WorldState world = context.World;
@@ -311,6 +311,11 @@ public static class CallToArmsRules
         }
 
         ObjectState flag = world.ObjectById(player.CallToArms.ObjectId)!;
+        if (flag.ProcessState == Releasing)
+        {
+            return false;   // its animation runs on and the update goes on (0x004C16D8)
+        }
+
         flag.ProcessState = Releasing;
         flag.AnimationStartedTick = context.Tick.Value;   // art 7 is installed first (0x004C1715), as for a slap
         context.Emit(system, "call_to_arms_unaffordable", $"player={player.PlayerId} upkeep={upkeep} mana={player.Mana}");

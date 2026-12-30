@@ -63,6 +63,10 @@ public enum ScriptedViewKind : byte
     /// <summary>The time-limit countdown (<see cref="TimeLimitCountdown"/>): Mentor-bank sound event
     /// Value, no subtitle, for every viewer; Flag clears the queue first.</summary>
     MentorSpeech = 14,
+
+    /// <summary>Interface slot <c>+0x50</c> (<c>0x0042C1E0</c>): the player's Call to Arms was cast with no flag standing;
+    /// Value and <see cref="ScriptedViewRequest.Value2"/> are the point in map units.</summary>
+    CallToArmsRaised = 15,
 }
 
 /// <param name="Tick">For <see cref="ScriptedViewKind.CameraPath"/>, the tick the path started

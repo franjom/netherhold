@@ -113,6 +113,9 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
     /// <summary>Game action 6: zoom to the first value over the second's milliseconds.</summary>
     public event Action<int, int>? ZoomRequested;
 
+    /// <summary>The keeper's Call to Arms was cast with no flag standing, at this point in map units.</summary>
+    public event Action<int, int>? CallToArmsRaised;
+
     /// <summary>The creature game action 17 has the camera follow, 0 for none.</summary>
     public int FollowedCreatureId { get; private set; }
     public int LetterboxRequestCount
@@ -401,6 +404,9 @@ public sealed class ScriptedViewDirector : ISimulationEventSink
                 break;
             case ScriptedViewKind.CameraZoom:
                 ZoomRequested?.Invoke(request.Value, request.Value2);
+                break;
+            case ScriptedViewKind.CallToArmsRaised:
+                CallToArmsRaised?.Invoke(request.Value, request.Value2);
                 break;
             case ScriptedViewKind.CameraFollow:
                 FollowedCreatureId = request.Value;

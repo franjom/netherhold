@@ -64,7 +64,7 @@ public static class ReaperReadinessVoice
     }
 
     /// <summary><c>Player_CanAffordMana</c> (<c>0x004C1740</c>): a zero cost passes, otherwise the cost must not exceed the mana.</summary>
-    private static bool CanAfford(int cost, int mana)
+    internal static bool CanAfford(int cost, int mana)
     {
         return cost == 0 || cost <= mana;
     }

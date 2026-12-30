@@ -295,14 +295,14 @@ public sealed class WorldClickCommandsTests
     }
 
     [Fact]
-    public void ASpellIsCastAtTheTileCentreOrOnTheHoveredCreatureByItsTarget()
+    public void ASpellIsCastAtThePickedPointOrOnTheHoveredCreatureByItsTarget()
     {
         var rig = new Rig(PressFixture.Spell(9, targetSelector: 0), PressFixture.Spell(10, targetSelector: 1));
         rig.Choose(BottomPanelChoiceKind.Spell, 9);
+        rig.Host.Position = new FpPosition2(new Fp32(At.X * 4096 + 5), new Fp32(At.Y * 4096 + 4000));
         Assert.True(rig.Queue(true, false));
-        Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, CreatureState.CentreOf(At.X), CreatureState.CentreOf(At.Y)),
-            Assert.Single(rig.Output));
-        Assert.Equal(["over hud", "tile"], rig.Host.Calls);
+        Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, At.X * 4096 + 5, At.Y * 4096 + 4000), Assert.Single(rig.Output));
+        Assert.Equal(["over hud", "tile", "position"], rig.Host.Calls);
 
         rig.Choose(BottomPanelChoiceKind.Spell, 10);
         rig.Output.Clear(); rig.Host.Calls.Clear();

@@ -649,21 +649,47 @@ public sealed class WorldPointerInputTests
         Assert.Contains("position", rig.Host.Calls);
     }
 
-    /// <summary>Q2273 stays: a place cast outside a Temple pool still posts the tile's centre, and the picked point
-    /// is unasked (only the offering asks it).</summary>
+    /// <summary>A place cast posts the picked point (<c>0x00408BBB</c>), and the tile's centre when the ray misses its plane.</summary>
     [Fact]
-    public void APlaceCastStillPostsTheTileCentreWithoutAskingThePickedPoint()
+    public void APlaceCastPostsThePickedPoint()
     {
-        GameDatabase db = PressFixture.Database([PressFixture.Spell(9, targetSelector: 0)]);
-        var rig = new Rig(db, PressFixture.World(db));
-        rig.Host.Tile = Tile;
+        Rig rig = PlaceCastRig(out _);
         rig.Host.Position = new FpPosition2(new Fp32(Tile.X * Fp32.One + Fp32.One / 4), new Fp32(Tile.Y * Fp32.One + Fp32.One * 3 / 4));
+        rig.Queue(primary: true, primaryUp: true);
+        Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, Tile.X * Fp32.One + Fp32.One / 4, Tile.Y * Fp32.One + Fp32.One * 3 / 4),
+            Assert.Single(rig.Pending));
+
+        rig = PlaceCastRig(out _);
+        rig.Queue(primary: true, primaryUp: true);
+        Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, CreatureState.CentreOf(Tile.X), CreatureState.CentreOf(Tile.Y)), Assert.Single(rig.Pending));
+    }
+
+    /// <summary>With location selector 4 a click on an unexplored tile posts nothing (<c>0x00408B97</c>-<c>0x00408BB5</c>).</summary>
+    [Theory]
+    [InlineData(4, 0)]
+    [InlineData(5, 1)]
+    public void APlaceCastIntoTheDarkIsRefusedAtTheClickByItsLocationSelector(byte location, int posted)
+    {
+        Rig rig = PlaceCastRig(out WorldState world, location);
+        world.Tile(Tile).ClearExploredBy(Keeper);
+        rig.Queue(primary: true, primaryUp: true);
+        Assert.Equal(posted, rig.Pending.Count);
+
+        rig = PlaceCastRig(out _, location);
+        rig.Queue(primary: true, primaryUp: true);
+        Assert.Single(rig.Pending);
+    }
+
+    private static Rig PlaceCastRig(out WorldState world, byte location = 4)
+    {
+        GameDatabase db = PressFixture.Database([PressFixture.Spell(9, targetSelector: 0) with { LocationSelector = location }]);
+        world = PressFixture.World(db, fogOfWar: true);
+        world.Tile(Tile).SetExploredBy(Keeper);
+        var rig = new Rig(db, world);
+        rig.Host.Tile = Tile;
+        rig.Panel.Capture(world);
         rig.Tools.SelectPanelChoice(new BottomPanelSelection(new BottomPanelChoiceKey(BottomPanelChoiceKind.Spell, 9),
             PlayerToolMode.Hand, RoomTypeId.Portal), rig.Input, PressFixture.Query(db));
-
-        rig.Queue(primary: true, primaryUp: true);
-
-        Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, CreatureState.CentreOf(Tile.X), CreatureState.CentreOf(Tile.Y)), Assert.Single(rig.Pending));
-        Assert.DoesNotContain("position", rig.Host.Calls);
+        return rig;
     }
 }

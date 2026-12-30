@@ -113,11 +113,11 @@ internal static class PressFixture
     }
 
     /// <summary>An 8 x 8 floor with the heroes, the neutral player and <see cref="Keeper"/>, who owns no creature.</summary>
-    public static WorldState World(GameDatabase database)
+    public static WorldState World(GameDatabase database, bool fogOfWar = false)
     {
         return WorldState.FromMap(database,
         new LevelMap(8, 8, [.. Enumerable.Repeat(new MapTile(0, 0, 0, 0), 64)]),
-        [PlayerIds.Good, PlayerIds.Neutral, Keeper.Value]);
+        [PlayerIds.Good, PlayerIds.Neutral, Keeper.Value], fogOfWarEnabled: fogOfWar);
     }
 
     public static BottomPanelView Panel(GameDatabase database)
