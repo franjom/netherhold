@@ -219,6 +219,8 @@ public sealed class JailBreakTests
 
         Assert.Equal(Rival, Prison(db, world).OwnerPlayerId);
         Assert.True(JailBreakRules.IsEscaping(captive));
+        // 0x004E2C63 passes 0 for the message: a change of owner tells neither keeper of a jail break.
+        Assert.DoesNotContain(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonersReleased);
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={captive.Id} ", StringComparison.Ordinal));
         Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={stranger.Id} ", StringComparison.Ordinal));
 

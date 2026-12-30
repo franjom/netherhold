@@ -75,6 +75,37 @@ public sealed class MessageTabsViewTests
         Assert.Single(view.Tabs);
     }
 
+    /// <summary>The Mentor line of each type, from the bytes of the table 0x006A0B00 and its lists: reference minus 9999. A
+    /// door or trap beyond the keeper's money speaks the default line of 55 (0x006A06B8).</summary>
+    [InstallTheory]
+    [InlineData(PlayerMessageKind.PortalAtCreatureLimit, 0, 375u)]
+    [InlineData(PlayerMessageKind.PortalsAtCreatureLimit, 0, 376u)]
+    [InlineData(PlayerMessageKind.CreatureRebelled, 7, 507u)]
+    [InlineData(PlayerMessageKind.TrainingUnpaid, PlayerMessageQueue.BlueprintUnpaidVariant, 446u)]
+    [InlineData(PlayerMessageKind.CreatureImprisoned, 7, 384u)]
+    [InlineData(PlayerMessageKind.PrisonerHungry, 7, 1347u)]
+    [InlineData(PlayerMessageKind.PrisonersReleased, 7, 390u)]
+    [InlineData(PlayerMessageKind.GraveyardRaised, 7, 374u)]
+    [InlineData(PlayerMessageKind.RivalHeartFell, 4, 1520u)]
+    [InlineData(PlayerMessageKind.ContentRemark, 1, 509u)]
+    [InlineData(PlayerMessageKind.ContentRemark, 8, 516u)]
+    [InlineData(PlayerMessageKind.MentorRemark, 1, 1168u)]
+    [InlineData(PlayerMessageKind.MentorRemark, 10, 1180u)]
+    [InlineData(PlayerMessageKind.MentorRemark, 24, 1195u)]
+    [InlineData(PlayerMessageKind.MentorRemark, 27, 1199u)]
+    [InlineData(PlayerMessageKind.OneShotReaperReady, 0, 1159u)]
+    [InlineData(PlayerMessageKind.ReaperManaLow, 0, 1350u)]
+    public void ANewMessageAsksTheMentorForItsOwnLineOnce(PlayerMessageKind kind, int data1, uint line)
+    {
+        WorldState world = MessageWorld();
+        Assert.NotNull(world.Messages.Post(world, PlayerIds.FirstKeeper, kind, data1, 0));
+        var view = new MessageTabsView(PlayerIds.FirstKeeper);
+        view.Capture(world, 1000);
+        view.Capture(world, 1010);
+        SoundRequest spoken = Assert.Single(view.Speech.Pending);
+        Assert.Equal((SoundCategory.Mentor, line), (spoken.Category, spoken.Id.Value));
+    }
+
     // 0x004C4600 stamps insertion; 0x00423D8D skips landing when the slot never slid.
     [InstallFact]
     public void RestoredHud_00423D8D_DoesNotRestartAnExpiredSlideOrPlayItsLanding()
