@@ -89,6 +89,16 @@ public sealed class LevelSoundDriver
         scriptedView.SpeechSkipped += () => _mixer.StopSpeech(_mixer.Now);
     }
 
+    /// <summary>The save page's submit (<c>0x0042A98D</c>-<c>0x0042A9D8</c>): stops the running line, queues Mentor line 60
+    /// without a subtitle and plays slot 26's sound. DK2 does not look at the write's result, so the line comes after a
+    /// failed save too: a suspected DK2 defect, copied (ADR-0783).</summary>
+    public void SaveSubmitted()
+    {
+        _mixer.StopCurrentLine();
+        _mixer.QueueSpeech(SoundCategory.Mentor, new SoundId(60));
+        _mixer.Play(new SoundRequest(new SoundCategory("options"), new SoundId(GuiSoundSlots.PressOf(26))));
+    }
+
     /// <summary>Update world sounds after presentation. <paramref name="listener"/> is the tile under
     /// the screen's centre, null over the HUD or off the map, where the ambience and the listener's point keep their last.</summary>
     public void Update(WorldState world, TilePos? listener, long nowMilliseconds)

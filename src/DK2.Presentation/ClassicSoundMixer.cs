@@ -256,6 +256,15 @@ public sealed class ClassicSoundMixer : IDisposable
         _speechReference = null;
     }
 
+    /// <summary>Stops the running line and keeps the waiting ones (<see cref="SpeechQueue.StopCurrent"/>).</summary>
+    public void StopCurrentLine()
+    {
+        _speech.Engine.Stop();
+        _speechQueue.StopCurrent();
+        _speechDecoding = null;
+        _speechReference = null;
+    }
+
     /// <summary>Once a frame: the next line when the last has ended and a second has passed, then the duck.</summary>
     public void UpdateSpeech(long nowMilliseconds)
     {

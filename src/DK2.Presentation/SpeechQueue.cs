@@ -45,6 +45,12 @@ public sealed class SpeechQueue
     {
         _waiting.Clear(); Current = null; _lastEndedMilliseconds = nowMilliseconds;
     }
+    /// <summary>Drops the running line alone (<c>0x005686B0</c>): the waiting ones stay and no end is stamped, so the next
+    /// may start at once.</summary>
+    public void StopCurrent()
+    {
+        Current = null;
+    }
     public SoundRequest? Update(long nowMilliseconds, bool linePlaying)
     {
         if (Current.HasValue)

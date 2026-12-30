@@ -57,6 +57,40 @@ public sealed class LevelSoundDriverTests
         return (new LevelSoundDriver(mixer, database, Viewer), output, world);
     }
 
+    /// <summary>A submitted save (0x0042A98D-0x0042A9D8): the running line stops, the waiting ones stay, Mentor line 60
+    /// joins them and the options sound 0x33C plays (Q2434). With nothing waiting the line starts at once.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASubmittedSaveSpeaksItsLineAndPlaysItsSound(bool anotherWaits)
+    {
+        var item = new SoundMapBytes.Item(20f, [(1, 1, 0)]);
+        var options = new SoundCategory("options");
+        FakeAssets assets = new FakeAssets()
+            .With(SoundCategory.Mentor, SoundMapBytes.Maps("Speech\\Mentor", new SoundMapBytes.Group(1, 1, 0, item),
+                new SoundMapBytes.Group(2, 1, 0, item), new SoundMapBytes.Group(60, 1, 0, item)))
+            .With(options, SoundMapBytes.Maps("Global\\Options", new SoundMapBytes.Group(0x33C, 1, 0, item)));
+        var output = new FakeOutput();
+        var mixer = new ClassicSoundMixer(output, assets, 0);
+        await mixer.Prefetch([SoundCategory.Mentor, options], 1);
+        var driver = new LevelSoundDriver(mixer, new GameDatabase([], [], [], new GlobalVariables()), Viewer);
+        mixer.QueueSpeech(SoundCategory.Mentor, new SoundId(1));
+        mixer.UpdateSpeech(5_000);
+        Assert.True(output.Speech!.IsPlaying);
+        if (anotherWaits)
+        {
+            mixer.QueueSpeech(SoundCategory.Mentor, new SoundId(2));
+        }
+
+        driver.SaveSubmitted();
+
+        Assert.False(output.Speech.IsPlaying);
+        Assert.True(Assert.Single(output.Effects).IsPlaying);
+        mixer.UpdateSpeech(5_010);
+        Assert.Equal(new SoundId(anotherWaits ? 2u : 60u), mixer.CurrentSpeech!.Value.Id);
+        Assert.True(output.Speech.IsPlaying);
+    }
+
     [Fact]
     public async Task TheAmbienceBedPlaysAtItsCellsCentreFromTheListenersTile()
     {

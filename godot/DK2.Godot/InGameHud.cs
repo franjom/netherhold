@@ -2324,9 +2324,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             return;
         }
 
+        bool saving = _hudControls.OptionsPage == ClassicOptionsPage.Save;
         try
         {
-            if (_hudControls.OptionsPage == ClassicOptionsPage.Save)
+            if (saving)
             {
                 string path = _saver.Save(_simulation, _simulation.World.Carry, _context, _saves, _computers!.Save());
                 GD.Print("DK2.Godot: saved ", path);
@@ -2345,6 +2346,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             GD.PushWarning("DK2.Godot: the ", _hudControls.OptionsPage.ToString(), " page refused: ", ex.Message);
             _saveLoad.Error(ex.Message);
+        }
+
+        if (saving)
+        {
+            _sound?.SaveSubmitted();
         }
     }
 
