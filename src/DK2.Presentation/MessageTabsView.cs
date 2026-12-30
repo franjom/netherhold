@@ -219,7 +219,8 @@ public sealed class MessageTabsView
     }
 
     /// <summary>The reference a tabbed message was given when first seen, as DK2 fixes it at post
-    /// (<c>0x004C4600</c>); else <see cref="StringReference(PlayerMessage)"/>.</summary>
+    /// (<c>0x004C4600</c>); once its record is gone, the open message's own copy; else
+    /// <see cref="StringReference(PlayerMessage)"/>.</summary>
     public int Reference(PlayerMessage message)
     {
         return _references.TryGetValue(message.Id, out int reference) ? reference

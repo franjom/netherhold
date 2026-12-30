@@ -205,6 +205,12 @@ public sealed class MessageTabsHudTests
     /// <summary>One real posted message captured into a fresh view, with no installed files.</summary>
     private static MessageTabsView MessageView()
     {
+        return MessageView(out _);
+    }
+
+    /// <summary>The same view, with a world of the same level that holds no message: its record gone.</summary>
+    private static MessageTabsView MessageView(out WorldState without)
+    {
         var terrain = new TerrainDef()
         {
             Name = "Path",
@@ -226,6 +232,7 @@ public sealed class MessageTabsHudTests
         variables.Misc[VariableTypeId.DungeonHeartObjectHealth] = new MiscVariable(VariableTypeId.DungeonHeartObjectHealth, 1000, 0, 0);
         var database = new GameDatabase([terrain], [], [], variables);
         var map = new LevelMap(1, 1, [new MapTile(1, PlayerIds.FirstKeeper, 0, 0)]);
+        without = WorldState.FromMap(database, map, [PlayerIds.FirstKeeper]);
         var world = WorldState.FromMap(database, map, [PlayerIds.FirstKeeper]);
         PlayerMessage? posted = world.Messages.Post(world, PlayerIds.FirstKeeper, PlayerMessageKind.HeartAttacked, 0, 0);
         Assert.NotNull(posted);
@@ -233,6 +240,28 @@ public sealed class MessageTabsHudTests
         view.Capture(world, 1000); view.Capture(world, 1650);
         Assert.Single(view.Tabs);
         return view;
+    }
+
+    /// <summary>Q2392: menu40's text (0x0042438D) and goto button (0x00424660) read the click's copy, so an
+    /// expired message still draws all it drew; only its tab goes.</summary>
+    [Fact]
+    public void AnExpiredOpenMessageKeepsItsTextAndButtons()
+    {
+        MessageTabsView view = MessageView(out WorldState without);
+        var hud = new MessageTabsHud(new Art(), view, _ => Font, r => "message " + r, line => "AA", locate: _ => (0, 0));
+        HudRect tab = Build(hud)[1].Rect;
+        Click(hud, tab);
+        Build(hud);
+        hud.PointerLeave();
+        HudDraw[] before = Build(hud);
+        Assert.Contains(before, d => d.Image.Path == "GUI\\Tabs\\Messages\\mt-goto-00");
+
+        view.Capture(without, 1700);
+        Assert.Empty(view.Tabs);
+        HudDraw[] after = Build(hud);
+        Assert.Equal(before.Length - 1, after.Length);
+        Assert.Equal(before.Where(d => d.Rect != tab).Select(d => (d.Image.Path, d.Image.Text?.Text, d.Rect)),
+            after.Select(d => (d.Image.Path, d.Image.Text?.Text, d.Rect)));
     }
 
     [Theory]
