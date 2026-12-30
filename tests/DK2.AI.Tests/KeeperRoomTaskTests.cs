@@ -222,6 +222,35 @@ public class KeeperRoomTaskTests
         }
     }
 
+    /// <summary>The square takes taggable terrain, gems too, and unclaimed path that heals into another
+    /// type (<c>0x00501589</c>, <c>0x00501592</c>); water it refuses.</summary>
+    [Theory]
+    [InlineData(KeeperWorld.DirtPath, true)]
+    [InlineData(KeeperWorld.Gold, true)]
+    [InlineData(KeeperWorld.Water, false)]
+    public void ASiteMayCoverNeutralPathAndGems(byte terrain, bool taken)
+    {
+        // The shipped flags: Dirt Path is not ownable and heals into claimed path; Gems cannot be dug out.
+        var db = new GameDatabase(Db.Terrain.Values.Select(t => t.TerrainId switch
+        {
+            KeeperWorld.DirtPath => t with { Flags = t.Flags & ~TerrainFlags.Ownable, StartingHealth = 50 },
+            KeeperWorld.Gold => t with { Flags = t.Flags | TerrainFlags.Impenetrable },
+            _ => t,
+        }), Db.Rooms.Values, Db.Creatures.Values, Db.Variables, Db.KeeperSpells.Values, Db.Objects.Values,
+            Db.Doors.Values, Db.Traps.Values, Db.CreatureSpells.Values, Db.Shots.Values);
+        WorldState world = KeeperWorld.World(db);
+        world.Tile(KeeperWorld.HeartAt).GoldHeld = 5000;
+        KeeperWorld.Set(world, db, new TilePos(15, 18), terrain); // in the row past the claimed patch
+        KeeperAI keeper = AtTask(KeeperTask.Stop);
+        keeper.Think(db, world);
+        (keeper.State.SearchDirection, keeper.State.SearchOrigin) = (2, KeeperWorld.HeartAt);
+        keeper.State.BeginTask(KeeperTask.FindSite);
+
+        keeper.Think(db, world);
+
+        Assert.Equal(taken ? KeeperTask.DigRectangle : KeeperTask.FindSite, keeper.State.Task);
+    }
+
     [Fact]
     public void ARockCursorIsTaggedAndHoldsTheWholeAllowance()
     {

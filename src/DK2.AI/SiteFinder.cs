@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation;
 
 namespace DK2.AI;
 
@@ -52,8 +53,8 @@ public readonly record struct BuildArea(int MinX, int MinY, int MaxX, int MaxY)
 /// STRONGLY INFERRED from the binary. From an origin, walk in a direction past
 /// anything already tagged or already a room, skip <c>TilesLeftBetweenRooms</c>
 /// more tiles, then lay a side×side square centred on the approach line and
-/// extending forward. Every tile of the square must be diggable rock or the
-/// keeper's own empty floor; the square is rejected when more than
+/// extending forward. Every tile of the square must be taggable, a neutral path
+/// or the keeper's own empty floor; the square is rejected when more than
 /// <c>Openness</c>% of its perimeter is already open, or when it leaves the
 /// keeper's build area. The task machine retries another direction on its next
 /// allowance unit when this one fails.
@@ -158,7 +159,9 @@ public static class SiteFinder
         return t.IsSolid && !t.IsTaggable;
     }
 
-    /// <summary>Diggable rock, or the keeper's own floor with no room on it.</summary>
+    /// <summary>A tile of the square (<c>0x00501589</c>-<c>0x005015B9</c>): taggable terrain, gems
+    /// included, a neutral type that heals into another (terrain <c>+0x1CB</c> bit 0, Dirt Path), or the
+    /// keeper's own tile with no room on it.</summary>
     private static bool TileAcceptable(KeeperView view, TilePos p)
     {
         if (!view.InBounds(p))
@@ -167,12 +170,7 @@ public static class SiteFinder
         }
 
         TerrainDef t = view.Terrain(p);
-        if (t.IsTaggable && !t.IsImpenetrable)
-        {
-            return true;
-        }
-
-        return view.IsMine(p) && !t.IsRoom && !t.IsSolid;
+        return t.IsTaggable || TileWorkRules.HealsIntoAnother(t) || (view.IsMine(p) && !t.IsRoom);
     }
 
     private static TilePos Lay(TilePos start, int i, int j, int sx, int sy)
