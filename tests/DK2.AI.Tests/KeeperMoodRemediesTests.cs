@@ -298,6 +298,27 @@ public class KeeperMoodRemediesTests
         Assert.Empty(world.Player(Keeper).Hand);
     }
 
+    /// <summary>A chicken put down in another keeper's Hatchery becomes that keeper's (<c>0x004BC846</c>-
+    /// <c>0x004BC87A</c>), and stays the dropper's on its other floor.</summary>
+    [Theory]
+    [InlineData(KeeperWorld.HatcheryFloor, 1)]
+    [InlineData(KeeperWorld.ClaimedPath, Keeper)]
+    public void AChickenForACreatureInARivalsHatcheryBecomesTheRivals(byte floor, byte owner)
+    {
+        (WorldState world, CreatureState creature) = Moody(AngerBucket.Hunger, abroad: true);
+        KeeperWorld.Set(world, Db, new TilePos(6, 5), floor, 1);
+        Paint(world, KeeperWorld.HatcheryFloor, 17, 11);
+        ObjectState chicken = world.SpawnObject(Db, HatcheryRules.ChickenObjectId, Keeper, 11 * world.Width + 17);
+        Post(world, PlayerMessageKind.CreatureUnhappy, AngerComplaint.NoFood, creature.Id);
+
+        IReadOnlyList<PlayerCommand> commands = new KeeperAI(Keeper, Happy(), new SimRandom(7)).Think(Db, world);
+        new GameSimulation(Db, world, 1, [new HandSystem()]).Tick(new InputFrame(commands));
+
+        Assert.False(chicken.InHand);
+        Assert.Equal(new TilePos(6, 5), Assert.Single(commands.OfType<DropCommand>()).Tile);
+        Assert.Equal(owner, chicken.OwnerPlayerId);
+    }
+
     /// <summary>The creature the first message put down is landing (state 76), which the permission
     /// (<c>0x0048E6F6</c>), the attack's arms and the retreat all pass over that turn.</summary>
     [Theory]

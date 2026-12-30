@@ -543,6 +543,26 @@ public class HandDropGateTests
         Assert.Equal(held == 1, goblin.InHand);
     }
 
+    /// <summary>A creature put down on another keeper's Lair goes to that keeper (<c>0x004BC781</c>-
+    /// <c>0x004BC7B1</c>); on its other floor it keeps its owner.</summary>
+    [Theory]
+    [InlineData(true, Rival)]
+    [InlineData(false, Keeper)]
+    public void ACreatureAComputerKeeperDropsOnARivalsLairBecomesTheRivals(bool lair, byte owner)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Set(world, 4, 2, 4, 2, lair ? db.Rooms.Values.Single(r => r.TypeId == RoomTypeId.Lair).TerrainId : Dk2TerrainFixture.ClaimedPath, Rival);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
+        goblin.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
+
+        new GameSimulation(db, world, 42, [new HandSystem()]).Tick(InputFrame.Of(DropCommand.ByComputerKeeper(Keeper, new TilePos(4, 2))));
+
+        Assert.False(goblin.InHand);
+        Assert.Equal(owner, goblin.OwnerPlayerId);
+    }
+
     [Fact]
     public void ARefusedDropStaysInTheHandAndTheCageIsRed()
     {
