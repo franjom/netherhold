@@ -115,11 +115,18 @@ public class KeeperStagingTests
     }
 
     /// <summary>The mode 0x2000 question (0x004FEC24) looks both ends up twice, the first end the second time from where the
-    /// second end left the cache.</summary>
-    [Fact]
-    public void TheCreepsQuestionLooksBothEndsUpTwice()
+    /// second end left the cache; between two regions the test 0x004C9400 refuses it after the first two look-ups.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheCreepsQuestionLooksBothEndsUpTwiceWithinOneRegionOnly(bool joined)
     {
         (GameDatabase db, WorldState world) = Battle();
+        foreach (TilePos wall in Tiles().Where(t => !joined && Math.Max(Math.Abs(t.X - 13), Math.Abs(t.Y - 13)) == 2))
+        {
+            KeeperWorld.Set(world, db, wall, KeeperWorld.Rock);
+        }
+
         var built = new WorldSteering(db, world);
         built.Refresh();
         int[] fresh = built.CaptureLocateCache();
@@ -140,16 +147,23 @@ public class KeeperStagingTests
             return mesh.CaptureLocateCache();
         }
 
+        bool Joined(NavPoint game, NavPoint a, NavPoint b)
+        {
+            Assert.True(mesh.TryTakeLocateCache(fresh));
+            mesh.Locate(game.X, game.Y);
+            return new MeshRouter(mesh).TryRoute(a, b, default, []);
+        }
+
         (NavPoint moved, NavPoint from, NavPoint to) = middles.SelectMany(m => corners.SelectMany(a => corners.Select(b => (m, a, b))))
-            .First(p => !Ends(p.m, p.a, p.b, 1).SequenceEqual(Ends(p.m, p.a, p.b, 2)));
+            .First(p => !Ends(p.m, p.a, p.b, 1).SequenceEqual(Ends(p.m, p.a, p.b, 2)) && Joined(p.m, p.a, p.b) == joined);
         built.Router!.TryRoute(moved, moved, default, []);
         foreach (bool again in new[] { false, true })
         {
             var staging = new KeeperStaging();
             staging.BeginTurn(built);
             var view = new KeeperView(db, world, Keeper, staging: staging);
-            view.CanRoute(from.X << 4, from.Y << 4, to.X << 4, to.Y << 4, default, locateAgain: again);
-            Assert.Equal(Ends(moved, from, to, again ? 2 : 1), staging.MovedLocateCache() ?? built.CaptureLocateCache());
+            Assert.Equal(joined, view.CanRoute(from.X << 4, from.Y << 4, to.X << 4, to.Y << 4, default, locateAgain: again));
+            Assert.Equal(Ends(moved, from, to, again && joined ? 2 : 1), staging.MovedLocateCache() ?? built.CaptureLocateCache());
         }
     }
 

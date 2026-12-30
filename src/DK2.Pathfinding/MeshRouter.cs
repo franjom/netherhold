@@ -134,7 +134,8 @@ public sealed class MeshRouter
     }
 
     /// <summary><c>0x004C9400</c>: neither triangle is solid and one is reached from the other across edges of open
-    /// triangles, whoever walks. DK2 keeps region ids; ours walks each time.</summary>
+    /// triangles, whoever walks. DK2 compares region ids its fill (<c>0x004C91A0</c>) wrote over the same edges; ours walks each
+    /// time. STRONGLY INFERRED to agree while every edit keeps the ids up and the fill's 200-entry queue does not overflow.</summary>
     private bool SameRegion(int a, int b)
     {
         if (NavBytes.IsSolid(_mesh.NavByte(a)) || NavBytes.IsSolid(_mesh.NavByte(b)))
