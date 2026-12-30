@@ -600,6 +600,28 @@ public class KeeperThreatResponseTests
         Assert.Equal((ushort)4, hero.RescuePriorityMask);
     }
 
+    /// <summary>A room keeps the slab it was founded on as its first (<c>+0x2D</c>) when tiles join it
+    /// further north, and the attack message names it by that slab.</summary>
+    [Fact]
+    public void ARoomExtendedNorthwardIsStillFoundByItsFoundingSlab()
+    {
+        WorldState world = KeeperWorld.World(Db);
+        world.Tile(KeeperWorld.HeartAt).GoldHeld = 5000;
+        var sim = new GameSimulation(Db, world, 1, [new RoomBuildSystem()]);
+        sim.Tick(InputFrame.Of(new BuildRoomCommand(Keeper, RoomTypeId.Lair, [new TilePos(13, 14)])));
+        sim.Tick(InputFrame.Of(new BuildRoomCommand(Keeper, RoomTypeId.Lair, [new TilePos(13, 13)])));
+        Fighter(world, Hero, 14, 14);
+        RoomInstance lair = RoomIndex.RoomAt(world, Db, (13 * world.Width) + 13)!;
+        world.Messages.PostOwnership(world, Keeper, PlayerMessageKind.RoomAttacked, RoomTypeId.Lair, SlabChain.FirstSlab(world, lair));
+        KeeperAI keeper = NewKeeper();
+
+        keeper.Think(Db, world);
+
+        var view = new KeeperView(Db, world, Keeper);
+        Assert.Equal(new TilePos(13, 14), view.FirstSlabOf(view.OwnRooms.Single(r => r.Definition.TypeId == RoomTypeId.Lair)));
+        Assert.Equal((true, Hero), (keeper.State.HaveBeenAttacked, keeper.State.AttackingPlayerId));
+    }
+
     /// <summary>DK2 dereferences the tag with no test; ours cancels when no room has it.</summary>
     [Fact]
     public void ARoomAttackNamingNoStandingRoomIsHandledAsCancelled_OursGuardsWhatDk2DoesNot()

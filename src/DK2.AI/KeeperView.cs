@@ -315,10 +315,11 @@ public sealed class KeeperView : INavByteGrid
         return null;
     }
 
-    /// <summary>A room's first slab (<c>+0x2D</c>), kept here as the first tile listed.</summary>
+    /// <summary>A room's first slab (<c>+0x2D</c>), the head of its chain: the tile it was founded on,
+    /// kept as others join.</summary>
     public TilePos FirstSlabOf(KeeperRoomView room)
     {
-        return room.TileIndices.Count == 0 ? Centre(room) : FromIndex(room.TileIndices[0]);
+        return room.ChainOrder.Count == 0 ? Centre(room) : FromIndex(room.ChainOrder[0]);
     }
 
     /// <summary>A room's <c>CentrePos</c> (<c>+0x27</c>) as <c>0x004E4590</c> writes it: the first slab
