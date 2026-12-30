@@ -9075,7 +9075,7 @@ Prison tile where ours waited about 40.
 (`JoinPathStart/End`, `JoinPathPending`, `RectangleStart`, `RectangleStepX/Y`), digs the path first,
 tags and builds in walking order with task 3's cursor, and drops the reach flood. A failed walk now
 takes `NextTask`, as `0x004FDFA3` does; ADR-0304 abandoned only because task 2 would have detoured
-again. Deviates: one build a tick, our build landing a tick later; the dig pool's 20-free gate is
+again. Deviates: one build a tick (ended by Q2015), our build landing a tick later; the dig pool's 20-free gate is
 not modelled; task 2 tags only taggable tiles not yet tagged, where DK2 dispatches on every tile and
 retries a zero result (the handler's result is unread); task 3 tags a held tile not tagged by this
 keeper, where DK2 tests kind 1/2 by anyone. An expansion skips the path as DK2's does once a

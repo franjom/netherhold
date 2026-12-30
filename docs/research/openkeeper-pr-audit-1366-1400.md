@@ -129,8 +129,8 @@ STRONGLY INFERRED). The first was built the same day.
 
 - `KeeperView.PositionOf` took the nearest room tile when an ordinary room's centroid is outside
   it; it now walks the spiral, as DK2 and `RoomIndex.FindOrdinaryCentre` do.
-- `KeeperView.FirstSlabOf` (line 256) uses the lowest tile index, not the chain head that
-  `SlabChain.FirstSlab` models. The two agree for the fixed 3x3 and 5x5 rooms.
+- `KeeperView.FirstSlabOf` used the lowest tile index, not the chain head that
+  `SlabChain.FirstSlab` models; it now returns the chain head (Q2027).
 - `RoomInstance.cs:36-45` uses the bounding-box centre for the hero gates (types 18 to 24), where
   DK2 uses the first slab (ADR-0625).
 - Ours counts the dropped counter from the drop and reads zero in the hand; DK2 increments in the

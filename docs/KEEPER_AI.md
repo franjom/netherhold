@@ -853,7 +853,7 @@ The third cast path (`0x004BC290`) is action 56's alone; the keeper never issues
   researched Create Imp. Once upgraded, its imps are level 4. The researcher
   move (step 12) and the `IAAllSpellsResearched` attack gate are built.
 - **Terrain descriptor byte `+0x1CB` bit 0**, which the site finder and the expansion
-  test accept as buildable alongside diggable rock and own floor.
+  test accept as buildable alongside taggable terrain and own floor; both of ours read it (Q2068).
 - **Room expansion's observed shape:** the binary accepts multiple sides in order;
   irregular extrema and excluded endpoints need an original comparison
   (`research/computer-keeper-management.md` §10).
@@ -1248,8 +1248,8 @@ Stock Level 10's state-4 Prison and Torture Chamber are no longer built
 Deviations and approximations, each a candidate ADR:
 
 - The keeper's own RNG stream and one-tick input delay (§12.1, ADR-0244).
-- Task 3 builds at most one tile a tick: our build lands a tick later, where DK2's is made at once
-  and a second pass in the same turn can take the next tile (ADR-0395).
+- Task 3 lays as many tiles a turn as DK2's (Q2015), but our builds land a tick later, and a tile the
+  keeper cannot pay for waits, where DK2 lays it free (Q2016).
 - Task 7 bridges water and lava through `BuildRoomCommand`, which now applies DK2's
   adjacency to every player (ADR-0304, `research/bridge-placement.md` §6): a span lands a tick
   late and at most one a tick, and one the keeper cannot pay for waits instead of being laid free.
