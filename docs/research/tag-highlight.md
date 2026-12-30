@@ -99,9 +99,9 @@ pieces facing it):
 Do not animate it. The highlight follows the viewer's own dig/mine tasks on
 Taggable Solid terrain: Rock, Gold, Gems, Reinforced Wall, and whatever else is
 Taggable. During a drag, the Taggable tiles inside the bridge rectangle
-(+0x10..+0x1C, half-open on the max side; Solid not tested) show it too. Who
-fills that rectangle, for which tools and with which corners, is unread: the
-remake's preview for the tag tool only, corners inclusive, is a HYPOTHESIS. The terrain art 3 "… TOP TAGGED" (+0x60) is not part of this path: no piece
+(+0x10..+0x1C, half-open on the max side; Solid not tested) show it too. The
+tag drag fills that rectangle, both corners inclusive and limited to `RubberBandAreaLimit` from the
+anchor (`0x0040B160`), and ours previews the same tiles. A room or sell drag fills it too (Q2460). The terrain art 3 "… TOP TAGGED" (+0x60) is not part of this path: no piece
 builder in 0x0043xxxx..0x0044xxxx reads terrain +0x60. Its consumer stays
 UNKNOWN (floor-and-terrain-pieces.md §5).
 

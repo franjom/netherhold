@@ -117,7 +117,7 @@ and `+0x10C` is zero, behind gates `0x0044D620` and player `+0x19A` == 0.
 - failing that, set to 1 when `0x0041FDF0` hits one of the `+0x4E7D` icon rectangles (26-byte entries, count `+0x4F09`), and cleared otherwise;
 - also cleared at `0x0040588B`.
 
-That makes it a pointer-over-GUI flag. The widget list's coverage of the whole HUD is unchecked. A held item does not override state 2 over the HUD in DK2 (`0x0040BC9E`-`0x0040BCBC`, `0x0040ADA1`); ours lets the held item win (Q2275).
+That makes it a pointer-over-GUI flag. The widget list's coverage of the whole HUD is unchecked. A held item does not override state 2 over the HUD in DK2 (`0x0040BC9E`-`0x0040BCBC`, `0x0040ADA1`); ours draws the same order (`HandCursorFeedback.Resolve`, Q2275).
 The owner sees the small pointing finger over the minimap corners and tabs; the
 adapter uses it over the whole HUD in every tool mode: `0x0040BBE0` requests state 2
 over the GUI before its tool-mode switch (read 2026-11-05).
@@ -196,8 +196,8 @@ bounds the ray crosses before the terrain plane, tests the posed mesh's triangle
 exact ray distance rather than DK2's mean vertex depth), and falls back to the nearest bounds
 centre along the ray. The centre pass tests the model's sphere (`WorldHoverPicker.Holds`), as DK2's screen circles; terrain
 still occludes, where DK2's list holds no terrain. The fallback sweep applies the native
-exclusions; thing-list order within one tile is not reproduced. Held-item cursor
-channels remain unimplemented; the transient tag and slap states run in `HandCursorFeedback`, with their sounds
+exclusions; thing-list order within one tile is not reproduced. The held-item cursor
+runs under the pickaxe, the pickup hand and the small finger as DK2's channels order them (Q2274); the transient tag and slap states run in `HandCursorFeedback`, with their sounds
 ([sound-effects.md section 6](sound-effects.md#6-the-hand-and-its-cursor)); contextual
 Point/Idle/PickAxeHold selection does not change existing click commands.
 
@@ -274,7 +274,7 @@ plain floor with an empty hand.
 What the Hand points at is tinted red by the hover-id rule of `0x0040C290` (with a creature held
 over a Torture Chamber, the chamber's free device instead, below), and a hovered
 gold object shows its `_HIGHLIGHT` texture; additive and alpha-blended materials get no red
-([gold-hover-and-sparkle.md](gold-hover-and-sparkle.md) ง1-2).
+([gold-hover-and-sparkle.md](gold-hover-and-sparkle.md) ยง1-2).
 Ours shows the pickup hand over own creatures and loose gold and the pointing cursor over
 doors, traps and store piles (owner, 2026-10-23).
 

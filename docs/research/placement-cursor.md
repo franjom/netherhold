@@ -26,7 +26,7 @@ mode `+0x13DB`:
 | Mode | Arm | Tool |
 |---|---|---|
 | 0 | `0x0040AE80` | Hand |
-| 1 | `0x0040B160` | rubber-band rectangle only (tool unidentified) |
+| 1 | `0x0040B160` | the dig-tag drag: its rectangle only, one blue cage over any tile (Q2198) |
 | 3 | `0x0040B210` | room build |
 | 4 | `0x0040B600` | sell |
 | 6 | `0x0040B3C0` | door placement |
@@ -346,7 +346,7 @@ bin, icons 1–7, overflow, No Go ([0040CFE0](functions/0040CFE0.md), [0040D450]
 ## 5. Unknowns
 
 - The pixel scale of the icon's `0x20` size field and of the price's `+30/+10` offset.
-- The identity of mode 1, and of interface `+0x3E6F == 1` (cast flag 4 in the spell arms).
+- The identity of interface `+0x3E6F == 1` (cast flag 4 in the spell arms).
 - The 0xFFFFFF80 byte order (the sell refund colour).
 - **Cage while hovering** (producer read, §2a): the owner's photos (2026-10-23) show a one-tile
   cage, red over water, blue over claimed path; the Hand light's kind3 cage most likely is it
@@ -368,7 +368,7 @@ the room release the anchor (`0x00408194`); ours does each.
 `TileHoverOutline.Build` cages any rectangle (Unity's `ClassicTileHoverOutline` and Godot's `CageRibbon` upload it); `PlacementCursorHud`, as a `HudFrame` (Unity's `ClassicPlacementOverlay` and Godot's draw it), draws the icon beside
 the rendered Hand (anchor correction below), No Go over it, and the price in the gold counter's digits,
 pink, red when unaffordable, (128,255,255) for a refund. The hover cage follows `0x004096B0`
-(`HoverCageShows`, `HoverCursorResolver.HoverCaged`; in Hand mode over a dig-taggable tile, hit kind
+(`HoverCageShows`, `HoverCursorResolver.HoverCaged`; a tag drag cages `TagRectangle`; in Hand mode over a dig-taggable tile, hit kind
 Tile), hidden on border tiles, with Options open and
 during possession; blue over a dig-taggable tile in Hand, room, spell and Query mode, else the
 arm's validity (`HoverCageBlue`). `HandDrop` asks `HandRules.DropLands`, the gate `0x0040D8F0`
