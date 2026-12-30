@@ -242,6 +242,24 @@ public sealed class PossessionSessionTests
     }
 
     [InstallFact]
+    public void TheAbilityKeyFrightensTheEnemyInFrontOfAPossessedMaiden()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false, creature: "Maiden Of The Nest");
+        byte goblin = rig.Database.Creatures.Values.First(c => c.Name == "Goblin").CreatureId;
+        TilePos at = rig.Me.Tile;
+        List<CreatureState> enemies = [];
+        foreach ((int x, int y) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            enemies.Add(rig.World.SpawnCreature(rig.Database, goblin, new PlayerId(4), new TilePos(at.X + x, at.Y + y)));
+        }
+
+        rig.Frame();
+        Press(rig, GameAction.PrimaryAbility);
+
+        Assert.Single(enemies, enemy => enemy.PossessionFearTicks > 0);
+    }
+
+    [InstallFact]
     public void TheSecondAbilityKeyArmsAPossessedVampiresHypnosisForItsNextFire()
     {
         Rig rig = Level1(withOrdinaryCamera: false, creature: "Vampire");
