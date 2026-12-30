@@ -173,8 +173,8 @@ activator. That includes allies, heroes and the neutral player.
 
 ## 5. What every arm also does
 
-Every arm plays an effect (world vtable `+0x38C`) at the object, or at the target for 127. It
-posts message 49 to the activator with a variant per subtype, and plays a sound (`0x0075B468`
+Every arm but 140 plays an effect (world vtable `+0x38C`) at the object, or at the target for 127
+(built, Q1284). It posts message 49 to the activator with a variant per subtype, and plays a sound (`0x0075B468`
 vtable `+0x20`) through the object's sound handle. Ours asks every arm's sound except 140's, which has none, and 127's unless it kills
 (`SpecialSystem`, [sound-effects-objects.md](sound-effects-objects.md#1-objects-and-specials)).
 
@@ -194,7 +194,7 @@ vtable `+0x20`) through the object's sound handle. Ours asks every arm's sound e
 | 128 | `0xC7` | 18 | `0x310` |
 | 129 | `0xC6` | 17 | `0x8F` |
 
-Message 49 presumably carries the mentor's line for the special; its consumer is not traced.
+Message 49 tells the user of the special in a message tab (message-tabs.md).
 
 ## 6. Discovery and storage
 

@@ -223,39 +223,72 @@ public sealed class KeeperMessageProducerTests
 
     // ---- specials ----------------------------------------------------------------
 
+    /// <summary>Every arm of 0x004A3FC0 but the transfer's makes its effect at the box, for the box's owner and with
+    /// heading 0, before message 49 to the user (0x004A4065 to 0x004A4FF4).</summary>
     [Theory]
-    [InlineData(117, 2)]
-    [InlineData(118, 6)]
-    [InlineData(119, 7)]
-    [InlineData(120, 8)]
-    [InlineData(121, 10)]
-    [InlineData(122, 11)]
-    [InlineData(123, 12)]
-    [InlineData(124, 13)]
-    [InlineData(125, 14)]
-    [InlineData(126, 15)]
-    [InlineData(128, 18)]
-    [InlineData(129, 17)]
-    public void AUsedSpecialIsToldToItsUser(byte special, int variant)
+    [InlineData(117, 2, 0xBA)]
+    [InlineData(118, 6, 0xBC)]
+    [InlineData(119, 7, 0xBD)]
+    [InlineData(120, 8, 0xBE)]
+    [InlineData(121, 10, 0xBF)]
+    [InlineData(122, 11, 0xC0)]
+    [InlineData(123, 12, 0xC1)]
+    [InlineData(124, 13, 0xC2)]
+    [InlineData(125, 14, 0xC3)]
+    [InlineData(126, 15, 0xC4)]
+    [InlineData(128, 18, 0xC7)]
+    [InlineData(129, 17, 0xC6)]
+    public void AUsedSpecialShowsItsEffectAndIsToldToItsUser(byte special, int variant, int effect)
     {
         WorldState world = World();
         Assert.True(Db.ObjectById(special)?.IsSpecial);
         ObjectState box = world.SpawnObject(Db, special, PlayerIds.Neutral, world.TileIndex(new TilePos(2, 2)));
-        new GameSimulation(Db, world, 1, [new SpecialSystem()]).Tick(InputFrame.Of(new ActivateSpecialCommand(Keeper, box.Id)));
+        var at = new FpPosition3(new Fp32(box.PosX), new Fp32(box.PosY), new Fp32(box.PosZ));
+        ListEventSink sink = Use(world, new ActivateSpecialCommand(Keeper, box.Id));
         Assert.Equal([(PlayerMessageKind.SpecialUsed, Keeper, variant, 0)], Posted(world, PlayerMessageKind.SpecialUsed));
+        Assert.Equal(new ViewEffectRequest(new EffectId((ushort)effect), PlayerIds.Neutral, at), Assert.Single(BoxEffects(sink)));
+        Assert.Equal(FloorHeightRules.Ordinary, at.Z.Raw);
     }
 
-    /// <summary>0x004A4D80: variant 16 only for a target that exists and is not the user's own.</summary>
+    /// <summary>0x004A4D80: variant 16, and effect 0xC5 at the target, only for a target that exists and is not the
+    /// user's own.</summary>
     [Theory]
     [InlineData(Rival, true)]
     [InlineData(Keeper, false)]
-    public void KillCreatureIsToldOnlyWhenItStrikes(byte owner, bool told)
+    public void KillCreatureIsShownAndToldOnlyWhenItStrikes(byte owner, bool told)
     {
         WorldState world = World();
         CreatureState target = world.SpawnCreature(Db, Dk2TerrainFixture.GoblinCreatureId, owner, new TilePos(1, 1));
         ObjectState box = world.SpawnObject(Db, 127, PlayerIds.Neutral, world.TileIndex(new TilePos(2, 2)));
-        new GameSimulation(Db, world, 1, [new SpecialSystem()]).Tick(InputFrame.Of(new ActivateSpecialCommand(Keeper, box.Id, target.Id)));
+        var at = new FpPosition3(new Fp32(target.PosX), new Fp32(target.PosY), new Fp32(target.PosZ + FloorHeightRules.Ordinary));
+        ListEventSink sink = Use(world, new ActivateSpecialCommand(Keeper, box.Id, target.Id));
         Assert.Equal(told ? [(PlayerMessageKind.SpecialUsed, Keeper, 16, 0)] : [], Posted(world, PlayerMessageKind.SpecialUsed));
+        Assert.Equal(told ? [new ViewEffectRequest(new EffectId(0xC5), PlayerIds.Neutral, at)] : [], BoxEffects(sink));
+    }
+
+    /// <summary>Arm 0x8C has neither effect nor message.</summary>
+    [Fact]
+    public void TheTransferSpecialShowsNothing()
+    {
+        WorldState world = World();
+        ObjectState box = world.SpawnObject(Db, 140, PlayerIds.Neutral, world.TileIndex(new TilePos(2, 2)));
+        Assert.Empty(BoxEffects(Use(world, new ActivateSpecialCommand(Keeper, box.Id))));
+        Assert.Null(world.ObjectById(box.Id));
+        Assert.Empty(Posted(world, PlayerMessageKind.SpecialUsed));
+    }
+
+    private static ListEventSink Use(WorldState world, ActivateSpecialCommand command)
+    {
+        var sim = new GameSimulation(Db, world, 1, [new SpecialSystem()]);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+        sim.Tick(InputFrame.Of(command));
+        return sink;
+    }
+
+    private static ViewEffectRequest[] BoxEffects(ListEventSink sink)
+    {
+        return [.. sink.Events.Where(e => e.EffectRequest is { EffectId.Value: >= 0xBA and <= 0xC7 }).Select(e => e.EffectRequest!.Value)];
     }
 
     // ---- a tile that changes owner -----------------------------------------------

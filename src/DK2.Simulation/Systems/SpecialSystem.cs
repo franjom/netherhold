@@ -52,29 +52,31 @@ public sealed class SpecialSystem : ISimulationSystem
         };
     }
 
-    /// <summary>Message 49 to the special's user, with the arm's own variant (<c>0x004A4083</c> to <c>0x004A5016</c>);
-    /// the transfer arm and object 7 post none.</summary>
-    private static void PostUsed(SimulationContext context, ActivateSpecialCommand command, ObjectState box)
+    /// <summary>What the special's user sees and is told: the arm's effect at <paramref name="at"/>, in the name of the
+    /// box's owner with heading 0 (world slot <c>+0x38C</c>, <c>0x004A4065</c> to <c>0x004A4FF4</c>), then message 49
+    /// with the arm's own variant. The transfer arm and object 7 have neither.</summary>
+    private static void ShowUsed(SimulationContext context, ActivateSpecialCommand command, ObjectState box, FpPosition3 at)
     {
-        int variant = box.ObjectTypeId switch
+        (ushort effect, int variant) = box.ObjectTypeId switch
         {
-            IncreaseLevel => 2,
-            RevealMap => 6,
-            MakeSafe => 7,
-            DestroyWalls => 8,
-            IncreaseGold => 10,
-            ManaBoost => 11,
-            StunImps => 12,
-            ReceiveImps => 13,
-            MakeHappy => 14,
-            MakeUnhappy => 15,
-            KillCreatures => 16,
-            LocateHiddenLand => 17,
-            HealAll => 18,
-            _ => 0,
+            IncreaseLevel => ((ushort)0xBA, 2),
+            RevealMap => ((ushort)0xBC, 6),
+            MakeSafe => ((ushort)0xBD, 7),
+            DestroyWalls => ((ushort)0xBE, 8),
+            IncreaseGold => ((ushort)0xBF, 10),
+            ManaBoost => ((ushort)0xC0, 11),
+            StunImps => ((ushort)0xC1, 12),
+            ReceiveImps => ((ushort)0xC2, 13),
+            MakeHappy => ((ushort)0xC3, 14),
+            MakeUnhappy => ((ushort)0xC4, 15),
+            KillCreatures => ((ushort)0xC5, 16),
+            LocateHiddenLand => ((ushort)0xC6, 17),
+            HealAll => ((ushort)0xC7, 18),
+            _ => ((ushort)0, 0),
         };
         if (variant != 0)
         {
+            context.RequestEffect("Special", new ViewEffectRequest(new EffectId(effect), new PlayerId(box.OwnerPlayerId), at));
             context.World.Messages.Post(context.World, command.PlayerId.Value, PlayerMessageKind.SpecialUsed, variant, 0);
         }
     }
@@ -145,8 +147,8 @@ public sealed class SpecialSystem : ISimulationSystem
                     affected = HealOwn(context, command.PlayerId);
                     break;
                 case LocateHiddenLand:
-                    // 0x004A4F70: the profile write is the host's (CampaignCarry); its effect 0xC6
-                    // is not modelled; the message and the sound are asked below.
+                    // 0x004A4F70: the profile write is the host's (CampaignCarry); the effect, the
+                    // message and the sound are asked below.
                     context.World.Carry.HiddenLandFound++;
                     affected = 0;
                     break;
@@ -159,10 +161,10 @@ public sealed class SpecialSystem : ISimulationSystem
                     break;
             }
 
-            // 0x004A4D80 posts its own before the kill; every other arm posts after its work, before its sound.
+            // 0x004A4D80 shows its own at the target before the kill; every other arm after its work, before its sound.
             if (item.ObjectTypeId != KillCreatures)
             {
-                PostUsed(context, command, item);
+                ShowUsed(context, command, item, new FpPosition3(new Fp32(item.PosX), new Fp32(item.PosY), new Fp32(item.PosZ)));
             }
 
             // 0x004A4D80 plays its sound only when it kills; the box goes either way (0x00513760).
@@ -416,7 +418,7 @@ public sealed class SpecialSystem : ISimulationSystem
         {
             return 0;
         }
-        PostUsed(context, command, box);
+        ShowUsed(context, command, box, new FpPosition3(new Fp32(target.PosX), new Fp32(target.PosY), new Fp32(target.PosZ + FloorHeightRules.Ordinary)));
         // Through the health routine (0x004B2CE0): its refusals and multiplier apply, so an armoured
         // creature takes half and lives; a creature brought to zero collapses inside the call.
         StatusEffectRules.Hurt(context.World, context.Database, context.Database.CreatureById(target.CreatureTypeId),
@@ -531,8 +533,8 @@ public sealed class SpecialSystem : ISimulationSystem
     /// type, on a two-tile circle round the Heart's tile centre at angles i × (0x800 / count), each
     /// four levels up and facing <c>rand(0x800)</c> on the world stream, kicked to 214. 214
     /// (<c>0x00481750</c>) waits for the fall to the floor, then runs 76's landing; ours has no fall
-    /// (M9) and puts each down as the hand does, as Create Imp's (ADR-0312). Its effect and message 49
-    /// are not modelled; the sound is asked by <see cref="Execute"/>.</summary>
+    /// (M9) and puts each down as the hand does, as Create Imp's (ADR-0312). Its effect, message
+    /// and sound are asked by <see cref="Execute"/>.</summary>
     private static int GiveImps(SimulationContext context, PlayerId playerId)
     {
         WorldState world = context.World;
