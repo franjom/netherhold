@@ -282,7 +282,7 @@ amount asked and `SetState(1)`, `SetState(155)`. Nothing taken: 1, then 155.
 
 **The deadline.** `Creature_Update` counts `+0x3F2` down (`0x0048AA07`), first storing now + 4
 in creature `+0x38` and `+0x3C` each turn it is nonzero (`0x0048A9F3`). `0x004B34F0` reads `+0x38` for the status flower's show window, so an own winner
-always shows its dollar; ours keeps neither word and does not. Reaching 0 calls
+always shows its dollar; `StatusFlowers` opens the same window (Q2220). Reaching 0 calls
 `0x004D6A40`: every creature of the keeper gets variable 208 (100) on Treatment with complaint
 9, and the keeper message 91.
 
