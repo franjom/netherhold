@@ -245,7 +245,7 @@
 |047|slice-18|Q1640; [00459DE0](../research/functions/00459DE0.md)|candidate|
 |048|slice-19|Q974; [004A3840](../research/functions/004A3840.md)|candidate|
 |049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|merged aa0876731 after b47 APPROVE; owned worktree, branch and build outputs removed|
-|050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|candidate|
+|050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|implemented/in review at source checkpoint `dcc590167`; unmerged, count 27/100. Growth/merge only; removal/sale Q1346 and conversion Q1343 open. SDK ended BLOCKED/REJECT after 3/3 cycles; supervisor integrated the measured 656 pin. Protocol and three player wins/replays verified; 68 independent renewals applied (18 ok, 50 not-ok). Designated exact-head approval pending. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-050-q1346-876fyq1s\supervisor-audit` (`protocol-knowledge-receipt.json`, `protocol-fixture-receipt.json`, `checkpoint-player-proof-summary.json`, `renewal-apply-manifest.json`).|
 |051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
 |053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md)|candidate|
@@ -274,7 +274,7 @@
 |076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
 |077|slice-14|Q1515; [004BE090](../research/functions/004BE090.md)|candidate|
 |078|slice-26|Q1253; [00492320](../research/functions/00492320.md)|candidate|
-|079|pilot|Q946; [004C8620](../research/functions/004C8620.md)|candidate|
+|079|pilot|Q946; [004C8620](../research/functions/004C8620.md)|reserved for coordinator minimap: PLAYER action 42 marked-slot arm only; remaining Q946 stays in the reservoir|
 |080|slice-26|Q229; [004F2800](../research/functions/004F2800.md)|candidate|
 |081|slice-11|Q1342; [004F4090](../research/functions/004F4090.md)|candidate|
 |082|slice-16|Q1560; [004C53F0](../research/functions/004C53F0.md)|candidate|

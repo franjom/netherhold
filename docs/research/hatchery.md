@@ -148,9 +148,11 @@ it has laid (`computer-keeper-messages.md` §2).
   laying clock at that turn. The rebuild copies overlay state across only for
   types 8, 11 and 15 (`room-object.md`). STRONGLY INFERRED.
 
-Ours keeps the count on the room's lowest tile (ADR-0335). It therefore also
-loses the count when that one tile changes, but keeps it when any other tile is
-sold, which DK2 does not.
+Ours keeps the count on the room's lowest tile (ADR-0335). Growth and construction
+merges carry the surviving room's count to the new lowest tile; see
+[004ECB70](functions/004ECB70.md). Removal and sale still retain surviving tile
+values instead of resetting every piece; Q1346 remains open
+([004ED440](functions/004ED440.md)).
 
 A room has two object lists. Coops are pushed onto `AutoPlacedObjectList`
 (`+0x0E`, `0x004E6220`), which the coop path above walks. The finder tests the
@@ -294,9 +296,8 @@ constants. Scenario `scenarios/rooms/a_hatchery_lays_and_hatches.yaml`.
 
 ## Known exceptions
 
-- `ChickensGenerated` still follows the lowest tile rather than the room
-  lifetime (section 3, ADR-0335). Clock migration is built separately
-  (ADR-0606); it does not fix this count deviation.
+- `ChickensGenerated` retains a removal/sale reset gap (Q1346; section 3).
+  Growth and construction merge retention is built; conversion remains Q1343.
 - The nine-tile truncation to 7 rather than 8 (§4), reproduced.
 - The rebuild in §2 is built (ADR-0672): the coops are deleted and placed
   again, with new ids in chain order and one simulation-stream roll each, at the
