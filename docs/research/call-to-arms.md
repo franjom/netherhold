@@ -17,12 +17,12 @@ are STRONGLY INFERRED from `KeeperSpells.kwd`, `Shots.kwd` and `Objects.kwd`. Im
 | Player cast path | action `0x36` (54) `0x005132D0` → `0x004BBD30` → `0x004BB8A0` | packet: spell id in the low byte (`0x005132E0`), cast flags in the high word (`0x0051330F`), position x/y in 4096ths; cost, cooldown, validators, shot, payment, both clocks | STRONGLY INFERRED |
 | Location 4 | `0x00517F10` | no ownership: refuses only the navigation grid's solid bit, and tile flag `0x2000` when cast flag bit 1 is set | STRONGLY INFERRED |
 | Target 4 at a place | `0x005179D0` | a room owned by the caster applies the Portal interior, Heart middle and Prison/Temple/Pit interior exclusions; anything else passes | STRONGLY INFERRED |
-| The flag is an object | `Shots.kwd` 5, `0x004ADE10`, `Objects.kwd` 10 | shot 5 has one health and flag 4, dies on its first tick; its death process puts object 10 down at its tile, refused while the keeper's standing flag is in the hand | STRONGLY INFERRED |
+| The flag is an object | `Shots.kwd` 5, `0x004ADE10`, `Objects.kwd` 10 | shot 5 has one health and flag 4, dies on its first tick; its death process puts object 10 down at the shot's exact point; the interface hears of it (`0x0042C1E0`) only when no flag stands (`0x004ADEB7`) | STRONGLY INFERRED |
 | Flag process states | `0x0049E686` table entries 12–15, 19, 20 | 12 activates, 13 hands over, 14 recalls every second, 15 releases and destroys, 20 then 19 fade and destroy without a release | STRONGLY INFERRED |
 | Activation | `0x004BDDA0` | flag bit 2, tile and tag written; a second flag while the first is held destroys the second; a standing first flag fades; the prepaid clock is set once; recruit walk | STRONGLY INFERRED |
 | Prepaid clock | `0x004C1A90` | `CallToArmsManaTick = turn + (cost / upkeep) × ticks per second`, integer division: 111 s shipped | STRONGLY INFERRED |
-| Upkeep | `0x004C17A0` | once the clock is past and the flag stands (`0x004C0090`), 90 (70 % upgraded) joins the second's drain | STRONGLY INFERRED |
-| Unaffordable upkeep | `0x004C10E0` | after the payment, upkeep above the mana left sends the flag to state 15 (`0x004C171A`), which releases the creatures, and returns without stamping `+0x9A`; the release for a missing flag sits inside a guard that requires the flag | STRONGLY INFERRED |
+| Upkeep | `0x004C17A0` | once the clock is past and the flag is live (`0x004C0090`: the call on, the object there, not held; its state is not asked, so a releasing flag is charged), 90 (70 % upgraded) joins the second's drain | STRONGLY INFERRED |
+| Unaffordable upkeep | `0x004C10E0` | after the payment, upkeep above the mana left sends a flag not yet in state 15 (`0x004C16D8`) there (`0x004C171A`), which releases the creatures, and returns without stamping `+0x9A`; the release for a missing flag sits inside a guard that requires the flag | STRONGLY INFERRED |
 | Removal by slap | action `0x3F` (63) `0x005136E0`, a slap of any live object ([record](functions/005136E0.md)) → slap action 6 `0x004C0FE0` → `0x0049C2A0`, which dispatches on the object type | on a flag: the keeper's own flag is thrown and set to state 15; refused in states 12, 15, 19, 20 or while ending | STRONGLY INFERRED |
 | Release | `0x004BDFC0` | clock and bit cleared; owned non-workers under the call, not captive or joining, idled and their bit cleared when idle took | STRONGLY INFERRED |
 | Heeding states | `0x00455DA0`, `0x00455EA0`, `0x00455F30`; hooks `0x00455E70`/`0x00455E90` | below | STRONGLY INFERRED |
@@ -39,9 +39,9 @@ as for the other keeper spells.
 
 Shot 5's death process (`0x004ADE10`) reads the object type from the shot's first
 data word. For type 10 it first nudges the position a tile when the tile is a Heart
-slab whose `0x00455000` answer has bit 0 or 1 (unread, not modelled); then, with the
-keeper's call on, it makes no object when the standing flag is in the keeper's hand
-(`0x004BCAE0`). Object 10 starts in process state 12 (its record's start state).
+slab whose `0x00455000` answer has bit 0 or 1 (unread, not modelled); then, it makes
+the object at the shot's exact point. A cast beside a held flag also makes one, which its own
+activation destroys (`0x004BDDD9`): the mana is gone and the tablet flies. Object 10 starts in process state 12 (its record's start state).
 
 State 12 (`0x0049FBA0`) runs the activation and, on animation ended/wrapped flags
 `+0xF1 & 6`, installs art5 and moves to 13. State 13 (`0x0049FC50`) sets the recall
@@ -117,8 +117,9 @@ Not built: the Heart-slab nudge, the flag's other effects and sound,
 DK2's object and creature updates (ours runs creatures first, then flags, and chains a
 flag's states). Two ending-flag deviations: a flag ending in state 13 goes to Releasing at
 once where DK2 passes once through 14, and a Recalling flag ending goes to Releasing without
-the recruitment and effect of that last pass. The recall reads the flag's current tile, but in ours a flag
-the hand has put down stays in state 0 and never recalls again, where DK2 lands it in state 13
-(`0x0049F373`, Q1872). Selectors other than 4/4 and spells other than 3 at a place
+the recruitment and effect of that last pass. The recall reads the flag's current tile. A flag the hand
+puts down lands in state 13 on open ground (`0x0049F373`); on a room with an object state it takes that
+state, then 0, then its start state 12 (Q1872). In a Temple's pool, an ally's too, state 4 takes it as an
+offering (`0x0049F600`) and the call stays on without a flag. Selectors other than 4/4 and spells other than 3 at a place
 are refused. Q483 asks for the original run: the flag's tile against the click, the
 prepaid period, the milling radius and what a keeper out of mana is left with.
