@@ -4,6 +4,8 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -618,5 +620,118 @@ public class HatcheryTests
         // is UNKNOWN, and a wrong guess silently throttles a room. The value is
         // asserted so that when the answer arrives, the number is already right.
         Assert.Equal(12, HatcheryRules.FreeRangeCap(Db));
+    }
+
+    // ---- the birds-laid count when the room's lowest tile changes (Q1346) ----
+
+    /// <summary>The command-driven world of the builds below, after <c>SlabChainTests</c>:
+    /// claimed ground, a deep pocket and the systems a build needs.</summary>
+    private static (GameDatabase, WorldState, GameSimulation) CommandWorld()
+    {
+        GameDatabase db = Db;
+        WorldState world = Dk2TerrainFixture.Sellable(
+            WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, Keeper]));
+        for (int y = 1; y <= 10; y++)
+        {
+            for (int x = 1; x <= 14; x++)
+            {
+                ref TileState tile = ref world.Tile(x, y);
+                tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+                tile.OwnerPlayerId = Keeper;
+            }
+        }
+
+        world.Tile(14, 10).GoldHeld = 1_000_000;
+        return (db, world, new GameSimulation(db, world, 1,
+            [new RoomBuildSystem(), new RoomSellSystem(), new RoomBuildWaveSystem()]));
+    }
+
+    private static void ClickHatcheryTiles(GameSimulation sim, params TilePos[] tiles)
+    {
+        foreach (TilePos tile in tiles)
+        {
+            sim.Tick(new InputFrame([BuildRoomCommand.At(Keeper, RoomTypeId.Hatchery, tile)]));
+        }
+    }
+
+    private static RoomInstance RoomAt(GameDatabase db, WorldState world, TilePos at)
+    {
+        return RoomIndex.RoomAt(world, db, world.TileIndex(at))!;
+    }
+
+    /// <summary>Lays <paramref name="eggs"/> through the public entry the room tick uses
+    /// (<see cref="HatcherySystem.LayRoom"/>'s <see cref="HatcheryRules.TryLayEgg"/>), so the
+    /// room's birds-laid count is nonzero before its lowest tile changes.</summary>
+    private static void LayEggs(GameDatabase db, WorldState world, RoomInstance room, int eggs)
+    {
+        var rng = new SimRandom(1346);
+        for (int i = 0; i < eggs; i++)
+        {
+            Assert.NotNull(HatcheryRules.TryLayEgg(world, db, room, rng));
+        }
+    }
+
+    /// <summary>A tile laid on the room's north edge becomes its lowest tile; DK2 keeps the
+    /// birds-laid count on the room (room+0x51), so the count must survive (0x004ECB70 keeps
+    /// the surviving room's overlay; HYPOTHESIS, docs/research/functions/004ECB70.md).</summary>
+    [Fact]
+    public void ATileLaidNorthOfALaidHatcheryKeepsTheHatcherysBirdsLaidCount_HYPOTHESIS()
+    {
+        (GameDatabase db, WorldState world, GameSimulation sim) = CommandWorld();
+        ClickHatcheryTiles(sim,
+            new TilePos(4, 4), new TilePos(5, 4), new TilePos(6, 4),
+            new TilePos(4, 5), new TilePos(5, 5), new TilePos(6, 5),
+            new TilePos(4, 6), new TilePos(5, 6), new TilePos(6, 6));
+        RoomInstance room = RoomAt(db, world, new TilePos(5, 5));
+        LayEggs(db, world, room, 2);
+        Assert.Equal(2, HatcheryRules.ChickensGenerated(world, room));
+
+        ClickHatcheryTiles(sim, new TilePos(5, 3));
+        RoomInstance grown = RoomAt(db, world, new TilePos(5, 3));
+        Assert.Equal(10, grown.TileCount);
+
+        Assert.Equal(2, HatcheryRules.ChickensGenerated(world, grown));
+    }
+
+    /// <summary>A bridge tile joins its first N/E/S/W room and merges every later one in behind
+    /// it. When the absorbed room holds the merged room's lowest tile, DK2's merged room still
+    /// reports the joined room's birds-laid count: 0x004ECB70 writes no overlay field
+    /// (+0x49..+0x66), so the survivor keeps its own ChickensGenerated (room+0x51) and the
+    /// absorbed room's overlay is dropped with its record (HYPOTHESIS,
+    /// docs/research/functions/004ECB70.md).</summary>
+    [Fact]
+    public void AMergeWhoseAbsorbedHatcheryHoldsTheMergedLowestTileKeepsTheJoinedHatcherysLaidCount_HYPOTHESIS()
+    {
+        (GameDatabase db, WorldState world, GameSimulation sim) = CommandWorld();
+
+        // The joined room, the bridge's north neighbour: 3x3 at (5,2)..(7,4).
+        ClickHatcheryTiles(sim,
+            new TilePos(5, 2), new TilePos(6, 2), new TilePos(7, 2),
+            new TilePos(5, 3), new TilePos(6, 3), new TilePos(7, 3),
+            new TilePos(5, 4), new TilePos(6, 4), new TilePos(7, 4));
+        RoomInstance joined = RoomAt(db, world, new TilePos(6, 3));
+        LayEggs(db, world, joined, 2);
+
+        // The absorbed room, the bridge's west neighbour: 3x3 at (1,3)..(3,5) with a tail,
+        // whose lowest tile (3,2) is west of, and so lower-indexed than, the joined room's lowest (5,2).
+        ClickHatcheryTiles(sim,
+            new TilePos(1, 3), new TilePos(2, 3), new TilePos(3, 3),
+            new TilePos(1, 4), new TilePos(2, 4), new TilePos(3, 4),
+            new TilePos(1, 5), new TilePos(2, 5), new TilePos(3, 5),
+            new TilePos(3, 2), new TilePos(4, 5));
+        RoomInstance absorbed = RoomAt(db, world, new TilePos(2, 4));
+        LayEggs(db, world, absorbed, 3);
+
+        // The distinct nonzero counts are what tell the two rooms apart after the merge.
+        Assert.True(world.TileIndex(new TilePos(3, 2)) < world.TileIndex(new TilePos(5, 2)),
+            "the absorbed room must hold the lowest tile of the merge");
+        Assert.Equal(2, HatcheryRules.ChickensGenerated(world, joined));
+        Assert.Equal(3, HatcheryRules.ChickensGenerated(world, absorbed));
+
+        ClickHatcheryTiles(sim, new TilePos(5, 5));
+        RoomInstance merged = RoomAt(db, world, new TilePos(5, 5));
+        Assert.Equal(21, merged.TileCount);
+
+        Assert.Equal(2, HatcheryRules.ChickensGenerated(world, merged));
     }
 }

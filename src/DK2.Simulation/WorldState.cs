@@ -248,9 +248,9 @@ public struct TileState
     /// <summary>A hatchery's <c>ChickensGenerated</c> (<c>room+0x51</c>), on the same tile as
     /// <see cref="HatcheryLastGeneratedTick"/>: eggs laid since the room was made. Zeroed by the room's init
     /// <c>0x004DE060</c>, bumped by each egg <c>0x004DE620</c> creates; the finder's 42 needs it
-    /// nonzero (<see cref="RoomNeedRules.NoHatcheryFor"/>). The count still has a lowest-tile deviation: growth
-    /// below that tile, a merge or its sale loses the count, and a tile that leaves its room
-    /// drops it (<see cref="SlabChain.Changed"/>, Q522).</summary>
+    /// nonzero (<see cref="RoomNeedRules.NoHatcheryFor"/>). <see cref="SlabChain.Added"/> carries the
+    /// surviving room's count to the new lowest tile on growth or merge. Removal and sale still
+    /// retain surviving tile values instead of resetting every piece (Q1346).</summary>
     public int ChickensGenerated;
 
     /// <summary>A Combat Pit's <c>+0x53</c>: the turn <c>0x004D7CF0</c> last found a fight on its

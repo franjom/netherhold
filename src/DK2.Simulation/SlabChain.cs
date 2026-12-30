@@ -195,10 +195,9 @@ public static class SlabChain
     /// and every later neighbour's different room is appended after it (<c>0x004ECB70</c>). With no
     /// such neighbour it starts a room of its own (<c>0x004EC5A0</c>).</summary>
     /// <remarks>The room keeps the joined room's fields; an absorbed room's are dropped
-    /// (<c>0x004ECD00</c> frees it). Its ruin is kept on every tile; of the other fields ours keeps two
-    /// sets on a tile, the room's lowest:
-    /// the Prison's door byte (<see cref="JailBreakRules.DoorOf"/>) and the Casino's party
-    /// (<see cref="CasinoJackpotRules.IsPartyOn"/>), so they move to the new lowest.</remarks>
+    /// (<c>0x004ECD00</c> frees it). Its ruin is kept on every tile; the fields kept on the room's
+    /// lowest tile move to the new lowest: the Prison's door byte, the Casino's party, a Hatchery's
+    /// lay clock and birds-laid count, among others (Q1346).</remarks>
     /// <param name="absorbed">Gains the tiles of the rooms merged in behind the joined one, whose
     /// records are freed (<c>Room_Free</c>).</param>
     public static List<int> Added(WorldState world, GameDatabase database, int tileIndex, List<int>? absorbed = null,
@@ -214,6 +213,7 @@ public static class SlabChain
         bool heartGemCreated = false;
         long partyStart = 0;
         long hatcheryStamp = world.CurrentTick.Value + 1;
+        int hatcheryCount = 0;
         WorkshopTimers workshop = default;
         var pit = new CombatPitRoomRuntime(0, 0, 0, world.CurrentTick.Value);
         var freed = new List<int>();
@@ -236,6 +236,7 @@ public static class SlabChain
                 }
 
                 hatcheryStamp = world.TileAtIndex(clockTile).HatcheryLastGeneratedTick;
+                hatcheryCount = world.TileAtIndex(clockTile).ChickensGenerated;
                 casinoSetting = world.TileAtIndex(clockTile).CasinoSetting;
                 workshop = WorkshopTimerRules.Read(world, clockTile);
                 pit = CombatPitRoomStep.Read(world, clockTile);
@@ -315,8 +316,10 @@ public static class SlabChain
             {
                 world.TileAtIndex(t).HatcheryLastGeneratedTick = 0;
                 world.TileAtIndex(t).HatcheryStartupIntervalTicks = 0;
+                world.TileAtIndex(t).ChickensGenerated = 0;
             }
             head.HatcheryLastGeneratedTick = hatcheryStamp;
+            head.ChickensGenerated = hatcheryCount;
             // Room_Absorb frees each room merged in behind (0x004ECD00), whose Room_OnFreed unlinks its
             // birds; then the slot +0x09 of the room that grew adopts those on its tiles.
             ChickenMovementRules.ReleaseHatcheryBirds(world, freed);
