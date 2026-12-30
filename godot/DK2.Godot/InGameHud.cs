@@ -308,6 +308,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             Fail(new GameFailure(GameFailureKind.NoInstall, Path: LauncherSettingsStore.NamedInstall(args)), overFrame: false);
             return;
         }
+        LoadingScreen.Show(GetWindow(), install, bar: true);
         // If a level fails to load, show the error on screen.
         try
         {
@@ -355,6 +356,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             return;
         }
 
+        LoadingScreen.Step(6);
         _simulation!.World.LocalPlayerId = _viewer;
         OpenCampaignPlayer(install, level, levelName, seed, resume?.Resume?.Session.Keepers);
         // Level load, not the opening path: the first ticks compile on a throwaway simulation (LevelWarmUp).
@@ -367,6 +369,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             GD.Print("DK2.Godot: level warm-up ", Stopwatch.GetElapsedTime(warmStarted).TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture), " ms.");
         }
 
+        // DK2 steps with its own level files (0x0050E620, 0x0056CC47); the steps here follow this load's parts.
+        LoadingScreen.Step(12);
         OpenSessionStorageAndSettings(install, folders, level, resumed);
         OpenHudPanels(install, level);
         System.Numerics.Vector3 startFocus = ClassicCamera.LevelStartFocus(level.Players, _viewer,
@@ -374,7 +378,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         OpenMapAndMessages(install, level);
         Task soundPrefetch = OpenSoundAndBattleTab(install, level, args);
         string savesDirectory = OpenHudMenusAndPointer(install, folders, level, levelName);
+        LoadingScreen.Step(18);
         PrepareSimulationForFirstFrame(install, level, seed, resumed);
+        LoadingScreen.Step(24);
         OpenRenderedWorld(install, level, args, startFocus);
         // A load leaves the camera it read (command 7 with a zero flag, 0x0050B500-0x0050B51B).
         if (resume?.Resume?.Session.Camera is { } camera && _world!.Views is CameraViews views)
@@ -397,6 +403,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             PrintHash("restarted at");
         }
+        LoadingScreen.Step(30);
         // Wait for the sound prefetch before the first frame.
         try { soundPrefetch.Wait(); }
         catch (AggregateException e) { GD.PushWarning("DK2.Godot: sound prefetch failed: ", e.InnerException?.Message); }
@@ -404,6 +411,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             " MB of samples");
         // The first frame is not drawn until the compile is done, so it does not wait on a method the thread has yet to reach.
         _jitWarmUp?.Join(TimeSpan.FromSeconds(JitWarmUpSeconds));
+        LoadingScreen.Step(LoadingPicture.Steps);
         GD.Print("DK2.Godot: level ready ", Time.GetTicksMsec().ToString(CultureInfo.InvariantCulture), " ms after the engine started.");
     }
 
@@ -696,6 +704,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         TabletMesh? tabletMesh = _world!.LoadTabletMesh();
         OpenWinScreen(install, level.Database.Level, tabletMesh);
         OpenBattleFlyIn(tabletMesh);
+        OpenBattleNotices(tabletMesh, _world!.LoadAlarmRings());
         OpenStartRewards(level.Database.Level, tabletMesh);
         if (probeShift)
         {
@@ -862,6 +871,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     public override void _Process(double delta)
     {
+        LoadingScreen.Close();
         if (_failed)
         {
             return;
@@ -916,6 +926,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         DrawFrameHover(visibility, menuVisibility, milliseconds);
         DrawStartRewards(visibility, milliseconds);
         DrawBattleFlyIn(visibility, _model.Collapsed, milliseconds);
+        DrawBattleNotices(visibility, _model.Collapsed, milliseconds);
         UpdateCampaignPlayerOverlay(milliseconds);
         PartSpent(FrameTelemetryPart.Hud, started);
 
@@ -2574,6 +2585,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _heartHealthObserver = null;
         _mixer?.Dispose();
         CloseBattleFlyIn();
+        CloseBattleNotices();
         CloseStartRewards();
         CloseWinScreen();
         CloseSubtitles();

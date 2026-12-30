@@ -74,10 +74,10 @@ public partial class ClassicBattleTab : Node
         return _hud.HoverText(x, y);
     }
 
-    /// <summary>The centre of the blades in the same bottom-docked transform used to draw the tab.</summary>
-    internal Vector2 BattleCentre(bool collapsed)
+    /// <summary>The centre of a button in the same bottom-docked transform used to draw the tab.</summary>
+    internal Vector2 ButtonCentre(BattleTabButton button, bool collapsed)
     {
-        HudRect bounds = BattleTabView.Rect(BattleTabButton.Battle, collapsed, _layout.Screen);
+        HudRect bounds = BattleTabView.Rect(button, collapsed, _layout.Screen);
         Rect2 pixels = _canvas?.ScreenRect(bounds) ?? default;
         return pixels.Position + pixels.Size / 2;
     }

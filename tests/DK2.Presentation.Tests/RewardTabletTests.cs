@@ -32,6 +32,21 @@ public class RewardTabletTests
     }
 
     [Fact]
+    public void AQuarterTurnTakesTheTabletsYSideToItsMinusXSide()
+    {
+        // 0x0041C580 turns by angle x -pi / 1024 with row vectors.
+        var tablet = new RewardTablet();
+        tablet.Restart();
+        while (tablet.Angle != 512)
+        {
+            tablet.DrawFrame(0, [], new Random(1));
+        }
+
+        var side = Vector3.Transform(Vector3.UnitY, tablet.Turn());
+        Assert.Equal((-1f, 0f, 0f), (MathF.Round(side.X, 4), MathF.Round(side.Y, 4) + 0f, MathF.Round(side.Z, 4) + 0f));
+    }
+
+    [Fact]
     public void AfterFrameThirtyFourWithNoSparklesTheTabletHoldsTwoSecondsThenIsDone()
     {
         var tablet = new RewardTablet();

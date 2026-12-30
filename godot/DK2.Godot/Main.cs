@@ -94,6 +94,12 @@ public partial class Main : Node, IDevOverlayHost
         }
         var menu = new ClassicFrontEndMenu { Name = "FrontEndMenu" };
         bool skipStartup = Array.IndexOf(args, "--skip-startup") >= 0 || DisplayServer.GetName() == "headless";
+        // The first start's title screen comes before the picture in DK2 (0x005340F0, then 0x0052F353); ours has loaded by then.
+        if (skipStartup || returnPage != FrontEndPage.None || InGameHud.LevelStarted)
+        {
+            LoadingScreen.Show(GetWindow(), install, bar: false);
+        }
+
         menu.Open(install, UserFolders.FromArguments(args), returnPage, skipStartup, _returnContext);
         AddChild(menu);
         _menu = menu;
@@ -151,6 +157,7 @@ public partial class Main : Node, IDevOverlayHost
 
     public override void _Process(double delta)
     {
+        LoadingScreen.Close();
         if (_frame == _quitFrame)
         {
             GetTree().Quit();

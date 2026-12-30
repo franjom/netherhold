@@ -52,7 +52,7 @@ public partial class InGameHud
         if (entries != _flyInEntries)
         {
             _flyInEntries = entries;
-            Vector2 target = _battleTab.BattleCentre(collapsed);
+            Vector2 target = _battleTab.ButtonCentre(BattleTabButton.Battle, collapsed);
             _battleFlyIn.Start(now, screen, new NumericsVector2(target.X, target.Y));
             PlayBattleFlyInSounds(_battleFlyIn);
         }
