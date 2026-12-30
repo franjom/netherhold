@@ -195,6 +195,55 @@ public class KeeperRoomTaskTests
         Assert.Equal(new TilePos(15, 11), keeper.State.DigRoomAtCurrent);
     }
 
+    /// <summary>Another player's creature on its feet stops a tile going down (<c>0x0044F800</c>) and the
+    /// cursor moves on; the keeper's own, an Imp or a downed one does not.</summary>
+    [Theory]
+    [InlineData(KeeperWorld.FighterCreature, 4, false, true)]
+    [InlineData(KeeperWorld.FighterCreature, 4, true, false)]
+    [InlineData(KeeperWorld.FighterCreature, 3, false, false)]
+    [InlineData((byte)1, 4, false, false)]
+    public void ATileAnotherKeepersCreatureStandsOnIsSteppedPast(byte type, byte owner, bool down, bool steppedPast)
+    {
+        WorldState world = World();
+        foreach (TilePos t in new RoomSite(new TilePos(14, 9), 3, 3).Tiles())
+        {
+            KeeperWorld.Set(world, Db, t, KeeperWorld.ClaimedPath, Keeper);
+        }
+
+        CreatureState creature = world.SpawnCreature(Db, type, owner, Start);
+        if (down)
+        {
+            creature.Health = 0;
+        }
+
+        KeeperAI keeper = AtTask(KeeperTask.PlaceRoom, speed: 2);
+
+        // Two units: past the creature and (15,11) laid, or the corner laid and stepped past.
+        BuildRoomCommand build = Assert.Single(keeper.Think(Db, world).OfType<BuildRoomCommand>());
+        Assert.Equal(steppedPast ? new TilePos(15, 11) : Start, Assert.Single(build.Tiles));
+    }
+
+    /// <summary>A trap stops one too, whoever owns it.</summary>
+    [Fact]
+    public void ATileWithATrapOnItIsSteppedPast()
+    {
+        GameDatabase db = KeeperWorld.Database(workshop: true);
+        WorldState world = KeeperWorld.World(db);
+        world.Tile(KeeperWorld.HeartAt).GoldHeld = 5000;
+        foreach (TilePos t in new RoomSite(new TilePos(14, 9), 3, 3).Tiles())
+        {
+            KeeperWorld.Set(world, db, t, KeeperWorld.ClaimedPath, Keeper);
+        }
+
+        ThingProjection.Place(world, db, [new TrapThing(new byte[16])
+        {
+            X = Start.X, Y = Start.Y, PlayerId = Keeper, TrapId = KeeperWorld.BoulderTrapId, NumberOfShots = 1,
+        }]);
+
+        BuildRoomCommand build = Assert.Single(AtTask(KeeperTask.PlaceRoom, speed: 2).Think(db, world).OfType<BuildRoomCommand>());
+        Assert.Equal(new TilePos(15, 11), Assert.Single(build.Tiles));
+    }
+
     /// <summary>Every failure exit of <c>0x004FCE70</c> returns no allowance (<c>0x004FCEDB</c>): one
     /// direction a turn, whatever the tendancy's speed.</summary>
     [Fact]

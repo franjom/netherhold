@@ -595,7 +595,9 @@ public sealed partial class KeeperAI
     {
         // 0x004FD2B0 builds the type without the expansion bit.
         RoomDef def = view.Database.RoomById((byte)(State.CurrentRoomToBuild & ~KeeperRoomRequests.ExpandBit));
-        int price = RoomRules.CostPerTile(def), gold = view.Gold;
+        int price = RoomRules.CostPerTile(def);
+        // A wage taken into the hand this turn is not off the view's gold: ask, and wait to see the tile laid.
+        int gold = commands.Exists(static c => c is MintWageCommand) ? 0 : view.Gold;
         TilePos? built = null;
         while (budget > 0)
         {

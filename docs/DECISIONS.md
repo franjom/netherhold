@@ -6618,7 +6618,7 @@ the call at its Library and creeps it; Drako on Level 11A chooses Morgana, tags 
 corridor's first rock and stopped at the lava for want of task 7's bridge branch, not of a
 Stone Bridge, which the level gives it (corrected 2026-10-01; built by ADR-0304).
 No simulation state changed: HashVersion stays 141. Deviations: the delay and own RNG
-(ADR-0244); a room's first slab is its first tile and its list order the capture's scan;
+(ADR-0244); a room's first slab is its first tile (ended by Q2027) and its list order the capture's scan;
 the heart's +3 `CentrePos` lands inside a five-by-five room. Not built: the research move
 `0x004FA8D0` (its Library draw is made and the move counted); built later: the training moves (ADR-0317), bridges
 in task 7 (ADR-0304), Inferno and Chicken (ADR-0302). Original run: Q497.

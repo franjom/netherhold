@@ -192,8 +192,8 @@ Re-read 2026-09-30 (Ghidra 12.1.4, MCP and runner, Claude's clone) and **BUILT**
 | Front | `0x004FE9C0` | per set bit 0..15 (the null test on the player slot's address never fires, so a bit is never cleared): a random Heart room; two `random(2)` put the point two tiles off its position on each axis; the walker must route; usage ≠ 0 stores it; usage 0 with no call returns true unchanged; with a call, only when non-workers ≤ floor(5 × those strictly within ten tiles / 4) and `0x004D0E10` (mode `0x2000`) routes: the first waypoint | STRONGLY INFERRED |
 | Refused staging | `0x005179D0` | the cast at a Temple, Prison or Pit interior or the heart's inner square is refused and the allowance spent each turn; a heart room's own CentrePos is inside that square, so `IAFirstStart` 2 stages nothing | STRONGLY INFERRED |
 
-Deviations (ADR-0298): the one-tick delay and the keeper's RNG; a room's first slab is its
-first tile and its list order the capture's scan; routes run over the captured bytes, whose
+Deviations (ADR-0298): the one-tick delay and the keeper's RNG; a room's list order
+is the capture's scan; routes run over the captured bytes, whose
 router selects gate midpoints as mode `0x2000` does. Tests: `KeeperAttackPlannerTests`,
 `GrantCreatureLevelTests`, `level18_nemesis_allies.yaml`, `level11a_drako_attack.yaml`.
 

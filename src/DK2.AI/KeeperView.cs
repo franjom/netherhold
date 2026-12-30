@@ -629,7 +629,40 @@ public sealed class KeeperView : INavByteGrid
 
         TerrainDef terrain = Terrain(p);
         bool touches = (terrain.IsWater || terrain.IsLava) && TouchesOwnFloor(p);
-        return RoomRules.CanBuild(Database, Tile(p).ToTileState(), room, PlayerId, touches);
+        RoomPlacement verdict = RoomRules.CanBuild(Database, Tile(p).ToTileState(), room, PlayerId, touches);
+        return verdict == RoomPlacement.Allowed && IsObstructed(p) ? RoomPlacement.Obstructed : verdict;
+    }
+
+    /// <summary><see cref="RoomRules.IsObstructed"/> over the captured things (<c>0x0044F800</c>).</summary>
+    private bool IsObstructed(TilePos p)
+    {
+        foreach (KeeperTrapView trap in Traps)
+        {
+            if (trap.X == p.X && trap.Y == p.Y)
+            {
+                return true;
+            }
+        }
+
+        foreach (KeeperDoorView door in Doors)
+        {
+            if (door.X == p.X && door.Y == p.Y)
+            {
+                return true;
+            }
+        }
+
+        foreach (KeeperCreatureView c in Creatures)
+        {
+            if (c.PosX >> 12 == p.X && c.PosY >> 12 == p.Y && c.OwnerPlayerId != PlayerId
+                && !c.InHand && c.Health > 0 && c.Activity is not (CreatureActivity.Dying or CreatureActivity.Dead)
+                && c.CreatureTypeId != DK2.Simulation.Combat.CombatRules.ImpCreatureTypeId)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary><see cref="OwnFloorRules"/> over the captured tiles (<c>0x00453B30</c>).</summary>

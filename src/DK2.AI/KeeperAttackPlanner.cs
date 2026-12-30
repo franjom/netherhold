@@ -21,7 +21,7 @@ namespace DK2.AI;
 /// nearest-heart choice, the room choices, stored tunnels resumed with the attack wait, the staging
 /// point, the front for every usage, the cast and usage 1's event; the research gate's researcher move.</para>
 /// <para>Deviates: a cast is a command a tick later, predicted from the captured permissions; the
-/// keeper's own RNG; a room's first slab is its first tile and its list order the capture's
+/// keeper's own RNG; a room's list order is the capture's
 /// (ADR-0298).</para>
 /// </remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-management.md")]

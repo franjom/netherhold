@@ -56,8 +56,8 @@ public readonly record struct BuildArea(int MinX, int MinY, int MaxX, int MaxY)
 /// extending forward. Every tile of the square must be taggable, a neutral path
 /// or the keeper's own empty floor; the square is rejected when more than
 /// <c>Openness</c>% of its perimeter is already open, or when it leaves the
-/// keeper's build area. The task machine retries another direction on its next
-/// allowance unit when this one fails.
+/// keeper's build area. A failed search ends the turn; the task machine
+/// tries another direction on the next (Q2010).
 /// </summary>
 public static class SiteFinder
 {

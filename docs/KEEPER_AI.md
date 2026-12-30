@@ -853,7 +853,8 @@ The third cast path (`0x004BC290`) is action 56's alone; the keeper never issues
   researched Create Imp. Once upgraded, its imps are level 4. The researcher
   move (step 12) and the `IAAllSpellsResearched` attack gate are built.
 - **Terrain descriptor byte `+0x1CB` bit 0**, which the site finder and the expansion
-  test accept as buildable alongside taggable terrain and own floor; both of ours read it (Q2068).
+  test accept as buildable alongside own floor and taggable terrain (the expansion refuses impenetrable
+  terrain, the site finder does not); both of ours read it (Q2068).
 - **Room expansion's observed shape:** the binary accepts multiple sides in order;
   irregular extrema and excluded endpoints need an original comparison
   (`research/computer-keeper-management.md` §10).
