@@ -146,6 +146,33 @@ public class KeeperRoomTaskTests
         Assert.Equal([Start], build.Tiles);
     }
 
+    /// <summary>Every failure exit of <c>0x004FCE70</c> returns no allowance (<c>0x004FCEDB</c>): one
+    /// direction a turn, whatever the tendancy's speed.</summary>
+    [Fact]
+    public void AFailedSiteSearchEndsTheTurn()
+    {
+        WorldState world = World();
+        for (int i = 11; i <= 19; i++)
+        {
+            foreach (TilePos t in new[] { new TilePos(i, 12), new TilePos(i, 18), new TilePos(12, i), new TilePos(18, i) })
+            {
+                KeeperWorld.Set(world, Db, t, KeeperWorld.Impenetrable);
+            }
+        }
+
+        KeeperAI keeper = AtTask(KeeperTask.Stop, speed: 4);
+        keeper.Think(Db, world); // the first turn sets the keeper's directions
+        int preferred = keeper.State.DefendDirection; // a Lair's
+        (keeper.State.SearchDirection, keeper.State.SearchOrigin) = (preferred, KeeperWorld.HeartAt);
+        keeper.State.BeginTask(KeeperTask.FindSite);
+
+        foreach (int next in new[] { 1, 3, 2 })
+        {
+            keeper.Think(Db, world);
+            Assert.Equal((KeeperTask.FindSite, (preferred + next) & 3), (keeper.State.Task, keeper.State.SearchDirection));
+        }
+    }
+
     [Fact]
     public void ARockCursorIsTaggedAndHoldsTheWholeAllowance()
     {

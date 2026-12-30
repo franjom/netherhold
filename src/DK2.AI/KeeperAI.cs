@@ -356,8 +356,8 @@ public sealed partial class KeeperAI
                 break;
 
             case KeeperTask.FindSite:
-                budget--;
-                FindSite(view, area);
+                // A search that fails ends the turn, whatever allowance is left (0x004FCEDB).
+                budget = FindSite(view, area) ? budget - 1 : 0;
                 break;
 
             case KeeperTask.DigRectangle:
@@ -489,7 +489,9 @@ public sealed partial class KeeperAI
         return true;
     }
 
-    private void FindSite(KeeperView view, BuildArea area)
+    /// <summary>Task 1 (<c>0x004FCE70</c>): one search in one direction. False when it failed; the
+    /// next turn then tries the next direction or a new start.</summary>
+    private bool FindSite(KeeperView view, BuildArea area)
     {
         SiteChoice? site = SiteFinder.Search(view, State.SearchOrigin, State.SearchDirection,
             _p.DefaultRoomSize, _p.TilesLeftBetweenRooms & 0xF, _p.Openness, area);
@@ -506,7 +508,7 @@ public sealed partial class KeeperAI
             State.JoinPathEnd = State.SearchOrigin;
             State.JoinPathPending = true;
             State.BeginTask(KeeperTask.DigRectangle);
-            return;
+            return true;
         }
 
         // 0x004FCE70: preferred, +1, -1, +2; after +2 a roll of 5 to 99 restores the preferred
@@ -515,7 +517,7 @@ public sealed partial class KeeperAI
         if (RoomPlanner.NextSearchDirection(State.SearchDirection, preferred) is int next)
         {
             State.SearchDirection = next;
-            return;
+            return false;
         }
         if (_rng.NextInt(100) > 4)
         {
@@ -523,10 +525,11 @@ public sealed partial class KeeperAI
             if (view.RandomNonBridgeRoom(PlayerId, _rng) is KeeperRoomView reseed)
             {
                 State.SearchOrigin = view.PositionOf(reseed);
-                return;
+                return false;
             }
         }
         State.BeginTask(KeeperTask.Decide);
+        return false;
     }
 
     /// <summary>The rectangle in the order tasks 2 and 3 walk it: from <see cref="KeeperAIState.RectangleStart"/>
