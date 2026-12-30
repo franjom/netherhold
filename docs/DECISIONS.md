@@ -19823,7 +19823,8 @@ routing mask changed the native Level 4 route, which crosses an edge tile of the
 - Knock-back (`CreaturePhysicsRules`) commits no step into the disk; an egg bounces off it as off a wall.
 - A loose chicken refuses a side tile whose centre lies inside the disk, before its point draws.
 - The Hand refuses any object on the inner 3x3, and any creature on its eight raised tiles; the centre
-  still disposes of an Imp. Possession already stops at object 100 as DK2 does.
+  still disposes of an Imp. Possession stops at object 100 as DK2 does and
+  refuses a step that would still end on the platform (built 2026-12-30, Q2207).
 
 **Consequences.** A deliberate departure from DK2 by the owner's choice. Native walks that stay outside the
 disk are unchanged (the Level 4 walk keeps 1.548 tiles), but a creature DK2 would cut across the
