@@ -106,13 +106,15 @@ public sealed class SessionSaveLoadTests : IDisposable
         // 0x0053A010 sets game mode 4 for My Pet Dungeon; its finale, Heart and time-limit rules read the world's mode.
         Assert.Equal(GameMode.MyPetDungeon, simulation.World.GameMode);
         var context = new SessionContext(level.Name, GameSessionMode.MyPetDungeon, FrontEndPage.PetDungeonResults);
-        string path = Saver(Store()).Save(simulation, default, context, Saves("pet dungeon"));
+        var camera = new SavedCamera(43008, 51200, 4095, 40960, 259, 5);
+        string path = Saver(Store()).Save(simulation, default, context, Saves("pet dungeon"), keepers: null, camera);
 
         GameSessionRequest request = Loader(Store(), level).Load(path);
 
         Assert.Equal(GameSessionMode.MyPetDungeon, request.Mode);
         Assert.Equal(FrontEndPage.PetDungeonResults, request.ReturnPage);
         Assert.Equal(simulation.StateHash(), request.Resume!.Simulation.StateHash());
+        Assert.Equal(camera, request.Resume.Session.Camera);
         Assert.Equal(GameMode.MyPetDungeon, request.Resume.Simulation.World.GameMode);
         Assert.Equal(GameSessionMode.MyPetDungeon, GameSessionRequest.Restart(request).Mode);
         Assert.Equal(GameMode.Campaign, level.CreateSimulation(7, fogOfWarEnabled: false).World.GameMode);

@@ -23,6 +23,7 @@ public sealed class SavedSessionFileTests : IDisposable
         Assert.Equal(session.Header, back.Header);
         Assert.Equal(session.Snapshot, back.Snapshot);
         Assert.Equal(session.Keepers, back.Keepers);
+        Assert.Equal(new SavedCamera(43008, 51200, 4095, 40960, 259, 5), back.Camera);
         Assert.Equal(CampaignProfileFile.Write(session.Profile), CampaignProfileFile.Write(back.Profile));
     }
 
@@ -32,10 +33,10 @@ public sealed class SavedSessionFileTests : IDisposable
         string path = SavedSessionFile.PathForName(_directory, "save");
         SavedSessionFile.Save(path, Sample());
         byte[] data = File.ReadAllBytes(path);
-        Assert.Equal(4u, BitConverter.ToUInt32(data, 4));
+        Assert.Equal(5u, BitConverter.ToUInt32(data, 4));
         using var stream = new MemoryStream(data);
         SavedSessionFile.ReadHeader(stream);
-        int payload = (int)stream.Position + 12 + 24;
+        int payload = (int)stream.Position + 16 + 32;
         for (int offset = payload; offset < data.Length; offset++)
         {
             data[offset] ^= 1;
@@ -63,7 +64,8 @@ public sealed class SavedSessionFileTests : IDisposable
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    [InlineData(5)]
+    [InlineData(4)]
+    [InlineData(6)]
     public void AnotherVersionIsRefusedClearly(byte version)
     {
         byte[] data = SavedBytes();
@@ -93,13 +95,30 @@ public sealed class SavedSessionFileTests : IDisposable
         using var stream = new MemoryStream(data);
         SavedSessionFile.ReadHeader(stream);
         int lengths = (int)stream.Position;
-        int profile = lengths + 36 + BitConverter.ToInt32(data, lengths);
+        int profile = lengths + 48 + BitConverter.ToInt32(data, lengths);
         data[profile] ^= 1;
-        BitConverter.GetBytes(PayloadChecksum.Compute(data.AsSpan(profile, BitConverter.ToInt32(data, lengths + 4)))).CopyTo(data, lengths + 20);
+        BitConverter.GetBytes(PayloadChecksum.Compute(data.AsSpan(profile, BitConverter.ToInt32(data, lengths + 4)))).CopyTo(data, lengths + 24);
         File.WriteAllBytes(path, data);
         SaveIncompatibleException error = Assert.Throws<SaveIncompatibleException>(() => SavedSessionFile.Load(path));
         Assert.Equal(SaveIncompatibleReason.Corrupt, error.Reason);
         Assert.IsType<InvalidDataException>(error.InnerException);
+    }
+
+    [Theory]
+    [InlineData(15, 0x80)] // the zoom's top byte: below zero
+    [InlineData(18, 9)] // a view that does not exist
+    public void ACameraOutOfRangeIsRefused(int offset, byte value)
+    {
+        byte[] data = SavedBytes();
+        using var stream = new MemoryStream(data);
+        SavedSessionFile.ReadHeader(stream);
+        int lengths = (int)stream.Position, camera = data.Length - BitConverter.ToInt32(data, lengths + 12);
+        data[camera + offset] = value;
+        BitConverter.GetBytes(PayloadChecksum.Compute(data.AsSpan(camera))).CopyTo(data, lengths + 40);
+        string path = SavedSessionFile.PathForName(_directory, "save");
+        File.WriteAllBytes(path, data);
+        SaveIncompatibleException error = Assert.Throws<SaveIncompatibleException>(() => SavedSessionFile.Load(path));
+        Assert.Equal(SaveIncompatibleReason.Corrupt, error.Reason);
     }
 
     [Theory]
@@ -227,7 +246,8 @@ public sealed class SavedSessionFileTests : IDisposable
     {
         return new SavedSession(new SavedSessionHeader("Level1", 1, 26,
         new DateTime(2026, 10, 29, 12, 0, 0, DateTimeKind.Utc), "First save"),
-        [1, 2, 3], new CampaignProfile { LevelNumber = 2 }, [4, 5]);
+        [1, 2, 3], new CampaignProfile { LevelNumber = 2 }, [4, 5],
+        new SavedCamera(43008, 51200, 4095, 40960, 259, 5));
     }
 
     public void Dispose()

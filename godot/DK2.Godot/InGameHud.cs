@@ -375,6 +375,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         string savesDirectory = OpenHudMenusAndPointer(install, folders, level, levelName);
         PrepareSimulationForFirstFrame(install, level, seed, resumed);
         OpenRenderedWorld(install, level, args, startFocus);
+        // A load leaves the camera it read (command 7 with a zero flag, 0x0050B500-0x0050B51B).
+        if (resume?.Resume?.Session.Camera is { } camera && _world!.Views is CameraViews views)
+        {
+            _world.Focus = views.Restore(camera);
+        }
+
         AttachLevelDiagnostics(level, args, levelName, seed);
         OpenScriptedControls(args);
         StageLaunchChecks(args);
@@ -2335,7 +2341,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         {
             if (saving)
             {
-                string path = _saver.Save(_simulation, _simulation.World.Carry, _context, _saves, _computers!.Save());
+                string path = _saver.Save(_simulation, _simulation.World.Carry, _context, _saves, _computers!.Save(),
+                    _world?.Views?.Save(_world.Focus, _glide));
                 GD.Print("DK2.Godot: saved ", path);
             }
             // A load already handed over waits for its reload; a second submit in the same frame is ignored.

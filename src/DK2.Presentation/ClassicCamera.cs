@@ -129,6 +129,21 @@ public sealed class ClassicCamera
         Zoom = new Fp32(Math.Clamp(zoom.Raw, _profile.MinZoom, _profile.MaxZoom - 1));
     }
 
+    /// <summary>Takes a saved zoom as it was, unclamped (<c>0x004499E0</c>).</summary>
+    internal void RestoreZoom(Fp32 zoom)
+    {
+        Zoom = zoom;
+    }
+
+    /// <summary>The zoom a save keeps: a timed zoom's target while one runs, for its end has passed by the load.</summary>
+    internal Fp32 SavedZoom
+    {
+        get
+        {
+            return Zooming ? new Fp32(_zoomTarget) : Zoom;
+        }
+    }
+
     private int _zoomTarget;
     private double _zoomEnd, _zoomStamp;
 

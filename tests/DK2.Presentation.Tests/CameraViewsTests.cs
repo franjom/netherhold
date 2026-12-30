@@ -5,6 +5,7 @@
 using System.Numerics;
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Data.Save;
 
 namespace DK2.Presentation.Tests;
 
@@ -47,6 +48,41 @@ public class CameraViewsTests
         Assert.Equal((43008, 51200, height, zoom, lens, 256, pitch),
             (state.X, state.Y, state.Z, state.Zoom, state.Lens, state.Yaw, state.Pitch));
         Assert.Equal(mode, _views.Mode);
+    }
+
+    // A won level's zoom (0x5800) is no preset's own; the load gives back what was saved, whatever the view's limits (0x004499E0).
+    [Theory]
+    [InlineData(ClassicCameraMode.Dungeon, 22528)]
+    [InlineData(ClassicCameraMode.TopDown, 45000)]
+    [InlineData(ClassicCameraMode.Overhead, 213500)]
+    public void ASavedCameraComesBackWithoutAMove(ClassicCameraMode mode, int zoom)
+    {
+        Vector3 focus = _views.Request(mode, Focus, 0);
+        _camera.Face(new Dk2Angle(777));
+        _camera.ZoomTo(new Fp32(zoom), 1, 0);
+        _camera.AdvanceZoom(1);
+        ClassicCameraPose before = _camera.Pose(focus, Viewport);
+
+        var other = new CameraViewsTests();
+        Vector3 back = other._views.Restore(_views.Save(focus, new CameraGlide()));
+
+        Assert.Equal(focus, back);
+        Assert.Equal(before, other._camera.Pose(back, Viewport));
+        Assert.Equal((mode, zoom, 777), (other._views.Mode, other._camera.Zoom.Raw, (int)other._camera.Yaw.Value));
+        Assert.False(other._views.Moving);
+        Assert.Equal(focus.Y, other._controls.Advance(back, ClassicCameraKeys.Right, TimeSpan.FromMilliseconds(44)).Y);
+    }
+
+    // The end of a timed zoom or glide is on the system's clock and has passed by the load (0x0044CA56-0x0044CA70).
+    [Fact]
+    public void ASaveDuringAGlideAndAZoomKeepsWhereTheyEnd()
+    {
+        var glide = new CameraGlide();
+        glide.Start(Focus, new TilePos(20, 5), 30, 30, 0);
+        _camera.ZoomTo(new Fp32(22528), 1000, 0);
+        _camera.AdvanceZoom(500);
+        SavedCamera saved = _views.Save(glide.Advance(Focus, 10), glide);
+        Assert.Equal(new SavedCamera(83968, 22528, 4095, 22528, 259, 3), saved);
     }
 
     [Fact]

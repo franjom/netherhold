@@ -8,12 +8,12 @@ using DK2.Data.Campaign;
 
 namespace DK2.Data.Save;
 
-/// <summary>Our versioned game file: header, exact simulation checkpoint, campaign profile and the computer
-/// keepers' state. It reads its own version only: an older file's checkpoint is of an older state format too.</summary>
+/// <summary>Our versioned game file: header, exact simulation checkpoint, campaign profile, the computer
+/// keepers' state and the camera. It reads its own version only: an older file's checkpoint is of an older state format too.</summary>
 public static class SavedSessionFile
 {
     private const uint Magic = 0x47324B44; // DK2G
-    private const uint Version = 4;
+    private const uint Version = 5;
     public const string Extension = ".dk2g";
 
     /// <summary>The quick save's extension: like DK2's <c>.QSAV</c>, not listed on the load page.</summary>
@@ -57,6 +57,7 @@ public static class SavedSessionFile
         }
 
         byte[] profile = CampaignProfileFile.Write(session.Profile), keepers = session.Keepers ?? [];
+        byte[] camera = session.Camera?.ToBytes() ?? [];
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
         {
@@ -66,9 +67,10 @@ public static class SavedSessionFile
             writer.Write(session.Header.SavedAtUtc.Ticks);
             WriteText(writer, session.Header.DisplayName);
             writer.Write(session.Snapshot.Length); writer.Write(profile.Length); writer.Write(keepers.Length);
+            writer.Write(camera.Length);
             writer.Write(PayloadChecksum.Compute(session.Snapshot)); writer.Write(PayloadChecksum.Compute(profile));
-            writer.Write(PayloadChecksum.Compute(keepers));
-            writer.Write(session.Snapshot); writer.Write(profile); writer.Write(keepers);
+            writer.Write(PayloadChecksum.Compute(keepers)); writer.Write(PayloadChecksum.Compute(camera));
+            writer.Write(session.Snapshot); writer.Write(profile); writer.Write(keepers); writer.Write(camera);
         }
         ProfileFileStorage.Save(path, stream.ToArray());
     }
@@ -83,8 +85,10 @@ public static class SavedSessionFile
             int snapshotLength = SaveReader.Count(reader, "snapshot bytes", 1);
             int profileLength = SaveReader.Count(reader, "profile bytes", 1);
             int keepersLength = SaveReader.Count(reader, "computer keeper bytes", 1);
+            int cameraLength = SaveReader.Count(reader, "camera bytes", 1);
             ulong snapshotChecksum = reader.ReadUInt64(), profileChecksum = reader.ReadUInt64(), keepersChecksum = reader.ReadUInt64();
-            long payloadLength = (long)snapshotLength + profileLength + keepersLength;
+            ulong cameraChecksum = reader.ReadUInt64();
+            long payloadLength = (long)snapshotLength + profileLength + keepersLength + cameraLength;
             if (snapshotLength == 0 || profileLength == 0)
             {
                 throw SaveReader.Error(reader, SaveIncompatibleReason.OutOfRange, "A saved-session payload is empty");
@@ -103,13 +107,15 @@ public static class SavedSessionFile
             byte[] snapshot = SaveReader.Bytes(reader, snapshotLength, "snapshot");
             byte[] profile = SaveReader.Bytes(reader, profileLength, "profile");
             byte[] keepers = SaveReader.Bytes(reader, keepersLength, "computer keepers");
+            byte[] camera = SaveReader.Bytes(reader, cameraLength, "camera");
             if (PayloadChecksum.Compute(snapshot) != snapshotChecksum || PayloadChecksum.Compute(profile) != profileChecksum
-                || PayloadChecksum.Compute(keepers) != keepersChecksum)
+                || PayloadChecksum.Compute(keepers) != keepersChecksum || PayloadChecksum.Compute(camera) != cameraChecksum)
             {
                 throw SaveReader.Error(reader, SaveIncompatibleReason.ChecksumMismatch, "The saved-session payload checksum does not match");
             }
 
-            return new SavedSession(header, snapshot, CampaignProfileFile.Read(profile), keepersLength == 0 ? null : keepers);
+            return new SavedSession(header, snapshot, CampaignProfileFile.Read(profile), keepersLength == 0 ? null : keepers,
+                cameraLength == 0 ? null : SavedCamera.FromBytes(camera));
         }
         catch (Exception ex) when (SaveReader.IsMalformed(ex)) { throw SaveReader.Wrap(ex, stream.Position); }
     }

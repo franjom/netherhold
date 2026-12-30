@@ -5,6 +5,7 @@
 using System.Numerics;
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Data.Save;
 
 namespace DK2.Presentation;
 
@@ -60,6 +61,43 @@ public sealed class CameraViews
         _flight.Start(from, _camera.State(focus), nowMilliseconds, MoveMilliseconds);
         Mode = mode;
         return focus;
+    }
+
+    /// <summary>The camera over <paramref name="focus"/> as a saved game keeps it (<c>0x004499A0</c>). DK2 keeps a running
+    /// move, <paramref name="glide"/> or timed zoom with its end on the system's clock, which has passed by the load, so the first
+    /// frame then puts it at its target (<c>0x0044CA56</c>-<c>0x0044CA70</c>); ours keeps the target.</summary>
+    public SavedCamera Save(Vector3 focus, CameraGlide glide)
+    {
+        if (glide is null)
+        {
+            throw new ArgumentNullException(nameof(glide));
+        }
+
+        focus = glide.Active ? glide.Target with { Y = focus.Y } : focus;
+        CameraFlightState state = _camera.State(focus);
+        return new SavedCamera(state.X, state.Y, state.Z, _camera.SavedZoom.Raw, (ushort)state.Yaw, (byte)Mode);
+    }
+
+    /// <summary>Puts a saved camera back at once (<c>0x004499E0</c>) and returns its focus.</summary>
+    public Vector3 Restore(SavedCamera saved)
+    {
+        if (saved is null)
+        {
+            throw new ArgumentNullException(nameof(saved));
+        }
+
+        var mode = (ClassicCameraMode)saved.View;
+        if (ClassicCameraSetup.Preset(_presets, mode) is CameraThing preset)
+        {
+            _camera.Use(preset with { MaxZoom = ClassicCameraSetup.ZoomOutLimit(preset.MaxZoom, _zoomOutLimitScale) });
+            _camera.RestoreZoom(new Fp32(saved.Zoom));
+            Mode = mode;
+        }
+
+        _camera.Face(new Dk2Angle(saved.Yaw));
+        float height = saved.Height / (float)Fp32.One;
+        _controls.SetFocusHeight(height);
+        return new Vector3(saved.X / (float)Fp32.One, height, -saved.Y / (float)Fp32.One);
     }
 
     public void Step(long nowMilliseconds)

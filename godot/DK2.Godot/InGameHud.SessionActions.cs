@@ -69,7 +69,7 @@ public partial class InGameHud
         try
         {
             GD.Print("DK2.Godot: quick saved ", _saver.QuickSave(_simulation, _simulation.World.Carry, _context, _saves.Directory,
-                _computers!.Save()));
+                _computers!.Save(), _world?.Views?.Save(_world.Focus, _glide)));
         }
         catch (Exception ex) when (IsSessionFileError(ex))
         {
