@@ -106,7 +106,7 @@ overview in its Creatures panel (`ClassicCreatureOverview` over `CreatureOvervie
 `InstallCreatureOverviewArt`: the worker column and a column per owned type, counts by mode, the mode buttons and page
 strips, which change it; a press on a column or worker row posts the pickup it asks for through `PickupFlow` and moves the
 focus it asks for); the creature query details (`ClassicCreatureQueryPanel` over
-`CreatureQueryHud`, fed by `CreatureQueryView`: the queried creature's text, with its inert scroll bar when the text is
+`CreatureQueryHud`, fed by `CreatureQueryView`: the queried creature's text in the text_box frame, with its inert scroll bar when the text is
 taller than the widget), which take no input; choosing a creature needs the query tool's world click, so the scene's `--query-first-creature` argument
 queries the viewer's first owned creature instead); and the message
 tabs above it (`ClassicMessageTabs` over `MessageTabsHud` and `MessageTabsView`: the level's messages sliding in, a left
@@ -566,7 +566,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 | `DK2.Godot/Shaders/` | the world shader (`World.gdshaderinc`; DK2's light `WorldLight.gdshaderinc`, pinned by `ClassicVertexLightShaderTextTests`; the shadow lookup `WorldShadows.gdshaderinc`; the possession fade and visibility includes) in its four render states, the cage, the wall flame (a texture array), the effect sprite in its three blends (`EffectSprite.gdshaderinc`) and the status flower |
 | `DK2.Godot/WorldScene.Effects.cs` | the effects (`WorldScene`, partial, step 3k): `EffectDrawList` and its request wiring, sprite sheets as blended-item batches, mesh particles as pooled models per mesh |
 | `DK2.Godot/WorldScene.BlendedItems.cs` | the blended items (`WorldScene`, partial, step 3k): batches of MultiMesh draws ordered among the blended runs by `BlendedItemOrder` |
-| `DK2.Godot/WorldScene.Flowers.cs` | the status flowers (`WorldScene`, partial, step 3k): each layer an instance of its icon's batch among the blended items |
+| `DK2.Godot/WorldScene.Flowers.cs` | the status flowers of creatures, doors and traps (`WorldScene`, partial, step 3k): each layer an instance of its icon's batch among the blended items |
 | `DK2.Godot/WorldScene.FlowerDollar.cs` | the dollar flower's pooled world mesh and shared animation clock |
 | `DK2.Godot/WorldScene.PostEffects.cs`, `WorldOcclusionHost.cs`, `WorldOcclusionEffect.cs` | `--light-post`: attaches camera-owned C# AO compute passes after opaque drawing and before transparency; main/full-map preview resources follow camera tree entry/exit ([pipeline](#torch-light-and-ao-probes)) |
 | `DK2.Godot/WorldScene.RenderQuality.cs` | the settings' MSAA, SMAA and render scale on the main view and the preview ([anti-aliasing](#anti-aliasing-and-render-scale)) |

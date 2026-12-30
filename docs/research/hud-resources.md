@@ -158,7 +158,8 @@ other masks, including combined modifiers, take the default 100 branch.
 It then selects hand context 9. Gameplay execution is the separate
 action handler described below.
 
-`0x0042D820` dispatches ordinary widget status to `0x0042DB60`. That formatter
+`0x0042D820` writes a bottom panel slot's own description (Q2168, `BottomPanelDescription`) and
+dispatches ordinary widget status to `0x0042DB60`. That formatter
 uses the tooltip id plus one for these four descriptions. Heart description
 requires a live Heart object; assembly `0x0042DC7E..0x0042DCBA` supplies `%19`
 as signed integer `current health * 100 / maximum health`, truncating toward

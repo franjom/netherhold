@@ -200,6 +200,17 @@ shared animation after each winner draw; an intervening ordinary flower replaces
 that descriptor. The host retains this draw-driven clock, unit mesh scale and the
 ordinary mesh half-turn. Its rendered size and motion still need owner comparison.
 
+Doors and traps (Q2122, 2026-12-30, `StatusFlowers.Structures.cs`), read whole:
+- **Who**: `0x004A6E10` (door, class 4) and `0x004AA050` (trap, class 3). Another keeper's always; one's own before the
+  same window stamp `+0x38` as a creature's, set by the Hand (`0x0043B82A`) and by any health change, recovery included
+  (`0x004B2CE0`). While possessing, only the one aimed at. Never: an enemy's blueprint (draw bit `+0xF3` bit 0, cleared
+  at `0x004A6BA8` and `0x004A9F78`), an enemy's Secret Door not yet found, any trap still hidden (`+0x10C` bit 4, asked
+  before the owner), the Jack In The Box (`0x005954AF`).
+- **What**: the petal ring by the thing's health over the definition's, in the owner's palette entry with no blink and no
+  neutral cycle (`0x005958AB`), then the icon, the record's fourth art resource (`Gui\Moods\SD-...`, `ST-...`).
+- **Lift** (`0x005955C0`): the record's height (Doors `0x218`, Traps `0x1C4`), plus 0x800 for a door and 0x898 more while
+  it is open, or 0x200 for a trap.
+
 Left out:
 - The global gate (player `+0x76`, mode 0x0075AD4B): unread meaning.
 - The sneaking disguise colour.
