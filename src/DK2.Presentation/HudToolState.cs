@@ -22,7 +22,7 @@ public enum DungeonToolMode : byte
 
 /// <summary>The HUD's tool state: the tool, the bottom panel's
 /// choice, the query tool, the selected minimap corner and the room the build tool places. Each reset is its own
-/// transition and resets the relevant state. The six differ, and the differences are an open point,
+/// transition and resets the relevant state. They differ, and the differences are an open point,
 /// not settled here.</summary>
 public sealed class HudToolState
 {
@@ -102,7 +102,11 @@ public sealed class HudToolState
         input.CancelPointerGesture();
         input.CancelTool();
         PanelChoice = selection.Choice;
-        query?.Clear();
+        if (QueryTool)   // 0x004094C0 clears the query of its own mode 10 only; one left by the sell corner stays
+        {
+            query?.Clear();
+        }
+
         QueryTool = false; SelectedCorner = ClassicHudAction.None;
         Tool = selection.Tool == PlayerToolMode.BuildRoom ? DungeonToolMode.BuildRoom
             : selection.Tool == PlayerToolMode.CreateImp ? DungeonToolMode.CreateImp : DungeonToolMode.Hand;
@@ -164,19 +168,6 @@ public sealed class HudToolState
         QueryTool = corner == ClassicHudAction.SelectQuery;
         Tool = QueryTool ? DungeonToolMode.Hand : DungeonToolMode.SellRoom;
         panel.SelectTool(ActiveTool, SelectedRoomId);
-    }
-
-    /// <summary>After a left click on the gold withdraws gold (the host posts it first): the choice and the query tool are
-    /// dropped and the hand taken, which the panel shows. The corner stays selected, and a pending special stays.</summary>
-    public void ResetAfterGoldWithdraw(BottomPanelView panel)
-    {
-        if (panel is null)
-        {
-            throw new ArgumentNullException(nameof(panel));
-        }
-
-        PanelChoice = null; QueryTool = false; Tool = DungeonToolMode.Hand;
-        panel.SelectTool(PlayerToolMode.Hand);
     }
 
     /// <summary>A right click while the query tool is on: the query target is cleared, the query tool and the corner

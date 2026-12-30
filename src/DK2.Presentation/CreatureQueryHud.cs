@@ -73,18 +73,23 @@ public sealed class CreatureQueryHud
     private void Set(HudScreen screen, string source)
     {
         _source = source; _height = screen.Height;
-        BitmapFont font = _font(screen.Height);
+        _text = Wrap(_font(screen.Height), source, screen, out _size, out _overflow);
+    }
+
+    /// <summary><paramref name="source"/> wrapped as the text widget wraps it, its size in pixels, and whether it is too tall.</summary>
+    internal static HudText Wrap(BitmapFont font, string source, HudScreen screen, out (int Width, int Height) size, out bool overflow)
+    {
         float pixels = screen.Scale;
-        _text = new HudText(font, source, Math.Max(1, (int)((Text.Width - TextScrollBar.Width) * pixels)));
-        _size = HudTextPixels.Measure(_text);
-        _overflow = _size.Height > Text.Height * pixels;
-        if (_overflow)
+        var text = new HudText(font, source, Math.Max(1, (int)((Text.Width - TextScrollBar.Width) * pixels)));
+        size = HudTextPixels.Measure(text);
+        overflow = size.Height > Text.Height * pixels;
+        if (!overflow)
         {
-            return;
+            text = new HudText(font, source, Math.Max(1, (int)(Text.Width * pixels)));
+            size = HudTextPixels.Measure(text);
         }
 
-        _text = new HudText(font, source, Math.Max(1, (int)(Text.Width * pixels)));
-        _size = HudTextPixels.Measure(_text);
+        return text;
     }
 
     private static void Quad(HudFrame frame, HudImage image, HudRect rect)

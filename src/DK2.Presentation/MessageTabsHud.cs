@@ -47,7 +47,7 @@ public sealed class MessageTabsHud
     private readonly List<(int Action, HudRect Rect)> _hits = new List<(int Action, HudRect Rect)>();
 
     private HudScreen _screen;
-    private bool _objectiveHovered, _objectiveOpen, _optionsOpen, _visible = true, _allowInput = true;
+    private bool _objectiveHovered, _optionsOpen, _visible = true, _allowInput = true;
     private int _hovered = -1;
     private (float X, float Y) _pointer;
     private bool _pointerKnown;
@@ -57,6 +57,10 @@ public sealed class MessageTabsHud
     private HudText? _panelText, _objectiveText, _holderText;
     private (int Width, int Height) _panelSize, _objectiveSize, _holderSize;
     private uint _shownId;
+    private string? _leftSource;
+    private int _leftHeight;
+    private HudText? _leftText;
+    private (int Width, int Height) _leftSize;
     private int _shownHeight;
     private HudIndicatorSnapshot _shownIndicators;
     private int _indicatorTop = int.MinValue, _indicatorWidth, _indicatorHeight;
@@ -155,7 +159,7 @@ public sealed class MessageTabsHud
             return false;
         }
 
-        if (_objectiveOpen)
+        if (_view.ObjectiveOpen)
         {
             return true;
         }
@@ -209,7 +213,7 @@ public sealed class MessageTabsHud
                 _holderWindow, HudColor.White);
         }
 
-        BuildObjective(frame, optionsObjective || (!optionsOpen && _objectiveOpen));
+        BuildObjective(frame, optionsObjective || (!optionsOpen && _view.ObjectiveOpen));
         foreach ((HudImage image, HudRect rect) in _digits)
         {
             Quad(frame, image, rect);
@@ -230,10 +234,10 @@ public sealed class MessageTabsHud
                     return false;
                 }
                 // 0x004288C0: toggles menu33, hiding menu40 while it shows.
-                _objectiveOpen = !_objectiveOpen; _objectiveText = null;
+                _view.ObjectiveOpen = !_view.ObjectiveOpen; _objectiveText = null;
                 return true;
             case < Slots:
-                if (!_allowInput || _objectiveOpen)
+                if (!_allowInput || _view.ObjectiveOpen)
                 {
                     return false;
                 }
@@ -251,7 +255,7 @@ public sealed class MessageTabsHud
             case ObjectivePanelAction:
                 if (!_optionsOpen)
                 {
-                    _objectiveOpen = false;
+                    _view.ObjectiveOpen = false;
                 }
 
                 return true;
@@ -500,9 +504,10 @@ public sealed class MessageTabsHud
     /// x 88, 264 and 440, bottom-anchored 20 up (widget anchor bit 4, 0x00528570).</summary>
     private void BuildPanel(HudFrame frame, int stripTop, bool indicators, (float X, float Y, bool LeftHeld) pointer)
     {
-        PlayerMessage? open = _objectiveOpen ? null : _view.Open;
-        _panelShown = open.HasValue && !_optionsOpen;
-        if (open is not PlayerMessage message) { _barHeld = 0; return; }
+        bool open = _view.BoxShown;
+        _panelShown = open && !_optionsOpen;
+        if (!open) { _barHeld = 0; return; }
+        if (_view.LeftText != null || _view.Open is not PlayerMessage message) { BuildLeftPanel(frame, stripTop, indicators); return; }
         if (_shownId != message.Id || _shownHeight != _screen.Height || _panelText == null)
         {
             _shownId = message.Id; _shownHeight = _screen.Height;
@@ -541,14 +546,48 @@ public sealed class MessageTabsHud
             return;
         }
 
-        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-exit-00", "GUI\\Tabs\\Messages\\mt-exit-01",
-            ExitAction, new HudRect(x + 88, y + height - 108, 88, 88));
-        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-tick-00", "GUI\\Tabs\\Messages\\mt-tick-01",
-            TickAction, new HudRect(x + 264, y + height - 108, 88, 88));
-        if (_locate?.Invoke(message) is not null)
+        CloseButtons(frame);
+    }
+
+    /// <summary>The queried creature is gone (0x004245B7): the box as the query drew it, with the last opened message's
+    /// buttons. The text is empty if none was drawn and no message was ever opened (0x004C53B0).</summary>
+    private void BuildLeftPanel(HudFrame frame, int stripTop, bool indicators)
+    {
+        _barHeld = 0;
+        if (!_panelShown)
+        {
+            return;
+        }
+
+        (int x, int y, int width, int height) = HudIndicatorLayout.MessagePanel(stripTop, TextScrollBar.Height, indicators);
+        _panel = new HudRect(x, y, width, height);
+        _hits.Add((PanelAction, _panel));
+        TextBoxFrame.Build(frame, _panel, _screen);
+        if (_view.LeftText is string left && left.Length > 0)
+        {
+            if (_leftSource != left || _leftHeight != _screen.Height || _leftText == null)
+            {
+                _leftSource = left; _leftHeight = _screen.Height;
+                _leftText = CreatureQueryHud.Wrap(_font(_screen.Height), left, _screen, out _leftSize, out _);
+            }
+
+            var window = new HudRect(x + 20, y + 20, TextScrollBar.TextWidget, TextScrollBar.Height);
+            HudQuads.Clipped(frame, HudImage.Of(_leftText),
+                new HudRect(window.X, window.Y, _screen.Virtual(_leftSize.Width), _screen.Virtual(_leftSize.Height)), window, HudColor.White);
+        }
+
+        CloseButtons(frame);
+    }
+
+    private void CloseButtons(HudFrame frame)
+    {
+        float y = _panel.Y + _panel.Height - 108;
+        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-exit-00", "GUI\\Tabs\\Messages\\mt-exit-01", ExitAction, new HudRect(_panel.X + 88, y, 88, 88));
+        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-tick-00", "GUI\\Tabs\\Messages\\mt-tick-01", TickAction, new HudRect(_panel.X + 264, y, 88, 88));
+        if (_view.Open is PlayerMessage message && _locate?.Invoke(message) is not null)
         {
             MessageButton(frame, "GUI\\Tabs\\Messages\\mt-goto-00", "GUI\\Tabs\\Messages\\mt-goto-01",
-                GotoAction, new HudRect(x + 440, y + height - 108, 88, 88));
+                GotoAction, new HudRect(_panel.X + 440, y, 88, 88));
         }
     }
 

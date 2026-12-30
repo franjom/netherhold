@@ -162,7 +162,7 @@ showing that message, and sets `+0x4658 = 6`. No sound, no packet.
 
 ## 6. The message panel (menu40, `0x00693B08`)
 
-Menu40 is shared with the creature Query (`+0x4B1D == 1`). Its static record is (1020, 200)
+Menu40 is shared with the creature Query (`+0x4B1D == 1`, Q2429, `DetailsMenu`). Its static record is (1020, 200)
 1200x440; 0x00423F50 rewrites y and height (section 5), never x or width. In message mode it
 shows ([widgets](functions/004246B0.md) at `0x00691EC8`, 88x88, local y 20 from the bottom:
 anchor value 4, [0x00528570](functions/00528570.md), so their top is 108 above menu40's bottom):
@@ -229,14 +229,13 @@ Speech `base + complaint`, base the creature's unhappy or angry line (`def+0x6CD
 `0xD05`/`0xD07`; `0x004C4600`), fixed when the view first sees the record. The goto button (art 133, x 440) shows when
 `0x004C4BE0` gives a tile, a live creature or a room centre (the box middle, Q515), and moves our
 focus there: `0x00415B30` submits game action 4 with the point's tile, a glide of at most
-500 ms to its centre (`0x00442650`). Not mirrored: the thing-kind check and the Query-mode hide
-(`+0x4B1D`). Type 42 shows no goto in either game: DK2's producers post it with Data2 0
+500 ms to its centre (`0x00442650`). Not mirrored: the thing-kind check. Type 42 shows no goto in either game: DK2's producers post it with Data2 0
 (computer-keeper-messages.md's producer table; only 44 carries the room), which names no room (STRONGLY INFERRED: thing slot 0 is never a room).
 Complaint 9 (cell, Temple, spectating; state-categories.md §7.2) reads one past a creature's
 nine lines, so its 17/18 text names the next creature type's first complaint, in DK2 as in ours:
 the Imp's 585 + 9 is Speech 594, "A Bile Demon has become unhappy because it has no Lair". Not built:
 the goto
-location of a kind-2 thing (22, 26, 48) or the Heart (85..87), none posted by us, player-name substitution for 82..87, and menu40's sharing with the creature Query. Only the kinds our queue posts
+location of the Heart (85..87) and player-name substitution for 82..87, none posted by us. Only the kinds our queue posts
 can tab (computer-keeper-messages.md). Sound playback is built (ADR-0583); the
 startup correction and remaining boundaries are in section 3.1 (ADR-0621).
 

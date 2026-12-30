@@ -49,6 +49,18 @@ public sealed class HudToolStateTests
         return input;
     }
 
+    /// <summary>0x0041640E takes the sell tool without 0x004094C0, whose arm for it leaves menu 40 alone.</summary>
+    [Fact]
+    public void AQueryLeftBySellingOutlivesTheNextPanelChoice()
+    {
+        HudToolState state = Querying();
+        CreatureQueryView query = Query();
+        state.SelectCorner(ClassicHudAction.SelectSell, new PlayerInputTranslator(), Panel());
+        state.SelectPanelChoice(new BottomPanelSelection(Lair, PlayerToolMode.BuildRoom, RoomTypeId.Lair), new PlayerInputTranslator(), query);
+        Assert.Equal(Queried, query.Target);
+        Assert.True(query.Shown);
+    }
+
     /// <summary>A translator waiting for a special's creature: <see cref="PlayerInputTranslator.CancelTool"/> drops it.</summary>
     private static PlayerInputTranslator Targeting()
     {
@@ -163,22 +175,6 @@ public sealed class HudToolStateTests
         Assert.Null(targeting.Targeting);
         Assert.Equal(new BottomPanelSelection(null, PlayerToolMode.Hand, RoomTypeId.Lair), panel.Selection);
         // The query target is kept: SelectCorner takes no query view.
-    }
-
-    [Fact]
-    public void AGoldWithdrawKeepsTheCornerAndPutsThePanelOnTheHand()
-    {
-        HudToolState state = Querying();
-        BottomPanelView panel = Panel();
-        panel.SelectTool(PlayerToolMode.SellRoom);
-        // No translator is passed, so the pending special and the drag are kept by the signature.
-        state.ResetAfterGoldWithdraw(panel);
-        Assert.Equal(new Fields(DungeonToolMode.Hand, RoomTypeId.Lair, null, false, ClassicHudAction.SelectQuery), Of(state));
-        Assert.Equal(PlayerToolMode.Hand, panel.Selection.Tool);
-
-        state = Building();
-        state.ResetAfterGoldWithdraw(panel);
-        Assert.Equal(new Fields(DungeonToolMode.Hand, RoomTypeId.Lair, null, false, ClassicHudAction.None), Of(state));
     }
 
     [Fact]

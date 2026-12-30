@@ -57,8 +57,8 @@ public interface IHudPressHost
 /// to the HUD in its order, the first taker ending it. The open full map takes every frame (a left press moves the camera,
 /// any press closes it); the open options menu takes every frame (the Game Options pages poll the keys, otherwise a left
 /// press applies its entry, <see cref="PressOptions"/>); then the creature overview's press (the armed tool
-/// cancelled and a pickup through <see cref="PickupFlow"/>, or a camera focus), the minimap's, a left press on the gold (a withdraw, then
-/// <see cref="HudToolState.ResetAfterGoldWithdraw"/>) and a right press on the heart (its navigation).</summary>
+/// cancelled and a pickup through <see cref="PickupFlow"/>, or a camera focus), the minimap's, a left press on the gold (a withdraw,
+/// which leaves the armed tool, <c>0x00416730</c>) and a right press on the heart (its navigation).</summary>
 public sealed class HudPressRouter
 {
     private readonly ClassicHudControls _controls;
@@ -154,7 +154,6 @@ public sealed class HudPressRouter
         if (resource == KeeperResourceKind.Gold && press.Primary)
         {
             output.Add(KeeperResourceInteraction.Withdraw(_viewer, press.ResourceModifiers));
-            _tools.ResetAfterGoldWithdraw(_panel);
             return true;
         }
         if (resource == KeeperResourceKind.Heart && press.Secondary)

@@ -35,11 +35,15 @@ public sealed class MessageTabsView
 
     /// <param name="database">Gives types 17 and 18 their creature's speech; without it they
     /// take their table row, which is empty.</param>
-    public MessageTabsView(PlayerId viewer, GameDatabase? database = null)
+    /// <param name="menu">Menu40, shared with the creature query; without it the messages have their own.</param>
+    public MessageTabsView(PlayerId viewer, GameDatabase? database = null, DetailsMenu? menu = null)
     {
         _viewer = viewer;
         _database = database;
+        _menu = menu ?? new DetailsMenu();
     }
+
+    private readonly DetailsMenu _menu;
 
     public SoundRequests Sounds { get; } = new SoundRequests();
     public SoundRequests Speech { get; } = new SoundRequests();
@@ -61,9 +65,48 @@ public sealed class MessageTabsView
         }
     }
 
-    /// <summary>The message menu40 shows, or null when it is closed: a copy taken by the click (0x00424035 to
-    /// interface +0x16A4, read back at 0x0042438D), so it stays until closed when its record expires.</summary>
-    public PlayerMessage? Open { get; private set; }
+    /// <summary>The message menu40 shows, or null when it is closed, empty or shows a creature query: a copy taken by the
+    /// click (0x00424035 to interface +0x16A4, read back at 0x0042438D), so it stays until closed when its record expires.</summary>
+    public PlayerMessage? Open
+    {
+        get
+        {
+            return _menu.ShowsMessage ? _copy : null;
+        }
+    }
+
+    /// <summary>Menu33, the objective panel, is open (<see cref="DetailsMenu.ObjectiveOpen"/>).</summary>
+    public bool ObjectiveOpen
+    {
+        get
+        {
+            return _menu.ObjectiveOpen;
+        }
+        set
+        {
+            _menu.ObjectiveOpen = value;
+        }
+    }
+
+    /// <summary>What menu40 shows in place of the message's text (<see cref="DetailsMenu.LeftText"/>), or null.</summary>
+    public string? LeftText
+    {
+        get
+        {
+            return _menu.LeftText;
+        }
+    }
+
+    /// <summary>Whether menu40 shows as the messages' box, empty when no message was ever opened.</summary>
+    public bool BoxShown
+    {
+        get
+        {
+            return _menu.ShowsMessage;
+        }
+    }
+
+    private PlayerMessage? _copy;
     private int _openReference;
     /// <summary>A slot index the pointer is over, or -1; set by the host before <see cref="Capture"/>.</summary>
     public int Hovered { get; set; } = -1;
@@ -159,7 +202,8 @@ public sealed class MessageTabsView
         return _live.TryGetValue(id, out PlayerMessage message) ? message : null;
     }
 
-    /// <summary>0x00423F50, a left click: the message is opened (its flash stops) and menu40 shows it.</summary>
+    /// <summary>0x00423F50, a left click: the message is opened (its flash stops) and menu40 shows it, or keeps it for
+    /// when the creature query it shows is over.</summary>
     public void OpenTab(int slot)
     {
         if ((uint)slot >= (uint)_tabs.Count || !_live.TryGetValue(_tabs[slot].MessageId, out PlayerMessage message))
@@ -169,10 +213,12 @@ public sealed class MessageTabsView
 
         SetTab(message.Tab with { Opened = true }, message.Id);
         _openReference = Reference(message);
-        Open = message;
+        _copy = message;
+        _menu.ShowMessage();
     }
 
-    /// <summary>0x00424220, a right click: the tab goes, and menu40 closes if it shows that message.</summary>
+    /// <summary>0x00424220, a right click: the tab goes, and menu40 closes if that message was the last it took
+    /// (<c>+0x16AF</c>), whatever it shows.</summary>
     public void DismissTab(int slot)
     {
         if ((uint)slot >= (uint)_tabs.Count)
@@ -186,21 +232,21 @@ public sealed class MessageTabsView
             SetTab(message.Tab with { Dismissed = true }, id);
         }
 
-        if (Open?.Id == id)
+        if (_copy?.Id == id)
         {
-            Open = null;
+            _menu.Hide();
         }
     }
 
     /// <summary>menu40's exit button (0x00424790): dismiss the open message, while its record lasts, and close.</summary>
     public void DismissOpen()
     {
-        if (Open is PlayerMessage open && _live.TryGetValue(open.Id, out PlayerMessage message))
+        if (_copy is PlayerMessage open && _live.TryGetValue(open.Id, out PlayerMessage message))
         {
             SetTab(message.Tab with { Dismissed = true }, open.Id);
         }
 
-        Open = null;
+        _menu.Hide();
     }
 
     private void SetTab(MessageTabState tab, uint id)
@@ -212,7 +258,7 @@ public sealed class MessageTabsView
     /// <summary>menu40's tick button: close only.</summary>
     public void CloseOpen()
     {
-        Open = null;
+        _menu.Hide();
     }
 
     /// <summary>The message's string reference (record <c>+0x0F</c>): its type's row, or for a type
@@ -233,7 +279,7 @@ public sealed class MessageTabsView
     public int Reference(PlayerMessage message)
     {
         return _live.TryGetValue(message.Id, out PlayerMessage live) ? live.Tab.Reference
-            : Open?.Id == message.Id ? _openReference : StringReference(message);
+            : _copy?.Id == message.Id ? _openReference : StringReference(message);
     }
 
     /// <summary>Where menu40's goto button sends the view (<c>0x004C4BE0</c>, then <c>0x004C3DC0</c>), in
