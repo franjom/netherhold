@@ -1644,6 +1644,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
         if (_scriptedView.PathPlaying)
         {
+            _world.ClassicCamera?.DelayZoom(delta * 1000d);
             controls.AdvancePointer(default, false, false);
             _cameraPointer = pointer;
             return;
@@ -1651,10 +1652,12 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         if (moving)
         {
             _glide.Delay(delta * 1000d);
+            _world.ClassicCamera?.DelayZoom(delta * 1000d);
             controls.AdvancePointer(default, false, false);
             _cameraPointer = pointer;
             return;
         }
+        _world.ClassicCamera?.AdvanceZoom(_elapsed * 1000d);
         bool gliding = _glide.Active;
         if (gliding)
         {
@@ -1786,10 +1789,10 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _world?.SetPanelCollapsed(collapsed);
     }
 
-    /// <summary>Apply the script's camera zoom.</summary>
-    private void ScriptZoom(int zoom, int unused)
+    /// <summary>The script's camera zoom, over its milliseconds.</summary>
+    private void ScriptZoom(int zoom, int milliseconds)
     {
-        _world?.ClassicCamera?.SetZoom(new Fp32(zoom));
+        _world?.ClassicCamera?.ZoomTo(new Fp32(zoom), milliseconds, _elapsed * 1000d);
     }
 
     /// <summary>A mouse press reaching the window before any panel can mark it handled.

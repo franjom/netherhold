@@ -129,6 +129,55 @@ public sealed class ClassicCamera
         Zoom = new Fp32(Math.Clamp(zoom.Raw, _profile.MinZoom, _profile.MaxZoom - 1));
     }
 
+    private int _zoomTarget;
+    private double _zoomEnd, _zoomStamp;
+
+    /// <summary>Whether a timed zoom runs.</summary>
+    public bool Zooming { get; private set; }
+
+    /// <summary>Game action 6 (<c>0x00449C30</c>): with no duration the zoom at once, kept in the limits; else a timed move to
+    /// <paramref name="zoom"/>, which DK2 does not clamp. The clock is the caller's, in milliseconds.</summary>
+    public void ZoomTo(Fp32 zoom, int milliseconds, double nowMilliseconds)
+    {
+        if (milliseconds <= 0)
+        {
+            SetZoom(zoom);
+            return;
+        }
+
+        _zoomTarget = zoom.Raw;
+        _zoomStamp = nowMilliseconds;
+        _zoomEnd = nowMilliseconds + milliseconds;
+        Zooming = true;
+    }
+
+    /// <summary>A frame of the timed zoom (<c>0x0044CA56</c>-<c>0x0044CAA4</c>): from the zoom as it is now, the wheel's steps
+    /// included, the elapsed part of what is left; the target once the time is up.</summary>
+    public void AdvanceZoom(double nowMilliseconds)
+    {
+        if (!Zooming)
+        {
+            return;
+        }
+
+        if (nowMilliseconds >= _zoomEnd)
+        {
+            Zooming = false;
+            Zoom = new Fp32(_zoomTarget);
+            return;
+        }
+
+        Zoom = new Fp32(Zoom.Raw + (int)((_zoomTarget - Zoom.Raw) * (nowMilliseconds - _zoomStamp) / (_zoomEnd - _zoomStamp)));
+        _zoomStamp = nowMilliseconds;
+    }
+
+    /// <summary>Holds a timed zoom back, as a camera path or a move between views does (<c>0x0044CA02</c>-<c>0x0044CA1C</c>).</summary>
+    public void DelayZoom(double milliseconds)
+    {
+        _zoomStamp += milliseconds;
+        _zoomEnd += milliseconds;
+    }
+
     public void ZoomIn()
     {
         StepZoom(242);

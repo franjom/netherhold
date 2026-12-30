@@ -189,6 +189,35 @@ public class ClassicCameraTests
         Assert.Equal((ushort)220, profile.AnglePitch);
     }
 
+    [Fact]
+    public void TheWinsZoomTakesItsSecond()
+    {
+        var camera = new ClassicCamera(Profile());
+        camera.ZoomTo(new Fp32(0x5800), 1000, 5000);
+        camera.AdvanceZoom(5000);
+        Assert.Equal(40960, camera.Zoom.Raw);
+        camera.AdvanceZoom(5250);
+        Assert.Equal(40960 - 4608, camera.Zoom.Raw);
+        camera.DelayZoom(400);
+        camera.AdvanceZoom(5900);
+        Assert.Equal(40960 - 9216, camera.Zoom.Raw);
+        camera.SetZoom(new Fp32(40960));
+        camera.AdvanceZoom(6150);
+        Assert.Equal(40960 - 9216, camera.Zoom.Raw);
+        camera.AdvanceZoom(6400);
+        Assert.Equal(0x5800, camera.Zoom.Raw);
+        Assert.False(camera.Zooming);
+    }
+
+    [Fact]
+    public void AZoomWithoutADurationIsAtOnceAndKeptInTheLimits()
+    {
+        var camera = new ClassicCamera(Profile());
+        camera.ZoomTo(new Fp32(1), 0, 5000);
+        Assert.Equal(16384, camera.Zoom.Raw);
+        Assert.False(camera.Zooming);
+    }
+
     [Theory]
     [InlineData(640, 480, 10, 41.11209)]
     [InlineData(1280, 720, 5, 58.71551)]
