@@ -145,7 +145,7 @@ public class KeeperRoomRequestTests
         // A second 42 in the same walk takes the next newest, and a third finds none left (DK2-186).
         Assert.True(rooms.RoomFull(Post(world, PlayerMessageKind.RoomFull, RoomTypeId.Treasury)));
         Assert.True(rooms.RoomFull(Post(world, PlayerMessageKind.RoomFull, RoomTypeId.Treasury)));
-        Assert.Equal([new(15, 11), new(15, 12)], commands.Cast<TagTilesCommand>().Select(c => Assert.Single(c.Tiles)));
+        Assert.Equal([new TilePos(15, 11), new TilePos(15, 12)], commands.Cast<TagTilesCommand>().Select(c => Assert.Single(c.Tiles)));
     }
 
     /// <summary>From the keeper's turn: the clock's run-out and a message 42 take one mark each.</summary>
@@ -153,7 +153,7 @@ public class KeeperRoomRequestTests
     public void TheClockAndAFullRoomInOneTurnTakeTwoMarks()
     {
         WorldState world = KeeperWorld.World(Db);
-        TilePos[] marks = [new(20, 11), new(21, 11), new(22, 11)];
+        TilePos[] marks = [new TilePos(20, 11), new TilePos(21, 11), new TilePos(22, 11)];
         foreach (TilePos at in marks)
         {
             KeeperWorld.Set(world, Db, at, KeeperWorld.Gold);

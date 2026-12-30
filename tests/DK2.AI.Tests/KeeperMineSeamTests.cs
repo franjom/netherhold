@@ -66,9 +66,9 @@ public class KeeperMineSeamTests
         (WorldState world, KeeperAI keeper) = Mining(speed: 4);
         GameSimulation sim = Simulation(world);
 
-        Assert.Equal([new(8, 8), new(9, 8), new(9, 9), new(8, 9)], Turn(sim, world, keeper));
-        Assert.Equal([new(7, 9), new(7, 8), new(7, 7), new(8, 7)], Turn(sim, world, keeper));
-        Assert.Equal([new(9, 7), new(10, 7), new(10, 8), new(10, 9)], Turn(sim, world, keeper));
+        Assert.Equal([new TilePos(8, 8), new TilePos(9, 8), new TilePos(9, 9), new TilePos(8, 9)], Turn(sim, world, keeper));
+        Assert.Equal([new TilePos(7, 9), new TilePos(7, 8), new TilePos(7, 7), new TilePos(8, 7)], Turn(sim, world, keeper));
+        Assert.Equal([new TilePos(9, 7), new TilePos(10, 7), new TilePos(10, 8), new TilePos(10, 9)], Turn(sim, world, keeper));
     }
 
     [Theory]
@@ -163,7 +163,7 @@ public class KeeperMineSeamTests
         (keeper.State.DigRoomAt, keeper.State.DigRoomAtCurrent) = (new TilePos(28, 28), new TilePos(9, 9));
         List<TilePos> marked = Turn(sim, world, keeper);
 
-        Assert.Equal([new(9, 9), new(8, 9), new(7, 9), new(6, 9), new(6, 8), new(6, 7)], marked.Take(6));
+        Assert.Equal([new TilePos(9, 9), new TilePos(8, 9), new TilePos(7, 9), new TilePos(6, 9), new TilePos(6, 8), new TilePos(6, 7)], marked.Take(6));
     }
 
     /// <summary>A path that ended short of the gold (no bridge over lava, say) leaves the cursor

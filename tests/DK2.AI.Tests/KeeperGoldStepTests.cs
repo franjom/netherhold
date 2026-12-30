@@ -259,7 +259,7 @@ public class KeeperGoldStepTests
         WorldState world = ShortOfGold();
         AddSeam(world);
         var sim = new GameSimulation(Db, world, 1, [new TileTagSystem()]);
-        sim.Tick(InputFrame.Of(new TagTilesCommand(Keeper, [new(16, 6), new(14, 4), new(15, 5)], true)));
+        sim.Tick(InputFrame.Of(new TagTilesCommand(Keeper, [new TilePos(16, 6), new TilePos(14, 4), new TilePos(15, 5)], true)));
         KeeperAI keeper = Keeper1();
         keeper.State.UntagGoldCounter = 2;
 
