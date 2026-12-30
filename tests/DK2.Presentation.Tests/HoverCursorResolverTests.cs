@@ -678,6 +678,30 @@ public sealed class HoverCursorResolverTests
         Assert.Equal(PlacementCursor.Query(), feedback.Placement);
     }
 
+    /// <summary>Tool mode 5 (0x0040CCF7) asks only which special it is; its cage shows over a dig tile only (0x0040C120).</summary>
+    [InstallTheory]
+    [InlineData(SpecialTargeting.KillCreatures, false, PlacementIcon.Kill)]
+    [InlineData(SpecialTargeting.KillCreatures, true, PlacementIcon.Kill)]
+    [InlineData(SpecialTargeting.TransferCreature, true, PlacementIcon.Transfer)]
+    public void AWaitingSpecialKeepsItsIconWithAnEmptyAndWithAFullHand(byte special, bool full, PlacementIcon icon)
+    {
+        (Rig? rig, CreatureState? goblin) = Goblin();
+        if (full)
+        {
+            Hold(rig.World, goblin);
+        }
+
+        rig.Input.ChooseStoredSpecial(Keeper, 8, special, PressFixture.Panel(rig.Database));
+
+        PlacementFeedback floor = rig.Resolve(TileHit(new TilePos(3, 3))).Placement;
+        Assert.Equal(icon, floor.Icon);
+        Assert.Null(floor.Cage);
+        Assert.False(floor.NoGo);
+        PlacementFeedback dig = rig.Resolve(TileHit(Dig)).Placement;
+        Assert.Equal(icon, dig.Icon);
+        Assert.Equal(new TileRectangle(1, 3, 2, 4), dig.Cage);
+    }
+
     [InstallFact]
     public void ADoorChoiceKeepsItsIconOverTheHeldOnes()
     {

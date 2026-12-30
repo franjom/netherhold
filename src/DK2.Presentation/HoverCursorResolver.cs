@@ -342,6 +342,12 @@ public sealed class HoverCursorResolver
                 PlacementIcon.None, false, true);
         }
 
+        // A special waiting for its target (mode 5) cages over a dig tile only, as a spell does (table 0x0040C158).
+        if (_input.Targeting != null && tool == HoverCageTool.Hand)
+        {
+            tool = HoverCageTool.SpellOrQuery;
+        }
+
         bool holds = world.Player(_viewer).Hand.Count != 0;
         if (!PlacementCursor.HoverCageShows(tool, dig, holds))
         {
@@ -363,11 +369,11 @@ public sealed class HoverCursorResolver
     /// 0x01 is set (0x004039A0 sets it once the player has a result, Status +0x19A), and draws the
     /// icons only with bit 0x08 (not over a dig-taggable tile with nothing to pick up) off the GUI.
     /// Its caller 0x00403FB0 calls it every frame; neither tests possession or the full map, so
-    /// neither hides the icons here.</summary>
+    /// neither hides the icons here. A special waiting for its target (mode 5, 0x0040CCF7) keeps its own icon.</summary>
     private PlacementFeedback HeldIcons(in PlacementFeedback feedback, WorldState world, GameDatabase database, TilePos at, bool dig)
     {
         if (feedback.Icon == PlacementIcon.Held || dig || _input.ExcavationPreviewTagged != null || _controls.OptionsVisible || _tools.ActiveTool != PlayerToolMode.Hand
-            || _tools.QueryTool || _tools.PanelChoice is not null || world.Player(_viewer).Hand.Count == 0)
+            || _tools.QueryTool || _input.Targeting != null || _tools.PanelChoice is not null || world.Player(_viewer).Hand.Count == 0)
         {
             return feedback;
         }
