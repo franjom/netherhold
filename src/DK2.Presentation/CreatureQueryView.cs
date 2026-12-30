@@ -61,10 +61,11 @@ public sealed class CreatureQueryView
         CreatureState? creature = world.CreatureById(Target.Value);
         string name = creature == null ? "" : _names.Name(new CreatureNameIndex(creature.NameIndex));
         string blood = creature == null ? "" : _names.BloodGroup(new CreatureBloodGroupIndex(creature.BloodGroupIndex));
+        string? drawn = Snapshot.Target == Target ? Snapshot.Text : null;
         Snapshot = _query.Capture(world, Target, name, blood);
         if (Target != CreatureQueryTarget.None && Snapshot.Target == CreatureQueryTarget.None)
         {
-            _menu.QueriedCreatureGone();
+            _menu.QueriedCreatureGone(drawn);
         }
 
         Target = Snapshot.Target;

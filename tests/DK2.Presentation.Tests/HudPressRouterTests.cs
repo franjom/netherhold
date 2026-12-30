@@ -196,7 +196,7 @@ public sealed class HudPressRouterTests
     [InlineData(true, true, false, 100)]
     [InlineData(false, false, true, 100)]
     [InlineData(true, false, true, 100)]
-    public void ALeftPressOnTheGoldWithdrawsByTheModifiersThenResetsTheToolKeepingTheCorner(bool shift, bool control, bool alt,
+    public void ALeftPressOnTheGoldWithdrawsByTheModifiersAndLeavesTheTool(bool shift, bool control, bool alt,
         int amount)
     {
         var rig = new Rig();
@@ -207,9 +207,11 @@ public sealed class HudPressRouterTests
 
         Assert.Equal(["overview", "minimap", "resource"], rig.Host.Calls);
         Assert.Equal(new WithdrawCounterGoldCommand(Keeper, new GoldAmount(amount)), Assert.Single(rig.Output));
-        Assert.False(rig.Tools.QueryTool);
-        Assert.Equal(DungeonToolMode.Hand, rig.Tools.Tool);
+        Assert.True(rig.Tools.QueryTool);   // 0x00416730 never writes the tool +0x13DB
         Assert.Equal(ClassicHudAction.SelectQuery, rig.Tools.SelectedCorner);
+        rig.Tools.SelectCorner(ClassicHudAction.SelectSell, rig.Input, rig.Panel);
+        Assert.True(rig.Route(new HudPress(true, false, shift, control, alt)));
+        Assert.Equal(DungeonToolMode.SellRoom, rig.Tools.Tool);
     }
 
     [Fact]

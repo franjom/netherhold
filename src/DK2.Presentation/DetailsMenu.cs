@@ -11,12 +11,20 @@ public sealed class DetailsMenu
 {
     private bool _shown, _query;
 
-    /// <summary>The box shows and is the message's. With no message ever opened it is empty (<c>0x004C53B0</c>).</summary>
+    /// <summary>Review Objective is open, which hides the box, a message's or a query's, until it closes
+    /// (<c>0x004288C0</c>).</summary>
+    public bool ObjectiveOpen { get; set; }
+
+    /// <summary>The text of a queried creature that is gone, which the box still holds: only a new scroll position draws the
+    /// message again (<c>0x00424364</c>), and that is a click on a tab (<c>0x00423F50</c>). Null when the message's text shows.</summary>
+    public string? LeftText { get; private set; }
+
+    /// <summary>The box shows and is the message's, with its buttons.</summary>
     public bool ShowsMessage
     {
         get
         {
-            return _shown && !_query;
+            return _shown && !_query && !ObjectiveOpen;
         }
     }
 
@@ -24,7 +32,7 @@ public sealed class DetailsMenu
     {
         get
         {
-            return _shown && _query;
+            return _shown && _query && !ObjectiveOpen;
         }
     }
 
@@ -32,6 +40,10 @@ public sealed class DetailsMenu
     public void ShowMessage()
     {
         _shown = true;
+        if (!_query)
+        {
+            LeftText = null;
+        }
     }
 
     /// <summary>The message's exit or tick, or a right click on its tab (<c>0x004242D4</c>), which hides a query too.</summary>
@@ -44,6 +56,7 @@ public sealed class DetailsMenu
     public void ShowQuery()
     {
         _shown = _query = true;
+        LeftText = null;
     }
 
     /// <summary>Query is cancelled (<c>0x0040958C</c>): the box hides whatever it shows.</summary>
@@ -52,10 +65,11 @@ public sealed class DetailsMenu
         _shown = _query = false;
     }
 
-    /// <summary>The queried creature is gone (<c>0x004245B7</c>): only the mode ends, so the box shows the last opened
-    /// message again, even one that was closed.</summary>
-    public void QueriedCreatureGone()
+    /// <summary>The queried creature is gone (<c>0x004245B7</c>): only the mode ends, so the box gets the
+    /// message's buttons and keeps <paramref name="text"/>, the last the query drew (null: it drew none).</summary>
+    public void QueriedCreatureGone(string? text)
     {
         _query = false;
+        LeftText = text;
     }
 }

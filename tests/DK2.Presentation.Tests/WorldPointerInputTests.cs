@@ -402,13 +402,13 @@ public sealed class WorldPointerInputTests
         Assert.True(Armed(rig));
     }
 
-    /// <summary>The cancel returns at once when the hand is the tool (0x004094E6): the corner a gold withdrawal leaves lit stays.</summary>
+    /// <summary>The cancel returns at once when the hand is the tool (0x004094E6): a corner left lit stays.</summary>
     [Fact]
     public void APickUpWithTheHandChangesNoCorner()
     {
         var rig = new Rig();
         rig.Tools.SelectCorner(ClassicHudAction.SelectSell, rig.Input, rig.Panel);
-        rig.Tools.ResetAfterGoldWithdraw(rig.Panel);
+        rig.Tools.StartWith(DungeonToolMode.Hand, default);
         ClassicHudAction corner = rig.Tools.SelectedCorner;
         Assert.NotEqual(ClassicHudAction.None, corner);
         rig.Host.Overview = new CreatureOverviewRequest(new CreatureOverviewType(rig.Database.Creatures.Values.First().CreatureId),

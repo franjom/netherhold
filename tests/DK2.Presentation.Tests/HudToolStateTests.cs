@@ -178,22 +178,6 @@ public sealed class HudToolStateTests
     }
 
     [Fact]
-    public void AGoldWithdrawKeepsTheCornerAndPutsThePanelOnTheHand()
-    {
-        HudToolState state = Querying();
-        BottomPanelView panel = Panel();
-        panel.SelectTool(PlayerToolMode.SellRoom);
-        // No translator is passed, so the pending special and the drag are kept by the signature.
-        state.ResetAfterGoldWithdraw(panel);
-        Assert.Equal(new Fields(DungeonToolMode.Hand, RoomTypeId.Lair, null, false, ClassicHudAction.SelectQuery), Of(state));
-        Assert.Equal(PlayerToolMode.Hand, panel.Selection.Tool);
-
-        state = Building();
-        state.ResetAfterGoldWithdraw(panel);
-        Assert.Equal(new Fields(DungeonToolMode.Hand, RoomTypeId.Lair, null, false, ClassicHudAction.None), Of(state));
-    }
-
-    [Fact]
     public void ARightClickUnderQueryClearsTheQueryTheQueryToolAndTheCorner()
     {
         HudToolState state = Querying();

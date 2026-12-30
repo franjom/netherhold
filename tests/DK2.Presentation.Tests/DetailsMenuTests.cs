@@ -81,6 +81,12 @@ public sealed class DetailsMenuTests
             return ([.. message.Draws.ToArray().Where(IsBox)], query.Draws.ToArray());
         }
 
+        /// <summary>A left press on the Review Objective button at the left end of the tabs.</summary>
+        public void PressObjective()
+        {
+            Assert.True(_messagesHud.PointerDown(1112 + 44, 1460 + 64, 0));
+        }
+
         private static bool IsBox(HudDraw draw)
         {
             return draw.Image.Text != null || draw.Image.Path is string path
@@ -123,17 +129,26 @@ public sealed class DetailsMenuTests
         Assert.NotEmpty(query);
         Assert.True(rig.Messages.MessageById(rig.Second.Id)!.Value.Tab.Opened);
 
-        rig.World.RemoveCreature(rig.Imp.Id);   // 0x004245B7: the box goes back to the message it last took
+        string details = TextOf(query);
+        rig.World.RemoveCreature(rig.Imp.Id);   // 0x004245B7: the message's buttons, over the text the query left (0x00424364)
         rig.Frame();
         (message, query) = rig.Frame();
         Assert.Equal(rig.Second.Id, rig.Messages.Open?.Id);
-        Assert.Equal("message " + rig.Messages.Reference(rig.Second), Assert.Single(message, d => d.Image.Text != null).Image.Text!.Text);
+        Assert.Equal(details, TextOf(message));
         Assert.Empty(query);
+
+        rig.Messages.OpenTab(1);                // 0x00423F50 forgets the drawn position, so the message is drawn
+        Assert.Equal("message " + rig.Messages.Reference(rig.Second), TextOf(rig.Frame().Message));
     }
 
-    /// <summary>The box still shows when the queried creature is gone, so a message that was closed is back.</summary>
+    private static string TextOf(HudDraw[] draws)
+    {
+        return Assert.Single(draws, d => d.Image.Text != null).Image.Text!.Text;
+    }
+
+    /// <summary>The box still shows when the queried creature is gone, with the buttons of a message that was closed.</summary>
     [InstallFact]
-    public void AClosedMessageIsBackWhenTheQueriedCreatureIsGone()
+    public void AClosedMessagesButtonsAreBackWhenTheQueriedCreatureIsGone()
     {
         var rig = new Rig();
         rig.Frame();
@@ -149,21 +164,35 @@ public sealed class DetailsMenuTests
         Assert.Empty(rig.Frame().Message);
     }
 
-    /// <summary>0x004C53B0 refuses the empty copy: the frame, the exit and the tick with no text.</summary>
+    /// <summary>The query's text stays under the exit and the tick.</summary>
     [InstallFact]
-    public void WithNoMessageEverOpenedTheBoxOfAGoneCreatureIsEmpty()
+    public void WithNoMessageEverOpenedTheBoxOfAGoneCreatureKeepsItsText()
     {
         var rig = new Rig();
         rig.Query.Query(new CreatureQueryTarget(rig.Imp.Id));
-        rig.Frame();
+        string details = TextOf(rig.Frame().Query);
         rig.World.RemoveCreature(rig.Imp.Id);
         rig.Frame();
         HudDraw[] box = rig.Frame().Message;
-        Assert.DoesNotContain(box, d => d.Image.Text != null);
+        Assert.Equal(details, TextOf(box));
         Assert.Single(box, d => d.Image.Path == "GUI\\Tabs\\Messages\\mt-exit-00");
         Assert.Single(box, d => d.Image.Path == "GUI\\Tabs\\Messages\\mt-tick-00");
         rig.Messages.DismissOpen();
         Assert.Empty(rig.Frame().Message);
+    }
+
+    /// <summary>0x004288C0 hides menu 40 while Review Objective is open and shows it again after, whichever text it holds.</summary>
+    [InstallFact]
+    public void TheObjectiveHidesTheQueryUntilItCloses()
+    {
+        var rig = new Rig();
+        rig.Query.Query(new CreatureQueryTarget(rig.Imp.Id));
+        Assert.NotEmpty(rig.Frame().Query);
+        rig.PressObjective();
+        Assert.True(rig.Messages.ObjectiveOpen);
+        Assert.Empty(rig.Frame().Query);
+        rig.PressObjective();
+        Assert.NotEmpty(rig.Frame().Query);
     }
 
     /// <summary>0x004242BF asks only whether the tab's message is the last the box took.</summary>

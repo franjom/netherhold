@@ -75,6 +75,28 @@ public sealed class MessageTabsView
         }
     }
 
+    /// <summary>Menu33, the objective panel, is open (<see cref="DetailsMenu.ObjectiveOpen"/>).</summary>
+    public bool ObjectiveOpen
+    {
+        get
+        {
+            return _menu.ObjectiveOpen;
+        }
+        set
+        {
+            _menu.ObjectiveOpen = value;
+        }
+    }
+
+    /// <summary>What menu40 shows in place of the message's text (<see cref="DetailsMenu.LeftText"/>), or null.</summary>
+    public string? LeftText
+    {
+        get
+        {
+            return _menu.LeftText;
+        }
+    }
+
     /// <summary>Whether menu40 shows as the messages' box, empty when no message was ever opened.</summary>
     public bool BoxShown
     {
