@@ -312,8 +312,8 @@ public sealed class KeeperAttackPlanner
     }
 
     /// <summary>The staging point for a keeper that creeps its call (usage 0): two tiles off the
-    /// heart both ways, if a walker routes there; else the start room's position; else the first
-    /// of its slabs that routes, the last tried remaining when none does.</summary>
+    /// heart both ways, kept when no walker routes there; then the start room's position; then the first
+    /// slab along its chain that routes (<c>0x004FB755</c>), the last tried remaining when none does.</summary>
     private void StageTheCall(KeeperRoomView start)
     {
         TilePos heart = HeartPosition(_view.PlayerId);
@@ -330,7 +330,7 @@ public sealed class KeeperAttackPlanner
             return;
         }
 
-        foreach (int index in start.TileIndices)
+        foreach (int index in start.ChainOrder)
         {
             SetCall(_view.FromIndex(index));
             if (Routes(creature, _state.CallToArmsX, _state.CallToArmsY))

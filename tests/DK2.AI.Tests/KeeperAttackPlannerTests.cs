@@ -478,6 +478,27 @@ public class KeeperAttackPlannerTests
 
     // ----------------------------------------------------------------- the tunnel
 
+    /// <summary>When a creature reaches the heart but not the start room, the call tries the room's slabs along its chain
+    /// (<c>0x004FB755</c>) and keeps the last: the slab that joined last, not the southernmost.</summary>
+    [Fact]
+    public void AStagingPointNoSlabRoutesToStaysOnTheChainsLastSlab()
+    {
+        WorldState world = World();
+        world.Tile(KeeperWorld.HeartAt).GoldHeld = 5000;
+        KeeperWorld.Set(world, Db, new TilePos(3, 26), KeeperWorld.ClaimedPath, Keeper); // cut off by rock
+        KeeperWorld.Set(world, Db, new TilePos(3, 25), KeeperWorld.ClaimedPath, Keeper);
+        var sim = new GameSimulation(Db, world, 1, [new RoomBuildSystem()]);
+        sim.Tick(InputFrame.Of(new BuildRoomCommand(Keeper, RoomTypeId.Lair, [new TilePos(3, 26)])));
+        sim.Tick(InputFrame.Of(new BuildRoomCommand(Keeper, RoomTypeId.Lair, [new TilePos(3, 25)])));
+        Fighter(world, Keeper, 12, 15);
+        var keeper = new KeeperAI(Keeper, Attacker(firstStart: 0, usage: 0), new SimRandom(3));
+
+        keeper.Think(Db, world);
+
+        Assert.Equal(Enemy, keeper.State.AttackTarget);
+        Assert.Equal((CreatureState.CentreOf(3), CreatureState.CentreOf(25)), (keeper.State.CallToArmsX, keeper.State.CallToArmsY));
+    }
+
     [Fact]
     public void TheTunnelIsStoredWhereTheCursorMeetsUnownedLandAndResumedWithTheAttackWait()
     {
