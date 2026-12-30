@@ -175,7 +175,7 @@ public class DeterminismTests
         GameSimulation sim = TestWorld.Simulation(seed: 0xDEADBEEF);
         sim.Run(500);
 
-        // Remake regression output, not DK2 evidence. HashVersion 658; see docs/research/hash-versions.md.
+        // Remake regression output, not DK2 evidence. HashVersion 659; see docs/research/hash-versions.md.
         Assert.Equal(0x806A5F6602EBB7F5UL, sim.StateHash());
     }
 
