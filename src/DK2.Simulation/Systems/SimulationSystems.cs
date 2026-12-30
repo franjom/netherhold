@@ -110,6 +110,7 @@ public static class SimulationSystems
         new TrapRemovalSystem(),
         new DoorRemovalSystem(),
         new ReaperRemovalSystem(),
+        new DeadBodyRemovalSystem(), // list 6, after the classes before it: the bodies Raise Dead used (Q2466)
         // The Call to Arms flag is an object the shot puts down; its recall, release and the
         // heeding states run in the thing update, before the payment that keeps it (ADR-0279).
         // Ours after the whole creature list, not in each creature's update: Call to Arms' heeding

@@ -190,29 +190,35 @@ public sealed class CreatureHealthSystem : ISimulationSystem
             return;
         }
 
-        // One lying in a Graveyard is buried as it goes (0x004B1070, Q578).
+        DestroyBody(context, SystemName, state, "corpse_rotted");
+    }
+
+    /// <summary><c>Corpse_Destroy</c> (<c>0x004B1070</c>): how a body ends, rotted or raised. One lying in a
+    /// Graveyard is buried as it goes (Q578), and the flies' sound is asked. <paramref name="unburiedEvent"/> names the end of one that lies in none.</summary>
+    internal static void DestroyBody(SimulationContext context, string system, CreatureState state, string unburiedEvent)
+    {
+        CreatureDef creature = context.Database.CreatureById(state.CreatureTypeId);
         if (GraveyardRules.BuryLying(context, state) is { } result)
         {
             string raised = result.SpawnedCreatureId < 0
                 ? "raised=none"
                 : $"raised={context.Database.CreatureById(result.SpawnedCreatureTypeId).Name} as={result.SpawnedCreatureId}";
-            context.Emit(SystemName, "corpse_buried",
+            context.Emit(system, "corpse_buried",
                 $"player={state.OwnerPlayerId} body={state.Id} type={creature.Name} " +
                 $"at=({state.Tile.X},{state.Tile.Y}) decompose_value={creature.DecomposeValue} " +
                 $"tally={result.DecomposeValue} {raised}");
-            RequestCorpseSound(context, state);
-            Remove(context, SystemName, state);
-            return;
+        }
+        else
+        {
+            context.Emit(system, unburiedEvent,
+                $"creature={state.Id} type={creature.Name} " +
+                $"player={state.OwnerPlayerId} at=({state.Tile.X},{state.Tile.Y}) " +
+                $"decompose_value={creature.DecomposeValue} " +
+                $"carried_by={state.CarriedByCreatureId}");
         }
 
-        context.Emit(SystemName, "corpse_rotted",
-            $"creature={state.Id} type={creature.Name} " +
-            $"player={state.OwnerPlayerId} at=({state.Tile.X},{state.Tile.Y}) " +
-            $"decompose_value={creature.DecomposeValue} " +
-            $"carried_by={state.CarriedByCreatureId}");
-
         RequestCorpseSound(context, state);
-        Remove(context, SystemName, state);
+        Remove(context, system, state);
     }
 
     /// <summary><c>Corpse_Destroy</c> (<c>0x004B10A0</c>, the removal of a body that rotted or was buried): <c>0xF4</c> in <c>OBJECT_FLIES</c>
@@ -362,7 +368,7 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         // 0x00487E4A: the cry, unless the removal counts nothing (+0x3E6 bit 0x40, DeathUncounted, set by
         // creature trigger action 35, CreatureRemovalSystem). Not mirrored: the function head's skip while the world's level-leave probe (vtable +0x4C, 0x00487CB8) is nonzero, and the
         // skip while world +0x7239 bit 0x80 is set (a saved game being restored, INFERRED); a simulation has neither. DK2 runs the bookkeeping for every freed
-        // creature; ours asks it where the creature dies, not where the other removal paths (leaving, the Temple's pool) free one.
+        // creature; ours asks it where the creature dies or the game ends it (EndWithoutBody), not where the Temple's pool frees one, uncounted.
         if (!state.DeathUncounted)
         {
             ThingSoundRules.Request(context, system, state, ThingSoundEvent.CreatureFreed);
@@ -441,6 +447,17 @@ public sealed class CreatureHealthSystem : ISimulationSystem
         }
 
         Remove(context, system, state);
+    }
+
+    /// <summary>A creature the game ends itself: sacked, given back at the Heart, dismissed, risen as a Skeleton or escaped with
+    /// gold. DK2 clears +0x3E6 bit 0x20, so no body is left, and zeroes the health (slot +0x20, <c>0x004B2AD0</c>; a prisoner's is
+    /// already below 1), but never sets bit 0x40: it is a counted death, with all of <see cref="Die"/> (Q1653, Q2468). The caller spends the purse where DK2 does;
+    /// what is left spills. DK2's turn for it is the removal walk, ours the act (Q769).</summary>
+    internal static void EndWithoutBody(SimulationContext context, string system, CreatureState state)
+    {
+        state.CorpseSuppressed = true;
+        state.Health = 0;
+        Die(context, system, context.Database.CreatureById(state.CreatureTypeId), state);
     }
 
     /// <summary>The effects of the death bookkeeping (<c>0x00487E94</c>-<c>0x00487F05</c>, KB 00487C70), only when the removal counts

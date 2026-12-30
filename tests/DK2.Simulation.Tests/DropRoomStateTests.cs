@@ -401,13 +401,16 @@ public sealed class DropRoomStateTests
         GameDatabase db = Dk2TerrainFixture.Database();
         WorldState world = HeartWorld(db, HeartSurroundings.Floor);
         CreatureState imp = Held(db, world, Dk2TerrainFixture.ImpCreatureId);
+        imp.GoldHeld = 75;
         (GameSimulation sim, ListEventSink sink) = Production(db, world);
 
         sim.Tick(InputFrame.Of(DropCommand.ByComputerKeeper(Keeper, new TilePos(x, y))));
         sim.Run(5);
 
+        Assert.DoesNotContain(world.Objects, o => o.GoldHeld == 75); // spent, not spilled (0x004592FF)
         Assert.Equal(given, world.CreatureById(imp.Id) is null);
         Assert.Equal(given, sink.Events.Any(e => e.Kind == "worker_given_back"));
+        Assert.Equal(given ? 1 : 0, world.Player(Keeper).Statistics.OwnCreaturesKilled); // Q2468
         Assert.Equal(given ? 0 : 1, world.Player(Keeper).Hand.Count);
     }
 

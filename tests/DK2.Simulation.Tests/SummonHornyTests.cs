@@ -185,9 +185,27 @@ public sealed class SummonHornyTests
         Assert.Single(world.Creatures);
         sim.Tick();
         Assert.Equal(223, reaper.ReaperAlpha);
+        Assert.Equal(0, world.Player(Keeper).Statistics.OwnCreaturesKilled);
         sim.Run(7);
         Assert.Empty(world.Creatures);
         Assert.Equal(0, reaper.Health);
+        Assert.Equal(1, world.Player(Keeper).Statistics.OwnCreaturesKilled); // a counted death, no body (0x00474DB3, 0x00474DBF, Q2468)
+    }
+
+    /// <summary>State 242 spends no purse, so what the Reaper holds falls where it stood (0x0048814B, Q2468).</summary>
+    [Fact]
+    public void ADepartingReapersGoldFallsToTheFloor()
+    {
+        (GameDatabase? db, WorldState? world, TilePos at) = Setup();
+        CreatureState reaper = world.SpawnCreature(db, HornyType, Keeper, at);
+        reaper.Dk2StateId = 238;
+        reaper.GoldHeld = 300;
+        new GameSimulation(db, world, 1, [new CallbackSystem(context => ReaperRules.Depart(context, reaper))]).Tick();
+
+        new GameSimulation(db, world, 1, [new ReaperSystem(), new ReaperRemovalSystem()]).Run(31);
+
+        Assert.Empty(world.Creatures);
+        Assert.Equal(300, world.Objects.Sum(o => o.GoldHeld));
     }
 
     [Fact]

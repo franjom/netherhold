@@ -33,6 +33,10 @@ public class StealGoldTests
         Assert.Equal(27010 - purse, GoldIn(world, 10, 5));
         SimEvent gone = Assert.Single(sink.Events, e => e.Kind == "creature_escaped");
         Assert.Contains($"at=(3,5) gold_lost={purse / 2} effect=15", gone.Detail);
+        // A counted death with no body and no gold spilled (0x00482E46, 0x00482E54, Q1653).
+        Assert.Contains("leaves_body=False", Assert.Single(sink.Events, e => e.Kind == "creature_died").Detail);
+        Assert.Equal(1, world.Player(hero.OwnerPlayerId).Statistics.OwnCreaturesKilled);
+        Assert.DoesNotContain(world.Creatures, c => c.Id == hero.Id);
     }
 
     /// <summary>163 walks to the first keeper's Treasury whatever the job names; 164 then wants the

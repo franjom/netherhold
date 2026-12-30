@@ -248,6 +248,7 @@ public class CreatureAngerTests
         Assert.DoesNotContain(world.Creatures, c => c.Id == goblin.Id);
         SimEvent left = Assert.Single(events.Events, e => e.Kind == "creature_left");
         Assert.Contains("via=portal", left.Detail);
+        Assert.Single(events.Events, e => e.Kind == "creature_died"); // Q1653
     }
 
     [Fact]

@@ -295,7 +295,162 @@ public class RaiseDeadCastingTests
         Assert.DoesNotContain(shot, world.Shots);
     }
 
+    /// <summary>The raised body goes through its destruction (<c>0x004B1070</c>): the flies' sound once, at the body (Q2466).</summary>
+    [Fact]
+    public void ARaisedBodyAsksItsDestructionSoundOnce()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState body = Corpse(db, world, 7, 10);
+        RaiseDeadShot(db, world, body);
+        GameSimulation sim = Sim(db, world);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Run(1);
+
+        Assert.DoesNotContain(body, world.Creatures);
+        ThingSoundRequest flies = Assert.Single(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.CorpseDestroyed }).ThingSound!.Value;
+        Assert.Equal(new SoundSourceId(SoundSourceKind.Corpse, body.Id), flies.Source);
+    }
+
+    /// <summary>One lying in a Graveyard is buried as it goes (<c>0x004B1118</c>-<c>0x004B1139</c>, Q2466).</summary>
+    [Fact]
+    public void ABodyRaisedOutOfAGraveyardCountsInItsTally()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        LayGraveyard(db, world);
+        CreatureState body = Corpse(db, world, 7, 10);
+        body.GraveyardSlot = (10 * world.Width) + 7;
+        RaiseDeadShot(db, world, body);
+        GameSimulation sim = Sim(db, world);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Run(1);
+
+        SimEvent buried = Assert.Single(sink.Events, e => e.Kind == "corpse_buried");
+        Assert.Contains($"body={body.Id} ", buried.Detail);
+        Assert.Equal(db.CreatureById(body.CreatureTypeId).DecomposeValue, Assert.Single(world.Graveyards).DecomposeValue);
+        Assert.DoesNotContain(body, world.Creatures);
+    }
+
+    /// <summary>The burial that crosses the threshold makes its Vampire during the removal (<c>0x004DD520</c>).</summary>
+    [Fact]
+    public void ARaisedBodyThatFillsTheTallyRaisesTheVampireToo()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        LayGraveyard(db, world);
+        CreatureState body = Corpse(db, world, 7, 10);
+        body.GraveyardSlot = (10 * world.Width) + 7;
+        new GameSimulation(db, world, 1, [new Probe(context =>
+        {
+            RoomInstance room = RoomIndex.RoomAt(world, db, body.GraveyardSlot)!;
+            for (int i = 0; i < 4; i++)
+            {
+                GraveyardRules.Bury(context, room, db.CreatureById(body.CreatureTypeId), 1); // 200 each; the Vampire comes at 1000
+            }
+        })]).Tick(InputFrame.Empty);
+        Assert.DoesNotContain(world.Creatures, c => c.CreatureTypeId == Dk2TerrainFixture.VampireCreatureId);
+        RaiseDeadShot(db, world, body);
+
+        Sim(db, world).Run(1);
+
+        Assert.Single(world.Creatures, c => c.CreatureTypeId == Dk2TerrainFixture.VampireCreatureId);
+        Assert.Single(world.Creatures, c => c.CreatureTypeId == Dk2TerrainFixture.SkeletonCreatureId);
+        Assert.DoesNotContain(body, world.Creatures);
+    }
+
+    /// <summary>Only the bodies the shot used leave with it: one elsewhere whose time is up waits for its own end.</summary>
+    [Fact]
+    public void AShotDoesNotTakeAnotherBodyWhoseTimeIsUp()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState body = Corpse(db, world, 7, 10);
+        CreatureState other = Corpse(db, world, 14, 14);
+        other.DyingTicks = CreatureDeathRules.BodyWindowTicks(db);
+        RaiseDeadShot(db, world, body);
+
+        Sim(db, world).Run(1);
+
+        Assert.DoesNotContain(body, world.Creatures);
+        Assert.Contains(other, world.Creatures);
+    }
+
+    /// <summary>In the game's own order the body outlives the shots, traps and its own update, and is gone at the turn's end
+    /// (<c>0x004B787D</c> follows every class's updates).</summary>
+    [Fact]
+    public void TheRemovalRunsAfterEveryUpdateOfTheThingPass()
+    {
+        string[] order = [.. SimulationSystems.Default().Select(s => s.Name)];
+        int removal = Array.IndexOf(order, new DeadBodyRemovalSystem().Name);
+
+        Assert.True(removal > Array.LastIndexOf(order, new ShotSystem().Name));
+        Assert.True(removal > Array.LastIndexOf(order, new TrapSystem().Name));
+        Assert.True(removal > Array.LastIndexOf(order, new DeadBodySystem().Name));
+        Assert.True(removal > Array.LastIndexOf(order, new DoorRemovalSystem().Name));
+    }
+
+    /// <summary>The handler only zeroes the body's lifetime (<c>0x004B2AD0</c>); it leaves after every shot has run
+    /// (<c>0x004B7891</c>), so a second shot in the turn raises it again: DK2-220, built as DK2 does it (Q2360).</summary>
+    [Fact]
+    public void TwoShotsInOneTurnRaiseTheSameBodyTwice_AndItIsDestroyedOnce()
+    {
+        (GameDatabase db, WorldState world) = OpenWorld();
+        CreatureState body = Corpse(db, world, 7, 10);
+        RaiseDeadShot(db, world, body);
+        RaiseDeadShot(db, world, body);
+        GameSimulation sim = Sim(db, world);
+        var sink = new ListEventSink();
+        sim.ObserveWith(sink);
+
+        sim.Run(1);
+
+        Assert.Equal(2, world.Creatures.Count(c => c.CreatureTypeId == Dk2TerrainFixture.SkeletonCreatureId));
+        Assert.DoesNotContain(body, world.Creatures);
+        Assert.Single(sink.Events, e => e.ThingSound is { Event: ThingSoundEvent.CorpseDestroyed });
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private static void LayGraveyard(GameDatabase db, WorldState world)
+    {
+        for (int y = 9; y < 12; y++)
+        {
+            for (int x = 6; x < 9; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Graveyard), Keeper);
+            }
+        }
+    }
+
+    private sealed class Probe : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
+    }
+
+    private static void RaiseDeadShot(GameDatabase db, WorldState world, CreatureState body)
+    {
+        ShotRules.Spawn(world, db.Shots[Dk2TerrainFixture.RaiseDeadShotId], new PlayerId(Keeper), body.PosX, body.PosY,
+            Dk2TerrainFixture.SkeletonCreatureId, 0, 0, FightTargetKind.Body, body.Id, new PlayerId(0), -1, body.PosX, body.PosY);
+    }
 
     private static (GameDatabase, WorldState) OpenWorld(bool blocker = false)
     {
@@ -342,6 +497,6 @@ public class RaiseDeadCastingTests
 
     private static GameSimulation Sim(GameDatabase db, WorldState world)
     {
-        return new GameSimulation(db, world, 1, [new CreatureStatusSystem(), new CombatSystem(), new CreatureMovementSystem(), new ShotSystem()]);
+        return new GameSimulation(db, world, 1, [new CreatureStatusSystem(), new CombatSystem(), new CreatureMovementSystem(), new ShotSystem(), new DeadBodyRemovalSystem()]);
     }
 }

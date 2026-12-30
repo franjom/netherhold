@@ -393,6 +393,9 @@ public class HandDropGateTests
         Assert.Equal(100 + cost, world.Player(Keeper).Mana);
         Assert.Contains(events.Events, e => e.Kind == "worker_given_back" && e.Detail.Contains($"mana={cost}"));
         Assert.Empty(world.Objects);
+        // The Imp is a creature lost (0x00459309, 0x00488336, Q2468), and its gold is spent, not spilled.
+        Assert.Equal(1, world.Player(Keeper).Statistics.OwnCreaturesKilled);
+        Assert.Contains(events.Events, e => e.ThingSound is { Event: ThingSoundEvent.CreatureFreed });
     }
 
     [Fact]

@@ -84,6 +84,7 @@ public class SimulationSystemsOrderTests
             "TrapRemovalSystem",
             "DoorRemovalSystem",
             "ReaperRemovalSystem",
+            "DeadBodyRemovalSystem",
             "CallToArmsSystem",
             "ChickenSystem",
             "WalkOverGoldSystem",

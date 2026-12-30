@@ -11,8 +11,8 @@ namespace DK2.Simulation.Combat;
 /// <summary>Shot process 18, Raise Dead (the Vampire's spell), <c>0x004AE880</c>
 /// (docs/research/shots.md §8). Every body (class 6) lying on the tile of the shot's target point
 /// (<c>+0x131</c>) becomes a new creature of type <see cref="ShotState.Data1"/> (byte <c>+0x13D</c>)
-/// for the shot's owner, whoever the body belonged to, and the body is removed even when no
-/// creature could be made.</summary>
+/// for the shot's owner, whoever the body belonged to, and the body's lifetime is zeroed even when no
+/// creature could be made; <see cref="DeadBodyRemovalSystem"/> ends it later in the turn.</summary>
 /// <remarks>The new creature is put in state 1 (<c>0x0048AD30(1)</c>) at the body's point and its
 /// size scalar reset to 4096 (<c>0x0048FD70</c>), with <c>+0x3CD</c> set; neither the scalar nor
 /// <c>+0x3CD</c> is modelled here. Effect <c>0x144</c> plays at the body, owned by the shot's owner.</remarks>
@@ -38,7 +38,7 @@ public static class RaiseDeadRules
             return;
         }
 
-        // Gather first: removing a body and adding a creature both change the list.
+        // Gather first: adding a creature changes the list.
         List<CreatureState>? bodies = null;
         foreach (CreatureState thing in world.Creatures)
         {
@@ -67,7 +67,10 @@ public static class RaiseDeadRules
                 context.Emit(SystemName, "dead_raised",
                     $"shot={shot.Id} body={body.Id} creature={made.Id} type={shot.Data1} player={shot.OwnerPlayerId} at=({tile.X},{tile.Y})");
             }
-            CreatureHealthSystem.Remove(context, SystemName, body); // the body's slot +0x20
+            // The body's slot +0x20 (0x004B2AD0) only zeroes its lifetime. It stays on the tile, so another
+            // Raise Dead this turn raises it again: DK2-220, built as DK2 does it (Q2360).
+            body.DyingTicks = CreatureDeathRules.BodyWindowTicks(database);
+            context.HealthZeroedThisTick.Add(body);
         }
     }
 }

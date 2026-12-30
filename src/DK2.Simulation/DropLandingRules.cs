@@ -425,7 +425,7 @@ public static class DropLandingRules
         context.Emit(system, "worker_given_back",
             $"creature={creature.Id} player={owner} mana={refund} gold_lost={creature.GoldHeld} at=({creature.Tile.X},{creature.Tile.Y})");
         creature.GoldHeld = 0;
-        world.RemoveCreature(creature.Id);
+        CreatureHealthSystem.EndWithoutBody(context, system, creature); // 0x004592EC, 0x00459309
     }
 
     /// <summary>71's credit for a worker given back: Create Imp's mana cost (keeper spell 4's

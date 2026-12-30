@@ -818,7 +818,8 @@ public sealed class HandSystem : ISimulationSystem
                 $"gold_lost={creature.GoldHeld} via=thrown_in " +
                 $"by={command.PlayerId} held={hand.Count}");
 
-            world.RemoveCreature(creature.Id);
+            creature.GoldHeld = 0; // spent, not spilled (0x004592FF)
+            CreatureHealthSystem.EndWithoutBody(context, SystemName, creature); // 0x004592EC, 0x00459309
             return;
         }
 

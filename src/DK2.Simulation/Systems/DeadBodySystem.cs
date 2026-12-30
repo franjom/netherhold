@@ -51,7 +51,7 @@ public sealed class DeadBodySystem : ISimulationSystem
         bodies.Clear();
     }
 
-    private static int NewestFirst(CreatureState a, CreatureState b)
+    internal static int NewestFirst(CreatureState a, CreatureState b)
     {
         return b.CorpseSequence != a.CorpseSequence ? b.CorpseSequence.CompareTo(a.CorpseSequence) : b.Id.CompareTo(a.Id);
     }

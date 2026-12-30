@@ -199,6 +199,6 @@ public static class LeavingRules
         context.Emit(systemName, "creature_left",
             $"creature={state.Id} type={creature.Name} player={state.OwnerPlayerId} " +
             $"at=({state.Tile.X},{state.Tile.Y}) gold_lost={gold} via={via}");
-        context.World.RemoveCreature(state.Id);
+        Systems.CreatureHealthSystem.EndWithoutBody(context, systemName, state); // 0x0045A1DC, 0x0045A1EA
     }
 }

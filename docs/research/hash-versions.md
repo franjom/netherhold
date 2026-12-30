@@ -19,6 +19,8 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**660** - `0xF2741FF0796AD07F`. FormatVersion also 660. Two rule changes. A body used by Raise Dead is destroyed like any other body, on a later pass of the same turn (Q2360, Q2466; [004B7830](functions/004B7830.md)). Creatures the game ends itself (sacked, an Imp given back, taken by the Reaper, dead in prison, a caught thief) go through the counted death without leaving a body (Q1653, Q2468; [00487C70](functions/00487C70.md)). The pin moves with the version number only: both changes passed the previous pin. No fields added; saves and journals from 659 are refused.
+
 **659** - `0x806A5F6602EBB7F5`. FormatVersion also 659. Q398 adds the [live-creature vertical overlap gate](functions/004B5590.md); other target classes and Q1006 remain open. No fields added; saves and journals from 658 are refused.
 
 **658** - `0x0B7A49ED25A40D21`. FormatVersion also 658. A world slot says whether it holds a creature or a keeper, action 42 in a player's own tree marks that keeper and a beaten keeper's slot is freed (Q946); a creature keeps whether it was seen on explored ground (Q1055, Q2399); one that leaves a body frees its slot at its death (Q1656). New fields: the slot's kind and keeper, the creature's seen flag; saves and journals from 657 are refused. ADR-0853.

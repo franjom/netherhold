@@ -467,7 +467,7 @@ public sealed class PrisonSystem : ISimulationSystem
         }
 
         CreatureDef definition = context.Database.CreatureById(prisoner.CreatureTypeId);
-        world.RemoveCreature(prisoner.Id);
+        CreatureHealthSystem.EndWithoutBody(context, SystemName, prisoner); // 0x004B31F8, a counted death
 
         if (raises == 0)
         {

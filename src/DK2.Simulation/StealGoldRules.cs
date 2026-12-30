@@ -223,7 +223,7 @@ public static class StealGoldRules
     }
 
     /// <summary>State 169, at the origin: the purse emptied into nothing (<c>0x0048AF50</c>), then
-    /// the creature destroyed without a body (<c>+0x3E6</c> bit 5 cleared). A creature not
+    /// the creature dies without a body, as a counted death (<c>+0x3E6</c> bit 5 cleared). A creature not
     /// <see cref="CreatureFlags.AvailableViaPortal"/> leaves effect 15 behind. Ours: nothing a hero
     /// carries is destroyed with it, since no carried steal is built.</summary>
     public static void Escaped(SimulationContext context, string system, CreatureState creature)
@@ -234,7 +234,7 @@ public static class StealGoldRules
         context.Emit(system, "creature_escaped",
             $"creature={creature.Id} type={definition.Name} player={creature.OwnerPlayerId} " +
             $"at=({creature.Tile.X},{creature.Tile.Y}) gold_lost={lost} effect={(effect ? 15 : 0)}");
-        context.World.RemoveCreature(creature.Id);
+        CreatureHealthSystem.EndWithoutBody(context, system, creature); // 0x00482E46, 0x00482E54
     }
 
     /// <summary><c>0x004C61C0(1, position, out, 0)</c> on one player: its Treasury whose first tile's

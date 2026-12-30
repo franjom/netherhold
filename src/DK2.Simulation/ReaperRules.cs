@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation;
 
@@ -159,8 +160,8 @@ public static partial class ReaperRules
             CreatureState reaper = context.World.Creatures[i];
             if (reaper.Dk2StateId == DepartingState && reaper.ReaperAlpha == 0 && reaper.Health == 0)
             {
-                context.World.RemoveCreature(reaper.Id);
                 context.Emit("reaper", "departed", $"creature={reaper.Id} player={reaper.OwnerPlayerId}");
+                CreatureHealthSystem.EndWithoutBody(context, "reaper", reaper); // 0x00474DB3, 0x00474DBF
             }
         }
     }

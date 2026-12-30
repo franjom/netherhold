@@ -2310,6 +2310,7 @@ public class PrisonTests
         Starve(sim, world, captive);
 
         CreatureState skeleton = Assert.Single(world.Creatures);
+        Assert.Contains("leaves_body=False", Assert.Single(sink.Events, e => e.Kind == "creature_died").Detail); // counted (0x004B31F8, Q1653)
         Assert.Equal((captive.PosX, captive.PosY, captive.PosZ), (skeleton.PosX, skeleton.PosY, skeleton.PosZ));
         PlayerMessage told = Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.PrisonerRoseAsSkeleton);
         Assert.Equal((Keeper, 0, 0), (told.PlayerId, told.Data1, told.Data2));
@@ -2318,6 +2319,24 @@ public class PrisonTests
         Assert.Equal(RaiseDeadRules.RaisedEffect, effect.EffectId);
         Assert.Equal(new PlayerId(Keeper), effect.Owner);
         Assert.Equal(new FpPosition3(new Fp32(captive.PosX), new Fp32(captive.PosY), new Fp32(captive.PosZ)), effect.Position);
+    }
+
+    /// <summary>DK2 spends no purse at 0x004B31EB, so the death bookkeeping spills it (0x0048814B, Q1653).</summary>
+    [Fact]
+    public void ARisingPrisonersGoldFallsToTheFloor()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Prison(db, world);
+        CreatureState captive = Prisoner(db, world, CellB);
+        captive.GoldHeld = 300;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        Starve(sim, world, captive);
+
+        Assert.Contains("gold_dropped=300 ", Assert.Single(sink.Events, e => e.Kind == "creature_died").Detail);
+        Assert.Equal(300, world.Objects.Sum(o => o.GoldHeld));
     }
 
     // ---- the risen creature walks out (123, 124, 125) ----------------------
