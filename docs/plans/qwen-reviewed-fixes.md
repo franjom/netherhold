@@ -22,17 +22,27 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 073 lair first-slab ranking
+- SDK ACCEPTED; source checkpoint `6561a2c35197aa659fd57240b04f4e9c4d6510e5`, tree `67ca9774f5f9a5d40245b9b228324aa48007b754`, based on held master `d7b2f19e425043d1487f37d24b11fd7ff3783814`. Under final review, not merged; counter remains33/100. Final-head full suites and b47 exact-head APPROVE remain required.
+- Qwen owns the correction and regression, with no supervisor implementation rescue. Cycle1: meaningful whole-original red,244 passed/1 selection failure. Cycles2/3:245 focused,4 style and3 license passed; manual resume1 corrected overclaiming finder comments only. Baseline fixture and regression oracle are unchanged.
+- Independent source review APPROVED the matched665 checkpoint and native ranking point. The regression exercises the public acquisition service through `RequestedLairAttempt.Execute` and real `GameSimulation` movement/sleep turns; it proves no automatic idle/sleep scheduler or native-runtime equivalence. [004E0470](../research/functions/004E0470.md) retains PARTIAL/STRONGLY INFERRED and Q1825/Q1828.
+- Matched665 focused/STRICT500 checks passed246, style4 and license3. [Hash/save665](../research/hash-versions.md#versions) records the pin. Generation receipts passed:15 rooms; journal2793ticks/64command frames/2794matched hashes, header and commands retained.
+- Independent renewals were applied exactly once:16 records at the source checkpoint,2ok/14not-ok,60 remaining gap lines; only Q1824 closes. `renewals-apply.json` verifies all2537 frozen inputs unchanged; `renewals-665.txt` SHA-256 `d2b0f8fae962b59974bf139f2f8ccf6dbe1db199b55856387afb0b10620bde51` preserves the independent sheet and CSV pointers.
+- b47 campaign receipt `77e74380` records a fresh detached build, clean before/after, base ancestry and three Completed/Won/ReachedPickup seeds with byte-equal independent replays. Counts, final hashes and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). This receipt is not merge approval.
+- Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-073-q1824-7f69690fbcd2\run`; SDK provenance is `result.json` and the cycle receipts, protocol/stamp/documentation receipts are in `supervisor-audit`. Campaign: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q073-campaign\campaign-receipt.json`, SHA-256 `5876609c2d504c53fcba3c836404435acac32af92184fe3890addf408f94e6f6`.
+- Next allocated task:074/Q1885, the slab-selection subset in `RatRules`; not started.
+
 ## 072 finite-seam mining rounding
 - Accepted and merged locally at exact `a4651b2983edeee210f27c375173269ad222dc3f` onto `0bcdb8a4c`, after b47 APPROVE `082315d8-7e20-4fa1-9649-a4404cb5c1e0`; counter33. Clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`. No push; the owner's three existing files were preserved.
 - Original SDK decision: REJECT, final3/3 BLOCKED. Cycle1 failed style from the supplied fixture guidance; cycle2 established original-production red (290 passed, two Q1595 failures); cycle3 passed the new tests but failed three old carrying payout expectations. The brief missed those assertions.
 - Explicit supervisor integration used independently derived exact oracle corrections and comments only: loads1091/1091/818; a seeded818 purse plus the terminal272 becomes1090. `FullLoad=1090`, fixture inputs, commands, ticks and behavior guards remain unchanged. The new regression oracle is unchanged.
 - Final matched664 focused/STRICT500 checks passed293, style4 and license3. Rooms15 regenerated; winning journal2793ticks/64commands/2794matched hashes retains its header and commands. The measured pin is in [the ledger](../research/hash-versions.md).
-- b47 owns the fresh-build campaign proof at `380fb73af`: Level1 seeds1-3 Completed/Won/ReachedPickup with byte-identical independent replays. Measured ticks, hash counts and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). This receipt is not merge approval.
+- b47 owns the fresh-build campaign proof at `380fb73af`: Level1 seeds1-3 Completed/Won/ReachedPickup with byte-identical independent replays. Measured ticks, hash counts and unchanged tuning are in the Q072 campaign receipt below; its playbook proof pointer is historical. This receipt is not merge approval.
 - Independent stamps:24 records at the source checkpoint,10ok/14not-ok,78 remaining gap clauses; only Q1595 removed. Function status/confidence and all other gaps remain. One actual post-campaign documentation/stamp/proof-metadata pass completed before b47 final gates.
 - Profile: `artifacts/qwen/qwen-072-q1595-mining-rounding.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-072-q1595-9aed7bf77c69\run`. Receipts live in `supervisor-audit`; b47 campaign receipt: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q072-campaign\campaign-receipt.json`.
 - Final b47 gates: build0 warnings/0 errors, Simulation7212, Behavior926/5skipped, Presentation4296, Tools292 and license3 passed; KB4187/0stale/1inheritedunverified; docs/diff clean.
 - Owned checkout/branch/Git admin/ref/reflog removed:8939 paths/176576647 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json` in the runtime above.
-- Next allocated task: Q1824, Lair distance to the first slab; not started.
+- Q1824 continued as [073](#073-lair-first-slab-ranking).
 
 ## 070 carry and Call to Arms batch
 - Accepted and merged locally at exact `fbb41a7b0d66e298bb5cedc6b0de1e2b1e3500e7` onto `cce4aeb63`, after b47 APPROVE `420ea584-1360-4754-a015-cb1c72e9447c`; counter32. Source `682ab0f6`, clean campaign checkpoint `3f9b28835`. No push; owner3 files preserved.
@@ -317,8 +327,8 @@
 |071|batch|Q1558, Q1511|rejected3/3, no production implementation; coordinator owns both; [outcome](#070-carry-and-call-to-arms-batch)|
 |072|slice-17|Q1595; [004971D0](../research/functions/004971D0.md)|accepted/merged after b47 approval; original SDK rejected3/3; owned checkout removed; count33; [state](#072-finite-seam-mining-rounding)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
-|073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|coordinator lane; rejected070 fixtures retained, no Qwen retry|
-|074|slice-07|Q1177; [00456E20](../research/functions/00456E20.md)|candidate|
+|073|—|Q1824; [004E0470](../research/functions/004E0470.md)|SDK accepted; source/campaign/stamps verified; final review pending, not merged; [state](#073-lair-first-slab-ranking)|
+|074|—|Q1885; RatRules slab-selection subset|allocated, not started|
 |075|slice-12|Q1427; [00466080](../research/functions/00466080.md)|candidate|
 |076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
 |077|slice-14|Q1515; [004BE090](../research/functions/004BE090.md)|candidate|

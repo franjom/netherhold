@@ -219,7 +219,7 @@ from a random start.
 
 `LairRules` carries the rest: `NeedsBed` (`LairObjectId != 0 && TimeSleep != 0`,
 the §5 gate, both halves), `Capacity` (the room's tile count), `HasFreeSlot`,
-`IsFreeLairTile`, `HoldsBedOfOtherAlignment`, `DistanceToCentreSquared`,
+`IsFreeLairTile`, `HoldsBedOfOtherAlignment`, `DistanceToFirstSlabSquared`,
 `ArrivalTile`, `TryFindFreeTile`, `TryPlaceBedInAnyLair`, `PlaceBed`,
 `ReleaseBed`, `BedStillValid`, `AsleepInOwnBed`, `WantsToSleep`,
 `HasSleptEnough`, and `IdleRedecisionTicks` (12).
@@ -237,8 +237,9 @@ before their first job.
 shortcut; [scope and verification](lair-departure.md#implementation-and-verification)
 retain full finder limits. `LairRules.ArrivalTile` remains a centre-nearest tile
 for the finder's approximate reach test, not the final departure destination.
-The managed finder is unchanged: reachability, its use of room centre instead
-of the native first slab, and ties remain adapter limits (Q473). ADR-0702 builds the [sleep-need caller gate](bedless-sleep-need.md).
+Q1824 builds the first-slab ranking point; [004E0470](functions/004E0470.md)
+retains the approximate reach test (Q1825) and tie/precision limits (Q1828).
+ADR-0702 builds the [sleep-need caller gate](bedless-sleep-need.md).
 ADR-0703 adds the [unconditional stored-resume80 refusal](lair-resume-gate.md) to
 `LairSeeker.CanAttempt`; [0046F390](functions/0046F390.md) remains PARTIAL for other adapters. The idle fallback deadline,
 room-walk order and later bed-placement/relocation details retain their own scopes. A bedded creature whose route to its bed's room fails posts message 43 (hash 624, `CreatureSleepSystem.GoToBed`; limits in [0046F440](functions/0046F440.md)).
