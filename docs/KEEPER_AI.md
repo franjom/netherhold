@@ -436,7 +436,7 @@ tick is skipped (the counters still run).
 2. `TaskTimeCounter++`. If `TimesOut` and the counter exceeds **1,680** ticks, the
    counter resets and `Task`/`NextTask` are cleared to 0 — the task is abandoned.
 3. **`UntagGoldCounter`**: if non-zero, decrement; on reaching zero, the first entry of
-   the player's task-list 2 is untagged (action 41; the loop ends there, Q2051); if an untag fails the counter is
+   the player's task-list 2, its newest gold mark, is untagged (action 41; the loop ends there, Q2051); if an untag fails the counter is
    set to 1 to retry next tick.
 4. `CannotAttackCounter--`, `CallToArmsCounter--` (each if non-zero).
 5. **Message handler** (§5.3).
@@ -534,7 +534,7 @@ records. Layout, producers, duplicate suppression and expiration are audited in
 | 32 | room captured from a non-neutral owner: if Portal (3) or Hero Portal (25) and `AutomaticallyBuildBiggerLairWhenPortalTakenOver` → schedule a **Lair (2)**, expanding an existing one when `BuildNewRoomWhenMoreSpaceRequired` = 0, a new one when 1, nothing when 2. Neutral acquisition sends 33, handled by the default branch |
 | 35 | room lost: clear a pending Portal build, then re-run room choice |
 | 41 | room needed: unavailable → handled; a request already waiting → left unhandled and retried; else `NextRoomToBuild` unless it is the room being built (message audit §3) |
-| 42 | room needs more space: untag the first gold dig (Q2051), for **every room type**, then `BuildNewRoomWhenMoreSpaceRequired` 0 expand (bit `0x80`), 2 nothing, 1/3 a new room, through 41's tests. The Treasury-only stop on a refused untag cannot fire in 1.70 (message audit §3) |
+| 42 | room needs more space: untag the newest gold dig (Q2051), for **every room type**, then `BuildNewRoomWhenMoreSpaceRequired` 0 expand (bit `0x80`), 2 nothing, 1/3 a new room, through 41's tests. The Treasury-only stop on a refused untag cannot fire in 1.70 (message audit §3) |
 | anything else | marked handled |
 
 The three mood parameter bit-fields read here are `UnhappyCreaturesHappy`,

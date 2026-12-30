@@ -303,7 +303,9 @@ player for the request without bit 7.
   unless `CurrentRoomToBuild` names the same type (low seven bits), the request
   becomes `NextRoomToBuild` with the set bit; handled either way.
 - **42.** `0x004FA7C0` runs first, for every room type: action 41 through the
-  dispatcher `0x0050E5C0` on each kind-2 task, the gold digs. It reports
+  dispatcher `0x0050E5C0` on the head kind-2 task, the newest gold dig. The loop
+  means to take each, but the handler frees the record and `0x00507E90` will not
+  step on from a freed one (DK2-186), so one mark goes a message. It reports
   failure only when an action returns 0 on a tile whose terrain (world slot
   `+0x6C`, `0x00509450`) has `+0x17B` bit 1, Impenetrable (Gems in the shipped
   data). A failure with Data1's byte equal to 1 marks the message handled and

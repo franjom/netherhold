@@ -743,7 +743,8 @@ public sealed partial class KeeperAI
     /// tagged already or not.</summary>
     /// <remarks>A path that ended short of the target leaves the cursor elsewhere, and the walk goes
     /// on from there with whatever step and leg lengths task 6 or a site search left (DK2-191). The
-    /// lengths are bytes in DK2, so a leg of 0 takes 256 steps.</remarks>
+    /// lengths are bytes in DK2, so a leg of 0 takes 256 steps. DK2 marks, and restarts the clock, only
+    /// while the dig pool has more than 20 free entries; ours does not model the pool's size.</remarks>
     private void MineSeam(KeeperView view, List<PlayerCommand> commands, KeeperGoldMarks goldMarks, ref int budget)
     {
         var tiles = new List<TilePos>();

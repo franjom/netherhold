@@ -111,6 +111,61 @@ public class KeeperMineSeamTests
         Assert.Equal(KeeperAI.UntagGoldAfterTicks, keeper.State.UntagGoldCounter);
     }
 
+    /// <summary>A mark taken off by the clock earlier in the turn is set again when the spiral passes
+    /// its tile, as DK2's pool is already without it then.</summary>
+    [Fact]
+    public void ATileTheClockHasJustReleasedIsMarkedAgainInTheSameTurn()
+    {
+        (WorldState world, KeeperAI keeper) = Mining(speed: 1);
+        GameSimulation sim = Simulation(world);
+        sim.Tick(InputFrame.Of(new TagTilesCommand(Keeper, [Seam], true)));
+        keeper.State.UntagGoldCounter = 1;
+
+        Assert.Equal([Seam], Turn(sim, world, keeper));
+        Assert.True(world.Tile(Seam).IsTaggedBy(Keeper));
+    }
+
+    /// <summary>The marks a turn has just set already hold back the gold step of the same turn.</summary>
+    [Fact]
+    public void TheMarksOfTheSpiralsLastTurnHoldBackThatTurnsGoldStep()
+    {
+        (WorldState world, KeeperAI keeper) = Mining(speed: 60);
+        world.Tile(KeeperWorld.HeartAt).GoldHeld = 100;
+        world.SetAvailability(Keeper, AvailabilityKind.Spell, KeeperSpellRules.CreateGold, 3);
+        keeper.State.GoldDeposits.Add(new GoldDeposit(Seam, 1024));
+
+        IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+
+        Assert.Equal(49, commands.OfType<TagTilesCommand>().Sum(c => c.Tiles.Count));
+        Assert.Empty(commands.OfType<CastSpellAtPlaceCommand>());
+        Assert.Equal(KeeperTask.Decide, keeper.State.Task);
+    }
+
+    /// <summary>The walk's fields are the dig rectangle's, so after a site search a path that ended
+    /// short goes on along x for the rectangle's width, then along y by the step it just took.</summary>
+    [Fact]
+    public void AfterASiteSearchAPathThatEndedShortWalksTheRectanglesLegs()
+    {
+        (WorldState world, KeeperAI keeper) = Mining(speed: 49);
+        GameSimulation sim = Simulation(world);
+        Turn(sim, world, keeper); // leaves the walk on its y axis
+        (keeper.State.SearchOrigin, keeper.State.SearchDirection) = (KeeperWorld.HeartAt, 2);
+        keeper.State.CurrentRoomToBuild = (byte)RoomTypeId.Lair;
+        keeper.State.BeginTask(KeeperTask.FindSite);
+        keeper.Think(Db, world);
+        Assert.Equal((-1, 3, 3), (keeper.State.RectangleStepX, keeper.State.RectangleWidth, keeper.State.RectangleHeight));
+        for (int i = 0; i < world.TileCount; i++)
+        {
+            world.TileAtIndex(i).SetTaggedBy(Keeper, false);
+        }
+
+        keeper.State.BeginTask(KeeperTask.MineSeam, KeeperTask.Done);
+        (keeper.State.DigRoomAt, keeper.State.DigRoomAtCurrent) = (new TilePos(28, 28), new TilePos(9, 9));
+        List<TilePos> marked = Turn(sim, world, keeper);
+
+        Assert.Equal([new(9, 9), new(8, 9), new(7, 9), new(6, 9), new(6, 8), new(6, 7)], marked.Take(6));
+    }
+
     /// <summary>A path that ended short of the gold (no bridge over lava, say) leaves the cursor
     /// there. DK2 takes that for a spiral under way: after a finished one it walks a leg of seven
     /// along y and one of eight along x from the cursor, and stops (DK2-191).</summary>

@@ -24,7 +24,7 @@ public sealed partial class KeeperAIState
     /// <summary>Ticks since the current task began; 1,680 abandons it.</summary>
     public int TaskTimeCounter;
 
-    /// <summary>When it reaches zero, every gold tag the keeper placed comes off.</summary>
+    /// <summary>When it reaches zero, the newest of the keeper's gold tags comes off.</summary>
     public int UntagGoldCounter;
 
     // --- the reactive half (§5.3, §5.4) ---

@@ -11,8 +11,9 @@ namespace DK2.AI;
 /// <summary>This keeper's marks on gold rock as they stand within its turn, which DK2 keeps as the kind-2
 /// list of the player's dig pool (count <c>+0x467C</c>, head <c>+0x465A</c>).</summary>
 /// <remarks>DK2 marks and unmarks at once; our commands land next turn, so the marks are the view's
-/// with this turn's commands on top. A tile holds one order for all players, so where two keepers
-/// mark one tile the later mark sets its place in both lists.</remarks>
+/// less those this turn's commands took off, and <see cref="Any"/> counts those they set. A tile holds
+/// one order for all players: where two keepers mark one tile, the later mark sets its place in both
+/// lists (Q2452).</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-messages.md")]
 public sealed class KeeperGoldMarks
 {

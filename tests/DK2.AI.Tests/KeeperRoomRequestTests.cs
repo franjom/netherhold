@@ -148,6 +148,27 @@ public class KeeperRoomRequestTests
         Assert.Equal([new(15, 11), new(15, 12)], commands.Cast<TagTilesCommand>().Select(c => Assert.Single(c.Tiles)));
     }
 
+    /// <summary>From the keeper's turn: the clock's run-out and a message 42 take one mark each.</summary>
+    [Fact]
+    public void TheClockAndAFullRoomInOneTurnTakeTwoMarks()
+    {
+        WorldState world = KeeperWorld.World(Db);
+        TilePos[] marks = [new(20, 11), new(21, 11), new(22, 11)];
+        foreach (TilePos at in marks)
+        {
+            KeeperWorld.Set(world, Db, at, KeeperWorld.Gold);
+        }
+
+        new GameSimulation(Db, world, 1, [new TileTagSystem()]).Tick(InputFrame.Of(new TagTilesCommand(Keeper, marks, true)));
+        Post(world, PlayerMessageKind.RoomFull, RoomTypeId.Lair);
+        var keeper = new KeeperAI(Keeper, Policy(2) with { TendancySpeed = 1 }, new SimRandom(5));
+        keeper.State.UntagGoldCounter = 1;
+
+        IEnumerable<TagTilesCommand> off = keeper.Think(Db, world).OfType<TagTilesCommand>().Where(c => !c.Tagged);
+
+        Assert.Equal([marks[2], marks[1]], off.Select(c => Assert.Single(c.Tiles)));
+    }
+
     [Fact]
     public void ARefusedUntagWhichDK2CannotProduceWouldEndOnlyATreasuryRequest()
     {
@@ -383,7 +404,9 @@ public class KeeperRoomRequestTests
     {
         WorldState world = WithTreasury(goldPerTile: 3000);
         KeeperAI keeper = KeeperAsking(0x81);
+        keeper.State.WalkAxis = KeeperAIState.AxisY;
         keeper.Think(Db, world);
+        Assert.Equal(KeeperAIState.AxisX, keeper.State.WalkAxis); // 0x004FC379
         Assert.Equal((0x81, Portal, true), (keeper.State.CurrentRoomToBuild, keeper.State.NextRoomToBuild, keeper.State.NextRoomToBuildSet));
         Assert.Equal((KeeperTask.DigRectangle, new TilePos(9, 13), 4, 5),
             (keeper.State.Task, keeper.State.RectangleOrigin, keeper.State.RectangleWidth, keeper.State.RectangleHeight));
