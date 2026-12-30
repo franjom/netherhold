@@ -28,6 +28,8 @@ public class KwdDoorWriterTests
             (d => d with { Flags = (DoorFlags)0x81 }, 0x228, 1),
             (d => d with { NameStringId = 2528 }, 0x23C, 2),
             (d => d with { DescriptionStringId = 2528 }, 0x23E, 2),
+            (d => d with { Height = 789 }, 0x218, 2),
+            (d => d with { StatusIcon = "Gui\\Moods\\SD-Edited" }, 0x11C, 32),
             (d => d with { SoundCategory = "DOOR_EDITED" }, 0x248, 32),
             (d => d with { ImpactKind = 5 }, 0x226, 1),
             (d => d with { DeathEffectId = 0xABCD }, 0x232, 2),
