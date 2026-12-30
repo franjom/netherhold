@@ -60,7 +60,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private readonly HudFrame _letterboxFrame = new HudFrame();
     private HudCanvas? _letterboxCanvas;
 
-    /// <summary>The camera icon over the bars (<see cref="LetterboxHud"/>).</summary>
+    /// <summary>The camera icon over the bars, whose layer it follows in the tree, and under the pointer's
+    /// (<see cref="LetterboxHud"/>).</summary>
     private void DrawLetterboxIcon()
     {
         int requests = _scriptedView?.LetterboxRequestCount ?? 0;
@@ -71,7 +72,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 return;
             }
 
-            var layer = new CanvasLayer { Name = "LetterboxIconLayer", Layer = 101 };
+            var layer = new CanvasLayer { Name = "LetterboxIconLayer", Layer = 100 };
             AddChild(layer);
             _letterboxCanvas = new HudCanvas { Name = "LetterboxIcon", Load = _sources.Texture };
             layer.AddChild(_letterboxCanvas);

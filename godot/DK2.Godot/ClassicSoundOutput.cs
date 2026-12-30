@@ -43,9 +43,19 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         }
     }
 
+    public override void _PhysicsProcess(double delta)
+    {
+        for (int i = 0; _paused && i < _players.Count; i++)
+        {
+            _players[i].Hold();
+        }
+    }
+
     private interface IPausable
     {
         void SetPaused(bool paused);
+
+        void Hold() { }
     }
 
     /// <summary>Whether effects are placed in the 3D world; set before the node enters the tree.</summary>
@@ -236,13 +246,18 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
 
         public void Play(PcmClip clip, bool loop)
         {
+            _player.Stop();
             _player.Stream = _owner.Clip(clip, loop);
-            _player.Play();
-            _held = _owner._paused;
-            _player.StreamPaused = _held;
+            _held = _waits = _owner._paused;
+            if (!_waits)
+            {
+                _player.Play();
+            }
         }
 
         private bool _held;
+        /// <summary>Started while held: Godot starts a placed player on its next physics step and drops a pause set before it.</summary>
+        private bool _waits;
 
         public void SetPaused(bool paused)
         {
@@ -253,11 +268,25 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
 
             _held = paused;
             _player.StreamPaused = paused;
+            if (_waits)
+            {
+                _waits = false;
+                _player.Play();
+            }
+        }
+
+        /// <summary>Sets the pause again, for a sound whose start reached the audio server after it.</summary>
+        public void Hold()
+        {
+            if (_held && !_waits)
+            {
+                _player.StreamPaused = true;
+            }
         }
 
         public void Stop()
         {
-            _held = false;
+            _held = _waits = false;
             _player.Stop();
         }
 
