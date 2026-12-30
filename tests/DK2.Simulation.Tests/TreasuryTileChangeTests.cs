@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
 
 namespace DK2.Simulation.Tests;
 
@@ -36,6 +37,35 @@ public class TreasuryTileChangeTests
         Build(db, world, 3, 3);
 
         Assert.Equal(120, world.Tile(3, 3).GoldHeld);
+        Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == FloorGold.FloorGoldObjectId);
+    }
+
+    /// <summary>Q1357's loose-pile clause (0x004F3B60) through the public route: the tested
+    /// action is a <c>BuildRoomCommand</c> in a real tick — <c>RoomBuildSystem</c>'s paid
+    /// tile, <c>SlabChain.Changed</c>, the Treasury's slot +0x09 — never a direct
+    /// <c>GoldStore.BankFloorGold</c> or <c>SlabChain</c> call. The 200 cost comes off the
+    /// keeper's existing store at (1,1); the 120 on the new tile is the pile's own amount.
+    /// The direct-call tests keep their role for the angle and merge arms.</summary>
+    [Fact]
+    public void ACommandedTreasuryBuiltOverLooseGoldBanksThePile()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.Neutral, Keeper]);
+        var sim = new GameSimulation(db, world, 11, Dk2TerrainFixture.DefaultSystems());
+
+        // Setup only: the keeper's funded store, and the loose pile the command's tile banks.
+        ref TileState store = ref world.Tile(1, 1);
+        RoomRules.Place(db, ref store, db.Room(RoomTypeId.Treasury), Keeper);
+        Assert.Equal(500, GoldStore.Deposit(world, db, Keeper, 500));
+        FloorGold.Drop(world, db, world.TileIndex(new TilePos(3, 3)), 120);
+
+        sim.Tick(InputFrame.Of(BuildRoomCommand.At(Keeper, RoomTypeId.Treasury, new TilePos(3, 3))));
+
+        Assert.Equal(Dk2TerrainFixture.TreasuryTerrain, world.Tile(3, 3).TerrainId);
+        Assert.Equal(120, world.Tile(3, 3).GoldHeld);   // the pile's amount, not the build cost
+        Assert.Equal(300, world.Tile(1, 1).GoldHeld);    // 500 minus the 200 cost
+        Assert.Equal(420, GoldStore.Total(world, Keeper));
+        Assert.Equal(0, FloorGold.Total(world, db));     // the pile is gone
         Assert.DoesNotContain(world.Objects, o => o.ObjectTypeId == FloorGold.FloorGoldObjectId);
     }
 
