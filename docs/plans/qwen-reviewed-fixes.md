@@ -256,7 +256,7 @@
 |051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
 |053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md), loose-pile clause only; other clauses remain open.|merged a4174757b8 after b47 APPROVE; owned checkout/branch removed; see item 053 above|
-|054|slice-19|Q1715; [00481750](../research/functions/00481750.md)|candidate|
+|054|slice-19|Q1715; [00481750](../research/functions/00481750.md)|deferred/rejected: both regression oracles superseded; public post-tick route coupled to Q2085/pickup vector stop. No production change; count29. SDK reserved3/3 stages, only2 executed validators; blocked final report retained. Owned checkout/branch removed (85,465,415 bytes). Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-054-q1715-0714b7ef6a4e\result.json`.|
 |055|slice-18|Q1614; [00498D20](../research/functions/00498D20.md)|candidate|
 |056|slice-23|Q1925; [004EDF20](../research/functions/004EDF20.md)|candidate|
 |057|slice-26|Q2036; [004FF5C0](../research/functions/004FF5C0.md)|candidate|
