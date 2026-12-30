@@ -7,6 +7,8 @@
 - If a Qwen run ends at `finish=length`, check the [configured client output limit](../tools/qwen/README.md#configured-output-limit).
 - IDE1006 requires camelCase for local constants too; use `authoredCreatureId` in supplied C# fixtures.
 - Supervisor edits in a running Qwen worktree enter its strict scope check; wait until `delegate.py run` returns and `result.json` is collected before editing.
+- Submit the structured Qwen worker report before waiting for trusted validation: the runner starts validation only after that handback.
+- Finish Qwen worker revisions before external supervised builds: changed ignored build artifacts can block SDK resume attestation; preserve the rejection rather than bypassing the guard.
 - Before judging whether a Qwen worker followed its brief, verify [complete brief delivery](../tools/qwen/README.md#complete-brief-delivery); parse Task metadata JSON before comparing criteria, since Unicode escapes can make literal matching fail despite complete delivery.
 - Concord's “no live session” hint is transient, not proof that a peer is offline; keep the supervisor turn active and check the specific request receipt, because an ended Codex turn is not woken by a reply.
 - Agree a short master merge hold with the coordinator before final Qwen validation/review and keep it through fast-forward; an upstream advance requires approval of the integrated head, while a preserving merge keeps approved source and stamp checkpoints reachable.
@@ -16,6 +18,7 @@
 - Reapplying `kb stamp` appends duplicate `Deep check` paragraphs and History lines; replace superseded uncommitted verification prose before applying a corrected sheet once.
 - Byte-tied replay YAML is marked `-text`; use `git -c core.whitespace=cr-at-eol diff --check` so its intentional CRLF is not reported as trailing whitespace.
 - Context-mode can omit blank lines from displayed source; verify license-header spacing with raw line lengths before treating the display as a source defect.
+- After context-mode reports a background process stopped, verify that the owned PID exited before starting a replacement mutation run.
 - For a non-player journal, replay length follows scenario `DurationTicks`, not recorded `TicksRun`; cap owner diagnostics explicitly after loading (6997 ticks for the Level5 owner study).
 - When writing with Python `utf-8-sig`, decode with `utf-8-sig` first: retaining a decoded U+FEFF and adding another BOM fails the license-header gate.
 - In `.claude/worktrees/`, use `rg --no-ignore-parent` for directory-wide searches; the main checkout's ignore rule can otherwise hide tracked worktree sources.

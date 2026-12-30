@@ -244,7 +244,7 @@
 |046|slice-23|Q1533; [0048CC90](../research/functions/0048CC90.md)|candidate|
 |047|slice-18|Q1640; [00459DE0](../research/functions/00459DE0.md)|candidate|
 |048|slice-19|Q974; [004A3840](../research/functions/004A3840.md)|candidate|
-|049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|candidate|
+|049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|review ready — south-turn coverage and stamp reviewed at 8faa254a; awaiting Claude APPROVE; Q1290 remains open|
 |050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|candidate|
 |051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
