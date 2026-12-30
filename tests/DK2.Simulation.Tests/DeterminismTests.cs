@@ -175,8 +175,8 @@ public class DeterminismTests
         GameSimulation sim = TestWorld.Simulation(seed: 0xDEADBEEF);
         sim.Run(500);
 
-        // Remake regression output, not DK2 evidence. HashVersion 662; see docs/research/hash-versions.md.
-        Assert.Equal(0xFE4FA74BAE0293DEUL, sim.StateHash());
+        // Remake regression output, not DK2 evidence. HashVersion 663; see docs/research/hash-versions.md.
+        Assert.Equal(0xD92C62246F45BA03UL, sim.StateHash());
     }
 
     /// <summary>The pin above only guards creature state while there is creature state

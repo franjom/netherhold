@@ -382,20 +382,25 @@ public sealed partial class ImpTaskSystem
             context.Emit(SystemName, "object_stored",
                 $"imp={creature.Id} player={creature.OwnerPlayerId} object={thing.Id} " +
                 $"type={ObjectName(context, thing)} {Describe(world, thing.TileIndex)}");
+            // The stored arm: the carry state sets 10 explicitly (0x00466CB0).
+            WorkEnded(context, creature);
+            GoIdle(creature);
+            return;
         }
-        else
+
+        int destination = ObjectCarryRules.TryDestinationFor(context, creature, thing);
+        if (destination >= 0 && RouteTo(context, creature, grid, destination))
         {
-            int destination = ObjectCarryRules.TryDestinationFor(context, creature, thing);
-            if (destination >= 0 && RouteTo(context, creature, grid, destination))
-            {
-                BeginTaskWalk(context, creature,
-                    ImpStates.CarryingStateFor(context.Database.ObjectById(thing.ObjectTypeId)!.Flags), noTeleport: true);
-                ObjectCarryRules.TakeHold(creature, thing);
-                creature.TargetTileIndex = destination;
-                return;
-            }
+            BeginTaskWalk(context, creature,
+                ImpStates.CarryingStateFor(context.Database.ObjectById(thing.ObjectTypeId)!.Flags), noTeleport: true);
+            ObjectCarryRules.TakeHold(creature, thing);
+            creature.TargetTileIndex = destination;
+            return;
         }
-        WorkEnded(context, creature);
+
+        // The 0 arm: the handler answers 0 (0x00466CB0/0x00466F30) and the dispatcher sets 1
+        // (0x004772AE); 10 comes on 1's own next update.
+        StateShadow.ToIdle(context, SystemName, creature);
         GoIdle(creature);
     }
 
@@ -958,7 +963,9 @@ public sealed partial class ImpTaskSystem
                 $"imp={creature.Id} player={creature.OwnerPlayerId} body={body.Id} " +
                 $"type={definition.Name} {Describe(world, creature.TargetTileIndex)} " +
                 $"health={body.Health} (the lair heals it from here, ADR-0049)");
-            WorkEnded(context, creature);
+            // Every delivery to a Lair ends in 0 through the chooser's refusal of the freed body
+            // (0x004684DD..0x00468502, 00468420): the dispatcher sets 1 and 10 comes on 1's next update.
+            StateShadow.ToIdle(context, SystemName, creature);
         }
         else
         {

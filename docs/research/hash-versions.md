@@ -19,6 +19,8 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**663** - `0xD92C62246F45BA03`. FormatVersion also663. Q1403 preserves the state1 idle turn after a failed book/Special delivery or a Lair delivery ([00466CB0](functions/00466CB0.md), [00466F30](functions/00466F30.md), [00468420](functions/00468420.md)); successful Library storage still ends in10. No fields added; saves and journals from662 are refused. STRICT500 pin measured.
+
 **662** - `0xFE4FA74BAE0293DE`. FormatVersion also 662. Q1343 stores the captured room's chain before the absorbed chains at conversion takeover ([004EC900](functions/004EC900.md), [004ECB70](functions/004ECB70.md)); later sales replay that order ([004ED7B0](functions/004ED7B0.md)). No fields added; saves and journals from 661 are refused. The STRICT500 literal is measured.
 
 **661** - `0x3F11672E5D7B5D65`. FormatVersion also 661. Keepers are told what DK2 tells them of pay day and unpaid wages (Q1277, Q1479), crates (Q1500), Specials (Q1277, Q1284), a lost or taken Mana Vault (Q1277), rooms a hero knocks down (Q1439), a room drag beyond their gold (Q1591), research (Q1461) and the King (Q1754). New hashed field: the player's deadline for the no-gold message. A message's tab state is saved and not hashed (Q2390). Saves and journals from 660 are refused.

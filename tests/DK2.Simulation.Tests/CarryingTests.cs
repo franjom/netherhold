@@ -511,10 +511,11 @@ public class CarryingTests
     // ---- on DK2's state ids (ADR-0184) ---------------------------------------
 
     [Fact]
-    public void ARescueIsFortyTwoThenFortyFiveAndEndsInTaskSelection()
+    public void ARescueIsFortyTwoThenFortyFiveAndEndsInIdle_HYPOTHESIS()
     {
         // 10 walks in 6 to 42; 42 chooses the keeper's own Lair and walks in 6 to 45, so the
-        // saved caller turns from 10 to 42; 45 delivers and sets 10.
+        // saved caller turns from 10 to 42. Delivery requests 10 internally, then returns zero;
+        // the dispatcher sets state 1 (0x00468420, 0x004772B7).
         GameDatabase db = Db;
         WorldState world = World(db);
         var lair = new TilePos(1, 1);
@@ -532,7 +533,7 @@ public class CarryingTests
             [(ImpStates.TaskSelection, 0, 0),
              (6, ImpStates.TaskSelection, ImpStates.PickingUpCasualty),
              (6, ImpStates.PickingUpCasualty, ImpStates.CarryingToLair),
-             (ImpStates.TaskSelection, ImpStates.PickingUpCasualty, CreatureStateMachine.Idle)],
+             (CreatureStateMachine.Idle, ImpStates.PickingUpCasualty, CreatureStateMachine.Idle)],
             ImpStateTrace.Seen(sim, imp, 30 * Second,
                 () => sink.Events.Any(e => e.Kind == "creature_rescued")));
         Assert.DoesNotContain(sink.Events, e => e.Kind == "state_refused");
