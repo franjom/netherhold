@@ -187,6 +187,10 @@ public sealed class WorldHoverTextTests
         Assert.False(new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
         creature.DroppedToDoJob = JobType.Research;
         Assert.Equal(lightRed, new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
+        // A dead body is hover kind 6, not 2.
+        creature.Dk2StateId = CreatureStateMachine.NoState;
+        Assert.True(CreatureDeathRules.IsCorpse(creature));
+        Assert.False(new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
     }
 
     [InstallFact]
