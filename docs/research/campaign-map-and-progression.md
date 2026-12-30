@@ -166,7 +166,7 @@ level never changes `Player Level Status`.
 | Entering the map plays front-end camera path 251 (`0xFB`) (`0x00538000` case 13) | `0x00538000` | STRONGLY INFERRED |
 | A 2D fallback exists: when `[0x0075AEAB]` is set the map is a backdrop image and the slot comes from a byte index bitmap (front-end world `+0x310B`, stride `+0x3117`) | `0x00538D00` | STRONGLY INFERRED |
 | New Campaign on an open, never-attempted level 1 skips the reset dialog, resets the profile (command `0x6D` = `0x00538B90(1)`) and flies to the map (path 251); nothing starts level 1 until a map piece is clicked | `0x00538000` case 1 (`0x005380E5`-`0x0053810A`), `0x005306F0` | STRONGLY INFERRED |
-| Briefing page 7 draws Obj_Shots imagery, a heading, main objective 2 and subobjectives 3..5. Heading formats are in [0053A280](functions/0053A280.md); image selection, fonts and layout are in the draw records. Its opening queues the first of the LEVEL record's five speech ids (`0x0053A24F`-`0x0053A266`, Q898); the next two belong to the results page (Q2374). | `0x0053AC60`, `0x0053A280`, `0x0053A580` | STRONGLY INFERRED |
+| Briefing page 7 draws Obj_Shots imagery, a heading, main objective 2 and subobjectives 3..5. Heading formats are in [0053A280](functions/0053A280.md); image selection, fonts and layout are in the draw records. Its opening queues the first of the LEVEL record's five speech ids (`0x0053A24F`-`0x0053A266`, Q898); the results page speaks the second after a win, else the third (`0x0053C7E3`-`0x0053C81C`, Q2374). | `0x0053AC60`, `0x0053A280`, `0x0053A580` | STRONGLY INFERRED |
 
 ## 4. Transfer Creature
 
