@@ -195,25 +195,6 @@ public sealed class InterfaceSoundTests
         Assert.Equal(slot, new BottomPanelGrid(cell, 1, 1).SoundSlot);
     }
 
-    // The thumb rectangle of a slider (widget +0x90..+0x9C): the only place a press reaches state 3, which starts the test sound.
-    [Fact]
-    public void TheSliderThumbSitsAtTheValuesShareOfTheTrackAndAPressElsewhereIsNotAGrab()
-    {
-        var box = new FrontEndRect(100, 50, 400, 20);
-        FrontEndRect low = SliderThumb.Rect(box, 40, 20, 0, 0, 100), high = SliderThumb.Rect(box, 40, 20, 100, 0, 100);
-        Assert.Equal(100, low.X); Assert.Equal(460, high.X); Assert.Equal(40, low.Width);
-        FrontEndRect mid = SliderThumb.Rect(box, 40, 20, 50, 0, 100);
-        Assert.True(mid.Contains(new FrontEndPoint(300, 60)));
-        Assert.False(mid.Contains(new FrontEndPoint(200, 60)));
-        Assert.False(mid.Contains(new FrontEndPoint(300, 40)));
-    }
-
-    [Fact]
-    public void AZeroWidthRangeKeepsTheThumbAtTheLeftEnd()
-    {
-        Assert.Equal(100, SliderThumb.Rect(new FrontEndRect(100, 50, 400, 20), 40, 20, 5, 5, 5).X);
-    }
-
     [Theory]
     [InlineData(100, 66)]
     [InlineData(99, 66)]

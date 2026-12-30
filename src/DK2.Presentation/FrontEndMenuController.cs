@@ -47,6 +47,7 @@ public sealed class FrontEndMenuController : IDisposable
     private readonly Dictionary<FrontEndWidgetId, HoverState> _hover = new Dictionary<FrontEndWidgetId, HoverState>();
     private FrontEndWidgetId? _underPointer;
     private bool _held;
+    private FrontEndWidgetId? _pressedWidget;
     public FrontEndMenuController(FrontEndSession session, Func<FrontEndWidget, FrontEndRect> hitBounds, CampaignMapController? campaign = null, OptionsPagesController? options = null)
     {
         Campaign = campaign; Options = options;
@@ -146,7 +147,7 @@ public sealed class FrontEndMenuController : IDisposable
     public FrontEndWidgetState State(FrontEndWidget widget)
     {
         int fade = _hover.TryGetValue(widget.Id, out HoverState? state) ? state.Fade : -1;
-        return new FrontEndWidgetState(IsEnabled(widget), _underPointer == widget.Id, _underPointer == widget.Id && _held,
+        return new FrontEndWidgetState(IsEnabled(widget), _underPointer == widget.Id, _pressedWidget == widget.Id,
             fade > 0 ? Math.Min(fade - 1, 3) : -1);
     }
 
@@ -181,7 +182,17 @@ public sealed class FrontEndMenuController : IDisposable
         _held = pointer.PrimaryHeld;
         if (pressed && _underPointer is FrontEndWidgetId clicked)
         {
+            // Widget +0x41: set by the press, kept until the release wherever the pointer goes (0x00528610, 0x00529DC0).
+            _pressedWidget = clicked;
             Activate(clicked);
+        }
+        else if (!_held && _pressedWidget is FrontEndWidgetId released)
+        {
+            _pressedWidget = null;
+            if (IsTickBox(released) && _underPointer == released)
+            {
+                Options!.SetWidget(released.Value, Options.Value(released.Value) == 0 ? 1 : 0);
+            }
         }
     }
 
@@ -300,6 +311,11 @@ public sealed class FrontEndMenuController : IDisposable
         }
         if (Page is FrontEndPage.Graphics or FrontEndPage.Sound or FrontEndPage.Controls && Options is not null)
         {
+            if (IsTickBox(id))
+            {
+                return true;
+            }
+
             Options.Activate(widget);
             if (widget.Draw is not FrontEndDrawKind.Accept and not FrontEndDrawKind.Cancel)
             {
@@ -356,6 +372,13 @@ public sealed class FrontEndMenuController : IDisposable
         return false;
     }
 
+    /// <summary>Invert Mouse, the one tick box (widget type 6) this program can change: its value turns at a release over it, not at the press
+    /// (<c>0x00529DC0</c>).</summary>
+    private bool IsTickBox(FrontEndWidgetId id)
+    {
+        return Page == FrontEndPage.Controls && Options is not null && id.Value == 152;
+    }
+
     private HoverState Hover(FrontEndWidgetId id)
     {
         if (!_hover.TryGetValue(id, out HoverState? state))
@@ -367,7 +390,7 @@ public sealed class FrontEndMenuController : IDisposable
     }
     private void PageChanged(FrontEndPage page)
     {
-        _underPointer = null; _hover.Clear();
+        _underPointer = null; _pressedWidget = null; _hover.Clear();
         if (page is FrontEndPage.Graphics or FrontEndPage.Sound or FrontEndPage.Controls)
         {
             Options?.Enter(page);

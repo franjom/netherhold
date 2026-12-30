@@ -321,8 +321,9 @@ public sealed partial class FrontEndMenuHud : IDisposable
         _shownMovieRow = Model.Movies?.FirstRow ?? -1;
         foreach (FrontEndWidget widget in _widgets)
         {
-            if (Model.Page == FrontEndPage.Graphics && Model.Options != null
-                && (widget.Id.Value >= 119 && widget.Id.Value <= 124 || widget.Id.Value == 679 || widget.Id.Value == 680))
+            // DK2 hides Environmental Effects and its label when the sound device refuses the EAX property (0x0054B59F-0x0054B5CE); ours has none.
+            if (Model.Options != null && (Model.Page == FrontEndPage.Graphics && widget.Id.Value is >= 121 and <= 124 or 679 or 680
+                || Model.Page == FrontEndPage.Sound && widget.Id.Value == EnvironmentalEffectsLabel))
             {
                 continue;
             }
@@ -628,8 +629,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
             bool decoration = widget.Draw != FrontEndDrawKind.Label && widget.Primary.Kind == FrontEndActionKind.None;
             bool unsupportedKey = widget.Id.Value >= 800 && widget.Id.Value < 815
                 && !KeyboardSetup.IsBuilt(KeyboardSetup.Actions[_keysFirst + (widget.Id.Value - 800) % 5].Action);
-            bool unsupportedGraphics = Model.Page == FrontEndPage.Graphics && (widget.Id.Value == 115 || widget.Id.Value == 117 || widget.Id.Value == 127);
-            byte alpha = unsupportedKey || unsupportedGraphics || widget.Id.Value == 901 ? Dim : state.Enabled || decoration ? Opaque : Dim;
+            byte alpha = unsupportedKey || IsUnsupportedOptionText(widget.Id.Value) || widget.Id.Value == 901 ? Dim : state.Enabled || decoration ? Opaque : Dim;
             // 0x00541F50 draws a locked official choice from its normal, opaque grey atlas state.
             if (widget.Draw == FrontEndDrawKind.PetDungeonLevel && widget.Id.Value != PetDungeonWidgets.UserLevel) { alpha = Opaque; }
             if (state.GlowFrame >= 0 && label.Glow != null)
@@ -669,25 +669,14 @@ public sealed partial class FrontEndMenuHud : IDisposable
         string[] art = BarArt;
         for (int part = 0; part < art.Length; part++)
         {
-            int glow = bar.GlowFrame(part);
-            if (glow < 0)
-            {
-                continue;
-            }
-
-            (int width, int height) = RequireSize(art[part]);
-            FrontEndPoint origin = bar.ArtOrigin(part);
-            const int pad = FrontEndScrollBar.GlowPadding;
-            frame.Add(new HudDraw(HudDrawKind.Quad, HudImage.Glowing(art[part], (byte)(glow + 1)),
-                Virtual(new FrontEndRect(origin.X, origin.Y, width + 2 * pad, height + 2 * pad)), HudColor.White));
+            DrawGlow(frame, art[part], bar.ArtOrigin(part), bar.GlowFrame(part));
         }
+
         for (int part = 0; part < art.Length; part++)
         {
-            (int width, int height) = RequireSize(art[part]);
-            FrontEndPoint origin = bar.ArtOrigin(part);
-            frame.Add(new HudDraw(HudDrawKind.Quad, art[part],
-                Virtual(new FrontEndRect(origin.X + FrontEndScrollBar.GlowPadding, origin.Y + FrontEndScrollBar.GlowPadding, width, height)), HudColor.White));
+            DrawPiece(frame, art[part], bar.ArtOrigin(part), HudColor.White);
         }
+
         (int thumbWidth, int thumbHeight) = RequireSize(FrontEndScrollBar.ThumbArt);
         FrontEndRect box = bar.ThumbRect();
         float shownWidth = Math.Min(box.Width, thumbWidth);
@@ -695,6 +684,27 @@ public sealed partial class FrontEndMenuHud : IDisposable
         var uv = new HudRect(0, (float)FrontEndScrollBar.ThumbArtTop / thumbHeight, shownWidth / thumbWidth, shownHeight / thumbHeight);
         frame.Add(new HudDraw(HudDrawKind.Quad, FrontEndScrollBar.ThumbArt, Virtual(new FrontEndRect(box.X, box.Y, shownWidth, shownHeight)),
             HudColor.White, Uv: uv));
+    }
+
+    /// <summary>A bar piece's light (<see cref="PartGlow"/>'s frame, or -1 for none) at the padded picture's corner.</summary>
+    private void DrawGlow(HudFrame frame, string art, FrontEndPoint origin, int glow)
+    {
+        if (glow < 0)
+        {
+            return;
+        }
+
+        (int width, int height) = RequireSize(art);
+        const int pad = FrontEndScrollBar.GlowPadding;
+        frame.Add(new HudDraw(HudDrawKind.Quad, HudImage.Glowing(art, (byte)(glow + 1)),
+            Virtual(new FrontEndRect(origin.X, origin.Y, width + 2 * pad, height + 2 * pad)), HudColor.White));
+    }
+
+    private void DrawPiece(HudFrame frame, string art, FrontEndPoint origin, HudColor tint)
+    {
+        (int width, int height) = RequireSize(art);
+        frame.Add(new HudDraw(HudDrawKind.Quad, art,
+            Virtual(new FrontEndRect(origin.X + FrontEndScrollBar.GlowPadding, origin.Y + FrontEndScrollBar.GlowPadding, width, height)), tint));
     }
 
     private static readonly string[] BarArt = [FrontEndScrollBar.UpArrowArt, FrontEndScrollBar.DownArrowArt, FrontEndScrollBar.TrackArt];

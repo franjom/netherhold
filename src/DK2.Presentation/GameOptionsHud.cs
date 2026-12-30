@@ -31,7 +31,7 @@ public sealed class GameOptionsHud
     /// <summary>The key list's columns: action name, modifiers, key.</summary>
     private static readonly float[] CellLeft = [0, 320, 480];
 
-    private enum Hit : byte { Label, Track, Thumb, Left, Right, KeyArea, KeyRow, KeyUp, KeyDown, KeyThumb }
+    private enum Hit : byte { Label, Slider, KeyArea, KeyRow, KeyUp, KeyDown, KeyThumb }
     private enum Hold : byte { None, Slider, KeyArrow, KeyThumb }
 
     private sealed class Part
@@ -42,12 +42,15 @@ public sealed class GameOptionsHud
         public FrontEndRect Rect;
         public byte Tint;
         public Action? Press;
+        public HorizontalSlider? Slider;
     }
 
     private readonly Func<uint, string> _text;
     private readonly Func<int, BitmapFont> _font;
     private readonly Func<KeyScanCode, string> _keyName;
     private readonly List<Part> _parts = new List<Part>();
+    /// <summary>The shown page's sliders by setting: DK2's widgets live as long as their page, and one keeps its last grab's offset.</summary>
+    private readonly Dictionary<ushort, HorizontalSlider> _sliders = new Dictionary<ushort, HorizontalSlider>();
     private readonly List<((HudText Text, int Width, int Height)?[] Cells, bool Enabled, GameAction Action)> _rows = new List<((HudText Text, int Width, int Height)?[] Cells, bool Enabled, GameAction Action)>();
     private readonly List<(HudRect Rect, Hit Kind, int Index)> _hits = new List<(HudRect Rect, Hit Kind, int Index)>();
     private readonly TextScrollBar _keyScroll = new TextScrollBar();
@@ -55,7 +58,7 @@ public sealed class GameOptionsHud
     private GameSettings? _shownSettings;
     private GameAction? _shownCapture;
     private FrontEndRect _keyBounds;
-    private bool _hasKeys, _visible, _dragging, _thumbHeld;
+    private bool _hasKeys, _visible, _dragging;
     private float _keyLine;
     private int _height, _barHeld;
     private Hold _hold;
@@ -146,7 +149,8 @@ public sealed class GameOptionsHud
     }
 
     /// <param name="pointer">The pointer in virtual units: a pressable label under it is lit.</param>
-    public void Build(HudScreen screen, (float X, float Y) pointer, HudFrame frame)
+    /// <param name="now">Seconds, for a held slider arrow's repeat.</param>
+    public void Build(HudScreen screen, (float X, float Y) pointer, HudFrame frame, double now)
     {
         _hits.Clear();
         if (!_visible || screen.Height <= 0)
@@ -164,6 +168,14 @@ public sealed class GameOptionsHud
         if (_barHeld != 0)
         {
             _keyScroll.Step(_barHeld);
+        }
+
+        if (_hold == Hold.Slider)
+        {
+            HorizontalSlider held = _parts[_holdIndex].Slider!;
+            held.Drag(pointer.X, pointer.Y);
+            held.Repeat(now);
+            Apply(_holdIndex);
         }
 
         float px = pointer.X / Unit, py = pointer.Y / Unit;
@@ -197,6 +209,12 @@ public sealed class GameOptionsHud
     {
         OptionsPagesController settings = Model.Settings;
         bool resetKeys = _shown != InGameOptionsPage.Keyboard || _height != screen.Height;
+        Release();
+        if (_shown != Model.Page)
+        {
+            _sliders.Clear();
+        }
+
         _parts.Clear(); _rows.Clear(); _dragging = false; _hasKeys = false; _barHeld = 0; _hold = Hold.None;
         _shown = Model.Page; _shownSettings = settings.Pending; _shownCapture = settings.CapturingAction; _height = screen.Height;
         if (_shown == InGameOptionsPage.None)
@@ -214,6 +232,15 @@ public sealed class GameOptionsHud
             _parts.Add(part);
             if (widget.Kind == InGameOptionsWidgetKind.Slider)
             {
+                HudRect box = Virtual(widget.Bounds);
+                (int lo, int hi) = settings.Range(widget.Setting.Value);
+                // Record 0x00695108, the shadow slider, is the only one without 0x40 at +0x48: its thumb is a quarter of the bar.
+                if (!_sliders.TryGetValue(widget.Setting.Value, out part.Slider))
+                {
+                    part.Slider = new HorizontalSlider(new FrontEndRect(box.X, box.Y, box.Width, box.Height), lo, hi, widget.Setting.Value != 128);
+                    _sliders.Add(widget.Setting.Value, part.Slider);
+                }
+
                 continue;
             }
 
@@ -293,33 +320,27 @@ public sealed class GameOptionsHud
         return (text, width, height);
     }
 
-    /// <summary>The slider's art, and beside it the white endpoint numbers (00414750): they accompany the art
+    /// <summary>The slider's art (0x00414850), and beside it the white endpoint numbers (00414750): they accompany the art
     /// even while the slider is dim and unsupported, where <see cref="Part.Enabled"/> only tints and gates input.</summary>
     private void Slider(Part part, int index, HudScreen screen, HudFrame frame)
     {
-        ushort id = part.Widget.Setting.Value;
-        FrontEndRect box = part.Widget.Bounds;
-        float side = box.Height;
-        (int lo, int hi) = Model.Settings.Range(id);
-        float t = (Model.Settings.Value(id) - lo) / (float)(hi - lo);
+        HorizontalSlider slider = part.Slider!;
+        slider.Show(Model.Settings.Value(part.Widget.Setting.Value));
+        FrontEndRect box = part.Widget.Bounds, thumb = slider.Thumb;
         HudColor tint = part.Enabled ? HudColor.White : new HudColor(255, 255, 255, Dim);
-        var left = new FrontEndRect(box.X - side, box.Y, side, side);
-        var right = new FrontEndRect(box.X + box.Width, box.Y, side, side);
-        var thumb = new FrontEndRect(box.X + t * (box.Width - side), box.Y, side, side);
-        Quad(frame, SliderTrack, box, tint); Quad(frame, SliderLeft, left, tint);
-        Quad(frame, SliderRight, right, tint); Quad(frame, SliderThumb, thumb, tint);
+        VirtualQuad(frame, SliderLeft, slider.Left, tint); VirtualQuad(frame, SliderTrack, slider.Bar, tint);
+        VirtualQuad(frame, SliderRight, slider.Right, tint);
+        // The thumb's picture is 4 in from its ends and 28 high, 16 down (0x00414AFF-0x00414B8E).
+        VirtualQuad(frame, SliderThumb, new FrontEndRect(thumb.X + 4, thumb.Y + 16, thumb.Width - 8, 28), tint);
         // The numbers are digit sprites from the width-selected family (00415650), never the bitmap text font.
         string family = screen.Width >= LargeDigitMinimumWidthPixels ? KeeperResourceHud.LargeDigits : KeeperResourceHud.SmallDigits;
         int glyph = (int)Math.Floor(EndpointGlyph * screen.Height / EndpointReferenceHeightPixels);
         int advance = (int)Math.Floor(EndpointAdvance * screen.Height / EndpointReferenceHeightPixels);
         Endpoints(frame, box, family, glyph, advance, part.Widget.TextId, part.Widget.MaximumLabel, screen);
-        if (!part.Enabled)
+        if (part.Enabled)
         {
-            return;
+            _hits.Add((Virtual(box), Hit.Slider, index));
         }
-
-        _hits.Add((Virtual(box), Hit.Track, index)); _hits.Add((Virtual(left), Hit.Left, index));
-        _hits.Add((Virtual(right), Hit.Right, index)); _hits.Add((Virtual(thumb), Hit.Thumb, index));
     }
 
     /// <summary>The white endpoint numbers flanking a slider's track: the minimum right-aligned in three
@@ -412,23 +433,12 @@ public sealed class GameOptionsHud
         }
 
         (_, Hit kind, int index) = _hits[at];
-        PressSound(kind, index, x);
+        PressSound(kind, index);
         switch (kind)
         {
             case Hit.Label: _parts[index].Press!(); break;
             case Hit.KeyArea: break;
-            case Hit.Track:
-            case Hit.Thumb:
-                _dragging = true; _hold = Hold.Slider; _holdIndex = index; _thumbHeld = kind == Hit.Thumb;
-                if (kind == Hit.Thumb)
-                {
-                    Model.Settings.BeginSliderDrag(_parts[index].Widget.Setting.Value);
-                }
-
-                SetSlider(index, x);
-                break;
-            case Hit.Left: Nudge(index, -1); break;
-            case Hit.Right: Nudge(index, 1); break;
+            case Hit.Slider: PressSlider(index, x, y); break;
             case Hit.KeyRow: Model.Settings.BeginKeyCapture(_rows[index].Action); KeyCaptureStarted?.Invoke(); break;
             case Hit.KeyUp: _hold = Hold.KeyArrow; _barHeld = -1; break;
             case Hit.KeyDown: _hold = Hold.KeyArrow; _barHeld = 1; break;
@@ -449,7 +459,8 @@ public sealed class GameOptionsHud
     {
         if (_hold == Hold.Slider)
         {
-            SetSlider(_holdIndex, x);
+            _parts[_holdIndex].Slider!.Drag(x, y);
+            Apply(_holdIndex);
         }
         else if (_hold == Hold.KeyThumb && _hasKeys)
         {
@@ -463,19 +474,14 @@ public sealed class GameOptionsHud
     }
 
     /// <summary>The widget record's table press, asked before the press acts (docs/research/sound-effects-interface.md
-    /// section 1): a row or button through the generic press (<c>0x0052BDF6</c>), a slider part or a scroll-bar part through
-    /// <c>Gui_PlayWidgetSound</c> (<c>0x00529510</c>, <c>0x00528B20</c>): the thumb takes part 0, the left arrow or the track left of
-    /// the thumb's left edge part 1, the right arrow or the rest of the track part 2; the key list's click and thumb part 0, its up and down parts 3 and 4.</summary>
-    private void PressSound(Hit kind, int index, float x)
+    /// section 1): a row or button through the generic press (<c>0x0052BDF6</c>), a scroll-bar part through <c>Gui_PlayWidgetSound</c>
+    /// (<c>0x00528B20</c>): the key list's click and thumb part 0, its up and down parts 3 and 4. A slider asks its own.</summary>
+    private void PressSound(Hit kind, int index)
     {
         GuiSoundSlot list = GuiSoundSlot.OptionsList;
         SoundRequest? sound = kind switch
         {
             Hit.Label => GuiSoundSlots.Press(SlotOf(index)),
-            Hit.Thumb => GuiSoundSlots.Press(SlotOf(index)),
-            Hit.Left => GuiSoundSlots.Press(SlotOf(index), GuiSoundPart.Left),
-            Hit.Right => GuiSoundSlots.Press(SlotOf(index), GuiSoundPart.Right),
-            Hit.Track => GuiSoundSlots.Press(SlotOf(index), x < ThumbLeft(index) ? GuiSoundPart.Left : GuiSoundPart.Right),
             Hit.KeyArea or Hit.KeyRow or Hit.KeyThumb => GuiSoundSlots.Press(list),
             Hit.KeyUp => GuiSoundSlots.Press(list, GuiSoundPart.Up),
             Hit.KeyDown => GuiSoundSlots.Press(list, GuiSoundPart.Down),
@@ -489,19 +495,29 @@ public sealed class GameOptionsHud
         return GuiSoundSlots.OfOptionsWidget(_shown, _parts[index].Widget);
     }
 
-    /// <summary>The drawn thumb's left edge of slider part <paramref name="index"/>, in virtual units: a track press left of it
-    /// is part 1, any other part 2 (0x00529510 compares the pointer with the thumb's <c>+0x90</c>, 0x005297DB-0x00529831).</summary>
-    private float ThumbLeft(int index)
+    /// <summary>A press on a slider (<see cref="HorizontalSlider.Press"/>): its part's sound, the thumb's test sound, and the new value.</summary>
+    private void PressSlider(int index, float x, float y)
     {
-        foreach ((HudRect rect, Hit kind, int at) in _hits)
+        Part part = _parts[index];
+        if (part.Slider!.Press(x, y) is not GuiSoundPart sound)
         {
-            if (kind == Hit.Thumb && at == index)
-            {
-                return rect.X;
-            }
+            return;
         }
 
-        return float.MaxValue;
+        _dragging = true; _hold = Hold.Slider; _holdIndex = index;
+        Model.Settings.Sounds.AddIfAny(GuiSoundSlots.Press(SlotOf(index), sound));
+        if (sound == GuiSoundPart.Thumb)
+        {
+            Model.Settings.BeginSliderDrag(part.Widget.Setting.Value);
+        }
+
+        Apply(index);
+    }
+
+    private void Apply(int index)
+    {
+        Part part = _parts[index];
+        Model.Settings.SetWidget(part.Widget.Setting.Value, part.Slider!.Value);
     }
 
     private void Release()
@@ -510,29 +526,13 @@ public sealed class GameOptionsHud
         {
             _dragging = false; Model.Settings.EndSliderDrag();
             // The grab's release (0x005298C1): 0x305 for a slot-16 thumb, nothing for the slot-21 graphics slider.
-            if (_thumbHeld)
+            if (_parts[_holdIndex].Slider!.Release())
             {
                 Model.Settings.Sounds.AddIfAny(GuiSoundSlots.Release(SlotOf(_holdIndex)));
             }
         }
 
-        _thumbHeld = false;
         _hold = Hold.None; _barHeld = 0;
-    }
-
-    private void SetSlider(int index, float x)
-    {
-        ushort id = _parts[index].Widget.Setting.Value;
-        FrontEndRect box = _parts[index].Widget.Bounds;
-        (int lo, int hi) = Model.Settings.Range(id);
-        float t = Math.Clamp((x / Unit - box.X) / box.Width, 0, 1);
-        Model.Settings.SetWidget(id, (int)Math.Round(lo + t * (hi - lo)));
-    }
-
-    private void Nudge(int index, int step)
-    {
-        ushort id = _parts[index].Widget.Setting.Value;
-        Model.Settings.SetWidget(id, Model.Settings.Value(id) + step);
     }
 
     /// <summary>For automation: where a page widget takes a press (a label's text, a slider's track), in
@@ -624,6 +624,11 @@ public sealed class GameOptionsHud
     private static HudRect Virtual(FrontEndRect r)
     {
         return new HudRect(r.X * Unit, r.Y * Unit, r.Width * Unit, r.Height * Unit);
+    }
+
+    private static void VirtualQuad(HudFrame frame, HudImage image, FrontEndRect rect, HudColor tint)
+    {
+        frame.Add(new HudDraw(HudDrawKind.Quad, image, new HudRect(rect.X, rect.Y, rect.Width, rect.Height), tint));
     }
 
     private static void Quad(HudFrame frame, HudImage image, FrontEndRect rect, HudColor tint)

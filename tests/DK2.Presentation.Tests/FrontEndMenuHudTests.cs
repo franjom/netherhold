@@ -128,7 +128,7 @@ public sealed class FrontEndMenuHudTests
         public (int Width, int Height)? ImageSize(string name)
         {
             return Missing.Contains(name) ? null
-                    : name switch { "Logo" => (96, 64), "0-V-Scroll_Bar" => (12, ThumbArtHeight), "3DFE\\3DSliderButton" => (16, 16), _ => (14, 14) };
+                    : name switch { "Logo" => (96, 64), "0-V-Scroll_Bar" => (12, ThumbArtHeight), "0-H-Scroll_Bar" => (32, 14), "2-H-Scroll_Bar_BG" => (150, 16), "Tick_Toggle-0" or "Tick_Toggle-1" => (32, 32), _ => (14, 14) };
         }
     }
 
@@ -592,27 +592,251 @@ public sealed class FrontEndMenuHudTests
         Assert.NotEqual("T1475", Text(hud, 810));
     }
 
-    [Fact]
-    public void ASliderFollowsAPressOnItsThumbAndTheGraphicsCaptionNamesTheFittingScale()
+    private static (FrontEndMenuHud Hud, OptionsPagesController Options) OptionsPage(FrontEndPage page, GameSettings? settings = null, bool shadows = true)
     {
         FrontEndSession session = Session();
-        var options = new OptionsPagesController(new GameSettings());
-        using FrontEndMenuHud hud = Menu(session, options: options);
-        Assert.True(session.TryShowPage(FrontEndPage.Graphics));
-        HudDraw[] draws = Draws(hud);
-        Assert.Equal("HUDscale100%(fits100%)", Text(hud, 901).Replace(" ", ""));
-        FrontEndWidget slider = hud.Model.Widgets.First(w => options.Supports(w.Id.Value) && options.Range(w.Id.Value).Maximum > 1 && w.Id.Value != 133);
-        FrontEndRect track = slider.ReferenceRect(FrontEndPages.Get(FrontEndPage.Graphics).DrawRect);
-        Assert.Contains(draws, d => d.Image.Path == "3DFE\\3DGraphicsHSlider" && d.Rect == Virtual(track));
-        (int lo, int hi) = options.Range(slider.Id.Value);
+        var options = new OptionsPagesController(settings ?? new GameSettings()) { CreatureShadowsSupported = shadows };
+        FrontEndMenuHud hud = Menu(session, options: options);
+        Assert.True(session.TryShowPage(page));
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
+        return (hud, options);
+    }
 
-        var far = new FrontEndPointer(track.X + track.Width - 1, track.Y + track.Height / 2, false);
-        FrontEndRect thumbRect = SliderThumb.Rect(track, 16, 16, options.Value(slider.Id.Value), lo, hi);
-        hud.Advance(Centre(thumbRect, true), 0, 1);           // a press on the thumb grabs it
-        hud.Advance(far with { PrimaryHeld = true }, 0, 2);   // and a drag follows the pointer
-        Assert.Equal(hi, options.Value(slider.Id.Value));
-        hud.Advance(far, 0, 3);
-        Assert.Contains(Draws(hud), d => d.Image.Path == "3DFE\\3DSliderButton" && d.Rect.X == (track.X + track.Width - 16) * 4);
+    private static FrontEndRect BoxOf(FrontEndMenuHud hud, ushort id)
+    {
+        return hud.Model.Widgets.Single(w => w.Id.Value == id).ReferenceRect(FrontEndPages.Get(hud.Model.Page).DrawRect);
+    }
+
+    /// <summary>A press on Master Volume's left arrow is one step down, not a jump to the least value.</summary>
+    [Fact]
+    public void AFrontEndSliderStepsAtItsArrowsAndBarAndItsThumbFollows()
+    {
+        (FrontEndMenuHud hud, OptionsPagesController options) = OptionsPage(FrontEndPage.Sound, new GameSettings { MasterVolume = 50 });
+        using FrontEndMenuHud owned = hud;
+        FrontEndRect box = BoxOf(hud, 139);
+        double now = 1;
+        void Click(float x, int value)
+        {
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, true), 0, now++);
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, false), 0, now++);
+            Assert.Equal(value, options.Value(139));
+        }
+
+        Click(1, 49);
+        Click(169, 50);
+        Click(13, 49);
+        Click(157, 50);
+
+        // Held on the arrow, off it: it steps on every 0.05 s.
+        hud.Advance(new FrontEndPointer(box.X + 1, box.Y + 6, true), 0, 20);
+        hud.Advance(new FrontEndPointer(0, 0, true), 0, 20.01);
+        hud.Advance(new FrontEndPointer(0, 0, true), 0, 20.07);
+        hud.Advance(new FrontEndPointer(0, 0, true), 0, 20.13);
+        Assert.Equal(47, options.Value(139));
+        hud.Advance(new FrontEndPointer(0, 0, false), 0, 20.2);
+
+        // The thumb: 584 wide bar from 48, 64 wide thumb.
+        float thumb = (48 + 47 * 520 / 100 + 32) / 4f;
+        hud.Advance(new FrontEndPointer(box.X + thumb, box.Y + 6, true), 0, 21);
+        hud.Advance(new FrontEndPointer(box.X + 157.75f, box.Y + 6, true), 0, 22);
+        Assert.Equal(100, options.Value(139));
+        hud.Advance(new FrontEndPointer(box.X + 30, box.Y + 40, true), 0, 23);
+        Assert.Equal(100, options.Value(139));
+    }
+
+    /// <summary><c>0x00550D90</c>: left arrow, right arrow and bar over their fading light, and the thumb cut to 16 x 12.</summary>
+    [Fact]
+    public void AFrontEndSliderDrawsItsPiecesItsThumbAndTheLightUnderThePointer()
+    {
+        (FrontEndMenuHud hud, _) = OptionsPage(FrontEndPage.Sound, new GameSettings { MasterVolume = 0 });
+        using FrontEndMenuHud owned = hud;
+        FrontEndRect box = BoxOf(hud, 139);
+        HudDraw Piece(string art)
+        {
+            return Assert.Single(Draws(hud), d => d.Image.Path == art && d.Image.Variant == HudImageVariant.None && d.Rect.Y >= box.Y * 4 - 8 && d.Rect.Y <= box.Y * 4);
+        }
+
+        Assert.Equal(Virtual(new FrontEndRect(box.X, box.Y - 2, 14, 14)), Piece("1-H-Down_Arrow").Rect);
+        Assert.Equal(Virtual(new FrontEndRect(box.X + 162, box.Y - 2, 14, 14)), Piece("1-H-Up_Arrow").Rect);
+        Assert.Equal(Virtual(new FrontEndRect(box.X + 10, box.Y - 2, 150, 16)), Piece("2-H-Scroll_Bar_BG").Rect);
+        HudDraw thumb = Piece("0-H-Scroll_Bar");
+        Assert.Equal(Virtual(new FrontEndRect(box.X + 12, box.Y, 16, 12)), thumb.Rect);
+        Assert.Equal(new HudRect(0, 0, 0.5f, 12f / 14), thumb.Uv);
+
+        string[] Lit()
+        {
+            return [.. Draws(hud).Where(d => d.Image.Path != null && d.Image.Path.Contains("-H-") && d.Image.Variant != HudImageVariant.None).Select(d => d.Image.Path!)];
+        }
+
+        Assert.Empty(Lit());
+        foreach ((float x, string art) in new[] { (1f, "1-H-Down_Arrow"), (169f, "1-H-Up_Arrow"), (20f, "2-H-Scroll_Bar_BG"), (100f, "2-H-Scroll_Bar_BG") })
+        {
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, false), 0, 1);
+            Assert.Equal([art], Lit());
+            for (int i = 0; i < 8; i++)
+            {
+                hud.Advance(new FrontEndPointer(-1, -1, false), 0, 1);
+            }
+
+            Assert.Empty(Lit());
+        }
+    }
+
+    [Theory]
+    [InlineData(FrontEndPage.Graphics, 126, "1", "6", "3")]
+    [InlineData(FrontEndPage.Graphics, 128, "0", "3", "2")]
+    [InlineData(FrontEndPage.Graphics, 900, "50", "200", "100%")]
+    [InlineData(FrontEndPage.Sound, 139, "0", "100", "35")]
+    [InlineData(FrontEndPage.Controls, 154, "25", "400", "100%")]
+    [InlineData(FrontEndPage.Controls, 156, "50", "200", "70%")]
+    [InlineData(FrontEndPage.Controls, 158, "25", "400", "200%")]
+    public void AFrontEndSliderShowsItsLeastGreatestAndCurrentValue(FrontEndPage page, ushort id, string least, string greatest, string current)
+    {
+        (FrontEndMenuHud hud, _) = OptionsPage(page, new GameSettings
+        { Gamma = 35, ShadowLevel = 2, MasterVolume = 35, GameSpeed = 4, MouseSensitivity = 7, ScrollSpeed = 12, UiScale = 100 });
+        using FrontEndMenuHud owned = hud;
+        int text = 0xE000 + id * 4;
+        Assert.Equal(least, Text(hud, (ushort)text));
+        Assert.Equal(greatest, Text(hud, (ushort)(text + 1)));
+        Assert.Equal(current, Text(hud, (ushort)(text + 2)));
+        HudDraw draw = LabelDraw(Draws(hud), hud, (ushort)text);
+        Assert.Equal(new HudColor(191, 191, 191, 255), draw.Tint);
+        if (id != 900)
+        {
+            FrontEndRect box = BoxOf(hud, id);
+            Assert.True(draw.Rect.X + draw.Rect.Width <= box.X * 4 - 4);
+            Assert.True(LabelDraw(Draws(hud), hud, (ushort)(text + 1)).Rect.X >= (box.X + box.Width) * 4 + 8);
+            Assert.True(LabelDraw(Draws(hud), hud, (ushort)(text + 2)).Rect.Y < box.Y * 4 - 8);
+        }
+    }
+
+    /// <summary><c>0x00536190</c>: Invert Mouse is the one front-end tick box this program can change.</summary>
+    [Fact]
+    public void InvertMouseShowsItsSixFormsAndConfirmWritesIt()
+    {
+        (FrontEndMenuHud hud, OptionsPagesController options) = OptionsPage(FrontEndPage.Controls);
+        using FrontEndMenuHud owned = hud;
+        FrontEndRect box = BoxOf(hud, 152);
+        void Shows(string form)
+        {
+            HudDraw draw = Assert.Single(Draws(hud), d => d.Image.Path?.StartsWith("Tick_Toggle") == true);
+            Assert.Equal(form, draw.Image.Path);
+            Assert.Equal((box.X * 4, box.Y * 4), (draw.Rect.X, draw.Rect.Y));
+            Assert.Equal(HudColor.White, draw.Tint);
+        }
+
+        Shows("Tick_Toggle-0");
+        hud.Advance(Centre(box), 0, 1);
+        Shows("Tick_Toggle-0-Over");
+        hud.Advance(Centre(box, true), 0, 2);
+        Shows("Tick_Toggle-0-Click");
+        hud.Advance(new FrontEndPointer(-1, -1, true), 0, 2.1);     // dragged off: still held, and let go there it does not turn
+        Shows("Tick_Toggle-0-Click");
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 2.2);
+        Shows("Tick_Toggle-0");
+        hud.Advance(new FrontEndPointer(-1, -1, true), 0, 2.3);     // pressed elsewhere and dragged on: not its press
+        hud.Advance(Centre(box, true), 0, 2.4);
+        Shows("Tick_Toggle-0-Over");
+        hud.Advance(Centre(box), 0, 2.5);
+        Shows("Tick_Toggle-0-Over");
+        hud.Advance(Centre(box, true), 0, 2.6);
+        hud.Advance(Centre(box), 0, 3);
+        Shows("Tick_Toggle-1-Over");
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 4);
+        Shows("Tick_Toggle-1");
+        Assert.False(options.Current.InvertMouse);
+        hud.Advance(Centre(BoxOf(hud, 159), true), 0, 5);
+        Assert.True(options.Current.InvertMouse);
+    }
+
+    [Fact]
+    public void TickBoxesThisProgramCannotChangeAreFadedAndEnvironmentalEffectsIsHidden()
+    {
+        (FrontEndMenuHud graphics, _) = OptionsPage(FrontEndPage.Graphics, new GameSettings { WaterTranslucency = false, EnvironmentMapping = true }, shadows: false);
+        using FrontEndMenuHud first = graphics;
+        graphics.Advance(Centre(BoxOf(graphics, 116)), 0, 1);
+        HudDraw[] boxes = [.. Draws(graphics).Where(d => d.Image.Path?.StartsWith("Tick_Toggle") == true)];
+        Assert.Equal(["Tick_Toggle-0", "Tick_Toggle-1", "Tick_Toggle-1"], boxes.Select(d => d.Image.Path));
+        Assert.All(boxes, d => Assert.Equal(new HudColor(255, 255, 255, 89), d.Tint));
+        foreach (ushort label in new ushort[] { 115, 117, 119, 127, 0xE000 + 128 * 4 })
+        {
+            Assert.Equal(90, LabelDraw(Draws(graphics), graphics, label).Tint.A);
+        }
+
+        (FrontEndMenuHud sound, _) = OptionsPage(FrontEndPage.Sound);
+        using FrontEndMenuHud second = sound;
+        Assert.Equal(BoxOf(sound, 137).Y * 4, Assert.Single(Draws(sound), d => d.Image.Path?.StartsWith("Tick_Toggle") == true).Rect.Y);
+        Assert.NotNull(sound.LabelOf(new FrontEndWidgetId(136)));
+        Assert.Null(sound.LabelOf(new FrontEndWidgetId(675)));
+    }
+
+    [Fact]
+    public void AFrontEndSlidersThumbAloneStartsTheTestSoundAndSpeechsPartsAreSilent()
+    {
+        (FrontEndMenuHud hud, OptionsPagesController options) = OptionsPage(FrontEndPage.Sound, new GameSettings { SpeechVolume = 0, MusicVolume = 0, MasterVolume = 0 });
+        using FrontEndMenuHud owned = hud;
+        uint[] Press(ushort id, float x)
+        {
+            FrontEndRect box = BoxOf(hud, id);
+            options.Sounds.Clear();
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, true), 0, 1);
+            hud.Advance(new FrontEndPointer(box.X + x, box.Y + 6, false), 0, 1);
+            return [.. options.Sounds.Pending.Where(s => !s.Stop).Select(s => s.Id.Value)];
+        }
+
+        Assert.Equal([0x307u], Press(139, 100));
+        Assert.Equal([0x306u], Press(139, 1));
+        Assert.Equal([0x304u, 0x31Du, 0x305u], Press(139, 14));
+        Assert.Empty(Press(141, 100));
+        Assert.Equal([0x345u], Press(141, 14));
+        Assert.Equal([0x304u, 0x346u, 0x305u], Press(143, 14));
+    }
+
+    [Fact]
+    public void AnUnsupportedSliderTakesNoPressAndAPageLeftWhileHeldLetsItsSliderGo()
+    {
+        (FrontEndMenuHud graphics, OptionsPagesController fixedOptions) = OptionsPage(FrontEndPage.Graphics, new GameSettings { ShadowLevel = 0 }, shadows: false);
+        using FrontEndMenuHud first = graphics;
+        FrontEndRect shadow = BoxOf(graphics, 128);
+        graphics.Advance(new FrontEndPointer(shadow.X + 169, shadow.Y + 6, true), 0, 1);
+        Assert.Equal(0, fixedOptions.Value(128));
+        Assert.Empty(fixedOptions.Sounds.Pending);
+
+        FrontEndSession session = Session();
+        var options = new OptionsPagesController(new GameSettings { MasterVolume = 50 });
+        using FrontEndMenuHud hud = Menu(session, options: options);
+        Assert.True(session.TryShowPage(FrontEndPage.Sound));
+        hud.Advance(new FrontEndPointer(-1, -1, false), 0, 1);
+        FrontEndRect box = BoxOf(hud, 139);
+        var arrow = new FrontEndPointer(box.X + 1, box.Y + 6, true);
+        hud.Advance(arrow, 0, 2);
+        Assert.Equal(49, options.Value(139));
+        options.Accept();
+        Assert.True(session.TryShowPage(FrontEndPage.Main));
+        hud.Advance(arrow, 0, 3);
+        Assert.True(session.TryShowPage(FrontEndPage.Sound));
+        for (int i = 0; i < 5; i++)
+        {
+            hud.Advance(arrow, 0, 4 + i);       // still down since the page before: no press here
+        }
+
+        Assert.Equal(49, options.Value(139));
+
+        // The same with a press that began on the page before.
+        hud.Advance(arrow with { PrimaryHeld = false }, 0, 10);
+        Assert.True(session.TryShowPage(FrontEndPage.Main));
+        hud.Advance(arrow, 0, 11);
+        Assert.True(session.TryShowPage(FrontEndPage.Sound));
+        hud.Advance(arrow, 0, 12);
+        Assert.Equal(49, options.Value(139));
+    }
+
+    [Fact]
+    public void TheGraphicsCaptionNamesTheFittingScale()
+    {
+        (FrontEndMenuHud hud, _) = OptionsPage(FrontEndPage.Graphics);
+        using FrontEndMenuHud owned = hud;
+        Assert.Equal("HUDscale100%(fits100%)", Text(hud, 901).Replace(" ", ""));
     }
 
     private sealed class InstallSources : IFrontEndMenuSources
