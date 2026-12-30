@@ -5304,6 +5304,7 @@ the Imp's Teleport and Haste paths (Q401). The pit/torture exclusions are built;
    - All 66 levels keep the 60, now tested.
 2. **Our merge replaces variable 224's list wholesale**, where DK2 applies it record by record. No shipped level exposes the difference; it is recorded, not changed.
 3. **The time limit's gate `[[world+4]+0x284]` is the game's suspended flag,** set while the window is out of focus (game action `0x5C`). Ours has no window.
+   - Note, 2026-12-30: the word is the ordinary pause, which action `0x5C` sets from Options. The stop without focus is in the session loop (`0x00526654`), Q2426.
 4. **Action 31** asks the local player's view to follow a camera path (game action `0x73`). It stays partial.
 
 **Consequences.**
