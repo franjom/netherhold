@@ -36,8 +36,9 @@ when the tile is Lava. The heroes' frame (`0x004B9F3A`) returns before any draw.
 
 Before the neutral return, `Player_Tick` runs the player's trigger root and `0x004B9740`.
 `0x004B9740` draws on the world seed (Player.cpp lines 1048 and 1071) on turns divisible by
-9600 and 6000, behind world `+0x72A1` bit 2 (mask 0x04) and player `+0x19A == 0`. Nothing read so far keeps
-the neutral player out of them, and ours makes neither draw for any player (Q738).
+9600 and 6000, behind world `+0x72A1` bit 2 (mask 0x04) and player `+0x19A == 0`. Three native dumps (Level 5
+seed 1 at turns 1400 and 2340, Level 4 seed 1 at 1400) hold `+0x72A1` = 7 and `+0x19A` = 0 for the keeper, the
+neutral player and the heroes, so all of them draw. Built as `PlayerNotificationSystem` (Q738).
 
 ## Native draw log: Level 5 seed 1, turns 1401-1900
 
@@ -98,7 +99,7 @@ lairs and jobs, where DK2's were in states 7/80 (making a home), 6/54 (going to 
 to those states in that measurement. The owner decided on 2026-11-04 to keep building rules backed by the binary or a capture and
 to stop steering Q712 by outcome averages (see [Outcomes at hash 399](#outcomes-at-hash-399)); the later
 [bounded restore comparison](#bounded-restore-comparison-2026-11-06) reopens only the first-divergence probe. Q738
-(`0x004B9740`'s periodic draws) is separate.
+(`0x004B9740`'s periodic draws, since built) is separate.
 
 ## Native draw log: Level 4 seed 1, turns 1401-1900
 

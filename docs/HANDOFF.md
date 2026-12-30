@@ -229,7 +229,7 @@ Q764 to Q767 and Q733(d). Build only behavior supported
 by the binary or a capture; do not tune rules to outcome averages.
 
 The controlled prefix does not establish full-state or Heart-outcome parity.
-Restore and adapter gaps remain separate: Q713, Q719, Q723, Q736 and Q738
+Restore and adapter gaps remain separate: Q713, Q719, Q723 and Q736
 in [open questions](research/open-questions.md). The broader M6 work is in
 [Heart defence parity](research/heart-defence-parity.md) and
 [resync replay](research/resync-replay.md); Level 4's remaining Guard-room

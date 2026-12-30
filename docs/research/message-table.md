@@ -57,11 +57,11 @@ What OpenKeeper adds, and what this census says of it:
 | 12 | `0x0C` | `0x2032` | 50 | 1 | speech 1149 | Tile_ApplyWork`45313E`; CreatureAction_BreachCheck`498C3B` | WallBreached |
 | 13 | `0x0D` | `0x6032` | 50 | 2 | speech 376 | Portal_CreateArrival`4DCB56`; fn 0x004dcf50`4DD052` | CreatureArrived |
 | 14 | `0x0E` | `0x6032` | 50 | 1 | speech built at run time by Message_Post (ref 0) | Portal_CreateArrival`4DCB25` | CreatureIntroduction |
-| 15 | `0x0F` | `0x21A4` | 420 | 1 | speech 374 | Portal_PickCreatureType`4DC46F` |  |
-| 16 | `0x10` | `0x21A4` | 420 | 1 | speech 375 | Portal_PickCreatureType`4DC46F`† |  |
+| 15 | `0x0F` | `0x21A4` | 420 | 1 | speech 374 | Portal_PickCreatureType`4DC46F` | PortalAtCreatureLimit |
+| 16 | `0x10` | `0x21A4` | 420 | 1 | speech 375 | Portal_PickCreatureType`4DC46F`† | PortalsAtCreatureLimit |
 | 17 | `0x11` | `0x2032` | 50 | 2 | speech built at run time by Message_Post (ref 0) | Anger_AddToBucket`478BE1`; Anger_ScaleBucket`478C91` | CreatureUnhappy |
 | 18 | `0x12` | `0x2032` | 50 | 2 | speech built at run time by Message_Post (ref 0) | Anger_AddToBucket`478C12`; Anger_ScaleBucket`478CC2` | CreatureAngry |
-| 19 | `0x13` | `0x6032` | 50 | 2 | speech 506 | State271_DefectCountdown`475156` |  |
+| 19 | `0x13` | `0x6032` | 50 | 2 | speech 506 | State271_DefectCountdown`475156` | CreatureRebelled |
 | 20 | `0x14` | `0x2032` | 50 | 2 | speech built at run time by Message_Post (ref 0) | Leaving_FinalArrival`45A177` |  |
 | 21 | `0x15` | `0x6032` | 50 | 1 | speech built at run time by Message_Post (ref 0) | TriggerPlayer_DispatchAction`4C86A8` | ScriptedSpeech |
 | 22 | `0x16` | `0x200A` | 10 | 1 | speech 391 | Library_GrantSpell`4E1032` | SpellResearched |
@@ -70,7 +70,7 @@ What OpenKeeper adds, and what this census says of it:
 | 25 | `0x19` | `0x212C` | 300 | 1 | speech 394 | Research_ShelveItem`4E0A2E`; fn 0x004e11a0`4E128B` |  |
 | 26 | `0x1A` | `0xA000` | 0 | 1 | list `0x006a0838`: 17 keys, 30 s, no default | fn 0x004f5240`4F540E` | ItemManufactured |
 | 27 | `0x1B` | `0xA000` | 0 | 1 | list `0x006a0020`: 7 keys, 20 s, default 1304 | **none** |  |
-| 28 | `0x1C` | `0x2032` | 50 | 1 | speech 1323 | Job_Manufacture`4700FC` |  |
+| 28 | `0x1C` | `0x2032` | 50 | 1 | speech 1323 | Job_Manufacture`4700FC` | never: its arm is unreachable |
 | 29 | `0x1D` | `0x2032` | 50 | 1 | speech 1291 | **none** |  |
 | 30 | `0x1E` | `0xA000` | 0 | 1 | list `0x006a0ab8`: 3 keys, 20 s, no default | **none** |  |
 | 31 | `0x1F` | `0x2032` | 50 | 1 | speech 1150 | **none** |  |
@@ -92,8 +92,8 @@ What OpenKeeper adds, and what this census says of it:
 | 47 | `0x2F` | `0x2032` | 50 | 1 | speech 1345 | ShotProcess12_Alarm`4AE145` | AlarmRaised |
 | 48 | `0x30` | `0x200A` | 10 | 1 | speech 486 | Tile_SetTerrain`450078` | SpecialClaimed |
 | 49 | `0x31` | `0xE000` | 0 | 1 | list `0x006a05a0`: 13 keys, 20 s, default 488 | Special_Activate`4A4083`; Special_Activate`4A414C`; Special_IncreaseLevel`4A43A6`; Special_MakeSafe`4A45AF`; Special_DestroyWalls`4A46D5`; Special_IncreaseGold`4A482A`; Special_StunImps`4A4942`; Special_ReceiveImps`4A4B8F`; Special_MakeHappy`4A4C4C`; Special_MakeUnhappy`4A4D43`; Special_KillCreature`4A4DF4`; Special_HealAll`4A4F34`; Special_LocateHiddenLand`4A5016` | SpecialUsed |
-| 50 | `0x32` | `0x2032` | 50 | 1 | speech 1159 | Player_EndLevelStatistics`4BEDBB` |  |
-| 51 | `0x33` | `0x2032` | 50 | 1 | speech 1160 | Player_EndLevelStatistics`4BEB85` |  |
+| 50 | `0x32` | `0x2032` | 50 | 1 | speech 1159 | Player_EndLevelStatistics`4BEDBB` | never: no record, see below |
+| 51 | `0x33` | `0x2032` | 50 | 1 | speech 1160 | Player_EndLevelStatistics`4BEB85` | never: no record, see below |
 | 52 | `0x34` | `0xA000` | 0 | 1 | list `0x006a0610`: 4 keys, 20 s, no default | Mana_UpdatePlayer`4C162F` | LowManaWarning |
 | 53 | `0x35` | `0xA000` | 0 | 1 | list `0x006a0638`: 5 keys, 20 s, default 448 | Mana_UpdatePlayer`4C13DE`; Player_TrapManaWarning`4C1A5E`; fn 0x004c1bc0`4C1D9F`; fn 0x004c1bc0`4C1DE5` | ManaShortfall |
 | 54 | `0x36` | `0xA000` | 0 | 1 | list `0x006a0668`: 4 keys, 20 s, no default | **none** |  |
@@ -102,19 +102,19 @@ What OpenKeeper adds, and what this census says of it:
 | 57 | `0x39` | `0x20F0` | 240 | 1 | speech 382 | fn 0x004f2800`4F2827` | CreatureConvertedAway |
 | 58 | `0x3A` | `0x601E` | 30 | 1 | speech 380 | fn 0x004f2800`4F2883` | CreatureConverted |
 | 59 | `0x3B` | `0x201E` | 30 | 1 | speech 378 | Torture_RewardInformation`4F27C5` | InformationReveal |
-| 60 | `0x3C` | `0x20F0` | 240 | 1 | speech 383 | fn 0x00473130`4731D5` |  |
+| 60 | `0x3C` | `0x20F0` | 240 | 1 | speech 383 | fn 0x00473130`4731D5` | CreatureImprisoned |
 | 61 | `0x3D` | `0x201E` | 30 | 1 | speech 388 | **none** |  |
 | 62 | `0x3E` | `0x603C` | 60 | 1 | speech 385 | Prison_ToggleDoor`4E3705` | `PrisonLocked` |
 | 63 | `0x3F` | `0x603C` | 60 | 1 | speech 384 | Prison_ToggleDoor`4E375A` | `PrisonUnlocked` |
-| 64 | `0x40` | `0x20F0` | 240 | 1 | speech 1346 | Prison_SeekFood`473711` |  |
+| 64 | `0x40` | `0x20F0` | 240 | 1 | speech 1346 | Prison_SeekFood`473711` | PrisonerHungry |
 | 65 | `0x41` | `0x203C` | 60 | 1 | speech 387 | Prison_MakeSkeleton`4E3205` | PrisonerRoseAsSkeleton |
-| 66 | `0x42` | `0x203C` | 60 | 1 | speech 389 | Prison_ReleasePrisoners`4E2F93`; Prison_ReleasePrisoners`4E30CC` |  |
+| 66 | `0x42` | `0x203C` | 60 | 1 | speech 389 | Prison_ReleasePrisoners`4E2F93`; Prison_ReleasePrisoners`4E30CC` | PrisonersReleased |
 | 67 | `0x43` | `0x6032` | 50 | 1 | speech 58 | **none** |  |
 | 68 | `0x44` | `0x6032` | 50 | 1 | speech 59 | **none** |  |
 | 69 | `0x45` | `0x6032` | 50 | 1 | speech 56 | (no function, 0x50FCF7)`50FCF7` |  |
 | 70 | `0x46` | `0x6032` | 50 | 1 | speech 57 | **none** |  |
 | 71 | `0x47` | `0xE000` | 0 | 1 | list `0x006a06c0`: 46 keys, 5 s, no default | State101_TempleEnter`472A97`; Object_Process4RoomHandler`49F71F`; Temple_GiveReward`4F1918`; (no function, 0x51346C)`51346C` |  |
-| 72 | `0x48` | `0x6032` | 50 | 1 | speech 373 | Graveyard_CreateVampire`4DD99E` |  |
+| 72 | `0x48` | `0x6032` | 50 | 1 | speech 373 | Graveyard_CreateVampire`4DD99E` | GraveyardRaised |
 | 73 | `0x49` | `0x2032` | 50 | 1 | speech 365 | Casino_Jackpot`4D6BEA` | CasinoJackpot |
 | 74 | `0x4A` | `0x2032` | 50 | 1 | speech 372 | **none** |  |
 | 75 | `0x4B` | `0x2032` | 50 | 1 | speech 368 | State146_CasinoAlcove`456CD4` | CasinoDrinking |
@@ -129,19 +129,22 @@ What OpenKeeper adds, and what this census says of it:
 | 84 | `0x54` | `0x2032` | 50 | 1 | speech 1322 | fn 0x00455da0`455E3A`; Creature_IdleChooser89`477A10` | CallToArmsUnreachable |
 | 85 | `0x55` | `0x6032` | 50 | 6 | speech 1513 | fn 0x00510e90`510F18` |  |
 | 86 | `0x56` | `0x6032` | 50 | 6 | speech 1514 | **none** |  |
-| 87 | `0x57` | `0xE000` | 0 | 3 | list `0x006a0ad8`: 4 keys, 20 s, no default | Heart_OnDestroyed`4DA64A` |  |
-| 88 | `0x58` | `0xE000` | 0 | 1 | list `0x006a0990`: 8 keys, 20 s, no default | fn 0x004b9740`4B9E9D` |  |
-| 89 | `0x59` | `0xE000` | 0 | 1 | list `0x006a09d8`: 27 keys, 20 s, no default | fn 0x00407380`4074EA`; fn 0x00407380`40750D`; State146_CasinoAlcove`456CD4`†; Shot_ProcessCreatureCreation`4AD9E9`; fn 0x004b9740`4B9D2F`; fn 0x004b9740`4B9D9E`; fn 0x004b9740`4B9DF7`; Portal_CreateArrival`4DCCC8`; World_HostClockEvents`50A92A`; World_HostClockEvents`50A957`; World_HostClockEvents`50A982`; World_HostClockEvents`50A9AE`; World_HostClockEvents`50A9DA`; World_HostClockEvents`50AA06`; World_HostClockEvents`50AA33` | CasinoRowdy |
-| 90 | `0x5A` | `0x2032` | 50 | 1 | speech 1158 | fn 0x004b9740`4B9CFC` |  |
+| 87 | `0x57` | `0xE000` | 0 | 3 | list `0x006a0ad8`: 4 keys, 20 s, no default | Heart_OnDestroyed`4DA64A` | RivalHeartFell |
+| 88 | `0x58` | `0xE000` | 0 | 1 | list `0x006a0990`: 8 keys, 20 s, no default | fn 0x004b9740`4B9E9D` | ContentRemark |
+| 89 | `0x59` | `0xE000` | 0 | 1 | list `0x006a09d8`: 27 keys, 20 s, no default | fn 0x00407380`4074EA`; fn 0x00407380`40750D`; State146_CasinoAlcove`456CD4`†; Shot_ProcessCreatureCreation`4AD9E9`; fn 0x004b9740`4B9D2F`; fn 0x004b9740`4B9D9E`; fn 0x004b9740`4B9DF7`; Portal_CreateArrival`4DCCC8`; World_HostClockEvents`50A92A`; World_HostClockEvents`50A957`; World_HostClockEvents`50A982`; World_HostClockEvents`50A9AE`; World_HostClockEvents`50A9DA`; World_HostClockEvents`50AA06`; World_HostClockEvents`50AA33` | MentorRemark; not lines 2 to 9 |
+| 90 | `0x5A` | `0x2032` | 50 | 1 | speech 1158 | fn 0x004b9740`4B9CFC` | OneShotReaperReady |
 | 91 | `0x5B` | `0x2032` | 50 | 1 | speech 1109 | Casino_JackpotMissed`4D6A96` | JackpotMissed |
 | 92 | `0x5C` | `0x201E` | 30 | 1 | speech 19 | **none** |  |
 | 93 | `0x5D` | `0x201E` | 30 | 1 | speech 27 | **none** |  |
 | 94 | `0x5E` | `0x201E` | 30 | 1 | speech 28 | **none** |  |
-| 95 | `0x5F` | `0x2032` | 50 | 1 | speech 1349 | fn 0x004b9740`4B9C6B` |  |
+| 95 | `0x5F` | `0x2032` | 50 | 1 | speech 1349 | fn 0x004b9740`4B9C6B` | ReaperManaLow |
 | 96 | `0x60` | `0x201E` | 30 | 1 | speech 377 | Torture_RewardInformation`4F27C5`† | InformationUnlocked |
 | 97 | `0x61` | `0x201E` | 30 | 1 | speech 379 | Torture_RewardInformation`4F2779` | InformationLearned |
 | 98 | `0x62` | `0x20F0` | 240 | 1 | speech 370 | World_HostClockEvents`50A8CA` |  |
 | 99 | `0x63` | `0xA000` | 0 | 1 | list `0x006a0448`: 13 keys, 180/300/420/600 s, no default | Torture_FindForCreature`4F2D4A` | RoomWanted |
+
+Types 50 and 51 are posted for a level that has ended (`0x004BEA42`-`0x004BEA5A` lets only outcomes 2 and 3 reach the posts), and
+Message_Post returns 0 for a player who is no longer playing (`0x004C4621`-`0x004C4629`), so nobody hears either.
 
 ## 4. How the raisers were found
 
