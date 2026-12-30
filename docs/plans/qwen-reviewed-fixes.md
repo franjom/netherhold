@@ -20,6 +20,14 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 069 conversion-merge slab chain
+- Status: **UNMERGED**; merged count remains30/100. Qwen owns the fixture, native recheck, core implementation and first documentation. Only the chain clause of [Q1343](../research/open-questions.md) is covered; the remaining state/furniture gaps and Q1344 remain open.
+- Canonical attempt2 SDK result is `../result.json` relative to the audit below: `awaiting_review`. Cycle1 reserved one validation cycle but executed0 commands after a status-array schema failure, with no refund. Cycle2 compiled against original production and passed55/failed1 at the final chain assertion after conversion ownership checks; cycle3 passed focused56, style4 and license3. `verified-baseline.json` freezes the test blob; `test-name-delta.json` records only the required HYPOTHESIS name marker, with setup/assertions unchanged. No supervisor fixture repair.
+- Candidate is synchronized to held master `41838640933deec6fb323dbb4def0127a6718241` (661); hash/save662 and its measured STRICT500 pin are recorded in [the ledger](../research/hash-versions.md). `pin662-measurement.json` records measurement, including the intentional old-pin failure; it is not a final green gate.
+- Source checkpoint `250db5380ac9ef388e7c7189118cb34eba0fea17` is committed. Independent renewal applied35 records (5ok/30not-ok); `renewal-apply.json` binds the checkpoint to sheet SHA-256 `4d2c334eed10eee4d9ce5cbd3fd2ac1bc6d6a6e86873448dd3b6fa1232dbb8ef`. Inherited00482DB0 remains unverified. At stable662 source, full Simulation passed7206/0failed/0skipped, style4 and license3 passed (`integration-precommit-*` receipts). Behavior, paired mutation, clean662 campaign proof and designated b47 exact-head APPROVE remain required before merging. The actual reviewer initially returned REVISE for the mechanical name marker and stale docs; no final approval is claimed.
+- Attempt1 ended with captured Ctrl+C-style termination; the owner later confirmed interrupting a terminal/session, without establishing the precise sender. No source changes or validation occurred. It was rejected and its clean52MB worktree, branch and Git admin were removed; retained history is not evidence of a model defect.
+- Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-069-q1343-attempt2-1bf2ccf01b3d\supervisor-audit` (canonical receipts, not duplicated investigation).
+
 ## 068 live-creature shot height
 - Status: accepted and merged by ordinary fast-forward at exact `57692e8657899feb6d05862cbb1321c9ce0d028b` onto audit `3c321a849`, after designated reviewer `claude-code:b47aeacb` APPROVE `e8cc7f08-58b1-4563-9848-9d6fb6fda78e`; merged count30. Source checkpoint `8bd60f12d7e67594a6d30668f4b6a6910139ff24` and its37 renewals remain ancestors.
 - Scope: only live-creature vertical overlap; [004B5590](../research/functions/004B5590.md) and [Q398](../research/open-questions.md) retain trap, corpse and Training Target height gaps and Q1006 doors; [004ABD60](../research/functions/004ABD60.md) retains probe Z; the other Q398 flight-height gaps also remain open. Whole-record confidence is unchanged.
@@ -278,7 +286,7 @@
 |066|pilot|Q973; [004E2C70](../research/functions/004E2C70.md)|candidate|
 |067|slice-22|Q1778; [0044E9E0](../research/functions/0044E9E0.md)|candidate|
 |068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|accepted/merged `57692e865` after b47 APPROVE; count30; [closure evidence](#068-live-creature-shot-height)|
-|069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|candidate|
+|069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|UNMERGED; chain-only implementation, genuine original-production regression; see [069 status](#069-conversion-merge-slab-chain). Hash/save662 at source checkpoint250db5380 with35 independent renewals; final verification/approval pending.|
 |070|slice-06|Q1156; [004755C0](../research/functions/004755C0.md)|candidate|
 |071|slice-24|Q1984; [004B9740](../research/functions/004B9740.md)|candidate|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
