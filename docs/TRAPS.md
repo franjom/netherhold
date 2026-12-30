@@ -1,4 +1,5 @@
 # Traps
+- A short `ctx_execute` timeout can terminate `git commit` during hooks and leave `index.lock`; verify the owning Git processes and the lock's timestamp before retrying.
 
 - The obsolete `opencode-ai` package is V1; this adapter requires global V2 `@opencode/cli`: see [Qwen setup](../tools/qwen/README.md#prerequisites-and-setup).
 - Declaring an OpenCode MCP connection does not prove worker tool delivery; check [direct tool exposure](../tools/qwen/README.md#read-only-mcp-tools) before treating missing tools as worker noncompliance.

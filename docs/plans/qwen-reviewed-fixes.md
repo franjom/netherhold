@@ -257,7 +257,7 @@
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
 |053|slice-11|Q1357; [004F3B60](../research/functions/004F3B60.md), loose-pile clause only; other clauses remain open.|merged a4174757b8 after b47 APPROVE; owned checkout/branch removed; see item 053 above|
 |054|slice-19|Q1715; [00481750](../research/functions/00481750.md)|deferred/rejected: both regression oracles superseded; public post-tick route coupled to Q2085/pickup vector stop. No production change; count29. SDK reserved3/3 stages, only2 executed validators; blocked final report retained. Owned checkout/branch removed (85,465,415 bytes). Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-054-q1715-0714b7ef6a4e\result.json`.|
-|055|slice-18|Q1614; [00498D20](../research/functions/00498D20.md)|candidate|
+|055|slice-18|Q1614; [00498D20](../research/functions/00498D20.md)|deferred/rejected: compiler-only cycle1; cycle2 65pass/1setup-fail (no eligible wall Anvil), no qualifying position oracle. No production change; count29. Final blocked SDK stage ran no validators. Owned checkout/branch (85,517,388 bytes) and completed compiler probe removed. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-055-q1614-ae130c99321d\result.json`.|
 |056|slice-23|Q1925; [004EDF20](../research/functions/004EDF20.md)|candidate|
 |057|slice-26|Q2036; [004FF5C0](../research/functions/004FF5C0.md)|candidate|
 |058|slice-25|Q1382; [004FD750](../research/functions/004FD750.md)|candidate|
