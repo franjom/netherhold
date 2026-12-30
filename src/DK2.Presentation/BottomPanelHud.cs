@@ -712,8 +712,8 @@ public sealed class BottomPanelHud
         }
 
         bool slot = action < SlotCount && _slots[action] != null;
-        bool roomSecondary = button == 1 && slot && _slots[action]!.Kind == BottomPanelChoiceKind.Room;
-        if (button == 1 && !roomSecondary)
+        // The room slots' right click (0x004118B0) and the Workshop slots' (0x00416070).
+        if (button == 1 && !(slot && _slots[action]!.Kind is BottomPanelChoiceKind.Room or BottomPanelChoiceKind.Door or BottomPanelChoiceKind.Trap))
         {
             return false;
         }

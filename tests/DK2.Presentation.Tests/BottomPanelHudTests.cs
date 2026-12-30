@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Data;
 using DK2.Data.Model;
+using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.TestSupport;
 
 namespace DK2.Presentation.Tests;
 
@@ -120,6 +123,40 @@ public sealed class BottomPanelHudTests
         Assert.True(hud.PointerDown(RoomsTab.X + 1, RoomsTab.Y + 1, 0));
         Assert.False(hud.PointerUp(RoomsTab.X + 1, RoomsTab.Y + 1, 1, false, false, false));
         Assert.True(hud.HasPointerCapture);
+    }
+
+    /// <summary>Q2059: a Workshop slot's right click posts trap button (4, kind) and goes to the next door or trap of that kind
+    /// (0x00416070, 0x00416119, 0x00416142); a spell's is not taken.</summary>
+    [InstallTheory]
+    [InlineData(BottomPanelChoiceKind.Door)]
+    [InlineData(BottomPanelChoiceKind.Trap)]
+    [InlineData(BottomPanelChoiceKind.Spell)]
+    public void ARightClickOnAWorkshopSlotGoesToTheNextOfItsKind(BottomPanelChoiceKind kind)
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
+            [PlayerIds.FirstKeeper], fogOfWarEnabled: false);
+        var view = new BottomPanelView(db, PlayerIds.FirstKeeper, (_, name) => name);
+        view.Capture(world);
+        BottomPanelChoiceKey key = view.Choices.First(c => c.Kind == kind).Key;
+        world.SetAvailability(PlayerIds.FirstKeeper, kind == BottomPanelChoiceKind.Door ? AvailabilityKind.Door
+            : kind == BottomPanelChoiceKind.Trap ? AvailabilityKind.Trap : AvailabilityKind.Spell, key.Value, 4);
+        view.Capture(world);
+        var hud = new BottomPanelHud(new Art(), view);
+        var calls = new List<string>();
+        hud.GuiButton += target => calls.Add(target.ToString());
+        hud.NavigateDoor += id => calls.Add("door " + id);
+        hud.NavigateTrap += id => calls.Add("trap " + id);
+        Build(hud);
+        Click(hud, BottomPanelLayout.Tab((int)(kind == BottomPanelChoiceKind.Spell ? BottomPanelCategory.Spells : BottomPanelCategory.Workshop)));
+        calls.Clear();
+        HudRect slot = Build(hud).Draws.ToArray().Last(d => d.Image.Path == "icon " + key.Value).Rect;
+        float x = slot.X + slot.Width / 2, y = slot.Y + slot.Height / 2;
+
+        Assert.Equal(kind != BottomPanelChoiceKind.Spell, hud.PointerDown(x, y, 1));
+        hud.PointerUp(x, y, 1, false, false, false);
+        Assert.Equal(kind == BottomPanelChoiceKind.Spell ? []
+            : [GuiButtonTarget.Trap(key.Value).ToString(), kind.ToString().ToLowerInvariant() + " " + key.Value], calls);
     }
 
     [Fact]
