@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **32/100**. Earlier Q2134 is not counted.
+- Merged: **33/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -23,13 +23,15 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 072 finite-seam mining rounding
-- Retained integration at clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`, on held master `0bcdb8a4c`; not merged. Actual reviewer approved code and matched hash/save664; b47 final-head suites and explicit APPROVE remain pending. Counter stays32.
+- Accepted and merged locally at exact `a4651b2983edeee210f27c375173269ad222dc3f` onto `0bcdb8a4c`, after b47 APPROVE `082315d8-7e20-4fa1-9649-a4404cb5c1e0`; counter33. Clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`. No push; the owner's three existing files were preserved.
 - Original SDK decision: REJECT, final3/3 BLOCKED. Cycle1 failed style from the supplied fixture guidance; cycle2 established original-production red (290 passed, two Q1595 failures); cycle3 passed the new tests but failed three old carrying payout expectations. The brief missed those assertions.
 - Explicit supervisor integration used independently derived exact oracle corrections and comments only: loads1091/1091/818; a seeded818 purse plus the terminal272 becomes1090. `FullLoad=1090`, fixture inputs, commands, ticks and behavior guards remain unchanged. The new regression oracle is unchanged.
 - Final matched664 focused/STRICT500 checks passed293, style4 and license3. Rooms15 regenerated; winning journal2793ticks/64commands/2794matched hashes retains its header and commands. The measured pin is in [the ledger](../research/hash-versions.md).
 - b47 owns the fresh-build campaign proof at `380fb73af`: Level1 seeds1-3 Completed/Won/ReachedPickup with byte-identical independent replays. Measured ticks, hash counts and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). This receipt is not merge approval.
-- Independent stamps:24 records at the source checkpoint,10ok/14not-ok,78 remaining gap clauses; only Q1595 removed. Function status/confidence and all other gaps remain. One actual post-campaign documentation/stamp/proof-metadata pass precedes b47 final gates.
+- Independent stamps:24 records at the source checkpoint,10ok/14not-ok,78 remaining gap clauses; only Q1595 removed. Function status/confidence and all other gaps remain. One actual post-campaign documentation/stamp/proof-metadata pass completed before b47 final gates.
 - Profile: `artifacts/qwen/qwen-072-q1595-mining-rounding.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-072-q1595-9aed7bf77c69\run`. Receipts live in `supervisor-audit`; b47 campaign receipt: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q072-campaign\campaign-receipt.json`.
+- Final b47 gates: build0 warnings/0 errors, Simulation7212, Behavior926/5skipped, Presentation4296, Tools292 and license3 passed; KB4187/0stale/1inheritedunverified; docs/diff clean.
+- Owned checkout/branch/Git admin/ref/reflog removed:8939 paths/176576647 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json` in the runtime above.
 - Next allocated task: Q1824, Lair distance to the first slab; not started.
 
 ## 070 carry and Call to Arms batch
@@ -313,7 +315,7 @@
 |069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|accepted/merged `5e880c66f` after b47 APPROVE; count31; [closure evidence](#069-conversion-merge-slab-chain)|
 |070|batch|Q1403 only|accepted/merged `fbb41a7b` after b47 APPROVE; count32; [closure evidence](#070-carry-and-call-to-arms-batch)|
 |071|batch|Q1558, Q1511|rejected3/3, no production implementation; coordinator owns both; [outcome](#070-carry-and-call-to-arms-batch)|
-|072|slice-17|Q1595; [004971D0](../research/functions/004971D0.md)|retained integration under final review; original SDK rejected3/3; not merged; [state](#072-finite-seam-mining-rounding)|
+|072|slice-17|Q1595; [004971D0](../research/functions/004971D0.md)|accepted/merged after b47 approval; original SDK rejected3/3; owned checkout removed; count33; [state](#072-finite-seam-mining-rounding)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
 |073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|coordinator lane; rejected070 fixtures retained, no Qwen retry|
 |074|slice-07|Q1177; [00456E20](../research/functions/00456E20.md)|candidate|
