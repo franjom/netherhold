@@ -213,8 +213,9 @@ retaining that arithmetic and its strict action predicate. So 22 at 80 % is 3, w
 that once carried it, are superseded.
 
 An imp breaks off when its hands test reads full, `maxGoldHeld` 1400 less
-variable 74's 340 at level 1: **four swings** of 273 (1090), so a seam is three
-trips — 1090, 1091, 819 (Q50, read in `0x00465870`, ADR-0296). The older reading,
+variable 74's 340 at level 1: **four swings** total 1091 on a fresh seam
+(Q50, read in `0x00465870`, ADR-0296). See [rounding and trip loads](rooms-and-gold.md#where-an-imp-decides-to-stop-mining)
+for Q1595. The older reading,
 five swings to 1363, was arithmetic on the full 1400.
 
 
@@ -238,11 +239,8 @@ read backwards, since 273 × 660 / 3000 = 60 is exactly the health a swing takes
 The alternative — the whole 3000 in a lump on the final application — would give
 a swing 0 gold and one swing 3000.
 
-Gold is the difference of two running totals: how much has come out by the time
-the seam is down to this health, minus how much had at the last swing. That makes
-a fully mined seam yield **exactly** 3000, needs no state, and reproduces the
-measurement — 273 on eight of the eleven swings and 272 on the other three.
-Truncating each swing on its own would lose a coin a swing and yield 2992.
+The two-divide rounding is recorded in [004971D0](functions/004971D0.md) (Q1595).
+It preserves the full seam's gold while assigning each swing its native-rounded payout.
 
 ## Fill-in does not exist
 

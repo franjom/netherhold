@@ -117,11 +117,11 @@ the whole executable and one of them would have to be wrong.
 ### Q50 — how many swings before an imp runs off with its load?
 Answered from the binary (2026-09-30, ADR-0296): state 26 asks the hands test
 before each strike, full at 1400 less 340, so a level 1 Imp runs after **four**
-swings (1090) and a seam is three trips — 1090, 1091, 819. Level 1's capture
-agrees (imp 455 holds 1092 from tick 216).
+swings (1091 on a fresh seam; see [rounding and loads](rooms-and-gold.md#where-an-imp-decides-to-stop-mining), Q1595).
+Level 1's capture records imp 455 holding 1092 from tick 216.
 
 **Do:** count the swings between an imp starting on a fresh seam and running off.
-**Means:** five confirms the chain from Q47 through `MaxGoldHeld`.
+**Means:** four confirms the chain from Q47 through `MaxGoldHeld`.
 
 ### Q35 — where does a full treasury's overflow go?
 The deposit half is read from the binary: the carrier takes the first tile below

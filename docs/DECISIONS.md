@@ -198,12 +198,12 @@
 - Corroboration 1: **eight of the ten tabled deltas divide by five exactly** — 825, −140, 125, −300, −5000, −130, 5, 50 — where chance would give two, and **825 is odd**, which rules out twice-a-second, four and ten.
 - Corroboration 2: `ClaimTileHealth` 825 at a fifth is 165 a swing against a Dirt Path running 1→660, so **four swings** — the top of Q46's "2-3-4 jumps MAX", measured a day earlier on a different mechanic.
 - `DigEnemyWallHealth` (−8) and `RepairWallHealth` (22) do not divide, so `TileState.WorkRemainder` carries the fraction between applications, the device `CreatureState.MoveRemainder` uses (ADR-0001); without it an enemy wall takes 900 swings instead of 563. The remainder is on the **tile**, not the worker, because two imps on one wall should between them remove what the table says per second.
-- **Gold released is the difference of two running totals** — how much has come out by the time a seam is down to *this* health, minus how much had at the last — because truncating each swing independently loses a coin a swing and makes a seam worth 2992 of its stated 3000. The running-total form yields **exactly** `goldValue`, needs no state, and reproduces the measurement: 273 on eight of the eleven swings, 272 on the other three.
+- **Gold payouts follow Q1595's two separate remaining-health divisions**; see [004971D0](research/functions/004971D0.md). This conserves the seam's gold without carried state.
 
 **Amendment, 2026-09-05 (CONFIRMED by the owner, off DK2's own status bar).** **The fifth is the worker's Efficiency divided by the four ticks of a game second.** DK2 prints the stat next to a creature's name — *"Imp. Name: Snipe. Job: idle. Efficiency: 80%. Mood: Happy."* — and 80 % is the `0xccc` = 0.8 fixed-point multiplier the work handlers read from `creature[0x3af]`, so an application is `delta × 0.8 / 4`. Efficiency is a **variable**, which this ADR assumed away: a slap raises it to 90 % for 25 game seconds (ADR-0062, Q159), dropping an imp next to a tile it has marked raises it to 90 % too, and both at once give 100 % — measured at 273, 309–310 and 341 gold a swing respectively (`docs/research/tile-work.md`, "Efficiency").
 **Consequences.**
 - Every application count changed: claiming a tile is 4 swings where it was 1, reinforcing rock 50 where it was 10, attacking floor 24 where it was 5.
-- An imp fills its hands after **five** swings (1363 of 1400) and a seam takes **three trips** — 1363, 1364, 273 — which answers Q50 by arithmetic.
+- Hands-full behavior follows ADR-0296; current trip rounding is Q1595 ([004971D0](research/functions/004971D0.md)).
 - `DigRockHealth` is the **only** number in the tile mechanics that does not fit; reproduced, not corrected (ADR-0023).
 - The pinned determinism hash and the snapshot format both moved.
 - Not a measurement of the tick rate: it fixes the ratio between an application and a tabled per-second delta.
