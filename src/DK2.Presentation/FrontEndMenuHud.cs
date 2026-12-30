@@ -77,6 +77,8 @@ public sealed partial class FrontEndMenuHud : IDisposable
         public HudImage Image;
         /// <summary>The glow at one to four quarters; only a <see cref="FrontEndDrawKind.Label"/> has one.</summary>
         public HudImage[]? Glow;
+        /// <summary>A title's or the briefing heading's glow, baked under its text (<c>0x00536370</c>) and so always drawn.</summary>
+        public HudImage StandingGlow;
         public HudRect? ClipRect;
         public FrontEndTextAlignment Alignment;
         public FrontEndVerticalAlignment Vertical;
@@ -375,10 +377,9 @@ public sealed partial class FrontEndMenuHud : IDisposable
                 text = widget.DrawArgument2 switch
                 {
                     2 or 3 when widget.DrawArgument1 != 0 => null,
-                    3 when briefing.IsSecretOrSpecial => null,
+                    3 => null, // AddSubObjectives lays them out.
                     1 => briefing.Heading,
                     2 => briefing.MainObjective,
-                    3 => string.Join("\n\n", briefing.SubObjectives.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => "- " + s)),
                     _ => "",
                 };
                 fontSpec = new FrontEndFont(heading ? FrontEndFontFamily.InGame : FrontEndFontFamily.FrontEnd, heading ? 24 : 14);
@@ -399,6 +400,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
             AddLabel(widget, text ?? _sources.Text(textId), fontSpec, alignment, vertical, clip);
         }
         _resultWidgets.Clear();
+        AddSubObjectives();
         if (Model.Page == FrontEndPage.CampaignResults && Model.Campaign?.Results is CampaignResults results)
         {
             AddResultLabels(FirstOfKind(FrontEndDrawKind.StatisticsRows), results);
@@ -414,6 +416,44 @@ public sealed partial class FrontEndMenuHud : IDisposable
 
         RebuildOptionLabels();
         RebuildBriefingImages();
+    }
+
+    /// <summary>The briefing's sub-objectives (<c>0x0053A8DB</c>-<c>0x0053AC2C</c>): grey, each text 15 units right of its
+    /// dash and wrapped at the section's width, the next one line lower, or two when it wrapped. An empty one still takes
+    /// its line. Only the briefing page (mode 0) has them, and no secret or special level.</summary>
+    private void AddSubObjectives()
+    {
+        if (Model.Briefing is not CampaignBriefing briefing || briefing.IsSecretOrSpecial)
+        {
+            return;
+        }
+
+        const int indent = 15 * 4;
+        uint grey = ColourIndex(FrontEndTextColour.Grey);
+        foreach (FrontEndWidget section in _widgets)
+        {
+            if (section.Draw != FrontEndDrawKind.BriefingSection || section.DrawArgument1 != 0 || section.DrawArgument2 != 3)
+            {
+                continue;
+            }
+
+            FrontEndRect box = section.DrawRect;
+            int line = _sources.Font(new FrontEndFont(FrontEndFontFamily.FrontEnd, 14)).LineHeight * 4;
+            float y = box.Y;
+            foreach (string text in briefing.SubObjectives)
+            {
+                if (text.Length != 0 && text[0] > ' ')
+                {
+                    float height = box.Y + box.Height - y;
+                    Cell(new FrontEndRect(box.X, y, box.Width, height), "- ", grey, FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Top);
+                    FrontEndLabelGeometry shape = Cell(new FrontEndRect(box.X + indent, y, box.Width, height), text, grey,
+                        FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Top, clip: true);
+                    y += shape.CanvasHeight > shape.LineHeight ? line : 0;
+                }
+
+                y += line;
+            }
+        }
     }
 
     private FrontEndWidget? FirstOfKind(FrontEndDrawKind kind)
@@ -472,7 +512,12 @@ public sealed partial class FrontEndMenuHud : IDisposable
         var geometry = FrontEndLabelGeometry.Measure(font, text, clip ? (int)box.Width : 0);
         if (widget.Draw == FrontEndDrawKind.Title && geometry.Advance > 629)
         { font = _sources.Font(new FrontEndFont(FrontEndFontFamily.FrontEnd, 28)); geometry = FrontEndLabelGeometry.Measure(font, text); }
-        var shape = new HudLabel(font, geometry);
+        bool title = widget.Draw == FrontEndDrawKind.Title;
+        bool heading = widget.Draw == FrontEndDrawKind.BriefingSection && widget.DrawArgument2 == 1;
+        var shape = new HudLabel(font, geometry)
+        {
+            Glow = title ? HudLabelGlow.Title : heading ? HudLabelGlow.BriefingHeading : HudLabelGlow.Menu,
+        };
         var label = new Label
         {
             Widget = widget, Box = box, Geometry = geometry, Alignment = alignment, Vertical = vertical,
@@ -487,22 +532,28 @@ public sealed partial class FrontEndMenuHud : IDisposable
                 label.Glow[frame] = HudImage.Of(shape, (byte)(frame + 1));
             }
         }
+        else if (title || heading)
+        {
+            label.StandingGlow = HudImage.Of(shape, 4);
+        }
+
         _labels.Add(widget.Id, label);
     }
 
     /// <summary>A synthetic text widget for the statistics and hi-score pages; the colour is a
     /// LabelColour index.</summary>
-    private void Cell(FrontEndRect rect, string text, uint colour, FrontEndTextAlignment alignment,
+    private FrontEndLabelGeometry Cell(FrontEndRect rect, string text, uint colour, FrontEndTextAlignment alignment,
         FrontEndVerticalAlignment vertical = FrontEndVerticalAlignment.Centre, bool clip = false, FrontEndFont? font = null)
     {
         var widget = new FrontEndWidget(new FrontEndWidgetId((ushort)(0xF000 + _resultWidgets.Count)), 7, rect, default, 0, default,
             default, FrontEndPage.None, false, 0, FrontEndDrawKind.MediumText, 0, colour << 16, 0, 0, 0);
         _resultWidgets.Add(widget);
         AddLabel(widget, text, font ?? new FrontEndFont(FrontEndFontFamily.FrontEnd, 14), alignment, vertical, clip);
+        return _labels[widget.Id].Geometry;
     }
 
     /// <summary>Page 18's header and rows (0x0053DBD0): rank, score, level label and name in native
-    /// columns (640-unit x ranges); the entry row shows a caret. The header is (255, 168, 0), the
+    /// columns (640-unit x ranges); the entry row shows a caret while its edit is open. The header is (255, 168, 0), the
     /// entry row red, the top row the label colour (+0x3031E, white) and the rest grey. The header
     /// is 20-point, the rows 14-point; rank and score use native minimum-field widths.</summary>
     private void AddHiScoreLabels(FrontEndWidget row, CampaignMapController campaign)
@@ -537,7 +588,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
         Cell(Column(80, 150), (index + 1).ToString().PadLeft(rankWidthCharacters), colour, FrontEndTextAlignment.Centre);
         Cell(Column(150, 270), entry.EvilRating.ToString().PadLeft(scoreWidthCharacters), colour, FrontEndTextAlignment.Right);
         Cell(Column(270, 410), entry.LevelLabel, colour, FrontEndTextAlignment.Centre);
-        string name = index == campaign.EntryRow ? entry.Name + "_" : entry.Name;
+        string name = index == campaign.EntryRow && campaign.EntryEditing ? entry.Name + "_" : entry.Name;
         if (name.Length > 0)
         {
             Cell(Column(410, 639), name, colour, FrontEndTextAlignment.Left);
@@ -635,6 +686,11 @@ public sealed partial class FrontEndMenuHud : IDisposable
             if (state.GlowFrame >= 0 && label.Glow != null)
             {
                 frame.Add(new HudDraw(HudDrawKind.Quad, label.Glow[state.GlowFrame], Virtual(label.Ink.Inflate(HudLabel.GlowPadding)), HudColor.White));
+            }
+
+            if (!label.StandingGlow.IsNone)
+            {
+                frame.Add(new HudDraw(HudDrawKind.Quad, label.StandingGlow, Virtual(label.Ink.Inflate(HudLabel.GlowPadding)), HudColor.White));
             }
 
             frame.Add(new HudDraw(HudDrawKind.Quad, label.Image, Virtual(label.Ink), LabelColour(widget, state.Hovered, alpha), Clip: label.ClipRect));

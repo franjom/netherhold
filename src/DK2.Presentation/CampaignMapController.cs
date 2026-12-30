@@ -28,6 +28,12 @@ public sealed class CampaignMapController : IDisposable
     public event Action? SpeechStopped;
     private const int LiftLimit = 0x40;
     private readonly int[] _landPhases = new int[30], _markerPhases = new int[24];
+    /// <summary>Each marker's visible bit, set from the open lands with the land phases (<c>0x005395A0</c>) and cleared
+    /// only when the map is left for a menu (<c>0x005396B0</c>), so it holds through the flights and the briefing.</summary>
+    private readonly bool[] _markerShown = new bool[24];
+    /// <summary>The land that keeps the hover word <c>+0x180</c>: the last one picked, until another land or flag is
+    /// picked (<c>0x00538DE8</c>-<c>0x00538EA7</c>). Nothing under the pointer, a click or a flight does not take it.</summary>
+    private CampaignSlot _raised;
     private bool _introPending;
     private CampaignSlot _selected;
     private TimeSpan _entered;
@@ -51,8 +57,13 @@ public sealed class CampaignMapController : IDisposable
     /// <summary>The statistics page's rows, null outside it or with no recorded block.</summary>
     public CampaignResults? Results { get; private set; }
     public IReadOnlyList<HiScoreEntry> HiScores { get; private set; }
-    /// <summary>The hi-score row whose name is being typed, or -1.</summary>
+    /// <summary>The hi-score row that takes a name, or -1: from the statistics page's accept to page 18's.</summary>
     public int EntryRow { get; private set; } = -1;
+    /// <summary>The name's edit is open (<c>+0x10</c>): it takes the typed text and every other click is dropped
+    /// (<c>0x0052C17F</c>).</summary>
+    public bool EntryEditing { get; private set; }
+    /// <summary>The name field's own text (<c>+0x180</c>), which the accept saves; the edit's text reaches it on Enter.</summary>
+    private string _entryName = "";
     public event Action<IReadOnlyList<HiScoreEntry>>? HiScoresChanged;
     public CampaignSlot Hovered { get; private set; }
     public int Revision { get; private set; }
@@ -94,6 +105,11 @@ public sealed class CampaignMapController : IDisposable
     public void Hover(CampaignSlot slot)
     {
         CampaignSlot next = IsAtMap && CampaignProgression.CanSelect(Profile, slot, SecretFiveAvailable) ? slot : CampaignSlot.None;
+        if (IsAtMap && slot != CampaignSlot.None)
+        {
+            _raised = next; // A locked land takes the word from the last one and does not get it.
+        }
+
         if (Hovered == next)
         {
             return;
@@ -163,7 +179,7 @@ public sealed class CampaignMapController : IDisposable
         }
 
         bool changed = _session.TryTransition(new FrontEndTransition(FrontEndPath.TableToEntry, FrontEndState.SinglePlayerReady));
-        if (changed) { Hovered = CampaignSlot.None; Revision++; }
+        if (changed) { Hovered = CampaignSlot.None; Array.Clear(_markerShown); Revision++; }
         return changed;
     }
     public bool Launch()
@@ -206,6 +222,7 @@ public sealed class CampaignMapController : IDisposable
         if (played != CampaignSlot.None && won && HiScoreTable.Qualifies(HiScores, rating))
         {
             EntryRow = HiScoreTable.Position(HiScores, rating);
+            EntryEditing = true; _entryName = ""; // 0x0053E551-0x0053E56A
             HiScores = HiScoreTable.Insert(HiScores, EntryRow, new HiScoreEntry(rating, "",
                 HiScoreTable.Label(played, Briefing?.Tagline ?? "")));
             Revision++;
@@ -216,7 +233,7 @@ public sealed class CampaignMapController : IDisposable
 
     public bool TypeEntry(char character)
     {
-        if (EntryRow < 0 || char.IsControl(character) || HiScores[EntryRow].Name.Length >= HiScoreTable.MaxText)
+        if (!EntryEditing || char.IsControl(character) || HiScores[EntryRow].Name.Length >= HiScoreTable.MaxText)
         {
             return false;
         }
@@ -226,7 +243,7 @@ public sealed class CampaignMapController : IDisposable
 
     public bool EraseEntry()
     {
-        string name = EntryRow < 0 ? "" : HiScores[EntryRow].Name;
+        string name = EntryEditing ? HiScores[EntryRow].Name : "";
         if (name.Length == 0)
         {
             return false;
@@ -235,15 +252,54 @@ public sealed class CampaignMapController : IDisposable
         SetEntryName(name.Substring(0, name.Length - 1)); return true;
     }
 
-    /// <summary>The entry's finish (dispatcher 0x00531BE5): the row keeps the typed name, the table is
-    /// saved (0x0053E610) and path 254 returns to the map.</summary>
-    public bool CommitEntry()
+    /// <summary>Enter: the field takes the typed name and the edit ends; the page stays (<c>0x0052C33D</c>-<c>0x0052C398</c>).</summary>
+    public bool EndEntryEdit()
     {
-        if (EntryRow < 0 || _session.PathPlaying)
+        if (!EntryEditing)
         {
             return false;
         }
 
+        _entryName = HiScores[EntryRow].Name;
+        EntryEditing = false;
+        SetEntryName(_entryName); return true;
+    }
+
+    /// <summary>Escape: the edit ends and the field keeps the text it had before (<c>0x0052C38C</c>). The row still shows
+    /// the typed name, as DK2's does, but the accept saves the field's.</summary>
+    public bool AbandonEntryEdit()
+    {
+        if (!EntryEditing)
+        {
+            return false;
+        }
+
+        EntryEditing = false;
+        SetEntryName(HiScores[EntryRow].Name); return true;
+    }
+
+    /// <summary>A press on the name field opens the edit again on the field's text (<c>0x0052A918</c>-<c>0x0052A995</c>).</summary>
+    public bool ReopenEntryEdit()
+    {
+        if (EntryRow < 0 || EntryEditing || _session.PathPlaying)
+        {
+            return false;
+        }
+
+        EntryEditing = true;
+        SetEntryName(_entryName); return true;
+    }
+
+    /// <summary>Page 18's accept (dispatcher <c>0x00531BE5</c>): the row takes the field's text, the table is saved
+    /// (<c>0x0053E610</c>) and path 254 returns to the map. Refused while the edit is open: DK2 drops the click.</summary>
+    public bool CommitEntry()
+    {
+        if (EntryRow < 0 || EntryEditing || _session.PathPlaying)
+        {
+            return false;
+        }
+
+        SetEntryName(_entryName);
         EntryRow = -1;
         HiScoresChanged?.Invoke(HiScores);
         return FlyBackToMap();
@@ -275,7 +331,7 @@ public sealed class CampaignMapController : IDisposable
     }
     public CampaignMapVisual MarkerVisual(CampaignSlot slot)
     {
-        bool visible = IsAtMap && slot.IsCampaign && Profile.PlayerLevelStatus[slot.Value - 1] == CampaignLevelStatus.Open;
+        bool visible = slot.IsCampaign && _markerShown[slot.Value - 1];
         int phase = slot.IsCampaign ? _markerPhases[slot.Value - 1] : 0;
         return new CampaignMapVisual(visible, new Fp32(phase), 0);
     }
@@ -301,6 +357,11 @@ public sealed class CampaignMapController : IDisposable
         {
             _landPhases[i] = i < 25 && Profile.PlayerLevelStatus[i]
             is CampaignLevelStatus.Won or CampaignLevelStatus.ClosedBranch ? 0x55a : 0;
+        }
+
+        for (int i = 0; i < _markerShown.Length; i++)
+        {
+            _markerShown[i] = Profile.PlayerLevelStatus[i] == CampaignLevelStatus.Open;
         }
     }
     private void OnOperation(FrontEndOperation operation)
@@ -400,13 +461,18 @@ public sealed class CampaignMapController : IDisposable
             }
         _blink = ((long)(_session.Now - _entered).TotalMilliseconds / 200 & 1) != 0 ? 0xfff : 0;
         }
-        // 0x00538D00 raises the hovered land 8 units a frame; 0x004A35E0 lowers the others 8 units an object
-        // tick, 2.25 s from the top if the front end ticks at the game's four a second (its rate is unread).
+        // 0x00538D00 raises the land under the pointer 8 units a frame; 0x004A35E0 lowers and arms every land
+        // without the hover word (_raised) 8 units an object tick, 2.25 s from the top if the front end ticks at the game's four a second (its rate is unread).
         // Owner's choice (2026-10-26): ours lowers at the rise's speed, a frame at a time, so both depend
         // on the frame rate.
         for (int i = 0; i < _lift.Length; i++)
         {
             bool hovered = IsAtMap && Hovered.Value == i + 1;
+            if (!hovered && _raised.Value == i + 1)
+            {
+                continue;
+            }
+
             if (!hovered)
             {
                 _armed[i] = true;

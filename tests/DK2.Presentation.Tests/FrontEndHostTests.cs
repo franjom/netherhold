@@ -89,6 +89,8 @@ public sealed class FrontEndHostTests
             session.Update(TimeSpan.Zero); session.Update(TimeSpan.FromMilliseconds(10)); session.Update(TimeSpan.FromSeconds(2));
             Assert.True(map.AcceptResults());
             FrontEndHost.TypeName(map, "Z\r");
+            Assert.False(File.Exists(hiScoreStore.Path));
+            Assert.True(map.CommitEntry());
             Assert.Equal("Z", HiScoresFile.Read(File.ReadAllBytes(hiScoreStore.Path))[3].Name);
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -97,28 +99,59 @@ public sealed class FrontEndHostTests
     [Theory]
     [InlineData("Ab\bC\rXY", "AC")]
     [InlineData("Q\n", "Q")]
-    public void TypedTextErasesOnBackspaceAndCommitsOnEnter(string typed, string name)
+    public void TypedTextErasesOnBackspaceAndEnterEndsTheEditButTheAcceptSaves(string typed, string name)
     {
         (CampaignMapController map, Func<IReadOnlyList<HiScoreEntry>?> saved) = NameEntry();
         using (map)
         {
             FrontEndHost.TypeName(map, typed);
+            Assert.Equal(3, map.EntryRow);
+            Assert.False(map.EntryEditing);
+            Assert.Equal(name, map.HiScores[3].Name);
+            Assert.Null(saved());
+            FrontEndHost.TypeName(map, "more\b");
+            Assert.Equal(name, map.HiScores[3].Name);
+            Assert.True(map.CommitEntry());
         }
 
         Assert.Equal(-1, map.EntryRow);
         Assert.Equal(name, saved()![3].Name);
     }
 
+    /// <summary>Escape's arm hands no text to the field (0x0052C38C), and a press on the field edits the field's text (0x0052A981).</summary>
     [Fact]
-    public void ARefusedCommitStillDropsTheRestOfTheFramesText()
+    public void EscapeKeepsTheFieldsOldTextWhichTheAcceptSavesAndReopeningShows()
+    {
+        (CampaignMapController map, Func<IReadOnlyList<HiScoreEntry>?> saved) = NameEntry();
+        using (map)
+        {
+            FrontEndHost.TypeName(map, "Ab\r");
+            Assert.True(map.ReopenEntryEdit());
+            FrontEndHost.TypeName(map, "c");
+            Assert.True(map.AbandonEntryEdit());
+            Assert.Equal("Abc", map.HiScores[3].Name);
+            Assert.True(map.ReopenEntryEdit());
+            Assert.Equal("Ab", map.HiScores[3].Name);
+            FrontEndHost.TypeName(map, "d");
+            Assert.True(map.AbandonEntryEdit());
+            Assert.False(map.AbandonEntryEdit());
+            Assert.True(map.CommitEntry());
+        }
+
+        Assert.Equal("Ab", saved()![3].Name);
+    }
+
+    [Fact]
+    public void EnterDuringAFlightEndsTheEditAndTheAcceptIsRefused()
     {
         (CampaignMapController map, Func<IReadOnlyList<HiScoreEntry>?> saved, FrontEndSession session) = NameEntryWithSession();
-        // A path in flight: CommitEntry refuses (EntryRow stays), and the text after Enter is still not typed.
+        // A path in flight: CommitEntry refuses (EntryRow stays), and the text after Enter is not typed.
         Assert.True(session.TryTransition(new FrontEndTransition(FrontEndPath.BriefingToTable, FrontEndState.CampaignMapEnter)));
         Assert.True(session.PathPlaying);
         using (map)
         {
             FrontEndHost.TypeName(map, "A\rB");
+            Assert.False(map.CommitEntry());
         }
 
         Assert.Equal(3, map.EntryRow);

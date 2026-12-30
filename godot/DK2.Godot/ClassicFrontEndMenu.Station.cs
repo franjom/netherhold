@@ -172,6 +172,10 @@ public partial class ClassicFrontEndMenu
         if (_campaign != null && _campaign.EntryRow >= 0)
         {
             FrontEndHost.TypeName(_campaign, _keyboard.Typed);
+            if (_keyboard.EscapePressed)
+            {
+                _campaign.AbandonEntryEdit();
+            }
         }
 
         _keyboard.EndFrame();

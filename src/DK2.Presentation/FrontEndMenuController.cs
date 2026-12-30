@@ -131,7 +131,7 @@ public sealed class FrontEndMenuController : IDisposable
                 || PetDungeonWidgets.IsLevel(id) && PetDungeon.CanSelect(PetDungeonWidgets.LevelOf(id))),
             // Outside name entry page 18 is Today's Top Keepers, and its accept goes back to Extras
             // (DK2's static D0x41; after an entry DK2 may keep the entry's D0x68, Q657).
-            FrontEndPage.HighScores => id == 47,
+            FrontEndPage.HighScores => id == 47 || IsEntryField(id),
             FrontEndPage.Options => id is 110 or 111 or 112 or 113,
             FrontEndPage.Graphics => id is 129 or 130 || Options?.Supports(id) == true,
             FrontEndPage.Sound => id is 146 or 147 || Options?.Supports(id) == true,
@@ -180,7 +180,8 @@ public sealed class FrontEndMenuController : IDisposable
         }
         bool pressed = pointer.PrimaryHeld && !_held;
         _held = pointer.PrimaryHeld;
-        if (pressed && _underPointer is FrontEndWidgetId clicked)
+        // An open name edit drops every click (0x0052C17F-0x0052C184).
+        if (pressed && !IsNameEditOpen && _underPointer is FrontEndWidgetId clicked)
         {
             // Widget +0x41: set by the press, kept until the release wherever the pointer goes (0x00528610, 0x00529DC0).
             _pressedWidget = clicked;
@@ -207,12 +208,36 @@ public sealed class FrontEndMenuController : IDisposable
         }
     }
 
+    private bool IsNameEditOpen
+    {
+        get
+        {
+            return Page == FrontEndPage.HighScores && Campaign?.EntryEditing == true;
+        }
+    }
+
+    /// <summary>Edit widgets 37 to 46 lie over page 18's ten names; only the entry's row shows its own (<c>0x0053DB60</c>).</summary>
+    private bool IsEntryField(ushort id)
+    {
+        return Campaign is not null && Campaign.EntryRow >= 0 && id == 37 + Campaign.EntryRow;
+    }
+
     public bool Activate(FrontEndWidgetId id)
     {
         FrontEndWidget? widget = Widgets.FirstOrDefault(w => w.Id == id);
         if (widget is null || !IsEnabled(widget))
         {
             return false;
+        }
+
+        if (IsNameEditOpen)
+        {
+            return false;
+        }
+
+        if (Page == FrontEndPage.HighScores && IsEntryField(id.Value))
+        {
+            return Campaign!.ReopenEntryEdit();
         }
 
         int sound = widget.SoundSlot switch { 32 => 0x30a, 33 => 0x30b, 34 => 0x30c, 35 => 0x30d, 36 => 0x30e, _ => 0 };
@@ -287,7 +312,7 @@ public sealed class FrontEndMenuController : IDisposable
             {
                 return Campaign.AcceptResults();
             }
-            // During name entry the page's accept finishes it (DK2 finishes from the edit field).
+            // After a name entry the page's accept saves it (0x0053E520 gives it command 0x68).
             if (Page == FrontEndPage.HighScores && Campaign.EntryRow >= 0)
             {
                 return Campaign.CommitEntry();

@@ -115,8 +115,22 @@ public sealed record HudText(BitmapFont Font, string Text, int WrapWidth, bool C
 /// Font and geometry compare by reference.</summary>
 public sealed record HudLabel(BitmapFont Font, FrontEndLabelGeometry Geometry)
 {
+    /// <summary>The radius and colour of the label's glow.</summary>
+    public HudLabelGlow Glow { get; init; } = HudLabelGlow.Menu;
+
     /// <summary>The padding the label's glow frames carry on every side, in the font's pixels.</summary>
     public const int GlowPadding = 16;
+}
+
+/// <summary>A label glow's dilation radius and colour, as <c>0x005524F0</c> is given them.</summary>
+public readonly record struct HudLabelGlow(byte Radius, byte Red, byte Green, byte Blue)
+{
+    /// <summary>A menu label under the pointer, and a catalogue image's glow.</summary>
+    public static readonly HudLabelGlow Menu = new HudLabelGlow(3, 255, 168, 0);
+    /// <summary>A page's title (<c>0x00536A05</c>, <c>0x00536A28</c>).</summary>
+    public static readonly HudLabelGlow Title = new HudLabelGlow(3, 255, 84, 0);
+    /// <summary>The briefing's heading (<c>0x0053AF52</c>).</summary>
+    public static readonly HudLabelGlow BriefingHeading = new HudLabelGlow(2, 255, 168, 0);
 }
 
 /// <summary>An image by catalogue name plus a variant, set text, or a front-end label. The default value is

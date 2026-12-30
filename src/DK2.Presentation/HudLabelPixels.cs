@@ -69,7 +69,13 @@ public static class HudLabelPixels
     /// quarter, so a renderer computes it once per label and takes the quarters from it.</summary>
     public static RgbaImage Glow(RgbaImage padded)
     {
-        return FrontEndLabelGlow.Create(padded);
+        return Glow(padded, HudLabelGlow.Menu);
+    }
+
+    /// <summary>The same with a label's own radius and colour (<see cref="HudLabel.Glow"/>).</summary>
+    public static RgbaImage Glow(RgbaImage padded, HudLabelGlow glow)
+    {
+        return FrontEndLabelGlow.Create(padded, glow.Radius, glow.Red, glow.Green, glow.Blue);
     }
 
     /// <summary>A copy of a full-strength glow with its alpha scaled by <paramref name="quarters"/> / 4.</summary>
