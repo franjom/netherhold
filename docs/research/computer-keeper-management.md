@@ -398,5 +398,5 @@ Portal (none: returns 0, unhandled and retried) and drops at that room's positio
 plus `0x900`. A refused lift returns 0.
 
 Ours: `KeeperMoodRemedies` with `MintWageCommand` and `GoldStore.Spend` (ADR-0353). The
-Hatchery's list head is taken as its newest chicken (`EatingRules.NewestChicken`); our
-object drop needs the keeper's own tile where DK2's does not (Q541).
+Hatchery's list head is taken as its newest chicken (`EatingRules.NewestChicken`). Its
+drops meet no tile test, as DK2's, but on a live Heart's platform (Q541, Q2034).

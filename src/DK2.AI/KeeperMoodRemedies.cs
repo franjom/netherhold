@@ -13,8 +13,7 @@ namespace DK2.AI;
 /// (<c>0x004F9710</c>) for 17, and dispose (<c>0x004F9520</c>) or make happy for 18 as the personality chooses
 /// (computer-keeper-management.md §13). Each returns whether DK2 marks the message handled.</summary>
 /// <remarks>Deviates: the hand's moves are commands applied next tick, so their outcome is
-/// predicted from the captured permission and hand count, as the threat responder's are; and our
-/// object drop needs the keeper's own tile where DK2's keeper drop tests none (Q541).</remarks>
+/// predicted from the captured permission and hand count, as the threat responder's are.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-management.md")]
 public sealed class KeeperMoodRemedies
 {
