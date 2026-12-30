@@ -27,20 +27,20 @@ public sealed class FrontEndGateEffectsTests
             seen.AddRange(due.Select(r => (turn - 40, r)));
         }
 
-        Assert.Equal([349, 350], seen.Where(s => s.Request.EffectId.Value is 349 or 350)
-            .Select(s => (int)s.Request.EffectId.Value).Order());
-        Assert.All(seen.Where(s => s.Request.EffectId.Value is 349 or 350), s => Assert.Equal(1, s.Turn));
-        (long Turn, ViewEffectRequest Request)[] mist = [.. seen.Where(s => s.Request.EffectId.Value is 348 or 360)];
-        Assert.Equal(7, mist.Count(s => s.Request.EffectId.Value == 348));
-        Assert.Single(mist, s => s.Request.EffectId.Value == 360);
-        Assert.Equal(10, seen.Count);
-        Assert.All(mist, s =>
-        {
-            int x = s.Request.Position.X.Raw, y = s.Request.Position.Y.Raw;
-            Assert.Equal((0x800, 0x800), (x & 0xFFF, y & 0xFFF));
-            Assert.InRange(s.Turn, 0, 7);
-            Assert.Equal(FrontEndGateEffects.MistAge(x >> 12, y >> 12), s.Turn);
-        });
+        // The turns worked out by hand from the draws of 0x004DF8FC-0x004DF947; the slabs are the room's (2, 7) to (4, 10).
+        Assert.Equal(
+        [
+            (0, 348, 0x2800, 0x7800),
+            (1, 348, 0x4800, 0x8800),
+            (1, 349, 0x3800, 0x7800),
+            (1, 350, 0x3800, 0x8000),
+            (2, 348, 0x4800, 0x9800),
+            (3, 360, 0x2800, 0x9800),
+            (4, 348, 0x2800, 0x8800),
+            (5, 348, 0x4800, 0x7800),
+            (6, 348, 0x2800, 0xA800),
+            (7, 348, 0x4800, 0xA800)
+        ], seen.Select(s => ((int)s.Turn, (int)s.Request.EffectId.Value, s.Request.Position.X.Raw, s.Request.Position.Y.Raw)).Order());
     }
 
     [InstallFact]
@@ -77,18 +77,17 @@ public sealed class FrontEndGateEffectsTests
         var due = new List<ViewEffectRequest>();
         gate.Collect(new GameTick(0), due);
         gate.Collect(new GameTick(8), due);
-        var model = new RoomConstructionParticles(database, 7, () => new EffectTime(0));
         foreach (ViewEffectRequest request in due)
         {
+            var model = new RoomConstructionParticles(database, 7, () => new EffectTime(0));
             model.Request(request);
-        }
+            for (int now = 50; now <= 10_000; now += 50)
+            {
+                model.AdvanceTo(new EffectTime(now + 1));
+            }
 
-        for (int now = 50; now <= 10_000; now += 50)
-        {
-            model.AdvanceTo(new EffectTime(now + 1));
+            Assert.True(model.Particles.Count > 0, $"effect {request.EffectId.Value} is gone");
         }
-
-        Assert.NotEmpty(model.Particles);
     }
 
     private static (GameDatabase, WorldState) Load()

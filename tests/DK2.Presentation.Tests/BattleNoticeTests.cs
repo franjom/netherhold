@@ -46,13 +46,17 @@ public sealed class BattleNoticeTests
     }
 
     [Fact]
-    public void TheCallsTabletLeavesTheFlagAtOnceOrAFixedPointWhenTheFlagIsOffTheScreen()
+    public void TheCallsTabletLeavesAtOnceFromTheFlagsPixelsReadAs640By480OnesOrFromAFixedPoint()
     {
+        var small = new BattleNotice(0);
+        Assert.True(small.StartCallToArms(5000, new HudScreen(640, 480), new Vector2(300, 400), Vector2.Zero));
+        Assert.Equal((300f, 400f), (small.Tablet.X * 480 / 768, small.Tablet.Y * 480 / 768));
+
         var notice = new BattleNotice(0);
         Assert.True(notice.StartCallToArms(5000, Screen, new Vector2(300, 400), new Vector2(800, 600)));
-        Assert.Equal((300f, 400f), (notice.Tablet.X, notice.Tablet.Y));
+        Assert.Equal((480f, 640f), (notice.Tablet.X, notice.Tablet.Y));     // x 1024 / 640, x 768 / 480
         Frame(notice, 5000);
-        Assert.Equal(300 + 500 / 32f, notice.Tablet.X, 3);
+        Assert.Equal(480 + 320 / 32f, notice.Tablet.X, 3);
 
         var hidden = new BattleNotice(0);
         Assert.True(hidden.StartCallToArms(5000, Screen, null, new Vector2(800, 600)));
@@ -136,6 +140,20 @@ public sealed class BattleNoticeTests
         Assert.InRange(vertices.Min(v => v.Y), 96 - 56, 96 - 53);
         Assert.InRange(vertices.Max(v => v.Y), 94, 96);
         Assert.InRange(vertices.Min(v => v.X), 930, 960);
+
+        // 16 frames at 60 a second to the loop.
+        float[] first = Xs(0);
+        Assert.NotEqual(first, Xs(133));
+        Assert.All(first.Zip(Xs(800.1), (a, b) => a - b), gap => Assert.InRange(gap, -0.5f, 0.5f));
+
+        float[] Xs(double now)
+        {
+            var at = new HudFrame();
+            var rings = new AlarmRings(model);
+            rings.Draw(notice.Tablet, 0, 768, new HudFrame());
+            rings.Draw(notice.Tablet, now, 768, at);
+            return [.. at.Draws.ToArray().SelectMany(d => at.Vertices(d).ToArray()).Select(v => v.X).Order()];   // the draw order follows depth
+        }
     }
 
     private static void Frame(BattleNotice notice, double now)

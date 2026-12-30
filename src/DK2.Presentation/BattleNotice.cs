@@ -48,11 +48,12 @@ public sealed class BattleNotice
     }
 
     /// <summary><c>0x0042C1E0</c>: from <paramref name="flagPixels"/>, or from (2120, 240) when the flag is not on the
-    /// screen. DK2 takes the point's pixels as 640 × 480 ones (× 4 at <c>0x0042C2B7</c>), so on a larger screen its tablet
-    /// starts too far right and down; ours starts at the flag, as DK2 does at 640 × 480.</summary>
+    /// screen. The point's pixels are taken as those of a 640 × 480 screen (× 4 at <c>0x0042C2B7</c>), so on a larger one
+    /// the tablet starts too far right and down: a suspected DK2 defect, kept (ADR-0783).</summary>
     public bool StartCallToArms(double now, HudScreen screen, Vector2? flagPixels, Vector2 targetPixels)
     {
-        return Start(flagPixels ?? FromReference(2120, 240, screen), targetPixels, screen, now, 0);
+        Vector2 from = flagPixels is Vector2 flag ? flag * 4 : new Vector2(2120, 240);
+        return Start(FromReference(from.X, from.Y, screen), targetPixels, screen, now, 0);
     }
 
     private static Vector2 FromReference(float x, float y, HudScreen screen)
@@ -192,7 +193,6 @@ public sealed class BattleNoticeTriggers
         }
 
         _flag = flag;
-        _stood = CallToArmsRules.IsLive(world, player)
-            && !player.Hand.Contains(new HandItem(HandItemKind.Object, player.CallToArms.ObjectId));
+        _stood = CallToArmsRules.IsLive(world, player);
     }
 }
