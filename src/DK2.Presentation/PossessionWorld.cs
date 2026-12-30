@@ -72,6 +72,7 @@ public sealed class PossessionWorld : IPossessionWorld
             _steering = new WorldSteering(_database, world);
         }
 
+        _steering!.RefreshStructures();
         _world = world;
         _creature = creature;
         _definition = _database.CreatureById(creature.CreatureTypeId);
@@ -177,7 +178,8 @@ public sealed class PossessionWorld : IPossessionWorld
     /// the steering enumerators return. The last thing touched within the step's length is kept, with
     /// no nearest test, and the wanted point is put on its edge. The obstacles DK2's callback skips
     /// (flag value 4) are a class this enumerator never returns, so none is skipped here: the Dungeon
-    /// Heart's centre, whose flags are 3, stops a possessed step as it does in DK2.</summary>
+    /// Heart's centre, whose flags are 3, stops a possessed step as it does in DK2. A creature touched
+    /// beside the Heart could still put the point on its raised platform: that step is refused (ADR-0830).</summary>
     public (int X, int Y) ResolveAgainstThings(int startX, int startY, int wantedX, int wantedY)
     {
         CreatureState me = Creature;
@@ -220,13 +222,8 @@ public sealed class PossessionWorld : IPossessionWorld
 
             (kept, centre, keptRadius) = (true, neighbour.Body.Pos, neighbour.Body.Radius);
         }
-        if (!kept)
-        {
-            return (wantedX, wantedY);
-        }
-
-        Fixed16Vector edge = centre + Fixed16.Normalise(wanted - centre).Scale(keptRadius + radius);
-        return (edge.X >> 4, edge.Y >> 4);
+        Fixed16Vector end = kept ? centre + Fixed16.Normalise(wanted - centre).Scale(keptRadius + radius) : wanted;
+        return _steering.CanMove(start, end) ? (end.X >> 4, end.Y >> 4) : (startX, startY);
     }
 
     /// <summary><c>0x004D2230</c>: the smaller distance along a direction at which a point meets a

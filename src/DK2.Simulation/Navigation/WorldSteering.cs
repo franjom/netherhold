@@ -680,6 +680,13 @@ public sealed class WorldSteering : ISteeringWorld, INavByteGrid
         return false;
     }
 
+    /// <summary>Reads which Hearts stand, for a caller that queries obstacles and never routes: no
+    /// navigation bytes and no mesh, which <see cref="Refresh"/> would build.</summary>
+    public void RefreshStructures()
+    {
+        _structures = StructureBlocks.For(_world, _database);
+    }
+
     public bool CanMove(Fixed16Vector from, Fixed16Vector to)
     {
         long radius = KeepOutRadius;

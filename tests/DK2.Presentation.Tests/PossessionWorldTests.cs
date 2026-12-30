@@ -102,6 +102,51 @@ public sealed class PossessionWorldTests
         Assert.True(body.WalkSpeed > 0);
     }
 
+    /// <summary>The steering's obstacles hold the Heart's object 100 (0x004D1507-0x004D15C3), so a possessed creature
+    /// walking at the centre stops where its body meets that circle, and never enters it (Q2207, ADR-0830).</summary>
+    [InstallFact]
+    public void APossessedCreatureStopsAtTheDungeonHeartsCircle()
+    {
+        (GameDatabase db, WorldState world, PossessionWorld view, CreatureState me, TilePos _, TilePos _) = Level1();
+        int index = Enumerable.Range(0, world.TileCount).Where(i => world.TileAtIndex(i).OwnerPlayerId == 3
+            && db.RoomByTerrain(world.TileAtIndex(i).TerrainId)?.TypeId == RoomTypeId.DungeonHeart).ElementAt(12);
+        int centreX = CreatureState.CentreOf(index % world.Width), centreY = CreatureState.CentreOf(index / world.Width);
+        int x = centreX - (4 << 12), y = centreY;
+        (me.PosX, me.PosY) = (x, y);
+        WorldSteering.SyncBody(me);
+        view.Bind(world, me);
+        for (int i = 0; i < 100; i++)
+        {
+            (x, y) = view.ResolveAgainstThings(x, y, x + 0x200, y);
+        }
+
+        int reach = ((db.ObjectById(100)!.Width.Raw << 4 >> 1) + me.Body.Radius) >> 4;
+        Assert.InRange(centreX - x, reach, reach + 0x20);   // Normalise rounds by a few units
+        Assert.Equal(centreY, y);
+
+        // A creature beside the platform puts the step on its own edge: never on the platform's side of the rim.
+        var steering = new WorldSteering(db, world);
+        steering.RefreshStructures();
+        CreatureState other = Spawn(db, world, me.CreatureTypeId, me.Tile);
+        for (int angle = 0; angle < 64; angle++)
+        {
+            double turn = angle * Math.PI / 32;
+            other.PosX = centreX + (int)(0x1900 * Math.Cos(turn));
+            other.PosY = centreY + (int)(0x1900 * Math.Sin(turn));
+            WorldSteering.SyncBody(other);
+            view.Bind(world, me);
+            foreach (int side in new[] { -0x500, -0x200, 0, 0x200, 0x500 })
+            {
+                (x, y) = (centreX + (int)(0x2400 * Math.Cos(turn) - side * Math.Sin(turn)), centreY + (int)(0x2400 * Math.Sin(turn) + side * Math.Cos(turn)));
+                for (int i = 0; i < 60; i++)
+                {
+                    (x, y) = view.ResolveAgainstThings(x, y, x + Math.Sign(centreX - x) * 0x180, y + Math.Sign(centreY - y) * 0x180);
+                    Assert.False(steering.InsideHeartKeepOut(x, y), $"angle {angle}, side {side}");
+                }
+            }
+        }
+    }
+
     [InstallFact]
     public void AWeakNonWorkerMovesAtAFifth_StronglyInferredFromBinary()
     {
