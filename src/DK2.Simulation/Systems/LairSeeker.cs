@@ -101,16 +101,17 @@ public sealed class LairSeeker
     }
 
     /// <summary>The attempt: choose a room and set off for it, or report why not.</summary>
-    /// <remarks>The finder keeps two answers as it walks the keeper's lairs in order of
-    /// distance to their centres: the nearest reachable one with a free slot, and the
-    /// nearest such that also holds no bed of the other alignment (Q151). The second
-    /// wins when it exists. Room type, owner, reach, a free slot, distance and the
-    /// alignment of existing beds are all it tests — nothing about size or being
-    /// "functional". Reach is a real route over this creature's own
-    /// <see cref="WorldPathGrid"/>, so a lair behind water is reachable for a goblin
-    /// and not for a vampire; equal distances fall back to the lowest tile index,
-    /// <see cref="RoomIndex.Build"/>'s own order (ADR-0001). A failure posts the
-    /// original's message, 41, 42 or 43, by its own gates (<see cref="RoomNeedRules.NoLairFor"/>).</remarks>
+    /// <remarks>DK2 walks the owner's room list, keeping two minima measured to each
+    /// lair's centred first slab (004E0470, Q1824): the nearest reachable one with a free
+    /// slot, and the nearest such that also holds no bed of the other alignment (Q151),
+    /// which wins when it exists. Ours sorts free-slot lairs by that same first-slab
+    /// distance, full precision, ties to the lowest tile index; it tests room type, owner,
+    /// reach, a free slot, distance and bed alignment — nothing about size or function.
+    /// Reach is an approximation (Q1825): a route over this creature's own
+    /// <see cref="WorldPathGrid"/>, without the door rules of DK2's own route (0x00471740);
+    /// a lair behind water is reachable for a goblin and not for a vampire. Tie and
+    /// precision order differ from the original's (Q1828). A failure posts the original's
+    /// message, 41, 42 or 43, by its own gates (<see cref="RoomNeedRules.NoLairFor"/>).</remarks>
     public bool TrySetOutForALair(
         SimulationContext context, string systemName,
         CreatureState creature, CreatureDef definition)
@@ -140,7 +141,7 @@ public sealed class LairSeeker
             }
 
             candidates.Add((
-                LairRules.DistanceToCentreSquared(room, creature), room.TileIndices[0], room));
+                LairRules.DistanceToFirstSlabSquared(world, room, creature), room.TileIndices[0], room));
         }
 
         candidates.Sort((a, b) =>

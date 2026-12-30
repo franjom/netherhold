@@ -213,25 +213,27 @@ public static class LairRules
         return false;
     }
 
-    /// <summary>The room's centre tile — the point the original measures a lair's
-    /// distance from a creature by. The binary keeps a centre pair on the room; how it
-    /// rounds an even side is unread, so the bounding box's midpoint rounded down is
-    /// <b>ours</b>. For an L-shape the midpoint need not be a room tile, which is fine:
-    /// this is a point to measure to, not a place to stand
-    /// (<see cref="ArrivalTile"/>).</summary>
+    /// <summary>The room's centre tile: our approximate arrival and reach point
+    /// (<see cref="ArrivalTile"/>), not the native ranking point — DK2's finder measures
+    /// from the centred first slab (<see cref="DistanceToFirstSlabSquared"/>). The binary
+    /// keeps a centre pair on the room, but how it rounds an even side is unread, so the
+    /// bounding box's midpoint rounded down is <b>ours</b>. For an L-shape the midpoint
+    /// need not be a room tile, which is fine: this is a point to measure to, not a place
+    /// to stand.</summary>
     public static TilePos CentreTile(RoomInstance room)
     {
         return new TilePos((room.MinX + room.MaxX) / 2, (room.MinY + room.MaxY) / 2);
     }
 
     /// <summary>Squared distance, in position units, from where this creature stands
-    /// to the centre of a room's centre tile. Squared so it stays an integer; only the
-    /// ordering is used.</summary>
-    public static long DistanceToCentreSquared(RoomInstance room, CreatureState creature)
+    /// to the centre of the room's first slab — the point DK2's lair finder ranks by
+    /// (004E0470, 0x004E04F7-0x004E0528). Squared so it stays an integer; only the ordering
+    /// is used.</summary>
+    public static long DistanceToFirstSlabSquared(WorldState world, RoomInstance room, CreatureState creature)
     {
-        TilePos centre = CentreTile(room);
-        long dx = creature.PosX - CreatureState.CentreOf(centre.X);
-        long dy = creature.PosY - CreatureState.CentreOf(centre.Y);
+        TilePos first = world.TilePosition(SlabChain.FirstSlab(world, room));
+        long dx = creature.PosX - CreatureState.CentreOf(first.X);
+        long dy = creature.PosY - CreatureState.CentreOf(first.Y);
         return (dx * dx) + (dy * dy);
     }
 
