@@ -133,8 +133,10 @@ MineGoldHealth     -300 a game second, applied once a tick at a fifth of the
   -> a swing takes 60 health and frees 273 gold, measured in the original
   -> a seam is 11 swings and yields exactly 3000
 Imp maxGoldHeld    1400, full at 1400 - variable 74 (340) = 1060 (Q50)
-  -> four swings fill it (1090), so a seam is three trips: 1090, 1091, 819
+  -> four swings fill it (1091), so a seam is three trips: 1091, 1091, 818
 ```
+
+The per-swing rounding is recorded in [004971D0](functions/004971D0.md) (Q1595).
 
 The 1363-against-1400 near-miss is what pointed at Q47. The owner measured 273
 gold a swing, which puts a swing at 60 health — a fifth of `MineGoldHealth`'s
