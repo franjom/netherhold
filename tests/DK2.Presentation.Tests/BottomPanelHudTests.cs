@@ -159,6 +159,31 @@ public sealed class BottomPanelHudTests
             : [GuiButtonTarget.Trap(key.Value).ToString(), kind.ToString().ToLowerInvariant() + " " + key.Value], calls);
     }
 
+    /// <summary>Q2168: a slot's status line is its description; an unknown (<c>?</c>) slot writes nothing (<c>0x0042D84E</c>).</summary>
+    [InstallFact]
+    public void HoveringASpellSlotWritesItsDescription()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
+            [PlayerIds.FirstKeeper], fogOfWarEnabled: false);
+        byte imp = db.KeeperSpell("Create Imp")!.KeeperSpellId;
+        world.SetAvailability(PlayerIds.FirstKeeper, AvailabilityKind.Spell, imp, 4);
+        var view = new BottomPanelView(db, PlayerIds.FirstKeeper, (_, name) => name);
+        view.Capture(world);
+        var hud = new BottomPanelHud(new Art(), view);
+        Build(hud);
+        Click(hud, BottomPanelLayout.Tab((int)BottomPanelCategory.Spells));
+        HudRect slot = Build(hud).Draws.ToArray().Last(d => d.Image.Path == "icon " + imp).Rect;
+        hud.PointerMove(slot.X + slot.Width / 2, slot.Y + slot.Height / 2);
+        Assert.Equal("text 2212", hud.HoverText.TopStatus);
+
+        world.SetAvailability(PlayerIds.FirstKeeper, AvailabilityKind.Spell, imp, 2);
+        view.Capture(world);
+        Build(hud);
+        Assert.True(view.Choices.Single(c => c.Kind == BottomPanelChoiceKind.Spell && c.Key.Value == imp).Unknown);
+        Assert.Equal("", hud.HoverText.TopStatus);
+    }
+
     [Fact]
     public void ResizeCollapsesThePanelAndDropsTheStrip()
     {

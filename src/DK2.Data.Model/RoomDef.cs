@@ -108,6 +108,9 @@ public sealed record RoomDef
     public required ushort NameStringId { get; init; }
     public required ushort TooltipStringId { get; init; }
 
+    /// <summary>Text.str id of the build panel's description, record offset 0x37C, runtime <c>def+0x445</c> (<c>0x004EBDE5</c>).</summary>
+    public ushort DescriptionStringId { get; init; }
+
     /// <summary>The torch a wall facing this room's floor carries (wall-torches.md §4). Absent
     /// from a hand-built definition, which gets the balance defaults' torch.</summary>
     public RoomTorch? Torch { get; init; }

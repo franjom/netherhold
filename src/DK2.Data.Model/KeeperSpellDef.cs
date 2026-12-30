@@ -59,6 +59,9 @@ public sealed record KeeperSpellDef
     /// <summary>The shot's first datum, file <c>0xD0</c>. For Create Imp, the creature type.</summary>
     public int ShotData1 { get; init; }
 
+    /// <summary>Text.str id of the spell panel's description, file <c>0xE8</c> (runtime <c>+0x66</c>, <c>0x004F7DD7</c>).</summary>
+    public ushort DescriptionStringId { get; init; }
+
     /// <summary>The shot's second datum, file <c>0xD4</c>. For Create Imp, the level.</summary>
     public int ShotData2 { get; init; }
 

@@ -172,6 +172,23 @@ public sealed class WorldHoverTextTests
             new Dictionary<int, string> { [30] = "Imp", [29] = "%30", [74] = "80" }));
     }
 
+    /// <summary>Q2162: <c>0x0042EA10</c> asks the hovered creature's +0x2BC and never its owner.</summary>
+    [InstallTheory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ACreatureDroppedToDoAJobHasALightRedNameWhoeverOwnsIt(byte owner)
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
+            [PlayerIds.FirstKeeper], fogOfWarEnabled: false);
+        var tile = new TilePos(10, 10);
+        CreatureState creature = world.SpawnCreature(db, db.CreatureByName("Warlock")!.CreatureId, owner, tile);
+        var hit = new WorldHoverHit(WorldHoverKind.Creature, tile, creature.Id);
+        Assert.False(new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
+        creature.DroppedToDoJob = JobType.Research;
+        Assert.True(new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
+    }
+
     [InstallFact]
     public void UnknownTilesNeverRevealCreatureStatusAndNonOwnedRoomsUseTheOriginalWarning()
     {
@@ -186,7 +203,8 @@ public sealed class WorldHoverTextTests
         var fog = new WorldHoverText(database, strings.Resolve, PlayerIds.FirstKeeper);
         HoverTextSnapshot hidden = fog.Capture(world, new WorldHoverHit(WorldHoverKind.Creature, tile, 999));
         Assert.Equal("Fog of War", hidden.TooltipName);
-        Assert.Equal(strings.Resolve(2473), hidden.TopStatus);
+        // 0x0042D456 reads terrain 27's name, string 2472, for both.
+        Assert.Equal(strings.Resolve(2472), hidden.TopStatus);
         world.Tile(tile).SetExploredBy(PlayerIds.FirstKeeper);
         var visible = new WorldHoverText(database, strings.Resolve, PlayerIds.FirstKeeper);
         HoverTextSnapshot neutral = visible.Capture(world, new WorldHoverHit(WorldHoverKind.Tile, tile));

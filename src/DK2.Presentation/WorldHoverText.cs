@@ -14,7 +14,8 @@ namespace DK2.Presentation;
 
 public enum WorldHoverKind { None, Tile, Creature, Object, Door, Trap, Widget }
 public readonly record struct WorldHoverHit(WorldHoverKind Kind, TilePos Tile, int EntityId = 0);
-public readonly record struct HoverTextSnapshot(string TopStatus, string TooltipName, WorldHoverHit Hit)
+/// <param name="LightRed">A creature dropped to do a job, whoever owns it: DK2 draws the line and the popup light red (<c>0x0042EA10</c>).</param>
+public readonly record struct HoverTextSnapshot(string TopStatus, string TooltipName, WorldHoverHit Hit, bool LightRed = false)
 {
     public static HoverTextSnapshot Empty
     {
@@ -81,12 +82,16 @@ public sealed class WorldHoverText
         ref TileState tile = ref world.Tile(hit.Tile);
         if (world.FogOfWarEnabled && !tile.IsExploredBy(_viewer))
         {
-            return new HoverTextSnapshot(_resolve(2473), _resolve(348), hit);
+            // 0x0042D456: the line is terrain 27's name, not its description.
+            return new HoverTextSnapshot(_resolve(2472), _resolve(348), hit);
         }
 
         if (hit.Kind == WorldHoverKind.Creature && world.CreatureById(hit.EntityId) is { } creature)
         {
-            return Creature(creature, hit, personalName, world.GameMode);
+            return Creature(creature, hit, personalName, world.GameMode) with
+            {
+                LightRed = creature.DroppedToDoJob != JobType.None && !CreatureDeathRules.IsCorpse(creature),
+            };
         }
 
         if (hit.Kind == WorldHoverKind.Door && world.DoorById(hit.EntityId) is { } door

@@ -953,10 +953,9 @@ public sealed class BottomPanelHud
         }
 
         _hoverChoice = choice; _hoverCost = choice.Cost; _hoverUnknown = choice.Unknown; _hoverUpgraded = choice.Upgraded;
-        // Interface_FormatCostPopup (0x0042EA70): a stored special shows its plain name.
-        SetDescription(choice.Unknown ? "?" : choice.Kind == BottomPanelChoiceKind.Special ? choice.Name
-            : choice.Name + "  " + choice.Cost.ToString(CultureInfo.InvariantCulture));
-        // The same function's popup beside the pointer; an unknown slot gets none (ours: the formatter has no such arm).
+        // 0x0042D84E: an unknown slot writes nothing on the status line.
+        SetDescription(choice.Unknown ? "" : _view.Description(choice.Key, _art.Text));
+        // Interface_FormatCostPopup (0x0042EA70)'s popup beside the pointer; an unknown slot gets none (ours: the formatter has no such arm).
         _widgetHover = choice.Unknown ? HoverTextSnapshot.Empty
             : new HoverTextSnapshot(_descriptionText, BottomPanelCostPopup.Format(_art.Text, choice),
                 new WorldHoverHit(WorldHoverKind.Widget, default, BottomPanelCostPopup.SlotIdentity + _hovered));

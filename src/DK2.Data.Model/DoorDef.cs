@@ -40,6 +40,9 @@ public sealed record DoorDef
     /// (loader <c>0x004A7100</c>); the hover status <c>0x004A68C0</c> and popup <c>0x0042D4A0</c> read it.</summary>
     public ushort NameStringId { get; init; }
 
+    /// <summary>Text.str id of the workshop panel's description, record offset 0x23E, runtime <c>def+0xA3</c> (<c>0x004A774C</c>).</summary>
+    public ushort DescriptionStringId { get; init; }
+
     /// <summary>The sound category every sound of this door is requested in: the 32-byte name at record offset
     /// <c>0x248</c> (<c>DOOR_WOOD</c> ...), runtime <c>def+0xA9</c> (loader <c>0x004A7100</c>). Empty when the record has none.</summary>
     public string SoundCategory { get; init; } = string.Empty;

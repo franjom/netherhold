@@ -24,6 +24,7 @@ public static class KwdDoors
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(OffsetDeathEffectId), record.DeathEffectId);
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(OffsetManufactureRequired), record.ManufactureRequired);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(OffsetNameStringId), record.NameStringId);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(OffsetDescriptionStringId), record.DescriptionStringId);
         bytes[OffsetImpactKind] = record.ImpactKind;
         bytes[OffsetTrapTypeId] = record.TrapTypeId;
         KwdOverlay.Ascii(bytes, OffsetSoundCategory, 32, record.SoundCategory, Name(bytes, OffsetSoundCategory), trimmed: true);
@@ -42,6 +43,7 @@ public static class KwdDoors
     private const int OffsetDoorId = 0x244;
     private const int OffsetCrateObjectId = 0x246;
     private const int OffsetNameStringId = 0x23C;
+    private const int OffsetDescriptionStringId = 0x23E;
     private const int OffsetImpactKind = 0x226;
     private const int OffsetTrapTypeId = 0x227;
     private const int OffsetSoundCategory = 0x248;
@@ -90,6 +92,7 @@ public static class KwdDoors
             record.AsSpan(at + OffsetManufactureRequired)),
             Flags = (DoorFlags)record[at + OffsetFlags],
             NameStringId = U16(record, at + OffsetNameStringId),
+            DescriptionStringId = U16(record, at + OffsetDescriptionStringId),
             ImpactKind = record[at + OffsetImpactKind],
             TrapTypeId = record[at + OffsetTrapTypeId],
             SoundCategory = Name(record, at + OffsetSoundCategory),

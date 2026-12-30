@@ -31,6 +31,7 @@ public static class KwdKeeperSpells
         }
 
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(OffsetManaUpkeepPerSecond), (ushort)record.ManaUpkeepPerSecond);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(OffsetDescriptionStringId), record.DescriptionStringId);
         I32(OffsetManaCost, record.ManaCost);
         I32(OffsetCooldown, record.CooldownRaw);
         I32(OffsetShotData1, record.ShotData1);
@@ -50,6 +51,7 @@ public static class KwdKeeperSpells
     private const int OffsetLocationSelector = 0xEF;
     private const int OffsetTargetSelector = 0xDA;
     private const int OffsetFlags = 0xDC;
+    private const int OffsetDescriptionStringId = 0xE8;
 
     /// <summary>Mana per second the spell's result costs while it exists.</summary>
     // Found here by scanning for the measured 7; OpenKeeper independently names the
@@ -126,6 +128,7 @@ public static class KwdKeeperSpells
             TargetSelector = rec[b + OffsetTargetSelector],
             // 0x004F7CE0 copies runtime +0x54 from its intermediate at 0x154, which is file + 0x78.
             Flags = (KeeperSpellFlags)BinaryPrimitives.ReadUInt32LittleEndian(rec.AsSpan(b + OffsetFlags)),
+            DescriptionStringId = BinaryPrimitives.ReadUInt16LittleEndian(rec.AsSpan(b + OffsetDescriptionStringId)),
             ShotTypeId = rec[b + OffsetShotTypeId],
             ShotData1 = BinaryPrimitives.ReadInt32LittleEndian(rec.AsSpan(b + OffsetShotData1)),
             ShotData2 = BinaryPrimitives.ReadInt32LittleEndian(rec.AsSpan(b + OffsetShotData2)),

@@ -139,10 +139,11 @@ public sealed class HoverHud
             _tooltipWrap = wrap;
         }
         BuildBar(screen, bar);
-        BuildStatus(screen, seconds, top);
+        HudColor colour = snapshot.LightRed ? LightRed : HudColor.White;
+        BuildStatus(screen, seconds, colour, top);
         if (_delay.Visible(snapshot, ms, ShowCreatureTooltip))
         {
-            BuildTooltip(screen, bottom, pointer, cursorReach, snapshot.Hit.Kind == WorldHoverKind.Widget, top);
+            BuildTooltip(screen, bottom, pointer, cursorReach, snapshot.Hit.Kind == WorldHoverKind.Widget, colour, top);
         }
     }
 
@@ -160,6 +161,9 @@ public sealed class HoverHud
         return changed;
     }
 
+    /// <summary>Bytes 4B 4B FF, blue first (<c>0x0042EA39</c>).</summary>
+    private static readonly HudColor LightRed = new HudColor(255, 75, 75);
+
     private void BuildBar(HudScreen screen, HudFrame frame)
     {
         HudRect bar = BarBounds(screen);
@@ -170,7 +174,7 @@ public sealed class HoverHud
         frame.Add(new HudDraw(HudDrawKind.Quad, Cap, new HudRect(screen.VirtualWidth - 80, 0, 128, 128), HudColor.White));
     }
 
-    private void BuildStatus(HudScreen screen, float seconds, HudFrame frame)
+    private void BuildStatus(HudScreen screen, float seconds, HudColor colour, HudFrame frame)
     {
         HudRect strip = StatusBounds(screen);
         // Our choice, not DK2's: the text starts 12 pixels into the strip and stops 12 short of the iron end
@@ -198,7 +202,7 @@ public sealed class HoverHud
         var clip = new HudRect(clipLeft, strip.Y, Math.Min(clipWidth, strip.X + strip.Width - clipLeft), strip.Height);
         var text = new HudRect(clipLeft - screen.Virtual(_scroll), strip.Y + (strip.Height - screen.Virtual(height)) / 2,
             screen.Virtual(width), screen.Virtual(height));
-        HudQuads.Clipped(frame, HudImage.Of(_status), text, clip, HudColor.White);
+        HudQuads.Clipped(frame, HudImage.Of(_status), text, clip, colour);
     }
 
     /// <summary>0x0042E590's popup in a nine-piece text box, laid out in local pixels. In the world arm
@@ -208,7 +212,7 @@ public sealed class HoverHud
     /// on the pointer. It flips left of the pointer near the right edge; DK2 centres a flipped world popup too,
     /// which this does not do yet.</summary>
     private void BuildTooltip(HudScreen screen, float bottom, (float X, float Y) pointer, float cursorReach, bool overGui,
-        HudFrame frame)
+        HudColor colour, HudFrame frame)
     {
         if (_tooltip!.Text.Length == 0)
         {
@@ -242,6 +246,6 @@ public sealed class HoverHud
         }
 
         frame.Add(new HudDraw(HudDrawKind.Quad, HudImage.Of(_tooltip),
-            new HudRect((x + (width - textWidth) / 2) / scale, (y + padding) / scale, textWidth / scale, textHeight / scale), HudColor.White));
+            new HudRect((x + (width - textWidth) / 2) / scale, (y + padding) / scale, textWidth / scale, textHeight / scale), colour));
     }
 }
