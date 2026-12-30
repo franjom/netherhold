@@ -348,10 +348,10 @@ the one handler whose 0 result ends the update, where DK2 tests it at `0x004AB31
 state hashing or simulation draws. Scope, restored-pose fallback and remaining effect-engine
 work: [shot-effects.md section7](shot-effects.md#7-ours).
 
-**Not built, named (Q398):** height beyond the stored one — a creature's targeted cast keeps a height and a pitched,
-massless climb that only the possessed picks read (ADR-0728); gravity, the lob, the floor stop
-and the overlap box's height test are not built; the finder's chain
-holds only creatures and traps in ours, with a trap ranked after its tile's creatures and a
+**Remaining approximations (Q398):** a creature's targeted cast keeps a height and a pitched,
+massless climb read by possessed picks and live-creature overlap (ADR-0728);
+[004B5590](functions/004B5590.md) tracks the overlap implementation and remaining target-class gaps.
+Gravity, the lob and the floor stop are not built; the finder's chain holds only creatures and traps in ours, with a trap ranked after its tile's creatures and a
 creature's rank possibly a turn stale (ASSUMED, ADR-0754, Q761);
 objects and bodies as things hit (doors since ADR-0318, traps since ADR-0326) — a shot sent at a heart strikes within a
 quarter tile of its tile (ours, a stand-in: Q363); process type 28 (guided) and the unread

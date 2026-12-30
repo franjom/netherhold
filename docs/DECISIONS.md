@@ -7870,8 +7870,8 @@ rival's Sentry). None compared against an original capture.
 **Date:** 2026-10-03 · **Status:** accepted · scopes the plan's M7 row · Research: `shots.md` §4a, §6, §10; `boulder.md` §3; Q398, Q520
 
 **Context.** M7's definition of done is combat resolution, hero parties, hero gates, traps and doors.
-Its row also listed shot heights (Q398). No thing in the simulation has a vertical coordinate:
-creatures, objects, traps and shots are planar. Height is the moving-thing stepper's (`0x004B2030`)
+Its row also listed shot heights (Q398). At this decision, no thing in the simulation had a vertical
+coordinate: creatures, objects, traps and shots were planar. Height is the moving-thing stepper's (`0x004B2030`)
 gravity for a shot with mass (the Grenade alone of the creature shots), the lobbed launch, the aim's
 half-height and the overlap box's height test (`0x004B5590`) — one physics layer shared by every
 thing class. The Boulder's slap arm of `Object_ReactToSlap` (`0x0049C4ED`) is read: it rolls the boulder
@@ -7880,14 +7880,13 @@ flag (action 63) only; no command slaps any other object, and none carries the a
 (`0x004C0FE0`) passes, whose source is unread. The dispatcher's knockback and Hero Lair arms are unbuilt too.
 
 **Decision.** Shot height is not M7 work: it moves to M9 (Fidelity) as a named approximation of the
-flight, with Q398 its row; M7's combat is resolved in the plane, as every built shot already flies.
+flight, with Q398 its row; remaining height approximations are tracked there.
 The Boulder's slap waits for object slapping — the angle's source and the dispatcher's other arms
 (M8's hand and object work); nothing is built for it now. Disarming stays deferred under ADR-0329.
 
 **Consequences.** M7's row loses shot heights and keeps the owner's observations (Q513, Q520, Q524)
-as its open item; a flat shot may hit a thing whose box the height test would refuse, and the
-Grenade's lob is a straight line. Revisit when a vertical coordinate is introduced for any
-thing.
+as its open item. Live-creature overlap now reads height; remaining target-class and flight
+approximations are tracked in Q398 and `shots.md` §10.
 
 ## ADR-0343 — An aimed gold fetch is the ring scan too, so a pile in water is passed over
 **Date:** 2026-10-03 · **Status:** accepted · Research: `imp-task-priority.md` §2.2 and its kinds table; `functions/00468520.md`, `functions/0046B6D0.md`; Q144
@@ -17135,8 +17134,8 @@ shots had no height at all.
 shot's height and vertical velocity, set by the targeted cast's pitched launch
 and stepped each tick. Take a possessed move's height less the floor.
 
-**Consequences.** Hash/save458 adds the two shot fields. Collision stays flat:
-gravity, the floor stop and the overlap's height remain Q398.
+**Consequences.** Hash/save458 adds the two shot fields. Live-creature overlap now reads height;
+other target classes, gravity and the floor stop remain Q398 (`shots.md` §10).
 
 ## ADR-0729 - keep a creature's speed mode until the next speed call
 **Date:** 2026-11-10 | **Status:** accepted | **Systems:** combat, creatures, simulation-core
