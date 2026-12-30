@@ -102,7 +102,11 @@ public sealed class HudToolState
         input.CancelPointerGesture();
         input.CancelTool();
         PanelChoice = selection.Choice;
-        query?.Clear();
+        if (QueryTool)   // 0x004094C0 clears the query of its own mode 10 only; one left by the sell corner stays
+        {
+            query?.Clear();
+        }
+
         QueryTool = false; SelectedCorner = ClassicHudAction.None;
         Tool = selection.Tool == PlayerToolMode.BuildRoom ? DungeonToolMode.BuildRoom
             : selection.Tool == PlayerToolMode.CreateImp ? DungeonToolMode.CreateImp : DungeonToolMode.Hand;

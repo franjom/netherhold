@@ -500,9 +500,10 @@ public sealed class MessageTabsHud
     /// x 88, 264 and 440, bottom-anchored 20 up (widget anchor bit 4, 0x00528570).</summary>
     private void BuildPanel(HudFrame frame, int stripTop, bool indicators, (float X, float Y, bool LeftHeld) pointer)
     {
-        PlayerMessage? open = _objectiveOpen ? null : _view.Open;
-        _panelShown = open.HasValue && !_optionsOpen;
-        if (open is not PlayerMessage message) { _barHeld = 0; return; }
+        bool open = !_objectiveOpen && _view.BoxShown;
+        _panelShown = open && !_optionsOpen;
+        if (!open) { _barHeld = 0; return; }
+        if (_view.Open is not PlayerMessage message) { BuildEmptyPanel(frame, stripTop, indicators); return; }
         if (_shownId != message.Id || _shownHeight != _screen.Height || _panelText == null)
         {
             _shownId = message.Id; _shownHeight = _screen.Height;
@@ -541,15 +542,36 @@ public sealed class MessageTabsHud
             return;
         }
 
-        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-exit-00", "GUI\\Tabs\\Messages\\mt-exit-01",
-            ExitAction, new HudRect(x + 88, y + height - 108, 88, 88));
-        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-tick-00", "GUI\\Tabs\\Messages\\mt-tick-01",
-            TickAction, new HudRect(x + 264, y + height - 108, 88, 88));
+        CloseButtons(frame);
         if (_locate?.Invoke(message) is not null)
         {
             MessageButton(frame, "GUI\\Tabs\\Messages\\mt-goto-00", "GUI\\Tabs\\Messages\\mt-goto-01",
                 GotoAction, new HudRect(x + 440, y + height - 108, 88, 88));
         }
+    }
+
+    /// <summary>The queried creature is gone and no message was ever opened (0x004245B7, 0x004C53B0): the box at its
+    /// full height with its exit and tick alone.</summary>
+    private void BuildEmptyPanel(HudFrame frame, int stripTop, bool indicators)
+    {
+        _barHeld = 0;
+        if (!_panelShown)
+        {
+            return;
+        }
+
+        (int x, int y, int width, int height) = HudIndicatorLayout.MessagePanel(stripTop, TextScrollBar.Height, indicators);
+        _panel = new HudRect(x, y, width, height);
+        _hits.Add((PanelAction, _panel));
+        TextBoxFrame.Build(frame, _panel, _screen);
+        CloseButtons(frame);
+    }
+
+    private void CloseButtons(HudFrame frame)
+    {
+        float y = _panel.Y + _panel.Height - 108;
+        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-exit-00", "GUI\\Tabs\\Messages\\mt-exit-01", ExitAction, new HudRect(_panel.X + 88, y, 88, 88));
+        MessageButton(frame, "GUI\\Tabs\\Messages\\mt-tick-00", "GUI\\Tabs\\Messages\\mt-tick-01", TickAction, new HudRect(_panel.X + 264, y, 88, 88));
     }
 
     /// <summary>0x00414400 while enabled: arrows 64 square at the ends, the track stretched

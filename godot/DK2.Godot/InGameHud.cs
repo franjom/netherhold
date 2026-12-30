@@ -195,6 +195,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private HudHoverText? _hudHover;
     private CreatureOverview? _overviewView;
     private ClassicCreatureOverview? _overview;
+    /// <summary>Menu 40, which the message tabs and the creature query share.</summary>
+    private readonly DetailsMenu _detailsMenu = new DetailsMenu();
     private CreatureQueryView? _queryView;
     private ClassicCreatureQueryPanel? _queryPanel;
     /// <summary>The sound driver's music observer supplies the battle records read by the battle tab.</summary>
@@ -518,7 +520,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         AddChild(_overview);
         // Draw the query details over the overview.
         _identityNames = new InstallClassicCreatureNames(install);
-        _queryView = new CreatureQueryView(level.Database, _sources.Strings.Resolve, _viewer, _identityNames);
+        _queryView = new CreatureQueryView(level.Database, _sources.Strings.Resolve, _viewer, _identityNames, _detailsMenu);
         _queryPanel = new ClassicCreatureQueryPanel { Name = "CreatureQuery" };
         _queryPanel.Open(_art.Font, _sources.Texture);
         AddChild(_queryPanel);
@@ -539,7 +541,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _sources!.Texture);
         AddChild(_minimap);
         // Draw the tabs over the bottom panel and route their mouse presses first.
-        _messageView = new MessageTabsView(_viewer, level.Database);
+        _messageView = new MessageTabsView(_viewer, level.Database, _detailsMenu);
         var messageText = new MessageTextTables(_sources!, level.Database.Level?.TextTableId ?? 0, warning => GD.PushWarning(warning));
         InstallHudSources sources = _sources!;
         GameSimulation simulation = _simulation!;
@@ -1129,7 +1131,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Draw the game options after the save browser. The two never show together.
         _gameOptionsPanel!.Draw(_pointer);
         // Draw the full map last. The options menu hides it.
-        _queryPanel!.Draw(_queryView!.Capture(_simulation!.World), visibility, modal);
+        CreatureQuerySnapshot queried = _queryView!.Capture(_simulation!.World);
+        _queryPanel!.Draw(queried, visibility, modal || !_queryView.Shown);
         DrawPossessionHud(milliseconds);
     }
 
@@ -2463,7 +2466,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private bool PointerOverHud(Vector2 position, HudVisibility visibility)
     {
         return HudPointerMap.Over(new PointerPanels(this, position, visibility), fullMapVisible: _hudControls.FullMapVisible,
-            queryHasTarget: _queryView != null && _queryView.Target != CreatureQueryTarget.None, modal: _hudControls.Modal);
+            queryHasTarget: _queryView != null && _queryView.Shown, modal: _hudControls.Modal);
     }
 
     /// <summary>This scene's panels at one pointer, for <see cref="HudPointerMap"/>; a struct, so a query allocates nothing.</summary>

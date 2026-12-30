@@ -49,6 +49,18 @@ public sealed class HudToolStateTests
         return input;
     }
 
+    /// <summary>0x0041640E takes the sell tool without 0x004094C0, whose arm for it leaves menu 40 alone.</summary>
+    [Fact]
+    public void AQueryLeftBySellingOutlivesTheNextPanelChoice()
+    {
+        HudToolState state = Querying();
+        CreatureQueryView query = Query();
+        state.SelectCorner(ClassicHudAction.SelectSell, new PlayerInputTranslator(), Panel());
+        state.SelectPanelChoice(new BottomPanelSelection(Lair, PlayerToolMode.BuildRoom, RoomTypeId.Lair), new PlayerInputTranslator(), query);
+        Assert.Equal(Queried, query.Target);
+        Assert.True(query.Shown);
+    }
+
     /// <summary>A translator waiting for a special's creature: <see cref="PlayerInputTranslator.CancelTool"/> drops it.</summary>
     private static PlayerInputTranslator Targeting()
     {
