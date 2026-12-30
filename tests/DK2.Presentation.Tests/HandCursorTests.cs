@@ -303,4 +303,22 @@ public sealed class HandCursorTests
         feedback.Play(HandCursorKind.DropThing, 5000);
         Assert.Equal(HandCursorKind.DropThing, feedback.Resolve(HandCursorKind.Point, false, false, false, 5100));
     }
+
+    /// <summary>A second drop starts the hand over (0x0040E3CD-0x0040E3DA), though the first is not confirmed yet; neither
+    /// confirmation does.</summary>
+    [Fact]
+    public void ASecondDropClickStartsTheDropOverAndItsConfirmationsDoNot()
+    {
+        var feedback = new HandCursorFeedback();
+        feedback.PlayDropOnClick(1000);
+        int first = feedback.ClipOf(HandCursorKind.DropThing);
+        feedback.PlayDropOnClick(1150);
+        int second = feedback.ClipOf(HandCursorKind.DropThing);
+        Assert.NotEqual(first, second);
+        feedback.Play(HandCursorKind.DropThing, 1200);
+        feedback.Play(HandCursorKind.DropThing, 1300);
+        Assert.Equal(second, feedback.ClipOf(HandCursorKind.DropThing));
+        Assert.Equal(HandCursorKind.DropThing, feedback.Resolve(HandCursorKind.Point, false, false, false, 1600));
+        Assert.Equal(HandCursorKind.Point, feedback.Resolve(HandCursorKind.Point, false, false, false, 1640));
+    }
 }

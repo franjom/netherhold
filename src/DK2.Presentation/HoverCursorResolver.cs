@@ -169,7 +169,8 @@ public sealed class HoverCursorResolver
         // A tag drag is tool mode 1, the hand's or begun with a room chosen (0x004080FE): it draws nothing held (0x0040CFA8).
         bool tagging = _input.ExcavationPreviewTagged != null;
         PlayerToolMode active = tagging ? PlayerToolMode.Hand : _tools.ActiveTool;
-        // Only the ordinary Hand (mode 0) asks the hand of what it points at. A door, a trap, Sell and Query clear that channel
+        // The ordinary Hand (mode 0) asks the hand of what it points at. A special waiting for its target, DK2's mode 5
+        // with no arm of its own, counts as it here (Q2461). A door, a trap, Sell and Query clear that channel
         // and ask the point each frame, whatever is hovered or held (0x0040B3FB, 0x0040B52B, 0x0040B64E, 0x0040BB8C).
         bool plainHand = tagging || _tools.CageTool == HoverCageTool.Hand;
         bool digs = false;
@@ -228,8 +229,8 @@ public sealed class HoverCursorResolver
                 cursor = HandCursorKind.Dig;
             }
             // The hover id is tinted: own pickable creatures, own pickable or slappable objects and loose gold on own
-            // land, own doors and traps. 0x0040C290 sets it in every tool mode (0x0040C076), and the room, sell, door,
-            // trap and spell arms leave it.
+            // land, own doors and traps. 0x0040C290 sets it in every tool mode (0x0040C076). The room, door and trap arms
+            // leave it; Sell puts a door or trap on the tile in its place (0x0040B78A, not built, Q702).
             if (HoverTint.Applies(world, database, hit, _viewer))
             {
                 tinted = true;
@@ -240,12 +241,14 @@ public sealed class HoverCursorResolver
             {
                 placement = _tools.Placement(world, database, navigation, _viewer, tile, hit, frame.Gold, _input, _panel);
             }
-            // Mode 8 publishes a permitted creature to the same red hover pass (0x0040BA44).
-            if (hit.Kind == WorldHoverKind.Creature && _tools.SpellArmed(_input) && placement.Valid
+            // Mode 8: a permitted spell that targets a thing publishes a creature to the same red hover pass and nothing for
+            // anything else (0x0040BA44); a refused one and a place spell leave the hover id.
+            if (_tools.SpellArmed(_input) && placement.Valid
                 && database.KeeperSpellById(placement.SpellId) is { } spell
                 && KeeperSpellRules.TargetsAThing(spell.TargetSelector))
             {
-                tinted = true;
+                tinted = hit.Kind == WorldHoverKind.Creature;
+                blended &= tinted;
             }
             // The arms test the dig tag on a tile hover target (+0x1084 == 1, +0x1088 bit 0).
             placement = HoverCaged(placement, world, database, tile, digs);
@@ -315,7 +318,7 @@ public sealed class HoverCursorResolver
         }
 
         return new HoverFeedback(cursor, placement, hovered, sound, tinted, blended, device, dangle && holding,
-            _cursor.ClipOf(cursor));
+            cursor == HandCursorKind.SpellCast ? _spellCast.Clip : _cursor.ClipOf(cursor));
     }
 
     /// <summary>With no rectangle, the one-tile hover cage, most likely the Hand light's own (+0x33E,

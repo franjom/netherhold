@@ -266,6 +266,12 @@ public sealed class HoverCursorResolverTests
         // A command that is not a cast plays nothing.
         rig.Resolver.CastPosted(new SlapCreatureCommand(Keeper, 5), 700);
         Assert.Equal(HandCursorKind.SpellPoint, rig.Resolve(milliseconds: 710).Cursor);
+
+        // A second cast starts the hand over (0x0040E64D-0x0040E65A).
+        rig.Resolver.CastPosted(cast, 1000);
+        int first = rig.Resolve(milliseconds: 1000).Clip;
+        rig.Resolver.CastPosted(cast, 1200);
+        Assert.NotEqual(first, rig.Resolve(milliseconds: 1200).Clip);
     }
 
     [Fact]

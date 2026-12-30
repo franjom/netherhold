@@ -170,7 +170,7 @@ dropped back on a store it is deposited on landing, as DK2's state 5 does (ADR-0
 ## 5. What ours draws (2026-10-23)
 
 - `HoverTint` (src/DK2.Presentation/ObjectHoverHighlight.cs) is §2's hover-id rule; the
-  runner tints only what it accepts, in Hand mode off the HUD. With a creature held over a
+  runner tints only what it accepts, in every tool mode off the HUD (Q2204). With a creature held over a
   Torture Chamber, `HoverFeedback.DeviceTint` (`HeldCreatureDeviceTint`) draws instead of the pick.
 - `ObjectHoverHighlight` holds §1's texture rule; `ObjectView.HoverTexture` marks the gold
   arts.

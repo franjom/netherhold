@@ -193,12 +193,18 @@ public sealed class HandCursorFeedback
         }
 
         // The accepted-drop event confirming a drop the click already animated does not restart it.
-        if (kind == HandCursorKind.DropThing && _transient == HandCursorKind.DropThing && _clickDropAt is long clicked
-            && milliseconds - clicked < ClickDropConfirmMilliseconds)
+        if (kind == HandCursorKind.DropThing && _transient == HandCursorKind.DropThing && _clickDrops > 0
+            && milliseconds - _clickDropAt < ClickDropConfirmMilliseconds)
         {
-            _clickDropAt = null;
+            _clickDrops--;
             return;
         }
+
+        Start(kind, milliseconds, pointer);
+    }
+
+    private void Start(HandCursorKind kind, long milliseconds, FpPosition2? pointer)
+    {
 
         _transient = kind;
         _startedAt = milliseconds;
@@ -213,7 +219,8 @@ public sealed class HandCursorFeedback
     /// starts it afresh.</summary>
     private const long ClickDropConfirmMilliseconds = 1000;
 
-    private long? _clickDropAt;
+    private long _clickDropAt;
+    private int _clickDrops;
 
     /// <summary>A creature drop the input gate passed (<c>0x0040D8F0</c>): DK2 requests DropThing as it submits the
     /// drop (<c>0x0040DAB0</c> from the click arm of <c>0x00408EE0</c>), not when the drop executes, so the hand opens on
@@ -221,8 +228,10 @@ public sealed class HandCursorFeedback
     /// of DK2, Q907).</summary>
     public void PlayDropOnClick(long milliseconds)
     {
-        Play(HandCursorKind.DropThing, milliseconds);
+        // Every click starts the drop over (0x0040E3CD), one made before the last was confirmed too.
+        _clickDrops = milliseconds - _clickDropAt < ClickDropConfirmMilliseconds ? _clickDrops + 1 : 1;
         _clickDropAt = milliseconds;
+        Start(HandCursorKind.DropThing, milliseconds, null);
     }
 
     /// <summary>The per-frame step of the cursor channel (<c>0x0040AAE0</c>): the slap's sound at frame 3,
@@ -252,7 +261,8 @@ public sealed class HandCursorFeedback
 
     /// <summary>The state drawn in the ordinary Hand mode. <c>0x0040ACD0</c> draws the contextual channel before the base one
     /// (<c>0x0040ADA1</c>-<c>0x0040ADCF</c>): the slap and the tag, then what the hover asks (the pickaxe, the pickup hand, the
-    /// GUI's small finger) stand before the drop and the carrying hand.</summary>
+    /// GUI's small finger) stand before the drop and the carrying hand. Over the GUI DK2's small finger ends a tag at once and a
+    /// slap past frame 3; ours plays them out (Q2291).</summary>
     public HandCursorKind Resolve(HandCursorKind hover, bool holding, bool gold, bool primaryHeld, long milliseconds,
         FpPosition2? pointer = null)
     {
@@ -297,10 +307,14 @@ public sealed class SpellCastCursor
     public const byte PossessionSpellId = 2;
     private long _startedAt = -1;
 
+    /// <summary>Numbers the casts: each starts the hand over (<c>0x0040E64D</c>-<c>0x0040E65A</c>).</summary>
+    public int Clip { get; private set; }
+
     public void Play(byte spellId, long milliseconds)
     {
         if (spellId != PossessionSpellId)
         {
+            Clip++;
             _startedAt = milliseconds;
         }
     }
