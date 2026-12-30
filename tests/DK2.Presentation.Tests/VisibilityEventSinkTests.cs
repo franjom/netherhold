@@ -25,6 +25,24 @@ public sealed class VisibilityEventSinkTests
         Assert.Equal(new[] { false, true }, received);
     }
 
+    /// <summary>A cast of Sight of Evil makes effect 45 at its tile's corner, two tiles high, for the caster's view alone
+    /// (0x004485BA-0x004485FA, Q2436), once the region shows the tile.</summary>
+    [Fact]
+    public void ACastOfSightMakesItsSparkleForTheCaster()
+    {
+        (GameSimulation? simulation, WorldView? view) = Fixture();
+        var events = new ListEventSink();
+        var sink = new VisibilityEventSink(view, simulation.World, new PlayerId(1), events);
+
+        sink.Emit(Sight(simulation.CurrentTick, new TilePos(10, 12), 2));
+        Assert.DoesNotContain(events.Events, e => e.EffectRequest is not null);
+
+        sink.Emit(Sight(simulation.CurrentTick, new TilePos(10, 12), 1));
+        ViewEffectRequest sparkle = Assert.Single(events.Events, e => e.EffectRequest is not null).EffectRequest!.Value;
+        Assert.Equal((new EffectId(45), new PlayerId(1)), (sparkle.EffectId, sparkle.Owner));
+        Assert.Equal(new FpPosition3(new Fp32(10 << 12), new Fp32(12 << 12), new Fp32(0x2000)), sparkle.Position);
+    }
+
     [Fact]
     public void ReplacementRegionIsAppliedBeforeForwardingItsEvent()
     {
@@ -90,7 +108,11 @@ public sealed class VisibilityEventSinkTests
 
         public void Emit(in SimEvent simEvent)
         {
-            _received.Add(_view.CanShowTile(_world, _tile));
+            // The cast's own sparkle, which the sink adds, is not one of the events under test.
+            if (simEvent.EffectRequest is null)
+            {
+                _received.Add(_view.CanShowTile(_world, _tile));
+            }
         }
     }
 

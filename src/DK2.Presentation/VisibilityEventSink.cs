@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
 
@@ -11,6 +12,8 @@ namespace DK2.Presentation;
 /// Caller exclusively owns the world and view during event delivery.</summary>
 public sealed class VisibilityEventSink : ISimulationEventSink
 {
+    /// <summary>Made by the presentation as the region is registered (<c>0x004485F5</c>); the shot's own effect ids are all 0.</summary>
+    private static readonly EffectId SightOfEvilSparkle = new EffectId(45);
     private readonly WorldView _view;
     private readonly Func<WorldState> _world;
     private readonly PlayerId _viewer;
@@ -44,7 +47,16 @@ public sealed class VisibilityEventSink : ISimulationEventSink
     {
         WorldState current = _world();
         _view.SetPossessionView(current.Player(_viewer).PossessedCreatureId != 0);
-        _view.ApplySightRegion(simEvent, current);
+        bool sight = _view.ApplySightRegion(simEvent, current);
         _downstream?.Emit(simEvent);
+        if (sight && _downstream != null)
+        {
+            TilePos tile = simEvent.SightRegion!.Value.Position;
+            var corner = new FpPosition3(new Fp32(tile.X << 12), new Fp32(tile.Y << 12), new Fp32(0x2000));
+            _downstream.Emit(new SimEvent(simEvent.Tick, "view", "effect_requested", "")
+            {
+                EffectRequest = new ViewEffectRequest(SightOfEvilSparkle, _viewer, corner),
+            });
+        }
     }
 }
