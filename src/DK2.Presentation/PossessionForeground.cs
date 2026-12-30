@@ -53,12 +53,14 @@ public sealed class PossessionForeground
                 return;
             }
 
+            // 0x00410238: without a second swing the first is drawn and the alternation, which outlives the
+            // creature it was set for, is left alone.
+            kind = definition.FirstPersonMelee1;
             if (definition.FirstPersonMelee2 != PossessionForegroundKind.None)
             {
                 _alternate = !_alternate;
+                kind = _alternate ? definition.FirstPersonMelee2 : definition.FirstPersonMelee1;
             }
-
-            kind = _alternate ? definition.FirstPersonMelee2 : definition.FirstPersonMelee1;
         }
         else if ((controls.Selection & 6) == 4 && definition.SecondaryAbility == PossessionAbilityKind.Hypnosis)
         {

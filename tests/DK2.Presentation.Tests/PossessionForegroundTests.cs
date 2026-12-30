@@ -36,6 +36,30 @@ public sealed class PossessionForegroundTests
         Assert.Null(foreground.Sample(3).Resource);
     }
 
+    /// <summary>The alternation is the interface's (+0x13D3) and outlives the creature, but a creature with no second swing
+    /// (+0x680 zero) always draws its first and leaves the word alone (0x00410238-0x0041023F, Q2240).</summary>
+    [InstallFact]
+    public void ACreatureWithOneSwingShowsItAfterATwoSwingCreatureLeftTheAlternationSet()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        CreatureDef two = database.CreatureById(8) with
+        { FirstPersonMelee1 = PossessionForegroundKind.LeftPunch, FirstPersonMelee2 = PossessionForegroundKind.RightPunch };
+        CreatureDef one = two with { FirstPersonMelee1 = PossessionForegroundKind.ClubSmash, FirstPersonMelee2 = PossessionForegroundKind.None };
+        var creature = new CreatureState { CreatureTypeId = 8, TimeLastUsedMelee = CreatureState.NeverUsed };
+        var controls = new PossessionControls();
+        var foreground = new PossessionForeground();
+        string? Swing(CreatureDef definition, long at)
+        {
+            foreground.Fire(database, creature, definition, controls, at, 10000);
+            return foreground.Sample(at).Resource;
+        }
+
+        Assert.Equal("R-Punch", Swing(two, 0));
+        Assert.Equal("Club_Smash", Swing(one, 1));
+        Assert.Equal("Club_Smash", Swing(one, 2));
+        Assert.Equal("L-Punch", Swing(two, 3));
+    }
+
     [InstallFact]
     public void MeshFadeUsesRgbOnceRatherThanSquaringItThroughCanvasAlpha()
     {
