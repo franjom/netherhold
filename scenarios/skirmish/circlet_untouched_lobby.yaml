@@ -9,7 +9,7 @@ question: >
   and the game going on?
 map: campaign:Circlet
 seed: 12345
-duration_ticks: 600
+duration_ticks: 800
 viewing_player: 3
 skirmish: {}
 setup:

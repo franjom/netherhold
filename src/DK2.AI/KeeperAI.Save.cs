@@ -65,7 +65,7 @@ public sealed partial class KeeperAIState
             Tile(w, deposit.Centre); w.Write(deposit.GoldAmount);
         }
 
-        w.Write(CurrentGoldArea); w.Write(MineRadius);
+        w.Write(CurrentGoldArea); w.Write(WalkAxis);
     }
 
     internal void Read(BinaryReader r)
@@ -101,7 +101,7 @@ public sealed partial class KeeperAIState
             GoldDeposits.Add(new GoldDeposit(Tile(r), r.ReadInt32()));
         }
 
-        CurrentGoldArea = r.ReadInt32(); MineRadius = r.ReadInt32();
+        CurrentGoldArea = r.ReadInt32(); WalkAxis = r.ReadInt32();
     }
 
     private static void Tile(BinaryWriter w, TilePos tile)

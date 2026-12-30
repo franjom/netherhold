@@ -27,8 +27,8 @@ public sealed partial class KeeperAI
     /// <summary>Ticks after tagging before every gold tag is removed (§5.9).</summary>
     public const int UntagGoldAfterTicks = 240;
 
-    /// <summary>The gold seam is mined in an expanding square until this radius (§5.2, task 6).</summary>
-    public const int MineMaxRadius = 6;
+    /// <summary>Task 6's spiral ends after its x leg of this length (<c>0x004FDB30</c>).</summary>
+    public const int MineLastLeg = 7;
 
     private readonly KeeperAIParameters _p;
     private SimRandom _rng;
@@ -403,8 +403,7 @@ public sealed partial class KeeperAI
                 break;
 
             case KeeperTask.MineSeam:
-                budget--;
-                MineSeam(view, commands);
+                MineSeam(view, commands, ref budget);
                 break;
 
             case KeeperTask.DigPath:
@@ -495,6 +494,7 @@ public sealed partial class KeeperAI
                 State.RectangleHeight = grown.Height;
                 State.RectangleStart = grown.Origin;
                 State.RectangleStepX = State.RectangleStepY = 1;
+                State.WalkAxis = KeeperAIState.AxisX;
                 State.JoinPathPending = false; // the cursor is the rectangle's corner: no path
                 State.BeginTask(KeeperTask.DigRectangle, State.NextTask);
                 return true;
@@ -520,6 +520,7 @@ public sealed partial class KeeperAI
             State.RectangleStart = found.Start;
             State.RectangleStepX = found.StepX;
             State.RectangleStepY = found.StepY;
+            State.WalkAxis = KeeperAIState.AxisX;
             State.JoinPathStart = found.JoinPoint;
             State.JoinPathEnd = State.SearchOrigin;
             State.JoinPathPending = true;
@@ -756,30 +757,57 @@ public sealed partial class KeeperAI
         KeeperRoomView? from = view.NearestOwnRoomByPosition(State.DigRoomAt);
         State.DigRoomAtCurrent = from is null ? view.Heart!.Value : view.PositionOf(from);
         State.WallHug = false;
-        State.MineRadius = 0;
         State.BeginTask(KeeperTask.DigPath, KeeperTask.MineSeam);
     }
 
-    /// <summary>Task 6 (<c>0x004FD750</c>): tag gold in a square ring around the stored target,
-    /// one radius a pass.</summary>
-    private void MineSeam(KeeperView view, List<PlayerCommand> commands)
+    /// <summary>Task 6 (<c>0x004FD750</c>): a square spiral out from the target, one tile an
+    /// allowance, gone on with next turn, over when an x leg ends with the legs at
+    /// <see cref="MineLastLeg"/>: 49 tiles, 7x7. Every gold tile passed restarts the untag clock,
+    /// tagged already or not.</summary>
+    /// <remarks>A path that ended short of the target leaves the cursor elsewhere, and the walk goes
+    /// on from there with whatever step and leg lengths task 6 or a site search left (DK2-191). The
+    /// lengths are bytes in DK2, so a leg of 0 takes 256 steps.</remarks>
+    private void MineSeam(KeeperView view, List<PlayerCommand> commands, ref int budget)
     {
-        TilePos c = State.DigRoomAt;
-        int r = State.MineRadius;
         var tiles = new List<TilePos>();
-        for (int y = c.Y - r; y <= c.Y + r; y++)
+        if (State.DigRoomAtCurrent == State.DigRoomAt)
         {
-            for (int x = c.X - r; x <= c.X + r; x++)
-            {
-                if (Math.Max(Math.Abs(x - c.X), Math.Abs(y - c.Y)) != r)
-                {
-                    continue;
-                }
+            budget--;
+            MineTile(view, tiles);
+            State.DigRoomAtCurrent = new TilePos(State.DigRoomAt.X + 1, State.DigRoomAt.Y);
+            (State.RectangleStepX, State.RectangleStepY) = (0, 1);
+            (State.RectangleWidth, State.RectangleHeight) = (1, 1);
+            State.WalkAxis = KeeperAIState.AxisY;
+        }
 
-                var t = new TilePos(x, y);
-                if (view.IsGoldRock(t) && view.Terrain(t).IsTaggable && !view.IsTaggedByMe(t))
+        while (budget > 0 && State.Task == KeeperTask.MineSeam)
+        {
+            budget--;
+            MineTile(view, tiles);
+            TilePos at = State.DigRoomAtCurrent;
+            if (State.WalkAxis == KeeperAIState.AxisY)
+            {
+                State.DigRoomAtCurrent = new TilePos(at.X, at.Y + State.RectangleStepY);
+                State.RectangleHeight = (byte)(State.RectangleHeight - 1);
+                if (State.RectangleHeight == 0)
                 {
-                    tiles.Add(t);
+                    State.RectangleWidth = State.RectangleHeight = (byte)(State.RectangleWidth + 1);
+                    State.RectangleStepX = -State.RectangleStepY;
+                    State.WalkAxis = KeeperAIState.AxisX;
+                }
+                continue;
+            }
+
+            State.DigRoomAtCurrent = new TilePos(at.X + State.RectangleStepX, at.Y);
+            State.RectangleWidth = (byte)(State.RectangleWidth - 1);
+            if (State.RectangleWidth == 0)
+            {
+                State.RectangleWidth = State.RectangleHeight;
+                State.RectangleStepY = State.RectangleStepX;
+                State.WalkAxis = KeeperAIState.AxisY;
+                if ((sbyte)State.RectangleHeight >= MineLastLeg)
+                {
+                    State.BeginTask(KeeperTask.Decide);
                 }
             }
         }
@@ -787,13 +815,22 @@ public sealed partial class KeeperAI
         if (tiles.Count > 0)
         {
             commands.Add(new TagTilesCommand(PlayerId, tiles, true));
-            State.UntagGoldCounter = UntagGoldAfterTicks;
+        }
+    }
+
+    /// <summary>Task 6 on the cursor's tile: gold that can be tagged is tagged.</summary>
+    private void MineTile(KeeperView view, List<TilePos> tiles)
+    {
+        TilePos at = State.DigRoomAtCurrent;
+        if (!view.IsGoldRock(at) || !view.Terrain(at).IsTaggable)
+        {
+            return;
         }
 
-        if (++State.MineRadius > MineMaxRadius)
+        State.UntagGoldCounter = UntagGoldAfterTicks;
+        if (!view.IsTaggedByMe(at) && !tiles.Contains(at))
         {
-            State.MineRadius = 0;
-            State.BeginTask(KeeperTask.Decide);
+            tiles.Add(at);
         }
     }
 

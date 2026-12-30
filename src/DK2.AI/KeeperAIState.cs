@@ -124,8 +124,8 @@ public sealed partial class KeeperAIState
     /// <c>+0x8F</c>/<c>+0x90</c>), x inner: the site search's unflipped corner, or the top-left
     /// with steps of 1 for an expansion.</summary>
     public TilePos RectangleStart;
-    public int RectangleStepX = 1;
-    public int RectangleStepY = 1;
+    public int RectangleStepX;
+    public int RectangleStepY;
 
     /// <summary>Where the site search's outward walk stopped (<c>+0x82</c>), the joining path's end.</summary>
     public TilePos JoinPathStart;
@@ -149,8 +149,13 @@ public sealed partial class KeeperAIState
     /// <summary>DK2's <c>+0x9A</c>, which only creation and the two gold arms write, always as 0.</summary>
     public int CurrentGoldArea;
 
-    /// <summary>Radius of the square being tagged around the current deposit (task 6).</summary>
-    public int MineRadius;
+    public const int AxisX = 1;
+    public const int AxisY = 2;
+
+    /// <summary>The axis of the leg task 6 is on (<c>+0x91</c>), <see cref="AxisX"/> after a site
+    /// search and 0 at creation. Task 6 keeps its steps and leg lengths in the rectangle's fields, as
+    /// DK2 does (<c>+0x8F</c>, <c>+0x90</c>, <c>+0x92</c>, <c>+0x93</c>).</summary>
+    public int WalkAxis;
 
     public void BeginTask(KeeperTask task, KeeperTask next = KeeperTask.Decide)
     {
