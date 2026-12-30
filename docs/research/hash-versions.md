@@ -19,6 +19,8 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**666** - `0x2C5400EB4E4E46CB`. FormatVersion also 666. Call to Arms and the spells' recharge: a held flag is free and a releasing one charged (Q1443, [004C0090](functions/004C0090.md)); a cast beside a held flag makes a flag that removes itself; what a shot makes stands at the shot's exact point (Q2273); a flag put down calls again and a Temple's pool takes it (Q1872, [0049EF90](functions/0049EF90.md), [0049F600](functions/0049F600.md)); the keeper frame holds the recharge of a spell its keeper cannot pay for (Q1892, [004BB2A0](functions/004BB2A0.md)). No fields added; saves and journals from 665 are refused. The pin moves with the version only.
+
 **665** - `0xEE3308083D1D7B8D`. FormatVersion also 665. Q1824 ranks Lair candidates by distance to their centred first slab ([004E0470](functions/004E0470.md)); arrival/reach approximation and tie/precision limits remain Q1825/Q1828. No fields added; saves and journals from 664 are refused. STRICT500 pin measured.
 
 **664** - `0x01D360631C6A7E13`. FormatVersion also 664. Q1595 pays finite-seam mining swings as separately divided remaining-health gold shares ([004971D0](functions/004971D0.md)); a 3000/660 seam starts at 273 and pays 3000 in total. Gems and state layout are unchanged; saves and journals from 663 are refused. STRICT500 pin measured.
