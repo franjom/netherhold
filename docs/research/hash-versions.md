@@ -19,6 +19,8 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**665** - `0xEE3308083D1D7B8D`. FormatVersion also 665. Q1824 ranks Lair candidates by distance to their centred first slab ([004E0470](functions/004E0470.md)); arrival/reach approximation and tie/precision limits remain Q1825/Q1828. No fields added; saves and journals from 664 are refused. STRICT500 pin measured.
+
 **664** - `0x01D360631C6A7E13`. FormatVersion also 664. Q1595 pays finite-seam mining swings as separately divided remaining-health gold shares ([004971D0](functions/004971D0.md)); a 3000/660 seam starts at 273 and pays 3000 in total. Gems and state layout are unchanged; saves and journals from 663 are refused. STRICT500 pin measured.
 
 **663** - `0xD92C62246F45BA03`. FormatVersion also 663. Q1403 preserves the state 1 idle turn after a failed book/Special delivery or a Lair delivery ([00466CB0](functions/00466CB0.md), [00466F30](functions/00466F30.md), [00468420](functions/00468420.md)); successful Library storage still ends in 10. No fields added; saves and journals from 662 are refused. STRICT500 pin measured.

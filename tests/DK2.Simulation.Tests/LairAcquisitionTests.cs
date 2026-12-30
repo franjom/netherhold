@@ -308,6 +308,46 @@ public class LairAcquisitionTests
     }
 
     [Fact]
+    public void TheLairNearestByItsFirstSlabIsChosenOverTheOneNearestByCentre()
+    {
+        // Q1824: DK2 ranks Lairs by distance to each room's first slab
+        // (004E0470, 0x004E04F7-0x004E0528), not its bounding-box centre. This
+        // layout makes the two rankings disagree: room A's centre (6,2) lies
+        // 16 square tiles from the creature, while its first slab (4,1) lies
+        // 5; room B's centre is its first slab (3,5), 10 square tiles away.
+        // The old centre metric chose B; the first-slab metric must choose A.
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        var events = new ListEventSink();
+
+        Lair(db, world, 4, 1, 8, 3);
+        Lair(db, world, 3, 5, 3, 6);
+        Corridor(world, 4, 3, 3);
+
+        RoomInstance roomA = RoomIndex.RoomAt(world, db, Index(world, 4, 1))!;
+        RoomInstance roomB = RoomIndex.RoomAt(world, db, Index(world, 3, 5))!;
+
+        // Two distinct free Lairs, each with its first slab where the layout says.
+        Assert.NotSame(roomA, roomB);
+        Assert.Equal(15, roomA.TileCount);
+        Assert.Equal(2, roomB.TileCount);
+        Assert.True(LairRules.HasFreeSlot(world, db, roomA));
+        Assert.True(LairRules.HasFreeSlot(world, db, roomB));
+        Assert.Equal(new TilePos(4, 1), world.TilePosition(SlabChain.FirstSlab(world, roomA)));
+        Assert.Equal(new TilePos(3, 5), world.TilePosition(SlabChain.FirstSlab(world, roomB)));
+
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
+        Walking(db, world, events).Run(Second * 15);
+
+        // The bed must stand in A, on whatever tile the room-point draw picks.
+        TilePos bed = BedOf(world, db, goblin);
+        Assert.True(roomA.Contains(Index(world, bed.X, bed.Y)));
+
+        SimEvent sought = Assert.Single(events.Events, e => e.Kind == "lair_sought");
+        Assert.Contains("preferred", sought.Detail);
+    }
+
+    [Fact]
     public void ALairHoldingABedOfTheOtherSideIsPassedOverForAFartherOne()
     {
         // Q151. The near lair has a free tile and a Goblin's bed in it; a hero
