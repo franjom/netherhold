@@ -211,6 +211,51 @@ public class KeeperGoldStepTests
         Assert.Equal(6 * 1000, world.Objects.Where(o => o.ObjectTypeId == FloorGold.FloorGoldObjectId).Sum(o => o.GoldHeld));
     }
 
+    [Theory]
+    [InlineData(KeeperTask.Decide)]
+    [InlineData(KeeperTask.Done)]
+    public void NoGoldStepWhileAnyGoldIsStillMarked(KeeperTask task)
+    {
+        // 0x00501158 (task 0) and 0x005011D1 (task 4) both want the pool's kind-2 count at 0.
+        WorldState world = ShortOfGold();
+        AddSeam(world);
+        world.Tile(new TilePos(15, 6)).TaggedBy = PlayerMask.None.With(Keeper);
+        KeeperAI keeper = Keeper1();
+        keeper.State.GoldDeposits.Add(new GoldDeposit(new TilePos(15, 5), 9 * 1024));
+        keeper.State.BeginTask(task);
+
+        Assert.Empty(keeper.Think(Db, world).OfType<CastSpellAtPlaceCommand>());
+        Assert.Equal(KeeperTask.Decide, keeper.State.Task);
+
+        world.Tile(new TilePos(15, 6)).TaggedBy = PlayerMask.None;
+        keeper.State.BeginTask(task);
+        keeper.Think(Db, world);
+        Assert.Equal(KeeperTask.RouteToGold, keeper.State.Task);
+    }
+
+    /// <summary>The untag clock takes off the newest gold mark alone: the entry DK2's loop would go on
+    /// from has just been freed (<c>0x00500CB6</c>-<c>0x00500D48</c>, DK2-186).</summary>
+    [Fact]
+    public void TheUntagClockTakesOffTheNewestGoldMarkAndLeavesTheRest()
+    {
+        WorldState world = ShortOfGold();
+        AddSeam(world);
+        var sim = new GameSimulation(Db, world, 1, [new TileTagSystem()]);
+        sim.Tick(InputFrame.Of(new TagTilesCommand(Keeper, [new(16, 6), new(14, 4), new(15, 5)], true)));
+        KeeperAI keeper = Keeper1();
+        keeper.State.UntagGoldCounter = 2;
+
+        Assert.Empty(keeper.Think(Db, world).OfType<TagTilesCommand>());
+        TagTilesCommand off = Assert.Single(keeper.Think(Db, world).OfType<TagTilesCommand>());
+        Assert.Equal((false, new TilePos(15, 5)), (off.Tagged, Assert.Single(off.Tiles)));
+
+        sim.Tick(InputFrame.Of(off));
+        for (int i = 0; i < KeeperAI.UntagGoldAfterTicks * 2; i++)
+        {
+            Assert.Empty(keeper.Think(Db, world).OfType<TagTilesCommand>());
+        }
+    }
+
     /// <summary>A keeper who cannot afford a 9-tile Treasury (450) with 100 gold: the room planner's
     /// cost arm (<c>0x004FC9AE</c>) runs instead of the gold step.</summary>
     private static WorldState CannotAffordARoom()

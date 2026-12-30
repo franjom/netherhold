@@ -10,7 +10,7 @@ using DK2.Simulation.Commands;
 namespace DK2.AI;
 
 /// <summary>The room messages' arms of the keeper's message walk (<c>0x004FA400</c>): 41 asks for a
-/// room, 42 first removes every gold-dig tag and then asks for more space by
+/// room, 42 first removes the newest gold-dig tag and then asks for more space by
 /// <c>BuildNewRoomWhenMoreSpaceRequired</c>. A request becomes <c>NextRoomToBuild</c>, which the room
 /// planner takes on its next pass (docs/KEEPER_AI.md §5.3, computer-keeper-messages.md §3).</summary>
 /// <remarks>Each arm returns whether DK2 marks the message handled. An unavailable room is handled
@@ -26,20 +26,17 @@ public sealed class KeeperRoomRequests
     private readonly KeeperAIState _state;
     private readonly KeeperAIParameters _p;
     private readonly Func<byte, bool> _isAvailable;
-    private readonly List<PlayerCommand> _commands;
-    private bool _goldUntagged;
+    private readonly KeeperGoldMarks _goldMarks;
 
-    /// <param name="goldUntagged">Whether this tick already removed every gold-dig tag, so another
-    /// removal would find no task left to untag.</param>
+    /// <param name="goldMarks">The turn's gold marks, which each message 42 takes one from.</param>
     public KeeperRoomRequests(KeeperView view, KeeperAIState state, KeeperAIParameters parameters,
-        Func<byte, bool> isAvailable, List<PlayerCommand> commands, bool goldUntagged = false)
+        Func<byte, bool> isAvailable, KeeperGoldMarks goldMarks)
     {
         _view = view;
         _state = state;
         _p = parameters;
         _isAvailable = isAvailable;
-        _commands = commands;
-        _goldUntagged = goldUntagged;
+        _goldMarks = goldMarks;
     }
 
     /// <summary>Message 41: the room in Data1, as asked.</summary>
@@ -49,7 +46,7 @@ public sealed class KeeperRoomRequests
         return Request((byte)message.Data1);
     }
 
-    /// <summary>Message 42. The gold untag runs before the room is looked at, for every room type. Its
+    /// <summary>Message 42. The gold untag (<c>0x004FA7C0</c>) runs before the room is looked at, for every room type. Its
     /// failure ends a Treasury's request, still handled; any other room goes on to the policy: 0 asks
     /// to expand, 2 drops the message, 1 and 3 ask for a new room.</summary>
     /// <param name="untagRefused">What <c>0x004FA7C0</c> reports: an untag the action table refused on
@@ -59,7 +56,7 @@ public sealed class KeeperRoomRequests
     {
         ReleasePortalPlaceholder();
         byte request = (byte)message.Data1;
-        UntagGoldDigs();
+        _goldMarks.UnmarkNewest();
         if (untagRefused && request == (byte)RoomTypeId.Treasury)
         {
             return true;
@@ -147,29 +144,5 @@ public sealed class KeeperRoomRequests
             _state.NextRoomToBuildSet = true;
         }
         return true;
-    }
-
-    /// <summary><c>0x004FA7C0</c>: action 41 on every task of kind 2, the keeper's gold-dig tags.</summary>
-    private void UntagGoldDigs()
-    {
-        if (_goldUntagged)
-        {
-            return;
-        }
-
-        _goldUntagged = true;
-        var tiles = new List<TilePos>();
-        for (int i = 0; i < _view.TileCount; i++)
-        {
-            TilePos p = _view.FromIndex(i);
-            if (_view.IsTaggedByMe(p) && _view.IsGoldRock(p))
-            {
-                tiles.Add(p);
-            }
-        }
-        if (tiles.Count > 0)
-        {
-            _commands.Add(new TagTilesCommand(_view.PlayerId, tiles, false));
-        }
     }
 }

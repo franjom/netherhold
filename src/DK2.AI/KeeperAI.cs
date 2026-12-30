@@ -97,8 +97,9 @@ public sealed partial class KeeperAI
             State.WallHug = false;
         }
 
-        // 3. Gold tags come off when their timer runs out.
-        bool goldUntagged = UntagGold(view, commands);
+        // 3. A gold tag comes off when the timer runs out.
+        var goldMarks = new KeeperGoldMarks(view, commands);
+        UntagGold(goldMarks);
 
         // 4. The attack and Call to Arms countdowns.
         if (State.CannotAttackCounter != 0)
@@ -112,7 +113,7 @@ public sealed partial class KeeperAI
         }
 
         // 5. The message walk, then 6. the head event, which spends the whole tick when it runs.
-        var rooms = new KeeperRoomRequests(view, State, _p, RoomAvailable(view), commands, goldUntagged);
+        var rooms = new KeeperRoomRequests(view, State, _p, RoomAvailable(view), goldMarks);
         var mood = new KeeperMoodRemedies(view, State, _p, _rng, commands);
         var responder = new KeeperThreatResponder(view, State, _p, _rng, commands, rooms, mood);
         responder.HandleMessages();
@@ -189,7 +190,7 @@ public sealed partial class KeeperAI
         int guard = 64;
         while (budget > 0 && guard-- > 0 && State.Task != KeeperTask.Stop)
         {
-            RunTask(view, area, commands, attack, ref budget);
+            RunTask(view, area, commands, goldMarks, attack, ref budget);
         }
 
         return commands;
@@ -197,34 +198,13 @@ public sealed partial class KeeperAI
 
     // ----------------------------------------------------------------- housekeeping
 
-    /// <summary>True when every gold-dig tag came off this tick.</summary>
-    private bool UntagGold(KeeperView view, List<PlayerCommand> commands)
+    /// <summary>The untag clock (<c>0x00500CA6</c>): one gold mark comes off when it runs out.</summary>
+    private void UntagGold(KeeperGoldMarks marks)
     {
-        if (State.UntagGoldCounter <= 0)
+        if (State.UntagGoldCounter > 0 && --State.UntagGoldCounter == 0)
         {
-            return false;
+            marks.UnmarkNewest();
         }
-
-        if (--State.UntagGoldCounter > 0)
-        {
-            return false;
-        }
-
-        var tiles = new List<TilePos>();
-        for (int i = 0; i < view.TileCount; i++)
-        {
-            TilePos p = view.FromIndex(i);
-            if (view.IsTaggedByMe(p) && view.IsGoldRock(p))
-            {
-                tiles.Add(p);
-            }
-        }
-        if (tiles.Count > 0)
-        {
-            commands.Add(new TagTilesCommand(PlayerId, tiles, false));
-        }
-
-        return true;
     }
 
     /// <summary>Availability 3 (<c>0x004BAB20</c>), or the caller's override.</summary>
@@ -359,7 +339,8 @@ public sealed partial class KeeperAI
 
     // ----------------------------------------------------------------- the task machine
 
-    private void RunTask(KeeperView view, BuildArea area, List<PlayerCommand> commands, KeeperAttackPlanner attack, ref int budget)
+    private void RunTask(KeeperView view, BuildArea area, List<PlayerCommand> commands, KeeperGoldMarks goldMarks,
+        KeeperAttackPlanner attack, ref int budget)
     {
         switch (State.Task)
         {
@@ -367,7 +348,7 @@ public sealed partial class KeeperAI
                 budget--;
                 // The attack planner first; the room planner when it declines (Flags bit 0 is
                 // always on); the gold step when neither started a task.
-                if (!attack.Plan() && !PlanRoom(view, area) && WantsGold(view))
+                if (!attack.Plan() && !PlanRoom(view, area, goldMarks) && WantsGold(view, goldMarks))
                 {
                     GoldStep(view, commands);
                 }
@@ -390,7 +371,7 @@ public sealed partial class KeeperAI
             case KeeperTask.Done:
                 budget--;
                 State.BeginTask(KeeperTask.Decide);
-                if (WantsGold(view))
+                if (WantsGold(view, goldMarks))
                 {
                     GoldStep(view, commands);
                 }
@@ -403,7 +384,7 @@ public sealed partial class KeeperAI
                 break;
 
             case KeeperTask.MineSeam:
-                MineSeam(view, commands, ref budget);
+                MineSeam(view, commands, goldMarks, ref budget);
                 break;
 
             case KeeperTask.DigPath:
@@ -424,7 +405,7 @@ public sealed partial class KeeperAI
     /// neutral portal unless a room message replaces the placeholder first; Portal itself is taken
     /// and cleared. A request with <see cref="KeeperRoomRequests.ExpandBit"/> enlarges a random room of
     /// its type when <see cref="RoomExpansion"/> finds a side, and is otherwise built anew.</remarks>
-    private bool PlanRoom(KeeperView view, BuildArea area)
+    private bool PlanRoom(KeeperView view, BuildArea area, KeeperGoldMarks goldMarks)
     {
         if (!State.NextRoomToBuildSet)
         {
@@ -480,7 +461,7 @@ public sealed partial class KeeperAI
         RoomDef def = view.Database.RoomById(room);
         if (RoomRules.CostPerTile(def) * _p.DefaultRoomSize > view.Gold)
         {
-            return CostArm(view);
+            return CostArm(view, goldMarks);
         }
 
         if ((request & KeeperRoomRequests.ExpandBit) != 0)
@@ -666,11 +647,11 @@ public sealed partial class KeeperAI
 
     // ----------------------------------------------------------------- gold
 
-    private bool WantsGold(KeeperView view)
+    /// <summary>The gold step's gate in tasks 0 and 4 (<c>0x00501142</c>, <c>0x005011BF</c>): short of
+    /// the tendancy's money and no gold still marked.</summary>
+    private bool WantsGold(KeeperView view, KeeperGoldMarks goldMarks)
     {
-        return view.Gold < _p.TendancyMoney
-        && State.Task is not (KeeperTask.RouteToGold or KeeperTask.MineSeam)
-        && State.NextTask != KeeperTask.MineSeam;
+        return view.Gold < _p.TendancyMoney && !goldMarks.Any;
     }
 
     /// <summary>The gold step (<c>0x004FD590</c>, §5.10): a stored deposit becomes task 5's target;
@@ -702,17 +683,13 @@ public sealed partial class KeeperAI
     /// stored slot's tile goes into <see cref="KeeperAIState.DigRoomAt"/> whatever its amount, so an
     /// empty one sends task 5 toward (0, 0) (Q539); then the rescan, and task 5 with <c>NextTask</c>
     /// kept. With a seam marked (the pool's kind-2 count, <c>0x004FC9A1</c>) no task starts.</summary>
-    /// <remarks>Deviates: the kind-2 count is read as this keeper's tags on gold rock.</remarks>
-    private bool CostArm(KeeperView view)
+    private bool CostArm(KeeperView view, KeeperGoldMarks goldMarks)
     {
-        for (int i = 0; i < view.TileCount; i++)
+        if (goldMarks.Any)
         {
-            TilePos p = view.FromIndex(i);
-            if (view.IsTaggedByMe(p) && view.IsGoldRock(p))
-            {
-                return false;
-            }
+            return false;
         }
+
         State.DigRoomAt = State.CurrentGoldArea < State.GoldDeposits.Count
             ? State.GoldDeposits[State.CurrentGoldArea].Centre
             : default;
@@ -767,13 +744,13 @@ public sealed partial class KeeperAI
     /// <remarks>A path that ended short of the target leaves the cursor elsewhere, and the walk goes
     /// on from there with whatever step and leg lengths task 6 or a site search left (DK2-191). The
     /// lengths are bytes in DK2, so a leg of 0 takes 256 steps.</remarks>
-    private void MineSeam(KeeperView view, List<PlayerCommand> commands, ref int budget)
+    private void MineSeam(KeeperView view, List<PlayerCommand> commands, KeeperGoldMarks goldMarks, ref int budget)
     {
         var tiles = new List<TilePos>();
         if (State.DigRoomAtCurrent == State.DigRoomAt)
         {
             budget--;
-            MineTile(view, tiles);
+            MineTile(view, goldMarks, tiles);
             State.DigRoomAtCurrent = new TilePos(State.DigRoomAt.X + 1, State.DigRoomAt.Y);
             (State.RectangleStepX, State.RectangleStepY) = (0, 1);
             (State.RectangleWidth, State.RectangleHeight) = (1, 1);
@@ -783,7 +760,7 @@ public sealed partial class KeeperAI
         while (budget > 0 && State.Task == KeeperTask.MineSeam)
         {
             budget--;
-            MineTile(view, tiles);
+            MineTile(view, goldMarks, tiles);
             TilePos at = State.DigRoomAtCurrent;
             if (State.WalkAxis == KeeperAIState.AxisY)
             {
@@ -819,7 +796,7 @@ public sealed partial class KeeperAI
     }
 
     /// <summary>Task 6 on the cursor's tile: gold that can be tagged is tagged.</summary>
-    private void MineTile(KeeperView view, List<TilePos> tiles)
+    private void MineTile(KeeperView view, KeeperGoldMarks goldMarks, List<TilePos> tiles)
     {
         TilePos at = State.DigRoomAtCurrent;
         if (!view.IsGoldRock(at) || !view.Terrain(at).IsTaggable)
@@ -828,7 +805,7 @@ public sealed partial class KeeperAI
         }
 
         State.UntagGoldCounter = UntagGoldAfterTicks;
-        if (!view.IsTaggedByMe(at) && !tiles.Contains(at))
+        if ((!view.IsTaggedByMe(at) || goldMarks.Unmarked(at)) && !tiles.Contains(at))
         {
             tiles.Add(at);
         }

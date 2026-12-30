@@ -45,7 +45,7 @@ public class KeeperRoomRequestTests
     {
         var commands = new List<PlayerCommand>();
         var view = new KeeperView(Db, world, Keeper);
-        return (new KeeperRoomRequests(view, state, p, available ?? (_ => true), commands), commands);
+        return (new KeeperRoomRequests(view, state, p, available ?? (_ => true), new KeeperGoldMarks(view, commands)), commands);
     }
 
     private static PlayerMessage Post(WorldState world, PlayerMessageKind kind, RoomTypeId room)
@@ -128,21 +128,24 @@ public class KeeperRoomRequestTests
     }
 
     [Fact]
-    public void AFullRoomUntagsEveryGoldDigFirstWhicheverRoomItNames()
+    public void EachFullRoomUntagsTheNewestGoldDigFirstWhicheverRoomItNames()
     {
         WorldState world = KeeperWorld.World(Db);
         KeeperWorld.Set(world, Db, new TilePos(15, 11), KeeperWorld.Gold);
-        world.Tile(15, 11).SetTaggedBy(Keeper, true);
-        world.Tile(15, 10).SetTaggedBy(Keeper, true); // plain rock: not a gold dig
+        KeeperWorld.Set(world, Db, new TilePos(15, 12), KeeperWorld.Gold);
+        // Marked in this order: a gold dig, a newer one, and plain rock, which is no gold dig.
+        new GameSimulation(Db, world, 1, [new TileTagSystem()]).Tick(InputFrame.Of(
+            new TagTilesCommand(Keeper, [new TilePos(15, 12), new TilePos(15, 11), new TilePos(15, 10)], true)));
         var state = new KeeperAIState();
         (KeeperRoomRequests rooms, List<PlayerCommand> commands) = Arms(world, state, Policy(1), _ => false);
         Assert.True(rooms.RoomFull(Post(world, PlayerMessageKind.RoomFull, RoomTypeId.Lair)));
         TagTilesCommand untag = Assert.IsType<TagTilesCommand>(Assert.Single(commands));
         Assert.Equal((false, new TilePos(15, 11)), (untag.Tagged, Assert.Single(untag.Tiles)));
 
-        // A second 42 in the same walk finds no gold dig left to untag.
+        // A second 42 in the same walk takes the next newest, and a third finds none left (DK2-186).
         Assert.True(rooms.RoomFull(Post(world, PlayerMessageKind.RoomFull, RoomTypeId.Treasury)));
-        Assert.Single(commands);
+        Assert.True(rooms.RoomFull(Post(world, PlayerMessageKind.RoomFull, RoomTypeId.Treasury)));
+        Assert.Equal([new(15, 11), new(15, 12)], commands.Cast<TagTilesCommand>().Select(c => Assert.Single(c.Tiles)));
     }
 
     [Fact]

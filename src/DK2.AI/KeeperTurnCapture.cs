@@ -22,7 +22,8 @@ internal sealed class KeeperTurnCapture
         for (int i = 0; i < Tiles.Length; i++)
         {
             TileState tile = world.TileAtIndex(i);
-            Tiles[i] = new KeeperTileView(tile.TerrainId, tile.OwnerPlayerId, tile.TaggedBy, navigation[i]);
+            Tiles[i] = new KeeperTileView(tile.TerrainId, tile.OwnerPlayerId, tile.TaggedBy, navigation[i],
+                tile.TagOrder);
             _owned[tile.OwnerPlayerId]++;
         }
 

@@ -12,7 +12,7 @@ namespace DK2.AI;
 /// <summary>A versioned observation packet. Static definitions are supplied on read.</summary>
 public static class KeeperViewSnapshot
 {
-    public const int FormatVersion = 26;
+    public const int FormatVersion = 27;
     private const uint Magic = 0x49414B44;
 
     public static byte[] ToBytes(KeeperView view)
@@ -35,7 +35,7 @@ public static class KeeperViewSnapshot
         {
             KeeperTileView tile = view.Tile(view.FromIndex(i));
             w.Write(tile.TerrainId); w.Write(tile.OwnerPlayerId); w.Write(tile.TaggedBy.Bits);
-            w.Write(tile.NavigationByte);
+            w.Write(tile.NavigationByte); w.Write(tile.TagOrder);
         }
         w.Write(view.AvailabilityEntries.Count);
         foreach (AvailabilityState entry in view.AvailabilityEntries)
@@ -171,7 +171,7 @@ public static class KeeperViewSnapshot
         }
 
         int width = r.ReadInt32(), height = r.ReadInt32();
-        if (width <= 0 || height <= 0 || (long)width * height > bytes.Length / 5)
+        if (width <= 0 || height <= 0 || (long)width * height > bytes.Length / 9)
         {
             throw new InvalidDataException("Invalid observation dimensions.");
         }
@@ -182,7 +182,8 @@ public static class KeeperViewSnapshot
         var tiles = new KeeperTileView[width * height];
         for (int i = 0; i < tiles.Length; i++)
         {
-            tiles[i] = new KeeperTileView(r.ReadByte(), r.ReadByte(), new PlayerMask(r.ReadUInt16()), r.ReadByte());
+            tiles[i] = new KeeperTileView(r.ReadByte(), r.ReadByte(), new PlayerMask(r.ReadUInt16()), r.ReadByte(),
+                r.ReadInt32());
         }
 
         var availability = new AvailabilityState[ReadCount(r, 19)];

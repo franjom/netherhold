@@ -7,7 +7,9 @@ using DK2.Simulation;
 
 namespace DK2.AI;
 
-public readonly record struct KeeperTileView(byte TerrainId, byte OwnerPlayerId, PlayerMask TaggedBy, byte NavigationByte)
+/// <param name="TagOrder">When the tile was last marked, higher later (<see cref="TileState.TagOrder"/>).</param>
+public readonly record struct KeeperTileView(byte TerrainId, byte OwnerPlayerId, PlayerMask TaggedBy, byte NavigationByte,
+    int TagOrder)
 {
     internal TileState ToTileState()
     {
