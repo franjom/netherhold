@@ -753,6 +753,9 @@ public struct PlayerState
     /// in <c>0x004B9740</c>. Saved.</summary>
     public bool ReaperReadinessSpoken;
 
+    /// <summary>Player <c>+0x76</c> bit <c>0x20000</c>: message 95 was sent (<c>0x004B9C4A</c>); nothing clears it. Saved.</summary>
+    public bool ReaperManaWarned;
+
     /// <summary>
     /// The Hand of Evil: the <b>things</b> this keeper is holding, in pick-up order.
     /// Things, not creatures (ADR-0075) — DK2 keeps one array of thing ids on the
@@ -839,6 +842,7 @@ public struct PlayerState
         hash.Add(TwentyImpsPosted ? (byte)1 : (byte)0);
         hash.Add(TenMistressesPosted ? (byte)1 : (byte)0);
         hash.Add(ReaperReadinessSpoken ? (byte)1 : (byte)0);
+        hash.Add(ReaperManaWarned ? (byte)1 : (byte)0);
         hash.Add(Availabilities.Count);
         foreach (AvailabilityState availability in Availabilities)
         {

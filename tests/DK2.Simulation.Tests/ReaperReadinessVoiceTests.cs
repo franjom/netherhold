@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Data.Model;
+using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
 
@@ -55,7 +56,7 @@ public sealed class ReaperReadinessVoiceTests
             tree = new TriggerTree([action], action.TriggerId);
         }
 
-        var simulation = new GameSimulation(database, world, seed: 42, [], tree);
+        var simulation = new GameSimulation(database, world, seed: 42, [new PlayerNotificationSystem()], tree);
         var events = new ListEventSink();
         if (observe)
         {

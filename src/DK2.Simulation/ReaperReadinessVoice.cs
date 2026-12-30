@@ -30,37 +30,23 @@ public static class ReaperReadinessVoice
 
     private const int AvailableState = 3;
 
-    /// <summary>One turn's pass over every player, in <see cref="WorldState.ActivePlayerOrder"/>.</summary>
-    internal static void Announce(SimulationContext context)
+    /// <summary>One player's pass, in its own frame before its mana is paid; the caller has tested both gates.</summary>
+    internal static void Announce(SimulationContext context, PlayerId id)
     {
         WorldState world = context.World;
-        // The latch is state, so it is set whether or not anything listens.
-        if (!world.Triggers.TimerSpeechEnabled)
+        // The latch is state, so it is set whether or not anything listens. The cost is read from definition 5 at the
+        // time of the test (world vtable +0x110, +0x58).
+        ref PlayerState player = ref world.Player(id);
+        if (player.ReaperReadinessSpoken || context.Database.KeeperSpellById(ReaperRules.SpellId) is not { } spell
+            || world.Availability(id, AvailabilityKind.Spell, ReaperRules.SpellId) != AvailableState
+            || !CanAfford(spell.ManaCost, player.Mana))
         {
             return;
         }
 
-        // The cost is read from definition 5 at the time of the test (world vtable +0x110, +0x58).
-        KeeperSpellDef? spell = context.Database.KeeperSpellById(ReaperRules.SpellId);
-        foreach (PlayerId id in world.ActivePlayerOrder)
-        {
-            if (!world.HasPlayer(id))
-            {
-                continue;
-            }
-
-            ref PlayerState player = ref world.Player(id);
-            if (player.Status != 0 || player.ReaperReadinessSpoken || spell is null
-                || world.Availability(id, AvailabilityKind.Spell, ReaperRules.SpellId) != AvailableState
-                || !CanAfford(spell.ManaCost, player.Mana))
-            {
-                continue;
-            }
-
-            player.ReaperReadinessSpoken = true;
-            ThingSoundRules.Request(context, nameof(ReaperReadinessVoice), new SoundSourceId(SoundSourceKind.Player, id.Value),
-                Category, Voice, default, voiced: false, nonpositional: true);
-        }
+        player.ReaperReadinessSpoken = true;
+        ThingSoundRules.Request(context, nameof(ReaperReadinessVoice), new SoundSourceId(SoundSourceKind.Player, id.Value),
+            Category, Voice, default, voiced: false, nonpositional: true);
     }
 
     /// <summary><c>Player_CanAffordMana</c> (<c>0x004C1740</c>): a zero cost passes, otherwise the cost must not exceed the mana.</summary>

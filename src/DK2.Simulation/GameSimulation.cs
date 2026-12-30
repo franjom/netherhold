@@ -445,9 +445,8 @@ public sealed class GameSimulation
                 + $"context={partial.Context}");
         }
 
-        // World_TickPlayers (0x0050A7F5) runs each player's 0x004B9740 after the trigger walk.
+        // The countdown of 0x004B9740, which touches no state; the rest of it is PlayerNotificationSystem.
         TimeLimitCountdown.Announce(World, World.Triggers, _triggers.ViewRequested);
-        ReaperReadinessVoice.Announce(_context);
 
         _triggerEmitter?.Emit(dk2Turn, World.Triggers, _triggers.Tree);
 

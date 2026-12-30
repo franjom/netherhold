@@ -104,6 +104,7 @@ public class SimulationSystemsOrderTests
             "RoomTickSystem/RoomBorderFlameSystem",
             "RoomTickSystem/RoomHealthSystem",
             "PlayerTriggerSystem",
+            "PlayerNotificationSystem",
             "ManaRemovalSystem",
             "RatSpawnSystem",
             "ManaSystem",

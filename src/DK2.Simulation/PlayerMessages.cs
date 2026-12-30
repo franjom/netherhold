@@ -104,6 +104,17 @@ public enum PlayerMessageKind : uint
     /// Row <c>0x6032</c>: fifty seconds, tab, duplicates allowed.</summary>
     GraveyardRaised = 72,
 
+    /// <summary>Type 88, a list (<c>0x006A0990</c>) of eight spoken remarks for a player none of whose creatures is
+    /// discontent (<c>0x004B9E9D</c>), Data1 1 to 8: 20 seconds, duplicates allowed, no default. This name and the next two are ours.</summary>
+    ContentRemark = 88,
+
+    /// <summary>Type 90: five minutes in, the one-shot Reaper spell is available (<c>0x004B9CFC</c>). Row
+    /// <c>0x2032</c>: fifty seconds, tab, no duplicates.</summary>
+    OneShotReaperReady = 90,
+
+    /// <summary>Type 95: a Reaper's keeper is short of Mana, once ever (<c>0x004B9C6B</c>). Row as 90.</summary>
+    ReaperManaLow = 95,
+
     /// <summary>Type 87: another player's Heart fell in a skirmish or multiplayer game (<c>0x004DA64A</c>); Data1
     /// one of four lines, Data2 the player it fell to. Row <c>0xE000</c>, list <c>0x006A0AD8</c>: 20 seconds,
     /// duplicates allowed, no default.</summary>
@@ -314,7 +325,8 @@ public sealed partial class PlayerMessageQueue
         return kind is PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.LowManaWarning or PlayerMessageKind.ManaShortfall
             or PlayerMessageKind.TrainingUnpaid or PlayerMessageKind.MentorRemark or PlayerMessageKind.TempleOffering
             or PlayerMessageKind.KingArrived or PlayerMessageKind.SpellUpgraded or PlayerMessageKind.ItemManufactured
-            or PlayerMessageKind.SpecialUsed or PlayerMessageKind.RivalHeartFell || IsRoomDestroyedMessage(kind)
+            or PlayerMessageKind.SpecialUsed or PlayerMessageKind.RivalHeartFell
+            or PlayerMessageKind.ContentRemark || IsRoomDestroyedMessage(kind)
         || IsRoomMessage(kind) || IsOwnershipMessage(kind);
     }
 
@@ -458,7 +470,9 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway
                 or PlayerMessageKind.CreatureImprisoned or PlayerMessageKind.PrisonerHungry => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.PortalAtCreatureLimit or PlayerMessageKind.PortalsAtCreatureLimit => (uint)SimulationTiming.TicksFromSeconds(420),
-            PlayerMessageKind.CreatureRebelled or PlayerMessageKind.GraveyardRaised => (uint)SimulationTiming.TicksFromSeconds(50),
+            PlayerMessageKind.CreatureRebelled or PlayerMessageKind.GraveyardRaised
+                or PlayerMessageKind.OneShotReaperReady or PlayerMessageKind.ReaperManaLow => (uint)SimulationTiming.TicksFromSeconds(50),
+            PlayerMessageKind.ContentRemark => data1 is >= 1 and <= 8 ? (uint)SimulationTiming.TicksFromSeconds(20) : uint.MaxValue,
             PlayerMessageKind.RivalHeartFell => data1 is >= 1 and <= 4 ? (uint)SimulationTiming.TicksFromSeconds(20) : uint.MaxValue,
             PlayerMessageKind.CreatureConverted => (uint)SimulationTiming.TicksFromSeconds(30),
             PlayerMessageKind.PrisonerRoseAsSkeleton or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked
@@ -510,7 +524,8 @@ public sealed partial class PlayerMessageQueue
             or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked or PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.QuickSaveLoaded
             or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech
             or PlayerMessageKind.ResearchFinished or PlayerMessageKind.SpecialUsed or PlayerMessageKind.CreatureRebelled
-            or PlayerMessageKind.GraveyardRaised or PlayerMessageKind.RivalHeartFell)
+            or PlayerMessageKind.GraveyardRaised or PlayerMessageKind.RivalHeartFell
+            or PlayerMessageKind.ContentRemark)
             && !(kind == PlayerMessageKind.TrainingUnpaid && data1 == BlueprintUnpaidVariant)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)
         {

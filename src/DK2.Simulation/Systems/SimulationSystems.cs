@@ -216,6 +216,7 @@ public static class SimulationSystems
         // The removal countdown reads the stamp and the mana of the last payment before this
         // tick's payment, as DK2's thing update precedes its player update (ADR-0277).
         new PlayerTriggerSystem(), // player root before the player's counters and mana
+        new PlayerNotificationSystem(), // 0x004B9F19, before the frame's mana (0x004BB586)
         new ManaRemovalSystem(),
         new RatSpawnSystem(),
         // Mana after all ownership changes, so a tile claimed on N pays on N; a lair built

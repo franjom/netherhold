@@ -34,7 +34,7 @@ public sealed class DroppedGoldPointTests
     [InlineData(3000, 3)]
     public void EachPileLiesAtItsOwnDrawnPoint_XThenY(int gold, int count)
     {
-        SimRandom used = new(0x1511), oracle = new(0x1511);
+        SimRandom used = new SimRandom(0x1511), oracle = new SimRandom(0x1511);
         List<ObjectState> piles = Fell(Open(), gold, used);
 
         Assert.Equal(count, piles.Count);

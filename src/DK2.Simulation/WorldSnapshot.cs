@@ -408,6 +408,7 @@ public static class WorldSnapshot
             w.Write(p.TwentyImpsPosted);
             w.Write(p.TenMistressesPosted);
             w.Write(p.ReaperReadinessSpoken);
+            w.Write(p.ReaperManaWarned);
             w.Write(p.Availabilities.Count);
             foreach (AvailabilityState availability in p.Availabilities)
             {
@@ -1507,6 +1508,7 @@ public static class WorldSnapshot
                 TwentyImpsPosted = r.ReadBoolean(),
                 TenMistressesPosted = r.ReadBoolean(),
                 ReaperReadinessSpoken = r.ReadBoolean(),
+                ReaperManaWarned = r.ReadBoolean(),
                 Availabilities = [],
                 EntranceInfo = [],
                 IntroducedCreatureTypes = [],
