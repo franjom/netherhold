@@ -272,6 +272,28 @@ public sealed class PossessionSessionTests
         Assert.Equal(JailBreakRules.Activated | JailBreakRules.Open | JailBreakRules.Broken, JailBreakRules.DoorOf(rig.World, prison));
     }
 
+    /// <summary>The camera's height stays in its preset's clip box (0x00449B30), 4096 to 8191 in the shipped preset 2: a
+    /// flier that looks up and flies forward stops there (Q2341).</summary>
+    [InstallFact]
+    public void AFlierClimbsNoHigherThanThePresetsClipBox()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false, creature: "Firefly");
+        rig.Frame();
+        rig.Frame();
+        rig.Frame(pointer: new Vector2(0, -4000));
+        Assert.NotEqual(PossessionView.Horizon, rig.Session.View.Pitch);
+        int highest = 0, lowest = int.MaxValue;
+        for (int i = 0; i < 400; i++)
+        {
+            rig.Frame(50, held: [i % 80 < 40 ? GameAction.ScrollUp : GameAction.ScrollDown, GameAction.Run]);
+            highest = Math.Max(highest, rig.Session.View.Z);
+            lowest = Math.Min(lowest, rig.Session.View.Z);
+        }
+
+        Assert.Equal(8191, highest);
+        Assert.True(lowest >= 4096);
+    }
+
     [InstallFact]
     public void TheMoveInHoldsTheStepThePoseAndTheModelUntilItLands_StronglyInferredFromBinary()
     {

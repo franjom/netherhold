@@ -64,6 +64,19 @@ public sealed class PossessionView
     private uint _cycle, _lastCycle;
     private uint _leftFootDue = 0x600, _rightFootDue = 0x200;
 
+    // The shipped camera preset 2's MinClipZ and MaxClipZ.
+    private int _lowest = 4096, _highest = 8192 - 1;
+
+    /// <summary>The preset's height limits, which every posted move is held to (0x00449B30): from
+    /// <paramref name="minimum"/> up to one below <paramref name="maximum"/>. An empty range changes nothing.</summary>
+    public void LimitHeight(int minimum, int maximum)
+    {
+        if (maximum > minimum)
+        {
+            (_lowest, _highest) = (minimum, maximum - 1);
+        }
+    }
+
     public int X { get; private set; }
     public int Y { get; private set; }
     public int Z { get; private set; }
@@ -215,7 +228,7 @@ public sealed class PossessionView
                 z += Bob(body, backing);
             }
         }
-        X = x; Y = y; Z = z;
+        X = x; Y = y; Z = Math.Clamp(z, _lowest, _highest);
     }
 
     private int Bob(in PossessedBody body, bool backing)

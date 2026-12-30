@@ -71,6 +71,7 @@ public sealed class PossessionSession : ITurnPoseSource
         _database = database;
         _preset = preset is { Lens: > 0 } ? preset : new CameraThing(new byte[84]) { Lens = 4096, ViewDistance = 49152 };
         _sniper = new PossessionSniper(_preset);
+        _view.LimitHeight(_preset.MinClipZ, _preset.MaxClipZ);
     }
 
     public bool Possessing

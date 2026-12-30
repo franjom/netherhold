@@ -274,6 +274,21 @@ public sealed class PossessionViewTests
         Assert.Equal((view.X, view.Y, Eye, 0x300), view.Pose(body));
     }
 
+    /// <summary>The camera preset's height box holds a walker's step as it does a flier's (0x00449B30): its minimum, and
+    /// one below its maximum (Q2341).</summary>
+    [Theory]
+    [InlineData(100, 200, 100)]
+    [InlineData(-200, -100, -101)]
+    public void AStepsHeightStaysInTheCameraPresetsBox(int minimum, int maximum, int expected)
+    {
+        PossessionView view = At(0x5800, 0x5800);
+        view.LimitHeight(Floor + Eye + minimum, Floor + Eye + maximum);
+
+        view.Step(100, Forward, 0, 0, false, Body(), new World());
+
+        Assert.Equal(Floor + Eye + expected, view.Z);
+    }
+
     /// <summary>A flier below eye height gains the shortfall on top of its own vertical step; level flight keeps its height.</summary>
     [Fact]
     public void AFlierIsRaisedToEyeHeight_StronglyInferredFromBinary()
