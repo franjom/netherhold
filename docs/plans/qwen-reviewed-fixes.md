@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **31/100**. Earlier Q2134 is not counted.
+- Merged: **32/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -23,13 +23,16 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 070 carry and Call to Arms batch
-- UNMERGED; retained candidate is Q1403 only, based on held master `cce4aeb63417b976920cf983ea2802e0600cc7a3`. Counter remains31. Source checkpoint `682ab0f62a77590cf920b3344ce8d27de726ba6d`; clean proof checkpoint `3f9b2883585858dd1f5e8129cf46246a41f16d51`. Final b47 suites and explicit approval are pending.
+- Accepted and merged locally at exact `fbb41a7b0d66e298bb5cedc6b0de1e2b1e3500e7` onto `cce4aeb63`, after b47 APPROVE `420ea584-1360-4754-a015-cb1c72e9447c`; counter32. Source `682ab0f6`, clean campaign checkpoint `3f9b28835`. No push; owner3 files preserved.
 - Original SDK decision: REJECT, final3/3 BLOCKED. The original full baseline was127 pass/4 intended red and included since-dropped Q1443 cases; its three fixtures failed the income precondition. Q1443/Q1445 source and record were restored exactly and the failed test removed. Both questions remain open with the coordinator; Q1410 is deferred. No supervisor fixture rescue.
 - Q1403's original expected-state1/actual10 regressions were genuine. Explicit supervisor integration retained Q1403 only; fresh663 focused/STRICT500 checks passed130, style4 and license3, with stable inputs. The old rescue trace changes only final10 to1, its truthful comment and HYPOTHESIS method name; setup, stop condition and other assertions remain intact.
 - Independent native/source review accepted the retained exits; whole00468420 remains HYPOTHESIS. Independent renewal at `682ab0f6`:27 records,24not-ok/3ok,86 remaining gap clauses; only three Q1403 clauses removed. Inherited00482DB0 remains unverified. Rooms15 regenerated; winning journal2793ticks/64commands/2794matched hashes retains its header and commands. Hash/save663 is in [the ledger](../research/hash-versions.md).
 - b47 owns the campaign proof at clean `3f9b28835`: fresh build; Level1 seeds1-3 Completed/Won/ReachedPickup with byte-identical independent replays. Measured ticks, hash counts and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). Documentation/proof metadata changes do not require campaign repeats.
 - Profile: `artifacts/qwen/qwen-070-carry-and-call-upkeep.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-070-carry-call-40deb73f4839`. Receipts live in `supervisor-audit` there; campaign/build receipts: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q070-campaign`.
 - Next agreed batch071: Q1558 and Q1511; include Q946 only if small. These are planned scopes, not completed findings.
+
+- Final b47 gates: build0/0, Simulation7210, Behavior926/5skipped, Presentation4241, Tools292, license3; KB4181/0stale/1inheritedunverified; docs clean. Its campaign and running-suite receipts were carried only over metadata/docs changes.
+- Owned checkout/branch/Gitadmin/ref/reflog removed:8928 paths/176393166 bytes/0links, ignored onlybin/obj; see `supervisor-audit/cleanup-receipt.json` in the runtime above.
 
 ## 069 conversion-merge slab chain
 - Accepted and merged locally at exact `5e880c66f260f85850ddb6721c050ccbaa651ba8` onto `418386409`, after b47 APPROVE `4cdddc63-96c7-446c-bc28-7d938e961f5c`; not pushed. Merged count31. Only [Q1343](../research/open-questions.md)'s chain clause is covered; remaining state/furniture gaps and Q1344 remain open.
@@ -298,10 +301,10 @@
 |067|slice-22|Q1778; [0044E9E0](../research/functions/0044E9E0.md)|candidate|
 |068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|accepted/merged `57692e865` after b47 APPROVE; count30; [closure evidence](#068-live-creature-shot-height)|
 |069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|accepted/merged `5e880c66f` after b47 APPROVE; count31; [closure evidence](#069-conversion-merge-slab-chain)|
-|070|batch|Q1403 only|UNMERGED; final b47 approval pending; [batch/runtime](#070-carry-and-call-to-arms-batch)|
+|070|batch|Q1403 only|accepted/merged `fbb41a7b` after b47 APPROVE; count32; [closure evidence](#070-carry-and-call-to-arms-batch)|
 |071|batch|Q1558, Q1511; Q946 if small|next agreed batch; [scope](#070-carry-and-call-to-arms-batch)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
-|073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|candidate|
+|073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|coordinator lane; rejected070 fixtures retained, no Qwen retry|
 |074|slice-07|Q1177; [00456E20](../research/functions/00456E20.md)|candidate|
 |075|slice-12|Q1427; [00466080](../research/functions/00466080.md)|candidate|
 |076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
