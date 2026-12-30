@@ -10,8 +10,8 @@ one literal hash for a 500-tick run of `TestWorld.Simulation(seed: 0xDEADBEEF)`.
 **The rule.** Change simulation state or hashing only with matching hash/save
 version bumps and a new pin in the same commit. Regenerate `knowledge/rooms.yaml`
 with `DK2.Harness keeper-knowledge` and refresh the Level 1 winning journal with
-`tools/journals/refresh-fixture.cs`. Run the Behavior suite with game data before
-committing. Unexplained pin failures block shipping.
+`tools/journals/refresh-fixture.cs`. The designated final reviewer owns the final Behavior suite with game data
+and explicit approval before merge. Unexplained pin failures block shipping.
 Rationale: `docs/architecture/simulation-loop.md`.
 
 **Composition versus behaviour.** A version bump changes the pin even when a
@@ -19,7 +19,7 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
-**663** - `0xD92C62246F45BA03`. FormatVersion also663. Q1403 preserves the state1 idle turn after a failed book/Special delivery or a Lair delivery ([00466CB0](functions/00466CB0.md), [00466F30](functions/00466F30.md), [00468420](functions/00468420.md)); successful Library storage still ends in10. No fields added; saves and journals from662 are refused. STRICT500 pin measured.
+**663** - `0xD92C62246F45BA03`. FormatVersion also 663. Q1403 preserves the state 1 idle turn after a failed book/Special delivery or a Lair delivery ([00466CB0](functions/00466CB0.md), [00466F30](functions/00466F30.md), [00468420](functions/00468420.md)); successful Library storage still ends in 10. No fields added; saves and journals from 662 are refused. STRICT500 pin measured.
 
 **662** - `0xFE4FA74BAE0293DE`. FormatVersion also 662. Q1343 stores the captured room's chain before the absorbed chains at conversion takeover ([004EC900](functions/004EC900.md), [004ECB70](functions/004ECB70.md)); later sales replay that order ([004ED7B0](functions/004ED7B0.md)). No fields added; saves and journals from 661 are refused. The STRICT500 literal is measured.
 

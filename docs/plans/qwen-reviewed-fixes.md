@@ -23,7 +23,12 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 070 carry and Call to Arms batch
-- Active from `5e880c66f260f85850ddb6721c050ccbaa651ba8`: Q1403, Q1410 and Q1443. Profile: `artifacts/qwen/qwen-070-carry-and-call-upkeep.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-070-carry-call-40deb73f4839`.
+- UNMERGED; retained candidate is Q1403 only, based on held master `cce4aeb63417b976920cf983ea2802e0600cc7a3`. Counter remains31. Source checkpoint `682ab0f62a77590cf920b3344ce8d27de726ba6d`; clean proof checkpoint `3f9b2883585858dd1f5e8129cf46246a41f16d51`. Final b47 suites and explicit approval are pending.
+- Original SDK decision: REJECT, final3/3 BLOCKED. The original full baseline was127 pass/4 intended red and included since-dropped Q1443 cases; its three fixtures failed the income precondition. Q1443/Q1445 source and record were restored exactly and the failed test removed. Both questions remain open with the coordinator; Q1410 is deferred. No supervisor fixture rescue.
+- Q1403's original expected-state1/actual10 regressions were genuine. Explicit supervisor integration retained Q1403 only; fresh663 focused/STRICT500 checks passed130, style4 and license3, with stable inputs. The old rescue trace changes only final10 to1, its truthful comment and HYPOTHESIS method name; setup, stop condition and other assertions remain intact.
+- Independent native/source review accepted the retained exits; whole00468420 remains HYPOTHESIS. Independent renewal at `682ab0f6`:27 records,24not-ok/3ok,86 remaining gap clauses; only three Q1403 clauses removed. Inherited00482DB0 remains unverified. Rooms15 regenerated; winning journal2793ticks/64commands/2794matched hashes retains its header and commands. Hash/save663 is in [the ledger](../research/hash-versions.md).
+- b47 owns the campaign proof at clean `3f9b28835`: fresh build; Level1 seeds1-3 Completed/Won/ReachedPickup with byte-identical independent replays. Measured ticks, hash counts and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). Documentation/proof metadata changes do not require campaign repeats.
+- Profile: `artifacts/qwen/qwen-070-carry-and-call-upkeep.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-070-carry-call-40deb73f4839`. Receipts live in `supervisor-audit` there; campaign/build receipts: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q070-campaign`.
 - Next agreed batch071: Q1558 and Q1511; include Q946 only if small. These are planned scopes, not completed findings.
 
 ## 069 conversion-merge slab chain
@@ -293,7 +298,7 @@
 |067|slice-22|Q1778; [0044E9E0](../research/functions/0044E9E0.md)|candidate|
 |068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|accepted/merged `57692e865` after b47 APPROVE; count30; [closure evidence](#068-live-creature-shot-height)|
 |069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|accepted/merged `5e880c66f` after b47 APPROVE; count31; [closure evidence](#069-conversion-merge-slab-chain)|
-|070|batch|Q1403, Q1410, Q1443|active from `5e880c66f`; [batch/runtime](#070-carry-and-call-to-arms-batch)|
+|070|batch|Q1403 only|UNMERGED; final b47 approval pending; [batch/runtime](#070-carry-and-call-to-arms-batch)|
 |071|batch|Q1558, Q1511; Q946 if small|next agreed batch; [scope](#070-carry-and-call-to-arms-batch)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
 |073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|candidate|
