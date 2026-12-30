@@ -241,6 +241,119 @@ public class BoulderTests
         Assert.Contains("at=9,10 roll=-4096,0 wear=800", sink.Events.Where(e => e.Kind == "boulder_turned").ElementAt(1).Detail);
     }
 
+    // Q1290: the south handler's arms 0x004A0770 leaves unreached — both blocked, west blocked
+    // (east open) and both free — each through the public tick. The record's confidence is
+    // HYPOTHESIS, so every name carries it.
+
+    [Fact]
+    public void ASouthBoulderAtAWallWithBothSidesBlockedTurnsBackNorth_Hypothesis()
+    {
+        (GameDatabase db, WorldState world) = Open(corridor: false);
+        world.Tile(9, 10).TerrainId = Dk2TerrainFixture.Rock;
+        world.Tile(8, 9).TerrainId = Dk2TerrainFixture.Rock;
+        world.Tile(10, 9).TerrainId = Dk2TerrainFixture.Rock;
+        ObjectState boulder = Rolling(db, world, 9, 9);
+        boulder.RollX = 0;
+        boulder.RollY = Fp32.One;
+        boulder.RollSignY = 1;
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(1);
+
+        // 0x004A0770 both-blocked arm: 0x14e = -Fp32.One, 0x14a untouched; the tenth of health wears; no draw.
+        Assert.Contains("at=9,9 roll=0,-4096 wear=400", Assert.Single(sink.Events, e => e.Kind == "boulder_turned").Detail);
+        Assert.Equal((0, -Fp32.One), (boulder.RollX, boulder.RollY));
+        Assert.Equal(400, boulder.Wear);
+        Assert.Contains(boulder, world.Objects);
+        Assert.Equal(CreatureState.CentreOf(9), boulder.PosX);
+        Assert.True(boulder.PosY < CreatureState.CentreOf(9));
+        Assert.Equal(new Xoshiro256StarStar(1).SaveState(), sim.Rng.SaveState());
+    }
+
+    [Fact]
+    public void ASouthBoulderAtAWallWithOnlyTheEastSideOpenTurnsEast_Hypothesis()
+    {
+        (GameDatabase db, WorldState world) = Open(corridor: false);
+        world.Tile(9, 10).TerrainId = Dk2TerrainFixture.Rock;
+        world.Tile(8, 9).TerrainId = Dk2TerrainFixture.Rock;
+        ObjectState boulder = Rolling(db, world, 9, 9);
+        boulder.RollX = 0;
+        boulder.RollY = Fp32.One;
+        boulder.RollSignY = 1;
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(1);
+
+        // 0x004A0770 west-blocked arm: the open side 0x14a = +Fp32.One, 0x14e = 0; the tenth wears; no draw.
+        Assert.Contains("at=9,9 roll=4096,0 wear=400", Assert.Single(sink.Events, e => e.Kind == "boulder_turned").Detail);
+        Assert.Equal((Fp32.One, 0), (boulder.RollX, boulder.RollY));
+        Assert.Equal(400, boulder.Wear);
+        Assert.Contains(boulder, world.Objects);
+        Assert.Equal(CreatureState.CentreOf(9), boulder.PosY);
+        Assert.True(boulder.PosX > CreatureState.CentreOf(9));
+        Assert.Equal(new Xoshiro256StarStar(1).SaveState(), sim.Rng.SaveState());
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void ASouthBoulderAtAWallWithBothSidesOpenTakesTheLaunchSignOfTheXAxis_Hypothesis(int launchSign)
+    {
+        (GameDatabase db, WorldState world) = Open(corridor: false);
+        world.Tile(9, 10).TerrainId = Dk2TerrainFixture.Rock;
+        ObjectState boulder = Rolling(db, world, 9, 9);
+        boulder.RollX = 0;
+        boulder.RollY = Fp32.One;
+        boulder.RollSignY = 1;
+        boulder.RollSignX = (sbyte)launchSign;
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(1);
+
+        // 0x004A0770 both-free arm, nonzero sign: the launch sign of the axis it turns onto,
+        // 0x14a = 0x15b << 0xc, 0x14e = 0; the sign path draws nothing.
+        Assert.Contains($"at=9,9 roll={launchSign * Fp32.One},0 wear=400", Assert.Single(sink.Events, e => e.Kind == "boulder_turned").Detail);
+        Assert.Equal((launchSign * Fp32.One, 0), (boulder.RollX, boulder.RollY));
+        Assert.Equal(400, boulder.Wear);
+        Assert.Contains(boulder, world.Objects);
+        Assert.Equal(CreatureState.CentreOf(9), boulder.PosY);
+        Assert.True(launchSign < 0 ? boulder.PosX < CreatureState.CentreOf(9) : boulder.PosX > CreatureState.CentreOf(9));
+        Assert.Equal(new Xoshiro256StarStar(1).SaveState(), sim.Rng.SaveState());
+    }
+
+    [Fact]
+    public void ASouthBoulderAtAWallWithBothSidesOpenAndNoLaunchSignDrawsTheCoin_Hypothesis()
+    {
+        (GameDatabase db, WorldState world) = Open(corridor: false);
+        world.Tile(9, 10).TerrainId = Dk2TerrainFixture.Rock;
+        ObjectState boulder = Rolling(db, world, 9, 9);
+        boulder.RollX = 0;
+        boulder.RollY = Fp32.One;
+        boulder.RollSignY = 1;
+        boulder.RollSignX = 0;
+        var sink = new ListEventSink();
+        GameSimulation sim = Sim(db, world, sink);
+
+        sim.Run(1);
+
+        // With no launch sign, the native handler chooses east or west with one draw (0x004A0858).
+        // The seed-1 simulation's Rng is a fresh Xoshiro256StarStar(1) and nothing before the
+        // boulder draws, so the coin is its first bound-2 draw and advances it by exactly one.
+        var expected = new Xoshiro256StarStar(1);
+        int coin = expected.NextInt(2);
+        int expectedRollX = coin == 0 ? -Fp32.One : Fp32.One;
+        Assert.Contains($"at=9,9 roll={expectedRollX},0 wear=400", Assert.Single(sink.Events, e => e.Kind == "boulder_turned").Detail);
+        Assert.Equal((expectedRollX, 0), (boulder.RollX, boulder.RollY));
+        Assert.Equal(400, boulder.Wear);
+        Assert.Contains(boulder, world.Objects);
+        Assert.Equal(CreatureState.CentreOf(9), boulder.PosY);
+        Assert.True(boulder.PosX != CreatureState.CentreOf(9));
+        Assert.Equal(expected.SaveState(), sim.Rng.SaveState());
+    }
+
     [Fact]
     public void SolidTerrain_APrisonInterior_AndAnObjectThatCannotBeRolledThroughBlockIt_ButNotAPrisonEdgeOrGold()
     {
