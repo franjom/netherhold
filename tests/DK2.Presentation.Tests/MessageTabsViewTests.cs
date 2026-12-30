@@ -183,6 +183,41 @@ public sealed class MessageTabsViewTests
         Assert.Null(view.Open);
     }
 
+    /// <summary>Q2392: menu40 draws a copy of the record (0x00424035, read at 0x0042438D), so an expired message
+    /// stays open with the line it was posted with; the exit button and another tab's right click work as before.</summary>
+    [InstallFact]
+    public void AnOpenMessageOutlivesItsRecordUntilItIsClosed()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        PlayerId keeper = PlayerIds.FirstKeeper;
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
+            [keeper.Value], fogOfWarEnabled: false);
+        CreatureState imp = world.SpawnCreature(db, db.CreatureByName("Imp")!.CreatureId, keeper.Value, new TilePos(8, 8));
+        PlayerMessage unhappy = world.Messages.Post(world, keeper.Value, PlayerMessageKind.CreatureUnhappy, 4, imp.Id)!.Value;
+        var clock = new GameSimulation(db, world, 1, []);
+        var view = new MessageTabsView(keeper, db);
+        view.Capture(world, 1000);
+        view.OpenTab(0);
+        int line = view.Reference(unhappy);
+        Assert.NotEqual(MessageTabsView.StringReference(unhappy), line);
+
+        clock.Run(100);
+        PlayerMessage later = world.Messages.Post(world, keeper.Value, PlayerMessageKind.HeartAttacked, 0, 0)!.Value;
+        clock.Run(150);
+        Assert.DoesNotContain(world.Messages.Entries, m => m.Id == unhappy.Id);
+        view.Capture(world, 2000);
+        Assert.Equal(later.Id, Assert.Single(view.Tabs).MessageId);
+        Assert.Equal(unhappy.Id, view.Open?.Id);
+        Assert.Equal(line, view.Reference(unhappy));
+
+        view.DismissTab(0);                 // another message's tab (0x004242BF compares ids)
+        view.Capture(world, 2100);
+        Assert.Empty(view.Tabs);
+        Assert.Equal(unhappy.Id, view.Open?.Id);
+        view.DismissOpen();
+        Assert.Null(view.Open);
+    }
+
     /// <summary>0x004C4600 types 17 and 18: Speech <c>base + complaint</c>, base the creature's
     /// unhappy or angry line (file 0xD05/0xD07), fixed when the message is posted.</summary>
     [InstallFact]

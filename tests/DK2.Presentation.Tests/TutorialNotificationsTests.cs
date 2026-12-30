@@ -38,6 +38,10 @@ public sealed class TutorialNotificationsTests
         clock.Tick();
         view.Capture(world, 3000);
         Assert.Empty(view.Tabs);
+        // The box reads its own copy of the record (0x00424035), so it stays with its text until it is closed.
+        Assert.Equal(message.Id, view.Open?.Id);
+        Assert.Equal(-4, view.Reference(message));
+        view.CloseOpen();
         Assert.Null(view.Open);
     }
 
