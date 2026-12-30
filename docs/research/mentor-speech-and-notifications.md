@@ -27,7 +27,7 @@ one home is `src/DK2.Data/README.md` §STR.
 | The taunt fires at **160 s**, the camera wander at **180 s** | **Strongly inferred, not yet timed** | Two immediate comparisons; the stopwatch test is in `observation-checklist.md` |
 | Six `silly` lines have no code path in v1.70 | **Strongly inferred** | Scope of the negative is stated below |
 | All six nevertheless ship complete audio | **Known** | 33/33 distinct payloads, well-formed, durations tracking their own subtitles |
-| Cursor kind 12 = Library | **HYPOTHESIS** | The build-hint table maps index 12 to the Library name string; same id space is assumed, not shown |
+| Kind 12 in the idle handler = Torture Chamber | **STRONGLY INFERRED** | Room type 12, and the arm counts Mistresses under torture. The earlier reading, Library, came from the build-hint table, whose ids are another space |
 
 ---
 
@@ -140,8 +140,8 @@ game by one. Eight checks agree, and each is incoherent at 10001:
    and variant 1 is *"Keeper, your Dungeon is emptier than your head"*.
 6. It raises variant 26 at two hours elapsed, and variant 26 is *"If you were any
    kind of a real Keeper you would have won by now"*.
-7. The idle handler's alternate branch requires creatures in a room of kind 12,
-   and its line is *"You'll go blind, you know"* — the Library joke.
+7. The idle handler's alternate branch requires more than four Mistresses under torture and a room of type 12,
+   the Torture Chamber, and its line is *"You'll go blind, you know"*.
 8. **The owner has heard ids 1171 and 1198 in play** (2026-09-10). Reading the
    bias as 10001 puts both outside the pool; reading it as 10000 puts them in it.
 
@@ -191,7 +191,7 @@ ids are §6.
 | Where | Condition | Variant |
 |---|---|---|
 | `DefaultPlayerInterface.cpp`, `0x00407380` | **160 s of cursor stillness** (§5) | **3** (the yawn line) |
-| same | same, but cursor over kind 12 with >4 own creatures in state 4 | **9** |
+| same | same, but a Torture Chamber (room type 12) at the tested point and >4 own Mistresses on torture devices | **9** |
 | `Player.cpp`, `0x004B9740` | `tick % (2400 × 4) == 0` — every 2400 game seconds | **12 + Random(13)** → 12..24 |
 | same | `tick == 3000 × 4` and fewer than 5 creatures pass a flag test | **1** |
 | same | `tick == 7200 × 4` | **26** |
@@ -226,8 +226,8 @@ them.
 
 | Threshold | Effect |
 |---|---|
-| **160 000 ms (2 min 40 s)** | Raise type 89 **once** per idle spell — variant 3, the yawn line, or variant 9 if the cursor is resting on kind 12 with more than 4 of the player's creatures in state 4. A latch on the interface prevents repeats until the mouse moves |
-| **180 000 ms (3 min)** | Arm, then on subsequent frames call `0x00409990`, which no more than once every **15 000 ms** picks `Random(creatureCount − 1)` of the player's creatures, stores its id on the interface and posts a command at its position — the attract/camera wander |
+| **160 000 ms (2 min 40 s)** | Raise type 89 **once** per idle spell — variant 3, the yawn line, or variant 9 if a Torture Chamber (room type 12) is at the tested point and more than 4 of the player's Mistresses (type 4, `0x004074A9`) are on torture devices (`0x00485210`). The point comes from view fields, not from the pointer ([00407380](functions/00407380.md)). A latch on the interface prevents repeats until the mouse moves |
+| **180 000 ms (3 min)** | Arm, then on subsequent frames call `0x00409990`, which no more than once every **15 000 ms** picks `Random(roomCount − 1)` of the player's rooms ([00409990](functions/00409990.md)), stores its id on the interface and posts a command at its position — the attract/camera wander |
 
 Both are suppressed while a mode global (`0x0075AD4B`) equals 3 — very likely
 possession or a cutscene, unread — and while a field on the player object is
