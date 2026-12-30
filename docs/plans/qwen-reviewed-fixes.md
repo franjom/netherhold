@@ -9,24 +9,30 @@
 
 ## Global constraints
 
-- Merged: **30/100**. Earlier Q2134 is not counted.
+- Merged: **31/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
 - Qwen owns bounded native/source diagnosis, design, implementation, regressions, the first canonical documentation draft and reviewer revisions; the supervisor provides trusted execution and independent gates without prescribing the patch or repeating the investigation. Keep exploration within the task budget and load context/output limits from the owner's environment.
-- Approved .NET validation commands use `-c Release` (reviewer section 4). Mandatory meaningful regression proof, CSharpStyleTests/LicenseHeaderTests for C# changes, actual reviewer, actual documenter, docs/KB gates, then master.
+- Owner/coordinator consensus390: batch2-4 related defects per version, with separate source commits and meaningful original-production red-before/fixed-green regressions for each defect. Qwen and supervisor run focused Release checks plus CSharpStyleTests/LicenseHeaderTests; the designated final reviewer owns campaign runs and final full suites.
+- Run one actual independent code review and one documentation/stamp pass per version. Reuse source-identical receipts across restricted metadata/documentation changes; hold master only for the final gate.
+- Order: clean source/tests/pin/rooms/journal checkpoint, then b47 campaign receipt, then one documentation/stamp/proof-metadata pass with tuning unchanged, then b47 final-head suites and explicit approval. Do not repeat campaigns for those documentation-only changes.
 - Before merging a batch fix, obtain explicit `APPROVE` after final verification from the [designated final reviewer](#review-focus); checkpoint commits do not satisfy this gate.
 - Never fix a suspected native defect or invent behavior; replace unsuitable candidates without increasing the completed count.
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 070 carry and Call to Arms batch
+- Active from `5e880c66f260f85850ddb6721c050ccbaa651ba8`: Q1403, Q1410 and Q1443. Profile: `artifacts/qwen/qwen-070-carry-and-call-upkeep.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-070-carry-call-40deb73f4839`.
+- Next agreed batch071: Q1558 and Q1511; include Q946 only if small. These are planned scopes, not completed findings.
+
 ## 069 conversion-merge slab chain
-- Status: **UNMERGED**; merged count remains30/100. Qwen owns the fixture, native recheck, core implementation and first documentation. Only the chain clause of [Q1343](../research/open-questions.md) is covered; the remaining state/furniture gaps and Q1344 remain open.
-- Canonical attempt2 SDK result is `../result.json` relative to the audit below: `awaiting_review`. Cycle1 reserved one validation cycle but executed0 commands after a status-array schema failure, with no refund. Cycle2 compiled against original production and passed55/failed1 at the final chain assertion after conversion ownership checks; cycle3 passed focused56, style4 and license3. `verified-baseline.json` freezes the test blob; `test-name-delta.json` records only the required HYPOTHESIS name marker, with setup/assertions unchanged. No supervisor fixture repair.
-- Candidate is synchronized to held master `41838640933deec6fb323dbb4def0127a6718241` (661); hash/save662 and its measured STRICT500 pin are recorded in [the ledger](../research/hash-versions.md). `pin662-measurement.json` records measurement, including the intentional old-pin failure; it is not a final green gate.
-- Source checkpoint `250db5380ac9ef388e7c7189118cb34eba0fea17` is committed. Independent renewal applied35 records (5ok/30not-ok); `renewal-apply.json` binds the checkpoint to sheet SHA-256 `4d2c334eed10eee4d9ce5cbd3fd2ac1bc6d6a6e86873448dd3b6fa1232dbb8ef`. Inherited00482DB0 remains unverified. At stable662 source, full Simulation passed7206/0failed/0skipped, style4 and license3 passed (`integration-precommit-*` receipts). Clean662 campaign proof at `9b331625a00f65a97ce9869ba6a2d4727409aa41` is complete: Level1 seeds1-3 won with ReachedPickup and matching independent replays; see [playbook proof metadata](../../knowledge/playbooks/level1.yaml) and `verified-level1-proof.json`. Prior661 proof metadata was present during execution. Behavior, paired mutation and designated b47 exact-head APPROVE remain required before merging. The actual reviewer initially returned REVISE for the mechanical name marker and stale docs; no final approval is claimed.
-- Attempt1 ended with captured Ctrl+C-style termination; the owner later confirmed interrupting a terminal/session, without establishing the precise sender. No source changes or validation occurred. It was rejected and its clean52MB worktree, branch and Git admin were removed; retained history is not evidence of a model defect.
-- Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-069-q1343-attempt2-1bf2ccf01b3d\supervisor-audit` (canonical receipts, not duplicated investigation).
+- Accepted and merged locally at exact `5e880c66f260f85850ddb6721c050ccbaa651ba8` onto `418386409`, after b47 APPROVE `4cdddc63-96c7-446c-bc28-7d938e961f5c`; not pushed. Merged count31. Only [Q1343](../research/open-questions.md)'s chain clause is covered; remaining state/furniture gaps and Q1344 remain open.
+- SDK decision: accept. Qwen owns the fixture, native recheck, core implementation and first documentation. Original production passed55/failed1 at the final chain assertion; fixed focused56/style4/license3 passed. `verified-baseline.json` freezes the test blob; `test-name-delta.json` records only the mechanical HYPOTHESIS marker, with setup/assertions unchanged. No supervisor fixture repair. Cycle1's schema failure consumed a validation cycle with0 commands and no refund.
+- Final approved checks: build0 warnings/0 errors, Simulation7206, Behavior926/5skipped, Presentation4202, Tools292 and license3 passed. KB4181 records/0stale/1inherited unverified00482DB0; docs/diff clean. b47 accepted the existing campaign and paired-mutation receipts; no repeats. The earlier old-pin failure was a measurement, not a final green gate.
+- Source checkpoint `250db5380ac9ef388e7c7189118cb34eba0fea17` has35 independent renewals (5ok/30not-ok; `renewal-apply.json`). Hash/save662 is in [the ledger](../research/hash-versions.md). Clean campaign proof at `9b331625a00f65a97ce9869ba6a2d4727409aa41` retained prior661 metadata during execution; see [playbook proof metadata](../../knowledge/playbooks/level1.yaml) and `verified-level1-proof.json`. Future campaign execution belongs to b47 under consensus390.
+- Attempt1 ended with captured Ctrl+C-style termination; the owner later confirmed interrupting a terminal/session without establishing the precise sender. It made no source changes or validation; retained history is not evidence of a model defect.
+- Owned worktree, branch and Git admin removed:9936 paths/258035706 bytes/0links; ignored files were bin/obj only. All three owner-file hashes stayed unchanged. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-069-q1343-attempt2-1bf2ccf01b3d\supervisor-audit`; `cleanup-receipt.json` records removal.
 
 ## 068 live-creature shot height
 - Status: accepted and merged by ordinary fast-forward at exact `57692e8657899feb6d05862cbb1321c9ce0d028b` onto audit `3c321a849`, after designated reviewer `claude-code:b47aeacb` APPROVE `e8cc7f08-58b1-4563-9848-9d6fb6fda78e`; merged count30. Source checkpoint `8bd60f12d7e67594a6d30668f4b6a6910139ff24` and its37 renewals remain ancestors.
@@ -286,9 +292,9 @@
 |066|pilot|Q973; [004E2C70](../research/functions/004E2C70.md)|candidate|
 |067|slice-22|Q1778; [0044E9E0](../research/functions/0044E9E0.md)|candidate|
 |068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|accepted/merged `57692e865` after b47 APPROVE; count30; [closure evidence](#068-live-creature-shot-height)|
-|069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|UNMERGED; chain-only implementation, genuine original-production regression; see [069 status](#069-conversion-merge-slab-chain). Hash/save662 at source checkpoint250db5380 with35 independent renewals; final verification/approval pending.|
-|070|slice-06|Q1156; [004755C0](../research/functions/004755C0.md)|candidate|
-|071|slice-24|Q1984; [004B9740](../research/functions/004B9740.md)|candidate|
+|069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|accepted/merged `5e880c66f` after b47 APPROVE; count31; [closure evidence](#069-conversion-merge-slab-chain)|
+|070|batch|Q1403, Q1410, Q1443|active from `5e880c66f`; [batch/runtime](#070-carry-and-call-to-arms-batch)|
+|071|batch|Q1558, Q1511; Q946 if small|next agreed batch; [scope](#070-carry-and-call-to-arms-batch)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
 |073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|candidate|
 |074|slice-07|Q1177; [00456E20](../research/functions/00456E20.md)|candidate|
