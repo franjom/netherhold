@@ -12173,8 +12173,8 @@ worker on neutral-owned claimed floor, Call To Arms anywhere open. Newly refused
 tiles, a Combat Pit floor slot for a worker or when the pit is full, a non-worker on another
 keeper's Portal centre, Chicken and Call To Arms on a Portal centre or the Heart's inner 3×3,
 an unbeaten tool in a Prison, Temple, Combat Pit or Torture Chamber. DK2's computer keeper
-drops without this gate (`0x004BC710`, Q541); ours goes through it, and its targets are its
-own ground.
+drops without this gate (`0x004BC710`); ours does too (Q541), but for a live Heart's inner 3x3
+(ADR-0830, Q2034).
 
 **Amendment (2026-10-23): the platform takes an Imp.** The owner's photos that day show a blue
 cage over all nine inner tiles with a held Imp: on the eight it lands and walks away, on the

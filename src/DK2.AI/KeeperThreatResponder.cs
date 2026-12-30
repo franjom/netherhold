@@ -42,7 +42,7 @@ public sealed class KeeperThreatResponder
     private readonly KeeperAIParameters _p;
     private readonly SimRandom _rng;
     private readonly List<PlayerCommand> _commands;
-    private readonly HashSet<int> _moved = new HashSet<int>();
+    private readonly HashSet<int> _prepared;
     private readonly Dictionary<int, bool> _marks = new Dictionary<int, bool>();
     private readonly uint _turn;
     private readonly KeeperRoomRequests? _rooms;
@@ -52,8 +52,9 @@ public sealed class KeeperThreatResponder
     /// <param name="mood">The mood arms; without them 17 and 18 are only acknowledged.</param>
     public KeeperThreatResponder(KeeperView view, KeeperAIState state, KeeperAIParameters parameters,
         SimRandom rng, List<PlayerCommand> commands, KeeperRoomRequests? rooms = null,
-        KeeperMoodRemedies? mood = null)
+        KeeperMoodRemedies? mood = null, HashSet<int>? prepared = null)
     {
+        _prepared = prepared ?? new HashSet<int>();
         _mood = mood;
         _view = view;
         _state = state;
@@ -297,19 +298,19 @@ public sealed class KeeperThreatResponder
     private void Move(KeeperCreatureView creature, TilePos to)
     {
         _commands.Add(new TakeCreatureCommand(_view.PlayerId, creature.Id));
+        _prepared.Add(creature.Id);
         if (!creature.CanPickUp)
         {
             return;
         }
 
         _commands.Add(DropCommand.ByComputerKeeper(_view.PlayerId, to));
-        _moved.Add(creature.Id);
     }
 
     private IEnumerable<KeeperCreatureView> Owned(PlayerId player)
     {
         return _view.Creatures.Where(c => c.OwnerPlayerId == player && c.OwnershipRank >= 0)
-            .OrderBy(c => c.OwnershipRank);
+            .OrderBy(c => c.OwnershipRank).Select(c => KeeperPrepared.Seen(c, _prepared));
     }
 
     /// <summary>The withdrawal arm's first eligible creature: within five tiles of the payload,
@@ -320,11 +321,6 @@ public sealed class KeeperThreatResponder
         int centreX = target.X * Fp32.One + Fp32.One / 2, centreY = target.Y * Fp32.One + Fp32.One / 2;
         foreach (KeeperCreatureView creature in Owned(_view.PlayerId))
         {
-            if (_moved.Contains(creature.Id))
-            {
-                continue;
-            }
-
             if (!WithinFiveTiles(creature.PosX, creature.PosY, centreX, centreY))
             {
                 continue;
@@ -365,11 +361,6 @@ public sealed class KeeperThreatResponder
     {
         foreach (KeeperCreatureView creature in Owned(_view.PlayerId))
         {
-            if (_moved.Contains(creature.Id))
-            {
-                continue;
-            }
-
             CreatureDef definition = _view.Database.CreatureById(creature.CreatureTypeId);
             if (((definition.Flags & CreatureFlags.IsWorker) == CreatureFlags.IsWorker) || ((definition.Flags & CreatureFlags.IsHorny) == CreatureFlags.IsHorny))
             {

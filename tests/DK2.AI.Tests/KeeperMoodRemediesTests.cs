@@ -298,6 +298,42 @@ public class KeeperMoodRemediesTests
         Assert.Empty(world.Player(Keeper).Hand);
     }
 
+    /// <summary>The creature the first message put down is landing (state 76), which the permission
+    /// (<c>0x0048E6F6</c>), the attack's arms and the retreat all pass over that turn.</summary>
+    [Theory]
+    [InlineData(0)] // a second message
+    [InlineData(1)] // a lost fight, which withdraws
+    [InlineData(2)] // the retreat of the wounded
+    public void ACreatureAMessageMovedIsNotLiftedAgainThatTurn(int next)
+    {
+        (WorldState world, CreatureState creature) = Moody(AngerBucket.Lair, abroad: next == 1);
+        Paint(world, KeeperWorld.LairFloor, 11, 11);
+        Post(world, PlayerMessageKind.CreatureUnhappy, AngerComplaint.NoLair, creature.Id);
+        if (next == 0)
+        {
+            Post(world, PlayerMessageKind.CreatureAngry, AngerComplaint.NoLair, creature.Id);
+        }
+        else if (next == 1)
+        {
+            world.SpawnCreature(Db, KeeperWorld.FighterCreature, 1, new TilePos(7, 5));
+            world.Messages.Post(world, Keeper, PlayerMessageKind.CombatStarted, 5, 5);
+        }
+        else
+        {
+            creature.Health = 100;
+        }
+
+        var keeper = new KeeperAI(Keeper, KeeperWorld.Parameters(speed: 4, withdraw: true) with
+        {
+            UnhappyCreaturesHappy = true, AngryCreaturesHappy = true, BARetreatHealth = 50,
+        }, new SimRandom(7));
+
+        IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+
+        Assert.Equal(creature.Id, Assert.Single(commands.OfType<TakeCreatureCommand>()).CreatureId);
+        Assert.Single(commands.OfType<DropCommand>());
+    }
+
     [Fact]
     public void TheWalkAcknowledgesAHandled17AndRetriesAnUnhandledOne()
     {

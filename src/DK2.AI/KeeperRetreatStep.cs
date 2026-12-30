@@ -32,10 +32,13 @@ public sealed class KeeperRetreatStep
     private readonly KeeperAIParameters _p;
     private readonly SimRandom _rng;
     private readonly List<PlayerCommand> _commands;
+    private readonly HashSet<int> _prepared;
     private readonly long _turn;
 
-    public KeeperRetreatStep(KeeperView view, KeeperAIParameters parameters, SimRandom rng, List<PlayerCommand> commands)
+    public KeeperRetreatStep(KeeperView view, KeeperAIParameters parameters, SimRandom rng, List<PlayerCommand> commands,
+        HashSet<int>? prepared = null)
     {
+        _prepared = prepared ?? new HashSet<int>();
         _view = view;
         _p = parameters;
         _rng = rng;
@@ -44,23 +47,19 @@ public sealed class KeeperRetreatStep
         _turn = view.Tick.Value + 1;
     }
 
-    /// <summary>The creatures this tick's pick-up commands are predicted to prepare: in DK2 they sit
-    /// in state 75 or 78 for the rest of the tick, outside every category the later steps walk,
-    /// whether or not the hand then takes them.</summary>
-    public HashSet<int> Prepared { get; } = new HashSet<int>();
-
     /// <summary>Walks the owned list while allowance remains. A selected creature costs one allowance
     /// once an own Heart room exists, whether or not the hand predicate admits it; without a Heart
     /// nothing is attempted and nothing is spent.</summary>
     public int Run(int allowance)
     {
-        foreach (KeeperCreatureView creature in _view.OwnedCreaturesInOrder(_view.PlayerId))
+        foreach (KeeperCreatureView owned in _view.OwnedCreaturesInOrder(_view.PlayerId))
         {
             if (allowance <= 0)
             {
                 break;
             }
 
+            KeeperCreatureView creature = KeeperPrepared.Seen(owned, _prepared);
             if (!Selected(creature))
             {
                 continue;
@@ -77,7 +76,7 @@ public sealed class KeeperRetreatStep
                 // refuses (CanPickUp), and 0x004BCAE0's answer decides the drop. A refused lift
                 // still spends the allowance and still leaves the creature prepared.
                 _commands.Add(new TakeCreatureCommand(_view.PlayerId, creature.Id));
-                Prepared.Add(creature.Id);
+                _prepared.Add(creature.Id);
                 if (creature.CanPickUp)
                 {
                     _commands.Add(DropCommand.ByComputerKeeper(_view.PlayerId, Destination()));

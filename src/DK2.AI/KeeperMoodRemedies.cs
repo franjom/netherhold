@@ -31,11 +31,13 @@ public sealed class KeeperMoodRemedies
     private readonly KeeperAIParameters _p;
     private readonly SimRandom _rng;
     private readonly List<PlayerCommand> _commands;
+    private readonly HashSet<int> _prepared;
     private readonly uint _turn;
 
     public KeeperMoodRemedies(KeeperView view, KeeperAIState state, KeeperAIParameters parameters,
-        SimRandom rng, List<PlayerCommand> commands)
+        SimRandom rng, List<PlayerCommand> commands, HashSet<int>? prepared = null)
     {
+        _prepared = prepared ?? new HashSet<int>();
         _view = view;
         _state = state;
         _p = parameters;
@@ -209,6 +211,7 @@ public sealed class KeeperMoodRemedies
         }
 
         _commands.Add(new TakeCreatureCommand(_view.PlayerId, creature.Id));
+        _prepared.Add(creature.Id);
         return creature.CanPickUp;
     }
 
@@ -231,7 +234,7 @@ public sealed class KeeperMoodRemedies
         {
             if (c.Id == id)
             {
-                return c;
+                return KeeperPrepared.Seen(c, _prepared);
             }
         }
 

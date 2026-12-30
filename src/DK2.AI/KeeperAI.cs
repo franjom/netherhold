@@ -114,17 +114,20 @@ public sealed partial class KeeperAI
 
         // 5. The message walk, then 6. the head event, which spends the whole tick when it runs.
         var rooms = new KeeperRoomRequests(view, State, _p, RoomAvailable(view), goldMarks);
-        var mood = new KeeperMoodRemedies(view, State, _p, _rng, commands);
-        var responder = new KeeperThreatResponder(view, State, _p, _rng, commands, rooms, mood);
+        // The creatures this turn's steps lift: in DK2 each sits in state 76, or 75 when the hand refused it,
+        // for the rest of the turn, so every step reads them through KeeperPrepared.
+        var prepared = new HashSet<int>();
+        var mood = new KeeperMoodRemedies(view, State, _p, _rng, commands, prepared);
+        var responder = new KeeperThreatResponder(view, State, _p, _rng, commands, rooms, mood, prepared);
         responder.HandleMessages();
         budget = responder.Dispatch(budget);
 
         // 7. Attack management while a player is attacked, the call's removal test while allowance
         // remains, spending none, then the retreat of the wounded.
-        var retreat = new KeeperRetreatStep(view, _p, _rng, commands);
-        var battle = new KeeperBattleStep(view, State, _p, _rng, commands, retreat.Prepared);
+        var retreat = new KeeperRetreatStep(view, _p, _rng, commands, prepared);
+        var battle = new KeeperBattleStep(view, State, _p, _rng, commands, prepared);
         var readiness = new KeeperReadiness(view, _p, commands);
-        var attack = new KeeperAttackPlanner(view, State, _p, _rng, commands, readiness, battle, retreat.Prepared);
+        var attack = new KeeperAttackPlanner(view, State, _p, _rng, commands, readiness, battle, prepared);
         if (budget > 0 && State.PlayersAttackedFlags != 0)
         {
             budget = attack.Manage(budget);
@@ -147,7 +150,7 @@ public sealed partial class KeeperAI
         // tests, and a not-ready army gets the training moves (0x004FF5C0).
         if (_rng.NextInt(100) < 50 && budget > 0 && !readiness.ArmyReady())
         {
-            budget = new KeeperTrainingStep(view, State, _p, _rng, commands, readiness, retreat.Prepared).Run(budget);
+            budget = new KeeperTrainingStep(view, State, _p, _rng, commands, readiness, prepared).Run(budget);
         }
 
         // 10. Traps and doors, drawn only with allowance (0x00500E62).
@@ -169,7 +172,7 @@ public sealed partial class KeeperAI
                 CreateImps(view, commands, ref budget);
             }
         }
-        budget = new KeeperResearchStep(view, State, _p, _rng, commands, readiness, retreat.Prepared).Run(budget);
+        budget = new KeeperResearchStep(view, State, _p, _rng, commands, readiness, prepared).Run(budget);
         if (budget > 0)
         {
             Slap(view, commands, ref budget);
@@ -178,7 +181,7 @@ public sealed partial class KeeperAI
         // 14. The prisoner step (0x005006D0), then Sight of Evil, each while allowance remains.
         if (budget > 0)
         {
-            budget = new KeeperPrisonerStep(view, _p, _rng, commands, retreat.Prepared).Run(budget);
+            budget = new KeeperPrisonerStep(view, _p, _rng, commands, prepared).Run(budget);
         }
 
         if (budget > 0 && (_p.UseSightOfEvil & SightModeMask) != 0)

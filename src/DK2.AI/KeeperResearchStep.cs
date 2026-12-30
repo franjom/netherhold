@@ -147,7 +147,7 @@ public sealed class KeeperResearchStep
     /// dropped-counter guard, no dropped-to-do job, not in the needs group, not state 209.</summary>
     private bool Scanned(KeeperCreatureView creature)
     {
-        int state = StateOf(creature, _prepared);
+        int state = KeeperPrepared.StateOf(creature, _prepared);
         if (creature.ActivityCode != IdleActivityCode || state is KeeperTrainingStep.PreparedState or DropLandingRules.LandingState)
         {
             return false;
@@ -239,13 +239,5 @@ public sealed class KeeperResearchStep
         return view.Creatures.Where(c => c.OwnerPlayerId == view.PlayerId && c.OwnershipRank >= 0
                 && c.Activity != CreatureActivity.Dead)
             .OrderBy(c => c.OwnershipRank);
-    }
-
-    /// <summary>A creature an earlier step prepared is, in DK2, landing (76) when the hand took and
-    /// dropped it, or still in 75 when the hand refused it.</summary>
-    internal static int StateOf(KeeperCreatureView creature, HashSet<int> prepared)
-    {
-        return !prepared.Contains(creature.Id) ? creature.StateId
-            : creature.CanPickUp ? DropLandingRules.LandingState : KeeperTrainingStep.PreparedState;
     }
 }

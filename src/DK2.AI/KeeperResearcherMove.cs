@@ -91,7 +91,7 @@ public sealed class KeeperResearcherMove
             return;
         }
 
-        int state = KeeperResearchStep.StateOf(leaver, _prepared);
+        int state = KeeperPrepared.StateOf(leaver, _prepared);
         if (state is DropLandingRules.LandingState or PortalLeavingState or LeavingState
             || KeeperThreatResponder.IsStunned(state))
         {

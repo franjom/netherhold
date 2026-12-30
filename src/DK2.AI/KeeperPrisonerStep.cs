@@ -147,21 +147,13 @@ public sealed class KeeperPrisonerStep
             return false;
         }
 
-        int state = StateOf(creature);
+        int state = KeeperPrepared.StateOf(creature, _prepared);
         if (state == DropLandingRules.LandingState || KeeperThreatResponder.IsStunned(state))
         {
             return false;
         }
 
         return creature.PickupPermitted;
-    }
-
-    /// <summary>A creature an earlier step prepared is, in DK2, landing (76) when the hand took and
-    /// dropped it, or still in 75 when the hand refused it.</summary>
-    private int StateOf(KeeperCreatureView creature)
-    {
-        return !_prepared.Contains(creature.Id) ? creature.StateId
-            : creature.CanPickUp ? DropLandingRules.LandingState : KeeperTrainingStep.PreparedState;
     }
 
     /// <summary><c>0x004BFBD0</c> prepares, <c>0x004BC500</c> lifts unless the hand refuses, and the
