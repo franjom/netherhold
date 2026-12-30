@@ -688,7 +688,8 @@ public sealed partial class WorldView
         _lastHighlightMilliseconds = now;
         _highlightPhase = !_highlightPhase;
     }
-    private bool _previewTagged;
+    private bool _previewTagged, _previewOnMinimap;
+    private TilePos? _dragTo;
     private int _previewX1, _previewY1, _previewX2, _previewY2;
     private readonly Dictionary<TilePos, (bool Tagged, GameTick AppliesAt)> _queuedTagPreviews = new Dictionary<TilePos, (bool Tagged, GameTick AppliesAt)>();
     private readonly List<TilePos> _completedTagPreviews = new List<TilePos>();
@@ -734,11 +735,14 @@ public sealed partial class WorldView
     /// The tag drag in progress, corner to corner, or nulls for none: every Taggable tile inside it
     /// shows as tagged (<see cref="TileView.Tagged"/>), as DK2 shows those inside the bridge
     /// rectangle <c>+0x10..+0x1C</c> (<c>0x0043E860</c>; tag-highlight.md). The tag drag fills it with
-    /// the limited rectangle (<c>0x0040B160</c>), which the caller passes. A room or sell drag
-    /// fills it too, and ours shows no tag there (Q2460).
+    /// the limited rectangle (<c>0x0040B160</c>), a room or sell drag with its own; neither the look nor
+    /// the rebuild (<c>0x0043B4DA</c>-<c>0x0043B6E3</c>) asks the tool.
     /// </summary>
-    public void PreviewTags(TilePos? from, TilePos? to, bool tagged = true)
+    /// <param name="onMinimap">Whether the minimap shows it as tagged too: the tag drag only. DK2's reads the tag bit
+    /// (<c>0x004434B0</c>), not the rectangle.</param>
+    public void PreviewTags(TilePos? from, TilePos? to, bool tagged = true, bool onMinimap = true)
     {
+        _previewOnMinimap = onMinimap;
         bool previewing = from is not null && to is not null;
         if (!previewing)
         {
@@ -762,6 +766,26 @@ public sealed partial class WorldView
         _previewing = true;
         _previewTagged = tagged;
         (_previewX1, _previewX2, _previewY1, _previewY2) = (x1, x2, y1, y2);
+    }
+
+    /// <summary>The frame's drag, of tags, a room or a sale, from the input to <see cref="PreviewTags"/>.</summary>
+    /// <param name="pointed">The tile under the pointer; off the map the far end keeps the last one.</param>
+    public void PreviewDrag(PlayerInputTranslator input, TilePos? pointed)
+    {
+        TilePos? tag = input.DragFrom(PlayerToolMode.Hand);
+        if ((tag ?? input.DragFrom(PlayerToolMode.BuildRoom) ?? input.DragFrom(PlayerToolMode.SellRoom)) is not TilePos from)
+        {
+            _dragTo = null;
+            PreviewTags(null, null);
+            return;
+        }
+
+        TilePos to = pointed ?? _dragTo ?? from;
+        _dragTo = to;
+        int limit = PlacementCursor.RubberBandLimit(_database);
+        TileRectangle area = tag is not null ? PlacementCursor.TagRectangle(from, to, limit) : PlacementCursor.DragRectangle(from, to, limit);
+        PreviewTags(new TilePos(area.X0, area.Y0), new TilePos(area.X1 - 1, area.Y1 - 1), input.ExcavationPreviewTagged ?? true,
+            tag is not null);
     }
 
     /// <summary>Climbs each time the tag preview changes, so a presenter can tell without
@@ -810,9 +834,9 @@ public sealed partial class WorldView
         return _possessionView || (_sightRegion?.IsVisible(position, world.CurrentTick) ?? false);
     }
 
-    private bool ShowsTag(in TileState tile, TerrainDef terrain, int x, int y)
+    private bool ShowsTag(in TileState tile, TerrainDef terrain, int x, int y, bool minimap = false)
     {
-        if (_previewing && x >= _previewX1 && x <= _previewX2 && y >= _previewY1 && y <= _previewY2)
+        if (_previewing && (_previewOnMinimap || !minimap) && x >= _previewX1 && x <= _previewX2 && y >= _previewY1 && y <= _previewY2)
         {
             return _previewTagged && (terrain.IsTaggable || tile.IsTaggedBy(_viewingPlayerId));
         }
@@ -832,7 +856,7 @@ public sealed partial class WorldView
         TileState tile = world.Tile(position);
         TerrainDef terrain = _database.TerrainById(tile.TerrainId);
         MinimapTileFlags flags = MinimapTileFlags.None;
-        if (ShowsTag(tile, terrain, position.X, position.Y))
+        if (ShowsTag(tile, terrain, position.X, position.Y, minimap: true))
         {
             flags |= MinimapTileFlags.DigHighlighted;
         }

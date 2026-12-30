@@ -15,7 +15,7 @@ namespace DK2.GodotAdapter;
 public partial class MinimapGpuDisc : Node
 {
     private static readonly StringName DiameterName = "diameter", TargetName = "target_size", TurnName = "turn", ZoomName = "zoom",
-        OriginName = "raster_origin", FitName = "map_fit", GridName = "grid_size", ClassesName = "classes",
+        OriginName = "raster_origin", RockName = "rock_offset", FitName = "map_fit", GridName = "grid_size", ClassesName = "classes",
         PaletteName = "palette", BackdropName = "backdrop", MarkerDataName = "marker_data";
     private readonly ShaderMaterial _base = Material("MinimapBase"), _markers = Material("MinimapMarkers");
     private readonly SubViewport _disc = Viewport(true);
@@ -99,6 +99,8 @@ public partial class MinimapGpuDisc : Node
         SetMapParameter(GridName, new Vector2I(grid.Width, grid.Height));
         MinimapRasterPoint origin = zoom.IsWholeMap ? default : zoom.RasterOrigin(focus);
         SetMapParameter(OriginName, new Vector2I(origin.X, origin.Y));
+        MinimapRasterPoint rock = zoom.RockOffset(focus);
+        SetMapParameter(RockName, new Vector2I(rock.X, rock.Y));
         SetMapParameter(ZoomName, zoom.Level);
         if (capture || _markerTexture == null || zoom != _geometryZoom || (!zoom.IsWholeMap && focus != _geometryFocus))
         {

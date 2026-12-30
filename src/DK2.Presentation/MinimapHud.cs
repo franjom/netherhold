@@ -249,9 +249,11 @@ public sealed class MinimapHud
     public void SetControls(ClassicHudAction selected, bool optionsVisible) { _selected = selected; _optionsVisible = optionsVisible; }
 
     /// <summary>Reads the class grid and markers once per tick or preview change; call while the simulation is joined.</summary>
+    /// <param name="battles">This turn's battle records (<see cref="MusicWorldObserver.Battles"/>).</param>
     /// <param name="paletteChanged">The neutral colour cycle moved.</param>
     /// <returns>False when nothing was read: the world, tick and preview are the last capture's.</returns>
-    public bool Capture(WorldState world, WorldView view, INavByteGrid navigation, out bool paletteChanged)
+    public bool Capture(WorldState world, WorldView view, INavByteGrid navigation, IReadOnlyList<BattleViewSnapshot> battles,
+        out bool paletteChanged)
     {
         paletteChanged = false;
         if (_capturedWorld == world && _capturedTick == world.CurrentTick.Value && _capturedPreview == view.PreviewVersion)
@@ -270,7 +272,7 @@ public sealed class MinimapHud
         }
 
         paletteChanged = Palette.AdvanceNeutralCycle(world.CurrentTick, PlayerIds.Neutral);
-        view.CaptureMinimapMarkers(world, Palette, _markers);
+        view.CaptureMinimapMarkers(world, Palette, _markers, battles);
         return true;
     }
 

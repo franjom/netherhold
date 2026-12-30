@@ -30,7 +30,10 @@ public sealed partial class WorldView
         PreviewVersion++;
     }
 
-    public void CaptureMinimapMarkers(WorldState world, MinimapPalette palette, List<MinimapMarker> output)
+    /// <summary>What <c>Minimap_DrawThings</c> (<c>0x0041CC50</c>) draws, in its order.</summary>
+    /// <param name="battles">The battle records (<see cref="MusicWorldObserver.Battles"/>), for their rings.</param>
+    public void CaptureMinimapMarkers(WorldState world, MinimapPalette palette, List<MinimapMarker> output,
+        IReadOnlyList<BattleViewSnapshot>? battles = null)
     {
         output.Clear();
         _settledMinimapPickups.Clear();
@@ -93,6 +96,14 @@ public sealed partial class WorldView
                 AddCreatures(owner);
             }
         }
+        for (int i = 0; i < (battles?.Count ?? 0); i++)
+        {
+            BattleViewSnapshot battle = battles![i];
+            if (battle.MemberCount > 0 && battle.Owners.Contains(_viewingPlayerId) && battle.AgeTurns < MinimapMarkerRules.BattleRingTurns)
+            {
+                output.Add(MinimapMarkerRules.BattleRing(battle.At, battle.AgeTurns));
+            }
+        }
         for (int p = 0; p < world.PlayerCount; p++)
         {
             PlayerId owner = world.PlayerAtIndex(p).PlayerId;
@@ -131,6 +142,11 @@ public sealed partial class WorldView
                 }
             }
         }
+        // The call's flag alone (+0x76 bit 2); the Battle tab's button asks the object too.
+        if (world.HasPlayer(_viewingPlayerId) && world.Player(_viewingPlayerId).CallToArms is { On: true } call)
+        {
+            output.Add(MinimapMarkerRules.CallToArmsRing(TileCentre(call.Tile), world.CurrentTick));
+        }
         for (int p = 0; p < world.PlayerCount; p++)
         {
             PlayerId owner = world.PlayerAtIndex(p).PlayerId;
@@ -152,7 +168,8 @@ public sealed partial class WorldView
             for (int i = 0; i < world.Creatures.Count; i++)
             {
                 CreatureState creature = world.Creatures[i];
-                if (creature.OwnerPlayerId != owner)
+                // Death takes a creature off the owner's list DK2 walks (0x00488468); its body is another thing.
+                if (creature.OwnerPlayerId != owner || CreatureDeathRules.IsCorpse(creature))
                 {
                     continue;
                 }

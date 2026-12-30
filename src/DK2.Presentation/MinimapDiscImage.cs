@@ -166,7 +166,7 @@ public sealed class MinimapDiscImage
     {
         public readonly int Width, Height, Level;
         public readonly MinimapMapBounds Fit;
-        public readonly MinimapRasterPoint Origin;
+        public readonly MinimapRasterPoint Origin, Rock;
         public readonly int FocusX, FocusY;
 
         public MapRaster(int width, int height, MinimapZoom zoom, FpPosition3 focus)
@@ -174,6 +174,7 @@ public sealed class MinimapDiscImage
             Width = width; Height = height; Level = zoom.Level;
             Fit = MinimapMapBounds.Fit(width, height);
             Origin = zoom.IsWholeMap ? default : zoom.RasterOrigin(focus);
+            Rock = zoom.RockOffset(focus);
             FocusX = zoom.IsWholeMap ? 0 : focus.X.Raw >> (12 - Level);
             FocusY = zoom.IsWholeMap ? 0 : focus.Y.Raw >> (12 - Level);
         }
@@ -230,7 +231,7 @@ public sealed class MinimapDiscImage
 
                 if (colourClass == unknown)
                 {
-                    Backdrop(rx, ry, pixels, p);
+                    Backdrop(rx + map.Rock.X, ry + map.Rock.Y, pixels, p);
                 }
                 else
                 {
@@ -242,7 +243,7 @@ public sealed class MinimapDiscImage
         }
     }
 
-    /// <summary>The repeated rock at a raster point, bilinear as the backdrop texture is sampled (raster / 128 of it).
+    /// <summary>The repeated rock at a raster point moved by <see cref="MinimapZoom.RockOffset"/>, bilinear as the backdrop texture is sampled (raster / 128 of it).
     /// Raster row 0 reads the PNG's top row, as minimap-rendering.md has Map-BG match the raster's indexing
     /// (0x0041ADA0, 0x0041C660).</summary>
     private void Backdrop(float rx, float ry, byte[] pixels, int p)

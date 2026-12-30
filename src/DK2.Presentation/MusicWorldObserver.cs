@@ -19,7 +19,10 @@ public readonly record struct BattleViewSlot(int Value)
         }
     }
 }
-public readonly record struct BattleViewSnapshot(BattleViewSlot Slot, TilePos Centre, PlayerMask Owners, int MemberCount);
+/// <param name="At">The members' mean fight centre (record <c>+0x06</c>).</param>
+/// <param name="AgeTurns">Turns since the empty record took its first member (<c>+0x22</c>).</param>
+public readonly record struct BattleViewSnapshot(BattleViewSlot Slot, TilePos Centre, PlayerMask Owners, int MemberCount,
+    FpPosition2 At = default, int AgeTurns = 0);
 
 /// <summary>View-owned battle membership and music raises captured from each settled turn; never writes the world.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/music.md#8-pseudocode-ours")]
@@ -39,6 +42,8 @@ public sealed class MusicWorldObserver
         public readonly Dictionary<int, long> Members = new Dictionary<int, long>();
         public readonly List<int> Scratch = new List<int>();
         public int X, Y;
+        /// <summary>The turn it last went from empty to live; its age counts from here (0x005054F5).</summary>
+        public long Since;
     }
     private readonly Battle[] _battles = [.. Enumerable.Range(0, 8).Select(_ => new Battle())];
     private readonly Dictionary<int, (int State, int Resume)> _previous = new Dictionary<int, (int State, int Resume)>();
@@ -184,6 +189,11 @@ public sealed class MusicWorldObserver
                     ViewerBattleEntries++;
                 }
 
+                if (chosen.Members.Count == 0)
+                {
+                    chosen.Since = tick.Value;
+                }
+
                 chosen.Members.Add(creature.Id, tick.Value + 4 * SimulationTiming.TicksPerSecond);
                 Recenter(chosen, world, database);
             }
@@ -198,7 +208,8 @@ public sealed class MusicWorldObserver
             }
 
             _snapshots[i] = new BattleViewSnapshot(new BattleViewSlot(i),
-                new TilePos(battle.X / Fp32.One, battle.Y / Fp32.One), owners, battle.Members.Count);
+                new TilePos(battle.X / Fp32.One, battle.Y / Fp32.One), owners, battle.Members.Count,
+                new FpPosition2(new Fp32(battle.X), new Fp32(battle.Y)), battle.Members.Count == 0 ? 0 : (int)(tick.Value - battle.Since));
         }
     }
 

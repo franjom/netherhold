@@ -5,6 +5,7 @@
 using DK2.Core;
 using DK2.Data;
 using DK2.Data.Model;
+using DK2.Pathfinding;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
 using DK2.TestSupport;
@@ -95,6 +96,74 @@ public sealed class PointerHarnessTests
         Assert.False(hand.Input.Dragging(PlayerToolMode.BuildRoom));
         Assert.Equal(left, hand.Tools.ActiveTool);
         Assert.Empty(hand.Frame(primaryUp: true));
+    }
+
+    /// <summary>Q2460: rock inside a room or sell drag takes the tag look, which asks the published rectangle and no tool
+    /// (0x0043FC64-0x0043FCD1, rebuilt at 0x0043B4DA-0x0043B6E3). The minimap reads the tag bit, so it shows none.</summary>
+    [InstallTheory]
+    [InlineData(DungeonToolMode.BuildRoom)]
+    [InlineData(DungeonToolMode.SellRoom)]
+    public void ARoomOrSellDragLightsTheRockInsideIt(DungeonToolMode tool)
+    {
+        (PointerHarness hand, TilePos rock) = RoomToolBesideRock();
+        hand.Tools.StartWith(tool, RoomTypeId.Lair);
+        var floor = new TilePos(5, 4);
+        hand.PointAt(floor);
+        hand.Frame(primary: true);
+        hand.View.PreviewDrag(hand.Input, floor);
+        Assert.False(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
+
+        hand.View.PreviewDrag(hand.Input, rock);
+        Assert.True(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
+        Assert.False(hand.View.TileAt(hand.World, floor.X, floor.Y).Tagged);
+        Assert.False(hand.World.Tile(rock).IsTaggedBy(Keeper));
+        Assert.NotEqual(MinimapColourClass.Tagged, hand.View.MinimapColourAt(hand.World, new OpenGrid(), rock));
+
+        // Off the map the far end keeps the last tile; the release ends the look.
+        hand.View.PreviewDrag(hand.Input, null);
+        Assert.True(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
+        hand.Frame(primaryUp: true);
+        hand.View.PreviewDrag(hand.Input, rock);
+        Assert.False(hand.View.TileAt(hand.World, rock.X, rock.Y).Tagged);
+    }
+
+    /// <summary>The tag drag's look stops at the limit its release does and shows on the minimap too.</summary>
+    [InstallFact]
+    public void ATagDragLightsWhatItsReleaseTags()
+    {
+        (PointerHarness hand, TilePos rock) = RoomToolBesideRock();
+        var far = new TilePos(rock.X + PlacementCursor.RubberBandLimit(hand.Database) + 1, rock.Y);
+        hand.World.Tile(far).TerrainId = hand.World.Tile(new TilePos(far.X - 1, far.Y)).TerrainId = TerrainNamed(hand.Database, "Rock");
+        hand.PointAt(rock);
+        hand.Frame(primary: true);
+        hand.View.PreviewDrag(hand.Input, far);
+        Assert.True(hand.View.TileAt(hand.World, far.X - 1, far.Y).Tagged);
+        Assert.False(hand.View.TileAt(hand.World, far.X, far.Y).Tagged);
+        Assert.Equal(MinimapColourClass.Tagged, hand.View.MinimapColourAt(hand.World, new OpenGrid(), rock));
+    }
+
+    private sealed class OpenGrid : INavByteGrid
+    {
+        public int Width
+        {
+            get
+            {
+                return 16;
+            }
+        }
+
+        public int Height
+        {
+            get
+            {
+                return 16;
+            }
+        }
+
+        public byte NavByte(int x, int y)
+        {
+            return NavBytes.Floor;
+        }
     }
 
     private static (PointerHarness Hand, TilePos Rock) RoomToolBesideRock()

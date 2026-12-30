@@ -79,6 +79,13 @@ public readonly record struct MinimapZoom
         return new MinimapRasterPoint(unchecked(0x400000 - (focus.X.Raw << (Level + 4))) >> 16,
             unchecked(0x400000 - (focus.Y.Raw << (Level + 4))) >> 16);
     }
+    /// <summary>Where the 128-unit rock starts under raster point 0 (<c>0x0041AB36</c>-<c>0x0041AB39</c>): the focus in whole
+    /// raster units, so the rock moves with the map. The whole map leaves it still (<c>0x0041ADA0</c>).</summary>
+    public MinimapRasterPoint RockOffset(FpPosition3 focus)
+    {
+        return IsWholeMap ? default : new MinimapRasterPoint((focus.X.Raw >> (12 - Level)) & 127, (focus.Y.Raw >> (12 - Level)) & 127);
+    }
+
     public MinimapRasterPoint Project(FpPosition3 position, FpPosition3 focus)
     {
         if (IsWholeMap)

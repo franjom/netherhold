@@ -131,8 +131,6 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private long _frameMilliseconds;
     /// <summary>The last world point under the hand, used to position its sounds.</summary>
     private FpPosition2? _pointerWorld;
-    /// <summary>The Hand's excavation drag's far end; off the map it keeps the last tile the pointer was on.</summary>
-    private TilePos? _dragTo;
     /// <summary>The <c>--pointer-path</c> check (audit open point 10): a scripted pointer in place of the OS one, so a capture
     /// never moves the owner's cursor. Its frames count this scene's frames from 0.</summary>
     private PointerScript? _pointerScript;
@@ -895,7 +893,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _frameMilliseconds = milliseconds;
         UpdateFrameSound(milliseconds);
         // Capture the minimap grid once per settled turn before drawing the HUD. The full map shares it.
-        bool minimapCaptured = _minimap.Capture(_simulation.World, _worldView, _simulation.Navigation);
+        bool minimapCaptured = _minimap.Capture(_simulation.World, _worldView, _simulation.Navigation, _battles.Battles);
         if (!ContinueScriptedFrame(milliseconds))
         {
             return;
@@ -1033,13 +1031,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         QueueInput(visibility, milliseconds);
-        // Preview the Hand's excavation tags before presenting the world. Off the map the far end keeps
-        // the last tile the pointer was on.
-        TilePos? dragFrom = _input.DragFrom(PlayerToolMode.Hand);
-        _dragTo = dragFrom == null ? null : PickTile(_pointer) ?? _dragTo ?? dragFrom;
-        TilePos? previewTo = dragFrom is TilePos from && _dragTo is TilePos to
-            ? PlacementCursor.ClampDrag(from, to, PlacementCursor.RubberBandLimit(_simulation!.Database)) : null;
-        _worldView!.PreviewTags(dragFrom, previewTo, _input.ExcavationPreviewTagged ?? true);
+        // The drag's rectangle lights its rock, before the world is presented.
+        _worldView!.PreviewDrag(_input, PickTile(_pointer));
         PartSpent(FrameTelemetryPart.Input, started);
         return (menuVisibility, visibility, modal);
     }

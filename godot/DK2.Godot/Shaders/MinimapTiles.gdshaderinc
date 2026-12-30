@@ -8,6 +8,7 @@ uniform sampler2D backdrop : filter_nearest, repeat_disable;
 uniform ivec2 grid_size;
 uniform ivec4 map_fit;
 uniform ivec2 raster_origin;
+uniform ivec2 rock_offset;
 uniform int zoom = -1;
 
 ivec2 wrapped(ivec2 p, ivec2 size) { return ((p % size) + size) % size; }
@@ -35,7 +36,7 @@ vec3 base_colour(vec2 p, vec2 raster) {
             ivec2 packed = ivec2(floor(texelFetch(classes, ivec2(tile), 0).rg * 255.0 + 0.5));
             colour_class = packed.x + packed.y * 256;
         }
-        rgb = colour_class == 1 ? rock(raster) : texelFetch(palette, ivec2(colour_class, 0), 0).rgb;
+        rgb = colour_class == 1 ? rock(fp_xy(raster + vec2(rock_offset))) : texelFetch(palette, ivec2(colour_class, 0), 0).rgb;
     }
     return floor(rgb * 255.0 + 0.5);
 }

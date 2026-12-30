@@ -205,12 +205,12 @@ public sealed class FullMapHudTests
         (GameDatabase db, WorldState world) = Map();
         var minimap = new MinimapHud(Palette(), 8, 8);
         var view = new WorldView(db, new PlayerId(3));
-        Assert.True(minimap.Capture(world, view, new FloorGrid(), out _));
+        Assert.True(minimap.Capture(world, view, new FloorGrid(), [], out _));
         Assert.Equal(new MinimapColourClass(26 + 2), minimap.Grid[new TilePos(3, 3)]);   // player 2's treasury
         Assert.NotEmpty(minimap.Markers);                                                 // the viewer's Heart ring
-        Assert.False(minimap.Capture(world, view, new FloorGrid(), out _));              // same tick: nothing to read
+        Assert.False(minimap.Capture(world, view, new FloorGrid(), [], out _));              // same tick: nothing to read
         (_, WorldState next) = Map();
-        Assert.True(minimap.Capture(next, view, new FloorGrid(), out _));                // a new key (another world, as a new tick)
+        Assert.True(minimap.Capture(next, view, new FloorGrid(), [], out _));                // a new key (another world, as a new tick)
     }
 
     [Fact]

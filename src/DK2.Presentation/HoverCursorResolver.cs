@@ -170,7 +170,7 @@ public sealed class HoverCursorResolver
         bool tagging = _input.ExcavationPreviewTagged != null;
         PlayerToolMode active = tagging ? PlayerToolMode.Hand : _tools.ActiveTool;
         // The ordinary Hand (mode 0) asks the hand of what it points at. A special waiting for its target, DK2's mode 5
-        // with no arm of its own, counts as it here (Q2461). A door, a trap, Sell and Query clear that channel
+        // with no arm of its own, counts as it here (ADR-0852). A door, a trap, Sell and Query clear that channel
         // and ask the point each frame, whatever is hovered or held (0x0040B3FB, 0x0040B52B, 0x0040B64E, 0x0040BB8C).
         bool plainHand = tagging || _tools.CageTool == HoverCageTool.Hand;
         bool digs = false;

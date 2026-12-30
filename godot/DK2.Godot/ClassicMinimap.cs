@@ -118,9 +118,9 @@ public partial class ClassicMinimap : Node
     /// <summary>Reads the class grid and the markers once per tick (<see cref="MinimapHud.Capture"/>); call while the
     /// simulation is settled.</summary>
     /// <returns>Whether anything was read, which the full map's image follows.</returns>
-    public bool Capture(WorldState world, WorldView view, INavByteGrid navigation)
+    public bool Capture(WorldState world, WorldView view, INavByteGrid navigation, IReadOnlyList<BattleViewSnapshot> battles)
     {
-        if (_hud == null || !_hud.Capture(world, view, navigation, out _))
+        if (_hud == null || !_hud.Capture(world, view, navigation, battles, out _))
         {
             return false;
         }

@@ -48,6 +48,22 @@ public static class MinimapMarkerRules
         return new MinimapMarker(MinimapMarkerKind.Ring, position, 0xFFDC32FF, (int)(unchecked((uint)tick.Value) % 30));
     }
 
+    /// <summary>The turns for which a battle is ringed (<c>0x0041D8A1</c>).</summary>
+    public const int BattleRingTurns = 128;
+
+    /// <summary>A battle's green ring (<c>0x0041D89C</c>-<c>0x0041D9AA</c>): it grows a raster unit a turn and starts over every
+    /// 32.</summary>
+    public static MinimapMarker BattleRing(FpPosition2 centre, int ageTurns)
+    {
+        return new MinimapMarker(MinimapMarkerKind.Ring, new FpPosition3(centre.X, centre.Y, new Fp32(0)), 0xFF00FF00, ageTurns & 31);
+    }
+
+    /// <summary>The Call to Arms ring (<c>0x0041DE91</c>-<c>0x0041E019</c>): twice the turn modulo 5, on the call's tile.</summary>
+    public static MinimapMarker CallToArmsRing(FpPosition3 position, GameTick tick)
+    {
+        return new MinimapMarker(MinimapMarkerKind.Ring, position, ReportingColourArgb, (int)(unchecked((uint)tick.Value) % 5) * 2);
+    }
+
     public static bool IsAlarmRingActive(GameTick tick, GameTick rechargeAt)
     {
         return unchecked((uint)tick.Value) <= unchecked((uint)rechargeAt.Value);

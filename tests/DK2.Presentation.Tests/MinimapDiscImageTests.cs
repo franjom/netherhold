@@ -115,6 +115,33 @@ public sealed class MinimapDiscImageTests
         Assert.Equal(Opaque(Palette().Colours[21]), Pixel(disc, origin.X + 45, origin.Y + 45));
     }
 
+    /// <summary>Q2258: zoomed, the rock moves with the map, a raster unit for each the focus moves (0x0041AB36-0x0041AB39);
+    /// on the whole map it stays (0x0041ADA0).</summary>
+    [Theory]
+    [InlineData(0, 3, 5)]
+    [InlineData(1, 6, 10)]
+    [InlineData(4, 48, 80)]
+    [InlineData(-1, 0, 0)]
+    public void TheZoomedRockScrollsWithTheCamera(int zoom, int moveX, int moveY)
+    {
+        byte[] pixels = new byte[128 * 128 * 4];
+        for (int i = 0; i < 128 * 128; i++)
+        {
+            (pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 3]) = ((byte)(i % 128), (byte)(i / 128), 255);
+        }
+
+        var disc = new MinimapDiscImage(new RgbaImage(128, 128, pixels));
+        MinimapZoom level = zoom < 0 ? MinimapZoom.WholeMap : new MinimapZoom(zoom);
+        Render(disc, Empty, zoom: level, focus: At(16, 16));
+        byte[] first = Pixel(disc, 64, 40);
+        Render(disc, Empty, zoom: level, focus: At(19, 21));
+        byte[] second = Pixel(disc, 64, 40);
+        Assert.Equal(((first[0] + moveX) % 128, (first[1] + moveY) % 128), (second[0], second[1]));
+        // Pixel (64, 40) is raster unit (64, 40): the rock's own, moved by the focus.
+        int focus = zoom < 0 ? 0 : 16 << zoom;
+        Assert.Equal(((64 + focus) % 128, (40 + focus) % 128), (first[0], first[1]));
+    }
+
     [Fact]
     public void ACreatureDotCoversItsTileCornerAndARectangleOnlyItsBorder()
     {
