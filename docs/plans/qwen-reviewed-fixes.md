@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **29/100**. Earlier Q2134 is not counted.
+- Merged: **30/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -21,13 +21,12 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 068 live-creature shot height
-- Status: unmerged; merged count remains29. Hash/save659 source checkpoint: `8bd60f12d7e67594a6d30668f4b6a6910139ff24`. Merge requires independent paired proof, the final Behavior gate and designated reviewer `claude-code:b47aeacb` APPROVE; the final review packet cites the exact-head audit receipts.
-- Scope: only live-creature vertical overlap; [004B5590](../research/functions/004B5590.md) and [Q398](../research/open-questions.md) retain trap, corpse and Training Target height gaps and Q1006 doors; [004ABD60](../research/functions/004ABD60.md) retains probe Z, alongside the other Q398 flight-height gaps. Independent review rederived the scoped geometry and getters at STRONGLY INFERRED; whole-record confidence is unchanged. No native capture or suspected defect.
-- SDK result remains BLOCKED3/3: report-shape failure with no commands, byte.Value compiler error, then66 passed/2 fixture failures. One manual resume; no budget reset or further worker stage. Qwen supplied core math and initial docs; the supervisor corrected the real-Fireball/enemy/position/death fixtures and added authored150% level3 coverage (4709 hit,4710 miss).
-- Supervisor measurements before the source checkpoint, on stable working changes at tested HEAD `7b90f15e3`: focused12 passed; matched659 Simulation7134 passed; style4 and license3 passed. Historical Behavior925 passed/1 failed/5 skipped: `PlaybookFileTests.TheCommittedAvailableSectionsAreWhatTheLevelsGenerateNow` failed while proof metadata was658. The final Behavior gate must use the actual659 proof metadata; final Behavior and paired-proof receipts in the audit directory establish those merge gates. The measured STRICT500 pin is recorded in [hash versions](../research/hash-versions.md).
-- Fresh659 Level1 proof passed from the clean audit-integration checkpoint `7444a964b61ec5369c879333f920d8885a7feac7`, preserving source8bd ancestry and the approved audit `3c321a849`. Seeds1-3 won with ReachedPickup and matching independent controller-free replay hashes; inputs stayed stable. Prior658 proof metadata was present during execution; tuning800 stayed unchanged. Results are recorded in [playbook proof metadata](../../knowledge/playbooks/level1.yaml); receipt: `supervisor-audit/verified-level1-proof.json`.
-- Independent review renewed37 records at the source checkpoint:27 not-ok,9 ok,1 not-needed;75 gap lines retained, no new question rows. Applied evidence: `supervisor-audit/renewal-applied.json` and `renewal-apply.log`.
-- Protocol refresh:15 room records regenerated; journal658→659,2793 ticks/64 command frames/2794 matching hashes, commands/header unchanged. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-068-q398-f7a1fe7b5c17\supervisor-audit`; canonical SDK result is outside that subfolder and remains unchanged.
+- Status: accepted and merged by ordinary fast-forward at exact `57692e8657899feb6d05862cbb1321c9ce0d028b` onto audit `3c321a849`, after designated reviewer `claude-code:b47aeacb` APPROVE `e8cc7f08-58b1-4563-9848-9d6fb6fda78e`; merged count30. Source checkpoint `8bd60f12d7e67594a6d30668f4b6a6910139ff24` and its37 renewals remain ancestors.
+- Scope: only live-creature vertical overlap; [004B5590](../research/functions/004B5590.md) and [Q398](../research/open-questions.md) retain trap, corpse and Training Target height gaps and Q1006 doors; [004ABD60](../research/functions/004ABD60.md) retains probe Z; the other Q398 flight-height gaps also remain open. Whole-record confidence is unchanged.
+- Canonical SDK result remains BLOCKED3/3, with one manual resume and no budget reset. Acceptance is the independently reviewed supervisor integration: Qwen supplied core math and initial docs; the supervisor mechanically corrected fixtures and added authored150% level3 coverage.
+- Final approved checks: Release0 warnings/0 errors, Simulation7134 passed, Behavior926 passed/5 skipped, Presentation4173 passed, Tools292 passed and license3 passed; no failures. KB4174 records/0 stale; docs clean. `final-candidate.json` binds the approved head to actual tested heads and the comment-only delta; final Behavior, paired mutation and delta results remain in their canonical audit receipts. The SDK outcome is not a successful worker validation.
+- Hash/save659 proof from clean checkpoint `7444a964b61ec5369c879333f920d8885a7feac7`: Level1 seeds1-3 won with matching independent replays and stable inputs; see [playbook proof metadata](../../knowledge/playbooks/level1.yaml) and `verified-level1-proof.json`. The source-checkpoint renewal retained75 gaps:27 not-ok,9 ok,1 not-needed; see `renewal-applied.json`.
+- Owned worktree, Git admin and branch removed after inventory:9923 paths/9413 files/257433490 bytes,0 links; ignored files were bin/obj only, no native evidence. Audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-068-q398-f7a1fe7b5c17\supervisor-audit`; `master-merge-receipt.json` and `cleanup-receipt.json` record merge and removal. The canonical SDK result remains outside that subfolder.
 ## 043 view-stream draw order
 
 - Status: merged exact `08bfdab8cff7019079bfbc7fcd87cc70b2ff94fd` after designated reviewer `claude-code:b47aeacb` APPROVED it (message `4587c993-eb11-4627-b0a1-d30bad5c8d2e`); preserving merge `7205b0bf80d5525dff6a15d5d5b6461b083cb0e0` includes upstream `c595`. Owned worktree and branch removed; merged count 26.
@@ -278,7 +277,7 @@
 |065|pilot|Q944; [00518AD0](../research/functions/00518AD0.md)|candidate|
 |066|pilot|Q973; [004E2C70](../research/functions/004E2C70.md)|candidate|
 |067|slice-22|Q1778; [0044E9E0](../research/functions/0044E9E0.md)|candidate|
-|068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|unmerged, count29; [source-checkpoint obligations](#068-live-creature-shot-height)|
+|068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|accepted/merged `57692e865` after b47 APPROVE; count30; [closure evidence](#068-live-creature-shot-height)|
 |069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|candidate|
 |070|slice-06|Q1156; [004755C0](../research/functions/004755C0.md)|candidate|
 |071|slice-24|Q1984; [004B9740](../research/functions/004B9740.md)|candidate|
