@@ -163,8 +163,16 @@ public class CampaignResultsTests
         Assert.Equal(3, map.EntryRow);                         // 700 meets the fourth row's 700
         Assert.Equal(3, map.Profile.LevelNumber);
         Assert.True(map.TypeEntry('A')); Assert.True(map.TypeEntry('b')); Assert.True(map.EraseEntry());
+        for (int typed = 1; typed < 15; typed++)
+        {
+            Assert.True(map.TypeEntry('A'));
+        }
+
+        Assert.False(map.TypeEntry('A'));                      // 15 characters fill the field (0x0052C417)
+        Assert.False(map.CommitEntry());                       // the edit is still open
+        Assert.True(map.EndEntryEdit());
         Assert.True(map.CommitEntry());
-        Assert.Equal(new HiScoreEntry(700, "A", "2"), saved![3]);
+        Assert.Equal(new HiScoreEntry(700, new string('A', 15), "2"), saved![3]);
         Assert.Equal("K3", saved[4].Name);
         Assert.Equal(10, saved.Count);
         Assert.Equal(FrontEndPath.BriefingToTable, session.Path);
@@ -186,7 +194,10 @@ public class CampaignResultsTests
         using var menu = new FrontEndMenuController(session, _ => new FrontEndRect(0, 0, 10, 10), map);
         session.Update(TimeSpan.Zero); session.Update(TimeSpan.FromMilliseconds(10)); session.Update(TimeSpan.FromSeconds(2));
         Assert.True(map.AcceptResults());
-        Assert.True(map.EntryRow >= 0);
+        Assert.Equal(3, map.EntryRow);
+        Assert.False(menu.Activate(new FrontEndWidgetId(47)));   // the open edit drops the click
+        Assert.Equal(FrontEndPage.HighScores, session.Page);
+        Assert.True(map.EndEntryEdit());
         Assert.True(menu.Activate(new FrontEndWidgetId(47)));
         Assert.Equal(-1, map.EntryRow);
         Assert.Equal(FrontEndPath.BriefingToTable, session.Path);

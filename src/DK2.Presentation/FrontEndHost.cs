@@ -36,8 +36,8 @@ public static class FrontEndHost
         return map;
     }
 
-    /// <summary>A frame's typed text into the hi-score entry: backspace erases, Enter (<c>\n</c> or <c>\r</c>) commits
-    /// and drops the rest of the text, any other character is typed.</summary>
+    /// <summary>A frame's typed text into the hi-score entry: backspace erases, Enter (<c>\n</c> or <c>\r</c>) ends
+    /// the edit and drops the rest of the text, any other character is typed.</summary>
     public static void TypeName(CampaignMapController map, ReadOnlySpan<char> typed)
     {
         if (map is null)
@@ -52,7 +52,7 @@ public static class FrontEndHost
             {
                 map.EraseEntry();
             }
-            else if (character == '\n' || character == '\r') { map.CommitEntry(); return; }
+            else if (character == '\n' || character == '\r') { map.EndEntryEdit(); return; }
             else
             {
                 map.TypeEntry(character);

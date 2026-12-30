@@ -111,6 +111,7 @@ public sealed class HiScoreStoreTests : IDisposable
         session.Update(TimeSpan.Zero); session.Update(TimeSpan.FromMilliseconds(10)); session.Update(TimeSpan.FromSeconds(2));
         Assert.True(map.AcceptResults());
         Assert.True(map.TypeEntry('Z'));
+        Assert.True(map.EndEntryEdit());
         Assert.True(map.CommitEntry());
 
         Assert.Equal(map.HiScores, HiScoresFile.Read(File.ReadAllBytes(Own)));

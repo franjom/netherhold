@@ -15,6 +15,8 @@ public static class HiScoreTable
 {
     public const int Rows = 10;
     public const int MaxText = 31;
+    /// <summary>The name's edit field holds 16 characters and stops one short (<c>0x0052AA68</c>, <c>0x0052C417</c>).</summary>
+    public const int MaxTypedName = 15;
 
     public static IReadOnlyList<HiScoreEntry> Empty { get; } =
         Array.AsReadOnly(Enumerable.Range(0, Rows).Select(_ => new HiScoreEntry(0, "", "")).ToArray());

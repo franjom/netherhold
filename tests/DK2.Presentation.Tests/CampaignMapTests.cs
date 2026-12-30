@@ -156,6 +156,23 @@ public class CampaignMapTests
         Assert.Equal(0, map.MarkerVisual(new CampaignSlot(2)).TexturePhase.Raw);
     }
 
+    /// <summary>DK2 clears the hover marks before it asks a land's state (<c>0x00538F12</c>, <c>0x00539010</c>), so a
+    /// locked land does not hold the blink.</summary>
+    [Fact]
+    public void ALockedLandUnderThePointerLeavesTheOpenFlagsBlinking()
+    {
+        FrontEndSession session = Session();
+        var states = new CampaignLevelStatus[40]; states[0] = CampaignLevelStatus.Open;
+        using var map = new CampaignMapController(session, new CampaignProfile { PlayerLevelStatus = states }, false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
+        map.Continue(); session.Update(TimeSpan.FromSeconds(2));
+        session.Update(TimeSpan.FromSeconds(2.201)); session.Update(TimeSpan.FromSeconds(2.202));
+        Assert.Equal(0xfff, map.MarkerVisual(new CampaignSlot(1)).TexturePhase.Raw);
+        map.Hover(new CampaignSlot(9));
+        session.Update(TimeSpan.FromSeconds(2.401)); session.Update(TimeSpan.FromSeconds(2.402));
+        Assert.Equal(0, map.MarkerVisual(new CampaignSlot(1)).TexturePhase.Raw);
+    }
+
     [Fact]
     public void HoverRiseUsesTheUnclampedCreationHeightAndStopsSeventyTwoUnitsAboveFloorThenLowersAtTheRiseSpeedByOwnersChoice()
     {
@@ -170,7 +187,7 @@ public class CampaignMapTests
 
         Assert.Equal(72, map.LandVisual(new CampaignSlot(1)).Lift);
         // Ours lowers at the rise's speed, 8 a frame (owner's choice; DK2 lowers 8 an object tick).
-        map.Hover(CampaignSlot.None);
+        map.Hover(new CampaignSlot(2));   // picking another land, here a locked one, lets it go
         for (int i = 1; i <= 8; i++)
         {
             session.Update(TimeSpan.FromSeconds(3 + i * .05));
@@ -181,31 +198,128 @@ public class CampaignMapTests
         Assert.Equal(0, map.LandVisual(new CampaignSlot(1)).Lift);
     }
 
-    [Fact]
-    public void LeavingTheMapKeepsReturningTheRaisedLandDuringTheCameraFlightAndBriefing()
+    /// <summary>The hover word +0x180 of a land is cleared only when another land or flag is picked (0x00538DE8-0x00538EA7).</summary>
+    [Theory]
+    [InlineData(3, 24)]
+    [InlineData(20, 72)]
+    public void ALandKeepsItsHeightWhenThePointerLeavesTheLandsAndDropsWhenALockedOneIsPicked(int frames, int height)
     {
         FrontEndSession session = Session();
         using var map = new CampaignMapController(session, new CampaignProfile(), false,
             slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
         map.Continue(); session.Update(TimeSpan.FromSeconds(2)); map.Hover(new CampaignSlot(1));
-        for (int i = 1; i <= 20; i++)
+        for (int i = 1; i <= frames; i++)
         {
-            session.Update(TimeSpan.FromSeconds(2 + i * .05));
+            session.Update(TimeSpan.FromSeconds(2 + i * .01));
         }
 
-        Assert.Equal(72, map.LandVisual(new CampaignSlot(1)).Lift);
-        map.Select(new CampaignSlot(1)); session.Update(TimeSpan.FromSeconds(3.5));
-        Assert.InRange(map.LandVisual(new CampaignSlot(1)).Lift, 1, 71);
-        for (int i = 1; i <= 8; i++)
-        {
-            session.Update(TimeSpan.FromSeconds(3.5 + i * .05));
-        }
-
-        session.Update(TimeSpan.FromSeconds(5.5));
-        Assert.Equal(FrontEndPage.Briefing, session.Page);
-        Assert.Equal(0, map.LandVisual(new CampaignSlot(1)).Lift);
+        map.Hover(CampaignSlot.None);
+        Assert.Equal(CampaignSlot.None, map.Hovered);
+        session.Update(TimeSpan.FromSeconds(3)); session.Update(TimeSpan.FromSeconds(3.05));
+        Assert.Equal(height, map.LandVisual(new CampaignSlot(1)).Lift);
+        map.Hover(new CampaignSlot(2));
+        session.Update(TimeSpan.FromSeconds(3.1));
+        Assert.Equal(height - 8, map.LandVisual(new CampaignSlot(1)).Lift);
+        Assert.Equal(0, map.LandVisual(new CampaignSlot(2)).Lift);
     }
 
+    /// <summary>A session whose every camera path takes a second and more.</summary>
+    private static FrontEndSession FlyingSession()
+    {
+        KcsFrame[] frames = [.. Enumerable.Repeat(new KcsFrame(0, 0, -3, new KcsRotation(1, 0, 0, 0, 1, 0, 0, 0, 1), 1, 20000), 40)];
+        var session = new FrontEndSession(_ => frames);
+        Fly(session);
+        return session;
+    }
+
+    private static void Fly(FrontEndSession session)
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            session.Update(session.Now + TimeSpan.FromSeconds(1));
+        }
+
+        Assert.False(session.PathPlaying);
+    }
+
+    [Fact]
+    public void AChosenLandStaysRaisedThroughTheFlightTheBriefingAndTheWayBack()
+    {
+        FrontEndSession session = FlyingSession();
+        using var map = new CampaignMapController(session, new CampaignProfile(), false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
+        var land = new CampaignSlot(1);
+        map.Continue(); Fly(session); map.Hover(land);
+        for (int i = 1; i <= 20; i++)
+        {
+            session.Update(session.Now + TimeSpan.FromSeconds(.05));
+        }
+
+        Assert.True(map.Select(land)); map.Hover(CampaignSlot.None);
+        session.Update(session.Now + TimeSpan.FromSeconds(.1));
+        Assert.True(session.PathPlaying);
+        Assert.Equal(72, map.LandVisual(land).Lift);
+        Fly(session);
+        Assert.Equal(FrontEndPage.Briefing, session.Page);
+        Assert.Equal(72, map.LandVisual(land).Lift);
+        Assert.True(map.BackToMap()); Fly(session);
+        Assert.True(map.IsAtMap);
+        Assert.Equal(72, map.LandVisual(land).Lift);
+    }
+
+    [Fact]
+    public void ALandLetGoKeepsLoweringThroughTheFlightAndTheBriefing()
+    {
+        FrontEndSession session = FlyingSession();
+        var status = new CampaignLevelStatus[40];
+        status[0] = status[1] = CampaignLevelStatus.Open;
+        using var map = new CampaignMapController(session, new CampaignProfile { PlayerLevelStatus = Array.AsReadOnly(status) }, false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
+        var left = new CampaignSlot(1);
+        var chosen = new CampaignSlot(2);
+        map.Continue(); Fly(session); map.Hover(left);
+        for (int i = 1; i <= 20; i++)
+        {
+            session.Update(session.Now + TimeSpan.FromSeconds(.05));
+        }
+
+        map.Hover(chosen);
+        Assert.True(map.Select(chosen)); map.Hover(CampaignSlot.None);
+        session.Update(session.Now + TimeSpan.FromSeconds(.1));
+        Assert.True(session.PathPlaying);
+        Assert.Equal(64, map.LandVisual(left).Lift);
+        Fly(session);
+        Assert.Equal(FrontEndPage.Briefing, session.Page);
+        Assert.Equal(0, map.LandVisual(left).Lift);
+        Assert.Equal(0, map.LandVisual(chosen).Lift);
+    }
+
+    /// <summary>0x005395A0 shows the open lands' flags with the map's entry; only 0x005396B0, on leaving for a menu, hides them.</summary>
+    [Fact]
+    public void AnOpenLandsFlagStandsThroughTheFlightsAndTheBriefingUntilTheMapIsLeft()
+    {
+        FrontEndSession session = FlyingSession();
+        using var map = new CampaignMapController(session, new CampaignProfile(), false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
+        var open = new CampaignSlot(1);
+        Assert.True(map.Continue());
+        Assert.True(session.PathPlaying);
+        Assert.True(map.MarkerVisual(open).Visible);
+        Assert.False(map.MarkerVisual(new CampaignSlot(2)).Visible);
+        Fly(session);
+        Assert.True(map.Select(open));
+        Assert.True(session.PathPlaying);
+        Assert.True(map.MarkerVisual(open).Visible);
+        Fly(session);
+        Assert.Equal(FrontEndPage.Briefing, session.Page);
+        Assert.True(map.MarkerVisual(open).Visible);
+        Assert.True(map.BackToMap()); Fly(session);
+        Assert.True(map.BackToMenu());
+        Assert.False(map.MarkerVisual(open).Visible);
+        Fly(session);
+        Assert.True(map.Continue());
+        Assert.True(map.MarkerVisual(open).Visible);
+    }
 
     [Fact]
     public void TheStatisticsPageShowsThePlayedBriefingAndAcceptFliesBackToTheMap()

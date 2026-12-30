@@ -3,9 +3,11 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Art.Textures;
+using DK2.Core;
 using DK2.Data.Model;
 using DK2.Data.Settings;
 using DK2.Data.Text;
+using DK2.Simulation;
 using DK2.TestSupport;
 
 namespace DK2.Presentation.Tests;
@@ -353,7 +355,7 @@ public sealed class FrontEndMenuHudTests
         FrontEndRect box = bar.ThumbRect();
         Assert.Equal(Virtual(new FrontEndRect(box.X, box.Y, Math.Min(box.Width, 12), Math.Min(box.Height, 20 - FrontEndScrollBar.ThumbArtTop))), thumb.Rect);
         Assert.Equal(new HudRect(0, 8 / 20f, Math.Min(box.Width, 12) / 12f, Math.Min(box.Height, 12f) / 20f), thumb.Uv);
-        Assert.DoesNotContain(draws, d => d.Image.Variant == HudImageVariant.Glow);
+        Assert.DoesNotContain(draws, d => d.Image.Variant == HudImageVariant.Glow && d.Image.Label?.Glow != HudLabelGlow.Title);
         Assert.Equal("X77", Text(hud, 59));   // the first row's title
 
         // Hovering the down arrow lights its glow; pressing it scrolls one row, and the titles follow one frame later.
@@ -539,6 +541,143 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(hud.Model.Movies!.Entries[3].Title, Text(hud, 59));
     }
 
+    private static (FrontEndMenuHud Hud, CampaignMapController Map) BriefingPage(params string[] subObjectives)
+    {
+        FrontEndSession session = Session();
+        var map = new CampaignMapController(session, new CampaignProfile(), false,
+            slot => new CampaignBriefing(slot, "A realm", "A description", "Keep the Heart alive.", subObjectives));
+        FrontEndMenuHud hud = Menu(session, campaign: map);
+        map.Continue(); session.Update(TimeSpan.FromSeconds(2));
+        map.Select(new CampaignSlot(1)); session.Update(TimeSpan.FromSeconds(3));
+        Assert.Equal(FrontEndPage.Briefing, session.Page);
+        return (hud, map);
+    }
+
+    /// <summary>0x00536370 bakes a glow under a title and under the briefing's heading: it is always there, at full strength.</summary>
+    [Fact]
+    public void ATitleAndTheBriefingsHeadingAlwaysCarryTheirOwnGlowUnderTheText()
+    {
+        FrontEndSession session = Session();
+        using FrontEndMenuHud single = Menu(session);
+        Assert.True(session.TryShowPage(FrontEndPage.SinglePlayer));
+        AssertGlow(single, FrontEndPage.SinglePlayer, w => w.Draw == FrontEndDrawKind.Title, new HudLabelGlow(3, 255, 84, 0));
+        (FrontEndMenuHud hud, CampaignMapController map) = BriefingPage();
+        using (map)
+        using (hud)
+        {
+            AssertGlow(hud, FrontEndPage.Briefing, w => w.Draw == FrontEndDrawKind.BriefingSection && w.DrawArgument2 == 1, new HudLabelGlow(2, 255, 168, 0));
+        }
+
+        static void AssertGlow(FrontEndMenuHud hud, FrontEndPage page, Func<FrontEndWidget, bool> which, HudLabelGlow style)
+        {
+            HudDraw[] draws = Draws(hud);
+            Assert.Equal(page, hud.ShownPage);
+            FrontEndWidget widget = hud.Model.Widgets.Single(which);
+            HudLabel label = hud.LabelOf(widget.Id)!;
+            Assert.Equal(style, label.Glow);
+            int glow = Array.FindIndex(draws, d => d.Image == HudImage.Of(label, 4));
+            int text = Array.FindIndex(draws, d => d.Image == HudImage.Of(label));
+            Assert.Equal(glow + 1, text);
+            Assert.True(glow >= 0);
+            Assert.Equal(Virtual(hud.LabelInkBounds(widget.Id).Inflate(HudLabel.GlowPadding)), draws[glow].Rect);
+            Assert.Equal(HudColor.White, draws[glow].Tint);
+        }
+    }
+
+    /// <summary>0x0053A8DB-0x0053AC2C: grey, the text 15 right of its dash, one line a sub-objective, a second for a wrapped
+    /// one, and an empty one still takes its line.</summary>
+    [Fact]
+    public void SubObjectivesAreGreyIndentedFifteenAndOneLineApartOrTwoAfterAWrappedOne()
+    {
+        string wrapped = string.Join(" ", Enumerable.Repeat("dig", 40));
+        (FrontEndMenuHud hud, CampaignMapController map) = BriefingPage("dig", "", wrapped, "dig");
+        using (map)
+        using (hud)
+        {
+            HudDraw[] grey = [.. Draws(hud).Where(d => d.Image.Label is not null && d.Tint == new HudColor(191, 191, 191, 255)
+                && d.Image.Label!.Geometry.Glyphs[0].Character is '-' or 'd')];
+            Assert.Equal(new[] { "-", "dig", "-", wrapped.Replace(" ", ""), "-", "dig" },
+                grey.Select(d => string.Concat(d.Image.Label!.Geometry.Glyphs.Select(g => g.Character))));
+            Assert.True(grey[3].Image.Label!.Geometry.CanvasHeight > 10);
+            float unit = Virtual(new FrontEndRect(0, 0, 1, 1)).Width;
+            Assert.Equal(new[] { 0f, 2f, 4f }, new[] { grey[0], grey[2], grey[4] }.Select(d => (d.Rect.Y - grey[0].Rect.Y) / (10 * unit)));
+            Assert.Equal(new[] { 0f, 2f, 4f }, new[] { grey[1], grey[3], grey[5] }.Select(d => (d.Rect.Y - grey[1].Rect.Y) / (10 * unit)));
+            Assert.All(new[] { 0, 2, 4 }, i => Assert.Equal(15 * unit, grey[i + 1].Rect.X - grey[i].Rect.X));
+        }
+    }
+
+    /// <summary>An open edit drops the accept's click (0x0052C17F); the name field's press opens it again (0x0052A918).</summary>
+    [Fact]
+    public void APressOnTheAcceptWaitsForEnterAndAPressOnTheNameOpensItAgain()
+    {
+        var frame = new KcsFrame(0, 0, -3, new KcsRotation(1, 0, 0, 0, 1, 0, 0, 0, 1), 1, 20000);
+        var session = new FrontEndSession(_ => new[] { frame, frame, frame }, FrontEndPage.CampaignResults);
+        CampaignProfile profile = CampaignProgression.RecordResult(new CampaignProfile { LevelNumber = 2 }, new CampaignSlot(2), won: true);
+        profile = CampaignProgression.RecordStatistics(profile, PlayerIds.FirstKeeper,
+            new LevelStatisticsBlock { LevelWon = true, GoldMined = 700 }, new CampaignSlot(2), keeperRank: 10);
+        HiScoreEntry[] scores = [.. Enumerable.Range(0, 10).Select(i => new HiScoreEntry((uint)(1000 - i * 100), "K", "1"))];
+        using var map = new CampaignMapController(session, profile, false, slot => new CampaignBriefing(slot, "", "", "", []), scores);
+        using FrontEndMenuHud hud = Menu(session, campaign: map);
+        session.Update(TimeSpan.Zero); session.Update(TimeSpan.FromMilliseconds(10)); session.Update(TimeSpan.FromSeconds(2));
+        Assert.True(map.AcceptResults());
+        Assert.Equal(3, map.EntryRow);
+        FrontEndHost.TypeName(map, "Ab");
+        Assert.Contains("Ab_", RedTexts());
+        Press(47);
+        Assert.Equal(3, map.EntryRow);
+        Assert.True(map.EntryEditing);
+
+        Press(41);                           // another row's hidden field: from there on it is the pressed one
+        Assert.Contains("Ab_", RedTexts());
+        Press(40);                           // so it takes the text, and the entry's field opens on its own old one
+        Assert.True(map.EntryEditing);
+        Assert.Contains("_", RedTexts());
+        FrontEndHost.TypeName(map, "Ab");
+
+        FrontEndHost.TypeName(map, "\r");
+        Assert.Contains("Ab", RedTexts());   // the caret goes, the red stays
+        Press(41);                           // another row's hidden field
+        Assert.False(map.EntryEditing);
+        HudLabel title = Title();
+        Press(40);
+        Assert.True(map.EntryEditing);
+        FrontEndHost.TypeName(map, "c");
+        Assert.Same(title, Title());         // typing keeps the title's label, and with it its baked glow
+        PressOther(47);                      // any button outside the pressed field closes the edit (0x0052FC18)
+        Assert.False(map.EntryEditing);
+        Assert.Equal(3, map.EntryRow);       // but only the left one uses the accept
+        Press(40);
+        FrontEndHost.TypeName(map, "d");
+        Press(47);                           // the left press closes the edit and still lands (0x0052FC9A)
+        Assert.Equal(-1, map.EntryRow);
+        Assert.Equal("Abcd", map.HiScores[3].Name);
+        Assert.Equal(FrontEndPath.BriefingToTable, session.Path);
+
+        HudLabel Title()
+        {
+            hud.Sync();
+            return hud.LabelOf(hud.Model.Widgets.Single(w => w.Draw == FrontEndDrawKind.Title).Id)!;
+        }
+
+        void Press(ushort id)
+        {
+            hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
+            hud.Advance(Centre(hud.HitBounds(hud.Model.Widgets.Single(w => w.Id.Value == id)), true), 0, 0);
+        }
+
+        void PressOther(ushort id)
+        {
+            hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
+            hud.Advance(Centre(hud.HitBounds(hud.Model.Widgets.Single(w => w.Id.Value == id)), false) with { OtherHeld = true }, 0, 0);
+        }
+
+        string[] RedTexts()
+        {
+            return [.. Draws(hud).Where(d => d.Image.Label is not null && d.Tint == new HudColor(255, 0, 0, 255))
+                .Select(d => string.Concat(d.Image.Label!.Geometry.Glyphs.Select(g => g.Character)))];
+        }
+    }
+
     [Fact]
     public void ABriefingsPicturesSitUnderItsTextAndAMissingOneIsSkipped()
     {
@@ -561,8 +700,11 @@ public sealed class FrontEndMenuHudTests
         Assert.DoesNotContain(draws, d => d.Image.Path == second);
         Assert.Contains(draws, d => d.Image.Path == "BG_Tiles/BG-Objective-00");
         Assert.True(Array.FindIndex(draws, d => d.Image.Label is not null) > Array.FindIndex(draws, d => d.Image.Path == first));
-        // The heading is a clipped label in the title colour.
-        Assert.Contains(draws, d => d.Image.Label is not null && d.Tint == new HudColor(255, 176, 51, 255) && d.Clip is not null);
+        // The heading is a clipped white label (+0x3031E, 0x0053AF23).
+        HudLabel heading = hud.LabelOf(new FrontEndWidgetId(162))!;
+        HudDraw drawn = draws.Single(d => d.Image == HudImage.Of(heading));
+        Assert.Equal(HudColor.White, drawn.Tint);
+        Assert.NotNull(drawn.Clip);
     }
 
     [Fact]

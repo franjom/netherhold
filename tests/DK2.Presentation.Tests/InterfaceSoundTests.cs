@@ -275,10 +275,23 @@ public sealed class CampaignMapSoundTests
         FrontEndSession session = Session();
         using CampaignMapController map = AtTheMap(session);
         map.Hover(new CampaignSlot(1));
-        map.Hover(CampaignSlot.None);
+        map.Hover(new CampaignSlot(2));   // a locked land: it takes the hover from land 1, which lowers and arms
         session.Update(TimeSpan.FromSeconds(2.05));
         map.Hover(new CampaignSlot(1));
         Assert.Equal(2, map.Sounds.Pending.Count);
+    }
+
+    // 0x00538D00 returns before it clears the hover word when nothing is picked, so the land neither lowers nor arms.
+    [Fact]
+    public void ALandHoveredAgainAfterThePointerWasOverNothingStaysSilent()
+    {
+        FrontEndSession session = Session();
+        using CampaignMapController map = AtTheMap(session);
+        map.Hover(new CampaignSlot(1));
+        map.Hover(CampaignSlot.None);
+        session.Update(TimeSpan.FromSeconds(2.05)); session.Update(TimeSpan.FromSeconds(2.1));
+        map.Hover(new CampaignSlot(1));
+        Assert.Single(map.Sounds.Pending);
     }
 
     // 0x004A35E0 sets the arming word (+0x184) only on an object tick with no hover; with no tick between, the second entry is silent.
@@ -289,7 +302,7 @@ public sealed class CampaignMapSoundTests
         FrontEndSession session = Session();
         using CampaignMapController map = AtTheMap(session);
         map.Hover(new CampaignSlot(1));
-        map.Hover(CampaignSlot.None);
+        map.Hover(new CampaignSlot(2));
         map.Hover(new CampaignSlot(1));
         Assert.Single(map.Sounds.Pending);
     }
@@ -308,7 +321,7 @@ public sealed class CampaignMapSoundTests
 
         Assert.Equal(72, map.LandVisual(new CampaignSlot(1)).Lift);
         map.Sounds.Clear();
-        map.Hover(CampaignSlot.None);
+        map.Hover(new CampaignSlot(2));
         session.Update(TimeSpan.FromSeconds(3.2));
         Assert.Equal(64, map.LandVisual(new CampaignSlot(1)).Lift);
         map.Hover(new CampaignSlot(1));

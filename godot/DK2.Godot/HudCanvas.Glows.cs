@@ -36,12 +36,12 @@ public partial class HudCanvas
         {
             if (!_labelGlows.TryGetValue(image.Label, out pack!))
             {
-                _labelGlows.Add(image.Label, pack = Bake(HudLabelPixels.Render(image.Label, HudLabel.GlowPadding)));
+                _labelGlows.Add(image.Label, pack = Bake(HudLabelPixels.Render(image.Label, HudLabel.GlowPadding), image.Label.Glow));
             }
         }
         else if (!_imageGlows.TryGetValue(image.Path!, out pack!))
         {
-            _imageGlows.Add(image.Path!, pack = Bake(HudLabelPixels.Pad(Catalogue(image.Path!), FrontEndScrollBar.GlowPadding)));
+            _imageGlows.Add(image.Path!, pack = Bake(HudLabelPixels.Pad(Catalogue(image.Path!), FrontEndScrollBar.GlowPadding), HudLabelGlow.Menu));
         }
 
         var size = new Vector2(pack.Full.GetWidth(), pack.Full.GetHeight());
@@ -53,9 +53,9 @@ public partial class HudCanvas
         return new Resolved(pack.Partial.GetRid(), size, false, GlowMaterial(image.Pieces));
     }
 
-    private static GlowPack Bake(RgbaImage padded)
+    private static GlowPack Bake(RgbaImage padded, HudLabelGlow glow)
     {
-        RgbaImage full = HudLabelPixels.Glow(padded);
+        RgbaImage full = HudLabelPixels.Glow(padded, glow);
         byte[] quarters = new byte[full.Pixels.Length];
         for (int q = 1; q <= 3; q++)
         {
