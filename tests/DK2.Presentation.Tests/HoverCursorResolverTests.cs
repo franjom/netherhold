@@ -105,9 +105,11 @@ public sealed class HoverCursorResolverTests
     }
 
     /// <summary>A tag drag begun with a room chosen is tool mode 1 (0x004080FE): over rock and over the floor the pointer shows
-    /// what the hand's own tag drag shows, with no room icon and no price.</summary>
-    [InstallFact]
-    public void ATagDragBegunWithARoomChosenShowsTheHands()
+    /// what the hand's own tag drag shows: no room icon, no price and nothing held (0x0040CFA8).</summary>
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATagDragBegunWithARoomChosenShowsTheHands(bool holding)
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         var tiles = new MapTile[16 * 16];
@@ -116,12 +118,21 @@ public sealed class HoverCursorResolverTests
         var world = WorldState.FromMap(db, new LevelMap(16, 16, tiles), [PlayerIds.Neutral, PlayerIds.Good, Keeper.Value],
             fogOfWarEnabled: false);
         TilePos rock = new TilePos(3, 3), floor = new TilePos(8, 8);
+        if (holding)
+        {
+            CreatureState goblin = world.SpawnCreature(db, db.CreatureByName("Goblin")!.CreatureId, Keeper, new TilePos(8, 9));
+            goblin.InHand = true;
+            world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
+            Assert.True(Build(db, world).Resolve(new WorldHoverHit(WorldHoverKind.Tile, floor)).Dangle);
+        }
+
         HoverFeedback Dragged(PlayerToolMode armed, TilePos at)
         {
             Rig rig = Build(db, world);
             if (armed == PlayerToolMode.BuildRoom)
             {
-                rig.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Lair);
+                rig.Tools.SelectPanelChoice(new BottomPanelSelection(new BottomPanelChoiceKey(BottomPanelChoiceKind.Room,
+                    (byte)RoomTypeId.Lair), PlayerToolMode.BuildRoom, RoomTypeId.Lair), rig.Input, null);
             }
 
             rig.Input.Translate(new PlayerIntent(Keeper, armed, rock, PointerButtonTransition.Pressed, default),
@@ -131,7 +142,9 @@ public sealed class HoverCursorResolverTests
 
         Assert.NotNull(Dragged(PlayerToolMode.Hand, rock).Placement.Cage);
         Assert.Equal(Dragged(PlayerToolMode.Hand, rock), Dragged(PlayerToolMode.BuildRoom, rock));
-        Assert.Equal(Dragged(PlayerToolMode.Hand, floor), Dragged(PlayerToolMode.BuildRoom, floor));
+        HoverFeedback overFloor = Dragged(PlayerToolMode.Hand, floor);
+        Assert.Equal(overFloor, Dragged(PlayerToolMode.BuildRoom, floor));
+        Assert.Equal((PlacementIcon.None, false), (overFloor.Placement.Icon, overFloor.Dangle));
     }
 
     [Theory]

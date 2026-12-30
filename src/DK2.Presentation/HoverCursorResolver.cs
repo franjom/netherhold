@@ -165,8 +165,9 @@ public sealed class HoverCursorResolver
             throw new ArgumentNullException(nameof(database));
         }
 
-        // A tag drag begun with a room chosen is the hand's until its release (tool mode 1, 0x004080FE).
-        PlayerToolMode active = _input.ExcavationPreviewTagged != null ? PlayerToolMode.Hand : _tools.ActiveTool;
+        // A tag drag is tool mode 1, the hand's or begun with a room chosen (0x004080FE): it draws nothing held (0x0040CFA8).
+        bool tagging = _input.ExcavationPreviewTagged != null;
+        PlayerToolMode active = tagging ? PlayerToolMode.Hand : _tools.ActiveTool;
         HandCursorKind cursor = HandCursorKind.Point;
         PlacementFeedback placement = PlacementFeedback.None;
         CreatureQueryTarget hovered = CreatureQueryTarget.None;
@@ -174,7 +175,7 @@ public sealed class HoverCursorResolver
         bool tinted = false, blended = false, bar = false;
         WorldHoverHit? device = null;
         // The held thing hangs from the pointer in the ordinary Hand mode, off the GUI (0x0040CBB2..0x0040CBCA).
-        bool dangle = frame.Allowed && !frame.OverHud && active == PlayerToolMode.Hand && !_tools.QueryTool && _tools.PanelChoice is null
+        bool dangle = !tagging && frame.Allowed && !frame.OverHud && active == PlayerToolMode.Hand && !_tools.QueryTool && _tools.PanelChoice is null
             && !_controls.OptionsVisible;
         if (frame.Allowed && !frame.OverHud && frame.Hit is WorldHoverHit hit)
         {
@@ -243,7 +244,7 @@ public sealed class HoverCursorResolver
             // The held-creature arm of 0x0040AE80 replaces the hover id with a Torture Chamber's free
             // device. It runs in the ordinary Hand mode only (table 0x0040BD10, index 0) and is not
             // reached over a dig-taggable tile with nothing to pick up (0x0040AEDE).
-            if (active == PlayerToolMode.Hand && !_tools.QueryTool && !(hit.Kind == WorldHoverKind.Tile && dig))
+            if (active == PlayerToolMode.Hand && !tagging && !_tools.QueryTool && !(hit.Kind == WorldHoverKind.Tile && dig))
             {
                 device = HeldCreatureDeviceTint.For(world, database, _viewer, tile);
             }
@@ -278,13 +279,13 @@ public sealed class HoverCursorResolver
 
         SpellRefused = placement.NoGo;
         bool holding = _view.LocalPickups.HasVisibleItems(world, _viewer);
-        if (!holding && placement.Icon == PlacementIcon.Held)
+        if ((!holding || tagging) && placement.Icon == PlacementIcon.Held)
         {
             placement = PlacementFeedback.None;
             device = null;
         }
 
-        if (holding && placement.Icon == PlacementIcon.None && active == PlayerToolMode.Hand)
+        if (holding && !tagging && placement.Icon == PlacementIcon.None && active == PlayerToolMode.Hand)
         {
             placement = new PlacementFeedback(placement.Cage, placement.Valid, placement.Price,
                 PlacementIcon.Held, placement.NoGo, placement.Affordable);
