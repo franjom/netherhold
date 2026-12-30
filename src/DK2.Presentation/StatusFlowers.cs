@@ -337,12 +337,12 @@ public static class StatusFlowerCentre
         return null;
     }
 
-    /// <summary>Our stand-in for <c>+0x3E6</c> bit 14 (<c>Leaving</c>): states 194–196. DK2 sets the
-    /// bit on entering 194 (0x00459DE0) and a rebellion clears it; we keep no bit, so a leaver that
-    /// is moved out of those states loses the icon here and not in DK2.</summary>
+    /// <summary>Our stand-in for <c>+0x3E6</c> bit 14 (<c>Leaving</c>): states 194–196, or a walk that resumes
+    /// one of them. DK2 sets the bit on entering 194 (0x00459DE0) and a rebellion clears it; we keep no bit, so a
+    /// leaver that is picked up or drawn into a fight loses the icon here and not in DK2 (Q2223).</summary>
     public static bool IsLeaving(CreatureState creature)
     {
-        return creature.Dk2StateId is >= LeavingRules.ChoosingState and <= LeavingRules.SackedState;
+        return NeedRules.ResolvedStateId(creature) is >= LeavingRules.ChoosingState and <= LeavingRules.SackedState;
     }
 
     /// <summary>0x0048B5C0: the carried thing (<c>+0x3C3</c>) is an object of type 0x1C, the Portal Gem.</summary>
@@ -492,6 +492,12 @@ public sealed partial class StatusFlowers
             bool never = StatusFlowerRules.NeverShows(definition, creature, _viewer);
             bool belowSixth = !never && StatusFlowerRules.BelowSixthHealth(creature.Health,
                 CreatureHealthRules.MaxHealth(_database, definition, creature));
+            if (creature.JackpotDeadlineTicks != 0)
+            {
+                // The winner's own stamp, turn + 4 on each update while its winnings wait (0x0048A9F3).
+                _hoverUntil[creature.Id] = new GameTick(turn.Value + JackpotWindowTicks);
+            }
+
             bool hoverWindow = _hoverUntil.TryGetValue(creature.Id, out GameTick hoverUntil) && turn < hoverUntil;
             var facts = new StatusFlowerFacts(
                 Own: creature.OwnerPlayerId == _viewer,
@@ -625,6 +631,7 @@ public sealed partial class StatusFlowers
 
     // DK2's creature type 1 (creature +0x36F == 1).
     private const int ImpTypeId = 1;
+    private const int JackpotWindowTicks = 4;
 
     /// <summary>Records this capture's health and returns the end of the health-change window.</summary>
     private GameTick Observe(CreatureState creature, GameTick until)

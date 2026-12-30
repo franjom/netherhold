@@ -366,6 +366,74 @@ public sealed class StatusFlowersTests
             f => f.CreatureId == own.Id).DrawRing);
     }
 
+    /// <summary>A Casino winner needs no hover: 0x0048A9F3 stamps +0x38 to turn + 4 on each update while the
+    /// winnings wait, and 0x004B34F0 shows it while turn &lt; +0x38.</summary>
+    [InstallFact]
+    public void AContentJackpotWinnerShowsItsDollarWithoutAHoverAndItsFlowerForAMomentAfter()
+    {
+        (GameDatabase db, WorldState world, CreatureState own) = Setup();
+        own.JackpotDeadlineTicks = 12;
+        var flowers = new StatusFlowers(db, PlayerIds.FirstKeeper);
+        Assert.True(Assert.Single(flowers.Capture(world, new GameTick(10), CreatureQueryTarget.None), f => f.CreatureId == own.Id).Dollar);
+
+        own.JackpotDeadlineTicks = 0;   // paid
+        Assert.False(Assert.Single(flowers.Capture(world, new GameTick(13), CreatureQueryTarget.None), f => f.CreatureId == own.Id).Dollar);
+        Assert.DoesNotContain(flowers.Capture(world, new GameTick(14), CreatureQueryTarget.None), f => f.CreatureId == own.Id);
+    }
+
+    /// <summary>From the leave decision through the walk: the walk is state 6 with 195 to resume, and DK2's bit 14, set
+    /// by state 194 (0x00459E03), still shows the icon (0x00597350).</summary>
+    [InstallFact]
+    public void ACreatureOnItsWalkOutKeepsTheLeavingIcon()
+    {
+        (GameDatabase db, WorldState world, CreatureState own) = Setup();
+        for (int x = 8; x <= 14; x++)
+        {
+            world.Tile(new TilePos(x, 8)).TerrainId = DK2.Simulation.Systems.MovementDustSystem.DirtPathTerrainId;
+        }
+
+        RoomRules.Place(db, ref world.Tile(new TilePos(14, 8)), db.Room(RoomTypeId.Portal), PlayerIds.Neutral);
+        bool walks = false;
+        var simulation = new GameSimulation(db, world, 1, [new Probe(context =>
+        {
+            Assert.True(LeavingRules.Start(context, own, "test"));
+            walks = LeavingRules.Step(context, db.CreatureById(own.CreatureTypeId), own, "test", out _);
+        })]);
+        simulation.Tick();
+        Assert.True(walks);
+        Assert.Equal(6, own.Dk2StateId);
+
+        var flowers = new StatusFlowers(db, PlayerIds.FirstKeeper);
+        Assert.Equal("SJ-Leaving", Assert.Single(flowers.Capture(world, new GameTick(10), new CreatureQueryTarget(own.Id), 1000),
+            f => f.CreatureId == own.Id).Centre);
+        own.UtilityNewState = 1;        // any other walk
+        Assert.NotEqual("SJ-Leaving", Assert.Single(flowers.Capture(world, new GameTick(10), new CreatureQueryTarget(own.Id), 2000),
+            f => f.CreatureId == own.Id).Centre);
+    }
+
+    private sealed class Probe : ISimulationSystem
+    {
+        private readonly Action<SimulationContext> _run;
+
+        public Probe(Action<SimulationContext> run)
+        {
+            _run = run;
+        }
+
+        public string Name
+        {
+            get
+            {
+                return "status flower probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+            _run(context);
+        }
+    }
+
     private static (GameDatabase, WorldState, CreatureState) Setup()
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
