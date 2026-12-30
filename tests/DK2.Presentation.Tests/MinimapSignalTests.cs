@@ -24,14 +24,14 @@ public sealed class MinimapSignalTests
         private readonly WorldView _view;
         private readonly MusicWorldObserver _observer = new MusicWorldObserver(Keeper, new MusicDirector());
 
-        public Rig()
+        public Rig(bool fog = false)
         {
             Database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
             byte floor = Database.Terrain.Values.Single(t => t.Name == "Claimed Path").TerrainId;
             var tiles = new MapTile[16 * 16];
             Array.Fill(tiles, new MapTile(floor, Keeper.Value, 0, 0));
             World = WorldState.FromMap(Database, new LevelMap(16, 16, tiles),
-                [PlayerIds.Neutral, PlayerIds.Good, Keeper.Value, Rival.Value], fogOfWarEnabled: false);
+                [PlayerIds.Neutral, PlayerIds.Good, Keeper.Value, Rival.Value], fogOfWarEnabled: fog);
             Simulation = new GameSimulation(Database, World, seed: 1, SimulationSystems.Default());
             _view = new WorldView(Database, Keeper);
         }
@@ -121,6 +121,32 @@ public sealed class MinimapSignalTests
         rig.World.Player(Rival).Status = PlayerStatus.Conquered;
         rig.Capture();
         Assert.Empty(rig.Rings(white));
+    }
+
+    /// <summary>A marked keeper's Heart is ringed only once the viewer has explored its middle tile (0x0041E3D7-0x0041E3DF);
+    /// the keeper's own sight of it does not count.</summary>
+    [InstallFact]
+    public void AMarkedHeartTheViewerHasNotExploredIsNotRinged()
+    {
+        const uint white = 0xFFFFFFFF;
+        var rig = new Rig(fog: true);
+        byte heart = ManaRules.DungeonHeartTerrainId(rig.Database)!.Value;
+        for (int i = 0; i < 25; i++)
+        {
+            ref TileState tile = ref rig.World.Tile(1 + (i % 5), 1 + (i / 5));
+            ManaRules.SetTerrain(rig.World, rig.Database, ref tile, heart);
+            tile.OwnerPlayerId = Rival.Value;
+            tile.ClearExploredBy(Keeper);
+            tile.SetExploredBy(Rival);
+        }
+
+        HeroSlotRules.MarkKeeper(rig.World, Rival);
+        rig.Capture();
+        Assert.Empty(rig.Rings(white));
+
+        rig.World.Tile(3, 3).SetExploredBy(Keeper);
+        rig.Capture();
+        Assert.Single(rig.Rings(white));
     }
 
     /// <summary>Q2397: the ring sits on the fight, grows a unit a turn, starts over at 32 and ends with turn 128

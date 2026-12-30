@@ -11,6 +11,8 @@ namespace DK2.Simulation.Systems;
 /// seen, whether or not a slot names it. After the state handlers and before the mover and the creature's own sight.
 /// DK2's explored bit (tile <c>+9</c> bit <c>0x20</c>) belongs to the machine's local player alone
 /// (fog-reveal-sources.md), so ours asks <see cref="WorldState.LocalPlayerId"/>, not every keeper.</summary>
+/// <remarks>DK2 has no test for a held creature or a corpse here. Ours skips both: neither walks, a corpse has left its slot,
+/// and a dropped creature starts with its previous position on the drop point.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/00488930.md")]
 public sealed class SeenOnExploredGroundStep : ICreatureUpdateStep
 {

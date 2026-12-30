@@ -134,4 +134,29 @@ public sealed class TargetDirectionHudTests
         var small = new HudScaleLayout(1920, 1080, 50);
         Assert.Equal(1920 - 1920 / small.Factor + 0xE0, Centre(Build(At(40, 0), out _, layout: small)).Y, 1);
     }
+
+    /// <summary>A HUD at 200% on a double-wide window reaches over the screen's middle: the line starts inside the border
+    /// all the same, so a target there has no icon and one past the edge has one.</summary>
+    [Fact]
+    public void AnEnlargedHudOverTheMiddleKeepsTheLineInsideTheBorder()
+    {
+        var large = new HudScaleLayout(3840, 1080, 200);
+        Assert.Equal(2, large.Factor);
+        Assert.Empty(Build(At(40, 38), out _, layout: large).Shown);
+        Assert.Equal(large.Screen.VirtualWidth - 0x40, Centre(Build(At(120, 40), out _, layout: large)).X, 1);
+    }
+
+    /// <summary>The classic camera's view axis meets the screen above its middle; the line ends where the camera draws the target.</summary>
+    [Fact]
+    public void TheLineEndsWhereAShiftedCameraDrawsTheTarget()
+    {
+        MinimapCameraView view = View() with { ProjectionCentreShift = .4f };
+        FpPosition3 target = At(54, 36);
+        Assert.True(view.TryViewportPoint(new Vector3(54, 1, -36), out float x, out float y));
+        var hud = new TargetDirectionHud();
+        hud.Build(FourThree, Shown, false, [target], Focus, view, new HudFrame());
+        Vector2 icon = Centre(hud), end = new Vector2(x * 2560, (1 - y) * 1920);
+        Assert.Equal(0x9C0, icon.X, 2);
+        Assert.Equal(960 + (end.Y - 960) * (0x9C0 - 1280) / (end.X - 1280), icon.Y, 1);
+    }
 }

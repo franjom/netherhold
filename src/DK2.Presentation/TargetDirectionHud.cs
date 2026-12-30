@@ -122,13 +122,19 @@ public sealed class TargetDirectionHud
     {
         HudScreen screen = layout.Screen;
         float width = screen.VirtualWidth, top = 1920 - 1920 / layout.Factor;
-        var middle = new Vector2(width / 2, (top + 1920) / 2);
         // The queue replaces the target's own height with one tile (0x0041F73E, 0x0041F83B).
         Vector2 point = Project(view, new Vector3(target.X.Raw / (float)Fp32.One, 1, -target.Y.Raw / (float)Fp32.One));
         var end = new Vector2(point.X * width, top + point.Y * (1920 - top));
 
         // 0x0041F480: clockwise from the top left, the two lower-left corners keeping clear of the minimap.
         float bottom = (collapsed ? ClassicCamera.CollapsedPanelTop : ClassicCamera.ExpandedPanelTop) - 0x40;
+        var middle = new Vector2(width / 2, (top + 1920) / 2);
+        if (middle.Y >= bottom)
+        {
+            // Ours: an enlarged HUD on a very wide window covers the screen's middle, which DK2's never does.
+            middle.Y = (top + 0xE0 + bottom) / 2;
+        }
+
         ReadOnlySpan<Vector2> border =
         [
             new Vector2(0x40, top + 0xE0), new Vector2(screen.FromRight(0x9C0), top + 0xE0), new Vector2(screen.FromRight(0x9C0), bottom),
