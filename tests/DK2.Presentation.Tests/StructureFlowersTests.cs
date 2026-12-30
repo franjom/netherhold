@@ -58,7 +58,7 @@ public sealed class StructureFlowersTests
         Assert.Empty(Ids(flowers, world, 108, null));
     }
 
-    /// <summary>A hidden trap has none for anyone, its owner included (0x004AA0CD); another keeper's plan has none; the
+    /// <summary>Outside possession a hidden trap has none for anyone, its owner included (0x004AA0CD); another keeper's plan has none; the
     /// Jack In The Box is left out (0x005954AF).</summary>
     [InstallFact]
     public void HiddenTrapsEnemyPlansAndTheJackInTheBoxHaveNone()
@@ -84,6 +84,19 @@ public sealed class StructureFlowersTests
         var doorId = new StructureId(StructureKind.Door, door.Id);
         Assert.Empty(Ids(new StatusFlowers(db, Me), world, 100, null));
         Assert.Equal([doorId], Ids(new StatusFlowers(db, Me), world, 100, doorId));
+    }
+
+    /// <summary>The possession arm answers before the hidden test (0x004AA0A7, 0x004AA0CD); an enemy's hidden trap is
+    /// still not drawn (0x004A9F2B).</summary>
+    [InstallTheory]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void APossessorAimingAtAHiddenTrapSeesOnlyTheirOwn(byte owner, bool shows)
+    {
+        (GameDatabase db, WorldState world, _, TrapState trap) = Setup(new PlayerId(owner));
+        world.Player(Me).PossessedCreatureId = 1;
+        trap.Hidden = true;
+        Assert.Equal(shows, Ids(new StatusFlowers(db, Me), world, 100, new StructureId(StructureKind.Trap, trap.Id)).Length == 1);
     }
 
     private static StructureId[] Ids(StatusFlowers flowers, WorldState world, long turn, StructureId? hovered)

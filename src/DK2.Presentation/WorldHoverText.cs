@@ -14,7 +14,7 @@ namespace DK2.Presentation;
 
 public enum WorldHoverKind { None, Tile, Creature, Object, Door, Trap, Widget }
 public readonly record struct WorldHoverHit(WorldHoverKind Kind, TilePos Tile, int EntityId = 0);
-/// <param name="LightRed">A creature dropped to do a job, whoever owns it: DK2 draws the line and the popup light red (<c>0x0042EA10</c>).</param>
+/// <param name="LightRed">The viewer's own living creature, dropped to do a job: DK2 draws the line and the popup light red (<c>0x0042EA10</c>).</param>
 public readonly record struct HoverTextSnapshot(string TopStatus, string TooltipName, WorldHoverHit Hit, bool LightRed = false)
 {
     public static HoverTextSnapshot Empty
@@ -90,7 +90,8 @@ public sealed class WorldHoverText
         {
             return Creature(creature, hit, personalName, world.GameMode) with
             {
-                LightRed = creature.DroppedToDoJob != JobType.None && !CreatureDeathRules.IsCorpse(creature),
+                // 0x0042EA10 asks for hover kind 2, a living creature of the viewer's own (0x0059973A); another's is 3, a body 6.
+                LightRed = creature.OwnerPlayerId == _viewer && creature.DroppedToDoJob != JobType.None && !CreatureDeathRules.IsCorpse(creature),
             };
         }
 

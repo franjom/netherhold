@@ -44,9 +44,8 @@ public sealed partial class StatusFlowers
             var id = new StructureId(StructureKind.Door, door.Id);
             bool window = Watch(id, door.Health, turn, until, id == hovered);
             bool own = door.PlayerId == _viewer.Value;
-            // 0x004A6E10: another keeper's plan is not drawn, nor a Secret Door nobody has uncovered.
-            bool never = !own && (door.UnderConstruction || world.Tile(door.X, door.Y).SecretDoor);
-            if (ShowsStructure(own, never, possessing, id == hovered, window))
+            // 0x004A6E10: another keeper's plan is not drawn, nor, outside possession, a Secret Door nobody has uncovered.
+            if (ShowsStructure(own, !own && door.UnderConstruction, !own && world.Tile(door.X, door.Y).SecretDoor, possessing, id == hovered, window))
             {
                 AddStructure(id, door.PlayerId, door.Health, definition.Health, definition.StatusIcon,
                     definition.Height + DoorLift + (door.Open ? OpenDoorLift : 0));
@@ -65,8 +64,9 @@ public sealed partial class StatusFlowers
             var id = new StructureId(StructureKind.Trap, trap.Id);
             bool window = Watch(id, trap.Health, turn, until, id == hovered);
             bool own = trap.PlayerId == _viewer.Value;
-            // 0x004AA0CD asks the hidden bit before the owner, so one's own hidden trap has none either.
-            if (ShowsStructure(own, trap.Hidden || (!own && trap.UnderConstruction), possessing, id == hovered, window))
+            // Another keeper's hidden trap is not drawn (0x004A9F2B). 0x004AA0CD asks the hidden bit after the possession
+            // test and before the owner, so one's own hidden trap shows only to a possessor aiming at it.
+            if (ShowsStructure(own, !own && (trap.Hidden || trap.UnderConstruction), trap.Hidden, possessing, id == hovered, window))
             {
                 AddStructure(id, trap.PlayerId, trap.Health, definition.Health, definition.StatusIcon, definition.Height + TrapLift);
             }
@@ -77,9 +77,11 @@ public sealed partial class StatusFlowers
 
     /// <summary>0x004A6E10 and 0x004AA050: while possessing only the thing aimed at; otherwise another player's always and
     /// one's own inside its window (0x004B34F0).</summary>
-    private static bool ShowsStructure(bool own, bool never, bool possessing, bool hovered, bool window)
+    /// <param name="undrawn">The viewer's scene leaves the thing out (draw bit +0xF3 bit 0).</param>
+    /// <param name="concealed">The test asked only outside possession.</param>
+    private static bool ShowsStructure(bool own, bool undrawn, bool concealed, bool possessing, bool hovered, bool window)
     {
-        return !never && (possessing ? hovered : !own || window);
+        return !undrawn && (possessing ? hovered : !concealed && (!own || window));
     }
 
     /// <summary>Stamps a door's or trap's window, when it is hovered or its health changed since the last capture, and

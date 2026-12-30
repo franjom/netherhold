@@ -172,11 +172,11 @@ public sealed class WorldHoverTextTests
             new Dictionary<int, string> { [30] = "Imp", [29] = "%30", [74] = "80" }));
     }
 
-    /// <summary>Q2162: <c>0x0042EA10</c> asks the hovered creature's +0x2BC and never its owner.</summary>
+    /// <summary>Q2162: <c>0x0042EA10</c> asks for hover kind 2, a living creature of the viewer's own, and its +0x2BC.</summary>
     [InstallTheory]
-    [InlineData(3)]
-    [InlineData(4)]
-    public void ACreatureDroppedToDoAJobHasALightRedNameWhoeverOwnsIt(byte owner)
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void OnlyTheViewersOwnCreatureDroppedToDoAJobHasALightRedName(byte owner, bool lightRed)
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
@@ -186,7 +186,7 @@ public sealed class WorldHoverTextTests
         var hit = new WorldHoverHit(WorldHoverKind.Creature, tile, creature.Id);
         Assert.False(new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
         creature.DroppedToDoJob = JobType.Research;
-        Assert.True(new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
+        Assert.Equal(lightRed, new WorldHoverText(db, id => id.ToString(), PlayerIds.FirstKeeper).Capture(world, hit).LightRed);
     }
 
     [InstallFact]

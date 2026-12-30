@@ -33,6 +33,16 @@ public sealed class BottomPanelDescriptionTests
         Assert.DoesNotContain("%", line);
     }
 
+    [InstallFact]
+    public void AStoredSpecialsLineIsItsObjectsTooltip()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        Dk2StringTable strings = Strings();
+        ObjectDef special = Enumerable.Range(1, 255).Select(id => db.ObjectById((byte)id)).First(o => o?.TooltipStringId == 1891)!;
+        Assert.Equal(strings.Resolve(1891), BottomPanelDescription.Format(db, strings.Resolve,
+            new BottomPanelChoiceKey(BottomPanelChoiceKind.Special, special.ObjectId)));
+    }
+
     /// <summary>A trap gives its own mana, the Magic Door that of the trap its record names (<c>0x004A7810</c>).</summary>
     [InstallFact]
     public void ATrapAndTheMagicDoorGiveTheirMana()
