@@ -88,6 +88,13 @@ public static class PlacementCursor
         return new TileRectangle(x0, y0, x1 + 1, y1 + 1);
     }
 
+    /// <summary>The tag drag's rectangle, half-open (<c>0x0040B160</c>): from the anchor to the pointer, whose end is pulled
+    /// back as the release pulls it (<see cref="ClampDrag"/>).</summary>
+    public static TileRectangle TagRectangle(TilePos anchor, TilePos end, int limit)
+    {
+        return DragRectangle(anchor, ClampDrag(anchor, end, limit), limit);
+    }
+
     /// <summary>Whether the one-tile hover cage shows, as the interface's flag <c>0x004096B0</c> decides
     /// it per tool (placement-cursor.md §2a): always in room, sell, door and trap mode; in Hand mode
     /// while the hand holds something or over a dig-taggable tile; with a keeper spell or Query only

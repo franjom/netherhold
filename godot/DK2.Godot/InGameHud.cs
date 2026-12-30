@@ -1037,7 +1037,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // the last tile the pointer was on.
         TilePos? dragFrom = _input.DragFrom(PlayerToolMode.Hand);
         _dragTo = dragFrom == null ? null : PickTile(_pointer) ?? _dragTo ?? dragFrom;
-        _worldView!.PreviewTags(dragFrom, _dragTo, _input.ExcavationPreviewTagged ?? true);
+        TilePos? previewTo = dragFrom is TilePos from && _dragTo is TilePos to
+            ? PlacementCursor.ClampDrag(from, to, PlacementCursor.RubberBandLimit(_simulation!.Database)) : null;
+        _worldView!.PreviewTags(dragFrom, previewTo, _input.ExcavationPreviewTagged ?? true);
         PartSpent(FrameTelemetryPart.Input, started);
         return (menuVisibility, visibility, modal);
     }
@@ -1168,7 +1170,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         }
 
         DrawHeldDangle(target.Allowed && feedback.Dangle, milliseconds);
-        _handCursor!.Update(feedback.Cursor, target.Pointer, milliseconds);
+        _handCursor!.Update(feedback.Cursor, target.Pointer, milliseconds, feedback.Clip);
         _handCursor!.Draw(_pointer);
         _hover!.Draw(target.Text, _pointer, feedback.TooltipReach, milliseconds);
         PlacementFeedback placement = feedback.Placement;

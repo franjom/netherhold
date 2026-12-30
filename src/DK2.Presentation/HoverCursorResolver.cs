@@ -27,9 +27,10 @@ public readonly record struct HoverCursorInput(WorldHoverHit? Hit, bool Allowed,
 /// status flowers stamp as hovered, the hovered creature's sound, and whether the hit takes the Hand's red tint (and the 0x400
 /// blend). <see cref="DeviceTint"/> is the Torture Chamber device a held creature tints in place of the hit
 /// (<see cref="HeldCreatureDeviceTint"/>). <see cref="Dangle"/> says the hand's top thing hangs from the pointer
-/// (<see cref="HeldCreatureDangle"/>). The adapter draws the overlay of <see cref="Placement"/> only while input is allowed.</summary>
+/// (<see cref="HeldCreatureDangle"/>). <see cref="Clip"/> numbers the request the cursor plays
+/// (<see cref="HandCursorFeedback.ClipOf"/>). The adapter draws the overlay of <see cref="Placement"/> only while input is allowed.</summary>
 public readonly record struct HoverFeedback(HandCursorKind Cursor, PlacementFeedback Placement, CreatureQueryTarget HoveredCreature,
-    SoundRequest? HoverSound, bool Tinted, bool TintBlended, WorldHoverHit? DeviceTint = null, bool Dangle = false)
+    SoundRequest? HoverSound, bool Tinted, bool TintBlended, WorldHoverHit? DeviceTint = null, bool Dangle = false, int Clip = 0)
 {
     /// <summary>How far right of the pointer the hover tooltip clears the hand (<see cref="HandCursor.Reach"/>); 80 with no cursor.</summary>
     public float TooltipReach
@@ -168,6 +169,10 @@ public sealed class HoverCursorResolver
         // A tag drag is tool mode 1, the hand's or begun with a room chosen (0x004080FE): it draws nothing held (0x0040CFA8).
         bool tagging = _input.ExcavationPreviewTagged != null;
         PlayerToolMode active = tagging ? PlayerToolMode.Hand : _tools.ActiveTool;
+        // Only the ordinary Hand (mode 0) asks the hand of what it points at. A door, a trap, Sell and Query clear that channel
+        // and ask the point each frame, whatever is hovered or held (0x0040B3FB, 0x0040B52B, 0x0040B64E, 0x0040BB8C).
+        bool plainHand = tagging || _tools.CageTool == HoverCageTool.Hand;
+        bool digs = false;
         HandCursorKind cursor = HandCursorKind.Point;
         PlacementFeedback placement = PlacementFeedback.None;
         CreatureQueryTarget hovered = CreatureQueryTarget.None;
@@ -175,14 +180,14 @@ public sealed class HoverCursorResolver
         bool tinted = false, blended = false, bar = false;
         WorldHoverHit? device = null;
         // The held thing hangs from the pointer in the ordinary Hand mode, off the GUI (0x0040CBB2..0x0040CBCA).
-        bool dangle = !tagging && frame.Allowed && !frame.OverHud && active == PlayerToolMode.Hand && !_tools.QueryTool && _tools.PanelChoice is null
-            && !_controls.OptionsVisible;
+        bool dangle = !tagging && frame.Allowed && !frame.OverHud && plainHand && _tools.PanelChoice is null && !_controls.OptionsVisible;
         if (frame.Allowed && !frame.OverHud && frame.Hit is WorldHoverHit hit)
         {
             TilePos tile = hit.Tile;
             // Hand_UpdateHoverTarget (0x0040C290) asks the hovered own creature's sound on each refresh of a qualifying turn;
             // a creature the hover memory put back (0x0040C600) asks none.
             sound = frame.Remembered ? null : CreatureHoverSound.For(world, database, hit, _viewer);
+            // What may be lifted, whether or not the hand has room (0x0040C1E0 asks no capacity).
             bool pickup = false;
             // The flower's hover stamp reads the same hover id as the tint, in any tool (0x0043B7F1).
             if (hit.Kind == WorldHoverKind.Creature)
@@ -192,13 +197,13 @@ public sealed class HoverCursorResolver
 
             if (hit.Kind == WorldHoverKind.Creature && world.CreatureById(hit.EntityId) is CreatureState creature)
             {
-                pickup = HandRules.CanPickUp(world, database, creature, _viewer);
+                pickup = HandRules.HasPickupPermission(world, database, creature, _viewer);
             }
             else if (hit.Kind == WorldHoverKind.Object && world.ObjectById(hit.EntityId) is ObjectState obj)
             {
                 pickup = database.ObjectById(obj.ObjectTypeId) is { IsSpecial: true } special
                     ? SpecialHover.CanUse(world, special, obj, _viewer)
-                    : HandRules.CanPickUpObject(world, database, obj, _viewer)
+                    : HandRules.ObjectMayBeLifted(database, obj)
                         && HandRules.MayReachObject(world, database, obj, _viewer);
             }
             else if (hit.Kind == WorldHoverKind.Object && WorldView.IsStorePile(hit.EntityId))
@@ -206,20 +211,26 @@ public sealed class HoverCursorResolver
                 // A Treasury or Heart pile, lifted whole from its own tile (gold-hover-and-sparkle.md §4).
                 TilePos pileTile = world.TilePosition(WorldView.DecorationTileIndex(hit.EntityId));
                 pickup = HandRules.MayReachStoreGold(world, pileTile, _viewer)
-                    && HandRules.CanPickUpStoreGold(world, database, pileTile, _viewer);
+                    && HandRules.StoreGoldMayBeLifted(world, database, pileTile);
             }
             // A Prison's Door Bar is used, not lifted: the finger, and over a held thing too (owner, DK2, 2026-12-16).
             bar = hit.Kind == WorldHoverKind.Object && WorldView.HoverDecorationType(hit.EntityId) == WorldView.PrisonDoorBarObjectId
                 && HoverTint.Applies(world, database, hit, _viewer);
             bool dig = HandCursor.ShowsDig(world, database, tile, _viewer);
-            if (active == PlayerToolMode.Hand)
+            digs = hit.Kind == WorldHoverKind.Tile && dig;
+            if (plainHand)
             {
                 cursor = HandCursor.ForHover(hit.Kind == WorldHoverKind.Tile, dig, pickup);
             }
-            // Only the Hand's hover id is tinted: own pickable creatures, own pickable or
-            // slappable objects and loose gold on own land, own doors and traps (0x0040C290).
-            if (active == PlayerToolMode.Hand && !_tools.SpellArmed(_input)
-                && HoverTint.Applies(world, database, hit, _viewer))
+            else if (active == PlayerToolMode.BuildRoom && digs)
+            {
+                // The room arm asks the pickaxe as the Hand does (0x0040B24B-0x0040B266).
+                cursor = HandCursorKind.Dig;
+            }
+            // The hover id is tinted: own pickable creatures, own pickable or slappable objects and loose gold on own
+            // land, own doors and traps. 0x0040C290 sets it in every tool mode (0x0040C076), and the room, sell, door,
+            // trap and spell arms leave it.
+            if (HoverTint.Applies(world, database, hit, _viewer))
             {
                 tinted = true;
                 blended = HoverTint.CoversBlended(world, hit);
@@ -237,14 +248,14 @@ public sealed class HoverCursorResolver
                 tinted = true;
             }
             // The arms test the dig tag on a tile hover target (+0x1084 == 1, +0x1088 bit 0).
-            placement = HoverCaged(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);
-            placement = HeldIcons(placement, world, database, tile, hit.Kind == WorldHoverKind.Tile && dig);
+            placement = HoverCaged(placement, world, database, tile, digs);
+            placement = HeldIcons(placement, world, database, tile, digs);
             // Not over something the hand may pick up (0x0040C1E0), nor over a dig tile, which hides the icons too.
-            dangle &= !pickup && !bar && !(hit.Kind == WorldHoverKind.Tile && dig);
+            dangle &= !pickup && !bar && !digs;
             // The held-creature arm of 0x0040AE80 replaces the hover id with a Torture Chamber's free
             // device. It runs in the ordinary Hand mode only (table 0x0040BD10, index 0) and is not
             // reached over a dig-taggable tile with nothing to pick up (0x0040AEDE).
-            if (active == PlayerToolMode.Hand && !tagging && !_tools.QueryTool && !(hit.Kind == WorldHoverKind.Tile && dig))
+            if (plainHand && !tagging && !digs)
             {
                 device = HeldCreatureDeviceTint.For(world, database, _viewer, tile);
             }
@@ -285,13 +296,15 @@ public sealed class HoverCursorResolver
             device = null;
         }
 
-        if (holding && !tagging && placement.Icon == PlacementIcon.None && active == PlayerToolMode.Hand)
+        // A thing picked up but not yet in the simulation's hand shows its icons too, but over a dig tile (0x0040AED7) and
+        // over the GUI (0x0040CB9A) none are drawn.
+        if (holding && !tagging && !digs && !(frame.Allowed && frame.OverHud) && placement.Icon == PlacementIcon.None && plainHand)
         {
             placement = new PlacementFeedback(placement.Cage, placement.Valid, placement.Price,
                 PlacementIcon.Held, placement.NoGo, placement.Affordable);
         }
 
-        if (active == PlayerToolMode.Hand && !_tools.QueryTool && !_controls.Modal && !spellArmed)
+        if (plainHand && !_controls.Modal)
         {
             cursor = _cursor.Resolve(cursor, holding && !bar, _view.LocalPickups.HoldingGold(world, _viewer), frame.PrimaryHeld,
                 frame.Milliseconds, frame.PointerWorld);
@@ -301,7 +314,8 @@ public sealed class HoverCursorResolver
             _cursor.Advance(frame.Milliseconds, frame.PointerWorld);
         }
 
-        return new HoverFeedback(cursor, placement, hovered, sound, tinted, blended, device, dangle && holding);
+        return new HoverFeedback(cursor, placement, hovered, sound, tinted, blended, device, dangle && holding,
+            _cursor.ClipOf(cursor));
     }
 
     /// <summary>With no rectangle, the one-tile hover cage, most likely the Hand light's own (+0x33E,
@@ -316,6 +330,13 @@ public sealed class HoverCursorResolver
             || (_input.ExcavationPreviewTagged != null ? HoverCageTool.Hand : _tools.CageTool) is not HoverCageTool tool)
         {
             return feedback;
+        }
+
+        // Mode 1 fills the drag's rectangle over any tile (0x0040B160), as a room drag does; its cage stays blue.
+        if (_input.ExcavationPreviewTagged != null && _input.DragFrom(PlayerToolMode.Hand) is TilePos from)
+        {
+            return new PlacementFeedback(PlacementCursor.TagRectangle(from, at, PlacementCursor.RubberBandLimit(database)), true, 0,
+                PlacementIcon.None, false, true);
         }
 
         bool holds = world.Player(_viewer).Hand.Count != 0;
@@ -342,7 +363,7 @@ public sealed class HoverCursorResolver
     /// neither hides the icons here.</summary>
     private PlacementFeedback HeldIcons(in PlacementFeedback feedback, WorldState world, GameDatabase database, TilePos at, bool dig)
     {
-        if (feedback.Icon == PlacementIcon.Held || dig || _controls.OptionsVisible || _tools.ActiveTool != PlayerToolMode.Hand
+        if (feedback.Icon == PlacementIcon.Held || dig || _input.ExcavationPreviewTagged != null || _controls.OptionsVisible || _tools.ActiveTool != PlayerToolMode.Hand
             || _tools.QueryTool || _tools.PanelChoice is not null || world.Player(_viewer).Hand.Count == 0)
         {
             return feedback;

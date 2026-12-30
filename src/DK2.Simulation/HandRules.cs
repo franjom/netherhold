@@ -167,6 +167,13 @@ public static class HandRules
     public static bool CanPickUpObject(
         WorldState world, GameDatabase database, ObjectState thing, PlayerId playerId)
     {
+        return ObjectMayBeLifted(database, thing) && world.Player(playerId).Hand.Count < Capacity(database);
+    }
+
+    /// <summary><see cref="CanPickUpObject"/> without the hand's capacity, which the cursor does not ask
+    /// (<c>0x0040C1E0</c>, <c>0x0049C160</c>).</summary>
+    public static bool ObjectMayBeLifted(GameDatabase database, ObjectState thing)
+    {
         ObjectDef? definition = database.ObjectById(thing.ObjectTypeId);
         if (definition is null || !definition.CanBePickedUp)
         {
@@ -183,7 +190,7 @@ public static class HandRules
             return false;
         }
 
-        return world.Player(playerId).Hand.Count < Capacity(database);
+        return true;
     }
 
     /// <summary>Whether the keeper's cursor may offer <paramref name="thing"/> to the hand:
@@ -202,17 +209,18 @@ public static class HandRules
     /// that is the cursor's (<see cref="MayReachStoreGold"/>).</summary>
     public static bool CanPickUpStoreGold(WorldState world, GameDatabase database, TilePos tile, PlayerId playerId)
     {
+        return StoreGoldMayBeLifted(world, database, tile) && world.Player(playerId).Hand.Count < Capacity(database);
+    }
+
+    /// <summary><see cref="CanPickUpStoreGold"/> without the hand's capacity, as <see cref="ObjectMayBeLifted"/>.</summary>
+    public static bool StoreGoldMayBeLifted(WorldState world, GameDatabase database, TilePos tile)
+    {
         if (!world.Contains(tile) || world.Tile(tile).GoldHeld <= 0)
         {
             return false;
         }
 
         if (database.ObjectById(FloorGold.TreasuryPileObjectId) is not { CanBePickedUp: true })
-        {
-            return false;
-        }
-
-        if (world.Player(playerId).Hand.Count >= Capacity(database))
         {
             return false;
         }

@@ -26,6 +26,17 @@ public sealed class PlacementCursorTests
         Assert.Equal(new TilePos(12, 5), PlacementCursor.ClampDrag(new TilePos(20, 5), new TilePos(8, 5), 8));
     }
 
+    /// <summary>The tag drag's rectangle (0x0040B160) stops where its release does, on the anchor's side.</summary>
+    [Theory]
+    [InlineData(10, 10, 12, 9, 10, 9, 13, 11)]
+    [InlineData(10, 10, 30, 10, 10, 10, 19, 11)]
+    [InlineData(20, 20, 1, 40, 12, 20, 21, 29)]
+    public void ATagDragsRectangleStopsWhereItsReleaseDoes(int fromX, int fromY, int toX, int toY, int x0, int y0, int x1, int y1)
+    {
+        Assert.Equal(new TileRectangle(x0, y0, x1, y1),
+            PlacementCursor.TagRectangle(new TilePos(fromX, fromY), new TilePos(toX, toY), 8));
+    }
+
     [Fact]
     public void ASellDragKeepsTheLowCornerAsTheSellReleaseDoes()
     {

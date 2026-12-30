@@ -733,9 +733,9 @@ public sealed partial class WorldView
     /// <summary>
     /// The tag drag in progress, corner to corner, or nulls for none: every Taggable tile inside it
     /// shows as tagged (<see cref="TileView.Tagged"/>), as DK2 shows those inside the bridge
-    /// rectangle <c>+0x10..+0x1C</c> (<c>0x0043E860</c>; tag-highlight.md). HYPOTHESIS: what fills
-    /// that rectangle is unread, so that only the tag tool fills it, and with both corners
-    /// inclusive, is this renderer's guess.
+    /// rectangle <c>+0x10..+0x1C</c> (<c>0x0043E860</c>; tag-highlight.md). The tag drag fills it with
+    /// the limited rectangle (<c>0x0040B160</c>), which the caller passes. A room or sell drag
+    /// fills it too, and ours shows no tag there (Q2460).
     /// </summary>
     public void PreviewTags(TilePos? from, TilePos? to, bool tagged = true)
     {

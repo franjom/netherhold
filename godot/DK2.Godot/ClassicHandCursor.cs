@@ -75,8 +75,9 @@ public partial class ClassicHandCursor : Node
     }
 
     /// <summary>Shows <paramref name="kind"/> at its animation frame when <paramref name="pointer"/> is the Hand. Otherwise, or
-    /// for the default kind, hides the hand and gives the pointer back, or keeps it hidden too for <see cref="HandPointer.None"/>.</summary>
-    public void Update(HandCursorKind kind, HandPointer pointer, long milliseconds)
+    /// for the default kind, hides the hand and gives the pointer back, or keeps it hidden too for <see cref="HandPointer.None"/>.
+    /// A new <paramref name="clip"/> (<see cref="HoverFeedback.Clip"/>) starts the animation over.</summary>
+    public void Update(HandCursorKind kind, HandPointer pointer, long milliseconds, int clip = 0)
     {
         if (_canvas == null)
         {
@@ -100,7 +101,7 @@ public partial class ClassicHandCursor : Node
             return;
         }
         _kind = kind;
-        _sheetFrame = _animation.Advance(kind, milliseconds);
+        _sheetFrame = _animation.Advance(kind, milliseconds, clip);
         _canvas.Visible = true;
         HidePointer();
     }

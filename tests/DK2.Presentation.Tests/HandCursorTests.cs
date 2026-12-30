@@ -31,8 +31,8 @@ public sealed class HandCursorTests
     public void HeldThingAndGoldCursorsAndFiniteDropSlapFeedbackUseOriginalSheets()
     {
         var feedback = new HandCursorFeedback();
-        Assert.Equal(HandCursorKind.HoldThing, feedback.Resolve(HandCursorKind.Dig, holding: true, gold: false, primaryHeld: false, milliseconds: 0));
-        Assert.Equal(HandCursorKind.HoldGold, feedback.Resolve(HandCursorKind.Dig, holding: true, gold: true, primaryHeld: false, milliseconds: 1));
+        Assert.Equal(HandCursorKind.HoldThing, feedback.Resolve(HandCursorKind.Point, holding: true, gold: false, primaryHeld: false, milliseconds: 0));
+        Assert.Equal(HandCursorKind.HoldGold, feedback.Resolve(HandCursorKind.Point, holding: true, gold: true, primaryHeld: false, milliseconds: 1));
         feedback.Play(HandCursorKind.Slap, 100);
         Assert.Equal(HandCursorKind.Slap, feedback.Resolve(HandCursorKind.Point, false, false, false, 599));
         Assert.Equal(HandCursorKind.Point, feedback.Resolve(HandCursorKind.Point, false, false, false, 600));
@@ -43,6 +43,22 @@ public sealed class HandCursorTests
         feedback.Reset();
         Assert.Equal(HandCursorKind.Point, feedback.Resolve(HandCursorKind.Point, false, false, false, 801));
         Assert.Equal("DropGold.png", HandCursor.Sprite(HandCursorKind.DropGold).FileName);
+    }
+
+    /// <summary>What the hover asks is drawn before the carrying hand and the drop, after the slap and the tag (0x0040ADA1-0x0040ADCF).</summary>
+    [Theory]
+    [InlineData(HandCursorKind.Dig)]
+    [InlineData(HandCursorKind.Pickup)]
+    [InlineData(HandCursorKind.SmallPoint)]
+    public void TheHoversHandStandsBeforeTheCarryingHandAndTheDropButNotTheSlap(HandCursorKind hover)
+    {
+        var feedback = new HandCursorFeedback();
+        Assert.Equal(hover, feedback.Resolve(hover, holding: true, gold: false, primaryHeld: false, milliseconds: 0));
+        feedback.Play(HandCursorKind.DropThing, 100);
+        Assert.Equal(hover, feedback.Resolve(hover, true, false, false, 101));
+        Assert.Equal(HandCursorKind.DropThing, feedback.Resolve(HandCursorKind.Point, true, false, false, 102));
+        feedback.Play(HandCursorKind.Slap, 1000);
+        Assert.Equal(HandCursorKind.Slap, feedback.Resolve(hover, true, false, false, 1001));
     }
 
     [Fact]

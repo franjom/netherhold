@@ -169,6 +169,7 @@ public sealed class HandCursorFeedback
     private HandCursorKind _transient;
     private long _startedAt;
     private bool _slapSounded;
+    private int _requests;
 
     public SoundRequests Sounds { get; } = new SoundRequests();
 
@@ -201,6 +202,7 @@ public sealed class HandCursorFeedback
 
         _transient = kind;
         _startedAt = milliseconds;
+        _requests++;
         if (kind == HandCursorKind.Tag && pointer is FpPosition2 at)
         {
             Sounds.Add(HandSound(0xEC, at));
@@ -241,16 +243,27 @@ public sealed class HandCursorFeedback
         if (frame >= HandCursor.Sprite(HandCursorKind.Slap).FrameCount) { _slapSounded = false; _transient = HandCursorKind.Default; }
     }
 
+    /// <summary>Numbers the accepted requests of a state that <see cref="Play"/> starts, 0 for any other: a second one while the
+    /// first still plays sets the clock and the frame back (<c>0x0040E5BA</c>-<c>0x0040E5C7</c>, <c>0x0040E3CD</c>-<c>0x0040E3DA</c>).</summary>
+    public int ClipOf(HandCursorKind shown)
+    {
+        return shown != HandCursorKind.Default && shown == _transient ? _requests : 0;
+    }
+
+    /// <summary>The state drawn in the ordinary Hand mode. <c>0x0040ACD0</c> draws the contextual channel before the base one
+    /// (<c>0x0040ADA1</c>-<c>0x0040ADCF</c>): the slap and the tag, then what the hover asks (the pickaxe, the pickup hand, the
+    /// GUI's small finger) stand before the drop and the carrying hand.</summary>
     public HandCursorKind Resolve(HandCursorKind hover, bool holding, bool gold, bool primaryHeld, long milliseconds,
         FpPosition2? pointer = null)
     {
         Advance(milliseconds, pointer);
+        bool contextual = hover is HandCursorKind.Pickup or HandCursorKind.Dig or HandCursorKind.SmallPoint;
         if (_transient != HandCursorKind.Default)
         {
             HandCursorSprite sprite = HandCursor.Sprite(_transient);
             if (Math.Max(0, milliseconds - _startedAt) * sprite.FramesPerSecond < sprite.FrameCount * 1000L)
             {
-                return _transient;
+                return contextual && _transient is not (HandCursorKind.Slap or HandCursorKind.Tag) ? hover : _transient;
             }
 
             if (_transient == HandCursorKind.Tag && primaryHeld)
@@ -260,7 +273,7 @@ public sealed class HandCursorFeedback
 
             _transient = HandCursorKind.Default;
         }
-        return holding ? gold ? HandCursorKind.HoldGold : HandCursorKind.HoldThing : hover;
+        return holding && !contextual ? gold ? HandCursorKind.HoldGold : HandCursorKind.HoldThing : hover;
     }
 
     private long FrameOf(long milliseconds)
@@ -319,15 +332,17 @@ public sealed class SpellCastCursor
 public sealed class HandCursorAnimation
 {
     private HandCursorKind _kind;
+    private int _clip;
     private long _startedAt;
     public void Reset()
     {
         _kind = HandCursorKind.Default;
     }
 
-    public int Advance(HandCursorKind kind, long milliseconds)
+    /// <param name="clip">The request the state plays (<see cref="HandCursorFeedback.ClipOf"/>): a new one starts it over.</param>
+    public int Advance(HandCursorKind kind, long milliseconds, int clip = 0)
     {
-        if (_kind != kind) { _kind = kind; _startedAt = milliseconds; }
+        if (_kind != kind || _clip != clip) { _kind = kind; _clip = clip; _startedAt = milliseconds; }
         HandCursorSprite sprite = HandCursor.Sprite(kind);
         long frame = Math.Max(0, milliseconds - _startedAt) * sprite.FramesPerSecond / 1000;
         if (frame >= sprite.FrameCount) { _startedAt = milliseconds; return 0; }

@@ -145,6 +145,8 @@ public sealed class HoverCursorResolverTests
         HoverFeedback overFloor = Dragged(PlayerToolMode.Hand, floor);
         Assert.Equal(overFloor, Dragged(PlayerToolMode.BuildRoom, floor));
         Assert.Equal((PlacementIcon.None, false), (overFloor.Placement.Icon, overFloor.Dangle));
+        // 0x0040B160 fills the drag's rectangle over any tile, and 0x0043CC30 draws it: one blue cage from the rock to the pointer.
+        Assert.Equal((new TileRectangle(3, 3, 9, 9), true), (overFloor.Placement.Cage, overFloor.Placement.Valid));
     }
 
     [Theory]
@@ -308,7 +310,7 @@ public sealed class HoverCursorResolverTests
     }
 
     [InstallFact]
-    public void AHeldCreatureShowsTheDropCageInTheWorldAndTheHeldIconsOverTheHud()
+    public void AHeldCreatureShowsTheDropCageAndItsIconsInTheWorldAndOnlyTheSmallFingerOverTheHud()
     {
         (GameDatabase? db, WorldState? world, CreatureState? goblin) = PressFixture.Goblin();
         goblin.InHand = true;
@@ -321,8 +323,9 @@ public sealed class HoverCursorResolverTests
         Assert.Equal(PlacementIcon.Held, inWorld.Placement.Icon);
 
         HoverFeedback overHud = rig.Resolve(overHud: true);
-        Assert.Equal(HandCursorKind.HoldThing, overHud.Cursor);
-        Assert.Equal(new PlacementFeedback(null, false, 0, PlacementIcon.Held, false, false), overHud.Placement);
+        // The GUI's small finger is on the channel drawn first (0x0040BCB6), and mode 0 skips the icons there (0x0040CB9A).
+        Assert.Equal(HandCursorKind.SmallPoint, overHud.Cursor);
+        Assert.Equal(PlacementFeedback.None, overHud.Placement);
 
         // With a modal menu the hand's own states are not resolved: the small finger stays.
         rig.Controls.Apply(ClassicHudAction.ToggleOptions);
@@ -362,8 +365,10 @@ public sealed class HoverCursorResolverTests
         Assert.False(rig.Resolve(hit, allowed: false).Tinted);
         Assert.False(rig.Resolve(TileHit(goblin.Tile)).Tinted);
 
+        // An own creature is refused, and keeps the ordinary hover's tint: the refusal skips only the spell's store (0x0040BA42).
         goblin.OwnerPlayerId = Keeper.Value;
-        Assert.False(rig.Resolve(hit).Tinted);
+        HoverFeedback own = rig.Resolve(hit);
+        Assert.Equal((true, true), (own.Placement.NoGo, own.Tinted));
         goblin.OwnerPlayerId = PlayerIds.Good;
 
         rig.World.Player(Keeper).Mana = 0;
@@ -518,11 +523,94 @@ public sealed class HoverCursorResolverTests
         Assert.Equal(new HoverFeedback(HandCursorKind.Pickup, PlacementFeedback.None, new CreatureQueryTarget(goblin.Id), expected,
             true, false), feedback);
         Assert.Equal(HandCursor.Reach(HandCursorKind.Pickup), feedback.TooltipReach);
-        // Off the Hand only the stamp and the sound stay: no pickup hand, no tint.
-        rig.Tools.StartWith(DungeonToolMode.SellRoom, RoomTypeId.Treasury);
-        HoverFeedback selling = rig.Resolve(hit);
-        Assert.Equal((HandCursorKind.Point, new CreatureQueryTarget(goblin.Id), expected, false),
-            (selling.Cursor, selling.HoveredCreature, selling.HoverSound, selling.Tinted));
+        // Off the Hand all but the pickup hand stays: 0x0040C290 sets the hover id in every tool mode (0x0040C076).
+        foreach (DungeonToolMode tool in new[] { DungeonToolMode.SellRoom, DungeonToolMode.BuildRoom, DungeonToolMode.CreateImp })
+        {
+            rig.Tools.StartWith(tool, RoomTypeId.Treasury);
+            HoverFeedback armed = rig.Resolve(hit);
+            Assert.Equal((tool == DungeonToolMode.CreateImp ? HandCursorKind.SpellPoint : HandCursorKind.Point,
+                    new CreatureQueryTarget(goblin.Id), expected, true),
+                (armed.Cursor, armed.HoveredCreature, armed.HoverSound, armed.Tinted));
+        }
+    }
+
+    /// <summary>A door or trap armed (0x0040B3FB, 0x0040B52B) and Query (0x0040BB8C) ask the point every frame, whatever is hovered
+    /// or held.</summary>
+    [InstallTheory]
+    [InlineData(BottomPanelChoiceKind.Door, false)]
+    [InlineData(BottomPanelChoiceKind.Door, true)]
+    [InlineData(BottomPanelChoiceKind.Trap, false)]
+    [InlineData(BottomPanelChoiceKind.Trap, true)]
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    public void AnArmedDoorTrapOrQueryAlwaysPoints(BottomPanelChoiceKind? armed, bool holding)
+    {
+        (Rig rig, CreatureState goblin) = Goblin();
+        CreatureState other = rig.World.SpawnCreature(rig.Database, goblin.CreatureTypeId, Keeper, new TilePos(1, 1));
+        if (holding)
+        {
+            Hold(rig.World, goblin);
+        }
+
+        if (armed is BottomPanelChoiceKind kind)
+        {
+            byte id = kind == BottomPanelChoiceKind.Door ? rig.Database.Doors.Keys.First() : rig.Database.Traps.Keys.First();
+            rig.Tools.SelectPanelChoice(new BottomPanelSelection(new BottomPanelChoiceKey(kind, id), PlayerToolMode.Hand, default),
+                rig.Input, null);
+        }
+        else
+        {
+            rig.Tools.SelectCorner(ClassicHudAction.SelectQuery, rig.Input, PressFixture.Panel(rig.Database));
+        }
+
+        Assert.Equal(HandCursorKind.Point, rig.Resolve(TileHit(Dig)).Cursor);
+        Assert.Equal(HandCursorKind.Point, rig.Resolve(TileHit(Floor22)).Cursor);
+        Assert.Equal(HandCursorKind.Point, rig.Resolve(new WorldHoverHit(WorldHoverKind.Creature, other.Tile, other.Id)).Cursor);
+        Assert.Equal(HandCursorKind.SmallPoint, rig.Resolve(overHud: true).Cursor);
+    }
+
+    /// <summary>The pickaxe and the pickup hand stand before the carrying hand (0x0040ADA1), and neither test asks how full the hand is
+    /// (0x0040C1E0). Over the dig tile the held icons are not drawn (0x0040AED7); over the creature they are.</summary>
+    [InstallFact]
+    public void AFullHandStillShowsThePickaxeOverRockAndThePickupHandOverACreature()
+    {
+        (Rig rig, CreatureState goblin) = Goblin();
+        CreatureState other = rig.World.SpawnCreature(rig.Database, goblin.CreatureTypeId, Keeper, new TilePos(1, 1));
+        Hold(rig.World, goblin);
+        while (rig.World.Player(Keeper).Hand.Count < HandRules.Capacity(rig.Database))
+        {
+            Hold(rig.World, rig.World.SpawnCreature(rig.Database, goblin.CreatureTypeId, Keeper, Floor22));
+        }
+
+        Assert.False(HandRules.CanPickUp(rig.World, rig.Database, other, Keeper));
+        HoverFeedback onRock = rig.Resolve(TileHit(Dig));
+        Assert.Equal((HandCursorKind.Dig, PlacementIcon.None, new TileRectangle(1, 3, 2, 4)),
+            (onRock.Cursor, onRock.Placement.Icon, onRock.Placement.Cage));
+        HoverFeedback onCreature = rig.Resolve(new WorldHoverHit(WorldHoverKind.Creature, other.Tile, other.Id));
+        Assert.Equal((HandCursorKind.Pickup, PlacementIcon.Held, false), (onCreature.Cursor, onCreature.Placement.Icon, onCreature.Dangle));
+        Assert.Equal((HandCursorKind.HoldThing, PlacementIcon.Held),
+            (rig.Resolve(TileHit(Floor22)).Cursor, rig.Resolve(TileHit(Floor22)).Placement.Icon));
+    }
+
+    /// <summary>A second slap past frame 3 sets the drawn swing back to its first frame (0x0040E5BA-0x0040E5C7).</summary>
+    [Fact]
+    public void ASecondSlapStartsTheDrawnSwingOver()
+    {
+        Rig rig = Synthetic();
+        var drawn = new HandCursorAnimation();
+        int Frame(long at)
+        {
+            HoverFeedback feedback = rig.Resolve(TileHit(new TilePos(3, 3)), milliseconds: at);
+            Assert.Equal(HandCursorKind.Slap, feedback.Cursor);
+            return drawn.Advance(feedback.Cursor, at, feedback.Clip);
+        }
+
+        rig.Cursor.Play(HandCursorKind.Slap, 1000);
+        Assert.Equal(0, Frame(1000));
+        Assert.Equal(5, Frame(1190));
+        rig.Cursor.Play(HandCursorKind.Slap, 1200);
+        Assert.Equal(0, Frame(1200));
+        Assert.Equal(14, Frame(1690));
     }
 
     [InstallFact]
@@ -556,11 +644,14 @@ public sealed class HoverCursorResolverTests
     }
 
     [InstallFact]
-    public void InRoomModeADiggableTileKeepsTheBlueCageAndDrawsNoIcon()
+    public void InRoomModeADiggableTileTakesThePickaxeKeepsTheBlueCageAndDrawsNoIcon()
     {
         (Rig? rig, CreatureState _) = Goblin();
         rig.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Treasury);
 
+        // The room arm asks the pickaxe there (0x0040B24B-0x0040B266).
+        Assert.Equal(HandCursorKind.Dig, rig.Resolve(TileHit(Dig)).Cursor);
+        Assert.Equal(HandCursorKind.Point, rig.Resolve(TileHit(new TilePos(3, 3))).Cursor);
         PlacementFeedback onDig = rig.Resolve(TileHit(Dig)).Placement;
         Assert.Equal(new PlacementFeedback(new TileRectangle(1, 3, 2, 4), true, 0, PlacementIcon.None, false, false), onDig);
         // Off a dig tile the room arm runs and prices the tile.
