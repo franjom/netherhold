@@ -664,13 +664,15 @@ public sealed class WorldPointerInputTests
         Assert.Equal(new CastSpellAtPlaceCommand(Keeper, 9, CreatureState.CentreOf(Tile.X), CreatureState.CentreOf(Tile.Y)), Assert.Single(rig.Pending));
     }
 
-    /// <summary>With location selector 4 a click on an unexplored tile posts nothing (<c>0x00408B97</c>-<c>0x00408BB5</c>).</summary>
+    /// <summary>With location selector 4 a click on an unexplored tile posts nothing (<c>0x00408B97</c>-<c>0x00408BB5</c>);
+    /// with the fog off it casts, as DK2 marks every tile explored then (<c>0x00451EF0</c>).</summary>
     [Theory]
-    [InlineData(4, 0)]
-    [InlineData(5, 1)]
-    public void APlaceCastIntoTheDarkIsRefusedAtTheClickByItsLocationSelector(byte location, int posted)
+    [InlineData(4, true, 0)]
+    [InlineData(5, true, 1)]
+    [InlineData(4, false, 1)]
+    public void APlaceCastIntoTheDarkIsRefusedAtTheClickByItsLocationSelector(byte location, bool fog, int posted)
     {
-        Rig rig = PlaceCastRig(out WorldState world, location);
+        Rig rig = PlaceCastRig(out WorldState world, location, fog);
         world.Tile(Tile).ClearExploredBy(Keeper);
         rig.Queue(primary: true, primaryUp: true);
         Assert.Equal(posted, rig.Pending.Count);
@@ -680,10 +682,10 @@ public sealed class WorldPointerInputTests
         Assert.Single(rig.Pending);
     }
 
-    private static Rig PlaceCastRig(out WorldState world, byte location = 4)
+    private static Rig PlaceCastRig(out WorldState world, byte location = 4, bool fog = true)
     {
         GameDatabase db = PressFixture.Database([PressFixture.Spell(9, targetSelector: 0) with { LocationSelector = location }]);
-        world = PressFixture.World(db, fogOfWar: true);
+        world = PressFixture.World(db, fogOfWar: fog);
         world.Tile(Tile).SetExploredBy(Keeper);
         var rig = new Rig(db, world);
         rig.Host.Tile = Tile;

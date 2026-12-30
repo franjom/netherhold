@@ -187,13 +187,15 @@ public sealed class PlacementCursorTests
     }
 
     /// <summary>The pointer's flag 2 (<c>0x0040B849</c>, <c>0x00517F33</c>): Call to Arms over an unexplored tile is No Go,
-    /// though the cast itself would pass.</summary>
-    [InstallFact]
-    public void CallToArmsIsNoGoOverAnUnexploredTile()
+    /// though the cast itself would pass. With the fog off it is allowed: DK2 marks every tile explored then (<c>0x00451EF0</c>).</summary>
+    [InstallTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CallToArmsIsNoGoOverAnUnexploredTile(bool fog)
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         PlayerId keeper = PlayerIds.FirstKeeper;
-        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [keeper.Value], fogOfWarEnabled: true);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [keeper.Value], fogOfWarEnabled: fog);
         byte spell = CallToArmsRules.SpellId;
         world.SetAvailability(keeper, AvailabilityKind.Spell, spell, 3);
         world.Player(keeper).Mana = 1_000_000;
@@ -205,7 +207,7 @@ public sealed class PlacementCursorTests
         world.Tile(at).SetExploredBy(keeper);
         Assert.False(Cursor().NoGo);
         world.Tile(at).ClearExploredBy(keeper);
-        Assert.True(Cursor().NoGo);
+        Assert.Equal(fog, Cursor().NoGo);
         Assert.Equal(KeeperSpellRefusal.None, KeeperSpellRules.CanCastAtPlace(world, db, simulation.Navigation, world.CurrentTick, cast));
 
         PlacementFeedback Cursor()
