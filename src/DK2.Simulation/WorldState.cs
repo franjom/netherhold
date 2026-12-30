@@ -736,6 +736,14 @@ public struct PlayerState
     /// wage, is refused (<c>0x004C5599</c>); a new one sets it 120 seconds on (<c>0x004C56C4</c>). Saved.</summary>
     public GameTick NoGoldPostedUntil;
 
+    /// <summary>Player <c>+0xF52</c>: the turn before which a 53 with Data1 1, a trap without mana, is refused
+    /// (<c>0x004C5584</c>); a new one sets it 300 seconds on (<c>0x004C56A1</c>). Saved.</summary>
+    public GameTick TrapManaPostedUntil;
+
+    /// <summary>Player <c>+0xF5A</c>: the turn before which a 75, a drinking Casino, is refused
+    /// (<c>0x004C55AE</c>); a new one sets it 600 seconds on (<c>0x004C56E4</c>). Saved.</summary>
+    public GameTick CasinoDrinkingPostedUntil;
+
     /// <summary>Player <c>+0x76</c> bit <c>0x10000</c>, the latch of Horny's readiness voice
     /// (<see cref="ReaperReadinessVoice"/>, <c>0x004B9B3E</c>, set at <c>0x004B9BBB</c>); nothing clears it
     /// in <c>0x004B9740</c>. Saved.</summary>
@@ -822,6 +830,8 @@ public struct PlayerState
         hash.Add(CasinoParties);
         hash.Add(GraveyardWantedPosted ? (byte)1 : (byte)0);
         hash.Add(NoGoldPostedUntil);
+        hash.Add(TrapManaPostedUntil);
+        hash.Add(CasinoDrinkingPostedUntil);
         hash.Add(ReaperReadinessSpoken ? (byte)1 : (byte)0);
         hash.Add(Availabilities.Count);
         foreach (AvailabilityState availability in Availabilities)

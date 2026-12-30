@@ -42,6 +42,9 @@ public static class FloorGold
     /// <summary>The range of each of <c>0x0048F930</c>'s two draws per pile, a tile in fixed point.</summary>
     private const int PileScatter = 0x1000;
 
+    /// <summary>A third of a tile, and how near a pile must lie to take gold put down (<c>0x004510C0</c>).</summary>
+    private const int CellWidth = 0x555, MergeReach = 0x40;
+
     /// <summary>Is this object a pile of gold?</summary>
     public static bool IsPile(GameDatabase database, ObjectState instance)
     {
@@ -184,7 +187,8 @@ public static class FloorGold
     /// neutral player. Its one caller that matters is the mining strike (<c>0x004971D0</c>),
     /// for the gold its miner cannot hold (Q140, gold-on-the-floor.md §10). Deviates: "at that
     /// point" is "in that third-of-a-tile cell" (<see cref="MiningSlots"/>), and a miner always
-    /// stands at the same point of its slot, so the two merge the same piles.</summary>
+    /// stands at the same point of its slot, so the two merge the same piles. A pile with a point of its
+    /// own is measured from the middle of the cell.</summary>
     public static ObjectState? PutDown(
         WorldState world, GameDatabase database, int tileIndex, byte cell, int amount)
     {
@@ -200,7 +204,8 @@ public static class FloorGold
 
         foreach (ObjectState instance in world.Objects)
         {
-            if (!IsLoosePile(instance, tileIndex) || instance.Cell != cell)
+            if (!IsLoosePile(instance, tileIndex) || instance.Cell != cell
+                || (FloorGoldLandingRules.HasPosition(instance) && !IsBesideCellPoint(instance, cell)))
             {
                 continue;
             }
@@ -237,6 +242,13 @@ public static class FloorGold
         }
 
         return largest;
+    }
+
+    private static bool IsBesideCellPoint(ObjectState pile, byte cell)
+    {
+        int column = cell < 9 ? cell % 3 : 1, row = cell < 9 ? cell / 3 : 1;
+        int x = (column * CellWidth) + (CellWidth / 2), y = (row * CellWidth) + (CellWidth / 2);
+        return Math.Max(Math.Abs((pile.PosX & (PileScatter - 1)) - x), Math.Abs((pile.PosY & (PileScatter - 1)) - y)) < MergeReach;
     }
 
     private static bool IsLoosePile(ObjectState instance, int tileIndex)
@@ -297,9 +309,8 @@ public static class FloorGold
     /// destroying the remainder: 2999 carried becomes two piles of 1499. Reproduced, not corrected.
     /// DK2's <c>0x0048F930</c>, called on entering the dying state (<c>0x004596D0</c>,
     /// <c>0x00459560</c>) and again by the death bookkeeping, which finds the hands empty unless
-    /// the creature skipped the dying window. DK2 scatters each pile at a random point of the tile,
-    /// x then y from the simulation stream; ours takes the same two draws per pile, to keep the
-    /// stream in step, but puts the pile at the tile. Portal disposal has no floor spill (creature-leaving.md section 2, Q137).</summary>
+    /// the creature skipped the dying window. Each pile lies at its own drawn point (<see cref="Scatter"/>).
+    /// Portal disposal has no floor spill (creature-leaving.md section 2, Q137).</summary>
     public static int DropFrom(
         WorldState world, GameDatabase database, CreatureState creature, SimRandom rng)
     {
@@ -331,13 +342,27 @@ public static class FloorGold
             return 0;
         }
 
-        int tileIndex = creature.Tile.Y * world.Width + creature.Tile.X;
         for (int i = 0; i < piles; i++)
         {
-            rng.NextInt(PileScatter);
-            rng.NextInt(PileScatter);
-            Drop(world, database, tileIndex, each);
+            Scatter(world, database, creature.Tile, each, rng);
         }
         return each * piles;
+    }
+
+    /// <summary>One pile at a random point of a tile, x then y from the simulation stream, made at height 0x3000
+    /// (<c>0x0048F9BD</c>-<c>0x0048FA27</c>; the slapped jackpot winner's gold falls the same way). Its cell is the third
+    /// of the tile the point lies in.</summary>
+    internal static void Scatter(WorldState world, GameDatabase database, TilePos tile, int amount, SimRandom rng)
+    {
+        int x = rng.NextInt(PileScatter), y = rng.NextInt(PileScatter);
+        if (Drop(world, database, world.TileIndex(tile), amount) is not ObjectState pile)
+        {
+            return;
+        }
+
+        pile.PosX = (tile.X << 12) | x;
+        pile.PosY = (tile.Y << 12) | y;
+        pile.PosZ = 0x3000;
+        pile.Cell = (byte)((Math.Min(y / CellWidth, 2) * 3) + Math.Min(x / CellWidth, 2));
     }
 }

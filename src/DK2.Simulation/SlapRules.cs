@@ -45,15 +45,7 @@ public static class SlapRules
             var tile = new TilePos(winner.PosX >> 12, winner.PosY >> 12);
             for (int i = 0; i < count; i++)
             {
-                int x = (winner.PosX & ~4095) | context.Rng.NextInt(4096);
-                int y = (winner.PosY & ~4095) | context.Rng.NextInt(4096);
-                if (FloorGold.Drop(world, database, world.TileIndex(tile), amount / count) is ObjectState pile)
-                {
-                    pile.PosX = x;
-                    pile.PosY = y;
-                    pile.PosZ = 0x3000;
-                    pile.Cell = (byte)(Math.Min((y & 4095) / 0x555, 2) * 3 + Math.Min((x & 4095) / 0x555, 2));
-                }
+                FloorGold.Scatter(world, database, tile, amount / count, context.Rng);
             }
         }
         winner.CasinoBigWinnerSlappedCount = unchecked((byte)(winner.CasinoBigWinnerSlappedCount + 1));

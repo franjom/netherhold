@@ -384,9 +384,6 @@ public sealed partial class PlayerMessageQueue
         // clear, and a new record sets it (0x004C5650): once a player a level (Q544).
         bool graveyardWanted = kind is PlayerMessageKind.RoomNeeded or PlayerMessageKind.RoomWanted
             && data1 == (int)RoomTypeId.Graveyard;
-        // 55 with Data1 1 passes +0xF56 (0x004C5599) once the turn has reached it, and a new record moves
-        // it 120 seconds on (0x004C56C4).
-        bool noGold = kind == PlayerMessageKind.TrainingUnpaid && data1 == NoGoldVariant;
         uint timeout = kind switch
         {
             PlayerMessageKind.MultiplayerTransfer when data1 is 6 or 7 => (uint)SimulationTiming.TicksFromSeconds(30),
@@ -456,12 +453,8 @@ public sealed partial class PlayerMessageQueue
             return null;
         }
 
-        if (graveyardWanted && world.Player(recipient).GraveyardWantedPosted)
-        {
-            return null;
-        }
-
-        if (noGold && world.Player(recipient).NoGoldPostedUntil > world.CurrentTick)
+        ref PlayerState player = ref world.Player(recipient);
+        if ((graveyardWanted && player.GraveyardWantedPosted) || IsHeldBack(player, kind, data1, world.CurrentTick))
         {
             return null;
         }
@@ -495,15 +488,44 @@ public sealed partial class PlayerMessageQueue
         _entries.Add(added);
         if (graveyardWanted)
         {
-            world.Player(recipient).GraveyardWantedPosted = true;
+            player.GraveyardWantedPosted = true;
         }
 
-        if (noGold)
-        {
-            world.Player(recipient).NoGoldPostedUntil = new GameTick(world.CurrentTick.Value + SimulationTiming.TicksFromSeconds(120));
-        }
-
+        HoldBack(ref player, kind, data1, world.CurrentTick);
         return added;
+    }
+
+    /// <summary>The deadlines of <c>0x004C5530</c>: a message is refused until the turn has reached its player's.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004C5530.md")]
+    private static bool IsHeldBack(in PlayerState player, PlayerMessageKind kind, int data1, GameTick now)
+    {
+        return (kind, data1) switch
+        {
+            (PlayerMessageKind.ManaShortfall, TrapRules.TrapNoManaSubtype) => player.TrapManaPostedUntil > now,
+            (PlayerMessageKind.TrainingUnpaid, NoGoldVariant) => player.NoGoldPostedUntil > now,
+            (PlayerMessageKind.CasinoDrinking, _) => player.CasinoDrinkingPostedUntil > now,
+            _ => false,
+        };
+    }
+
+    /// <summary><c>0x004C5650</c>, after a new record only: a refused or repeated post moves no deadline.</summary>
+    [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/004C5650.md")]
+    private static void HoldBack(ref PlayerState player, PlayerMessageKind kind, int data1, GameTick now)
+    {
+        switch (kind, data1)
+        {
+            case (PlayerMessageKind.ManaShortfall, TrapRules.TrapNoManaSubtype):
+                player.TrapManaPostedUntil = new GameTick(now.Value + SimulationTiming.TicksFromSeconds(300));
+                break;
+            case (PlayerMessageKind.TrainingUnpaid, NoGoldVariant):
+                player.NoGoldPostedUntil = new GameTick(now.Value + SimulationTiming.TicksFromSeconds(120));
+                break;
+            case (PlayerMessageKind.CasinoDrinking, _):
+                player.CasinoDrinkingPostedUntil = new GameTick(now.Value + SimulationTiming.TicksFromSeconds(600));
+                break;
+            default:
+                break;
+        }
     }
 
     internal PlayerMessage? Unexpired(byte recipient, PlayerMessageKind kind, int? subtype = null)
