@@ -577,6 +577,7 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 | `DK2.Godot/WorldScene.Lightning.cs` | shared lightning ribbons submitted through the additive blended-item pool, with geometry bounds; clip-install crackle runs in `SceneFrame` order |
 | `DK2.Godot/WorldScene.PossessionVisibility.cs` | possession tile visibility; scope and verification: [possession-warp section 8.3](../docs/research/possession-warp.md#83-the-enumeration-strongly-inferred-whole-disassembly-of-0x005737e0-and-0x00572f60) |
 | `DK2.Godot/WorldScene.PossessionRendering.cs` | the world-shader distance fade; scope and verification: [possession-warp section 4](../docs/research/possession-warp.md#4-the-possession-distance-fade-strongly-inferred-implementable) |
+| `DK2.Godot/InGameHud.StartRewards.cs` | the last level's reward tablets at a campaign level's start (`StartRewards`) |
 | `DK2.Godot/InGameHud.SessionActions.cs` | the options menu's Restart, Return to Menu and Quit, the level end's prompt and the `--key-path` check |
 | `DK2.Godot/InGameHud.Finale.cs`, `ClassicTabletCanvas.cs`, `WorldScene.Tablet.cs` | reward speech and text, tablet and sparkle drawing, and runtime tablet asset access |
 | `DK2.Godot/InGameHud.BattleFlyIn.cs` | the battle fly-in's overlay and sound output |

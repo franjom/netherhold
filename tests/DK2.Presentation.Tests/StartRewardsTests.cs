@@ -51,6 +51,25 @@ public sealed class StartRewardsTests
         Assert.False(rewards.Update(now, true, linePlaying: false, Screen, Tab));
     }
 
+    // The words at 0x0068EB70, items 0 to 48: 1 rooms, 2 spells, 3 workshop; 0 names no tab, and DK2 then takes the first (0x00426D04).
+    [Fact]
+    public void EveryItemFliesToTheTabOfItsTable()
+    {
+        const string table = "0333311212221233231131221231212033233201211132031";
+        for (int item = 1; item < table.Length; item++)
+        {
+            if (table[item] != '0')
+            {
+                Assert.Equal((item, table[item] - '0'), (item, StartRewards.TabOf((byte)item) switch
+                {
+                    BottomPanelCategory.Rooms => 1,
+                    BottomPanelCategory.Spells => 2,
+                    _ => 3,
+                }));
+            }
+        }
+    }
+
     [Fact]
     public void NothingShowsOrSpeaksWhileTheHudIsHidden()
     {

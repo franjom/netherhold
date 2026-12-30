@@ -13818,7 +13818,7 @@ be kept in the field tables rather than hand-mirrored.
 
 **Amendment (2026-12-29, Q1913).** `.dk2g` version 3 adds the computer keepers' state (`ComputerKeepers.Save`) with a length
 and a checksum of its own. It stands outside the snapshot, as the keepers stand outside the state hash. Version 4 (ADR-0851)
-drops their route meshes and is the only one read. A change to the keepers' layout takes a new file version.
+drops their route meshes; version 5 (2026-12-30, Q1919) adds the camera (`SavedCamera`) the same way and is the only one read.
 
 ## ADR-0589 - Cheats: DK2's phrases behind a visible entry box, and a tamper-evident record
 **Date:** 2026-10-30 · **Status:** accepted, partly built (owner) · Hash/save 613 · Research: `research/cheats.md`, Q688.
@@ -20106,8 +20106,8 @@ write nothing to the world outside a command.
 **Consequences.** The refresh comes before the turn's own commands change the ground, so their edits are no longer batched with
 the last turn's; DK2 edits at each write. A turn without the command is as before. In the 11 keeper scenarios every keeper command
 is the same as before; only the navigation part of the state differs, and no creature stood elsewhere in 4,000 turns of 11A.
-The keepers' share of an 11A turn falls from 1.8 to 1.0 ms. A saved keeper no longer holds a mesh. The session file reads
-version 4 only: an older one holds a checkpoint of an older state format, which was refused already.
+The keepers' share of an 11A turn falls from 1.8 to 1.0 ms. A saved keeper no longer holds a mesh. The session file read
+version 4 only (5 since Q1919): an older one holds a checkpoint of an older state format, which was refused already.
 
 **Open.** A keeper's build changes DK2's ground at once, so a later keeper's question, or its own next one, sees it; ours land on
 the next turn. A question repeated at once is answered from memory in DK2 without moving the cache (Q1997); ours looks up again.
