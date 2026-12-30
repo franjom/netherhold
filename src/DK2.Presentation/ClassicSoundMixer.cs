@@ -96,6 +96,12 @@ public sealed class ClassicSoundMixer : IDisposable
         }
     }
 
+    /// <summary>Whether that line plays, decodes or waits its turn.</summary>
+    public bool Speaks(SoundCategory category, SoundId id)
+    {
+        return _speechQueue.Holds(new SoundRequest(category, id));
+    }
+
     /// <summary>Whether a line plays, decodes or waits its turn.</summary>
     public bool SpeechBusy
     {

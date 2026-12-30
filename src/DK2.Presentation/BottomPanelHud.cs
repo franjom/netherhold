@@ -1018,6 +1018,12 @@ public sealed class BottomPanelHud
         e.Rect = rect; e.Image = image; e.Tint = tint; e.Percent = percent;
     }
 
+    /// <summary>A tab where it is drawn now, the panel's collapse included.</summary>
+    public HudRect TabRect(BottomPanelCategory category)
+    {
+        return Dropped(BottomPanelLayout.Tab((int)category));
+    }
+
     private BottomPanelRect Dropped(BottomPanelRect rectangle)
     {
         return new BottomPanelRect(rectangle.X, rectangle.Y + Drop, rectangle.Width, rectangle.Height);

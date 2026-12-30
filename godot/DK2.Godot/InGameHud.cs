@@ -683,6 +683,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         TabletMesh? tabletMesh = _world!.LoadTabletMesh();
         OpenWinScreen(install, level.Database.Level, tabletMesh);
         OpenBattleFlyIn(tabletMesh);
+        OpenStartRewards(level.Database.Level, tabletMesh);
         if (probeShift)
         {
             _world!.Focus += new System.Numerics.Vector3(1, 0, 1);
@@ -900,6 +901,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         long started = PartStamp();
         DrawFrameHud(visibility, modal, minimapCaptured, milliseconds);
         DrawFrameHover(visibility, menuVisibility, milliseconds);
+        DrawStartRewards(visibility, milliseconds);
         DrawBattleFlyIn(visibility, _model.Collapsed, milliseconds);
         UpdateCampaignPlayerOverlay(milliseconds);
         PartSpent(FrameTelemetryPart.Hud, started);
@@ -2547,6 +2549,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _heartHealthObserver = null;
         _mixer?.Dispose();
         CloseBattleFlyIn();
+        CloseStartRewards();
         CloseWinScreen();
         CloseSubtitles();
         ClosePossession();

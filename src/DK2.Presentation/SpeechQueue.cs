@@ -36,6 +36,26 @@ public sealed class SpeechQueue
         _waiting.Enqueue(line);
         return true;
     }
+
+    /// <summary>Whether the line plays or waits (<c>0x00568570</c>).</summary>
+    public bool Holds(in SoundRequest line)
+    {
+        if (Current is SoundRequest current && current.Id == line.Id && current.Category == line.Category)
+        {
+            return true;
+        }
+
+        foreach (SoundRequest waiting in _waiting)
+        {
+            if (waiting.Id == line.Id && waiting.Category == line.Category)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void ClearWaiting()
     {
         _waiting.Clear();

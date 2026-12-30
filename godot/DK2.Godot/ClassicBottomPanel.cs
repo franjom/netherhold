@@ -77,6 +77,13 @@ public partial class ClassicBottomPanel : Node, IPointerGestureHolder
         }
     }
 
+    /// <summary>The middle of a tab in screen pixels, as the panel last drew it.</summary>
+    internal Vector2 TabCentre(BottomPanelCategory category)
+    {
+        Rect2 pixels = _canvas?.ScreenRect(Model.TabRect(category)) ?? default;
+        return pixels.Position + pixels.Size / 2;
+    }
+
     /// <summary>Whether a screen pixel (top-left origin) is the panel's, so a host keeps it from the world.</summary>
     public bool ContainsPointer(Vector2 screenPosition)
     {
