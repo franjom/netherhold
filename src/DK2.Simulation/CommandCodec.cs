@@ -51,7 +51,7 @@ public static class CommandCodec
             case PickUpObjectCommand c: Head(w, 6, c); w.Write(c.ObjectId); break;
             case PickUpStoreGoldCommand c: Head(w, 7, c); Tile(w, c.Tile); break;
             case DropCommand c:
-                Head(w, 8, c); Tile(w, c.Tile); w.Write(c.TargetCreatureId);
+                Head(w, c.ByComputer ? (byte)53 : (byte)8, c); Tile(w, c.Tile); w.Write(c.TargetCreatureId);
                 w.Write(c.Position.HasValue); if (c.Position is FpPosition2 dp)
                 {
                     Position(w, dp);
@@ -161,8 +161,9 @@ public static class CommandCodec
             37 => new SetCreepingCommand(player, r.ReadBoolean()),
             6 => new PickUpObjectCommand(player, r.ReadInt32()),
             7 => new PickUpStoreGoldCommand(player, ReadTile(r)),
-            8 => new DropCommand(player, ReadTile(r), r.ReadInt32(), r.ReadBoolean() ? ReadPosition(r) : null,
-                r.ReadBoolean() ? new Dk2Angle(r.ReadUInt16()) : null),
+            8 or 53 => new DropCommand(player, ReadTile(r), r.ReadInt32(), r.ReadBoolean() ? ReadPosition(r) : null,
+                r.ReadBoolean() ? new Dk2Angle(r.ReadUInt16()) : null)
+            { ByComputer = tag == 53 },
             9 => new SlapCreatureCommand(player, r.ReadInt32()),
             47 => new SlapObjectCommand(player, new ObjectId(r.ReadInt32()), r.ReadBoolean() ? new Dk2Angle(r.ReadUInt16()) : null),
             48 => new SlapTrapCommand(player, new TrapInstanceId(r.ReadInt32()), new Dk2Angle(r.ReadUInt16())),

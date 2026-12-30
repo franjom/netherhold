@@ -29,6 +29,12 @@ public class PeerCommandsTests
         typeof(SetAllianceCommand), // until alliance offers are modelled (consent)
     ];
 
+    /// <summary>A refused type, or a computer keeper's drop: it skips the drop gate a person's own passes.</summary>
+    private static bool IsRefused(PlayerCommand command)
+    {
+        return Refused.Contains(command.GetType()) || command is DropCommand { ByComputer: true };
+    }
+
     /// <summary>Large enough for every codec sample's tiles.</summary>
     private const int MapSize = 16;
 
@@ -39,7 +45,7 @@ public class PeerCommandsTests
         // command type lands here and needs a decision.
         foreach (PlayerCommand command in CommandCodecTests.Samples())
         {
-            Assert.True(PeerCommands.IsAllowedFromPeer(command) != Refused.Contains(command.GetType()),
+            Assert.True(PeerCommands.IsAllowedFromPeer(command) != IsRefused(command),
                 $"{command.GetType().Name}: allowed and refused lists disagree");
         }
     }
@@ -66,7 +72,7 @@ public class PeerCommandsTests
     [Fact]
     public void ARefusedCommand_IsRefusedEvenFromItsOwnPlayer()
     {
-        foreach (PlayerCommand command in CommandCodecTests.Samples().Where(c => Refused.Contains(c.GetType())))
+        foreach (PlayerCommand command in CommandCodecTests.Samples().Where(IsRefused))
         {
             Assert.Throws<InvalidDataException>(() => Decode(command, command.PlayerId));
         }

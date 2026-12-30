@@ -153,7 +153,7 @@ public sealed class KeeperMoodRemedies
             return false;
         }
 
-        _commands.Add(new DropCommand(_view.PlayerId, CreatureTile(creature), creature.Id));
+        _commands.Add(new DropCommand(_view.PlayerId, CreatureTile(creature), creature.Id) { ByComputer = true });
         return true;
     }
 

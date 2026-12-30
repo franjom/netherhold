@@ -462,6 +462,66 @@ public class HandDropGateTests
         Assert.True(HandRules.DropLands(world, db, Keeper, HandItem.Of(goblin), new TilePos(8, 4)));
     }
 
+    /// <summary><c>0x004BC710</c> tests no tile, so a computer keeper's drop lands on a rival's floor where a
+    /// person's stays in the hand (Q541).</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AComputerKeepersDropLandsOffItsLand_APersonsDoesNot(bool byComputer, bool thing)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Set(world, 4, 2, 4, 2, Dk2TerrainFixture.ClaimedPath, Rival);
+        HandItem item;
+        if (thing)
+        {
+            ObjectState chicken = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, (2 * world.Width) + 2);
+            (chicken.InHand, item) = (true, HandItem.Of(chicken));
+        }
+        else
+        {
+            CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
+            (goblin.InHand, item) = (true, HandItem.Of(goblin));
+        }
+
+        world.Player(Keeper).Hand.Add(item);
+        var sim = new GameSimulation(db, world, 42, [new HandSystem()]);
+
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(4, 2)) { ByComputer = byComputer }));
+
+        Assert.Equal(byComputer ? 0 : 1, world.Player(Keeper).Hand.Count);
+    }
+
+    /// <summary>Ours (ADR-0830): a live Heart's inner 3x3 takes nothing from a computer keeper either, but an
+    /// Imp on its own centre. DK2 lands the drop and pushes the creature off.</summary>
+    [Fact]
+    public void AComputerKeepersDropKeepsOffALiveHeartsPlatform()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Paint(db, world, RoomTypeId.DungeonHeart, 8, 4, 12, 8);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
+        ObjectState chicken = world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, (2 * world.Width) + 2);
+        CreatureState imp = world.SpawnCreature(db, DK2.Simulation.Combat.CombatRules.ImpCreatureTypeId, Keeper, new TilePos(2, 2));
+        bool May(HandItem item, int x, int y)
+        {
+            return HandRules.ComputerMayDrop(world, db, Keeper, item, new TilePos(x, y));
+        }
+
+        for (int y = 4; y <= 8; y++)
+        {
+            for (int x = 8; x <= 12; x++)
+            {
+                bool rim = x is 8 or 12 || y is 4 or 8;
+                Assert.Equal(rim, May(HandItem.Of(goblin), x, y));
+                Assert.Equal(rim, May(HandItem.Of(chicken), x, y));
+                Assert.Equal(rim || (x == 10 && y == 6), May(HandItem.Of(imp), x, y));
+            }
+        }
+    }
+
     [Fact]
     public void ARefusedDropStaysInTheHandAndTheCageIsRed()
     {

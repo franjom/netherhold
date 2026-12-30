@@ -204,6 +204,30 @@ public class ComputerKeepersTests
         Assert.NotEqual(expected, fresh);
     }
 
+    /// <summary>A keeper's drop waiting for the next turn comes back from the game's file still marked as its own, so it
+    /// meets no drop gate after the load either.</summary>
+    [InstallFact]
+    public void AKeepersWaitingDropSurvivesTheSavedGame()
+    {
+        (GameSimulation simulation, ComputerKeepers computers, CampaignLevelData level) = Start("Level10");
+        var drop = DropCommand.ByComputerKeeper(computers.Players.First(), new TilePos(1, 1));
+        Waiting(computers).Add(drop);
+        string path = Path.Combine(Path.GetTempPath(), $"dk2-keepers-{Guid.NewGuid():N}.dk2g");
+        SavedSession session;
+        try
+        {
+            SavedSessionFile.Save(path, new SavedSession(new SavedSessionHeader("Level10", 1, 26, DateTime.UtcNow, "keepers"),
+                WorldSnapshot.ToBytes(simulation), new CampaignProfile(), computers.Save()));
+            session = SavedSessionFile.Load(path);
+        }
+        finally { File.Delete(path); }
+
+        var restored = ComputerKeepers.ForLevel(level.Players, simulation.World, Viewer, Seed, session.Keepers);
+
+        Assert.True(Assert.IsType<DropCommand>(Assert.Single(Waiting(restored))).ByComputer);
+        Assert.Equal(drop, Waiting(restored)[0]);
+    }
+
     /// <summary>A command of a keeper's own, not the locate cache their questions moved.</summary>
     private static bool Decided(PlayerCommand command)
     {

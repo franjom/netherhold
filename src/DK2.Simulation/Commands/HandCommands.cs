@@ -68,6 +68,11 @@ public sealed record DropCommand(PlayerId PlayerId, TilePos Tile, int TargetCrea
     FpPosition2? Position = null, Dk2Angle? Heading = null)
     : PlayerCommand(PlayerId)
 {
+    /// <summary>A computer keeper's own drop, which skips DK2's drop gate (<see cref="HandRules.CanDrop"/>): that sits
+    /// in the human's input layer, and <c>0x004BC710</c> itself refuses only an empty hand. Ours still keeps
+    /// it off a live Heart's platform (<see cref="HandRules.ComputerMayDrop"/>). Never accepted from a peer (<see cref="PeerCommands"/>).</summary>
+    public bool ByComputer { get; init; }
+
     /// <summary>The computer keeper's drop on a tile: its callers of <c>0x004BC710</c> (ten sites read,
     /// <c>0x004FF589</c>, <c>0x004FFA1A</c> and <c>0x004F95F4</c> among them) pass the tile's centre plus
     /// <c>0x100</c> on each axis and angle 0. They also pass height 0, which ours does not: it falls as
@@ -76,7 +81,8 @@ public sealed record DropCommand(PlayerId PlayerId, TilePos Tile, int TargetCrea
     {
         return new DropCommand(player, tile, 0,
             new FpPosition2(new Fp32(CreatureState.CentreOf(tile.X) + 0x100), new Fp32(CreatureState.CentreOf(tile.Y) + 0x100)),
-            new Dk2Angle(0));
+            new Dk2Angle(0))
+        { ByComputer = true };
     }
 
     public override void HashInto(ref Hash64 hash)
@@ -95,6 +101,11 @@ public sealed record DropCommand(PlayerId PlayerId, TilePos Tile, int TargetCrea
         if (Heading is Dk2Angle heading)
         {
             hash.Add(heading.Raw);
+        }
+
+        if (ByComputer)
+        {
+            hash.Add(true);
         }
     }
 }

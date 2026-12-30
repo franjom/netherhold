@@ -45,6 +45,7 @@ public class CommandCodecTests
         new DropCommand(P, T, 43, F2),
         new DropCommand(P, T),
         new DropCommand(P, T, 0, F2, new Dk2Angle(1000)),
+        new DropCommand(P, T, 43, F2, new Dk2Angle(0)) { ByComputer = true },
         new SlapCreatureCommand(P, 44),
         new SlapCreatureCommand(P, 44, new Dk2Angle(1500)),
         new SlapObjectCommand(P, new ObjectId(144)),

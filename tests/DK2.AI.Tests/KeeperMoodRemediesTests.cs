@@ -6,6 +6,7 @@ using DK2.Core;
 using DK2.Data.Model;
 using DK2.Simulation;
 using DK2.Simulation.Commands;
+using DK2.Simulation.Systems;
 
 namespace DK2.AI.Tests;
 
@@ -21,10 +22,15 @@ public class KeeperMoodRemediesTests
         return KeeperWorld.Parameters() with { UnhappyCreaturesHappy = unhappy, AngryCreaturesHappy = angry };
     }
 
-    private static (WorldState World, CreatureState Creature) Moody(AngerBucket largest, int amount = 20000)
+    private static (WorldState World, CreatureState Creature) Moody(AngerBucket largest, int amount = 20000, bool abroad = false)
     {
         WorldState world = KeeperWorld.World(Db);
-        CreatureState creature = world.SpawnCreature(Db, KeeperWorld.MoodyCreature, Keeper, new TilePos(14, 14));
+        for (int i = 0; abroad && i < 25; i++)
+        {
+            KeeperWorld.Set(world, Db, new TilePos(4 + (i % 5), 4 + (i / 5)), KeeperWorld.DirtPath);
+        }
+
+        CreatureState creature = world.SpawnCreature(Db, KeeperWorld.MoodyCreature, Keeper, abroad ? new TilePos(6, 5) : new TilePos(14, 14));
         creature.Anger[largest] = amount;
         return (world, creature);
     }
@@ -85,7 +91,7 @@ public class KeeperMoodRemediesTests
 
         Assert.True(handled);
         Assert.True(newer.Id > older.Id);
-        Assert.Equal<PlayerCommand>([new PickUpObjectCommand(Keeper, newer.Id), new DropCommand(Keeper, creature.Tile, creature.Id)], commands);
+        Assert.Equal<PlayerCommand>([new PickUpObjectCommand(Keeper, newer.Id), new DropCommand(Keeper, creature.Tile, creature.Id) { ByComputer = true }], commands);
     }
 
     [Theory]
@@ -101,7 +107,7 @@ public class KeeperMoodRemediesTests
         (bool handled, List<PlayerCommand>? commands, KeeperView _) = Remedy(world, Post(world, PlayerMessageKind.CreatureUnhappy, AngerComplaint.Money, creature.Id));
 
         Assert.True(handled);
-        Assert.Equal<PlayerCommand>([new MintWageCommand(Keeper, creature.Id), new DropCommand(Keeper, creature.Tile, creature.Id)], commands);
+        Assert.Equal<PlayerCommand>([new MintWageCommand(Keeper, creature.Id), new DropCommand(Keeper, creature.Tile, creature.Id) { ByComputer = true }], commands);
     }
 
     [Fact]
@@ -228,7 +234,7 @@ public class KeeperMoodRemediesTests
         // The point and angle the computer keeper's drop sites pass: centre + 0x100 on each axis, angle 0.
         TilePos at = view.PositionOf(temple);
         Assert.Equal(new DropCommand(Keeper, at, 0,
-            new FpPosition2(new Fp32((at.X << 12) + 0x900), new Fp32((at.Y << 12) + 0x900)), new Dk2Angle(0)), commands[^1]);
+            new FpPosition2(new Fp32((at.X << 12) + 0x900), new Fp32((at.Y << 12) + 0x900)), new Dk2Angle(0)) { ByComputer = true }, commands[^1]);
     }
 
     [Theory]
@@ -268,6 +274,28 @@ public class KeeperMoodRemediesTests
 
         Assert.False(handled);
         Assert.Empty(commands);
+    }
+
+    /// <summary><c>0x004F9B5F</c> drops the wage or the chicken with no tile test, so it leaves the hand
+    /// for a creature standing off the keeper's land too.</summary>
+    [Theory]
+    [InlineData(AngerBucket.Pay)]
+    [InlineData(AngerBucket.Hunger)]
+    public void ARemedyForACreatureOffTheKeepersLandLeavesTheHand(AngerBucket bucket)
+    {
+        (WorldState world, CreatureState creature) = Moody(bucket, abroad: true);
+        Paint(world, KeeperWorld.TreasuryFloor, 11, 11);
+        Paint(world, KeeperWorld.HatcheryFloor, 17, 11);
+        world.Tile(11, 11).GoldHeld = 500;
+        world.SpawnObject(Db, HatcheryRules.ChickenObjectId, Keeper, 11 * world.Width + 17);
+        Post(world, PlayerMessageKind.CreatureUnhappy, AngerComplaint.Money, creature.Id);
+        var keeper = new KeeperAI(Keeper, Happy(), new SimRandom(7));
+
+        IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+        new GameSimulation(Db, world, 1, [new HandSystem()]).Tick(new InputFrame(commands));
+
+        Assert.Equal(new TilePos(6, 5), Assert.Single(commands.OfType<DropCommand>()).Tile);
+        Assert.Empty(world.Player(Keeper).Hand);
     }
 
     [Fact]

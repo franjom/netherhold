@@ -286,6 +286,17 @@ public static class HandRules
         return world.CreatureById(item.Id) is { } creature && CreatureMayDrop(world, database, playerId, creature, tile);
     }
 
+    /// <summary>Whether a computer keeper's own drop goes down. DK2 tests nothing (<c>0x004BC710</c>): it lands on
+    /// any owner's tile. Ours keeps ADR-0830's one exception, a live Heart's inner 3×3, where it is the
+    /// Hand's rule: nothing but an Imp on its own Heart's centre.</summary>
+    public static bool ComputerMayDrop(
+        WorldState world, GameDatabase database, PlayerId playerId, HandItem item, TilePos tile)
+    {
+        return database.RoomByTerrain(world.Tile(tile).TerrainId)?.TypeId != RoomTypeId.DungeonHeart
+            || !IsLiveHeartInner(world, database, tile)
+            || (!item.IsObject && CanDrop(world, database, playerId, item, tile));
+    }
+
     /// <summary>Terrain 35, Hero Lair, where <c>0x0040D8F0</c> lets an unbeaten tool down whatever the
     /// map test said.</summary>
     private const byte HeroLairTerrainId = 35;

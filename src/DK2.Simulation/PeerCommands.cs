@@ -107,7 +107,7 @@ public static class PeerCommands
         or PickUpCreatureCommand
         or PickUpObjectCommand
         or PickUpStoreGoldCommand
-        or DropCommand
+        or DropCommand { ByComputer: false }
         or SlapCreatureCommand
         or SlapObjectCommand
         or SlapTrapCommand

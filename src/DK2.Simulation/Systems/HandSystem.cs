@@ -617,8 +617,9 @@ public sealed class HandSystem : ISimulationSystem
 
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
 
-        // DK2's drop gate (0x0040D8F0, ADR-0526), which DK2 asks before a drop exists; ours here.
-        if (!HandRules.CanDrop(world, context.Database, command.PlayerId, held, command.Tile))
+        // DK2's drop gate (0x0040D8F0, ADR-0526), which DK2 asks before a drop exists; ours here. A computer
+        // keeper's drop meets neither test but on a live Heart's platform.
+        if (!MayDrop(world, context.Database, command, held))
         {
             context.Emit(SystemName, "drop_refused",
                 $"player={command.PlayerId} creature={creature.Id} " +
@@ -628,7 +629,7 @@ public sealed class HandSystem : ISimulationSystem
 
         // Ours past the gate: a disposal tile (DisposalRules, ADR-0148; never a prisoner), a Heart
         // platform tile the gate let it onto (ADR-0526), or one the creature can stand on.
-        if (!HandRules.CreatureLands(world, context.Database, command.PlayerId, creature, command.Tile, out bool disposed))
+        if (!command.ByComputer && !HandRules.CreatureLands(world, context.Database, command.PlayerId, creature, command.Tile, out _))
         {
             context.Emit(SystemName, "drop_refused",
                 $"player={command.PlayerId} creature={creature.Id} " +
@@ -648,6 +649,14 @@ public sealed class HandSystem : ISimulationSystem
             new Fp32(command.Position?.Y.Raw ?? CreatureState.CentreOf(command.Tile.Y)),
             new Fp32(DropLandingRules.DropHeight - FloorHeightRules.Ordinary));
         ReleaseCreature(context, command.PlayerId, creature, point, command.Heading, advanceUpdate: true);
+    }
+
+    /// <summary>The gate of whoever sent the drop: the human's, or the computer keeper's.</summary>
+    private static bool MayDrop(WorldState world, GameDatabase database, DropCommand command, HandItem held)
+    {
+        return command.ByComputer
+            ? HandRules.ComputerMayDrop(world, database, command.PlayerId, held, command.Tile)
+            : HandRules.CanDrop(world, database, command.PlayerId, held, command.Tile);
     }
 
     private static void ReleaseCreature(SimulationContext context, PlayerId playerId, CreatureState creature,
@@ -1064,7 +1073,7 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
-        if (!HandRules.CanDrop(world, context.Database, command.PlayerId, held, command.Tile))
+        if (!MayDrop(world, context.Database, command, held))
         {
             context.Emit(SystemName, "drop_refused",
                 $"player={command.PlayerId} object={thing.Id} " +
