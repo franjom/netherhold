@@ -383,6 +383,30 @@ public class KeeperBattleStepTests
         Assert.True(keeper.State.CallToArmsInUse);
     }
 
+    /// <summary>DK2 measures to the Heart's stored position, three tiles past its first slab on each
+    /// axis (0x004FF0F9), and draws only an unruined one (0x004FF0ED, 0x004C6480). The call stands at (13,15).</summary>
+    [Theory]
+    [InlineData(8, 10, false, true)] // its position (11,13) is near, its first slab is not
+    [InlineData(15, 17, false, false)] // its first slab is near, its position (18,20) is not
+    [InlineData(8, 10, true, false)]
+    [InlineData(10, 13, true, false)]
+    public void TheRemovalTestMeasuresToAnUnruinedEnemyHeartsStoredPosition(int x, int y, bool ruined, bool stays)
+    {
+        WorldState world = World();
+        Fighter(world, Keeper, 13, 15);
+        KeeperWorld.Set(world, Db, new TilePos(x, y), KeeperWorld.HeartFloor, Hero);
+        world.Tile(new TilePos(x, y)).RoomRuined = ruined;
+        world.Player(Keeper).CallToArms = new CallToArmsState(true, 1, 13, 15, 0);
+        KeeperAI keeper = NewKeeper(p => p with { RemoveCallToArmsEnemyCreatures = 1, RemoveCallToArmsWithinRange = 5 });
+        keeper.State.CallToArmsInUse = true;
+        keeper.State.CallToArmsCounter = 10;
+        keeper.State.CallToArmsX = CreatureState.CentreOf(13);
+        keeper.State.CallToArmsY = CreatureState.CentreOf(15);
+        keeper.State.CallToArmsCastTurn = -100;
+
+        Assert.Equal(!stays, keeper.Think(Db, world).Any(c => c is RemoveCallToArmsCommand));
+    }
+
     [Fact]
     public void TheRemovalWaitsForTheSimulationToShowTheCallAndForgetsARefusedCast()
     {

@@ -97,9 +97,10 @@ public sealed class KeeperBattleStep
     }
 
     /// <summary>The removal test: on the counter's zero, fewer enemies than wanted strictly within
-    /// the range of the stored position (each enemy player's creatures on the map and its Heart
-    /// room), or fewer own non-workers anywhere than wanted, the flag is slapped down and the
-    /// attack wait set to four times the parameter. No allowance is spent.</summary>
+    /// the range of the stored position (each enemy player's creatures on the map and one drawn
+    /// unruined Heart, at its own stored position), or fewer own non-workers anywhere than wanted,
+    /// the flag is slapped down and the attack wait set to four times the parameter. No allowance
+    /// is spent.</summary>
     public void TestRemoval()
     {
         if (!_view.CallToArms.On)
@@ -135,20 +136,14 @@ public sealed class KeeperBattleStep
                     }
                 }
 
-                foreach (KeeperRoomView room in _view.AllRooms)
+                // 0x004FF0ED draws one of the player's unruined Hearts; 0x004FF0F9 reads its +0x27.
+                if (_view.RandomRoomOfType(player, RoomTypeId.DungeonHeart, _rng) is { } heart)
                 {
-                    if (room.OwnerPlayerId != player || room.Definition.RoomId != (byte)RoomTypeId.DungeonHeart)
-                    {
-                        continue;
-                    }
-
-                    TilePos centre = KeeperView.Centre(room);
-                    if (KeeperThreatResponder.ShiftedDistance(CreatureState.CentreOf(centre.X), CreatureState.CentreOf(centre.Y), centreX, centreY) < limit)
+                    TilePos at = _view.PositionOf(heart);
+                    if (KeeperThreatResponder.ShiftedDistance(CreatureState.CentreOf(at.X), CreatureState.CentreOf(at.Y), centreX, centreY) < limit)
                     {
                         enemies++;
                     }
-
-                    break;
                 }
             }
             if (enemies < _p.RemoveCallToArmsEnemyCreatures)
