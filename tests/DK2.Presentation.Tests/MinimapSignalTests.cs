@@ -252,4 +252,49 @@ public sealed class MinimapSignalTests
         Assert.Contains(creature, rig.World.Creatures);
         Assert.DoesNotContain(rig.Markers, m => m.Kind == MinimapMarkerKind.Creature);
     }
+
+    /// <summary>The death bookkeeping frees the dead creature's first slot when its body is made (0x00488396-0x004883CC), not when the
+    /// body goes: it keeps ring and icon while dying and its slot is free for the next mark. A second slot stays taken, and shows nothing:
+    /// the creature it names is gone (0x0041E40A, 0x0041F7D9).</summary>
+    [InstallTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMarkedCreaturesBodyHasNoRingIconOrFirstSlot(bool markedTwice)
+    {
+        const uint white = 0xFFFFFFFF;
+        var rig = new Rig();
+        CreatureState creature = rig.Spawn("Knight", Rival, 6, 8), next = rig.Spawn("Knight", Rival, 9, 9);
+        HeroSlotRules.Mark(rig.World, creature, 1);
+        if (markedTwice)
+        {
+            HeroSlotRules.Mark(rig.World, creature, 2);
+        }
+
+        creature.SeenOnExploredGround = true;
+        rig.Tick();
+        creature.Health = 0;
+        bool dying = false;
+        for (int turn = 0; turn < 400 && !CreatureDeathRules.IsCorpse(creature); turn++)
+        {
+            Assert.NotEmpty(rig.Rings(white));
+            Assert.NotEmpty(rig.Targets);
+            Assert.Equal(creature.Id, rig.World.HeroSlots[0].CreatureId);
+            rig.Tick();
+            dying |= CreatureDeathRules.IsDying(creature);
+        }
+
+        Assert.True(dying);
+        Assert.True(CreatureDeathRules.IsCorpse(creature));
+        Assert.Contains(creature, rig.World.Creatures);
+        Assert.Empty(rig.Rings(white));
+        Assert.Empty(rig.Targets);
+        Assert.True(rig.World.HeroSlots[0].IsFree);
+        HeroSlot second = markedTwice ? HeroSlot.OfCreature(creature.Id, 2) : default;
+        Assert.Equal(second, rig.World.HeroSlots[1]);
+
+        HeroSlotRules.Mark(rig.World, next, 1);
+        Assert.Equal(HeroSlot.OfCreature(next.Id, 1), rig.World.HeroSlots[0]);
+        Assert.True(rig.World.RemoveCreature(creature.Id));
+        Assert.Equal(second, rig.World.HeroSlots[1]);
+    }
 }

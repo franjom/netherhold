@@ -1721,13 +1721,13 @@ public sealed partial class WorldState
             // The death bookkeeping runs for every freed creature (0x004B7A36), so a follower that
             // leaves, is sacrificed or is removed any other way lowers its leader's count.
             PossessionRules.CreatureFreed(this, _creatures[i]);
-            // The pool refill (0x0048836A): a corpse gave its row back when it died (CreatureHealthSystem.Die).
+            // The pool refill (0x0048836A) and the first world slot holding it (0x00488396-0x004883CC): a corpse gave both
+            // back when it died (CreatureHealthSystem.Die), and a second slot stays taken.
             if (!CreatureDeathRules.IsCorpse(_creatures[i]))
             {
                 PortalRules.ReturnToPool(this, _creatures[i]);
+                HeroSlotRules.FreeCreature(this, id);
             }
-            // Creature_DeathBookkeeping clears the first world slot holding it (0x00488396..0x004883CC).
-            HeroSlotRules.FreeCreature(this, id);
 
             ReleaseCreatureSlot(_creatures[i]);
             ThingSlots.Release(_creatures[i].BodyNativeTag);

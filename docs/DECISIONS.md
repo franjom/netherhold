@@ -20131,7 +20131,7 @@ The owner chose this on 2026-12-30 ("keep ours").
 
 **Consequences.** A declared difference, drawing only. The icon beside the hand was not part of the choice (Q2462).
 ## ADR-0853 - marked targets: keepers in the slots, the seen flag, the rings and the direction icons
-**Date:** 2026-12-30 · **Status:** accepted · **Hash version:** 658 · Q2399, Q1055, Q2395, Q1972, Q946, Q2464 · **Systems:** campaign-triggers, hud-front-end
+**Date:** 2026-12-30 · **Status:** accepted · **Hash version:** 658 · Q2399, Q1055, Q2395, Q1972, Q946, Q2464, Q2465 · **Systems:** campaign-triggers, hud-front-end
 **Context.** ADR-0523 kept the six world slots for the flower alone. DK2 also rings each slot's target on the minimap
 (`0x0041E32F`) and points to it from the screen's edge (`0x0041F600`), and a player's own tree marks its Heart
 (`0x004C89E4`): Levels 11A to 11C mark four rivals so, Levels 12 and 18 one.
@@ -20140,6 +20140,7 @@ tree takes the first free slot for that player, whatever its byte; a beaten keep
 (`0x004BB2CB`). `CreatureState.SeenOnExploredGround` is `+0x3EA` bit `0x20000`, set for any creature on the
 update after it crossed onto an explored tile and cleared by an unmark that found a slot. DK2's explored bit is the local
 player's alone, so ours asks `WorldState.LocalPlayerId`; no rule reads the flag, only the two overlays. All of it is hashed and saved.
-`MarkedTargets` gives both overlays the same points.
-**Left out.** The slot's dword at `+3`, which nothing reads (Q1972).
+A creature that leaves a body frees its first slot when it dies (`0x00488396`-`0x004883CC`), as one removed outright does; a body is
+no target. `MarkedTargets` gives both overlays the same points.
+**Left out.** The slot's dword at `+3`, which nothing reads (Q1972); a dead creature's second slot passing to the next owner of its tag (Q2465).
 **Consequences.** Hash and snapshot 658. The icons use the screen's true middle, DK2's fixed 640 x 480 one is Q2464.
