@@ -842,13 +842,13 @@ public static class TileWorkRules
     /// Gold freed by taking a tile from <paramref name="healthBefore"/> to
     /// <paramref name="healthAfter"/>. Two rules (Q21, docs/research/tile-work.md):
     /// <list type="bullet">
-    /// <item>A seam is finite and yields in proportion to the rock removed —
-    /// CONFIRMED (owner, 2026-08-30): <c>goldValue</c> 3000 over 660 health, mined
-    /// 60 a time, 273 a swing; summed from running totals (<see cref="ExtractedBy"/>).</item>
+    /// <item>A seam is finite. CONFIRMED (owner, 2026-08-30): <c>goldValue</c> 3000
+    /// over 660 health, mined 60 a time, 273 a swing. STRONGLY INFERRED (binary,
+    /// 0x00497347-0x00497385): each swing pays floor(old x G/H) - floor(new x G/H),
+    /// the two divides separate; a full seam sums to exactly <c>goldValue</c>.</item>
     /// <item>A gem face (impenetrable) is never damaged and yields
-    /// <c>GoldMinedFromGems</c> (25) on every strike: the mine action <c>0x004971D0</c>
-    /// skips the strike on it (Q587, CONFIRMED by the owner: gold every swing, the face
-    /// never cracks).</item></list>
+    /// <c>GoldMinedFromGems</c> (25) on every strike: the action <c>0x004971D0</c> skips
+    /// the strike on it (Q587, CONFIRMED by the owner: the face never cracks).</item></list>
     /// </summary>
     private static int GoldFor(
         GameDatabase database,
@@ -872,20 +872,22 @@ public static class TileWorkRules
             return 0;
         }
 
-        return ExtractedBy(terrain, healthAfter) - ExtractedBy(terrain, healthBefore);
+        return GoldRemainingAtHealth(terrain, healthBefore) - GoldRemainingAtHealth(terrain, healthAfter);
     }
 
     /// <summary>
-    /// How much of a seam's gold has come out by the time it is down to
-    /// <paramref name="health"/>. From where the seam has got to, not from the
-    /// last swing: truncating each swing loses a coin a swing. Differencing two
-    /// running totals yields exactly <c>goldValue</c> over a full seam, stateless.
-    /// On the shipped seam (3000 gold over 660 health, 60 a swing, Q47) that is
-    /// 273 on eight of eleven swings and 272 on three — the owner saw 273.
+    /// The share of a seam's <c>goldValue</c> left in the rock at
+    /// <paramref name="health"/>, floored once. The mine action
+    /// (0x00497347-0x00497385) floors old and new this way separately and
+    /// subtracts, so each swing pays the share its removed rock is worth rather
+    /// than the change in a running total. On the shipped seam (3000 gold over
+    /// 660 health, 60 a swing, Q47) that gives 273 on eight of eleven swings
+    /// and 272 on three — the owner saw 273 — and a full seam sums to exactly
+    /// <c>goldValue</c>.
     /// </summary>
-    private static int ExtractedBy(TerrainDef terrain, int health)
+    private static int GoldRemainingAtHealth(TerrainDef terrain, int health)
     {
-        return (int)((long)terrain.GoldValue * Math.Max(0, terrain.MaxHealth - health) / terrain.MaxHealth);
+        return (int)((long)health * terrain.GoldValue / terrain.MaxHealth);
     }
 
     /// <summary>

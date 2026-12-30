@@ -16,7 +16,7 @@ namespace DK2.Simulation.Tests;
 /// 3000 gold; <c>MineGoldHealth</c> is −300 a second and work lands five times a
 /// second (Q47), so a swing takes 60 health and frees 273 gold — the number the
 /// owner measured. A seam is eleven swings totalling exactly 3000. A level 1 Imp's hands
-/// are full at 1400 less variable 74's 340, so a seam is three trips: 1090, 1091, 819 (Q50,
+/// are full at 1400 less variable 74's 340, so a seam is three trips: 1091, 1091, 818 (Q50,
 /// ADR-0296). A treasury tile holds 3000 and a dungeon-heart tile 1000. Gold that will not
 /// fit in an imp's hands is put down at its feet, onto the lump already there (Q138, Q140).</remarks>
 public class GoldCarryingTests
@@ -24,8 +24,7 @@ public class GoldCarryingTests
     private const byte Keeper = PlayerIds.FirstKeeper;
     private const byte Rival = 4;
 
-    /// <summary>What an imp is holding when it breaks off: four swings' worth, the first over
-    /// 1060 (1400 less 340).</summary>
+    /// <summary>A prefilled purse above the 1060 hands-full threshold (1400 less 340).</summary>
     private const int FullLoad = 1090;
 
     private sealed record Run(GameSimulation Sim, ListEventSink Events)
@@ -137,9 +136,8 @@ public class GoldCarryingTests
         run.Tick(TagTilesCommand.Tag(Keeper, new TilePos(5, 5)));
         run.Ticks(800);
 
-        // A seam is worth exactly 3000, and exactly 3000 arrives. Gold is taken
-        // from a running total rather than per swing, so truncation shows up as
-        // a coin's difference between swings and never as a shortfall.
+        // A seam is worth exactly 3000, and exactly 3000 arrives. Each swing pays
+        // the difference of the independently divided remaining-health shares.
         Assert.Equal(3000, run.World.Tile(1, 1).GoldHeld);
         Assert.Equal(3000, GoldStore.Total(run.World, Keeper));
         Assert.Equal(0, run.Imp.GoldHeld);
@@ -153,7 +151,7 @@ public class GoldCarryingTests
     public void AnImpBreaksOffMiningOnceItsHandsAreFull()
     {
         // State 26 asks the hands test before each strike (0x00465870: 0x00464360(1)), full at
-        // 1400 less 340, so the imp downs tools after four swings (1090 held, Q50).
+        // 1400 less 340, so the imp downs tools after four swings (1091 held, Q50).
         Run run = AtTheSeam();
         PutStoreAt(run, new TilePos(1, 1), RoomTypeId.Treasury);
 
@@ -171,7 +169,7 @@ public class GoldCarryingTests
         Assert.Empty(run.Of("gold_uncollected"));
 
         run.Ticks(40);
-        Assert.Equal(FullLoad, Run.Amount(run.Of("gold_delivered").First()));
+        Assert.Equal(1091, Run.Amount(run.Of("gold_delivered").First()));
     }
 
     [Theory]
@@ -255,7 +253,7 @@ public class GoldCarryingTests
         run.Ticks(800);
 
         var loads = run.Of("gold_delivered").Select(Run.Amount).ToList();
-        Assert.Equal([1090, 1091, 819], loads);
+        Assert.Equal([1091, 1091, 818], loads);
         Assert.Equal(3000, loads.Sum());
     }
 
@@ -283,10 +281,10 @@ public class GoldCarryingTests
         GameTick fell = Assert.Single(run.Of("gold_mined")).Tick;
         Assert.DoesNotContain(run.Of("delivering"), e => e.Tick == fell);
 #pragma warning disable IDE0305 // Preserve the original collection construction or overload.
-        Assert.Equal([818, 1091], run.World.Creatures.Select(imp => imp.GoldHeld).Order().ToArray());
+        Assert.Equal([818, 1090], run.World.Creatures.Select(imp => imp.GoldHeld).Order().ToArray());
 #pragma warning restore IDE0305
         Assert.Equal(ImpStates.For(TileWorkKind.MineGold).Work,
-            run.World.Creatures.Single(imp => imp.GoldHeld == 1091).Dk2StateId);
+            run.World.Creatures.Single(imp => imp.GoldHeld == 1090).Dk2StateId);
         run.Ticks(30);
         Assert.Contains(run.Of("job_abandoned"), e => e.Detail.Contains("(5,5) MineGold reason=gone"));
     }
