@@ -8,7 +8,8 @@ using DK2.Simulation;
 
 namespace DK2.Presentation;
 
-public readonly record struct FrontEndPointer(float X, float Y, bool PrimaryHeld);
+/// <param name="OtherHeld">The right or the middle button is down.</param>
+public readonly record struct FrontEndPointer(float X, float Y, bool PrimaryHeld, bool OtherHeld = false);
 public readonly record struct FrontEndSoundRequest(int Id);
 
 /// <summary>The front end's one-shot atmosphere (<c>0x00537290</c>, from the front-end branch of <c>GameSession_Run</c>): group
@@ -47,6 +48,7 @@ public sealed class FrontEndMenuController : IDisposable
     private readonly Dictionary<FrontEndWidgetId, HoverState> _hover = new Dictionary<FrontEndWidgetId, HoverState>();
     private FrontEndWidgetId? _underPointer;
     private bool _held;
+    private bool _otherHeld;
     private FrontEndWidgetId? _pressedWidget;
     public FrontEndMenuController(FrontEndSession session, Func<FrontEndWidget, FrontEndRect> hitBounds, CampaignMapController? campaign = null, OptionsPagesController? options = null)
     {
@@ -180,7 +182,9 @@ public sealed class FrontEndMenuController : IDisposable
         }
         bool pressed = pointer.PrimaryHeld && !_held;
         _held = pointer.PrimaryHeld;
-        if (pressed && Page == FrontEndPage.HighScores && Campaign is not null)
+        bool anyPressed = pressed || pointer.OtherHeld && !_otherHeld;
+        _otherHeld = pointer.OtherHeld;
+        if (anyPressed && Page == FrontEndPage.HighScores && Campaign is not null)
         {
             Campaign.PressNameFields(NameFieldAt(widgets, point));
         }

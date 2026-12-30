@@ -236,7 +236,7 @@ public sealed class CampaignMapController : IDisposable
 
     public bool TypeEntry(char character)
     {
-        if (!EntryEditing || char.IsControl(character) || _entryTyped.Length >= HiScoreTable.MaxText)
+        if (!EntryEditing || char.IsControl(character) || _entryTyped.Length >= HiScoreTable.MaxTypedName)
         {
             return false;
         }
@@ -292,7 +292,7 @@ public sealed class CampaignMapController : IDisposable
         ShowEntryName(); return true;
     }
 
-    /// <summary>Any press on page 18, before a widget gets it (<c>0x0052FC5D</c>-<c>0x0052FDDD</c>): once a name field was
+    /// <summary>A press of any button on page 18, before a widget gets it (<c>0x0052FC5D</c>-<c>0x0052FDDD</c>): once a name field was
     /// pressed, the next press outside that field gives it the edit's text and closes the edit, so the press goes on to its
     /// widget. The fields of the other rows are hidden and count too: DK2 does not ask (perhaps an oversight), and the text
     /// then goes to the hidden field.</summary>

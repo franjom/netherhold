@@ -156,6 +156,23 @@ public class CampaignMapTests
         Assert.Equal(0, map.MarkerVisual(new CampaignSlot(2)).TexturePhase.Raw);
     }
 
+    /// <summary>DK2 clears the hover marks before it asks a land's state (<c>0x00538F12</c>, <c>0x00539010</c>), so a
+    /// locked land does not hold the blink.</summary>
+    [Fact]
+    public void ALockedLandUnderThePointerLeavesTheOpenFlagsBlinking()
+    {
+        FrontEndSession session = Session();
+        var states = new CampaignLevelStatus[40]; states[0] = CampaignLevelStatus.Open;
+        using var map = new CampaignMapController(session, new CampaignProfile { PlayerLevelStatus = states }, false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
+        map.Continue(); session.Update(TimeSpan.FromSeconds(2));
+        session.Update(TimeSpan.FromSeconds(2.201)); session.Update(TimeSpan.FromSeconds(2.202));
+        Assert.Equal(0xfff, map.MarkerVisual(new CampaignSlot(1)).TexturePhase.Raw);
+        map.Hover(new CampaignSlot(9));
+        session.Update(TimeSpan.FromSeconds(2.401)); session.Update(TimeSpan.FromSeconds(2.402));
+        Assert.Equal(0, map.MarkerVisual(new CampaignSlot(1)).TexturePhase.Raw);
+    }
+
     [Fact]
     public void HoverRiseUsesTheUnclampedCreationHeightAndStopsSeventyTwoUnitsAboveFloorThenLowersAtTheRiseSpeedByOwnersChoice()
     {

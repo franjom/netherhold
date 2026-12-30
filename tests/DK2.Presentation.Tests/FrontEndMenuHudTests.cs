@@ -627,6 +627,13 @@ public sealed class FrontEndMenuHudTests
         Assert.Equal(3, map.EntryRow);
         Assert.True(map.EntryEditing);
 
+        Press(41);                           // another row's hidden field: from there on it is the pressed one
+        Assert.Contains("Ab_", RedTexts());
+        Press(40);                           // so it takes the text, and the entry's field opens on its own old one
+        Assert.True(map.EntryEditing);
+        Assert.Contains("_", RedTexts());
+        FrontEndHost.TypeName(map, "Ab");
+
         FrontEndHost.TypeName(map, "\r");
         Assert.Contains("Ab", RedTexts());   // the caret goes, the red stays
         Press(41);                           // another row's hidden field
@@ -636,9 +643,14 @@ public sealed class FrontEndMenuHudTests
         Assert.True(map.EntryEditing);
         FrontEndHost.TypeName(map, "c");
         Assert.Same(title, Title());         // typing keeps the title's label, and with it its baked glow
-        Press(47);                           // outside the pressed field: it closes the edit and still lands (0x0052FC9A)
+        PressOther(47);                      // any button outside the pressed field closes the edit (0x0052FC18)
+        Assert.False(map.EntryEditing);
+        Assert.Equal(3, map.EntryRow);       // but only the left one uses the accept
+        Press(40);
+        FrontEndHost.TypeName(map, "d");
+        Press(47);                           // the left press closes the edit and still lands (0x0052FC9A)
         Assert.Equal(-1, map.EntryRow);
-        Assert.Equal("Abc", map.HiScores[3].Name);
+        Assert.Equal("Abcd", map.HiScores[3].Name);
         Assert.Equal(FrontEndPath.BriefingToTable, session.Path);
 
         HudLabel Title()
@@ -651,6 +663,12 @@ public sealed class FrontEndMenuHudTests
         {
             hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
             hud.Advance(Centre(hud.HitBounds(hud.Model.Widgets.Single(w => w.Id.Value == id)), true), 0, 0);
+        }
+
+        void PressOther(ushort id)
+        {
+            hud.Advance(new FrontEndPointer(-1, -1, false), 0, 0);
+            hud.Advance(Centre(hud.HitBounds(hud.Model.Widgets.Single(w => w.Id.Value == id)), false) with { OtherHeld = true }, 0, 0);
         }
 
         string[] RedTexts()

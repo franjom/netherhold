@@ -219,7 +219,8 @@ public partial class ClassicFrontEndMenu : Node
         if (sized && !pickerOwnsPointer)
         {
             FrontEndPoint at = FrontEndBox.ToUnits(_pointer.X, _pointer.Y, width, height);
-            pointer = new FrontEndPointer(at.X, at.Y, primaryHeld);
+            pointer = new FrontEndPointer(at.X, at.Y, primaryHeld,
+                Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsMouseButtonPressed(MouseButton.Middle));
         }
         _hud.Advance(pointer, sized ? _wheel : 0, _elapsed);
         UpdateSaveBrowser(width, height, primaryHeld);

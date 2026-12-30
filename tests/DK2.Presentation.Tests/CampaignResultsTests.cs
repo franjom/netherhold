@@ -163,10 +163,16 @@ public class CampaignResultsTests
         Assert.Equal(3, map.EntryRow);                         // 700 meets the fourth row's 700
         Assert.Equal(3, map.Profile.LevelNumber);
         Assert.True(map.TypeEntry('A')); Assert.True(map.TypeEntry('b')); Assert.True(map.EraseEntry());
+        for (int typed = 1; typed < 15; typed++)
+        {
+            Assert.True(map.TypeEntry('A'));
+        }
+
+        Assert.False(map.TypeEntry('A'));                      // 15 characters fill the field (0x0052C417)
         Assert.False(map.CommitEntry());                       // the edit is still open
         Assert.True(map.EndEntryEdit());
         Assert.True(map.CommitEntry());
-        Assert.Equal(new HiScoreEntry(700, "A", "2"), saved![3]);
+        Assert.Equal(new HiScoreEntry(700, new string('A', 15), "2"), saved![3]);
         Assert.Equal("K3", saved[4].Name);
         Assert.Equal(10, saved.Count);
         Assert.Equal(FrontEndPath.BriefingToTable, session.Path);

@@ -445,7 +445,8 @@ public sealed partial class FrontEndMenuHud : IDisposable
             {
                 if (text.Length != 0 && text[0] > ' ')
                 {
-                    float height = box.Y + box.Height - y;
+                    // The text is laid out with no bottom (0x0062EF9E): what passes the section's end still shows.
+                    float height = Math.Max(line, FrontEndBox.Height * 4 - y);
                     Cell(new FrontEndRect(box.X, y, box.Width, height), "- ", grey, FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Top);
                     FrontEndLabelGeometry shape = Cell(new FrontEndRect(box.X + indent, y, box.Width, height), text, grey,
                         FrontEndTextAlignment.Left, FrontEndVerticalAlignment.Top, clip: true);
