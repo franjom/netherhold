@@ -1242,7 +1242,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     /// <summary>A drag begun in the world is running: the panels get no press (<c>+0x10C</c>, 0x004065CB).</summary>
     private bool WorldDragging()
     {
-        return _input.DragFrom(_tools.ActiveTool) != null;
+        return _input.Dragging(_tools.ActiveTool);
     }
 
     private readonly record struct FrameHover(HandPointer Pointer, bool Allowed, bool EntryFeedback, bool FeedbackAllowed, bool OverHud,

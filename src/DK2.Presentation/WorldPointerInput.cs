@@ -119,7 +119,7 @@ public sealed class WorldPointerInput
         }
 
         PlayerToolMode tool = _tools.ActiveTool;
-        bool dragging = _input.DragFrom(tool) != null;
+        bool dragging = _input.Dragging(tool);
         if (!dragging && HudTakes(frame, world, database, pending) || _clicks.Queue(frame.Press, database, pending))
         {
             return;
@@ -165,6 +165,12 @@ public sealed class WorldPointerInput
         if (tile is TilePos at && (tool == PlayerToolMode.Hand || tool == PlayerToolMode.Slap))
         {
             snapshot = snapshot.ForHover(_host.Hover(at));
+        }
+        else if (tool == PlayerToolMode.BuildRoom && frame.Press.Primary && tile is TilePos pressed && snapshot.Excavation != null
+            && _host.Hover(pressed).Kind != WorldHoverKind.Tile)
+        {
+            // A room's press tags only a tile that was picked itself, not one behind a creature or a thing (0x0040803B).
+            snapshot = new PlayerInputSnapshot(snapshot.IsHolding);
         }
 
         InputFrame translated = _input.Translate(intent, snapshot);

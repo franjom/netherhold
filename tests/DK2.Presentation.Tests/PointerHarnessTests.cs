@@ -58,6 +58,61 @@ public sealed class PointerHarnessTests
         return world.SpawnCreature(db, db.CreatureByName("Goblin")!.CreatureId, owner, at);
     }
 
+    /// <summary>Q2288: with a room chosen a press on rock starts the tag drag (0x00408031-0x00408135), its release tags and the
+    /// room stays chosen (0x00407F53-0x00407F72); a press on the floor still lays the room.</summary>
+    [InstallFact]
+    public void ARoomsToolTagsRockAndStaysChosen()
+    {
+        (PointerHarness hand, TilePos rock) = RoomToolBesideRock();
+        hand.PointAt(rock);
+        hand.Frame(primary: true);
+        Assert.True(hand.Input.ExcavationPreviewTagged);
+        Assert.Null(hand.Input.DragFrom(PlayerToolMode.BuildRoom));
+        Assert.Equal(PlacementFeedback.None, hand.Tools.Placement(hand.World, hand.Database, null!, Keeper, rock,
+            new WorldHoverHit(WorldHoverKind.Tile, rock), 0, hand.Input, hand.Panel));
+        hand.PointAt(new TilePos(rock.X, rock.Y + 1));
+        TagTilesCommand tag = Assert.IsType<TagTilesCommand>(Assert.Single(hand.Frame(primaryUp: true)));
+        Assert.True(tag.Tagged);
+        Assert.Equal([rock, new TilePos(rock.X, rock.Y + 1)], tag.Tiles);
+
+        Assert.Equal(PlayerToolMode.BuildRoom, hand.Tools.ActiveTool);
+        hand.PointAt(new TilePos(8, 8));
+        Assert.IsType<BuildRoomCommand>(Assert.Single(hand.Click()));
+    }
+
+    /// <summary>The right button cancels a tag drag begun with a room chosen by giving the hand back (mode 1, 0x00409591), where a
+    /// room's own drag keeps the room (0x00409526).</summary>
+    [InstallTheory]
+    [InlineData(true, PlayerToolMode.Hand)]
+    [InlineData(false, PlayerToolMode.BuildRoom)]
+    public void ARightPressDuringADragBegunWithARoomChosen(bool onRock, PlayerToolMode left)
+    {
+        (PointerHarness hand, TilePos rock) = RoomToolBesideRock();
+        hand.PointAt(onRock ? rock : new TilePos(8, 8));
+        hand.Frame(primary: true);
+        Assert.True(hand.Input.Dragging(PlayerToolMode.BuildRoom));
+        Assert.Empty(hand.Frame(secondary: true));
+        Assert.False(hand.Input.Dragging(PlayerToolMode.BuildRoom));
+        Assert.Equal(left, hand.Tools.ActiveTool);
+        Assert.Empty(hand.Frame(primaryUp: true));
+    }
+
+    private static (PointerHarness Hand, TilePos Rock) RoomToolBesideRock()
+    {
+        GameDatabase db = Database();
+        WorldState world = Floor(db);
+        var rock = new TilePos(3, 3);
+        foreach (TilePos at in new[] { rock, new TilePos(3, 4) })
+        {
+            world.Tile(at).TerrainId = TerrainNamed(db, "Rock");
+            world.Tile(at).OwnerPlayerId = 0;
+        }
+
+        var hand = new PointerHarness(db, world, Keeper);
+        hand.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Lair);
+        return (hand, rock);
+    }
+
     /// <summary>Hand_Click's object arm, object 116 (0x00407C92, action 0x7C): a left click where the Prison's Door Bar is
     /// drawn picks the bar and switches the Prison. Unreachable until 1071cc8b1, because the pick never offered the bar.</summary>
     [InstallFact]

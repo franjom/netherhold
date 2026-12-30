@@ -101,11 +101,11 @@ public sealed class WorldClickCommands
         }
         if (press.Secondary && (_tools.Tool != DungeonToolMode.Hand || _tools.PanelChoice != null))
         {
-            if (_input.DragFrom(_tools.ActiveTool) != null)
-            {
-                _input.CancelPointerGesture();
-            }
-            else
+            // A room's or a sale's own drag is cancelled first and keeps its tool (0x004094FD, 0x00409526); a tag drag begun with a
+            // room chosen is tool mode 1, and its cancel gives the hand back (0x00409591).
+            bool keepsTool = _input.Dragging(_tools.ActiveTool) && _input.ExcavationPreviewTagged == null;
+            _input.CancelPointerGesture();
+            if (!keepsTool)
             {
                 _tools.CancelToolByRightClick(_panel);
             }

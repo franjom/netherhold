@@ -381,7 +381,7 @@ public sealed class PlayerInputTranslator
             Targeting = null;
         }
 
-        if (_drag is DragStart drag && (drag.PlayerId != playerId || drag.Tool != tool))
+        if (_drag is DragStart drag && (drag.PlayerId != playerId || drag.Armed != tool))
         {
             _drag = null;
         }
@@ -440,10 +440,17 @@ public sealed class PlayerInputTranslator
 
         if ((intent.PrimaryButton & PointerButtonTransition.Pressed) != 0)
         {
-            if (IsDragTool(intent.Tool) && intent.PointerTile is TilePos start)
+            if (intent.Tool == PlayerToolMode.BuildRoom && snapshot.Excavation is ExcavationTarget rock
+                && intent.PointerTile == rock.Tile)
+            {
+                // With a room chosen the hand still tags what can be dug (0x00408031-0x00408135), and the room stays chosen
+                // after the release (0x00407F53-0x00407F72).
+                _drag = new DragStart(intent.PlayerId, PlayerToolMode.Hand, rock.Tile, intent.RoomId, !rock.IsTagged, intent.Tool);
+            }
+            else if (IsDragTool(intent.Tool) && intent.PointerTile is TilePos start)
             {
                 _drag = new DragStart(intent.PlayerId, intent.Tool, start, intent.RoomId,
-                    intent.Tool != PlayerToolMode.UntagTiles);
+                    intent.Tool != PlayerToolMode.UntagTiles, intent.Tool);
             }
             else
             {
@@ -463,7 +470,7 @@ public sealed class PlayerInputTranslator
                     && intent.PointerTile == excavation.Tile)
                 {
                     _drag = new DragStart(intent.PlayerId, intent.Tool, excavation.Tile,
-                        intent.RoomId, !excavation.IsTagged);
+                        intent.RoomId, !excavation.IsTagged, intent.Tool);
                 }
             }
         }
@@ -472,7 +479,7 @@ public sealed class PlayerInputTranslator
         {
             if (_drag is DragStart drag &&
                 drag.PlayerId == intent.PlayerId &&
-                drag.Tool == intent.Tool &&
+                drag.Armed == intent.Tool &&
                 intent.PointerTile is TilePos end)
             {
                 command = drag.Tool switch
@@ -490,7 +497,14 @@ public sealed class PlayerInputTranslator
         return command is null ? InputFrame.Empty : InputFrame.Of(command);
     }
 
-    /// <summary>Where an unfinished drag with <paramref name="tool"/> began; null with none.</summary>
+    /// <summary>Whether a drag begun while <paramref name="tool"/> was armed is running.</summary>
+    public bool Dragging(PlayerToolMode tool)
+    {
+        return _drag is DragStart drag && drag.Armed == tool;
+    }
+
+    /// <summary>Where an unfinished drag that does the work of <paramref name="tool"/> began; null with none. The tag drag is
+    /// the hand's, begun with a room chosen too.</summary>
     public TilePos? DragFrom(PlayerToolMode tool)
     {
         return _drag is DragStart drag && drag.Tool == tool ? drag.Tile : null;
@@ -670,5 +684,6 @@ public sealed class PlayerInputTranslator
         PlayerToolMode Tool,
         TilePos Tile,
         RoomTypeId RoomId,
-        bool Tagged);
+        bool Tagged,
+        PlayerToolMode Armed);
 }

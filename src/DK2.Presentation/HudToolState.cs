@@ -314,7 +314,8 @@ public sealed class HudToolState
             throw new ArgumentNullException(nameof(input));
         }
 
-        PlayerToolMode active = ActiveTool;
+        // A tag drag begun with a room chosen is the hand's until its release (+0x13DB = 1, 0x004080FE).
+        PlayerToolMode active = input.ExcavationPreviewTagged != null ? PlayerToolMode.Hand : ActiveTool;
         if (active == PlayerToolMode.BuildRoom)
         {
             if (tile is not TilePos at || !database.Rooms.TryGetValue(SelectedRoomId, out RoomDef? room))

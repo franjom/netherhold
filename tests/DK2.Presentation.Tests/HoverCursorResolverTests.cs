@@ -4,6 +4,7 @@
 
 using System.Numerics;
 using DK2.Core;
+using DK2.Data;
 using DK2.Data.Model;
 using DK2.Pathfinding;
 using DK2.Simulation;
@@ -101,6 +102,36 @@ public sealed class HoverCursorResolverTests
         world.Tile(at).OwnerPlayerId = floorOwner.Value;
         ObjectState box = world.SpawnObject(database, definition.ObjectId, owner, world.TileIndex(at));
         return (Build(database, world), box, new WorldHoverHit(WorldHoverKind.Object, at, box.Id));
+    }
+
+    /// <summary>A tag drag begun with a room chosen is tool mode 1 (0x004080FE): over rock and over the floor the pointer shows
+    /// what the hand's own tag drag shows, with no room icon and no price.</summary>
+    [InstallFact]
+    public void ATagDragBegunWithARoomChosenShowsTheHands()
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var tiles = new MapTile[16 * 16];
+        Array.Fill(tiles, new MapTile(db.Terrain.Values.Single(t => t.Name == "Claimed Path").TerrainId, Keeper.Value, 0, 0));
+        tiles[3 * 16 + 3] = new MapTile(db.Terrain.Values.Single(t => t.Name == "Rock").TerrainId, 0, 0, 0);
+        var world = WorldState.FromMap(db, new LevelMap(16, 16, tiles), [PlayerIds.Neutral, PlayerIds.Good, Keeper.Value],
+            fogOfWarEnabled: false);
+        TilePos rock = new TilePos(3, 3), floor = new TilePos(8, 8);
+        HoverFeedback Dragged(PlayerToolMode armed, TilePos at)
+        {
+            Rig rig = Build(db, world);
+            if (armed == PlayerToolMode.BuildRoom)
+            {
+                rig.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Lair);
+            }
+
+            rig.Input.Translate(new PlayerIntent(Keeper, armed, rock, PointerButtonTransition.Pressed, default),
+                new PlayerInputSnapshot(false, excavation: new ExcavationTarget(rock, false)));
+            return rig.Resolve(new WorldHoverHit(WorldHoverKind.Tile, at));
+        }
+
+        Assert.NotNull(Dragged(PlayerToolMode.Hand, rock).Placement.Cage);
+        Assert.Equal(Dragged(PlayerToolMode.Hand, rock), Dragged(PlayerToolMode.BuildRoom, rock));
+        Assert.Equal(Dragged(PlayerToolMode.Hand, floor), Dragged(PlayerToolMode.BuildRoom, floor));
     }
 
     [Theory]

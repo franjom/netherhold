@@ -489,6 +489,46 @@ public sealed class WorldPointerInputTests
         Assert.Empty(rig.Pending);
     }
 
+    /// <summary>A room's press tags rock only when the pick is the tile itself: a creature or a thing drawn in front of it leaves
+    /// the room's own drag (0x0040803B).</summary>
+    [InstallTheory]
+    [InlineData(WorldHoverKind.Tile, true)]
+    [InlineData(WorldHoverKind.Creature, false)]
+    public void ARoomsPressTagsOnlyAPickedTile(WorldHoverKind kind, bool tags)
+    {
+        (GameDatabase db, WorldState world, CreatureState goblin) = PressFixture.Goblin();
+        var rock = new TilePos(3, 3);
+        world.Tile(rock).TerrainId = db.Terrain.Values.Single(t => t.Name == "Rock").TerrainId;
+        world.Tile(rock).OwnerPlayerId = 0;
+        var rig = new Rig(db, world);
+        rig.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Lair);
+        rig.Host.Tile = rock;
+        rig.Host.Hit = new WorldHoverHit(kind, rock, kind == WorldHoverKind.Creature ? goblin.Id : 0);
+
+        rig.Queue(primary: true);
+
+        Assert.True(rig.Input.Dragging(PlayerToolMode.BuildRoom));
+        Assert.Equal(tags, rig.Input.ExcavationPreviewTagged != null);
+    }
+
+    /// <summary>A tag drag begun with a room chosen (Q2288) runs on over a panel as the hand's own does: its release there tags,
+    /// and the room stays chosen.</summary>
+    [Fact]
+    public void ATagDragBegunWithARoomChosenIsReleasedOverAPanel()
+    {
+        var rig = new Rig();
+        rig.Tools.StartWith(DungeonToolMode.BuildRoom, RoomTypeId.Portal);
+        rig.Input.Translate(new PlayerIntent(Keeper, PlayerToolMode.BuildRoom, Tile, PointerButtonTransition.Pressed, default),
+            new PlayerInputSnapshot(false, excavation: new ExcavationTarget(Tile, false)));
+        rig.Host.Tile = Tile;
+        rig.Host.OverHud = true;
+
+        rig.Queue(primaryUp: true);
+
+        Assert.Equal([Tile], Assert.IsType<DK2.Simulation.Commands.TagTilesCommand>(Assert.Single(rig.Pending)).Tiles);
+        Assert.Equal(PlayerToolMode.BuildRoom, rig.Tools.ActiveTool);
+    }
+
     /// <summary>The same routing drops a running drag on a right press over a panel (0x00408FC8); the router offers the panel
     /// nothing.</summary>
     [Fact]

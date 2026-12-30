@@ -165,7 +165,8 @@ public sealed class HoverCursorResolver
             throw new ArgumentNullException(nameof(database));
         }
 
-        PlayerToolMode active = _tools.ActiveTool;
+        // A tag drag begun with a room chosen is the hand's until its release (tool mode 1, 0x004080FE).
+        PlayerToolMode active = _input.ExcavationPreviewTagged != null ? PlayerToolMode.Hand : _tools.ActiveTool;
         HandCursorKind cursor = HandCursorKind.Point;
         PlacementFeedback placement = PlacementFeedback.None;
         CreatureQueryTarget hovered = CreatureQueryTarget.None;
@@ -311,7 +312,7 @@ public sealed class HoverCursorResolver
     private PlacementFeedback HoverCaged(in PlacementFeedback feedback, WorldState world, GameDatabase database, TilePos at, bool dig)
     {
         if (feedback.Cage is not null || _controls.Modal || world.Player(_viewer).PossessedCreatureId != 0
-            || _tools.CageTool is not HoverCageTool tool)
+            || (_input.ExcavationPreviewTagged != null ? HoverCageTool.Hand : _tools.CageTool) is not HoverCageTool tool)
         {
             return feedback;
         }
