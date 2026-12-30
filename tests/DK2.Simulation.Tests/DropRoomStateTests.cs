@@ -390,6 +390,27 @@ public sealed class DropRoomStateTests
         }
     }
 
+    /// <summary>A computer keeper's Imp, which nothing pushes (<c>0x0046EB02</c>), goes down on the Heart's centre only, the one
+    /// Heart tile DK2's two drops name (player <c>+0xB43</c>); there it is given back for its mana (<c>0x0046F0BE</c>, state 71),
+    /// so none is left standing on the platform.</summary>
+    [Theory]
+    [InlineData(5, 5, true)]
+    [InlineData(4, 4, false)]
+    public void AComputerKeepersImpIsGivenBackAtItsOwnHeartsCentre(int x, int y, bool given)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = HeartWorld(db, HeartSurroundings.Floor);
+        CreatureState imp = Held(db, world, Dk2TerrainFixture.ImpCreatureId);
+        (GameSimulation sim, ListEventSink sink) = Production(db, world);
+
+        sim.Tick(InputFrame.Of(DropCommand.ByComputerKeeper(Keeper, new TilePos(x, y))));
+        sim.Run(5);
+
+        Assert.Equal(given, world.CreatureById(imp.Id) is null);
+        Assert.Equal(given, sink.Events.Any(e => e.Kind == "worker_given_back"));
+        Assert.Equal(given ? 0 : 1, world.Player(Keeper).Hand.Count);
+    }
+
     /// <summary>A person's Hand is refused the same Heart (ADR-0830).</summary>
     [Fact]
     public void APersonsCreatureStaysInTheHandOverItsOwnHeart()
@@ -406,10 +427,15 @@ public sealed class DropRoomStateTests
 
     private static CreatureState HeldGoblin(GameDatabase db, WorldState world)
     {
-        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(3, 3));
-        goblin.InHand = true;
-        world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
-        return goblin;
+        return Held(db, world, Dk2TerrainFixture.GoblinCreatureId);
+    }
+
+    private static CreatureState Held(GameDatabase db, WorldState world, byte type)
+    {
+        CreatureState creature = world.SpawnCreature(db, type, Keeper, new TilePos(3, 3));
+        creature.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(creature));
+        return creature;
     }
 
     /// <summary>A Heart on (3, 3) to (7, 7) in rock, with a ring of floor unless <paramref name="around"/> is rock.</summary>
