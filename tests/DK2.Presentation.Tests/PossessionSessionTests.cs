@@ -207,7 +207,8 @@ public sealed class PossessionSessionTests
     }
 
     /// <summary>The ability keys (0x00405A7F, 0x00405AF3) and Pick Lock (0x00405969), from the key to the world: each
-    /// press is read through the player's bindings and its command run by the simulation (Q1559).</summary>
+    /// press is read through the player's bindings and its command run by the simulation; hypnosis stops at the command
+    /// its next Fire posts (Q1559).</summary>
     private static void Press(Rig rig, params GameAction[] keys)
     {
         rig.Commands.Clear();
@@ -331,10 +332,10 @@ public sealed class PossessionSessionTests
         Assert.Empty(rig.Commands);
     }
 
-    /// <summary>The camera mode turns 2 as the move in lands and stays 2 until the move out does (0x0044BE7B), which is
+    /// <summary>The camera mode turns 2 as the move in lands (0x0044BE7B) and leaves 2 as the move out starts (0x0044B234),
     /// when Space leaves a level played on again (0x00405309, Q1902).</summary>
     [InstallFact]
-    public void TheFirstPersonModeLastsFromOneLandingToTheNext()
+    public void TheFirstPersonModeLastsFromTheLandingToTheMoveOut()
     {
         Rig rig = Level1(withOrdinaryCamera: true);
         rig.Frame();
@@ -346,10 +347,7 @@ public sealed class PossessionSessionTests
         rig.Me.Possessed = false;
         rig.World.Player(Viewer).PossessedCreatureId = 0;
         rig.Frame();
-        Assert.False(rig.Session.Possessing);
-        Assert.True(rig.Session.FirstPersonMode);
-        rig.Frame(3000);
-        rig.Frame();
+        Assert.True(rig.Session.Flight.Active);
         Assert.False(rig.Session.FirstPersonMode);
     }
 

@@ -137,9 +137,14 @@ public sealed class CampaignResultFlow
             _profiles.Save();
         }
         ResultRecorded = true;
+        if (PlayedOnLeaves(world, frame))
+        {
+            return true;
+        }
+
         if (status != PlayerStatus.Won)
         {
-            return PlayedOnLeaves(world, frame) || LossLeaves(world, frame);
+            return LossLeaves(world, frame);
         }
 
         if (frame.PathPlaying || UpdateWinKeys(frame, pending))

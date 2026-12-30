@@ -82,13 +82,13 @@ public sealed class PossessionSession : ITurnPoseSource
         }
     }
 
-    /// <summary>DK2's camera mode is 2: from the landing of the move in until the move out lands, since the mode
-    /// changes as a move commits (<c>0x0044BE7B</c>).</summary>
+    /// <summary>DK2's camera mode is 2: from the landing of the move in (<c>0x0044BE7B</c>) until the move out is
+    /// asked for, which writes the ordinary mode at once (<c>0x0044B234</c>).</summary>
     public bool FirstPersonMode
     {
         get
         {
-            return _flight.Active ? !Possessing && _ending == Ending.Out && _returnFromFirstPerson : Possessing;
+            return Possessing && !_flight.Active;
         }
     }
 
