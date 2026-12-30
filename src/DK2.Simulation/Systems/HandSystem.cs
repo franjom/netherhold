@@ -742,7 +742,7 @@ public sealed class HandSystem : ISimulationSystem
             return;
         }
 
-        // 76's first update (age 1) is the landing's: the push off a Heart's platform comes first.
+        // The push off a Heart's platform comes first. DK2 gives it on 76's first update, the drop's (Q1769).
         DropLandingRules.PushOffTheHeart(context, SystemName, creature);
 
         // 0x0046EE5F: the contact thud 0xF6 (0x0046EEA9), voiced in the creature's category, unless its cell

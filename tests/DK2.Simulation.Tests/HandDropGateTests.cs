@@ -538,7 +538,7 @@ public class HandDropGateTests
     [Theory]
     [InlineData(4, 2)]
     [InlineData(9, 5)]
-    public void AComputerKeepersDropMeetsNoTileGate(int x, int y)
+    public void AComputerKeepersCreatureMeetsNoTileGateOnItsOwnLand(int x, int y)
     {
         GameDatabase db = Db;
         WorldState world = World(db);

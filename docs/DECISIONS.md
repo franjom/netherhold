@@ -19832,8 +19832,9 @@ platform now goes round it, which moved the Level 1 win and Level 18's first Imp
 Supersedes the core radius of ADR-0439 and ADR-0505; their exceptions and ruin rule stand.
 
 **Amendment (2026-12-30): a computer keeper's drop.** The owner chose DK2's behaviour for one case: a computer
-keeper may put a creature down on its own live Heart's inner 3x3, and the creature is pushed off (Q2034). The
-person's hand still refuses, and no creature may walk there.
+keeper may put a creature down on its own live Heart's inner 3x3, and the creature is pushed off (Q2034). An
+Imp, which DK2 does not push, goes down on the centre only. The person's hand still refuses, and no creature
+may walk there.
 
 ## ADR-0831 - draw the hand drop's fall and give the slap its knock-back, effect and cry
 **Date:** 2026-12-09 | **Status:** accepted | **Systems:** keeper-spells, creatures, presentation-godot, simulation-core
