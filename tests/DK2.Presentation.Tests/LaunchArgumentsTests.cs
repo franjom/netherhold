@@ -30,6 +30,23 @@ public sealed class LaunchArgumentsTests
         Assert.Null(LaunchArguments.Parse(["-seed", text], "-").Seed);
     }
 
+    /// <summary>A check or a capture must not stop because its window lost the focus (Q2426): any option a player's own
+    /// start does not use marks the run as unattended.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(false, "--level", "Level1", "--seed", "1", "--dk2Install", "E:/DK2", "--settings", "s.ini")]
+    [InlineData(false, "--input-journal", "dir", "--dev-overlay")]
+    [InlineData(true, "--level", "Level1", "--pointer-path", "0:5,5")]
+    [InlineData(true, "--level", "Level1", "--hash-at", "1200")]
+    [InlineData(true, "--campaign-player", "3")]
+    [InlineData(true, "--perf-report", "p.json")]
+    [InlineData(true, "--keep-running")]
+    [InlineData(true, "--some-future-check")]
+    public void AnOptionAPlayerDoesNotUseMarksAnUnattendedRun(bool unattended, params string[] args)
+    {
+        Assert.Equal(unattended, LaunchArguments.Unattended(args, "--"));
+    }
+
     [Fact]
     public void AValueIsTheArgumentAfterTheFirstKey()
     {

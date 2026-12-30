@@ -25,6 +25,37 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private readonly List<PlayerCommand> _pending = new List<PlayerCommand>();
     private LightningStaging? _lightningStage;
     private ColorRect? _topBar, _bottomBar;
+    private WindowFocus _focus = new WindowFocus(unattended: false);
+    private bool _stoodStill;
+
+    /// <summary>A run nobody plays goes on without the focus: any option outside a player's own, Movie Maker, no display,
+    /// or an engine option that ends the run or fixes its clock.</summary>
+    private static bool Unattended(string[] args)
+    {
+        return LaunchArguments.Unattended(args, "--") || Engine.GetWriteMoviePath().Length > 0 || DisplayServer.GetName() == "headless"
+            || Array.Exists(System.Environment.GetCommandLineArgs(), arg => arg is "--quit-after" or "--fixed-fps");
+    }
+
+    /// <summary>Pauses the sound and, in single player, the whole frame while the window has no focus: no turn and no new
+    /// picture, and the scene's clock waits. Returns whether the frame stops here.</summary>
+    private bool StandsStill()
+    {
+        _soundOutput?.SetPaused(_focus.PausesSound);
+        bool still = _focus.StopsGame(_simulation!.World.GameMode);
+        if (still != _stoodStill)
+        {
+            _stoodStill = still;
+            GD.Print(still ? "DK2.Godot: the window lost the focus; the game stands still at turn "
+                : "DK2.Godot: the window has the focus; the game goes on at turn ", _simulation.World.CurrentTick.Value);
+        }
+
+        if (still)
+        {
+            _possessionMotion = default;
+        }
+
+        return still;
+    }
 
     private void DrawLetterbox()
     {
@@ -270,6 +301,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             StartJitWarmUp();
         }
 
+        _focus = new WindowFocus(Unattended(args));
         var launch = LaunchArguments.Parse(args, "--");
         // A save the previous instance loaded: its level, return page and restored simulation replace the arguments'.
         GameSessionRequest? resume = s_resume ?? (s_launch?.Resume != null ? s_launch : null);
@@ -800,6 +832,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             || _gameOptionsPanel == null || _fullMap == null || _minimap == null || _worldView == null || _scriptedView == null
             || _resultFlow == null || _frameDriver == null || _world == null || _hoverCursor == null || _handCursor == null
             || _placement == null || _leaving)
+        {
+            return;
+        }
+
+        if (StandsStill())
         {
             return;
         }
@@ -2508,9 +2545,15 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     public override void _Notification(int what)
     {
+        if (what == NotificationApplicationFocusIn)
+        {
+            _focus.Changed(focused: true);
+            return;
+        }
         // A window without focus misses releases. Clear the keys, the hand, the panel press and the world drag.
         if (what == NotificationApplicationFocusOut)
         {
+            _focus.Changed(focused: false);
             _keyboard.ReleaseAll();
             _journalHeld.Clear();
             // A scripted pointer keeps its gestures: the owner's other windows must not change a capture.

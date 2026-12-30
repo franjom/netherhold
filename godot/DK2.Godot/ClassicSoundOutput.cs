@@ -24,6 +24,29 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
     private readonly List<GeneratedStream> _streams = new List<GeneratedStream>();
     private readonly Vector2[] _chunk = new Vector2[StreamChunk];
     private Node3D? _anchor;
+    private readonly List<IPausable> _players = new List<IPausable>();
+    private bool _paused;
+
+    /// <summary>Holds every sound where it is, or lets them go on (DK2's PauseAll and RestartAll, <c>0x005108F0</c>). A held
+    /// source still counts as playing, and one started meanwhile waits.</summary>
+    public void SetPaused(bool paused)
+    {
+        if (paused == _paused)
+        {
+            return;
+        }
+
+        _paused = paused;
+        for (int i = 0; i < _players.Count; i++)
+        {
+            _players[i].SetPaused(paused);
+        }
+    }
+
+    private interface IPausable
+    {
+        void SetPaused(bool paused);
+    }
 
     /// <summary>Whether effects are placed in the 3D world; set before the node enters the tree.</summary>
     public bool Spatial { get; init; }
@@ -129,7 +152,7 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         }
     }
 
-    private sealed class FlatSource : ISoundSource
+    private sealed class FlatSource : ISoundSource, IPausable
     {
         private readonly ClassicSoundOutput _owner;
         private readonly AudioStreamPlayer _player;
@@ -138,13 +161,15 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         {
             _owner = owner;
             _player = player;
+            owner._players.Add(this);
         }
 
         public bool IsPlaying
         {
             get
             {
-                return _player.Playing;
+                // Godot reports a paused player as not playing.
+                return _held || _player.Playing;
             }
         }
 
@@ -152,10 +177,26 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         {
             _player.Stream = _owner.Clip(clip, loop);
             _player.Play();
+            _held = _owner._paused;
+            _player.StreamPaused = _held;
+        }
+
+        private bool _held;
+
+        public void SetPaused(bool paused)
+        {
+            if (paused ? !_player.Playing : !_held)
+            {
+                return;
+            }
+
+            _held = paused;
+            _player.StreamPaused = paused;
         }
 
         public void Stop()
         {
+            _held = false;
             _player.Stop();
         }
 
@@ -172,7 +213,7 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         public void Place(System.Numerics.Vector2? offset) { }
     }
 
-    private sealed class SpatialSource : ISoundSource
+    private sealed class SpatialSource : ISoundSource, IPausable
     {
         private readonly ClassicSoundOutput _owner;
         private readonly AudioStreamPlayer3D _player;
@@ -181,13 +222,15 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         {
             _owner = owner;
             _player = player;
+            owner._players.Add(this);
         }
 
         public bool IsPlaying
         {
             get
             {
-                return _player.Playing;
+                // Godot reports a paused player as not playing.
+                return _held || _player.Playing;
             }
         }
 
@@ -195,10 +238,26 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
         {
             _player.Stream = _owner.Clip(clip, loop);
             _player.Play();
+            _held = _owner._paused;
+            _player.StreamPaused = _held;
+        }
+
+        private bool _held;
+
+        public void SetPaused(bool paused)
+        {
+            if (paused ? !_player.Playing : !_held)
+            {
+                return;
+            }
+
+            _held = paused;
+            _player.StreamPaused = paused;
         }
 
         public void Stop()
         {
+            _held = false;
             _player.Stop();
         }
 
@@ -222,7 +281,7 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
     }
 
     /// <summary>A generator fed from its queue: each frame the frames Godot has room for, in whole chunks.</summary>
-    private sealed class GeneratedStream : ISoundStream
+    private sealed class GeneratedStream : ISoundStream, IPausable
     {
         private readonly ClassicSoundOutput _owner;
         private readonly AudioStreamPlayer _player;
@@ -236,9 +295,16 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
             _player = player;
             _playback = playback;
             _samples = samples;
+            owner._players.Add(this);
+            player.StreamPaused = owner._paused;
         }
 
         private bool _disposed;
+
+        public void SetPaused(bool paused)
+        {
+            _player.StreamPaused = paused;
+        }
 
         public void SetVolume(float volume)
         {
@@ -271,6 +337,7 @@ public partial class ClassicSoundOutput : Node, ISoundOutput
             _disposed = true;
             _player.Stop();
             _owner._streams.Remove(this);
+            _owner._players.Remove(this);
             _player.QueueFree();
         }
     }

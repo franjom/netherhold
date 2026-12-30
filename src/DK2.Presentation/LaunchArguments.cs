@@ -204,6 +204,40 @@ public sealed record LaunchArguments(string? Level, ulong? Seed, string? Install
         return new PointerScript(keys);
     }
 
+    /// <summary>The options a player's own start may carry: what to play, where the files are, how it looks and what it logs.</summary>
+    private static readonly HashSet<string> PlayerOptions = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "level", "seed", "dk2Install", "launcher", "launcher-config", "dk2-save", "from-map", "skip-startup", "reduce-motion",
+        "profile", "settings", "saves", "hiscores", "input-journal", "sound-log", "dev-overlay", "menu-font", "no-warm-up",
+        "light-perpixel", "light-shadows", "light-post", "light-fill", "possession-colours",
+    };
+
+    /// <summary>Whether a check, a capture or a watched run was started, which goes on without its window's focus
+    /// (<see cref="WindowFocus"/>): any option outside a player's own, so a new check needs no entry here.
+    /// <c>keep-running</c> asks for it alone.</summary>
+    public static bool Unattended(IReadOnlyList<string> args, string prefix)
+    {
+        if (args is null)
+        {
+            throw new ArgumentNullException(nameof(args));
+        }
+
+        if (prefix is null)
+        {
+            throw new ArgumentNullException(nameof(prefix));
+        }
+
+        for (int i = 0; i < args.Count; i++)
+        {
+            if (args[i].StartsWith(prefix, StringComparison.Ordinal) && !PlayerOptions.Contains(args[i][prefix.Length..]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool Coordinate(string text, out float value)
     {
         return float.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value) && float.IsFinite(value);
