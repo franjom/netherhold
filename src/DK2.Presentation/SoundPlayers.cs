@@ -134,7 +134,8 @@ public static class SoundPlayers
     }
 
     /// <summary><c>0x0060C750</c>: <paramref name="value"/> goes to each parameter the item names <paramref name="id"/> for
-    /// (item <c>+0x16</c> and <c>+0x1A</c>, copied at <c>0x0060CA46</c>). False when it names none, and then nothing is picked again.</summary>
+    /// (item <c>+0x16</c> and <c>+0x1A</c>, copied at <c>0x0060CA46</c>). False when it names none.
+    /// DK2 also picks again, unchanged, for an id equal to the group's own (<c>0x0060CA23</c>); no group asked this way has one.</summary>
     public static bool Set(ref SoundParameters parameters, SoundItem item, byte id, byte value)
     {
         ArgumentNullException.ThrowIfNull(item);

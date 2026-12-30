@@ -53,9 +53,69 @@ public sealed class TorchSoundTests
         driver.Update(world, null, 66, new FpPosition3(new Fp32(torch.PosX), new Fp32(torch.PosY), default), torches);
         FakeSource source = Torch(output)!;
         Assert.Equal(60 / 127f, source.Volume, 5);
+        Assert.Equal(0f, source.Offset!.Value.Length(), 5);
 
-        driver.Update(world, null, 99, null, torches);
+        // A tile away: 75 of 100, on the same voice, which stays beside the listener where it was placed.
+        (int dx, int dy) = FreeSide(world, torches, torch);
+        driver.Update(world, null, 99, At(torch, dx * 4096, dy * 4096), torches);
+        Assert.Same(source, Torch(output));
+        Assert.Equal(45 / 127f, source.Volume, 5);
+        driver.Update(world, null, 110, At(torch, dx * 4096, dy * 4096), torches);
+        Assert.Equal(0f, source.Offset!.Value.Length(), 5);
+
+        driver.Update(world, null, 132, null, torches);
         Assert.Null(Torch(output));
+
+        // Started off the torch, it is placed by the camera's exact point, not its tile's centre.
+        driver.Update(world, null, 165, At(torch, dx * 1024, dy * 1024), torches);
+        Assert.Equal(.25f, Torch(output)!.Offset!.Value.Length(), 3);
+    }
+
+    private static FpPosition3 At(in TorchView torch, int dx, int dy)
+    {
+        return new FpPosition3(new Fp32(torch.PosX + dx), new Fp32(torch.PosY + dy), default);
+    }
+
+    /// <summary>A direction whose point one tile from the torch has that torch as its nearest.</summary>
+    private static (int Dx, int Dy) FreeSide(WorldState world, TorchLayout torches, TorchView torch)
+    {
+        return new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.First(d => TorchSound.Nearest(world, torches,
+            At(torch, d.Item1 * 4096, d.Item2 * 4096), out TorchView near, out _) && near.Equals(torch));
+    }
+
+    [InstallFact]
+    public void TheNearestTorchIsTheOneBruteForceFindsInTheNineTiles()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var world = WorldState.FromMap(database, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!, [0, 1]);
+        var torches = new TorchLayout(database);
+        torches.Update(world);
+        TorchView[] all = [.. Enumerable.Range(0, world.TileCount).Select(torches.At).OfType<TorchView>()];
+        int ties = 0, none = 0, found = 0;
+        for (int index = 0; index < world.TileCount; index++)
+        {
+            int tileX = index % world.Width, tileY = index / world.Width;
+            int focusX = (tileX * 4096) + 2048, focusY = (tileY * 4096) + 2048;
+            // Columns first, so among equally near torches the smallest X tile, then the smallest Y tile, wins.
+            (long Distance, TorchView Torch)[] near = [.. all
+                .Where(t => Math.Abs((t.FloorTileIndex % world.Width) - tileX) <= 1 && Math.Abs((t.FloorTileIndex / world.Width) - tileY) <= 1)
+                .Select(t => (Distance: ((long)(t.PosX - focusX) * (t.PosX - focusX) >> 12) + ((long)(t.PosY - focusY) * (t.PosY - focusY) >> 12), Torch: t))
+                .OrderBy(t => t.Distance).ThenBy(t => t.Torch.FloorTileIndex % world.Width).ThenBy(t => t.Torch.FloorTileIndex)];
+            bool any = TorchSound.Nearest(world, torches, new FpPosition3(new Fp32(focusX), new Fp32(focusY), default), out TorchView torch, out byte parameter);
+            Assert.Equal(near.Length > 0, any);
+            if (!any)
+            {
+                none++;
+                continue;
+            }
+
+            found++;
+            ties += near.Length > 1 && near[0].Distance == near[1].Distance ? 1 : 0;
+            Assert.Equal(near[0].Torch, torch);
+            Assert.Equal(unchecked((byte)(100 - (near[0].Distance * 100 >> 14))), parameter);
+        }
+
+        Assert.True(found > 0 && none > 0 && ties > 0, $"found {found}, none {none}, ties {ties}");
     }
 
     /// <summary>100 less 25 a square tile, in whole numbers; past two tiles the byte wraps (0x0043BBAA-0x0043BBC2).</summary>

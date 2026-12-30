@@ -11,7 +11,8 @@ namespace DK2.Presentation;
 
 /// <summary>The wall torch's fire in a possessed view (<c>0x0043BA61</c>-<c>0x0043BC06</c>): each frame DK2 asks group <c>0xFB</c> at the
 /// nearest torch of the nine tiles around the camera's point and sets its parameter 0x0F by the distance; with no torch
-/// there, or in any other view, the sound stops.</summary>
+/// there, or in an ordinary view, the sound stops. The full map (mode 7, <c>0x0043B90F</c>) leaves it as it is, and nothing asks
+/// for camera mode 10, whose arm is this one too (<c>0x0043B8FE</c>).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/0043B220.md")]
 public static class TorchSound
 {

@@ -778,7 +778,7 @@ public sealed class ClassicSoundMixer : IDisposable
         bool admitted)
     {
         _voices.TryGet(request.Voice, out _, out Source? source);
-        source ??= IdleEffect() ?? NewEffect() ?? _effects[0];
+        source ??= IdleEffect() ?? NewEffect() ?? OneClipEffect() ?? _effects[0];
         _ = StopPlayer(source);
         source.NodeOf = null;
         source.Engine.Stop();
@@ -831,6 +831,21 @@ public sealed class ClassicSoundMixer : IDisposable
 
         _voices.Assign(request.Voice, request.Id, source, priority);
         Started?.Invoke(request, plan.Reference);
+    }
+
+    /// <summary>With every source busy the first one-clip sound gives way, so a stream or chain that is asked for each frame
+    /// (a torch, the atmosphere) is not cut and started again over and over. Ours: DK2's voice limits are unread (Q678).</summary>
+    private Source? OneClipEffect()
+    {
+        foreach (Source source in _effects)
+        {
+            if (source.Player is null && source.NodeOf is null)
+            {
+                return source;
+            }
+        }
+
+        return null;
     }
 
     private Source? NewEffect()

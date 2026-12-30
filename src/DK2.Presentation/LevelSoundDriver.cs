@@ -125,7 +125,7 @@ public sealed class LevelSoundDriver
         }
 
         _mixer.FollowVoices(world);
-        UpdateAmbience(world, listener);
+        UpdateAmbience(world, listener, possessed);
         UpdateTorch(world, possessed, torches);
         // 0x005674F0 asks the one-shot atmosphere whenever its handle is dead, whatever the music switch says (0x00567691).
         _mixer.Play(FrontEndAtmosphere.Request);
@@ -154,15 +154,16 @@ public sealed class LevelSoundDriver
 
     /// <summary>The terrain ambience grid (<c>0x0044E2A0</c>): the 11-by-11 tiles around the point the camera looks at, rebuilt
     /// when that tile or the turn changes, handed to the player's ambient pass. The listener is the screen's centre tile (DK2
-    /// reads its camera record), a marked deviation.</summary>
-    private void UpdateAmbience(WorldState world, TilePos? listener)
+    /// reads its camera record), a marked deviation; in a possessed view it is the camera's own point, as in DK2.</summary>
+    private void UpdateAmbience(WorldState world, TilePos? listener, FpPosition3? possessed)
     {
         if (listener is not TilePos tile)
         {
             return;
         }
 
-        _mixer.ListenerFocus = new Vector3(tile.X + .5f, 0f, -(tile.Y + .5f));
+        _mixer.ListenerFocus = possessed is FpPosition3 at
+            ? new Vector3(at.X.Raw / 4096f, 0f, -at.Y.Raw / 4096f) : new Vector3(tile.X + .5f, 0f, -(tile.Y + .5f));
         if (listener != _ambienceTile || _ambienceTick != world.CurrentTick.Value)
         {
             _ambienceTile = listener;

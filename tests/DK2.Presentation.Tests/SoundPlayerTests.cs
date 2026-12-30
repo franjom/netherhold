@@ -249,6 +249,19 @@ public sealed class SoundPlayerTests
         Assert.DoesNotContain(output.Effects, e => e.IsPlaying);
     }
 
+    [Fact]
+    public async Task WithEverySourceBusyAOneClipSoundGivesWayAndNotTheChain()
+    {
+        (ClassicSoundMixer mixer, ClassicSoundMixerTests.FakeOutput output, _) = await Mixer();
+        mixer.Play(new SoundRequest(Fx, new SoundId(Chain), Voice: Voice));
+        for (int i = 0; i < ClassicSoundMixer.MaxEffectSources; i++)
+        {
+            mixer.Play(new SoundRequest(Fx, new SoundId(Quiet)));
+        }
+
+        Assert.Equal([1, 2], output.Effects.Take(2).Select(e => e.Plays));
+    }
+
     /// <summary>A node on a source another thing used last is not that thing's (DK2 builds a new instance, 0x00615DDE).</summary>
     [Fact]
     public async Task AChainsNextNodeIsNotHeldByTheThingThatUsedItsSource()
