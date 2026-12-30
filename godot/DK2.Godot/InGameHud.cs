@@ -57,6 +57,33 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         return still;
     }
 
+    private readonly HudFrame _letterboxFrame = new HudFrame();
+    private HudCanvas? _letterboxCanvas;
+
+    /// <summary>The camera icon over the bars (<see cref="LetterboxHud"/>).</summary>
+    private void DrawLetterboxIcon()
+    {
+        int requests = _scriptedView?.LetterboxRequestCount ?? 0;
+        if (_letterboxCanvas == null)
+        {
+            if (requests == 0 || _sources == null)
+            {
+                return;
+            }
+
+            var layer = new CanvasLayer { Name = "LetterboxIconLayer", Layer = 101 };
+            AddChild(layer);
+            _letterboxCanvas = new HudCanvas { Name = "LetterboxIcon", Load = _sources.Texture };
+            layer.AddChild(_letterboxCanvas);
+        }
+
+        Vector2 size = GetViewport().GetVisibleRect().Size;
+        var screen = new HudScreen((int)size.X, (int)size.Y);
+        _letterboxFrame.Clear();
+        LetterboxHud.Build(_letterboxFrame, screen, requests);
+        _letterboxCanvas.Present(_letterboxFrame, Vector2.Zero, screen.Scale, 1);
+    }
+
     private void DrawLetterbox()
     {
         float bar = _world?.LetterboxBar ?? 0;
@@ -987,6 +1014,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _world!.ScriptedView = _scriptedView!;
         _world!.PlaceCamera();
         DrawLetterbox();
+        DrawLetterboxIcon();
         DrawSubtitles();
         DrawResultPrompt();
         _fullMap!.PreparePreview(_world!, _pointer);
