@@ -70,6 +70,7 @@ public sealed class DungeonHeartSystem : ISimulationSystem
                 player.KeeperRefresh = KeeperRefreshClockRules.Advance(player.KeeperRefresh, context.Tick, context.Rng);
                 continue;
             }
+            HeroSlotRules.FreeKeeper(world, player.PlayerId);
             byte fallen = player.PlayerId.Value;
             byte verdict = PlayerIds.IsKeeper(player.KilledByPlayerId)
                 ? PlayerStatus.Conquered

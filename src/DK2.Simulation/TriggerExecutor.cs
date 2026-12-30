@@ -1474,7 +1474,12 @@ public sealed class TriggerExecutor
                 return Unperformed(record, context, run.Partial);
             }
 
-            HeroSlotRules.Mark(_world.HeroSlotArray, run.Creature.Id, unchecked((byte)record.Parameters["TargetId"]));
+            HeroSlotRules.Mark(_world, run.Creature, unchecked((byte)record.Parameters["TargetId"]));
+            return true;
+        }
+        if (context == TriggerContext.Player && record.Type == 42 && _world is not null && run.Player is PlayerId marked)
+        {
+            HeroSlotRules.MarkKeeper(_world, marked);
             return true;
         }
         // Creature action 43 (0x0049B0DE): game action 4 to the creature's tile, handed straight to

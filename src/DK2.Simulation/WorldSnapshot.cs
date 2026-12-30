@@ -648,6 +648,7 @@ public static class WorldSnapshot
             w.Write(c.FightTargetTileIndex);
             w.Write(c.TimeLastUsedMelee);
             w.Write(c.MeleeStampDelay);
+            w.Write(c.SeenOnExploredGround);
             w.Write(c.Attackable);
             w.Write(c.SwingInProgress);
             w.Write(c.SwingStartTick);
@@ -1102,7 +1103,9 @@ public static class WorldSnapshot
         }
         foreach (HeroSlot slot in world.HeroSlots)
         {
+            w.Write((byte)slot.Kind);
             w.Write(slot.CreatureId);
+            w.Write(slot.KeeperId);
             w.Write(slot.Value);
         }
         w.Write(world.RoomBorderCursors.Count);
@@ -1731,6 +1734,7 @@ public static class WorldSnapshot
                 FightTargetTileIndex = r.ReadInt32(),
                 TimeLastUsedMelee = r.ReadInt64(),
                 MeleeStampDelay = r.ReadInt32(),
+                SeenOnExploredGround = r.ReadBoolean(),
                 Attackable = r.ReadBoolean(),
                 SwingInProgress = r.ReadBoolean(),
                 SwingStartTick = r.ReadInt64(),
@@ -2231,7 +2235,7 @@ public static class WorldSnapshot
         }
         for (int i = 0; i < WorldState.HeroSlotCount; i++)
         {
-            world.HeroSlotArray[i] = new HeroSlot { CreatureId = r.ReadInt32(), Value = r.ReadByte() };
+            world.HeroSlotArray[i] = new HeroSlot { Kind = (HeroSlotKind)r.ReadByte(), CreatureId = r.ReadInt32(), KeeperId = r.ReadByte(), Value = r.ReadByte() };
         }
 
         int borderCursorCount = SaveReader.Count(r, "borderCursorCount", 7);

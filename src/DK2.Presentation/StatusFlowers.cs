@@ -529,7 +529,7 @@ public sealed class StatusFlowers
             }
 
             int maxHealth = CreatureHealthRules.MaxHealth(_database, definition, creature);
-            // 0x00491B40 searches the world's slots for any creature; only heroes are put in them.
+            // 0x00491B40 searches the world's slots for any creature; the shipped scripts put only heroes in them.
             byte? slot = HeroSlotValue(world, creature.Id);
             byte? heroSlot = creature.OwnerPlayerId == PlayerIds.Good ? slot : null;
             int countdown = StatusFlowerRules.RemovalStep(creature.ManaRemovalStamp, turn);
@@ -554,7 +554,7 @@ public sealed class StatusFlowers
     {
         foreach (HeroSlot slot in world.HeroSlots)
         {
-            if (slot.CreatureId == creatureId)
+            if (slot.Kind == HeroSlotKind.Creature && slot.CreatureId == creatureId)
             {
                 return slot.Value;
             }

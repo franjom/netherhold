@@ -61,7 +61,7 @@ public class PortalGemOnRealDataTests
 
         CreatureState lord = Assert.Single(world.Creatures,
             c => simulation.Database.CreatureById(c.CreatureTypeId).Name == "Lord Of The Land");
-        Assert.Equal(new HeroSlot { CreatureId = lord.Id, Value = 1 }, world.HeroSlots[0]);
+        Assert.Equal(HeroSlot.OfCreature(lord.Id, 1), world.HeroSlots[0]);
         Assert.All(world.HeroSlots.Skip(1), slot => Assert.True(slot.IsFree));
 
         WorldState restored = WorldSnapshot.FromBytes(
@@ -70,6 +70,43 @@ public class PortalGemOnRealDataTests
 
         Assert.True(world.RemoveCreature(lord.Id));
         Assert.All(world.HeroSlots, slot => Assert.True(slot.IsFree));
+    }
+
+    /// <summary>Q1055, Q2399: Level 1's Lord keeps his mark unseen while he stays in the dark, and is seen on the first
+    /// tile the player has explored that he walks onto (<c>0x0048A17D</c>).</summary>
+    [InstallFact]
+    public void LevelOnesLordIsSeenWhenHeWalksOntoExploredGround()
+    {
+        GameSimulation simulation = Level("level1", fogOfWarEnabled: true);
+        WorldState world = simulation.World;
+        simulation.Run(3);
+        CreatureState lord = Assert.Single(world.Creatures, c => c.Id == world.HeroSlots[0].CreatureId);
+
+        TilePos at = lord.Tile;
+        int crossings = 0;
+        for (int turn = 0; turn < 3000 && crossings < 3; turn++)
+        {
+            simulation.Tick();
+            crossings += lord.Tile == at ? 0 : 1;
+            at = lord.Tile;
+        }
+        Assert.Equal(3, crossings);
+        simulation.Tick(); // the update after a crossing is the one that asks
+        Assert.Equal(at, lord.Tile);
+        Assert.False(world.Tile(at).IsExploredBy(world.LocalPlayerId));
+        Assert.False(lord.SeenOnExploredGround);
+
+        for (int i = 0; i < world.TileCount; i++)
+        {
+            world.TileAtIndex(i).SetExploredBy(world.LocalPlayerId);
+        }
+        for (int turn = 0; turn < 3000 && lord.Tile == at; turn++)
+        {
+            Assert.False(lord.SeenOnExploredGround);
+            simulation.Tick();
+        }
+        simulation.Run(2);
+        Assert.True(lord.SeenOnExploredGround);
     }
 
     /// <summary>The Things loader (<c>0x00520BB0</c>) skips a level-placed Portal Gem
@@ -101,7 +138,7 @@ public class PortalGemOnRealDataTests
         Assert.DoesNotContain(Level(name).World.Objects, o => o.ObjectTypeId == TriggerExecutor.PortalGemObjectId);
     }
 
-    private static GameSimulation Level(string name)
+    private static GameSimulation Level(string name, bool fogOfWarEnabled = false)
     {
         string install = Dk2InstallGate.Path;
         GameDatabase db = GameDatabaseLoader.LoadForCampaignLevel(install, name);
@@ -110,6 +147,6 @@ public class PortalGemOnRealDataTests
         List<ThingRecord> things = GameDatabaseLoader.LoadCampaignThings(install, name)!;
         LevelDef level = GameDatabaseLoader.LoadCampaignLevel(install, name)!;
         List<TriggerRecord> triggers = GameDatabaseLoader.LoadCampaignTriggers(install, name)!;
-        return CampaignSimulationFactory.Create(db, map, level, players, things, triggers, 1);
+        return CampaignSimulationFactory.Create(db, map, level, players, things, triggers, 1, fogOfWarEnabled);
     }
 }

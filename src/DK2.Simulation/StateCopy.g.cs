@@ -243,6 +243,7 @@ namespace DK2.Simulation
             FearlessUntilTick = other.FearlessUntilTick;
             TortureVoluntary = other.TortureVoluntary;
             PortalEntranceTile = other.PortalEntranceTile;
+            SeenOnExploredGround = other.SeenOnExploredGround;
             LastDustTile = other.LastDustTile;
             BloodFootprintTicks = other.BloodFootprintTicks;
             WaterFootprintTicks = other.WaterFootprintTicks;

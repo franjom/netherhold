@@ -64,6 +64,12 @@ public static class MinimapMarkerRules
         return new MinimapMarker(MinimapMarkerKind.Ring, position, ReportingColourArgb, (int)(unchecked((uint)tick.Value) % 5) * 2);
     }
 
+    /// <summary>A marked target's white ring (<c>0x0041E44D</c>-<c>0x0041E538</c>): the turn modulo 10.</summary>
+    public static MinimapMarker MarkedTargetRing(FpPosition3 position, GameTick tick)
+    {
+        return new MinimapMarker(MinimapMarkerKind.Ring, position, 0xFFFFFFFF, (int)(unchecked((uint)tick.Value) % 10));
+    }
+
     public static bool IsAlarmRingActive(GameTick tick, GameTick rechargeAt)
     {
         return unchecked((uint)tick.Value) <= unchecked((uint)rechargeAt.Value);

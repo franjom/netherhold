@@ -14,10 +14,20 @@ public sealed partial class WorldView
 {
     private readonly Dictionary<int, GameTick> _minimapPickups = [];
     private readonly List<int> _settledMinimapPickups = [];
+    private readonly List<FpPosition3> _markedTargets = [];
     private WorldState? _minimapHeartWorld;
     private TilePos _minimapHeartTile = new TilePos(FearRules.NoHeartTile, FearRules.NoHeartTile);
     private readonly byte? _minimapHeartTerrain;
     public TilePos? MinimapHeartTile { get; private set; }
+
+    /// <summary>The marked targets as the last <see cref="CaptureMinimapMarkers"/> saw them.</summary>
+    public IReadOnlyList<FpPosition3> MarkedTargetPoints
+    {
+        get
+        {
+            return _markedTargets;
+        }
+    }
 
     public void QueueMinimapPickupPreview(PickUpCreatureCommand command, GameTick appliesAt)
     {
@@ -161,6 +171,12 @@ public sealed partial class WorldView
                 Add(door.Orientation == 0 ? MinimapMarkerKind.VerticalDoor : MinimapMarkerKind.HorizontalDoor,
                     new FpPosition3(new Fp32((door.X << 12) + 0x800), new Fp32((door.Y << 12) + 0x800), new Fp32(0)), owner, 0);
             }
+        }
+
+        MarkedTargets.Capture(world, _database, _viewingPlayerId, _markedTargets);
+        foreach (FpPosition3 target in _markedTargets)
+        {
+            output.Add(MinimapMarkerRules.MarkedTargetRing(target, world.CurrentTick));
         }
 
         void AddCreatures(PlayerId owner)

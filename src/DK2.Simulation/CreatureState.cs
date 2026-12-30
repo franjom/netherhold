@@ -1255,6 +1255,11 @@ public sealed partial class CreatureState
     /// portal destroyed and rebuilt on the same tile is a new room there and the same one here.</summary>
     public int PortalEntranceTile = -1;
 
+    /// <summary><c>+0x3EA</c> bit <c>0x20000</c>: the creature has entered a tile the local player has explored
+    /// (<see cref="Systems.SeenOnExploredGroundStep"/>). Set for any creature and kept when it leaves; only
+    /// action 42's zero clears it. A marked target is ringed on the minimap only with it (<c>0x0041E422</c>).</summary>
+    public bool SeenOnExploredGround;
+
     /// <summary>The tile <see cref="Systems.MovementDustSystem"/> last saw this creature on, or -1:
     /// bookkeeping for a view request (DK2 compares its stored previous position, <c>+0xF6</c>),
     /// neither saved nor hashed, since a view effect is neither.</summary>
@@ -1821,6 +1826,7 @@ public sealed partial class CreatureState
         hash.Add(FightTargetTileIndex);
         hash.Add(TimeLastUsedMelee);
         hash.Add(MeleeStampDelay);
+        hash.Add(SeenOnExploredGround);
         hash.Add(Attackable);
         hash.Add(SwingInProgress);
         hash.Add(SwingStartTick);

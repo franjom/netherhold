@@ -155,6 +155,7 @@ public static class SimulationSystems
             new HeroSystem(), // a hero's standing job and its party walk, instead of the choosers (ADR-0216)
             new CreatureJobSystem(), // a non-worker's jobs and its happy and unhappy choosers
             new MovementDustSystem(), // foot dust for last tick's crossing onto dirt, before the mover (ADR-0477)
+            new SeenOnExploredGroundStep(), // 0x0048A17D: the same crossing, after the trap reveal
             new CreatureMovementSystem(),
             // A worker's handler after the mover: DK2 steps an imp inside its walk state's handler,
             // before that handler's arrival test (0x00470C80), and the steering step skips imps.

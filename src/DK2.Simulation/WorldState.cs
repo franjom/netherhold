@@ -975,7 +975,7 @@ public sealed partial class WorldState
     }
 
     internal const int HeroSlotCount = 6;
-    /// <summary>The six marked-creature records trigger action 42 writes (<see cref="HeroSlot"/>).</summary>
+    /// <summary>The six marked-target records trigger action 42 writes (<see cref="HeroSlot"/>).</summary>
     internal HeroSlot[] HeroSlotArray { get; } = new HeroSlot[HeroSlotCount];
     public IReadOnlyList<HeroSlot> HeroSlots
     {
@@ -1727,10 +1727,7 @@ public sealed partial class WorldState
                 PortalRules.ReturnToPool(this, _creatures[i]);
             }
             // Creature_DeathBookkeeping clears the first world slot holding it (0x00488396..0x004883CC).
-            for (int s = 0; s < HeroSlotCount; s++)
-            {
-                if (HeroSlotArray[s].CreatureId == id) { HeroSlotArray[s] = default; break; }
-            }
+            HeroSlotRules.FreeCreature(this, id);
 
             ReleaseCreatureSlot(_creatures[i]);
             ThingSlots.Release(_creatures[i].BodyNativeTag);

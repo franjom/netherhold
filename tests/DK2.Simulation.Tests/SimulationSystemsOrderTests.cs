@@ -57,6 +57,7 @@ public class SimulationSystemsOrderTests
             "CreatureUpdateSystem/HeroSystem",
             "CreatureUpdateSystem/CreatureJobSystem",
             "CreatureUpdateSystem/MovementDustSystem",
+            "CreatureUpdateSystem/SeenOnExploredGroundStep",
             "CreatureUpdateSystem/CreatureMovementSystem",
             "CreatureUpdateSystem/ImpTaskSystem",
             "CreatureUpdateSystem/CarriedThingAttachSystem",

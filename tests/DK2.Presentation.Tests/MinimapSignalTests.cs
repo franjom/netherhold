@@ -40,6 +40,13 @@ public sealed class MinimapSignalTests
         public WorldState World { get; }
         public GameSimulation Simulation { get; }
         public List<MinimapMarker> Markers { get; } = [];
+        public IReadOnlyList<FpPosition3> Targets
+        {
+            get
+            {
+                return _view.MarkedTargetPoints;
+            }
+        }
         public IReadOnlyList<BattleViewSnapshot> Battles
         {
             get
@@ -70,6 +77,50 @@ public sealed class MinimapSignalTests
         {
             return [.. Markers.Where(m => m.Kind == MinimapMarkerKind.Ring && m.ReportingDistanceTiles < 0 && m.ColourArgb == colour)];
         }
+    }
+
+    /// <summary>Q2399: a marked creature is ringed in white once it has been seen, wherever it then stands, with a radius of
+    /// the turn modulo 10; a marked keeper's Heart while that keeper plays (0x0041E32F-0x0041E54C).</summary>
+    [InstallFact]
+    public void MarkedCreaturesAndHeartsAreRingedInWhite()
+    {
+        const uint white = 0xFFFFFFFF;
+        var rig = new Rig();
+        CreatureState marked = rig.Spawn("Knight", Rival, 8, 8);
+        rig.Spawn("Knight", Rival, 9, 9).SeenOnExploredGround = true;
+        HeroSlotRules.Mark(rig.World, marked, 1);
+        rig.Capture();
+        Assert.Empty(rig.Rings(white));
+
+        marked.SeenOnExploredGround = true;
+        for (int turn = 0; turn < 12; turn++)
+        {
+            rig.Tick();
+            MinimapMarker ring = Assert.Single(rig.Rings(white));
+            Assert.Equal((int)(rig.World.CurrentTick.Value % 10), ring.RadiusRasterPixels);
+            Assert.Equal((marked.PosX, marked.PosY), (ring.Position.X.Raw, ring.Position.Y.Raw));
+            Assert.Equal(ring.Position, Assert.Single(rig.Targets));
+        }
+
+        HeroSlotRules.Mark(rig.World, marked, 0);
+        rig.Capture();
+        Assert.Empty(rig.Rings(white));
+
+        byte heart = ManaRules.DungeonHeartTerrainId(rig.Database)!.Value;
+        for (int i = 0; i < 25; i++)
+        {
+            ref TileState tile = ref rig.World.Tile(1 + (i % 5), 1 + (i / 5));
+            ManaRules.SetTerrain(rig.World, rig.Database, ref tile, heart);
+            tile.OwnerPlayerId = Rival.Value;
+        }
+        HeroSlotRules.MarkKeeper(rig.World, Rival);
+        rig.Capture();
+        MinimapMarker middle = Assert.Single(rig.Rings(white));
+        Assert.Equal((CreatureState.CentreOf(3), CreatureState.CentreOf(3)), (middle.Position.X.Raw, middle.Position.Y.Raw));
+
+        rig.World.Player(Rival).Status = PlayerStatus.Conquered;
+        rig.Capture();
+        Assert.Empty(rig.Rings(white));
     }
 
     /// <summary>Q2397: the ring sits on the fight, grows a unit a turn, starts over at 32 and ends with turn 128
