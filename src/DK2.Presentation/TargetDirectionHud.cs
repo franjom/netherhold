@@ -17,7 +17,7 @@ public readonly record struct TargetDirection(HudRect Rect, Dk2Angle Turn, TileP
 /// press (<c>0x0041FCF0</c>). A line from the screen's middle to the target's place on the screen is cut with a
 /// border inset from the edges and round the minimap; a target inside it has no icon.</summary>
 /// <remarks>DK2 writes the middle as (320, 240) pixels and half the icon as 21, right at 640 x 480 only; ours is the
-/// 640 x 480 picture at any size (Q2464).</remarks>
+/// 640 x 480 picture at any size, by the owner's decision (Q2464).</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/functions/0041F600.md")]
 public sealed class TargetDirectionHud
 {

@@ -26,7 +26,7 @@ public static class MarkedTargets
             HeroSlot slot = slots[i];
             if (slot.Kind == HeroSlotKind.Creature)
             {
-                // A second slot of a creature that died still names it, but not its body (0x0041E40A, 0x0041F7D9).
+                // A second slot of a creature that died still names it, but not its body: DK2 wants thing kind 0 (0x0041E41E, 0x0041F7F1).
                 if (world.CreatureById(slot.CreatureId) is CreatureState creature && creature.SeenOnExploredGround
                     && !CreatureDeathRules.IsCorpse(creature))
                 {

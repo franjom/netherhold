@@ -20143,4 +20143,7 @@ player's alone, so ours asks `WorldState.LocalPlayerId`; no rule reads the flag,
 A creature that leaves a body frees its first slot when it dies (`0x00488396`-`0x004883CC`), as one removed outright does; a body is
 no target. `MarkedTargets` gives both overlays the same points.
 **Left out.** The slot's dword at `+3`, which nothing reads (Q1972); a dead creature's second slot passing to the next owner of its tag (Q2465).
-**Consequences.** Hash and snapshot 658. The icons use the screen's true middle, DK2's fixed 640 x 480 one is Q2464.
+**Consequences.** Hash and snapshot 658. The owner keeps our icons on the screen's true middle and their true half size,
+where DK2 has fixed 640 x 480 numbers (Q2464, 2026-12-30). Two more differences are ours and were not put to the owner: when an
+enlarged HUD covers the screen's middle the line starts inside the border; and the seen step skips held creatures and corpses,
+which DK2 does not test, with no effect found.

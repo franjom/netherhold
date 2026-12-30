@@ -255,7 +255,7 @@ public sealed class MinimapSignalTests
 
     /// <summary>The death bookkeeping frees the dead creature's first slot when its body is made (0x00488396-0x004883CC), not when the
     /// body goes: it keeps ring and icon while dying and its slot is free for the next mark. A second slot stays taken, and shows nothing:
-    /// the creature it names is gone (0x0041E40A, 0x0041F7D9).</summary>
+    /// the freed creature's kind is 9, not 0 (0x004B4B47, 0x0041E41E, 0x0041F7F1).</summary>
     [InstallTheory]
     [InlineData(false)]
     [InlineData(true)]
