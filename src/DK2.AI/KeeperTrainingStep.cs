@@ -213,7 +213,7 @@ public sealed class KeeperTrainingStep
             return (creature.StateId, creature.ResolvedStateId);
         }
 
-        int state = creature.CanPickUp ? DropLandingRules.LandingState : PreparedState;
+        int state = KeeperPrepared.StateOf(creature, _prepared);
         return (state, state);
     }
 

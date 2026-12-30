@@ -175,7 +175,7 @@ public sealed partial class KeeperAI
         budget = new KeeperResearchStep(view, State, _p, _rng, commands, readiness, prepared).Run(budget);
         if (budget > 0)
         {
-            Slap(view, commands, ref budget);
+            Slap(view, commands, prepared, ref budget);
         }
 
         // 14. The prisoner step (0x005006D0), then Sight of Evil, each while allowance remains.
@@ -254,7 +254,7 @@ public sealed partial class KeeperAI
             : new BuildArea(p.MaxBuildAreaMinX, p.MaxBuildAreaMinY, p.MaxBuildAreaMaxX, p.MaxBuildAreaMaxY);
     }
 
-    private void Slap(KeeperView view, List<PlayerCommand> commands, ref int budget)
+    private void Slap(KeeperView view, List<PlayerCommand> commands, HashSet<int> prepared, ref int budget)
     {
         foreach (KeeperCreatureView c in view.Creatures)
         {
@@ -264,6 +264,12 @@ public sealed partial class KeeperAI
             }
             // 0x00502F00: the activity code, health above half, the speed timer, then 1 in 100.
             if (c.OwnerPlayerId != PlayerId || c.ActivityCode != CreatureActivityRules.Slappable)
+            {
+                continue;
+            }
+            // One an earlier step lifted is in state 75 or 76, whose activity (0x00478A20) is another; an Imp's
+            // comes from its task instead.
+            if (prepared.Contains(c.Id) && !view.IsWorker(c))
             {
                 continue;
             }

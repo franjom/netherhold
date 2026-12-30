@@ -334,6 +334,54 @@ public class KeeperMoodRemediesTests
         Assert.Single(commands.OfType<DropCommand>());
     }
 
+    /// <summary>The slap step (0x00502F38) finds a creature the retreat put down in state 76, whose
+    /// activity is not the slappable one, so it draws nothing for it.</summary>
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(90, false)]
+    public void ACreatureTheRetreatMovedIsNotSlappedThatTurn(byte retreatHealth, bool slapped)
+    {
+        int slaps = 0;
+        for (ulong seed = 1; seed <= 1500; seed++)
+        {
+            WorldState world = KeeperWorld.World(Db);
+            Paint(world, KeeperWorld.LairFloor, 11, 11);
+            CreatureState creature = world.SpawnCreature(Db, KeeperWorld.FighterCreature, Keeper, new TilePos(14, 14));
+            creature.Health = creature.Health * 4 / 5;
+            var keeper = new KeeperAI(Keeper, KeeperWorld.Parameters(speed: 4) with { BARetreatHealth = retreatHealth }, new SimRandom(seed));
+
+            IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+
+            Assert.Equal(!slapped, commands.Any(c => c is TakeCreatureCommand));
+            slaps += commands.OfType<SlapCreatureCommand>().Count(c => c.CreatureId == creature.Id);
+        }
+
+        Assert.Equal(slapped, slaps > 0);
+    }
+
+    /// <summary>A full hand (0x004BC500) leaves the creature in state 75, which the permission does not
+    /// refuse (0x0048E6F6 asks for 76), so the next message asks for it again; nothing is dropped.</summary>
+    [Fact]
+    public void ACreatureAFullHandRefusedIsAskedForAgain()
+    {
+        (WorldState world, CreatureState creature) = Moody(AngerBucket.Lair);
+        Paint(world, KeeperWorld.LairFloor, 11, 11);
+        while (world.Player(Keeper).Hand.Count < HandRules.Capacity(Db))
+        {
+            CreatureState held = world.SpawnCreature(Db, KeeperWorld.FighterCreature, Keeper, new TilePos(5, 5));
+            held.InHand = true;
+            world.Player(Keeper).Hand.Add(HandItem.Of(held));
+        }
+
+        Post(world, PlayerMessageKind.CreatureUnhappy, AngerComplaint.NoLair, creature.Id);
+        Post(world, PlayerMessageKind.CreatureAngry, AngerComplaint.NoLair, creature.Id);
+        var keeper = new KeeperAI(Keeper, KeeperWorld.Parameters(speed: 4) with { UnhappyCreaturesHappy = true, AngryCreaturesHappy = true }, new SimRandom(7));
+
+        IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+
+        Assert.Equal(2, commands.OfType<TakeCreatureCommand>().Count(c => c.CreatureId == creature.Id));
+    }
+
     [Fact]
     public void TheWalkAcknowledgesAHandled17AndRetriesAnUnhandledOne()
     {

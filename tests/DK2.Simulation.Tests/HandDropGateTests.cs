@@ -522,6 +522,27 @@ public class HandDropGateTests
         }
     }
 
+    /// <summary>Neither our landing guard for a person's drop nor the tile keeps a computer keeper's
+    /// creature in the hand on a tile it cannot stand on; a live Heart's middle does.</summary>
+    [Theory]
+    [InlineData(4, 2, 0)]
+    [InlineData(9, 5, 1)]
+    public void AComputerKeepersDropMeetsOnlyTheHeartGate(int x, int y, int held)
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        Set(world, 4, 2, 4, 2, Dk2TerrainFixture.Rock, PlayerIds.Neutral);
+        Paint(db, world, RoomTypeId.DungeonHeart, 8, 4, 12, 8);
+        CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, new TilePos(2, 2));
+        goblin.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
+
+        new GameSimulation(db, world, 42, [new HandSystem()]).Tick(InputFrame.Of(DropCommand.ByComputerKeeper(Keeper, new TilePos(x, y))));
+
+        Assert.Equal(held, world.Player(Keeper).Hand.Count);
+        Assert.Equal(held == 1, goblin.InHand);
+    }
+
     [Fact]
     public void ARefusedDropStaysInTheHandAndTheCageIsRed()
     {

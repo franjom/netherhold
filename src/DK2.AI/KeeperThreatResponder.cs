@@ -293,8 +293,8 @@ public sealed class KeeperThreatResponder
 
     /// <summary>Pick up, and drop when the hand is predicted to take it (<c>0x004BCAE0</c>
     /// after <c>0x004BC500</c>); the creature then leaves this tick's candidates, as DK2's
-    /// does through its hand state. A pickup the full hand refuses leaves it where it stands,
-    /// and the next attempt may select it again.</summary>
+    /// does through its hand state. A pickup the full hand refuses leaves it in state 75,
+    /// which a withdrawal may select again and a reinforcement (group 3) may not.</summary>
     private void Move(KeeperCreatureView creature, TilePos to)
     {
         _commands.Add(new TakeCreatureCommand(_view.PlayerId, creature.Id));

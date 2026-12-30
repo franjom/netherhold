@@ -1037,7 +1037,8 @@ public sealed class HandSystem : ISimulationSystem
 
 
     /// <summary>Puts an object down where DK2's drop gate lets it (<see cref="HandRules.CanDrop"/>,
-    /// ADR-0526): allied ground, or any open tile for Call To Arms.</summary>
+    /// ADR-0526): allied ground, or any open tile for Call To Arms; a computer keeper's anywhere but on a
+    /// live Heart's platform (Q541).</summary>
     /// <remarks>A chicken or gold dropped onto a creature feeds or pays it at once
     /// (<see cref="DropDeliveryRules"/>, ADR-0217). Not implemented: the handler's
     /// branch giving a chicken to the keeper of the Hatchery it lands in, which the
