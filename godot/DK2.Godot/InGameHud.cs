@@ -205,6 +205,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
     private ClassicSoundMixer? _mixer;
     private LevelSoundDriver? _sound;
     private ClassicBattleTab? _battleTab;
+    private ClassicTargetDirections? _targetDirections;
     private ClassicOptionsPanel? _options;
     /// <summary>The save and load pages' list.</summary>
     private SaveSlotsView? _saves;
@@ -472,6 +473,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         AddChild(_world);
         _sources = new InstallHudSources(install);
         _art = new InstallBottomPanelArt(_sources, level.Database);
+        // The icons pointing to marked targets draw under every panel, and the panels take a press first.
+        _targetDirections = new ClassicTargetDirections { Name = "TargetDirections", WorldDragging = WorldDragging };
+        _targetDirections.Open(_art.Image);
+        _targetDirections.Glide += StartGlide;
+        AddChild(_targetDirections);
         // Add the panel base first so it draws underneath the other controls.
         _resourceView = new KeeperResourceView(level.Database, _viewer);
         _resources = new ClassicResourceHud { Name = "ResourceHud" };
@@ -1111,6 +1117,9 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _minimap!.Draw(_tools.SelectedCorner, _hudControls.OptionsVisible, MinimapHud.FixedFocus(_world!.Focus),
             drawn?.Heading ?? ClassicCamera.LevelStartYaw, drawn,
             _possession?.SettledPossessionCamera == true);
+        // The minimap's capture holds this turn's marked targets.
+        _targetDirections!.Draw(tabs, _model!.Collapsed, _worldView!.MarkedTargetPoints, MinimapHud.FixedFocus(_world!.Focus),
+            _possession?.SettledPossessionCamera == true ? null : drawn);
         // Draw the message tabs after the minimap.
         _options!.Draw();
         // Capture the save browser after the bottom panel and draw it after the options menu.
@@ -2267,6 +2276,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _battleTab.UiScale = scale;
         }
 
+        if (_targetDirections != null)
+        {
+            _targetDirections.UiScale = scale;
+        }
+
         if (_overview != null)
         {
             _overview.UiScale = scale;
@@ -2478,6 +2492,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 HudPointerPanel.BattleTab => _hud._battleTab != null && _hud._battleTab.ContainsPointer(_position),
                 HudPointerPanel.CreatureOverview => _hud._overview != null && _hud._overview.ContainsPointer(_position),
                 HudPointerPanel.OptionsMenu => _hud._options != null && _hud._options.ContainsPointer(_position),
+                HudPointerPanel.TargetDirections => _hud._targetDirections != null && _hud._targetDirections.ContainsPointer(_position),
                 HudPointerPanel.CreatureQuery => _hud._queryPanel != null && _hud._queryPanel.ContainsPointer(_position, _visibility),
                 _ => false,
             };
@@ -2634,6 +2649,11 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _battleTab.Clicked -= BattleTabClicked;
         }
 
+        if (_targetDirections != null)
+        {
+            _targetDirections.Glide -= StartGlide;
+        }
+
         if (_window != null && IsInstanceValid(_window))
         {
             _window.WindowInput -= ReadPress;
@@ -2648,7 +2668,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             _saveLoad.Submit -= SaveLoadSubmitted; _saveLoad.HudAction -= ApplyHudAction;
         }
         if (_optionsPages != null) { _optionsPages.Applied -= ApplySettings; _optionsPages.SaveRequested -= SaveSettings; }
-        _battleTab = null; _battles = null; _options = null; _saveLoad = null; _saves = null; _fullMap = null;
+        _battleTab = null; _targetDirections = null; _battles = null; _options = null; _saveLoad = null; _saves = null; _fullMap = null;
         _minimap = null; _worldView = null; _pointerPick = null;
         if (_scriptedView != null)
         {

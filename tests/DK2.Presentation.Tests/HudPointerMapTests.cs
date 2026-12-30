@@ -66,12 +66,12 @@ public sealed class HudPointerMapTests
     [Fact]
     public void PanelsAreAskedInUnitysRunnerOrderAndTheFirstHitStops()
     {
-        // DungeonRunner.PointerOverHud's order before the move.
+        // DungeonRunner.PointerOverHud's order before the move; the target directions came after it.
         HudPointerPanel[] unity =
         [
             HudPointerPanel.Minimap, HudPointerPanel.HoverHud, HudPointerPanel.ResourceStrip, HudPointerPanel.GameOptions,
             HudPointerPanel.BottomPanel, HudPointerPanel.MessageTabs, HudPointerPanel.BattleTab, HudPointerPanel.CreatureOverview,
-            HudPointerPanel.OptionsMenu, HudPointerPanel.CreatureQuery,
+            HudPointerPanel.OptionsMenu, HudPointerPanel.TargetDirections, HudPointerPanel.CreatureQuery,
         ];
         var asked = new List<HudPointerPanel>();
         HudPointerMap.Over(new Panels(null, asked), fullMapVisible: false, queryHasTarget: true, modal: false);

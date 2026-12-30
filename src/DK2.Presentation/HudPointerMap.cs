@@ -16,6 +16,8 @@ public enum HudPointerPanel : byte
     BattleTab,
     CreatureOverview,
     OptionsMenu,
+    /// <summary>The icons pointing to marked targets, asked after the GUI (<c>0x00403D4B</c>).</summary>
+    TargetDirections,
     /// <summary>Asked last, and only behind <see cref="HudPointerMap.Over{TPanels}"/>'s query gate.</summary>
     CreatureQuery,
 }
