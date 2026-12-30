@@ -307,7 +307,7 @@ public partial class ClassicMinimap : Node
     }
 
     /// <summary>A PNG as Godot RGBA8, its stored bytes (no colour-space chunk applied: docs/TRAPS.md).</summary>
-    private static Image Decode(byte[] png)
+    internal static Image Decode(byte[] png)
     {
         var image = new Image();
         if (image.LoadPngFromBuffer(PngChunks.WithoutColourSpace(png)) != Error.Ok)

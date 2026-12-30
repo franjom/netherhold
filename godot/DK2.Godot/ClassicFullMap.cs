@@ -67,6 +67,8 @@ public partial class ClassicFullMap : Node
             _previewImage = new TextureRect { Name = "PreviewImage", MouseFilter = Control.MouseFilterEnum.Ignore,
                 Texture = _previewViewport.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
             AddChild(_previewImage);
+            // Under the glass pane.
+            MoveChild(_previewImage, _front!.GetIndex());
         }
         _previewViewport.Size = new Vector2I((int)preview.Size.X, (int)preview.Size.Y);
         _previewViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
@@ -97,8 +99,9 @@ public partial class ClassicFullMap : Node
     /// <param name="minimap">The class grid's source, which the minimap captures.</param>
     /// <param name="font">The legible bitmap font for a screen height (the legend).</param>
     /// <param name="playerName">A player's name by id (the legend).</param>
-    /// <param name="image">A catalogue image by name (the room icons).</param>
-    public void Open(MinimapHud minimap, Func<int, BitmapFont> font, Func<byte, string> playerName, Func<string, RgbaImage> image)
+    /// <param name="image">A catalogue image by name (the room icons and the glass pane).</param>
+    /// <param name="png">A PNG of the engine-texture archive by name (the stone frame and the rock).</param>
+    public void Open(MinimapHud minimap, Func<int, BitmapFont> font, Func<byte, string> playerName, Func<string, RgbaImage> image, Func<string, byte[]> png)
     {
         if (_hud != null)
         {
@@ -111,17 +114,28 @@ public partial class ClassicFullMap : Node
             throw new ArgumentNullException(nameof(image));
         }
 
+        if (png is null)
+        {
+            throw new ArgumentNullException(nameof(png));
+        }
+
         _hud = new FullMapHud(minimap.Palette, minimap.MapWidth, minimap.MapHeight);
         _hud.SetLegend(font, playerName, roomIcons: true);
         _pixels = new FullMapImage(minimap.MapWidth, minimap.MapHeight);
         _image = Image.CreateEmpty(minimap.MapWidth, minimap.MapHeight, false, Image.Format.Rgba8);
         _texture = ImageTexture.CreateFromImage(_image);
-        _back = new HudCanvas { Name = "Back", Load = image, Visible = false };
+        _back = new HudCanvas { Name = "Back", Load = name => Picture(png(name)), Visible = false };
         AddChild(_back);
         _mapNode = new Node2D { Name = "Map", Visible = false };
         AddChild(_mapNode);
         _front = new HudCanvas { Name = "Front", Load = image, Visible = false };
         AddChild(_front);
+    }
+
+    private static RgbaImage Picture(byte[] png)
+    {
+        using Image image = ClassicMinimap.Decode(png);
+        return new RgbaImage(image.GetWidth(), image.GetHeight(), image.GetData());
     }
 
     public void SetVisible(bool visible)

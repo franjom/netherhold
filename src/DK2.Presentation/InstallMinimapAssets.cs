@@ -30,8 +30,14 @@ public sealed class InstallMinimapAssets : IMinimapAssets
     /// <summary>Only the palette strip's PNG (<see cref="PalettePng"/>), for a host that draws no minimap art.</summary>
     public static byte[] PalettePngOf(string install)
     {
+        return PngOf(install, PaletteEntry);
+    }
+
+    /// <summary>A PNG stored in the install's <c>EngineTextures.WAD</c>, as the full map's pictures are.</summary>
+    public static byte[] PngOf(string install, string entry)
+    {
         using var archive = WadArchive.Open(Path.Combine(install, "Data", "EngineTextures.WAD"));
-        return archive.Extract(PaletteEntry);
+        return archive.Extract(entry);
     }
 
     /// <summary>The minimap's art from the install. <paramref name="loadTexture"/>, when given,
