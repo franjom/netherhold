@@ -117,14 +117,15 @@ public sealed record GameSessionRequest
 
     /// <summary>The confirmed options action: Restart reloads the level with its return page;
     /// Return to Menu selects the campaign map, MPD selection or main page for the session.
-    /// This overload supplies no continuation state; use the result-state overload for MPD results.
+    /// This overload supplies no continuation state; use the result-state overload for a level played on.
     /// Quit and <see cref="ClassicSessionAction.None"/> request no session.</summary>
     public static GameSessionRequest? ForSessionAction(ClassicSessionAction action, SessionContext context)
     {
         return ForSessionAction(action, context, default);
     }
 
-    /// <summary>MPD options return to results after continuation, otherwise to selection (0x004205B0).</summary>
+    /// <summary>A level played on after its result returns to the results page, any other to the campaign map or the MPD
+    /// selection (0x004206E6, 0x00420728).</summary>
     public static GameSessionRequest? ForSessionAction(ClassicSessionAction action, SessionContext context, HudResultState result)
     {
         if (context is null)
@@ -132,7 +133,8 @@ public sealed record GameSessionRequest
             throw new ArgumentNullException(nameof(context));
         }
 
-        FrontEndPage menuPage = context.LaunchedFromFrontEnd ? FrontEndPage.CampaignMap : FrontEndPage.None;
+        FrontEndPage menuPage = !context.LaunchedFromFrontEnd ? FrontEndPage.None
+            : result.Continued ? FrontEndPage.CampaignResults : FrontEndPage.CampaignMap;
         if (context.Mode == GameSessionMode.MyPetDungeon)
         {
             menuPage = result.Continued ? FrontEndPage.PetDungeonResults : FrontEndPage.PetDungeon;

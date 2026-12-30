@@ -58,6 +58,16 @@ public sealed class GameSessionRequestTests
     }
 
     [Theory]
+    [InlineData(FrontEndPage.CampaignResults, FrontEndPage.CampaignResults)]
+    [InlineData(FrontEndPage.None, FrontEndPage.None)]
+    public void ACampaignLevelPlayedOnReturnsToTheResultsPage(FrontEndPage returnPage, FrontEndPage opened)
+    {
+        var context = new SessionContext("Level1", GameSessionMode.Campaign, returnPage);
+        Assert.Equal(GameSessionRequest.FrontEnd(opened),
+            GameSessionRequest.ForSessionAction(ClassicSessionAction.ReturnToMenu, context, new HudResultState(Continued: true)));
+    }
+
+    [Theory]
     [InlineData(false, false, FrontEndPage.PetDungeon)]
     [InlineData(true, false, FrontEndPage.PetDungeon)]
     [InlineData(false, true, FrontEndPage.PetDungeonResults)]
