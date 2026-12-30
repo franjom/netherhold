@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **26/100**. Earlier Q2134 is not counted.
+- Merged: **27/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -244,7 +244,7 @@
 |046|slice-23|Q1533; [0048CC90](../research/functions/0048CC90.md)|candidate|
 |047|slice-18|Q1640; [00459DE0](../research/functions/00459DE0.md)|candidate|
 |048|slice-19|Q974; [004A3840](../research/functions/004A3840.md)|candidate|
-|049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|review ready — south-turn coverage and stamp reviewed at 8faa254a; awaiting Claude APPROVE; Q1290 remains open|
+|049|slice-09|Q1290; [004A0770](../research/functions/004A0770.md)|merged aa0876731 after b47 APPROVE; owned worktree, branch and build outputs removed|
 |050|slice-11|Q1346; [004ECB70](../research/functions/004ECB70.md)|candidate|
 |051|slice-20|Q1571; [00451FD0](../research/functions/00451FD0.md)|candidate|
 |052|pilot|Q982; [0048E6A0](../research/functions/0048E6A0.md)|candidate|
