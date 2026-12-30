@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **33/100**. Earlier Q2134 is not counted.
+- Merged: **34/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -23,7 +23,7 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 073 lair first-slab ranking
-- SDK ACCEPTED; source checkpoint `6561a2c35197aa659fd57240b04f4e9c4d6510e5`, tree `67ca9774f5f9a5d40245b9b228324aa48007b754`, originally based on held master `d7b2f19e425043d1487f37d24b11fd7ff3783814`. Integration target is re-held master `500c5f09b98aaf337185c68a56f4303c1866345b` after b47 REVISE of `7391f638c7801f86f1fbe0419b219d978a6a0b94`. Under final review, not merged; counter remains33/100. The new final head requires b47 full gates, Level1 seeds1-3 and independent replays, then exact-head APPROVE.
+- Accepted and merged locally at exact `81367985c72e3100150e1d53e784875238dc4136` onto `500c5f09b98aaf337185c68a56f4303c1866345b`, after b47 APPROVE `0dc6ee7b-2480-4755-92b8-55a9d81927ec`; counter34. Source checkpoint `6561a2c35197aa659fd57240b04f4e9c4d6510e5`. No push; the owner's three existing files were preserved.
 - Qwen owns the product Lair correction and regression, with no supervisor product implementation rescue. The SDK accepted3/3 result is unchanged by the later test-harness repair. Cycle1: meaningful whole-original red,244 passed/1 selection failure. Cycles2/3:245 focused,4 style and3 license passed; manual resume1 corrected overclaiming finder comments only. Baseline fixture and regression oracle are unchanged.
 - After b47 independently diagnosed set-deduplication of equal commands, the supervisor replaced exactly two `Except(cache)` calls in `ComputerKeepersTests` with a type-filtering `Where`, preserving duplicate replay commands. Independent `review_qwen073` APPROVED the test-only repair; assertions, ticks, seed and level are unchanged. Parent validation passed2 replay theories,4 style and3 license tests (`harness-validation.json`). The72 incoming UI/docs/Presentation paths and this repair are disclosed in `harness-ui-integration.json`; all6 core Lair source/test hashes remain identical.
 - Independent source review APPROVED the matched665 checkpoint and native ranking point. The regression exercises the public acquisition service through `RequestedLairAttempt.Execute` and real `GameSimulation` movement/sleep turns; it proves no automatic idle/sleep scheduler or native-runtime equivalence. [004E0470](../research/functions/004E0470.md) retains PARTIAL/STRONGLY INFERRED and Q1825/Q1828.
@@ -31,6 +31,8 @@
 - Independent renewals were applied exactly once:16 records at the source checkpoint,2ok/14not-ok,60 remaining gap lines; only Q1824 closes. `renewals-apply.json` verifies all2537 frozen inputs were unchanged at the original stamp application; the later UI/test integration above is outside that historical freeze proof. The16 stamps remain bound to `6561a2c35`, without a new reading or gap change; `renewals-665.txt` SHA-256 `d2b0f8fae962b59974bf139f2f8ccf6dbe1db199b55856387afb0b10620bde51` preserves the independent sheet and CSV pointers.
 - b47 campaign receipt `77e74380` records a fresh detached build, clean before/after, base ancestry and three Completed/Won/ReachedPickup seeds with byte-equal independent replays. Counts, final hashes and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). This receipt is not merge approval.
 - Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-073-q1824-7f69690fbcd2\run`; SDK provenance is `result.json` and the cycle receipts, protocol/stamp/documentation receipts are in `supervisor-audit`. Campaign: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q073-campaign\campaign-receipt.json`, SHA-256 `5876609c2d504c53fcba3c836404435acac32af92184fe3890addf408f94e6f6`.
+- Final b47 gates on `81367985`: build0/0, Simulation7213, Behavior926/5skipped, Presentation4317, Tools292 and license3 passed; KB4190/0stale/1inheritedunverified; docs/diff clean. Fresh campaigns reproduced all three prior final hashes with byte-equal replays; b47 retained the existing proof metadata. Receipt: `scratchpad/q073r2-campaign/campaign-receipt.json` under the Claude runtime above.
+- Owned checkout/branch/Git admin/ref/reflog removed:9108 paths/192234642 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
 - Next allocated task:074/Q1885, the slab-selection subset in `RatRules`; not started.
 
 ## 072 finite-seam mining rounding
@@ -328,7 +330,7 @@
 |071|batch|Q1558, Q1511|rejected3/3, no production implementation; coordinator owns both; [outcome](#070-carry-and-call-to-arms-batch)|
 |072|slice-17|Q1595; [004971D0](../research/functions/004971D0.md)|accepted/merged after b47 approval; original SDK rejected3/3; owned checkout removed; count33; [state](#072-finite-seam-mining-rounding)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
-|073|—|Q1824; [004E0470](../research/functions/004E0470.md)|SDK accepted; source/campaign/stamps verified; final review pending, not merged; [state](#073-lair-first-slab-ranking)|
+|073|—|Q1824; [004E0470](../research/functions/004E0470.md)|accepted/merged after b47 approval; SDK accepted; harness repair reviewed; owned checkout removed; count34; [state](#073-lair-first-slab-ranking)|
 |074|—|Q1885; RatRules slab-selection subset|allocated, not started|
 |075|slice-12|Q1427; [00466080](../research/functions/00466080.md)|candidate|
 |076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
