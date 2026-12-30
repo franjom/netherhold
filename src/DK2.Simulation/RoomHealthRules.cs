@@ -255,6 +255,7 @@ public static class RoomHealthRules
                 Systems.CombatPitSystem.Reset(context, mergedPit);
             }
             SlabChain.ObserveCaptureMerges(world, room);
+            SlabChain.RelinkCaptureMerges(world, room);
         }
         TileWorkOutcome outcome = applied == RoomHealthOutcome.TookOver
             ? TileWorkOutcome.Transformed

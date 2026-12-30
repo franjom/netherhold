@@ -676,6 +676,44 @@ public static class SlabChain
         }
     }
 
+    /// <summary>The state half of <c>0x004EC900</c>: a taken room that now touches same-type,
+    /// same-owner rooms keeps its own chain and takes theirs in behind its tail, each piece in
+    /// its own order (<c>0x004ECB70</c>); the merged room's <see cref="TileState.SlabOrder"/> is
+    /// re-stamped to that order. With nothing to merge it writes nothing, as the original's walk
+    /// does, and it writes only the order — the size-change stamp is its own clause (Q1343).</summary>
+    internal static void RelinkCaptureMerges(WorldState world, RoomInstance room)
+    {
+        List<int> chain = [.. Order(world, room)];
+        var taken = new HashSet<int>(chain);
+        byte terrain = world.TileAtIndex(chain[0]).TerrainId;
+        PlayerId owner = world.TileAtIndex(chain[0]).OwnerPlayerId;
+        for (int i = 0; i < chain.Count; i++)
+        {
+            for (int d = 0; d < Dx.Length; d++)
+            {
+                int n = Neighbour(world, chain[i], d);
+                if (n < 0 || taken.Contains(n) || !Same(world, n, terrain, owner))
+                {
+                    continue;
+                }
+
+                List<int> other = Fill(world, n, terrain, owner, taken);
+                Sort(world, other);
+                chain.AddRange(other);
+            }
+        }
+
+        if (chain.Count == room.TileIndices.Count)
+        {
+            return;
+        }
+
+        foreach (int tile in chain)
+        {
+            world.TileAtIndex(tile).SlabOrder = world.NextSlabOrder++;
+        }
+    }
+
     /// <summary>The room's <c>GameTickLastOnChangeSize</c> (<c>room+0x9F</c>); every tile of a room
     /// carries the stamp of its last rebuild.</summary>
     public static long SizeChangedTick(WorldState world, RoomInstance room)

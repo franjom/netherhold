@@ -19,6 +19,8 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**662** - `0xFE4FA74BAE0293DE`. FormatVersion also 662. Q1343 stores the captured room's chain before the absorbed chains at conversion takeover ([004EC900](functions/004EC900.md), [004ECB70](functions/004ECB70.md)); later sales replay that order ([004ED7B0](functions/004ED7B0.md)). No fields added; saves and journals from 661 are refused. The STRICT500 literal is measured.
+
 **661** - `0x3F11672E5D7B5D65`. FormatVersion also 661. Keepers are told what DK2 tells them of pay day and unpaid wages (Q1277, Q1479), crates (Q1500), Specials (Q1277, Q1284), a lost or taken Mana Vault (Q1277), rooms a hero knocks down (Q1439), a room drag beyond their gold (Q1591), research (Q1461) and the King (Q1754). New hashed field: the player's deadline for the no-gold message. A message's tab state is saved and not hashed (Q2390). Saves and journals from 660 are refused.
 
 **660** - `0xF2741FF0796AD07F`. FormatVersion also 660. Two rule changes. A body used by Raise Dead is destroyed like any other body, on a later pass of the same turn (Q2360, Q2466; [004B7830](functions/004B7830.md)). Creatures the game ends itself (sacked, an Imp given back, taken by the Reaper, dead in prison, a caught thief) go through the counted death without leaving a body (Q1653, Q2468; [00487C70](functions/00487C70.md)). The pin moves with the version number only: both changes passed the previous pin. No fields added; saves and journals from 659 are refused.

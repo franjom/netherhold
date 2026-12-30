@@ -346,6 +346,54 @@ public class RoomConversionTests
             RoomHealthRules.Health(world, Db, room));
     }
 
+    // ---- the merge with the captor's own room (Q1343) ----------------------
+
+    /// <summary>
+    /// A conversion beside the captor's own room of the same type merges into one room, and
+    /// DK2 keeps the captured room's chain: the absorbed captor's chain is appended behind its
+    /// tail (0x004EC900, 0x004ECB70), each piece keeping its own order. Here the captor's room
+    /// holds the LOWER tile indices, so a per-tile sort of the merged room would put the
+    /// captor's tiles first — which is the behavior this test catches.
+    /// </summary>
+    [Fact]
+    public void HYPOTHESIS_AConversionBesideTheCaptorsOwnRoomKeepsTheCapturedChainAheadOfTheAbsorbedChains()
+    {
+        WorldState world = World();
+
+        // The captor's own Treasury at the lower tile indices, and the rival's captured
+        // Treasury touching its east edge: the sequence that makes the merge happen.
+        Paint(world, RoomTypeId.Treasury, 5, 5, 2, 1, Keeper);
+        Paint(world, RoomTypeId.Treasury, 7, 5, 2, 1, Rival);
+
+        int captorWest = (5 * world.Width) + 5, captorEast = (5 * world.Width) + 6;
+        int capturedWest = (5 * world.Width) + 7, capturedEast = (5 * world.Width) + 8;
+        Assert.Equal([captorWest, captorEast], SlabChain.Order(world, RoomAt(world, 5, 5)));
+        Assert.Equal([capturedWest, capturedEast], SlabChain.Order(world, RoomAt(world, 7, 5)));
+        Assert.Equal(Keeper, RoomAt(world, 5, 5).OwnerPlayerId);
+        Assert.Equal(Rival, RoomAt(world, 7, 5).OwnerPlayerId);
+
+        var sim = new GameSimulation(Db, world, seed: 1, [new Systems.TileWorkSystem()]);
+        for (int i = 0; i < 30; i++)
+        {
+            world.QueueWork(7, 5, TileWorkKind.ConvertRoom, Keeper);
+            sim.Tick(InputFrame.Empty);
+        }
+
+        // The conversion completed whole before the chain is judged: one four-tile room,
+        // every tile the captor's, nothing half-taken.
+        for (int x = 5; x <= 8; x++)
+        {
+            Assert.Equal(Keeper, world.Tile(x, 5).OwnerPlayerId);
+            Assert.Equal(Dk2TerrainFixture.TreasuryTerrain, world.Tile(x, 5).TerrainId);
+        }
+        RoomInstance merged = RoomAt(world, 7, 5);
+        Assert.Equal(4, merged.TileCount);
+        Assert.Equal(Keeper, merged.OwnerPlayerId);
+
+        // The captured chain survives ahead of the absorbed one, not the per-tile sort.
+        Assert.Equal([capturedWest, capturedEast, captorWest, captorEast], SlabChain.Order(world, merged));
+    }
+
     [Fact]
     public void TheNeutralRateIsChosenByTheWorkedTilesOwner()
     {
