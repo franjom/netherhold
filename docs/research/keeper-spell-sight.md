@@ -38,7 +38,8 @@ The later health20 callback takes a separate effect0xE8 path.
 [00517480](functions/00517480.md) and [00527150](functions/00527150.md) deliver
 command13 to [00448580](functions/00448580.md). The consumer extracts duration
 and radius, caps the radius at7, converts position to tiles and calls
-[00441510](functions/00441510.md); it also creates presentation effect0x2D.
+[00441510](functions/00441510.md); it also creates presentation effect0x2D
+(ours: `VisibilityEventSink`, Q2436).
 
 There is one active region on this presentation object. A new cast replaces it,
 requests redraw of the previous region, and stores start `+0x139F` from

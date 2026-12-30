@@ -385,12 +385,12 @@ in [camera-possession-guards.md](camera-possession-guards.md). It drives three p
   (`LevelTextTable`), over opaque bars, in the DungeonKeeperII TTF or DK2's bitmap font (Q608);
 - action 26 glides the keeper camera's focus;
 - Escape and Space skip.
+- Godot only: the camera icon at the top right (`0x0041A190`, `LetterboxHud`, Q2427).
 
 **Not built:**
 - the moves a skip also finishes (`+0xDFA`, `+0xE20`), and action 27;
 - condition 72 waiting out action 26's glide (at most 500 ms, two ticks);
 - the overflow scroll;
-- `0x0041A190` (unread; a camera icon shows at the top right in the owner's capture);
 
 **Deviations:**
 - The simulation measures the path in game ticks, where DK2 measures wall clock.

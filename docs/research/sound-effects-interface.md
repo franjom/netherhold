@@ -169,8 +169,8 @@ STRONGLY INFERRED (disassembly). Both are nonpositional, handle 0, in `options` 
 [Options_SelectLoadFile](../research/functions/0042A7D0.md) stores the chosen path and sets the interface word `+0x3990`; the interface's per-frame
 update ([0x004039A0](../research/functions/004039A0.md), site `0x00403EA6`) hands the path to the session object (virtual `+0x2C` of the object
 at interface `+0x53`) and asks `0x341`. The same two entries are the slot-22 lists' scroll-bar arrows (parts 3 and 4, section 1.1), so the up arrow and a load share
-`0x341`, the down arrow and a save `0x33C`. Waits: the in-game Save and Load pages (menus 23 and 24) are not built
-([options-menu.md](options-menu.md)); `InGameOptionsPage` has none of them.
+`0x341`, the down arrow and a save `0x33C`. Ours plays the save's sound with its Mentor line (`LevelSoundDriver.SaveSubmitted`, Q2434); the load's is not
+played (Q2454).
 
 ## 7. The speech line and its duck
 
@@ -233,7 +233,7 @@ the tablet is done, the latch between them. The Battle tab's three buttons are b
 | tab scroll `0x32B`, `0x32C` | built with the fly-in (ADR-0774) |
 | blades `0x30F` (`0x00412AF3..0x00412BA7`) | waits: why the repeated request is heard once (Q775) |
 | front-end map `0x32A` | built now |
-| options `0x33C`, `0x341` | waits: in-game Save and Load pages |
+| options `0x33C`, `0x341` | save built (Q2434); load not (Q2454) |
 | speech and music tests `0x345`, `0x346`, `0x31D` | built now (front end and in game), on a thumb grab; the slot-27 table press is silent |
 | mana `0xF` | silent: no group in any Global map; nothing to build |
 | `0x1` (`0x004B9BD6`) | built now (`ReaperReadinessVoice`) |
