@@ -218,17 +218,22 @@ public sealed partial class KeeperAI
 
     private void CreateImps(KeeperView view, List<PlayerCommand> commands, ref int budget)
     {
-        if (view.Availability(AvailabilityKind.Spell, 4) != 3)
-        {
-            return;
-        }
-
         int imps = view.ImpCount;
         int perTiles = Math.Max(1, (int)_p.TilesPerImpRatio);
         if (imps >= _p.MaximumImps || imps >= view.OwnedTiles / perTiles)
         {
             return;
         }
+
+        // Two tiles off the Heart's middle on each axis, a corner of the Heart: x's sign is drawn
+        // first (0x00500EFD), then y's (0x00500F27), before the availability is asked (0x00500F89).
+        int offX = _rng.NextInt(2) == 0 ? 2 : -2;
+        int offY = _rng.NextInt(2) == 0 ? 2 : -2;
+        if (view.Heart is not { } heart || view.Availability(AvailabilityKind.Spell, 4) != 3)
+        {
+            return;
+        }
+
         // 0x004BBD30's own cost test (0x004BB8A0: cost at most the mana), predicted as the
         // simulation's Create Imp will price it; a refused cast spends no allowance in DK2.
         int cost = ImpSupplyRules.CreateImpBaseCost(view.Database)
@@ -238,7 +243,7 @@ public sealed partial class KeeperAI
             return;
         }
 
-        commands.Add(new CreateImpCommand(PlayerId));
+        commands.Add(new CreateImpCommand(PlayerId, new TilePos(heart.X + offX, heart.Y + offY)));
         budget--;
     }
 

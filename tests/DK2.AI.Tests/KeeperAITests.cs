@@ -258,6 +258,24 @@ public class KeeperAITests
         Assert.Contains(commands, c => c is CreateImpCommand);
     }
 
+    /// <summary>A bought Imp lands two tiles off the Heart's middle on each axis, each sign drawn
+    /// (0x00500EFD-0x00500F9F), and so at one of a Heart's four corners.</summary>
+    [Fact]
+    public void ABoughtImpLandsAtADrawnCornerOfTheHeart()
+    {
+        KeeperAIParameters p = KeeperWorld.Parameters(maxImps: 4) with { TilesPerImpRatio = 10 };
+        var seen = new HashSet<TilePos?>();
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            WorldState world = KeeperWorld.World(Db);
+            seen.Add(new KeeperAI(KeeperWorld.Keeper, p, new SimRandom(seed)).Think(Db, world).OfType<CreateImpCommand>().Single().At);
+        }
+
+        TilePos heart = KeeperWorld.HeartAt;
+        Assert.Equal(4, seen.Count);
+        Assert.All(seen, at => Assert.Equal((2, 2), (Math.Abs(at!.Value.X - heart.X), Math.Abs(at.Value.Y - heart.Y))));
+    }
+
     [Fact]
     public void CampaignUnlocksAreReadFromCurrentPlayerAvailability()
     {
