@@ -420,6 +420,21 @@ public sealed class CampaignResultFlowTests : IDisposable
         Assert.True(Frame(rig, space: true));
     }
 
+    /// <summary>Interface_DrawOverlay draws the subtitle or the result's line, never both (0x0040404F-0x00404060): with a result
+    /// no subtitle shows, a loss and a win carried on with Escape included, except in My Pet Dungeon.</summary>
+    [Theory]
+    [InlineData(GameMode.Campaign, PlayerStatus.Playing, true)]
+    [InlineData(GameMode.Campaign, PlayerStatus.Won, false)]
+    [InlineData(GameMode.Campaign, PlayerStatus.Lost, false)]
+    [InlineData(GameMode.Skirmish, PlayerStatus.Conquered, false)]
+    [InlineData(GameMode.MyPetDungeon, PlayerStatus.Won, true)]
+    public void NoSubtitleShowsOnceThePlayerHasAResult(GameMode mode, byte status, bool shows)
+    {
+        WorldState world = Simulation(mode).World;
+        world.Player(Viewer).Status = status;
+        Assert.Equal(shows, CampaignResultFlow.ShowsSubtitle(world, Viewer));
+    }
+
     [Fact]
     public void BeforeTheVerdictSpaceDoesNothing()
     {

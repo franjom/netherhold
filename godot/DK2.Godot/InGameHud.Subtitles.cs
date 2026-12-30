@@ -28,14 +28,14 @@ public partial class InGameHud
 
     private void DrawSubtitles()
     {
-        if (_subtitle == null || _scriptedView == null)
+        if (_subtitle == null || _scriptedView == null || _simulation == null)
         {
             return;
         }
 
         Vector2 size = GetViewport().GetVisibleRect().Size;
         int width = (int)size.X, height = (int)size.Y;
-        string? text = _scriptedView.Subtitle;
+        string? text = CampaignResultFlow.ShowsSubtitle(_simulation.World, _viewer) ? _scriptedView.Subtitle : null;
         _subtitle.Show(text == null ? null : SubtitleFont(height), text, SubtitleLayout.SpeechBox(width, height), 1f);
     }
 

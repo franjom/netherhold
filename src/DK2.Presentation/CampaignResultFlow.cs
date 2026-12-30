@@ -211,6 +211,18 @@ public sealed class CampaignResultFlow
             : text?.Invoke(DebriefOrContinueTextId) ?? "Press Space to go to Debriefing Screen or Escape to continue.";
     }
 
+    /// <summary>Whether a spoken line's subtitle may show: until the player has a result, and always in My Pet Dungeon
+    /// (<c>0x0040404F</c>-<c>0x00404060</c>). With a result DK2 draws the result's line there, or nothing.</summary>
+    public static bool ShowsSubtitle(WorldState world, PlayerId viewer)
+    {
+        if (world is null)
+        {
+            throw new ArgumentNullException(nameof(world));
+        }
+
+        return world.Player(viewer).Status == PlayerStatus.Playing || world.GameMode == GameMode.MyPetDungeon;
+    }
+
     /// <summary>0x004BE630's shared tail for each player as its verdict is sampled, in verdict order (the turn it
     /// ended, then the player id).</summary>
     private void RecordLevelStatistics(WorldState world, GameDatabase database)
