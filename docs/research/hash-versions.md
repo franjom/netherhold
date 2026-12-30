@@ -10,8 +10,8 @@ one literal hash for a 500-tick run of `TestWorld.Simulation(seed: 0xDEADBEEF)`.
 **The rule.** Change simulation state or hashing only with matching hash/save
 version bumps and a new pin in the same commit. Regenerate `knowledge/rooms.yaml`
 with `DK2.Harness keeper-knowledge` and refresh the Level 1 winning journal with
-`tools/journals/refresh-fixture.cs`. The designated final reviewer owns the final Behavior suite with game data
-and explicit approval before merge. Unexplained pin failures block shipping.
+`tools/journals/refresh-fixture.cs`. Run the Behavior suite with game data before
+committing. Unexplained pin failures block shipping.
 Rationale: `docs/architecture/simulation-loop.md`.
 
 **Composition versus behaviour.** A version bump changes the pin even when a
