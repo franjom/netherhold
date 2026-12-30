@@ -64,8 +64,9 @@ public sealed class CameraViews
     }
 
     /// <summary>The camera over <paramref name="focus"/> as a saved game keeps it (<c>0x004499A0</c>). DK2 keeps a running
-    /// move, <paramref name="glide"/> or timed zoom with its end on the system's clock, which has passed by the load, so the first
-    /// frame then puts it at its target (<c>0x0044CA56</c>-<c>0x0044CA70</c>); ours keeps the target.</summary>
+    /// move, <paramref name="glide"/> or timed zoom with its end on the system's clock, so after a load the
+    /// first frame puts it at its target (<c>0x0044CA56</c>-<c>0x0044CA70</c>), except after a restart of the computer, when it creeps
+    /// there. Ours keeps the target.</summary>
     public SavedCamera Save(Vector3 focus, CameraGlide glide)
     {
         if (glide is null)

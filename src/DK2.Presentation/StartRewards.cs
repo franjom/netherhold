@@ -57,7 +57,7 @@ public sealed class StartRewards
         return bytes;
     }
 
-    /// <summary>The tab an item flies to (the table at <c>0x0068EB70</c>). A talisman goes to another panel in DK2; no
+    /// <summary>The tab an item flies to (the table at <c>0x0068EB70</c>). A talisman (30, 49 to 51) goes to another panel in DK2; no
     /// shipped level opens with one.</summary>
     public static BottomPanelCategory TabOf(byte item)
     {

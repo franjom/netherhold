@@ -73,7 +73,7 @@ public class CameraViewsTests
         Assert.Equal(focus.Y, other._controls.Advance(back, ClassicCameraKeys.Right, TimeSpan.FromMilliseconds(44)).Y);
     }
 
-    // The end of a timed zoom or glide is on the system's clock and has passed by the load (0x0044CA56-0x0044CA70).
+    // The end of a timed zoom or glide is on the system's clock, so a load finds it passed (0x0044CA56-0x0044CA70).
     [Fact]
     public void ASaveDuringAGlideAndAZoomKeepsWhereTheyEnd()
     {

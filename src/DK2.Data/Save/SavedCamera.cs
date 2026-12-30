@@ -7,7 +7,8 @@ using System.Buffers.Binary;
 namespace DK2.Data.Save;
 
 /// <summary>The keeper's camera in a saved session: DK2 saves its camera's whole state (<c>0x004499A0</c>, read back by
-/// <c>0x004499E0</c>), of which ours needs the focus and zoom in 1/4096 tile, the yaw and the view.</summary>
+/// <c>0x004499E0</c>), of which ours keeps the focus and zoom in 1/4096 tile, the yaw and the view.
+/// The followed creature, the letterbox count and a running path are not kept (Q2457).</summary>
 /// <param name="View">The camera mode: 3 Isometric, 4 Oblique, 5 Top Down.</param>
 public sealed record SavedCamera(int X, int Y, int Height, int Zoom, ushort Yaw, byte View)
 {

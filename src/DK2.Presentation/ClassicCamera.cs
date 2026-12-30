@@ -135,7 +135,7 @@ public sealed class ClassicCamera
         Zoom = zoom;
     }
 
-    /// <summary>The zoom a save keeps: a timed zoom's target while one runs, for its end has passed by the load.</summary>
+    /// <summary>The zoom a save keeps: a timed zoom's target while one runs (<see cref="CameraViews.Save"/>).</summary>
     internal Fp32 SavedZoom
     {
         get
@@ -186,7 +186,8 @@ public sealed class ClassicCamera
         _zoomStamp = nowMilliseconds;
     }
 
-    /// <summary>Holds a timed zoom back, as a camera path or a move between views does (<c>0x0044CA02</c>-<c>0x0044CA1C</c>).</summary>
+    /// <summary>Holds a timed zoom back, as a camera path or a move between views does (<c>0x0044CA02</c>-<c>0x0044CA1C</c>).
+    /// DK2's camera modes 1, 2, 7 and 11 hold it too; a win asks for the keeper's view first, so it does not meet them.</summary>
     public void DelayZoom(double milliseconds)
     {
         _zoomStamp += milliseconds;

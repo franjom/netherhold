@@ -9,7 +9,7 @@ using DK2.Data.Campaign;
 namespace DK2.Data.Save;
 
 /// <summary>Our versioned game file: header, exact simulation checkpoint, campaign profile, the computer
-/// keepers' state and the camera. It reads its own version only: an older file's checkpoint is of an older state format too.</summary>
+/// keepers' state and the camera. It reads its own version only (ADR-0588).</summary>
 public static class SavedSessionFile
 {
     private const uint Magic = 0x47324B44; // DK2G
