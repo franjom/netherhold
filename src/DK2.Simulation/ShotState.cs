@@ -77,9 +77,9 @@ public sealed partial class ShotState
     /// the constructor's when nothing launches it. A hit reads it (<c>0x004AC05B</c>).</summary>
     public ushort Heading;
 
-    /// <summary>Height above the floor (DK2's thing <c>+0x22</c> less the floor's 4096) and the launch's
-    /// vertical velocity in sixteenths of a position unit a tick (<c>0x004AB8A0</c>). Only the possessed
-    /// picks read the height; collision stays flat (Q398).</summary>
+    /// <summary>Height relative to the ordinary floor (DK2's thing <c>+0x22</c> less 4096) and the launch's
+    /// vertical velocity in sixteenths of a position unit a tick (<c>0x004AB8A0</c>). Possessed picks and
+    /// live-creature overlap read the height; Q398 tracks the other collision-height gaps.</summary>
     public int PosZ;
     public int VelZ;
 

@@ -14,8 +14,8 @@ namespace DK2.Simulation.Combat;
 /// never its caster (§4a), deals its data word flat on contact (§7), hurts a linear area each tick
 /// when its damage type says so (§7), and chains hit and death shots that inherit its words (§4).
 /// The status process types run on the first tick or the creature struck (§8, <see cref="Process"/>).
-/// Height, the overlap test's exact shape and objects as targets are not modelled; a door or a heart
-/// aimed at is struck within a quarter tile of its tile (Q398, Q363).</summary>
+/// The creature overlap includes height (<see cref="HeightsOverlap"/>); Q398 tracks the remaining flight
+/// and collision-height gaps. A door or heart aimed at is struck within a quarter tile of its tile (Q363).</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/shots.md")]
 public static partial class ShotRules
 {
@@ -272,7 +272,9 @@ public static partial class ShotRules
                 continue;
             }
 
-            if (!Overlaps(shot, definition, candidate, database.CreatureById(candidate.CreatureTypeId)))
+            // 0x004B5590 tests the height axis with the plane; the creature's height is level-scaled (0x004B5D80).
+            CreatureDef creatureDef = database.CreatureById(candidate.CreatureTypeId);
+            if (!Overlaps(shot, definition, candidate, creatureDef) || !HeightsOverlap(shot, definition, candidate, creatureDef, database))
             {
                 continue;
             }
@@ -362,15 +364,29 @@ public static partial class ShotRules
     /// same chain when made, so a creature already standing there when it was built sits behind it.</summary>
     private const long TrapRank = 1L << 32;
 
-    /// <summary>The overlap test (<c>0x004B5590</c>, §4a): a box, not a circle — on each axis the
-    /// distance is under half the sum of the two radii, the shot's being twice its <c>Radius</c>
-    /// (1638 for every creature shot) and the creature's its footprint. The height test is dropped
-    /// with the rest of the flight's height (Q398). Sampled once a tick, so a fast shot can pass a
-    /// standing creature between two positions, as DK2's does.</summary>
+    /// <summary>The overlap test's plane axes (<c>0x004B5590</c>, §4a): a box, not a circle — on each
+    /// horizontal axis the distance is under half the sum of the two radii, the shot's being twice its
+    /// <c>Radius</c> (1638 for every creature shot) and the creature's its footprint. Plane only: a
+    /// creature contact is a hit only with <see cref="HeightsOverlap"/> as well, which carries the test's
+    /// height axis. Sampled once a tick, so a fast shot can pass a standing creature between two
+    /// positions, as DK2's does.</summary>
     public static bool Overlaps(ShotState shot, ShotDef definition, CreatureState creature, CreatureDef creatureDef)
     {
         int half = ((definition.Radius << 1) + creatureDef.FootprintRadius.Raw) >> 1;
         return Math.Abs(shot.PosX - creature.PosX) < half && Math.Abs(shot.PosY - creature.PosY) < half;
+    }
+
+    /// <summary>The overlap test's height axis (<c>0x004B5590</c>, §4a): the vertical distance under the
+    /// full sum of the two heights — the shot's, twice its <c>Radius</c> (its <c>0x004B7E10</c> vtable
+    /// word), and the creature's, level-scaled as <c>0x004B5D80</c> reads it — and the test is strict, so
+    /// at exactly the sum the shot passes. A creature contact is a hit only with <see cref="Overlaps"/> as
+    /// well; other target classes retain their existing collision approximations (Q398).</summary>
+    internal static bool HeightsOverlap(ShotState shot, ShotDef definition, CreatureState creature, CreatureDef creatureDef, GameDatabase database)
+    {
+        int shotHeight = 2 * definition.Radius;
+        int creatureHeight = CreatureLevelRules.Scale((ushort)creatureDef.Height.Raw, CreatureLevelRules.Percent(database, CreatureStatId.HeightTiles, creature.Level));
+        int heightLimit = shotHeight + creatureHeight;
+        return Math.Abs(shot.PosZ - creature.PosZ) < heightLimit;
     }
     /// <summary><c>0x00451570</c> with predicate <c>0x004B5980</c>: the first on-map Training
     /// Target in tile/chain order that overlaps, excluding the caster as the ordinary shot walk does.
