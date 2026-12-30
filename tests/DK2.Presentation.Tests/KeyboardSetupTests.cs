@@ -19,12 +19,11 @@ public class KeyboardSetupTests
         Assert.True(KeyboardSetup.IsBuilt(GameAction.MouseRotate));
     }
     [Fact]
-    public void ThePossessionKeysAreBuiltExceptThePickLockAndTheTwoAbilities()
+    public void EveryPossessionKeyIsBuilt()
     {
-        GameAction[] unbuilt = [GameAction.PickLock, GameAction.PrimaryAbility, GameAction.SecondaryAbility];
         for (GameAction action = GameAction.Sniper; action <= GameAction.RemoveAlly; action++)
         {
-            Assert.Equal(Array.IndexOf(unbuilt, action) < 0, KeyboardSetup.IsBuilt(action));
+            Assert.True(KeyboardSetup.IsBuilt(action), action.ToString());
         }
     }
     [Fact]

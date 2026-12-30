@@ -77,11 +77,11 @@ public static class KeyboardSetup
         new KeyboardAction(GameAction.QuickSave, 1754u),
         new KeyboardAction(GameAction.Restart, 1269u),
     ]);
-    /// <summary>The actions a key reaches. Of the possession keys, PickLock and the two abilities are not built.</summary>
+    /// <summary>The actions a key reaches, every possession key among them.</summary>
     public static bool IsBuilt(GameAction action)
     {
         return action is >= GameAction.ZoomIn and <= GameAction.RotateRight
-        or GameAction.Sniper or (>= GameAction.Fire and <= GameAction.Spell3) or GameAction.SelectAlly or GameAction.RemoveAlly
+        or (>= GameAction.Sniper and <= GameAction.RemoveAlly)
         or GameAction.Options or GameAction.ObjectsOnly or GameAction.AmbientUp or GameAction.AmbientDown
         or GameAction.NextFight or GameAction.TogglePanel or GameAction.Heart or GameAction.FullMap
         or GameAction.Portal or GameAction.MouseRotate or GameAction.MouseZoom or GameAction.YawLeft or GameAction.YawRight

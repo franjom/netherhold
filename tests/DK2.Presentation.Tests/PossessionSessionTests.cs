@@ -139,6 +139,7 @@ public sealed class PossessionSessionTests
         public required WorldState World;
         public required CreatureState Me;
         public required PossessionSession Session;
+        public required GameDatabase Database;
         public ClassicCamera? Ordinary;
         public Vector3 Focus = new Vector3(4.5f, 1, -4.5f);
         public readonly List<PlayerCommand> Commands = [];
@@ -164,7 +165,7 @@ public sealed class PossessionSessionTests
     }
 
     /// <param name="levelFlags">The LEVEL flag word in place of Level1's own, which has bit 2 set.</param>
-    private static Rig Level1(bool withOrdinaryCamera, ushort? levelFlags = null)
+    private static Rig Level1(bool withOrdinaryCamera, ushort? levelFlags = null, string creature = "Goblin")
     {
         LevelDef level = GameDatabaseLoader.LoadCampaignLevel(Dk2InstallGate.Path, "Level1")!;
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path).ForLevel(null, level with { Flags = levelFlags ?? level.Flags });
@@ -184,16 +185,16 @@ public sealed class PossessionSessionTests
             }
         }
 
-        byte goblin = db.Creatures.Values.Single(c => c.Name == "Goblin").CreatureId;
-        CreatureState me = world.SpawnCreature(db, goblin, Viewer, open);
-        me.Body.Radius = SteeringMover.CrowdWordOf(db.CreatureById(goblin).FootprintRadius.Raw);
+        byte type = db.Creatures.Values.First(c => c.Name == creature).CreatureId;
+        CreatureState me = world.SpawnCreature(db, type, Viewer, open);
+        me.Body.Radius = SteeringMover.CrowdWordOf(db.CreatureById(type).FootprintRadius.Raw);
         WorldSteering.SyncBody(me);
         me.Possessed = true;
         world.Player(Viewer).PossessedCreatureId = me.Id;
         IReadOnlyList<CameraThing> presets = GameDatabaseLoader.LoadCameraPresets(Dk2InstallGate.Path, null);
         return new Rig
         {
-            World = world, Me = me,
+            World = world, Me = me, Database = db,
             Session = new PossessionSession(db, presets.FirstOrDefault(c => c.CameraId == PossessionCamera.PresetId)),
             Ordinary = withOrdinaryCamera ? new ClassicCamera(presets.First(c => c.CameraId == 3)) { ReferenceScreenWidth = 1600 } : null,
         };
@@ -203,6 +204,72 @@ public sealed class PossessionSessionTests
             TerrainDef terrain = db.TerrainById(world.Tile(x, y).TerrainId);
             return !terrain.IsSolid && !terrain.IsWater && !terrain.IsLava && db.RoomByTerrain(world.Tile(x, y).TerrainId) is null;
         }
+    }
+
+    /// <summary>The ability keys (0x00405A7F, 0x00405AF3) and Pick Lock (0x00405969), from the key to the world: each
+    /// press is read through the player's bindings and its command run by the simulation (Q1559).</summary>
+    private static void Press(Rig rig, params GameAction[] keys)
+    {
+        rig.Commands.Clear();
+        rig.Frame(held: keys);
+        new GameSimulation(rig.Database, rig.World, 1, [new DK2.Simulation.Systems.PossessionSystem()])
+            .Tick(new InputFrame([.. rig.Commands]));
+        rig.Frame();
+    }
+
+    [InstallFact]
+    public void TheAbilityKeyTurnsAPossessedVampireIntoItsFlightFormAndBack()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false, creature: "Vampire");
+        rig.Frame();
+
+        Press(rig, GameAction.PrimaryAbility);
+        Assert.True(rig.Me.PossessionFlightForm);
+        Press(rig, GameAction.PrimaryAbility);
+        Assert.False(rig.Me.PossessionFlightForm);
+    }
+
+    [InstallFact]
+    public void TheAbilityKeyStartsAPossessedMonksPrayer()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false, creature: "Monk");
+        rig.Frame();
+
+        Press(rig, GameAction.PrimaryAbility);
+
+        Assert.True(rig.Me.PossessionPraying);
+    }
+
+    [InstallFact]
+    public void TheSecondAbilityKeyArmsAPossessedVampiresHypnosisForItsNextFire()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false, creature: "Vampire");
+        rig.Frame();
+
+        rig.Frame(held: [GameAction.SecondaryAbility]);
+        rig.Commands.Clear();
+        rig.Frame(primary: true);
+
+        Assert.IsType<HypnotiseCommand>(Assert.Single(rig.Commands));
+    }
+
+    [InstallFact]
+    public void ThePickLockKeyOpensThePrisonThePossessedCreatureStandsIn()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false);
+        for (int y = -1; y <= 1; y++)
+        {
+            for (int x = -1; x <= 1; x++)
+            {
+                RoomRules.Place(rig.Database, ref rig.World.Tile(rig.Me.Tile.X + x, rig.Me.Tile.Y + y), rig.Database.Room(RoomTypeId.Prison), 4);
+            }
+        }
+
+        rig.Frame();
+        Press(rig, GameAction.PickLock);
+
+        RoomInstance prison = RoomIndex.RoomAt(rig.World, rig.Database, rig.World.TileIndex(rig.Me.Tile))!;
+        Assert.Equal(JailBreakRules.Activated | JailBreakRules.Open | JailBreakRules.Broken, JailBreakRules.DoorOf(rig.World, prison));
     }
 
     [InstallFact]
