@@ -327,6 +327,29 @@ public static class ManaRules
     public static int[] ImpAndTrapUpkeepPerSecondByPlayerIndex(WorldState world, GameDatabase database)
     {
         int[] upkeep = new int[world.PlayerCount];
+        SumImpAndTrapUpkeep(world, database, upkeep);
+        return upkeep;
+    }
+
+    /// <summary>One player's part of <see cref="ImpAndTrapUpkeepPerSecondByPlayerIndex"/>, for a caller that asks every turn.</summary>
+    public static int ImpAndTrapUpkeepPerSecond(WorldState world, GameDatabase database, PlayerId playerId)
+    {
+        Span<int> upkeep = stackalloc int[world.PlayerCount];
+        SumImpAndTrapUpkeep(world, database, upkeep);
+        for (int i = 0; i < upkeep.Length; i++)
+        {
+            if (world.PlayerAtIndex(i).PlayerId == playerId)
+            {
+                return upkeep[i];
+            }
+        }
+
+        return 0;
+    }
+
+    private static void SumImpAndTrapUpkeep(WorldState world, GameDatabase database, Span<int> upkeep)
+    {
+        upkeep.Clear();
         Span<int> indexOfOwner = stackalloc int[256];
         indexOfOwner.Fill(-1);
         for (int i = 0; i < world.PlayerCount; i++)
@@ -353,7 +376,7 @@ public static class ManaRules
         int perImp = ImpUpkeepPerSecond(database);
         if (perImp == 0)
         {
-            return upkeep;
+            return;
         }
 
         EntityList<CreatureState> creatures = world.Creatures;
@@ -372,7 +395,6 @@ public static class ManaRules
                 upkeep[player] += perImp;
             }
         }
-        return upkeep;
     }
 
     /// <summary>One second of mana for one player: what their land earned, less upkeep. Returns

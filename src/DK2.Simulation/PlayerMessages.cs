@@ -73,7 +73,8 @@ public enum PlayerMessageKind : uint
     /// <summary>Type 55: training the keeper cannot pay for. Both Training hooks pass Data1 5,
     /// a 240-second row of subtable <c>0x006A0690</c>. The other rows last 20 seconds: 1 is a wage no
     /// room holds gold for, at most once in 120 seconds (<see cref="PlayerState.NoGoldPostedUntil"/>); 2 a
-    /// room drag beyond the keeper's money; 6 a door or trap beyond it.</summary>
+    /// room drag beyond the keeper's money. 6, a door or trap beyond it, has no row
+    /// (<see cref="PlayerMessageQueue.BlueprintUnpaidVariant"/>).</summary>
     TrainingUnpaid = 55,
 
     /// <summary>Type 15: a Portal is due and a creature would come, but the keeper is at its creature limit with
@@ -354,8 +355,9 @@ public sealed partial class PlayerMessageQueue
     public const int TenMistressesVariant = 10, TwentyImpsVariant = 27;
 
     /// <summary>The variant a door or trap beyond the keeper's money posts 55 with (<c>0x004C365F</c>,
-    /// <c>0x004C3A01</c>). Its list has no row 6, so it takes the default line and its record keeps variant 0
-    /// (<c>0x004C47EC</c>): the search for a duplicate (<c>0x004C4710</c>) never finds it, and each refusal posts anew.</summary>
+    /// <c>0x004C3A01</c>). Its list has no row 6, so it takes the default line, which writes neither the variant nor a
+    /// lifetime (<c>0x004C4881</c>): the kind's own is 0, so the record is spoken, is gone at the next sweep and is
+    /// never a duplicate.</summary>
     public const int BlueprintUnpaidVariant = 6;
 
     /// <summary>The room-ownership family 32 to 35, whose subtables share one shape.</summary>
@@ -462,7 +464,8 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.LowManaWarning when data1 == 0 => uint.MaxValue,
             PlayerMessageKind.LowManaWarning when data1 is >= 1 and <= 4 => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.ManaShortfall when data1 is >= 1 and <= 5 => (uint)SimulationTiming.TicksFromSeconds(20),
-            PlayerMessageKind.TrainingUnpaid when data1 is (>= 1 and <= 4) or BlueprintUnpaidVariant => (uint)SimulationTiming.TicksFromSeconds(20),
+            PlayerMessageKind.TrainingUnpaid when data1 is >= 1 and <= 4 => (uint)SimulationTiming.TicksFromSeconds(20),
+            PlayerMessageKind.TrainingUnpaid when data1 == BlueprintUnpaidVariant => 0,
             PlayerMessageKind.TrainingUnpaid when data1 == 5 => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.CasinoJackpot or PlayerMessageKind.CasinoDrinking or PlayerMessageKind.JackpotUnpaid
                 or PlayerMessageKind.JackpotMissed or PlayerMessageKind.JackpotWinnerSlapped => (uint)SimulationTiming.TicksFromSeconds(50),
@@ -526,7 +529,6 @@ public sealed partial class PlayerMessageQueue
             or PlayerMessageKind.ResearchFinished or PlayerMessageKind.SpecialUsed or PlayerMessageKind.CreatureRebelled
             or PlayerMessageKind.GraveyardRaised or PlayerMessageKind.RivalHeartFell
             or PlayerMessageKind.ContentRemark)
-            && !(kind == PlayerMessageKind.TrainingUnpaid && data1 == BlueprintUnpaidVariant)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)
         {
             return retained;

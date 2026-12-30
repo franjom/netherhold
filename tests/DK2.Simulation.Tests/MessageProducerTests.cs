@@ -170,8 +170,8 @@ public sealed class MessageProducerTests
         Assert.Equal(result.SpawnedCreatureId, Assert.Single(Heard(world, Keeper, PlayerMessageKind.GraveyardRaised)).Data1);
     }
 
-    /// <summary>0x004C365F, 0x004C3A01: a variant with no line of its own never counts as a duplicate (0x004C4710), so
-    /// each refusal posts; one for a wall missing posts nothing.</summary>
+    /// <summary>0x004C365F, 0x004C3A01: a variant with no line of its own has no lifetime either (0x004C4881), so each
+    /// refusal posts anew and its record is gone at the next sweep.</summary>
     [Fact]
     public void EveryDoorOrTrapBeyondTheKeepersMoneyPostsAMessage()
     {
@@ -185,16 +185,20 @@ public sealed class MessageProducerTests
 
         byte trap = db.Traps.Keys.First(id => db.Traps[id].GoldCost > 0);
         var sim = new GameSimulation(db, world, seed: 1, [new BlueprintSystem()]);
-        sim.Tick(InputFrame.Of(new PlaceTrapCommand(Keeper, new TilePos(3, 4), trap)));
-        sim.Tick(InputFrame.Of(new PlaceTrapCommand(Keeper, new TilePos(3, 4), trap)));
+        sim.Tick(InputFrame.Of(
+            new PlaceTrapCommand(Keeper, new TilePos(3, 4), trap), new PlaceTrapCommand(Keeper, new TilePos(3, 4), trap)));
 
         List<PlayerMessage> heard = Heard(world, Keeper, PlayerMessageKind.TrainingUnpaid);
         Assert.Equal(2, heard.Count);
         Assert.All(heard, m => Assert.Equal(PlayerMessageQueue.BlueprintUnpaidVariant, m.Data1));
 
+        sim.Tick();
+        Assert.Empty(Heard(world, Keeper, PlayerMessageKind.TrainingUnpaid));
+
         world.Tile(1, 4).GoldHeld = 100_000;
         sim.Tick(InputFrame.Of(new PlaceTrapCommand(Keeper, new TilePos(3, 4), trap)));
-        Assert.Equal(2, Heard(world, Keeper, PlayerMessageKind.TrainingUnpaid).Count);
+        Assert.Empty(Heard(world, Keeper, PlayerMessageKind.TrainingUnpaid));
+        Assert.Single(world.Traps);
     }
 
     /// <summary>0x004DA5D5-0x004DA65E: only skirmish and multiplayer, one drawn line, to everybody but the fallen.</summary>

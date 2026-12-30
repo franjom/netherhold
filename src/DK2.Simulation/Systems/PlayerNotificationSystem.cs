@@ -105,13 +105,7 @@ public sealed class PlayerNotificationSystem : ISimulationSystem
             return;
         }
 
-        int index = 0;
-        while (world.PlayerAtIndex(index).PlayerId != id)
-        {
-            index++;
-        }
-
-        if (player.Mana - ManaRules.ImpAndTrapUpkeepPerSecondByPlayerIndex(world, context.Database)[index] >= ReaperManaFloor)
+        if (player.Mana - ManaRules.ImpAndTrapUpkeepPerSecond(world, context.Database, id) >= ReaperManaFloor)
         {
             return;
         }
