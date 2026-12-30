@@ -29,7 +29,7 @@
 - Independent native/source review accepted the retained exits; whole00468420 remains HYPOTHESIS. Independent renewal at `682ab0f6`:27 records,24not-ok/3ok,86 remaining gap clauses; only three Q1403 clauses removed. Inherited00482DB0 remains unverified. Rooms15 regenerated; winning journal2793ticks/64commands/2794matched hashes retains its header and commands. Hash/save663 is in [the ledger](../research/hash-versions.md).
 - b47 owns the campaign proof at clean `3f9b28835`: fresh build; Level1 seeds1-3 Completed/Won/ReachedPickup with byte-identical independent replays. Measured ticks, hash counts and unchanged tuning are in [playbook proof metadata](../../knowledge/playbooks/level1.yaml). Documentation/proof metadata changes do not require campaign repeats.
 - Profile: `artifacts/qwen/qwen-070-carry-and-call-upkeep.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-070-carry-call-40deb73f4839`. Receipts live in `supervisor-audit` there; campaign/build receipts: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q070-campaign`.
-- Next agreed batch071: Q1558 and Q1511; include Q946 only if small. These are planned scopes, not completed findings.
+- Qwen071 rejected after3/3 validation cycles: two compile/style failures, then original-code baseline345pass/6fail; production unchanged. Checkout/branch removed (8222 paths/86955389 bytes); count32. Q1558/Q1511 transferred to the coordinator. Patch and receipts: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-071-deadlines-gold-823a3e56a0b0`.
 
 - Final b47 gates: build0/0, Simulation7210, Behavior926/5skipped, Presentation4241, Tools292, license3; KB4181/0stale/1inheritedunverified; docs clean. Its campaign and running-suite receipts were carried only over metadata/docs changes.
 - Owned checkout/branch/Gitadmin/ref/reflog removed:8928 paths/176393166 bytes/0links, ignored onlybin/obj; see `supervisor-audit/cleanup-receipt.json` in the runtime above.
@@ -302,7 +302,7 @@
 |068|slice-02|Q398; [004B5590](../research/functions/004B5590.md), live-creature height only|accepted/merged `57692e865` after b47 APPROVE; count30; [closure evidence](#068-live-creature-shot-height)|
 |069|slice-11|Q1343; [004ED7B0](../research/functions/004ED7B0.md)|accepted/merged `5e880c66f` after b47 APPROVE; count31; [closure evidence](#069-conversion-merge-slab-chain)|
 |070|batch|Q1403 only|accepted/merged `fbb41a7b` after b47 APPROVE; count32; [closure evidence](#070-carry-and-call-to-arms-batch)|
-|071|batch|Q1558, Q1511; Q946 if small|next agreed batch; [scope](#070-carry-and-call-to-arms-batch)|
+|071|batch|Q1558, Q1511|rejected3/3, no production implementation; coordinator owns both; [outcome](#070-carry-and-call-to-arms-batch)|
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
 |073|slice-12|Q1443; [004C0090](../research/functions/004C0090.md)|coordinator lane; rejected070 fixtures retained, no Qwen retry|
 |074|slice-07|Q1177; [00456E20](../research/functions/00456E20.md)|candidate|
