@@ -20118,3 +20118,15 @@ version 4 only (5 since Q1919): an older one holds a checkpoint of an older stat
 the next turn. A question repeated at once is answered from memory in DK2 without moving the cache (Q1997); ours looks up again.
 The call's creep (`0x004FEC24`, mode `0x2000`) looks both ends up twice (`0x004D0150`), as in DK2; the walkers' own second look-up
 and a move within a tile stay as they were.
+
+## ADR-0852 - the hand keeps following the pointer while a special waits
+**Date:** 2026-12-30 · **Status:** accepted (owner) · No hash change · Q2461 · **Systems:** hud-front-end
+
+**Context.** When the I-Kill or I-Transfer special is chosen, DK2 waits for a creature in tool mode 5. That
+mode has no feedback arm (table `0x0040BFC0`, entry 5), so the hand's picture freezes as it was, but for the small finger over the
+panels.
+
+**Decision.** Ours does not copy the frozen hand: the pickaxe, the pickup hand and the carrying hand go on following the pointer.
+The owner chose this on 2026-12-30 ("keep ours").
+
+**Consequences.** A declared difference, drawing only. The icon beside the hand was not part of the choice (Q2462).

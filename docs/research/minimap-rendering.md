@@ -18,7 +18,7 @@ The adjacent slot `+0xD0` is `0x0043A980`, returning view camera `+0x3E5` and
 providing a positive control. Direct World slot `+0xD4` is instead `0x0050DEB0`,
 a no-argument list-byte getter. Q197 is answered in [portal-visibility.md](portal-visibility.md).
 
-Class 1 samples the repeated rock backdrop at HUD `+0x13BB`; other classes index
+Class 1 samples the repeated rock backdrop at HUD `+0x13BB`, moved by the camera's raster pixel when zoomed (Q2258); other classes index
 the palette at `+0x138A`. Before rasterizing, the neutral player's three palette
 entries (banks `+0x44`, `+0x68`, `+0x8C`) copy the entry selected by turn modulo 7.
 This is presentation cycling, not a change to tile ownership.
@@ -78,7 +78,7 @@ until its command's simulation tick settles, then read the viewer's actual hand.
 The separate world/held-icon feedback lifetime is in [hand-pickup-turn.md](hand-pickup-turn.md).
 The reporting-distance and possession/Alarm outlines below are built, including
 Guard Room rectangles. The camera footprint is built as described below;
-Guard Post links and other transient signals remain outside the implementation.
+the battle and Call to Arms rings too (Q2397, Q2398). Guard Post links and the marked slots' rings (Q2399) are not.
 
 `0x0041E620` runs after all markers in the refreshed zoomed raster, before upload/display.
 For step `s=1<<zoom`, focus F and Heart tile H, each vector axis is

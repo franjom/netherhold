@@ -101,7 +101,7 @@ Taggable Solid terrain: Rock, Gold, Gems, Reinforced Wall, and whatever else is
 Taggable. During a drag, the Taggable tiles inside the bridge rectangle
 (+0x10..+0x1C, half-open on the max side; Solid not tested) show it too. The
 tag drag fills that rectangle, both corners inclusive and limited to `RubberBandAreaLimit` from the
-anchor (`0x0040B160`), and ours previews the same tiles. A room or sell drag fills it too (Q2460). The terrain art 3 "… TOP TAGGED" (+0x60) is not part of this path: no piece
+anchor (`0x0040B160`), and ours previews the same tiles. A room or sell drag fills it too, and lights the rock inside it (Q2460). The terrain art 3 "… TOP TAGGED" (+0x60) is not part of this path: no piece
 builder in 0x0043xxxx..0x0044xxxx reads terrain +0x60. Its consumer stays
 UNKNOWN (floor-and-terrain-pieces.md §5).
 
@@ -327,8 +327,8 @@ live after a Guard Room claim.
 
 ## Built (2026-10-10)
 
-`TileView.Tagged` is the viewer's tag, or a Taggable tile inside a held tag drag
-(`WorldView.PreviewTags`); the pieces no longer change with it (art 3 is not drawn). `TerrainTileBuilder`
+`TileView.Tagged` is the viewer's tag, or a Taggable tile inside a held tag, room or sell drag
+(`WorldView.PreviewDrag`); the pieces no longer change with it (art 3 is not drawn). `TerrainTileBuilder`
 keys every piece of such a tile, and a room wall facing one, to its
 material's tagged twin (the tint is `TerrainMaterialLook.TagTint`, (128, 128, 200), added by `TaggedLight`; Unity builds it as `ClassicMeshes.Tagged`: URP emission of texture × that light, standing
 for DK2's added light), then again with `AA_BlueTexture` as flat (63, 64, 255) (HYPOTHESIS, §4) additively, no depth

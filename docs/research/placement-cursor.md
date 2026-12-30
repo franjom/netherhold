@@ -201,7 +201,7 @@ current rectangle (`+0x10..+0x1C` / `+0x4E..+0x5A`) on every call. The outgoing 
 into `+0x24..+0x30` / `+0x62..+0x6E`: raw on the first call (flag `+0x20` / `+0x5E` clear),
 otherwise as `0x005B7090(old, outgoing)`, the bounding-box union (min x0, min y0, max x1,
 max y1; STRONGLY INFERRED for `0x0044E130`). So that field is a running union of replaced
-rectangles, a dirty region; who clears the flag is unread. The only callers that pass a non-zero rectangle are
+rectangles, a dirty region: `Presentation_Update` has its tiles rebuilt and clears the flags (`0x0043B4DA`-`0x0043B60A`). The only callers that pass a non-zero rectangle are
 in `0x0040ACD0`, which passes the interface rectangle to both. The rest pass zeros:
 `0x0040386E/0x0040388B`, `0x0043B0D7/0x0043B0F4` and `0x0043BE0B`. So in this path the
 secondary always equals the primary.
