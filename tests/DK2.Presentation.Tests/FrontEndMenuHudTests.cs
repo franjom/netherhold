@@ -355,7 +355,7 @@ public sealed class FrontEndMenuHudTests
         FrontEndRect box = bar.ThumbRect();
         Assert.Equal(Virtual(new FrontEndRect(box.X, box.Y, Math.Min(box.Width, 12), Math.Min(box.Height, 20 - FrontEndScrollBar.ThumbArtTop))), thumb.Rect);
         Assert.Equal(new HudRect(0, 8 / 20f, Math.Min(box.Width, 12) / 12f, Math.Min(box.Height, 12f) / 20f), thumb.Uv);
-        Assert.DoesNotContain(draws, d => d.Image.Variant == HudImageVariant.Glow && d.Image.Label is null);
+        Assert.DoesNotContain(draws, d => d.Image.Variant == HudImageVariant.Glow && d.Image.Label?.Glow != HudLabelGlow.Title);
         Assert.Equal("X77", Text(hud, 59));   // the first row's title
 
         // Hovering the down arrow lights its glow; pressing it scrolls one row, and the titles follow one frame later.
@@ -629,15 +629,23 @@ public sealed class FrontEndMenuHudTests
 
         FrontEndHost.TypeName(map, "\r");
         Assert.Contains("Ab", RedTexts());   // the caret goes, the red stays
-        Press(41);                           // another row's field
+        Press(41);                           // another row's hidden field
         Assert.False(map.EntryEditing);
+        HudLabel title = Title();
         Press(40);
         Assert.True(map.EntryEditing);
-        FrontEndHost.TypeName(map, "c\n");
-        Press(47);
+        FrontEndHost.TypeName(map, "c");
+        Assert.Same(title, Title());         // typing keeps the title's label, and with it its baked glow
+        Press(47);                           // outside the pressed field: it closes the edit and still lands (0x0052FC9A)
         Assert.Equal(-1, map.EntryRow);
         Assert.Equal("Abc", map.HiScores[3].Name);
         Assert.Equal(FrontEndPath.BriefingToTable, session.Path);
+
+        HudLabel Title()
+        {
+            hud.Sync();
+            return hud.LabelOf(hud.Model.Widgets.Single(w => w.Draw == FrontEndDrawKind.Title).Id)!;
+        }
 
         void Press(ushort id)
         {
@@ -674,8 +682,11 @@ public sealed class FrontEndMenuHudTests
         Assert.DoesNotContain(draws, d => d.Image.Path == second);
         Assert.Contains(draws, d => d.Image.Path == "BG_Tiles/BG-Objective-00");
         Assert.True(Array.FindIndex(draws, d => d.Image.Label is not null) > Array.FindIndex(draws, d => d.Image.Path == first));
-        // The heading is a clipped label in the title colour.
-        Assert.Contains(draws, d => d.Image.Label is not null && d.Tint == new HudColor(255, 176, 51, 255) && d.Clip is not null);
+        // The heading is a clipped white label (+0x3031E, 0x0053AF23).
+        HudLabel heading = hud.LabelOf(new FrontEndWidgetId(162))!;
+        HudDraw drawn = draws.Single(d => d.Image == HudImage.Of(heading));
+        Assert.Equal(HudColor.White, drawn.Tint);
+        Assert.NotNull(drawn.Clip);
     }
 
     [Fact]

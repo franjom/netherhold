@@ -250,6 +250,33 @@ public class CampaignMapTests
         Assert.Equal(72, map.LandVisual(land).Lift);
     }
 
+    [Fact]
+    public void ALandLetGoKeepsLoweringThroughTheFlightAndTheBriefing()
+    {
+        FrontEndSession session = FlyingSession();
+        var status = new CampaignLevelStatus[40];
+        status[0] = status[1] = CampaignLevelStatus.Open;
+        using var map = new CampaignMapController(session, new CampaignProfile { PlayerLevelStatus = Array.AsReadOnly(status) }, false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>()));
+        var left = new CampaignSlot(1);
+        var chosen = new CampaignSlot(2);
+        map.Continue(); Fly(session); map.Hover(left);
+        for (int i = 1; i <= 20; i++)
+        {
+            session.Update(session.Now + TimeSpan.FromSeconds(.05));
+        }
+
+        map.Hover(chosen);
+        Assert.True(map.Select(chosen)); map.Hover(CampaignSlot.None);
+        session.Update(session.Now + TimeSpan.FromSeconds(.1));
+        Assert.True(session.PathPlaying);
+        Assert.Equal(64, map.LandVisual(left).Lift);
+        Fly(session);
+        Assert.Equal(FrontEndPage.Briefing, session.Page);
+        Assert.Equal(0, map.LandVisual(left).Lift);
+        Assert.Equal(0, map.LandVisual(chosen).Lift);
+    }
+
     /// <summary>0x005395A0 shows the open lands' flags with the map's entry; only 0x005396B0, on leaving for a menu, hides them.</summary>
     [Fact]
     public void AnOpenLandsFlagStandsThroughTheFlightsAndTheBriefingUntilTheMapIsLeft()

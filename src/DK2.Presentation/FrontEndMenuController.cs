@@ -180,7 +180,12 @@ public sealed class FrontEndMenuController : IDisposable
         }
         bool pressed = pointer.PrimaryHeld && !_held;
         _held = pointer.PrimaryHeld;
-        // An open name edit drops every click (0x0052C17F-0x0052C184).
+        if (pressed && Page == FrontEndPage.HighScores && Campaign is not null)
+        {
+            Campaign.PressNameFields(NameFieldAt(widgets, point));
+        }
+
+        // An open name edit drops the click (0x0052C17F-0x0052C184).
         if (pressed && !IsNameEditOpen && _underPointer is FrontEndWidgetId clicked)
         {
             // Widget +0x41: set by the press, kept until the release wherever the pointer goes (0x00528610, 0x00529DC0).
@@ -216,10 +221,25 @@ public sealed class FrontEndMenuController : IDisposable
         }
     }
 
+    private int NameFieldAt(IReadOnlyList<FrontEndWidget> widgets, FrontEndPoint point)
+    {
+        for (int i = 0; i < widgets.Count; i++)
+        {
+            if (widgets[i].Id.Value is >= FirstNameField and < FirstNameField + 10 && _hitBounds(widgets[i]).Contains(point))
+            {
+                return widgets[i].Id.Value - FirstNameField;
+            }
+        }
+
+        return -1;
+    }
+
+    private const ushort FirstNameField = 37;
+
     /// <summary>Edit widgets 37 to 46 lie over page 18's ten names; only the entry's row shows its own (<c>0x0053DB60</c>).</summary>
     private bool IsEntryField(ushort id)
     {
-        return Campaign is not null && Campaign.EntryRow >= 0 && id == 37 + Campaign.EntryRow;
+        return Campaign is not null && Campaign.EntryRow >= 0 && id == FirstNameField + Campaign.EntryRow;
     }
 
     public bool Activate(FrontEndWidgetId id)

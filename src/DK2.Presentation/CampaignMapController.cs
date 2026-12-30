@@ -59,11 +59,14 @@ public sealed class CampaignMapController : IDisposable
     public IReadOnlyList<HiScoreEntry> HiScores { get; private set; }
     /// <summary>The hi-score row that takes a name, or -1: from the statistics page's accept to page 18's.</summary>
     public int EntryRow { get; private set; } = -1;
-    /// <summary>The name's edit is open (<c>+0x10</c>): it takes the typed text and every other click is dropped
-    /// (<c>0x0052C17F</c>).</summary>
+    /// <summary>The name's edit is open (<c>+0x10</c>): it takes the typed text and drops the clicks that reach it
+    /// (<c>0x0052C17F</c>); <see cref="PressNameFields"/> may close it first.</summary>
     public bool EntryEditing { get; private set; }
-    /// <summary>The name field's own text (<c>+0x180</c>), which the accept saves; the edit's text reaches it on Enter.</summary>
-    private string _entryName = "";
+    /// <summary>The name field's own text (<c>+0x180</c>), which the accept saves, and the edit's (<c>+0xDC</c>), which
+    /// Enter or a press outside gives to it.</summary>
+    private string _entryName = "", _entryTyped = "";
+    /// <summary>The row whose name field was pressed last (<c>0x0073ED9C</c>), or -1.</summary>
+    private int _pressedField = -1;
     public event Action<IReadOnlyList<HiScoreEntry>>? HiScoresChanged;
     public CampaignSlot Hovered { get; private set; }
     public int Revision { get; private set; }
@@ -222,7 +225,7 @@ public sealed class CampaignMapController : IDisposable
         if (played != CampaignSlot.None && won && HiScoreTable.Qualifies(HiScores, rating))
         {
             EntryRow = HiScoreTable.Position(HiScores, rating);
-            EntryEditing = true; _entryName = ""; // 0x0053E551-0x0053E56A
+            EntryEditing = true; _entryName = ""; _entryTyped = ""; _pressedField = -1; // 0x0053E551-0x0053E56A, 0x005321AE
             HiScores = HiScoreTable.Insert(HiScores, EntryRow, new HiScoreEntry(rating, "",
                 HiScoreTable.Label(played, Briefing?.Tagline ?? "")));
             Revision++;
@@ -233,23 +236,24 @@ public sealed class CampaignMapController : IDisposable
 
     public bool TypeEntry(char character)
     {
-        if (!EntryEditing || char.IsControl(character) || HiScores[EntryRow].Name.Length >= HiScoreTable.MaxText)
+        if (!EntryEditing || char.IsControl(character) || _entryTyped.Length >= HiScoreTable.MaxText)
         {
             return false;
         }
 
-        SetEntryName(HiScores[EntryRow].Name + character); return true;
+        _entryTyped += character;
+        ShowEntryName(); return true;
     }
 
     public bool EraseEntry()
     {
-        string name = EntryEditing ? HiScores[EntryRow].Name : "";
-        if (name.Length == 0)
+        if (!EntryEditing || _entryTyped.Length == 0)
         {
             return false;
         }
 
-        SetEntryName(name.Substring(0, name.Length - 1)); return true;
+        _entryTyped = _entryTyped.Substring(0, _entryTyped.Length - 1);
+        ShowEntryName(); return true;
     }
 
     /// <summary>Enter: the field takes the typed name and the edit ends; the page stays (<c>0x0052C33D</c>-<c>0x0052C398</c>).</summary>
@@ -260,13 +264,12 @@ public sealed class CampaignMapController : IDisposable
             return false;
         }
 
-        _entryName = HiScores[EntryRow].Name;
-        EntryEditing = false;
-        SetEntryName(_entryName); return true;
+        _entryName = _entryTyped;
+        CloseEntryEdit(); return true;
     }
 
-    /// <summary>Escape: the edit ends and the field keeps the text it had before (<c>0x0052C38C</c>). The row still shows
-    /// the typed name, as DK2's does, but the accept saves the field's.</summary>
+    /// <summary>Escape: the edit ends without giving the field its text (<c>0x0052C38C</c>), so the row shows the field's
+    /// old text again (<c>0x0053006F</c>).</summary>
     public bool AbandonEntryEdit()
     {
         if (!EntryEditing)
@@ -274,11 +277,10 @@ public sealed class CampaignMapController : IDisposable
             return false;
         }
 
-        EntryEditing = false;
-        SetEntryName(HiScores[EntryRow].Name); return true;
+        CloseEntryEdit(); return true;
     }
 
-    /// <summary>A press on the name field opens the edit again on the field's text (<c>0x0052A918</c>-<c>0x0052A995</c>).</summary>
+    /// <summary>A press on the name field opens the edit again on the field's text (<c>0x0052A97B</c>-<c>0x0052A995</c>).</summary>
     public bool ReopenEntryEdit()
     {
         if (EntryRow < 0 || EntryEditing || _session.PathPlaying)
@@ -286,8 +288,39 @@ public sealed class CampaignMapController : IDisposable
             return false;
         }
 
-        EntryEditing = true;
-        SetEntryName(_entryName); return true;
+        EntryEditing = true; _entryTyped = _entryName;
+        ShowEntryName(); return true;
+    }
+
+    /// <summary>Any press on page 18, before a widget gets it (<c>0x0052FC5D</c>-<c>0x0052FDDD</c>): once a name field was
+    /// pressed, the next press outside that field gives it the edit's text and closes the edit, so the press goes on to its
+    /// widget. The fields of the other rows are hidden and count too: DK2 does not ask (perhaps an oversight), and the text
+    /// then goes to the hidden field.</summary>
+    /// <param name="field">The row whose name field is under the pointer, or -1.</param>
+    public void PressNameFields(int field)
+    {
+        if (EntryRow < 0)
+        {
+            return;
+        }
+
+        if (_pressedField >= 0 && field != _pressedField)
+        {
+            if (_pressedField == EntryRow)
+            {
+                _entryName = _entryTyped;
+            }
+
+            CloseEntryEdit();
+        }
+
+        _pressedField = field;
+    }
+
+    private void CloseEntryEdit()
+    {
+        EntryEditing = false;
+        ShowEntryName();
     }
 
     /// <summary>Page 18's accept (dispatcher <c>0x00531BE5</c>): the row takes the field's text, the table is saved
@@ -299,16 +332,15 @@ public sealed class CampaignMapController : IDisposable
             return false;
         }
 
-        SetEntryName(_entryName);
         EntryRow = -1;
         HiScoresChanged?.Invoke(HiScores);
         return FlyBackToMap();
     }
 
-    private void SetEntryName(string name)
+    private void ShowEntryName()
     {
         HiScoreEntry[] rows = [.. HiScores];
-        rows[EntryRow] = rows[EntryRow] with { Name = name };
+        rows[EntryRow] = rows[EntryRow] with { Name = EntryEditing ? _entryTyped : _entryName };
         HiScores = Array.AsReadOnly(rows); Revision++;
     }
 

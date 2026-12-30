@@ -84,6 +84,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
         public FrontEndVerticalAlignment Vertical;
     }
 
+    private (string Text, HudLabel Label)? _titleShape, _headingShape;
     private readonly IFrontEndMenuSources _sources;
     private readonly Func<int, float> _hudFit;
     private readonly Func<KeyScanCode, string> _keyName;
@@ -514,10 +515,9 @@ public sealed partial class FrontEndMenuHud : IDisposable
         { font = _sources.Font(new FrontEndFont(FrontEndFontFamily.FrontEnd, 28)); geometry = FrontEndLabelGeometry.Measure(font, text); }
         bool title = widget.Draw == FrontEndDrawKind.Title;
         bool heading = widget.Draw == FrontEndDrawKind.BriefingSection && widget.DrawArgument2 == 1;
-        var shape = new HudLabel(font, geometry)
-        {
-            Glow = title ? HudLabelGlow.Title : heading ? HudLabelGlow.BriefingHeading : HudLabelGlow.Menu,
-        };
+        HudLabel shape = title ? Standing(ref _titleShape, HudLabelGlow.Title)
+            : heading ? Standing(ref _headingShape, HudLabelGlow.BriefingHeading) : new HudLabel(font, geometry);
+        geometry = shape.Geometry;
         var label = new Label
         {
             Widget = widget, Box = box, Geometry = geometry, Alignment = alignment, Vertical = vertical,
@@ -538,6 +538,17 @@ public sealed partial class FrontEndMenuHud : IDisposable
         }
 
         _labels.Add(widget.Id, label);
+
+        // A text laid out again unchanged keeps its label, so a renderer keeps the glow it has baked.
+        HudLabel Standing(ref (string Text, HudLabel Label)? kept, HudLabelGlow glow)
+        {
+            if (kept is not (string known, HudLabel same) || known != text || !ReferenceEquals(same.Font, font))
+            {
+                kept = (text, same = new HudLabel(font, geometry) { Glow = glow });
+            }
+
+            return same;
+        }
     }
 
     /// <summary>A synthetic text widget for the statistics and hi-score pages; the colour is a
@@ -767,7 +778,7 @@ public sealed partial class FrontEndMenuHud : IDisposable
 
     private static HudColor LabelColour(FrontEndWidget widget, bool hovered, byte alpha)
     {
-        if (widget.Draw == FrontEndDrawKind.Title || widget.Draw == FrontEndDrawKind.BriefingSection && widget.DrawArgument2 == 1)
+        if (widget.Draw == FrontEndDrawKind.Title)
         {
             return new HudColor(255, 176, 51, alpha);
         }

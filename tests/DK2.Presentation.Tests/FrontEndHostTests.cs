@@ -118,6 +118,43 @@ public sealed class FrontEndHostTests
         Assert.Equal(name, saved()![3].Name);
     }
 
+    /// <summary>0x0052FC5D-0x0052FDDD: a press outside the last pressed field gives that field the edit's text, even an
+    /// abandoned one, and closes the edit; a hidden field of another row takes it instead of the entry's.</summary>
+    [Fact]
+    public void APressOutsideThePressedFieldGivesItTheTypedText()
+    {
+        (CampaignMapController map, _) = NameEntry();
+        using (map)
+        {
+            FrontEndHost.TypeName(map, "A");
+            map.PressNameFields(-1);
+            Assert.True(map.EntryEditing);     // no field was pressed yet
+            map.PressNameFields(3);
+            map.PressNameFields(3);
+            Assert.True(map.EntryEditing);
+            map.PressNameFields(-1);
+            Assert.False(map.EntryEditing);
+            Assert.Equal("A", map.HiScores[3].Name);
+
+            map.PressNameFields(3);
+            Assert.True(map.ReopenEntryEdit());
+            FrontEndHost.TypeName(map, "b");
+            Assert.True(map.AbandonEntryEdit());
+            Assert.Equal("A", map.HiScores[3].Name);
+            map.PressNameFields(-1);
+            Assert.Equal("Ab", map.HiScores[3].Name);
+
+            Assert.True(map.ReopenEntryEdit());
+            FrontEndHost.TypeName(map, "c");
+            map.PressNameFields(5);
+            Assert.True(map.EntryEditing);
+            map.PressNameFields(-1);
+            Assert.False(map.EntryEditing);
+            Assert.Equal("Ab", map.HiScores[3].Name);
+            Assert.Equal("K4", map.HiScores[5].Name);
+        }
+    }
+
     /// <summary>Escape's arm hands no text to the field (0x0052C38C), and a press on the field edits the field's text (0x0052A981).</summary>
     [Fact]
     public void EscapeKeepsTheFieldsOldTextWhichTheAcceptSavesAndReopeningShows()
@@ -129,7 +166,7 @@ public sealed class FrontEndHostTests
             Assert.True(map.ReopenEntryEdit());
             FrontEndHost.TypeName(map, "c");
             Assert.True(map.AbandonEntryEdit());
-            Assert.Equal("Abc", map.HiScores[3].Name);
+            Assert.Equal("Ab", map.HiScores[3].Name);
             Assert.True(map.ReopenEntryEdit());
             Assert.Equal("Ab", map.HiScores[3].Name);
             FrontEndHost.TypeName(map, "d");
