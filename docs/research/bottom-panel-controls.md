@@ -227,7 +227,8 @@ pressed control cancels activation. SetVisibility cancels when ordinary input
 is disabled; the host must also call CancelPointerGesture on focus loss and
 cancel any in-progress world gesture on a HUD press. ContainsPointer includes
 capture outside the panel, so the host can block world commands and camera
-input for the entire gesture. Wheel events page only while over the panel.
+input for the entire gesture; otherwise it is true anywhere from x 472 to the right edge,
+from the tab strip down, bare stone included (menus 18, 39, 43, 1 to 4 and 41, Q2423). Wheel events page only while over the panel.
 Room secondary presses use the same capture/cancel path and emit typed
 NavigateRoom requests; the host cycles owned rooms using their retained
 CentreFieldX/Y camera position. Native [0x00415F00](functions/00415F00.md) retains

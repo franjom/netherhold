@@ -313,6 +313,11 @@ public sealed class ClassicHudControls
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/minimap-controls.md")]
 public static class ClassicHudControlLayout
 {
+    /// <summary>The corners' right limit, 472 virtual: DK2 counts a widget's hit offset twice at its right and bottom edge
+    /// (<c>0x005283D6</c>, <c>0x005284D4</c>), which takes them to the menu's edge 480, but the bottom strip's menus start at 472
+    /// and come first in the list.</summary>
+    public const float Right = 188.8f;
+
     public static ClassicHudAction ActionAt(Vector2 point, bool secondary)
     {
         if (MinimapControlLayout.IsMagnifier(point))
@@ -330,12 +335,12 @@ public static class ClassicHudControlLayout
             return ClassicHudAction.SelectQuery;
         }
 
-        if (In(point, 155.2f, 584, 187.2f, 616))
+        if (In(point, 155.2f, 584, Right, 616))
         {
             return ClassicHudAction.SelectSell;
         }
 
-        if (In(point, 8, 728, 40, 760))
+        if (In(point, 8, 728, 40, 768))
         {
             return ClassicHudAction.ToggleOptions;
         }

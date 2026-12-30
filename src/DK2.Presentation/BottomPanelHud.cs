@@ -231,6 +231,9 @@ public sealed class BottomPanelHud
         }
     }
 
+    /// <summary>A category menu's hit rectangle is taller than its 300 drawn units (0x00417310).</summary>
+    private const int MenuHitHeight = 432;
+
     public HudRect ReaperBounds
     {
         get
@@ -250,11 +253,14 @@ public sealed class BottomPanelHud
         if (!_visible || !_allowInput) { _hovered = -1; SetDescription(""); }
     }
 
-    /// <summary>True when a pointer at <paramref name="x"/>, <paramref name="y"/> (virtual units) is the panel's.</summary>
+    /// <summary>True when a pointer at <paramref name="x"/>, <paramref name="y"/> (virtual units) is the panel's. A DK2 menu takes
+    /// its whole rectangle, bare stone too (<c>0x0052C1F3</c>). The tabs, messages and Battle tab (menus 18, 39, 43; 156 high from
+    /// <c>0x00417170</c>'s y) and below them the categories and the Reaper (1 to 4, 41) fill the screen from x 472 to its right
+    /// edge, but for x 2060 to 2080 of the strip, which ours takes too, with the stretch a wide screen adds there.</summary>
     public bool ContainsPointer(float x, float y)
     {
-        return _visible && _allowInput &&
-        (_captured || Bounds.Contains(x, y) || !Collapsed && ReaperBounds.Contains(x, y));
+        return _visible && _allowInput
+            && (_captured || new HudRect(472, 1460 + Drop, _width - 472, Collapsed ? 156 : 1600 + MenuHitHeight - 1460).Contains(x, y));
     }
 
     public void CancelPointerGesture()
@@ -679,12 +685,21 @@ public sealed class BottomPanelHud
         for (int i = _count - 1; i >= 0; i--)
         {
             ref Element e = ref _elements[i];
-            if (e.Action >= 0 && e.Show && e.Enabled && e.Rect.Contains(x, y))
+            if (e.Action >= 0 && e.Show && e.Enabled && HitRect(e).Contains(x, y))
             {
                 return e.Action;
             }
         }
         return -1;
+    }
+
+    /// <summary>A widget's hit rectangle: its art, but for the page arrows (a strip at local x 24, 30 wide: the record's right
+    /// edge 24 + 6 is added to the left one, <c>0x005283D6</c>, <c>0x0052845A</c>) and Resize (88 wide).</summary>
+    private static HudRect HitRect(in Element e)
+    {
+        return e.Action == ResizeAction ? e.Rect with { Width = 88 }
+            : e.Action is >= PageAction and < PageAction + 2 * MaxPanels ? e.Rect with { X = e.Rect.X + 24, Width = 30 }
+            : e.Rect;
     }
 
     /// <summary>A button went down; true when the panel took the pointer and wants it captured.</summary>
@@ -722,7 +737,7 @@ public sealed class BottomPanelHud
 
         int action = _pressed;
         bool secondary = _pressedButton == 1;
-        bool inside = ElementOf(action) is int pressed && _elements[pressed].Rect.Contains(x, y);
+        bool inside = ElementOf(action) is int pressed && HitRect(_elements[pressed]).Contains(x, y);
         CancelPointerGesture();
         if (!inside || !_allowInput)
         {

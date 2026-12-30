@@ -26,6 +26,12 @@ public static class KeeperResourceInteraction
         }
 
         Vector2 point = fromTopLeft * (1920f / viewportHeight);
+        // Menu 21, (0,20) 1020 x 88, cuts its widgets off at its edges (0x0052C1D2-0x0052C1E4).
+        if (!Inside(point, 0, 20, 1020, 88))
+        {
+            return KeeperResourceKind.None;
+        }
+
         if (Inside(point, 28, 48, 100, 100))
         {
             return KeeperResourceKind.Heart;

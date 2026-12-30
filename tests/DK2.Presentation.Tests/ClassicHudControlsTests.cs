@@ -185,6 +185,10 @@ public sealed class ClassicHudControlsTests
     [InlineData(155.2f, 584, ClassicHudAction.SelectSell)]
     [InlineData(8, 728, ClassicHudAction.ToggleOptions)]
     [InlineData(153.6f, 729.6f, ClassicHudAction.ZoomIn)]
+    [InlineData(188, 590, ClassicHudAction.SelectSell)]      // DK2 counts a hit offset twice at the right and bottom edge
+    [InlineData(189, 590, ClassicHudAction.None)]            // menu 18, the first in the list, has the last 8 units
+    [InlineData(39, 767, ClassicHudAction.ToggleOptions)]
+    [InlineData(188, 767, ClassicHudAction.ZoomIn)]
     [InlineData(40, 600, ClassicHudAction.None)]
     public void CornerRegionsUseNativeHalfOpenBounds(float x, float y, ClassicHudAction expected)
     {

@@ -88,10 +88,10 @@ public sealed class KeeperResourceHud
         return 68 * screen.Height / 768f;
     }
 
-    /// <summary>The area the strip claims from the world, in virtual units.</summary>
+    /// <summary>The area the strip claims from the world, in virtual units: menu 21, (0,20) 1020 x 88.</summary>
     public static HudRect Bounds(HudScreen screen)
     {
-        return new HudRect(0, 0, screen.Virtual(Math.Min(screen.Width, V(screen, 1020))), screen.Virtual(Bottom(screen)));
+        return new HudRect(0, 20, screen.Virtual(Math.Min(screen.Width, V(screen, 1020))), 88);
     }
 
     public bool ContainsPointer(HudScreen screen, float x, float y)

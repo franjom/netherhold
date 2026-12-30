@@ -50,7 +50,7 @@ public sealed class MinimapTests
     [InlineData(160, 740)]
     [InlineData(23.99f, 672)]
     [InlineData(166.4f, 672)]
-    [InlineData(97.6f, 726.4f)]
+    [InlineData(97.6f, 744)]
     [InlineData(24, 672)]
     public void MinimapClickRejectsEarlierButtonsHitEdgesAndOutOfMapTargets(float x, float y)
     {
@@ -65,7 +65,7 @@ public sealed class MinimapTests
         Assert.True(MinimapControlLayout.IsMagnifier(new Vector2(185.59f, 761.59f)));
         Assert.False(MinimapControlLayout.IsMagnifier(new Vector2(134.4f, 710.4f)));
         Assert.False(MinimapControlLayout.IsMagnifier(new Vector2(153.59f, 729.6f)));
-        Assert.False(MinimapControlLayout.IsMagnifier(new Vector2(185.6f, 729.6f)));
+        Assert.False(MinimapControlLayout.IsMagnifier(new Vector2(188.8f, 729.6f)));
         Assert.False(MinimapControlLayout.IsMagnifier(new Vector2(150, 761.6f)));
     }
 

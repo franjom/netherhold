@@ -335,7 +335,8 @@ public sealed class CreatureOverviewHud
             }
         }
 
-        if (primary && new HudRect(X(760), 1612, 64, 264).Contains(x, y))
+        // The strips' hit rectangle: local x 24, 30 wide (BottomPanelHud.HitRect).
+        if (primary && new HudRect(X(760) + 24, 1612, 30, 264).Contains(x, y))
         {
             // Slot 14's 0x104 at the press (0x0052BDF6), which needs widget state 1: a strip drawn disabled (state 3,
             // the roster fits) is silent.

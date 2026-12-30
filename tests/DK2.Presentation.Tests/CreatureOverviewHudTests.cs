@@ -15,7 +15,7 @@ public sealed class CreatureOverviewHudTests
     private static readonly HudScreen FullHd = new HudScreen(1920, 1080);
     private static readonly HudVisibility Shown = new HudVisibility(ShowNormalHud: true, AllowOrdinaryInput: true);
 
-    private static (CreatureOverviewHud Hud, CreatureOverviewType Goblin) Overview()
+    private static (CreatureOverviewHud Hud, CreatureOverviewType Goblin) Overview(params string[] others)
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
@@ -23,6 +23,11 @@ public sealed class CreatureOverviewHudTests
         CreatureDef goblin = db.CreatureByName("Goblin")!;
         world.SpawnCreature(db, goblin.CreatureId, PlayerIds.FirstKeeper, new Core.TilePos(8, 8));
         world.SpawnCreature(db, goblin.CreatureId, PlayerIds.FirstKeeper, new Core.TilePos(9, 8));
+        foreach (string other in others)
+        {
+            world.SpawnCreature(db, db.CreatureByName(other)!.CreatureId, PlayerIds.FirstKeeper, new Core.TilePos(8, 8));
+        }
+
         var view = new CreatureOverview(db, PlayerIds.FirstKeeper, (_, fallback) => fallback);
         view.Capture(world);
         return (new CreatureOverviewHud(type => "portrait " + type.Value, view), new CreatureOverviewType(goblin.CreatureId));
@@ -57,6 +62,19 @@ public sealed class CreatureOverviewHudTests
         Assert.Equal(new HudColor(201, 255, 0), lit.Tint);
         Assert.Equal(goblin, hud.HoveredColumnType(930, 1700));
         Assert.Null(hud.HoveredColumnType(930, 1590));
+    }
+
+    /// <summary>The page strips' hit rectangle is 30 units wide in the middle of the 64-unit art (record (24,0,6,132), 0x005283D6).</summary>
+    [InstallTheory]
+    [InlineData(770, false)]
+    [InlineData(790, true)]
+    [InlineData(820, false)]
+    public void APageStripTurnsOnlyFromItsMiddle(float x, bool turns)
+    {
+        (CreatureOverviewHud hud, _) = Overview("Troll", "Wizard");
+        Build(hud, area: new BottomPanelRect(472, 1600, 600, 300));
+        hud.TryPress(x, 1700, true, false, false, false, false, out _);
+        Assert.Equal(turns, hud.Sounds.Pending.Count > 0);
     }
 
     [InstallFact]

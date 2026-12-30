@@ -168,9 +168,9 @@ in [camera-paths.md section 8](camera-paths.md#8-fog-of-war-during-an-intro-and-
 
 Widget3's draw origin is virtual `(60,1460)`; hit offset `(0,44)`, extent356×312
 gives `[60,1504,416,1860)`: DK2 counts the hit offset twice at the right and bottom edge
-([005284B0](functions/005284B0.md)), clipped by menu 20; ours does not yet (Q2130). Earlier upper-corner widgets win overlapping hits;
+([005284B0](functions/005284B0.md)), clipped by menu 20. Earlier upper-corner widgets win overlapping hits;
 their regions are `[20,1460,100,1540)` and `[388,1460,480,1540)`. Lower corners
-overlap its last rows; they come first in the widget table, so they should win (HYPOTHESIS). The magnifier's actual hit region is `[384,1824,480,1920)`. Native input is rectangular, not a circle test.
+overlap its last rows; they come first in the widget table, so they should win (HYPOTHESIS). The magnifier's hit region is `[384,1824,480,1920)`; from x 472 the bottom strip's menus come first. Native input is rectangular, not a circle test.
 The map's secondary callback remains [0041A7D0](functions/0041A7D0.md); its
 full-map mode semantics are not established by the primary navigation reading.
 

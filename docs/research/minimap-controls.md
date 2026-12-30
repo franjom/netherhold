@@ -29,7 +29,7 @@ the viewing player, which fires trigger event 53 (ADR-0670). It is not the
 tool selection's own sale/query action. The queued-selection cleanup in the
 Sell callback uses the same descriptor/channel match as the zoom callbacks.
 
-Lower-left hit bounds are virtual `[20,1820,100,1920)` in DK2 and 1900 in ours (Q2130), derived from menu 20,
+Lower-left hit bounds are virtual `[20,1820,100,1920)`, derived from menu 20,
 the bottom-anchored draw origin and the widget's local `[0,48,80,80]` hit box.
 Under the height-scaled 1024×768 HUD these are `[8,728,40,768)`.
 Upper-corner/magnifier hit bounds and widget ordering remain in the minimap

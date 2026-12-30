@@ -209,7 +209,7 @@ public sealed class WorldPointerInput
     }
 
     /// <summary>Offers the frame's press to the panels, then the minimap; true when the HUD has it, a press on a panel that
-    /// does nothing with it included (DK2 lets a blank part of a menu with widgets through, <c>0x0052C2E2</c>, Q2423).</summary>
+    /// does nothing with it included, as in DK2: a menu takes its whole rectangle (<c>0x0052C1F3</c>, Q2423).</summary>
     private bool HudTakes(in WorldPointerFrame frame, WorldState world, GameDatabase database, List<PlayerCommand> pending)
     {
         if (_presses.Route(frame.Press, world, database, frame.Milliseconds, pending, watching: frame.Watching))

@@ -10,15 +10,16 @@ public readonly record struct MinimapRasterPoint(int X, int Y);
 
 public static class MinimapControlLayout
 {
+    /// <summary>The map's widget, [60,1504,416,1860) virtual; a corner over it comes first in the menu's list.</summary>
     public static bool IsMap(System.Numerics.Vector2 point)
     {
-        return point.X >= 24 && point.X < 166.4f && point.Y >= 601.6f && point.Y < 726.4f
-        && !(point.Y < 616 && (point.X < 40 || point.X >= 155.2f));
+        return point.X >= 24 && point.X < 166.4f && point.Y >= 601.6f && point.Y < 744
+            && ClassicHudControlLayout.ActionAt(point, false) == ClassicHudAction.None;
     }
 
     public static bool IsMagnifier(System.Numerics.Vector2 point)
     {
-        return point.X >= 153.6f && point.X < 185.6f && point.Y >= 729.6f && point.Y < 761.6f;
+        return point.X >= 153.6f && point.X < ClassicHudControlLayout.Right && point.Y >= 729.6f && point.Y < 768;
     }
 }
 
