@@ -99,7 +99,7 @@ public static class JailBreakRules
             BarEcho(context, "possession", room, locking: false);
         }
 
-        Release(context, "possession", room, player: default, all: true);
+        Release(context, "possession", room, player: default, all: true, tellKeeper: true);
     }
 
     /// <summary><c>0x004E8660</c>'s Prison arm, for a creature already past the flag and worker tests:
@@ -218,7 +218,7 @@ public static class JailBreakRules
             return true;
         }
 
-        Release(context, system, room, rescuer.OwnerPlayerId, all: false);
+        Release(context, system, room, rescuer.OwnerPlayerId, all: false, tellKeeper: true);
         StateShadow.Move(context, system, rescuer, CreatureStateMachine.Idle);
         StateShadow.Move(context, system, rescuer, ImpStates.Wandering);
         return true;
@@ -230,8 +230,10 @@ public static class JailBreakRules
     /// point of the tile south of the door, or with no door to a random rim tile (<c>0x004E8430</c>).
     /// Captivity is not asked (<c>0x004E2EF2</c>-<c>0x004E2F1B</c>), so a worker or visitor in the cell
     /// walks out too. The room is marked broken (<c>0x004E2D40(1)</c>). A creature in the hand is off
-    /// every tile list (the pick-up unlinks it); a rescue-dragged one keeps its link and is taken.</summary>
-    public static void Release(SimulationContext context, string system, RoomInstance room, PlayerId player, bool all)
+    /// every tile list (the pick-up unlinks it); a rescue-dragged one keeps its link and is taken.
+    /// <paramref name="tellKeeper"/> posts 66 to the Prison's keeper for each creature let out: a break-out,
+    /// overcrowding and a possessed Pick Lock (<c>0x004E2E60</c>), not a change of owner.</summary>
+    public static void Release(SimulationContext context, string system, RoomInstance room, PlayerId player, bool all, bool tellKeeper)
     {
         WorldState world = context.World;
         int door = DoorTile(world, room);
@@ -267,7 +269,13 @@ public static class JailBreakRules
             }
             // 0x004E2D40(1), once per creature released; with no door only when a rim was found.
             DoorOf(world, room) |= Broken;
-            if (!Walk(context, c, x, y))
+            bool walks = Walk(context, c, x, y);
+            if (tellKeeper)
+            {
+                world.Messages.Post(world, room.OwnerPlayerId, PlayerMessageKind.PrisonersReleased, room.TileIndices[0], 0);
+            }
+
+            if (!walks)
             {
                 continue;
             }
@@ -284,7 +292,7 @@ public static class JailBreakRules
     {
         if (room.Definition.TypeId == RoomTypeId.Prison)
         {
-            Release(context, system, room, newOwner, all: false);
+            Release(context, system, room, newOwner, all: false, tellKeeper: false);
         }
     }
 

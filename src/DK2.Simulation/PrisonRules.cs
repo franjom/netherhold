@@ -526,6 +526,13 @@ public static class PrisonRules
         creature.TargetWork = default;
         creature.TimerTicks = 0;
         creature.StopMoving();
+
+        // 0x004731A6-0x004731D5: its own keeper hears of it, unless allied with the jailer or in the first four turns.
+        if (world.CurrentTick.Value + 1 > 4 && !world.AreAllied(playerId, creature.OwnerPlayerId))
+        {
+            world.Messages.Post(world, creature.OwnerPlayerId, PlayerMessageKind.CreatureImprisoned, creature.Id, 0);
+        }
+
         return true;
     }
 

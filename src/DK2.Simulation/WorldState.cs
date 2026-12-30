@@ -744,6 +744,10 @@ public struct PlayerState
     /// (<c>0x004C55AE</c>); a new one sets it 600 seconds on (<c>0x004C56E4</c>). Saved.</summary>
     public GameTick CasinoDrinkingPostedUntil;
 
+    /// <summary>Player <c>+0xF62</c> and <c>+0xF66</c>: set by the first 89 with Data1 27, twenty Imps, and 10, ten
+    /// Dark Mistresses (<c>0x004C5700</c>), which refuse every later one (<c>0x004C55BD</c>). Nothing clears them. Saved.</summary>
+    public bool TwentyImpsPosted, TenMistressesPosted;
+
     /// <summary>Player <c>+0x76</c> bit <c>0x10000</c>, the latch of Horny's readiness voice
     /// (<see cref="ReaperReadinessVoice"/>, <c>0x004B9B3E</c>, set at <c>0x004B9BBB</c>); nothing clears it
     /// in <c>0x004B9740</c>. Saved.</summary>
@@ -832,6 +836,8 @@ public struct PlayerState
         hash.Add(NoGoldPostedUntil);
         hash.Add(TrapManaPostedUntil);
         hash.Add(CasinoDrinkingPostedUntil);
+        hash.Add(TwentyImpsPosted ? (byte)1 : (byte)0);
+        hash.Add(TenMistressesPosted ? (byte)1 : (byte)0);
         hash.Add(ReaperReadinessSpoken ? (byte)1 : (byte)0);
         hash.Add(Availabilities.Count);
         foreach (AvailabilityState availability in Availabilities)

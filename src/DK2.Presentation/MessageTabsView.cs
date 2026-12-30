@@ -291,7 +291,7 @@ public sealed class MessageTabsView
     /// ours the room's first slab; 42 carries none in either game (<see cref="PlayerMessageQueue.PostRoom"/>),
     /// so it never shows the button; an object in Data1 (22, 48) or Data2 (26), its position; a tile packed in
     /// Data2, y high (36, 37: <c>0x004C4C31</c>). DK2 also checks a thing's kind (<c>+0x12</c>), which ours does
-    /// not. Not built: types 85 to 87 (the Heart), which our queue never posts.</summary>
+    /// not. 87 is the fallen player's Heart, Data2 the player. Not built: 85 and 86, which our queue never posts.</summary>
     public (float X, float Y)? Location(WorldState world, in PlayerMessage message)
     {
         if (world is null)
@@ -316,6 +316,9 @@ public sealed class MessageTabsView
                 return ObjectAt(world, message.Data2);
             case 36: case 37:
                 return ((message.Data2 & 0xFFFF) + .5f, (message.Data2 >> 16) + .5f);
+            case 87 when _database is not null:
+                (ushort heartX, ushort heartY) = ManaRemovalLifecycle.HeartTile(world, _database, new PlayerId((byte)message.Data2));
+                return (heartX + .5f, heartY + .5f);
             case 25: case 61: case 66:
                 return RoomAt(world, message.Data2);
             default:

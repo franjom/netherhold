@@ -62,6 +62,9 @@ public static class PortalRules
         return creature;
     }
 
+    /// <summary>The creature type <c>0x004DCC94</c> counts.</summary>
+    private const byte DarkMistressTypeId = 4;
+
     /// <summary>Shared placement and tally for ordinary and scripted portal arrivals.
     /// The caller owns the ordinary clock reset; action 28 leaves that clock alone.</summary>
     internal static CreatureState? CreateArrival(
@@ -95,6 +98,12 @@ public static class PortalRules
         if (!IsHeroPortal(portal.Definition))
         {
             CreatureStateMachine.TrySetState(hooks, creature, JoiningState, world.CurrentTick.Value);
+            // 0x004DCC99-0x004DCCC8, whatever type arrived.
+            if (CreatureCountOfType(world, new PlayerId(portal.OwnerPlayerId), DarkMistressTypeId) == 10)
+            {
+                world.Messages.Post(world, portal.OwnerPlayerId, PlayerMessageKind.MentorRemark, PlayerMessageQueue.TenMistressesVariant, 0);
+            }
+
             return creature;
         }
         CreatureStateMachine.TrySetState(hooks, creature, HeroPortalRisingState, world.CurrentTick.Value);

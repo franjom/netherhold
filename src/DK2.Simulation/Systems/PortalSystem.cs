@@ -116,7 +116,7 @@ public sealed class PortalSystem : IRoomTickStep
                 }
 
                 List<CreatureDef> preview = Candidates(context, previewRooms, playerId,
-                    portal.Definition, out _);
+                    portal.Definition, out _, out _);
                 // The native preview counts base-weight candidates without noticing,
                 // drawing, or decaying entrance modifiers, even when portals are closed.
                 if (preview.Any(c => PortalChoiceRules.BaseWeight(world, c, previewRooms, playerId) > 0))
@@ -140,6 +140,14 @@ public sealed class PortalSystem : IRoomTickStep
         int capacity = PortalRules.CreatureCapacity(database, portalsHeld);
         if (held >= capacity)
         {
+            // 0x004DC41B-0x004DC46F: the keeper is told when a creature would have come, closed portals or not.
+            Candidates(context, owned, playerId, portal.Definition, out _, out int attracted);
+            if (attracted > 0)
+            {
+                world.Messages.Post(world, playerId.Value,
+                    portalsHeld < 2 ? PlayerMessageKind.PortalAtCreatureLimit : PlayerMessageKind.PortalsAtCreatureLimit, 0, 0);
+            }
+
             return;
         }
 
@@ -189,14 +197,17 @@ public sealed class PortalSystem : IRoomTickStep
         SimulationContext context, List<RoomInstance> ownedRooms, PlayerId playerId,
         RoomDef portal, out string candidateNames)
     {
-        List<CreatureDef> candidates = Candidates(context, ownedRooms, playerId, portal, out candidateNames);
+        List<CreatureDef> candidates = Candidates(context, ownedRooms, playerId, portal, out candidateNames, out _);
         return PortalChoiceRules.Pick(context.World, context.Database, context.Rng, playerId, candidates, ownedRooms);
     }
 
+    /// <summary>The types that may come, in creature-id order. <paramref name="attracted"/> counts those past the
+    /// pool, flag and attraction tests, before the budget: what the creature limit then stops.</summary>
     private static List<CreatureDef> Candidates(
         SimulationContext context, List<RoomInstance> ownedRooms, PlayerId playerId,
-        RoomDef portal, out string candidateNames)
+        RoomDef portal, out string candidateNames, out int attracted)
     {
+        attracted = 0;
         WorldState world = context.World;
         GameDatabase database = context.Database;
 
@@ -265,6 +276,8 @@ public sealed class PortalSystem : IRoomTickStep
 
                 continue;
             }
+
+            attracted++;
 
             // The fifth gate, and the second half of attraction: the room's
             // contribution less one per creature of the type already held.

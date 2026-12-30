@@ -405,6 +405,8 @@ public static class WorldSnapshot
             w.Write(p.NoGoldPostedUntil.Value);
             w.Write(p.TrapManaPostedUntil.Value);
             w.Write(p.CasinoDrinkingPostedUntil.Value);
+            w.Write(p.TwentyImpsPosted);
+            w.Write(p.TenMistressesPosted);
             w.Write(p.ReaperReadinessSpoken);
             w.Write(p.Availabilities.Count);
             foreach (AvailabilityState availability in p.Availabilities)
@@ -1502,6 +1504,8 @@ public static class WorldSnapshot
                 NoGoldPostedUntil = new GameTick(r.ReadInt64()),
                 TrapManaPostedUntil = new GameTick(r.ReadInt64()),
                 CasinoDrinkingPostedUntil = new GameTick(r.ReadInt64()),
+                TwentyImpsPosted = r.ReadBoolean(),
+                TenMistressesPosted = r.ReadBoolean(),
                 ReaperReadinessSpoken = r.ReadBoolean(),
                 Availabilities = [],
                 EntranceInfo = [],

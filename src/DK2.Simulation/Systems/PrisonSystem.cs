@@ -225,7 +225,7 @@ public sealed class PrisonSystem : ISimulationSystem
                 $"held={held} capacity={PrisonRules.Capacity(room)} chance={percent}%");
 
             // 0x004E2E60, 0x004E2E70(1, 0, 1): everyone on the floor walks out through the door (ADR-0229).
-            JailBreakRules.Release(context, SystemName, room, 0, all: true);
+            JailBreakRules.Release(context, SystemName, room, 0, all: true, tellKeeper: true);
         }
     }
 

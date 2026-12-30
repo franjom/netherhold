@@ -73,8 +73,41 @@ public enum PlayerMessageKind : uint
     /// <summary>Type 55: training the keeper cannot pay for. Both Training hooks pass Data1 5,
     /// a 240-second row of subtable <c>0x006A0690</c>. The other rows last 20 seconds: 1 is a wage no
     /// room holds gold for, at most once in 120 seconds (<see cref="PlayerState.NoGoldPostedUntil"/>); 2 a
-    /// room drag beyond the keeper's money.</summary>
+    /// room drag beyond the keeper's money; 6 a door or trap beyond it.</summary>
     TrainingUnpaid = 55,
+
+    /// <summary>Type 15: a Portal is due and a creature would come, but the keeper is at its creature limit with
+    /// fewer than two Portals (<c>0x004DC46F</c>); zero payload. Row <c>0x21A4</c>: 420 seconds, tab, no
+    /// duplicates. The names from here to 87 are ours.</summary>
+    PortalAtCreatureLimit = 15,
+
+    /// <summary>Type 16: as 15 with two Portals or more.</summary>
+    PortalsAtCreatureLimit = 16,
+
+    /// <summary>Type 19: a rebel changed sides, to the keeper it left (<c>0x00475156</c>); Data1 the creature.
+    /// Row <c>0x6032</c>: fifty seconds, tab, duplicates allowed.</summary>
+    CreatureRebelled = 19,
+
+    /// <summary>Type 60: a creature was put in the Prison of a keeper not allied with its own, to its own keeper
+    /// (<c>0x004731D5</c>); Data1 the creature. Row <c>0x20F0</c>: 240 seconds, tab, no duplicates.</summary>
+    CreatureImprisoned = 60,
+
+    /// <summary>Type 64: a prisoner found no food, to the Prison's keeper (<c>0x00473711</c>); Data1 the
+    /// creature. Row as 60.</summary>
+    PrisonerHungry = 64,
+
+    /// <summary>Type 66: a jail break let a creature out, to the Prison's keeper (<c>0x004E2F93</c>,
+    /// <c>0x004E30CC</c>); Data1 the room. Row <c>0x203C</c>: sixty seconds, tab, no duplicates.</summary>
+    PrisonersReleased = 66,
+
+    /// <summary>Type 72: a Graveyard raised a creature, to its keeper (<c>0x004DD99E</c>); Data1 the creature.
+    /// Row <c>0x6032</c>: fifty seconds, tab, duplicates allowed.</summary>
+    GraveyardRaised = 72,
+
+    /// <summary>Type 87: another player's Heart fell in a skirmish or multiplayer game (<c>0x004DA64A</c>); Data1
+    /// one of four lines, Data2 the player it fell to. Row <c>0xE000</c>, list <c>0x006A0AD8</c>: 20 seconds,
+    /// duplicates allowed, no default.</summary>
+    RivalHeartFell = 87,
 
     /// <summary>Type 5: a hero party's member of type 21, the King, was made (<c>0x0051A27C</c>), to every
     /// player; Data1 1, Data2 the creature. The names from here to 49 are ours.</summary>
@@ -208,9 +241,10 @@ public enum PlayerMessageKind : uint
     /// gold (157).</summary>
     JackpotUnpaid = 77,
 
-    /// <summary>Type 89, a variant list (<c>0x006A09D8</c>), duplicates allowed: 146 posts variant 11,
-    /// more than ten drunk occupants, which lasts 20 seconds.</summary>
-    CasinoRowdy = 89,
+    /// <summary>Type 89, a variant list (<c>0x006A09D8</c>) of 27 spoken remarks, 20 seconds each, duplicates allowed,
+    /// no default. 10 and 27 are <see cref="PlayerMessageQueue.TenMistressesVariant"/> and <see cref="PlayerMessageQueue.TwentyImpsVariant"/>, 11 a Casino
+    /// with more than ten drunks (state 146). The name is ours.</summary>
+    MentorRemark = 89,
 
     /// <summary>Type 91: a jackpot winner's deadline ran out (<c>0x004D6A40</c>).</summary>
     JackpotMissed = 91,
@@ -278,9 +312,9 @@ public sealed partial class PlayerMessageQueue
     public static bool HasSubtypes(PlayerMessageKind kind)
     {
         return kind is PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.LowManaWarning or PlayerMessageKind.ManaShortfall
-            or PlayerMessageKind.TrainingUnpaid or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.TempleOffering
+            or PlayerMessageKind.TrainingUnpaid or PlayerMessageKind.MentorRemark or PlayerMessageKind.TempleOffering
             or PlayerMessageKind.KingArrived or PlayerMessageKind.SpellUpgraded or PlayerMessageKind.ItemManufactured
-            or PlayerMessageKind.SpecialUsed || IsRoomDestroyedMessage(kind)
+            or PlayerMessageKind.SpecialUsed or PlayerMessageKind.RivalHeartFell || IsRoomDestroyedMessage(kind)
         || IsRoomMessage(kind) || IsOwnershipMessage(kind);
     }
 
@@ -302,6 +336,15 @@ public sealed partial class PlayerMessageQueue
 
     /// <summary>The variant a room drag beyond the keeper's money posts 55 with (<c>0x004C7078</c>).</summary>
     public const int DragUnpaidVariant = 2;
+
+    /// <summary>The two lines of 89 a player hears once ever: ten Dark Mistresses (<c>0x004DCCC8</c>) and twenty
+    /// Imps (<c>0x004AD9E9</c>).</summary>
+    public const int TenMistressesVariant = 10, TwentyImpsVariant = 27;
+
+    /// <summary>The variant a door or trap beyond the keeper's money posts 55 with (<c>0x004C365F</c>,
+    /// <c>0x004C3A01</c>). Its list has no row 6, so it takes the default line and its record keeps variant 0
+    /// (<c>0x004C47EC</c>): the search for a duplicate (<c>0x004C4710</c>) never finds it, and each refusal posts anew.</summary>
+    public const int BlueprintUnpaidVariant = 6;
 
     /// <summary>The room-ownership family 32 to 35, whose subtables share one shape.</summary>
     public static bool IsOwnershipMessage(PlayerMessageKind kind)
@@ -407,15 +450,19 @@ public sealed partial class PlayerMessageQueue
             PlayerMessageKind.LowManaWarning when data1 == 0 => uint.MaxValue,
             PlayerMessageKind.LowManaWarning when data1 is >= 1 and <= 4 => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.ManaShortfall when data1 is >= 1 and <= 5 => (uint)SimulationTiming.TicksFromSeconds(20),
-            PlayerMessageKind.TrainingUnpaid when data1 is >= 1 and <= 4 => (uint)SimulationTiming.TicksFromSeconds(20),
+            PlayerMessageKind.TrainingUnpaid when data1 is (>= 1 and <= 4) or BlueprintUnpaidVariant => (uint)SimulationTiming.TicksFromSeconds(20),
             PlayerMessageKind.TrainingUnpaid when data1 == 5 => (uint)SimulationTiming.TicksFromSeconds(240),
             PlayerMessageKind.CasinoJackpot or PlayerMessageKind.CasinoDrinking or PlayerMessageKind.JackpotUnpaid
                 or PlayerMessageKind.JackpotMissed or PlayerMessageKind.JackpotWinnerSlapped => (uint)SimulationTiming.TicksFromSeconds(50),
-            PlayerMessageKind.CasinoRowdy when data1 == CasinoStep.RowdyVariant => (uint)SimulationTiming.TicksFromSeconds(20),
-            PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway => (uint)SimulationTiming.TicksFromSeconds(240),
+            PlayerMessageKind.MentorRemark when data1 is >= 1 and <= 27 => (uint)SimulationTiming.TicksFromSeconds(20),
+            PlayerMessageKind.CreatureBeingTorturedAway or PlayerMessageKind.CreatureConvertedAway
+                or PlayerMessageKind.CreatureImprisoned or PlayerMessageKind.PrisonerHungry => (uint)SimulationTiming.TicksFromSeconds(240),
+            PlayerMessageKind.PortalAtCreatureLimit or PlayerMessageKind.PortalsAtCreatureLimit => (uint)SimulationTiming.TicksFromSeconds(420),
+            PlayerMessageKind.CreatureRebelled or PlayerMessageKind.GraveyardRaised => (uint)SimulationTiming.TicksFromSeconds(50),
+            PlayerMessageKind.RivalHeartFell => data1 is >= 1 and <= 4 ? (uint)SimulationTiming.TicksFromSeconds(20) : uint.MaxValue,
             PlayerMessageKind.CreatureConverted => (uint)SimulationTiming.TicksFromSeconds(30),
-            PlayerMessageKind.PrisonerRoseAsSkeleton or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked =>
-                (uint)SimulationTiming.TicksFromSeconds(60),
+            PlayerMessageKind.PrisonerRoseAsSkeleton or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked
+                or PlayerMessageKind.PrisonersReleased => (uint)SimulationTiming.TicksFromSeconds(60),
             PlayerMessageKind.InformationReveal or PlayerMessageKind.InformationUnlocked
                 or PlayerMessageKind.InformationLearned => (uint)SimulationTiming.TicksFromSeconds(30),
             // An unlisted room type would take the table's terminator row: discarded for 41 and 43,
@@ -459,10 +506,12 @@ public sealed partial class PlayerMessageQueue
             return null;
         }
 
-        if (kind is not (PlayerMessageKind.TempleOffering or PlayerMessageKind.RoomLost or PlayerMessageKind.CasinoRowdy or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
+        if (kind is not (PlayerMessageKind.TempleOffering or PlayerMessageKind.RoomLost or PlayerMessageKind.MentorRemark or PlayerMessageKind.CreatureConverted or PlayerMessageKind.CombatPitFightOver
             or PlayerMessageKind.PrisonLocked or PlayerMessageKind.PrisonUnlocked or PlayerMessageKind.MultiplayerTransfer or PlayerMessageKind.QuickSaveLoaded
             or PlayerMessageKind.CreatureArrived or PlayerMessageKind.CreatureIntroduction or PlayerMessageKind.ScriptedSpeech
-            or PlayerMessageKind.ResearchFinished or PlayerMessageKind.SpecialUsed)
+            or PlayerMessageKind.ResearchFinished or PlayerMessageKind.SpecialUsed or PlayerMessageKind.CreatureRebelled
+            or PlayerMessageKind.GraveyardRaised or PlayerMessageKind.RivalHeartFell)
+            && !(kind == PlayerMessageKind.TrainingUnpaid && data1 == BlueprintUnpaidVariant)
             && Unexpired(recipient, kind, HasSubtypes(kind) ? data1 : null) is PlayerMessage retained)
         {
             return retained;
@@ -504,6 +553,8 @@ public sealed partial class PlayerMessageQueue
             (PlayerMessageKind.ManaShortfall, TrapRules.TrapNoManaSubtype) => player.TrapManaPostedUntil > now,
             (PlayerMessageKind.TrainingUnpaid, NoGoldVariant) => player.NoGoldPostedUntil > now,
             (PlayerMessageKind.CasinoDrinking, _) => player.CasinoDrinkingPostedUntil > now,
+            (PlayerMessageKind.MentorRemark, TwentyImpsVariant) => player.TwentyImpsPosted,
+            (PlayerMessageKind.MentorRemark, TenMistressesVariant) => player.TenMistressesPosted,
             _ => false,
         };
     }
@@ -522,6 +573,12 @@ public sealed partial class PlayerMessageQueue
                 break;
             case (PlayerMessageKind.CasinoDrinking, _):
                 player.CasinoDrinkingPostedUntil = new GameTick(now.Value + SimulationTiming.TicksFromSeconds(600));
+                break;
+            case (PlayerMessageKind.MentorRemark, TwentyImpsVariant):
+                player.TwentyImpsPosted = true;
+                break;
+            case (PlayerMessageKind.MentorRemark, TenMistressesVariant):
+                player.TenMistressesPosted = true;
                 break;
             default:
                 break;

@@ -37,6 +37,7 @@ public sealed class HeartDestructionSystem : ISimulationSystem
                 var destroyer = new PlayerId(player.KilledByPlayerId);
                 (ushort heartX, ushort heartY) = ManaRemovalLifecycle.HeartTile(context.World, context.Database, id);
                 context.World.Messages.Post(context.World, id.Value, PlayerMessageKind.HeartDestroyed, 0, 0);
+                TellTheOthers(context, id);
                 HandSystem.DropAllOnHeartLoss(context, id);
                 var mana = new ManaAmount(player.Mana);
                 CombatMessageRules.HeartFellTo(context.World, context.Database, id, destroyer);
@@ -45,6 +46,27 @@ public sealed class HeartDestructionSystem : ISimulationSystem
                 HeartDungeonTransferRules.Apply(context, id, destroyer);
                 HeartPortalGemRules.OnHeartDestroyed(context, id);
                 ShowFall(context, ref player, new TilePos(heartX, heartY));
+            }
+        }
+    }
+
+    /// <summary>0x004DA5D5-0x004DA65E: in a skirmish or multiplayer game one of four lines, drawn from the
+    /// simulation stream, goes to every other active player.</summary>
+    private static void TellTheOthers(SimulationContext context, PlayerId fallen)
+    {
+        WorldState world = context.World;
+        if (world.GameMode is not (GameMode.Skirmish or GameMode.Multiplayer))
+        {
+            return;
+        }
+
+        int line = context.Rng.NextInt(4) + 1;
+        IReadOnlyList<PlayerId> order = world.ActivePlayerOrder;
+        for (int i = 0; i < order.Count; i++)
+        {
+            if (order[i] != fallen)
+            {
+                world.Messages.Post(world, order[i].Value, PlayerMessageKind.RivalHeartFell, line, fallen.Value);
             }
         }
     }

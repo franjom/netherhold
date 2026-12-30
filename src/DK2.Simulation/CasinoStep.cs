@@ -406,7 +406,7 @@ public static class CasinoStep
 
         if (drunk > RowdyAbove)
         {
-            world.Messages.Post(world, creature.OwnerPlayerId, PlayerMessageKind.CasinoRowdy, RowdyVariant, 0);
+            world.Messages.Post(world, creature.OwnerPlayerId, PlayerMessageKind.MentorRemark, RowdyVariant, 0);
         }
         else if (drunk > MerryAbove)
         {

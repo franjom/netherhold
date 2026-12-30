@@ -584,10 +584,10 @@ public class CasinoStateTests
 
         sim.Tick();
         Assert.Contains(world.Messages.Entries, m => m.Kind == PlayerMessageKind.CasinoDrinking);
-        Assert.DoesNotContain(world.Messages.Entries, m => m.Kind == PlayerMessageKind.CasinoRowdy);
+        Assert.DoesNotContain(world.Messages.Entries, m => m.Kind == PlayerMessageKind.MentorRemark);
         sim.Tick();
 
-        Assert.Contains(world.Messages.Entries, m => m.Kind == PlayerMessageKind.CasinoRowdy && m.Data1 == CasinoStep.RowdyVariant);
+        Assert.Contains(world.Messages.Entries, m => m.Kind == PlayerMessageKind.MentorRemark && m.Data1 == CasinoStep.RowdyVariant);
         Assert.All(drinkers, c => Assert.Equal(45 * SimulationTiming.OriginalTicksPerGameSecond, c.DrunkTicks));
     }
 

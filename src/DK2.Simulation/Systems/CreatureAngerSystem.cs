@@ -435,6 +435,7 @@ public sealed class CreatureAngerSystem : ICreatureUpdateStep
                 $"creature={state.Id} type={creature.Name} " +
                 $"player={was}->{state.OwnerPlayerId} " +
                 $"at=({state.Tile.X},{state.Tile.Y}) job=KillPlayer target={was}");
+            context.World.Messages.Post(context.World, was, PlayerMessageKind.CreatureRebelled, state.Id, 0);   // 0x00475156
         }
     }
 

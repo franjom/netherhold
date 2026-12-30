@@ -131,6 +131,9 @@ public sealed class JailBreakTests
         Assert.Contains(sink.Events, e => e.Kind == "prison_door_opened");
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_released" && e.Detail.StartsWith($"creature={comrade.Id} ", StringComparison.Ordinal));
         Assert.Contains(sink.Events, e => e.Kind == "prisoner_freed" && e.Detail.Contains("reason=walked_out"));
+        // 0x004E2F93, 0x004E30CC: the jailer hears once for the room, not per prisoner while the record lives.
+        Assert.Equal(Prison(db, world).TileIndices[0],
+            Assert.Single(world.Messages.Entries, m => m.PlayerId == Keeper && m.Kind == PlayerMessageKind.PrisonersReleased).Data1);
         Assert.Equal(ImpStates.Wandering, hero.Dk2StateId);   // 1, then 87
         byte door = world.TileAtIndex(Prison(db, world).TileIndices[0]).PrisonDoor;
         Assert.Equal(JailBreakRules.Activated | JailBreakRules.Open | JailBreakRules.Broken, door);

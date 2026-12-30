@@ -198,6 +198,7 @@ public sealed class PrisonerEatSystem : ISimulationSystem
                     $"total={creature.Anger.Hunger}");
             }
 
+            world.Messages.Post(world, cell.OwnerPlayerId, PlayerMessageKind.PrisonerHungry, creature.Id, 0);   // 0x00473711
             To(context, creature, PrisonRules.InTheCellState);
             return;
         }

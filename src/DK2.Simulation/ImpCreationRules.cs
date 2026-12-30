@@ -120,6 +120,10 @@ public static class ImpCreationRules
                     }
                 }
             }
+            else if (ImpSupplyRules.ImpCount(world, new PlayerId(shot.OwnerPlayerId)) == 20)   // 0x004AD9BC-0x004AD9E9
+            {
+                world.Messages.Post(world, shot.OwnerPlayerId, PlayerMessageKind.MentorRemark, PlayerMessageQueue.TwentyImpsVariant, 0);
+            }
 
             context.Emit("ImpCreation", "creature_created",
                 $"shot={shot.Id} player={shot.OwnerPlayerId} creature={made.Id} at=({tile.X},{tile.Y}) heading={made.Heading} level={made.Level}");

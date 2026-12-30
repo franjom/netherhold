@@ -40,7 +40,7 @@ public static class GraveyardRules
     /// raised (<c>0x004DD820</c>): the room's <c>CreatedCreatureId</c> at a random tile of the room,
     /// one draw of its tile count along the chain (<c>0x004E4D90</c>), or, with crypts, on the room's last
     /// listed Graveyard Crypt (object 75) after a draw of their count (<see cref="PlaceCrypts"/>).
-    /// Not modelled: effect <c>0x138</c>, state 198 and message 72 on the new creature.</summary>
+    /// Message 72 tells the keeper. Not modelled: effect <c>0x138</c> and state 198 on the new creature.</summary>
     public static GraveyardBurialResult Bury(
         SimulationContext context, RoomInstance graveyard, CreatureDef corpse, int corpseLevel)
     {
@@ -89,6 +89,7 @@ public static class GraveyardRules
             return new GraveyardBurialResult(state.DecomposeValue, -1, 0);
         }
 
+        world.Messages.Post(world, graveyard.OwnerPlayerId, PlayerMessageKind.GraveyardRaised, creature.Id, 0);   // 0x004DD99E
         return new GraveyardBurialResult(state.DecomposeValue, creature.Id, creatureTypeId);
     }
 

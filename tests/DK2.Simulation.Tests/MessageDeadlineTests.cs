@@ -59,6 +59,26 @@ public sealed class MessageDeadlineTests
         Assert.Null(Post(sim, Keeper, PlayerMessageKind.ManaShortfall, TrapRules.TrapNoManaSubtype));
     }
 
+    /// <summary>0x004C55BD, 0x004C5700: lines 10 and 27 of 89 are said once ever, each on its own; the others repeat.</summary>
+    [Theory]
+    [InlineData(PlayerMessageQueue.TenMistressesVariant, PlayerMessageQueue.TwentyImpsVariant)]
+    [InlineData(PlayerMessageQueue.TwentyImpsVariant, PlayerMessageQueue.TenMistressesVariant)]
+    public void ACountedRemarkIsMadeOnce_AcrossASave(int said, int other)
+    {
+        GameSimulation sim = Open();
+        ulong before = sim.StateHash();
+        Assert.NotNull(Post(sim, Keeper, PlayerMessageKind.MentorRemark, said));
+        sim.Run(1000);
+        GameSimulation loaded = WorldSnapshot.LoadGame(WorldSnapshot.ToBytes(sim), Db);
+        Assert.Equal(sim.StateHash(), loaded.StateHash());
+        Assert.NotEqual(before, loaded.StateHash());
+        Assert.Null(Post(loaded, Keeper, PlayerMessageKind.MentorRemark, said));
+        Assert.NotNull(Post(loaded, Keeper, PlayerMessageKind.MentorRemark, other));
+        Assert.NotNull(Post(loaded, Rival, PlayerMessageKind.MentorRemark, said));
+        Assert.NotNull(Post(loaded, Keeper, PlayerMessageKind.MentorRemark, 11));
+        Assert.NotNull(Post(loaded, Keeper, PlayerMessageKind.MentorRemark, 11));
+    }
+
     /// <summary>Both deadlines are part of the state a replay is compared by.</summary>
     [Fact]
     public void TheDeadlinesAreHashed()
@@ -66,6 +86,12 @@ public sealed class MessageDeadlineTests
         GameSimulation plain = Open(), trap = Open(), casino = Open();
         trap.World.Player(Keeper).TrapManaPostedUntil = new GameTick(7);
         casino.World.Player(Keeper).CasinoDrinkingPostedUntil = new GameTick(7);
-        Assert.Equal(3, new HashSet<ulong> { plain.StateHash(), trap.StateHash(), casino.StateHash() }.Count);
+        GameSimulation mistresses = Open(), imps = Open();
+        mistresses.World.Player(Keeper).TenMistressesPosted = true;
+        imps.World.Player(Keeper).TwentyImpsPosted = true;
+        Assert.Equal(5, new HashSet<ulong>
+        {
+            plain.StateHash(), trap.StateHash(), casino.StateHash(), mistresses.StateHash(), imps.StateHash(),
+        }.Count);
     }
 }

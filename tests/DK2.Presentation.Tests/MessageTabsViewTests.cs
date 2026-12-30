@@ -368,6 +368,9 @@ public sealed class MessageTabsViewTests
         Assert.Equal((room.CentreFieldX + .5f, room.CentreFieldY + .5f),
             view.Location(world, Message(PlayerMessageKind.RoomAttacked, (int)room.Definition.RoomId, firstSlab)));
         Assert.Null(view.Location(world, Message(PlayerMessageKind.RoomAttacked, 0xFF, firstSlab)));
+        // 87 is the fallen player's Heart; 66 leaves Data2 zero, so it has no place.
+        Assert.Equal((heart.X + .5f, heart.Y + .5f), view.Location(world, Message(PlayerMessageKind.RivalHeartFell, 1, keeper.Value)));
+        Assert.Null(view.Location(world, Message(PlayerMessageKind.PrisonersReleased, firstSlab, 0)));
     }
 
     /// <summary>The goto location a host asks for every frame is worked out once a tick per message: a creature that
