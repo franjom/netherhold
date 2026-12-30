@@ -351,8 +351,7 @@ These details required instructions because the decompiler conflates
 stack variables during this scan. Behaviour at gold on the map border remains
 **UNKNOWN**: the neighbour walk has no explicit bounds call.
 
-Implementation limits: room distance uses the bounding-box centre rather than
-the original stored room position; the flood walk explicitly bounds neighbours.
+Implementation limit: the flood walk explicitly bounds neighbours.
 
 ## 13. Mood remedies — make happy `0x004F9710`, dispose `0x004F9520`
 

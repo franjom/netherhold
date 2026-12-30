@@ -172,7 +172,7 @@ public class KeeperAITests
 
         Assert.Equal(4, deposits.Count);
         Assert.All(deposits, d => Assert.Equal(4 * 1024, d.GoldAmount));
-        Assert.Equal(new TilePos(15, 3), deposits[0].Centre); // nearest to the heart first
+        Assert.Equal(new TilePos(25, 25), deposits[0].Centre); // nearest to the Heart's stored position, (18, 18)
     }
 
     [Fact]

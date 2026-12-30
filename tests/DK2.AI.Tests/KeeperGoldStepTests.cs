@@ -211,6 +211,24 @@ public class KeeperGoldStepTests
         Assert.Equal(6 * 1000, world.Objects.Where(o => o.ObjectTypeId == FloorGold.FloorGoldObjectId).Sum(o => o.GoldHeld));
     }
 
+    /// <summary>The seams are ranked from each room's stored position (<c>0x005020DF</c>), the Heart's
+    /// being its first slab plus three, not from the rooms' middles.</summary>
+    [Fact]
+    public void TheKeeperGoesForTheSeamNearestTheHeartsStoredPositionNotItsMiddle()
+    {
+        WorldState world = ShortOfGold();
+        var byMiddle = new TilePos(12, 12);
+        var byPosition = new TilePos(20, 20);
+        KeeperWorld.Set(world, Db, byMiddle, KeeperWorld.Gold);
+        KeeperWorld.Set(world, Db, byPosition, KeeperWorld.Gold);
+        KeeperAI keeper = Keeper1();
+
+        keeper.Think(Db, world); // stores the scan
+        keeper.Think(Db, world); // goes for its first entry
+
+        Assert.Equal((KeeperTask.RouteToGold, byPosition), (keeper.State.Task, keeper.State.DigRoomAt));
+    }
+
     [Theory]
     [InlineData(KeeperTask.Decide)]
     [InlineData(KeeperTask.Done)]

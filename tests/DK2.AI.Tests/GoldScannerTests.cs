@@ -15,7 +15,7 @@ public class GoldScannerTests
     {
         GameDatabase db = KeeperWorld.Database();
         WorldState world = KeeperWorld.World(db);
-        TilePos[] seams = [new TilePos(13, 13), new TilePos(15, 13), new TilePos(17, 13), new TilePos(2, 16), new TilePos(12, 17), new TilePos(19, 19)];
+        TilePos[] seams = [new TilePos(16, 16), new TilePos(18, 16), new TilePos(20, 16), new TilePos(5, 19), new TilePos(15, 20), new TilePos(22, 22)];
         foreach (TilePos seam in seams)
         {
             KeeperWorld.Set(world, db, seam, KeeperWorld.Gold);
@@ -23,7 +23,7 @@ public class GoldScannerTests
 
         List<GoldDeposit> found = GoldScanner.Scan(new KeeperView(db, world, KeeperWorld.Keeper));
 
-        // Squared distances in encounter order: 8, 4, 8, 170, 13, 32.
+        // Squared distances from the Heart's stored position (18, 18) in encounter order: 8, 4, 8, 170, 13, 32.
         Assert.Equal(new[] { seams[1], seams[0], seams[2], seams[5] }, found.Select(d => d.Centre));
         Assert.DoesNotContain(found, d => d.Centre == seams[4]);
     }
@@ -33,7 +33,7 @@ public class GoldScannerTests
     {
         GameDatabase db = KeeperWorld.Database();
         WorldState world = KeeperWorld.World(db);
-        TilePos[] seams = [new TilePos(13, 13), new TilePos(15, 13), new TilePos(17, 13), new TilePos(2, 16), new TilePos(28, 16)];
+        TilePos[] seams = [new TilePos(16, 16), new TilePos(18, 16), new TilePos(20, 16), new TilePos(10, 19), new TilePos(26, 19)];
         foreach (TilePos seam in seams)
         {
             KeeperWorld.Set(world, db, seam, KeeperWorld.Gold);

@@ -1060,7 +1060,7 @@ the simulation's stream. The delay and separate stream are deliberate deviations
 | `KeeperDirections` | both direction tables and the creation-time defend/open rule (§5.5) | **exists** |
 | `SiteFinder` (+ `BuildArea`) | §5.5's site search, including the gap-gated `Openness` test | **exists** |
 | `LineWalker` (+ `WalkOutcome`) | §5.2's corridor digger, with wall-hugging and the two-way trial | **exists** |
-| `GoldScanner` | cardinal seams, gold totals, centroid correction and historical admission cutoff | **exists**; remaining position and border limits: management research §12 |
+| `GoldScanner` | cardinal seams, gold totals, centroid correction and historical admission cutoff | **exists**; remaining border limit: management research §12 |
 | `RoomPlanner` | §5.5's room choice, ideal neighbours, directions, claimable neutral rooms | **exists** |
 | `KeeperAIPersonality` | the nine skirmish rows of §3.2 as typed static data, producing a `KeeperAIParameters` plus the computed `RoomList` | built (ADR-0410): every column decoded from the seven tables' bytes, the remap, the room list, the skill cap; scenarios take it through `keeper_personalities` and `skirmish:` |
 | `ThreatEvaluator` | Pure strength, drop-site and response arithmetic (§5.4) | **exists**; live inputs and messages arrive through `KeeperThreatResponder` (ADR-0278, `research/computer-keeper-threat.md` section 5) |

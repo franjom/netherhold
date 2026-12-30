@@ -9,7 +9,7 @@ namespace DK2.AI;
 
 /// <summary>
 /// Cardinal gold seams and the original's historical admission cutoff.
-/// Room position approximation and border uncertainty: computer-keeper-management.md §12.
+/// Border uncertainty: computer-keeper-management.md §12.
 /// </summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-management.md")]
 public static class GoldScanner
@@ -22,6 +22,7 @@ public static class GoldScanner
         var retained = new List<(GoldDeposit Deposit, int Distance)>();
         var queue = new Queue<TilePos>();
         int historicalCutoff = 0;
+        TilePos[] rooms = [.. view.OwnRooms.Select(view.PositionOf)];
 
         for (int index = 0; index < view.TileCount; index++)
         {
@@ -66,7 +67,7 @@ public static class GoldScanner
             }
             var centroid = new TilePos((int)(sumX / count), (int)(sumY / count));
             TilePos centre = CorrectCentroid(view, centroid, (int)sumY);
-            int distance = DistanceToOwnRooms(view, centre);
+            int distance = DistanceToOwnRooms(view, rooms, centre);
             if (retained.Count == DepositsKept && distance >= historicalCutoff)
             {
                 continue;
@@ -135,12 +136,13 @@ public static class GoldScanner
         return new TilePos(0, unchecked((ushort)sumY));
     }
 
-    private static int DistanceToOwnRooms(KeeperView view, TilePos p)
+    /// <summary>To the nearest own room's stored position (<c>+0x27</c>, <c>0x005020DF</c>).</summary>
+    private static int DistanceToOwnRooms(KeeperView view, TilePos[] rooms, TilePos p)
     {
         int best = int.MaxValue;
-        foreach (KeeperRoomView r in view.OwnRooms)
+        foreach (TilePos room in rooms)
         {
-            best = Math.Min(best, KeeperView.DistanceSquared(KeeperView.Centre(r), p));
+            best = Math.Min(best, KeeperView.DistanceSquared(room, p));
         }
 
         if (best == int.MaxValue && view.Heart is TilePos heart)
