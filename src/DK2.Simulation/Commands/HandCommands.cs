@@ -69,8 +69,8 @@ public sealed record DropCommand(PlayerId PlayerId, TilePos Tile, int TargetCrea
     : PlayerCommand(PlayerId)
 {
     /// <summary>A computer keeper's own drop, which skips DK2's drop gate (<see cref="HandRules.CanDrop"/>): that sits
-    /// in the human's input layer, and <c>0x004BC710</c> itself refuses only an empty hand. Ours still keeps
-    /// it off a live Heart's platform (<see cref="HandRules.ComputerMayDrop"/>). Never accepted from a peer (<see cref="PeerCommands"/>).</summary>
+    /// in the human's input layer, and <c>0x004BC710</c> itself refuses only an empty hand. Ours
+    /// restricts it on a live Heart's platform (<see cref="HandRules.ComputerMayDrop"/>). Never accepted from a peer (<see cref="PeerCommands"/>).</summary>
     public bool ByComputer { get; init; }
 
     /// <summary>The computer keeper's drop on a tile: its callers of <c>0x004BC710</c> (ten sites read,

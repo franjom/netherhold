@@ -413,4 +413,38 @@ public class KeeperRetreatStepTests
         Assert.Equal(LairCentre, creature.Tile);
         Assert.False(creature.InHand);
     }
+
+    /// <summary>With no Lair the keeper puts it on the middle of its own Heart (<c>0x004FF530</c>), which pushes it off
+    /// (Q2034): it leaves the hand by the keeper's own command.</summary>
+    [Fact]
+    public void WithNoLairAWoundedCreatureGoesDownOnTheHeartAndIsPushedOff()
+    {
+        WorldState world = World(lair: false);
+        for (int y = -2; y <= 2; y++)
+        {
+            for (int x = -2; x <= 2; x++)
+            {
+                RoomRules.Place(Db, ref world.Tile(KeeperWorld.HeartAt.X + x, KeeperWorld.HeartAt.Y + y),
+                    Db.Room(RoomTypeId.DungeonHeart), Keeper);
+            }
+        }
+
+        CreatureState creature = Wounded(world, 299, 17, 17);
+        var sim = new GameSimulation(Db, world, 1, [new HandSystem(), new CreatureUpdateSystem(new CreatureMovementSystem())]);
+        var events = new ListEventSink();
+        sim.ObserveWith(events);
+        KeeperAI keeper = NewKeeper();
+        DropCommand? drop = null;
+        for (int tick = 0; tick < 10; tick++)
+        {
+            IReadOnlyList<PlayerCommand> commands = keeper.Think(Db, world);
+            drop ??= commands.OfType<DropCommand>().FirstOrDefault();
+            sim.Tick(new InputFrame(commands));
+        }
+
+        Assert.Equal(KeeperWorld.HeartAt, drop?.Tile);
+        Assert.False(creature.InHand);
+        Assert.Contains(events.Events, e => e.Kind == "pushed_off_heart");
+        Assert.True(Math.Max(Math.Abs(creature.Tile.X - KeeperWorld.HeartAt.X), Math.Abs(creature.Tile.Y - KeeperWorld.HeartAt.Y)) > 1);
+    }
 }

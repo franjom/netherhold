@@ -618,7 +618,7 @@ public sealed class HandSystem : ISimulationSystem
         CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
 
         // DK2's drop gate (0x0040D8F0, ADR-0526), which DK2 asks before a drop exists; ours here. A computer
-        // keeper's drop meets neither test but on a live Heart's platform.
+        // keeper's drop meets neither test but on a live Heart's platform (HandRules.ComputerMayDrop).
         if (!MayDrop(world, context.Database, command, held))
         {
             context.Emit(SystemName, "drop_refused",

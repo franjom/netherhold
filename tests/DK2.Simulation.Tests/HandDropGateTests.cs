@@ -494,10 +494,12 @@ public class HandDropGateTests
         Assert.Equal(byComputer ? 0 : 1, world.Player(Keeper).Hand.Count);
     }
 
-    /// <summary>Ours (ADR-0830): a live Heart's inner 3x3 takes nothing from a computer keeper either, but an
-    /// Imp on its own centre. DK2 lands the drop and pushes the creature off.</summary>
-    [Fact]
-    public void AComputerKeepersDropKeepsOffALiveHeartsPlatform()
+    /// <summary>A live Heart's inner 3x3 takes a computer keeper's own creature, which is pushed off as in DK2 (Q2034).
+    /// Ours (ADR-0830): it takes no object, an Imp on the centre only, and nothing on another keeper's Heart.</summary>
+    [Theory]
+    [InlineData(Keeper)]
+    [InlineData(Rival)]
+    public void AComputerKeepersDropOnALiveHeartsPlatform(byte heartOwner)
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -510,24 +512,33 @@ public class HandDropGateTests
             return HandRules.ComputerMayDrop(world, db, Keeper, item, new TilePos(x, y));
         }
 
+        bool own = heartOwner == Keeper;
+        for (int y = 4; y <= 8; y++)
+        {
+            for (int x = 8; x <= 12; x++)
+            {
+                world.Tile(x, y).OwnerPlayerId = heartOwner;
+            }
+        }
+
         for (int y = 4; y <= 8; y++)
         {
             for (int x = 8; x <= 12; x++)
             {
                 bool rim = x is 8 or 12 || y is 4 or 8;
-                Assert.Equal(rim, May(HandItem.Of(goblin), x, y));
+                Assert.Equal(rim || own, May(HandItem.Of(goblin), x, y));
                 Assert.Equal(rim, May(HandItem.Of(chicken), x, y));
-                Assert.Equal(rim || (x == 10 && y == 6), May(HandItem.Of(imp), x, y));
+                Assert.Equal(rim || (own && x == 10 && y == 6), May(HandItem.Of(imp), x, y));
             }
         }
     }
 
     /// <summary>Neither our landing guard for a person's drop nor the tile keeps a computer keeper's
-    /// creature in the hand on a tile it cannot stand on; a live Heart's middle does.</summary>
+    /// creature in the hand on a tile it cannot stand on, nor does its own live Heart (Q2034).</summary>
     [Theory]
-    [InlineData(4, 2, 0)]
-    [InlineData(9, 5, 1)]
-    public void AComputerKeepersDropMeetsOnlyTheHeartGate(int x, int y, int held)
+    [InlineData(4, 2)]
+    [InlineData(9, 5)]
+    public void AComputerKeepersDropMeetsNoTileGate(int x, int y)
     {
         GameDatabase db = Db;
         WorldState world = World(db);
@@ -539,8 +550,8 @@ public class HandDropGateTests
 
         new GameSimulation(db, world, 42, [new HandSystem()]).Tick(InputFrame.Of(DropCommand.ByComputerKeeper(Keeper, new TilePos(x, y))));
 
-        Assert.Equal(held, world.Player(Keeper).Hand.Count);
-        Assert.Equal(held == 1, goblin.InHand);
+        Assert.Empty(world.Player(Keeper).Hand);
+        Assert.False(goblin.InHand);
     }
 
     /// <summary>A creature put down on another keeper's Lair goes to that keeper (<c>0x004BC781</c>-

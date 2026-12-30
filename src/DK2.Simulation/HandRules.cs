@@ -295,14 +295,24 @@ public static class HandRules
     }
 
     /// <summary>Whether a computer keeper's own drop goes down. DK2 tests nothing (<c>0x004BC710</c>): it lands on
-    /// any owner's tile. Ours keeps ADR-0830's one exception, a live Heart's inner 3×3, where it is the
-    /// Hand's rule: nothing but an Imp on its own Heart's centre.</summary>
+    /// any owner's tile. On a live Heart's inner 3×3 ours keeps ADR-0830 but for the owner's choice of
+    /// 2026-12-30: a creature may go down on its keeper's own Heart, which pushes it off
+    /// (<see cref="DropLandingRules.PushOffTheHeart"/>). An evil worker is not pushed (<c>0x0046EB02</c>), so it keeps the
+    /// Hand's rule: the centre only.</summary>
     public static bool ComputerMayDrop(
         WorldState world, GameDatabase database, PlayerId playerId, HandItem item, TilePos tile)
     {
         return database.RoomByTerrain(world.Tile(tile).TerrainId)?.TypeId != RoomTypeId.DungeonHeart
             || !IsLiveHeartInner(world, database, tile)
-            || (!item.IsObject && CanDrop(world, database, playerId, item, tile));
+            || (!item.IsObject && (CanDrop(world, database, playerId, item, tile)
+                || (world.Tile(tile).OwnerPlayerId == playerId && IsPushedOffAHeart(world, database, item.Id))));
+    }
+
+    private static bool IsPushedOffAHeart(WorldState world, GameDatabase database, int creatureId)
+    {
+        const CreatureFlags evilWorker = CreatureFlags.IsWorker | CreatureFlags.IsEvil;
+        return world.CreatureById(creatureId) is { } creature
+            && (database.CreatureById(creature.CreatureTypeId).Flags & evilWorker) != evilWorker;
     }
 
     /// <summary>Terrain 35, Hero Lair, where <c>0x0040D8F0</c> lets an unbeaten tool down whatever the

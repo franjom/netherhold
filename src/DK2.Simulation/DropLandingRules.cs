@@ -336,8 +336,8 @@ public static class DropLandingRules
     /// the point stands in as the centre of the tile two past the first slab on each axis, while the Heart
     /// is not ruined (an approximation; the object's own position is not read),
     /// along the table bearing (<c>0x0065FB54</c>) through the sine tables (<c>0x004B1F20</c> adds it). An
-    /// evil worker is left where it fell (<c>0x0046EB02</c>). Ours reaches it only past the hand's drop gate,
-    /// which keeps every other creature off the inner 3×3 (<see cref="HandRules.CanDrop"/>).</summary>
+    /// evil worker is left where it fell (<c>0x0046EB02</c>). Ours reaches it only by a
+    /// computer keeper's drop on its own Heart (<see cref="HandRules.ComputerMayDrop"/>): the person's gate refuses.</summary>
     public static void PushOffTheHeart(SimulationContext context, string system, CreatureState creature)
     {
         WorldState world = context.World;

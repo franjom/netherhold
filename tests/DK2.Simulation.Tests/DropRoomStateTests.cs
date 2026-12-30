@@ -351,6 +351,106 @@ public sealed class DropRoomStateTests
         Assert.Equal(8, PrisonRules.Capacity(prison));
     }
 
+    /// <summary>What stands round the Heart a creature is pushed off.</summary>
+    public enum HeartSurroundings
+    {
+        Floor,
+        Creatures,
+        Rock,
+    }
+
+    /// <summary>A computer keeper's creature goes down on its own live Heart (<c>0x004FE22E</c>, <c>0x004FF530</c>; the owner's
+    /// choice, 2026-12-30) and is pushed off: from each of the nine tiles it is outside the platform's disk within five turns,
+    /// never enters it again and never stands in rock.</summary>
+    [Theory]
+    [InlineData(HeartSurroundings.Floor)]
+    [InlineData(HeartSurroundings.Creatures)]
+    [InlineData(HeartSurroundings.Rock)]
+    public void AComputerKeepersCreatureIsPushedOffItsOwnHeart(HeartSurroundings around)
+    {
+        const float radius = 1.5f;
+        for (int at = 0; at < 9; at++)
+        {
+            GameDatabase db = Dk2TerrainFixture.Database();
+            WorldState world = HeartWorld(db, around);
+            CreatureState goblin = HeldGoblin(db, world);
+            (GameSimulation sim, ListEventSink sink) = Production(db, world);
+
+            sim.Tick(InputFrame.Of(DropCommand.ByComputerKeeper(Keeper, new TilePos(4 + (at % 3), 4 + (at / 3)))));
+            Assert.Empty(world.Player(Keeper).Hand);
+            sim.Run(5);
+            Assert.Contains(sink.Events, e => e.Kind == "pushed_off_heart");
+            for (int turn = 0; turn < 100; turn++)
+            {
+                float x = (goblin.PosX / 4096f) - 5.5f, y = (goblin.PosY / 4096f) - 5.5f;
+                Assert.True((x * x) + (y * y) >= radius * radius, $"tile {at}, turn {turn}: {x}, {y}");
+                Assert.False(db.TerrainById(world.Tile(goblin.Tile).TerrainId).IsSolid);
+                sim.Tick();
+            }
+        }
+    }
+
+    /// <summary>A person's Hand is refused the same Heart (ADR-0830).</summary>
+    [Fact]
+    public void APersonsCreatureStaysInTheHandOverItsOwnHeart()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        WorldState world = HeartWorld(db, HeartSurroundings.Floor);
+        HeldGoblin(db, world);
+        (GameSimulation sim, _) = Production(db, world);
+
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(5, 5))));
+
+        Assert.Single(world.Player(Keeper).Hand);
+    }
+
+    private static CreatureState HeldGoblin(GameDatabase db, WorldState world)
+    {
+        CreatureState goblin = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(3, 3));
+        goblin.InHand = true;
+        world.Player(Keeper).Hand.Add(HandItem.Of(goblin));
+        return goblin;
+    }
+
+    /// <summary>A Heart on (3, 3) to (7, 7) in rock, with a ring of floor unless <paramref name="around"/> is rock.</summary>
+    private static WorldState HeartWorld(GameDatabase db, HeartSurroundings around)
+    {
+        const int size = 12;
+        var tiles = new MapTile[size * size];
+        Array.Fill(tiles, new MapTile(Dk2TerrainFixture.Rock, 0, 0, 0));
+        var world = WorldState.FromMap(db, new LevelMap(size, size, tiles), [(byte)0, (byte)1, PlayerIds.Neutral, Keeper]);
+        int margin = around == HeartSurroundings.Rock ? 0 : 1;
+        for (int y = 3 - margin; y <= 7 + margin; y++)
+        {
+            for (int x = 3 - margin; x <= 7 + margin; x++)
+            {
+                world.Tile(x, y).TerrainId = Dk2TerrainFixture.ClaimedPath;
+                world.Tile(x, y).OwnerPlayerId = Keeper;
+            }
+        }
+        for (int y = 3; y <= 7; y++)
+        {
+            for (int x = 3; x <= 7; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.DungeonHeart), Keeper);
+            }
+        }
+        if (around == HeartSurroundings.Creatures)
+        {
+            for (int y = 3; y <= 7; y++)
+            {
+                for (int x = 3; x <= 7; x++)
+                {
+                    if (x is 3 or 7 || y is 3 or 7)
+                    {
+                        world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(x, y));
+                    }
+                }
+            }
+        }
+        return world;
+    }
+
     private sealed class Push : ISimulationSystem
     {
         private readonly CreatureState _creature;

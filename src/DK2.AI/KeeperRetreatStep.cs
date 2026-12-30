@@ -18,8 +18,7 @@ namespace DK2.AI;
 /// with its six exclusions, the Heart requirement and the allowance accounting.</para>
 /// <para>Deviates: the pick-up and drop are commands executed a tick later (ADR-0731), so the drop
 /// is issued only when the pick-up is predicted from the captured permission, the allowance is spent as
-/// DK2's is either way, and a creature predicted prepared leaves the tick's fighters. A live
-/// Heart's middle refuses the drop, so the creature stays in the hand (ADR-0830, Q2034).</para>
+/// DK2's is either way, and a creature predicted prepared leaves the tick's fighters.</para>
 /// </remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/computer-keeper-threat.md")]
 public sealed class KeeperRetreatStep
