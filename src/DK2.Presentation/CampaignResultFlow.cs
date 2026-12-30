@@ -11,9 +11,11 @@ namespace DK2.Presentation;
 
 /// <summary>One frame's inputs to <see cref="CampaignResultFlow.Update"/>, read by the adapter: the viewer, whether the
 /// scripted camera path plays, the wall clock in milliseconds, the speech state the win screen waits on (null with
-/// speech audio off or no player) and the Space and Escape presses of this frame.</summary>
+/// speech audio off or no player) and the Space and Escape presses of this frame. <paramref name="SpaceTaken"/>: the
+/// player is in first person or typing in a text field, where Space does not leave a level played on (0x00405309, 0x00405316).</summary>
 public readonly record struct CampaignResultFrame(
-    PlayerId Viewer, bool PathPlaying, double NowMilliseconds, bool? SpeechPlaying, bool SpacePressed, bool EscapePressed);
+    PlayerId Viewer, bool PathPlaying, double NowMilliseconds, bool? SpeechPlaying, bool SpacePressed, bool EscapePressed,
+    bool SpaceTaken = false);
 
 /// <summary>A campaign or MPD level started from the front end: its verdict and return to the front end. Each frame:
 /// the carry, the statistics once per player in verdict order, the HUD's result state, the result once, nothing while a
@@ -103,7 +105,7 @@ public sealed class CampaignResultFlow
 
         if (!_context.LaunchedFromFrontEnd)
         {
-            return LossLeaves(world, frame);
+            return PlayedOnLeaves(world, frame) || LossLeaves(world, frame);
         }
 
         if (_context.PlayedSlot != CampaignSlot.None)
@@ -117,7 +119,7 @@ public sealed class CampaignResultFlow
         _hud.UpdateResult(new HudResultState(HasResult: ended), frame.PathPlaying ? CameraModeId.ScriptedPath : default);
         if (!ended)
         {
-            return false;
+            return PlayedOnLeaves(world, frame);
         }
 
         if (!ResultRecorded && _context.Mode == GameSessionMode.MyPetDungeon)
@@ -137,7 +139,7 @@ public sealed class CampaignResultFlow
         ResultRecorded = true;
         if (status != PlayerStatus.Won)
         {
-            return LossLeaves(world, frame);
+            return PlayedOnLeaves(world, frame) || LossLeaves(world, frame);
         }
 
         if (frame.PathPlaying || UpdateWinKeys(frame, pending))
@@ -149,8 +151,8 @@ public sealed class CampaignResultFlow
     }
 
     /// <summary>0x00403A52-0x00403AD0: outside multiplayer a result other than won posts the leave on the first frame without
-    /// a camera path, however the level was started. A player who had won and carried on (0x00403A5E) leaves with Space
-    /// instead, a path or not (0x004052FC, before the path's skip at 0x00405362).</summary>
+    /// a camera path, however the level was started. A player who had won and carried on (0x00403A5E) waits for
+    /// <see cref="PlayedOnLeaves"/> instead.</summary>
     private static bool LossLeaves(WorldState world, in CampaignResultFrame frame)
     {
         ref PlayerState player = ref world.Player(frame.Viewer);
@@ -159,7 +161,14 @@ public sealed class CampaignResultFlow
             return false;
         }
 
-        return (player.Finale.Flags & FinaleRules.Continued) != 0 ? frame.SpacePressed : !frame.PathPlaying;
+        return (player.Finale.Flags & FinaleRules.Continued) == 0 && !frame.PathPlaying;
+    }
+
+    /// <summary>0x004052FC-0x00405348: a player who carried on after a result leaves with Space whatever the status, a
+    /// camera path or not (the path's skip is later, 0x00405362).</summary>
+    private static bool PlayedOnLeaves(WorldState world, in CampaignResultFrame frame)
+    {
+        return frame.SpacePressed && !frame.SpaceTaken && (world.Player(frame.Viewer).Finale.Flags & FinaleRules.Continued) != 0;
     }
 
     /// <summary>Text.str 1643, "Press SPACE to proceed": the won campaign level's line while a camera path plays, and on a

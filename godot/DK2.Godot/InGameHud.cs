@@ -883,7 +883,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         bool escapeCheck = _escapeResult && checkKeys;
         bool? speechPlaying = _mixer != null && _mixer.SpeechEnabled ? _mixer.SpeechBusy : null;
         var result = new CampaignResultFrame(_viewer, _scriptedView!.PathPlaying, milliseconds, speechPlaying,
-            _keyboard.SpacePressed || (_leaveResult && checkKeys && !escapeCheck), _keyboard.EscapePressed || escapeCheck);
+            _keyboard.SpacePressed || (_leaveResult && checkKeys && !escapeCheck), _keyboard.EscapePressed || escapeCheck,
+            SpaceTaken: _possession?.FirstPersonMode == true || _hudControls.EditingText);
         bool leave = _resultFlow!.Update(_simulation!.World, _simulation!.Database, result, _pending);
         PartSpent(FrameTelemetryPart.Script, started);
         if (leave)

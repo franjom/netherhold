@@ -185,6 +185,28 @@ public sealed class CampaignResultFlowTests : IDisposable
         return CampaignProfileFile.LoadOrCreate(ProfilePath);
     }
 
+    /// <summary>A player who won and carried on leaves with Space at any later time (0x004052FC-0x00405348), but not
+    /// in first person (0x00405309) or while typing in a text field (0x00405316) (Q1902).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SpaceLeavesALevelPlayedOnAfterWinning(bool fromFrontEnd)
+    {
+        Rig rig = Start(new CampaignProfile { LevelNumber = 1 }, page: fromFrontEnd ? FrontEndPage.CampaignResults : FrontEndPage.None);
+        Assert.Equal(fromFrontEnd, rig.Context.LaunchedFromFrontEnd);
+        Assert.False(Frame(rig, space: true));
+        End(rig.Simulation, Keeper, PlayerStatus.Won);
+        Assert.False(Frame(rig));
+        rig.Simulation.Tick(new InputFrame([new ContinueAfterResultCommand(Viewer)]));
+        Assert.Equal(PlayerStatus.Playing, rig.Simulation.World.Player(Viewer).Status);
+
+        Assert.False(Frame(rig));
+        Assert.False(rig.Flow.Update(rig.Simulation.World, rig.Simulation.Database,
+            new CampaignResultFrame(Viewer, false, 0, null, SpacePressed: true, EscapePressed: false, SpaceTaken: true), _pending));
+        Assert.True(Frame(rig, space: true));
+        Assert.True(Frame(rig, path: true, space: true));
+    }
+
     /// <summary><c>0x0050C643</c>: a campaign level starts with the local keeper's Chicken spell (11) available when the
     /// profile counts exactly four secret levels won (<c>0x00561680</c>), a restored save included; three or five do not.
     /// Five losing it is a suspected DK2 defect (record 0050B5B0), pinned here as DK2 does it.</summary>

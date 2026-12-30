@@ -331,6 +331,28 @@ public sealed class PossessionSessionTests
         Assert.Empty(rig.Commands);
     }
 
+    /// <summary>The camera mode turns 2 as the move in lands and stays 2 until the move out does (0x0044BE7B), which is
+    /// when Space leaves a level played on again (0x00405309, Q1902).</summary>
+    [InstallFact]
+    public void TheFirstPersonModeLastsFromOneLandingToTheNext()
+    {
+        Rig rig = Level1(withOrdinaryCamera: true);
+        rig.Frame();
+        Assert.False(rig.Session.FirstPersonMode);
+        rig.Frame(3000);
+        rig.Frame();
+        Assert.True(rig.Session.FirstPersonMode);
+
+        rig.Me.Possessed = false;
+        rig.World.Player(Viewer).PossessedCreatureId = 0;
+        rig.Frame();
+        Assert.False(rig.Session.Possessing);
+        Assert.True(rig.Session.FirstPersonMode);
+        rig.Frame(3000);
+        rig.Frame();
+        Assert.False(rig.Session.FirstPersonMode);
+    }
+
     [InstallFact]
     public void WithoutAnOrdinaryCameraTheViewCutsAndTheKeysAct()
     {
