@@ -25,17 +25,20 @@ public class ClassicSoundAssetsTests
     }
 
     [InstallFact]
-    public void EveryBriefingLineIsInTheMentorsBank()
+    public void EveryBriefingAndResultLineIsInTheMentorsBank()
     {
         IClassicSoundAssets assets = new InstallClassicSoundAssets(Dk2InstallGate.Path);
         SoundMaps mentor = assets.Maps(SoundCategory.Mentor);
         var resolver = new SoundResolver(mentor.Banks, mentor.Effects);
         foreach (int slot in Enumerable.Range(1, 24))
         {
-            ushort line = CampaignBriefingLoader.Load(Dk2InstallGate.Path, new CampaignSlot(slot)).SpeechId;
-            ResolvedSound? sound = resolver.Resolve(new SoundId(line), new SoundRand(1));
-            Assert.True(sound is not null, $"slot {slot}: line {line}");
-            Assert.True(assets.Clip(sound.Value) is { Samples.Length: > 22050 }, $"slot {slot}: line {line}");
+            CampaignBriefing briefing = CampaignBriefingLoader.Load(Dk2InstallGate.Path, new CampaignSlot(slot));
+            foreach (ushort line in new[] { briefing.SpeechId, briefing.WonSpeechId, briefing.LostSpeechId })
+            {
+                ResolvedSound? sound = resolver.Resolve(new SoundId(line), new SoundRand(1));
+                Assert.True(sound is not null, $"slot {slot}: line {line}");
+                Assert.True(assets.Clip(sound.Value) is { Samples.Length: > 22050 }, $"slot {slot}: line {line}");
+            }
         }
     }
 

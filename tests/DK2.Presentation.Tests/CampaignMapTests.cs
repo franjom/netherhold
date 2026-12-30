@@ -36,6 +36,31 @@ public class CampaignMapTests
         Assert.Equal(["stop", "1200", "stop"], speech);
     }
 
+    /// <summary>Q2374: the statistics page speaks the level's second line after a win, else its third (0x0053C7E3-0x0053C81C); its
+    /// accept stops the speech (0x00531934-0x00531948).</summary>
+    [Theory]
+    [InlineData(true, "1201")]
+    [InlineData(false, "1202")]
+    public void TheMentorSpeaksOnTheStatisticsPageByTheResult(bool won, string line)
+    {
+        var frame = new KcsFrame(0, 0, -3, new KcsRotation(1, 0, 0, 0, 1, 0, 0, 0, 1), 1, 20000);
+        KcsFrame[] frames = [frame, frame, frame];
+        var session = new FrontEndSession(_ => frames, FrontEndPage.CampaignResults);
+        uint[] statistics = [.. new CampaignProfile().PlayerStatistics];
+        new LevelStatisticsBlock { LevelWon = won }.ToDwords().CopyTo(statistics, PlayerIds.FirstKeeper * LevelStatisticsBlock.Dwords);
+        using var map = new CampaignMapController(session, new CampaignProfile { LevelNumber = 1, PlayerStatistics = statistics }, false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>(), SpeechId: 1200, WonSpeechId: 1201, LostSpeechId: 1202));
+        var speech = new List<string>();
+        map.SpeechRequested += id => speech.Add(id.Value.ToString());
+        map.SpeechStopped += () => speech.Add("stop");
+        session.Update(TimeSpan.Zero);
+        session.Update(TimeSpan.FromMilliseconds(10));
+        Assert.Equal([line], speech);
+        session.Update(TimeSpan.FromSeconds(2));
+        Assert.True(map.AcceptResults());
+        Assert.Equal([line, "stop"], speech);
+    }
+
     [Fact]
     public void PickingCannotBypassLocksAndTheStationFinishesBeforeBriefing()
     {

@@ -21,9 +21,10 @@ public sealed class CampaignMapController : IDisposable
     private readonly bool[] _armed = [.. Enumerable.Repeat(true, 30)];
     /// <summary>The land sound, <c>0x32A</c> in <c>OBJECT_FE_MAP</c> (<c>0x00538D00</c>): nonpositional, no handle (docs/research/sound-effects-interface.md section 5).</summary>
     public SoundRequests Sounds { get; } = new SoundRequests();
-    /// <summary>The Mentor's briefing as its page opens (<c>0x0053A24F</c>-<c>0x0053A266</c>).</summary>
+    /// <summary>The Mentor's line as the briefing (<c>0x0053A24F</c>-<c>0x0053A266</c>) or the statistics page opens.</summary>
     public event Action<SoundId>? SpeechRequested;
-    /// <summary>All speech stops: a land is chosen (<c>0x0053942C</c>) or the briefing left for the map (<c>0x005307B1</c>).</summary>
+    /// <summary>All speech stops: a land is chosen (<c>0x0053942C</c>), the briefing left for the map (<c>0x005307B1</c>) or the
+    /// statistics accepted (<c>0x00531934</c>-<c>0x00531948</c>).</summary>
     public event Action? SpeechStopped;
     private const int LiftLimit = 0x40;
     private readonly int[] _landPhases = new int[30], _markerPhases = new int[24];
@@ -192,6 +193,7 @@ public sealed class CampaignMapController : IDisposable
             return false;
         }
 
+        SpeechStopped?.Invoke();
         CampaignSlot played = _selected;
         CampaignProfile advanced = CampaignProgression.AdvanceAfterResults(Profile);
         if (!ReferenceEquals(advanced, Profile))
@@ -200,7 +202,7 @@ public sealed class CampaignMapController : IDisposable
         }
 
         uint rating = played == CampaignSlot.None ? 0 : Profile.TotalEvilRating[played.Value - 1];
-        bool won = LevelStatisticsBlock.FromDwords(Profile.PlayerStatistics, PlayerIds.FirstKeeper).LevelWon;
+        bool won = PlayedWon;
         if (played != CampaignSlot.None && won && HiScoreTable.Qualifies(HiScores, rating))
         {
             EntryRow = HiScoreTable.Position(HiScores, rating);
@@ -319,18 +321,34 @@ public sealed class CampaignMapController : IDisposable
             Briefing = _selected == CampaignSlot.None ? null : _loadBriefing(_selected);
             Results = CampaignResults.Build(Profile, _selected);
             Revision++;
+            RequestSpeech(PlayedWon ? Briefing?.WonSpeechId : Briefing?.LostSpeechId); // 0x0053C7E3-0x0053C81C
         }
         if (operation == FrontEndOperation.PrepareCampaign && Briefing is null && _selected != CampaignSlot.None)
         {
             Briefing = _loadBriefing(_selected);
             ChangeProfile(Profile with { LevelNumber = _selected.Value });
             _session.TryShowPage(FrontEndPage.Briefing); Revision++;
-            if (Briefing.SpeechId != 0)
-            {
-                SpeechRequested?.Invoke(new SoundId(Briefing.SpeechId));
-            }
+            RequestSpeech(Briefing.SpeechId);
         }
     }
+
+    private void RequestSpeech(ushort? line)
+    {
+        if (line is ushort id && id != 0)
+        {
+            SpeechRequested?.Invoke(new SoundId(id));
+        }
+    }
+
+    /// <summary>Byte <c>+0x30</c> of profile block 3: the last map played was won.</summary>
+    private bool PlayedWon
+    {
+        get
+        {
+            return LevelStatisticsBlock.FromDwords(Profile.PlayerStatistics, PlayerIds.FirstKeeper).LevelWon;
+        }
+    }
+
     private void AdvanceVisuals(TimeSpan now)
     {
         if (IsAtMap)

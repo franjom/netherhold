@@ -134,7 +134,8 @@ public partial class ClassicFrontEndMenu : Node
 
         UseReplacementFont = true;
         OpenMovies(install, skipStartup, returnPage);
-        if (_startup == null)
+        // After a won map's cutscene the statistics page, with its spoken line, opens when the cutscene is over.
+        if (_startup == null && _cutscenes?.Playing != true)
         {
             _session.Update(TimeSpan.Zero);
         }

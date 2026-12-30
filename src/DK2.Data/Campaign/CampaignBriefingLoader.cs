@@ -27,10 +27,11 @@ public static class CampaignBriefingLoader
         return LoadLevel(install, level.LevelName, CampaignSlot.None);
     }
 
-    /// <summary>The first of the level's five speech ids (file bytes 25609 to 25618; <c>0x00535E75</c>).</summary>
-    private static ushort BriefingSpeech(LevelDef level)
+    /// <summary>One of the level's five speech ids (file bytes 25609 to 25618; <c>0x00535E75</c>-<c>0x00535EB8</c>): the briefing,
+    /// the page after a win, the page after a loss; the last two are Q1233's.</summary>
+    private static ushort Speech(LevelDef level, int index)
     {
-        const int offset = 6;
+        int offset = 6 + 2 * index;
         ReadOnlySpan<byte> metadata = level.Unknown_6403.Span;
         return metadata.Length >= offset + 2 ? BinaryPrimitives.ReadUInt16LittleEndian(metadata[offset..]) : (ushort)0;
     }
@@ -48,6 +49,6 @@ public static class CampaignBriefingLoader
         }
 
         return new CampaignBriefing(slot, Line(0), Line(1), Line(2), Array.AsReadOnly([Line(3), Line(4), Line(5)]), definition.Flags,
-            BriefingSpeech(definition));
+            Speech(definition, 0), Speech(definition, 1), Speech(definition, 2));
     }
 }
