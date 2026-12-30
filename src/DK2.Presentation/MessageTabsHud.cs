@@ -20,8 +20,6 @@ public sealed class MessageTabsHud
         ObjectivePanelAction = 105, TrackAction = 106, ThumbAction = 107, UpAction = 108, DownAction = 109;
     private static readonly string[] Families = ["mt-info", "mt-info", "mt-creature", "mt-fight", "mt-objective", "mt-allymsg", "mt-playerexit"];
     private static readonly string[,] FrameNames = Names();
-    private static readonly string[] FramePieces = ["tl", "t", "tr", "l", "m", "r", "bl", "b", "br"];
-    private static readonly HudImage[] FrameImages = [.. FramePieces.Select(p => (HudImage)("GUI\\Windows\\text_box-" + p))];
     private static readonly HudIndicator[] Drawn =
     [
         HudIndicator.TimeRemaining, HudIndicator.Score, HudIndicator.CurrentHolder,
@@ -94,9 +92,9 @@ public sealed class MessageTabsHud
 
         yield return "GUI\\Tabs\\Messages\\mt-objective-00";
         yield return "GUI\\Tabs\\Messages\\mt-objective-01";
-        foreach (string piece in FramePieces)
+        foreach (HudImage piece in TextBoxFrame.Images)
         {
-            yield return "GUI\\Windows\\text_box-" + piece;
+            yield return piece;
         }
 
         foreach (string bar in new[] { "v-scroll_bar_bg", "v-scroll_bar", "v-up_arrow", "v-down_arrow" })
@@ -528,7 +526,7 @@ public sealed class MessageTabsHud
         if (_panelShown)
         {
             _hits.Add((PanelAction, _panel));
-            BuildFrame(frame, boxWidth, height);
+            TextBoxFrame.Build(frame, _panel, _screen);
             // The text widget is (20,20) 1096x288; 0x004242F0's own inset is unread, so the text keeps
             // the place fitted to the owner's DK2 shot (2026-10-22): x 1054, 32 below the top.
             // Message mode re-renders the text at y offset -position (0x004242F0).
@@ -594,28 +592,6 @@ public sealed class MessageTabsHud
         Button(frame, "GUI\\Scroll Bars\\v-scroll_bar", ThumbAction, _thumb);
         Button(frame, "GUI\\Scroll Bars\\v-up_arrow", UpAction, _barUp);
         Button(frame, "GUI\\Scroll Bars\\v-down_arrow", DownAction, _barDown);
-    }
-
-    /// <summary>0x00411D00 on menu40's rectangle inset by 10: corners 16 square outside the inset, the
-    /// edges tiled in 16s and cropped at the far end, the middle tiled in 32s. DK2 draws these in
-    /// device pixels; ours scales them by height / 1200, the owner's 1202-line reference.</summary>
-    private void BuildFrame(HudFrame frame, int width, int height)
-    {
-        float pixel = _screen.Height / 1200f, border = HudIndicatorLayout.FrameBorder * pixel;
-        (float ix, float iy, float iw, float ih) = HudIndicatorLayout.FrameInner(0, 0, V(width), V(height), pixel);
-        for (int row = 0; row < 3; row++)
-        {
-            for (int column = 0; column < 3; column++)
-        {
-            // In local pixels from the panel's corner, as the frame is pixel art.
-            float left = column == 0 ? ix - border : column == 1 ? ix : ix + iw;
-            float top = row == 0 ? iy - border : row == 1 ? iy : iy + ih;
-            float w = column == 1 ? iw : border, h = row == 1 ? ih : border;
-            float tile = (row == 1 && column == 1 ? HudIndicatorLayout.FrameMiddleTile : HudIndicatorLayout.FrameBorder) * pixel;
-            HudQuads.Tiled(frame, FrameImages[row * 3 + column],
-                new HudRect(_panel.X + Px(left), _panel.Y + Px(top), Px(w), Px(h)), Px(tile), HudColor.White);
-        }
-        }
     }
 
     // ---- Menu33, the objective panel
