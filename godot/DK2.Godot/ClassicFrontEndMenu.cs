@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using System.Globalization;
+using DK2.Data.Media;
 using DK2.Data.Campaign;
 using DK2.Data.Model;
 using DK2.Data.Settings;
@@ -122,6 +123,8 @@ public partial class ClassicFrontEndMenu : Node
         var output = new ClassicSoundOutput { Name = "Sound" };
         AddChild(output);
         _mixer = new ClassicSoundMixer(output, new InstallClassicSoundAssets(install), 0);
+        _campaign.SpeechRequested += line => _mixer?.QueueSpeech(SoundCategory.Mentor, line);
+        _campaign.SpeechStopped += () => _mixer?.StopSpeech((long)(_elapsed * 1000));
         ApplyMenuSettings(settings);
         // --sound-log, as the in-game scene's: each request as it starts, on the front end's clock.
         if (Array.IndexOf(args, "--sound-log") >= 0)

@@ -17,6 +17,26 @@ public class CampaignMapTests
     }
 
     [Fact]
+    public void TheMentorReadsTheBriefingAsItsPageOpensAndStopsWhenItIsLeft()
+    {
+        FrontEndSession session = Session();
+        var map = new CampaignMapController(session, new CampaignProfile(), false,
+            slot => new CampaignBriefing(slot, "", "", "", Array.Empty<string>(), SpeechId: 1200));
+        var speech = new List<string>();
+        map.SpeechRequested += line => speech.Add(line.Value.ToString());
+        map.SpeechStopped += () => speech.Add("stop");
+        Assert.True(map.Continue());
+        session.Update(TimeSpan.FromSeconds(2));
+        Assert.True(map.Select(new CampaignSlot(1)));
+        Assert.Equal(["stop"], speech);
+        session.Update(TimeSpan.FromSeconds(3));
+        Assert.Equal(FrontEndPage.Briefing, session.Page);
+        Assert.Equal(["stop", "1200"], speech);
+        Assert.True(map.BackToMap());
+        Assert.Equal(["stop", "1200", "stop"], speech);
+    }
+
+    [Fact]
     public void PickingCannotBypassLocksAndTheStationFinishesBeforeBriefing()
     {
         FrontEndSession session = Session();

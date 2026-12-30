@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using System.Buffers.Binary;
 using DK2.Data.Model;
 using DK2.Data.Text;
 
@@ -26,6 +27,14 @@ public static class CampaignBriefingLoader
         return LoadLevel(install, level.LevelName, CampaignSlot.None);
     }
 
+    /// <summary>The first of the level's five speech ids (file bytes 25609 to 25618; <c>0x00535E75</c>).</summary>
+    private static ushort BriefingSpeech(LevelDef level)
+    {
+        const int offset = 6;
+        ReadOnlySpan<byte> metadata = level.Unknown_6403.Span;
+        return metadata.Length >= offset + 2 ? BinaryPrimitives.ReadUInt16LittleEndian(metadata[offset..]) : (ushort)0;
+    }
+
     private static CampaignBriefing LoadLevel(string install, string name, CampaignSlot slot)
     {
         LevelDef definition = GameDatabaseLoader.LoadCampaignLevel(install, name)
@@ -38,6 +47,7 @@ public static class CampaignBriefingLoader
             return strings.TryResolve(id, out string? text) ? text : "";
         }
 
-        return new CampaignBriefing(slot, Line(0), Line(1), Line(2), Array.AsReadOnly([Line(3), Line(4), Line(5)]), definition.Flags);
+        return new CampaignBriefing(slot, Line(0), Line(1), Line(2), Array.AsReadOnly([Line(3), Line(4), Line(5)]), definition.Flags,
+            BriefingSpeech(definition));
     }
 }

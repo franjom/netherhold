@@ -28,6 +28,8 @@ public class CampaignBriefingTests
             Assert.Equal(nativeResource, strings.FileId);
             Assert.Equal(strings.Entries.Single(e => e.Id == 2).Value, briefing.MainObjective);
             Assert.Equal(definition.Flags, briefing.LevelFlags);
+            Assert.Equal(slot.IsSecret, briefing.SpeechId == 0);
+            Assert.True(slot.Value != 1 || briefing.SpeechId == 1200);
             // The shipped secret levels carry flag 0x20 or 0x40 and the campaign levels neither: one objective
             // shot each in the WAD's Obj_Shots run, two for the rest (front-end-assets.md §1.2).
             Assert.Equal(slot.IsSecret, briefing.IsSecretOrSpecial);

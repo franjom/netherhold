@@ -21,6 +21,10 @@ public sealed class CampaignMapController : IDisposable
     private readonly bool[] _armed = [.. Enumerable.Repeat(true, 30)];
     /// <summary>The land sound, <c>0x32A</c> in <c>OBJECT_FE_MAP</c> (<c>0x00538D00</c>): nonpositional, no handle (docs/research/sound-effects-interface.md section 5).</summary>
     public SoundRequests Sounds { get; } = new SoundRequests();
+    /// <summary>The Mentor's briefing as its page opens (<c>0x0053A24F</c>-<c>0x0053A266</c>).</summary>
+    public event Action<SoundId>? SpeechRequested;
+    /// <summary>All speech stops: a land is chosen (<c>0x0053942C</c>) or the briefing left for the map (<c>0x005307B1</c>).</summary>
+    public event Action? SpeechStopped;
     private const int LiftLimit = 0x40;
     private readonly int[] _landPhases = new int[30], _markerPhases = new int[24];
     private bool _introPending;
@@ -135,6 +139,7 @@ public sealed class CampaignMapController : IDisposable
         }
 
         _selected = slot; Briefing = null; Hovered = CampaignSlot.None;
+        SpeechStopped?.Invoke();
         ChangeProfile(Profile with { SecretLevelNumber = slot.IsSecret ? (uint)(slot.Value - 25) : 0 });
         Revision++; return true;
     }
@@ -145,6 +150,7 @@ public sealed class CampaignMapController : IDisposable
             return false;
         }
 
+        SpeechStopped?.Invoke();
         Briefing = null; _selected = CampaignSlot.None;
         return _session.TryTransition(new FrontEndTransition(FrontEndPath.BriefingToTable, FrontEndState.CampaignMap));
     }
@@ -319,6 +325,10 @@ public sealed class CampaignMapController : IDisposable
             Briefing = _loadBriefing(_selected);
             ChangeProfile(Profile with { LevelNumber = _selected.Value });
             _session.TryShowPage(FrontEndPage.Briefing); Revision++;
+            if (Briefing.SpeechId != 0)
+            {
+                SpeechRequested?.Invoke(new SoundId(Briefing.SpeechId));
+            }
         }
     }
     private void AdvanceVisuals(TimeSpan now)

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // See LICENSE in the project root for the full license text.
 
+using DK2.Data.Campaign;
 using DK2.Data.Media;
+using DK2.Data.Model;
 using DK2.Presentation;
 using DK2.TestSupport;
 
@@ -20,6 +22,21 @@ public class ClassicSoundAssetsTests
         Assert.NotNull(clip);
         Assert.Equal(26112, clip.Samples.Length);
         Assert.Same(clip, assets.Clip(reference));
+    }
+
+    [InstallFact]
+    public void EveryBriefingLineIsInTheMentorsBank()
+    {
+        IClassicSoundAssets assets = new InstallClassicSoundAssets(Dk2InstallGate.Path);
+        SoundMaps mentor = assets.Maps(SoundCategory.Mentor);
+        var resolver = new SoundResolver(mentor.Banks, mentor.Effects);
+        foreach (int slot in Enumerable.Range(1, 24))
+        {
+            ushort line = CampaignBriefingLoader.Load(Dk2InstallGate.Path, new CampaignSlot(slot)).SpeechId;
+            ResolvedSound? sound = resolver.Resolve(new SoundId(line), new SoundRand(1));
+            Assert.True(sound is not null, $"slot {slot}: line {line}");
+            Assert.True(assets.Clip(sound.Value) is { Samples.Length: > 22050 }, $"slot {slot}: line {line}");
+        }
     }
 
     // A level's categories decode on workers while it loads; afterwards a clip is ready without a decode.
