@@ -254,7 +254,7 @@ sink is the CBridge is STRONGLY INFERRED. The command table at `0x0066D0D8`
 | 7 | `0x00447D50` | Sets the gate (`0x00447D99`), clears bit 13 of every bridge grid word, makes three global lights and one effect, then sweeps every tile for terrain `+0x17B` bit 0 work through world vt`+0x1F8`. **It places no torches**: no call to vt`+0xB8`, `0x004484A0` or `0x00439B90` before its `RET 4` (`0x004482A1`) |
 | 16 | `0x00448710` | Recolours the torch lights on a tile: room definition `+0x456/+0x458/+0x45A`, or variables 52–54 when the tile has no room |
 | 17 | `0x004488A0` | Re-runs `0x004484A0` over the 3×3 around a door |
-| 19 | `0x00448800` | Posted per room tile with command 16's posters (below); not read |
+| 19 | `0x00448800` | Posted per room tile with command 16's posters (below); destroys the tile's torch ([00448800](functions/00448800.md)) |
 
 - **Terrain setter `0x0044FC40`.** When the new terrain is not Solid, it posts
   command 4 for each of the four neighbours, N, E, S, W from `0x006BC350`, that
@@ -368,7 +368,7 @@ column ((15,6) with medium confidence).
 | | What | How to close it |
 |---|---|---|
 | Q446 | Answered (§6, Level start): a row-major sweep of the walls in `0x0050B5B0`; the load's room build places none | Built in `TorchLayout` (2026-10-21) |
-| — | Command 19's handler `0x00448800` | Read it |
+| — | Command 19's handler `0x00448800` | Read 2026-12-30: it destroys the tile's torch; not in ours (Q2437) |
 | — | Why the terrain setter also refreshes tiles two steps away | Read 2026-10-06: the loop is (±2, 0), (0, ±2), each gated by world vt`+0x1FC` (unread, probably a bounds test) and `0x00452D80` (`0x00450125..0x004501B3`); why is still a guess |
 | — | The meaning of light flag bits `0x2` and `0x40` in `0x4052` | Engine-side; matters only for matching the lighting |
 | — | The loader-side gate dwords at intermediate `+0x64..+0x78` (§4) | Read the room loader's caller; a level override is the likely reading |
