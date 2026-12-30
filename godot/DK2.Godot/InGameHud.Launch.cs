@@ -79,6 +79,7 @@ public partial class InGameHud
         }
 
         _failed = true;
+        LoadingScreen.Close();
         // Main must not send a command-line level back here.
         LevelStarted = true;
         if (error != null)

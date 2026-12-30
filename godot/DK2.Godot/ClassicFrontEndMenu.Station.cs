@@ -146,6 +146,7 @@ public partial class ClassicFrontEndMenu
         _world.PresentFrontEndPreview(_station.Preview);
 
         _world.DrawFrame(tick, fraction);
+        _world.StartFrontEndEffects(_station.GateEffects, tick);
         _world.FinishFrame();
         _world.CommitHoverOverlay();
         _world.DrawBlendedItems();

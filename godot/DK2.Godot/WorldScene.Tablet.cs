@@ -18,6 +18,12 @@ public partial class WorldScene
         && _art.TryLoadModel(asset, out KmfModel model) && model.Mesh != null ? new TabletMesh(model) : null;
     }
 
+    internal AlarmRings? LoadAlarmRings()
+    {
+        return _art != null && _art.TryResolveEntry(AlarmRings.MeshName, out ResolvedAsset asset)
+            && _art.TryLoadModel(asset, out KmfModel model) && model.Animation is { IsComplete: true } ? new AlarmRings(model) : null;
+    }
+
     internal Texture2D? TabletTexture(string name)
     {
         Texture2D texture = TextureFor(name);

@@ -64,6 +64,20 @@ public partial class WorldScene
         }
     }
 
+    private readonly List<ViewEffectRequest> _gateEffects = new List<ViewEffectRequest>();
+
+    /// <summary>The Hero Gate's opening effects due by <paramref name="tick"/>; after <see cref="DrawFrame"/>, which opens the
+    /// frame's requests.</summary>
+    public void StartFrontEndEffects(FrontEndGateEffects gate, GameTick tick)
+    {
+        _gateEffects.Clear();
+        gate.Collect(tick, _gateEffects);
+        foreach (ViewEffectRequest request in _gateEffects)
+        {
+            _effectFrame?.RequestFromScene(request);
+        }
+    }
+
     private bool DrawFrontEndPreview(CreatureId creature)
     {
         if (creature != _frontEndPreview || _frontEndPreviewState == null)

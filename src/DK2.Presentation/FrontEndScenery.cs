@@ -53,14 +53,15 @@ public static class FrontEndScenery
                 var owner = new PlayerId(room.OwnerPlayerId);
                 if (index is 0 or 3 or 6 or 9 or 5 or 8 or 11 or 14)
                 {
-                    AddObject(132, index is 0 or 3 or 6 or 9 ? 0x400 : 0, animated: true);
+                    AddObject(132, index is 0 or 3 or 6 or 9 ? 0x400 : 0);
                 }
 
-                if (index is 1 or 7) { AddObject(89, 0x400, true); AddObject(134, 0x400, true); }
-                if (index is 4 or 10) { AddObject(135, 0x400, true); AddObject(136, 0x400, true); }
+                if (index is 1 or 7) { AddObject(89, 0x400); AddObject(134, 0x400); }
+                if (index is 4 or 10) { AddObject(135, 0x400); AddObject(136, 0x400); }
                 if (index == 1)
                 {
-                    AddObject(131, 0x400, false);
+                    // The gem holder's clip starts with the object (0x0049B451) and gets no phase of its own.
+                    AddObject(131, 0x400, randomPhase: false);
                 }
 
                 if (index == 3)
@@ -84,13 +85,13 @@ public static class FrontEndScenery
                     }
                 }
 
-                void AddObject(byte type, int heading, bool animated)
+                void AddObject(byte type, int heading, bool randomPhase = true)
                 {
                     ObjectDef definition = database.ObjectById(type)
                         ?? throw new InvalidOperationException($"Front-end object {type} is missing.");
-                    Fp32 phase = animated ? new Fp32(visualRandom.NextInt(Fp32.One)) : default;
+                    Fp32 phase = randomPhase ? new Fp32(visualRandom.NextInt(Fp32.One)) : default;
                     props.Add(new FrontEndProp(View(type, AssetRef.ForObject(definition.Name, AssetKind.Mesh), heading,
-                        animated: animated, phase: phase)));
+                        animated: true, phase: phase)));
                 }
 
                 ObjectView View(byte type, AssetRef key, int heading, int offsetX = 0x800, bool animated = false,

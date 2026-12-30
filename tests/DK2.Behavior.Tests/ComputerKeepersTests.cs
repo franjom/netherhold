@@ -273,8 +273,8 @@ public class ComputerKeepersTests
             played.Tick(frame);
             computers.Completed(played);
             replayed.Tick(new InputFrame(copied));
-            reordered.Tick(new InputFrame([.. cache, .. copied.Except(cache)]));
-            without.Tick(new InputFrame([.. copied.Except(cache)]));
+            reordered.Tick(new InputFrame([.. cache, .. copied.Where(c => c is not MoveLocateCacheCommand)]));
+            without.Tick(new InputFrame([.. copied.Where(c => c is not MoveLocateCacheCommand)]));
             Assert.Equal(played.StateHash(), replayed.StateHash());
             Assert.Equal(played.StateHash(), reordered.StateHash());
             parted |= played.StateHash() != without.StateHash();

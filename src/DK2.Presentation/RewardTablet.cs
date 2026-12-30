@@ -70,8 +70,11 @@ public sealed class RewardTablet
     public int Frame { get; private set; }
     /// <summary><c>+0x18</c>: 0 at the start of each item.</summary>
     public float Scale { get; private set; }
-    /// <summary><c>+0x20</c> and <c>+0x28</c>, the turns about axes 0 and 2; <c>+0x24</c> stays 0.</summary>
+    /// <summary><c>+0x28</c>, the turn about axis 2; <c>+0x24</c>, about axis 1, stays 0.</summary>
     public int Angle { get; private set; }
+    /// <summary><c>+0x20</c>, the turn about axis 0: as <see cref="Angle"/>, but a start may set its own until the
+    /// first step.</summary>
+    public int Tilt { get; private set; }
     /// <summary><c>+0x4B</c>: the item's tablet has finished.</summary>
     public bool Done { get; private set; }
     public ReadOnlySpan<Sparkle> Sparkles
@@ -124,20 +127,22 @@ public sealed class RewardTablet
     /// <summary>A start as <c>0x0042C0D0</c> makes the fly-in's: at (<paramref name="x"/>,
     /// <paramref name="y"/>) and <paramref name="scale"/>, gliding to the target after the real clock
     /// reaches <paramref name="startsAt"/> (<c>+0x53</c>; the fly-in's is interface <c>+0x4D58</c>).</summary>
-    public void Start(float x, float y, float scale, float targetX, float targetY, double startsAt)
+    /// <param name="tilt"><see cref="Tilt"/> until the clock reaches <paramref name="startsAt"/>.</param>
+    public void Start(float x, float y, float scale, float targetX, float targetY, double startsAt, int tilt = 0)
     {
         Restart();
+        Tilt = tilt;
         X = x; Y = y; Scale = scale;
         _targetX = targetX; _targetY = targetY;
         _startsAt = startsAt;
     }
 
-    /// <summary>The draw's turn (<c>0x0042F040</c>): <see cref="Angle"/> about axes 2 and 0. The order and
-    /// sense of the two <c>Mat3_SetAxisRotation</c> products are unread.</summary>
+    /// <summary>The draw's turn (<c>0x0042F0A9</c>-<c>0x0042F0FF</c>): <see cref="Angle"/> about axis 2, then
+    /// <see cref="Tilt"/> about axis 0. DK2 turns by π × −1/1024 with matrices (<c>0x0041C580</c>) that take a row to
+    /// (x cos + y sin, y cos − x sin), the opposite sense to .NET's, so the two minus signs cancel.</summary>
     public Matrix4x4 Turn()
     {
-        float radians = Angle * MathF.PI / -1024f;
-        return Matrix4x4.CreateRotationZ(radians) * Matrix4x4.CreateRotationX(radians);
+        return Matrix4x4.CreateRotationZ(Angle * MathF.PI / 1024f) * Matrix4x4.CreateRotationX(Tilt * MathF.PI / 1024f);
     }
 
     /// <summary>A mesh point relative to the centre in screen pixels (y down): turned, then scaled by
@@ -223,10 +228,10 @@ public sealed class RewardTablet
         }
 
         int frame = Frame;
-        Angle = 0;
+        Angle = Tilt = 0;
         if (frame < GrowFrames)
         {
-            Angle = frame * (AngleUnitsPerTurn / GrowFrames);
+            Angle = Tilt = frame * (AngleUnitsPerTurn / GrowFrames);
             X += (_targetX - X) / (GrowFrames - frame);
             Y += (_targetY - Y) / (GrowFrames - frame);
             Scale += (_endScale - Scale) / (GrowFrames - frame);

@@ -581,6 +581,8 @@ it stored. Restart uses the imported grid or the resumed checkpoint's terrain an
 | `DK2.Godot/InGameHud.SessionActions.cs` | the options menu's Restart, Return to Menu and Quit, the level end's prompt and the `--key-path` check |
 | `DK2.Godot/InGameHud.Finale.cs`, `ClassicTabletCanvas.cs`, `WorldScene.Tablet.cs` | reward speech and text, tablet and sparkle drawing, and runtime tablet asset access |
 | `DK2.Godot/InGameHud.BattleFlyIn.cs` | the battle fly-in's overlay and sound output |
+| `DK2.Godot/InGameHud.BattleNotices.cs` | the Trap Alarm Rings and the Call to Arms tablet that fly to the Battle tab (`BattleNotice`) |
+| `DK2.Godot/LoadingScreen.cs` | DK2's loading picture and bar (`LoadingPicture`), drawn at once while a scene loads; nothing in a headless or Movie Maker run |
 | `DK2.Godot/InGameHud.Possession.cs` | the possession's host (`InGameHud`, partial, step 3m): the shared `PossessionSession` driven every frame from the keys, pointer travel and engine clock, the pointer lock (`Input.MouseMode`, never under `--pointer-path`), `--possess-first-creature` |
 | `DK2.Godot/InGameHud.HeldDangle.cs` | the held creature hanging from the pointer, under the hand sprite: `HeldCreatureDangle`'s triangles (`WorldScene.BuildHeldDangle`) blitted by a `HudCanvas` on the hand cursor's own layer under the hand sprite (`ClassicHandCursor.AddUnderlay`); [scope](../docs/research/hand-cursor-rendering.md#the-held-creature-hangs-from-the-pointer-strongly-inferred-binary-2026-12-04) |
 | `DK2.Godot/InGameHud.PossessionForeground.cs` | submits the engine-free authored swing triangle list; [scope](../docs/research/possession-foreground.md) |

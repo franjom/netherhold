@@ -260,6 +260,9 @@ each frame (HUD):
 on right click or F: idx = next local record after idx (wrapping); if any: glide camera to it
 ```
 
+Two silent notices fly beside it: the Trap Alarm Rings ([0042BFE0](functions/0042BFE0.md)) and the Call to Arms tablet
+([0042C1E0](functions/0042C1E0.md)); ours is `BattleNotice` (Q2290).
+
 ## UNKNOWN
 
 - The fly-in's renderer: whether `0x00579730` scales the tablet by resolution, the sparkles' blend

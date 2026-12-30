@@ -17,8 +17,8 @@ namespace DK2.Presentation;
 /// The mesh is turned about its own Z and then X, scaled with the hand sprite (<see cref="Scale"/>) and looped once a
 /// second of wall clock. The hand is drawn over it (HYPOTHESIS): DK2's hand is a save-under software cursor
 /// (<c>0x005DC120</c>) drawn by <c>0x005DBB10</c> on events 0 and 2 of <c>0x005DBCD0</c> and restored on 1 and 3, taken to
-/// be before and after the present; what raises those events, and so whether the mesh list is flushed first, is not traced. DK2 computes a depth for each vertex; whether and how it is tested is unread. Ours
-/// sorts the triangles far to near, taking the smaller depth as nearer (HYPOTHESIS). Not drawn: a held object's art, and the
+/// be before and after the present; what raises those events, and so whether the mesh list is flushed first, is not traced. Its triangles are
+/// <see cref="ScreenClip"/>'s. Not drawn: a held object's art, and the
 /// unique creature's texture variant.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/hand-cursor-rendering.md")]
 public sealed class HeldCreatureDangle
@@ -29,10 +29,7 @@ public sealed class HeldCreatureDangle
     /// <summary>The turn about X (RenderInfo <c>+0x20</c>) and about Z (<c>+0x22</c>), 2048 to the turn.</summary>
     public const int AngleX = 0x700, AngleZ = 0x100;
 
-    private readonly Dictionary<byte, Clip?> _clips = new Dictionary<byte, Clip?>();
-    private float[] _depths = [];
-    private int[] _order = [];
-    private HudVertex[] _run = [];
+    private readonly Dictionary<byte, ScreenClip?> _clips = new Dictionary<byte, ScreenClip?>();
 
     /// <summary>Screen pixels to the model unit. DK2 stores screen width x 200 / 640 in whole pixels
     /// (<c>0x0040D7B2..0x0040D7CC</c>) and scales the hand sprite by width / 640 across and height / 480 down
@@ -82,8 +79,8 @@ public sealed class HeldCreatureDangle
     /// in model units.</summary>
     public static Vector3 Project(Vector3 render, float pointerX, float pointerY, float scale)
     {
-        // The renderer's frame is DK2's (x, -z, -y); back to DK2's, where z points down.
-        float x = render.X, y = -render.Z, z = -render.Y;
+        Vector3 point = ScreenClip.ToDk2(render);
+        float x = point.X, y = point.Y, z = point.Z;
         (float sinZ, float cosZ) = MathF.SinCos(AngleZ * MathF.PI / -1024f);
         (float sinX, float cosX) = MathF.SinCos(AngleX * MathF.PI / -1024f);
         float turnedX = x * cosZ + y * sinZ, turnedY = y * cosZ - x * sinZ;
@@ -111,10 +108,10 @@ public sealed class HeldCreatureDangle
             return;
         }
 
-        if (!_clips.TryGetValue(definition.CreatureId, out Clip? clip))
+        if (!_clips.TryGetValue(definition.CreatureId, out ScreenClip? clip))
         {
             clip = art.TryResolve(AssetRef.ForCreature(definition.Name, AssetKind.Animation, Animation), out ResolvedAsset asset)
-                && art.TryLoadModel(asset, out KmfModel model) && model.Animation is { IsComplete: true } ? new Clip(model) : null;
+                && art.TryLoadModel(asset, out KmfModel model) && model.Animation is { IsComplete: true } ? new ScreenClip(model) : null;
             _clips.Add(definition.CreatureId, clip);
         }
 
@@ -123,97 +120,13 @@ public sealed class HeldCreatureDangle
             return;
         }
 
-        clip.Animation.Sample(Phase(milliseconds), loop: false, clip.Positions);
+        clip.Sample(Phase(milliseconds), loop: false);
         float scale = Scale(screenHeight, hudFactor);
         for (int i = 0; i < clip.Positions.Length; i++)
         {
             clip.Positions[i] = Project(clip.Positions[i], pointerX, pointerY, scale);
         }
 
-        int count = Order(clip);
-        IReadOnlyList<int[]> triangles = clip.Animation.Mesh.Triangles;
-        int start = 0;
-        while (start < count)
-        {
-            // One draw for each run of triangles that share a material, kept in depth order.
-            int material = _order[start] >> 24, end = start;
-            while (end < count && _order[end] >> 24 == material)
-            {
-                end++;
-            }
-
-            if (clip.Model.Materials[material].TextureNames.Count > 0)
-            {
-                Emit(clip, triangles[material], start, end, clip.Model.Materials[material], frame);
-            }
-
-            start = end;
-        }
-    }
-
-    // Every triangle as (material << 24 | first index), sorted far to near by its summed depth.
-    private int Order(Clip clip)
-    {
-        IReadOnlyList<int[]> triangles = clip.Animation.Mesh.Triangles;
-        int total = 0;
-        for (int material = 0; material < triangles.Count; material++)
-        {
-            total += triangles[material].Length / 3;
-        }
-
-        if (_order.Length < total)
-        {
-            _order = new int[total];
-            _depths = new float[total];
-            _run = new HudVertex[total * 3];
-        }
-
-        int count = 0;
-        for (int material = 0; material < triangles.Count; material++)
-        {
-            int[] indices = triangles[material];
-            for (int i = 0; i + 2 < indices.Length; i += 3)
-            {
-                _order[count] = material << 24 | i;
-                _depths[count++] = -(clip.Positions[indices[i]].Z + clip.Positions[indices[i + 1]].Z + clip.Positions[indices[i + 2]].Z);
-            }
-        }
-
-        Array.Sort(_depths, _order, 0, count);
-        return count;
-    }
-
-    private void Emit(Clip clip, int[] indices, int start, int end, KmfMaterial material, HudFrame frame)
-    {
-        IReadOnlyList<Vector2> uvs = clip.Animation.Mesh.Uvs;
-        int vertices = 0;
-        for (int t = start; t < end; t++)
-        {
-            int first = _order[t] & 0xFFFFFF;
-            for (int corner = 0; corner < 3; corner++)
-            {
-                int index = indices[first + corner];
-                Vector3 at = clip.Positions[index];
-                Vector2 uv = uvs[index];
-                _run[vertices++] = new HudVertex(at.X, at.Y, uv.X, uv.Y);
-            }
-        }
-
-        frame.AddTriangles(new HudImage(material.TextureNames[0]), _run.AsSpan(0, vertices), new HudColor(255, 255, 255, 255),
-            material.Blend == KmfBlend.Additive ? HudBlend.Additive : HudBlend.Alpha);
-    }
-
-    private sealed class Clip
-    {
-        public Clip(KmfModel model)
-        {
-            Model = model;
-            Animation = new RenderAnimation(model);
-            Positions = new Vector3[Animation.Mesh.Positions.Count];
-        }
-
-        public KmfModel Model { get; }
-        public RenderAnimation Animation { get; }
-        public Vector3[] Positions { get; }
+        clip.Draw(frame);
     }
 }

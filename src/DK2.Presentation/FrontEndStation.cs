@@ -45,6 +45,9 @@ public sealed class FrontEndStation
             all[scenery.Count + i] = markers[i];
         }
 
+        // The front end's world runs no turn, which would build the grid; an effect is refused on a solid tile (0x0044047F).
+        simulation.Navigation.Refresh();
+        GateEffects = new FrontEndGateEffects(simulation.World, database);
         BaseScenery = Array.AsReadOnly(all);
         View = new WorldView(database, viewer) { FrontEndScenery = BaseScenery };
         FrontEndHost.FillPickSlots(BaseScenery, _pickSlots);
@@ -65,6 +68,8 @@ public sealed class FrontEndStation
     }
 
     public GameSimulation Simulation { get; }
+
+    public FrontEndGateEffects GateEffects { get; }
 
     public FrontEndCreaturePreview? Preview { get; private set; }
 

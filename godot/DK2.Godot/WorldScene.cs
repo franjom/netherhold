@@ -400,10 +400,16 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     /// <paramref name="tile"/>'s floor draws under the placed camera; false before the camera is placed or behind it.</summary>
     public bool TryTileScreenPoint(TilePos tile, out Vector2 screen)
     {
-        screen = default;
         // The renderers' frame: x east, y up, z north, so z is minus the tile row.
-        var floor = new NVector3(tile.X + .5f, TileHeights.Floor, -(tile.Y + .5f));
-        if (View is not MinimapCameraView view || _placedViewport.Height <= 0 || !view.TryViewportPoint(floor, out float x, out float y))
+        return TryScreenPoint(new NVector3(tile.X + .5f, TileHeights.Floor, -(tile.Y + .5f)), out screen);
+    }
+
+    /// <summary>The screen pixel of a point in the renderers' frame, which may lie off the screen; false before the camera
+    /// is placed or behind it.</summary>
+    public bool TryScreenPoint(NVector3 point, out Vector2 screen)
+    {
+        screen = default;
+        if (View is not MinimapCameraView view || _placedViewport.Height <= 0 || !view.TryViewportPoint(point, out float x, out float y))
         {
             return false;
         }
