@@ -771,7 +771,7 @@ public sealed partial class WorldView
     /// <summary>The frame's drag, of tags, a room or a sale, from the input to <see cref="PreviewTags"/>. A room's drag lights
     /// nothing while the pointer is on a tile that can be dug: its arm returns before it fills the rectangle
     /// (<c>0x0040B24B</c>-<c>0x0040B279</c>). Sell's has no such return (<c>0x0040B600</c>).</summary>
-    /// <param name="pointed">The tile under the pointer; off the map the far end keeps the last one.</param>
+    /// <param name="pointed">The tile under the pointer; off the map ours keeps the last one (DK2's pick clamps to the edge there).</param>
     public void PreviewDrag(WorldState world, PlayerInputTranslator input, TilePos? pointed)
     {
         TilePos? tag = input.DragFrom(PlayerToolMode.Hand);
