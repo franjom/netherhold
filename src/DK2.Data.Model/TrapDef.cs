@@ -65,6 +65,16 @@ public sealed record TrapDef
     /// (loader <c>0x004AA440</c>); the hover status <c>0x004A9B70</c> and popup <c>0x0042D4A0</c> read it.</summary>
     public ushort NameStringId { get; init; }
 
+    /// <summary>Text.str id of the workshop panel's description, record offset 0x1FC, runtime <c>def+0xAA</c> (<c>0x004AA97E</c>).</summary>
+    public ushort DescriptionStringId { get; init; }
+
+    /// <summary>The trap's height in 12.12, record offset 0x1C4, runtime <c>def+0xA0</c>: how far its status icon is lifted (<c>0x005955C0</c>).</summary>
+    public ushort Height { get; init; }
+
+    /// <summary>The status icon's picture, the fourth art resource (record offset 0x11C, runtime <c>def+0x1B</c>), as
+    /// <c>Gui\Moods\...</c>; empty when the record has none.</summary>
+    public string StatusIcon { get; init; } = string.Empty;
+
     /// <summary>The sound category every sound of this trap is requested in: the 32-byte name at record offset
     /// <c>0x20F</c> (<c>TRAP_GAS</c> ...), runtime <c>def+0xB0</c> (loader <c>0x004AA440</c>). Empty for the Magic Door and
     /// the spare door, which have none.</summary>

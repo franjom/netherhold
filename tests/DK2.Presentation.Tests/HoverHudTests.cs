@@ -84,6 +84,20 @@ public sealed class HoverHudTests
         Assert.Equal((562.5f + 98 * 2.25f) / Scale, popup[0].Rect.X, 2);
     }
 
+    /// <summary>Q2162: bytes 4B 4B FF, blue first (<c>0x0042EA39</c>), for the line and the popup.</summary>
+    [Theory]
+    [InlineData(false, 255)]
+    [InlineData(true, 75)]
+    public void ALightRedSnapshotColoursTheLineAndThePopup(bool lightRed, byte greenAndBlue)
+    {
+        HoverHud hud = Hud();
+        var snapshot = new HoverTextSnapshot("AA", "AA", Tile, lightRed);
+        Build(hud, snapshot, 0, (1000, 1000));
+        HudDraw[] texts = [.. Build(hud, snapshot, 1501, (1000, 1000)).Top.Where(d => d.Image.Text is not null)];
+        Assert.Equal(2, texts.Length);
+        Assert.All(texts, d => Assert.Equal(new HudColor(255, greenAndBlue, greenAndBlue), d.Tint));
+    }
+
     [Fact]
     public void NearTheRightEdgeTheTooltipFlipsLeftOfTheCursor()
     {

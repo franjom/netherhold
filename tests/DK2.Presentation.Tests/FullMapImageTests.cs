@@ -21,7 +21,7 @@ public sealed class FullMapImageTests
     }
 
     [Fact]
-    public void EachTileIsItsClassColourOpaqueAndTheUnknownClassIsBlack()
+    public void EachTileIsItsClassColourOpaqueAndTheUnknownClassIsClear()
     {
         var grid = new MinimapClassGrid(3, 2);
         MinimapPalette palette = Palette();
@@ -29,7 +29,7 @@ public sealed class FullMapImageTests
         grid.Set(new TilePos(2, 1), new MinimapColourClass(0));
         var image = new FullMapImage(3, 2);
         Assert.True(image.Update(grid, palette));
-        Assert.Equal(new byte[] { 0, 0, 0, 0xFF }, Pixel(image, 0, 0));        // unknown (class 1): black, not its palette white
+        Assert.Equal(new byte[] { 0, 0, 0, 0 }, Pixel(image, 0, 0));           // unknown (class 1): the rock under it shows
         uint rock = palette.Colours[4];
 #pragma warning disable IDE0300 // Preserve the original array construction or overload.
         Assert.Equal(new[] { (byte)(rock >> 16), (byte)(rock >> 8), (byte)rock, (byte)0xFF }, Pixel(image, 1, 0));

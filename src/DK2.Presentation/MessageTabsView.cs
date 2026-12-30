@@ -63,8 +63,10 @@ public sealed class MessageTabsView
         }
     }
 
-    /// <summary>The message menu40 shows, or null when it is closed.</summary>
+    /// <summary>The message menu40 shows, or null when it is closed: a copy taken by the click (0x00424035 to
+    /// interface +0x16A4, read back at 0x0042438D), so it stays until closed when its record expires.</summary>
     public PlayerMessage? Open { get; private set; }
+    private int _openReference;
     /// <summary>A slot index the pointer is over, or -1; set by the host before <see cref="Capture"/>.</summary>
     public int Hovered { get; set; } = -1;
 
@@ -150,10 +152,6 @@ public sealed class MessageTabsView
         }
 
         foreach (uint id in _gone) { _stamps.Remove(id); _dismissed.Remove(id); _opened.Remove(id); _references.Remove(id); }
-        if (Open is PlayerMessage open && !_live.ContainsKey(open.Id))
-        {
-            Open = null;
-        }
     }
 
     /// <summary>A record of the viewer's seen at the last capture, or null.</summary>
@@ -171,6 +169,7 @@ public sealed class MessageTabsView
         }
 
         _opened.Add(message.Id);
+        _openReference = Reference(message);
         Open = message;
     }
 
@@ -190,10 +189,10 @@ public sealed class MessageTabsView
         }
     }
 
-    /// <summary>menu40's exit button (0x00424790): dismiss the open message and close.</summary>
+    /// <summary>menu40's exit button (0x00424790): dismiss the open message, while its record lasts, and close.</summary>
     public void DismissOpen()
     {
-        if (Open is PlayerMessage open)
+        if (Open is PlayerMessage open && _live.ContainsKey(open.Id))
         {
             _dismissed.Add(open.Id);
         }
@@ -220,10 +219,12 @@ public sealed class MessageTabsView
     }
 
     /// <summary>The reference a tabbed message was given when first seen, as DK2 fixes it at post
-    /// (<c>0x004C4600</c>); else <see cref="StringReference(PlayerMessage)"/>.</summary>
+    /// (<c>0x004C4600</c>); once its record is gone, the open message's own copy; else
+    /// <see cref="StringReference(PlayerMessage)"/>.</summary>
     public int Reference(PlayerMessage message)
     {
-        return _references.TryGetValue(message.Id, out int reference) ? reference : StringReference(message);
+        return _references.TryGetValue(message.Id, out int reference) ? reference
+            : Open?.Id == message.Id ? _openReference : StringReference(message);
     }
 
     /// <summary>Where menu40's goto button sends the view (<c>0x004C4BE0</c>, then <c>0x004C3DC0</c>), in

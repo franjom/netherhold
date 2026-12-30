@@ -5,11 +5,11 @@
 namespace DK2.Presentation;
 
 /// <summary>The full map's image (ADR-0805) as RGBA bytes, top row first, one pixel per tile: each cell of the minimap's
-/// class grid in its palette colour, opaque, and the unknown class (1) black, as the full map draws it where the minimap
-/// draws its rock backdrop.</summary>
+/// class grid in its palette colour, opaque, and the unknown class (1) transparent: DK2 skips those cells
+/// (<c>0x0040442C</c>) and the rock picture under them shows.</summary>
 public sealed class FullMapImage
 {
-    private const uint Black = 0xFF000000;
+    private const uint Opaque = 0xFF000000;
     private readonly byte[] _pixels;
 
     public FullMapImage(int width, int height)
@@ -65,14 +65,14 @@ public sealed class FullMapImage
         for (int i = 0, p = 0; i < cells.Length; i++, p += 4)
         {
             ushort colourClass = cells[i].Index;
-            uint argb = colourClass == unknown ? Black : colours[colourClass] | Black;
-            byte r = (byte)(argb >> 16), g = (byte)(argb >> 8), b = (byte)argb;
-            if (_pixels[p] == r && _pixels[p + 1] == g && _pixels[p + 2] == b && _pixels[p + 3] == 0xFF)
+            uint argb = colourClass == unknown ? 0 : colours[colourClass] | Opaque;
+            byte r = (byte)(argb >> 16), g = (byte)(argb >> 8), b = (byte)argb, a = (byte)(argb >> 24);
+            if (_pixels[p] == r && _pixels[p + 1] == g && _pixels[p + 2] == b && _pixels[p + 3] == a)
             {
                 continue;
             }
 
-            _pixels[p] = r; _pixels[p + 1] = g; _pixels[p + 2] = b; _pixels[p + 3] = 0xFF;
+            _pixels[p] = r; _pixels[p + 1] = g; _pixels[p + 2] = b; _pixels[p + 3] = a;
             changed = true;
         }
         return changed;

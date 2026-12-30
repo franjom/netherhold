@@ -213,6 +213,12 @@ public sealed class BottomPanelView
         return (trap.Flags & 0x2000) == 0;
     }
 
+    /// <summary>The status line over the choice's slot.</summary>
+    public string Description(BottomPanelChoiceKey key, Func<uint, string> resolve)
+    {
+        return BottomPanelDescription.Format(_database, resolve, key);
+    }
+
     /// <summary>The choice for a key, or null when the panel has none.</summary>
     public BottomPanelChoice? Choice(BottomPanelChoiceKey key)
     {

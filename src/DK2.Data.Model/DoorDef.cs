@@ -40,6 +40,16 @@ public sealed record DoorDef
     /// (loader <c>0x004A7100</c>); the hover status <c>0x004A68C0</c> and popup <c>0x0042D4A0</c> read it.</summary>
     public ushort NameStringId { get; init; }
 
+    /// <summary>Text.str id of the workshop panel's description, record offset 0x23E, runtime <c>def+0xA3</c> (<c>0x004A774C</c>).</summary>
+    public ushort DescriptionStringId { get; init; }
+
+    /// <summary>The door's height in 12.12, record offset 0x218, runtime <c>def+0x97</c>: how far its status icon is lifted (<c>0x005955C0</c>).</summary>
+    public ushort Height { get; init; }
+
+    /// <summary>The status icon's picture, the fourth art resource (record offset 0x11C, runtime <c>def+0x1B</c>), as
+    /// <c>Gui\Moods\...</c>; empty when the record has none.</summary>
+    public string StatusIcon { get; init; } = string.Empty;
+
     /// <summary>The sound category every sound of this door is requested in: the 32-byte name at record offset
     /// <c>0x248</c> (<c>DOOR_WOOD</c> ...), runtime <c>def+0xA9</c> (loader <c>0x004A7100</c>). Empty when the record has none.</summary>
     public string SoundCategory { get; init; } = string.Empty;

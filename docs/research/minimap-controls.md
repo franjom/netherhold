@@ -118,7 +118,7 @@ missing entries are recorded in [the loader](functions/00403060.md).
 The symbol is32W/640 by32H/480. Keeper names use the player's colour and
 Number>2, starting at reference474,274 in the right-hand legend.
 
-Built: creature squares, room symbols and original-font keeper names in `FullMapHud`'s draw list.
+Built: the stone frame, the rock and the glass pane (Q2393, Q2153), creature squares, room symbols and original-font keeper names in `FullMapHud`'s draw list.
 The room symbol centres on the room's centre field coordinate, the tile's top-left corner with no
 half-tile offset; this is unverified against the running game.
 Room centres reuse the existing derived centre fields, whose Heart offset

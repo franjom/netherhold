@@ -147,7 +147,7 @@ Input channel 0xF0 reaches the hand's primary click and 0xF1 its secondary
 **Left click** ([0x00423F50](functions/00423F50.md)), refused while Options,
 the objective panel, the Ally panel or `+0x272A` is open: copies the n-th tabbed
 record (same filter, no cap) to interface `+0x16A4`, sets opened bit 8, shows
-menu40, and loads the message text into its text widget
+menu40 (whose text is that copy's, so the box outlives the record: Q2392), and loads the message text into its text widget
 ([0x0052A330](functions/0052A330.md), scrollbar when it overflows). It then
 sizes menu40: text measured in a 1096x288 box converted by `0x0052C5A0`
 ([reference-point conversion](functions/0052C5A0.md)); if it fits strictly, height = 4 * text height + 172, else 440; y = panel top

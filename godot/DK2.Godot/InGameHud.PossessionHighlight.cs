@@ -31,7 +31,7 @@ public partial class InGameHud
         }
     }
 
-    /// <summary>The status flowers over the drawn creatures while the ordinary HUD shows, including possession entry and
+    /// <summary>The status flowers over the drawn creatures, doors and traps while the ordinary HUD shows, including possession entry and
     /// return (<see cref="StatusFlowers"/>, drawn by <see cref="WorldScene.DrawFlowers"/> among the blended items).</summary>
     private void DrawPossessionEntryBadge(long milliseconds, WorldHoverHit? pointerHit, HoverFeedback feedback, bool ordinaryHudVisible)
     {
@@ -42,6 +42,12 @@ public partial class InGameHud
         }
         CreatureQueryTarget hovered = pointerHit is { Kind: WorldHoverKind.Creature } creatureHit
             ? new CreatureQueryTarget(creatureHit.EntityId) : CreatureQueryTarget.None;
+        StructureId? hoveredStructure = pointerHit switch
+        {
+            { Kind: WorldHoverKind.Door } door => new StructureId(StructureKind.Door, door.EntityId),
+            { Kind: WorldHoverKind.Trap } trap => new StructureId(StructureKind.Trap, trap.EntityId),
+            _ => null,
+        };
         if (_entryFlowerDatabase != _simulation.Database)
         {
             _entryFlowerDatabase = _simulation.Database;
@@ -49,7 +55,7 @@ public partial class InGameHud
         }
         InstallHudSources sources = _sources;
         _entryFlowerArt ??= name => sources.Texture(StatusFlowerLayers.Folder + name);
-        _world.DrawFlowers(_entryFlowers!.Capture(_simulation.World, _simulation.CurrentTick, hovered, milliseconds),
+        _world.DrawFlowers(_entryFlowers!.Capture(_simulation.World, _simulation.CurrentTick, hovered, milliseconds, hoveredStructure),
             Possessing, _entryFlowerArt, _elapsed);
     }
 }

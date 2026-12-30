@@ -74,23 +74,32 @@ public sealed class FullMapHudTests
         return (back.Draws.ToArray(), front.Draws.ToArray());
     }
 
+    /// <summary>What lies over the map, without the glass pane that is always first.</summary>
+    private static HudDraw[] OverTheMap(FullMapHud hud)
+    {
+        HudDraw[] front = Build(hud).Front;
+        Assert.Equal("MapOver", front[0].Image.Path);
+        return front[1..];
+    }
+
     private static HudRect Pixels(float x, float y, float w, float h)
     {
         return new HudRect(FullHd.Virtual(x), FullHd.Virtual(y), FullHd.Virtual(w), FullHd.Virtual(h));
     }
 
     [Fact]
-    public void HiddenItDrawsNothingAndShownItBlacksOutTheScreenUnderTheMap()
+    public void HiddenItDrawsNothingAndShownItLaysTheStoneFrameTheRockAndTheGlassPane()
     {
         var hud = new FullMapHud(Palette(), 8, 8);
         Assert.Empty(Build(hud).Back);
         hud.SetVisible(true);
         (HudDraw[] back, HudDraw[] front) = Build(hud);
-        HudDraw fill = Assert.Single(back);
-        Assert.Equal(HudDrawKind.Fill, fill.Kind);
-        Assert.Equal(new HudColor(0, 0, 0), fill.Tint);
-        Assert.Equal(new HudRect(0, 0, FullHd.VirtualWidth, 1920), fill.Rect);
-        Assert.Empty(front);
+        Assert.Equal(["MapBack.PNG", "MapRock.png"], back.Select(d => d.Image.Path));
+        Assert.Equal(new HudRect(0, 0, FullHd.VirtualWidth, 1920), back[0].Rect);
+        Assert.Equal(Pixels(123, 74, 1152, 864), back[1].Rect);        // 41,33 to 425,417 of 640x480
+        HudDraw pane = Assert.Single(front);
+        Assert.Equal("MapOver", pane.Image.Path);
+        Assert.Equal(Pixels(1398, 74, 384, 432), pane.Rect);           // 466,33 to 594,225: the camera preview
     }
 
     [Fact]
@@ -101,7 +110,7 @@ public sealed class FullMapHudTests
         hud.SetLegend(_ => Font, _ => "AA", roomIcons: true);
         hud.SetVisible(true);
         hud.Capture(world, db, new PlayerId(3), new TilePos(2, 3));
-        HudDraw[] front = Build(hud).Front;
+        HudDraw[] front = OverTheMap(hud);
         Assert.Equal(2, front.Length);
         // The map fits 864 pixels square at (267, 74); the 96x72 icon centres on the room's centre field (3, 3),
         // that tile's top-left corner: the marker carries no half-tile offset.
@@ -114,10 +123,10 @@ public sealed class FullMapHudTests
         Assert.Equal(new HudColor((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour), front[1].Tint);
 
         hud.Capture(world, db, new PlayerId(3), new TilePos(6, 6));   // rock: no room
-        Assert.DoesNotContain(Build(hud).Front, d => d.Image.Path != null);
+        Assert.DoesNotContain(OverTheMap(hud), d => d.Image.Path != null);
         hud.SetLegend(null, null, roomIcons: false);
         hud.Capture(world, db, new PlayerId(3), new TilePos(2, 3));
-        Assert.Empty(Build(hud).Front);
+        Assert.Empty(OverTheMap(hud));
     }
 
     [Fact]
@@ -129,11 +138,11 @@ public sealed class FullMapHudTests
         hud.SetLegend(null, null, roomIcons: true);
         hud.SetVisible(true);
         hud.Capture(world, db, new PlayerId(3), new TilePos(1, 1));
-        Assert.Single(Build(hud).Front);
+        Assert.Single(OverTheMap(hud));
         foreach (TilePos border in new[] { new TilePos(0, 1), new TilePos(1, 0), new TilePos(0, 0) })
         {
             hud.Capture(world, db, new PlayerId(3), border);
-            Assert.Empty(Build(hud).Front);
+            Assert.Empty(OverTheMap(hud));
         }
     }
 
@@ -152,7 +161,7 @@ public sealed class FullMapHudTests
         Assert.Equal([1080, 768], asked);
         // 1024 * 474 / 640 and 768 * 274 / 480, in 768's virtual units.
         var small = new HudScreen(1024, 768);
-        Assert.Equal(new HudRect(small.Virtual(758), small.Virtual(438), small.Virtual(5), small.Virtual(10)), Assert.Single(front.Draws.ToArray()).Rect);
+        Assert.Equal(new HudRect(small.Virtual(758), small.Virtual(438), small.Virtual(5), small.Virtual(10)), Assert.Single(front.Draws.ToArray()[1..]).Rect);
     }
 
     [Fact]

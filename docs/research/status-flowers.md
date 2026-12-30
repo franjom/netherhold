@@ -152,7 +152,7 @@ So pointing at any creature shows its flower, and the flower lingers ¾ s after 
 - Heroes: their level, or a status icon when 0x00597270 finds them in a world slot (trigger action 42): SJ-Fighting, SJ-Prison or SJ-Torture by the slot's value. A hero in a slot also gets the `Objective` ring over its centre, loaded at 0x2000 against the centre's 0x1000, its drawn size matched to SHOT0068 (0x00596770; `Objective-2` when its `+0x3F7` holds the viewer's bit). Built 2026-10-21 (ADR-0523); Level 1's Lord is the shipped case, his star cycling "1" and the sword in SHOT0075/0076.
 - Own creatures: level, then status; or mood, then anger reason; or job (0x00596FC0, unread), then level.
 - In level mode the badge is drawn at half colour, then lit across an angle set by experience progress `+0x3FF` / def `+0x6B5` (0x005966B0, 0x0048EA40).
-- The casino winner (`+0x3F2`) shows the Dollar.
+- The casino winner (`+0x3F2`) shows the Dollar, one's own without a hover (Q2220).
 
 **Colour** (0x005956E0):
 - The owner's player colour (world slot `+0x290`), or the disguise when sneaking.
@@ -188,7 +188,7 @@ Approximated:
 Read and built (pass 3, 2026-10-23), each from state ours already keeps:
 - **Removal countdown**: `+0x4B3` is our `ManaRemovalStamp`. It shows the flower; the centre is `SL-0(6 − step)` with step ([0048F110](functions/0048F110.md)) 1 at the stamp, one more a game second, 5 from five seconds; the cycle is not stepped; the ring shows only on the second half of each game second ([0048F0F0](functions/0048F0F0.md)).
 - **Imprison tag and Objective-2**: `+0x3F7` is our `RescuePriorityMask`. With the viewer's bit set the Imprison icon is drawn over the centre ([005961A0](functions/005961A0.md)) and a slotted hero's ring is `Objective-2` ([00596770](functions/00596770.md)). Mask writers and their separate command paths: [casualty-priority lifetime](computer-keeper-threat.md#41-casualty-priority-lifetime-and-reader).
-- **Leaving and S-Gem** ([00597270](functions/00597270.md)): S-Gem when the carried object is the Portal Gem (object 28, [0048B5C0](functions/0048B5C0.md)); Leaving in states 194–196. DK2's bit 14 is set on entering 194 and cleared only by a rebellion, so a leaver moved out of those states keeps its icon in DK2 and not here.
+- **Leaving and S-Gem** ([00597270](functions/00597270.md)): S-Gem when the carried object is the Portal Gem (object 28, [0048B5C0](functions/0048B5C0.md)); Leaving in states 194–196 and on the walk that resumes 195. DK2's bit 14 is set on entering 194 and cleared only by a rebellion, so a leaver picked up or drawn into a fight keeps its icon in DK2 and not here (Q2223).
 - **Lifts**: torture and +0x80 for a slot holder. Presentation takes Torture Details as 1, its default, for the smaller on-slot lift and plain device art; it does not read `WorldState.TortureDetails`. [Simulation scope](creature-action-table.md#torture-actions3637-implementation).
 - **Size**: 0.25 tile from the descriptor, replacing the 0.259 the owner's three comparisons had reached by eye; icons are no longer sized by their texture width.
 - **Scripted window (ADR-0535)**: action 30 stores native turn + 4 times its first dword, modulo 32 bits, at `+0x4B7`; the predicate includes its last turn. Built as saved/hashed `StatusFlowerUntilTurn` (version 302). Level1's four Imp roots request 60 seconds under flag 71; root 274 also speaks level line 4 and requests 120 seconds (`kwd triggers Level1Triggers.kld`: roots 276/278/279/280 and 274; later stages under flags 73, 75, 77 and 78 repeat speech 4 with further 60-second roots, untested). `TutorialNotificationsTests` drives the four shipped Imp roots and checks visibility without hover and after restore. Matched play remains pending.
@@ -199,6 +199,18 @@ its30-frame/30-fps descriptor. [The centre draw](functions/005961A0.md) advances
 shared animation after each winner draw; an intervening ordinary flower replaces
 that descriptor. The host retains this draw-driven clock, unit mesh scale and the
 ordinary mesh half-turn. Its rendered size and motion still need owner comparison.
+
+Doors and traps (Q2122, 2026-12-30, `StatusFlowers.Structures.cs`), read whole:
+- **Who**: `0x004A6E10` (door, class 4) and `0x004AA050` (trap, class 3). Another keeper's always; one's own before the
+  same window stamp `+0x38` as a creature's, set by the Hand (`0x0043B82A`) and by any health change, recovery included
+  (`0x004B2CE0`). While possessing, only the one aimed at. Never: an enemy's blueprint or hidden trap (draw bit
+  `+0xF3` bit 0, cleared at `0x004A6BA8`, `0x004A9F78` and `0x004A9F2B`), the Jack In The Box (`0x005954AF`). Asked
+  after the possession test, so only outside it: an enemy's Secret Door not yet found, and any hidden trap (`+0x10C`
+  bit 4), one's own too.
+- **What**: the petal ring by the thing's health over the definition's, in the owner's palette entry with no blink and no
+  neutral cycle (`0x005958AB`), then the icon, the record's fourth art resource (`Gui\Moods\SD-...`, `ST-...`).
+- **Lift** (`0x005955C0`): the record's height (Doors `0x218`, Traps `0x1C4`), plus 0x800 for a door and 0x898 more while
+  it is open, or 0x200 for a trap.
 
 Left out:
 - The global gate (player `+0x76`, mode 0x0075AD4B): unread meaning.

@@ -13,12 +13,17 @@ namespace DK2.Presentation;
 /// (<see cref="ClassicHudAction.ToggleFullMap"/>).</summary>
 public enum FullMapPress : byte { None, Close, GoToTile }
 
-/// <summary>The engine-free full map's overlay (ADR-0805): its black backdrop, the hovered room's icon, a square per
-/// visible creature and the keepers' legend, over the map image and the camera preview that the engine draws where
+/// <summary>The engine-free full map's overlay (ADR-0805): its stone frame and rock under, and the hovered room's
+/// icon, a square per visible creature, the glass pane and the keepers' legend over, the map image and the camera preview that the engine draws where
 /// <see cref="Layout"/> and <see cref="ClassicFullMapLayout.Preview"/> put them. Laid out in screen pixels
 /// (DK2's 640x480 fractions of the screen), drawn in virtual units.</summary>
 public sealed class FullMapHud
 {
+    /// <summary>The stone frame over the whole screen (640x480, <c>0x00404664</c>) and the rock under the map's cells
+    /// (<c>0x00404344</c>): PNGs of <c>EngineTextures.WAD</c>, not engine textures.</summary>
+    public const string BackArt = "MapBack.PNG", RockArt = "MapRock.png";
+    /// <summary>The glass pane over the camera preview (<c>0x005990F3</c>-<c>0x0059920A</c>): an engine texture.</summary>
+    public const string PaneArt = "MapOver";
     private readonly MinimapPalette _palette;
     private readonly int _mapWidth, _mapHeight;
     private readonly List<MinimapMarker> _markers = new List<MinimapMarker>();
@@ -135,8 +140,8 @@ public sealed class FullMapHud
     }
 
     /// <param name="screen">The screen in pixels; its virtual units are what the frames hold.</param>
-    /// <param name="back">Under the engine's map image and preview: the black backdrop.</param>
-    /// <param name="front">Over them: the room icon, the creature squares and the legend.</param>
+    /// <param name="back">Under the engine's map image and preview: the stone frame and the rock.</param>
+    /// <param name="front">Over them: the glass pane, the room icon, the creature squares and the legend.</param>
     public void Build(HudScreen screen, HudFrame back, HudFrame front)
     {
         if (!_visible || screen.Height <= 0 || screen.Width <= 0)
@@ -145,8 +150,13 @@ public sealed class FullMapHud
         }
 
         float s = screen.Scale;
-        back.Add(new HudDraw(HudDrawKind.Fill, default, new HudRect(0, 0, screen.VirtualWidth, 1920), new HudColor(0, 0, 0)));
         int width = screen.Width, height = screen.Height;
+        back.Add(new HudDraw(HudDrawKind.Quad, BackArt, new HudRect(0, 0, screen.VirtualWidth, 1920), HudColor.White));
+        (int left, int top, int windowWidth, int windowHeight) = ClassicFullMapLayout.Window(width, height);
+        back.Add(new HudDraw(HudDrawKind.Quad, RockArt, new HudRect(left / s, top / s, windowWidth / s, windowHeight / s), HudColor.White));
+        int paneLeft = width * 466 / 640, paneTop = height * 33 / 480;
+        front.Add(new HudDraw(HudDrawKind.Quad, PaneArt, new HudRect(paneLeft / s, paneTop / s,
+            (width * 594 / 640 - paneLeft) / s, (height * 225 / 480 - paneTop) / s), HudColor.White));
         ClassicFullMapLayout layout = Layout(width, height);
         if (_roomIcons && _room is MinimapMarker room && ClassicFullMapMarkers.RoomArt(room.RoomType) is string art)
         {
@@ -175,10 +185,10 @@ public sealed class FullMapHud
 
         foreach ((PlayerId player, HudText text, int w, int h) in _legend)
         {
-            int left = width * 474 / 640;
-            int top = height * 274 / 480 + (player.Value - 3) * (h + height * 4 / 480);
+            int nameLeft = width * 474 / 640;
+            int nameTop = height * 274 / 480 + (player.Value - 3) * (h + height * 4 / 480);
             // 0x00404C14: legend names use Number + 0x1A; creature squares use + 0x11.
-            front.Add(new HudDraw(HudDrawKind.Quad, HudImage.Of(text), new HudRect(left / s, top / s, w / s, h / s),
+            front.Add(new HudDraw(HudDrawKind.Quad, HudImage.Of(text), new HudRect(nameLeft / s, nameTop / s, w / s, h / s),
                 Colour(_palette.Colours[26 + player.Value])));
         }
     }

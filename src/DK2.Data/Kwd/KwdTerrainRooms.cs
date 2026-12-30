@@ -36,6 +36,7 @@ public static class KwdTerrainRooms
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(RoomLayout.Flags), (uint)record.Flags);
         U16(RoomLayout.Tooltip, record.TooltipStringId);
         U16(RoomLayout.NameString, record.NameStringId);
+        U16(RoomLayout.Description, record.DescriptionStringId);
         U16(RoomLayout.Cost, record.Cost);
         U16(RoomLayout.CreatedObjectEffect, record.CreatedObjectEffectId);
         U16(RoomLayout.RoomEffect421, record.RoomEffect421Id);
@@ -121,7 +122,7 @@ public static class KwdTerrainRooms
 
     private static class RoomLayout
     {
-        internal const int Height = 0x368, Flags = 0x370, Tooltip = 0x374, NameString = 0x376;
+        internal const int Height = 0x368, Flags = 0x370, Tooltip = 0x374, NameString = 0x376, Description = 0x37C;
         internal const int Cost = 0x378, Id = 0x392, Return = 0x393, Terrain = 0x394;
         internal const int Construction = 0x395, Creature = 0x396, Objects = 0x39A, Order = 0x3C2;
         internal const int SizeX = 0x41B, SizeY = 0x41C, Health = 0x41D;
@@ -265,6 +266,7 @@ public static class KwdTerrainRooms
             Flags = (RoomFlags)U32(RoomLayout.Flags),
             TooltipStringId = U16(RoomLayout.Tooltip),
             NameStringId = U16(RoomLayout.NameString),
+            DescriptionStringId = U16(RoomLayout.Description),
             Cost = U16(RoomLayout.Cost),
             RoomId = U8(RoomLayout.Id),
             ReturnPercentage = U8(RoomLayout.Return),

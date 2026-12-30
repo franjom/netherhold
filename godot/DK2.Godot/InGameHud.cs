@@ -615,7 +615,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Draw the full map over every panel and give it first chance at mouse presses. Its grid
         // is the minimap's.
         _fullMap = new ClassicFullMap { Name = "FullMap" };
-        _fullMap.Open(_minimap!.Model!, _art!.Font, PlayerNames.From(level.Players), _sources!.Texture);
+        _fullMap.Open(_minimap!.Model!, _art!.Font, PlayerNames.From(level.Players), _sources!.Texture,
+            name => InstallMinimapAssets.PngOf(_sources!.Install, name));
         _fullMap.HoldsPresses = () => _hudControls.FullMapVisible;
         AddChild(_fullMap);
         // Draw the placement cursor and hand on their own canvas layers above the HUD.

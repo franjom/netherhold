@@ -51,7 +51,7 @@ public partial class WorldScene
         for (int f = 0; f < flowers.Count; f++)
         {
             StatusFlower flower = flowers[f];
-            if (!TryGetCreaturePosition(new CreatureQueryTarget(flower.CreatureId), out NVector3 feet))
+            if (!TryGetFlowerPosition(flower, out NVector3 feet))
             {
                 continue;
             }
@@ -95,6 +95,24 @@ public partial class WorldScene
 
         ItemTime(ItemStep.Flowers, started);
         ItemBytes(allocated);
+    }
+
+    /// <summary>Where a flower stands: its creature as last drawn, or its door or trap; false for one that is not drawn.</summary>
+    private bool TryGetFlowerPosition(in StatusFlower flower, out NVector3 position)
+    {
+        if (flower.Structure is not StructureId structure)
+        {
+            return TryGetCreaturePosition(new CreatureQueryTarget(flower.CreatureId), out position);
+        }
+
+        position = default;
+        if (!_structures.TryGetValue(structure, out ModelSlot? slot))
+        {
+            return false;
+        }
+
+        position = slot.RenderPosition;
+        return true;
     }
 
     /// <summary>One icon's batch: its texture and material, loaded on first use.</summary>

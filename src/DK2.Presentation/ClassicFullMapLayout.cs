@@ -11,6 +11,13 @@ public readonly record struct FullMapPreview(Vector2 Origin, Vector2 Size, Class
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/minimap-controls.md")]
 public readonly record struct ClassicFullMapLayout(Vector2 Origin, Vector2 Size, int MapWidth, int MapHeight)
 {
+    /// <summary>The map's window on the screen, 41,33 to 425,417 of 640x480; the map is fitted inside it.</summary>
+    public static (int Left, int Top, int Width, int Height) Window(int screenWidth, int screenHeight)
+    {
+        int left = screenWidth * 41 / 640, top = screenHeight * 33 / 480;
+        return (left, top, screenWidth * 425 / 640 - left, screenHeight * 417 / 480 - top);
+    }
+
     public static ClassicFullMapLayout Fit(int screenWidth,int screenHeight,int mapWidth,int mapHeight)
     {
         if (screenWidth <= 0 || screenHeight <= 0 || mapWidth <= 0 || mapHeight <= 0)
@@ -18,8 +25,7 @@ public readonly record struct ClassicFullMapLayout(Vector2 Origin, Vector2 Size,
             throw new ArgumentOutOfRangeException(nameof(screenWidth));
         }
 
-        int left = screenWidth * 41 / 640, top = screenHeight * 33 / 480;
-        int width = screenWidth * 425 / 640 - left, height = screenHeight * 417 / 480 - top;
+        (int left, int top, int width, int height) = Window(screenWidth, screenHeight);
         int fittedWidth = width, fittedHeight = height;
         if ((float)mapWidth / mapHeight <= (float)width / height)
         {

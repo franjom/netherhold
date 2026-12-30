@@ -14,7 +14,7 @@ namespace DK2.Presentation;
 /// <summary>The ring's colour: the owner's keeper palette entry (0x006E5058, as ClassicKeeperPalette).</summary>
 public readonly record struct StatusFlowerColour(byte Red, byte Green, byte Blue);
 
-/// <summary>One creature's status flower: what the renderer needs to draw it (status-flowers.md §2).</summary>
+/// <summary>One status flower, a creature's or, with <paramref name="Structure"/> set, a door's or trap's: what the renderer needs to draw it (status-flowers.md §2).</summary>
 /// <param name="Colour">The owner's colour, cycled when neutral, scaled by the blink (0x005956E0).</param>
 /// <param name="Height">Lift above the creature's position, <see cref="StatusFlowerRules.Height"/>.</param>
 /// <param name="Ring">The petal ring's n, <c>GUI\moods\H-0n</c> (0x00596EB0).</param>
@@ -27,7 +27,7 @@ public readonly record struct StatusFlowerColour(byte Red, byte Green, byte Blue
 /// <param name="DrawRing">False on the dark half of the removal countdown's blink (0x005958F0).</param>
 public readonly record struct StatusFlower(int CreatureId, int Level, PlayerId Owner, StatusFlowerColour Colour,
     Fp32 Height, bool Blink, int Ring, string Centre, bool ExperienceArcs, float Experience,
-    string? Objective = null, bool Imprison = false, bool DrawRing = true, bool Dollar = false);
+    string? Objective = null, bool Imprison = false, bool DrawRing = true, bool Dollar = false, StructureId? Structure = null);
 
 /// <summary>What 0x0048E830 reads about one creature, as our state answers it.</summary>
 /// <param name="Never">One of the predicate's refusals: <see cref="StatusFlowerRules.NeverShows"/>.</param>
@@ -337,12 +337,12 @@ public static class StatusFlowerCentre
         return null;
     }
 
-    /// <summary>Our stand-in for <c>+0x3E6</c> bit 14 (<c>Leaving</c>): states 194–196. DK2 sets the
-    /// bit on entering 194 (0x00459DE0) and a rebellion clears it; we keep no bit, so a leaver that
-    /// is moved out of those states loses the icon here and not in DK2.</summary>
+    /// <summary>Our stand-in for <c>+0x3E6</c> bit 14 (<c>Leaving</c>): states 194–196, or a walk that resumes
+    /// one of them. DK2 sets the bit on entering 194 (0x00459DE0) and a rebellion clears it; we keep no bit, so a
+    /// leaver that is picked up or drawn into a fight loses the icon here and not in DK2 (Q2223).</summary>
     public static bool IsLeaving(CreatureState creature)
     {
-        return creature.Dk2StateId is >= LeavingRules.ChoosingState and <= LeavingRules.SackedState;
+        return NeedRules.ResolvedStateId(creature) is >= LeavingRules.ChoosingState and <= LeavingRules.SackedState;
     }
 
     /// <summary>0x0048B5C0: the carried thing (<c>+0x3C3</c>) is an object of type 0x1C, the Portal Gem.</summary>
@@ -411,7 +411,7 @@ public static class StatusFlowerCentre
 /// <summary>The flowers to draw this frame, from the settled world plus the two ¾ s windows, which
 /// live here rather than in simulated state (status-flowers.md §3: nothing simulated reads native
 /// <c>+0x38</c>). Keyed by creature id; reset when the world instance changes.</summary>
-public sealed class StatusFlowers
+public sealed partial class StatusFlowers
 {
     private readonly GameDatabase _database;
     private readonly PlayerId _viewer;
@@ -451,12 +451,13 @@ public sealed class StatusFlowers
     /// <c>turn &lt; last hovered turn + 3</c>. A health change seen at turn T shows until T + 3.
     /// <paramref name="milliseconds"/> is the real-time clock DK2's overlay reads
     /// (Clock_GetMilliseconds in 0x005953D0) for the blink, the neutral palette and the centre cycle.</summary>
+    /// <param name="hoveredStructure">The door or trap under the Hand, stamped the same way (0x0043B82A).</param>
     public IReadOnlyList<StatusFlower> Capture(WorldState world, GameTick turn, CreatureQueryTarget hovered,
-        long milliseconds = 0)
+        long milliseconds = 0, StructureId? hoveredStructure = null)
     {
         if (!ReferenceEquals(world, _world))
         {
-            _hoverUntil.Clear(); _health.Clear(); _centre.Clear(); _world = world;
+            _hoverUntil.Clear(); _health.Clear(); _centre.Clear(); _structures.Clear(); _world = world;
         }
         // 0x005956E0's renderer-wide timers: the blink phase and the neutral palette step.
         if (_blinkUntil < milliseconds)
@@ -491,6 +492,13 @@ public sealed class StatusFlowers
             bool never = StatusFlowerRules.NeverShows(definition, creature, _viewer);
             bool belowSixth = !never && StatusFlowerRules.BelowSixthHealth(creature.Health,
                 CreatureHealthRules.MaxHealth(_database, definition, creature));
+            if (creature.JackpotDeadlineTicks != 0)
+            {
+                // The winner's own stamp, turn + 4 on each update while its winnings wait (0x0048A9F3). The update that
+                // counts the last turn stamps first, so with one left the stamp still to come is added here.
+                _hoverUntil[creature.Id] = new GameTick(turn.Value + JackpotWindowTicks + (creature.JackpotDeadlineTicks == 1 ? 1 : 0));
+            }
+
             bool hoverWindow = _hoverUntil.TryGetValue(creature.Id, out GameTick hoverUntil) && turn < hoverUntil;
             var facts = new StatusFlowerFacts(
                 Own: creature.OwnerPlayerId == _viewer,
@@ -545,6 +553,7 @@ public sealed class StatusFlowers
                 Imprison: marked,
                 DrawRing: countdown == 0 || StatusFlowerRules.CountdownRingOn(turn)));
         }
+        CaptureStructures(world, turn, until, possessing, hoveredStructure);
         Prune(turn);
         return _shown;
     }
@@ -623,6 +632,7 @@ public sealed class StatusFlowers
 
     // DK2's creature type 1 (creature +0x36F == 1).
     private const int ImpTypeId = 1;
+    private const int JackpotWindowTicks = 4;
 
     /// <summary>Records this capture's health and returns the end of the health-change window.</summary>
     private GameTick Observe(CreatureState creature, GameTick until)
