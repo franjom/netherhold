@@ -146,8 +146,8 @@ Remove when the timer is zero, or the strict-radius enemy count is below the
 configured minimum, or the total own nonworker count is below its minimum.
 Counts exclude map layer 2 (adapter boundary: Q924). The enemy walk takes every player in the manager
 list that `0x004BF390` calls an enemy (another tag, alliance byte zero), heroes
-and neutral included, and adds each such player's Heart room (`0x004C6460(5)`
-with that player as receiver) if its stored centre lies within the radius of
+and neutral included, and adds one Heart room drawn from each such player's unruined ones
+(`0x004C6460(5)` with that player as receiver) if its stored position (`+0x27`) lies within the radius of
 the stored position's tile centre, `RemoveCallToArmsWithinRange`² × 4096
 against the shifted squares. The own count has no distance requirement.
 Clear bit 7, submit action 63 using the player's CTA tag, and set the attack

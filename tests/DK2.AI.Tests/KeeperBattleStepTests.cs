@@ -407,6 +407,30 @@ public class KeeperBattleStepTests
         Assert.Equal(!stays, keeper.Think(Db, world).Any(c => c is RemoveCallToArmsCommand));
     }
 
+    /// <summary>With two Hearts, one near and one far, the draw (0x004C64B5) decides which is measured.</summary>
+    [Fact]
+    public void TheRemovalTestDrawsOneOfAnEnemysHearts()
+    {
+        var removed = new HashSet<bool>();
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            WorldState world = World();
+            Fighter(world, Keeper, 13, 15);
+            KeeperWorld.Set(world, Db, new TilePos(8, 10), KeeperWorld.HeartFloor, Hero);
+            KeeperWorld.Set(world, Db, new TilePos(15, 17), KeeperWorld.HeartFloor, Hero);
+            world.Player(Keeper).CallToArms = new CallToArmsState(true, 1, 13, 15, 0);
+            KeeperAI keeper = NewKeeper(p => p with { RemoveCallToArmsEnemyCreatures = 1, RemoveCallToArmsWithinRange = 5 }, seed: seed);
+            keeper.State.CallToArmsInUse = true;
+            keeper.State.CallToArmsCounter = 10;
+            keeper.State.CallToArmsX = CreatureState.CentreOf(13);
+            keeper.State.CallToArmsY = CreatureState.CentreOf(15);
+            keeper.State.CallToArmsCastTurn = -100;
+            removed.Add(keeper.Think(Db, world).Any(c => c is RemoveCallToArmsCommand));
+        }
+
+        Assert.Equal(2, removed.Count);
+    }
+
     [Fact]
     public void TheRemovalWaitsForTheSimulationToShowTheCallAndForgetsARefusedCast()
     {

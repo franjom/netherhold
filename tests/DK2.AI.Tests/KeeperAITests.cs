@@ -264,16 +264,25 @@ public class KeeperAITests
     public void ABoughtImpLandsAtADrawnCornerOfTheHeart()
     {
         KeeperAIParameters p = KeeperWorld.Parameters(maxImps: 4) with { TilesPerImpRatio = 10 };
-        var seen = new HashSet<TilePos?>();
-        for (ulong seed = 1; seed <= 40; seed++)
+        TilePos[] landed = [.. Enumerable.Range(1, 40).Select(seed => new KeeperAI(KeeperWorld.Keeper, p, new SimRandom((ulong)seed))
+            .Think(Db, KeeperWorld.World(Db)).OfType<CreateImpCommand>().Single().At!.Value)];
+
+        // x first, then y, and a draw of 0 is +2; the turn's earlier rolls are the same number for every seed.
+        TilePos Drawn(int seed, int earlier)
         {
-            WorldState world = KeeperWorld.World(Db);
-            seen.Add(new KeeperAI(KeeperWorld.Keeper, p, new SimRandom(seed)).Think(Db, world).OfType<CreateImpCommand>().Single().At);
+            var rng = new SimRandom((ulong)seed);
+            for (int i = 0; i < earlier; i++)
+            {
+                rng.NextInt(100);
+            }
+
+            int x = rng.NextInt(2) == 0 ? 2 : -2;
+            int y = rng.NextInt(2) == 0 ? 2 : -2;
+            return new TilePos(KeeperWorld.HeartAt.X + x, KeeperWorld.HeartAt.Y + y);
         }
 
-        TilePos heart = KeeperWorld.HeartAt;
-        Assert.Equal(4, seen.Count);
-        Assert.All(seen, at => Assert.Equal((2, 2), (Math.Abs(at!.Value.X - heart.X), Math.Abs(at.Value.Y - heart.Y))));
+        Assert.Equal(4, landed.Distinct().Count());
+        Assert.Contains(Enumerable.Range(0, 10), earlier => Enumerable.Range(1, 40).All(seed => Drawn(seed, earlier) == landed[seed - 1]));
     }
 
     [Fact]

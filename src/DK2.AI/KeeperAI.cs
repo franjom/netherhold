@@ -236,6 +236,7 @@ public sealed partial class KeeperAI
 
         // 0x004BBD30's own cost test (0x004BB8A0: cost at most the mana), predicted as the
         // simulation's Create Imp will price it; a refused cast spends no allowance in DK2.
+        // The place test is not predicted: the corners of all 142 Hearts in the shipped maps pass it.
         int cost = ImpSupplyRules.CreateImpBaseCost(view.Database)
             * (Math.Max(0, imps - ImpSupplyRules.MinimumImps(view.Database)) + 1);
         if (cost > view.Mana)
