@@ -183,6 +183,11 @@ public static class JobRules
                     ? null
                     : "at_training_cap";
 
+            case JobType.Eat:
+                // 0x004633D0: one that never hungers, then one that owes no meal.
+                return EatingRules.HungerFill(database, creature, state.Level) > 0 && EatingRules.StillOwesFood(state)
+                    ? null : "not_hungry";
+
             case JobType.Research:
                 // 0x004759D0 tests the owner's research target (player+0x213) before it
                 // looks for a library: with nothing left to research there is no job.

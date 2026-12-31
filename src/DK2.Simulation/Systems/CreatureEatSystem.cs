@@ -186,6 +186,26 @@ public sealed class CreatureEatSystem : ICreatureUpdateStep
             $"after={EatingRules.HungerRateSeconds(definition)}s");
     }
 
+    /// <summary>The attempt as job 2's handler makes it (<c>0x004633D0</c>, from the job dispatch <c>0x00478897</c>), for
+    /// a creature that owes a meal: a stocked Hatchery it can reach sets 91, whose own handler finds the room again and
+    /// walks on the next turn; with none, the finder's message. Nothing is drawn here.</summary>
+    internal static bool TryToEat(SimulationContext context, CreatureState creature, CreatureDef definition)
+    {
+        foreach (RoomInstance room in RoomIndex.Build(context.World, context.Database))
+        {
+            if (EatingRules.IsHatcheryOf(room, creature.OwnerPlayerId) && room.TileIndices.Count > 0
+                && EatingRules.HoldsAChicken(context.World, room)
+                && RoomNeedRules.CanReachRoom(context, creature, definition, room, Navigation.MoveOptions.Loose))
+            {
+                EnterTheChain(context, creature);
+                return creature.Dk2StateId == EatingRules.FindHatcheryState;
+            }
+        }
+
+        RoomNeedRules.NoHatcheryFor(context, creature, definition);
+        return false;
+    }
+
     /// <summary>Chooses a hatchery and sets off for it, or says why not.</summary>
     /// <remarks>Only a hatchery holding a chicken is a candidate
     /// (<see cref="EatingRules.HoldsAChicken"/>). Rooms are visited nearest first by squared

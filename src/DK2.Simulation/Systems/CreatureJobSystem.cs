@@ -583,7 +583,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         // walk, lie-down, sleep and wake are CreatureSleepSystem's, and the job is not "at work": the
         // dispatcher's +0x64 write has no reader of ours, and an AtWork 81 is nobody's to advance.
         // Bedless, the handler calls the lair attempt and fails; state 89 made that attempt above.
-        bool sleepRouted = false;
+        bool needRouted = false;
         if (refused is null && job == JobType.Sleep)
         {
             if (!LairRules.HasBed(context.World, context.Database, creature))
@@ -600,11 +600,18 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             }
             else
             {
-                sleepRouted = true;
+                needRouted = true;
             }
         }
 
-        if (refused is null && !sleepRouted && !TrySetOut(context, creature, definition, job, wants!.Value))
+        // Job 2's handler is the needs routine's own attempt to eat (0x004633D0), so the meal is CreatureEatSystem's.
+        if (refused is null && job == JobType.Eat)
+        {
+            needRouted = CreatureEatSystem.TryToEat(context, creature, definition);
+            refused = needRouted ? null : "no_food";
+        }
+
+        if (refused is null && !needRouted && !TrySetOut(context, creature, definition, job, wants!.Value))
         {
             refused = "no_room";
             // The Library finder's messages are posted by its search in TrySetOut: one call in DK2.
@@ -636,7 +643,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
             return false;
         }
 
-        if (!sleepRouted)
+        if (!needRouted)
         {
             creature.CurrentJob = job;
         }
@@ -644,7 +651,7 @@ public sealed partial class CreatureJobSystem : ICreatureUpdateStep
         context.Emit(SystemName, "job_taken",
             $"creature={creature.Id} type={definition.Name} " +
             $"player={creature.OwnerPlayerId} job={job} roll={roll} how={how} " +
-            $"room={wants} effect={(sleepRouted || JobRules.EffectIsBuilt(job) ? "built" : "unbuilt")} " +
+            $"room={wants} effect={(needRouted || JobRules.EffectIsBuilt(job) ? "built" : "unbuilt")} " +
             $"steps={creature.Body.PathTotalCount}");
         return true;
     }

@@ -174,6 +174,74 @@ public sealed class DropRoomStateTests
         Assert.Contains(sink.Events, e => e.Kind == "chicken_chosen" && e.Detail.Contains($"creature={dropped.Id}"));
     }
 
+    /// <summary>Job 2's handler (<c>0x004633D0</c>), asked at each idle choice for a creature dropped on a Hatchery:
+    /// it starts a meal only for one that owes one and can reach a chicken, and a refusal forgets the job.</summary>
+    [Theory]
+    [InlineData(1, 1, true, true)]
+    [InlineData(0, 1, true, false)]    // fed
+    [InlineData(1, 0, true, false)]    // never hungers
+    [InlineData(1, 1, false, false)]   // no chicken
+    public void AnIdleCreatureGoesBackToTheHatcheryOnlyForAMealItOwes(int owed, int fill, bool stocked, bool goes)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
+        {
+            CreatureId = DroppedId,
+            Name = "Dropped",
+            HungerFill = (byte)fill,
+            HappyJobs = [],
+        });
+        WorldState world = World(db, RoomTypeId.Hatchery);
+        if (stocked)
+        {
+            world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, world.TileIndex(Centre));
+        }
+
+        CreatureState creature = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        creature.DroppedToDoJob = JobType.Eat;
+        creature.HungerNeed = owed;
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+        for (int t = 0; t < 2 * SimulationTiming.TicksPerSecond && creature.DroppedToDoJob == JobType.Eat
+            && creature.Dk2StateId != EatingRules.FindHatcheryState; t++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Equal(goes, creature.Dk2StateId == EatingRules.FindHatcheryState);
+        Assert.Equal(goes ? JobType.Eat : JobType.None, creature.DroppedToDoJob);
+        Assert.Equal(goes, sink.Events.Any(e => e.Kind == "job_taken" && e.Detail.Contains("job=Eat", StringComparison.Ordinal)));
+        Assert.Equal(JobType.None, creature.CurrentJob);   // the meal is no job at a room
+    }
+
+    /// <summary>The whole of it: dropped hungry on a Hatchery, it eats what it owes and then lets the job go.</summary>
+    [Fact]
+    public void ACreatureDroppedHungryOnAHatcheryEatsAndThenForgetsTheJob()
+    {
+        GameDatabase db = Dk2TerrainFixture.Database(Dk2TerrainFixture.Goblin() with
+        {
+            CreatureId = DroppedId,
+            Name = "Dropped",
+            HappyJobs = [],
+        });
+        WorldState world = World(db, RoomTypeId.Hatchery);
+        world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, world.TileIndex(Centre));
+        world.SpawnObject(db, HatcheryRules.ChickenObjectId, Keeper, world.TileIndex(Rim));
+        CreatureState dropped = world.SpawnCreature(db, DroppedId, Keeper, Aside);
+        dropped.HungerNeed = 1;
+        var sink = new ListEventSink();
+        var sim = new GameSimulation(db, world, seed: 42,
+            [new HandSystem(), new CreatureStatusSystem(), new CreatureMovementSystem(), new CreatureEatSystem(), new CreatureJobSystem()]);
+        sim.ObserveWith(sink);
+
+        DropAndGetUp(sim, dropped, Rim);
+        Assert.Equal(JobType.Eat, dropped.DroppedToDoJob);
+        sim.Run(30 * SimulationTiming.TicksPerSecond);
+
+        Assert.Equal(0, dropped.HungerNeed);
+        Assert.Equal(JobType.None, dropped.DroppedToDoJob);
+        Assert.DoesNotContain(sink.Events, e => e.Kind == "job_taken" && e.Detail.Contains("job=Eat", StringComparison.Ordinal));
+    }
+
     /// <summary>An ally's creature lifted by a stored pick-up and put down on the ally's own Temple pool:
     /// the Temple's query arm (<c>0x004E8ECE</c>) takes it over, so it lands in 101 with the Praying job and
     /// no stun, and 101 offers it on the pool.</summary>
