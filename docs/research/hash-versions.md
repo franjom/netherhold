@@ -19,6 +19,7 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**673** - `0xA759112F1AB96B33`. FormatVersion also673. Qwen079/Q1651/Q1652: Temple sacrifice releases the bed and originating Portal tally before removal. Pre-bump500tick pin and recorded-journal unit probes were unchanged at672; their pin change is attributable to the version bump.
 **672** - `0x9B14C3D30406F13A`. FormatVersion also672. Qwen078/Q1814: held creatures no longer keep doors open. Pre-bump500tick pin and recorded-journal unit probes were unchanged at671; the pin change on those probes is attributable to the version bump.
 **671** - `0xD933D422313EA0E2`. FormatVersion also 671. Qwen077/Q1532/Q1531: type39 area creature counts exclude held creatures and corpses; dying creatures still count ([004B0620](functions/004B0620.md)). With the fix at version670, the 500-tick pin and recorded Level1 journal still matched their prior hashes; those probes change only with the version bump. Saves and journals from 670 are refused.
 

@@ -310,6 +310,91 @@ public class TempleSacrificeTests
     }
 
     [Fact]
+    public void StronglyInferred_ASacrificedCreatureGivesUpItsBed_WhileAnUnrelatedBedSurvives()
+    {
+        // 0x00488173-0x0048818B destroys the bed of every freed creature, a sacrifice included (Q1651).
+        (GameDatabase db, WorldState world, GameSimulation sim) = Pools(Floor);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 12; x <= 14; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Lair), Keeper);
+            }
+        }
+
+        CreatureState victim = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(12, 2));
+        CreatureState bystander = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(13, 2));
+        int victimBed = (1 * world.Width) + 12;
+        int bystanderBed = (1 * world.Width) + 13;
+        LairRules.PlaceBed(world, db, victim, victimBed);
+        LairRules.PlaceBed(world, db, bystander, bystanderBed);
+        Assert.NotNull(LairRules.BedOf(world, db, victim));
+        Assert.NotNull(LairRules.BedOf(world, db, bystander));
+        Assert.True(LairRules.BedTaken(world, db, victimBed));
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, victim.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
+        for (int t = 0; t < 4 && world.CreatureById(victim.Id) is not null; t++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Null(world.CreatureById(victim.Id));
+        Assert.Null(LairRules.BedOf(world, db, victim));
+        Assert.False(LairRules.BedTaken(world, db, victimBed));
+        Assert.NotNull(LairRules.BedOf(world, db, bystander));
+        Assert.True(LairRules.BedTaken(world, db, bystanderBed));
+    }
+
+    [Fact]
+    public void StronglyInferred_ASacrificedPortalArrivalLowersItsPortalTallyOnce_UnrelatedTallyStays()
+    {
+        // 0x00488150-0x00488170 lowers the tally of the portal that stamped the freed creature (Q1652).
+        (GameDatabase db, WorldState world, GameSimulation sim) = Pools(Floor);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 5; x <= 7; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Portal), Keeper);
+            }
+            for (int x = 9; x <= 11; x++)
+            {
+                RoomRules.Place(db, ref world.Tile(x, y), db.Room(RoomTypeId.Portal), PlayerIds.Neutral);
+            }
+        }
+
+        var hooks = new StateHookContext(world, db);
+        CreatureState survivor = PortalRules.CreateScriptedArrival(hooks, Keeper, Dk2TerrainFixture.GoblinCreatureId, 1)!;
+        CreatureState victim = PortalRules.CreateScriptedArrival(hooks, Keeper, Dk2TerrainFixture.GoblinCreatureId, 1)!;
+        CreatureState bystander = PortalRules.CreateScriptedArrival(hooks, PlayerIds.Neutral, Dk2TerrainFixture.GoblinCreatureId, 1)!;
+        int victimTally = PortalRules.EntranceTileIndex(world, RoomIndex.RoomAt(world, db, victim.PortalEntranceTile)!);
+        int bystanderTally = PortalRules.EntranceTileIndex(world, RoomIndex.RoomAt(world, db, bystander.PortalEntranceTile)!);
+        Assert.Equal(2, world.TileAtIndex(victimTally).EntranceCreaturesGenerated);
+        Assert.Equal(1, world.TileAtIndex(bystanderTally).EntranceCreaturesGenerated);
+
+        // 193 refuses the hand (HandRules.HasPickupPermission); run the entrance out and prove the arrival is pickable.
+        for (int t = 0; t < 60 && world.CreatureById(victim.Id) is { Dk2StateId: PortalRules.JoiningState }; t++)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(HandRules.HasPickupPermission(world, db, victim, Keeper));
+
+        sim.Tick(InputFrame.Of(new TakeCreatureCommand(Keeper, victim.Id)));
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, Floor)));
+        for (int t = 0; t < 4 && world.CreatureById(victim.Id) is not null; t++)
+        {
+            sim.Tick();
+        }
+
+        Assert.Null(world.CreatureById(victim.Id));
+        Assert.Equal(1, world.TileAtIndex(victimTally).EntranceCreaturesGenerated);
+        Assert.Equal(1, world.TileAtIndex(bystanderTally).EntranceCreaturesGenerated);
+        Assert.NotNull(world.CreatureById(survivor.Id));
+        Assert.NotNull(world.CreatureById(bystander.Id));
+    }
+
+    [Fact]
     public void ARecipeWithNoIngredientsMatchesTheFirstOfferingThatReachesIt()
     {
         // 0x004F168E: with a count of 0 the compare loop is skipped and the match stands.

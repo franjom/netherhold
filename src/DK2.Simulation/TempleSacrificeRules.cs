@@ -93,6 +93,10 @@ public static class TempleSacrificeRules
         var ingredient = new SacrificeIngredient(
             CreatureIngredient, creature.CreatureTypeId, CreatureLevelRules.Clamp(creature.Level));
         SacrificeResult result = Offer(world, database, temple, ingredient, offeringTileIndex);
+        // The death bookkeeping's two freed-creature cleanups, in native order (0x00488150-0x0048818B):
+        // the originating Portal's tally, then the bed, before the creature leaves the world.
+        PortalRules.ArrivalDied(world, creature);
+        LairRules.ReleaseBed(world, database, creature);
         world.RemoveCreature(creature.Id);
         return result;
     }
