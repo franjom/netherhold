@@ -366,11 +366,7 @@ public class CreatureAngerTests
     [Fact]
     public void ADeserterDoesNotTakeABedOnItsWayOut()
     {
-        // The bed is released when the creature decides to go, and the sleep
-        // system skips a leaver, so a lair that becomes free while a deserter
-        // walks past stays free for a creature that intends to stay. Without the
-        // guard in CreatureSleepSystem the deserter claims that bed — it is a
-        // creature with no bed beside a free lair tile — and walks out holding it.
+        // A leaver claims no other bed, and the one it has goes with it, when it is gone.
         GameDatabase db = DeserterDb;
         WorldState world = World(db);
         PaintLair(db, world, new TilePos(2, 2));

@@ -252,9 +252,20 @@ public class ObjectsInWorldTests
 
         goblin.Anger.Lair = CreatureAngerRules.Ceiling + 1;
 
-        new GameSimulation(db, world, 42, [new CreatureAngerSystem()]).Run(Second);
+        Paint(db, world, RoomTypeId.Lair, new TilePos(4, 3), Keeper);   // the way from the bed to the Portal
+        for (int i = 0; i < 9; i++)
+        {
+            Paint(db, world, RoomTypeId.Portal, new TilePos(1 + (i % 3), 1 + (i / 3)), Keeper);
+        }
 
+        var simulation = new GameSimulation(db, world, 42, [new CreatureAngerSystem(), new CreatureMovementSystem()]);
+        simulation.Run(Second);
+
+        // The bed stands until its creature is through the Portal (state 196, 0x0045A0D0), not from the decision.
         Assert.Equal(CreatureActivity.Leaving, goblin.Activity);
+        Assert.Single(world.Objects);
+        simulation.Run(Second * 30);
+        Assert.Null(world.CreatureById(goblin.Id));
         Assert.Empty(world.Objects);
     }
 
