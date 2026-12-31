@@ -297,8 +297,10 @@ and party templates to the existing executor; the adapter uses that tested path.
 arithmetic. Members stand on the point's tile corner, as DK2's (ADR-0490; CONFIRMED, and DK2's Level 4
 capture shows a party at exactly (15.00, 29.00)); a 3x1 gate's step-off takes a tile centre.
 The arrival lifecycle is built (ADR-0622); the existing created callback fires event 3.
-Deviations: things on the spawn tile are not cleared; effects and King notification
-remain omitted. The step-off and action 32 are built (ADR-0320); not
+King notifications are built by `HeroPartyRules.AnnounceKing` (Q1754). Effects
+remain omitted (Q1711). The spawn tile's doors and
+traps are zeroed by the spawn itself (Q1708, hash/save678), before the subtree arms and
+any member is made; the ordinary door and trap updates remove them. The step-off and action 32 are built (ADR-0320); not
 built: the Tile gate's walk (no shipped map has one), the 2x2 ruin's object destruction (no
 object is placed on a gate) and action 32 on a heart. The fields the spawn writes are hashed on the
 creature under the dumper's names, and `SpawnCount` on the party.
