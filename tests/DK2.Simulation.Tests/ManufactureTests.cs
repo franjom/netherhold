@@ -63,7 +63,7 @@ public class ManufactureTests
         WorldState world = World(db);
         CreatureState maker = Maker(db, world);
         Assert.Equal(10, ManufactureRules.PerOriginalTick(db, db.CreatureById(MakerId), maker));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000));   // 63 idles with none; never paid here
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000, default));   // 63 idles with none; never paid here
 
         Simulation(db, world, new ListEventSink()).Run(Second * 5);
 
@@ -77,7 +77,7 @@ public class ManufactureTests
         GameDatabase db = Db();
         WorldState world = World(db);
         CreatureState maker = Maker(db, world);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000, default));
         world.Player(Keeper).ManufacturePoints = 995;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
@@ -124,7 +124,7 @@ public class ManufactureTests
             other.JobTileIndex = world.TileIndex(second);
         }
 
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000, default));
         world.Player(Keeper).ManufacturePoints = 995;
         int before = world.Objects.Count;
 
@@ -191,7 +191,7 @@ public class ManufactureTests
 
         CreatureState maker = Maker(db, world);
         maker.Heading = 512;
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000, default));
         world.Player(Keeper).ManufacturePoints = 995;
         var sink = new ListEventSink();
         GameSimulation sim = Simulation(db, world, sink);
@@ -221,14 +221,14 @@ public class ManufactureTests
         var keeper = new PlayerState { ManufactureQueue = [] };
         for (int i = 0; i < ManufactureRules.QueueCapacity; i++)
         {
-            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(ManufactureRules.DoorKind, 1, i == 0 ? 3000 : 1500));
+            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(ManufactureRules.DoorKind, 1, i == 0 ? 3000 : 1500, default));
         }
 
         keeper.ManufactureQueue.Clear();   // all paid: the head has moved past every slot
         Assert.Equal(0, keeper.ManufactureRingTail);
         Assert.Equal(3000, keeper.ManufactureSlotZeroCost);
 
-        ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(ManufactureRules.TrapKind, 3, 1500));
+        ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(ManufactureRules.TrapKind, 3, 1500, default));
         Assert.Equal(1500, keeper.ManufactureSlotZeroCost);
         Assert.Equal(1, keeper.ManufactureRingTail);
     }
@@ -282,7 +282,8 @@ public class ManufactureTests
         };
         ThingProjection.Place(world, db, crateFirst ? [crate, Door(6, 6), Door(7, 6)] : [Door(6, 6), Door(7, 6), crate]);
 
-        Assert.Equal(Enumerable.Repeat(new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000), orders),
+        // Each order keeps its own door's tile (0x005068C5); the crate stands for the first door.
+        Assert.Equal(new[] { new TilePos(6, 6), new TilePos(7, 6) }.TakeLast(orders).Select(at => new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000, at)),
             world.Player(Keeper).ManufactureQueue);
         Assert.Null(JobRules.Refused(world, db, db.CreatureById(MakerId), new CreatureState { OwnerPlayerId = Keeper }, JobType.Manufacture));
     }

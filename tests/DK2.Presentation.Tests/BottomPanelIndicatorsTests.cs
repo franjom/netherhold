@@ -98,8 +98,8 @@ public sealed class BottomPanelIndicatorsTests
         ref PlayerState state = ref world.Player(keeper);
         state.ManufactureQueue.Clear();
         state.ManufactureRingTail = 0;
-        ManufactureRules.Enqueue(ref state, new ManufactureOrder(ManufactureRules.DoorKind, first.DoorId, 200));
-        ManufactureRules.Enqueue(ref state, new ManufactureOrder(ManufactureRules.DoorKind, second.DoorId, 100));
+        ManufactureRules.Enqueue(ref state, new ManufactureOrder(ManufactureRules.DoorKind, first.DoorId, 200, default));
+        ManufactureRules.Enqueue(ref state, new ManufactureOrder(ManufactureRules.DoorKind, second.DoorId, 100, default));
         state.ManufacturePoints = 50;
         var panel = new BottomPanelView(db, keeper, (_, name) => name);
         panel.Capture(world);

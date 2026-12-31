@@ -61,7 +61,7 @@ public sealed class AnvilSparksTests
         }
 
         Dk2TerrainFixture.FurnishRooms(db, world);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000, default));
         var at = new TilePos(3, 3);
         if (onAWallSlot)
         {

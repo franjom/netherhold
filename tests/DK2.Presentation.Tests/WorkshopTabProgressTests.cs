@@ -31,7 +31,7 @@ public sealed class WorkshopTabProgressTests
         WorldState world = PressFixture.World(db);
         ref PlayerState player = ref world.Player(PressFixture.Keeper);
         player.Availabilities.Add(new AvailabilityState(AvailabilityKind.Trap, 1, 3));
-        ManufactureRules.Enqueue(ref player, new ManufactureOrder(ManufactureRules.TrapKind, 2, 200));
+        ManufactureRules.Enqueue(ref player, new ManufactureOrder(ManufactureRules.TrapKind, 2, 200, default));
         player.ManufacturePoints = points;
         BottomPanelView view = PressFixture.Panel(db);
         view.Capture(world);
@@ -76,7 +76,7 @@ public sealed class WorkshopTabProgressTests
     {
         (WorldState world, BottomPanelView view, BottomPanelHud hud) = Fixture(50);
         ref PlayerState player = ref world.Player(PressFixture.Keeper);
-        ManufactureRules.Enqueue(ref player, new ManufactureOrder(ManufactureRules.TrapKind, 1, 100));
+        ManufactureRules.Enqueue(ref player, new ManufactureOrder(ManufactureRules.TrapKind, 1, 100, default));
         player.ManufactureQueue.RemoveAt(0);
         view.Capture(world);
         Assert.Equal(25, Assert.Single(Draw(hud), IsProgress).Percent);

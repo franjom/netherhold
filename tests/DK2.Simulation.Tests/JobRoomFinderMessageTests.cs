@@ -323,7 +323,7 @@ public class JobRoomFinderMessageTests
         Available(world, RoomTypeId.Workshop);
         Room(world, RoomTypeId.Workshop, 5, 1);
         Assert.Null(Seek(world, RoomTypeId.Workshop));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.TrapKind, 1, 100));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.TrapKind, 1, 100, default));
         Assert.Equal(PlayerMessageKind.RoomUnequipped, Seek(world, RoomTypeId.Workshop)?.Kind);
     }
 
@@ -415,7 +415,7 @@ public class JobRoomFinderMessageTests
             Available(world, RoomTypeId.Lair);
             Room(world, type, 5, 1);
             world.Player(Keeper).ResearchTarget = 1;
-            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.TrapKind, 1, 100));
+            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.TrapKind, 1, 100, default));
             if (queued)
             {
                 QueueABuild(world);

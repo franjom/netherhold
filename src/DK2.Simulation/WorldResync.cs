@@ -295,7 +295,8 @@ public static class WorldResync
                 keeper.ManufactureQueue.Clear();
                 foreach (ResyncOrder order in making.Orders.Take(ManufactureRules.QueueCapacity))
                 {
-                    keeper.ManufactureQueue.Add(new ManufactureOrder((byte)order.Kind, (byte)order.Type, order.Cost));
+                    keeper.ManufactureQueue.Add(new ManufactureOrder((byte)order.Kind, (byte)order.Type, order.Cost,
+                        new TilePos(order.X >> 12, order.Y >> 12)));
                 }
             }
         }

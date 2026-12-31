@@ -114,7 +114,7 @@ public static class BlueprintPlacementRules
             Health = door.Health,
             Unknown_0011 = new byte[DoorState.Unknown0011Length],
         });
-        ManufactureRules.QueueOne(world, database, player, CrateRules.DoorKind, doorId);
+        ManufactureRules.QueueOne(world, database, player, CrateRules.DoorKind, doorId, at);
         CrateRules.Register(world, player, new BlueprintRef(CrateRules.DoorKind, world.Doors[^1].Id));
         return Verdict.Allowed;
     }
@@ -144,7 +144,7 @@ public static class BlueprintPlacementRules
         var placed = new TrapState { X = at.X, Y = at.Y, TrapId = trapId, PlayerId = player.Value, UnderConstruction = true };
         TrapRules.Seed(world, database, placed, trap);
         world.AddTrap(placed);
-        ManufactureRules.QueueOne(world, database, player, CrateRules.TrapKind, trapId);
+        ManufactureRules.QueueOne(world, database, player, CrateRules.TrapKind, trapId, at);
         CrateRules.Register(world, player, new BlueprintRef(CrateRules.TrapKind, world.Traps[^1].Id));
         return Verdict.Allowed;
     }

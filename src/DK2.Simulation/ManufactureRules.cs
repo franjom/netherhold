@@ -8,14 +8,17 @@ using DK2.Data.Model;
 namespace DK2.Simulation;
 
 /// <summary>One entry of a keeper's manufacture list (<c>player+0x219</c>): what to make and the
-/// points it costs, the definition's <c>ManufactureRequired</c> copied when it was queued.</summary>
-public readonly record struct ManufactureOrder(byte Kind, byte TypeId, int Cost)
+/// points it costs, the definition's <c>ManufactureRequired</c> copied when it was queued, and the tile of
+/// the door or trap it was queued for (<c>0x005068C5</c>-<c>0x005068DC</c>), which picks the Workshop.</summary>
+public readonly record struct ManufactureOrder(byte Kind, byte TypeId, int Cost, TilePos At)
 {
     internal void HashInto(ref Hash64 hash)
     {
         hash.Add(Kind);
         hash.Add(TypeId);
         hash.Add(Cost);
+        hash.Add(At.X);
+        hash.Add(At.Y);
     }
 }
 
@@ -26,7 +29,7 @@ public readonly record struct ManufactureOrder(byte Kind, byte TypeId, int Cost)
 /// points (<c>player+0x217</c>, a word); a zero credit is not added and idles the creature (ADR-0573).
 /// When the list holds an order and the points cover the cost word in the ring's slot 0
 /// (<c>0x00506B50</c>; not the head's, Q618), a crate of the head order's type appears in the keeper's
-/// nearest Workshop that someone is working in, the points go to zero (the overshoot is lost), the
+/// staffed Workshop nearest the ordered door or trap, the points go to zero (the overshoot is lost), the
 /// order leaves the list and the keeper's items manufactured go up. The list is a 128-entry ring,
 /// filled when a trap or door blueprint has no crate of its type waiting (<c>0x005066E0</c>). With
 /// points and nobody manufacturing, the player update takes
@@ -98,29 +101,30 @@ public static class ManufactureRules
             return;
         }
 
-        TryQueue(world, database, door.PlayerId, DoorKind, door.DoorId, (int)def.ManufactureRequired, def.CrateObjectId);
+        TryQueue(world, database, door.PlayerId, new ManufactureOrder(DoorKind, door.DoorId, (int)def.ManufactureRequired,
+            new TilePos(door.X, door.Y)), def.CrateObjectId);
         CrateRules.Register(world, door.PlayerId, new BlueprintRef(DoorKind, door.Id));
     }
 
-    /// <summary><c>0x005066E0(kind, type)</c> for one blueprint placed in play (ADR-0231): an order
+    /// <summary><c>0x005066E0(kind, type, point)</c> for one blueprint placed in play (ADR-0231): an order
     /// while the keeper's blueprints of the type outnumber its crates of it.</summary>
-    public static void QueueOne(WorldState world, GameDatabase database, PlayerId playerId, byte kind, byte typeId)
+    public static void QueueOne(WorldState world, GameDatabase database, PlayerId playerId, byte kind, byte typeId, TilePos at)
     {
         if (kind == TrapKind)
         {
             if (database.Traps.TryGetValue(typeId, out TrapDef? trap))
             {
-                TryQueue(world, database, playerId, kind, typeId, trap.ManufactureRequired, trap.CrateObjectId);
+                TryQueue(world, database, playerId, new ManufactureOrder(kind, typeId, trap.ManufactureRequired, at), trap.CrateObjectId);
             }
         }
         else if (database.Doors.TryGetValue(typeId, out DoorDef? door))
         {
-            TryQueue(world, database, playerId, kind, typeId, (int)door.ManufactureRequired, door.CrateObjectId);
+            TryQueue(world, database, playerId, new ManufactureOrder(kind, typeId, (int)door.ManufactureRequired, at), door.CrateObjectId);
         }
     }
 
     private static void TryQueue(
-        WorldState world, GameDatabase database, PlayerId playerId, byte kind, byte typeId, int cost, byte crateId)
+        WorldState world, GameDatabase database, PlayerId playerId, ManufactureOrder order, byte crateId)
     {
         if (!PlayerIds.IsKeeper(playerId.Value) || !world.HasPlayer(playerId))
         {
@@ -134,11 +138,11 @@ public static class ManufactureRules
         }
 
         int blueprints = 0;
-        if (kind == TrapKind)
+        if (order.Kind == TrapKind)
         {
             foreach (TrapState t in world.Traps)
             {
-                if (t.UnderConstruction && t.PlayerId == playerId && t.TrapId == typeId)
+                if (t.UnderConstruction && t.PlayerId == playerId && t.TrapId == order.TypeId)
                 {
                     blueprints++;
                 }
@@ -148,7 +152,7 @@ public static class ManufactureRules
         {
             foreach (DoorState d in world.Doors)
             {
-                if (d.UnderConstruction && d.PlayerId == playerId && d.DoorId == typeId)
+                if (d.UnderConstruction && d.PlayerId == playerId && d.DoorId == order.TypeId)
                 {
                     blueprints++;
                 }
@@ -168,7 +172,7 @@ public static class ManufactureRules
 
         if (blueprints > crates)
         {
-            Enqueue(ref world.Player(playerId), new ManufactureOrder(kind, typeId, cost));
+            Enqueue(ref world.Player(playerId), order);
         }
     }
 
@@ -256,7 +260,7 @@ public static class ManufactureRules
 
         ManufactureOrder order = keeper.ManufactureQueue[0];
         byte crateId = CrateObjectId(database, order);
-        RoomInstance? workshop = Workshop(world, database, creature, crateId);
+        RoomInstance? workshop = Workshop(world, database, creature.OwnerPlayerId, order.At, crateId);
         if (crateId == 0 || workshop is null)
         {
             return null;
@@ -310,28 +314,30 @@ public static class ManufactureRules
         }
     }
 
-    /// <summary><c>0x004C3B50</c>: the keeper's Workshop nearest the manufacturer with somebody at
-    /// work in it that takes the crate (<c>0x004C3B94</c>, <see cref="CrateRules.WorkshopTakes"/>).
-    /// The fallback <c>0x004C6CF0</c> asks the same of the same rooms, so it finds none either. Ours,
-    /// stated: distance to the first tile rather than to the room's position word.</summary>
-    private static RoomInstance? Workshop(WorldState world, GameDatabase database, CreatureState creature, byte crateId)
+    /// <summary><c>0x004C3B50</c>: the keeper's Workshop whose position (<c>+0x27</c>) is nearest the ordered
+    /// door or trap, of those with somebody at work and space for the crate (<c>0x004C3B94</c>,
+    /// <see cref="CrateRules.WorkshopTakes"/>); the first in the keeper's room list wins a tie
+    /// (<c>0x004C3C1B</c>). The fallback <c>0x004C6CF0</c> asks the same of the same rooms, so it finds none
+    /// either.</summary>
+    private static RoomInstance? Workshop(WorldState world, GameDatabase database, PlayerId keeper, TilePos ordered, byte crateId)
     {
         RoomInstance? best = null;
         long bestDistance = long.MaxValue;
-        foreach (RoomInstance room in RoomIndex.Build(world, database))
+        foreach (RoomInstance room in RoomLists.Of(world, database, keeper))
         {
-            if (room.Definition.TypeId != RoomTypeId.Workshop || room.OwnerPlayerId != creature.OwnerPlayerId)
+            if (room.Definition.TypeId != RoomTypeId.Workshop)
             {
                 continue;
             }
 
             if (room.TileIndices.Count == 0 || !CrateRules.WorkshopTakes(world, database, room, crateId)
-                || !Occupied(world, room, creature.OwnerPlayerId))
+                || !Occupied(world, room, keeper.Value))
             {
                 continue;
             }
 
-            long distance = EatingRules.DistanceSquared(world, creature.Tile, room.TileIndices[0]);
+            long dx = room.CentreFieldX - ordered.X, dy = room.CentreFieldY - ordered.Y;
+            long distance = (dx * dx) + (dy * dy);
             if (distance < bestDistance)
             {
                 bestDistance = distance;

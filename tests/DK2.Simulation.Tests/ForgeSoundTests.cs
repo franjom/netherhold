@@ -50,7 +50,7 @@ public sealed class ForgeSoundTests
         }
 
         Dk2TerrainFixture.FurnishRooms(db, world);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000, default));
         ObjectState machine = world.Objects.First(o => o.ObjectTypeId == machineType);
         var at = new TilePos(3, 3);
         CreatureState it = world.SpawnCreature(db, Vampire, Keeper, at);

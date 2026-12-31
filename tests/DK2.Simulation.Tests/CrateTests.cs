@@ -210,8 +210,8 @@ public class CrateTests
     {
         // 0x00506BA0: the door definition for kind 0, the trap definition for 1.
         GameDatabase db = Db();
-        Assert.Equal(DoorCrate, ManufactureRules.CrateObjectId(db, new ManufactureOrder(0, 1, 1000)));
-        Assert.Equal(TrapCrate, ManufactureRules.CrateObjectId(db, new ManufactureOrder(1, 7, 1000)));
+        Assert.Equal(DoorCrate, ManufactureRules.CrateObjectId(db, new ManufactureOrder(0, 1, 1000, default)));
+        Assert.Equal(TrapCrate, ManufactureRules.CrateObjectId(db, new ManufactureOrder(1, 7, 1000, default)));
         Assert.Equal((byte)0, CrateRules.KindOf(db, DoorCrate));
         Assert.Equal((byte)1, CrateRules.KindOf(db, TrapCrate));
         Assert.Equal((byte)0, CrateRules.DoorKind);
@@ -241,7 +241,7 @@ public class CrateTests
         WorldState world = World(db);
         CreatureState maker = Maker(db, world, new TilePos(2, 2));
         CreatureState other = Maker(db, world, new TilePos(3, 3));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
         world.Player(Keeper).ManufacturePoints = 995;
         var sink = new ListEventSink();
 
@@ -254,6 +254,78 @@ public class CrateTests
         Assert.Equal(1, world.Player(Keeper).ItemsManufactured);
         PlayerMessage told = Assert.Single(world.Messages.Entries, m => m.Kind == PlayerMessageKind.ItemManufactured);   // 0x004F540E
         Assert.Equal((Keeper, (int)DoorCrate, crate.Id), (told.PlayerId.Value, told.Data1, told.Data2));
+    }
+
+    /// <summary>Two staffed Workshops and one order: the crate is made in the one whose position is nearest the ordered
+    /// door, whoever the maker is (<c>0x004C3BAC</c>-<c>0x004C3C1B</c>, Q1497). The big one's position is (2,2), the small one's (9,9).</summary>
+    [Theory]
+    [InlineData(1, 5, false)]
+    [InlineData(8, 2, false)]
+    [InlineData(9, 3, true)]
+    [InlineData(11, 9, true)]
+    public void TheCrateIsMadeInTheStaffedWorkshopNearestTheOrderedDoor(int x, int y, bool small)
+    {
+        foreach (bool smallMakes in new[] { false, true })
+        {
+            GameDatabase db = Db();
+            WorldState world = TwoWorkshops(db);
+            CreatureState big = Maker(db, world, new TilePos(2, 2)), little = Maker(db, world, new TilePos(9, 9));
+            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, new TilePos(x, y)));
+            world.Player(Keeper).ManufacturePoints = 995;
+
+            ObjectState crate = Assert.IsType<ObjectState>(
+                ManufactureRules.Credit(new StateHookContext(world, db), smallMakes ? little : big, 10));
+
+            Assert.Equal(small ? 9 : 1, crate.TileIndex % world.Width);
+        }
+    }
+
+    /// <summary>The compare is strict (<c>0x004C3C1B</c>), so of two as near the first in the keeper's room list stands.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WorkshopsAsFarFromTheDoorAsEachOther_TheFirstInTheRoomListGetsTheCrate(bool smallNewest)
+    {
+        GameDatabase db = Db();
+        WorldState world = TwoWorkshops(db);
+        world.Tile(1, 1).RoomListPosition = new RoomListPosition(smallNewest ? 1 : 2);
+        world.Tile(9, 9).RoomListPosition = new RoomListPosition(smallNewest ? 2 : 1);
+        CreatureState maker = Maker(db, world, new TilePos(2, 2));
+        Maker(db, world, new TilePos(9, 9));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, new TilePos(9, 2)));
+        world.Player(Keeper).ManufacturePoints = 995;
+
+        ObjectState crate = Assert.IsType<ObjectState>(ManufactureRules.Credit(new StateHookContext(world, db), maker, 10));
+
+        Assert.Equal(smallNewest ? 9 : 1, crate.TileIndex % world.Width);
+    }
+
+    [Fact]
+    public void AnOrdersTileSurvivesASave_AndIsHashed()
+    {
+        GameDatabase db = Db();
+        ulong Hash(TilePos at, out ManufactureOrder loaded)
+        {
+            WorldState world = World(db);
+            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, at));
+            GameSimulation sim = Simulation(db, world, new ListEventSink());
+            loaded = Assert.Single(WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, []).World.Player(Keeper).ManufactureQueue);
+            return sim.StateHash();
+        }
+
+        ulong first = Hash(new TilePos(11, 2), out ManufactureOrder order);
+        Assert.Equal(new TilePos(11, 2), order.At);
+        Assert.NotEqual(first, Hash(new TilePos(10, 2), out _));
+        Assert.NotEqual(first, Hash(new TilePos(11, 3), out _));
+    }
+
+    /// <summary>The 3x3 Workshop at (1..3, 1..3) and a one-tile one at (9,9).</summary>
+    private static WorldState TwoWorkshops(GameDatabase db)
+    {
+        WorldState world = World(db);
+        RoomRules.Place(db, ref world.Tile(9, 9), db.Room(RoomTypeId.Workshop), Keeper);
+        Dk2TerrainFixture.FurnishRooms(db, world);
+        return world;
     }
 
     /// <summary>State 68 (<c>0x00470B20</c>) draws the celebration's play count, <c>random(2)</c>, for a
@@ -288,7 +360,7 @@ public class CrateTests
                 a.ActionUntilTick = b.ActionUntilTick = 1000;
             }
 
-            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
+            ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
             world.Player(Keeper).ManufacturePoints = 995;
             var sink = new ListEventSink();
             var sim = new GameSimulation(db, world, new SimRandom(new Dk2Lcg(42)),
@@ -342,8 +414,8 @@ public class CrateTests
         Maker(db, world, new TilePos(1, 1));
         Maker(db, world, new TilePos(3, 3));
         List<ManufactureOrder> queue = world.Player(Keeper).ManufactureQueue;
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
         GameSimulation sim = Simulation(db, world, new ListEventSink());
 
         sim.Run(Second * 12);
@@ -362,8 +434,8 @@ public class CrateTests
         WorldState world = World(db);
         var at = new TilePos(2, 2);
         CreatureState maker = Maker(db, world, at);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
         world.Player(Keeper).ManufacturePoints = 995;
         var sink = new ListEventSink();
 
@@ -385,8 +457,8 @@ public class CrateTests
         GameDatabase db = Db();
         WorldState world = World(db);
         Maker(db, world, new TilePos(2, 2));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000));
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 500));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 1000, default));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(CrateRules.DoorKind, 1, 500, default));
         Assert.Equal(1000, world.Player(Keeper).ManufactureSlotZeroCost);
         Assert.Equal(2, world.Player(Keeper).ManufactureRingTail);
         world.Player(Keeper).ManufacturePoints = 995;

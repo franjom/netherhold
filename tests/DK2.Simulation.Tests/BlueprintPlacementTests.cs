@@ -52,7 +52,7 @@ public sealed class BlueprintPlacementTests
         Assert.Equal((InTheCorridor.X, InTheCorridor.Y, WoodenDoor, Keeper, true), (door.X, door.Y, door.DoorId, door.PlayerId, door.UnderConstruction));
         Assert.Equal(before - db.Doors[WoodenDoor].GoldCost, GoldStore.Total(world, Keeper));
         ManufactureOrder order = Assert.Single(world.Player(Keeper).ManufactureQueue);
-        Assert.Equal((CrateRules.DoorKind, WoodenDoor), (order.Kind, order.TypeId));
+        Assert.Equal((CrateRules.DoorKind, WoodenDoor, InTheCorridor), (order.Kind, order.TypeId, order.At));
         Assert.Equal([new BlueprintRef(CrateRules.DoorKind, world.Doors[0].Id)], world.Player(Keeper).Blueprints);
     }
 
@@ -113,6 +113,7 @@ public sealed class BlueprintPlacementTests
         Assert.Equal(BlueprintPlacementRules.Verdict.Solid, BlueprintPlacementRules.PlaceTrap(world, db, new TilePos(6, 7), Keeper, Alarm));
         Assert.Single(world.Traps);
         Assert.Equal([new BlueprintRef(CrateRules.TrapKind, world.Traps[0].Id)], world.Player(Keeper).Blueprints);
+        Assert.Equal(OpenFloor, Assert.Single(world.Player(Keeper).ManufactureQueue).At);
     }
 
     /// <summary><c>0x005066E0</c> counts the keeper's blueprints of the type against its crates of
@@ -124,7 +125,7 @@ public sealed class BlueprintPlacementTests
     {
         (GameDatabase db, WorldState world) = World();
         ManufactureRules.Enqueue(ref world.Player(Keeper),
-            new ManufactureOrder(CrateRules.TrapKind, Alarm, db.Traps[Alarm].ManufactureRequired));
+            new ManufactureOrder(CrateRules.TrapKind, Alarm, db.Traps[Alarm].ManufactureRequired, default));
 
         Assert.Equal(BlueprintPlacementRules.Verdict.Allowed, BlueprintPlacementRules.PlaceTrap(world, db, OpenFloor, Keeper, Alarm));
 

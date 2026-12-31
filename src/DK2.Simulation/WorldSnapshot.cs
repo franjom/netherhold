@@ -456,6 +456,8 @@ public static class WorldSnapshot
                 w.Write(order.Kind);
                 w.Write(order.TypeId);
                 w.Write(order.Cost);
+                w.Write(order.At.X);
+                w.Write(order.At.Y);
             }
             w.Write(p.Blueprints.Count);
             foreach (BlueprintRef blueprint in p.Blueprints)
@@ -1567,10 +1569,11 @@ public static class WorldSnapshot
             players[i].Finale = PlayerFinale.Read(r);
             players[i].ManufactureRingTail = r.ReadByte();
             players[i].ManufactureSlotZeroCost = r.ReadInt32();
-            int orderCount = SaveReader.Count(r, "orderCount", 6, ManufactureRules.QueueCapacity);
+            int orderCount = SaveReader.Count(r, "orderCount", 14, ManufactureRules.QueueCapacity);
             for (int o = 0; o < orderCount; o++)
             {
-                players[i].ManufactureQueue.Add(new ManufactureOrder(r.ReadByte(), r.ReadByte(), r.ReadInt32()));
+                players[i].ManufactureQueue.Add(new ManufactureOrder(r.ReadByte(), r.ReadByte(), r.ReadInt32(),
+                    new TilePos(r.ReadInt32(), r.ReadInt32())));
             }
 
             int blueprintCount = SaveReader.Count(r, "blueprintCount", 5);

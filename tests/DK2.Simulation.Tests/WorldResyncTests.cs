@@ -485,7 +485,7 @@ public class WorldResyncTests
         CreatureState fetcher = world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(8, 2));
         CreatureState carrier = world.SpawnCreature(database, Dk2TerrainFixture.ImpCreatureId, Keeper, new TilePos(5, 2));
         ObjectState oursCrate = world.SpawnObject(database, Dk2TerrainFixture.WoodenDoorCrateObjectId, Keeper, (2 * world.Width) + 2);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 1000, default));
         var sim = new GameSimulation(database, world, new SimRandom(new Dk2Lcg(7)), Dk2TerrainFixture.DefaultSystems());
         const byte door = Dk2TerrainFixture.WoodenDoorCrateObjectId, alarm = Dk2TerrainFixture.AlarmCrateObjectId;
         ResyncState state = State(world,
@@ -495,7 +495,7 @@ public class WorldResyncTests
             ],
             [new ResyncObject(900, door, Keeper, CreatureState.CentreOf(1), CreatureState.CentreOf(1), 0, 0x1)]) with
         {
-            Players = [new ResyncPlayer(Keeper, 1234, 56, new ResyncManufacture(1575, [new ResyncOrder(1, 7, 1000, 0, 0)], 13, 3000))],
+            Players = [new ResyncPlayer(Keeper, 1234, 56, new ResyncManufacture(1575, [new ResyncOrder(1, 7, 1000, 0x9800, 0x2800)], 13, 3000))],
             Doors = [new ResyncDoor(800, 10, 2, Keeper, 1, true, 400)],
             Traps = [new ResyncTrap(801, 6, 2, Keeper, 7, true, 100)],
         };
@@ -517,7 +517,7 @@ public class WorldResyncTests
         Assert.Equal(1, report.CratesPlaced);
 
         PlayerState keeper = world.Player(Keeper);
-        Assert.Equal([new ManufactureOrder(ManufactureRules.TrapKind, 7, 1000)], keeper.ManufactureQueue);
+        Assert.Equal([new ManufactureOrder(ManufactureRules.TrapKind, 7, 1000, new TilePos(9, 2))], keeper.ManufactureQueue);
         Assert.Equal(1575, keeper.ManufacturePoints);
         Assert.Equal(3000, keeper.ManufactureSlotZeroCost);
         Assert.Equal(13, keeper.ManufactureRingTail);

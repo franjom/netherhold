@@ -30,7 +30,7 @@ public class WorkshopWorkAnimationTests
             GameDatabaseLoader.LoadCampaignTriggers(install, "Level6a")!, 1);
         WorldState world = simulation.World;
         simulation.Run(2);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 600_000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 600_000, default));
         CreatureState troll = world.Creatures.First(c =>
             c.OwnerPlayerId == Keeper && db.CreatureById(c.CreatureTypeId).Name == "Troll");
         Assert.False(AnimationTimingRules.HasArt(db.CreatureById(troll.CreatureTypeId), WorkshopStep.WorkArtSlot));

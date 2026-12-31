@@ -273,7 +273,7 @@ public sealed class ThingSaleTests
         ref PlayerState keeper = ref world.Player(Keeper);
         foreach (int cost in new[] { 100, 200, 300 })
         {
-            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(CrateRules.DoorKind, (byte)(cost / 100), cost));
+            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(CrateRules.DoorKind, (byte)(cost / 100), cost, default));
         }
 
         Assert.False(ManufactureRules.RemoveFirstOfType(ref keeper, CrateRules.TrapKind, 1));
@@ -291,7 +291,7 @@ public sealed class ThingSaleTests
         keeper.ManufactureRingTail = 126;
         foreach (int cost in new[] { 100, 200, 300, 400 })
         {
-            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(CrateRules.DoorKind, (byte)(cost / 100), cost));
+            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(CrateRules.DoorKind, (byte)(cost / 100), cost, default));
         }
 
         Assert.Equal(300, keeper.ManufactureSlotZeroCost);
@@ -304,7 +304,7 @@ public sealed class ThingSaleTests
         // A full ring's head is its tail, which the search reads as empty.
         while (keeper.ManufactureQueue.Count < ManufactureRules.QueueCapacity)
         {
-            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(CrateRules.TrapKind, 5, 500));
+            ManufactureRules.Enqueue(ref keeper, new ManufactureOrder(CrateRules.TrapKind, 5, 500, default));
         }
 
         Assert.False(ManufactureRules.RemoveFirstOfType(ref keeper, CrateRules.DoorKind, 1));

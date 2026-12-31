@@ -44,7 +44,7 @@ public class WorkshopStateTests
         }
 
         Dk2TerrainFixture.FurnishRooms(db, world);
-        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000));
+        ManufactureRules.Enqueue(ref world.Player(Keeper), new ManufactureOrder(ManufactureRules.DoorKind, 1, 60_000, default));
         return world;
     }
 
