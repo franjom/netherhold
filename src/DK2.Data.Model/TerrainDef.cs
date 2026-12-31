@@ -75,6 +75,10 @@ public sealed record TerrainDef
     /// one (docs/research/sound-effects.md section 7).</summary>
     public string SoundCategory { get; init; } = string.Empty;
 
+    /// <summary>File <c>0x204</c>, 32 bytes: the category its ambience plays in while the camera is a possessed creature's
+    /// (definition <c>+0x19D</c>). Only Water and Lava ship one; empty means <see cref="SoundCategory"/>.</summary>
+    public string FirstPersonSoundCategory { get; init; } = string.Empty;
+
     /// <summary>Gold yielded when mined out (gold seams / gems).</summary>
     public required ushort GoldValue { get; init; }
     public required ushort ManaGain { get; init; }

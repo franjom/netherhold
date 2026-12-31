@@ -31,6 +31,7 @@ public sealed class LevelSoundDriver
     private long _musicTick = -1;
     private TilePos? _ambienceTile;
     private long _ambienceTick = -1;
+    private bool _ambienceFirstPerson;
 
     public LevelSoundDriver(ClassicSoundMixer mixer, GameDatabase database, PlayerId viewer)
     {
@@ -164,11 +165,13 @@ public sealed class LevelSoundDriver
 
         _mixer.ListenerFocus = possessed is FpPosition3 at
             ? new Vector3(at.X.Raw / 4096f, 0f, -at.Y.Raw / 4096f) : new Vector3(tile.X + .5f, 0f, -(tile.Y + .5f));
-        if (listener != _ambienceTile || _ambienceTick != world.CurrentTick.Value)
+        bool firstPerson = possessed != null;
+        if (listener != _ambienceTile || _ambienceTick != world.CurrentTick.Value || firstPerson != _ambienceFirstPerson)
         {
+            _ambienceFirstPerson = firstPerson;
             _ambienceTile = listener;
             _ambienceTick = world.CurrentTick.Value;
-            AmbienceGrid.Cells(world, _database, _viewer, tile, _ambienceCells);
+            AmbienceGrid.Cells(world, _database, _viewer, tile, _ambienceCells, firstPerson);
             AmbienceGrid.Emitters(_ambienceCells, tile, _hasAmbience, _ambienceEmitters);
         }
         _mixer.UpdateAmbience(_ambienceEmitters);

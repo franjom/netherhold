@@ -45,6 +45,7 @@ public sealed class CreatureSoundCategoryTests
         var chunk = new KwdChunk { Type = KwdRecordType.Terrain, ItemCount = 1, Content = source, HeaderBlock = [] };
         TerrainDef rock = Assert.Single(KwdTerrainRooms.ParseTerrain([chunk]));
         Assert.Equal("TERRAIN_ROCK", rock.SoundCategory);
+        Assert.Equal("", rock.FirstPersonSoundCategory);
         KwdRecordImage template = Assert.Single(KwdRecordRoundTrip.Split(chunk));
         byte[] edited = KwdTerrainRooms.WriteTerrainRecord(rock with { SoundCategory = "ROOM_TREASURE" }, template);
         Assert.Equal("ROOM_TREASURE", Assert.Single(KwdTerrainRooms.ParseTerrain([chunk with { Content = edited }])).SoundCategory);

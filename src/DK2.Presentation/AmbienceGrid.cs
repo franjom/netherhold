@@ -15,8 +15,7 @@ namespace DK2.Presentation;
 /// that group, and <c>0x2EB</c> where the sound quality allows two, with the emitter's handle and replays it at the emitter's point) is the player's
 /// affair; this type is the grid and the emitters it implies. Presentation only: it reads the world. Deviations (docs/research/sound-effects-continuous.md
 /// section 4): the emitter's point is the mean of its cells' centres, where DK2 weights each cell by tables (<c>0x006C6F98</c>) read here only as far as
-/// their use; the Temple's waterless category (<c>+0x199</c>, chosen when the room's <c>+0x61</c> is zero, unread) and the first-person category
-/// (<c>+0x19D</c>) are not asked.</summary>
+/// their use.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/sound-effects-continuous.md#4-terrain-ambience-grid-and-first-person")]
 public static class AmbienceGrid
 {
@@ -24,20 +23,24 @@ public static class AmbienceGrid
     private const int Reach = 5;
     private const int MaxEmitters = 2;
 
+    /// <summary>What a Temple without a pool sounds like (definition <c>+0x199</c>, the name at <c>0x004F6946</c>).</summary>
+    public const string WaterlessTemple = "ROOM_TEMPLE_WATERLESS";
+
     /// <summary>An ambient emitter: the category it plays in, and its point in the view's space, <c>DungeonScene.Ground</c>'s (x, height, -y) in tiles.</summary>
     public readonly record struct Emitter(string Category, Vector3 Position);
 
     /// <summary>The 121 cells, row by row from the listener's tile less five in y and in x; an empty string is a cell with none.</summary>
-    public static string[] Cells(WorldState world, GameDatabase database, PlayerId viewer, TilePos listener)
+    public static string[] Cells(WorldState world, GameDatabase database, PlayerId viewer, TilePos listener, bool firstPerson = false)
     {
         string[] cells = new string[Side * Side];
-        Cells(world, database, viewer, listener, cells);
+        Cells(world, database, viewer, listener, cells, firstPerson);
         return cells;
     }
 
-    /// <summary><see cref="Cells(WorldState, GameDatabase, PlayerId, TilePos)"/> written into <paramref name="cells"/>, which holds
-    /// at least <see cref="Side"/> squared, so a frame that rebuilds the grid allocates nothing.</summary>
-    public static void Cells(WorldState world, GameDatabase database, PlayerId viewer, TilePos listener, string[] cells)
+    /// <summary><see cref="Cells(WorldState, GameDatabase, PlayerId, TilePos, bool)"/> written into <paramref name="cells"/>, which holds
+    /// at least <see cref="Side"/> squared, so a frame that rebuilds the grid allocates nothing.
+    /// <paramref name="firstPerson"/> is a possessed creature's camera (modes 1, 2 and 10, <c>0x0044E476</c>).</summary>
+    public static void Cells(WorldState world, GameDatabase database, PlayerId viewer, TilePos listener, string[] cells, bool firstPerson = false)
     {
         if (cells is null || cells.Length < Side * Side)
         {
@@ -50,9 +53,25 @@ public static class AmbienceGrid
             {
                 int x = listener.X - Reach + column, y = listener.Y - Reach + row;
                 cells[(row * Side) + column] = world.Contains(new TilePos(x, y)) && world.Tile(x, y).IsExploredBy(viewer)
-                    ? database.TerrainById(world.Tile(x, y).TerrainId).SoundCategory : "";
+                    ? Category(world, database, new TilePos(x, y), firstPerson) : "";
             }
         }
+    }
+
+    /// <summary><c>0x0044E6D2</c>-<c>0x0044E72E</c>. In first person a terrain without its own first-person category keeps the
+    /// ordinary one, a Temple too; the pool is asked for only overhead. A Temple has one when some tile has all eight
+    /// neighbours in the room (room <c>+0x61</c>, set at <c>0x004F13C6</c>).</summary>
+    private static string Category(WorldState world, GameDatabase database, TilePos tile, bool firstPerson)
+    {
+        TerrainDef terrain = database.TerrainById(world.Tile(tile).TerrainId);
+        if (firstPerson)
+        {
+            return terrain.FirstPersonSoundCategory.Length > 0 ? terrain.FirstPersonSoundCategory : terrain.SoundCategory;
+        }
+
+        return database.RoomByTerrain(terrain.TerrainId)?.TypeId == RoomTypeId.Temple
+            && RoomIndex.RoomAt(world, database, world.TileIndex(tile)) is { InteriorTileCount: 0 }
+            ? WaterlessTemple : terrain.SoundCategory;
     }
 
     /// <summary>An emitter for each of the two heaviest categories in <paramref name="cells"/> (by cell count) among those <paramref name="hasAmbience"/> says have the ambient group.</summary>

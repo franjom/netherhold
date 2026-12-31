@@ -12,7 +12,7 @@ using DK2.TestSupport;
 namespace DK2.Presentation.Tests;
 
 /// <summary>The terrain ambience grid of <c>EffectGrid_UpdateAroundListener</c> (<c>0x0044E2A0</c>): an 11-by-11 grid of the tiles around the
-/// listener, each cell the sound category of the tile's terrain (<c>+0x195</c>; the Temple's waterless category <c>+0x199</c> is not asked) when
+/// listener, each cell the sound category of the tile's terrain (<c>+0x195</c>; the first-person <c>+0x19D</c> and the Temple's waterless <c>+0x199</c> below) when
 /// the tile is explored, else none; the service's ambient pass (<c>0x00609480</c>, <c>0x00609A30</c>) plays group <c>0x2EA</c> in each category present
 /// whose map has that group, at a point it derives from the cells. Docs: sound-effects-continuous.md section 4.</summary>
 public sealed class AmbienceGridTests
@@ -53,6 +53,62 @@ public sealed class AmbienceGridTests
         Assert.Equal(category, cells[(10 * AmbienceGrid.Side) + 10]);                     // (25, 25)
         Assert.Equal(2, cells.Count(c => c == category));
         Assert.Equal(AmbienceGrid.Side * AmbienceGrid.Side - 2, cells.Count(c => c.Length == 0 || c != category));
+    }
+
+    /// <summary>Q2331: water and lava have a first-person category; every other terrain keeps its own.</summary>
+    [InstallFact]
+    public void InFirstPersonWaterAndLavaSoundDifferent()
+    {
+        (GameDatabase database, WorldState world) = Explored();
+        world.Tile(20, 20).TerrainId = database.WaterTerrain!.TerrainId;
+        world.Tile(21, 20).TerrainId = database.Terrain.Values.First(terrain => terrain.SoundCategory == "TERRAIN_LAVA").TerrainId;
+        Lay(world, database, 18, 22, 2);
+
+        Assert.Equal(("TERRAIN_WATER_1ST_PERSON", "TERRAIN_LAVA_1ST_PERSON", "ROOM_TEMPLE"), Heard(firstPerson: true));
+        Assert.Equal(("TERRAIN_WATER", "TERRAIN_LAVA", "ROOM_TEMPLE_WATERLESS"), Heard(firstPerson: false));
+
+        (string Water, string Lava, string Temple) Heard(bool firstPerson)
+        {
+            string[] cells = AmbienceGrid.Cells(world, database, Viewer, new TilePos(20, 20), firstPerson);
+            return (cells[(5 * 11) + 5], cells[(5 * 11) + 6], cells[(7 * 11) + 3]);
+        }
+    }
+
+    /// <summary>Q2331: a Temple has its pool, and its sound, from the first tile with all eight neighbours in the room.</summary>
+    [InstallTheory]
+    [InlineData(2, "ROOM_TEMPLE_WATERLESS")]
+    [InlineData(3, "ROOM_TEMPLE")]
+    public void ATempleTooThinForAPoolSoundsWaterless(int side, string category)
+    {
+        (GameDatabase database, WorldState world) = Explored();
+        Lay(world, database, 20, 20, side);
+
+        string[] cells = AmbienceGrid.Cells(world, database, Viewer, new TilePos(20, 20));
+
+        Assert.Equal(category, cells[(5 * 11) + 5]);
+        Assert.Equal(side * side, cells.Count(cell => cell == category));
+    }
+
+    private static (GameDatabase Database, WorldState World) Explored()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        byte rock = database.Terrain.Values.First(terrain => terrain.SoundCategory == "TERRAIN_ROCK").TerrainId;
+        var world = WorldState.FromMap(database, new LevelMap(40, 40,
+            [.. Enumerable.Repeat(new MapTile(rock, 0, 0, 0), 1600)]), [0, Viewer.Value]);
+        for (int index = 0; index < world.TileCount; index++)
+        {
+            world.TileAtIndex(index).SetExploredBy(Viewer);
+        }
+
+        return (database, world);
+    }
+
+    private static void Lay(WorldState world, GameDatabase database, int x, int y, int side)
+    {
+        for (int index = 0; index < side * side; index++)
+        {
+            RoomRules.Place(database, ref world.Tile(x + (index % side), y + (index / side)), database.Room(RoomTypeId.Temple), Viewer);
+        }
     }
 
     [Fact]

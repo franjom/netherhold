@@ -26,7 +26,7 @@ public sealed class LevelSoundDriverTests
         {
             Name = "water", TerrainId = 2, Flags = 0, StartingHealth = 1, MaxHealth = 1, GoldValue = 0, ManaGain = 0, MaxManaGain = 0,
             Damage = 0, MaxHealthTypeTerrainId = 2, DestroyedTypeTerrainId = 2, Depth = new Fp32(0), NameStringId = 0, TooltipStringId = 0,
-            SoundCategory = "WATER_TEST",
+            SoundCategory = "WATER_TEST", FirstPersonSoundCategory = "WATER_TEST_1ST",
         };
         var variables = new GlobalVariables();
         foreach (VariableTypeId id in Enum.GetValues<VariableTypeId>())
@@ -48,12 +48,13 @@ public sealed class LevelSoundDriverTests
         var item = new SoundMapBytes.Item(20f, [(1, 1, 0)]);
         FakeAssets assets = new FakeAssets()
             .With(new SoundCategory("water_test"), SoundMapBytes.Maps("Global\\Water", new SoundMapBytes.Group(Bed, 1, 0, item)))
+            .With(new SoundCategory("water_test_1st"), SoundMapBytes.Maps("Global\\Water1st", new SoundMapBytes.Group(Bed, 1, 0, item)))
             .With(new SoundCategory("imp"), SoundMapBytes.Maps("Global\\Imp", new SoundMapBytes.Group(Step, 1, 0, item),
                 new SoundMapBytes.Group(Thing, 1, 0, item)))
             .With(new SoundCategory("effects"), SoundMapBytes.Maps("Global\\Effects", new SoundMapBytes.Group(PartyPopSound.EventId, 1, 0, item)));
         var output = new FakeOutput();
         var mixer = new ClassicSoundMixer(output, assets, 0);
-        await mixer.Prefetch([new SoundCategory("water_test"), new SoundCategory("imp"), new SoundCategory("effects")], 1);
+        await mixer.Prefetch([new SoundCategory("water_test"), new SoundCategory("water_test_1st"), new SoundCategory("imp"), new SoundCategory("effects")], 1);
         return (new LevelSoundDriver(mixer, database, Viewer), output, world);
     }
 
@@ -103,6 +104,23 @@ public sealed class LevelSoundDriverTests
         Assert.True(bed.IsPlaying);
         // The sixteen explored tiles' mean is (2, -2): half a tile from the listener's point on each axis.
         Assert.Equal(new Vector2(.5f, -.5f), bed.Offset);
+    }
+
+    /// <summary>Q2331: the possessed camera asks the terrain's first-person category (<c>0x0044E6E6</c>), here in the
+    /// turn it settles, from the same tile.</summary>
+    [Fact]
+    public async Task PossessingSwapsTheBedForTheFirstPersonOne()
+    {
+        (LevelSoundDriver driver, FakeOutput output, WorldState world) = await Driver();
+        driver.Update(world, new TilePos(1, 1), 33);
+        FakeSource overhead = Assert.Single(output.Effects);
+
+        driver.Update(world, new TilePos(1, 1), 66, new FpPosition3(new Fp32(0x1800), new Fp32(0x1800), new Fp32(0x1000)));
+
+        Assert.False(overhead.IsPlaying);
+        Assert.Single(output.Effects, source => source.IsPlaying);
+        driver.Update(world, new TilePos(1, 1), 99);
+        Assert.Single(output.Effects, source => source.IsPlaying);
     }
 
     [Fact]
