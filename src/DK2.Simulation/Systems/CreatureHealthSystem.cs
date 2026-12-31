@@ -7,10 +7,10 @@ using DK2.Data.Model;
 
 namespace DK2.Simulation.Systems;
 
-/// <summary>Lair healing, the cannot-sleep drain and death once per game second; terrain is every turn's, in
-/// <see cref="TerrainHealthStep"/>, and the hunger clock is the needs routine's, in <see cref="CreatureEatSystem"/>.</summary>
-/// <remarks>Zero health enters the rescue window rather than immediately creating a corpse.
-/// Lair healing follows the sleep step so a rescued sleeper can recover before collapse is booked.</remarks>
+/// <summary>The cannot-sleep drain and death once per game second; terrain is every turn's, in
+/// <see cref="TerrainHealthStep"/>, the hunger clock is the needs routine's, in <see cref="CreatureEatSystem"/>, and
+/// the Lair heals in the creature's own update (<see cref="LairRules.Heal"/>).</summary>
+/// <remarks>Zero health enters the rescue window rather than immediately creating a corpse.</remarks>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/creature-needs.md")]
 public sealed class CreatureHealthSystem : ISimulationSystem
 {
@@ -86,29 +86,6 @@ public sealed class CreatureHealthSystem : ISimulationSystem
                 CannotSleep(context, database, creature, state);
             }
 
-            // The lair heal, once a second; own-land regeneration is the creature update's, every
-            // turn (RegenerateOnOwnLand). Lair healing is not gated at zero health: a bed is the one
-            // route back from a collapse.
-            int regen = state.Possessed ? 0 : CreatureHealthRules.LairHealPerSecond(world, database, state);
-
-            if (regen != 0)
-            {
-                // Regeneration passes the creature's own +0x36 back (0x00488C32): the source is kept. The
-                // lair heal's own call site is unread and kept the same way.
-                int landed = CreatureHealthRules.Apply(database, creature, state, regen, state.HealthSourcePlayerId);
-                if (landed != 0)
-                {
-                    context.Emit(SystemName, "creature_health",
-                        $"creature={state.Id} type={creature.Name} " +
-                        $"player={state.OwnerPlayerId} delta={landed} " +
-                        $"health={state.Health}/{CreatureHealthRules.MaxHealth(database, creature, state)}");
-                }
-            }
-
-            // Last, and deliberately after the healing above: a creature
-            // rescued into its bed at zero health is healed to 100 on this same
-            // second and so is never seen collapsed. CreatureDeathRules.Rescue
-            // explains why reversing these two would undo every rescue.
             if (!CreatureDeathRules.HasCollapsed(state))
             {
                 continue;

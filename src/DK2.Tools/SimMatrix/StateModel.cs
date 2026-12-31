@@ -82,7 +82,7 @@ internal sealed class StateModel
         ["AngryChooserRanThisTick"] = Caches, ["IdledByCombatHandlerThisTick"] = Caches,
         ["IdledByLairHandlerThisTick"] = Caches,
         ["IdledByEatHandlerThisTick"] = Caches,
-        ["SulkHooksCheckedThisTick"] = Caches, ["SulkDispatchEndedThisTick"] = Caches,
+        ["LairHooksCheckedThisTick"] = Caches, ["SulkDispatchEndedThisTick"] = Caches,
         ["SulkCategoryUpdatedThisTick"] = Caches,
         ["TortureCategoryUpdatedThisTick"] = Caches,
         ["LandingDueThisTick"] = Caches, ["LandedThisTick"] = Caches, ["HealthZeroedThisTick"] = Caches,

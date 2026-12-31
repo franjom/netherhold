@@ -202,9 +202,8 @@ public class CreatureNeedsTests
     [Fact]
     public void AGoblinStandingAwakeInItsOwnBedHealsNothing()
     {
-        // CONFIRMED by the owner: a creature heals *while it sleeps* in its own
-        // bed. Presence is not enough, and this is the half of the rule that the
-        // first implementation had wrong.
+        // CONFIRMED by the owner: presence in the Lair is not enough. Idle is in none of
+        // the categories whose update hooks heal.
         GameDatabase db = Db;
         WorldState world = World(db);
 
@@ -216,18 +215,16 @@ public class CreatureNeedsTests
         LairRules.PlaceBed(world, db, goblin, (at.Y * world.Width) + at.X);
         StatePlacement.As(goblin, CreatureActivity.Idle);
 
-        // The sleep system would eventually put it to bed, so run only the
-        // health system: this is about the healing gate, not the cycle.
-        new GameSimulation(db, world, 42, [new CreatureHealthSystem()]).Run(Second * 3);
+        // The sleep system would eventually put it to bed, so it is left out.
+        Simulation(db, world).Run(Second * 3);
 
         Assert.Equal(500, goblin.Health);
     }
 
     [Fact]
-    public void AGoblinAsleepOnSomebodyElsesBedHealsNothing()
+    public void AGoblinAsleepAwayFromItsBedHealsTheSame()
     {
-        // The other half: its *own* bed, not any lair tile. One bed per tile,
-        // one tile per creature.
+        // 0x004DFF00 asks about health and nothing else: neither bed nor tile.
         GameDatabase db = Db;
         WorldState world = World(db);
 
@@ -241,9 +238,9 @@ public class CreatureNeedsTests
         // Its bed is the tile next door, and it is lying on the wrong one.
         LairRules.PlaceBed(world, db, goblin, (4 * world.Width) + 5);
 
-        new GameSimulation(db, world, 42, [new CreatureHealthSystem()]).Run(Second * 3);
+        Simulation(db, world).Run(Second * 3);
 
-        Assert.Equal(500, goblin.Health);
+        Assert.Equal(800, goblin.Health);
     }
 
     [Fact]
@@ -260,7 +257,7 @@ public class CreatureNeedsTests
         CreatureState goblin = world.SpawnCreature(db, GoblinId, Keeper, at);
         goblin.Health = 500;
 
-        new GameSimulation(db, world, 42, [new CreatureHealthSystem()]).Run(Second * 30);
+        Simulation(db, world).Run(Second * 30);
 
         Assert.Equal(500, goblin.Health);
     }
@@ -1106,11 +1103,9 @@ public class CreatureNeedsTests
     }
 
     [Fact]
-    public void ARescuedCreatureWakesInItsBedAndIsHealedRatherThanCollapsingAgain()
+    public void ARescuedCreatureHasTheTurnsItHadLeftAsHealthAndTheLairHealsItFromThere()
     {
-        // The ordering test. Rescue puts the creature in its bed at zero health;
-        // the lair heals it before anything asks whether it has collapsed. Swap
-        // those two steps in CreatureHealthSystem and this goes red.
+        // 0x004684B5 clears the dying bit and leaves the health word, which held the countdown (Q728).
         GameDatabase db = Db;
         WorldState world = World(db);
         var bed = new TilePos(5, 5);
@@ -1120,16 +1115,18 @@ public class CreatureNeedsTests
         Assert.True(LairRules.TryPlaceBedInAnyLair(world, db, goblin));
 
         goblin.Health = 0;
-        var sim = new GameSimulation(db, world, 42, [new CreatureHealthSystem()]);
-        sim.Run(Second);
+        GameSimulation sim = Simulation(db, world);
+        sim.Run(Second * 10);
         Assert.Equal(CreatureActivity.Dying, goblin.Activity);
+        int left = CreatureDeathRules.DyingCountdown(db, goblin);
+        Assert.InRange(left, 1, CreatureDeathRules.DyingWindowTicks(db) - Second);
 
         Assert.True(CreatureDeathRules.Rescue(new StateHookContext(world, db), goblin));
         Assert.Equal(CreatureActivity.Sleeping, goblin.Activity);
-        Assert.Equal(0, goblin.Health);              // rescue heals nothing itself
+        Assert.Equal((left, 0), (goblin.Health, goblin.DyingTicks));
 
         sim.Run(Second);
-        Assert.Equal(100, goblin.Health);            // the lair does, at 100 a second
+        Assert.Equal(left + 100, goblin.Health);
         Assert.Single(world.Creatures);
     }
 

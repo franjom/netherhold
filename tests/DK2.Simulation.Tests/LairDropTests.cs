@@ -170,7 +170,8 @@ public sealed class LairDropTests
             sim.Tick();
             Assert.Same(bed, LairRules.BedOf(sim.World, sim.Database, creature));
             Assert.Single(sim.World.Objects, o => LairRules.IsBed(sim.Database, o));
-            slept |= LairRules.AsleepInOwnBed(sim.World, sim.Database, creature);
+            slept |= creature.Dk2StateId == LairRules.SleepingState
+                && sim.World.TileIndex(creature.Tile) == LairRules.BedTileIndex(sim.World, sim.Database, creature);
         }
         Assert.True(slept);
         Assert.Equal((0, 1), (LairRules.Occupied(sim.World, sim.Database, oldLair),

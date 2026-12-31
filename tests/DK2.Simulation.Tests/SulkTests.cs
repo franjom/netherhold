@@ -70,7 +70,10 @@ public sealed class SulkTests
         creature.Anger.Treatment = 1000;
         creature.Anger.Treatment = 1000;
         creature.Health = 1;
-        new GameSimulation(database, world, 1, [new Systems.CreatureJobSystem()]).Tick();
+        var simulation = new GameSimulation(database, world, 1, [new Systems.CreatureJobSystem()]);
+        simulation.Run(3);
+        Assert.Equal((1000, 1), (creature.Anger.Treatment, creature.Health));
+        simulation.Tick();   // DK2's turn 4, ours plus one (0x0047AC79)
         Assert.Equal(450, creature.Anger.Treatment);
         Assert.Equal(101, creature.Health);
         Assert.Equal(IdleActionId.Sulk, creature.IdleAction);
@@ -278,7 +281,7 @@ public sealed class SulkTests
         var simulation = new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem(), new Systems.CreatureJobSystem()]);
         simulation.Run(4);
         Assert.Equal(19450, creature.Anger.Treatment);
-        simulation.Tick();
+        simulation.Run(4);
         Assert.Equal(18900, creature.Anger.Treatment);
     }
 
@@ -291,7 +294,7 @@ public sealed class SulkTests
         creature.Health = health;
         creature.Anger.Treatment = 1000;
         new GameSimulation(database, world, 1, [new Probe(context =>
-            Assert.True(SulkRules.UpdateCategory(context, creature)))]).Tick();
+            Assert.True(SulkRules.UpdateCategory(context, creature)))]).Run(4);
         Assert.Equal(health, creature.Health);
         Assert.Equal(450, creature.Anger.Treatment);
     }
@@ -303,7 +306,7 @@ public sealed class SulkTests
         creature.Anger.Treatment = 1000;
         CreatureStateMachine.BeginTravel(new StateHookContext(world, database), creature,
             6, 85);
-        new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]).Run(4);
         Assert.Equal(1000, creature.Anger.Treatment);
     }
 
@@ -315,7 +318,7 @@ public sealed class SulkTests
         CreatureStateMachine.TrySetState(new StateHookContext(world, database), creature, 85, -1);
         CreatureStateMachine.BeginTravel(new StateHookContext(world, database), creature,
             6, 85);
-        new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]).Tick();
+        new GameSimulation(database, world, 1, [new Systems.CreatureAngerSystem()]).Run(4);
         Assert.Equal(450, creature.Anger.Treatment);
     }
 

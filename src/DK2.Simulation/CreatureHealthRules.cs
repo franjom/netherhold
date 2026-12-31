@@ -210,21 +210,6 @@ public static class CreatureHealthRules
             : Apply(database, creature, state, delta, source);
     }
 
-    /// <summary>The sleeping adapter's health per second, gated on the creature's own bed.
-    /// DK2's shared category effect also heals awake creatures; Sulking mirrors it separately in
-    /// <see cref="SulkRules.UpdateCategory"/>. Other lair categories retain this narrower adapter
-    /// (creature-anger.md, Q123). CONFIRMED by the owner (Q101, 2026-09-04): a wounded creature heals in
-    /// the lair only asleep in its own bed. Q103's stopwatch corroborates the rate; that a Goblin's 9-second
-    /// <c>TimeSleep</c> at 100 a second is worth 900 of its 1500 health is our arithmetic. That awake idle
-    /// is in no lair-hook category, and so fits the shared category reading, is inferred.</summary>
-    public static int LairHealPerSecond(
-        WorldState world, GameDatabase database, CreatureState state)
-    {
-        return LairRules.AsleepInOwnBed(world, database, state)
-            ? database[VariableTypeId.ModifyHealthOfCreatureInLairPerSecond]
-            : 0;
-    }
-
     /// <summary>Whether this creature ever gets hungry — false for the eight at
     /// <see cref="Never"/>. Tested on <c>HungerFill</c> rather than the 32767 sentinel: a creature
     /// needing zero chickens can never be hungry, and the two encodings agree on all 46 (<c>CreatureNeedsOnRealDataTests</c> checks that).</summary>

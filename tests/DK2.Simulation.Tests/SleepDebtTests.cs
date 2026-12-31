@@ -147,11 +147,11 @@ public sealed class SleepDebtTests
     }
 
     [Fact]
-    public void ARescuedSleeperPaysDebtWhileStillAtZeroHealth()
+    public void ASleeperWithBarelyAnyHealthPaysItsDebt()
     {
         (GameSimulation? sim, CreatureState? creature) = Start();
         creature.SleepDebtTicks = 9;
-        creature.Health = 0;
+        creature.Health = 1;   // what a rescue in the last turn leaves
         StatePlacement.Place(creature, LairRules.SleepingState);
 
         sim.Run(3);

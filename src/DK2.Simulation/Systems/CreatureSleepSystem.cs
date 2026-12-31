@@ -96,9 +96,8 @@ public sealed class CreatureSleepSystem : ICreatureUpdateStep
             return;
         }
         // A collapsed creature does nothing at all (ADR-0051), and where this
-        // line sits is the rule: before an autonomous attempt. A rescued state-83 sleeper at zero
-        // health still runs its sleep hook and handler while waiting for healing.
-        if (CreatureDeathRules.IsDown(creature) && creature.Dk2StateId != LairRules.SleepingState)
+        // line sits is the rule: before an autonomous attempt.
+        if (CreatureDeathRules.IsDown(creature))
         {
             return;
         }

@@ -265,7 +265,7 @@ public static class CreatureDeathRules
     /// <see cref="CreatureState.CollapseDue"/> is still set already holds the whole window there, or zero for one
     /// that dies instantly (<c>0x0048B770</c>).</summary>
     /// <remarks>STRONGLY INFERRED. Not the same after a rescue, where DK2 keeps what was left as ordinary health
-    /// (Q728, unbuilt), nor for a struck Vampire before its reincarnation runs.</remarks>
+    /// (<see cref="KeepWhatIsLeft"/>), nor for a struck Vampire before its reincarnation runs.</remarks>
     internal static int HealthField(WorldState? world, GameDatabase database, CreatureDef definition, CreatureState creature)
     {
         if (IsDying(creature))
@@ -407,8 +407,7 @@ public static class CreatureDeathRules
     /// with no free tile 79 posts 42 for a Lair. DK2 tests the lair object (<c>+0x5D6</c>) where ours
     /// asks <see cref="LairRules.NeedsBed"/>, which differs only for two heroes.
     /// Ours places the bed at once and lies it down, as <see cref="Rescue"/> does for an existing bed:
-    /// the walk to the tile (80) and to the bed (81, 82) are not made, so it is never up and about at
-    /// zero health. With no free tile ours leaves it dying where it was put down; DK2's 79 sets 1.</summary>
+    /// the walk to the tile (80) and to the bed (81, 82) are not made. With no free tile ours leaves it dying where it was put down; DK2's 79 sets 1.</summary>
     public static bool RescueIntoLair(SimulationContext context, CreatureState creature)
     {
         WorldState world = context.World;
@@ -444,17 +443,25 @@ public static class CreatureDeathRules
         creature.PosX = CreatureState.CentreOf(tile % world.Width);
         creature.PosY = CreatureState.CentreOf(tile / world.Width);
         creature.Body.Vel = Steering.Fixed16Vector.Zero;
-        creature.DyingTicks = 0;
+        KeepWhatIsLeft(database, creature);
         creature.SleepTicks = 0;
         CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle);
         CreatureStateMachine.TrySetState(context.Hooks, creature, LairRules.SleepingState);
         return true;
     }
 
+    /// <summary>The end of dying for a rescued creature: DK2 clears the dying bit alone (<c>0x0048B860</c>), and
+    /// the countdown in its health word is then its health. The sooner the rescue, the more it has.</summary>
+    private static void KeepWhatIsLeft(GameDatabase database, CreatureState creature)
+    {
+        creature.Health = DyingCountdown(database, creature);
+        creature.DyingTicks = 0;
+    }
+
     /// <summary>Puts a rescued creature into its own bed, where it recovers: 79 sending one whose bed
     /// is in this room to 81 (<c>0x004DFE90</c>). Returns false if it was not dying or has no bed; one
-    /// with none goes through <see cref="RescueIntoLair"/>. Adds no health: asleep in its own bed, the
-    /// lair heals it at 100 a second (ADR-0049). So the order in <see cref="Systems.CreatureHealthSystem"/> is load-bearing: healing runs before the collapse test, or a rescue would collapse what it saved.</summary>
+    /// with none goes through <see cref="RescueIntoLair"/>. It wakes with the turns it had left as its health
+    /// (<see cref="KeepWhatIsLeft"/>), and the Lair heals it from there.</summary>
     public static bool Rescue(in StateHookContext hooks, CreatureState creature)
     {
         WorldState world = hooks.World;
@@ -477,7 +484,7 @@ public static class CreatureDeathRules
         creature.PosX = CreatureState.CentreOf(bed % world.Width);
         creature.PosY = CreatureState.CentreOf(bed / world.Width);
         creature.Body.Vel = Steering.Fixed16Vector.Zero;
-        creature.DyingTicks = 0;
+        KeepWhatIsLeft(hooks.Database, creature);
         creature.SleepTicks = 0;
         // 217's way out is SetState(1); ours then lies down in the bed, 83 (ADR-0206).
         CreatureStateMachine.TrySetState(hooks, creature, CreatureStateMachine.Idle);

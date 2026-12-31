@@ -3,6 +3,7 @@
 // See LICENSE in the project root for the full license text.
 
 using DK2.Core;
+using DK2.Data.Model;
 
 namespace DK2.Simulation.Systems;
 
@@ -158,16 +159,10 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 }
                 if (IsStateDispatcherStep(step))
                 {
-                    if (context.SulkHooksCheckedThisTick.Add(creature)
-                        && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined)
-                        && CreatureStateMachine.UpdatingCategory(creature) == DK2.Data.Model.CreatureStateCategory.Sulking)
+                    if (context.LairHooksCheckedThisTick.Add(creature)
+                        && !CreatureEligibility.IsExcluded(creature, CreatureGuards.Sidelined))
                     {
-                        context.SulkCategoryUpdatedThisTick.Add(creature);
-                        if (!SulkRules.UpdateCategory(context, creature))
-                        {
-                            CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
-                            context.SulkDispatchEndedThisTick.Add(creature);
-                        }
+                        UpdateLairCategory(context, creature);
                     }
                     if (context.SulkDispatchEndedThisTick.Contains(creature))
                     {
@@ -269,6 +264,33 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
             {
                 CombatPitSystem.AdvanceAction(context, creature);
             }
+        }
+    }
+
+    /// <summary>The update hooks of the three lair categories (<c>0x0047AC40</c>, <c>0x0047AC00</c>,
+    /// <c>0x0047AC70</c>), which run before the need routines and the state handler: so a sleeper made whole
+    /// wakes in the same turn. Sulking's hook may end the state.</summary>
+    private static void UpdateLairCategory(SimulationContext context, CreatureState creature)
+    {
+        switch (CreatureStateMachine.UpdatingCategory(creature))
+        {
+            case CreatureStateCategory.Lair or CreatureStateCategory.Sleeping:
+                if (LairRules.HookSecond(context.Tick))
+                {
+                    LairRules.Heal(context, "CreatureUpdate", creature);
+                }
+
+                break;
+
+            case CreatureStateCategory.Sulking:
+                context.SulkCategoryUpdatedThisTick.Add(creature);
+                if (!SulkRules.UpdateCategory(context, creature))
+                {
+                    CreatureStateMachine.TrySetState(context.Hooks, creature, CreatureStateMachine.Idle, context.Tick.Value);
+                    context.SulkDispatchEndedThisTick.Add(creature);
+                }
+
+                break;
         }
     }
 

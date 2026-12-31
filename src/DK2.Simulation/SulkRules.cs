@@ -110,15 +110,10 @@ public static class SulkRules
     /// treatment calm, then continue only while bucket 5 is nonzero.</summary>
     public static bool UpdateCategory(SimulationContext context, CreatureState creature)
     {
-        if (context.Tick.Value % SimulationTiming.OriginalTicksPerGameSecond == 0)
+        if (LairRules.HookSecond(context.Tick))
         {
             CreatureDef definition = context.Database.CreatureById(creature.CreatureTypeId);
-            if (creature.Health > 0)
-            {
-                int healing = unchecked((short)context.Database[VariableTypeId.ModifyHealthOfCreatureInLairPerSecond]);
-                healing = Math.Min(healing, CreatureHealthRules.MaxHealth(context.Database, definition, creature) - creature.Health);
-                CreatureHealthRules.Apply(context.Database, definition, creature, healing, creature.OwnerPlayerId);
-            }
+            LairRules.Heal(context, "Sulk", creature);
             CreatureAngerRules.Apply(context.World, definition, creature, AngerBucket.Treatment,
                 unchecked((short)context.Database[VariableTypeId.ModifyAngerOfCreatureInLairPerSecond]), AngerComplaint.NoLair);
         }

@@ -311,7 +311,7 @@ public sealed class GameSimulation
         _context.ClaimActionsAdvancedThisTick.Clear();
         _context.IdleActionsPolledThisTick.Clear();
         _context.TortureCategoryUpdatedThisTick.Clear();
-        _context.SulkHooksCheckedThisTick.Clear();
+        _context.LairHooksCheckedThisTick.Clear();
         _context.SulkCategoryUpdatedThisTick.Clear();
         _context.SulkDispatchEndedThisTick.Clear();
         _context.IdleActionsAdvancedThisTick.Clear();

@@ -551,8 +551,7 @@ public static class LairRules
     /// about tile or bed, so <b>awake states cool too</b> (Q123, ADR-0171). Read off the
     /// dispatcher's category (ADR-0185), so a walk cools only between two states of one of
     /// those categories: 80's re-walk does, the walk in from idle and 81's walk to 82 do not.
-    /// <para>Sulking runs the shared health effect through <see cref="SulkRules.UpdateCategory"/>;
-    /// other lair healing retains the narrower sleeping adapter (creature-anger.md, Q123).</para></summary>
+    /// <para>The healing half of the same effect is <see cref="Heal"/>.</para></summary>
     public static bool CoolsAngerInLair(CreatureState creature)
     {
         return CreatureStateMachine.UpdatingCategory(creature)
@@ -561,23 +560,38 @@ public static class LairRules
             or CreatureStateCategory.Sulking;
     }
 
-    /// <summary>Whether this creature is asleep in its own bed, for the sleeping health adapter.</summary>
-    public static bool AsleepInOwnBed(
-        WorldState world, GameDatabase database, CreatureState creature)
+    /// <summary>Whether the lair hooks act this turn: DK2's turn, ours plus one, divides by the turns in a
+    /// second (<c>0x0047AC46</c>, <c>0x0047AC13</c>, <c>0x0047AC79</c>).</summary>
+    public static bool HookSecond(GameTick tick)
     {
-        if (creature.Activity != CreatureActivity.Sleeping)
+        return (tick.Value + 1) % SimulationTiming.OriginalTicksPerGameSecond == 0;
+    }
+
+    /// <summary>The healing half of the lair effect (<c>0x004DFF00</c>), which the update hooks of categories
+    /// 6, 9 and 10 call once a second: any living creature in one of their states, asleep or not and wherever
+    /// it stands, gets variable 75 or what it is short of its maximum, if that is less, as its own owner's work.
+    /// One above its maximum, as a weak creature just rescued can be, is brought down to it. This agrees with
+    /// the owner's report that an idle creature does not heal in the Lair (Q101): idle is in none of the
+    /// three.</summary>
+    internal static void Heal(SimulationContext context, string system, CreatureState creature)
+    {
+        if (creature.Health <= 0)
         {
-            return false;
+            return;
         }
 
-        int bed = BedTileIndex(world, database, creature);
-        if (bed < 0)
+        GameDatabase database = context.Database;
+        CreatureDef definition = database.CreatureById(creature.CreatureTypeId);
+        int most = CreatureHealthRules.MaxHealth(database, definition, creature);
+        int healing = Math.Min(unchecked((short)database[VariableTypeId.ModifyHealthOfCreatureInLairPerSecond]), most - creature.Health);
+        int landed = CreatureHealthRules.ApplyOrdinary(
+            context.World, database, definition, creature, healing, creature.OwnerPlayerId);
+        if (landed != 0)
         {
-            return false;
+            context.Emit(system, "creature_health",
+                $"creature={creature.Id} type={definition.Name} player={creature.OwnerPlayerId} delta={landed} " +
+                $"health={creature.Health}/{most}");
         }
-
-        TilePos at = creature.Tile;
-        return world.Contains(at) && (at.Y * world.Width) + at.X == bed;
     }
 
     /// <summary>A bedded creature routes for unpaid sleep debt; wounds alone do not create debt.</summary>
