@@ -7,7 +7,7 @@
 # credits every creature it owns with Pay scaled by that creature's level, and
 # sends each one to collect. Collecting is three creature states: 187 finds the
 # nearest Treasury or Dungeon Heart THAT HAS GOLD IN IT, ranked by squared
-# straight-line distance, and walks there; 188 notices the arrival; 189 takes
+# straight-line distance, and walks there; 188 turns on arrival; 189 takes
 # the gold OFF THE TILE THE CREATURE IS STANDING ON.
 #
 # That last clause is the one worth watching. Payday is the moment where a
@@ -34,9 +34,9 @@
 #     because two Goblins at pay=500 and level 1.
 #   * wages_sought then paid, twice, for player 3. took=500 each, and the
 #     treasury tile falls 2000 -> 1500 -> 1000.
-#   * wages_unreachable for player 4, twice per creature and then never again:
-#     the budget is two failed attempts PER PAYDAY, hardcoded in the original,
-#     and the clock refills it for everybody next time round.
+#   * wages_unreachable for player 4, every fourth turn for as long as it is
+#     owed: the budget of two failed attempts per payday counts only state 189's
+#     empty takes (0x004727CA), and a search that finds no gold never gets there.
 #
 # ## Two things the first draft of this scenario got wrong, kept as notes
 #
@@ -73,7 +73,7 @@ id: creatures-a-keeper-meets-its-wage-bill-001
 question: >
   Payday falls due for two keepers, one with gold and one without. Does each
   Goblin walk to the treasury and take exactly its wage off the tile, does the
-  broke keeper's pair give up after two attempts, and are the imps left alone?
+  broke keeper's pair go on asking?
 map: flat_16x10
 seed: 5
 duration_ticks: 18200
@@ -130,10 +130,12 @@ expect:
       separates that from no_treasury, which is a different dungeon and a
       different complaint.
   - event: wages_unreachable
-    detail: "attempts=2"
+    detail: "creature=4 "
+    at_tick: 2410
     because: >
-      Two tries and then it gives up for that payday rather than walking back
-      and forth for the rest of the run.
+      Its fourth try since the payday, four turns after the third: a search
+      that finds no gold counts no failed attempt (0x00472390), so nothing
+      stops it asking (Q912).
   - event: creature_mood
     detail: "Unhappy->Angry"
     at_tick: 4584
