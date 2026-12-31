@@ -22,6 +22,17 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 076 crate-completion effects
+- Active Q1501 task, accepted count35/100; no version reserved. Coordinator allocation `67bb09c2` excludes Q1498/Q1500/Q1503; use the ordinary manufacturing-order path and prove the missing-tail baseline before production changes.
+- Base `c1736271cd2f2f60caf123d2a83380d18948b77e` (670). Initial run stopped at the50-read/search watchdog with no file change and0cycles; manual resume1 keeps the same task/session/checkout and three-cycle total. Loaded Workshop words were independently read through the shipped-data parser; receipt in the audit below.
+- Profile: `artifacts/qwen/qwen-076-q1501-crate-effects.json`; runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-076-q1501-4cb0c5837f81\run`. Actual native/field/fixture checkpoint: Concord finding442; trusted execution receipts belong in `supervisor-audit` there. No campaign, full-suite, code-review or merge acceptance is claimed.
+- Its final documentation pass also corrects the Q1950 wording from the independent075 review, retaining uncertainty about direct-build reachability and exact native totals; see the rejected attempt below.
+
+## 075 Graveyard investigation
+- Rejected bounded Q1950 attempt; no production change or accepted-count increment. The independent reviewer rejected its reordered fixture as a proof of the alleged default-wave duplicate. Q1950 remains OPEN; coordinator `67bb09c2` assigns its canonical wording correction to076's documentation pass.
+- SDK reserved1cycle but executed0testcommands; terminal report failed the required array-of-strings `tests` schema. No reset/resume or supervisor fixture rescue. The unaccepted test draft was preserved in canonical `changes.diff`, SHA-256 `f2179c2b431605b7310b9801428448b3d4a4aa8dde57e0703a7f213b91faff07`.
+- Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-075-q1950-1b9628cefbec\run`; rejection/cleanup receipts and the hash-verified terminal report are in `supervisor-audit`. Owned checkout, branch, Git administration/ref/reflog removed:7800paths/52920551bytes/0links, no ignored files or native captures.
+
 ## 074 rat slab-chain selection
 - Accepted and merged locally at exact `285381661719e5be9246b614cf0ee25b3dc03277` onto `b0b1c9a4f666f7b54198f22fc7f59fc4c3b938fa`, after b47 APPROVE `c6cc6464-7dab-4e11-8493-75a3bcd2f863`; counter35. The SDK and independent source review accepted the slab subset and four named-constant assertion corrections; no old test changed. No push; the owner's three existing files and staged state were preserved.
 - Source checkpoint `70e04602064f8a621a0690bd9fd34d27719d1021`, tree `be8c48090d66911d04bae23f2633b3d2b53134b5`, is based on held master `b0b1c9a4f666f7b54198f22fc7f59fc4c3b938fa`. Hash/save669 and its pin are in [the ledger](../research/hash-versions.md#versions). [004BA0D0](../research/functions/004BA0D0.md) owns the slab-pick finding and remaining Q1885 room-list gap; caller confidence/status and helper ownership remain unchanged.
@@ -30,7 +41,7 @@
 - b47 Phase1 receipt `2a1acf3c` covers the fresh detached source build and clean campaign/replay runs; measured seed results and unchanged tuning are in [Level1 proof metadata](../../knowledge/playbooks/level1.yaml). This is not final merge approval. Receipt: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q074-campaign\campaign-receipt.json`, SHA-256 `b0fc9c1460c25ac85fd28043ce717687771e93057b62743b7cdc346340517656`.
 - Final b47 gates on `285381661`: build0/0; Simulation7290, AI1111, Presentation4416, Data577, Tools292, Convert227, Assets70, Core60, Oracle3/25skipped and Behavior926/5skipped passed; KB4191/0stale/1inheritedunverified; docs/diff clean. Post-campaign changes were documentation and proof metadata only.
 - Audit root: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-074-q1885-36d2ea0ba4b7\run`. Owned checkout, branch, Git administration/ref/reflog removed:9134 paths/192982624 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
-- Next allocated task:075/Q1950 Graveyard crypt redraws; schema-valid brief prepared, no runtime or checkout started.
+- Subsequent attempts: [075 investigation](#075-graveyard-investigation) rejected; [076/Q1501](#076-crate-completion-effects) is active.
 
 ## 073 lair first-slab ranking
 - Accepted and merged locally at exact `81367985c72e3100150e1d53e784875238dc4136` onto `500c5f09b98aaf337185c68a56f4303c1866345b`, after b47 APPROVE `0dc6ee7b-2480-4755-92b8-55a9d81927ec`; counter34. Source checkpoint `6561a2c35197aa659fd57240b04f4e9c4d6510e5`. No push; the owner's three existing files were preserved.
@@ -43,7 +54,7 @@
 - Runtime: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-073-q1824-7f69690fbcd2\run`; SDK provenance is `result.json` and the cycle receipts, protocol/stamp/documentation receipts are in `supervisor-audit`. Campaign: `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q073-campaign\campaign-receipt.json`, SHA-256 `5876609c2d504c53fcba3c836404435acac32af92184fe3890addf408f94e6f6`.
 - Final b47 gates on `81367985`: build0/0, Simulation7213, Behavior926/5skipped, Presentation4317, Tools292 and license3 passed; KB4190/0stale/1inheritedunverified; docs/diff clean. Fresh campaigns reproduced all three prior final hashes with byte-equal replays; b47 retained the existing proof metadata. Receipt: `scratchpad/q073r2-campaign/campaign-receipt.json` under the Claude runtime above.
 - Owned checkout/branch/Git admin/ref/reflog removed:9108 paths/192234642 bytes/0links, ignored only bin/obj; see `supervisor-audit/cleanup-receipt.json`.
-- Follow-up allocation: [075/Q1950](#074-rat-slab-chain-selection), pending its own native rebuild-count proof.
+- Current allocation: [076/Q1501](#076-crate-completion-effects).
 
 ## 072 finite-seam mining rounding
 - Accepted and merged locally at exact `a4651b2983edeee210f27c375173269ad222dc3f` onto `0bcdb8a4c`, after b47 APPROVE `082315d8-7e20-4fa1-9649-a4404cb5c1e0`; counter33. Clean source checkpoint `380fb73afa9bc56082129294c69583647076b9d3`. No push; the owner's three existing files were preserved.
@@ -342,8 +353,8 @@
 |072|pilot|Q941; [004BCA40](../research/functions/004BCA40.md)|candidate|
 |073|—|Q1824; [004E0470](../research/functions/004E0470.md)|accepted/merged after b47 approval; SDK accepted; harness repair reviewed; owned checkout removed; count34; [state](#073-lair-first-slab-ranking)|
 |074|—|Q1885; RatRules slab-selection subset|accepted/merged after b47 approval; owned checkout removed; count35; room-list remainder open; [state](#074-rat-slab-chain-selection)|
-|075|—|Q1950; [004EDFC0](../research/functions/004EDFC0.md)|allocated; brief prepared; native rebuild-count premise must be verified before an oracle or fix|
-|076|slice-12|Q1403; [00466F30](../research/functions/00466F30.md)|candidate|
+|075|—|Q1950; [004EDFC0](../research/functions/004EDFC0.md)|rejected bounded investigation; no production change; owned checkout removed; count35; [state](#075-graveyard-investigation)|
+|076|—|Q1501; [004F5240](../research/functions/004F5240.md)|active; ordinary-order baseline pending; no version reserved; count35; [state](#076-crate-completion-effects)|
 |077|slice-14|Q1515; [004BE090](../research/functions/004BE090.md)|candidate|
 |078|slice-26|Q1253; [00492320](../research/functions/00492320.md)|candidate|
 |079|pilot|Q946; [004C8620](../research/functions/004C8620.md)|reserved for coordinator minimap: PLAYER action 42 marked-slot arm only; remaining Q946 stays in the reservoir|
