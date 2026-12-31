@@ -109,9 +109,10 @@ at turn 1864 has floor word 3924 under `z` 4096.
   where native's word is stale under a stationary creature whose floor changed. Ours' `SpawnCreature`, hand drop
   and possession leave `PosZ` 0 relative, so on a floor below the ordinary one a creature is above its floor
   until gravity drops it; native z at those creation points is unread.
-- `PortalRules.CreateArrival` sets `PosZ` to `max(-Ordinary, RelativeAt)` and `LastPosZ` with it: absolute height
-  0 at a portal centre, as the constructor's setter leaves the zeroed creation point
-  ([portal-creature-action.md](portal-creature-action.md#the-scripted-call)).
+- `PortalRules.CreateArrival` initializes `PosZ` to `max(-Ordinary, RelativeAt)` and `LastPosZ` with it.
+  The current-height correction matches the zero-floor keeper Portal case; the constructor's two setter
+  phases and deferred Hero Portal previous-height gap Q2472 are in
+  [portal-creature-action.md](portal-creature-action.md#the-scripted-call).
 - `EggLaunchRules.FloorHeight` delegates to `FloorHeightRules`, so every caller gets the full function: eggs,
   `HeartSoundRules`, `ThingSoundRules`, `HandSystem`, `ImpSupplySystem`, `TortureSystem` and
   `TriggerExecutor`'s object z. The Heart's blow sound is now at z 0 at the Heart's centre.

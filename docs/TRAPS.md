@@ -1,4 +1,6 @@
 # Traps
+- If Concord cannot identify a Codex subagent, register its actual thread: `'{"session_id":"<CODEX_THREAD_ID>"}' | concord.cmd inbox register --provider codex --from-hook`; use the returned agent id.
+- A controller SQLite metadata-read disk I/O error can follow a passing cycle receipt and leave failed/errors[]; inspect controller.log and the receipt, then recover with official same-session resume within the existing budget. The cause is not established.
 - A short `ctx_execute` timeout can terminate `git commit` during hooks and leave `index.lock`; verify the owning Git processes and the lock's timestamp before retrying.
 
 - The obsolete `opencode-ai` package is V1; this adapter requires global V2 `@opencode/cli`: see [Qwen setup](../tools/qwen/README.md#prerequisites-and-setup).

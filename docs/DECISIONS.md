@@ -18927,13 +18927,14 @@ refreshed by `Thing_SetPosition` (`0x004B5020`) on every set. Capture: Level 5 W
 word 3584 (stepping down a bank), so native chicken 1441 retargets a turn after ours did; on the Level 3 native capture
 Fireflies (CanFly) stand at z == floor word in 1832 of 2358 samples, so native chickens react to fliers. The arrival:
 `Portal_CreateArrival` (`0x004DC9A0`) zeroes the creation point (`0x004DC9D6`-`0x004DC9E1`, z again at `0x004DCA3F`), sets x and
-y to the room centre plus `0x1800`, and `0x004B78D0` -> `0x004B7900` -> `0x004872A0` runs the position setter (`0x004872E6`),
-which raises only a z below the floor, then copies the position into `+0xF6`. So the arrival stands at max(0, floor), 0 at a
-portal centre (capture: joining creature 437 at z 0, floor 0). Ours left it a tile above; with the avoidance fix alone the replay
+y to the room centre plus `0x1800`. The constructor first copies raw Z on layer 2, then a later layer-0 setter clamps
+current Z to the floor; see record `004872A0` and portal-creature-action.md. The zero-floor keeper Portal capture
+(joining creature 437 at Z 0, floor 0) remains valid. Ours left it a tile above; with the avoidance fix alone the replay
 regressed to turn 1557, bird 122 ignoring it at 1508. STRONGLY INFERRED: read, re-derived by the reviewer; the capture agrees.
 
 **Decision.** `ChickenMovementRules` passes over a worker and a creature with `PosZ > FloorHeightRules.RelativeAt` at its point;
-the flying test is gone. `PortalRules.CreateArrival` sets `PosZ = max(-Ordinary, RelativeAt)` and `LastPosZ` with it. Evidence:
+the flying test is gone. `PortalRules.CreateArrival` sets `PosZ = max(-Ordinary, RelativeAt)` and `LastPosZ` with it;
+the current-height fix remains valid, while the Hero Portal previous-height discrepancy is deferred as Q2472 (low). Evidence:
 [hatchery-roaming.md](research/hatchery-roaming.md#4-implementation-boundary),
 [portal-creature-action.md](research/portal-creature-action.md#the-scripted-call).
 

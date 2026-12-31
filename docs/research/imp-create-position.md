@@ -176,7 +176,11 @@ the byte-sized gravity's vertical vector and clamps below-floor movement.
 At floor it runs the landing's 1-to-11 transition; existing 11 then enters 10.
 Every Create Imp cast now falls: bought, free, tile-only and heart-default casts
 fire the spell's shot and `ImpCreationRules.FromShot` makes the imp from the
-shot's death event (ADR-0630, ADR-0635). Receive Imps keeps its previous path. This is the stationary, non-flying worker subset, not general physics.
+shot's death event (ADR-0630, ADR-0635). Receive Imps enters the same state 214
+path at the managed zero floor: the native current Z is clamped to the floor
+(absolute, ordinarily 4096), the same level (Q1712; `SpecialSystem.GiveImps`
+calls `ImpCreationRules.Begin` and then sets both heights to zero). This is the
+stationary, non-flying worker subset, not general physics.
 At floor, `ImpCreationRules` requests effect 29 (Imp Birth Trail) at the landing
 point, as [0x00481750](functions/00481750.md) does; it is a Create Imp's only visual
 and an observation event, not state.
