@@ -1787,4 +1787,145 @@ public class HandTests
         Assert.True(PrisonRules.IsImprisoned(goblin));
         Assert.DoesNotContain(sink.Events, e => e.Kind == "prisoner_freed");
     }
+
+    // ---- a held pile is not on the floor (Q1522) ---------------------------
+
+    /// <summary>A third of a tile: the cell band of the point grid <c>PileCentre</c> uses for
+    /// its legacy piles and the store walk points (<c>0x00698C20</c>).</summary>
+    private const int CellBand = 0x555;
+
+    /// <summary>The height <c>0x0048F930</c> marks a scattered pile at (<c>0x0048F9BD</c>):
+    /// nonzero, so <c>HasPosition</c> holds and the fetch walks the point.</summary>
+    private const int ScatterHeight = 0x3000;
+
+    /// <summary>The state 27 take box, the imp's pile reach (<c>0x555</c>, <c>0x00466850</c>).</summary>
+    private const int PileReach = 0x555;
+
+    /// <summary>The point the body's route was requested for, in tile fixed point: the body
+    /// keeps it one sixteenth finer, the route request's unit (<c>pos &lt;&lt; 4</c> in
+    /// <c>WorldSteering.TryRouteTo</c>, stored by <c>RouteWindow.Load</c>).</summary>
+    private static FpPosition2 SelectedRoutePoint(CreatureState creature)
+    {
+        return new FpPosition2(new Fp32(creature.Body.PathTargetPos.X >> 4), new Fp32(creature.Body.PathTargetPos.Y >> 4));
+    }
+
+    /// <summary>
+    /// A pile on the claimed tile <paramref name="at"/>, at the centre of its
+    /// (<paramref name="column"/>, <paramref name="row"/>) cell: cell <c>k</c>'s centre is
+    /// <c>k × 0x555 + 0x555/2</c> sub-tiles in, the grid <c>PileCentre</c> and the store walk
+    /// points (<c>0x00698C20</c>) use. The pile keeps that point — the tile base plus the
+    /// sub-tile offset in tile fixed point, at the scatter's height mark (<c>0x0048F9BD</c>) —
+    /// so <c>PointOfFirstPile</c> walks to it.
+    /// </summary>
+    private static ObjectState PileOnTheRoomAt(
+        WorldState world, GameDatabase db, TilePos at, int column, int row, int amount)
+    {
+        Carve(world, at, Dk2TerrainFixture.ClaimedPath, Keeper);
+        ObjectState pile = FloorGold.Drop(world, db, Index(world, at), amount)!;
+        int centreX = (column * CellBand) + (CellBand / 2);
+        int centreY = (row * CellBand) + (CellBand / 2);
+        pile.PosX = (at.X * Fp32.One) + centreX;
+        pile.PosY = (at.Y * Fp32.One) + centreY;
+        pile.PosZ = ScatterHeight;
+        return pile;
+    }
+
+    /// <summary>
+    /// Q1522: two piles on one tile, the first (in world order) in the keeper's
+    /// hand. DK2's search walks the tile's thing list, which a lifted pile has
+    /// left (<c>0x004BC6CE</c>), so the fetch walks the second pile's point
+    /// (<c>0x0046B6D0</c>) and state 27 takes only what is still on the floor
+    /// (<c>0x00466850</c>): the held pile keeps its full amount, the imp carries
+    /// the second pile and nothing else.
+    /// </summary>
+    [Fact]
+    public void AnImpFetchesTheLoosePileWhenTheFirstPileOnTheTileIsHeld()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Floor);
+        var tile = new TilePos(1, 1);
+        ObjectState first = PileOnTheRoomAt(world, db, tile, column: 0, row: 0, amount: 500);
+        ObjectState second = PileOnTheRoomAt(world, db, tile, column: 2, row: 2, amount: 700);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, first.Id)));
+        Assert.True(first.InHand);
+
+        for (int i = 0; i < 200 && !sink.Events.Any(e => e.Kind == "fetch_taken"); i++)
+        {
+            sim.Tick();
+        }
+        Assert.Contains(sink.Events, e => e.Kind == "fetch_taken");
+
+        // The route's point is chosen by PointOfFirstPile at fetch time: with the
+        // held pile out of the tile's list it must be the loose pile's point.
+        // Read before the imp moves, because the in-passing take (which already
+        // skips held piles) would otherwise fill the hands and mask a wrong
+        // destination.
+        FpPosition2 walked = SelectedRoutePoint(imp);
+        Assert.True(Math.Abs(walked.X.Raw - second.PosX) < PileReach
+            && Math.Abs(walked.Y.Raw - second.PosY) < PileReach, "the fetch walks the loose pile's point");
+        Assert.True(Math.Abs(walked.X.Raw - first.PosX) >= PileReach
+            || Math.Abs(walked.Y.Raw - first.PosY) >= PileReach, "the fetch does not walk the held pile's point");
+
+        for (int i = 0; i < 200 && imp.GoldHeld == 0; i++)
+        {
+            sim.Tick();
+        }
+
+        Assert.True(first.InHand, "the held pile must stay in the hand");
+        Assert.Equal(500, first.GoldHeld);   // the held pile keeps its full amount
+        Assert.Equal(0, second.GoldHeld);    // the imp took the loose pile
+        Assert.Equal(700, imp.GoldHeld);     // and carries exactly its amount
+    }
+
+    /// <summary>
+    /// Q1522: the imp is already on its way to the pile when the keeper lifts it
+    /// with the hand. The lifted pile has left the tile's list, so the take
+    /// (<c>0x00466850</c>) finds nothing on the floor: the imp arrives and takes
+    /// 0, and the held pile keeps its full amount.
+    /// </summary>
+    [Fact]
+    public void AnImpWalkingToAPileTheKeeperLiftsMidwalkTakesNothing()
+    {
+        GameDatabase db = Db;
+        WorldState world = World(db);
+        CreatureState imp = world.SpawnCreature(db, ImpId, Keeper, Floor);
+        ObjectState pile = PileOnTheRoomAt(world, db, new TilePos(1, 1), column: 1, row: 1, amount: 500);
+        var sink = new ListEventSink();
+        GameSimulation sim = Simulation(db, world, sink);
+
+        for (int i = 0; i < 200 && !sink.Events.Any(e => e.Kind == "fetch_taken"); i++)
+        {
+            sim.Tick();
+        }
+        Assert.Contains(sink.Events, e => e.Kind == "fetch_taken");
+
+        // The premise, in the in-flight state: the route is planned toward the
+        // pile's point, the imp is not yet on its tile, and its hands are empty.
+        FpPosition2 walked = SelectedRoutePoint(imp);
+        Assert.True(Math.Abs(walked.X.Raw - pile.PosX) < PileReach
+            && Math.Abs(walked.Y.Raw - pile.PosY) < PileReach, "the fetch walks the pile's point");
+        Assert.True(imp.HasRoute, "the imp is walking the fetch");
+        Assert.NotEqual(new TilePos(1, 1), imp.Tile);
+        Assert.Equal(0, imp.GoldHeld);
+
+        // Still on the road: the keeper lifts the pile with the hand. The hand
+        // runs before the imp's first step this tick, so no in-passing take.
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, pile.Id)));
+        Assert.True(pile.InHand);
+
+        for (int i = 0; i < 200 && !sink.Events.Any(e => e.Kind == "gold_picked_up"); i++)
+        {
+            sim.Tick();
+        }
+        SimEvent pickup = Assert.Single(sink.Events, e => e.Kind == "gold_picked_up");
+        Assert.Contains("amount=0", pickup.Detail);
+
+        Assert.True(pile.InHand, "the pile stays in the hand");
+        Assert.Equal(500, pile.GoldHeld);    // the held pile keeps its full amount
+        Assert.Equal(0, imp.GoldHeld);
+    }
 }

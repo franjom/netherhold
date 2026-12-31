@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -259,6 +260,43 @@ public sealed class FloorGoldTests
         Assert.Equal(0, GoldStore.Total(world, Keeper));
         Assert.Equal(2500, FloorGold.Total(world, db));
         Assert.Equal(PlayerIds.Neutral, world.Objects[0].OwnerPlayerId);
+    }
+
+    /// <summary>
+    /// Q1522: a pile the keeper has lifted leaves the tile's thing list in DK2
+    /// (<c>0x004BC6CE</c>), and the imp's search (<c>0x0046B6D0</c>) and take
+    /// (<c>0x00466850</c>) look through that list only. A held pile is not on
+    /// the floor: <see cref="FloorGold.OnTile"/> and <see cref="FloorGold.PilesOn"/>
+    /// both exclude it, and putting it down puts it back on both.
+    /// </summary>
+    [Fact]
+    public void ATileWhoseOnlyPileIsInTheHandHasNoFloorGold_AndTheDropPutsItBack()
+    {
+        (WorldState world, GameDatabase db) = Empty();
+        ref TileState tile = ref world.Tile(1, 1);
+        tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+        tile.OwnerPlayerId = Keeper;
+        int index = (1 * world.Width) + 1;
+        ObjectState pile = FloorGold.Drop(world, db, index, 2500)!;
+
+        var sim = new GameSimulation(db, world, new SimRandom(7), [new HandSystem()]);
+        sim.Tick(InputFrame.Of(new PickUpObjectCommand(Keeper, pile.Id)));
+        Assert.True(pile.InHand);
+
+        // While it is held, the tile holds no floor gold at all.
+        Assert.Equal(0, FloorGold.OnTile(world, db, index));
+        var onTheFloor = new List<ObjectState>();
+        FloorGold.PilesOn(world, db, index, onTheFloor);
+        Assert.Empty(onTheFloor);
+
+        sim.Tick(InputFrame.Of(new DropCommand(Keeper, new TilePos(1, 1))));
+        Assert.False(pile.InHand);
+
+        // The drop puts it back on the tile.
+        Assert.Equal(2500, FloorGold.OnTile(world, db, index));
+        var backOnTheFloor = new List<ObjectState>();
+        FloorGold.PilesOn(world, db, index, backOnTheFloor);
+        Assert.Same(pile, Assert.Single(backOnTheFloor));
     }
 
     /// <summary>

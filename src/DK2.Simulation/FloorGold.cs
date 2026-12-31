@@ -87,7 +87,8 @@ public static class FloorGold
         return IsPile(database, pile) && pile.GoldHeld <= MaxPile(database);
     }
 
-    /// <summary>Every pile standing on one tile, appended to <paramref name="into"/>.</summary>
+    /// <summary>Every pile standing on one tile, appended to <paramref name="into"/>. One in a hand has left the
+    /// tile's list (<c>0x004BC6CE</c>).</summary>
     public static void PilesOn(
         WorldState world, GameDatabase database, int tileIndex, List<ObjectState> into)
     {
@@ -103,7 +104,7 @@ public static class FloorGold
 
         foreach (ObjectState instance in world.Objects)
         {
-            if (instance.TileIndex == tileIndex && IsPile(database, instance))
+            if (instance.TileIndex == tileIndex && !instance.InHand && IsPile(database, instance))
             {
                 into.Add(instance);
             }
@@ -121,7 +122,7 @@ public static class FloorGold
         int total = 0;
         foreach (ObjectState instance in world.Objects)
         {
-            if (instance.TileIndex == tileIndex && IsPile(database, instance))
+            if (instance.TileIndex == tileIndex && !instance.InHand && IsPile(database, instance))
             {
                 total += instance.GoldHeld;
             }

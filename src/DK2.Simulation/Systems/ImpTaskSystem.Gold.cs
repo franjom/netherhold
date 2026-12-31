@@ -162,7 +162,7 @@ public sealed partial class ImpTaskSystem
         WorldState world = context.World;
         foreach (ObjectState pile in world.Objects)
         {
-            if (pile.TileIndex == tileIndex && FloorGold.IsPile(context.Database, pile)
+            if (pile.TileIndex == tileIndex && !pile.InHand && FloorGold.IsPile(context.Database, pile)
                 && pile.OwnerPlayerId == PlayerIds.Neutral)
             {
                 return PileCentre(world, pile);
