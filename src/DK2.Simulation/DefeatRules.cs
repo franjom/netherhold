@@ -200,6 +200,7 @@ public static class DefeatRules
             if (state.LeavingDungeon
                 ? state.Dk2StateId is (>= LeavingRules.ChoosingState and <= LeavingRules.SackedState) or Systems.StateShadow.TravelToPoint
                     or Systems.StateShadow.TravelToRoom or ImpStates.Wandering
+                    || (state.Dk2StateId == PortalRules.JoiningState && FightRules.ActionIsRunning(state, creature, context.Tick))   // 0x004DADA1
                 : state.Dk2StateId == PortalRules.JoiningState)
             {
                 continue;
