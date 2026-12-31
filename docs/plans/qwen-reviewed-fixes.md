@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **40/100**. Earlier Q2134 is not counted.
+- Merged: **41/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -25,13 +25,14 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 083 victory without a body
-- Q1826 SDK accepted after2cycles; independent core reviewer approved source/native reading and the frozen original-test assumptions. Hash/save676 checkpoint `378822778e0f5078f6ff4ca1595f2270c7f1fcd0`, tree `a863a30b0a4c7b3b78d0733a3a338aecab808991`, atop held master `8af6c6fdab76216b4bf58c8b0d76302284a1b49c`. Final b47 APPROVE and merge remain pending; count40/100.
+- Q1826 SDK accepted after2cycles; independent core reviewer approved source/native reading and the frozen original-test assumptions. Hash/save676 checkpoint `378822778e0f5078f6ff4ca1595f2270c7f1fcd0`, tree `a863a30b0a4c7b3b78d0733a3a338aecab808991`, atop held master `8af6c6fdab76216b4bf58c8b0d76302284a1b49c`. Final b47 APPROVE `8cda214e-d655-4a87-9a84-90f243affd87` accepted exact `4021a84387fc08b16bc9e3b0393d79dfc3c434e9`, tree `f17d92f9cae1f14eb7f35928e2f50ea93c8daa34`; fast-forward merged locally, no push; count41/100.
 - Frozen CombatApproachTests SHA-256 `0102afdcc326bafb68bed80160cf504543f3f764f9fe539127971f37c58b14f6`: original24cases,23pass/1genuine assertion red (expected NotCelebrating, actual Celebrating547). Setup, timing and other tests were unchanged. Cycle1 established the failing baseline; cycle2 fixed SDK24Combat/3sharedBehavior/4style/3license passed; supervisor matched676 passed25Combat/pin,3sharedBehavior,4style,3license;7654input hashes stayed stable. Pre675 pin/journal probes were unchanged; the676 pin is in [the ledger](../research/hash-versions.md#versions).
 - b47 full-run receipt `73610803-7c58-4d66-8408-a6bb208cc06a` is evidence, not approval: build0warnings/0errors; Simulation7401, AI1111, Presentation4468, Data577, Tools293, Convert227, Assets70, Core60 passed; Oracle3pass/25skip; Behavior931pass/1expected stale675-proof-metadata failure (`PlaybookFileTests.TheCommittedAvailableSectionsAreWhatTheLevelsGenerateNow`)/5skip. Clean before/after; Level1 player3 seeds1-3 Completed/Won/ReachedPickup with byte-equal replays. Exact outcomes and unchanged tuning800 are in [proof metadata](../../knowledge/playbooks/level1.yaml).
 - Canonical runtime `C:\Users\franj\AppData\Local\Temp\qwen-batch100-083-q1826-54bee1cfa1ff\run`; its `supervisor-audit/verified-campaign-receipt.json` points to `C:\Users\franj\AppData\Local\Temp\claude\s\033188518265\scratchpad\q083-campaign\campaign-receipt.json`, SHA-256 `bdf72c2e32b69f24c8baf044c18e6a5eeaa7c7be6879430f2fc0e3a2e5790823`.
 - Independent renewal sheet `supervisor-audit/reviewer-renewal-378822778.txt`, SHA-256 `2529461dc4ebde99a7f4d5c9e91a8efb349b21d6513e89eb4d35ce4702afe7d9`, applied once after the full-run receipt:3records, all not-ok,10retained gap lines. Seven implements entries across five files compared from `c2ea58853`; only VictoryRules changed. [00460FE0](../research/functions/00460FE0.md) retains Q1827/Q1828; Q400's remaining half-tile approximation belongs to [00461130](../research/functions/00461130.md). No confidence or whole-function coverage upgrade.
 - Separate protocol renewal `supervisor-audit/reviewer-protocol-renewal-378822778.txt`, SHA-256 `fcce8f42a5bdd5671a08c0aba0abad44528f7bb682e318e30e590ff77ea77c55`, applied once:4records,1ok/3not-ok,20retained gap lines. Twelve implements entries across nine files compared from `7bbc794344a796a423da6e60dbd3e541f6bf5735`; only GameSimulation.HashVersion675-to-676 changed. Both sheets total7records,1ok/6not-ok,30gap lines.
-- Pending: b47 final metadata/delta review,23PlaybookFile/WatchedPlayer tests and Tools suite, gates and explicit exact-head APPROVE. Main remains held at676. Q1943 stays unselected.
+- Final delta approved: build0warnings/0errors,23PlaybookFile/WatchedPlayer tests and293Tools tests passed; docs/KB4194no findings(stale0/unverified1)/diff clean. The full-run receipt carried because source/tests/tools/data stayed unchanged. Q1943 stays unselected.
+- Owned merged checkout, branch and Git administration/ref/reflog removed:9153paths/193849591bytes,1106ignored build files,0links/0native captures. Canonical runtime receipts remain; owner bytes/index preserved.
 
 ## 082 Guard Post selection
 - Rejected as stalled; no production implementation or test execution. Cycle1 reserved validation but ran0commands; the partial51-line GuardPostTests change is unvalidated. Coordinator assignment `07037e73` hands Q1574 to the fixer; count40/100, Q1560 remains unselected.
@@ -419,7 +420,7 @@
 |080|—|Q1480/Q1852/Q1959; payday/Combat Pit/lava|rejected3/3 tests-only; owned checkout removed; fixer owns all three; count40; [state](#080-payday-pit-and-lava-baseline)|
 |081|—|Q1573; [00462D00](../research/functions/00462D00.md)|rejected3/3; fixer owns rule; owned checkout removed; count40; [state](#081-guard-patrol-counter)|
 |082|—|Q1574; [00463190](../research/functions/00463190.md)|rejected stalled; partial tests unvalidated; fixer owns rule; owned checkout removed; count40; [state](#082-guard-post-selection)|
-|083|676|Q1826; [00460FE0](../research/functions/00460FE0.md)|SDK/core accepted; full-run receipt received; final APPROVE/merge pending; count40; [state](#083-victory-without-a-body)|
+|083|676|Q1826; [00460FE0](../research/functions/00460FE0.md)|accepted/merged after b47 approval; owned checkout removed; count41; [state](#083-victory-without-a-body)|
 |084|slice-26|Q2078; [00568E30](../research/functions/00568E30.md)|candidate|
 |085|slice-07|Q1201; [00473F80](../research/functions/00473F80.md)|candidate|
 |086|slice-20|Q1828; [00461130](../research/functions/00461130.md)|candidate|
