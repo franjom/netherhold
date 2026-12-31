@@ -24,6 +24,12 @@
 - Commit subject explicitly marks Qwen ordinal and question; body identifies slice, binary address, named tests and supervisor corrections, within15 lines.
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
+## 081 Guard patrol counter
+- Rejected3/3, no merge or version request; count40/100. Cycle1 used a blocked checkpoint report and ran no commands. Cycle2 established the original baseline:27Guard tests,25pass/2intended reds (expected10, actual4). Cycle3 passed26/27: the new corner-arrival timing assertion expected0, actual3; the unchanged-tile scan Fact passed. Later shared/style/license commands did not run.
+- Frozen test SHA-256 `89fde05c8d2535d05696869d43b6d6a6088df88ed61974a57874daba7a0324ca` stayed unchanged. Canonical runtime `C:\Users\franj\AppData\Local\Temp\qwen-batch100-081-q1573-fab28ddcc4cb\run` retains the unaccepted patch and cycle receipts; patch SHA-256 `9691e9484ca1899037330ca855eedcb4f412630cd03c3528c95b557713d5a5e4`. No fixture rescue, extra cycle or retry under another ordinal.
+- Coordinator `c452cf54-4306-4aa3-9856-037713570b94` assigns Q1573 to the fixer. Owned checkout, branch and Git administration/ref/reflog removed:8286paths/88192267bytes,379ignored files,0links/0native captures. Worker child closedv2 before final validation; no orphan editing claim.
+- Owner instructed continuation; next is Q1574 alone in082. Coordinator `e2e682fe-e2fd-4532-a694-4a96fd771407` relays authorization to hand failed/stalled tasks to the fixer and nominate another without waiting. Existing cycle cap and designated review approval remain.
+
 ## 080 payday, pit and lava baseline
 - SDK rejected after3/3 cycles; no production implementation, accepted count40/100. Cycles1/2 Simulation did not compile (IDE0007 then IDE0008); Water each ran6pass/1intended red. Cycle3 ran Simulation62pass/2intended reds and Water6pass/1intended red. The required original-rule baseline was established only after the budget was exhausted; no reset, extra validation or retry under another ordinal.
 - Canonical runtime `C:\Users\franj\AppData\Local\Temp\qwen-batch100-080-rules-f49bc1e5d5fa\run` retains `changes.diff`, `result.json` and all cycle receipts. Patch SHA-256 `43303a41b1b6461bdbf3b6be138bd27bc7485515180a6367d9beffb3b47a4b06`; only the three test files changed against base `041f87d512f72a2214e978a438b7fde6d6d12807`.
@@ -398,8 +404,8 @@
 |078|672|Q1814; [004A55F0](../research/functions/004A55F0.md)|accepted/merged after b47 approval; owned checkout removed; count38; [state](#078-held-creature-door-opening)|
 |079|673|Q1651/Q1652; Temple sacrifice only|accepted/merged after b47 approval; owned checkout removed; count40; [state](#079-temple-sacrifice-cleanup)|
 |080|—|Q1480/Q1852/Q1959; payday/Combat Pit/lava|rejected3/3 tests-only; owned checkout removed; fixer owns all three; count40; [state](#080-payday-pit-and-lava-baseline)|
-|081|—|Q1573; [00462D00](../research/functions/00462D00.md)|coordinator-assigned Guard patrol counter; preparing; Q1342 remains an unselected candidate|
-|082|slice-16|Q1560; [004C53F0](../research/functions/004C53F0.md)|candidate|
+|081|—|Q1573; [00462D00](../research/functions/00462D00.md)|rejected3/3; fixer owns rule; owned checkout removed; count40; [state](#081-guard-patrol-counter)|
+|082|—|Q1574; [00463190](../research/functions/00463190.md)|active tests-only; newest-first Guard Post selection; Q1560 remains unselected|
 |083|slice-23|Q1943; [005146B0](../research/functions/005146B0.md)|candidate|
 |084|slice-26|Q2078; [00568E30](../research/functions/00568E30.md)|candidate|
 |085|slice-07|Q1201; [00473F80](../research/functions/00473F80.md)|candidate|
