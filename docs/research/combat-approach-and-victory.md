@@ -146,7 +146,10 @@ eligible live entry whose fixed-point squared distance is strictly below
 `0x2000`. It calls `0x00471890(body position, 259, 0)` and, on success, stores
 the body's tag at `state+0xA7`. This branch **does** use the generic
 route-and-enter helper: the creature travels in state 6 and resumes in state
-259.
+259. With no eligible body in reach, or with the route refused, the branch
+returns 0 (`0x004610B0`-`0x004610B2` and `0x004610C6`-`0x004610C8`, both to
+`0x0046111A`) and the dispatcher enters state 1, idle
+(`0x004772AC`-`0x004772B7`).
 
 ## 6. Arrival at the body (state 259, `0x00461130`)
 
@@ -235,7 +238,9 @@ behind a moving target (§2—§3). `spFighting` (`CombatSystem.Fight`) enters i
 and runs the tick it hands back. `VictoryRules`: the death leaves the `0xF` nibble
 (`TargetDied`); only a failed `SelectAVictim` reaches the victory arm (ADR-0592), which celebrates in `Celebrating` (state 260) or, for
 `NeedBodyForFightIdle`, walks to the nearest corpse strictly within `0x2000` squared
-(`GoingToBody`, state 259) and celebrates there; the celebrant is attackable, does not scan
+(`GoingToBody`, state 259) and celebrates there. Failed body selection or routing now
+ends in state 1, idle (Q1826, hash676); the 0xF attack nibble is retained. The
+celebrant is attackable, does not scan
 and does not turn on a blow (§5—§7). On state ids (ADR-0208): the fight is 199, the walk
 to a body state 6 resuming 259, the celebration 260, then state 1.
 
