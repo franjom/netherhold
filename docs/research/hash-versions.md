@@ -19,6 +19,9 @@ new field is omitted from hashing. State absent from its fixture needs separate
 sensitivity tests (`PlayerMessageTests`); snapshot round trips cannot prove coverage.
 ## Versions
 
+**671** - `0xD933D422313EA0E2`. FormatVersion also 671. Qwen077/Q1532/Q1531: type39 area creature counts exclude held creatures and corpses; dying creatures still count ([004B0620](functions/004B0620.md)). With the fix at version670, the 500-tick pin and recorded Level1 journal still matched their prior hashes; those probes change only with the version bump. Saves and journals from 670 are refused.
+
+
 **670** - `0x731B53E216B78807`. FormatVersion also 670. Possession: a store's gold can be taken (Q1504, [00514830](functions/00514830.md)); a free-aim shot ends past its range (Q1101, [004AB180](functions/004AB180.md)); a Giant or Bile Demon carries and throws its keeper's workers and a book (Q2241, [possession-carry-and-throw.md](possession-carry-and-throw.md)); trigger action 21 possesses its creature (Q1051, [0049AC80](functions/0049AC80.md)); the possessed creature's influence is renewed at its own update (Q1512, [004BFD00](functions/004BFD00.md)). An Imp carrying a body walks its route to the end. New hashed fields: a shot's `Range`, `RangeOriginX`, `RangeOriginY`; the player's `PossessionCarriedId`, `PossessionHoldsBook`; a creature's `PossessionThrown` and five `Throw*` fields. Saves and journals from 669 are refused.
 
 **669** - `0xBFF1E86E152B42C8`. FormatVersion also 669. Qwen074/Q1885 slab subset: a rat uses the drawn index along its Prison slab chain, preserving the draw count and bound; Prison room-list selection remains open ([004BA0D0](functions/004BA0D0.md)). Saves and journals from 668 are refused.

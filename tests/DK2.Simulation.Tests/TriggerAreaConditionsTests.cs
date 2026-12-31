@@ -220,6 +220,59 @@ public class TriggerAreaConditionsTests
         Assert.Equal(1, state.Read(Marker));
     }
 
+    /// <summary>A creature in a keeper's hand is out of the dungeon, and DK2 takes it off
+    /// the tile's thing list at the pick-up (0x004BC687), so it is not there to be counted
+    /// — even though ours still remembers the tile it was lifted from (Q1532).</summary>
+    [Fact]
+    public void Type39DoesNotCountACreatureHeldInAHand()
+    {
+        TriggerState state = RunThings(
+            thingType: 0, player: 0, typeId: 0, expected: 0,
+            world =>
+            {
+                GameDatabase db = Dk2TerrainFixture.Database();
+                CreatureState creature = world.SpawnCreature(db, GoblinId, 1, new TilePos(5, 5));
+                creature.InHand = true;
+            });
+
+        Assert.Equal(1, state.Read(Marker));
+    }
+
+    /// <summary>A dead creature leaves its tile's thing list in DK2 (0x0048846F) and its
+    /// body is class 6, which the class test refuses, so a body lying in the rectangle
+    /// does not count as a creature (Q1531).</summary>
+    [Fact]
+    public void Type39DoesNotCountADeadBody()
+    {
+        TriggerState state = RunThings(
+            thingType: 0, player: 0, typeId: 0, expected: 0,
+            world =>
+            {
+                GameDatabase db = Dk2TerrainFixture.Database();
+                CreatureState creature = world.SpawnCreature(db, GoblinId, 1, new TilePos(5, 5));
+                StatePlacement.As(creature, CreatureActivity.Dead);
+            });
+
+        Assert.Equal(1, state.Read(Marker));
+    }
+
+    /// <summary>The control beside the body: the collapsed, rescuable window comes before
+    /// the body, so a dying creature still counts where it lies.</summary>
+    [Fact]
+    public void Type39CountsADyingCreature()
+    {
+        TriggerState state = RunThings(
+            thingType: 0, player: 0, typeId: 0, expected: 1,
+            world =>
+            {
+                GameDatabase db = Dk2TerrainFixture.Database();
+                CreatureState creature = world.SpawnCreature(db, GoblinId, 1, new TilePos(5, 5));
+                StatePlacement.Place(creature, CreatureDeathRules.DyingState);
+            });
+
+        Assert.Equal(1, state.Read(Marker));
+    }
+
     private const byte ImpId = Dk2TerrainFixture.ImpCreatureId;
     private const byte GoblinId = 7;
 

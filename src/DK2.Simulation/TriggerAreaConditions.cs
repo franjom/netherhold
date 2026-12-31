@@ -149,10 +149,10 @@ public static class TriggerAreaConditions
     /// <c>FUN_004B0620</c> with the predicate <c>FUN_004B0A80</c>, behind type 39. The
     /// largest condition block in the corpus at 183 records.</summary>
     /// <remarks>
-    /// <para>Rule: <paramref name="thingType"/> <b>6 counts objects and anything else
-    /// counts creatures</b>, and the predicate then reads the creature's or the object's
-    /// own type id. Zero means "any" on both other axes. DK2 walks each tile's thing list,
-    /// so a held object is not there to count.</para>
+    /// <para>Rule: <paramref name="thingType"/> <b>6 counts objects and anything else counts
+    /// creatures</b>, and the predicate then reads the creature's or the object's own type id;
+    /// zero means "any" on both other axes. DK2 walks each tile's thing list, so a held object,
+    /// a held creature (0x004BC687) or a corpse (0x0048846F) is not there; a dying creature still counts.</para>
     /// <para>The player is matched against <c>Number</c> (<c>+0x10FC</c>), not the
     /// <c>TagId</c> that pairs a player with its root; ours has one id for both
     /// (Q271).</para>
@@ -168,7 +168,8 @@ public static class TriggerAreaConditions
                 ? world.Objects.Count(o =>
                     !o.InHand && o.TileIndex == index && Matches(o.OwnerPlayerId, o.ObjectTypeId))
                 : world.Creatures.Count(c =>
-                    c.Tile == pos && Matches(c.OwnerPlayerId, c.CreatureTypeId));
+                    !c.InHand && !CreatureDeathRules.IsCorpse(c) && c.Tile == pos
+                    && Matches(c.OwnerPlayerId, c.CreatureTypeId));
         }
 
         return count;
