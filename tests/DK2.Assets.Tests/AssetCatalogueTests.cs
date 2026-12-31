@@ -268,7 +268,7 @@ public class AssetCatalogueTests
     /// <summary>
     /// Every object definition gets a mesh, and beyond it only the arts the view switches
     /// to by state: Gold Pile 1's two urns, the Book Case's three variants,
-    /// and Chicken Eat/Scared clips.
+    /// Chicken Eat/Scared clips, and the Chicken's and the Call to Arms flag's art in the hand.
     /// </summary>
     [InstallFact]
     public void EveryObjectInTheDatabaseGetsAMeshAndOnlyTheArtsTheViewSwitchesTo()
@@ -278,8 +278,13 @@ public class AssetCatalogueTests
 
         var keys = AssetCatalogue.ForObjects(database).ToList();
 
-        Assert.Equal(database.Objects.Count + 17, keys.Count);
-        Assert.Equal(162, keys.Count);
+        Assert.Equal(database.Objects.Count + 19, keys.Count);
+        Assert.Equal(164, keys.Count);
+        Assert.Equal(
+            ["Call To Arms", "Chicken"],
+            database.Objects
+                .Where(o => AssetCatalogue.ObjectArtSlots(o.Key).Contains(AssetCatalogue.HeldSlot))
+                .Select(o => o.Value.Name).Order(StringComparer.Ordinal));
         Assert.All(keys, k => Assert.Equal(AssetKind.Mesh, k.Kind));
 
         // And they are in the whole-database listing, or a converter would
