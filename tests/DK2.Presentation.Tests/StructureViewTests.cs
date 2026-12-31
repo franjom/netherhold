@@ -67,7 +67,7 @@ public sealed class StructureViewTests
         GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         string[] keys = [.. AssetCatalogue.ForDatabase(database).Select(value => value.Key)];
         Assert.Equal(database.Doors.Count * 3, keys.Count(value => value.StartsWith("door.")));
-        Assert.Equal(database.Traps.Count, keys.Count(value => value.StartsWith("trap.")));
+        Assert.Equal(database.Traps.Count * 2, keys.Count(value => value.StartsWith("trap.")));
     }
 
     [InstallFact]

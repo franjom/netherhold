@@ -59,6 +59,18 @@ public readonly record struct StructureView(StructureId Id, TilePos Tile, Player
 
     public AssetRef LockMesh { get; init; }
 
+    /// <summary>A trap's art plays when it is a clip, over and over (<c>0x004A8CCE</c>); a door stands at its clip's end.</summary>
+    public bool PlaysAnimation
+    {
+        get
+        {
+            return Id.Kind == StructureKind.Trap;
+        }
+    }
+
+    /// <summary>The turn the shown art was installed in (<see cref="TrapFiringClip"/>), if a shot has changed it.</summary>
+    public GameTick? AnimationStartedAt { get; init; }
+
     /// <summary>The model's RenderInfo tint, one value for all three channels, added to every vertex's
     /// light before the point lights (<c>0x00583120</c> stores it x255 at draw <c>+0x40</c>;
     /// <c>0x005836A0</c> starts each vertex there). A built door carries <see cref="WorldView.BuiltDoorTint"/>
@@ -123,15 +135,18 @@ public sealed partial class WorldView
                 continue;
             }
 
+            (bool firing, GameTick? installed) = _trapFiring.Shown(world, trap, definition);
             yield return new StructureView(new StructureId(StructureKind.Trap, trap.Id), tile,
-                new PlayerId(trap.PlayerId), AssetRef.ForTrap(definition.Name), trap.Heading,
-                trap.UnderConstruction, FloorHeight(world, tile.X, tile.Y))
+                new PlayerId(trap.PlayerId), firing ? AssetRef.ForTrapFiring(definition.Name) : AssetRef.ForTrap(definition.Name),
+                trap.Heading, trap.UnderConstruction, FloorHeight(world, tile.X, tile.Y))
             {
+                AnimationStartedAt = installed,
                 Plan = trap.UnderConstruction ? PlanTint(world, StructureKind.Trap, new PlayerId(trap.PlayerId)) : BlueprintTint.None,
             };
         }
     }
 
+    private readonly TrapFiringClip _trapFiring = new TrapFiringClip();
     private WorldState? _planWorkshopWorld;
     private long _planWorkshopTick = -1;
     private PlayerId _planWorkshopPlayer;

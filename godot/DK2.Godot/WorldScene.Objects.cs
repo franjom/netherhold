@@ -263,6 +263,13 @@ public partial class WorldScene
         _structureViews[id] = structure;
         slot.Place(new NVector3(structure.PosX / (float)Fp32.One, structure.Height / (float)Fp32.One, -structure.PosY / (float)Fp32.One),
             new RenderEuler(MeshOrientation.Heading(structure.MeshYaw), 0f, 0f), Vector3.One);
+        if (structure.PlaysAnimation && ClipSetFor(mesh) is ClipSet set)
+        {
+            slot.Animation = new AnimatedModel(slot);
+            slot.Animation.Player.Configure(set.Clips, set.Templates, set.Timing, loop: true,
+                AnimationClipRequest.StartSeconds(structure.AnimationStartedAt, _frame.DrawSeconds));
+        }
+
         slot.ApplyLooks();
         // The door's lock, at the door's own place and turn, with its plain materials.
         if (!structure.LockMesh.IsEmpty && _art != null && _art.TryResolve(structure.LockMesh, out ResolvedAsset lockAsset)
@@ -432,6 +439,11 @@ public partial class WorldScene
     {
         _drawn = null;
         Mark(DrawPhase.Creatures);
+        foreach (KeyValuePair<StructureId, ModelSlot> structure in _structures)
+        {
+            structure.Value.Animation?.Player.Draw(_frame.DrawSeconds);
+        }
+
         foreach (KeyValuePair<int, ModelSlot> entry in _objects)
         {
             ModelSlot slot = entry.Value;

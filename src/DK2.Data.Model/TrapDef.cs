@@ -75,6 +75,16 @@ public sealed record TrapDef
     /// <c>Gui\Moods\...</c>; empty when the record has none.</summary>
     public string StatusIcon { get; init; } = string.Empty;
 
+    /// <summary>The fifth art resource (record offset 0x170, runtime <c>def+0x51</c>), which a shot installs
+    /// (<c>0x004A8314</c>): its type, 6 for an animated mesh.</summary>
+    public byte FiringArtType { get; init; }
+
+    /// <summary>An animated firing mesh's frame count; other types keep other data there.</summary>
+    public ushort FiringFrames { get; init; }
+
+    /// <summary>Its frames a second.</summary>
+    public ushort FiringFramesPerSecond { get; init; }
+
     /// <summary>The sound category every sound of this trap is requested in: the 32-byte name at record offset
     /// <c>0x20F</c> (<c>TRAP_GAS</c> ...), runtime <c>def+0xB0</c> (loader <c>0x004AA440</c>). Empty for the Magic Door and
     /// the spare door, which have none.</summary>

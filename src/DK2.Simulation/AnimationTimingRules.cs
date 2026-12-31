@@ -257,6 +257,12 @@ public static class AnimationTimingRules
         }
     }
 
+    /// <summary>A clip's phase step an update, of 0x1000 (<c>0x004B41E0</c>).</summary>
+    public static int ClipStep(int frames, int framesPerSecond)
+    {
+        return AdvanceRate(Duration(frames, framesPerSecond));
+    }
+
     internal static int Duration(int frames, int framesPerSecond)
     {
         return checked((int)(((long)frames * One) / framesPerSecond));

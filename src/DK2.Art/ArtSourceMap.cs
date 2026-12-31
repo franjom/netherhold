@@ -402,6 +402,9 @@ public static class ArtSourceMap
             var reference = AssetRef.ForTrap(trap.Name);
             entries.Add(art.Traps.TryGetValue(trap.TrapId, out IReadOnlyList<Dk2ArtResource>? resources)
                 ? Model(reference, resources[0], "trap model") : Missing(reference, NoArtRecord("trap", trap.TrapId)));
+            var firing = AssetRef.ForTrapFiring(trap.Name);
+            entries.Add(resources != null
+                ? Model(firing, resources[4], "trap firing") : Missing(firing, NoArtRecord("trap", trap.TrapId)));
         }
     }
 

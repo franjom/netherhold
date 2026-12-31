@@ -41,6 +41,9 @@ public static class KwdTraps
         U16(OffsetHeight, record.Height);
         KwdOverlay.Ascii(bytes, OffsetStatusIcon, 32, record.StatusIcon, Name(bytes, OffsetStatusIcon), trimmed: true);
         KwdOverlay.Ascii(bytes, OffsetSoundCategory, 32, record.SoundCategory, Name(bytes, OffsetSoundCategory), trimmed: true);
+        bytes[OffsetFiringArt + ArtType] = record.FiringArtType;
+        U16(OffsetFiringArt + ArtFrames, record.FiringFrames);
+        U16(OffsetFiringArt + ArtFramesPerSecond, record.FiringFramesPerSecond);
         bytes[OffsetImpactKind] = record.ImpactKind;
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(OffsetFlags), record.Flags);
         BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(OffsetHealthGain), record.HealthGain);
@@ -87,6 +90,10 @@ public static class KwdTraps
     private const int OffsetDescriptionStringId = 0x1FC;
     private const int OffsetHeight = 0x1C4;
     private const int OffsetStatusIcon = 0x11C;
+    private const int OffsetFiringArt = 0x170;
+    private const int ArtFrames = 0x44;
+    private const int ArtFramesPerSecond = 0x48;
+    private const int ArtType = 0x50;
     private const int OffsetSoundCategory = 0x20F;
     private const int OffsetImpactKind = 0x22F;
 
@@ -138,6 +145,9 @@ public static class KwdTraps
             DescriptionStringId = U16(record, at + OffsetDescriptionStringId),
             Height = U16(record, at + OffsetHeight),
             StatusIcon = Name(record, at + OffsetStatusIcon),
+            FiringArtType = record[at + OffsetFiringArt + ArtType],
+            FiringFrames = U16(record, at + OffsetFiringArt + ArtFrames),
+            FiringFramesPerSecond = U16(record, at + OffsetFiringArt + ArtFramesPerSecond),
             SoundCategory = Name(record, at + OffsetSoundCategory),
             ImpactKind = record[at + OffsetImpactKind],
             Flags = BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(at + OffsetFlags)),

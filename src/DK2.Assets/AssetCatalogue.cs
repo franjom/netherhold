@@ -162,6 +162,7 @@ public static class AssetCatalogue
         foreach (byte id in Sorted(database.Traps.Keys))
         {
             yield return AssetRef.ForTrap(database.Traps[id].Name);
+            yield return AssetRef.ForTrapFiring(database.Traps[id].Name);
         }
 
         foreach (EffectElementDef element in MeshEffectElements(database))

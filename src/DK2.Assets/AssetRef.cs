@@ -251,6 +251,12 @@ public readonly struct AssetRef : IEquatable<AssetRef>
         return Create(TrapCategory, trapName, AssetKind.Mesh);
     }
 
+    /// <summary>The art a trap's shot shows (<c>0x004A8314</c>): the Spike Trap's spikes.</summary>
+    public static AssetRef ForTrapFiring(string trapName)
+    {
+        return Create(TrapCategory, trapName, AssetKind.Mesh, "firing");
+    }
+
     public static AssetRef ForEffectElement(string elementName)
     {
         return Create(EffectElementCategory, elementName, AssetKind.Effect);
