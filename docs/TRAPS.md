@@ -505,3 +505,4 @@ that hits a new one; delete a line whose cause is fixed. Ghidra-specific traps l
 - Use underscore agent IDs for both Ghidra runners: `mcp-serve.py` accepts letters/digits/underscore and rejects `index` prefixes; `ghidra.py` also accepts hyphens, which the MCP launcher rejects.
 - In Codex, `exec_command` can report "Not a git repository" for a valid worktree even with `workdir` set; context-mode Python `subprocess` with explicit `cwd` succeeds.
 - Explicit C# interface implementations must name the member's declaring interface; moving that declaration requires updating affected adapter and test-host labels.
+- Ordinary shell or Python errors inside `ctx_execute` are command errors: fix the call; run `ctx_doctor` only when the plugin infrastructure fails.

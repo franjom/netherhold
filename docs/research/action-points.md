@@ -113,6 +113,10 @@ own repeat byte when the root is attached. The repeat is therefore a load-time
 snapshot rather than file data or a live read; `trigger-walkers.md` sets it
 against the world's and the player's.
 
+Type39 creature counting in `TriggerAreaConditions.Things` excludes held creatures
+and corpses while retaining dying creatures (hash/save671;
+[Q1531/Q1532](open-questions.md)). Carried-object filtering remains Q1534.
+
 ## Waypoints
 
 `NextWaypointId` is copied at load, shown by the diagnostic path, and preserved
