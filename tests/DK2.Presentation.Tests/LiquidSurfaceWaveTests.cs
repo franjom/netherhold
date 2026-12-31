@@ -47,8 +47,32 @@ public class LiquidSurfaceWaveTests
         Assert.Equal(0.85f, LiquidSurfaceWave.LavaRest);
         Assert.Equal(0.9f + (0.03f * 1.5f), LiquidSurfaceWave.Height(LiquidSurface.Water, 1f, 0.5f));
         Assert.Equal(0.85f - (0.04f * 1.5f), LiquidSurfaceWave.Height(LiquidSurface.Lava, 1f, 0.5f));
-        Assert.Equal("WaterSOLID0", new LiquidSurfaceWave(LiquidSurface.Water, 1).Texture);
-        Assert.Equal("Lava0SOLID", new LiquidSurfaceWave(LiquidSurface.Lava, 1).Texture);
+    }
+
+    /// <summary>Water takes art 2's own texture while Translucent Water is on and the SOLID copy while it is off
+    /// (<c>0x0043D26C</c>-<c>0x0043D271</c>), at alpha 0.7 packed to a byte; lava is always the SOLID copy.</summary>
+    [Fact]
+    public void TheOptionPicksTheWatersTexture()
+    {
+        Assert.Equal("WaterSOLID31", LiquidSurfaceWave.TextureName(LiquidSurface.Water, false, 31));
+        Assert.Equal("Water31", LiquidSurfaceWave.TextureName(LiquidSurface.Water, true, 31));
+        Assert.Equal("Lava0SOLID", LiquidSurfaceWave.TextureName(LiquidSurface.Lava, true, 0));
+        Assert.Equal(178, (int)MathF.Round(LiquidSurfaceWave.TranslucentWaterAlpha * 255));
+    }
+
+    /// <summary>All 32 frames in 4000 ms of real time (<c>0x005988B6</c>-<c>0x005988DB</c>): frame = floor(32 x
+    /// (ms / 4 mod 1000) / 1000), so frame 1 starts at 128 ms, not 125, the quarter milliseconds being whole numbers.</summary>
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(127, 0)]
+    [InlineData(128, 1)]
+    [InlineData(2000, 16)]
+    [InlineData(3999, 31)]
+    [InlineData(4000, 0)]
+    [InlineData(6128, 17)]
+    public void WaterCyclesItsFramesEveryFourSeconds(long milliseconds, int frame)
+    {
+        Assert.Equal(frame, LiquidSurfaceWave.WaterTextureFrame(milliseconds));
     }
 
     /// <summary>Hand-worked phases: water at tile 0, vertex 1, frame 0 is sin(0x8000 * pi / 65536) = sin(pi/2); lava at

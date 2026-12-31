@@ -248,6 +248,15 @@ public class RoomFloorTests
         Assert.NotNull(centre.BedKeys);
         Assert.Equal(LiquidSurface.Water, centre.Surface);
 
+        // Translucent Water shows the bed under open water (0x0043E45E), and turning it off hides it again.
+        int version = room.View.PreviewVersion;
+        room.View.SetTranslucentWater(true);
+        Assert.NotEqual(version, room.View.PreviewVersion);
+        PieceSet seen = room.View.TileAt(room.World, X0 + 2, Y0 + 2).Bed;
+        Assert.Equal((3, 0), (seen.WholePiece, seen.WholeRotation));
+        room.View.SetTranslucentWater(false);
+        Assert.True(room.View.TileAt(room.World, X0 + 2, Y0 + 2).Bed.IsEmpty);
+
         PieceSet corner = room.View.TileAt(room.World, X0 + 1, Y0 + 1).Bed;
         Assert.Equal((1, 1), (corner.WholePiece, corner.WholeRotation));
 
@@ -288,6 +297,11 @@ public class RoomFloorTests
         Assert.True(tile.Bed.IsEmpty);
         Assert.Same(room.View.TileAt(room.World, X0 + 1, Y0 + 1).BedKeys, tile.BedKeys);
         Assert.Equal(LiquidSurface.Water, tile.Surface);
+
+        // The bridge's bed takes the same option (0x0043E440 by 0x00443910).
+        room.View.SetTranslucentWater(true);
+        PieceSet bed = room.View.TileAt(room.World, X0 + 2, Y0 + 2).Bed;
+        Assert.Equal((3, 0), (bed.WholePiece, bed.WholeRotation));
 
         // Over lava a bridge draws the bed but no surface (0x0043D1C5..0x0043D394).
         room.World.Tile(X0 + 2, Y0 + 2).Flags = BridgeRules.SpansLava;

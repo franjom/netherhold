@@ -139,7 +139,7 @@ public class ClassicVertexLightShaderTextTests
     public void EveryWorldShaderTakesTheLightModeBeforeItsInclude()
     {
         string[] files = Directory.GetFiles(Path.Combine(RepositoryRoot(), "godot/DK2.Godot/Shaders"), "World*.gdshader");
-        Assert.Equal(5, files.Length);
+        Assert.Equal(6, files.Length);
         foreach (string file in files)
         {
             string[] lines = File.ReadAllLines(file);
@@ -158,6 +158,11 @@ public class ClassicVertexLightShaderTextTests
         string liquid = Read("godot/DK2.Godot/Shaders/WorldLiquid.gdshader");
         Assert.Contains("#define DK2_BLEND_OPAQUE", liquid);
         Assert.Contains("#define DK2_LIQUID", liquid);
+        // The translucent water: the same wave, alpha blended with no depth write (art type 2).
+        string blend = Read("godot/DK2.Godot/Shaders/WorldLiquidBlend.gdshader");
+        Assert.Contains("blend_mix, depth_draw_never", blend);
+        Assert.Contains("#define DK2_BLEND_MIX", blend);
+        Assert.Contains("#define DK2_LIQUID", blend);
         string world = Normalise(Preprocess(Read(GodotWorld), "DK2_LIQUID"));
         Assert.Contains($"uniform float liquid_sines[{LiquidSurfaceWave.MaximumSines}];", world);
         foreach (string statement in new[]

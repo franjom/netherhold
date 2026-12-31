@@ -57,6 +57,10 @@ public sealed class HeroWallMaterialTests
         var piece = TerrainPiece.FromModel(model, new Fp32(1024));
 
         Assert.Equal(new[] { "decayed", "hero5", "single", "env" }, piece.Recipes.Select(r => r.Texture));
+
+        // Outside the campaign the phase is 1.0 or more, held to each material's last frame (0x0058637E).
+        var other = TerrainPiece.FromModel(model, HeroWallMaterial.OtherModesPhase);
+        Assert.Equal(new[] { "intact", "hero19", "single", "env" }, other.Recipes.Select(r => r.Texture));
         Assert.Equal(4, piece.Triangles.Count);
     }
 

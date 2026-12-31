@@ -458,7 +458,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
             LevelTicksPerSecond = level.Level.TicksPerSecond,
         };
         _resultFlow.Prepare(_simulation!, _viewer, resumed);
-        _heroWallTexturePhase = default;
+        _heroWallTexturePhase = HeroWallMaterial.OtherModesPhase;
         if (_simulation!.World.GameMode == GameMode.Campaign)
         {
             if (_profiles.Profile is null)
@@ -2249,8 +2249,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
 
     /// <summary>Apply the settings this scene reads, including game speed and key bindings,
     /// and the HUD scale on the ported panels (ApplyHudScale), the camera's scroll speed, the gamma and the sound
-    /// (ApplySoundSettings). The other rendering settings (shadows, water, environment mapping) need systems not ported
-    /// yet: their values change, and nothing acts on them.</summary>
+    /// (ApplySoundSettings). Environment mapping needs a system not ported
+    /// yet: its value changes, and nothing acts on it.</summary>
     private void ApplySettings(GameSettings settings)
     {
         _settings = settings;
@@ -2319,6 +2319,8 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         // Ours, not DK2's: the 3D view's anti-aliasing and render scale (audit item 17), off by default.
         _world?.SetRenderQuality(settings);
         _world?.SetCreatureShadows(settings.ShadowLevel > 0);
+        _worldView?.SetTranslucentWater(settings.WaterTranslucency);
+        _world?.SetTranslucentWater(settings.WaterTranslucency);
     }
 
     /// <summary>The settings file as <see cref="GameSettingsFile"/> reads it; the defaults, with a warning, when it cannot

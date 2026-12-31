@@ -26,12 +26,19 @@ public readonly record struct DungeonHeartVisual(Fp32 PhaseStep, Fp32 VerticalSc
 
     public static int TextureIndex(Fp32 phase, int textureCount)
     {
+        return TextureIndex((float)phase.Raw / Fp32.One, textureCount);
+    }
+
+    /// <summary>The frame of a material at a phase (<c>0x00581B80</c>): the count times the phase, rounded down and held
+    /// inside the count.</summary>
+    public static int TextureIndex(float phase, int textureCount)
+    {
         if (textureCount <= 0)
         {
             return 0;
         }
 
-        float rounded = (float)((double)textureCount * phase.Raw / Fp32.One + 1d / 1024 - (double)0.49999f + 12582912);
+        float rounded = (float)((double)textureCount * phase + 1d / 1024 - (double)0.49999f + 12582912);
         int index = (BitConverter.SingleToInt32Bits(rounded) & 0x7FFFFF) - 0x400000;
         return Math.Clamp(index, 0, textureCount - 1);
     }

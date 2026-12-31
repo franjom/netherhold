@@ -814,6 +814,20 @@ public sealed partial class WorldView
         PreviewVersion++;
     }
 
+    private bool _translucentWater;
+
+    /// <summary>The Translucent Water option (<c>0x00759AD8</c>): while it is on, open water has a bed.</summary>
+    public void SetTranslucentWater(bool enabled)
+    {
+        if (_translucentWater == enabled)
+        {
+            return;
+        }
+
+        _translucentWater = enabled;
+        PreviewVersion++;
+    }
+
     public void SetSightRegion(SightRegion? region)
     {
         if (_sightRegion == region)
@@ -1549,7 +1563,8 @@ public sealed partial class WorldView
     /// <summary>
     /// The liquid bed <c>0x0043E440</c> (room-floors-and-liquids.md §3) under a water or lava
     /// tile, or under a bridge over one: the first whole-tile pattern the liquid mask matches, else
-    /// four quarters; open water (every neighbour liquid) draws none. Surfaces are drawn separately
+    /// four quarters; open water (every neighbour liquid) draws none
+    /// while Translucent Water is off (<c>0x0043E45E</c>). Surfaces are drawn separately
     /// by LiquidSurfaceWave (room-floors-and-liquids.md section 6).
     /// </summary>
     private PieceSet BedOf(WorldState world, int x, int y, in TileState tile, TerrainDef terrain,
@@ -1589,7 +1604,7 @@ public sealed partial class WorldView
             }
         }
 
-        if (!liquid.IsLava && mask == 0xFF)
+        if (!_translucentWater && !liquid.IsLava && mask == 0xFF)
         {
             return default;
         }

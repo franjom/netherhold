@@ -55,6 +55,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private LiquidSurfaceField? _liquids;
     private LiquidLayer? _water, _lava;
     private float _seconds;
+    private int _waterTextureFrame;
+    private bool _translucentWater;
 
     private int[] _remap = new int[256], _stamp = new int[256];
     private int _generation;
@@ -82,7 +84,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private readonly Dictionary<(TerrainMaterialLook Look, bool Fog), ShaderMaterial> _lookMaterials = new Dictionary<(TerrainMaterialLook Look, bool Fog), ShaderMaterial>();
     // The world shader per light mode (per vertex, per pixel, with shadows) and render state, made on first use and kept
     // for the run, so a level reload compiles none again.
-    private static readonly Shader?[,] WorldShaders = new Shader?[3, 5];
+    private static readonly Shader?[,] WorldShaders = new Shader?[3, 6];
     private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
     private ImageTexture? _white;
     // The world ShaderMaterials made so far, for the performance report.
@@ -465,6 +467,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
 
         _seconds = (float)seconds;
+        _waterTextureFrame = LiquidSurfaceWave.WaterTextureFrame((long)(seconds * 1000));
         ChunkFlushMilliseconds = 0;
         _changed = _terrain.PendingChunks > 0;
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -496,8 +499,14 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         ChunkFlushMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         _liquids!.Refresh();
         int frame = LiquidSurfaceWave.Frame(_seconds);
-        _water!.Show(this, frame);
-        _lava!.Show(this, frame);
+        _water!.Show(this, frame, _waterTextureFrame);
+        _lava!.Show(this, frame, 0);
+    }
+
+    /// <summary>The Translucent Water option: the water's surface blended over its bed, or opaque.</summary>
+    public void SetTranslucentWater(bool enabled)
+    {
+        _translucentWater = enabled;
     }
 
     void ITerrainChunkSink.BeginChunk(int chunk)
@@ -622,15 +631,19 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             | ((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom2Shift));
 
     /// <summary>The world shader's four render states (Shaders/World*.gdshader): what a uniform cannot switch; then the
-    /// opaque state waving the liquids (<see cref="LiquidShaderState"/>).</summary>
+    /// opaque and blended states waving the liquids (<see cref="LiquidShaderState"/>).</summary>
     private static readonly string[] WorldShaderPaths =
     [
         "res://Shaders/WorldOpaque.gdshader", "res://Shaders/WorldBlend.gdshader", "res://Shaders/WorldBlendDepth.gdshader",
-        "res://Shaders/WorldAdd.gdshader", "res://Shaders/WorldLiquid.gdshader",
+        "res://Shaders/WorldAdd.gdshader", "res://Shaders/WorldLiquid.gdshader", "res://Shaders/WorldLiquidBlend.gdshader",
     ];
 
-    /// <summary>The index in <see cref="WorldShaderPaths"/> of Shaders/WorldLiquid.gdshader.</summary>
-    private const int LiquidShaderState = 4;
+    /// <summary>The indices in <see cref="WorldShaderPaths"/> of the liquids' opaque and blended states.</summary>
+    private const int LiquidShaderState = 4, TranslucentLiquidShaderState = 5;
+
+    /// <summary>The translucent water draws under every other blended thing, the creature shadows (-10) included, and over
+    /// the occlusion quad's -128.</summary>
+    private const int TranslucentWaterPriority = -20;
 
     /// <summary>The line of each World*.gdshader that <see cref="ShaderFor"/> puts the light mode's defines before.</summary>
     private const string LightModeMarker = "// DK2_LIGHT_MODE";
@@ -930,12 +943,21 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
     /// <summary>A liquid's material: the plain terrain look of its texture (<see cref="TerrainMaterialLook"/>) on
     /// Shaders/WorldLiquid.gdshader, with <see cref="LiquidSurfaceWave"/>'s sine table, phase steps, rest height and
-    /// signed amplitude, by which the shader waves each vertex.</summary>
-    private ShaderMaterial LiquidMaterial(LiquidSurfaceWave wave)
+    /// signed amplitude, by which the shader waves each vertex. Translucent water is alpha blended with no depth write
+    /// (art type 2, <c>0x0059A6A0</c>, <c>0x0057C420</c>).</summary>
+    private ShaderMaterial LiquidMaterial(LiquidSurfaceWave wave, bool translucent)
     {
+        string texture = LiquidSurfaceWave.TextureName(wave.Kind, translucent, 0);
         var look = TerrainMaterialLook.For(
-            new TerrainMaterialKey(new ClassicMaterialRecipe(wave.Texture, KmfBlend.Opaque, 0f), TerrainMaterialVariant.Plain));
-        ShaderMaterial material = WorldMaterial(ShaderFor(LiquidShaderState), look.Texture, look.FullLight, look.Colour, look.AddedLight);
+            new TerrainMaterialKey(new ClassicMaterialRecipe(texture, KmfBlend.Opaque, 0f), TerrainMaterialVariant.Plain));
+        System.Numerics.Vector4 colour = look.Colour;
+        if (translucent)
+        {
+            colour.W = LiquidSurfaceWave.TranslucentWaterAlpha;
+        }
+        ShaderMaterial material = WorldMaterial(ShaderFor(translucent ? TranslucentLiquidShaderState : LiquidShaderState),
+            look.Texture, look.FullLight, colour, look.AddedLight);
+        material.RenderPriority = translucent ? TranslucentWaterPriority : 0;
         float[] sines = new float[LiquidSurfaceWave.MaximumSines];
         LiquidSurfaceWave.Sines(wave.Kind).CopyTo(sines);
         material.SetShaderParameter(LiquidSinesParameter, sines);
@@ -948,7 +970,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
 
     /// <summary>One liquid's surface: a static mesh built when its tiles change, each vertex carrying its tile's table
     /// anchor (CUSTOM0) and its grid point (CUSTOM1, <see cref="LiquidSurfaceWave.Points"/>), waved on the GPU by
-    /// Shaders/WorldLiquid.gdshader at DK2's frame, the one uniform set when the frame moves. Nothing is uploaded after
+    /// Shaders/WorldLiquid.gdshader at DK2's frame, set when it moves, as is water's texture. No vertex is uploaded after
     /// the build, and the mesh carries no normals: the shader computes them.</summary>
     private sealed class LiquidLayer
     {
@@ -959,25 +981,57 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             _wave = wave;
         }
 
-        private int _version = -1, _frame = -1;
+        private int _version = -1, _frame = -1, _textureFrame = -1;
+        private bool _translucent;
+        private Texture2D[]? _frames;
         private MeshInstance3D? _instance;
         private ArrayMesh? _mesh;
         private ShaderMaterial? _material;
 
-        public void Show(WorldScene scene, int frame)
+        public void Show(WorldScene scene, int frame, int textureFrame)
         {
+            bool translucent = scene._translucentWater && _wave.Kind == LiquidSurface.Water;
+            if (translucent != _translucent)
+            {
+                _translucent = translucent;
+                _material = null;
+                _frames = null;
+                _version = -1;
+            }
+
             if (_version != _wave.Version)
             {
                 Rebuild(scene);
             }
 
-            if (_material == null || frame == _frame)
+            if (_material == null)
             {
                 return;
             }
 
-            _frame = frame;
-            _material.SetShaderParameter(LiquidFrameParameter, frame);
+            if (textureFrame != _textureFrame)
+            {
+                _textureFrame = textureFrame;
+                _material.SetShaderParameter(AlbedoParameter, _frames![textureFrame]);
+            }
+
+            if (frame != _frame)
+            {
+                _frame = frame;
+                _material.SetShaderParameter(LiquidFrameParameter, frame);
+            }
+        }
+
+        private void OpenMaterial(WorldScene scene)
+        {
+            _material = scene.LiquidMaterial(_wave, _translucent);
+            _frames = new Texture2D[_wave.Kind == LiquidSurface.Water ? LiquidSurfaceWave.WaterTextureFrames : 1];
+            for (int i = 0; i < _frames.Length; i++)
+            {
+                _frames[i] = scene.TextureFor(LiquidSurfaceWave.TextureName(_wave.Kind, _translucent, i));
+            }
+
+            _frame = _textureFrame = -1;
         }
 
         private void Rebuild(WorldScene scene)
@@ -1015,7 +1069,11 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             arrays[(int)Mesh.ArrayType.Index] = _wave.Triangles.AsSpan(0, _wave.IndexCount).ToArray();
             _mesh ??= new ArrayMesh();
             _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, LiquidCustomFormat);
-            _material ??= scene.LiquidMaterial(_wave);
+            if (_material == null)
+            {
+                OpenMaterial(scene);
+            }
+
             _mesh.SurfaceSetMaterial(0, _material);
             if (_instance == null)
             {

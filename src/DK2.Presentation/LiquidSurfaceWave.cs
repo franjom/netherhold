@@ -12,8 +12,7 @@ namespace DK2.Presentation;
 /// are refilled in place, so a wave allocates nothing; <see cref="VertexCount"/> and <see cref="IndexCount"/> of them
 /// are in use.</summary>
 /// <remarks>Water rests at 0.9, lava at 0.85 (<c>0x005A2570</c>, <c>0x005A2BE0</c>), moved by a sine along the row plus
-/// one along the column: water rises by it, lava sinks. Chosen or not built: Sine Wave on, Translucent Water off (SOLID
-/// textures), opaque, water's first frame only, one texture repeat a tile, DK2's frame counter at 30 a second, normals
+/// one along the column: water rises by it, lava sinks. Chosen or not built: Sine Wave on, one texture repeat a tile, DK2's frame counter at 30 a second, normals
 /// from the faces (DK2's are analytic), no lattice bend, and no fog gate of its own (<c>0x0043D187</c>).</remarks>
 public sealed class LiquidSurfaceWave
 {
@@ -21,7 +20,11 @@ public sealed class LiquidSurfaceWave
     public const float LavaRest = 0.85f, LavaAmplitude = 0.04f;
     public const float FramesPerSecond = 30f;
     public const int VerticesPerTile = 9, IndicesPerTile = 24;
-    public const string WaterTexture = "WaterSOLID0", LavaTexture = "Lava0SOLID";
+    public const string LavaTexture = "Lava0SOLID";
+    public const int WaterTextureFrames = 32;
+
+    /// <summary>The translucent water's alpha: 0.7 packed as <c>0x0058A970</c> does, floor(255 x 0.7) = 178.</summary>
+    public const float TranslucentWaterAlpha = 178f / 255f;
 
     private readonly int _width;
     private int[] _tiles = new int[16];
@@ -48,13 +51,19 @@ public sealed class LiquidSurfaceWave
 
     public LiquidSurface Kind { get; }
 
-    /// <summary>The engine texture the surface draws with, opaque.</summary>
-    public string Texture
+    /// <summary>The engine texture a surface draws with (<c>0x0043D23E</c>-<c>0x0043D277</c>): water's art 2 while
+    /// Translucent Water is on, else its opaque SOLID copy; lava's SOLID copy always.</summary>
+    public static string TextureName(LiquidSurface kind, bool translucentWater, int frame)
     {
-        get
-        {
-            return Kind == LiquidSurface.Water ? WaterTexture : LavaTexture;
-        }
+        return kind != LiquidSurface.Water ? LavaTexture
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{(translucentWater ? "Water" : "WaterSOLID")}{frame}");
+    }
+
+    /// <summary>The water's texture frame, all 32 every 4 seconds of real time: the phase (ms / 4 mod 1000) / 1000
+    /// (<c>0x005988B6</c>-<c>0x005988DB</c>) through the material's frame pick (<c>0x00587E86</c>).</summary>
+    public static int WaterTextureFrame(long milliseconds)
+    {
+        return DungeonHeartVisual.TextureIndex((float)(milliseconds / 4 % 1000 * 0.001), WaterTextureFrames);
     }
 
     public int TileCount { get; private set; }
