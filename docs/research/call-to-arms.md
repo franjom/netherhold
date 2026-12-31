@@ -41,7 +41,7 @@ Shot 5's death process (`0x004ADE10`) reads the object type from the shot's firs
 data word. For type 10 it first nudges the position a tile when the tile is a Heart
 slab whose `0x00455000` answer has bit 0 or 1 (unread, not modelled); then, it makes
 the object at the shot's exact point. A cast beside a held flag also makes one, which its own
-activation destroys (`0x004BDDD9`): the mana is gone and the tablet flies. Object 10 starts in process state 12 (its record's start state).
+activation destroys (`0x004BDDD9`): the mana is gone and the tablet flies (DK2-234). Object 10 starts in process state 12 (its record's start state).
 
 State 12 (`0x0049FBA0`) runs the activation and, on animation ended/wrapped flags
 `+0xF1 & 6`, installs art5 and moves to 13. State 13 (`0x0049FC50`) sets the recall

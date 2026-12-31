@@ -69,14 +69,14 @@ a tile with both, the price shown would be the trap's and the thing sold the doo
 
 ## Suspected DK2 defects, built as they are
 
-- Two presses in one turn pay twice: the sale does not ask whether the thing is already at health 0.
-- An Imp that arrives with the crate in the turn of the sale finishes the thing and uses the crate up; it then dies.
-- A full ring of 128 orders reads as empty to the removal, so the order stays.
+- DK2-250: two presses in one turn pay twice: the sale does not ask whether the thing is already at health 0.
+- DK2-251: an Imp that arrives with the crate in the turn of the sale finishes the thing and uses the crate up; it then dies.
+- DK2-252: a full ring of 128 orders reads as empty to the removal, so the order stays.
 
 ## A thing at health 0 is still struck
 
 Until the turn's removal pass, shots (`0x004B585C`), blows (`0x00498ED5`, a slot that always says yes) and boulders
 (`0x004A0ACE`) go on striking a built one that was sold or killed; a shot asks also that a door is shut. The blows are
-paid and counted nowhere. Two oddities follow, built as suspected DK2 defects: a boulder still sets off a trap already
-refunded, which takes its mana (`0x004A7D90`), and a thing struck below 0 gives the boulder strength back
+paid and counted nowhere. Two oddities follow, built as they are: a boulder still sets off a trap already
+refunded, which takes its mana (DK2-253, `0x004A7D90`), and a thing already below 0 when it is struck gives the boulder strength back
 (`0x004A0C1D`, `0x004A0DDB`; the door's arm `0x004A0A30`).
