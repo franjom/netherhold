@@ -285,6 +285,27 @@ public class ArtCatalogueTests
         Assert.Equal("Gold Pile", art.Objects[1][0].Name);
     }
 
+    /// <summary>The loader's names: the Mana Vault's plain and claimed floors (<c>0x004F6DCB</c>) and the collapsed
+    /// gates' pieces (<c>0x004EB535</c>, <c>0x004EB7AB</c>).</summary>
+    [InstallFact]
+    public void TheVaultFloorsAndTheCollapsedGatesTakeTheLoadersNames()
+    {
+        string install = Dk2InstallGate.Path;
+        GameDatabase database = GameDatabaseLoader.Load(install);
+        var entries = ArtSourceMap.ForDatabase(database, Dk2ArtCatalogue.Load(install)).ToDictionary(e => e.Reference.Key);
+        string? Name(DK2.Assets.AssetRef key)
+        {
+            return entries[key.Key].Source?.Name;
+        }
+
+        string vault = database.TerrainById(DK2.Assets.AssetCatalogue.ManaVaultTerrainId).Name;
+        Assert.Equal("MANA_VAULT", Name(DK2.Assets.AssetCatalogue.TerrainPiece(vault, DK2.Assets.AssetCatalogue.TerrainFloor)));
+        Assert.Equal("MANA_VAULT_CLAIMED", Name(DK2.Assets.AssetCatalogue.TerrainPiece(vault, DK2.Assets.AssetCatalogue.TerrainClaimedFloor)));
+        string two = database.Room(RoomTypeId.HeroGate2By2).Name, three = database.Room(RoomTypeId.HeroGate3By1).Name;
+        Assert.Equal("Hero_GateDestroyed3", Name(DK2.Assets.AssetCatalogue.DestroyedGatePiece(two, 3)));
+        Assert.Equal("3Tile_Hero_Gate6_DESTROYED", Name(DK2.Assets.AssetCatalogue.DestroyedGatePiece(three, 6)));
+    }
+
     [InstallFact]
     public void MealsResolveToArtThirteenOrItsIdleFallback()
     {

@@ -4,6 +4,7 @@
 
 using System.Numerics;
 using DK2.Core;
+using DK2.Data.Model;
 
 namespace DK2.Presentation.Tests;
 
@@ -123,5 +124,34 @@ public sealed class ClassicTorchFlickerTests
         (byte red, byte _, byte _) = SpriteLighting.Lit(0, 0, 0, lights, at, cache.Flicker);
         (byte steady, byte _, byte _) = SpriteLighting.Lit(0, 0, 0, lights, at);
         Assert.True(red < steady, $"{red} is not below {steady}");
+    }
+
+    /// <summary>A lit flat sprite drawn through <see cref="EffectDrawList"/> takes the stepped factor too.</summary>
+    [Fact]
+    public void ALitEffectIsDrawnWithTheFlickeredIntensity()
+    {
+        ClassicWorldLightCache cache = Prepared(ClassicLightFlags.NormalTorch);
+        for (int i = 0; i < 10; i++)
+        {
+            cache.AdvanceFlicker(new EffectTime(i * 100));
+        }
+
+        ConstructionParticle source = EffectDrawListTests.Particle(takesLight: true, red: 0, green: 0, blue: 0);
+        source.XRaw = source.PreviousXRaw = (3 * Fp32.One) + 2048;
+        source.YRaw = source.PreviousYRaw = (2 * Fp32.One) + 300;
+        source.HeightRaw = source.PreviousHeightRaw = 3000 + 7782;   // 1.9 tiles over the torch, where its light is not yet full
+        byte Red(ClassicTorchFlicker? flicker)
+        {
+            var list = new EffectDrawList(new GameDatabase([], [], [], new GlobalVariables()), 1)
+            {
+                TileLights = cache.TryGetVisibleTable, Flicker = flicker,
+            };
+            var quads = new EffectQuadBuffer();
+            list.AddFlatQuad(quads, source, 1f, 1);
+            return quads.Colours[0].Red;
+        }
+
+        byte steady = Red(null), flickered = Red(cache.Flicker);
+        Assert.True(flickered < steady, $"{flickered} is not below {steady}");
     }
 }

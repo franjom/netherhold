@@ -352,7 +352,7 @@ public sealed class EffectDrawListTests
         };
     }
 
-    private static ConstructionParticle Particle(bool takesLight, byte red = 40, byte green = 50, byte blue = 60,
+    internal static ConstructionParticle Particle(bool takesLight, byte red = 40, byte green = 50, byte blue = 60,
         int scale = 4096)
     {
         return new ConstructionParticle()

@@ -283,6 +283,28 @@ public class RoomFloorTests
         Assert.False(claimed.PieceKeys!.ClaimedFloor.IsEmpty);
     }
 
+    /// <summary>The built vault tile holds one floor piece: MANA_VAULT's while neutral, MANA_VAULT_CLAIMED's for a player.</summary>
+    [InstallTheory]
+    [InlineData(PlayerIds.Neutral, false)]
+    [InlineData(PlayerIds.FirstKeeper, true)]
+    public void AManaVaultTileBuildsOneFloorPieceByItsOwner(byte owner, bool claimed)
+    {
+        (WorldState world, WorldView view) = Level("Level14");
+        int vault = Enumerable.Range(0, world.Width * world.Height)
+            .First(i => world.TileAtIndex(i).TerrainId == AssetCatalogue.ManaVaultTerrainId);
+        world.TileAtIndex(vault).OwnerPlayerId = owner;
+        TileView[] tiles = [.. Enumerable.Range(0, world.Width * world.Height)
+            .Select(i => view.TileAt(world, i % world.Width, i / world.Width))];
+        var pieces = new TerrainTileBuilderTests.FakePieces();
+        var builder = new TerrainTileBuilder(pieces, world.Width, world.Height);
+        var geometry = new TerrainTileGeometry();
+        builder.Prepare(vault % world.Width, vault / world.Width, tiles, geometry);
+        builder.Build(geometry);
+
+        TerrainPieceKeys keys = tiles[vault].PieceKeys!;
+        Assert.Same(pieces.Piece(claimed ? keys.ClaimedFloor : keys.Floor), Assert.Single(geometry.Pieces).Piece);
+    }
+
     /// <summary>A 3×3 Portal (<c>0x004EF730</c>, <c>0x00446140</c>): each tile one whole piece,
     /// PORTAL dx + 3·dy from the north-west tile, unturned.</summary>
     [InstallFact]
