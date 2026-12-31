@@ -9,7 +9,7 @@
 
 ## Global constraints
 
-- Merged: **35/100**. Earlier Q2134 is not counted.
+- Merged: **37/100**. Earlier Q2134 is not counted.
 - Continue automatically after each fix/rejection, review, merge and cleanup; stop only at100 merged fixes, an owner stop, or a specific blocker requiring owner action.
 - One active Qwen worktree; preserve useful audit results and promptly inventory/remove rejected or merged worktrees and branches.
 - The supervisor supplies the bounded issue/evidence boundary, allowed paths and independent observable acceptance criteria; include normal hash-protocol edit paths whenever relevant.
@@ -23,10 +23,12 @@
 - Candidate reservoir below is triage input, not a claim that all100 gaps are simple or still unfixed. One accepted defect counts once.
 
 ## 077 held creatures and corpses in area counts
-- Q1532/Q1531 correction is pending final reviewer `APPROVE` and merge at hash/save671; accepted count remains35/100. The two closures would bring it to37 only after that gate.
+- Q1532/Q1531 accepted and fast-forward merged at hash/save671: `bfaf1cc22e4be2744739c072a16b01d17c8b0d83`, after designated b47 APPROVE `de0212d0-1af0-44ea-95c0-39b16484849d`. Accepted count37/100.
 - Source/protocol checkpoint `fc0445cf1f688efc7e6f11d925fe01d376e6ced3` (tree `fe5002c3d08516ef36e99b28a7fecd1b8025e7d5`), reconciled onto `6f7faa37`; pin `D933D422313EA0E2`. Independent review accepted the held/corpse exclusions and dying control. Scope remains type39 creature filtering; carried objects, body-type6 and other condition types remain excluded (Q1534).
 - Existing `RunThings` fixture: original production34pass/2genuine reds; fixed36green. Supervisor checks:37trigger/pin,4Behavior factory/replay,4style and3license passed. SDK completed3cycles with manual resume1 for the12-line XML budget. Independent sheet renewed11records (5ok/6not-ok), retaining25gap lines; `004B0620` stays PARTIAL/not-ok, and `00487C70` keeps its old stamp and confidence.
-- Designated final reviewer supplied the exact-checkpoint Level1 seeds1–3 campaign/replay receipt; proof is in [the Level1 playbook](../../knowledge/playbooks/level1.yaml). This receipt is not final approval. Profile: `artifacts/qwen/qwen-077-q1532-q1531-area-creatures.json`; canonical audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-077-area-creatures-6951be8b4721\run\supervisor-audit` (`verified-campaign-receipt.json` points to the external campaign receipt, SHA-256 `6aef30994124e29ce398dd6b23982faa1763ddbb16cfa01aec46734208003c5c`; reviewer sheet `reviewer-renewal-fc0445cf.txt` SHA-256 `f6c22478dff66c007bc5f49ac41545629dc156edd0ef7020496ba6f2666be38a`).
+- Final reviewer ran all10projects on the checkpoint; the one stale-proof-metadata failure passed after the final metadata update (23PlaybookFile/WatchedPlayer tests,292Tools tests). Final docs/KB/diff gates passed, stale0/unverified1. Level1 seeds1–3 wins and byte-equal replays are in [the Level1 playbook](../../knowledge/playbooks/level1.yaml). Profile: `artifacts/qwen/qwen-077-q1532-q1531-area-creatures.json`; canonical audit: `C:\Users\franj\AppData\Local\Temp\qwen-batch100-077-area-creatures-6951be8b4721\run\supervisor-audit` (`verified-campaign-receipt.json` points to the external campaign receipt, SHA-256 `6aef30994124e29ce398dd6b23982faa1763ddbb16cfa01aec46734208003c5c`; reviewer sheet `reviewer-renewal-fc0445cf.txt` SHA-256 `f6c22478dff66c007bc5f49ac41545629dc156edd0ef7020496ba6f2666be38a`).
+- Owned merged checkout, branch, Git administration/ref/reflog removed:9141paths/193391676bytes,1106ignored build files,0links/0native captures. Canonical runtime receipts remain; owner file bytes and index entries were preserved.
+
 
 ## 076 crate-completion effects
 - Rejected Q1501 attempt; no production edit or accepted-count increment. Q1501 remains OPEN high and leaves the Qwen lane for the coordinator's fixer; it is not restarted under a new ordinal to reset budget.
@@ -362,7 +364,7 @@
 |074|—|Q1885; RatRules slab-selection subset|accepted/merged after b47 approval; owned checkout removed; count35; room-list remainder open; [state](#074-rat-slab-chain-selection)|
 |075|—|Q1950; [004EDFC0](../research/functions/004EDFC0.md)|rejected bounded investigation; no production change; owned checkout removed; count35; [state](#075-graveyard-investigation)|
 |076|—|Q1501; [004F5240](../research/functions/004F5240.md)|rejected mixed baseline; no production change; owned checkout removed; count35; [state](#076-crate-completion-effects)|
-|077|671 pending|Q1532/Q1531; [004B0620](../research/functions/004B0620.md)|source reviewed; campaign receipt; final APPROVE/merge pending; count35; [state](#077-held-creatures-and-corpses-in-area-counts)|
+|077|671|Q1532/Q1531; [004B0620](../research/functions/004B0620.md)|accepted/merged after b47 approval; owned checkout removed; count37; [state](#077-held-creatures-and-corpses-in-area-counts)|
 |078|—|Q1814; [004A55F0](../research/functions/004A55F0.md); held-creature door-open candidate|not started; after077merge only; DoorSystem.AnyEligibleAtHand, existing DoorNavigationTests fixture|
 |079|pilot|Q946; [004C8620](../research/functions/004C8620.md)|reserved for coordinator minimap: PLAYER action 42 marked-slot arm only; remaining Q946 stays in the reservoir|
 |080|slice-26|Q229; [004F2800](../research/functions/004F2800.md)|candidate|
