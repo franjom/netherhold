@@ -72,6 +72,7 @@ public class CommandCodecTests
         new DismissFollowersCommand(P),
         new ToggleSneakCommand(P, 11, 12),
         new HypnotiseCommand(P, Aim),
+        new CarryPossessedCommand(P, Aim),
         new SetSniperModeCommand(P, true),
         new SetCreepingCommand(P, true),
         new TogglePossessionFormCommand(P),

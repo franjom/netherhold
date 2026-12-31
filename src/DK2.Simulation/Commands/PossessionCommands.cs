@@ -79,6 +79,16 @@ public sealed record ToggleSneakCommand(PlayerId PlayerId, int TileX, int TileY)
     }
 }
 
+/// <summary>Command 0x1C (<c>0x00516EC0</c>): take up a worker or a book, or throw what is held.</summary>
+[Dk2Behavior(Confidence.StronglyInferred, "docs/research/possession-carry-and-throw.md")]
+public sealed record CarryPossessedCommand(PlayerId PlayerId, PossessionAim Aim) : PlayerCommand(PlayerId)
+{
+    public override void HashInto(ref Hash64 hash)
+    {
+        base.HashInto(ref hash);
+        Aim.HashInto(ref hash);
+    }
+}
 /// <summary>Command 0x1B (<c>0x005163C0</c>): hypnotise the enemy looked at, or release the one held.</summary>
 [Dk2Behavior(Confidence.StronglyInferred, "docs/research/possession-arms-and-inputs.md")]
 public sealed record HypnotiseCommand(PlayerId PlayerId, PossessionAim Aim) : PlayerCommand(PlayerId)

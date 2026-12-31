@@ -19,14 +19,13 @@ public sealed class PossessionHudView
     private string? _creatureOverlay;
     public PossessionHudView(GameDatabase database, InstallPossessionHudArt art) { _database = database; _art = art; }
 
-    public PossessionHudSnapshot? Capture(WorldState world, PlayerId viewer, PossessionControls controls,
-        PossessionCarryState carry = PossessionCarryState.Empty)
+    public PossessionHudSnapshot? Capture(WorldState world, PlayerId viewer, PossessionControls controls)
     {
-        return Capture(world, viewer, controls, firstPersonCameraSettled: true, carry);
+        return Capture(world, viewer, controls, firstPersonCameraSettled: true);
     }
 
     public PossessionHudSnapshot? Capture(WorldState world, PlayerId viewer, PossessionControls controls,
-        bool firstPersonCameraSettled, PossessionCarryState carry = PossessionCarryState.Empty)
+        bool firstPersonCameraSettled)
     {
         CreatureState? creature = world.CreatureById(world.Player(viewer).PossessedCreatureId);
         if (creature == null || creature.OwnerPlayerId != viewer)
@@ -54,7 +53,8 @@ public sealed class PossessionHudView
         };
         if ((byte)definition.PrimaryAbility == 1)
         {
-            icons.Add(ThrowIcon(carry, selected: false) with { Role = PossessionHudIconRole.PrimaryAbility });
+            icons.Add(ThrowIcon(world.Player(viewer).PossessionCarriedId != 0 ? PossessionCarryState.HoldingThing : PossessionCarryState.Empty,
+                selected: world.Player(viewer).PossessionHoldsBook) with { Role = PossessionHudIconRole.PrimaryAbility });
         }
         else if (special.Length != 0)
         {

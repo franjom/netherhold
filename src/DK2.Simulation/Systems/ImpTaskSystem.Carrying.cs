@@ -769,7 +769,7 @@ public sealed partial class ImpTaskSystem
         {
             creature.CarriedCreatureId = -1;
             // The walk goes on; at its end the carry state finds no body and returns 0, which is idle (0x00468010).
-            if (creature.HasRoute && (creature.Tile.Y * world.Width) + creature.Tile.X != creature.TargetTileIndex)
+            if (creature.HasRoute)
             {
                 return;
             }

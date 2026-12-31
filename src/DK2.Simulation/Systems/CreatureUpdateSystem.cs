@@ -235,6 +235,11 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
                 context.Triggers?.RunCreature(creature);
             }
 
+            if (walkTriggers && creature.LinkWorld is not null)
+            {
+                PossessionRules.RefreshInfluence(context, creature);
+            }
+
             if (creature.LinkWorld is not null)
             {
                 PossessedMeleeRules.Advance(context, creature);
@@ -271,6 +276,6 @@ public sealed class CreatureUpdateSystem : ISimulationSystem
     {
         return step is CreatureExperienceSystem or TravelArrivalSystem or NeutralAdoptionSystem or CreatureEatSystem
             or CreatureSleepSystem or PaydaySystem or CreatureAngerSystem or CreatureJobSystem
-            or HeroSystem or ImpTaskSystem or TortureSystem;
+            or HeroSystem or ImpTaskSystem or TortureSystem or PossessionCarryStep;
     }
 }

@@ -230,6 +230,52 @@ public sealed class PossessionSessionTests
         Assert.False(rig.Me.PossessionFlightForm);
     }
 
+    /// <summary>Q1504: the gold of a store under the melee aim is what the highlight names.</summary>
+    [InstallFact]
+    public void AStoresPileInReachIsHighlighted()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false);
+        int tile = rig.World.TileIndex(rig.Me.Tile);
+        rig.World.TileAtIndex(tile).GoldHeld = 200;
+        rig.Me.PosX -= (int)(((long)TrapRules.Sine((ushort)rig.Me.Heading) * 1000) >> 16);
+        rig.Me.PosY += (int)(((long)TrapRules.Cosine((ushort)rig.Me.Heading) * 1000) >> 16);
+        rig.Frame();
+        rig.Frame();
+        WorldHoverHit? hit = new PossessionHighlight().Capture(rig.World, rig.Database, Viewer, rig.Session);
+        Assert.Equal((WorldHoverKind.Object, WorldView.StorePileOn(tile)), (hit!.Value.Kind, hit.Value.EntityId));
+    }
+
+    /// <summary>Q2241: the ability key only readies the throw; each Fire then takes the Imp up and throws it.</summary>
+    [InstallFact]
+    public void TheAbilityKeyReadiesABileDemonsThrow_AndFireTakesUpAnImpAndThrowsIt()
+    {
+        Rig rig = Level1(withOrdinaryCamera: false, creature: "Bile Demon");
+        CreatureState imp = rig.World.SpawnCreature(rig.Database, 1, Viewer, rig.Me.Tile);
+        rig.Frame();
+        var yaw = new Dk2Angle((ushort)rig.Me.Heading);
+        imp.PosX = rig.Me.PosX + (int)(((long)TrapRules.Sine(yaw.Value) * 1500) >> 16);
+        imp.PosY = rig.Me.PosY - (int)(((long)TrapRules.Cosine(yaw.Value) * 1500) >> 16);
+
+        Press(rig, GameAction.PrimaryAbility);
+        Assert.Equal(0, rig.World.Player(Viewer).PossessionCarriedId);
+        Fire();
+        Assert.Equal(imp.Id, rig.World.Player(Viewer).PossessionCarriedId);
+        rig.Frame(milliseconds: 2000);
+        Fire();
+        Assert.Equal(0, rig.World.Player(Viewer).PossessionCarriedId);
+        Assert.True(imp.PossessionThrown);
+
+        void Fire()
+        {
+            rig.Commands.Clear();
+            rig.Frame(primary: true);
+            Assert.Single(rig.Commands.OfType<CarryPossessedCommand>());
+            new GameSimulation(rig.Database, rig.World, 1, [new DK2.Simulation.Systems.PossessionSystem()])
+                .Tick(new InputFrame([.. rig.Commands]));
+            rig.Frame();
+        }
+    }
+
     [InstallFact]
     public void TheAbilityKeyStartsAPossessedMonksPrayer()
     {

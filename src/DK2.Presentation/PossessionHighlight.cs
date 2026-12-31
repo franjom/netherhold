@@ -66,6 +66,7 @@ public sealed class PossessionHighlight
             FightTargetKind.Trap => WorldHoverKind.Trap,
             _ => WorldHoverKind.None,
         };
-        return kind == WorldHoverKind.None ? null : new WorldHoverHit(kind, target.Tile, target.Id);
+        return kind == WorldHoverKind.None ? null
+            : new WorldHoverHit(kind, target.Tile, target.StoreGold ? WorldView.StorePileOn(world.TileIndex(target.Tile)) : target.Id);
     }
 }

@@ -44,6 +44,41 @@ public static partial class PossessionRules
         player.PossessedCreatureId = target.Id;
     }
 
+    /// <summary>Creature trigger action 21 (<c>0x0049ADCF</c>-<c>0x0049AE8D</c>): the creature is possessed by its owner, with
+    /// none of the spell's other tests. A creature the owner possesses already is let go as <c>0x004BE090</c> does: its
+    /// disguise and modes end (<c>0x0048EE70</c>) and it drops what it holds, but it keeps its own possessed bit. The view
+    /// follows the owner's pointer, as DK2's bridge commands 11 and 12 both ask for the first-person mode.</summary>
+    internal static void EnterByTrigger(WorldState world, CreatureState target)
+    {
+        if (target.Possessed || !world.HasPlayer(target.OwnerPlayerId))
+        {
+            return;
+        }
+
+        target.Possessed = true;
+        target.FollowerCount = 0;
+        target.NextPossessionInfluenceTick = new GameTick(0);
+        ref PlayerState player = ref world.Player(target.OwnerPlayerId);
+        if (world.CreatureById(player.PossessedCreatureId) is { } old && CreatureStateMachine.HasState(old))
+        {
+            EndModes(old);
+            ObjectCarryRules.DropWhatever(world, old);
+            CarryRules.DropWhatever(world, old);
+        }
+
+        player.PossessedCreatureId = target.Id;
+    }
+
+    /// <summary><c>0x0048EE70</c>: the disguise, SniperMode, Creeping, the flight form and the prayer end.</summary>
+    private static void EndModes(CreatureState creature)
+    {
+        creature.SneakingAs = 0;
+        creature.SniperMode = false;
+        creature.PossessionFlightForm = false;
+        creature.PossessionPraying = false;
+        creature.Creeping = false;
+    }
+
     public static void Leave(SimulationContext context, ref PlayerState player)
     {
         CreatureState? target = context.World.CreatureById(player.PossessedCreatureId);
@@ -56,11 +91,7 @@ public static partial class PossessionRules
                 ReleaseHypnotised(context, target);
             }
 
-            target.SneakingAs = 0;
-            target.SniperMode = false;
-            target.PossessionFlightForm = false;
-            target.PossessionPraying = false;
-            target.Creeping = false;
+            EndModes(target);
             target.ClaimActionTile = -1;
             target.Possessed = false;
             target.FollowerCount = 0;
@@ -94,7 +125,10 @@ public static partial class PossessionRules
         player.PossessedCreatureId = 0;
     }
 
-    public static void RefreshInfluence(SimulationContext context, CreatureState possessed, ISightBlocker sight)
+    /// <summary>In the possessed creature's own update, after its move and its trigger walk
+    /// (<c>0x0048A78E</c>-<c>0x0048A7C1</c>): creatures updated before it have read last turn's bit
+    /// (<c>0x0048991D</c>), those after it read this one.</summary>
+    internal static void RefreshInfluence(SimulationContext context, CreatureState possessed)
     {
         if (!possessed.Possessed || unchecked((uint)context.Tick.Value)
             <= unchecked((uint)possessed.NextPossessionInfluenceTick.Value))
@@ -102,6 +136,8 @@ public static partial class PossessionRules
             return;
         }
 
+        context.Navigation.Refresh();
+        var sight = new Combat.WorldSight(context.Navigation, context.World, context.Database);
         foreach (CreatureState other in context.World.Creatures)
         {
             if (other == possessed || other.OwnerPlayerId != possessed.OwnerPlayerId)

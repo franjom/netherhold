@@ -219,6 +219,12 @@ public sealed class PacketLog
                             new Dk2Angle((ushort)((a.First >> 20) & 0x7FF)),
                             new Dk2Angle((ushort)((a.Second >> 20) & 0x7FF)))));
                     break;
+                case 28:
+                    // 0x00516EC0: X, Y, then Z in the word's low half and the yaw in its high half.
+                    commands.Add(new CarryPossessedCommand(player, new PossessionAim(
+                        new FpPosition3(new Fp32((int)a.First), new Fp32((int)a.Second), new Fp32((int)(a.Third & 0xFFFF))),
+                        new Dk2Angle((ushort)((a.Third >> 16) & 0x7FF)), new Dk2Angle(0x200))));
+                    break;
                 case 29:
                     commands.Add(new ToggleSneakCommand(player, unchecked((int)a.First), unchecked((int)a.Second)));
                     break;

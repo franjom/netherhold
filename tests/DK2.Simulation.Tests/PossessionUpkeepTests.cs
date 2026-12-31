@@ -109,6 +109,24 @@ public sealed class PossessionUpkeepTests
         Assert.Equal(me.Id, world.Player(Keeper).PossessedCreatureId);
     }
 
+    /// <summary>The mana part belongs to a keeper's services (<c>0x004BB2AB</c>-<c>0x004BB2C3</c>): once its Heart has
+    /// fallen it is neither paid nor stamped, until the frame after its defeat runs them again.</summary>
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, true, true)]
+    public void AFallenKeeperWhoseServicesStoppedHasNoManaBeat(int killer, bool frameAfterDefeat, bool beats)
+    {
+        (GameDatabase? db, WorldState? world, CreatureState _) = Setup();
+        ref PlayerState player = ref world.Player(Keeper);
+        player.Mana = 10_000;
+        player.KilledByPlayerId = (byte)killer;
+        player.KeeperFrameAfterDefeat = frameAfterDefeat;
+        new GameSimulation(db, world, 1, [new ManaSystem()]).Run((2 * SimulationTiming.TicksPerSecond) + 1);
+        Assert.Equal(beats, world.Player(Keeper).Mana != 10_000);
+        Assert.Equal(beats, world.Player(Keeper).LastManaPayment != 0);
+    }
+
     [Fact]
     public void NothingPossessedChargesNothing()
     {

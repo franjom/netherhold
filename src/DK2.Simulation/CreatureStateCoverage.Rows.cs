@@ -260,9 +260,9 @@ public static partial class CreatureStateCoverage
         rows.Add(Unbuilt(244, "not read"));
         rows.Add(Unreachable(245, "no entry by the call, raw byte, +0xDF or room-table scans: room-return-states.md §6"));
         rows.Add(Built(246, typeof(PossessionRules), nameof(PossessionRules.Follow)));
-        rows.Add(Unbuilt(247, "not read"));
-        rows.Add(Unbuilt(248, "not read"));
-        rows.Add(Unbuilt(249, "not read"));
+        rows.Add(Built(247, typeof(PossessionCarryRules), nameof(PossessionCarryRules.CarriedState)));
+        rows.Add(Built(248, typeof(PossessionCarryRules), nameof(PossessionCarryRules.ThrownState)));
+        rows.Add(Built(249, typeof(PossessionCarryRules), nameof(PossessionCarryRules.LandedState)));
         rows.Add(Built(250, typeof(DropLandingRules), nameof(DropLandingRules.StandingState)));
         rows.Add(Built(251, typeof(CombatStates), nameof(CombatStates.RespondingToThreat)));
         rows.Add(Built(252, typeof(CombatStates), nameof(CombatStates.StandingDown)));

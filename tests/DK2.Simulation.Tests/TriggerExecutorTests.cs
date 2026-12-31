@@ -2369,6 +2369,59 @@ public class TriggerExecutorTests
         Assert.Equal(2, world.Triggers.Read(5));
     }
 
+    /// <summary>Q1051: action 21 (<c>0x0049ADCF</c>) has the creature's owner possess it, as Secret2 and Secret3 start. The
+    /// one it possessed before keeps its own mark but loses its modes and its burden.</summary>
+    [Fact]
+    public void CreatureActionTwentyOneHasItsOwnerPossessIt()
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(20, 20), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper]);
+        CreatureState old = world.SpawnCreature(database, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(4, 4));
+        CreatureState creature = world.SpawnCreature(database, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(5, 5));
+        old.Possessed = true;
+        old.SniperMode = true;
+        world.Player(Keeper).PossessedCreatureId = old.Id;
+        creature.TriggerId = 5;
+        creature.FollowerCount = 3;
+        creature.NextPossessionInfluenceTick = new GameTick(90);
+        TriggerRecord possess = new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8], TriggerId = 0xFFFF, Type = 21, Parameters = new Dictionary<string, long>(),
+        };
+
+        new TriggerExecutor(new TriggerTree([Condition(5, repeat: 1, child: 0xFFFF, next: 0, FlagEquals(5, 0)), possess], 0),
+            world.Triggers, world, database).Run(1);
+
+        Assert.Equal(creature.Id, world.Player(Keeper).PossessedCreatureId);
+        Assert.Equal((true, 0, 0L), (creature.Possessed, (int)creature.FollowerCount, (long)creature.NextPossessionInfluenceTick.Value));
+        Assert.Equal((true, false), (old.Possessed, old.SniperMode));
+    }
+
+    /// <summary>A creature possessed already is left as it is (<c>0x0049ADD7</c>-<c>0x0049ADD9</c>).</summary>
+    [Fact]
+    public void CreatureActionTwentyOneLeavesAPossessedCreatureAlone()
+    {
+        GameDatabase database = Dk2TerrainFixture.Database();
+        var world = WorldState.FromMap(database, Dk2TerrainFixture.Map(20, 20), [(byte)0, PlayerIds.Good, PlayerIds.Neutral, Keeper]);
+        CreatureState creature = world.SpawnCreature(database, Dk2TerrainFixture.GoblinCreatureId, Keeper, new TilePos(5, 5));
+        creature.Possessed = true;
+        creature.SniperMode = true;
+        world.Player(Keeper).PossessedCreatureId = creature.Id;
+        creature.TriggerId = 5;
+        creature.FollowerCount = 3;
+        creature.NextPossessionInfluenceTick = new GameTick(90);
+        TriggerRecord possess = new ActionTriggerRecord(new byte[16])
+        {
+            Body = new byte[8], TriggerId = 0xFFFF, Type = 21, Parameters = new Dictionary<string, long>(),
+        };
+
+        new TriggerExecutor(new TriggerTree([Condition(5, repeat: 1, child: 0xFFFF, next: 0, FlagEquals(5, 0)), possess], 0),
+            world.Triggers, world, database).Run(1);
+
+        Assert.Equal((3, 90L, true), ((int)creature.FollowerCount, (long)creature.NextPossessionInfluenceTick.Value, creature.SniperMode));
+        Assert.Equal(creature.Id, world.Player(Keeper).PossessedCreatureId);
+    }
+
     [Theory]
     [InlineData(114)]
     [InlineData(116)]

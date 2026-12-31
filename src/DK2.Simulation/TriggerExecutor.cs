@@ -1410,6 +1410,13 @@ public sealed class TriggerExecutor
             GivePortalGem(_world, _database, run.Creature);
             return true;
         }
+        // Action 21 (0x0049ADCF): the creature's owner possesses it. Secret2 and Secret3 start so.
+        if (context == TriggerContext.Creature && record.Type == 21 && run.Creature is not null && _world is not null)
+        {
+            run.CreatureActions.Add(new BlockedTrigger(record.Tag, record.Type, record.TriggerId, context));
+            PossessionRules.EnterByTrigger(_world, run.Creature);
+            return true;
+        }
         // Action 29 (0x0049AE90): one level-scaled HungerFill onto the hunger, no test, returns 1.
         // No shipped trigger carries it.
         if (context == TriggerContext.Creature && record.Type == 29 && run.Creature is not null)

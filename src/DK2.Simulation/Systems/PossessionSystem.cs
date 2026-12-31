@@ -74,6 +74,10 @@ public sealed class PossessionSystem : ISimulationSystem
             {
                 PossessionRules.Hypnotise(context, sight, command.PlayerId, creature, hypnotise.Aim);
             }
+            else if (command is CarryPossessedCommand carry)
+            {
+                PossessionCarryRules.Act(context, ref player, creature, carry.Aim);
+            }
             else if (command is SetSniperModeCommand sniper)
             {
                 PossessionRules.SetSniperMode(creature, sniper.On);
@@ -96,7 +100,6 @@ public sealed class PossessionSystem : ISimulationSystem
             PossessionRules.EndCommandedAttack(context.World, creature);
             PossessionRules.ForgetStaleTarget(context, creature);
             PossessionRules.ClaimTurn(context, creature);
-            PossessionRules.RefreshInfluence(context, creature, sight);
         }
     }
 }

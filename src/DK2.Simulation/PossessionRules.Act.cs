@@ -56,6 +56,10 @@ public static partial class PossessionRules
 
     internal enum ChainClass : byte { Creature, Object, Trap, Door, Shot, Body }
 
+    /// <summary>The gold a Treasury or Heart tile holds, which DK2 keeps as an object of type 3 on the tile's list
+    /// (<c>0x004F3D7F</c>-<c>0x004F3D8C</c>) at its centre, the store's owner its owner; ours keeps it on the tile (ADR-0015).</summary>
+    internal sealed record StoreGoldPile(int TileIndex);
+
     internal readonly record struct ChainThing(ChainClass Class, object Thing, Vec3 At, byte Owner, int Order);
 
     public static void Act(SimulationContext context, ISightBlocker sight, PossessionCombat combat, CreatureState me, ActPossessedCreatureCommand command)
@@ -183,6 +187,9 @@ public static partial class PossessionRules
             case ObjectState thing:
                 ObjectArm(context, me, mine, thing, now, aim);
                 break;
+            case StoreGoldPile pile:
+                TakeStoreGold(context, me, mine, pile, aim);
+                break;
             case PillarThing pillar:
                 // Action 17 at the pillar; the health routine hands its blow to the heart (0x004DA200).
                 Attack(context, me, FightTargetKind.Heart, pillar.Id.Value, now, pillar.Owner);
@@ -251,29 +258,56 @@ public static partial class PossessionRules
     private static void TakeGold(SimulationContext context, CreatureState me, CreatureDef mine, ObjectState pile,
         PossessionAim aim)
     {
-        int lacks = CreatureLevelRules.MaxGoldHeld(context.Database, mine, me.Level) - me.GoldHeld;
-        if (lacks == 0)
+        int take = GoldTake(context, me, mine, pile.GoldHeld);
+        if (take == 0)
         {
             return;
         }
 
-        int take = unchecked(lacks * 2);
-        if ((uint)pile.GoldHeld < (uint)take)
-        {
-            take = pile.GoldHeld;
-        }
-
-        if (take > 99)
-        {
-            take = 100;
-        }
-
         FloorGold.Take(context.World, context.Database, pile, take);
+        Pocket(context, me, mine, take, aim);
+    }
+
+    /// <summary>The same arm on a store's pile. It lowers the pile alone (<c>0x00514D3B</c>); the keeper's total follows at
+    /// the next recount of the stores (<c>0x004B9F57</c>-<c>0x004B9FA4</c>), which <see cref="GoldStore.Total"/> always is.</summary>
+    private static void TakeStoreGold(SimulationContext context, CreatureState me, CreatureDef mine, StoreGoldPile pile,
+        PossessionAim aim)
+    {
+        ref TileState tile = ref context.World.TileAtIndex(pile.TileIndex);
+        int take = GoldTake(context, me, mine, tile.GoldHeld);
+        if (take == 0)
+        {
+            return;
+        }
+
+        tile.GoldHeld -= take;
+        if (tile.GoldHeld == 0)
+        {
+            tile.StoreGoldLinkOrder = 0;
+        }
+
+        Pocket(context, me, mine, take, aim);
+    }
+
+    private static int GoldTake(SimulationContext context, CreatureState me, CreatureDef mine, int held)
+    {
+        int lacks = CreatureLevelRules.MaxGoldHeld(context.Database, mine, me.Level) - me.GoldHeld;
+        int take = unchecked(lacks * 2);
+        if ((uint)held < (uint)take)
+        {
+            take = held;
+        }
+
+        return take > 99 ? 100 : take;
+    }
+
+    private static void Pocket(SimulationContext context, CreatureState me, CreatureDef mine, int take, PossessionAim aim)
+    {
         int landed = PurseRules.Receive(context.Database, mine, me, take / 2);
         (int px, int py, int pz) = aim.PacketOrigin;
         CostNumberRules.Show(context, ActSystem, new PlayerId(me.OwnerPlayerId),
             new FpPosition3(new Fp32(px), new Fp32(py), new Fp32(pz)), take);
-        context.Emit(ActSystem, "possessed_gold", $"creature={me.Id} pile={pile.Id} take={take} purse={landed}");
+        context.Emit(ActSystem, "possessed_gold", $"creature={me.Id} take={take} purse={landed}");
     }
 
     /// <summary><c>0x00515420</c>: around the pose's tile in <see cref="MeleeTiles"/> order, each
@@ -371,6 +405,13 @@ public static partial class PossessionRules
             }
         }
 
+        ref TileState store = ref world.TileAtIndex(tile);
+        if (store.GoldHeld > 0)
+        {
+            var at = new Vec3(CreatureState.CentreOf(tile % world.Width), CreatureState.CentreOf(tile / world.Width), FloorHeight);
+            into.Add(new ChainThing(ChainClass.Object, new StoreGoldPile(tile), at, store.OwnerPlayerId, store.StoreGoldLinkOrder));
+        }
+
         foreach (PillarThing p in Pillars(world, hearts))
         {
             if (p.Target.Tile.Y * world.Width + p.Target.Tile.X == tile)
@@ -418,6 +459,15 @@ public static partial class PossessionRules
                         or WorkBenchObjectId or BookCaseObjectId => true,
                     _ => false,
                 };
+            case StoreGoldPile:
+                if (!sameOwner && database.ObjectById(FloorGold.TreasuryPileObjectId) is { } pileDef
+                    && ((pileDef.Flags & ObjectFlags.DoorKey) == ObjectFlags.DoorKey))
+                {
+                    return false;
+                }
+
+                return InReach(me, mine, thing.At)
+                    && (uint)me.GoldHeld < (uint)CreatureLevelRules.MaxGoldHeld(database, mine, me.Level);
             case PillarThing:
                 // Type 94: another owner's only, its definition's DoorKey bit tested as any object's.
                 if (sameOwner)

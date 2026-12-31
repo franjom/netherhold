@@ -128,6 +128,7 @@ public static class PeerCommands
         or DismissFollowersCommand
         or ToggleSneakCommand
         or HypnotiseCommand
+        or CarryPossessedCommand
         or SetSniperModeCommand
         or SetCreepingCommand
         or TogglePossessionFormCommand

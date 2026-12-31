@@ -2227,8 +2227,9 @@ public sealed partial class WorldView
             height += creature.PosZ;
             previousHeight += IsWorker(creature) && IsCreationTurn(creature) ? CreationPreviousHeight : creature.LastPosZ;
         }
-        // A body sinking into a Prison or Combat Pit floor slot, or rising from its rim, is drawn at its own height.
-        if (creature.Dk2StateId == CreatureDeathRules.DyingState || creature.BodySinkState != 0)
+        // A body sinking into a Prison or Combat Pit floor slot, or rising from its rim, is drawn at its own height; so is a
+        // worker a possessed creature carries (its light alone shows) or threw.
+        if (creature.Dk2StateId == CreatureDeathRules.DyingState || creature.BodySinkState != 0 || creature.Activity is CreatureActivity.Thrown or CreatureActivity.PossessionCarried)
         {
             height = FloorZ + creature.PosZ;
             previousHeight = FloorZ + creature.LastPosZ;
@@ -2256,7 +2257,8 @@ public sealed partial class WorldView
 
         foreach (CreatureState creature in world.Creatures)
         {
-            if (creature.InHand)
+            // 0x00483351: a worker in a possessed creature's arms is not drawn.
+            if (creature.InHand || creature.Dk2StateId == PossessionCarryRules.CarriedState)
             {
                 continue;
             }
@@ -2591,7 +2593,9 @@ public sealed partial class WorldView
         {
             clip = "eating";
         }
-        else if (creature.ActionArtSlot == OrdinaryStandingArtSlot && !CreatureCurrentAction.IsRunning(creature, tick))
+        // The chooser has no arm for the thrown states, so a thrown worker stands (0x0048BE50).
+        else if (creature.Activity == CreatureActivity.Thrown
+            || (creature.ActionArtSlot == OrdinaryStandingArtSlot && !CreatureCurrentAction.IsRunning(creature, tick)))
         {
             clip = "movement_idle";
         }
@@ -2721,7 +2725,7 @@ public sealed partial class WorldView
         || IsWorkshopWorkAnimation(creature, tick) || creature.Activity switch
         {
             CreatureActivity.Idle or CreatureActivity.Sleeping or CreatureActivity.Dying or CreatureActivity.Fighting
-                or CreatureActivity.BeingTortured or CreatureActivity.CarryingBody => true,
+                or CreatureActivity.BeingTortured or CreatureActivity.CarryingBody or CreatureActivity.Thrown => true,
             CreatureActivity.Working => creature.LastTaskKind is ImpTaskKind.Excavate or ImpTaskKind.Mine
                 or ImpTaskKind.Claim or ImpTaskKind.Reinforce or ImpTaskKind.Fix,
             _ => IsTravelAnimation(creature),
@@ -3096,6 +3100,8 @@ public sealed partial class WorldView
             CreatureActivity.Slapped => "slapped",
             CreatureActivity.Following => "following",
             CreatureActivity.Arriving => "arriving",
+            CreatureActivity.PossessionCarried => "possession_carried",
+            CreatureActivity.Thrown => "thrown",
             CreatureActivity.RunningFromThreat => "running_from_threat",
             _ => throw new ArgumentOutOfRangeException(
                 nameof(activity), activity, "No animation key for this activity."),

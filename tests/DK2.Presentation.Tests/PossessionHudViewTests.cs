@@ -60,8 +60,30 @@ public sealed class PossessionHudViewTests
         Assert.Equal(percent, PossessionHudView.Recharge(new GameTick(tick), 0, 10));
     }
 
+    [InstallTheory]
+    [InlineData(5, false, "throw_imp-mode")]
+    [InlineData(0, true, "throw_book-mode")]
+    [InlineData(5, true, "throw_imp-mode")]
+    [InlineData(0, false, "throw-mode")]
+    public void TheThrowIconShowsWhatIsHeld(int carried, bool book, string image)
+    {
+        GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        var viewer = new PlayerId(3);
+        var world = WorldState.FromMap(db, GameDatabaseLoader.LoadCampaignMap(Dk2InstallGate.Path, "Level1")!,
+            [1, 3, 4], fogOfWarEnabled: false);
+        CreatureDef carrier = db.Creatures.Values.First(d => d.PrimaryAbility == PossessionAbilityKind.Carry);
+        world.Player(viewer).PossessedCreatureId = world.SpawnCreature(db, carrier.CreatureId, viewer, new TilePos(4, 4)).Id;
+        world.Player(viewer).PossessionCarriedId = carried;
+        world.Player(viewer).PossessionHoldsBook = book;
+
+        PossessionHudIcon icon = new PossessionHudView(db, new InstallPossessionHudArt(Dk2InstallGate.Path))
+            .Capture(world, viewer, new PossessionControls())!.Actions.Single(a => a.Role == PossessionHudIconRole.PrimaryAbility);
+
+        Assert.EndsWith(image, icon.Image);
+    }
+
     [InstallFact]
-    public void UnbuiltBookCarryStateDoesNotLightTheThrowIconFromHypnosisSelection()
+    public void HypnosisSelectionDoesNotLightTheThrowIcon()
     {
         GameDatabase db = GameDatabaseLoader.Load(Dk2InstallGate.Path);
         var viewer = new PlayerId(3);

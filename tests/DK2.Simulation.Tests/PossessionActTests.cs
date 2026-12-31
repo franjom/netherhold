@@ -378,6 +378,143 @@ public sealed class PossessionActTests
         Assert.False(me.SwingInProgress);
     }
 
+    /// <summary>Q1504: a Treasury's gold is an object on its tile in DK2, so the melee arm takes from it.</summary>
+    [Theory]
+    [InlineData(Keeper, 0, 0, 100)]
+    [InlineData(Rival, 0, 0, 100)]
+    [InlineData(Keeper, 1500, 0, 0)] // out of reach
+    [InlineData(Keeper, 0, 1, 0)] // a full purse
+    public void MeleeTakesGoldFromAStoresPile(byte owner, int back, int full, int taken)
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState me = Possess(db, world, Dk2TerrainFixture.GoblinCreatureId, 11, 10);
+        me.PosX = 45500 - back;
+        int most = CreatureLevelRules.MaxGoldHeld(db, db.CreatureById(me.CreatureTypeId), me.Level);
+        me.GoldHeld = full == 1 ? most : 0;
+        int purse = me.GoldHeld;
+        world.Tile(11, 10).OwnerPlayerId = owner;
+        world.Tile(11, 10).GoldHeld = 250;
+        GameSimulation sim = Sim(db, world);
+        sim.Tick(InputFrame.Of(Act(me, melee: true)));
+        Assert.Equal(250 - taken, world.Tile(11, 10).GoldHeld);
+        Assert.Equal(purse + (taken / 2), me.GoldHeld);
+    }
+
+    /// <summary>A full purse leaves the pile out of the pick (<c>0x00516050</c>), so the enemy behind it is struck.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithAFullPurseThePickPassesOverAStoresPile(bool full)
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState me = Possess(db, world, Dk2TerrainFixture.GoblinCreatureId, 11, 10);
+        me.PosX = 45500;
+        me.GoldHeld = full ? CreatureLevelRules.MaxGoldHeld(db, db.CreatureById(me.CreatureTypeId), me.Level) : 0;
+        CreatureState enemy = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(11, 10));
+        enemy.PosX = 48900;
+        world.Tile(11, 10).GoldHeld = 250;
+        world.Tile(11, 10).StoreGoldLinkOrder = 1;
+        GameSimulation sim = Sim(db, world, new CombatSystem());
+        int health = enemy.Health;
+        sim.Tick(InputFrame.Of(Act(me, melee: true)));
+        Assert.Equal(full, enemy.Health < health);
+        Assert.Equal(full, world.Tile(11, 10).GoldHeld == 250);
+    }
+
+    [Fact]
+    public void TakingTheLastOfAStoresPileEmptiesTheTile()
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState me = Possess(db, world, Dk2TerrainFixture.GoblinCreatureId, 11, 10);
+        me.PosX = 45500;
+        world.Tile(11, 10).GoldHeld = 60;
+        world.Tile(11, 10).StoreGoldLinkOrder = 5;
+        GameSimulation sim = Sim(db, world);
+        sim.Tick(InputFrame.Of(Act(me, melee: true)));
+        Assert.Equal((0, 0, 30), (world.Tile(11, 10).GoldHeld, world.Tile(11, 10).StoreGoldLinkOrder, me.GoldHeld));
+    }
+
+    /// <summary>Q1101: a free-aim shot is spent on the first update that finds it more than its range from its start.</summary>
+    [Theory]
+    [InlineData(PossessionRules.FreeAimRange)]
+    [InlineData(0)]
+    public void AFreeAimShotEndsPastItsRange_AndWithoutOneFliesOn(int range)
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState me = Possess(db, world, Dk2TerrainFixture.WarlockCreatureId, 2, 10);
+        GameSimulation sim = Sim(db, world, new CombatSystem(), new ShotSystem());
+        sim.Tick(InputFrame.Of(Act(me, melee: false, slot: 0)));
+        ShotState shot = Assert.Single(world.Shots);
+        Assert.Equal((PossessionRules.FreeAimRange, me.PosX, me.PosY), (shot.Range, shot.RangeOriginX, shot.RangeOriginY));
+        shot.Range = range;
+        ShotState back = WorldSnapshot.FromBytes(WorldSnapshot.ToBytes(sim), db, [new PossessionSystem()]).World.Shots[0];
+        Assert.Equal((range, me.PosX, me.PosY), (back.Range, back.RangeOriginX, back.RangeOriginY));
+        int before = 0, last = 0;
+        for (int i = 0; i < 200 && world.Shots.Contains(shot); i++)
+        {
+            before = last;
+            last = shot.PosX - me.PosX;
+            sim.Tick();
+        }
+
+        if (range == 0)
+        {
+            Assert.True(last > 5 * 4096, $"{last}");
+            return;
+        }
+
+        Assert.True(before <= range && last > range, $"{before} {last}");
+    }
+
+    /// <summary>At exactly its range a shot lives (<c>0x004AB302</c>, unsigned below or equal); the distance is taken on both axes.</summary>
+    [Theory]
+    [InlineData(3000, 0, 3000, true)]
+    [InlineData(3001, 0, 3000, false)]
+    [InlineData(0, 3000, 3000, true)]
+    [InlineData(0, -3001, 3000, false)]
+    [InlineData(3000, 4000, 5000, true)]
+    [InlineData(3000, 4001, 5000, false)]
+    public void AShotIsSpentStrictlyPastItsRangeOnBothAxes(int dx, int dy, int range, bool lives)
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState me = Possess(db, world, Dk2TerrainFixture.WarlockCreatureId, 5, 10);
+        GameSimulation sim = Sim(db, world, new CombatSystem(), new ShotSystem());
+        sim.Tick(InputFrame.Of(Act(me, melee: false, slot: 0)));
+        ShotState shot = Assert.Single(world.Shots);
+        (shot.RangeOriginX, shot.RangeOriginY, shot.Range) = (shot.PosX - dx, shot.PosY - dy, range);
+        sim.Tick();
+        Assert.Equal(lives, world.Shots.Contains(shot));
+    }
+
+    /// <summary>The update that finds the shot past its range runs on (<c>0x004AB308</c> into <c>0x004AB322</c>): it still strikes.</summary>
+    [Fact]
+    public void AShotPastItsRangeStillStrikesInThatUpdate()
+    {
+        (GameDatabase? db, WorldState? world) = Open();
+        CreatureState me = Possess(db, world, Dk2TerrainFixture.WarlockCreatureId, 5, 10);
+        CreatureState enemy = world.SpawnCreature(db, Dk2TerrainFixture.GoblinCreatureId, Rival, new TilePos(15, 15));
+        GameSimulation sim = Sim(db, world, new CombatSystem(), new ShotSystem());
+        sim.Tick(InputFrame.Of(Act(me, melee: false, slot: 0)));
+        ShotState shot = Assert.Single(world.Shots);
+        int health = enemy.Health;
+        Place(enemy, shot.PosX, shot.PosY);
+        (shot.RangeOriginX, shot.Range) = (shot.PosX - 5000, 4096);
+        sim.Tick();
+        Assert.True(enemy.Health < health);
+        Assert.DoesNotContain(shot, world.Shots);
+    }
+
+    [Theory]
+    [InlineData(0, false, 0)]
+    [InlineData(0, true, PossessionRules.FreeAimRange)]
+    [InlineData(8192, false, PossessionRules.FreeAimRange)]
+    public void OnlyASpellWithoutARangeOutsideSniperModeHasNoLimit(int spellRange, bool sniper, int expected)
+    {
+        GameDatabase db = Dk2TerrainFixture.Database();
+        var me = new CreatureState { SniperMode = sniper };
+        Assert.Equal(expected, PossessionRules.FreeAimRangeOf(db.CreatureSpells.Values.First() with { Range = spellRange }, me));
+    }
+
     // ------------------------------------------------------------------ spells
 
     [Fact]

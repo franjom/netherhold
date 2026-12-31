@@ -29,7 +29,7 @@ public static class WorldSnapshot
     /// <c>DeterminismTests.StateHash_IsStableAcrossBuildsAndMachines</c> in the
     /// same commit, and never loosen that assertion.
     /// </summary>
-    private const int FormatVersion = 669;
+    private const int FormatVersion = 670;
 
     /// <summary>Which generator the snapshot carries; its state follows the tag
     /// (ADR-0275, ADR-0564).</summary>
@@ -371,6 +371,8 @@ public static class WorldSnapshot
             w.Write(p.HeroesDestroyed);
             w.Write(p.SlapCount);
             w.Write(p.PossessedCreatureId);
+            w.Write(p.PossessionCarriedId);
+            w.Write(p.PossessionHoldsBook);
             w.Write(p.PendingLiftCreatureId);
             w.Write(p.PendingLiftTick);
             w.Write(p.ResearchPoints);
@@ -840,6 +842,12 @@ public static class WorldSnapshot
             w.Write(c.PossessionFlightForm);
             w.Write(c.PossessionPraying);
             w.Write(c.PossessionPrayerAction);
+            w.Write(c.PossessionThrown);
+            w.Write(c.ThrowHeading);
+            w.Write(c.ThrowDamage);
+            w.Write(c.ThrowSpin);
+            w.Write(c.ThrowLastVelocityX);
+            w.Write(c.ThrowLastVelocityY);
             w.Write(c.PossessionFearTicks);
             w.Write(c.PossessionFearAmount);
             w.Write(c.PossessionFearSource.Value);
@@ -938,6 +946,9 @@ public static class WorldSnapshot
             w.Write(s.ForcedCollision);
             w.Write(s.Sniper);
             w.Write(s.CastByPossessed);
+            w.Write(s.Range);
+            w.Write(s.RangeOriginX);
+            w.Write(s.RangeOriginY);
         }
     }
 
@@ -1481,6 +1492,8 @@ public static class WorldSnapshot
                 HeroesDestroyed = r.ReadInt32(),
                 SlapCount = r.ReadInt32(),
                 PossessedCreatureId = r.ReadInt32(),
+                PossessionCarriedId = r.ReadInt32(),
+                PossessionHoldsBook = r.ReadBoolean(),
                 PendingLiftCreatureId = r.ReadInt32(),
                 PendingLiftTick = r.ReadInt64(),
                 ResearchPoints = r.ReadInt32(),
@@ -1943,6 +1956,12 @@ public static class WorldSnapshot
                 PossessionFlightForm = r.ReadBoolean(),
                 PossessionPraying = r.ReadBoolean(),
                 PossessionPrayerAction = r.ReadBoolean(),
+                PossessionThrown = r.ReadBoolean(),
+                ThrowHeading = r.ReadUInt16(),
+                ThrowDamage = r.ReadInt32(),
+                ThrowSpin = r.ReadInt32(),
+                ThrowLastVelocityX = r.ReadInt32(),
+                ThrowLastVelocityY = r.ReadInt32(),
                 PossessionFearTicks = r.ReadUInt16(),
                 PossessionFearAmount = r.ReadUInt16(),
                 PossessionFearSource = new CreatureId(r.ReadInt32()),
@@ -2056,6 +2075,9 @@ public static class WorldSnapshot
                 ForcedCollision = r.ReadBoolean(),
                 Sniper = r.ReadBoolean(),
                 CastByPossessed = r.ReadBoolean(),
+                Range = r.ReadInt32(),
+                RangeOriginX = r.ReadInt32(),
+                RangeOriginY = r.ReadInt32(),
             };
             world.RawShots.Add(shot);
             world.AttachLoaded(shot);

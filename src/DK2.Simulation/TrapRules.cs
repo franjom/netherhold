@@ -792,8 +792,8 @@ public static class TrapRules
     }
 
     /// <summary>The flying slot, vtable <c>+0x88</c> (<c>0x0048ED40</c>): for a non-worker, primary kind 3
-    /// uses flag 11 before the <c>CanFly</c> arm outside states 217 and 218. A worker's bit-8 answer
-    /// and the five animation exclusions remain unsupported by <see cref="WaterSpeedRules.IsFlying"/>.</summary>
+    /// uses flag 11 before the <c>CanFly</c> arm outside states 217 and 218; a worker flies only in a possessed
+    /// creature's arms. The five animation exclusions remain unsupported by <see cref="WaterSpeedRules.IsFlying"/>.</summary>
     private static bool IsFlying(CreatureState creature, CreatureDef type)
     {
         return WaterSpeedRules.IsFlying(type, creature);

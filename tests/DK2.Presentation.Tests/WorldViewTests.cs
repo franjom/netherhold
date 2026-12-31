@@ -286,6 +286,29 @@ public class WorldViewTests
         Assert.Equal("Gem dust sparkles", database.Effects[CreatureView.GemDustSparkle.EffectId].Name);
     }
 
+    /// <summary>Q2241: a worker a possessed creature carries is not drawn (<c>0x00483351</c>); thrown, it is drawn standing
+    /// at its own height.</summary>
+    [InstallTheory]
+    [InlineData(PossessionCarryRules.CarriedState, false)]
+    [InlineData(PossessionCarryRules.ThrownState, true)]
+    [InlineData(PossessionCarryRules.LandedState, true)]
+    public void AThrownWorkerIsDrawnInTheAir_ACarriedOneNotAtAll(int state, bool drawn)
+    {
+        (GameDatabase database, WorldState world) = RealLevel()!.Value;
+        byte type = database.Creatures.Values.Single(c => c.Name == "Imp").CreatureId;
+        CreatureState imp = world.SpawnCreature(database, type, PlayerIds.FirstKeeper, new TilePos(3, 3));
+        imp.Dk2StateId = state;
+        imp.PosZ = 1500;
+        imp.LastPosZ = 1200;
+        CreatureView[] views = [.. new WorldView(database).Creatures(world).Where(c => c.Id == imp.Id)];
+        Assert.Equal(drawn ? 1 : 0, views.Length);
+        if (drawn)
+        {
+            Assert.Equal((Fp32.One + 1500, Fp32.One + 1200, true), (views[0].Height, views[0].PreviousHeight, views[0].PlaysAnimation));
+            Assert.Equal(AssetRef.ForCreature("Imp", AssetKind.Animation, "movement_idle"), views[0].Animation);
+        }
+    }
+
     [InstallFact]
     public void AStationaryImpWithARouteDoesNotRunInPlaceBeforeItStartsMoving()
     {

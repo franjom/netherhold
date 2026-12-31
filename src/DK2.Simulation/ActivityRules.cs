@@ -121,6 +121,8 @@ public static class ActivityRules
             PortalRules.JoiningState or PortalRules.HeroPortalRisingState or PortalRules.HeroPortalExitingState
                 or PortalRules.HeroPortalLairState => CreatureActivity.Idle,
             PartyArrivalRules.WaitingState => CreatureActivity.Arriving,
+            PossessionCarryRules.CarriedState => CreatureActivity.PossessionCarried,
+            PossessionCarryRules.ThrownState or PossessionCarryRules.LandedState => CreatureActivity.Thrown,
             CallToArmsRules.GoingState or CallToArmsRules.ArrivedState or CallToArmsRules.MillingState => CreatureActivity.HeedingCallToArms,
             LairRules.SelectingBedState or LairRules.MakingAHomeState => CreatureActivity.SeekingLair,
             LairRules.GoingToBedState => CreatureActivity.GoingToSleep,

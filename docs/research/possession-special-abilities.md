@@ -45,8 +45,8 @@ The two ability-parameter dwords are zero in all 46 editor records.
 - [Action 28](functions/00516EC0.md) is a carrying toggle: release the creature in player
   `+0x136`; otherwise player `+0x76` bit 1 requests effect 222 and clears that bit;
   otherwise a picked type-0x40 object only sets the bit; otherwise it picks the nearest
-  eligible owned worker within one tile and the aim cone. Its carried-body
-  lifecycle still needs reading before this arm can be built faithfully.
+  eligible owned worker within one tile and the aim cone. The whole arm is in
+  [taking up and throwing a worker](possession-carry-and-throw.md).
 - [Action 137](functions/00514470.md) gives a valid creature target twenty turns of fear.
   [Timed effects](functions/0048E160.md) decrements and adds the amount to temporary fear,
   including on expiry, recording the source creature. Effect 239 starts only when no old timer
@@ -90,16 +90,11 @@ camera, including the distance used by its fade and tile walk.
 
 The authored resource selection, screen transform, timing, draw list, filters and
 verification limits are now recorded in [foreground attacks](possession-foreground.md).
-Godot draws that engine-free model; carry/throw physics remain separate and unbuilt.
+Godot draws that engine-free model; the thrown worker is in [its own page](possession-carry-and-throw.md).
 
 ## Remaining reads
 
-The carrying read covered action 28, the carried handler [247](functions/004831D0.md), the
-thrown handler [248](functions/004833C0.md), and field-reader scans. The worker attaches half
-a tile ahead of its possessor at eye height; release launches a physical vector. The thrown
-path spins, tracks velocity reversals, hits creatures and applies landing damage. Its collision
-helper `0x00451570`, the landing state 249 and native physical-vector integration were not
-closed by this bounded search. The entire carry/throw arm stays unbuilt. The player's `+0x136`
+The carrying read is closed and built ([carry and throw](possession-carry-and-throw.md)). The player's `+0x136`
 also participates in [its checksum](functions/004BCB60.md), not in another cleanup routine.
 
 The foreground transform read and rendering now have their home in

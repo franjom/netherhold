@@ -155,6 +155,7 @@ public static class SimulationSystems
             new TortureSystem(), // category 15 and device states, between the common action poll and final art advance
             new HeroSystem(), // a hero's standing job and its party walk, instead of the choosers (ADR-0216)
             new CreatureJobSystem(), // a non-worker's jobs and its happy and unhappy choosers
+            new PossessionCarryStep(), // 247-249: a worker in a possessed creature's arms, thrown, landed
             new MovementDustSystem(), // foot dust for last tick's crossing onto dirt, before the mover (ADR-0477)
             new SeenOnExploredGroundStep(), // 0x0048A17D: the same crossing, after the trap reveal
             new CreatureMovementSystem(),

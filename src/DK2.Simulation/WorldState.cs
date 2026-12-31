@@ -573,6 +573,11 @@ public struct PlayerState
     /// comparison remains unbuilt (Q279).</remarks>
     public int PossessedCreatureId;
 
+    /// <summary>The worker this keeper's possessed creature carries (<c>+0x136</c>), 0 for none, and whether it holds a
+    /// book from a Book Case (<c>+0x76</c> bit 1): <see cref="PossessionCarryRules"/>.</summary>
+    public int PossessionCarriedId;
+    public bool PossessionHoldsBook;
+
     /// <summary>The creature hand state 1 prepared and has not yet taken (<c>+0x18E</c> while <c>+0x186</c>
     /// is 1); 0 for none. <see cref="Systems.HandSystem"/> takes it at this keeper's next hand command, or
     /// one turn after <see cref="PendingLiftTick"/> (ADR-0731).</summary>
@@ -808,6 +813,8 @@ public struct PlayerState
         hash.Add(HeroesDestroyed);
         hash.Add(SlapCount);
         hash.Add(PossessedCreatureId);
+        hash.Add(PossessionCarriedId);
+        hash.Add(PossessionHoldsBook);
         hash.Add(PendingLiftCreatureId);
         hash.Add(PendingLiftTick);
         hash.Add(ResearchPoints);

@@ -102,6 +102,7 @@ public static class HumanCommandPolicy
         [typeof(OpenPossessedPrisonCommand)] = HumanCommandClass.Play,
         [typeof(FrightenPossessedCreatureCommand)] = HumanCommandClass.Play,
         [typeof(HypnotiseCommand)] = HumanCommandClass.Play,
+        [typeof(CarryPossessedCommand)] = HumanCommandClass.Play,
         [typeof(GrantCreatureLevelCommand)] = HumanCommandClass.ComputerKeeperOnly,
         [typeof(MoveLocateCacheCommand)] = HumanCommandClass.ComputerKeeperOnly,
         [typeof(MintWageCommand)] = HumanCommandClass.ComputerKeeperOnly,

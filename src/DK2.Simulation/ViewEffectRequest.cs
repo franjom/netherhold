@@ -89,6 +89,8 @@ public readonly record struct ViewEffectRequest(
     public EffectVisibility Visibility { get; init; }
     public FpPosition3? SecondPoint { get; init; }
     public FpPosition3? CarriedVelocity { get; init; }
+    /// <summary>Added to the effect's own velocity as it is made (effect <c>+0x08</c>), in its units: the thrown book.</summary>
+    public FpPosition3? LaunchVelocity { get; init; }
     public bool RemoveWithShot { get; init; }
     public EffectHeightSpace HeightSpace { get; init; }
     public FpPosition3? GroundAnchor { get; init; }

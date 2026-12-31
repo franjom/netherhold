@@ -36,6 +36,24 @@ public sealed class PossessionForegroundTests
         Assert.Null(foreground.Sample(3).Resource);
     }
 
+    /// <summary>Q2241: with the throw selected every Fire plays the creature's primary clip (<c>0x00410382</c>).</summary>
+    [InstallFact]
+    public void AReadiedThrowPlaysThePrimaryClip()
+    {
+        GameDatabase database = GameDatabaseLoader.Load(Dk2InstallGate.Path);
+        CreatureDef definition = database.Creatures.Values.First(d => d.PrimaryAbility == PossessionAbilityKind.Carry) with
+        { FirstPersonPrimary = PossessionForegroundKind.ClubSmash };
+        var creature = new CreatureState { CreatureTypeId = definition.CreatureId, TimeLastUsedMelee = 100 };
+        var controls = new PossessionControls();
+        var foreground = new PossessionForeground();
+        controls.SelectPrimary(definition);
+        foreground.Fire(database, creature, definition, controls, 0, 100);
+        foreground.Begin(PossessionForegroundKind.None, 0, 0);
+        Assert.Null(foreground.Sample(0).Resource);
+        foreground.Fire(database, creature, definition, controls, 1, 100);
+        Assert.NotNull(foreground.Sample(1).Resource);
+    }
+
     /// <summary>The alternation is the interface's (+0x13D3) and outlives the creature, but a creature with no second swing
     /// (+0x680 zero) always draws its first and leaves the word alone (0x00410238-0x0041023F, Q2240).</summary>
     [InstallFact]

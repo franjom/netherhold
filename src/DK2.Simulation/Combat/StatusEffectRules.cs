@@ -113,10 +113,11 @@ public static class StatusEffectRules
         return creature.Dk2StateId is 209 or 255 or 256 or 257;
     }
 
-    /// <summary>Standing in the frozen or the stunned state: no fight, no job, no move.</summary>
+    /// <summary>Standing in the frozen or the stunned state, or carried or thrown: no fight, no job, no move.</summary>
     public static bool IsIncapacitated(CreatureState creature)
     {
-        return creature.Activity is CreatureActivity.Frozen or CreatureActivity.Stunned or CreatureActivity.Arriving;
+        return creature.Activity is CreatureActivity.Frozen or CreatureActivity.Stunned or CreatureActivity.Arriving
+            or CreatureActivity.PossessionCarried or CreatureActivity.Thrown;
     }
 
     /// <summary>The multiplier a negative health change is scaled by (§3): 128, plus 32 frozen,

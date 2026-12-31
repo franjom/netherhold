@@ -242,6 +242,12 @@ public enum CreatureActivity
     RunningFromThreat = 43,
     /// <summary>Held in a keeper's hand, state 78.</summary>
     HeldInHand = 44,
+
+    /// <summary>State 247: a worker a possessed creature carries, unseen (<see cref="PossessionCarryRules"/>).</summary>
+    PossessionCarried = 45,
+
+    /// <summary>States 248 and 249: thrown by one, and landed.</summary>
+    Thrown = 46,
 }
 
 /// <summary>DK2's creature speed mode (<c>+0x3BB</c>): the definition's walk, run or shuffle speed.</summary>
@@ -1520,6 +1526,15 @@ public sealed partial class CreatureState
     public bool PossessionFlightForm;
     public bool PossessionPraying;
     public bool PossessionPrayerAction;
+    /// <summary>A worker a possessed creature let go (<c>+0x3E6</c> bit 9), the heading it was thrown along (<c>+0x48D</c>),
+    /// what the landing costs beyond its fixed part (<c>+0x48F</c>), its turn each tick (<c>+0x493</c>) and the horizontal
+    /// velocity of its last turn (<c>+0x497</c>, <c>+0x49B</c>): <see cref="PossessionCarryRules"/>.</summary>
+    public bool PossessionThrown;
+    public ushort ThrowHeading;
+    public int ThrowDamage;
+    public int ThrowSpin;
+    public int ThrowLastVelocityX;
+    public int ThrowLastVelocityY;
     /// <summary>Native fear-over-time words +463/+465 and source tag +467.</summary>
     public ushort PossessionFearTicks;
     public ushort PossessionFearAmount;
@@ -2014,6 +2029,12 @@ public sealed partial class CreatureState
         hash.Add(PossessionFlightForm);
         hash.Add(PossessionPraying);
         hash.Add(PossessionPrayerAction);
+        hash.Add(PossessionThrown);
+        hash.Add(ThrowHeading);
+        hash.Add(ThrowDamage);
+        hash.Add(ThrowSpin);
+        hash.Add(ThrowLastVelocityX);
+        hash.Add(ThrowLastVelocityY);
         hash.Add(PossessionFearTicks);
         hash.Add(PossessionFearAmount);
         hash.Add(PossessionFearSource.Value);

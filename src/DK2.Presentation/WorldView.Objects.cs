@@ -119,6 +119,17 @@ public sealed partial class WorldView
     /// <summary>The Prison Door Bar (object 116), the decoration the hand clicks to lock or unlock a Prison.</summary>
     public const byte PrisonDoorBarObjectId = PrisonDoorBarId;
 
+    /// <summary>The decoration id of the store pile on a tile.</summary>
+    public static int StorePileOn(int tileIndex)
+    {
+        return DecorationId(tileIndex, PileSlot);
+    }
+
+    private static int DecorationId(int tileIndex, int slot)
+    {
+        return -((tileIndex * DecorSlots) + slot + 1);
+    }
+
     /// <summary>Whether a decoration id is a treasury or heart tile's store pile (<see cref="StorePiles"/>).</summary>
     public static bool IsStorePile(int objectId)
     {
@@ -876,7 +887,7 @@ public sealed partial class WorldView
         int offsetX, int offsetY, int z, int heading, int artSlot = 0, byte alpha = 255, bool autoPlaced = true)
     {
         int x = tileIndex % world.Width, y = tileIndex / world.Width;
-        return new ObjectView(-((tileIndex * DecorSlots) + slot + 1), objectTypeId, owner, new TilePos(x, y),
+        return new ObjectView(DecorationId(tileIndex, slot), objectTypeId, owner, new TilePos(x, y),
             ObjectArt(objectTypeId, artSlot), 0, (x * One) + Half + offsetX, (y * One) + Half + offsetY,
             z < 0 ? FloorHeight(world, x, y) : z, heading & 0x7FF, One,
             playsAnimation: objectTypeId == DungeonHeartId,

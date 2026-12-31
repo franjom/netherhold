@@ -67,6 +67,16 @@ public sealed class CreatureLightTests
         Assert.Equal(2f, light.Radius);
     }
 
+    /// <summary>State 247 clears the draw bit alone (<c>0x00483351</c>); only the hand's hold zeroes a light (<c>0x0048A532</c>).</summary>
+    [Fact]
+    public void AWorkerInAPossessedCreaturesArmsIsUnseenButStillGivesLight()
+    {
+        (WorldState world, WorldView view, CreatureState imp) = Open();
+        imp.Dk2StateId = PossessionCarryRules.CarriedState;
+        imp.PosZ = 1500;
+        Assert.Equal(Fp32.One + 1500, Assert.Single(view.CreatureLights(world)).Height);
+    }
+
     [Fact]
     public void AConvertedCreatureKeepsTheColourItWasMadeWith()
     {

@@ -16,6 +16,7 @@ namespace DK2.Presentation;
 public sealed class PossessionControls
 {
     private const int MeleeBit = 1, SpecialBits = 6;
+    private const byte CarrySelection = 2;
 
     public byte Selection { get; private set; } = MeleeBit;
     public bool Melee
@@ -90,6 +91,21 @@ public sealed class PossessionControls
             Selection = 4;
         }
     }
+    /// <summary>Binding 10 for kind 1 (<c>0x0040FB05</c>): the next Fire takes up a worker or a book, or throws it.</summary>
+    public void SelectPrimary(CreatureDef definition)
+    {
+        if (definition.PrimaryAbility == PossessionAbilityKind.Carry)
+        {
+            Selection = CarrySelection;
+        }
+    }
+
+    /// <summary>Whether Fire is the carry's (<c>0x004102A0</c>, <c>0x004102BD</c>).</summary>
+    public bool Carries(CreatureDef definition)
+    {
+        return !Melee && (Selection & SpecialBits) == CarrySelection && definition.PrimaryAbility == PossessionAbilityKind.Carry;
+    }
+
     /// <summary>The built immediate primary arms: form, sneak at the camera tile and prayer.</summary>
     public PlayerCommand? UsePrimary(PlayerId player, PossessionView view, CreatureDef definition)
     {
@@ -129,6 +145,11 @@ public sealed class PossessionControls
     /// <summary>Special hypnosis selection takes precedence over the ordinary action-26 fall-through.</summary>
     public PlayerCommand SubmitFire(PlayerId player, PossessionView view, CreatureDef definition)
     {
+        if (Carries(definition))
+        {
+            return new CarryPossessedCommand(player, Aim(view));
+        }
+
         return !Melee && (Selection & SpecialBits) == 4 && definition.SecondaryAbility == PossessionAbilityKind.Hypnosis
             ? new HypnotiseCommand(player, Aim(view)) : Fire(player, view);
     }

@@ -333,7 +333,7 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
         Emitter emitter = CreateEmitter(definition, first
             ? request with { EffectId = new EffectId(definition.EffectId) }
             : request with { EffectId = new EffectId(definition.EffectId), AttachedCreatureId = 0, AttachPoint = 0,
-                AttachedShotId = ShotId.None, CarriedVelocity = null, RemoveWithShot = false });
+                AttachedShotId = ShotId.None, CarriedVelocity = null, LaunchVelocity = null, RemoveWithShot = false });
         _emitters.Add(emitter);
         SpawnDirectSprite(emitter);
         SpawnGroupParts(emitter);
@@ -393,9 +393,9 @@ public sealed partial class RoomConstructionParticles : ISimulationEventSink
             // Launch components: DK2 floors the signed speed-times-trig quotient toward minus
             // infinity and negates the vertical one only after that flooring (0x0043497B-0x004349AA,
             // Q2115): X takes the sin table, Y the cos table.
-            velocityX: LaunchComponent(speed, Trig(request.Heading.Raw)),
-            velocityY: -LaunchComponent(speed, Trig(request.Heading.Raw + TrigQuarterTurn)),
-            velocityZ: DrawInclusive(definition.MinSpeedYz, definition.MaxSpeedYz));
+            velocityX: LaunchComponent(speed, Trig(request.Heading.Raw)) + (request.LaunchVelocity?.X.Raw ?? 0),
+            velocityY: -LaunchComponent(speed, Trig(request.Heading.Raw + TrigQuarterTurn)) + (request.LaunchVelocity?.Y.Raw ?? 0),
+            velocityZ: DrawInclusive(definition.MinSpeedYz, definition.MaxSpeedYz) + (request.LaunchVelocity?.Z.Raw ?? 0));
         // 0x004347E0: a light whose descriptor has flag 1 (the loader 0x004358C0 sets it for any
         // RGB) is created at intensity 0x80, its colour starting at the base (0x0043A1E0), and given
         // the FadeDuration ramp of the first of definition flags 0x800, 0x1000, 0x2000 it carries.

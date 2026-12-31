@@ -147,6 +147,16 @@ public class ShotEffectEngineTests
     }
 
     [Fact]
+    public void ALaunchVelocityIsAddedToTheEffectsOwn()
+    {
+        RoomConstructionParticles model = Model([Effect() with { Flags = 0x100, MinSpeedYz = 160, MaxSpeedYz = 160 }]);
+        model.Request(Request() with { LaunchVelocity = Point(32, 48, 64) });
+        model.AdvanceTo(new EffectTime(51));
+        ConstructionParticle child = Assert.Single(model.Particles);
+        Assert.Equal((32, 48, 224), (child.VelocityX, child.VelocityY, child.VelocityZ));
+    }
+
+    [Fact]
     public void InheritanceAddsBothCarriedAndEmitterMotionOnlyWithFlag100()
     {
         EffectDef source = Effect() with { Flags = 0x100, MinSpeedYz = 160, MaxSpeedYz = 160 };

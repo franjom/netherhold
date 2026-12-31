@@ -77,6 +77,8 @@ public static class AssetCatalogue
         "following",
         "arriving",
         "running_from_threat",
+        "possession_carried",
+        "thrown",
     ];
 
     public static readonly string[] CreatureActionAnimations = ["running", "claiming", "reinforcing", "eating", "casting", "landing", "entrance", "getting_up", "movement_idle", "creation_jump", "whipping",

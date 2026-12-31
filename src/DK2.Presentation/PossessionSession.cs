@@ -413,6 +413,7 @@ public sealed class PossessionSession : ITurnPoseSource
 
         if (Pressed(GameAction.PrimaryAbility))
         {
+            _controls.SelectPrimary(definition);
             CreatureId target = definition.PrimaryAbility == PossessionAbilityKind.Fear
                 ? PossessionAbilityRules.PickFrightenTarget(_boundWorld!, _database, creature, PossessionControls.Aim(_view))
                 : CreatureId.None;

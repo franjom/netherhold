@@ -8,8 +8,9 @@ using DK2.Simulation.Combat;
 using DK2.Simulation.Commands;
 namespace DK2.Simulation;
 
-/// <summary>One thing chosen for first-person hover feedback, with its class-local id and owning tile.</summary>
-public readonly record struct PossessionTarget(FightTargetKind Kind, int Id, TilePos Tile)
+/// <summary>One thing chosen for first-person hover feedback, with its class-local id and owning tile. A store's
+/// pile (<c>StoreGold</c>) is an object without an id of its own: its tile names it.</summary>
+public readonly record struct PossessionTarget(FightTargetKind Kind, int Id, TilePos Tile, bool StoreGold = false)
 {
     public static PossessionTarget None
     {
@@ -35,6 +36,8 @@ public static partial class PossessionRules
                 CreatureState creature => new PossessionTarget(CreatureDeathRules.IsCorpse(creature) ? FightTargetKind.Body : FightTargetKind.Creature,
                     creature.Id, creature.Tile),
                 ObjectState thing => new PossessionTarget(FightTargetKind.Object, thing.Id, new TilePos(thing.TileIndex % world.Width, thing.TileIndex / world.Width)),
+                StoreGoldPile pile => new PossessionTarget(FightTargetKind.Object, -1,
+                    new TilePos(pile.TileIndex % world.Width, pile.TileIndex / world.Width), StoreGold: true),
                 DoorState door => new PossessionTarget(FightTargetKind.Door, door.Id, new TilePos(door.X, door.Y)),
                 TrapState trap => new PossessionTarget(FightTargetKind.Trap, trap.Id, new TilePos(trap.TileLink.TileIndex % world.Width, trap.TileLink.TileIndex / world.Width)),
                 ShotState shot => new PossessionTarget(FightTargetKind.Shot, shot.Id, new TilePos(shot.PosX >> 12, shot.PosY >> 12)),

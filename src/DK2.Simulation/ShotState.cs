@@ -145,6 +145,13 @@ public sealed partial class ShotState
     /// damage is doubled (<c>0x004AC420</c>).</summary>
     public bool Sniper;
 
+    /// <summary>DK2's <c>+0x155</c> and <c>+0x159</c>: how far the shot may be from where it was launched, on the ground,
+    /// before its next update spends it (<c>0x004AB2C3</c>); 0 is no limit. Only a free-aim cast sets them
+    /// (<c>0x004987F8</c>-<c>0x00498822</c>), and a chained shot does not inherit them.</summary>
+    public int Range;
+    public int RangeOriginX;
+    public int RangeOriginY;
+
     public void HashInto(ref Hash64 hash)
     {
         hash.Add(NativeTag.Value);
@@ -173,5 +180,8 @@ public sealed partial class ShotState
         hash.Add(ForcedCollision);
         hash.Add(CastByPossessed);
         hash.Add(Sniper);
+        hash.Add(Range);
+        hash.Add(RangeOriginX);
+        hash.Add(RangeOriginY);
     }
 }

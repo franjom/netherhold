@@ -95,6 +95,7 @@ public static class CommandCodec
             case DismissFollowersCommand c: Head(w, 24, c); break;
             case ToggleSneakCommand c: Head(w, 25, c); w.Write(c.TileX); w.Write(c.TileY); break;
             case HypnotiseCommand c: Head(w, 26, c); Aim(w, c.Aim); break;
+            case CarryPossessedCommand c: Head(w, 54, c); Aim(w, c.Aim); break;
             case SetSniperModeCommand c: Head(w, 27, c); w.Write(c.On); break;
             case TogglePossessionFormCommand c: Head(w, 38, c); break;
             case TogglePossessionPrayerCommand c: Head(w, 39, c); break;
@@ -187,6 +188,7 @@ public static class CommandCodec
             24 => new DismissFollowersCommand(player),
             25 => new ToggleSneakCommand(player, r.ReadInt32(), r.ReadInt32()),
             26 => new HypnotiseCommand(player, ReadAim(r)),
+            54 => new CarryPossessedCommand(player, ReadAim(r)),
             27 => new SetSniperModeCommand(player, r.ReadBoolean()),
             38 => new TogglePossessionFormCommand(player),
             39 => new TogglePossessionPrayerCommand(player),

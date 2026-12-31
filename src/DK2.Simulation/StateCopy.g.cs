@@ -317,6 +317,12 @@ namespace DK2.Simulation
             PossessionFlightForm = other.PossessionFlightForm;
             PossessionPraying = other.PossessionPraying;
             PossessionPrayerAction = other.PossessionPrayerAction;
+            PossessionThrown = other.PossessionThrown;
+            ThrowHeading = other.ThrowHeading;
+            ThrowDamage = other.ThrowDamage;
+            ThrowSpin = other.ThrowSpin;
+            ThrowLastVelocityX = other.ThrowLastVelocityX;
+            ThrowLastVelocityY = other.ThrowLastVelocityY;
             PossessionFearTicks = other.PossessionFearTicks;
             PossessionFearAmount = other.PossessionFearAmount;
             PossessionFearSource = other.PossessionFearSource;
@@ -496,6 +502,9 @@ namespace DK2.Simulation
             ForcedCollision = other.ForcedCollision;
             CastByPossessed = other.CastByPossessed;
             Sniper = other.Sniper;
+            Range = other.Range;
+            RangeOriginX = other.RangeOriginX;
+            RangeOriginY = other.RangeOriginY;
         }
     }
 }

@@ -62,6 +62,10 @@ public sealed class PossessionForeground
                 kind = _alternate ? definition.FirstPersonMelee2 : definition.FirstPersonMelee1;
             }
         }
+        else if (controls.Carries(definition))
+        {
+            kind = definition.FirstPersonPrimary; // 0x00410382: with every press, whatever it finds
+        }
         else if ((controls.Selection & 6) == 4 && definition.SecondaryAbility == PossessionAbilityKind.Hypnosis)
         {
             kind = definition.FirstPersonSecondary;

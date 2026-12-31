@@ -327,12 +327,17 @@ public static partial class ShotRules
     internal readonly struct SearchWindow
     {
         public SearchWindow(WorldState world, ShotState shot, ShotDef definition)
+            : this(world, shot.PosX, shot.PosY, definition.Radius)
+        {
+        }
+
+        public SearchWindow(WorldState world, int x, int y, int reach)
         {
             _width = world.Width;
-            _x0 = Math.Max(0, (shot.PosX - definition.Radius) >> 12);
-            _x1 = Math.Min(world.Width - 1, (shot.PosX + definition.Radius) >> 12);
-            _y0 = Math.Max(0, (shot.PosY - definition.Radius) >> 12);
-            _y1 = Math.Min(world.Height - 1, (shot.PosY + definition.Radius) >> 12);
+            _x0 = Math.Max(0, (x - reach) >> 12);
+            _x1 = Math.Min(world.Width - 1, (x + reach) >> 12);
+            _y0 = Math.Max(0, (y - reach) >> 12);
+            _y1 = Math.Min(world.Height - 1, (y + reach) >> 12);
         }
 
         private readonly int _width;

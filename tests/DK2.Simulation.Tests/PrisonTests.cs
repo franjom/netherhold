@@ -518,7 +518,16 @@ public class PrisonTests
             sim.Tick();
         }
 
+        // Inside the target tile too, until the route itself is walked out.
         Assert.Equal(target, world.TileIndex(imp.Tile));
+        int inside = 0;
+        for (; inside < 30 && imp.HasRoute; inside++)
+        {
+            Assert.Equal(CreatureActivity.CarryingBody, imp.Activity);
+            sim.Tick();
+        }
+
+        Assert.InRange(inside, 1, 29);
         sim.Run(2);
         Assert.NotEqual(CreatureActivity.CarryingBody, imp.Activity);
         Assert.Equal(lies, enemy.Tile);

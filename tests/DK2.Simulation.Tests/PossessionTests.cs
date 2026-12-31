@@ -185,7 +185,7 @@ public sealed class PossessionTests
         target.Possessed = true;
         target.NextPossessionInfluenceTick = new GameTick(2);
         world.Player(Keeper).PossessedCreatureId = target.Id;
-        var sim = new GameSimulation(db, world, 1, [new PossessionSystem()]);
+        var sim = new GameSimulation(db, world, 1, [new PossessionSystem(), new CreatureUpdateSystem([])]);
         sim.Run(3);
         Assert.False(distant.InfluencedByPossessed);
         sim.Tick(InputFrame.Empty);
@@ -201,6 +201,49 @@ public sealed class PossessionTests
         sim.Tick(InputFrame.Of(new LeavePossessionCommand(Keeper)));
         Assert.False(distant.InfluencedByPossessed);
         Assert.True(enemy.InfluencedByPossessed);
+    }
+
+    /// <summary>Q1512: the refresh is in the possessed creature's own update (<c>0x0048A78E</c>), so of its keeper's others
+    /// those updated before it still see last turn's mark that turn.</summary>
+    [Fact]
+    public void CreaturesUpdatedBeforeThePossessedOneReadLastTurnsMark()
+    {
+        (GameDatabase? db, WorldState? world, CreatureState? older) = Setup();
+        CreatureState possessed = world.SpawnCreature(db, older.CreatureTypeId, Keeper, older.Tile);
+        CreatureState newer = world.SpawnCreature(db, older.CreatureTypeId, Keeper, older.Tile);
+        possessed.Possessed = true;
+        world.Player(Keeper).PossessedCreatureId = possessed.Id;
+        var probe = new InfluenceProbe();
+        var sim = new GameSimulation(db, world, 1, [new PossessionSystem(), new CreatureUpdateSystem([probe])]);
+        sim.Run(2);
+        int at = probe.Seen.FindIndex(s => s.Id == possessed.Id && s.Tick == 1);
+        Assert.True(at >= 0);
+        (int before, int after) = probe.Seen.FindIndex(s => s.Id == newer.Id && s.Tick == 1) < at ? (newer.Id, older.Id) : (older.Id, newer.Id);
+        Assert.False(probe.Seen.Single(s => s.Id == before && s.Tick == 1).Influenced);
+        Assert.True(probe.Seen.Single(s => s.Id == after && s.Tick == 1).Influenced);
+        Assert.True(newer.InfluencedByPossessed && older.InfluencedByPossessed);
+    }
+
+    private sealed class InfluenceProbe : ICreatureUpdateStep
+    {
+        public readonly List<(int Id, long Tick, bool Influenced)> Seen = [];
+
+        public string Name
+        {
+            get
+            {
+                return "probe";
+            }
+        }
+
+        public void Execute(SimulationContext context)
+        {
+        }
+
+        public void Update(SimulationContext context, CreatureState creature)
+        {
+            Seen.Add((creature.Id, context.Tick.Value, creature.InfluencedByPossessed));
+        }
     }
 
     [Fact]

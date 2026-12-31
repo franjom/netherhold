@@ -79,13 +79,21 @@ public sealed class ShotSystem : ISimulationSystem
             return;
         }
 
+        // 0x004AB2C3-0x004AB308: past its range the shot is spent, and the rest of this update still runs. The squares
+        // are 32-bit words, compared unsigned.
+        bool pastRange = PastRange(shot);
+        if (pastRange)
+        {
+            shot.Health = 0;
+        }
+
         // Step 4: the pre-move event (an instant shot moves onto its target here).
         if (!ShotRules.Process(context, shot, definition, ShotRules.PreMoveEvent, null))
         {
             return;   // 0x004AB314: neither moved nor counted down
         }
 
-        if (shot.Health <= 0)
+        if (shot.Health <= 0 && !pastRange)
         {
             ShotRules.RequestEffectsAfterProcessKill(context, shot, definition, start);
             Die(context, shot, definition, deathShot: false, showDeathEffect: false);
@@ -224,6 +232,17 @@ public sealed class ShotSystem : ISimulationSystem
         {
             ShotRules.RequestTimedEffect(context, shot, definition, shot.ViewPosition);
         }
+    }
+
+    private static bool PastRange(ShotState shot)
+    {
+        if (shot.Range == 0)
+        {
+            return false;
+        }
+
+        int dx = shot.PosX - shot.RangeOriginX, dy = shot.PosY - shot.RangeOriginY;
+        return unchecked((uint)(dx * dx + dy * dy) > (uint)(shot.Range * shot.Range));
     }
 
     /// <summary><c>0x004ABE6F</c>-<c>0x004ABE84</c>: on every non-forced finder hit the thing's position (<c>+0x1A</c>) is copied into
