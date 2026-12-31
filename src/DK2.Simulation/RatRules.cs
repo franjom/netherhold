@@ -54,7 +54,9 @@ public static class RatRules
         }
 
         RoomInstance prison = prisons[context.Rng.NextInt(prisons.Length)];
-        int tile = prison.TileIndices[context.Rng.NextInt(prison.TileCount)];
+        // The slab is the drawn count along the room's slab chain (0x004E4D90 with (1, 0) takes
+        // the drawn tile), not the room's row-major tile list.
+        int tile = SlabChain.Order(context.World, prison)[context.Rng.NextInt(prison.TileCount)];
         ObjectState rat = context.World.SpawnObject(context.Database, RatObjectId, owner, tile);
         rat.PosZ = Fp32.One;
         context.Emit("RatSpawn", "rat_spawned", $"player={owner.Value} rat={rat.Id} tile={tile}");

@@ -4,6 +4,7 @@
 
 using DK2.Core;
 using DK2.Data.Model;
+using DK2.Simulation.Commands;
 using DK2.Simulation.Systems;
 
 namespace DK2.Simulation.Tests;
@@ -325,5 +326,112 @@ public class RatTests
         }
 
         Assert.DoesNotContain(rat, world.Objects);
+    }
+
+    // One click-built Prison: the SlabChainTests fixture world (floor x1-14/y1-10, the gold at
+    // (14,10)) with each tile claimed as a Prison tile by one BuildRoomCommand.At click.
+    private static (GameDatabase Db, WorldState World, RoomInstance Room, TilePos[] Clicks) ClickedPrison(params TilePos[] clicks)
+    {
+        GameDatabase db = Prison().Db;
+        WorldState world = Dk2TerrainFixture.Sellable(WorldState.FromMap(db, Dk2TerrainFixture.Map(), [(byte)0, PlayerIds.FirstKeeper]));
+        for (int y = 1; y <= 10; y++)
+        {
+            for (int x = 1; x <= 14; x++)
+            {
+                ref TileState tile = ref world.Tile(x, y);
+                tile.TerrainId = Dk2TerrainFixture.ClaimedPath;
+                tile.OwnerPlayerId = PlayerIds.FirstKeeper;
+            }
+        }
+
+        world.Tile(14, 10).GoldHeld = 1_000_000;
+        var sim = new GameSimulation(db, world, 1,
+            [new RoomBuildSystem(), new RoomSellSystem(), new RoomBuildWaveSystem()]);
+        foreach (TilePos at in clicks)
+        {
+            sim.Tick(new InputFrame([BuildRoomCommand.At(PlayerIds.FirstKeeper, RoomTypeId.Prison, at)]));
+        }
+
+        return (db, world, RoomIndex.RoomAt(world, db, world.TileIndex(clicks[0]))!, clicks);
+    }
+
+    private static TilePos[] Chain(WorldState world, RoomInstance room)
+    {
+        return [.. SlabChain.Order(world, room).Select(t => world.TilePosition(t))];
+    }
+
+    // Previews RatRules.Spawn's draws (chance 100, single-Prison 1, slab TileCount) on the
+    // default stream and returns the first seed that passes the gate, with the drawn slab
+    // index and the preview's end state; when asked, the slab must differ from the row-major
+    // pick so the assertion is meaningful for a non-row-major click order.
+    private static (ulong Seed, int Slab, SimRandom Preview) SlabOracle(TilePos[] clicks, WorldState world,
+        RoomInstance prison, bool distinguishFromRowMajor)
+    {
+        for (ulong seed = 1; seed < 1_000; seed++)
+        {
+            var preview = new SimRandom(seed);
+            int chance = preview.NextInt(100);
+            if (chance <= 94)
+            {
+                continue;
+            }
+
+            preview.NextInt(1);
+            int n = preview.NextInt(prison.TileCount);
+            if (distinguishFromRowMajor && clicks[n] == world.TilePosition(prison.TileIndices[n]))
+            {
+                continue;
+            }
+
+            return (seed, n, preview);
+        }
+
+        throw new InvalidOperationException("No seed in range passes the chance gate with a distinguishing slab draw.");
+    }
+
+    [Fact]
+    public void RatSpawnsOnTheClickedSlabOfAPrisonBuiltRightToLeft_Hypothesis()
+    {
+        TilePos[] order =
+        [
+            new TilePos(3, 1), new TilePos(2, 1), new TilePos(1, 1),
+            new TilePos(3, 2), new TilePos(2, 2), new TilePos(1, 2),
+            new TilePos(3, 3), new TilePos(2, 3), new TilePos(1, 3),
+        ];
+        (GameDatabase db, WorldState world, RoomInstance prison, _) = ClickedPrison(order);
+        Assert.Equal(order, Chain(world, prison));
+        (ulong seed, int n, SimRandom oracle) = SlabOracle(order, world, prison, distinguishFromRowMajor: true);
+        var spawn = new GameSimulation(db, world, seed, [new RatSpawnSystem()]);
+        spawn.Tick();
+        ObjectState rat = Assert.Single(world.Objects, o => o.ObjectTypeId == RatRules.RatObjectId);
+        Assert.Equal(order[n], world.TilePosition(rat.TileIndex));
+        Assert.Equal(PlayerIds.FirstKeeper, rat.OwnerPlayerId);
+        Assert.Equal(Fp32.One, rat.PosZ);
+        Assert.Equal(RatRules.WanderingProcess.Value, rat.ProcessState);
+        Assert.Equal(CreatureState.CentreOf(order[n].X), rat.PosX);
+        Assert.Equal(CreatureState.CentreOf(order[n].Y), rat.PosY);
+        Assert.Equal(oracle.SaveState(), spawn.Rng.SaveState());
+    }
+
+    [Fact]
+    public void RatSpawnsOnTheRowMajorSlabOfAPrisonBuiltRowMajor_Hypothesis()
+    {
+        TilePos[] order =
+        [
+            new TilePos(1, 1), new TilePos(2, 1), new TilePos(3, 1),
+            new TilePos(1, 2), new TilePos(2, 2), new TilePos(3, 2),
+            new TilePos(1, 3), new TilePos(2, 3), new TilePos(3, 3),
+        ];
+        (GameDatabase db, WorldState world, RoomInstance prison, _) = ClickedPrison(order);
+        Assert.Equal(order, Chain(world, prison));
+        (ulong seed, int n, SimRandom oracle) = SlabOracle(order, world, prison, distinguishFromRowMajor: false);
+        Assert.Equal(order[n], world.TilePosition(prison.TileIndices[n]));
+        var spawn = new GameSimulation(db, world, seed, [new RatSpawnSystem()]);
+        spawn.Tick();
+        ObjectState rat = Assert.Single(world.Objects, o => o.ObjectTypeId == RatRules.RatObjectId);
+        Assert.Equal(order[n], world.TilePosition(rat.TileIndex));
+        Assert.Equal(Fp32.One, rat.PosZ);
+        Assert.Equal(RatRules.WanderingProcess.Value, rat.ProcessState);
+        Assert.Equal(oracle.SaveState(), spawn.Rng.SaveState());
     }
 }
