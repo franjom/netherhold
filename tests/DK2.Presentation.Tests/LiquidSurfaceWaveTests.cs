@@ -9,7 +9,7 @@ namespace DK2.Presentation.Tests;
 
 /// <summary>The water and lava surfaces moved out of Unity's LiquidSurfaces (godot-step3-audit.md, 3c), pinned against
 /// the old code (<see cref="Legacy"/>) vertex for vertex: positions exactly, and the layout (UVs, light anchors,
-/// triangles) exactly. Unity recalculated the normals in the engine; the wave computes them from the faces.</summary>
+/// triangles) exactly. The normals are DK2's own.</summary>
 public class LiquidSurfaceWaveTests
 {
     private const int Width = 7, Height = 5;
@@ -175,39 +175,23 @@ public class LiquidSurfaceWaveTests
         Assert.Equal(frame, LiquidSurfaceWave.Frame(seconds));
     }
 
-    /// <summary>Each normal is the normalised sum of the unit face normals around it: up for a flat surface, and on a
-    /// waved one tilted away from the higher neighbour.</summary>
+    /// <summary>DK2's own normal, (cos column, cos row, -3) normalised (<c>0x005A2750</c>, <c>0x005A2D61</c>), for both
+    /// liquids: at both phases 0 it leans a full step east and south, a quarter on it stands up.</summary>
     [Fact]
-    public void TheNormalsComeFromTheFaces()
+    public void TheNormalsAreDk2s()
     {
-        var wave = new LiquidSurfaceWave(LiquidSurface.Water, Width);
-        wave.SetTiles(Kinds());
-        for (int frame = 0; frame < 64; frame += 7)
-        {
-            wave.Wave(frame);
-            for (int i = 0; i < wave.VertexCount; i++)
-            {
-                Vector3 n = wave.Normals[i];
-                Assert.Equal(1f, n.Length(), 5);
-                Assert.True(n.Y > 0.9f, $"normal {i} at frame {frame}: {n}");
-            }
-        }
-        Vector3 expected = Vector3.Zero;
-        int shared = 0;
-        // Vertex 4, the first tile's centre, is in six of its eight triangles.
-        for (int t = 0; t < LiquidSurfaceWave.IndicesPerTile; t += 3)
-        {
-            if (wave.Triangles[t] != 4 && wave.Triangles[t + 1] != 4 && wave.Triangles[t + 2] != 4)
-            {
-                continue;
-            }
+        (_, Vector3 water) = LiquidSurfaceWave.Vertex(LiquidSurface.Water, new LiquidGridPoint(new TilePos(0, 0), 0, 0), 0);
+        AssertNear(new Vector3(1f, 3f, -1f) / MathF.Sqrt(11f), water);
+        (_, Vector3 upright) = LiquidSurfaceWave.Vertex(LiquidSurface.Water, new LiquidGridPoint(new TilePos(0, 0), 0, 0), 8);
+        AssertNear(Vector3.UnitY, upright);
+        // Lava one step east: phase 32 of 128, cos 0; the row's stays 1.
+        (_, Vector3 lava) = LiquidSurfaceWave.Vertex(LiquidSurface.Lava, new LiquidGridPoint(new TilePos(0, 0), 1, 0), 0);
+        AssertNear(new Vector3(0f, 3f, -1f) / MathF.Sqrt(10f), lava);
+    }
 
-            Vector3 a = wave.Positions[wave.Triangles[t]], b = wave.Positions[wave.Triangles[t + 1]], c = wave.Positions[wave.Triangles[t + 2]];
-            expected += Vector3.Normalize(Vector3.Cross(b - a, c - a));
-            shared++;
-        }
-        Assert.Equal(6, shared);
-        Assert.Equal(Vector3.Normalize(expected), wave.Normals[4]);
+    private static void AssertNear(Vector3 expected, Vector3 actual)
+    {
+        Assert.True(Vector3.Distance(expected, actual) < 1e-6f, $"{actual} is not {expected}");
     }
 
     /// <summary>The field lays a layer out again only when a tile's surface changed, and a wave allocates nothing.</summary>

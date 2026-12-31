@@ -28,6 +28,9 @@ public sealed record GameSettings
     /// <summary>Ours: upscale a reduced <see cref="RenderScale"/> with FSR 1 (spatial, sharpened) rather than bilinear.</summary>
     public bool RenderScaleFsr { get; init; } = false;
     public bool WaterTranslucency { get; init; } = true;
+    /// <summary>DK2's Sine Wave Water, which no menu shows: off by default at a machine speed of 340 or more
+    /// (<c>0x00564A18</c>), so water lies flat until a creature wades in it.</summary>
+    public bool SineWaveWater { get; init; } = false;
     public bool EnvironmentMapping { get; init; } = true;
     public bool Headphones { get; init; } = false;
     public bool SpeechSwitch { get; init; } = true;

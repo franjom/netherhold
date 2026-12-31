@@ -12,8 +12,9 @@ namespace DK2.Presentation;
 /// are refilled in place, so a wave allocates nothing; <see cref="VertexCount"/> and <see cref="IndexCount"/> of them
 /// are in use.</summary>
 /// <remarks>Water rests at 0.9, lava at 0.85 (<c>0x005A2570</c>, <c>0x005A2BE0</c>), moved by a sine along the row plus
-/// one along the column: water rises by it, lava sinks. Chosen or not built: Sine Wave on, one texture repeat a tile, DK2's frame counter at 30 a second, normals
-/// from the faces (DK2's are analytic), no lattice bend, and no fog gate of its own (<c>0x0043D187</c>).</remarks>
+/// one along the column: water rises by it, lava sinks. With Sine Wave Water off, DK2's default on a fast machine, water takes
+/// its heights from <see cref="WaterRippleField"/> instead. Chosen or not built: one texture repeat a tile, DK2's frame counter
+/// at 30 a second, no lattice bend, and no fog gate of its own (<c>0x0043D187</c>).</remarks>
 public sealed class LiquidSurfaceWave
 {
     public const float WaterRest = 0.9f, WaterAmplitude = 0.03f;
@@ -229,42 +230,27 @@ public sealed class LiquidSurfaceWave
         return kind == LiquidSurface.Water ? WaterAmplitude : -LavaAmplitude;
     }
 
-    /// <summary>One vertex of the wave on its own, as a vertex shader computes it from its grid point and the frame alone:
-    /// its tile's nine heights, then the unit normals of the triangles of <see cref="Triangles"/> that share it, summed in
-    /// that order and normalised. Equal to the vertex's <see cref="Positions"/> and <see cref="Normals"/> after
-    /// <see cref="Wave"/>, to the bit.</summary>
+    /// <summary>One vertex of the wave from its grid point and the frame, as the shader computes it. The normal is DK2's own,
+    /// (cos column, cos row, -3) normalised (<c>0x005A2727</c>-<c>0x005A2756</c>, <c>0x005A2D40</c>-<c>0x005A2D68</c>), for
+    /// both liquids: water's leans against its surface, as in DK2.</summary>
     public static (Vector3 Position, Vector3 Normal) Vertex(LiquidSurface kind, LiquidGridPoint point, int frame)
     {
-        Span<Vector3> grid = stackalloc Vector3[VerticesPerTile];
-        int x = point.Tile.X, y = point.Tile.Y;
-        for (int j = 0; j < 3; j++)
-        {
-            float row = Phase(kind, y, j, frame);
-            for (int i = 0; i < 3; i++)
-            {
-                grid[(j * 3) + i] = RenderWorld.Ground(x + (i * 0.5f), y + (j * 0.5f), Height(kind, row, Phase(kind, x, i, frame)));
-            }
-        }
-        int v = (point.Row * 3) + point.Column;
-        Vector3 sum = Vector3.Zero;
-        for (int qj = 0; qj < 2; qj++)
-        {
-            for (int qi = 0; qi < 2; qi++)
-            {
-                int a = (qj * 3) + qi, b = a + 1, c = a + 3, d = a + 4;
-                if (v == a || v == b || v == d)
-                {
-                    sum += Vector3.Normalize(Vector3.Cross(grid[b] - grid[a], grid[d] - grid[a]));
-                }
+        int column = PhaseIndex(kind, point.Tile.X, point.Column, frame), row = PhaseIndex(kind, point.Tile.Y, point.Row, frame);
+        ReadOnlySpan<float> sines = Sines(kind);
+        int mask = PhaseMask(kind), quarter = (mask + 1) / 4;
+        Vector3 position = RenderWorld.Ground(point.Tile.X + (point.Column * 0.5f), point.Tile.Y + (point.Row * 0.5f),
+            Height(kind, sines[row], sines[column]));
+        return (position, Vector3.Normalize(RenderWorld.Ground(sines[(column + quarter) & mask], sines[(row + quarter) & mask], 3f)));
+    }
 
-                if (v == a || v == d || v == c)
-                {
-                    sum += Vector3.Normalize(Vector3.Cross(grid[d] - grid[a], grid[c] - grid[a]));
-                }
-            }
-        }
-
-        return (grid[v], Vector3.Normalize(sum));
+    /// <summary>One vertex of the rippling water (<c>0x005A28AF</c>-<c>0x005A2A93</c>), as the shader computes it from
+    /// <see cref="WaterRippleField.Sample"/>.</summary>
+    public static (Vector3 Position, Vector3 Normal) RippleVertex(WaterRippleField field, LiquidGridPoint point)
+    {
+        Vector3 sample = field.Sample((point.Tile.X * WaterRippleField.SamplesPerTile) + point.Column,
+            (point.Tile.Y * WaterRippleField.SamplesPerTile) + point.Row);
+        return (RenderWorld.Ground(point.Tile.X + (point.Column * 0.5f), point.Tile.Y + (point.Row * 0.5f), WaterRest + sample.Z),
+            Vector3.Normalize(RenderWorld.Ground(sample.X, sample.Y, 2f)));
     }
 
     /// <summary>Each vertex's grid point (its tile and its half-tile steps east and south), in vertex order: what a
@@ -339,39 +325,12 @@ public sealed class LiquidSurfaceWave
         Wave(0);
     }
 
-    /// <summary>Moves every vertex to its height at DK2 frame <paramref name="frame"/> and sets each normal to the
-    /// normalised sum of the unit normals of the triangles that share it.</summary>
+    /// <summary>Moves every vertex to its place at DK2 frame <paramref name="frame"/> (<see cref="Vertex"/>).</summary>
     public void Wave(int frame)
     {
-        for (int k = 0; k < TileCount; k++)
+        for (int v = 0; v < VertexCount; v++)
         {
-            int x = _tiles[k] % _width, y = _tiles[k] / _width, first = k * VerticesPerTile;
-            for (int j = 0; j < 3; j++)
-            {
-                float row = Phase(Kind, y, j, frame);
-                for (int i = 0; i < 3; i++)
-                {
-                    _positions[first + (j * 3) + i] = RenderWorld.Ground(x + (i * 0.5f), y + (j * 0.5f),
-                        Height(Kind, row, Phase(Kind, x, i, frame)));
-                }
-            }
-            for (int v = 0; v < VerticesPerTile; v++)
-            {
-                _normals[first + v] = Vector3.Zero;
-            }
-
-            for (int t = k * IndicesPerTile; t < (k + 1) * IndicesPerTile; t += 3)
-            {
-                int a = _triangles[t], b = _triangles[t + 1], c = _triangles[t + 2];
-                var face = Vector3.Normalize(Vector3.Cross(_positions[b] - _positions[a], _positions[c] - _positions[a]));
-                _normals[a] += face;
-                _normals[b] += face;
-                _normals[c] += face;
-            }
-            for (int v = 0; v < VerticesPerTile; v++)
-            {
-                _normals[first + v] = Vector3.Normalize(_normals[first + v]);
-            }
+            (_positions[v], _normals[v]) = Vertex(Kind, _points[v], frame);
         }
     }
 }

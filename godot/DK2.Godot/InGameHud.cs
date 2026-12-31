@@ -1308,6 +1308,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
                 }
 
                 simulation.Tick(input);
+                _world?.CaptureWading(simulation.World);
                 // The controller decides inside the turn's failure guard: a throw shows the failure screen.
                 TickCompleted();
             }
@@ -2321,6 +2322,7 @@ public partial class InGameHud : Node, IHudHoverSources, IHudActionHost, IHudPre
         _world?.SetCreatureShadows(settings.ShadowLevel > 0);
         _worldView?.SetTranslucentWater(settings.WaterTranslucency);
         _world?.SetTranslucentWater(settings.WaterTranslucency);
+        _world?.SetSineWaveWater(settings.SineWaveWater);
     }
 
     /// <summary>The settings file as <see cref="GameSettingsFile"/> reads it; the defaults, with a warning, when it cannot

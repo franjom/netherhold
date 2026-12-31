@@ -150,8 +150,8 @@ public class ClassicVertexLightShaderTextTests
     }
 
     /// <summary>The liquids' shader (WorldLiquid.gdshader, DK2_LIQUID) waves each vertex as LiquidSurfaceWave.Vertex does:
-    /// the phase index in integers, the height as rest plus signed amplitude times the two sines, the same grid and the
-    /// same triangle sum; its sine array holds the longer table. The numbers are uniforms set from LiquidSurfaceWave.</summary>
+    /// the phase index in integers, the height as rest plus signed amplitude times the two sines, DK2's normal from the same
+    /// table, and the ripples as RippleVertex takes them; its sine array holds the longer table. The numbers are uniforms set from LiquidSurfaceWave.</summary>
     [Fact]
     public void GodotsLiquidWaveIsTheSharedVertexWave()
     {
@@ -167,10 +167,10 @@ public class ClassicVertexLightShaderTextTests
         Assert.Contains($"uniform float liquid_sines[{LiquidSurfaceWave.MaximumSines}];", world);
         foreach (string statement in new[]
         {
-            "return liquid_sines[(tile * liquid_phase.x + vertex * liquid_phase.y + liquid_frame) & liquid_phase.z];",
-            "grid[j * 3 + i] = vec3(float(x) + float(i) * 0.5, liquid_rest + liquid_amplitude * (row + column[i]), -(float(y) + float(j) * 0.5));",
-            "if (v == a || v == b || v == d) sum += normalize(cross(grid[b] - grid[a], grid[d] - grid[a]));",
-            "if (v == a || v == d || v == c) sum += normalize(cross(grid[d] - grid[a], grid[c] - grid[a]));",
+            "return (tile * liquid_phase.x + vertex * liquid_phase.y + liquid_frame) & liquid_phase.z;",
+            "position.y += liquid_amplitude * (liquid_sines[row] + liquid_sines[column]);",
+            "normal = normalize(vec3(liquid_sines[(column + quarter) & liquid_phase.z], 3.0, liquid_sines[(row + quarter) & liquid_phase.z]));",
+            "vec3 ripple = texelFetch(liquid_ripple_field, (ivec2(point.xy) * 2 + ivec2(point.zw)) & ivec2(63), 0).xyz; position.y += ripple.z; normal = normalize(vec3(ripple.x, 2.0, ripple.y));",
             "dk2_liquid_wave(CUSTOM1, liquid_position, liquid_normal); VERTEX = liquid_position; NORMAL = liquid_normal;",
         })
         {

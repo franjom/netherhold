@@ -41,6 +41,7 @@ public static class GameSettingsFile
         text.Append("RenderScale=").Append(settings.RenderScale.ToString()).Append('\n');
         text.Append("RenderScaleFsr=").Append(settings.RenderScaleFsr.ToString()).Append('\n');
         text.Append("WaterTranslucency=").Append(settings.WaterTranslucency.ToString()).Append('\n');
+        text.Append("SineWaveWater=").Append(settings.SineWaveWater.ToString()).Append('\n');
         text.Append("EnvironmentMapping=").Append(settings.EnvironmentMapping.ToString()).Append('\n');
         text.Append("Headphones=").Append(settings.Headphones.ToString()).Append('\n');
         text.Append("SpeechSwitch=").Append(settings.SpeechSwitch.ToString()).Append('\n');
@@ -96,6 +97,7 @@ public static class GameSettingsFile
                 settings = key switch
                 {
                     "WaterTranslucency" => settings with { WaterTranslucency = flag },
+                    "SineWaveWater" => settings with { SineWaveWater = flag },
                     "EnvironmentMapping" => settings with { EnvironmentMapping = flag },
                     "Headphones" => settings with { Headphones = flag },
                     "SpeechSwitch" => settings with { SpeechSwitch = flag },

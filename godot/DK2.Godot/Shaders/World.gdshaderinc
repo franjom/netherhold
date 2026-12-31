@@ -94,46 +94,36 @@ vec3 dk2_animation_vertex(int frame, int vertex) {
     return texelFetch(animation_vertices, ivec2(texel % animation_layout.x, texel / animation_layout.x), 0).xyz;
 }
 #ifdef DK2_LIQUID
-// A liquid's wave (WorldLiquid.gdshader; LiquidSurfaceWave.Vertex, which pins this to the CPU wave bit for bit): CUSTOM1
-// is the vertex's grid point (its tile's column and row, its half-tile steps east and south). Its tile's nine heights
-// come from DK2's integer phase masks and the liquid's sine table, then the vertex is at its height with the normalised
-// sum of the unit normals of the tile's triangles that share it, in the renderers' frame, mirrored into Godot's (z
-// negated). Every number is LiquidSurfaceWave's, set by WorldScene.LiquidMaterial; the frame by LiquidLayer.Show.
+// A liquid's wave (WorldLiquid.gdshader; LiquidSurfaceWave.Vertex and RippleVertex): CUSTOM1 is the vertex's grid point (its
+// tile's column and row, its half-tile steps east and south). Its height and DK2's own normal come from DK2's integer phase
+// masks and the liquid's sine table (a quarter on, the cosine), or, for water with Sine Wave Water off, from the ripple
+// field's texel (slope east, slope south, height). Every number is LiquidSurfaceWave's, set by WorldScene.LiquidMaterial;
+// the frame by LiquidLayer.Show.
 uniform float liquid_sines[128];
 uniform ivec3 liquid_phase = ivec3(0, 0, 0);
 uniform float liquid_rest = 0.0;
 uniform float liquid_amplitude = 0.0;
 uniform int liquid_frame = 0;
+uniform bool liquid_ripples = false;
+uniform sampler2D liquid_ripple_field : filter_nearest, repeat_disable;
 
-float dk2_liquid_sine(int tile, int vertex) {
-    return liquid_sines[(tile * liquid_phase.x + vertex * liquid_phase.y + liquid_frame) & liquid_phase.z];
+int dk2_liquid_index(int tile, int vertex) {
+    return (tile * liquid_phase.x + vertex * liquid_phase.y + liquid_frame) & liquid_phase.z;
 }
 
 void dk2_liquid_wave(vec4 point, out vec3 position, out vec3 normal) {
-    int x = int(point.x);
-    int y = int(point.y);
-    int v = int(point.w) * 3 + int(point.z);
-    float column[3];
-    for (int i = 0; i < 3; i++) column[i] = dk2_liquid_sine(x, i);
-    vec3 grid[9];
-    for (int j = 0; j < 3; j++) {
-        float row = dk2_liquid_sine(y, j);
-        for (int i = 0; i < 3; i++)
-            grid[j * 3 + i] = vec3(float(x) + float(i) * 0.5, liquid_rest + liquid_amplitude * (row + column[i]), -(float(y) + float(j) * 0.5));
+    position = vec3(point.x + point.z * 0.5, liquid_rest, point.y + point.w * 0.5);
+    if (liquid_ripples) {
+        vec3 ripple = texelFetch(liquid_ripple_field, (ivec2(point.xy) * 2 + ivec2(point.zw)) & ivec2(63), 0).xyz;
+        position.y += ripple.z;
+        normal = normalize(vec3(ripple.x, 2.0, ripple.y));
+        return;
     }
-    vec3 sum = vec3(0.0);
-    for (int qj = 0; qj < 2; qj++) {
-        for (int qi = 0; qi < 2; qi++) {
-            int a = qj * 3 + qi;
-            int b = a + 1;
-            int c = a + 3;
-            int d = a + 4;
-            if (v == a || v == b || v == d) sum += normalize(cross(grid[b] - grid[a], grid[d] - grid[a]));
-            if (v == a || v == d || v == c) sum += normalize(cross(grid[d] - grid[a], grid[c] - grid[a]));
-        }
-    }
-    position = grid[v] * vec3(1.0, 1.0, -1.0);
-    normal = normalize(sum) * vec3(1.0, 1.0, -1.0);
+    int column = dk2_liquid_index(int(point.x), int(point.z));
+    int row = dk2_liquid_index(int(point.y), int(point.w));
+    int quarter = (liquid_phase.z + 1) / 4;
+    position.y += liquid_amplitude * (liquid_sines[row] + liquid_sines[column]);
+    normal = normalize(vec3(liquid_sines[(column + quarter) & liquid_phase.z], 3.0, liquid_sines[(row + quarter) & liquid_phase.z]));
 }
 #endif
 

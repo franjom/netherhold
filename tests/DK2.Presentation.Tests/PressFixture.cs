@@ -41,7 +41,7 @@ internal static class PressFixture
     }
 
     /// <summary>A synthetic worker, the one creature <see cref="CreatureOverview"/> needs to open; not a claim about DK2's.</summary>
-    private static readonly CreatureDef Worker = new CreatureDef()
+    public static readonly CreatureDef Worker = new CreatureDef()
     {
         Name = "fixture", CreatureId = 1, Flags = CreatureFlags.IsEvil | CreatureFlags.IsWorker | CreatureFlags.CanBeSlapped,
         Speed = default, RunSpeed = default, ShuffleSpeed = default,

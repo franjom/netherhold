@@ -159,6 +159,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         OpenChunkUpload(_terrain);
         _terrainOverlayChunks = new MeshInstance3D?[_terrain.ChunkCount];
         _liquids = new LiquidSurfaceField(world.Width, world.Height);
+        OpenRipples(level.Database);
         _water = new LiquidLayer(_liquids.Water);
         _lava = new LiquidLayer(_liquids.Lava);
         _blended = new BlendedTerrainStream<ShaderMaterial>(_overlayMaterials.Contains);
@@ -472,6 +473,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         _changed = _terrain.PendingChunks > 0;
         long before = GC.GetAllocatedBytesForCurrentThread();
         _presenter.Present(world);
+        AdvanceRipples(world);
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         if (_changed || _presenter.TilesPushed > 0)
         {
@@ -932,6 +934,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         _cage = null;
         _terrainStateTexture?.Dispose();
         _terrainStateImage?.Dispose();
+        _rippleTexture?.Dispose();
+        _rippleImage?.Dispose();
         _art?.Dispose();
         _art = null;
     }
@@ -939,7 +943,8 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
     private const Mesh.ArrayFormat LiquidCustomFormat = TerrainCustomFormat
         | (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift);
     private static readonly StringName LiquidSinesParameter = "liquid_sines", LiquidPhaseParameter = "liquid_phase",
-        LiquidRestParameter = "liquid_rest", LiquidAmplitudeParameter = "liquid_amplitude", LiquidFrameParameter = "liquid_frame";
+        LiquidRestParameter = "liquid_rest", LiquidAmplitudeParameter = "liquid_amplitude", LiquidFrameParameter = "liquid_frame",
+        LiquidRipplesParameter = "liquid_ripples", LiquidRippleFieldParameter = "liquid_ripple_field";
 
     /// <summary>A liquid's material: the plain terrain look of its texture (<see cref="TerrainMaterialLook"/>) on
     /// Shaders/WorldLiquid.gdshader, with <see cref="LiquidSurfaceWave"/>'s sine table, phase steps, rest height and
@@ -965,6 +970,11 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             LiquidSurfaceWave.PhaseVertexStep(wave.Kind), LiquidSurfaceWave.PhaseMask(wave.Kind)));
         material.SetShaderParameter(LiquidRestParameter, LiquidSurfaceWave.Rest(wave.Kind));
         material.SetShaderParameter(LiquidAmplitudeParameter, LiquidSurfaceWave.SignedAmplitude(wave.Kind));
+        if (wave.Kind == LiquidSurface.Water)
+        {
+            material.SetShaderParameter(LiquidRippleFieldParameter, _rippleTexture!);
+        }
+
         return material;
     }
 
@@ -982,7 +992,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
         }
 
         private int _version = -1, _frame = -1, _textureFrame = -1;
-        private bool _translucent;
+        private bool _translucent, _ripples;
         private Texture2D[]? _frames;
         private MeshInstance3D? _instance;
         private ArrayMesh? _mesh;
@@ -1015,7 +1025,14 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
                 _material.SetShaderParameter(AlbedoParameter, _frames![textureFrame]);
             }
 
-            if (frame != _frame)
+            bool ripples = !scene._sineWaveWater && _wave.Kind == LiquidSurface.Water;
+            if (ripples != _ripples)
+            {
+                _ripples = ripples;
+                _material.SetShaderParameter(LiquidRipplesParameter, ripples);
+            }
+
+            if (!ripples && frame != _frame)
             {
                 _frame = frame;
                 _material.SetShaderParameter(LiquidFrameParameter, frame);
@@ -1032,6 +1049,7 @@ public partial class WorldScene : Node3D, IRenderTarget, ITerrainChunkSink
             }
 
             _frame = _textureFrame = -1;
+            _ripples = false;
         }
 
         private void Rebuild(WorldScene scene)

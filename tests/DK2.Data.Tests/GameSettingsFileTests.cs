@@ -14,13 +14,14 @@ public class GameSettingsFileTests
         var original = new GameSettings { Gamma = 44, ShadowLevel = 1, SoundQuality = 2,
             MasterVolume = 27, SpeechVolume = 31, MusicVolume = 62, SoundEffectVolume = 83,
             SpeechSwitch = false, MusicSwitch = false, SfxSwitch = false, QSound = true,
-            EnvironmentalEffects = false, WaterTranslucency = false, EnvironmentMapping = false,
+            EnvironmentalEffects = false, WaterTranslucency = false, SineWaveWater = true, EnvironmentMapping = false,
             Headphones = true, InvertMouse = true, GameSpeed = 11, ScrollSpeed = 17,
             MouseSensitivity = 19, UiScale = 150,
             RenderMsaa = 8, RenderSmaa = true, RenderScale = 67, RenderScaleFsr = true,
             Bindings = new[] { new GameKeyBinding(GameAction.Heart, 0x20, KeyModifiers.Control) } };
         GameSettings restored = GameSettingsFile.Read(GameSettingsFile.Write(original) + "FutureOption=91\n");
         Assert.Equal(GameSettingsFile.Write(original), GameSettingsFile.Write(restored));
+        Assert.True(restored.SineWaveWater);
         Assert.Equal(0x20, restored.Binding(GameAction.Heart).ScanCode);
     }
 
