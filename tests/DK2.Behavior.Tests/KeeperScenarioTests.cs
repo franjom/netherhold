@@ -450,7 +450,8 @@ public class Level18KeeperScenarioTests
     /// first, then Inferno, then Chicken, each on its own roll), so thirty-two seeds are run. On each, a
     /// Chicken that lands takes its target into 96 unless the target is already down (216-218 refuse
     /// it, creature-status-effects.md) or frozen (another group-3 state, ChickenRules); across them, each spell is cast, the Inferno burns Nemesis's
-    /// own Black Knight, and the whole scenario is met, on at least an eighth (all of it on a fifth of 64 seeds).</summary>
+    /// own Black Knight, and the whole scenario is met, on at least an eighth. Of 64 seeds 13 meet
+    /// all of it, and 13 without the Graveyard bats' draws (Q1884).</summary>
     [InstallFact]
     public void Level18NemesisCastsInfernoAndChickenUnaided_AndTheInfernoBurnsItsOwn()
     {
